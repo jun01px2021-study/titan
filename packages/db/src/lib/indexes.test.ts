@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createDb, mongoose } from "../index";
 import { UserModel } from "../models/auth.model";
 import { DeviceSessionModel, ProfileModel } from "../models/core";
+import { NovusStarTimesModel } from "../models/stats/novus-star-times";
 import { testDatabaseUrl } from "../testing";
 import { dropChangedIndexes, updateChangedTtls } from "./indexes";
 
@@ -220,5 +221,56 @@ describe("updateChangedTtls", () => {
 		expect(updated?.expireAfterSeconds).toBe(3600);
 		expect(await updateChangedTtls(model)).toEqual([]);
 		mongoose.deleteModel("IdxTtl");
+	});
+});
+
+describe("NovusStarTimes", () => {
+	const OLD = "map_1_popfile_1_teamSize_1_x1000_1";
+	const row = {
+		map: "mvm_coaltown",
+		popfile: "mvm_coaltown_advanced",
+		teamSize: 2,
+		x1000: false,
+	};
+	const sync = () =>
+		(
+			NovusStarTimesModel as unknown as {
+				beforeSyncIndexes: () => Promise<void>;
+			}
+		).beforeSyncIndexes();
+	const names = async () =>
+		(await NovusStarTimesModel.collection.indexes()).map((index) => index.name);
+
+	test("the old unique index makes room for the extended upgrades", async () => {
+		const { collection } = NovusStarTimesModel;
+		await collection.createIndex(
+			{ map: 1, popfile: 1, teamSize: 1, x1000: 1 },
+			{ unique: true }
+		);
+		await collection.insertOne({ ...row });
+		await expect(
+			collection.insertOne({ ...row, extendedUpgrades: true })
+		).rejects.toMatchObject({ code: 11_000 });
+
+		await sync();
+		expect(await names()).toEqual(["_id_", `${OLD}_extendedUpgrades_1`]);
+		await sync();
+		await NovusStarTimesModel.createIndexes();
+		expect(await names()).toHaveLength(2);
+
+		await collection.insertOne({ ...row, extendedUpgrades: true });
+		await expect(collection.insertOne({ ...row })).rejects.toMatchObject({
+			code: 11_000,
+		});
+		// The row from before has no field: a missing one and null are the same.
+		await NovusStarTimesModel.updateOne(
+			{ ...row, extendedUpgrades: null },
+			{ $set: { clears: 7 } },
+			{ upsert: true }
+		);
+		expect(await collection.countDocuments({})).toBe(2);
+		expect(
+			await collection.countDocuments({ clears: 7, extendedUpgrades: null })
+		).toBe(1);
 	});
 });

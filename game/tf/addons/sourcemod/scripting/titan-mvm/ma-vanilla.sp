@@ -3,7 +3,7 @@
 // Machine Attacks (mvm_ma_ maps) has features that need nothing of its maps, and features that
 // are the maps' own entities. The first kind runs on the other maps too, with its own settings:
 //   - Chaos mode (chaos.sp): the !chaos vote runs in every MvM game (#1645), titan_mvm_chaos;
-//   - progress scaling (scale.sp, #139): titan_mvm_scale_progress 2 runs it on every mvm_ map;
+//   - progress scaling (scale.sp, #139): titan_mvm_scale_progress 2, or 1 with the extended upgrades;
 //   - the !upgrades menu (upgrade-menu.sp): any map that switches to a custom upgrade list;
 //   - mission challenges (titan-mvm-challenges): a configs/mvm-challenges/<map>.cfg per map.
 //   - the buff briefcase (ma-bonus.sp, #1792): the plugin's own, as the maps have no buff intel.
@@ -50,7 +50,7 @@ public Action Timer_MaVanillaLog(Handle timer)
 	bool ma = Mvm_MapContains("mvm_ma_");
 	ConVar progress = FindConVar("titan_mvm_scale_progress");
 	int mode = progress == null ? 0 : progress.IntValue;
-	bool progressOn = mode == 2 || (mode == 1 && ma);
+	bool progressOn = mode == 2 || (mode == 1 && (ma || UpExt_On()));
 	LogMessage("Machine Attacks features (#307) on %s (%s): Chaos vote %s, progress scaling %s, !upgrades menu on, buff intel %s, buff briefcase (#1792) %s",
 		map, ma ? "Machine Attacks map" : "other map",
 		Chaos_Here() ? "on" : "off", progressOn ? "on" : "off", ma ? "on" : "off (needs the map's flags)", MaBonus_Here() ? "on" : "off");

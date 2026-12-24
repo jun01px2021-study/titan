@@ -24,10 +24,12 @@ import {
 import { countLabel } from "@/lib/format";
 
 function TimeRow({ time }: { time: PlayerMissionTime }) {
-	const { completedAt, id, map, name, record, seconds, stars, teamSize } = time;
+	const { completedAt, extended, id, map, name, record, seconds, x1000 } = time;
+	const { stars, teamSize } = time;
 	const facts = [
 		prettyMap(map),
-		time.x1000 ? "x1000" : null,
+		x1000 ? "x1000" : null,
+		extended ? "Extended upgrades" : null,
 		teamSize === undefined ? null : teamLabel(teamSize),
 		stars === undefined ? null : countLabel(stars, "star"),
 	].filter(Boolean);
@@ -35,7 +37,7 @@ function TimeRow({ time }: { time: PlayerMissionTime }) {
 		<li>
 			<Link
 				className="flex items-center justify-between gap-4 rounded-md bg-tint px-3 py-2 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
-				href={missionTimesHref(id, { x1000: time.x1000 })}
+				href={missionTimesHref(id, { extended, x1000 })}
 				prefetch={false}
 			>
 				<span className="min-w-0">
@@ -77,7 +79,10 @@ export function ProfileMissions({ data }: { data: PlayerMissionTimes | null }) {
 			<CardContent>
 				<ul className="space-y-2">
 					{items.map((time) => (
-						<TimeRow key={`${time.id}:${time.x1000}`} time={time} />
+						<TimeRow
+							key={`${time.id}:${time.x1000}:${time.extended}`}
+							time={time}
+						/>
 					))}
 				</ul>
 				{total > items.length ? (

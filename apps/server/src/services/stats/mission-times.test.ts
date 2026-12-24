@@ -100,7 +100,7 @@ const saveWave = (wave: number, seconds: number, saved: Saved = {}) => {
 
 const board = (
 	mission: string,
-	wanted: { season?: number; team?: number; x1000?: boolean } = {}
+	wanted: Omit<Parameters<typeof missionTimesBoard>[0], "mission"> = {}
 ) => missionTimesBoard({ mission, ...wanted }, () => Promise.resolve());
 
 const secondsOf = (rows: { seconds: number }[]) => rows.map((r) => r.seconds);
@@ -268,8 +268,6 @@ describe("board", () => {
 		await saveRun(-1);
 		await saveRun(43_200);
 		await saveRun(110, { popfile: "" });
-		await saveRun(120, { extra: { extendedUpgrades: true } });
-		await saveWave(1, 20, { extra: { extendedUpgrades: true } });
 		expect(await board(ADVANCED)).toMatchObject({ items: [], waves: [] });
 		await saveRun(300);
 		clearCache();
@@ -306,6 +304,45 @@ describe("board", () => {
 		expect(secondsOf((await board(ADVANCED, { x1000: true })).items)).toEqual([
 			200,
 		]);
+	});
+
+	test("the extended upgrades have boards of their own, x1000 or not", async () => {
+		const extra = { extendedUpgrades: true };
+		await saveRun(200, { extra });
+		await saveWave(1, 40, { extra });
+		expect(await board(ADVANCED)).toMatchObject({
+			extended: true,
+			items: [{ seconds: 200 }],
+			teams: [2],
+			waves: [{ seconds: 40 }],
+			x1000: false,
+		});
+		// A row without the field, and one that says no, are the same.
+		await saveRun(300);
+		await saveRun(280, { extra: { extendedUpgrades: false }, players: [3] });
+		await saveRun(270, { unranked: null });
+		await saveWave(1, 60);
+		await saveRun(150, { extra, players: [4], x1000: true });
+		clearCache();
+		const normal = await board(ADVANCED);
+		expect(normal).toMatchObject({ extended: false, teams: [1, 2] });
+		expect(secondsOf(normal.items)).toEqual([280, 300]);
+		expect(secondsOf(normal.waves)).toEqual([60]);
+		expect(normal.mission).toMatchObject({
+			bestSeconds: 280,
+			extendedBestSeconds: 200,
+			extendedX1000BestSeconds: 150,
+			runs: 4,
+			x1000BestSeconds: null,
+		});
+		const own = await board(ADVANCED, { extended: true });
+		expect(secondsOf(own.items)).toEqual([200]);
+		expect(secondsOf(own.waves)).toEqual([40]);
+		expect(own.older).toEqual([]);
+		const both = await board(ADVANCED, { extended: true, x1000: true });
+		expect(both).toMatchObject({ extended: true, teams: [1], x1000: true });
+		expect(secondsOf(both.items)).toEqual([150]);
+		expect((await board(ADVANCED, { x1000: true })).items).toEqual([]);
 	});
 
 	test("a team size of its own, solo included", async () => {

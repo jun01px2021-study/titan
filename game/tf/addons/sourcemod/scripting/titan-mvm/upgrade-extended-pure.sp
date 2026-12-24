@@ -47,7 +47,7 @@ bool UpExtPure_OwnPath(const char[] path)
 bool UpExtPure_Carries(const char[] needs, const char[] carried)
 {
 	char part[48], item[16];
-	bool any = true, found = false;
+	bool everybody = true, found = false;
 	int next = 0, at = 0;
 	while (needs[at] != '\0' && next != -1)
 	{
@@ -62,10 +62,10 @@ bool UpExtPure_Carries(const char[] needs, const char[] carried)
 			}
 			continue;
 		}
-		any = false;
+		everybody = false;
 		found = found || StrContains(carried, part, false) != -1;
 	}
-	return any || found;
+	return everybody || found;
 }
 
 /**

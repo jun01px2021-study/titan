@@ -131,16 +131,18 @@ describe("GET /leaderboards/missions/board", () => {
 		expect(await res.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
 	});
 
-	test.each([`${PATH}/board`, `${BOARD}&x1000=yes`, `${BOARD}&team=0`])(
-		"%s is a 400",
-		async (path) => {
-			const res = await app.request(path);
-			expect(res.status).toBe(400);
-			expect(await res.json()).toMatchObject({
-				error: { code: "VALIDATION_ERROR" },
-			});
-		}
-	);
+	test.each([
+		`${PATH}/board`,
+		`${BOARD}&x1000=yes`,
+		`${BOARD}&extended=yes`,
+		`${BOARD}&team=0`,
+	])("%s is a 400", async (path) => {
+		const res = await app.request(path);
+		expect(res.status).toBe(400);
+		expect(await res.json()).toMatchObject({
+			error: { code: "VALIDATION_ERROR" },
+		});
+	});
 
 	test("?x1000=1 is the board of x1000 runs", async () => {
 		await saveRun(420);
@@ -150,6 +152,17 @@ describe("GET /leaderboards/missions/board", () => {
 		expect(body.x1000).toBe(true);
 		expect(body.items.map((r) => r.seconds)).toEqual([500]);
 		const normal = await read<MissionTimesBoard>(BOARD);
+		expect(normal.items.map((r) => r.seconds)).toEqual([420]);
+	});
+
+	test("?extended=1 is the board of runs with the extended upgrades", async () => {
+		await saveRun(420);
+		await saveRun(500, { extendedUpgrades: true });
+		const body = await read<MissionTimesBoard>(`${BOARD}&extended=1`);
+		expect(() => missionTimesResponse.parse(body)).not.toThrow();
+		expect(body).toMatchObject({ extended: true, x1000: false });
+		expect(body.items.map((r) => r.seconds)).toEqual([500]);
+		const normal = await read<MissionTimesBoard>(`${BOARD}&extended=0`);
 		expect(normal.items.map((r) => r.seconds)).toEqual([420]);
 	});
 

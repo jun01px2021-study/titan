@@ -84,10 +84,11 @@ const playerMissionTimesSchema = z.object({
 	items: z.array(
 		z.object({
 			completedAt: z.string(),
+			extended: z.boolean().describe("Played with the extended upgrades"),
 			id: z.string().describe("The mission's popfile name, lower case"),
 			map: z.string(),
 			name: z.string(),
-			record: z.boolean().describe("Nobody was faster at this difficulty"),
+			record: z.boolean().describe("Nobody was faster in this group"),
 			seconds: z.number(),
 			stars: z.number().optional(),
 			teamSize: z.number().optional(),
@@ -357,7 +358,7 @@ export const profileRoutes = new Hono<AppEnv>()
 		describe({
 			response: playerMissionTimesSchema,
 			summary:
-				"A player's best ranked time on each MvM mission and difficulty, records first",
+				"A player's best ranked time on each MvM mission and group (normal, x1000, extended upgrades), records first",
 		}),
 		validate("param", steamIdParam),
 		async (c) => {

@@ -75,6 +75,10 @@ export const missionsQuery = z.object({
 
 /** The choices of an MvM mission's board. */
 export const missionTimesQuery = z.object({
+	extended: z
+		.enum(["0", "1"])
+		.optional()
+		.describe("1: the board of runs with the extended upgrades"),
 	mission: missionFile.describe("The mission's popfile name"),
 	season: z.coerce
 		.number()
@@ -94,7 +98,7 @@ export const missionTimesQuery = z.object({
 		.enum(["0", "1"])
 		.optional()
 		.describe(
-			"1: the x1000 board; 0: normal difficulty. Without it x1000 only when the mission has no other times"
+			"1: the x1000 board; 0: normal difficulty. Without both choices the first board with a time"
 		),
 });
 
@@ -359,21 +363,20 @@ export const richestResponse = z.object({
 	items: z.array(richestRow),
 });
 
+const bestTime = (runs: string) =>
+	z.number().nullable().describe(`The fastest time ${runs}; null without one`);
+
 const missionTimeMission = z.object({
-	bestSeconds: z
-		.number()
-		.nullable()
-		.describe("The fastest time at normal difficulty; null without one"),
+	bestSeconds: bestTime("at normal difficulty"),
+	extendedBestSeconds: bestTime("with the extended upgrades"),
+	extendedX1000BestSeconds: bestTime("at x1000 with the extended upgrades"),
 	id: z.string().describe("The mission's popfile name, lower case"),
 	map: z.string(),
 	name: z.string(),
-	runs: z.number().describe("Ranked runs, both difficulties"),
+	runs: z.number().describe("Ranked runs, all groups together"),
 	tier: z.enum(MISSION_TIERS),
 	waves: z.number().nullable().describe("null when it is not known"),
-	x1000BestSeconds: z
-		.number()
-		.nullable()
-		.describe("The fastest time at x1000; null without one"),
+	x1000BestSeconds: bestTime("at x1000"),
 });
 
 export const missionTimesListResponse = z.object({
@@ -440,6 +443,9 @@ const missionTimeRow = z.object({
 });
 
 export const missionTimesResponse = z.object({
+	extended: z
+		.boolean()
+		.describe("The board shown is the one of runs with the extended upgrades"),
 	items: z.array(missionTimeRow),
 	mission: missionTimeMission,
 	missions: z

@@ -1,7 +1,9 @@
-import type {
-	MissionTimeMission,
-	MissionTimePlayer,
-	MissionTimeRow,
+import {
+	MISSION_TIME_GROUPS,
+	type MissionBestTimes,
+	type MissionTimePlayer,
+	type MissionTimeRow,
+	openingGroup,
 } from "@hype/contracts/mission-times";
 import type { Route } from "next";
 
@@ -19,21 +21,24 @@ export const missionMapHref = (map: string): Route =>
 
 /** What a mission's records are narrowed to. */
 export interface MissionChoice {
+	/** Runs with the extended upgrades. */
+	extended?: boolean;
 	season?: number | null;
 	team?: number | null;
-	/** Without it the API picks: normal, or x1000 when it has no other time. */
+	/** Without this and `extended` the API picks the first group with a time. */
 	x1000?: boolean;
 }
 
 /** The records of one mission. */
 export const missionTimesHref = (
 	id: string,
-	{ season, team, x1000 }: MissionChoice = {}
+	{ extended, season, team, x1000 }: MissionChoice = {}
 ): Route =>
 	listHref(`${MISSION_TIMES_PATH}/${encodeURIComponent(id)}`, {
 		season,
 		team,
 		x1000: x1000 === undefined ? null : Number(x1000),
+		...(extended ? { extended: 1, x1000: x1000 ? 1 : null } : {}),
 	}) as Route;
 
 /** A run's time in whole seconds: "04:12", "01:04:12". */
@@ -44,19 +49,16 @@ export const missionTime = (seconds: number): string =>
 export const teamLabel = (size: number): string =>
 	size === 1 ? "Solo" : countLabel(size, "player");
 
-/** A mission's fastest time; it says so when that is an x1000 one. */
-export function bestTime({
-	bestSeconds,
-	x1000BestSeconds,
-}: Pick<MissionTimeMission, "bestSeconds" | "x1000BestSeconds">):
-	| string
-	| null {
-	if (bestSeconds !== null) {
-		return missionTime(bestSeconds);
+/** A mission's fastest time; it says so when that is not a normal one. */
+export function bestTime(mission: MissionBestTimes): string | null {
+	const group = openingGroup(mission);
+	const seconds = mission[group.best];
+	if (seconds === null) {
+		return null;
 	}
-	return x1000BestSeconds === null
-		? null
-		: `${missionTime(x1000BestSeconds)} (x1000)`;
+	return group === MISSION_TIME_GROUPS[0]
+		? missionTime(seconds)
+		: `${missionTime(seconds)} (${group.label.toLowerCase()})`;
 }
 
 const STEAM_ID64 = /^\d{17}$/;

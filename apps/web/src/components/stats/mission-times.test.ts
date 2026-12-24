@@ -43,6 +43,12 @@ describe("addresses", () => {
 		expect(
 			String(missionTimesHref("mvm_coaltown", { team: null, x1000: false }))
 		).toBe("/leaderboards/missions/mvm_coaltown?x1000=0");
+		expect(
+			String(missionTimesHref("mvm_coaltown", { extended: true, x1000: false }))
+		).toBe("/leaderboards/missions/mvm_coaltown?extended=1");
+		expect(
+			String(missionTimesHref("mvm_coaltown", { extended: true, x1000: true }))
+		).toBe("/leaderboards/missions/mvm_coaltown?x1000=1&extended=1");
 	});
 });
 
@@ -63,12 +69,26 @@ describe("labels", () => {
 		expect(isNamed({ player: null, steamId: "7656119000000000" })).toBe(false);
 	});
 
-	test("the best time says when it is an x1000 one", () => {
-		expect(bestTime({ bestSeconds: 252, x1000BestSeconds: 200 })).toBe("04:12");
-		expect(bestTime({ bestSeconds: null, x1000BestSeconds: 312 })).toBe(
-			"05:12 (x1000)"
+	test("the best time says when it is not a normal one", () => {
+		const none = {
+			bestSeconds: null,
+			extendedBestSeconds: null,
+			extendedX1000BestSeconds: null,
+			x1000BestSeconds: null,
+		};
+		expect(bestTime(none)).toBeNull();
+		expect(bestTime({ ...none, extendedX1000BestSeconds: 312 })).toBe(
+			"05:12 (x1000, extended upgrades)"
 		);
-		expect(bestTime({ bestSeconds: null, x1000BestSeconds: null })).toBeNull();
+		expect(bestTime({ ...none, extendedBestSeconds: 312 })).toBe(
+			"05:12 (extended upgrades)"
+		);
+		expect(
+			bestTime({ ...none, extendedBestSeconds: 200, x1000BestSeconds: 312 })
+		).toBe("05:12 (x1000)");
+		expect(bestTime({ ...none, bestSeconds: 252, x1000BestSeconds: 200 })).toBe(
+			"04:12"
+		);
 	});
 });
 

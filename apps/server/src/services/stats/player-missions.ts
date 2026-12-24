@@ -1,8 +1,9 @@
 // The best MvM times of one player (#1443), for their profile: one for each
-// mission and difficulty, from the ranked runs only (./mission-records).
-import type {
-	PlayerMissionTime,
-	PlayerMissionTimes,
+// mission and group, from the ranked runs only (./mission-records).
+import {
+	missionTimeGroup,
+	type PlayerMissionTime,
+	type PlayerMissionTimes,
 } from "@hype/contracts/mission-times";
 import { NovusMissionCompletionModel } from "@hype/db";
 
@@ -17,7 +18,7 @@ import {
 export const PLAYER_MISSION_TIMES = 12;
 
 interface BestRow {
-	_id: SavedAs & { x1000: boolean };
+	_id: SavedAs & { extended: boolean; x1000: boolean };
 	completedAt: Date;
 	seconds: number;
 	stars: unknown;
@@ -34,7 +35,12 @@ export async function playerMissionTimes(
 			{ $sort: { time: 1, completedAt: 1, _id: 1 } },
 			{
 				$group: {
-					_id: { map: "$map", popfile: "$popfile", x1000: "$x1000" },
+					_id: {
+						extended: { $eq: ["$extendedUpgrades", true] },
+						map: "$map",
+						popfile: "$popfile",
+						x1000: "$x1000",
+					},
 					completedAt: { $first: "$completedAt" },
 					seconds: { $first: "$time" },
 					stars: { $first: "$stars" },
@@ -49,21 +55,23 @@ export async function playerMissionTimes(
 	for (const row of rows.toSorted((a, b) => a.seconds - b.seconds)) {
 		const { _id, completedAt, seconds, stars, teamSize } = row;
 		const mission = records.get(missionId(_id));
-		const key = `${mission?.id}:${_id.x1000}`;
+		const { extended, x1000 } = _id;
+		const group = missionTimeGroup(x1000, extended);
+		const key = `${mission?.id}:${group.best}`;
 		if (!mission || best.has(key)) {
 			continue;
 		}
-		const fastest = _id.x1000 ? mission.x1000BestSeconds : mission.bestSeconds;
 		best.set(key, {
 			completedAt: completedAt.toISOString(),
+			extended,
 			id: mission.id,
 			map: mission.map,
 			name: mission.name,
-			record: seconds <= (fastest ?? seconds),
+			record: seconds <= (mission[group.best] ?? seconds),
 			seconds,
 			...(typeof stars === "number" ? { stars } : {}),
 			...(typeof teamSize === "number" ? { teamSize } : {}),
-			x1000: _id.x1000,
+			x1000,
 		});
 	}
 	const items = [...best.values()].sort(

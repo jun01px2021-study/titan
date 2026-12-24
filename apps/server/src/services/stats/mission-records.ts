@@ -6,12 +6,14 @@
 // runs are ranked and says so in `unranked`: "" is a ranked run, a word is the
 // reason it is not (cheats, skipped, admin, cash, settings, late). A row
 // without the field is older than those rules. x1000 is a difficulty of its
-// own, with its own records; so are runs with the longer upgrade list, which
-// have no board yet.
-import type {
-	MissionTimeMap,
-	MissionTimeMission,
-	MissionTimesList,
+// own, with its own records; so are runs with the extended upgrades (#1640).
+import {
+	type MissionBestTimes,
+	type MissionTimeGroup,
+	type MissionTimeMap,
+	type MissionTimeMission,
+	type MissionTimesList,
+	missionTimeGroup,
 } from "@hype/contracts/mission-times";
 import { bareMap } from "@hype/contracts/server-rotation";
 import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
@@ -37,7 +39,6 @@ const OLDER_CACHE_MS = 10 * 60_000;
  */
 export const RANKED = {
 	$expr: { $eq: [{ $type: "$sessionId" }, "objectId"] },
-	extendedUpgrades: { $ne: true },
 	time: { $gt: 0, $lt: MAX_SECONDS },
 	unranked: "",
 	x1000: { $type: "bool" },
@@ -46,7 +47,7 @@ export const RANKED = {
 /** A row with a real time from before the rules. It has no rank. */
 export const OLDER = {
 	$expr: RANKED.$expr,
-	extendedUpgrades: RANKED.extendedUpgrades,
+	extendedUpgrades: { $ne: true },
 	time: RANKED.time,
 	unranked: { $exists: false },
 } as const;
@@ -59,15 +60,15 @@ export interface SavedAs {
 
 /** What was played of a mission. */
 export interface Played {
-	bestSeconds: number | null;
+	/** The best time of each group with a ranked run. */
+	best: Partial<MissionBestTimes>;
 	map: string;
 	runs: number;
 	/** Every way its rows name it. */
 	savedAs: SavedAs[];
-	/** Team sizes with a ranked run, by difficulty. */
-	teams: { normal: number[]; x1000: number[] };
+	/** Team sizes with a ranked run, by group. */
+	teams: Partial<Record<MissionTimeGroup["best"], number[]>>;
 	waves: number;
-	x1000BestSeconds: number | null;
 }
 
 /* ---------------------------------- names --------------------------------- */
@@ -151,14 +152,14 @@ export async function missionNamed(
 }
 
 interface RunsRow {
-	_id: SavedAs & { x1000: boolean };
+	_id: SavedAs & { extended: boolean; x1000: boolean };
 	runs: number;
 	seconds: number;
 	teams: unknown[];
 	waves: unknown;
 }
 
-/** Best time, runs and team sizes of each mission and difficulty. */
+/** Best time, runs and team sizes of each mission and group. */
 const readRuns = () =>
 	NovusMissionCompletionModel.aggregate<RunsRow>([
 		{ $match: { ...RANKED, map: { $gt: "" } } },
@@ -166,6 +167,7 @@ const readRuns = () =>
 		{
 			$group: {
 				_id: "$sessionId",
+				extended: { $first: { $eq: ["$extendedUpgrades", true] } },
 				map: { $first: "$map" },
 				popfile: { $first: "$popfile" },
 				seconds: { $first: "$time" },
@@ -176,7 +178,12 @@ const readRuns = () =>
 		},
 		{
 			$group: {
-				_id: { map: "$map", popfile: "$popfile", x1000: "$x1000" },
+				_id: {
+					extended: "$extended",
+					map: "$map",
+					popfile: "$popfile",
+					x1000: "$x1000",
+				},
 				runs: { $sum: 1 },
 				seconds: { $min: "$seconds" },
 				teams: { $addToSet: "$team" },
@@ -212,7 +219,6 @@ const readOlderMissions = (): Promise<SavedAs[]> =>
 		STALE_MS
 	);
 
-const fastest = (a: number | null, b: number) => Math.min(a ?? b, b);
 const isNumber = (value: unknown): value is number => typeof value === "number";
 
 /** What was played of every mission, by id. */
@@ -230,13 +236,12 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 			const played = ({ map, popfile }: SavedAs): Played => {
 				const id = missionId({ map, popfile });
 				const found = out.get(id) ?? {
-					bestSeconds: null,
+					best: {},
 					map: mapKey(map),
 					runs: 0,
 					savedAs: [],
-					teams: { normal: [], x1000: [] },
+					teams: {},
 					waves: 0,
-					x1000BestSeconds: null,
 				};
 				out.set(id, found);
 				if (
@@ -253,12 +258,14 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 					mission.waves,
 					isNumber(row.waves) ? row.waves : 0
 				);
-				const difficulty = row._id.x1000 ? "x1000" : "normal";
-				const best = row._id.x1000 ? "x1000BestSeconds" : "bestSeconds";
-				mission[best] = fastest(mission[best], row.seconds);
-				mission.teams[difficulty] = [
+				const { best } = missionTimeGroup(row._id.x1000, row._id.extended);
+				mission.best[best] = Math.min(
+					mission.best[best] ?? row.seconds,
+					row.seconds
+				);
+				mission.teams[best] = [
 					...new Set([
-						...mission.teams[difficulty],
+						...(mission.teams[best] ?? []),
 						...row.teams.filter(isNumber),
 					]),
 				].sort((a, b) => a - b);
@@ -282,14 +289,17 @@ export async function missionRecords(): Promise<
 		const runs = played.get(id);
 		const map = known?.map ?? runs?.map ?? "";
 		out.set(id, {
-			bestSeconds: runs?.bestSeconds ?? null,
+			bestSeconds: null,
+			extendedBestSeconds: null,
+			extendedX1000BestSeconds: null,
 			id,
 			map,
 			name: known?.name ?? episodeName(map, id) ?? nameFromFile(map, id),
 			runs: runs?.runs ?? 0,
 			tier: known?.tier ?? "other",
 			waves: known?.waves ?? (runs?.waves || null),
-			x1000BestSeconds: runs?.x1000BestSeconds ?? null,
+			x1000BestSeconds: null,
+			...runs?.best,
 		});
 	}
 	return out;

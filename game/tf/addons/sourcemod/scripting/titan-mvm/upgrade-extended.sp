@@ -336,6 +336,12 @@ void UpExt_Stop(const char[] why, bool again)
 	LogMessage("upgrade lists: %s %s: %s (#1640)", map, again ? "keeps its own list" : "is back to TF2's own list", why);
 }
 
+/** They are on now, for the files that come before the one with g_bUpExt. */
+bool UpExt_On()
+{
+	return g_bUpExt;
+}
+
 /** True when the mission that runs now had the extended upgrades: its times are a group of their own. */
 bool UpExt_Run()
 {

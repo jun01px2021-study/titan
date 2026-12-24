@@ -129,18 +129,30 @@ describe("old runs", () => {
 });
 
 describe("a player's times", () => {
-	test("the best of each mission and difficulty, records first", async () => {
+	test("the best of each mission and group, records first", async () => {
 		await saveRun(900, [1], ranked({ completedAt: ago(DAY) }));
 		await saveRun(950, [1], ranked());
 		await saveRun(600, [2], ranked());
 		await saveRun(1000, [1], ranked({ stars: 4, x1000: true }));
+		await saveRun(
+			950,
+			[1],
+			ranked({ completedAt: ago(DAY * 901), extendedUpgrades: true })
+		);
 		await saveRun(100, [1], ranked({ unranked: "cheats" }));
 		await saveRun(100, [1], { map: COALTOWN, popfile: ADVANCED });
 		const { items, total } = await playerMissionTimes(sid(1));
-		expect(total).toBe(2);
+		expect(total).toBe(3);
 		expect(items).toMatchObject([
-			{ id: ADVANCED, record: true, seconds: 1000, stars: 4, x1000: true },
-			{ id: ADVANCED, record: false, seconds: 900, teamSize: 1, x1000: false },
+			{ extended: false, record: true, seconds: 1000, stars: 4, x1000: true },
+			{ extended: true, record: true, seconds: 950, x1000: false },
+			{
+				extended: false,
+				id: ADVANCED,
+				record: false,
+				seconds: 900,
+				teamSize: 1,
+			},
 		]);
 		expect(await playerMissionTimes(sid(9))).toEqual({ items: [], total: 0 });
 	});

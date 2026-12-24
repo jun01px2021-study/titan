@@ -2,12 +2,14 @@
 // their run, and the best time of each wave. Read only, straight from the
 // recorder's rows (`novus_mission_completions`, `novus_waves`: one per player).
 // Which missions there are, and what a ranked row is: ./mission-records.
-import type {
-	MissionOlderRun,
-	MissionRunWave,
-	MissionTimeRow,
-	MissionTimesBoard,
-	MissionWaveBest,
+import {
+	type MissionOlderRun,
+	type MissionRunWave,
+	type MissionTimeRow,
+	type MissionTimesBoard,
+	type MissionWaveBest,
+	missionTimeGroup,
+	openingGroup,
 } from "@hype/contracts/mission-times";
 import type { PlayerRef } from "@hype/contracts/stats";
 import {
@@ -136,6 +138,8 @@ export function toRun(
 
 /** What a board shows of a mission. */
 interface Choice {
+	/** Runs with the extended upgrades, or the ones without. */
+	extended: boolean;
 	/** Every way the mission's rows name it. */
 	savedAs: SavedAs[];
 	/** Runs and waves of this time only. */
@@ -147,9 +151,10 @@ interface Choice {
 const missionIn = (savedAs: readonly SavedAs[]) =>
 	savedAs.map(({ map, popfile }) => ({ map, popfile }));
 
-const rowsOf = ({ savedAs, team, x1000 }: Choice) => ({
+const rowsOf = ({ extended, savedAs, team, x1000 }: Choice) => ({
 	...RANKED,
 	$or: missionIn(savedAs),
+	extendedUpgrades: extended || { $ne: true },
 	x1000,
 	...(team === null ? {} : { teamSize: team }),
 });
@@ -192,7 +197,10 @@ const readRuns = async (choice: Choice) =>
 	bestPerTeam(await runsOf(rowsOf(choice), choice.span));
 
 /** The best run of each team from before the rules, whose rows say less. */
-async function readOlder({ savedAs, span, team, x1000 }: Choice) {
+async function readOlder({ extended, savedAs, span, team, x1000 }: Choice) {
+	if (extended) {
+		return [];
+	}
 	const runs = await runsOf(
 		{ ...OLDER, $or: missionIn(savedAs), x1000: x1000 || { $ne: true } },
 		span
@@ -407,12 +415,14 @@ async function readBoard(
 }
 
 /**
- * The records of a mission (404 for one nobody knows). x1000 runs show when
- * they are asked for, or when the mission has only x1000 times. `decorate`
- * adds the name tags and marks of the route once per cached board.
+ * The records of a mission (404 for one nobody knows). x1000 runs and runs
+ * with the extended upgrades show when they are asked for, or when the mission
+ * has only their times. `decorate` adds the name tags and marks of the route
+ * once per cached board.
  */
 export async function missionTimesBoard(
 	wanted: {
+		extended?: boolean;
 		mission: string;
 		season?: number;
 		team?: number;
@@ -436,15 +446,17 @@ export async function missionTimesBoard(
 	}
 	const played = allPlayed.get(id);
 	const team = wanted.team ?? null;
-	const x1000 =
-		wanted.x1000 ??
-		(mission.bestSeconds === null && mission.x1000BestSeconds !== null);
+	const { best, extended, x1000 } =
+		wanted.x1000 === undefined && wanted.extended === undefined
+			? openingGroup(mission)
+			: missionTimeGroup(wanted.x1000, wanted.extended);
 	const board = await cached(
-		`mission-times:board:${id}:${x1000}:${team}:${season?.number ?? "all"}`,
+		`mission-times:board:${id}:${best}:${team}:${season?.number ?? "all"}`,
 		BOARD_CACHE_MS,
 		() =>
 			readBoard(
 				{
+					extended,
 					savedAs: played?.savedAs ?? [],
 					span: season ? { $gte: season.startsAt, $lt: season.endsAt } : null,
 					team,
@@ -455,12 +467,13 @@ export async function missionTimesBoard(
 	);
 	return {
 		...board,
+		extended,
 		mission,
 		missions: missionsOfMap(records, mission.map),
 		season: season?.number ?? null,
 		seasons: seasons.map(({ name, number }) => ({ name, number })),
 		team,
-		teams: played?.teams[x1000 ? "x1000" : "normal"] ?? [],
+		teams: played?.teams[best] ?? [],
 		x1000,
 	};
 }

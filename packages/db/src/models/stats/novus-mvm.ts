@@ -67,7 +67,9 @@ const novusWaveSchema = waveSchema("novus_waves", {
 	session: "NovusSession",
 	tour: "NovusTour",
 });
-// Best ranked time of a wave, per team size and x1000 (#1443).
+// Best ranked time of a wave, per team size and x1000 (#1443). The upgrade list
+// (#1640) comes after the time: rows without the field are asked for with
+// `$ne: true`, and the times stay in order.
 novusWaveSchema.index(
 	ordered(
 		["map", 1],
@@ -75,7 +77,8 @@ novusWaveSchema.index(
 		["wave", 1],
 		["teamSize", 1],
 		["x1000", 1],
-		["time", 1]
+		["time", 1],
+		["extendedUpgrades", 1]
 	),
 	{ partialFilterExpression: { success: true, unranked: "" } }
 );
@@ -87,14 +90,16 @@ const novusCompletionSchema = completionSchema("novus_mission_completions", {
 	session: "NovusSession",
 	tour: "NovusTour",
 });
-// Best ranked time of a mission, per team size and x1000 (#1443).
+// Best ranked time of a mission, per team size and x1000 (#1443), with the
+// upgrade list as above.
 novusCompletionSchema.index(
 	ordered(
 		["map", 1],
 		["popfile", 1],
 		["teamSize", 1],
 		["x1000", 1],
-		["time", 1]
+		["time", 1],
+		["extendedUpgrades", 1]
 	),
 	{ partialFilterExpression: { unranked: "" } }
 );

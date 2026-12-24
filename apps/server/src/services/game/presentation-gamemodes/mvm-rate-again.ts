@@ -21,7 +21,7 @@ import {
 import { grantProfileXp } from "../../core/grant-xp";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
 import { starPlanOf } from "./mvm-star-times";
-import type { TimeField } from "./mvm-times";
+import { sameGroup, type TimeField } from "./mvm-times";
 
 interface Run extends TimeField {
 	_id: mongoose.Types.ObjectId;
@@ -122,8 +122,7 @@ async function rateRun(run: Run, unmodded: MvmStarPlan): Promise<boolean> {
 async function rateWaves(field: TimeField, plan: MvmStarPlan): Promise<number> {
 	const { modifiedCount } = await NovusWaveModel.updateMany(
 		{
-			...field,
-			extendedUpgrades: { $ne: true },
+			...sameGroup(field),
 			stars: { $exists: false },
 			success: true,
 			unranked: "",
@@ -161,7 +160,7 @@ export async function rateAgain(): Promise<{ runs: number; waves: number }> {
 	const result = { runs: 0, waves: 0 };
 	const fields = await NovusStarTimesModel.find(
 		{},
-		{ _id: 0, map: 1, popfile: 1, teamSize: 1, x1000: 1 }
+		{ _id: 0, extendedUpgrades: 1, map: 1, popfile: 1, teamSize: 1, x1000: 1 }
 	).lean<TimeField[]>();
 	for (const field of fields) {
 		// biome-ignore lint/performance/noAwaitInLoops: one mission after the other keeps the job light
@@ -173,8 +172,7 @@ export async function rateAgain(): Promise<{ runs: number; waves: number }> {
 			result.waves += await rateWaves(field, plan);
 		}
 		const runs = await NovusMissionCompletionModel.find({
-			...field,
-			extendedUpgrades: { $ne: true },
+			...sameGroup(field),
 			starTimes: { $exists: false },
 			unranked: { $type: "string" },
 		}).lean<Run[]>();

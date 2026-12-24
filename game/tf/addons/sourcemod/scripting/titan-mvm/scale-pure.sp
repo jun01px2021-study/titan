@@ -177,6 +177,20 @@ int Scale_AliveCap(int base, int defenders, float percent, int least)
 	return cap < 1 ? 1 : cap;
 }
 
+/**
+ * Does robot health grow with the defenders' upgrade spend (#139)? `mode` is titan_mvm_scale_progress: 0 never, 2 on
+ * every MvM map, 1 on Machine Attacks maps (`ma`), with x1000 when its own setting says so (`x1000Progress`), and
+ * while the extended upgrades are on (`extended`, #1640).
+ */
+bool Scale_ProgressRuns(int mode, bool ma, bool x1000, bool x1000Progress, bool extended)
+{
+	if (mode != 1)
+	{
+		return mode == 2;
+	}
+	return ma || (x1000 ? x1000Progress : extended);
+}
+
 /** May robots of a wave bar entry with these flags be cut? Plain robots only: no giants, tanks, support or mission robots. */
 bool Scale_CanCut(int flags)
 {

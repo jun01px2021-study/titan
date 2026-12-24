@@ -151,7 +151,7 @@ describe("mvm star times", () => {
 		});
 	});
 
-	test("the extended upgrades have best times of their own and no stars from clears", async () => {
+	test("the extended upgrades have star times and best times of their own", async () => {
 		const sim = await server();
 		const long = { extendedUpgrades: true };
 		await clears(tenClears);
@@ -168,10 +168,30 @@ describe("mvm star times", () => {
 			mission: { best: 100 },
 			times: [400, 600, 800, 1000],
 		});
-		// The robots of the mission are the same: they give both star times.
+		// With the robots of the mission there are star times before the clears.
 		await read(sim, { ...long, load: LOAD });
 		expect((await read(sim, long)).times).toEqual(LOAD_TIMES);
-		expect(await NovusStarTimesModel.countDocuments({})).toBe(1);
+		// The run above is the tenth clear.
+		await clears(tenClears.slice(1), long);
+		expect(await updateStarTimes()).toEqual({ missions: 2, updated: 1 });
+		const rows = await NovusStarTimesModel.find({}).sort({ _id: 1 }).lean();
+		expect(rows).toMatchObject([
+			{ clears: 10, times: [400, 600, 800, 1000] },
+			{ clears: 10, extendedUpgrades: true, times: [500, 700, 900, 1200] },
+		]);
+		// Every run is rated again with the star times of its own group.
+		const own = await read(sim, long);
+		expect(own.clears).toBe(10);
+		expect(await rateAgain()).toMatchObject({ runs: 21 });
+		expect(
+			await NovusMissionCompletionModel.distinct("starTimes", long)
+		).toEqual([...new Set(own.times)].sort((a, b) => a - b));
+		expect(
+			await NovusMissionCompletionModel.countDocuments({
+				extendedUpgrades: { $ne: true },
+				starTimes: [400, 600, 800, 1000],
+			})
+		).toBe(10);
 	});
 
 	test("a mission is rated with its stored star times", async () => {

@@ -1,7 +1,7 @@
 // Tests of titan-mvm's pure robot scaling (titan-mvm/scale-pure.sp, #615, #1073, #1464): the cut
 // per defender, which robots of a wave stay, the most alive at once, the wave bar entries that may
-// be cut, the SpawnCount of a popfile line, the health of a tank on x1000, and the difficulty of a
-// mission (include/titan/difficulty.inc). Run by `bun run game:test:sm`.
+// be cut, the SpawnCount of a popfile line, when health grows with the upgrade spend (#1640), the
+// health of a tank on x1000, and the difficulty of a mission (include/titan/difficulty.inc). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_AliveCap", Test_AliveCap);
 	Tests_Run("Scale_CanCut", Test_CanCut);
 	Tests_Run("Scale_SpawnCountOf", Test_SpawnCountOf);
+	Tests_Run("Scale_ProgressRuns (#139, #1640)", Test_ProgressRuns);
 	Tests_Run("Scale_Extra and Scale_TierDamage (#1464)", Test_Extra);
 	Tests_Run("Scale_TankHealth and Scale_KeepShare (#1464)", Test_TankHealth);
 	Tests_Run("Scale_TankLimit and Scale_TankRate (#1698)", Test_TankLimit);
@@ -38,6 +39,23 @@ public void OnPluginStart()
 	Tests_Run("Titan_MissionTier (#1464)", Test_MissionTier);
 	Tests_Run("Titan_TierFactor without titan-mvm (#1464)", Test_TierFactor);
 	Tests_End();
+}
+
+void Test_ProgressRuns()
+{
+	// mode, Machine Attacks map, x1000, the x1000 setting, extended upgrades
+	AssertFalse("0: a Machine Attacks map", Scale_ProgressRuns(0, true, false, false, false));
+	AssertFalse("0: the extended upgrades", Scale_ProgressRuns(0, false, false, false, true));
+	AssertFalse("0: x1000", Scale_ProgressRuns(0, false, true, true, false));
+	AssertTrue("1: a Machine Attacks map", Scale_ProgressRuns(1, true, false, false, false));
+	AssertFalse("1: another map with TF2's own upgrades", Scale_ProgressRuns(1, false, false, false, false));
+	AssertTrue("1: another map with the extended upgrades", Scale_ProgressRuns(1, false, false, false, true));
+	AssertTrue("1: x1000", Scale_ProgressRuns(1, false, true, true, false));
+	AssertFalse("1: x1000 with its setting off", Scale_ProgressRuns(1, false, true, false, false));
+	AssertTrue("1: x1000 with the extended upgrades", Scale_ProgressRuns(1, false, true, true, true));
+	AssertFalse("1: the x1000 setting also counts for the extended upgrades", Scale_ProgressRuns(1, false, true, false, true));
+	AssertTrue("2: every map", Scale_ProgressRuns(2, false, false, false, false));
+	AssertTrue("2: x1000 with its setting off", Scale_ProgressRuns(2, false, true, false, false));
 }
 
 static int Hundredths(float value)

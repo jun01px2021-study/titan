@@ -1700,7 +1700,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_), 2 every mvm_ map",
+			"description": "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_) and while titan_mvm_extended_upgrades is in use, 2 every mvm_ map",
 			"max": "2",
 			"min": "0",
 			"name": "titan_mvm_scale_progress",

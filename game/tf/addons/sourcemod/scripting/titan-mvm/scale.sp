@@ -23,9 +23,9 @@
 // also grows with the credits the defenders have spent (titan_mvm_scale_progress_step percent per
 // titan_mvm_scale_progress_credits spent, on average per defender now on RED) and optionally per
 // wave, up to titan_mvm_scale_progress_cap. Spend is a drop in a defender's cash (upgrades,
-// canteens, buybacks), sampled each second; a failed wave puts it back to the wave start. On
-// Machine Attacks maps by default (their missions are one long wave, so it grows inside it), and
-// with TF2x1000 on every map, up to titan_mvm_scale_progress_x1000_cap (#1464).
+// canteens, buybacks), sampled each second; a failed wave puts it back to the wave start. By default on
+// Machine Attacks maps (one long wave, so it grows inside it), while the extended upgrades are on
+// (#1640), and with TF2x1000 on every map, up to titan_mvm_scale_progress_x1000_cap (#1464).
 
 static ConVar g_cvScale;
 static ConVar g_cvScaleHealth;
@@ -71,7 +71,7 @@ void Scale_Init()
 	g_cvScaleCount.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleAlive.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleTest.AddChangeHook(Scale_OnCvarChanged);
-	g_cvScaleProgress = CreateConVar("titan_mvm_scale_progress", "1", "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_), 2 every mvm_ map", _, true, 0.0, true, 2.0);
+	g_cvScaleProgress = CreateConVar("titan_mvm_scale_progress", "1", "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_) and while titan_mvm_extended_upgrades is in use, 2 every mvm_ map", _, true, 0.0, true, 2.0);
 	g_cvScaleProgressStep = CreateConVar("titan_mvm_scale_progress_step", "5", "Percent robot and tank health added per titan_mvm_scale_progress_credits spent per defender", _, true, 0.0, true, 50.0);
 	g_cvScaleProgressCredits = CreateConVar("titan_mvm_scale_progress_credits", "1000", "Credits spent per defender (on average) for one titan_mvm_scale_progress_step", _, true, 100.0, true, 100000.0);
 	g_cvScaleProgressWave = CreateConVar("titan_mvm_scale_progress_wave", "0", "Percent robot and tank health added per wave after the first", _, true, 0.0, true, 50.0);
@@ -333,11 +333,10 @@ void Scale_Announce()
 	Scale_ProgressWave();
 }
 
-/** Progress (#139) is on for this map: titan_mvm_scale_progress 2, or 1 on a Machine Attacks map or with TF2x1000. */
+/** Progress (#139) is on for this map and mission now, see Scale_ProgressRuns. */
 static bool Scale_ProgressOn()
 {
-	int mode = g_cvScaleProgress.IntValue;
-	return mode == 2 || (mode == 1 && (Mvm_MapContains("mvm_ma_") || ScaleX1000_Progress()));
+	return Scale_ProgressRuns(g_cvScaleProgress.IntValue, Mvm_MapContains("mvm_ma_"), Scale_X1000(), ScaleX1000_Progress(), UpExt_On());
 }
 
 /** 1 + `wavePercent` per wave after the first + `step` percent per whole `credits` spent, at most `cap`. */

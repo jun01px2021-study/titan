@@ -1,10 +1,10 @@
 // MvM star times (#1483): how fast a mission and each of its waves must be for
 // 2 to 5 stars. They are worked out from the robots of the loaded mission file,
 // which the game server sends, and from the recorded ranked clears of the same
-// mission, team size and x1000 setting (mvmStarPlan in @hype/game-contract has
-// the rules). `NovusStarTimes` keeps both. Without either a mission has no star
-// times, and nothing shows. Runs that finished before their mission had star
-// times are rated later by ./mvm-rate-again.ts.
+// mission, team size, x1000 setting and upgrade list (mvmStarPlan in
+// @hype/game-contract has the rules). `NovusStarTimes` keeps both. Without
+// either a mission has no star times, and nothing shows. Runs that finished
+// before their mission had star times are rated later by ./mvm-rate-again.ts.
 import {
 	type mongoose,
 	NovusMissionCompletionModel,
@@ -44,7 +44,18 @@ interface Loaded {
 	mods?: readonly string[];
 }
 
-const keyOf = ({ map, popfile, teamSize, x1000 }: TimeField): TimeField => ({
+/**
+ * The row of a field. Rows of TF2's own upgrades have no `extendedUpgrades`:
+ * null finds them, and is the same to the unique index.
+ */
+const keyOf = ({
+	extendedUpgrades,
+	map,
+	popfile,
+	teamSize,
+	x1000,
+}: TimeField) => ({
+	extendedUpgrades: extendedUpgrades ? true : null,
 	map,
 	popfile,
 	teamSize,
@@ -63,18 +74,15 @@ function readStored(
 		.lean<Stored>();
 }
 
-/**
- * Clears are runs without modifiers and with TF2's own upgrades: with a modifier
- * or the extended upgrade list on, only the robots count.
- */
+/** Clears are runs without modifiers: with one on, only the robots count. */
 function planFrom(
 	field: TimeField,
 	stored: Stored | null,
 	{ load, mods = [] }: Loaded
 ): MvmStarPlan | null {
-	const { extendedUpgrades, teamSize, x1000 } = field;
+	const { teamSize, x1000 } = field;
 	return mvmStarPlan({
-		cleared: extendedUpgrades || mods.length > 0 ? null : asTimes(stored),
+		cleared: mods.length > 0 ? null : asTimes(stored),
 		clears: stored?.clears ?? 0,
 		load: load ?? stored?.load ?? null,
 		team: { mods, teamSize, x1000 },
@@ -152,18 +160,19 @@ interface ClearedField {
 
 /**
  * Works out again what the recorded ranked clears ask for. A run counts once,
- * however many players it had; runs with the extended upgrade list never. With
- * enough clears the times change at most once per UTC day.
+ * however many players it had. With enough clears the times change at most once
+ * per UTC day.
  */
 export async function updateStarTimes(
 	now = new Date()
 ): Promise<{ missions: number; updated: number }> {
 	const day = utcDay(now);
 	const fields = await NovusMissionCompletionModel.aggregate<ClearedField>([
-		{ $match: { extendedUpgrades: { $ne: true }, unranked: "" } },
+		{ $match: { unranked: "" } },
 		{
 			$group: {
 				_id: {
+					extendedUpgrades: { $eq: ["$extendedUpgrades", true] },
 					map: "$map",
 					popfile: "$popfile",
 					sessionId: "$sessionId",
@@ -176,6 +185,7 @@ export async function updateStarTimes(
 		{
 			$group: {
 				_id: {
+					extendedUpgrades: "$_id.extendedUpgrades",
 					map: "$_id.map",
 					popfile: "$_id.popfile",
 					teamSize: "$_id.teamSize",
@@ -191,9 +201,8 @@ export async function updateStarTimes(
 		if (!target) {
 			continue;
 		}
-		const key = keyOf(_id);
 		// biome-ignore lint/performance/noAwaitInLoops: one mission after the other keeps the job light
-		const before = await readStored(key);
+		const before = await readStored(_id);
 		const known =
 			(before?.clears ?? 0) >= MVM_RATING.clearsNeeded ? asTimes(before) : null;
 		const same = before?.clears === clears.length && !known;
@@ -202,7 +211,7 @@ export async function updateStarTimes(
 		}
 		const times = known ? stepStarTimes(known, target) : target;
 		await NovusStarTimesModel.updateOne(
-			key,
+			keyOf(_id),
 			{ $set: { clears: clears.length, day, times } },
 			{ upsert: true }
 		);

@@ -66,12 +66,16 @@ export interface MissionWaveBest extends MissionRunWave {
 export interface MissionTimeMission {
 	/** The fastest ranked time at normal difficulty, `null` without one. */
 	bestSeconds: number | null;
+	/** The same with the extended upgrades. */
+	extendedBestSeconds: number | null;
+	/** The same at x1000 with the extended upgrades. */
+	extendedX1000BestSeconds: number | null;
 	/** Its popfile name, lower case: `mvm_coaltown_advanced`. */
 	id: string;
 	/** Map name, lower case. */
 	map: string;
 	name: string;
-	/** Ranked runs, both difficulties. */
+	/** Ranked runs, all groups together. */
 	runs: number;
 	tier: MissionTier;
 	/** `null` when nobody knows it yet. */
@@ -79,6 +83,46 @@ export interface MissionTimeMission {
 	/** The fastest ranked time at x1000, `null` when nobody finished it there. */
 	x1000BestSeconds: number | null;
 }
+
+/** Runs that are compared with each other: each group has its own board. */
+export const MISSION_TIME_GROUPS = [
+	{ best: "bestSeconds", extended: false, label: "Normal", x1000: false },
+	{ best: "x1000BestSeconds", extended: false, label: "x1000", x1000: true },
+	{
+		best: "extendedBestSeconds",
+		extended: true,
+		label: "Extended upgrades",
+		x1000: false,
+	},
+	{
+		best: "extendedX1000BestSeconds",
+		extended: true,
+		label: "x1000, extended upgrades",
+		x1000: true,
+	},
+] as const;
+
+export type MissionTimeGroup = (typeof MISSION_TIME_GROUPS)[number];
+
+/** The best time of each group. */
+export type MissionBestTimes = Pick<
+	MissionTimeMission,
+	MissionTimeGroup["best"]
+>;
+
+/** The group of a run or a board. */
+export const missionTimeGroup = (
+	x1000 = false,
+	extended = false
+): MissionTimeGroup =>
+	MISSION_TIME_GROUPS.find(
+		(group) => group.x1000 === x1000 && group.extended === extended
+	) ?? MISSION_TIME_GROUPS[0];
+
+/** The group a mission's page opens with: the first one with a time. */
+export const openingGroup = (mission: MissionBestTimes): MissionTimeGroup =>
+	MISSION_TIME_GROUPS.find(({ best }) => typeof mission[best] === "number") ??
+	MISSION_TIME_GROUPS[0];
 
 /** A map with missions. */
 export interface MissionTimeMap {
@@ -105,6 +149,8 @@ export interface MissionTimeSeason {
 
 /** GET /api/stats/leaderboards/missions/board: the fastest 25 teams. */
 export interface MissionTimesBoard {
+	/** The board shown is the one of runs with the extended upgrades. */
+	extended: boolean;
 	items: MissionTimeRow[];
 	mission: MissionTimeMission;
 	/** Every mission of the same map. */
@@ -117,7 +163,7 @@ export interface MissionTimesBoard {
 	seasons: MissionTimeSeason[];
 	/** The team size shown, `null` for any. */
 	team: number | null;
-	/** Team sizes with ranked runs at this difficulty. */
+	/** Team sizes with ranked runs in this group. */
 	teams: number[];
 	/** The best time of each wave, at the same choices. */
 	waves: MissionWaveBest[];
@@ -125,15 +171,17 @@ export interface MissionTimesBoard {
 	x1000: boolean;
 }
 
-/** A player's best ranked time on a mission, at one difficulty. */
+/** A player's best ranked time on a mission, in one group. */
 export interface PlayerMissionTime {
 	/** ISO time the mission was finished. */
 	completedAt: string;
+	/** Played with the extended upgrades. */
+	extended: boolean;
 	/** The mission's popfile name, lower case. */
 	id: string;
 	map: string;
 	name: string;
-	/** Nobody was faster at this difficulty. */
+	/** Nobody was faster in this group. */
 	record: boolean;
 	seconds: number;
 	/** Absent when the run was saved without them. */
@@ -146,6 +194,6 @@ export interface PlayerMissionTime {
 export interface PlayerMissionTimes {
 	/** The first 12. */
 	items: PlayerMissionTime[];
-	/** Missions with a time, each difficulty on its own. */
+	/** Missions with a time, each group on its own. */
 	total: number;
 }

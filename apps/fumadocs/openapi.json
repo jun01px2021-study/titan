@@ -60853,8 +60853,19 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"completedAt":{"type":"string"},"id":{"type":"string","description":"The mission's popfile name, lower case"},"map":{"type":"string"},"name":{"type":"string"},"record":{"type":"boolean","description":"Nobody was faster at this difficulty"},"seconds":{"type":"number"},"stars":{"type":"number"},"teamSize":{"type":"number"},"x1000":{"type":"boolean"}},
-												"required": ["completedAt","id","map","name","record","seconds","x1000"],
+												"properties": {
+													"completedAt": {"type":"string"},
+													"extended": {"type":"boolean","description":"Played with the extended upgrades"},
+													"id": {"type":"string","description":"The mission's popfile name, lower case"},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"record": {"type":"boolean","description":"Nobody was faster in this group"},
+													"seconds": {"type":"number"},
+													"stars": {"type":"number"},
+													"teamSize": {"type":"number"},
+													"x1000": {"type":"boolean"}
+												},
+												"required": ["completedAt","extended","id","map","name","record","seconds","x1000"],
 												"additionalProperties": false
 											}
 										},
@@ -60870,7 +60881,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["social"],
-				"summary": "A player's best ranked time on each MvM mission and difficulty, records first",
+				"summary": "A player's best ranked time on each MvM mission and group (normal, x1000, extended upgrades), records first",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
 			}
 		},
@@ -62492,15 +62503,17 @@
 												"type": "object",
 												"properties": {
 													"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+													"extendedBestSeconds": {"description":"The fastest time with the extended upgrades; null without one","type":["number","null"]},
+													"extendedX1000BestSeconds": {"description":"The fastest time at x1000 with the extended upgrades; null without one","type":["number","null"]},
 													"id": {"type":"string","description":"The mission's popfile name, lower case"},
 													"map": {"type":"string"},
 													"name": {"type":"string"},
-													"runs": {"type":"number","description":"Ranked runs, both difficulties"},
+													"runs": {"type":"number","description":"Ranked runs, all groups together"},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
-												"required": ["bestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+												"required": ["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 												"additionalProperties": false
 											}
 										},
@@ -62533,6 +62546,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"extended": {"type":"boolean","description":"The board shown is the one of runs with the extended upgrades"},
 										"items": {
 											"type": "array",
 											"items": {
@@ -62589,15 +62603,17 @@
 											"type": "object",
 											"properties": {
 												"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+												"extendedBestSeconds": {"description":"The fastest time with the extended upgrades; null without one","type":["number","null"]},
+												"extendedX1000BestSeconds": {"description":"The fastest time at x1000 with the extended upgrades; null without one","type":["number","null"]},
 												"id": {"type":"string","description":"The mission's popfile name, lower case"},
 												"map": {"type":"string"},
 												"name": {"type":"string"},
-												"runs": {"type":"number","description":"Ranked runs, both difficulties"},
+												"runs": {"type":"number","description":"Ranked runs, all groups together"},
 												"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 												"waves": {"description":"null when it is not known","type":["number","null"]},
 												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 											},
-											"required": ["bestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+											"required": ["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 											"additionalProperties": false
 										},
 										"missions": {
@@ -62606,15 +62622,17 @@
 												"type": "object",
 												"properties": {
 													"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+													"extendedBestSeconds": {"description":"The fastest time with the extended upgrades; null without one","type":["number","null"]},
+													"extendedX1000BestSeconds": {"description":"The fastest time at x1000 with the extended upgrades; null without one","type":["number","null"]},
 													"id": {"type":"string","description":"The mission's popfile name, lower case"},
 													"map": {"type":"string"},
 													"name": {"type":"string"},
-													"runs": {"type":"number","description":"Ranked runs, both difficulties"},
+													"runs": {"type":"number","description":"Ranked runs, all groups together"},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
-												"required": ["bestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+												"required": ["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 												"additionalProperties": false
 											},
 											"description": "Every mission of the same map"
@@ -62719,7 +62737,7 @@
 										},
 										"x1000": {"type":"boolean","description":"The board shown is the one of x1000 runs"}
 									},
-									"required": ["items","mission","missions","older","season","seasons","team","teams","waves","x1000"],
+									"required": ["extended","items","mission","missions","older","season","seasons","team","teams","waves","x1000"],
 									"additionalProperties": false
 								}
 							}
@@ -62732,12 +62750,13 @@
 				},
 				"tags": ["stats"],
 				"summary": "Fastest teams on an MvM mission (top 25), and on each wave",
-				"description": "The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
+				"description": "The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board; so are runs with the extended upgrades. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
 				"parameters": [
+					{"in":"query","name":"extended","required":false,"schema":{"description":"1: the board of runs with the extended upgrades","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name"}},
 					{"in":"query","name":"season","required":false,"schema":{"description":"Season number; without it all time","type":"integer","minimum":1,"maximum":1000}},
 					{"in":"query","name":"team","required":false,"schema":{"description":"Players of the run (1: solo); without it any team size","type":"integer","minimum":1,"maximum":100}},
-					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: the x1000 board; 0: normal difficulty. Without it x1000 only when the mission has no other times","type":"string","enum":["0","1"]}}
+					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: the x1000 board; 0: normal difficulty. Without both choices the first board with a time","type":"string","enum":["0","1"]}}
 				]
 			}
 		},

@@ -18,6 +18,10 @@ import { publicCache, SCOPE_ERRORS, withNameTags } from "./shared";
 const withTeamTags = (players: PlayerRef[]) =>
 	withNameTags(players.map((player) => ({ player })));
 
+/** A 0 or 1 of the address; without it the board picks. */
+const onOff = (value: "0" | "1" | undefined): boolean | undefined =>
+	value === undefined ? undefined : value === "1";
+
 export const missionTimeRoutes = new Hono<AppEnv>()
 	/** GET /missions?map=mvm_coaltown: the missions with their best times. */
 	.get(
@@ -38,12 +42,12 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 			return c.json(body);
 		}
 	)
-	/** GET /missions/board?mission=mvm_coaltown_advanced&team=1&x1000=1&season=2 */
+	/** GET /missions/board?mission=mvm_coaltown&team=1&x1000=1&extended=1 */
 	.get(
 		"/missions/board",
 		describe({
 			description:
-				"The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
+				"The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board; so are runs with the extended upgrades. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
 			errors: [...SCOPE_ERRORS, { code: "NOT_FOUND", status: 404 }],
 			response: missionTimesResponse,
 			summary: "Fastest teams on an MvM mission (top 25), and on each wave",
@@ -51,9 +55,9 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		}),
 		validate("query", missionTimesQuery),
 		async (c) => {
-			const { x1000, ...wanted } = c.req.valid("query");
+			const { extended, x1000, ...wanted } = c.req.valid("query");
 			const body = await missionTimesBoard(
-				{ ...wanted, x1000: x1000 === undefined ? undefined : x1000 === "1" },
+				{ ...wanted, extended: onOff(extended), x1000: onOff(x1000) },
 				withTeamTags
 			);
 			publicCache(c);

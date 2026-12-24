@@ -100,7 +100,10 @@ export const xpOf = async (steamId: string) =>
 	(await ProfileModel.findOne({ steamId }, { score: 1 }).lean())?.score ?? 0;
 
 /** Ranked clears of other runs: one row each, `seconds` long. */
-export async function clears(seconds: readonly number[]) {
+export async function clears(
+	seconds: readonly number[],
+	extra: { extendedUpgrades?: boolean } = {}
+) {
 	await NovusMissionCompletionModel.insertMany(
 		seconds.map((time, i) => ({
 			...FIELD,
@@ -111,6 +114,7 @@ export async function clears(seconds: readonly number[]) {
 			unranked: "",
 			waves: WAVES,
 			wavesPlayed: WAVES,
+			...extra,
 		}))
 	);
 }

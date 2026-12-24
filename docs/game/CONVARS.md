@@ -338,7 +338,7 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_scale_count` | `10` | 0 … 15 | Percent fewer plain robots per wave per defender below 6 (giants, tanks, support and mission robots all stay) |
 | `titan_mvm_scale_alive` | `10` | 0 … 10 | Percent fewer robots alive at once (tf_mvm_max_invaders) per defender below 6 |
 | `titan_mvm_scale_defenders` | `0` | 0 … 10 | Tests: scale as if this many defenders were on RED (0 counts the humans) |
-| `titan_mvm_scale_progress` | `1` | 0 … 2 | Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_), 2 every mvm_ map |
+| `titan_mvm_scale_progress` | `1` | 0 … 2 | Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_) and while titan_mvm_extended_upgrades is in use, 2 every mvm_ map |
 | `titan_mvm_scale_progress_step` | `5` | 0 … 50 | Percent robot and tank health added per titan_mvm_scale_progress_credits spent per defender |
 | `titan_mvm_scale_progress_credits` | `1000` | 100 … 100000 | Credits spent per defender (on average) for one titan_mvm_scale_progress_step |
 | `titan_mvm_scale_progress_wave` | `0` | 0 … 50 | Percent robot and tank health added per wave after the first |

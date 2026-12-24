@@ -1,4 +1,10 @@
-import type { MissionTimesBoard } from "@hype/contracts/mission-times";
+import {
+	MISSION_TIME_GROUPS,
+	type MissionTimeGroup,
+	type MissionTimesBoard,
+	missionTimeGroup,
+	openingGroup,
+} from "@hype/contracts/mission-times";
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import Link from "next/link";
 
@@ -31,22 +37,41 @@ import {
 
 const CHIPS = "page-bleed flex gap-1.5 overflow-x-auto py-1";
 
+/** What a group's runs are called after the mission's name. */
+const GROUP_NOTES: Record<MissionTimeGroup["best"], string> = {
+	bestSeconds: "",
+	extendedBestSeconds: " with the extended upgrades",
+	extendedX1000BestSeconds: " at x1000 with the extended upgrades",
+	x1000BestSeconds: " at x1000",
+};
+
 /**
  * Mission, difficulty, team size and season. Every choice is an address, so
  * a board can be shared; the other choices stay. The difficulty the page
- * opens with is left out of it.
+ * opens with is left out of it. Only difficulties with a time are offered.
  */
 function Choices({ board }: { board: MissionTimesBoard }) {
-	const { mission, missions, season, seasons, team, teams, x1000 } = board;
-	const opensAtX1000 =
-		mission.bestSeconds === null && mission.x1000BestSeconds !== null;
-	const href = (change: MissionChoice) => {
-		const choice = { season, team, x1000, ...change };
-		return missionTimesHref(mission.id, {
-			...choice,
-			x1000: choice.x1000 === opensAtX1000 ? undefined : choice.x1000,
+	const { mission, missions, season, seasons, team, teams } = board;
+	const shown = missionTimeGroup(board.x1000, board.extended);
+	const opening = openingGroup(mission);
+	const href = (
+		change: Pick<MissionChoice, "season" | "team">,
+		group: MissionTimeGroup = shown
+	) =>
+		missionTimesHref(mission.id, {
+			season,
+			team,
+			...change,
+			...(group === opening
+				? {}
+				: { extended: group.extended, x1000: group.x1000 }),
 		});
-	};
+	const groups = MISSION_TIME_GROUPS.filter(
+		(group) =>
+			group.best === "bestSeconds" ||
+			group === shown ||
+			typeof mission[group.best] === "number"
+	);
 	const sizes = [...new Set([...teams, ...(team === null ? [] : [team])])].sort(
 		(a, b) => a - b
 	);
@@ -81,14 +106,17 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 				) : null}
 				<RememberedReset />
 			</div>
-			{x1000 || mission.x1000BestSeconds !== null ? (
+			{groups.length > 1 ? (
 				<nav aria-label="Difficulty" className={CHIPS}>
-					<ScopeChip active={!x1000} href={href({ team: null, x1000: false })}>
-						Normal
-					</ScopeChip>
-					<ScopeChip active={x1000} href={href({ team: null, x1000: true })}>
-						x1000
-					</ScopeChip>
+					{groups.map((group) => (
+						<ScopeChip
+							active={group === shown}
+							href={href({ team: null }, group)}
+							key={group.best}
+						>
+							{group.label}
+						</ScopeChip>
+					))}
 				</nav>
 			) : null}
 			{sizes.length > 0 ? (
@@ -113,9 +141,11 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 
 /** The records of one mission: the fastest teams, then the best of each wave. */
 export function MissionBoard({ board }: { board: MissionTimesBoard }) {
-	const { items, mission, older, season, team, waves, x1000 } = board;
+	const { extended, items, mission, older, season, team, waves, x1000 } = board;
+	const group = missionTimeGroup(x1000, extended);
+	const choice = `${mission.id}:${group.best}:${team}:${season}`;
 	const map = prettyMap(mission.map);
-	const name = x1000 ? `${mission.name} at x1000` : mission.name;
+	const name = `${mission.name}${GROUP_NOTES[group.best]}`;
 	const facts = [
 		mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
 		mission.waves === null ? null : countLabel(mission.waves, "wave"),
@@ -148,7 +178,7 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 				/>
 			</div>
 			<RememberedList
-				choices="season team x1000"
+				choices="season team x1000 extended"
 				key={mission.id}
 				name="board-missions"
 			>
@@ -163,7 +193,7 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 									? "No ranked time with these choices yet."
 									: `Nobody has a ranked time on ${name} yet.`
 							}
-							key={`${mission.id}:${x1000}:${team}:${season}`}
+							key={choice}
 							rows={items}
 						/>
 					</section>
@@ -174,7 +204,7 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 							</MissionHeading>
 							<MissionWavesTable
 								caption={`Best time of each wave of ${name}`}
-								key={`${mission.id}:${x1000}:${team}:${season}`}
+								key={choice}
 								rows={waves}
 							/>
 						</section>
@@ -188,7 +218,7 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 							</p>
 							<MissionOlderTable
 								caption={`Older runs of ${name}`}
-								key={`${mission.id}:${x1000}:${team}:${season}`}
+								key={choice}
 								rows={older}
 							/>
 						</section>
