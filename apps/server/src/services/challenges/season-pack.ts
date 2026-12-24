@@ -26,7 +26,7 @@ import { APRIL_FOOLS_2027 } from "./april-fools-pack";
 import { NEW_YEAR_2027 } from "./new-year-pack";
 import { packRewards, writePackRewards } from "./pack-rewards";
 import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
-import { WEEK_11, WEEK_12, WEEK_13, WEEK_14 } from "./weekly-packs";
+import { WEEK_11, WEEK_12, WEEK_13, WEEK_14, WEEK_15 } from "./weekly-packs";
 
 // The season challenge check (scripts/game/season-challenges.test.ts) reads
 // every pack this module exports.
@@ -34,7 +34,7 @@ export { APRIL_FOOLS_2027 } from "./april-fools-pack";
 export { NEW_YEAR_2027 } from "./new-year-pack";
 export { rewardItems } from "./pack-rewards";
 export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
-export { WEEK_11, WEEK_12, WEEK_13, WEEK_14 } from "./weekly-packs";
+export { WEEK_11, WEEK_12, WEEK_13, WEEK_14, WEEK_15 } from "./weekly-packs";
 
 export interface SeasonChallenge {
 	description: string;
@@ -291,6 +291,7 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	WEEK_12,
 	WEEK_13,
 	WEEK_14,
+	WEEK_15,
 ];
 
 export type EnsurePackResult =

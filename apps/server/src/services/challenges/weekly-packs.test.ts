@@ -31,11 +31,12 @@ import {
 	WEEK_12,
 	WEEK_13,
 	WEEK_14,
+	WEEK_15,
 } from "./season-pack";
 
 setDefaultTimeout(60_000);
 
-const WEEKS = [WEEK_11, WEEK_12, WEEK_13, WEEK_14];
+const WEEKS = [WEEK_11, WEEK_12, WEEK_13, WEEK_14, WEEK_15];
 const DAY = 86_400_000;
 const NOW = new Date("2026-12-24T06:00:00Z");
 
@@ -68,9 +69,11 @@ test("each week has seven goals of its own name, and gets free in turn", () => {
 		expect(pack.challenges.every((c) => c.rewards?.length === 1)).toBe(true);
 	}
 	expect(WEEK_11.gemPrice ?? 0).toBe(0);
-	const free = [WEEK_12, WEEK_13, WEEK_14].map((p) => p.freeAt?.getTime() ?? 0);
+	const free = [WEEK_12, WEEK_13, WEEK_14, WEEK_15].map(
+		(p) => p.freeAt?.getTime() ?? 0
+	);
 	expect(free.map((at, i) => at - (free[0] ?? 0) - i * 7 * DAY)).toEqual([
-		0, 0, 0,
+		0, 0, 0, 0,
 	]);
 });
 

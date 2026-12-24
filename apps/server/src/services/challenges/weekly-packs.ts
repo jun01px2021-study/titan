@@ -290,3 +290,62 @@ export const WEEK_14 = week({
 	number: 14,
 	theme: "Treasure Hunt",
 });
+
+/**
+ * The casino week (titantf/titan#388). The names are casino games, the goals
+ * are played on the servers: luck and gambling games never count toward a
+ * contract (./arcade-pack.ts).
+ */
+export const WEEK_15 = week({
+	challenges: [
+		{
+			description: "Finish 1 contract from the board.",
+			module: "finish_job",
+			name: "Beginner's Luck",
+			points: 1,
+		},
+		{
+			description: "Destroy 21 giant robots in Mann vs. Machine.",
+			filter: { ...MVM, target: { ...ROBOTS, giant: true } },
+			module: "kill",
+			name: "Blackjack",
+			points: 21,
+		},
+		{
+			description: "Collect $5,000 in Mann vs. Machine.",
+			filter: MVM,
+			module: "collect_money",
+			name: "High Roller",
+			points: 5000,
+		},
+		{
+			description: "Place 3 bounties on other players.",
+			module: "place_bounty",
+			name: "High Stakes",
+			points: 3,
+		},
+		{
+			description: "Play 15 waves of Mann vs. Machine to the end, won or lost.",
+			module: "play_wave",
+			name: "Full House",
+			points: 15,
+		},
+		{
+			description: "Complete 2 Mann vs. Machine missions.",
+			filter: MVM,
+			module: "complete_mission",
+			name: "Double or Nothing",
+			points: 2,
+		},
+		{
+			description: "Open 3 supply chests on a server.",
+			module: "supply_chest",
+			name: "Jackpot",
+			points: 3,
+		},
+	],
+	freeAt: "2027-01-21T00:00:00Z",
+	line: "Giants, bounties and supply chests: the house does not always win.",
+	number: 15,
+	theme: "Casino Night",
+});
