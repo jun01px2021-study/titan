@@ -25,6 +25,12 @@ import { dudNuke } from "./dud-nuke-scene.js";
 import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
 import {
+	emoteEnlarger,
+	lootRadar,
+	royalDelivery,
+	spinTheWheel,
+} from "./event-items-scene.js";
+import {
 	callOfSentry,
 	launchpad,
 	riseFromTheDead,
@@ -93,6 +99,12 @@ import { redPacket } from "./red-packet-scene.js";
 import { robotHeads } from "./robot-heads-scene.js";
 import { simonSays } from "./simon-says-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
+import {
+	airDive,
+	chainLightning,
+	meteorShower,
+	spellCaller,
+} from "./spell-items-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
 import {
 	chatBubble,
@@ -120,11 +132,13 @@ interface ItemArt {
 }
 
 const items: Record<string, ItemArt> = {
+	"air-dive": airDive,
 	"bank-note": bankNote,
 	"bounty-balloon": bountyBalloon,
 	"bounty-head": bountyHead,
 	"call-of-sentry": callOfSentry,
 	"cash-magnet": cashMagnet,
+	"chain-lightning": chainLightning,
 	"change-class": changeClass,
 	"chaos-rtd": chaosRtd,
 	"chat-megaphone": chatMegaphone,
@@ -133,6 +147,7 @@ const items: Record<string, ItemArt> = {
 	"crumpkin-patch": crumpkinPatch,
 	deflator,
 	"dud-nuke": dudNuke,
+	"emote-enlarger": emoteEnlarger,
 	"emote-spray": emoteSpray,
 	"encore-ticket": encoreTicket,
 	floss,
@@ -154,9 +169,11 @@ const items: Record<string, ItemArt> = {
 	"legend-egg-6": legendEgg6,
 	"legend-egg-7": legendEgg7,
 	launchpad,
+	"loot-radar": lootRadar,
 	"lucky-rtd": luckyRtd,
 	"map-ballot": mapBallot,
 	"medal-shower": medalShower,
+	"meteor-shower": meteorShower,
 	"mvm-cash-pack": mvmCashPack,
 	"mvm-cash-pack-huge": mvmCashPackHuge,
 	"mvm-cash-pack-jackpot": mvmCashPackJackpot,
@@ -181,10 +198,13 @@ const items: Record<string, ItemArt> = {
 	"random-teleport": randomTeleport,
 	"red-packet": redPacket,
 	"rise-from-the-dead": riseFromTheDead,
+	"royal-delivery": royalDelivery,
 	"same-rtd": sameRtd,
 	shield,
 	"simon-says": simonSays,
 	"slender-disc": slenderDisc,
+	"spell-caller": spellCaller,
+	"spin-the-wheel": spinTheWheel,
 	"struck-by-lightning": struckByLightning,
 	"team-criticals": teamCriticals,
 	"title-resizer": titleResizer,
