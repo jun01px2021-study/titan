@@ -24,6 +24,7 @@ import {
 import { dropPlace, placeUnder } from "./comment-place";
 import { DoubleTapLike } from "./double-tap-like";
 import { GuestbookLine } from "./guestbook-line";
+import { HeadlineText } from "./headline-text";
 import { HomePinnedLine, useShownPin } from "./home-pin";
 import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
@@ -424,7 +425,7 @@ function PlainPostCard(props: CardProps) {
 			>
 				{event?.subtitle ? (
 					<p className="mt-0.5 text-[15px] text-muted-foreground leading-snug">
-						{event.subtitle}
+						<HeadlineText kind={post.kind}>{event.subtitle}</HeadlineText>
 					</p>
 				) : null}
 				{DELETED_TEXT[deleted] ? (

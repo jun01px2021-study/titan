@@ -15,6 +15,7 @@ import {
 	splitSubtitle,
 } from "./announcement-kinds";
 import { AuthorAvatar } from "./author";
+import { HeadlineText } from "./headline-text";
 import { ItemLink, MoreItems, moreItems } from "./post-items";
 import { TradeCards } from "./post-trades";
 import { SystemIcon } from "./system-icon";
@@ -130,13 +131,22 @@ function Picture({
 }
 
 /** The small line under the headline, with the count of the other items. */
-function SmallLine({ event, text }: { event: SystemEvent; text: string }) {
+function SmallLine({
+	event,
+	kind,
+	text,
+}: {
+	event: SystemEvent;
+	kind: string;
+	text: string;
+}) {
 	const item = bestItem(event);
 	// "Kept 2 rare weapons" does not say which: the best one's name does.
 	const words = text || (item && !event.subtitle ? itemLabel(item) : "");
 	return words || moreItems(event) > 0 ? (
 		<div className="ann-sub">
-			{words} <MoreItems event={event} />
+			<HeadlineText kind={kind}>{words}</HeadlineText>{" "}
+			<MoreItems event={event} />
 		</div>
 	) : null;
 }
@@ -189,13 +199,17 @@ export function AnnouncementBanner({
 						{isOver ? "Trade closed" : style.label}
 					</span>
 				</p>
-				{lead ? <p className="ann-lead">{lead}</p> : null}
+				{lead ? (
+					<p className="ann-lead">
+						<HeadlineText kind={post.kind}>{lead}</HeadlineText>
+					</p>
+				) : null}
 				<p className="ann-title">
 					<Link className="ann-link" href={event.href as Route}>
-						{big}
+						<HeadlineText kind={post.kind}>{big}</HeadlineText>
 					</Link>
 				</p>
-				<SmallLine event={event} text={sub} />
+				<SmallLine event={event} kind={post.kind} text={sub} />
 				{parts.progress ? <Meter progress={parts.progress} /> : null}
 				{parts.note ? <p className="ann-sub">{parts.note}</p> : null}
 				{isOver ? null : (

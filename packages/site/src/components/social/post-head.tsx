@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { EditedLabel } from "./edit-history";
+import { HeadlineText } from "./headline-text";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { postHref } from "./post-href";
 import { SystemIcon } from "./system-icon";
@@ -48,7 +49,7 @@ export function PostHeading({ post }: { post: FeedPost }) {
 				className="block font-bold text-[15px] leading-5 hover:underline"
 				href={event.href as Route}
 			>
-				{event.title}
+				<HeadlineText kind={post.kind}>{event.title}</HeadlineText>
 			</Link>
 		);
 	}

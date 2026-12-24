@@ -10,6 +10,7 @@ import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { CommentItem } from "@/components/social/comment-item";
+import { HeadlineText } from "@/components/social/headline-text";
 import {
 	compactOrNothing,
 	fullOrNothing,
@@ -83,7 +84,9 @@ function ParentHeading({ post }: { post: FeedPost }) {
 	}
 	return (
 		<span className="truncate font-medium text-sm">
-			{post.event?.title ?? "Titan"}
+			<HeadlineText kind={post.kind}>
+				{post.event?.title ?? "Titan"}
+			</HeadlineText>
 		</span>
 	);
 }
@@ -101,7 +104,7 @@ function ParentText({ post }: { post: FeedPost }) {
 	if (post.event && !post.html) {
 		return (
 			<p className="line-clamp-3 text-muted-foreground text-sm">
-				{post.event.subtitle}
+				<HeadlineText kind={post.kind}>{post.event.subtitle}</HeadlineText>
 			</p>
 		);
 	}
