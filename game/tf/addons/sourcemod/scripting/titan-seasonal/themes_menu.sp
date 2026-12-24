@@ -2,8 +2,8 @@
 // themes" under Server Commands in the admin menu (testmenu.sp of titan-admin).
 // First the theme, then for how long: this map now, this map always or every map
 // of this server until it is turned off. One admin at a time can also look at a
-// theme alone for a while: its sky and its fog. Its light is not in there, the
-// game has one light for everyone.
+// theme alone for a while: its sky, its colours and its fog. Its light is not in
+// there, the game has one light for everyone, nor is what falls.
 
 #define THEME_PREVIEW_TIME  20.0
 
@@ -127,11 +127,12 @@ static void ThemeMenu_Preview(int client, ThemeId theme)
 		return;
 	}
 	ThemeMenu_PreviewEnd();
-	Theme_SkyTo(client, theme);
 	Fog_Preview(client, theme);
+	Theme_SkyTo(client, theme);
+	ThemeColor_Preview(client, theme);
 	s_hPreview = CreateTimer(THEME_PREVIEW_TIME, Timer_ThemePreview, _, TIMER_FLAG_NO_MAPCHANGE);
-	Seasonal_Reply(client, "Only you see %s for %d seconds: its sky%s. The darker light comes when you choose it.", g_sThemeTitles[theme],
-		RoundToCeil(THEME_PREVIEW_TIME), g_bSnowSetting[client] ? " and its fog" : " (you have snow and fog off, see !snow)");
+	Seasonal_Reply(client, "Only you see %s for %d seconds: its sky, its colours%s. Its light and its weather come when you choose it.", g_sThemeTitles[theme],
+		RoundToCeil(THEME_PREVIEW_TIME), g_bSnowSetting[client] ? " and its fog, if it has one" : " (you have snow and fog off, see !snow)");
 }
 
 public Action Timer_ThemePreview(Handle timer)
@@ -145,6 +146,7 @@ public Action Timer_ThemePreview(Handle timer)
 void ThemeMenu_PreviewEnd()
 {
 	delete s_hPreview;
+	ThemeColor_PreviewEnd();
 	int client = Fog_PreviewClient();
 	if (client == 0)
 	{

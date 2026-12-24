@@ -34,13 +34,14 @@
 // players drop together (snowwatch.sp). The two kinds before it are gone from
 // the code: one map-wide func_precipitation crashed TF2 clients on big maps
 // (AttackonTeufort/AOT#94), and the particle system on each player's view is
-// the suspect of titantf/titan#900. Rain has only the unlimited client type, so there is none,
-// and ash is a haze without flakes.
+// the suspect of titantf/titan#900. Rain has only the unlimited client type there, so ours, the
+// leaves, the fireflies, the mist and the dust are a small cloud around each player
+// (weather_fall.sp, titantf/titan#1857): in the themes that have them, and with sm_weather rain. Ash is a haze without flakes.
 
 // What a Weather Machine may set (never rain, none or auto).
 static const bool g_bWeatherItem[] = { false, false, true, true, true, true, false };
 
-#define WEATHER_USAGE  "sm_weather <none|snow|ash|fog|storm|auto>"
+#define WEATHER_USAGE  "sm_weather <none|rain|snow|ash|fog|storm|auto>"
 
 #include "snowwatch.sp"
 #include "snowfall_entity.sp"
@@ -62,7 +63,8 @@ void Weather_Init()
 	SnowWatch_Init();
 	Snowfall_Init();
 	Snow_Init();
-	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_CONFIG, "Set this map's weather: sm_weather <none|snow|ash|fog|storm|auto>");
+	Fall_Init();
+	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_CONFIG, "Set this map's weather: sm_weather <none|rain|snow|ash|fog|storm|auto>");
 	HookEvent("player_spawn", Event_WeatherSpawn);
 	HookEvent("teamplay_round_start", Event_WeatherRoundStart, EventHookMode_PostNoCopy);
 	if (g_cvForceHoliday != null)
@@ -80,12 +82,14 @@ void Weather_OnMapStart()
 	s_bMapWeather = false;
 	Fog_OnMapStart();
 	Snow_OnMapStart();
+	Fall_OnMapStart();
 	Snowfall_OnMapStart();
 }
 
 /** Plugin unload: the snow and our fog go, players get the map's fog back. */
 void Weather_OnPluginEnd()
 {
+	Fall_Set(Fall_None);
 	Snow_SetFalling(false);
 	Snowfall_Set(false);
 	Fog_Set(Weather_None);
@@ -98,29 +102,51 @@ public void OnWeatherHolidayChanged(ConVar convar, const char[] oldValue, const 
 
 public void Event_WeatherRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
+	Theme_OnRoundStart();
 	Weather_Refresh();
 }
 
-/** The weather this map should have. */
+/** What should fall around the players: rain by hand, else what the theme of the map has. */
+static FallKind Weather_FallWanted()
+{
+	FallKind kind = Fall_None;
+	if (s_bWeatherOverride)
+	{
+		kind = s_eWeatherOverride == Weather_Rain ? Fall_Rain : Fall_None;
+	}
+	else
+	{
+		kind = Fall_OfTheme(Theme_Current());
+	}
+	return Fall_Can(kind) ? kind : Fall_None;
+}
+
+/** The weather this map should have. Leaves, fireflies, mist and dust are none, and no snow falls between them. */
 static WeatherType Weather_Wanted()
 {
 	if (s_bWeatherOverride)
 	{
 		return s_eWeatherOverride;
 	}
+	FallKind fall = Weather_FallWanted();
+	if (fall != Fall_None)
+	{
+		return fall == Fall_Rain ? Weather_Rain : Weather_None;
+	}
 	return Theme_Has(Theme_Current(), THEME_SNOWS) || Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
 }
 
-/** The look whose fog this map should have: a theme's comes before the Christmas one, snow at another time of year has none. */
+/** The look whose fog this map should have: a theme's comes before the Christmas one (or none, for a theme without fog); rain, and snow at another time of year, have none. */
 static WeatherType Weather_FogWanted()
 {
-	if (!s_bWeatherOverride || s_bMapWeather || s_eWeatherOverride == Weather_Snow)
+	bool rain = s_bWeatherOverride && s_eWeatherOverride == Weather_Rain;
+	if (!s_bWeatherOverride || s_bMapWeather || rain || s_eWeatherOverride == Weather_Snow)
 	{
 		if (Theme_Current() != Theme_None)
 		{
-			return Weather_Theme;
+			return Theme_HasFog(Theme_Current()) ? Weather_Theme : Weather_None;
 		}
-		return Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
+		return !rain && Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
 	}
 	return s_eWeatherOverride;
 }
@@ -141,7 +167,7 @@ static bool Weather_MapHasOwn()
 	return false;
 }
 
-/** Puts up or takes down the fog and the snow to match the wanted weather (cheap when nothing changed). */
+/** Puts up or takes down the fog, the snow, the rain and the leaves to match the wanted weather (cheap when nothing changed). */
 void Weather_Refresh()
 {
 	s_bMapWeather = Weather_MapHasOwn();
@@ -149,19 +175,21 @@ void Weather_Refresh()
 	Fog_Set(Weather_FogWanted());
 	Snowfall_Set(snow && Snowfall_Allowed());
 	Snow_SetFalling(snow && Snowfall_Allowed() && Snow_Allowed());
+	Fall_Set(s_bMapWeather ? Fall_None : Weather_FallWanted());
 }
 
 void Weather_OnClientDisconnect(int client)
 {
 	Snow_OnClientDisconnect(client);
+	Fall_OnClientDisconnect(client);
 	Fog_OnClientDisconnect(client);
 	Snowfall_UpdateTransmit(client);
 }
 
-/** Our snow falls on this map (Christmas, a Weather Machine or sm_weather snow). */
+/** Our snow, rain or leaves fall on this map (snowwatch.sp counts the players who drop meanwhile). */
 bool Weather_Snowing()
 {
-	return Snow_Falling() || Snowfall_On();
+	return Snow_Falling() || Snowfall_On() || Fall_Now() != Fall_None;
 }
 
 /** The player's `snow` setting changed (command, settings menu or website): show or hide it now. */
@@ -169,16 +197,21 @@ void Weather_ApplySetting(int client)
 {
 	Snowfall_UpdateTransmit(0);
 	Snow_Update(client);
+	Fall_Update(client);
 	if (Seasonal_IsHuman(client))
 	{
 		Fog_Apply(client);
 	}
 }
 
-/** The weather on this map right now: snow, or the look of the fog. */
+/** The weather on this map right now: rain, snow, or the look of the fog. */
 static WeatherType Weather_Current()
 {
-	if (Weather_Snowing())
+	if (Fall_Now() == Fall_Rain)
+	{
+		return Weather_Rain;
+	}
+	if (Snow_Falling() || Snowfall_On())
 	{
 		return Weather_Snow;
 	}
@@ -247,7 +280,9 @@ public any Native_StartWeather(Handle plugin, int numParams)
 /** player_spawn: a respawn resets the player's fog to the map's, so players with `snow` on get the weather's fog back. */
 public void Event_WeatherSpawn(Event event, const char[] name, bool dontBroadcast)
 {
+	Theme_SkyOwn(GetClientOfUserId(event.GetInt("userid")));
 	Snow_OnSpawn(GetClientOfUserId(event.GetInt("userid")));
+	Fall_OnSpawn(GetClientOfUserId(event.GetInt("userid")));
 	if (Fog_Look() != Weather_None)
 	{
 		RequestFrame(Frame_WeatherSpawn, event.GetInt("userid"));
@@ -282,21 +317,21 @@ public Action Command_SnowFog(int client, int args)
 	}
 	if (!g_bSnowSetting[client])
 	{
-		Seasonal_Reply(client, "Snow and fog are now hidden. Type !snow to show them again.");
+		Seasonal_Reply(client, "Snow, rain, leaves and fog are now hidden. Type !snow to show them again.");
 	}
-	else if (Weather_Current() != Weather_None || Fog_Look() != Weather_None)
+	else if (Weather_Snowing() || Fog_Look() != Weather_None)
 	{
-		Seasonal_Reply(client, "Snow and fog are now visible.");
+		Seasonal_Reply(client, "Snow, rain, leaves and fog are now visible.");
 	}
 	else
 	{
-		Seasonal_Reply(client, "Snow and fog are on. This map has neither right now.");
+		Seasonal_Reply(client, "Snow, rain, leaves and fog are on. This map has none of them right now.");
 	}
 	Weather_ApplySetting(client);
 	return Plugin_Handled;
 }
 
-/** sm_weather <none|snow|ash|fog|storm|auto>: this map's weather until it ends (auto = back to the calendar). */
+/** sm_weather <none|rain|snow|ash|fog|storm|auto>: this map's weather until it ends (auto = back to the calendar). */
 public Action Command_Weather(int client, int args)
 {
 	if (args < 1)
@@ -339,7 +374,7 @@ public Action Command_Weather(int client, int args)
 	}
 	if (Weather_Current() != Weather_Wanted())
 	{
-		Seasonal_Reply(client, "That weather could not start. There is no rain, and snow needs titan_weather_snowfall 1 (2 on MvM maps) and a map with open ground (it turns itself off when players drop together).");
+		Seasonal_Reply(client, "That weather could not start. Rain needs titan_weather_fall 1; snow needs titan_weather_snowfall 1 (2 on MvM maps) and open ground. Both turn off when players drop together.");
 		return Plugin_Handled;
 	}
 	Seasonal_Reply(client, "Weather is now %s.%s", g_sWeatherNames[Weather_Current()],

@@ -113,8 +113,8 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (68 commands). Run them
 | `sm_spawnhorde` |  | `n` | Raise a zombie horde where you stand |
 | `sm_spawnboss` |  | `n` | Spawn a random boss where you stand |
 | `sm_deleteboss` |  | `b` | Remove every boss on the map |
-| `sm_weather <none\|snow\|ash\|fog\|storm\|auto>` |  | `i` | Set this map's weather: sm_weather <none\|snow\|ash\|fog\|storm\|auto> |
-| `sm_theme <info\|night\|storm\|foggy\|sunset\|blizzard\|stormynight\|snowynight\|mistynight\|spooky\|twilight\|summer\|autumn\|frosty\|windy\|random\|off\|auto> [now\|next\|always\|every] [map]` |  | `i` | The sky, light and fog of a map: sm_theme <info\|night\|storm\|foggy\|sunset\|blizzard\|stormynight\|snowynight\|mistynight\|spooky\|twilight\|summer\|autumn\|frosty\|windy\|random\|off\|auto> [now\|next\|always\|every] [map] |
+| `sm_weather <none\|rain\|snow\|ash\|fog\|storm\|auto>` |  | `i` | Set this map's weather: sm_weather <none\|rain\|snow\|ash\|fog\|storm\|auto> |
+| `sm_theme <info\|a theme\|random\|off\|auto> [now\|next\|always\|every] [map]` |  | `i` | The sky, light and fog of a map: sm_theme <info\|a theme\|random\|off\|auto> [now\|next\|always\|every] [map] |
 | `sm_themes` |  | `i` | Menu to choose the sky, light and fog of this map or of every map |
 | `sm_spawnstatues` |  | `n` | Spawn the soldier statues where you stand |
 | `sm_newyear [utc offset] [seconds]` |  | `i` | New Year countdown: sm_newyear [preview \| info \| test [utc offset] [seconds] \| stop] |

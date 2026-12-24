@@ -1496,14 +1496,14 @@
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_weather <none/snow/ash/fog/storm/auto>",
-		"description": "Set this map's weather: sm_weather <none/snow/ash/fog/storm/auto>. Staff only (admin flag i)."
+		"command": "sm_weather <none/rain/snow/ash/fog/storm/auto>",
+		"description": "Set this map's weather: sm_weather <none/rain/snow/ash/fog/storm/auto>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_theme <info/night/…> [now/next/…] [map]",
-		"description": "The sky, light and fog of a map: sm_theme <info/night/storm/foggy/sunset/blizzard/stormynight/snowynight/mistynight/spooky/twilight/summer/autumn/frosty/windy/random/off/auto> [now/next/always/every] [map]. Staff only (admin flag i)."
+		"command": "sm_theme <info/a theme/random/off/auto> [now/next/always/every] [map]",
+		"description": "The sky, light and fog of a map: sm_theme <info/a theme/random/off/auto> [now/next/always/every] [map]. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",

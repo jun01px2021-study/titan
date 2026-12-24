@@ -18,8 +18,8 @@
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
-// weather (snow, fog, storm and ash, #1131, #1299), the themes of a map (themes_pure,
-// themes, themes_choose, themes_menu, themes_item, themes_report: another sky, light and fog,
+// weather (snow, fog, storm and ash, #1131, #1299; rain and falling leaves in weather_fall, #1857), the themes of a map (themes_pure,
+// themes, themes_color, themes_choose, themes_menu, themes_item, themes_report: another sky, light, fog and colours,
 // chosen with !themes, in the admin panel, with a Weather Machine or by the date: the night of
 // New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
@@ -95,8 +95,11 @@
 #include "titan-seasonal/weather_fog.sp"
 #include "titan-seasonal/snowfall_pure.sp"
 #include "titan-seasonal/snowfar_pure.sp"
+#include "titan-seasonal/weather_fall_pure.sp"
 #include "titan-seasonal/weather_snow.sp"
+#include "titan-seasonal/weather_fall.sp"
 #include "titan-seasonal/weather.sp"
+#include "titan-seasonal/themes_color.sp"
 #include "titan-seasonal/weather_snow_far.sp"
 #include "titan-seasonal/themes.sp"
 #include "titan-seasonal/themes_choose.sp"
@@ -267,8 +270,8 @@ public void OnPluginEnd()
 	Fireworks_Stop("stopped: plugin unloaded");
 	NewYear_OnPluginEnd(); // the sky clock and the show
 	Christmas_End(); // the letters in the sky
-	Theme_OnPluginEnd(); // the light, the sun and the far fog
-	Weather_OnPluginEnd(); // the precipitation and our fog
+	Theme_OnPluginEnd(); // the light, the sun, the colours and the far fog
+	Weather_OnPluginEnd(); // what falls and our fog
 }
 
 public void OnClientDisconnect(int client)

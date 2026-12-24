@@ -268,7 +268,7 @@ static bool Fog_Stormy()
 void Fog_Preview(int client, ThemeId theme)
 {
 	Fog_PreviewEnd();
-	if (theme != Theme_None)
+	if (theme != Theme_None && Theme_HasFog(theme))
 	{
 		Fog_Make(Weather_Theme, theme, FOG_PREVIEW_NAME); // no room for it: a preview without fog
 	}

@@ -1,5 +1,5 @@
 /**
- * Staff console: the theme of each game server's map, its sky, light and fog
+ * Staff console: the theme of each game server's map, its sky, light, fog and colours
  * (`/api/servers/admin/themes*`, titantf/titan#330).
  *
  * A choice goes to the server as an `sm_theme` command, the same one the
@@ -18,15 +18,15 @@ export interface ServerTheme {
 	title: string;
 }
 
-/** The themes of titan-seasonal/themes_pure.sp, in the order of its menu. */
+/** The themes of titan-seasonal/themes_table.sp, in the order of its menu. */
 export const SERVER_THEMES: readonly ServerTheme[] = [
 	{ hint: "Dark sky, dim light", name: "night", title: "Night" },
-	{ hint: "Grey clouds and lightning", name: "storm", title: "Storm" },
+	{ hint: "Grey clouds, rain and lightning", name: "storm", title: "Storm" },
 	{ hint: "Pale sky, thick fog", name: "foggy", title: "Foggy morning" },
 	{ hint: "Red evening sky", name: "sunset", title: "Sunset" },
 	{ hint: "White fog and snow", name: "blizzard", title: "Blizzard" },
 	{
-		hint: "The darkest one, with lightning",
+		hint: "The darkest one, with rain and lightning",
 		name: "stormynight",
 		title: "Stormy night",
 	},
@@ -35,9 +35,40 @@ export const SERVER_THEMES: readonly ServerTheme[] = [
 	{ hint: "Purple Halloween night", name: "spooky", title: "Spooky" },
 	{ hint: "Violet sky after sunset", name: "twilight", title: "Twilight" },
 	{ hint: "Bright and warm", name: "summer", title: "Summer" },
-	{ hint: "Orange haze", name: "autumn", title: "Autumn" },
+	{ hint: "Falling leaves, warm colours", name: "autumn", title: "Autumn" },
 	{ hint: "Clear, cold light", name: "frosty", title: "Frosty day" },
 	{ hint: "Sand in the air", name: "windy", title: "Windy and dusty" },
+	{
+		hint: "The night of Ghost Town, very dark",
+		name: "ghosttown",
+		title: "Ghost Town",
+	},
+	{
+		hint: "Heavy clouds, dark and grey",
+		name: "nightfall",
+		title: "Nightfall",
+	},
+	{ hint: "Black sky, very dark", name: "doublecross", title: "Double Cross" },
+	{ hint: "Overcast sky and rain", name: "rainy", title: "Rainy" },
+	{ hint: "Dark sky and rain", name: "rainynight", title: "Rainy night" },
+	{ hint: "Blue sky and rain", name: "sunshower", title: "Sun shower" },
+	{ hint: "Warm night with fireflies", name: "fireflies", title: "Fireflies" },
+	{ hint: "Last golden light, dark clouds", name: "dusk", title: "Dusk" },
+	{ hint: "Blue sky with small clouds", name: "spring", title: "Spring" },
+	{ hint: "Pale mountains and snow", name: "winter", title: "Winter" },
+	{
+		hint: "Purple night with falling leaves",
+		name: "harvestnight",
+		title: "Harvest night",
+	},
+	{
+		hint: "Orange glow and low mist",
+		name: "halloweennight",
+		title: "Halloween night",
+	},
+	{ hint: "Candy hills and bright light", name: "pyroland", title: "Pyroland" },
+	{ hint: "Pyroland in softer colours", name: "rainbow", title: "Rainbow" },
+	{ hint: "Sunlight through dark clouds", name: "island", title: "Island" },
 ];
 
 /** The map's own look. */

@@ -5,18 +5,22 @@
 // themes_pure.sp, who gets to choose in themes_choose.sp, the menu in
 // themes_menu.sp.
 //
-// What a theme changes, all of it with things TF2 has itself (no downloads, no
-// client commands, no screen overlays, no particles), and all of it on the map
-// that is running, without a new round:
+// What a theme changes, without client commands or screen overlays, and all of it
+// on the map that is running, without a new round:
 //   - the sky picture (sv_skyname). The server sends the new name to everyone, and
 //     TF2 compares it with the picture it has every time it draws the sky
-//     (R_DrawSkyBox), then loads the new one. Valve's skybox_swapper does the same;
+//     (R_DrawSkyBox), then loads the new one. Valve's skybox_swapper does the same.
+//     Pyroland's sky needs small files from our server: only players who fetch them
+//     get it (Theme_SkyOwn), the others see the closest one of the game;
 //   - the light of the map (light style 0). Players, robots and anything else
 //     that moves keep their own light, so they are as easy to see as before.
 //     On a running map it changes in small steps over a few seconds;
 //   - the fog: one of our own through weather_fog.sp, at most THEME_FOG_MAX, and
 //     the colour of the fog in the far scenery. Only for players with `snow` on
 //     (!snow, the settings menu, the website): the others keep the map's;
+//   - the colours: one or two colour files over the whole picture
+//     (themes_color.sp, titantf/titan#1857), a small download from our server;
+//   - leaves, rain or snow around each player (weather.sp), for those with `snow` on;
 //   - the glow of the sun goes out.
 // The map gives all of it back when the theme ends; the next map starts fresh.
 // The weather goes first (weather.sp): a storm at night has the storm's fog.
@@ -60,6 +64,16 @@ void Theme_OnMapStart()
 	char sky[64];
 	s_cvSky.GetString(sky, sizeof(sky));
 	ThemeMenu_OnMapStart();
+	ThemeColor_OnMapStart();
+	char path[PLATFORM_MAX_PATH];
+	for (int i = 0; i < sizeof(g_sThemeOwnSkies); i++)
+	{
+		for (int side = 0; side < sizeof(g_sThemeOwnSides); side++)
+		{
+			Format(path, sizeof(path), "materials/skybox/%s%s.vmt", g_sThemeOwnSkies[i], g_sThemeOwnSides[side]);
+			AddFileToDownloadsTable(path);
+		}
+	}
 	ThemeChoose_OnMapStart(sky);
 	if (s_eTheme == Theme_None && !StrEqual(sky, s_sMapSky, false) && Theme_IsOurSky(sky))
 	{
@@ -77,12 +91,33 @@ void Theme_OnPluginEnd()
 	}
 	s_eTheme = Theme_None;
 	Theme_SunBack();
+	ThemeColor_Set(Theme_None, true);
 	Theme_SkyFogAll();
+}
+
+/** A new round has made the map's entities again: the sun is back and our colours are gone. */
+void Theme_OnRoundStart()
+{
+	if (s_eTheme != Theme_None)
+	{
+		int left = 0;
+		for (int i = 0; i < s_iSunCount; i++)
+		{
+			if (EntRefToEntIndex(s_iSuns[i]) != INVALID_ENT_REFERENCE)
+			{
+				s_iSuns[left++] = s_iSuns[i];
+			}
+		}
+		s_iSunCount = left;
+		Theme_SunOut();
+	}
+	ThemeColor_OnRoundStart();
 }
 
 void Theme_OnClientDisconnect(int client)
 {
 	s_bSkyFogSet[client] = false;
+	ThemeColor_OnClientDisconnect(client);
 }
 
 /** The theme on this map, Theme_None for the map's own look. */
@@ -155,6 +190,10 @@ void Theme_Set(ThemeId theme, bool atOnce, const char[] why)
 	char sky[64];
 	Theme_SkyName(theme, sky, sizeof(sky));
 	s_cvSky.SetString(sky);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Theme_SkyOwn(client);
+	}
 	Theme_LightTo(theme == Theme_None ? THEME_LIGHT_MAP : Theme_LightFor(theme, s_iSun), atOnce);
 	if (theme == Theme_None)
 	{
@@ -165,17 +204,33 @@ void Theme_Set(ThemeId theme, bool atOnce, const char[] why)
 		Theme_SunOut();
 	}
 	Theme_SkyFogAll();
+	int colors = ThemeColor_Set(theme, atOnce);
 	if (!atOnce)
 	{
-		Weather_Refresh(); // the fog
+		Weather_Refresh(); // the fog, and what falls
 	}
-	LogMessage("Theme: %s on (%s): sky %s, light %c, %d suns out", g_sThemeNames[theme], why, sky, s_iLightGoal, s_iSunCount);
+	LogMessage("Theme: %s on (%s): sky %s, light %c, %d suns out, %d colour files", g_sThemeNames[theme], why, sky, s_iLightGoal, s_iSunCount, colors);
 }
 
 /** The sky picture of a theme, the map's own for Theme_None. */
 static void Theme_SkyName(ThemeId theme, char[] sky, int maxlen)
 {
-	strcopy(sky, maxlen, theme == Theme_None ? s_sMapSky : g_sThemeSky[theme]);
+	if (theme == Theme_None)
+	{
+		strcopy(sky, maxlen, s_sMapSky);
+		return;
+	}
+	Theme_SkyForAll(theme, sky, maxlen);
+}
+
+/** The sky of this map is a download of ours: this player gets it when their game has the files (asked once a map). */
+void Theme_SkyOwn(int client)
+{
+	ThemeId theme = client == Fog_PreviewClient() ? Fog_ThemeSeen(client) : s_eTheme;
+	if (theme != Theme_None && Theme_SkyIsOwn(theme) && Seasonal_IsHuman(client) && Fall_HasFiles(client))
+	{
+		s_cvSky.ReplicateToClient(client, g_sThemeSky[theme]);
+	}
 }
 
 /** Shows one player the sky of a theme; the others keep theirs (the preview of themes_menu.sp). */
@@ -184,6 +239,7 @@ void Theme_SkyTo(int client, ThemeId theme)
 	char sky[64];
 	Theme_SkyName(theme, sky, sizeof(sky));
 	s_cvSky.ReplicateToClient(client, sky);
+	Theme_SkyOwn(client);
 }
 
 static void Theme_LightTo(int goal, bool atOnce)
@@ -272,7 +328,7 @@ void Theme_SkyFog(int client)
 {
 	static const char props[][] = { "m_skybox3d.fog.colorPrimary", "m_skybox3d.fog.colorSecondary" };
 	ThemeId theme = Fog_ThemeSeen(client);
-	if (theme != Theme_None && g_bSnowSetting[client])
+	if (theme != Theme_None && Theme_HasFog(theme) && g_bSnowSetting[client])
 	{
 		int color = g_iThemeSkyFogColor[theme][0] | (g_iThemeSkyFogColor[theme][1] << 8)
 			| (g_iThemeSkyFogColor[theme][2] << 16) | (255 << 24);

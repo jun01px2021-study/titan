@@ -13,7 +13,7 @@ import {
 
 const PURE = readFileSync(
 	new URL(
-		"../../../game/tf/addons/sourcemod/scripting/titan-seasonal/themes_pure.sp",
+		"../../../game/tf/addons/sourcemod/scripting/titan-seasonal/themes_table.sp",
 		import.meta.url
 	),
 	"utf8"

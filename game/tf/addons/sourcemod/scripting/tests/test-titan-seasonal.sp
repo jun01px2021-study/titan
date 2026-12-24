@@ -5,7 +5,7 @@
 // season's spawn room music (titan-seasonal/spawntrack_pure.sp, #162); and, in
 // files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768),
 // the snow's boxes and limits (seasonal-snowfall.sp and seasonal-snowfar.sp, #1326), the themes of a map
-// (seasonal-themes.sp, #330, #1768) and the New Year contract (seasonal-newyear-contract.sp, #1684).
+// (seasonal-themes.sp, #330, #1768), the falling leaves and the rain (seasonal-fall.sp, #1857) and the New Year contract (seasonal-newyear-contract.sp, #1684).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -23,11 +23,13 @@
 #include "../titan-seasonal/fireworks_pure.sp"
 #include "../titan-seasonal/spawntrack_pure.sp"
 #include "../titan-seasonal/snowfall_pure.sp"
+#include "../titan-seasonal/weather_fall_pure.sp"
 #include "../titan-seasonal/snowfar_pure.sp"
 #include "seasonal-fireworks.sp"
 #include "seasonal-fireworks-show.sp"
 #include "seasonal-fireworks-sky.sp"
 #include "seasonal-snowfall.sp"
+#include "seasonal-fall.sp"
 #include "seasonal-snowfar.sp"
 #include "seasonal-themes.sp"
 #include "../titan-law/newyear_pure.sp"
@@ -61,6 +63,7 @@ public void OnPluginStart()
 	Tests_Run("Spawn room music", Test_SpawnTrack);
 	Fireworks_RunTests();
 	Snowfall_RunTests();
+	Fall_RunTests();
 	SnowFar_RunTests();
 	Themes_RunTests();
 	NewYearContract_RunTests();

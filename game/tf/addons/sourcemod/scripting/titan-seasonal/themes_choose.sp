@@ -17,8 +17,9 @@
 
 #define THEME_CHECK       10.0  // seconds from one look at the clock to the next
 #define THEME_SETTLED     30.0  // a map that has run this long is running, not starting
+#define THEME_NAMES_LINE  200   // letters of theme names in one line of chat
 #define THEME_FILE        "data/titan-themes.txt"
-#define THEME_USAGE       "sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]"
+#define THEME_USAGE       "sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]"
 
 enum ThemeWhere
 {
@@ -48,7 +49,7 @@ void ThemeChoose_Init()
 {
 	s_cvNight = CreateConVar("titan_newyear_night", "1", "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)", _, true, 0.0, true, 1.0);
 	s_cvNight.AddChangeHook(ConVar_ThemeNight);
-	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]");
+	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]");
 	CreateTimer(THEME_CHECK, Timer_Theme, _, TIMER_REPEAT);
 }
 
@@ -270,7 +271,23 @@ static KeyValues ThemeChoose_File()
 	return file;
 }
 
-/** sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]; a player who types only !theme gets the menu. */
+/** The names of all themes, in as many lines as they need. */
+static void ThemeChoose_Names(int client)
+{
+	char line[THEME_NAMES_LINE + 24];
+	strcopy(line, sizeof(line), "Themes:");
+	for (int i = 1; i < view_as<int>(Theme_Count); i++)
+	{
+		Format(line, sizeof(line), "%s %s", line, g_sThemeNames[i]);
+		if (strlen(line) >= THEME_NAMES_LINE || i == view_as<int>(Theme_Count) - 1)
+		{
+			Seasonal_Reply(client, "%s", line);
+			line[0] = '\0';
+		}
+	}
+}
+
+/** sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]; a player who types only !theme gets the menu. */
 public Action Command_Theme(int client, int args)
 {
 	if (args < 1 && client != 0)
@@ -292,6 +309,7 @@ public Action Command_Theme(int client, int args)
 		Seasonal_Reply(client, "Theme: %s (%s). Saved for this map: %s, for every map: %s. Chosen for the next map: %s.", g_sThemeTitles[Theme_Current()], why, saved, every, next);
 		Seasonal_Reply(client, "The map's own sky is %s, its sun %d%s.", sky, sun, Theme_MapIsNight() ? ", so it is night already" : "");
 		Seasonal_Reply(client, "%s", THEME_USAGE);
+		ThemeChoose_Names(client);
 		return Plugin_Handled;
 	}
 	int where = when[0] == '\0' ? 0 : -1;
@@ -306,6 +324,7 @@ public Action Command_Theme(int client, int args)
 	if (where == -1 || (choice == THEME_UNSET && !StrEqual(arg, "auto", false)))
 	{
 		Seasonal_Reply(client, "Usage: %s", THEME_USAGE);
+		ThemeChoose_Names(client);
 		return Plugin_Handled;
 	}
 	char map[PLATFORM_MAX_PATH];

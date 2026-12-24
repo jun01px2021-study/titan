@@ -7,6 +7,7 @@
 void Themes_RunTests()
 {
 	Tests_Run("Themes: the table", Test_ThemeTable);
+	Tests_Run("Themes: their colours and what falls", Test_ThemeColors);
 	Tests_Run("Themes: what an admin can choose", Test_ThemeChoices);
 	Tests_Run("Themes: who goes first", Test_ThemeOrder);
 	Tests_Run("Themes: what a Weather Machine offers", Test_ThemeItem);
@@ -23,7 +24,7 @@ void Test_ThemeTable()
 	AssertTrue("a line for each theme in every table", sizeof(g_sThemeNames) == count && sizeof(g_sThemeSky) == count
 		&& sizeof(g_iThemeLight) == count && sizeof(g_sThemeTitles) == count && sizeof(g_iThemeFogColor) == count
 		&& sizeof(g_flThemeFogStart) == count && sizeof(g_flThemeFogEnd) == count && sizeof(g_flThemeFogDensity) == count
-		&& sizeof(g_iThemeSkyFogColor) == count && sizeof(g_iThemeExtra) == count);
+		&& sizeof(g_iThemeSkyFogColor) == count && sizeof(g_iThemeExtra) == count && sizeof(g_sThemeColors) == count);
 	for (int i = 1; i < count; i++)
 	{
 		AssertTrue("a name that fits its buffers", g_sThemeNames[i][0] != '\0' && strlen(g_sThemeNames[i]) <= 15);
@@ -42,6 +43,43 @@ void Test_ThemeTable()
 	AssertFalse("the map's own look has nothing extra", Theme_Has(Theme_None, THEME_LIGHTNING | THEME_SNOWS));
 	AssertEq("capitals do not matter", view_as<int>(Theme_ByName("Night")), view_as<int>(Theme_Night));
 	AssertTrue("the night's own sky is a night sky", Theme_IsNightSky(g_sThemeSky[Theme_Night]));
+}
+
+void Test_ThemeColors()
+{
+	char files[THEME_COLOR_MOST][16];
+	for (int i = 0; i < view_as<int>(Theme_Count); i++)
+	{
+		int count = Theme_ColorFiles(view_as<ThemeId>(i), files);
+		AssertTrue("no more than fit", count <= THEME_COLOR_MOST);
+		for (int j = 0; j < count; j++)
+		{
+			bool known = false;
+			for (int k = 0; k < sizeof(g_sThemeColorFiles); k++)
+			{
+				known = known || StrEqual(files[j], g_sThemeColorFiles[k]);
+			}
+			AssertTrue(files[j], known);
+		}
+	}
+	AssertEq("the map's own look has none", Theme_ColorFiles(Theme_None, files), 0);
+	AssertEq("one for autumn", Theme_ColorFiles(Theme_Autumn, files), 1);
+	AssertStrEq("its own", files[0], "autumn");
+	AssertEq("two for a stormy night", Theme_ColorFiles(Theme_StormyNight, files), 2);
+	AssertStrEq("the storm's", files[0], "storm");
+	AssertStrEq("and the night's", files[1], "night");
+	AssertTrue("it rains in both storms", Theme_Has(Theme_Storm, THEME_RAINS) && Theme_Has(Theme_StormyNight, THEME_RAINS));
+	AssertTrue("leaves fall in autumn", Theme_Has(Theme_Autumn, THEME_LEAVES));
+	AssertFalse("clear air in autumn and summer", Theme_HasFog(Theme_Autumn) || Theme_HasFog(Theme_Summer) || Theme_HasFog(Theme_None));
+	AssertTrue("fog at night", Theme_HasFog(Theme_Night));
+	AssertTrue("each has its own in the air", Theme_Has(Theme_Fireflies, THEME_FIREFLIES) && Theme_Has(Theme_MistyNight, THEME_MIST) && Theme_Has(Theme_Windy, THEME_DUST));
+	char sky[64];
+	Theme_SkyForAll(Theme_GhostTown, sky, sizeof(sky));
+	AssertStrEq("Ghost Town's sky", sky, "sky_night_01");
+	AssertFalse("comes with the game", Theme_SkyIsOwn(Theme_GhostTown) || Theme_SkyIsOwn(Theme_None));
+	AssertTrue("Pyroland's is a download", Theme_SkyIsOwn(Theme_Pyroland));
+	Theme_SkyForAll(Theme_Pyroland, sky, sizeof(sky));
+	AssertStrEq("so the server has one of the game", sky, "sky_rainbow_01");
 }
 
 void Test_ThemeChoices()
@@ -93,7 +131,7 @@ void Test_ThemeOrder()
 
 void Test_ThemeItem()
 {
-	static const ThemeId out[] = { Theme_None, Theme_Foggy, Theme_Blizzard, Theme_StormyNight, Theme_MistyNight, Theme_Count };
+	static const ThemeId out[] = { Theme_None, Theme_Foggy, Theme_Blizzard, Theme_StormyNight, Theme_MistyNight, Theme_GhostTown, Theme_DoubleCross, Theme_Count };
 	int count = 0;
 	for (int i = 1; i < view_as<int>(Theme_Count); i++)
 	{
@@ -103,7 +141,7 @@ void Test_ThemeItem()
 			AssertTrue("light enough, and no fog that hides anyone", g_iThemeLight[i] >= THEME_ITEM_LIGHT && g_flThemeFogEnd[i] >= THEME_ITEM_FOG);
 		}
 	}
-	AssertEq("ten themes", count, 10);
+	AssertEq("23 themes", count, 23);
 	for (int i = 0; i < sizeof(out); i++)
 	{
 		AssertFalse("not this one", Theme_ForItem(out[i], false));

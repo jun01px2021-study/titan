@@ -307,14 +307,14 @@
 			"plugin": "titan-seasonal"
 		},
 		{
-			"args": "<none|snow|ash|fog|storm|auto>",
-			"description": "Set this map's weather: sm_weather <none|snow|ash|fog|storm|auto>",
+			"args": "<none|rain|snow|ash|fog|storm|auto>",
+			"description": "Set this map's weather: sm_weather <none|rain|snow|ash|fog|storm|auto>",
 			"name": "sm_weather",
 			"plugin": "titan-seasonal"
 		},
 		{
-			"args": "<info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]",
-			"description": "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]",
+			"args": "<info|a theme|random|off|auto> [now|next|always|every] [map]",
+			"description": "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]",
 			"name": "sm_theme",
 			"plugin": "titan-seasonal"
 		},
@@ -2584,6 +2584,22 @@
 			"max": "float(MAXPLAYERS)",
 			"min": "0",
 			"name": "titan_weather_snow_max",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "1 = leaves, rain, fireflies, mist and dust are around each player in the themes that have them, and rain with sm_weather rain (titantf/titan#1857). Goes off with the snow when players drop.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_weather_fall",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "24",
+			"description": "Most players with leaves, rain, fireflies, mist or dust around them at once (one entity each, sent to that player only).",
+			"max": "float(MAXPLAYERS)",
+			"min": "0",
+			"name": "titan_weather_fall_max",
 			"plugin": "titan-seasonal"
 		},
 		{
