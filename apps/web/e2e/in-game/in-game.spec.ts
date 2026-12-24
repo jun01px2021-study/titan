@@ -144,13 +144,21 @@ const newPage = async (): Promise<Page> => {
 	return page;
 };
 
-/** The page's text once its reads have settled. */
-async function settledText(page: Page): Promise<string> {
+/** The page's text once its reads have settled, and `line` is there if given. */
+async function settledText(page: Page, line?: string): Promise<string> {
 	await page.waitForLoadState("load");
 	// Live pages keep a stream open, so this may never come: enough is enough.
 	await page
 		.waitForLoadState("networkidle", { timeout: 4000 })
 		.catch(() => undefined);
+	if (line) {
+		// A refused read can be drawn a moment after the network went quiet.
+		await page
+			.getByText(line)
+			.first()
+			.waitFor({ timeout: 10_000 })
+			.catch(() => undefined);
+	}
 	return page.locator("body").innerText();
 }
 
@@ -225,7 +233,8 @@ test("every menu page loads in game", async () => {
 		page.on("response", listen);
 		try {
 			const res = await page.goto(href, { waitUntil: "domcontentloaded" });
-			const text = await settledText(page);
+			const needsSteam = NEEDS_STEAM.includes(href);
+			const text = await settledText(page, needsSteam ? LINE : undefined);
 			if (!res || res.status() >= 400) {
 				wrong.push(`${href}: answered ${res?.status()}`);
 			}
@@ -240,7 +249,7 @@ test("every menu page loads in game", async () => {
 			if (asks || refused.length > 0) {
 				limited.push(`${href} (${asks ? "asks" : "silent"}) ${refused}`);
 			}
-			if (asks !== NEEDS_STEAM.includes(href)) {
+			if (asks !== needsSteam) {
 				wrong.push(
 					`${href}: ${asks ? "asks" : "does not ask"} for Steam ${refused}`
 				);

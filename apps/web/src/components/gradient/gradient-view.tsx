@@ -102,7 +102,9 @@ export function GradientView({
 		<div
 			// The backdrop is fixed to the window, so the layout's page top shows
 			// it too: the card is centred in the space under that page top.
-			className="relative flex min-h-[calc(100svh-var(--shell-chrome)-var(--page-top))] items-center justify-center px-4 pb-10 md:px-8"
+			// `isolate` keeps the backdrop above the page's own background, also
+			// for tools that measure the text's contrast.
+			className="relative isolate flex min-h-[calc(100svh-var(--shell-chrome)-var(--page-top))] items-center justify-center px-4 pb-10 md:px-8"
 			data-shell-wide=""
 			style={vars}
 		>
