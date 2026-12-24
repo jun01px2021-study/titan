@@ -103,6 +103,33 @@ describe("staff and the MvM records", () => {
 		expect(await marksOf(id)).toEqual(["late", undefined]);
 	});
 
+	test("another reason stays, also when nobody noted it", async () => {
+		const id = await saveRun({ invalid: "command", unranked: "settings" });
+		expect((await mark(id, true)).status).toBe(200);
+		expect(await marksOf(id)).toEqual(["settings", undefined]);
+	});
+
+	test("a run nobody finished counts again with its waves", async () => {
+		const sessionId = new mongoose.Types.ObjectId();
+		const wave = { ...ROW, playedAt: new Date(), sessionId, success: true };
+		await NovusWaveModel.collection.insertMany([
+			{ ...wave, unranked: "", wave: 1 },
+			{
+				...wave,
+				invalid: "command",
+				invalidWave: 2,
+				unranked: "admin",
+				validUnranked: "",
+				wave: 2,
+			},
+		]);
+		const id = String(sessionId);
+		expect((await mark(id, true)).status).toBe(200);
+		const left = { $or: [{ invalid: { $ne: null } }, { unranked: "admin" }] };
+		expect(await NovusWaveModel.countDocuments(left)).toBe(0);
+		expect((await mark(id, true)).status).toBe(409);
+	});
+
 	test("not for players, and only for a saved run", async () => {
 		const id = await saveRun({ unranked: "" });
 		const player = await makeUser("user");

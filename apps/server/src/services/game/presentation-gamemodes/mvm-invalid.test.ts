@@ -81,6 +81,13 @@ describe("judged", () => {
 		expect(
 			judged({ invalid: { reason: "god", wave: 3 }, unranked: "late" })
 		).toMatchObject({ unranked: "late", validUnranked: "late" });
+		// Another reason stays, also one that is a mark of its own.
+		expect(
+			judged({ invalid: { reason: "command", wave: 3 }, unranked: "settings" })
+		).toMatchObject({ unranked: "admin", validUnranked: "settings" });
+		expect(
+			judged({ invalid: { reason: "command", wave: 3 }, unranked: "cheats" })
+		).toMatchObject({ unranked: "admin", validUnranked: "cheats" });
 		// The word a plugin adds for websites from before the reasons is none.
 		expect(
 			judged({ invalid: { reason: "god", wave: 3 }, unranked: "admin" })

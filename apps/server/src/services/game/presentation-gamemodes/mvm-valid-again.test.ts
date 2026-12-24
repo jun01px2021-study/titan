@@ -1,0 +1,158 @@
+// MvM runs that count again (#1982): what they missed is paid once, by the
+// rules of a ranked run, and the runs that are invalid through us come back.
+import {
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	setDefaultTimeout,
+	test,
+} from "bun:test";
+import {
+	NovusMissionCompletionModel,
+	NovusWaveModel,
+	ServerLogModel,
+} from "@hype/db";
+
+import type { App } from "../../../app";
+import { setRunValid } from "../../admin/mission-runs";
+import {
+	A,
+	complete,
+	known,
+	mvmServer,
+	playWaves,
+	RUN,
+	run,
+	xpOf,
+} from "../testing/mvm";
+import { clearGameDb, setupGameTests } from "../testing/setup";
+import type { SimServer } from "../testing/sim";
+import { restoreRuns } from "./mvm-wronged-runs";
+
+const STAFF = { id: null, name: "Staff" };
+const REASON = "A command of ours made it invalid.";
+const INVALID = { invalid: { reason: "command", wave: 2 }, unranked: "admin" };
+const HOUR_MS = 3_600_000;
+
+let app: App;
+
+setDefaultTimeout(30_000);
+
+beforeAll(async () => {
+	app = await setupGameTests([
+		"NovusMap",
+		"NovusMission",
+		"NovusMissionCompletion",
+		"NovusSession",
+		"NovusStarTimes",
+		"NovusWave",
+	]);
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+});
+
+/** Plays a mission to its end; the id of the run and the XP it paid A. */
+async function finish(
+	sim: SimServer,
+	sessionKey: string,
+	extra: Record<string, unknown> = {}
+) {
+	const before = await xpOf(A);
+	await playWaves(sim, sessionKey);
+	const result = await run(
+		sim,
+		"mvm.mission.complete",
+		complete(sessionKey, extra)
+	);
+	const { sessionId } = result as unknown as { sessionId: string };
+	return { id: sessionId, paid: (await xpOf(A)) - before };
+}
+
+const setValid = (id: string, valid: boolean) =>
+	setRunValid(STAFF, id, { reason: REASON, valid });
+
+const rowOfA = (sessionId: string) =>
+	NovusMissionCompletionModel.findOne({ sessionId, steamId: A }).lean();
+
+describe("a run that counts again", () => {
+	test("pays what a ranked run pays, once", async () => {
+		const sim = await mvmServer(app);
+		await known();
+		const ranked = await finish(sim, "session-one");
+		expect(ranked.paid).toBeGreaterThan(0);
+		const { id, paid } = await finish(sim, "session-two", INVALID);
+		expect(paid).toBe(0);
+		const before = await xpOf(A);
+		await setValid(id, true);
+		expect((await xpOf(A)) - before).toBe(ranked.paid);
+		expect(await rowOfA(id)).toMatchObject({
+			bonusXp: ranked.paid,
+			stars: 5,
+			unranked: "",
+		});
+		await setValid(id, false);
+		await setValid(id, true);
+		expect((await xpOf(A)) - before).toBe(ranked.paid);
+	});
+
+	test("pays nothing when it is unranked for another reason", async () => {
+		const sim = await mvmServer(app);
+		await known();
+		const { id } = await finish(sim, "session-one", {
+			...INVALID,
+			unranked: "settings",
+		});
+		const before = await xpOf(A);
+		await setValid(id, true);
+		expect(await xpOf(A)).toBe(before);
+		expect(await rowOfA(id)).toMatchObject({
+			bonusXp: 0,
+			unranked: "settings",
+		});
+	});
+});
+
+describe("runs that are invalid through us", () => {
+	const restore = (id: string, now?: Date) =>
+		restoreRuns(now, [{ id, reason: REASON }]);
+
+	test("count again once they are finished, with a line in the staff log", async () => {
+		const sim = await mvmServer(app);
+		await known();
+		const { id } = await finish(sim, "session-one", INVALID);
+		expect(await restore(id)).toEqual({ restored: 1 });
+		expect(await restore(id)).toEqual({ restored: 0 });
+		expect((await rowOfA(id))?.invalid).toBeUndefined();
+		const logs = await ServerLogModel.find({ message: { $regex: id } }).lean();
+		expect(logs).toHaveLength(1);
+		expect(logs[0]?.message).toContain(REASON);
+	});
+
+	test("without a finish they wait until an hour after the last wave", async () => {
+		const sim = await mvmServer(app);
+		await run(sim, "mvm.wave", {
+			...RUN,
+			...INVALID,
+			durationSec: 100,
+			players: [{ class: 1, steamId: A }],
+			sessionKey: "session-one",
+			success: true,
+			wave: 2,
+		});
+		const wave = await NovusWaveModel.findOne({}).lean();
+		const id = String(wave?.sessionId);
+		const played = wave?.playedAt.getTime() ?? 0;
+		expect(await restore(id, new Date(played + HOUR_MS / 2))).toEqual({
+			restored: 0,
+		});
+		expect(await restore(id, new Date(played + 2 * HOUR_MS))).toEqual({
+			restored: 1,
+		});
+		expect(await NovusWaveModel.findOne({}).lean()).toMatchObject({
+			unranked: "",
+		});
+	});
+});

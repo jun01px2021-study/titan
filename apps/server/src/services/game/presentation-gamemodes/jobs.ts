@@ -13,6 +13,7 @@ import { nameInvalidRuns } from "./mvm-invalid";
 import { rateAgain } from "./mvm-rate-again";
 import { updateStarTimes } from "./mvm-star-times";
 import { retimeRuns } from "./mvm-won-times";
+import { restoreRuns } from "./mvm-wronged-runs";
 
 /**
  * `legends-fold` (every 10 min): folds legend pool deltas an interrupted
@@ -108,7 +109,8 @@ export const legendsBadgesJob = defineJob({
  * rates the runs that were finished before their mission had star times
  * (./mvm-rate-again.ts). Last it finds the mission of runs from before the
  * ranked rules (services/stats/old-runs.ts, #1443), and names the reason of
- * runs with cheats from before the reasons (./mvm-invalid.ts, #1831).
+ * runs with cheats from before the reasons (./mvm-invalid.ts, #1831). Runs that
+ * are invalid through us count again when they are over (./mvm-wronged-runs.ts).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
@@ -119,6 +121,7 @@ export const mvmStarTimesJob = defineJob({
 			...(await rateAgain()),
 			...(await nameOldRuns()),
 			...(await nameInvalidRuns()),
+			...(await restoreRuns()),
 		};
 		if (
 			Object.entries(result).some(([key, n]) => key !== "missions" && n > 0)

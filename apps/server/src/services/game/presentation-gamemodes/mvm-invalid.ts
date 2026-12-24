@@ -50,8 +50,12 @@ export function judged({
 				unranked === "late"
 					? unranked
 					: (UNRANKED_WORD[invalid.reason] ?? "admin"),
-			// "admin" and the like say no more than `invalid`: valid again, the run is ranked.
-			validUnranked: NAMED[unranked ?? ""] ? "" : (unranked ?? ""),
+			// "admin" is what a plugin says when the run has no other reason: valid
+			// again, it is ranked. The word of the same reason says no more either.
+			validUnranked:
+				unranked === "admin" || NAMED[unranked ?? ""] === invalid.reason
+					? ""
+					: (unranked ?? ""),
 		};
 	}
 	const named = NAMED[unranked ?? ""];
