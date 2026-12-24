@@ -1,0 +1,236 @@
+use std::fs::File;
+use std::io::Write;
+use std::path::Path;
+
+use zip::write::SimpleFileOptions;
+use zip::CompressionMethod;
+
+use super::restore::{apply_moves, prune_old_dirs, restore_blocking, unique_dir};
+use super::{write_zip, MARKER};
+use crate::error::AppError;
+use crate::tf2::Tf2Install;
+
+fn fake_tf2(root: &Path) -> Tf2Install {
+    let tf = root.join("tf");
+    std::fs::create_dir_all(tf.join("custom")).expect("mkdir");
+    Tf2Install {
+        game_dir: root.to_path_buf(),
+        custom_dir: tf.join("custom"),
+        tf_dir: tf,
+        patch_version: None,
+        source: "manual",
+    }
+}
+
+fn marker() -> Vec<u8> {
+    br#"{"app":"titan-desktop","version":"0.1.0","createdAt":0,"files":1}"#.to_vec()
+}
+
+/// (name, data); `None` data = directory entry.
+type Entry<'a> = (&'a str, Option<&'a [u8]>);
+
+/// Builds a zip from entries.
+fn make_zip(path: &Path, entries: &[Entry<'_>]) {
+    let mut zip = zip::ZipWriter::new(File::create(path).expect("create"));
+    for (name, data) in entries {
+        match data {
+            Some(data) => {
+                zip.start_file(*name, SimpleFileOptions::default()).expect("start");
+                zip.write_all(data).expect("write");
+            }
+            None => zip.add_directory(*name, SimpleFileOptions::default()).expect("dir"),
+        }
+    }
+    zip.finish().expect("finish");
+}
+
+fn staging_is_clean(tf2: &Tf2Install) -> bool {
+    std::fs::read_dir(tf2.restore_staging_dir()).map_or(true, |mut d| d.next().is_none())
+}
+
+#[test]
+fn backup_and_restore_roundtrip_keeps_titan_packs() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    std::fs::create_dir_all(tf2.custom_dir.join("hud/resource")).expect("mkdir");
+    std::fs::write(tf2.custom_dir.join("hud/resource/a.res"), "A").expect("write");
+    std::fs::create_dir_all(tf2.custom_dir.join("titan-core")).expect("mkdir");
+    std::fs::write(tf2.custom_dir.join("titan-core/big.vtf"), "B").expect("write");
+    std::fs::create_dir_all(tf2.disabled_dir().join("old")).expect("mkdir");
+    std::fs::write(tf2.disabled_dir().join("old/x.cfg"), "X").expect("write");
+
+    let zip = dir.path().join("b.zip");
+    let n = write_zip(&tf2, &zip, false, |_, _| {}).expect("zip");
+    assert_eq!(n, 2, "titan packs are skipped");
+
+    std::fs::write(tf2.custom_dir.join("hud/resource/a.res"), "CHANGED").expect("write");
+    std::fs::create_dir_all(tf2.disabled_dir().join("titan-maps")).expect("mkdir");
+    std::fs::write(tf2.disabled_dir().join("titan-maps/m.bsp"), "M").expect("write");
+    let report = restore_blocking(&tf2, &zip, |_, _| {}).expect("restore");
+    assert_eq!(report.files, 2);
+    assert_eq!(
+        std::fs::read_to_string(tf2.custom_dir.join("hud/resource/a.res")).expect("read"),
+        "A"
+    );
+    assert!(tf2.disabled_dir().join("old/x.cfg").is_file());
+    // Installed packs stay where they were.
+    assert!(tf2.custom_dir.join("titan-core/big.vtf").is_file());
+    assert!(tf2.disabled_dir().join("titan-maps/m.bsp").is_file());
+    let previous = report.previous.expect("previous kept");
+    assert!(previous.starts_with(tf2.pre_restore_dir()));
+    assert_eq!(
+        std::fs::read_to_string(previous.join("custom/hud/resource/a.res")).expect("read"),
+        "CHANGED"
+    );
+    assert!(!previous.join("custom/titan-core").exists());
+    assert!(staging_is_clean(&tf2));
+}
+
+#[test]
+fn rejects_zip_slip_and_foreign_entries() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    let m = marker();
+    let ok: Entry<'_> = ("custom/hud/a.res", Some(b"x"));
+    let cases: [Vec<Entry<'_>>; 5] = [
+        vec![(MARKER, Some(&m)), ok, ("../evil.txt", Some(b"x"))],
+        vec![(MARKER, Some(&m)), ok, ("bin/evil.dll", Some(b"x"))],
+        // Directory entries are validated too.
+        vec![(MARKER, Some(&m)), ok, ("bin/", None)],
+        vec![(MARKER, Some(&m)), ok, ("custom/con/a.txt", Some(b"x"))],
+        vec![(MARKER, Some(&m)), ok, ("custom/hud./a.txt", Some(b"x"))],
+    ];
+    for entries in cases {
+        let zip_path = dir.path().join("bad.zip");
+        make_zip(&zip_path, &entries);
+        let result = restore_blocking(&tf2, &zip_path, |_, _| {});
+        assert!(matches!(result, Err(AppError::UnsafePath(_))), "{entries:?}: {result:?}");
+    }
+}
+
+#[test]
+fn rejects_archives_without_marker_or_custom_files() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    std::fs::write(tf2.custom_dir.join("keep.cfg"), "k").expect("write");
+    let m = marker();
+    let cases: [Vec<Entry<'_>>; 4] = [
+        vec![("custom/hud/a.res", Some(b"x"))],
+        vec![(MARKER, Some(b"{\"app\":\"other\"}")), ("custom/hud/a.res", Some(b"x"))],
+        vec![(MARKER, Some(&m)), ("custom_disabled/x.cfg", Some(b"x"))],
+        vec![(MARKER, Some(&m)), ("custom/", None), ("custom/hud/", None)],
+    ];
+    for entries in cases {
+        let zip_path = dir.path().join("bad.zip");
+        make_zip(&zip_path, &entries);
+        let result = restore_blocking(&tf2, &zip_path, |_, _| {});
+        assert!(matches!(result, Err(AppError::Invalid(_))), "{entries:?}: {result:?}");
+        assert!(tf2.custom_dir.join("keep.cfg").is_file(), "custom folder untouched");
+    }
+}
+
+/// Rewrites the uncompressed size of every entry named `name` (local
+/// header + central directory) — what a zip bomb does.
+fn forge_declared_size(bytes: &mut [u8], name: &str, size: u32) {
+    let name = name.as_bytes();
+    let mut i = 0;
+    while i + 46 < bytes.len() {
+        let sig = u32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
+        let (name_len_at, size_at, header) = match sig {
+            0x0403_4b50 => (26, 22, 30),
+            0x0201_4b50 => (28, 24, 46),
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        let len = usize::from(u16::from_le_bytes([bytes[i + name_len_at], bytes[i + name_len_at + 1]]));
+        if bytes.get(i + header..i + header + len) == Some(name) {
+            bytes[i + size_at..i + size_at + 4].copy_from_slice(&size.to_le_bytes());
+        }
+        i += 4;
+    }
+}
+
+#[test]
+fn zip_bomb_is_capped_and_cleaned_up() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    std::fs::write(tf2.custom_dir.join("keep.cfg"), "k").expect("write");
+    let zip_path = dir.path().join("bomb.zip");
+    let zeros = vec![0u8; 4 * 1024 * 1024];
+    let mut zip = zip::ZipWriter::new(File::create(&zip_path).expect("create"));
+    zip.start_file(MARKER, SimpleFileOptions::default()).expect("start");
+    zip.write_all(&marker()).expect("write");
+    zip.start_file(
+        "custom/hud/a.res",
+        SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
+    )
+    .expect("start");
+    zip.write_all(&zeros).expect("write");
+    zip.finish().expect("finish");
+
+    // Honest sizes: the compression ratio alone is rejected.
+    let result = restore_blocking(&tf2, &zip_path, |_, _| {});
+    assert!(matches!(result, Err(AppError::Invalid(ref m)) if m.contains("ratio")), "{result:?}");
+
+    // Declared as 1 byte: extraction stops after 2 bytes and cleans up.
+    let mut bytes = std::fs::read(&zip_path).expect("read");
+    forge_declared_size(&mut bytes, "custom/hud/a.res", 1);
+    std::fs::write(&zip_path, bytes).expect("write");
+    let result = restore_blocking(&tf2, &zip_path, |_, _| {});
+    assert!(matches!(result, Err(AppError::Invalid(ref m)) if m.contains("declared")), "{result:?}");
+    assert!(staging_is_clean(&tf2), "staging folder removed on error");
+    assert!(tf2.custom_dir.join("keep.cfg").is_file(), "custom folder untouched");
+}
+
+#[test]
+fn restore_skips_titan_pack_state_files() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    let zip_path = dir.path().join("b.zip");
+    let m = marker();
+    make_zip(
+        &zip_path,
+        &[
+            (MARKER, Some(&m)),
+            ("custom/titan-core/.titan-pack.json", Some(b"{}")),
+            ("custom/titan-core/materials/a.vtf", Some(b"forged")),
+        ],
+    );
+    restore_blocking(&tf2, &zip_path, |_, _| {}).expect("restore");
+    assert!(tf2.custom_dir.join("titan-core/materials/a.vtf").is_file());
+    assert!(!tf2.custom_dir.join("titan-core/.titan-pack.json").exists());
+}
+
+#[test]
+fn failed_moves_are_rolled_back() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let a = dir.path().join("a");
+    let b = dir.path().join("b");
+    std::fs::create_dir(&a).expect("mkdir");
+    let moves = vec![
+        (a.clone(), b.clone()),
+        (dir.path().join("missing"), dir.path().join("c")),
+    ];
+    let (err, rolled_back) = apply_moves(&moves).expect_err("second move fails");
+    assert!(rolled_back, "{err}");
+    assert!(a.is_dir() && !b.exists());
+}
+
+#[test]
+fn prunes_old_pre_restore_folders() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    for ts in 0..5 {
+        let path = unique_dir(dir.path(), 100).expect("dir");
+        let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000 + ts);
+        crate::fsutil::set_dir_modified(&path, time).expect("mtime");
+    }
+    prune_old_dirs(dir.path(), 3);
+    let mut left: Vec<String> = std::fs::read_dir(dir.path())
+        .expect("read")
+        .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["100-2", "100-3", "100-4"]);
+}

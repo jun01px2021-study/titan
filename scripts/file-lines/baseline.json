@@ -1,7 +1,6 @@
 {
   ".github/workflows/ci.yml": 748,
   "apps/desktop/src-tauri/src/content/mod.rs": 865,
-  "apps/desktop/src-tauri/src/custom/backup.rs": 772,
   "apps/server/scripts/game-probe/index.ts": 1210,
   "apps/server/scripts/game-sim.ts": 1309,
   "apps/server/scripts/soak/game-soak.ts": 1667,
@@ -20,8 +19,6 @@
   "apps/web/src/flair.css": 744,
   "apps/web/src/micro.css": 781,
   "docs/game/ARCHITECTURE.md": 2632,
-  "game/tf/addons/sourcemod/scripting/titan-api/outbox.sp": 750,
-  "game/tf/addons/sourcemod/scripting/titan-api/sync.sp": 1062,
   "scripts/game/docs-gen.ts": 728,
   "scripts/game/plugin-deps.ts": 606
 }

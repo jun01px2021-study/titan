@@ -34,6 +34,7 @@ const API_FILES = [
 	"titan-api/natives_outbox.sp",
 	"titan-api/notices.sp",
 	"titan-api/outbox.sp",
+	"titan-api/outbox_upkeep.sp",
 	"titan-api/players.sp",
 	"titan-api/pure.sp",
 	"titan-api/results.sp",
@@ -44,6 +45,9 @@ const API_FILES = [
 	"titan-api/revs.sp",
 	"titan-api/store.sp",
 	"titan-api/sync.sp",
+	"titan-api/sync_backoff.sp",
+	"titan-api/sync_batch.sp",
+	"titan-api/sync_bootstrap.sp",
 	"titan-api/util.sp",
 	"titan-api/wait.sp",
 ];
