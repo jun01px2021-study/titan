@@ -71,18 +71,14 @@ describe("art URLs", () => {
 		expect(itemThumbSrc("/art/currency/credits.webp")).toBeNull();
 	});
 
-	test("other legacy art: one width per pixel ratio, up to 512", () => {
+	test("other legacy art: one picture for every screen, up to 512", () => {
 		const at = (width: number) => `/img/v1/${width}/media/legacy/d/a.png.webp`;
 		const url = "https://media.titan.tf/legacy/d/a.png";
-		expect(artSources(url, 96)).toEqual({
-			src: at(192),
-			srcSet: `${at(192)} 1x, ${at(384)} 2x`,
-		});
+		expect(artSources(url, 96)).toEqual({ src: at(192) });
 		expect(artSources(url, 300, "(min-width: 1280px) 180px, 45vw")).toEqual({
-			src: at(192),
-			srcSet: `${at(192)} 1x, ${at(384)} 2x`,
+			src: at(384),
 		});
-		expect(artSources(url, 300)?.srcSet).toBe(`${at(512)} 1x, ${at(512)} 2x`);
+		expect(artSources(url, 300)).toEqual({ src: at(512) });
 	});
 
 	test("a sizes gives its widest fixed length, not its conditions", () => {

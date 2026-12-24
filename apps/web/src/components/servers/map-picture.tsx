@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
+import { Settled } from "@/components/site/settled";
 import { mapSources } from "@/lib/art-src";
 
 import { type ModeKey, mapPictureUrl } from "./modes";
@@ -48,29 +49,31 @@ export function MapPicture({
 	}
 	const src = wanted === failed ? mapPictureUrl(NO_COVERS, map, mode) : wanted;
 	return (
-		// biome-ignore lint/performance/noImgElement: map pictures live on media.titan.tf or a host staff choose
-		<img
-			alt=""
-			className={box}
-			data-map-picture=""
-			decoding="async"
-			height={height}
-			loading="lazy"
-			ref={(img) => {
-				// A load error is no user interaction, so it is listened for here;
-				// it may also have failed before the ref ran.
-				if (!img) {
-					return;
-				}
-				const fail = () => setFailed(wanted);
-				if (img.complete && img.naturalWidth === 0 && img.currentSrc) {
-					fail();
-				}
-				img.addEventListener("error", fail);
-				return () => img.removeEventListener("error", fail);
-			}}
-			{...mapSources(src, 400)}
-			width={width}
-		/>
+		<Settled>
+			{/* biome-ignore lint/performance/noImgElement: map pictures live on media.titan.tf or a host staff choose */}
+			<img
+				alt=""
+				className={box}
+				data-map-picture=""
+				decoding="async"
+				height={height}
+				loading="lazy"
+				ref={(img) => {
+					// A load error is no user interaction, so it is listened for here;
+					// it may also have failed before the ref ran.
+					if (!img) {
+						return;
+					}
+					const fail = () => setFailed(wanted);
+					if (img.complete && img.naturalWidth === 0 && img.currentSrc) {
+						fail();
+					}
+					img.addEventListener("error", fail);
+					return () => img.removeEventListener("error", fail);
+				}}
+				{...mapSources(src, 400)}
+				width={width}
+			/>
+		</Settled>
 	);
 }

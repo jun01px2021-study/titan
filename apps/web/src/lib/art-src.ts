@@ -11,7 +11,7 @@ export const ART_VERSION = "v1";
 
 /** The widths /img makes (item art is 512px or smaller, banners wider). */
 export const ART_WIDTHS = [64, 128, 192, 256, 384, 512, 768, 1024] as const;
-/** The widest item art: a srcset of item art stops here. */
+/** The widest item art. */
 const ITEM_MAX = 512;
 
 export type ArtWidth = (typeof ART_WIDTHS)[number];
@@ -76,10 +76,8 @@ export function mapSrc(
 }
 
 /**
- * What an <img> needs to draw a map's picture at about `px` CSS pixels.
- * `1x`/`2x` and not `sizes` with widths, here and in artSources: Chrome holds
- * an <img> that has widths, and the whole page it was made for, for ever when
- * React made that page and then never put it in (#1819).
+ * What an <img> needs to draw a map's picture at about `px` CSS pixels. It
+ * has a `srcSet`, so it goes in a <Settled> (components/site/settled.tsx).
  */
 export function mapSources(
 	url: string,
@@ -137,6 +135,8 @@ const SIZES_WHEN = /\([^)]*\)/g;
 const SIZES_LENGTH = /([\d.]+)(px|rem)/g;
 /** For a `sizes` that names only shares of the screen. */
 const TILE_PX = 256;
+/** Screens have one to three pixels per CSS pixel; this looks sharp on them. */
+const SHARP = 1.5;
 
 /** The widest fixed length `sizes` names, in CSS pixels. */
 export function widestOf(sizes: string): number {
@@ -147,17 +147,21 @@ export function widestOf(sizes: string): number {
 }
 
 /**
- * `src` and `srcSet` for drawing `url` at `size` CSS pixels, or as wide as
- * `sizes` says. Without `sizes` it allows twice `size`: `size` was only ever
- * the <img> width and height, and many tiles stretch the art past it. The
- * browser picks the width for the screen's pixel ratio. Null when `url` is
- * not resizable art. Item art uses its pre-built thumb instead (itemThumbSrc).
+ * The `src` for drawing `url` at `size` CSS pixels, or as wide as `sizes`
+ * says. Without `sizes` it allows twice `size`: `size` was only ever the
+ * <img> width and height, and many tiles stretch the art past it. Null when
+ * `url` is not resizable art. Item art uses its pre-built thumb instead
+ * (itemThumbSrc).
+ *
+ * One picture for every screen and no `srcSet`: pages have dozens of these,
+ * and Chrome never lets go of an <img> that took its picture from a `srcSet`
+ * when React made it and then did not put it on the page (#1819).
  */
 export function artSources(
 	url: string | null | undefined,
 	size: number,
 	sizes?: string
-): { src: string; srcSet?: string } | null {
+): { src: string } | null {
 	const thumb = itemThumbSrc(url);
 	if (thumb) {
 		// Tiles get the thumb; bigger views (dialogs, item pages) the original.
@@ -167,10 +171,8 @@ export function artSources(
 	if (!path) {
 		return null;
 	}
-	const at = (want: number) =>
-		`/img/${ART_VERSION}/${artWidthFor(want)}/${path}.webp`;
-	const px = sizes ? widestOf(sizes) : size * 2;
-	return { src: at(px), srcSet: `${at(px)} 1x, ${at(px * 2)} 2x` };
+	const px = sizes ? widestOf(sizes) * SHARP : size * 2;
+	return { src: `/img/${ART_VERSION}/${artWidthFor(px)}/${path}.webp` };
 }
 
 export interface ArtRequest {

@@ -287,7 +287,6 @@ function useItemArt({
 			onError={() => setFailed({ src, times: tries + 1 })}
 			ref={imgRef}
 			src={resized?.src ?? src}
-			srcSet={resized?.srcSet}
 			width={size}
 		/>
 	);

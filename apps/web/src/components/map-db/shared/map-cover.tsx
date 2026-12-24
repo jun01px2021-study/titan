@@ -4,6 +4,7 @@ import type { MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
+import { Settled } from "@/components/site/settled";
 import { mapSources } from "@/lib/art-src";
 
 import { ModeChip } from "./mode-chip";
@@ -52,29 +53,31 @@ export function MapCover({
 			style={tint ? { backgroundColor: tint } : undefined}
 		>
 			{picture ? (
-				// biome-ignore lint/performance/noImgElement: map pictures come from media.titan.tf and staff-pasted hosts
-				<img
-					alt=""
-					className="absolute inset-0 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
-					decoding="async"
-					height={picture.height || 540}
-					loading={eager ? "eager" : "lazy"}
-					ref={(img) => {
-						// A load error is no user interaction, so it is listened
-						// for here; it may also have failed before the ref ran.
-						if (!img) {
-							return;
-						}
-						const fail = () => setFailedUrl(picture.url);
-						if (img.complete && img.naturalWidth === 0) {
-							fail();
-						}
-						img.addEventListener("error", fail);
-						return () => img.removeEventListener("error", fail);
-					}}
-					{...mapSources(picture.url, 400)}
-					width={picture.width || 960}
-				/>
+				<Settled>
+					{/* biome-ignore lint/performance/noImgElement: map pictures come from media.titan.tf and staff-pasted hosts */}
+					<img
+						alt=""
+						className="absolute inset-0 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+						decoding="async"
+						height={picture.height || 540}
+						loading={eager ? "eager" : "lazy"}
+						ref={(img) => {
+							// A load error is no user interaction, so it is listened
+							// for here; it may also have failed before the ref ran.
+							if (!img) {
+								return;
+							}
+							const fail = () => setFailedUrl(picture.url);
+							if (img.complete && img.naturalWidth === 0) {
+								fail();
+							}
+							img.addEventListener("error", fail);
+							return () => img.removeEventListener("error", fail);
+						}}
+						{...mapSources(picture.url, 400)}
+						width={picture.width || 960}
+					/>
+				</Settled>
 			) : null}
 			{!picture && fallbackTitle ? (
 				<div className="absolute inset-0 flex items-center justify-center p-4">
