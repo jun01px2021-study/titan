@@ -1,11 +1,13 @@
 // Every way to get every item (#1622), from the parts of the site that give
-// items out: the definitions themselves (./item-ways), the reward tables
-// (./reward-ways), the Supply Store, advent calendars, Workshop and market
-// (./stock-ways), then what comes out of another item (./container-ways), and
-// for items none of them names the items' own history (./history-ways).
+// items out: the definitions themselves (./item-ways), what staff and old
+// events hand out (./given-ways), the reward tables (./reward-ways), the Supply
+// Store, advent calendars, Workshop and market (./stock-ways), then what comes
+// out of another item (./container-ways), and for items none of them names the
+// items' own history (./history-ways).
 import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 
 import { containerWays, loadContainers } from "./container-ways";
+import { givenWays } from "./given-ways";
 import { historyWays } from "./history-ways";
 import { itemWays } from "./item-ways";
 import { campaignWays, contractWays, passWays } from "./reward-ways";
@@ -64,7 +66,11 @@ export async function loadItemSources(
 		workshopWays(),
 		marketWays(docs.map((doc) => doc._id)),
 	]);
-	const direct = joinTables([definitionWays(docs, now), ...tables]);
+	const direct = joinTables([
+		definitionWays(docs, now),
+		givenWays(docs, now),
+		...tables,
+	]);
 	const named = joinTables([
 		direct,
 		containerWays(docs, containers, openItems(direct)),

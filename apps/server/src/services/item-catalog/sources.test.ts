@@ -154,6 +154,29 @@ test("an item without a source is on the staff list, a coming one is not", async
 	expect(await noSourceItemIds()).toEqual([String(lost._id)]);
 });
 
+test("the Source filter finds the Titanium copies staff give", async () => {
+	const base = await makeItem({ price: 500 });
+	const copy = await makeItem({
+		parentId: base._id,
+		price: 0,
+		quality: "Titanium",
+	});
+	expect(await noSourceItemIds()).toEqual([]);
+	const page = await listCatalogItems({
+		limit: 10,
+		order: "newest",
+		page: 1,
+		quality: "",
+		search: "",
+		season: "",
+		source: "staff",
+		status: "now",
+		tradable: "",
+		type: "",
+	});
+	expect(page.items.map((item) => item.id)).toEqual([String(copy._id)]);
+});
+
 test("the availability filter of the catalog, without pets before their release", async () => {
 	const sold = await makeItem({ price: 500 });
 	const egg = await makeItem({ price: 500, type: "Pet Egg" });

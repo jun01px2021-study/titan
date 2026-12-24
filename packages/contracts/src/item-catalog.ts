@@ -19,6 +19,7 @@ export const CATALOG_SOURCES = [
 	{ id: "drop", label: "Drops" },
 	{ id: "reward", label: "Rewards" },
 	{ id: "title", label: "Titles" },
+	{ id: "staff", label: "Given by staff" },
 	{ id: "market", label: "Marketplace" },
 	{ id: "workshop", label: "Workshop" },
 ] as const;
