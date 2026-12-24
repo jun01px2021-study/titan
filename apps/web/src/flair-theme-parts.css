@@ -1,0 +1,446 @@
+/*
+ * The cards, moves and layout of a member's own profile theme (#1835).
+ * ThemeScope puts the names of the member's choices in `data-theme-parts` and
+ * the amounts next to them (own-theme.ts, `dressing`); a choice left out has no
+ * name, so a design without them is drawn as before.
+ */
+:is(
+	html:not([data-flair-others="off"]) [data-profile-theme="own"],
+	html [data-profile-theme="own"][data-theme-own]
+) {
+	/* -------------------------------- page -------------------------------- */
+	/*
+	 * A page that lets the scene through. The filter keeps what is behind it
+	 * inside the range the text colours were corrected for, whatever the picture
+	 * (BEHIND in @hype/contracts/theme-readable): change the two together.
+	 */
+	--sheet-filter: contrast(0.25) brightness(1.6);
+	.dark & {
+		--sheet-filter: brightness(0.45);
+	}
+	@supports (backdrop-filter: blur(1px)) or
+		(-webkit-backdrop-filter: blur(1px)) {
+		@media not (prefers-reduced-transparency: reduce) {
+			:root:not([data-lite])
+				&[data-theme-parts~="clear"][data-profile-theme]
+				.theme-sheet {
+				position: relative;
+				background: none;
+				isolation: isolate;
+				&::before {
+					position: absolute;
+					inset: 0;
+					z-index: -1;
+					pointer-events: none;
+					content: "";
+					background: color-mix(
+						in srgb,
+						var(--background) var(--sheet-alpha),
+						transparent
+					);
+					border-radius: inherit;
+					-webkit-backdrop-filter: blur(var(--cards-blur)) var(--sheet-filter);
+					backdrop-filter: blur(var(--cards-blur)) var(--sheet-filter);
+				}
+			}
+		}
+	}
+
+	/* -------------------------------- cards ------------------------------- */
+	/* A card in a card stays as it is. */
+	&[data-theme-parts~="cards"]
+		.theme-sheet
+		:is([data-slot="card"], .bg-card[class*="rounded"]):not(
+			:is([data-slot="card"], .bg-card[class*="rounded"]) *
+		) {
+		background:
+			var(--cards-art, none),
+			color-mix(in srgb, var(--card) var(--cards-alpha), transparent);
+		border: var(--cards-border) solid var(--cards-edge, var(--border));
+		border-radius: var(--cards-corners);
+		box-shadow: var(--cards-rest);
+	}
+	/* What a card casts before it is under the pointer. */
+	&[data-theme-parts~="cards"] {
+		--cards-rest:
+			var(--cards-inner, 0 0 #0000),
+			0 calc(var(--cards-shadow) * 1.25rem) calc(var(--cards-shadow) * 2.5rem)
+			calc(var(--cards-shadow) * -0.25rem)
+			rgb(0 0 0 / calc(var(--cards-shadow) * 0.6));
+		@media (min-width: 768px) {
+			[data-slot="profile-banner"] {
+				border-radius: var(--cards-corners);
+			}
+		}
+	}
+	/*
+	 * The drawings go toward the text colour by a twentieth, on metal by two:
+	 * TEXTURE in @hype/contracts/theme-readable counts with that.
+	 */
+	&[data-theme-parts~="glass"] {
+		--cards-art: linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--own-text) 5%, transparent),
+			transparent 55%
+		);
+		--cards-edge: color-mix(in srgb, var(--own-text) 24%, transparent);
+		--cards-inner: inset 0 1px 0
+			color-mix(in srgb, var(--own-text) 22%, transparent);
+	}
+	&[data-theme-parts~="paper"] {
+		--cards-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .12' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0 0 0 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+		/* Two more sheets under the first. */
+		--cards-inner:
+			3px 3px 0 -1px var(--own-card), 3px 3px 0 0 var(--own-strong),
+			6px 6px 0 -1px var(--own-card), 6px 6px 0 0 var(--own-strong);
+	}
+	.dark &[data-theme-parts~="paper"] {
+		--cards-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .12' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .05 0 0 0 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+	}
+	&[data-theme-parts~="metal"] {
+		--rivet:
+			color-mix(in srgb, var(--own-text) 45%, transparent) 2px,
+			transparent 2.75px;
+		--brushed: color-mix(in srgb, var(--own-text) 4%, transparent);
+		--cards-art:
+			radial-gradient(circle at 9px 9px, var(--rivet)),
+			radial-gradient(circle at calc(100% - 9px) 9px, var(--rivet)),
+			radial-gradient(circle at 9px calc(100% - 9px), var(--rivet)),
+			radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--rivet)),
+			repeating-linear-gradient(
+				90deg,
+				transparent 0 1px,
+				var(--brushed) 1px 2px,
+				transparent 2px 5px,
+				var(--brushed) 5px 6px
+			),
+			linear-gradient(
+				115deg,
+				transparent 15%,
+				color-mix(in srgb, var(--own-text) 6%, transparent) 38%,
+				transparent 60%
+			);
+		--cards-edge: color-mix(in srgb, var(--own-text) 32%, transparent);
+		--cards-inner:
+			inset 0 1px 0 color-mix(in srgb, var(--own-text) 30%, transparent),
+			inset 0 -2px 0 rgb(0 0 0 / 0.18);
+	}
+	&[data-theme-parts~="outline"] {
+		--cards-edge: var(--day-border, var(--own-button));
+	}
+	.dark &[data-theme-parts~="outline"] {
+		--cards-edge: var(--night-border, var(--own-button));
+	}
+
+	/* ------------------------------- layout ------------------------------- */
+	&[data-theme-parts*="banner-"] .theme-sheet [data-slot="profile-banner"] {
+		height: var(--banner);
+	}
+	&[data-theme-parts~="banner-slim"] {
+		--banner: 5rem;
+	}
+	&[data-theme-parts~="banner-tall"] {
+		--banner: clamp(13rem, 34vw, 21rem);
+	}
+	&[data-theme-parts~="banner-full"] {
+		--banner: min(68svh, 34rem);
+	}
+	/* A round frame, once worn, keeps the picture round. */
+	&[data-theme-parts*="shape-"]
+		[data-slot="profile-face"]:not(:has(.flair-frame)) {
+		background: none;
+		border-radius: 0;
+		isolation: isolate;
+		&::before {
+			position: absolute;
+			inset: 0;
+			z-index: -1;
+			content: "";
+			background: var(--background);
+			border-radius: var(--face-corners, 0);
+			clip-path: var(--face, none);
+		}
+		:is([data-slot="avatar-image"], [data-slot="avatar-fallback"]) {
+			border-radius: var(--face-corners, 0);
+			clip-path: var(--face, none);
+		}
+		[data-slot="avatar"]::after {
+			border-color: transparent;
+		}
+	}
+	&[data-theme-parts~="shape-rounded"] {
+		--face-corners: 24%;
+	}
+	&[data-theme-parts~="shape-hexagon"] {
+		--face: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+	}
+	&[data-theme-parts~="shape-octagon"] {
+		--face: polygon(
+			29.3% 0,
+			70.7% 0,
+			100% 29.3%,
+			100% 70.7%,
+			70.7% 100%,
+			29.3% 100%,
+			0 70.7%,
+			0 29.3%
+		);
+	}
+	&[data-theme-parts~="shape-diamond"] {
+		--face: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+	}
+	&[data-theme-parts~="shape-shield"] {
+		--face: polygon(
+			50% 0,
+			100% 12%,
+			100% 56%,
+			86% 81%,
+			50% 100%,
+			14% 81%,
+			0 56%,
+			0 12%
+		);
+	}
+	&[data-theme-parts~="place-center"] {
+		--at: center;
+		--beside-start: auto;
+		--beside-end: auto;
+		[data-slot="profile-top"] {
+			flex-direction: column;
+			align-items: center;
+			> * {
+				justify-content: center;
+			}
+		}
+		@media (min-width: 768px) {
+			[data-slot="profile-top"] {
+				display: grid;
+				grid-template-columns: 1fr auto 1fr;
+				align-items: start;
+				> * {
+					grid-row: 1;
+					grid-column: 3;
+					justify-content: flex-end;
+				}
+				> [data-slot="profile-face"] {
+					grid-column: 2;
+				}
+			}
+		}
+	}
+	&[data-theme-parts~="place-right"] {
+		--at: end;
+		--beside-start: auto;
+		--beside-end: 0;
+		[data-slot="profile-top"] {
+			flex-direction: row-reverse;
+			> * {
+				justify-content: flex-start;
+			}
+		}
+	}
+	&[data-theme-parts*="place-"] [data-slot="profile-details"] {
+		text-align: var(--at);
+		> .flex,
+		.flex-wrap {
+			justify-content: var(--at);
+		}
+		[data-profile-bio] > * {
+			margin-inline: var(--beside-start) var(--beside-end);
+		}
+	}
+	&[data-theme-parts~="banner-none"] .theme-sheet {
+		[data-slot="profile-banner"] {
+			display: none;
+		}
+		[data-slot="profile-top"] {
+			padding-top: 1rem;
+		}
+		[data-slot="profile-face"] {
+			margin-top: 0;
+		}
+	}
+
+	/* -------------------------------- moves ------------------------------- */
+	@media (prefers-reduced-motion: no-preference) {
+		&[data-theme-parts*="entrance-"] .theme-sheet > * {
+			transform-origin: top;
+			animation: var(--entrance) 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+			&:nth-child(2) {
+				animation-delay: 0.09s;
+			}
+			&:nth-child(n + 3) {
+				animation-delay: 0.18s;
+			}
+		}
+		&[data-theme-parts~="entrance-fade"] {
+			--entrance: theme-enter-fade;
+		}
+		&[data-theme-parts~="entrance-rise"] {
+			--entrance: theme-enter-rise;
+		}
+		&[data-theme-parts~="entrance-drop"] {
+			--entrance: theme-enter-drop;
+		}
+		&[data-theme-parts~="entrance-slide"] {
+			--entrance: theme-enter-slide;
+		}
+		&[data-theme-parts~="entrance-zoom"] {
+			--entrance: theme-enter-zoom;
+		}
+		&[data-theme-parts~="entrance-unfold"] {
+			--entrance: theme-enter-unfold;
+		}
+		&[data-theme-parts~="entrance-swing"] {
+			--entrance: theme-enter-swing;
+		}
+		&[data-theme-parts~="entrance-focus"] {
+			--entrance: theme-enter-focus;
+		}
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		:is([data-slot="card"], .bg-card, [data-slot="button"]) {
+			--sheen: linear-gradient(
+				110deg,
+				transparent calc(var(--shine) - 20%),
+				color-mix(in srgb, currentcolor 10%, transparent) var(--shine),
+				transparent calc(var(--shine) + 20%)
+			);
+		}
+		&[data-theme-parts*="button-"] .theme-sheet [data-slot="button"] {
+			transition-duration: 0.2s;
+			&:hover:not(:focus-visible) {
+				box-shadow: var(--button-glow, none);
+			}
+			&:hover {
+				transform: var(--button-move, none);
+			}
+		}
+		&[data-theme-parts*="card-"]
+			.theme-sheet
+			:is([data-slot="card"], .bg-card[class*="rounded"]):not(
+				:is([data-slot="card"], .bg-card[class*="rounded"]) *
+			) {
+			transition:
+				transform 0.25s,
+				box-shadow 0.25s;
+			&:hover {
+				box-shadow: var(--card-glow, 0 0 #0000), var(--cards-rest, 0 0 #0000);
+				transform: var(--card-move, none);
+			}
+		}
+		&[data-theme-parts~="card-lift"] {
+			--card-move: translateY(-5px);
+			--card-glow: 0 1rem 2rem -0.5rem rgb(0 0 0 / 0.45);
+		}
+		&[data-theme-parts~="card-grow"] {
+			--card-move: scale(1.02);
+			--card-glow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.3);
+		}
+		&[data-theme-parts~="card-tilt"] {
+			--card-move: perspective(60rem) rotateX(3deg) rotateY(-3deg);
+			--card-glow: 1rem 1rem 2rem -0.5rem rgb(0 0 0 / 0.4);
+		}
+		&[data-theme-parts~="card-glow"] {
+			--card-glow: 0 0 1.75rem
+				color-mix(in srgb, var(--own-button) 60%, transparent);
+		}
+		&[data-theme-parts~="card-edge"] {
+			--card-glow: 0 0 0 2px var(--own-button);
+		}
+		&[data-theme-parts~="card-shine"]
+			.theme-sheet
+			:is([data-slot="card"], .bg-card[class*="rounded"]):not(
+				:is([data-slot="card"], .bg-card[class*="rounded"]) *
+			):hover {
+			background-image: var(--sheen), var(--cards-art, none);
+			animation: theme-shine 0.9s ease-out;
+		}
+		&[data-theme-parts~="button-lift"] {
+			--button-move: translateY(-2px);
+			--button-glow: 0 0.4rem 0.8rem -0.2rem rgb(0 0 0 / 0.5);
+		}
+		&[data-theme-parts~="button-grow"] {
+			--button-move: scale(1.07);
+		}
+		&[data-theme-parts~="button-press"] {
+			--button-move: translateY(1px) scale(0.95);
+			--button-glow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+		}
+		&[data-theme-parts~="button-glow"] {
+			--button-glow: 0 0 1rem
+				color-mix(in srgb, var(--own-button) 75%, transparent);
+		}
+		&[data-theme-parts~="button-shine"]
+			.theme-sheet
+			[data-slot="button"]:hover {
+			background-image: var(--sheen);
+			animation: theme-shine 0.7s ease-out;
+		}
+	}
+}
+
+/* Where the shine of a card or a button is; a plain variable cannot move. */
+@property --shine {
+	syntax: "<percentage>";
+	inherits: true;
+	initial-value: -30%;
+}
+@keyframes theme-shine {
+	from {
+		--shine: -30%;
+	}
+	to {
+		--shine: 130%;
+	}
+}
+@keyframes theme-enter-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes theme-enter-rise {
+	from {
+		opacity: 0;
+		transform: translateY(3rem);
+	}
+}
+@keyframes theme-enter-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-3rem);
+	}
+}
+@keyframes theme-enter-slide {
+	from {
+		opacity: 0;
+		transform: translateX(-4rem);
+	}
+}
+@keyframes theme-enter-zoom {
+	from {
+		opacity: 0;
+		transform: scale(0.88);
+	}
+}
+@keyframes theme-enter-swing {
+	from {
+		opacity: 0;
+		transform: perspective(60rem) rotateX(-40deg);
+	}
+}
+@keyframes theme-enter-focus {
+	from {
+		opacity: 0;
+		filter: blur(1rem);
+	}
+}
+/* Past the edges at the end, for a hat or a flame that reaches over them. */
+@keyframes theme-enter-unfold {
+	from {
+		clip-path: inset(-50% -50% 100%);
+	}
+	to {
+		clip-path: inset(-50%);
+	}
+}

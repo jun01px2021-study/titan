@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import type { ThemePalette } from "./theme-look";
+import { CARD_STYLES, type ThemeCards } from "./theme-parts";
 import {
 	contrastOf,
+	groundsOf,
 	inkOn,
 	READABLE_CONTRAST,
 	readablePalette,
@@ -154,4 +156,47 @@ test("quiet text is nearer to the page than the text", () => {
 test("ink on a colour is black or white, whichever reads", () => {
 	expect(inkOn("#ffc46b")).toBe("#000000");
 	expect(inkOn("#10131c")).toBe("#ffffff");
+});
+
+describe("a page that lets the scene through", () => {
+	const CLEAR: ThemeCards = {
+		alpha: 0,
+		blur: 0,
+		border: 1,
+		corners: 16,
+		page: 30,
+		shadow: 0,
+		style: "solid",
+	};
+	const cases = CARD_STYLES.flatMap((style) =>
+		[["day", DAY] as const, ["night", NIGHT] as const].map(
+			([time, palette]) => ({
+				cards: { ...CLEAR, style },
+				palette,
+				time,
+			})
+		)
+	);
+
+	test("its text reads on the lightest and the darkest scene", () => {
+		const hard = cases.flatMap(({ cards, palette: picked, time }) => {
+			const { palette } = readablePalette(picked, time, cards);
+			const grounds = groundsOf(palette, time, cards);
+			const { button, quiet, text } = themeColours(palette, grounds);
+			return grounds.flatMap((ground) =>
+				[button, quiet, text]
+					.filter((colour) => !reads(colour, ground))
+					.map((colour) => `${cards.style} ${time}: ${colour} on ${ground}`)
+			);
+		});
+		expect(hard).toEqual([]);
+	});
+
+	test("changes nothing for plain cards or a solid page", () => {
+		const solid = { ...CLEAR, alpha: 100, page: 100 };
+		expect(readablePalette(NIGHT, "night", solid)).toEqual(
+			readablePalette(NIGHT, "night")
+		);
+		expect(groundsOf(DAY, "day")).toEqual([DAY.page, DAY.card]);
+	});
 });

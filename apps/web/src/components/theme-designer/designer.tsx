@@ -57,6 +57,10 @@ const FontsTab = dynamic(() => import("./fonts-tab").then((m) => m.FontsTab), {
 	loading: TabLoading,
 	ssr: false,
 });
+const PageTab = dynamic(() => import("./page-tab").then((m) => m.PageTab), {
+	loading: TabLoading,
+	ssr: false,
+});
 const MotionTab = dynamic(
 	() => import("./motion-tab").then((m) => m.MotionTab),
 	{ loading: TabLoading, ssr: false }
@@ -133,6 +137,7 @@ const TABS = [
 	{ label: "Scene", value: "scene" },
 	{ label: "Colors", value: "colors" },
 	{ label: "Fonts", value: "fonts" },
+	{ label: "Page", value: "page" },
 	{ label: "Motion", value: "motion" },
 	{ label: "Extras", value: "extras" },
 ] as const;
@@ -169,6 +174,14 @@ function Panel({
 				</TabsContent>
 				<TabsContent value="fonts">
 					<FontsTab designer={designer} player={player} working={working} />
+				</TabsContent>
+				<TabsContent value="page">
+					<PageTab
+						dark={dark}
+						designer={designer}
+						player={player}
+						working={working}
+					/>
 				</TabsContent>
 				<TabsContent value="motion">
 					<MotionTab dark={dark} designer={designer} working={working} />

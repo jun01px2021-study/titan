@@ -18,7 +18,8 @@ import {
 	type ThemePalette,
 	type ThemeScene,
 } from "@hype/contracts/theme-look";
-import { themeColours } from "@hype/contracts/theme-readable";
+import type { ThemeCards } from "@hype/contracts/theme-parts";
+import { groundsOf, themeColours } from "@hype/contracts/theme-readable";
 import { sceneThumbPath } from "@hype/contracts/theme-scenery";
 import type { CSSProperties } from "react";
 
@@ -55,22 +56,26 @@ type Vars = Record<`--${string}`, string>;
 
 const url = (path: string): string => `url(${JSON.stringify(siteArt(path))})`;
 
-const paletteVars = (time: "day" | "night", palette: ThemePalette): Vars =>
+const paletteVars = (
+	time: "day" | "night",
+	palette: ThemePalette,
+	cards: ThemeLook["cards"]
+): Vars =>
 	Object.fromEntries(
-		Object.entries(themeColours(palette)).map(([name, colour]) => [
-			`--${time}-${name.toLowerCase()}`,
-			colour,
-		])
+		Object.entries(
+			themeColours(palette, cards && groundsOf(palette, time, cards))
+		).map(([name, colour]) => [`--${time}-${name.toLowerCase()}`, colour])
 	);
 
 /** The design's colours by day and by night, on the part of the page it dresses. */
 export const ownThemeColours = ({
+	cards,
 	day,
 	night,
-}: Pick<ThemeLook, "day" | "night">): CSSProperties =>
+}: Pick<ThemeLook, "cards" | "day" | "night">): CSSProperties =>
 	({
-		...paletteVars("day", day),
-		...paletteVars("night", night),
+		...paletteVars("day", day, cards),
+		...paletteVars("night", night, cards),
 	}) as CSSProperties;
 
 /** What a design's fonts put on the part of the page it dresses. */
@@ -111,6 +116,40 @@ export function lettering(
 		sheets: [...sheets],
 		tokens: tokens.join(" "),
 		vars: vars as CSSProperties,
+	};
+}
+
+const cardVars = (cards: ThemeCards): Vars => ({
+	"--cards-alpha": `${cards.alpha}%`,
+	"--cards-blur": `${cards.blur}px`,
+	"--cards-border": `${cards.border}px`,
+	"--cards-corners": `${cards.corners}px`,
+	"--cards-shadow": String(cards.shadow / 100),
+	"--sheet-alpha": `${cards.page}%`,
+});
+
+/**
+ * How a design's cards, moves and layout (#1835) are drawn: the names of its
+ * choices for `data-theme-parts`, whose rules are in flair-theme-parts.css,
+ * and the amounts of its cards.
+ */
+export function dressing({
+	cards,
+	layout,
+	moves,
+}: Pick<ThemeLook, "cards" | "layout" | "moves">): {
+	tokens: string | undefined;
+	vars: CSSProperties | undefined;
+} {
+	const tokens = [
+		cards && `cards ${cards.style}${cards.page < 100 ? " clear" : ""}`,
+		...Object.entries({ ...layout, ...moves }).map(
+			([part, choice]) => `${part}-${choice}`
+		),
+	].filter(Boolean);
+	return {
+		tokens: tokens.join(" ") || undefined,
+		vars: cards && (cardVars(cards) as CSSProperties),
 	};
 }
 

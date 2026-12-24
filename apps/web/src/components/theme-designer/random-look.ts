@@ -9,9 +9,11 @@ import {
 	type ThemeLook,
 	type ThemeScene,
 } from "@hype/contracts/theme-look";
+import { THEME_MOVES } from "@hype/contracts/theme-parts";
 import { DRAWN_SCENES } from "@hype/contracts/theme-scenes";
 
 import { type ColorSet, hslHex, SITE_COLORS } from "./design-model";
+import { CARD_LOOKS, withCards, withMove } from "./parts-model";
 
 /** One of `items` by a number from 0 up to 1. */
 function pick<T>(items: readonly T[], random: () => number): T | undefined {
@@ -22,6 +24,8 @@ const ANGLES = [120, 160, 200, 315] as const;
 /** How often a surprise dresses one kind. */
 const PIECE_CHANCE = 0.6;
 const EFFECT_CHANCE = 0.5;
+const CARDS_CHANCE = 0.6;
+const ENTRANCE_CHANCE = 0.5;
 
 const SCENES: readonly ThemeScene[] = [
 	...DRAWN_SCENES.map(({ id }) => ({ id, kind: "drawn" as const })),
@@ -64,7 +68,7 @@ function randomPieces(
 	return pieces;
 }
 
-/** One of the scene's color sets, an effect and owned pieces. */
+/** One of the scene's color sets, cards, moving parts and owned pieces. */
 export function randomLook(
 	scene: ThemeScene,
 	sets: readonly ColorSet[],
@@ -74,7 +78,11 @@ export function randomLook(
 	const { day, night } = pick(sets, random) ?? SITE_COLORS;
 	const effect =
 		random() < EFFECT_CHANCE ? pick(THEME_EFFECTS, random) : undefined;
-	return {
+	const cards =
+		random() < CARDS_CHANCE ? pick(CARD_LOOKS, random)?.start : undefined;
+	const entrance =
+		random() < ENTRANCE_CHANCE ? pick(THEME_MOVES.entrance, random) : undefined;
+	const look: ThemeLook = {
 		day,
 		...(effect && { effects: [freshEffect(effect)] }),
 		// One thing at a time moves over a surprise.
@@ -83,4 +91,5 @@ export function randomLook(
 		pieces: randomPieces(owned, random),
 		scene,
 	};
+	return withMove(withCards(look, cards), "entrance", entrance);
 }

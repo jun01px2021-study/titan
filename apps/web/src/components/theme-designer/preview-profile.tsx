@@ -122,14 +122,25 @@ function SampleHeader({
 				steamId={player.steamId}
 			/>
 			<div className="px-[calc(1rem+var(--page-side,0rem))] md:px-6">
-				<div className="-mt-10 w-fit rounded-full ring-4 ring-background md:-mt-16">
-					<AuthorAvatar
-						author={{ ...player, flair, plus: true }}
-						className="size-20 md:size-32"
-						context="profile"
-					/>
+				<div
+					className="flex items-start justify-between gap-3"
+					data-slot="profile-top"
+				>
+					<div
+						className="relative -mt-11 rounded-full bg-background p-1 md:-mt-[4.375rem] md:p-1.5"
+						data-slot="profile-face"
+					>
+						<AuthorAvatar
+							author={{ ...player, flair, plus: true }}
+							className="size-20 md:size-32"
+							context="profile"
+						/>
+					</div>
 				</div>
-				<p className="theme-name mt-2 font-bold text-2xl">
+				<p
+					className="theme-name mt-2 font-bold text-2xl"
+					data-slot="profile-details"
+				>
 					<PlayerName
 						context="profile"
 						flair={flair}
@@ -144,14 +155,20 @@ function SampleHeader({
 	);
 }
 
+export const OWN_PROFILE_KEY = ["theme-designer", "profile"] as const;
+
 /** The member's own profile, read the way its page reads it. */
-function useProfile(steamId: string) {
-	const profile = useQuery({
+export const useOwnProfile = (steamId: string) =>
+	useQuery({
 		enabled: steamId !== "",
 		queryFn: () => api.get<ProfileRead>(`/api/social/profiles/${steamId}`),
-		queryKey: ["theme-designer", "profile", steamId],
+		queryKey: [...OWN_PROFILE_KEY, steamId],
 		staleTime: Number.POSITIVE_INFINITY,
 	});
+
+/** The member's profile and how many follow it. */
+function useProfile(steamId: string) {
+	const profile = useOwnProfile(steamId);
 	const follows = useQuery({
 		enabled: steamId !== "",
 		queryFn: () =>

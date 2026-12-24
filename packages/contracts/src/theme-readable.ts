@@ -7,13 +7,16 @@
 // Text and button then stand out from the page and from a card by 4.5 to 1
 // (WCAG AA). So do the colours a member may set on top (#1835), but for the
 // bar, which needs 3 to 1 like any drawn shape, and the border, which only
-// decorates. A colour that already works is never touched.
+// decorates. A colour that already works is never touched. Where a page or a
+// card lets the scene through, they stand out from the lightest and the darkest
+// it can become (groundsOf).
 import {
 	THEME_COLOUR_KEYS,
 	type ThemeColourKey,
 	type ThemeLook,
 	type ThemePalette,
 } from "./theme-look";
+import type { CardStyle, ThemeCards } from "./theme-parts";
 import { relativeLuminance } from "./title-colour";
 
 export const READABLE_CONTRAST = 4.5;
@@ -77,6 +80,52 @@ const standsOut =
 		grounds.every((ground) => contrastOf(colour, ground) >= contrast);
 const readsOn = (...grounds: string[]) => standsOut(READABLE_CONTRAST, grounds);
 
+/**
+ * The darkest and the lightest a scene is behind a see-through page: the sheet
+ * filters it into this range (`--sheet-filter` in flair-theme-parts.css).
+ */
+const BEHIND = {
+	day: ["#999999", WHITE],
+	night: [BLACK, "#737373"],
+} as const;
+/** How far the drawing of a card style goes toward the ink, in twentieths. */
+const TEXTURE: Readonly<Record<CardStyle, number>> = {
+	glass: 1,
+	metal: 2,
+	outline: 0,
+	paper: 1,
+	solid: 0,
+};
+
+/** Every colour that text can lie on: the page, a card and what shows through. */
+export function groundsOf(
+	{ card, page }: Pick<ThemePalette, "card" | "page">,
+	time: ThemeTime,
+	cards?: ThemeCards
+): string[] {
+	if (!cards) {
+		return [page, card];
+	}
+	const { ink } = TIMES[time];
+	const pages = [
+		page,
+		...(cards.page < 100
+			? BEHIND[time].map((far) => mix(far, page, (cards.page / 100) * STEPS))
+			: []),
+	];
+	const laid = pages.map((under) =>
+		mix(under, card, (cards.alpha / 100) * STEPS)
+	);
+	return [
+		...new Set([
+			...pages,
+			card,
+			...laid,
+			...laid.map((next) => mix(next, ink, TEXTURE[cards.style])),
+		]),
+	];
+}
+
 /** Black or white, whichever reads better on `ground`. */
 export const inkOn = (ground: string): string =>
 	contrastOf(WHITE, ground) >= contrastOf(BLACK, ground) ? WHITE : BLACK;
@@ -90,13 +139,15 @@ export interface ReadablePalette {
 /** `palette` with every colour that is hard to read corrected. */
 export function readablePalette(
 	palette: ThemePalette,
-	time: ThemeTime
+	time: ThemeTime,
+	cards?: ThemeCards
 ): ReadablePalette {
 	const { ground, ink, paper } = TIMES[time];
 	const isGround = (next: string) => contrastOf(next, ink) >= ground;
 	const page = moved(palette.page, paper, isGround);
 	const card = moved(palette.card, paper, isGround);
-	const reads = readsOn(page, card);
+	const grounds = groundsOf({ card, page }, time, cards);
+	const reads = readsOn(...grounds);
 	const out: ThemePalette = {
 		button: moved(palette.button, ink, reads),
 		card,
@@ -110,11 +161,7 @@ export function readablePalette(
 		}
 	}
 	if (palette.bar) {
-		out.bar = moved(
-			palette.bar,
-			ink,
-			standsOut(VISIBLE_CONTRAST, [page, card])
-		);
+		out.bar = moved(palette.bar, ink, standsOut(VISIBLE_CONTRAST, grounds));
 	}
 	if (palette.border) {
 		out.border = palette.border;
@@ -135,8 +182,8 @@ export function readableLook(look: ThemeLook): {
 	fixes: ThemeFixes;
 	look: ThemeLook;
 } {
-	const day = readablePalette(look.day, "day");
-	const night = readablePalette(look.night, "night");
+	const day = readablePalette(look.day, "day", look.cards);
+	const night = readablePalette(look.night, "night", look.cards);
 	return {
 		fixes: { day: day.fixed, night: night.fixed },
 		look: { ...look, day: day.palette, night: night.palette },
@@ -167,12 +214,18 @@ function surface(palette: ThemePalette, most: number): string {
 	return card;
 }
 
-/** The colours of a readable palette (readablePalette). */
-export function themeColours(palette: ThemePalette): ThemeColours {
+/**
+ * The colours of a readable palette (readablePalette). `grounds` are what its
+ * text lies on besides the page and a card (groundsOf).
+ */
+export function themeColours(
+	palette: ThemePalette,
+	grounds: readonly string[] = []
+): ThemeColours {
 	const { button, card, page, text } = palette;
 	const soft = surface(palette, 1);
 	const strong = surface(palette, 2);
-	const reads = readsOn(page, card, soft, strong);
+	const reads = readsOn(page, card, soft, strong, ...grounds);
 	if (palette.quiet) {
 		const quiet = moved(palette.quiet, text, reads);
 		return { ...palette, onButton: inkOn(button), quiet, soft, strong };

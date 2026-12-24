@@ -242,12 +242,16 @@ export function ProfileHeader({
 			    further in, so the avatar's ring cuts the banner's straight bottom
 			    edge and not its corner. */}
 			<div className="px-[calc(1rem+var(--page-side,0rem))] md:px-8">
-				<div className="flex items-start justify-between gap-3">
+				<div
+					className="flex items-start justify-between gap-3"
+					data-slot="profile-top"
+				>
 					<div
 						className={cn(
 							"relative -mt-11 shrink-0 rounded-full p-1 sm:-mt-[3.25rem] md:-mt-[4.375rem] md:p-1.5",
 							PAGE_FILL
 						)}
+						data-slot="profile-face"
 					>
 						<StreakFire days={streak}>
 							{view?.isOwner ? (
@@ -285,7 +289,7 @@ export function ProfileHeader({
 						steamId={user.steamId}
 					/>
 				</div>
-				<div className="mt-3 min-w-0 space-y-3">
+				<div className="mt-3 min-w-0 space-y-3" data-slot="profile-details">
 					<div className="min-w-0">
 						<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-2xl leading-tight tracking-tight">
 							<GuildTag guild={view?.guild} link />

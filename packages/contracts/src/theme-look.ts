@@ -10,6 +10,14 @@ import type { FlairKind } from "./flair-item";
 import { THEME_COVERS, THEME_FLAIR, type ThemeCover } from "./flair-themes";
 import { cleanFonts, type ThemeFonts } from "./theme-lettering";
 import {
+	cleanCards,
+	cleanLayout,
+	cleanMoves,
+	type ThemeCards,
+	type ThemeLayout,
+	type ThemeMoves,
+} from "./theme-parts";
+import {
 	cleanEffects,
 	cleanFinish,
 	isSceneryId,
@@ -122,6 +130,8 @@ export type ThemeScene =
 	| { kind: "theme"; theme: string };
 
 export interface ThemeLook {
+	/** Left out while the cards are plain (./theme-parts). */
+	cards?: ThemeCards;
 	day: ThemePalette;
 	/** What moves over the scene besides `motion`; left out for nothing. */
 	effects?: ThemeEffect[];
@@ -129,7 +139,11 @@ export interface ThemeLook {
 	finish?: ThemeFinish;
 	/** Left out while the site's own fonts are used (./theme-lettering). */
 	fonts?: ThemeFonts;
+	/** The top of the profile, where it differs from every other. */
+	layout?: ThemeLayout;
 	motion: ThemeMotion;
+	/** How the page comes in and answers the pointer. */
+	moves?: ThemeMoves;
 	night: ThemePalette;
 	/** Pieces the player owns; a kind left out shows nothing. */
 	pieces: Partial<Record<ThemeCover, string>>;
@@ -257,15 +271,21 @@ export function cleanLook(
 			pieces[kind] = id;
 		}
 	}
+	const cards = cleanCards(look?.cards);
 	const effects = cleanEffects(look?.effects);
 	const finish = cleanFinish(look?.finish);
 	const fonts = cleanFonts(look?.fonts);
+	const layout = cleanLayout(look?.layout);
+	const moves = cleanMoves(look?.moves);
 	return {
+		...(cards && { cards }),
 		day,
 		...(effects && { effects }),
 		...(finish && { finish }),
 		...(fonts && { fonts }),
+		...(layout && { layout }),
 		motion: THEME_MOTIONS.find((motion) => motion === look?.motion) ?? "none",
+		...(moves && { moves }),
 		night,
 		pieces,
 		scene,

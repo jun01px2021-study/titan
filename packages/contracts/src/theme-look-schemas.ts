@@ -20,6 +20,12 @@ import {
 	THEME_ZOOM_MAX,
 } from "./theme-look";
 import {
+	CARD_STYLES,
+	THEME_CARD_LIMITS,
+	THEME_LAYOUTS,
+	THEME_MOVES,
+} from "./theme-parts";
+import {
 	THEME_EFFECT_LIMITS,
 	THEME_EFFECTS_MAX,
 	THEME_FINISH_LIMITS,
@@ -134,6 +140,28 @@ const effectSchema = z.object({
 	speed: whole(THEME_EFFECT_LIMITS.speed),
 });
 
+const cardsSchema = z.object({
+	alpha: whole(THEME_CARD_LIMITS.alpha),
+	blur: whole(THEME_CARD_LIMITS.blur),
+	border: whole(THEME_CARD_LIMITS.border),
+	corners: whole(THEME_CARD_LIMITS.corners),
+	page: whole(THEME_CARD_LIMITS.page),
+	shadow: whole(THEME_CARD_LIMITS.shadow),
+	style: z.enum(CARD_STYLES),
+});
+
+const movesSchema = z.object({
+	button: z.enum(THEME_MOVES.button).optional(),
+	card: z.enum(THEME_MOVES.card).optional(),
+	entrance: z.enum(THEME_MOVES.entrance).optional(),
+});
+
+const layoutSchema = z.object({
+	banner: z.enum(THEME_LAYOUTS.banner).optional(),
+	place: z.enum(THEME_LAYOUTS.place).optional(),
+	shape: z.enum(THEME_LAYOUTS.shape).optional(),
+});
+
 const isIn =
 	(list: readonly { id: string }[]) =>
 	(id: string): boolean =>
@@ -148,11 +176,14 @@ const isFont = (id: string | undefined) =>
 	THEME_FONTS.some((font) => font.id === id);
 
 const base = {
+	cards: cardsSchema.optional(),
 	day: paletteSchema,
 	effects: z.array(effectSchema).max(THEME_EFFECTS_MAX).optional(),
 	finish: finishSchema.optional(),
 	fonts: fontsSchema.optional(),
+	layout: layoutSchema.optional(),
 	motion: z.enum(THEME_MOTIONS),
+	moves: movesSchema.optional(),
 	night: paletteSchema,
 	pieces: piecesSchema,
 };
@@ -211,3 +242,9 @@ export const ownThemeSchema = z
 		look: themeLookSchema,
 	})
 	.meta({ id: "OwnTheme" });
+
+/** The font and the moving effect of a single piece (#1630), from the same lists. */
+export const pieceFontSchema = fontSchema("head").refine(({ id }) =>
+	isFont(id)
+);
+export const pieceEffectSchema = effectSchema.refine(({ id }) => isEffect(id));

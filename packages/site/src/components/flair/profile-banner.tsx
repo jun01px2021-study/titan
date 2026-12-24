@@ -72,6 +72,7 @@ export function ProfileBanner({
 			)}
 			data-flair-context={banner || effect ? "profile" : undefined}
 			data-flair-owner={banner || effect ? ownerAttr(steamId) : undefined}
+			data-slot="profile-banner"
 			style={{
 				backgroundImage: `url(${JSON.stringify(src)})`,
 			}}

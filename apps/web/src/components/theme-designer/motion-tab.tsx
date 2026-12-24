@@ -14,7 +14,6 @@ import {
 	type ThemeScene,
 } from "@hype/contracts/theme-look";
 import {
-	sceneThumbPath,
 	THEME_EFFECT_LIMITS,
 	THEME_EFFECTS_MAX,
 	type ThemeEffect,
@@ -24,13 +23,15 @@ import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
 import { SceneEffects } from "@/components/flair/made-scene";
-import { DesignScene, DesignThumb } from "@/components/flair/theme-scene";
+import { DesignScene } from "@/components/flair/theme-scene";
 
 import { ColorRow } from "./color-row";
 import { toggleEffect, withEffects } from "./effect-model";
 import { GroupToggle } from "./group-toggle";
+import { MovesPart } from "./moves-part";
 import { PickTile } from "./pick-tile";
 import { SliderRow } from "./slider-row";
+import { Backdrop, sceneAt } from "./tile-backdrop";
 import type { Designer, Working } from "./use-designer";
 
 const LABELS: Readonly<Record<ThemeMotion, string>> = {
@@ -48,15 +49,6 @@ const GROUPS: readonly { id: Group; name: string }[] = [
 	{ id: CLASSIC, name: "Classic" },
 ];
 
-/** A blend in the colors of one time of the day. */
-function sceneAt(scene: ThemeScene, dark: boolean): ThemeScene {
-	if (scene.kind !== "blend") {
-		return scene;
-	}
-	const blend = dark ? scene.night : scene.day;
-	return { ...scene, day: blend, night: blend };
-}
-
 /** The effect in the colors on show: a tile has no light and dark of its own. */
 function tileLook(look: ThemeLook, motion: ThemeMotion, dark: boolean) {
 	const { effects: _effects, finish: _finish, scene, ...rest } = look;
@@ -66,25 +58,8 @@ function tileLook(look: ThemeLook, motion: ThemeMotion, dark: boolean) {
 	return { ...rest, motion, scene: sceneAt(scene, dark) };
 }
 
-/** A small still picture of the scene. */
-function Backdrop({ dark, scene }: { dark: boolean; scene: ThemeScene }) {
-	return scene.kind === "drawn" ? (
-		<span
-			className="absolute inset-0 bg-center bg-cover"
-			style={{
-				backgroundImage: `url("${sceneThumbPath(scene.id, dark ? "night" : "day")}")`,
-			}}
-		/>
-	) : (
-		<DesignThumb
-			className="absolute inset-0 size-full"
-			scene={sceneAt(scene, dark)}
-		/>
-	);
-}
-
 /** One effect on the member's scene; it moves under the pointer. */
-function EffectTile({
+export function EffectTile({
 	dark,
 	item,
 	onPick,
@@ -117,7 +92,7 @@ function EffectTile({
 }
 
 /** How much, how fast, how big, which way and in which color. */
-function EffectSettings({
+export function EffectSettings({
 	effect,
 	item,
 	onEffect,
@@ -182,7 +157,10 @@ function EffectSettings({
 	);
 }
 
-/** What moves over the scene, each tile on the member's own scene. */
+/**
+ * What moves: over the scene, each tile on the member's own scene, and on the
+ * profile itself.
+ */
 export function MotionTab({
 	dark,
 	designer,
@@ -259,6 +237,7 @@ export function MotionTab({
 					/>
 				) : null;
 			})}
+			<MovesPart designer={designer} moves={look.moves} />
 		</div>
 	);
 }

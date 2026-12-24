@@ -14,6 +14,13 @@ import {
 	THEME_MOTIONS,
 } from "@hype/contracts/theme-look";
 import {
+	CARD_AMOUNTS,
+	CARD_STYLES,
+	THEME_LAYOUTS,
+	THEME_MOVES,
+	type ThemeCards,
+} from "@hype/contracts/theme-parts";
+import {
 	patternPath,
 	SCENE_LAYERS,
 	sceneLayerPath,
@@ -22,6 +29,7 @@ import {
 import { DRAWN_SCENES, THEME_PATTERNS } from "@hype/contracts/theme-scenes";
 
 import {
+	dressing,
 	lettering,
 	MOTION_LAYERS,
 	ownThemeColours,
@@ -38,6 +46,19 @@ const css = readFileSync(
 	new URL("../../flair-theme-own.css", import.meta.url),
 	"utf8"
 );
+const parts = readFileSync(
+	new URL("../../flair-theme-parts.css", import.meta.url),
+	"utf8"
+);
+const CARDS: ThemeCards = {
+	alpha: 40,
+	blur: 12,
+	border: 1,
+	corners: 20,
+	page: 60,
+	shadow: 30,
+	style: "glass",
+};
 const PALETTE = {
 	button: "#ffc46b",
 	card: "#1d2230",
@@ -110,6 +131,36 @@ describe("own theme", () => {
 			.filter((name) => !pictures.includes(name));
 		expect(read).toHaveLength(set.length);
 		expect(read.sort()).toEqual(set.sort());
+	});
+
+	test("every card style, move and layout has its rule", () => {
+		const named = Object.entries({ ...THEME_LAYOUTS, ...THEME_MOVES }).flatMap(
+			([part, choices]) => choices.map((choice) => `${part}-${choice}`)
+		);
+		// A solid card and a square picture are what the shared rule draws.
+		const plain = new Set(["shape-square", "solid"]);
+		const names = [...CARD_STYLES, ...named].filter((name) => !plain.has(name));
+		expect(names.filter((name) => !parts.includes(`~="${name}"`))).toEqual([]);
+	});
+
+	test("a design without cards, moves or layout is drawn as before", () => {
+		expect(dressing({})).toEqual({ tokens: undefined, vars: undefined });
+	});
+
+	test("cards bring their amounts, and say when the page is clear", () => {
+		const { tokens, vars } = dressing({
+			cards: CARDS,
+			layout: { place: "center" },
+			moves: { entrance: "rise" },
+		});
+		expect(tokens).toBe("cards glass clear place-center entrance-rise");
+		expect(Object.keys(vars ?? {})).toHaveLength(CARD_AMOUNTS.length);
+		for (const name of Object.keys(vars ?? {})) {
+			expect(parts).toContain(`var(${name})`);
+		}
+		expect(dressing({ cards: { ...CARDS, page: 100 } }).tokens).toBe(
+			"cards glass"
+		);
 	});
 
 	test("every font has its stylesheet, its files and its licence", () => {
