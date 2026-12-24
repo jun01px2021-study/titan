@@ -210,8 +210,9 @@ async function findReplay(
 
 /**
  * Run `attempt` exactly once per (user, requestId): a stored purchase is
- * returned before any validation runs, and a concurrent duplicate that loses
- * the unique-index race gets the winner's result.
+ * returned before any validation runs, and a concurrent duplicate that fails,
+ * on the unique index or on what the winner changed, gets the winner's result.
+ * A caller's transaction may be gone after any failure but the index race.
  */
 export async function purchaseOnce(
 	userId: Id,
@@ -225,7 +226,7 @@ export async function purchaseOnce(
 	try {
 		return await attempt();
 	} catch (error) {
-		if (isDuplicateKey(error)) {
+		if (isDuplicateKey(error) || ambientSession() === null) {
 			const raced = await findReplay(userId, req);
 			if (raced) {
 				return raced;

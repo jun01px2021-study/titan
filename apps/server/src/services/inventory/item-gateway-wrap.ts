@@ -3,6 +3,8 @@
 // each with its item history entry in the same transaction, like the other
 // gateway hops (./item-gateway.ts). The rules (which copies may be wrapped,
 // the Gift Wrap that is spent) are in ./gift-wrap.ts.
+// The two small in-place writes other gateway steps share are here too:
+// `keepSerial` and `setPaidPrice`.
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import { NOT_BROKEN } from "./broken";
@@ -35,6 +37,22 @@ export async function keepSerial(
 			{ session }
 		);
 	}
+}
+
+/**
+ * What this copy cost its holder, when a part of the price moves to other
+ * copies (a theme that became a set, ./theme-pieces.ts): same row, same owner.
+ */
+export async function setPaidPrice(
+	rowId: Id,
+	paidPrice: number,
+	session: ClientSession
+): Promise<void> {
+	await InventoryItemModel.updateOne(
+		{ _id: rowId },
+		{ $set: { paidPrice } },
+		{ session }
+	);
 }
 
 /**

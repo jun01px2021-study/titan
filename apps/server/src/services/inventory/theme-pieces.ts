@@ -40,6 +40,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { shareOut } from "../commerce/bundle-price";
 import { notify } from "../core/notifications";
 import { ownedSoldFlair } from "../flair/ownership";
+import { setPaidPrice } from "./item-gateway-wrap";
 import { type ClientSession, grantItems, type Owner } from "./items";
 import { ensureSiteItems, siteStoreItems } from "./site-items";
 import { NOT_WRAPPED } from "./wrapped";
@@ -330,11 +331,7 @@ async function giveOne(
 		copy.paidPrice ?? pricesOf(theme).whole,
 		[1, ...pieces.map(() => 1)]
 	);
-	await InventoryItemModel.updateOne(
-		{ _id: copy._id },
-		{ $set: { paidPrice: own } },
-		{ session }
-	);
+	await setPaidPrice(copy._id, own, session);
 	for (const [index, { itemId }] of pieces.entries()) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
 		await grantItems(owner, itemId, 1, session, {
