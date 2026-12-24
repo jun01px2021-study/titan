@@ -1,9 +1,15 @@
-// Service worker of browser notifications (#1532). It is registered only once
-// a player turns them on, caches nothing and leaves every request alone.
+// Service worker of browser notifications (#1532) and of the offline page
+// (#528). It is registered once a player turns notifications on, and in the
+// app a player put on a home screen. It keeps one file, offline.html, and
+// answers only a page that could not be reached. Pages, builds and API answers
+// are never kept, so nobody sees an old page or another account's.
 // The messages are WebPushMessage of packages/contracts/src/push.ts.
 
 const PAGE = "/notifications";
 const MAX_IDS = 50;
+const OFFLINE = "/offline.html";
+/** Raise the number when offline.html changes: browsers then fetch it again. */
+const CACHE = "titan-offline-1";
 const phone = /Android|iPhone|iPad|iPod|Mobile/u.test(self.navigator.userAgent);
 
 const idsOf = (notification) => notification.data?.ids ?? [];
@@ -127,6 +133,50 @@ async function renew({ newSubscription, oldSubscription }) {
 		await post("/api/core/web-push", { endpoint, keys, phone });
 	}
 }
+
+/** Notifications must work even when this file can't be kept. */
+async function keepOfflinePage() {
+	const cache = await caches.open(CACHE);
+	await cache.add(new Request(OFFLINE, { cache: "reload" }));
+}
+
+async function dropOldPages() {
+	const names = await caches.keys();
+	await Promise.all(
+		names
+			.filter((name) => name.startsWith("titan-offline-") && name !== CACHE)
+			.map((name) => caches.delete(name))
+	);
+	// The browser asks for the page while this worker starts: no slower opening.
+	await self.registration.navigationPreload?.enable();
+}
+
+async function pageOrOffline({ preloadResponse, request }) {
+	try {
+		return (await preloadResponse) ?? (await fetch(request));
+	} catch (error) {
+		const page = await caches.match(OFFLINE, { cacheName: CACHE });
+		if (page) {
+			return page;
+		}
+		throw error;
+	}
+}
+
+self.addEventListener("install", (event) => {
+	event.waitUntil(keepOfflinePage().catch(() => undefined));
+});
+
+self.addEventListener("activate", (event) => {
+	event.waitUntil(dropOldPages().catch(() => undefined));
+});
+
+self.addEventListener("fetch", (event) => {
+	const { method, mode } = event.request;
+	if (mode === "navigate" && method === "GET") {
+		event.respondWith(pageOrOffline(event));
+	}
+});
 
 self.addEventListener("push", (event) => {
 	event.waitUntil(inOrder(() => receive(event.data)));

@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import type { WebPushMessage } from "@hype/contracts/push";
 
+/** A file the page would load, or a link to a page. */
+const LOADED_FILE = /(?:src|href)="[^"]+"/u;
 const PUBLIC = join(import.meta.dir, "../../public");
 const SOURCE = readFileSync(join(PUBLIC, "sw.js"), "utf8");
 const ORIGIN = "https://titan.example";
@@ -26,7 +28,16 @@ interface Shown {
 
 type Handler = (event: Record<string, unknown>) => void;
 
-function start({ tabs = [] as string[], userAgent = "Windows NT 10.0" } = {}) {
+function start({
+	online = true,
+	tabs = [] as string[],
+	userAgent = "Windows NT 10.0",
+} = {}) {
+	let connected = online;
+	const kept = new Map<string, Map<string, unknown>>([
+		["titan-offline-0", new Map()],
+		["other", new Map()],
+	]);
 	const handlers = new Map<string, Handler>();
 	const shown = new Map<string, Shown>();
 	const opened: string[] = [];
@@ -62,9 +73,39 @@ function start({ tabs = [] as string[], userAgent = "Windows NT 10.0" } = {}) {
 		},
 	};
 	runInNewContext(SOURCE, {
-		fetch: (path: string, init: { body: string }) => {
+		caches: {
+			delete: (name: string) => Promise.resolve(kept.delete(name)),
+			keys: () => Promise.resolve([...kept.keys()]),
+			match: (path: string, { cacheName }: { cacheName: string }) =>
+				Promise.resolve(kept.get(cacheName)?.get(path)),
+			open: (name: string) => {
+				const files = kept.get(name) ?? new Map<string, unknown>();
+				kept.set(name, files);
+				return Promise.resolve({
+					add: ({ path }: { path: string }) => {
+						if (!connected) {
+							return Promise.reject(new TypeError("Failed to fetch"));
+						}
+						files.set(path, `kept ${path}`);
+						return Promise.resolve();
+					},
+				});
+			},
+		},
+		fetch: (path: string | { mode: string }, init: { body: string }) => {
+			if (typeof path !== "string") {
+				return connected
+					? Promise.resolve("the page")
+					: Promise.reject(new TypeError("Failed to fetch"));
+			}
 			posts.push({ body: JSON.parse(init.body), path });
 			return Promise.resolve({ ok: true });
+		},
+		Request: class {
+			readonly path: string;
+			constructor(path: string) {
+				this.path = path;
+			}
 		},
 		self,
 		URL,
@@ -81,9 +122,25 @@ function start({ tabs = [] as string[], userAgent = "Windows NT 10.0" } = {}) {
 		click: (notification: Shown | undefined) =>
 			fire("notificationclick", { notification }),
 		focused,
+		kept: () => [...kept].map(([name, files]) => [name, [...files.keys()]]),
+		life: (type: "activate" | "install") => fire(type, {}),
 		message: (data: unknown) => fire("message", { data }),
 		opened,
+		/** What the worker answers; undefined when it leaves the request alone. */
+		page: async (request: { method: string; mode: string }) => {
+			let answer: unknown;
+			await fire("fetch", {
+				request,
+				respondWith: (response: unknown) => {
+					answer = response;
+				},
+			});
+			return await answer;
+		},
 		posts,
+		setOnline: (next: boolean) => {
+			connected = next;
+		},
 		push: (message: WebPushMessage) =>
 			fire("push", { data: { json: () => message } }),
 		pushRaw: (data: unknown) => fire("push", { data }),
@@ -204,6 +261,54 @@ describe("read somewhere else", () => {
 		// The open page asks the same.
 		await worker.message({ ids: ["b", "c"], kind: "clear" });
 		expect(worker.shown()).toEqual([]);
+	});
+});
+
+describe("the offline page", () => {
+	const PAGE = { method: "GET", mode: "navigate" };
+
+	test("shows only when a page can't be reached", async () => {
+		const worker = start();
+		await worker.life("install");
+		expect(await worker.page(PAGE)).toBe("the page");
+		worker.setOnline(false);
+		expect(await worker.page(PAGE)).toBe("kept /offline.html");
+	});
+
+	test("API calls, files and sent forms are left alone", async () => {
+		const worker = start({ online: false });
+		expect(await worker.page({ method: "GET", mode: "cors" })).toBeUndefined();
+		expect(
+			await worker.page({ method: "GET", mode: "no-cors" })
+		).toBeUndefined();
+		expect(
+			await worker.page({ method: "POST", mode: "navigate" })
+		).toBeUndefined();
+	});
+
+	test("keeps that one file and drops its older copies", async () => {
+		const worker = start();
+		await worker.life("install");
+		await worker.life("activate");
+		await worker.page(PAGE);
+		expect(worker.kept()).toEqual([
+			["other", []],
+			["titan-offline-1", ["/offline.html"]],
+		]);
+	});
+
+	test("a file it can't keep does not stop notifications", async () => {
+		const worker = start({ online: false });
+		await worker.life("install");
+		await expect(worker.page(PAGE)).rejects.toThrow("Failed to fetch");
+		await worker.push(offer("a"));
+		expect(worker.shown()).toHaveLength(1);
+	});
+
+	test("loads nothing from anywhere", () => {
+		const html = readFileSync(join(PUBLIC, "offline.html"), "utf8");
+		expect(html).not.toMatch(LOADED_FILE);
+		expect(html).toContain("You're offline");
 	});
 });
 

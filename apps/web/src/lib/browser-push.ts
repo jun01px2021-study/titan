@@ -1,6 +1,7 @@
 /**
  * Notifications of this browser (#1532): web push through the service worker
- * `public/sw.js`, which is registered only when the player turns them on.
+ * `public/sw.js`, which is registered when the player turns them on, and in
+ * the app on a home screen for its offline page (#528).
  * The permission question comes only from `turnOnPush`, on a click.
  */
 import type { WebPushConfig } from "@hype/contracts/push";
@@ -146,6 +147,13 @@ async function subscribe(
 	});
 	const { endpoint, keys } = subscription.toJSON();
 	await api.post(PATH, { endpoint, keys, phone: isPhone(thisDevice()) });
+}
+
+/** The app on a home screen shows our own page when there is no connection. */
+export async function keepOfflinePage(): Promise<void> {
+	if ("serviceWorker" in navigator && thisDevice().standalone) {
+		await navigator.serviceWorker.register(WORKER, { updateViaCache: "none" });
+	}
 }
 
 /** On a click only: asks the browser, then subscribes. */

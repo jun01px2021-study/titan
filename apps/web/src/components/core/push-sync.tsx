@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { useMe } from "@/hooks/use-me";
-import { closeReadPush, keepPush } from "@/lib/browser-push";
+import { closeReadPush, keepOfflinePage, keepPush } from "@/lib/browser-push";
 
 const ignore = () => undefined;
 
@@ -11,13 +11,18 @@ const ignore = () => undefined;
  * Keeps this browser's notifications in step (#1532): refreshes the
  * subscription (the server drops it with the session it was made in) and
  * closes notifications that were read. Does nothing until the player turned
- * them on in the settings.
+ * them on in the settings. In the app on a home screen it also keeps the
+ * offline page (#528).
  */
 export function PushSync() {
 	const { data: me } = useMe();
 	// undefined: not known yet; null: signed out.
 	const userId = me === null ? null : me?.user.id;
 	const unread = me?.unreadNotifications;
+
+	useEffect(() => {
+		keepOfflinePage().catch(ignore);
+	}, []);
 
 	useEffect(() => {
 		if (userId === undefined) {

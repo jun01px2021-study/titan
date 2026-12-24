@@ -25,6 +25,13 @@ export default function manifest(): MetadataRoute.Manifest {
 		id: "/",
 		name: SITE_NAME,
 		short_name: SITE_NAME,
+		// A long press on the app's icon, or a right click on a computer.
+		shortcuts: [
+			{ name: "Servers", url: "/servers" },
+			{ name: "Contracts", url: "/contracts" },
+			{ name: "Inventory", url: "/inventory" },
+			{ name: "Chat", url: "/chat" },
+		],
 		start_url: "/",
 		theme_color: "#000000",
 	};
