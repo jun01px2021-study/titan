@@ -269,7 +269,8 @@ for (const { name, role, size } of WALKS) {
 		const heading = dialog.getByRole("heading", { level: 2 });
 		const xpText = (copies: AutoSlotCopy[]) =>
 			`${itemsText(copies.length)}, +${xpOf(copies).toLocaleString("en-US")} XP`;
-		await expect(heading).toHaveText(xpText(offer.copies));
+		// The number is drawn and also written for screen readers: read the name.
+		await expect(heading).toHaveAccessibleName(xpText(offer.copies));
 		await expect(
 			dialog.getByRole("button", { name: "will be slotted" })
 		).toHaveCount(offer.copies.length);
@@ -293,7 +294,7 @@ for (const { name, role, size } of WALKS) {
 		await press(tileOf(dialog, kept));
 		await expect(tileOf(dialog, kept)).toHaveAccessibleName(TILE_OFF);
 		const used = offer.copies.filter(({ id }) => id !== kept.id);
-		await expect(heading).toHaveText(xpText(used));
+		await expect(heading).toHaveAccessibleName(xpText(used));
 		await expect(counts(inSection - 1)).toBeVisible();
 		const warning = dialog.getByText("Slotting is permanent.");
 		await expect(warning).toBeVisible();
@@ -340,7 +341,7 @@ for (const { name, role, size } of WALKS) {
 		await expect(dialog.getByRole("heading", { name: slotted })).toBeVisible();
 		const xp = xpOf(used);
 		await expect(
-			dialog.getByText(`You got ${xp.toLocaleString("en-US")} XP.`)
+			dialog.getByText("You got").getByTitle(`${xp.toLocaleString("en-US")} XP`)
 		).toBeVisible();
 		for (const copy of mine) {
 			await expect(tileOf(dialog, copy).first()).toBeVisible({
