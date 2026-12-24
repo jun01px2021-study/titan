@@ -42,6 +42,7 @@ import {
 } from "../services/inventory/site-unlocks";
 import { ensureSpellItems } from "../services/inventory/spell-items";
 import { invalidateItemCaches } from "../services/inventory/staff-items/audit";
+import { retireDuplicateTagOnce } from "../services/inventory/staff-items/retire-duplicate";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
 import {
 	fixUnusableTexts,
@@ -117,7 +118,8 @@ export const ensureCardSeriesJob = defineJob({
  * and so are the website looks (#933), the text items, the shop titles (#932)
  * and the Weapon Repair and Reinforcement Kits (#1658, #1844). So are the
  * Titan+ only and limited items (#1811) and the Buffering emote (#297). Every music item gets its song's cover once (#1736), and the Gift
- * Stuffed Stocking opens like a chest; what nothing uses says so (#1766).
+ * Stuffed Stocking opens like a chest; what nothing uses says so (#1766). The second
+ * "Name Tag: Chief" is retired once (#235).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -202,6 +204,9 @@ export const ensureReleasedItemsJob = defineJob({
 		const unusable = await fixUnusableTexts();
 		if (unusable > 0) {
 			ctx.log("set the texts of items nothing uses", { unusable });
+		}
+		if (await retireDuplicateTagOnce()) {
+			ctx.log("retired the second Name Tag: Chief");
 		}
 		return {
 			added,
