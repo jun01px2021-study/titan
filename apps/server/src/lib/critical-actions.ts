@@ -242,6 +242,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"* /api/progression/admin/*",
 		"* /api/support/admin/startups/*",
 		"* /api/tradebot/admin/*",
+		// Ending Black vs White gives the leading side its reward (#380).
+		"* /api/tug-of-war/admin/*",
 		// Moving the end of a season pays its prizes when that moment passes.
 		"PATCH /api/admin/event-dates/:key",
 		"POST /api/secret-santa/admin/cancel",

@@ -9,6 +9,7 @@ import {
 	SparklesIcon,
 	StoreIcon,
 	TargetIcon,
+	UnfoldHorizontalIcon,
 } from "lucide-react";
 
 import type { AdminNavGroup } from "@/config/admin-nav-types";
@@ -68,6 +69,14 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			icon: TargetIcon,
 			minRole: "admin",
 			title: "Community goal",
+		},
+		{
+			description: "Start and end a tug of war scored by XP",
+			href: "/admin/black-vs-white",
+			icon: UnfoldHorizontalIcon,
+			keywords: "tug of war rope sides event",
+			minRole: "admin",
+			title: "Black vs White",
 		},
 		{
 			description: "Review paid contracts players designed",

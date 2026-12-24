@@ -81,6 +81,7 @@ import { tf2SteamRoutes } from "./tf2-steam";
 import { tf2TradingRoutes } from "./tf2-trading";
 import { titlesRoutes } from "./titles";
 import { tradebotRoutes } from "./tradebot";
+import { tugOfWarRoutes } from "./tug-of-war";
 import { updatesRoutes } from "./updates";
 import { versionRoutes } from "./version";
 import { wardrobeRoutes } from "./wardrobe";
@@ -167,6 +168,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/legends", legendsRoutes)
 	.route("/advent", adventRoutes)
 	.route("/secret-santa", secretSantaRoutes)
+	.route("/tug-of-war", tugOfWarRoutes)
 	.route("/tf2/creations", tf2CreationsRoutes)
 	// The item data read out of the game, sent by a GitHub job (#1404).
 	.route("/tf2-data", tf2DataRoutes)

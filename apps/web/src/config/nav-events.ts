@@ -9,6 +9,7 @@ import {
 	SnowflakeIcon,
 	SwordsIcon,
 	TreePineIcon,
+	UnfoldHorizontalIcon,
 } from "lucide-react";
 
 import type { NavItem } from "./nav-types";
@@ -53,6 +54,14 @@ export const eventsNavItem: NavItem = {
 			keywords: ["christmas", "gift exchange"],
 			paletteOnly: true,
 			title: "Secret Santa",
+		},
+		// The events page links it while an event runs.
+		{
+			href: "/black-vs-white",
+			icon: UnfoldHorizontalIcon,
+			keywords: ["tug of war", "rope", "side"],
+			paletteOnly: true,
+			title: "Black vs White",
 		},
 		{
 			href: "/thanks",

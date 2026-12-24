@@ -60131,6 +60131,432 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/tug-of-war": {
+			"get": {
+				"operationId": "get_api_tug_of_war",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"event": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"countedTo": {"type":"string"},
+														"endedAt": {"type":["string","null"]},
+														"endsAt": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"phase": {"type":"string","enum":["live","counting","ended"]},
+														"position": {"type":"number","minimum":-1,"maximum":1},
+														"pullXp": {"type":"number"},
+														"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+														"startsAt": {"type":"string"},
+														"teams": {
+															"type": "object",
+															"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+															"required": ["black","white"],
+															"additionalProperties": false
+														},
+														"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]}
+													},
+													"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"past": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countedTo": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"phase": {"type":"string","enum":["live","counting","ended"]},
+													"position": {"type":"number","minimum":-1,"maximum":1},
+													"pullXp": {"type":"number"},
+													"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+													"startsAt": {"type":"string"},
+													"teams": {
+														"type": "object",
+														"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+														"required": ["black","white"],
+														"additionalProperties": false
+													},
+													"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]}
+												},
+												"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner"],
+												"additionalProperties": false
+											}
+										},
+										"viewer": {"anyOf":[{"type":"object","properties":{"active":{"type":"boolean"},"rewarded":{"type":"boolean"},"side":{"anyOf":[{"type":"string","enum":["black","white"]},{"type":"null"}]},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","rewarded","side","xp"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["event","past","viewer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tug-of-war"],
+				"summary": "Black vs White: the rope, both sides and the viewer's own side"
+			}
+		},
+		"/api/tug-of-war/admin": {
+			"get": {
+				"operationId": "get_api_tug_of_war_admin",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"events": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countedTo": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"phase": {"type":"string","enum":["live","counting","ended"]},
+													"position": {"type":"number","minimum":-1,"maximum":1},
+													"pullXp": {"type":"number"},
+													"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+													"startsAt": {"type":"string"},
+													"teams": {
+														"type": "object",
+														"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+														"required": ["black","white"],
+														"additionalProperties": false
+													},
+													"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]},
+													"rewarded": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"rewardProblem": {"type":["string","null"]},
+													"status": {"type":"string","enum":["live","ended","cancelled"]},
+													"winners": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner","rewarded","rewardProblem","status","winners"],
+												"additionalProperties": false
+											}
+										},
+										"packs": {"type":"array","items":{"type":"object","properties":{"contracts":{"type":"integer","minimum":0,"maximum":9007199254740991},"hasCode":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"}},"required":["contracts","hasCode","id","name"],"additionalProperties":false}}
+									},
+									"required": ["events","packs"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tug-of-war"],
+				"summary": "Every Black vs White event, and the packs that can be a reward",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tug-of-war/admin/cancel": {
+			"post": {
+				"operationId": "post_api_tug_of_war_admin_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"events": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countedTo": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"phase": {"type":"string","enum":["live","counting","ended"]},
+													"position": {"type":"number","minimum":-1,"maximum":1},
+													"pullXp": {"type":"number"},
+													"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+													"startsAt": {"type":"string"},
+													"teams": {
+														"type": "object",
+														"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+														"required": ["black","white"],
+														"additionalProperties": false
+													},
+													"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]},
+													"rewarded": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"rewardProblem": {"type":["string","null"]},
+													"status": {"type":"string","enum":["live","ended","cancelled"]},
+													"winners": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner","rewarded","rewardProblem","status","winners"],
+												"additionalProperties": false
+											}
+										},
+										"packs": {"type":"array","items":{"type":"object","properties":{"contracts":{"type":"integer","minimum":0,"maximum":9007199254740991},"hasCode":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"}},"required":["contracts","hasCode","id","name"],"additionalProperties":false}}
+									},
+									"required": ["events","packs"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TUG_OVER`","x-error-codes":["TUG_OVER"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tug-of-war"],
+				"summary": "Call the event off, nobody wins (audited)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"eventId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["reason","eventId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tug-of-war/admin/end": {
+			"post": {
+				"operationId": "post_api_tug_of_war_admin_end",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"events": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countedTo": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"phase": {"type":"string","enum":["live","counting","ended"]},
+													"position": {"type":"number","minimum":-1,"maximum":1},
+													"pullXp": {"type":"number"},
+													"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+													"startsAt": {"type":"string"},
+													"teams": {
+														"type": "object",
+														"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+														"required": ["black","white"],
+														"additionalProperties": false
+													},
+													"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]},
+													"rewarded": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"rewardProblem": {"type":["string","null"]},
+													"status": {"type":"string","enum":["live","ended","cancelled"]},
+													"winners": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner","rewarded","rewardProblem","status","winners"],
+												"additionalProperties": false
+											}
+										},
+										"packs": {"type":"array","items":{"type":"object","properties":{"contracts":{"type":"integer","minimum":0,"maximum":9007199254740991},"hasCode":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"}},"required":["contracts","hasCode","id","name"],"additionalProperties":false}}
+									},
+									"required": ["events","packs"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TUG_OVER`","x-error-codes":["TUG_OVER"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tug-of-war"],
+				"summary": "End the event early, the side in front wins (audited)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"eventId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["reason","eventId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tug-of-war/admin/start": {
+			"post": {
+				"operationId": "post_api_tug_of_war_admin_start",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"events": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countedTo": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"phase": {"type":"string","enum":["live","counting","ended"]},
+													"position": {"type":"number","minimum":-1,"maximum":1},
+													"pullXp": {"type":"number"},
+													"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+													"startsAt": {"type":"string"},
+													"teams": {
+														"type": "object",
+														"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+														"required": ["black","white"],
+														"additionalProperties": false
+													},
+													"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]},
+													"rewarded": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"rewardProblem": {"type":["string","null"]},
+													"status": {"type":"string","enum":["live","ended","cancelled"]},
+													"winners": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner","rewarded","rewardProblem","status","winners"],
+												"additionalProperties": false
+											}
+										},
+										"packs": {"type":"array","items":{"type":"object","properties":{"contracts":{"type":"integer","minimum":0,"maximum":9007199254740991},"hasCode":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"}},"required":["contracts","hasCode","id","name"],"additionalProperties":false}}
+									},
+									"required": ["events","packs"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TUG_LIVE`; `TUG_PACK_UNFIT`","x-error-codes":["TUG_LIVE","TUG_PACK_UNFIT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tug-of-war"],
+				"summary": "Start a Black vs White event now (audited)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"endsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
+									"name": {"type":"string","minLength":3,"maxLength":60},
+									"pullXp": {"type":"integer","minimum":500,"maximum":1000000},
+									"rewardDays": {"type":"integer","minimum":1,"maximum":60},
+									"rewardSetId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+								},
+								"required": ["endsAt","name","pullXp","rewardDays","rewardSetId"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tug-of-war/side": {
+			"post": {
+				"operationId": "post_api_tug_of_war_side",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"event": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"countedTo": {"type":"string"},
+														"endedAt": {"type":["string","null"]},
+														"endsAt": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"phase": {"type":"string","enum":["live","counting","ended"]},
+														"position": {"type":"number","minimum":-1,"maximum":1},
+														"pullXp": {"type":"number"},
+														"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+														"startsAt": {"type":"string"},
+														"teams": {
+															"type": "object",
+															"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+															"required": ["black","white"],
+															"additionalProperties": false
+														},
+														"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]}
+													},
+													"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"past": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countedTo": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"phase": {"type":"string","enum":["live","counting","ended"]},
+													"position": {"type":"number","minimum":-1,"maximum":1},
+													"pullXp": {"type":"number"},
+													"reward": {"anyOf":[{"type":"object","properties":{"contracts":{"type":"array","items":{"type":"string"}},"days":{"type":"number"},"expiresAt":{"type":["string","null"]},"name":{"type":"string"}},"required":["contracts","days","expiresAt","name"],"additionalProperties":false},{"type":"null"}]},
+													"startsAt": {"type":"string"},
+													"teams": {
+														"type": "object",
+														"properties": {"black":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false},"white":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"score":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","players","score","xp"],"additionalProperties":false}},
+														"required": ["black","white"],
+														"additionalProperties": false
+													},
+													"winner": {"anyOf":[{"type":"string","enum":["black","white","draw"]},{"type":"null"}]}
+												},
+												"required": ["countedTo","endedAt","endsAt","id","name","phase","position","pullXp","reward","startsAt","teams","winner"],
+												"additionalProperties": false
+											}
+										},
+										"viewer": {"anyOf":[{"type":"object","properties":{"active":{"type":"boolean"},"rewarded":{"type":"boolean"},"side":{"anyOf":[{"type":"string","enum":["black","white"]},{"type":"null"}]},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["active","rewarded","side","xp"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["event","past","viewer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TUG_OVER`; `TUG_SIDE_PICKED`","x-error-codes":["TUG_OVER","TUG_SIDE_PICKED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tug-of-war"],
+				"summary": "Pick a side, once per event",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"eventId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"side":{"type":"string","enum":["black","white"]}},"required":["eventId","side"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/updates": {
 			"get": {
 				"operationId": "get_api_updates",

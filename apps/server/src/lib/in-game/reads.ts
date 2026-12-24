@@ -443,6 +443,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/tradebot/donations",
 	"GET /api/tradebot/orders/current",
 	"GET /api/tradebot/trade-hold",
+	"GET /api/tug-of-war",
 	"GET /api/version",
 	"GET /api/wardrobe",
 	"GET /api/wardrobe/catalog",

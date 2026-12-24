@@ -75,6 +75,7 @@ describe("zod-free contract entry points", () => {
 		"strange-parts.ts",
 		"tf2-shared/steam-id64.ts",
 		"trade-reputation-limits.ts",
+		"tug-of-war-rules.ts",
 		"umc-cycle.ts",
 		"umc-file.ts",
 		"umc-options.ts",

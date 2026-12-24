@@ -32,6 +32,7 @@ actions.
 | Community votes to review (`/admin/workshop-reviews/votes`): accept or close | mod | mod | one moderator is enough; closing takes a reason, shown on the vote; both end voting and tell the player who made it |
 | End a player hire job (`/admin/progression/hire`) | – | mod | fair split, needs a reason; the fee is root, needs a reason |
 | Weekly community goal (`/admin/progression/community-goal`) | (new) | **admin** | needs a reason; a goal players already passed is met at once and pays its chests; can also set the boost a goal unlocks (#335) |
+| Black vs White (`/admin/black-vs-white`) | (new) | **admin** | starts, ends and calls off the tug of war; ending or calling off needs a reason; the winning side gets the campaign contract picked at the start (#380) |
 | Remove a challenge card (`/admin/progression/challenge-cards`) | – | mod | needs a reason; cards give nothing, so nothing is taken back; written to the audit log |
 | Game API trust tiers | – | admin | a trust change needs a reason |
 | Sponsored servers: next billing cycle | master | root | needs a reason |
