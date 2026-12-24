@@ -443,8 +443,8 @@ describe("flair catalogue", () => {
 			"./theme-look.ts",
 			"./theme-parts.ts",
 			"./theme-scenery.ts",
-			"flair-catalog.ts",
 			"./wardrobe-tf2.ts",
+			"flair-catalog.ts",
 		]);
 	});
 });
