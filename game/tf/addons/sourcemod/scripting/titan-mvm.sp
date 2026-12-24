@@ -1,12 +1,10 @@
-// titan-mvm — Mann vs. Machine glue and Novus stats (docs/game/ARCHITECTURE.md
-// §10.1 "titan-mvm", §13 presentation-gamemodes, §16.2 I11). Replaces the
-// legacy mvm_helper.sp (random mission per map), titan/gamemode/mvm.sp
-// (wave announcement, final-wave map vote, holiday bomb models) and the MvM
-// parts of titan/event.sp (holiday cash models, power-up runes in spawn rooms,
-// "Tank Inbound" HUD, vaccinator wearable fix). New: Novus stats ingestion —
-// per-player wave stats are sent as `mvm.wave` when a wave ends (won or lost)
-// and `mvm.mission.complete` when the mission is won (server-scoped events;
-// the server writes NovusSession / NovusWave / NovusMissionCompletion).
+// titan-mvm — Mann vs. Machine glue and Novus stats (docs/game/ARCHITECTURE.md §10.1 "titan-mvm", §13
+// presentation-gamemodes, §16.2 I11). Replaces the legacy mvm_helper.sp (random mission per map),
+// titan/gamemode/mvm.sp (wave announcement, final-wave map vote, holiday bomb models) and the MvM parts of
+// titan/event.sp (holiday cash models, power-up runes in spawn rooms, "Tank Inbound" HUD, vaccinator wearable
+// fix). New: Novus stats ingestion — per-player wave stats are sent as `mvm.wave` when a wave ends (won or lost)
+// and `mvm.mission.complete` when the mission is won (server-scoped events; the server writes NovusSession /
+// NovusWave / NovusMissionCompletion).
 //
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
 // are economy's (`xp:waveCompleted` …) and never sent from here.
@@ -22,25 +20,24 @@
 // scale-big: robots with very high mission health take less of the x1000 factor. scale-result: one log
 // line for every wave that ends, on every map (#1855).
 // tank-line and tank-line-pure: the health of a new tank in chat and in the HUD (#1694).
-// mission-files puts the custom files of the map's missions in the download list and precaches them (#890).
-// mission-pool, mission-pool-list and mission-pool-files: the missions staff switched on for
-// this server in the admin panel, and the files of those that do not ship with the servers (#1488).
+// mission-files puts the custom files of the map's missions in the download list and precaches them (#890). mission-pool,
+// mission-pool-list and mission-pool-files: the missions staff switched on for this server in the admin panel, and the
+// files of those that do not ship with the servers (#1488).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps, which MvM never does (#987).
 // ma-bonus and ma-bonus-pure: a buff briefcase for the defenders on the other MvM maps (#1792).
 // chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645), voted on with !chaos, with an effect vote
 // every minute (#693). chaos-mission: where Chaos may run, judged on the mission running now (#1291).
 // ma-vanilla: which Machine Attacks features run on the map (#307, #1345), with a log line per map.
-// ready: AFK defenders are readied up between waves (#1154). fast: Fast mode, 30,000 starting cash and
-// waves that ready up on their own (titan_mvm_fast or a !fastmode vote, #1150).
-// stall: staff alert when robots stop spawning in a wave or it stays at 0 with humans on (admin.log mvmStalled, #411).
-// cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given
-// by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry and
-// cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
+// ready: AFK defenders are readied up between waves (#1154). fast: Fast mode, 30,000 starting cash and waves that ready
+// up on their own (titan_mvm_fast or a !fastmode vote, #1150). stall: staff alert when robots stop spawning in a wave or
+// it stays at 0 with humans on (admin.log mvmStalled, #411). cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency
+// detour, #1381). cash-keep: cash given by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327).
+// cash-carry and cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
 // bullets and bullet-limit: a gun fires at most 3 times its bullets, with the same damage. On Machine Attacks maps
 // ma-weapon-bans does it instead (#1453).
-// upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
-// upgrade-refund: a full refund gives the kit once, not once for each upgrade step (#1675).
-// inspect-cash: the real cash of the player you inspect, in chat (#1327).
+// upgrade-net: a big upgrade buy no longer overflows the player's connection (#900). upgrade-refund: a full refund gives
+// the kit once, not once for each upgrade step (#1675). inspect-cash: the real cash of the player you inspect, in chat
+// (#1327). sentry-refill, -pure: a dispenser slowly refills the shells and rockets of a sentry next to it (#1929).
 // upgrade-lists, -pure, -read and -players: each player their own upgrade list on Machine Attacks (#1675).
 // upgrade-extended, -pure and -read: more upgrades at the station of the other MvM maps, off by default (#1640).
 // autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
@@ -147,6 +144,8 @@
 #include "titan-mvm/upgrade-net.sp"
 #include "titan-mvm/upgrade-refund.sp"
 #include "titan-mvm/inspect-cash.sp"
+#include "titan-mvm/sentry-refill-pure.sp"
+#include "titan-mvm/sentry-refill.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
 #include "titan-mvm/charge-contract.sp"
@@ -255,6 +254,7 @@ public void OnPluginStart()
 	UpgradeNet_Init();
 	UpRefund_Init();
 	UpLists_Init();
+	SentryRefill_Init();
 	Charge_Init();
 	Special_Init();
 	Boss_Init();

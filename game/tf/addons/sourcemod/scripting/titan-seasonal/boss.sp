@@ -2,11 +2,11 @@
 // MONOCULUS or Merasmus spawns every 30–60 min with ≥ 5 players (up to three,
 // more often in Halloween; at most 8 bosses alive), with health scaled by
 // players (and x10 / x100 / x1000 mods). Damage to a boss is capped at 150
-// per hit and progresses law `boss_damage`. When TF2 reports a boss killed
-// (`halloween_boss_killed`), every loaded human is a participant of
-// `seasonal.boss.defeated`: the server grants the boss XP (legacy 300 XP)
-// through the reward kernel; law `defeat_boss` + `defeat_<boss>`.
-// `sm_spawnboss` (root) / `sm_deleteboss` (admin).
+// per hit and progresses law `boss_damage`. TF2 sends `halloween_boss_killed` once for every
+// attacker; the first one of a boss counts (boss_pure.sp, #1926): every loaded human is a participant
+// of `seasonal.boss.defeated`, the server grants the boss XP (legacy 300 XP) through the reward
+// kernel, and law `defeat_boss` + `defeat_<boss>` go up. Bosses that die close together give one
+// chat line. `sm_spawnboss` (root) / `sm_deleteboss` (admin).
 // During a boss fight event (#338, `bossFight` of effects.sp) one more comes
 // every BOSS_EVENT_MIN to BOSS_EVENT_MAX seconds, with the same players, cap,
 // place checks, law progress and XP.
@@ -40,6 +40,7 @@ void Boss_Init()
 void Boss_OnMapStart()
 {
 	s_iBossEventNext = 0;
+	BossReward_Reset();
 	for (int i = 0; i < sizeof(g_flBossPos); i++)
 	{
 		for (int k = 0; k < 3; k++)
@@ -247,12 +248,88 @@ public Action Command_DeleteBosses(int client, int args)
 	return Plugin_Handled;
 }
 
+// ---- the reward of a kill (#1926) ----
+
+#define BOSS_KINDS 4
+#define BOSS_LINE_SECONDS 5.0  // from the first reward to the chat line: bosses that die in it share the line
+
+// Kinds of `halloween_boss_killed`: 1 HHH, 2 MONOCULUS, 3 Merasmus.
+static const char g_sBossClasses[BOSS_KINDS][] = { "", "headless_hatman", "eyeball_boss", "merasmus" };
+
+static int s_iBossPaid[TITAN_ENTITY_SLOTS];     // entity reference of the boss in this slot that was paid
+static int s_iBossPaidTick[BOSS_KINDS];         // game tick of the last paid kill of each kind
+static int s_iBossLineCount[MAXPLAYERS + 1];    // bosses and XP that wait for the chat line
+static int s_iBossLineXp[MAXPLAYERS + 1];
+static Handle s_hBossLine;
+
+static void BossReward_Reset()
+{
+	s_hBossLine = null; // TIMER_FLAG_NO_MAPCHANGE ended it
+	for (int i = 0; i < sizeof(s_iBossPaid); i++)
+	{
+		s_iBossPaid[i] = INVALID_ENT_REFERENCE;
+	}
+	for (int kind = 0; kind < BOSS_KINDS; kind++)
+	{
+		s_iBossPaidTick[kind] = -1;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Boss_OnClientDisconnect(client);
+	}
+}
+
+void Boss_OnClientDisconnect(int client)
+{
+	s_iBossLineCount[client] = 0;
+	s_iBossLineXp[client] = 0;
+}
+
+/**
+ * True for the first event of a kill, which it marks as paid. The event does not say which entity
+ * died, but TF2 sends it while the boss is still there without health.
+ */
+static bool BossReward_Take(int kind)
+{
+	int fresh = -1;
+	bool paid = false;
+	int entity = -1;
+	while (kind > 0 && fresh == -1 && (entity = FindEntityByClassname(entity, g_sBossClasses[kind])) != -1)
+	{
+		if (!Titan_EntSlot(entity) || GetEntProp(entity, Prop_Data, "m_iHealth") > 0)
+		{
+			continue;
+		}
+		if (s_iBossPaid[entity] == EntIndexToEntRef(entity))
+		{
+			paid = true;
+			continue;
+		}
+		fresh = entity;
+	}
+	int tick = GetGameTickCount();
+	if (!BossReward_IsNew(fresh != -1, paid, tick, s_iBossPaidTick[kind]))
+	{
+		return false;
+	}
+	if (fresh != -1)
+	{
+		s_iBossPaid[fresh] = EntIndexToEntRef(fresh);
+	}
+	s_iBossPaidTick[kind] = tick;
+	return true;
+}
+
 public void Event_BossKilled(Event event, const char[] name, bool dontBroadcast)
 {
 	int boss = event.GetInt("boss");
 	static const char kinds[][] = { "other", "hhh", "monoculus", "merasmus" };
 	static const char laws[][] = { "", LAW_DEFEAT_HHH, LAW_DEFEAT_MONOCULUS, LAW_DEFEAT_MERASMUS };
-	int kind = (boss >= 1 && boss <= 3) ? boss : 0;
+	int kind = (boss >= 1 && boss < BOSS_KINDS) ? boss : 0;
+	if (!BossReward_Take(kind))
+	{
+		return; // another attacker of a boss that was paid already
+	}
 	JSONArray participants = new JSONArray();
 	char steamId[24];
 	for (int client = 1; client <= MaxClients; client++)
@@ -271,6 +348,7 @@ public void Event_BossKilled(Event event, const char[] name, bool dontBroadcast)
 			participants.PushString(steamId);
 		}
 	}
+	LogMessage("boss %s killed: %d players get the reward once (#1926)", kinds[kind], participants.Length);
 	if (g_bApi && participants.Length > 0)
 	{
 		JSONObject payload = new JSONObject();
@@ -282,7 +360,7 @@ public void Event_BossKilled(Event event, const char[] name, bool dontBroadcast)
 	delete participants;
 }
 
-/** Tell every rewarded participant what the boss was worth (legacy XP notice). */
+/** Count what the boss was worth to every rewarded participant: the chat line follows (legacy XP notice). */
 void Boss_OnResult(TitanEventStatus status, JSONObject result)
 {
 	if (status != TitanEvent_Applied || result == null || !g_bApi)
@@ -302,8 +380,38 @@ void Boss_OnResult(TitanEventStatus status, JSONObject result)
 		int client = TitanAPI_FindClientBySteamId64(steamId);
 		if (Seasonal_IsHuman(client))
 		{
-			PrintToChat(client, "\x07FFFFFFBoss Defeated: +%d XP", xp);
+			s_iBossLineCount[client]++;
+			s_iBossLineXp[client] += xp;
 		}
 	}
 	delete rewarded;
+	if (s_hBossLine == null)
+	{
+		s_hBossLine = CreateTimer(BOSS_LINE_SECONDS, Timer_BossLine, _, TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+/** One line for each player, with the total of the bosses that died close together. */
+public Action Timer_BossLine(Handle timer)
+{
+	s_hBossLine = null;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		int bosses = s_iBossLineCount[client];
+		int xp = s_iBossLineXp[client];
+		Boss_OnClientDisconnect(client);
+		if (bosses < 1 || !Seasonal_IsHuman(client))
+		{
+			continue;
+		}
+		if (bosses == 1)
+		{
+			PrintToChat(client, "\x07FFFFFFBoss Defeated: +%d XP", xp);
+		}
+		else
+		{
+			PrintToChat(client, "\x07FFFFFF%d Bosses Defeated: +%d XP", bosses, xp);
+		}
+	}
+	return Plugin_Stop;
 }

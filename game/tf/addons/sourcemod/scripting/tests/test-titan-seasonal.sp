@@ -6,7 +6,7 @@
 // files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768),
 // the snow's boxes and limits (seasonal-snowfall.sp and seasonal-snowfar.sp, #1326), the themes of a map
 // (seasonal-themes.sp, #330, #1768), the falling leaves and the rain (seasonal-fall.sp, #1857), the New Year contract (seasonal-newyear-contract.sp, #1684)
-// and the timed event effects (seasonal-effects.sp, #381, #391).
+// and the timed event effects (seasonal-effects.sp, #381, #391); and one reward for one boss (titan-seasonal/boss_pure.sp, #1926).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -24,6 +24,7 @@
 #include "../titan-seasonal/christmas_pure.sp"
 #include "../titan-seasonal/fireworks_pure.sp"
 #include "../titan-seasonal/spawntrack_pure.sp"
+#include "../titan-seasonal/boss_pure.sp"
 #include "../titan-seasonal/snowfall_pure.sp"
 #include "../titan-seasonal/weather_fall_pure.sp"
 #include "../titan-seasonal/snowfar_pure.sp"
@@ -64,6 +65,7 @@ public void OnPluginStart()
 	Tests_Run("Christmas colours", Test_ChristmasColours);
 	Tests_Run("Christmas text size", Test_ChristmasTextSize);
 	Tests_Run("Spawn room music", Test_SpawnTrack);
+	Tests_Run("One reward for one boss", Test_BossReward);
 	Fireworks_RunTests();
 	Snowfall_RunTests();
 	Fall_RunTests();
@@ -350,4 +352,14 @@ void Test_SpawnTrack()
 	Holiday_ApplyForced(5, holidays);
 	SpawnTrack_Title(SpawnTrack_Pick(holidays, 9999), text, sizeof(text));
 	AssertStrEq("Rick May", text, "Saluting the Fallen");
+}
+
+void Test_BossReward()
+{
+	AssertTrue("the first event of a kill", BossReward_IsNew(true, false, 500, -1));
+	AssertFalse("the next attacker of that boss", BossReward_IsNew(false, true, 500, 500));
+	AssertTrue("a second boss that dies in the same tick", BossReward_IsNew(true, true, 500, 500));
+	AssertFalse("a paid boss that still falls apart", BossReward_IsNew(false, true, 620, 500));
+	AssertTrue("a boss that is not found", BossReward_IsNew(false, false, 900, 500));
+	AssertFalse("the next attacker of a boss that is not found", BossReward_IsNew(false, false, 900, 900));
 }

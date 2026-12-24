@@ -87,6 +87,7 @@
 #include "titan-seasonal/fireworks_pure.sp"
 #include "titan-seasonal/spawntrack_pure.sp"
 #include "titan-seasonal/effects_pure.sp"
+#include "titan-seasonal/boss_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -312,6 +313,7 @@ public void OnClientDisconnect(int client)
 	Weather_OnClientDisconnect(client);
 	Theme_OnClientDisconnect(client);
 	Christmas_OnClientDisconnect(client);
+	Boss_OnClientDisconnect(client);
 	Seasonal_ResetClient(client);
 }
 
