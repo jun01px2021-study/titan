@@ -70,10 +70,10 @@ describe("site items", () => {
 		);
 		expect(
 			siteItemLegacyId({ id: "frame-theme-badlands", source: "flair" })
-		).toBe(4414);
+		).toBe(4472);
 		expect(
 			siteItemLegacyId({ id: "name-theme-doomsday", source: "flair" })
-		).toBe(4458);
+		).toBe(10_016);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

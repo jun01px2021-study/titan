@@ -45,6 +45,7 @@ const NO_TIP: Record<string, string[]> = {
 		"tilt",
 		"triggered",
 	],
+	"a website page that `/pages` lists": ["calendar", "supply", "worldmap"],
 	"another command's tip shows the way": [
 		"cart",
 		"forum",

@@ -101,9 +101,13 @@ describe("own theme", () => {
 
 	test("sets every colour the stylesheet reads", () => {
 		const set = Object.keys(ownThemeColours({ day: PALETTE, night: PALETTE }));
-		const read = [...css.matchAll(/var\((--(?:day|night)-[a-z]+)\)/g)].map(
-			(match) => match[1] ?? ""
+		// The scene's own pictures (`--day-phone`) are no colours.
+		const pictures = Object.keys(
+			sceneVars({ kind: "theme", theme: "theme-mvm" })
 		);
+		const read = [...css.matchAll(/var\((--(?:day|night)-[a-z]+)\)/g)]
+			.map((match) => match[1] ?? "")
+			.filter((name) => !pictures.includes(name));
 		expect(read).toHaveLength(set.length);
 		expect(read.sort()).toEqual(set.sort());
 	});

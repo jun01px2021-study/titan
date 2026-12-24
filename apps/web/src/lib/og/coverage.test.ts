@@ -50,6 +50,7 @@ const WAITING: readonly string[] = [
 	"arcade/coinflips/[number]",
 	"arcade/giveaways/[id]",
 	"battlepass/[slug]",
+	"blueprints/[id]",
 	"bots/[slug]",
 	"calendar/[id]",
 	"collection/[user]",
