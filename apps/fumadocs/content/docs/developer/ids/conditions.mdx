@@ -9,7 +9,7 @@ Every TF2 player condition (`TFCond`), numbered as SourceMod's `tf2.inc` numbers
 
 Contract, quest and challenge objectives take these numbers in their law filter (`conditions.all`: every listed condition active, `conditions.none`: none of them active). **Used by** lists the Titan plugins that check or apply the condition by name.
 
-131 conditions, 35 of them used by Titan plugins.
+131 conditions, 39 of them used by Titan plugins.
 
 | ID | Name in SourceMod | Effect | Used by |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [2](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Disguising` | Disguise smoke | `include/titan/disguise.inc`, `titan-effects`, `titan-mvm` |
 | [3](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Disguised` | Disguise | `include/titan/disguise.inc`, `include/titan/hidden.inc`, `titan-autoplay`, `titan-cosmetics`, `titan-hud`, `titan-missions`, `titan-mvm`, `titan-server` |
 | [4](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Cloaked` | Cloak effect | `include/titan/common/tf2.inc`, `include/titan/hidden.inc`, `titan-autoplay`, `titan-cosmetics`, `titan-hud`, `titan-missions`, `titan-mvm`, `titan-seasonal`, `titan-tf2loadout` |
-| [5](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Ubercharged` | Invulnerability, removed when being healed or by another Uber effect | `titan-autoplay`, `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
+| [5](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Ubercharged` | Invulnerability, removed when being healed or by another Uber effect | `titan-autoplay`, `titan-consumables`, `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
 | [6](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_TeleportedGlow` | Teleport trail effect | `titan-players` |
 | [7](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Taunting` | Used for taunting, can remove to stop taunting | `include/titan/found-weapon.inc`, `titan-cosmetics`, `titan-effects`, `titan-hud`, `titan-missions`, `titan-mvm`, `titan-plus`, `titan-seasonal` |
 | [8](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargeFading` | Invulnerability expiration effect |  |
@@ -27,7 +27,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [11](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Kritzkrieged` | Crit boost, removed when being healed or another Uber effect | `titan-legends`, `titan-mvm` |
 | [12](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Unknown2`, `TFCond_TmpDamageBonus` | Temporary damage buff, something along with attribute 19 |  |
 | [13](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DeadRingered` | Dead Ringer damage resistance, gives TFCond\_Cloaked | `include/titan/common/tf2.inc`, `include/titan/hidden.inc`, `titan-cosmetics` |
-| [14](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Bonked` | Bonk! Atomic Punch effect | `titan-autoplay`, `titan-legends`, `titan-missions` |
+| [14](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Bonked` | Bonk! Atomic Punch effect | `titan-autoplay`, `titan-consumables`, `titan-legends`, `titan-missions` |
 | [15](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Dazed` | Slow effect, can remove to remove stun effects | `titan-law`, `titan-legends`, `titan-mvm`, `titan-plus` |
 | [16](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Buffed` | Buff Banner mini-crits, icon, and glow | `titan-legends`, `titan-missions`, `titan-mvm` |
 | [17](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Charging` | Forced forward, charge effect | `include/titan/found-weapon.inc`, `titan-tf2loadout` |
@@ -35,9 +35,9 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [19](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_CritCola` | Mini-crit effect |  |
 | [20](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_InHealRadius` | Ring effect, rings disappear after a taunt ends | `titan-consumables` |
 | [21](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Healing` | Used for healing, does nothing applying |  |
-| [22](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_OnFire` | Ignite sound and vocals, can remove to remove afterburn |  |
+| [22](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_OnFire` | Ignite sound and vocals, can remove to remove afterburn | `titan-consumables` |
 | [23](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Overhealed` | Used for overheal, does nothing applying |  |
-| [24](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Jarated` | Jarate effect |  |
+| [24](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Jarated` | Jarate effect | `titan-consumables` |
 | [25](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Bleeding` | Bleed effect |  |
 | [26](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DefenseBuffed` | Battalion's Backup's defense, icon, and glow | `titan-legends`, `titan-mvm` |
 | [27](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Milked` | Mad Milk effect |  |
@@ -65,12 +65,12 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [49](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DisguisedAsDispenser` | Dispenser disguise when crouching, max movement speed, sentries ignore player | `titan-cosmetics` |
 | [50](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Sapped` | Sapper sparkle effect in MvM |  |
 | [51](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedHidden` | Out-of-bounds robot invulnerability effect | `titan-autoplay`, `titan-consumables`, `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
-| [52](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedCanteen` | Invulnerability effect and Sentry Gun damage resistance | `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
+| [52](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedCanteen` | Invulnerability effect and Sentry Gun damage resistance | `titan-consumables`, `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
 | [53](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenBombHead` | Bomb head effect (does not explode) |  |
 | [54](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenThriller` | Forced Thriller taunting |  |
 | [55](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_RadiusHealOnDamage` | Radius healing, adds TFCond\_InHealRadius, TFCond\_Healing. Removed when a taunt ends, but this condition stays but does nothing | `titan-consumables` |
 | [56](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_CritOnDamage` | Miscellaneous crit-boost |  |
-| [57](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedOnTakeDamage` | Miscellaneous invulnerability | `titan-cosmetics`, `titan-legends` |
+| [57](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedOnTakeDamage` | Miscellaneous invulnerability | `titan-consumables`, `titan-cosmetics`, `titan-legends` |
 | [58](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberBulletResist` | Vaccinator Uber bullet resistance |  |
 | [59](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberBlastResist` | Vaccinator Uber blast resistance |  |
 | [60](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberFireResist` | Vaccinator Uber fire resistance |  |
@@ -79,18 +79,18 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [63](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_SmallFireResist` | Vaccinator healing fire resistance |  |
 | [64](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Stealthed` | Cloaked until next attack | `include/titan/common/tf2.inc`, `include/titan/hidden.inc`, `titan-consumables`, `titan-cosmetics`, `titan-hud`, `titan-legends`, `titan-mvm` |
 | [65](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MedigunDebuff` | Unknown |  |
-| [66](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_StealthedUserBuffFade` | Cloaked, will appear for a few seconds on attack and cloak again | `include/titan/common/tf2.inc`, `include/titan/hidden.inc`, `titan-cosmetics`, `titan-mvm` |
+| [66](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_StealthedUserBuffFade` | Cloaked, will appear for a few seconds on attack and cloak again | `include/titan/common/tf2.inc`, `include/titan/hidden.inc`, `titan-consumables`, `titan-cosmetics`, `titan-mvm` |
 | [67](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_BulletImmune` | Full bullet immunity |  |
 | [68](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_BlastImmune` | Full blast immunity |  |
 | [69](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_FireImmune` | Full fire immunity |  |
 | [70](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_PreventDeath` | Survive to 1 health, then the condition is removed |  |
 | [71](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MVMBotRadiowave` | Stuns bots and applies radio effect | `titan-consumables`, `titan-mvm` |
 | [72](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenSpeedBoost` | Speed boost, non-melee fire rate and reload, infinite air jumps | `titan-consumables` |
-| [73](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenQuickHeal` | Healing effect, adds TFCond\_Healing along with TFCond\_MegaHeal temporarily | `titan-mvm` |
+| [73](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenQuickHeal` | Healing effect, adds TFCond\_Healing along with TFCond\_MegaHeal temporarily | `titan-consumables`, `titan-mvm` |
 | [74](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenGiant` | Double size, x10 max health increase, ammo regeneration, and forced thirdperson | `include/titan/weapon-body.inc`, `titan-consumables` |
 | [75](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenTiny` | Half size and increased head size |  |
 | [76](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenInHell` | Applies TFCond\_HalloweenGhostMode when the player dies |  |
-| [77](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenGhostMode` | Becomes a ghost unable to attack but can fly | `titan-cosmetics`, `titan-plus` |
+| [77](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenGhostMode` | Becomes a ghost unable to attack but can fly | `titan-consumables`, `titan-cosmetics`, `titan-plus` |
 | [78](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MiniCritOnKill` | Mini-crits effect |  |
 | [79](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DodgeChance`, `TFCond_ObscuredSmoke` | 75% chance to dodge an attack |  |
 | [80](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Parachute` | Parachute effect, removed when touching the ground |  |
@@ -99,7 +99,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [83](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenKartDash` | Forced forward if in TFCond\_HalloweenKart, zoom in effect, and dash animations |  |
 | [84](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_BalloonHead` | Big head and lowered gravity |  |
 | [85](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MeleeOnly` | Forced melee, along with TFCond\_SpeedBuffAlly and TFCond\_HalloweenTiny |  |
-| [86](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_SwimmingCurse` | Swim in the air with Jarate overlay |  |
+| [86](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_SwimmingCurse` | Swim in the air with Jarate overlay | `titan-consumables` |
 | [87](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenKartNoTurn`, `TFCond_FreezeInput` | Prevents player from using controls |  |
 | [88](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenKartCage` | Puts a cage around the player if in TFCond\_HalloweenKart, otherwise crashes |  |
 | [89](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HasRune` | Has a powerup |  |
@@ -120,7 +120,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [104](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_RuneImbalance` | Prevents gaining a crit-boost or Uber powerups |  |
 | [105](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_CritRuneTemp` | Crit-boost effect |  |
 | [106](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_PasstimeInterception` | Used when a player intercepts the Jack/Ball |  |
-| [107](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_SwimmingNoEffects` | Swimming in the air without animations or overlay |  |
+| [107](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_SwimmingNoEffects` | Swimming in the air without animations or overlay | `titan-consumables` |
 | [108](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_EyeaductUnderworld` | Refills max health, short Uber, escaped the underworld message on removal |  |
 | [109](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_KingRune` | Increased max health and applies TFCond\_KingAura |  |
 | [110](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_PlagueRune` | Radius health kit stealing, increased max health, TFCond\_Plague on touching a victim |  |
