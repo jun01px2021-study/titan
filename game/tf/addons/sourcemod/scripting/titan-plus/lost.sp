@@ -15,7 +15,7 @@
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
 // particle point first asks for the group, then lists that group.
 
-const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag" };
+stock const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag" };
 
 int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS - 1];
 int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..5 = point, 6 = Apply To All
