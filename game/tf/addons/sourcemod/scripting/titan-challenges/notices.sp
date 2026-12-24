@@ -6,8 +6,9 @@
 //
 // notice `challenges.completed`:
 //   { userChallengeId, name, rewards[{label, quality, itemId?, many?, quantity?}],
-//     set: { name, rewards[] } | null }
-// The reward lines are in rewards.sp.
+//     set: { name, rewards[] } | null,
+//     limited?: { limit, resetsAt, span: "day" | "week" } } (it paid nothing, #219)
+// The reward lines are in rewards.sp, the limit in reward_limit.sp.
 
 void Notices_OnChallengeCompleted(int client, JSONObject data)
 {
@@ -28,6 +29,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	}
 	Titan_PrintNamed(0, "%s completed the campaign contract '%s'", who, name);
 	Rewards_Add(client, data, "rewards", false);
+	RewardLimit_Tell(client, data);
 
 	if (data.HasKey("set") && !data.IsNull("set"))
 	{

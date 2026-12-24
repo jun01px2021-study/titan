@@ -7,7 +7,8 @@
 // - GameContractMeta: legacy `job` columns the progression `Contract` model
 //   does not carry (author, level 1–5, score goal, time limit), plus the
 //   contracts hub's category (job / side / class), class rank and level gate.
-// - ContractsConfig: staff tunables of contracts (places, side contracts per day).
+// - ContractsConfig: staff tunables of contracts (places, side contracts per day)
+//   and the limit on challenge rewards per day and week (#219).
 // - GameContractSlot: one per user; serialises `contracts.accept` (a write
 //   conflict on this document makes the limit of contract places race-free).
 // - GameCommunityLaw: law module + normalised filter of a community challenge
@@ -87,6 +88,9 @@ export const CONTRACTS_CONFIG_KEY = "contracts";
 
 const contractsConfigSchema = new Schema(
 	{
+		/** Challenge rewards per player and UTC day / week (#219). Absent: no limit. */
+		challengeRewardsPerDay: { min: 1, type: Number },
+		challengeRewardsPerWeek: { min: 1, type: Number },
 		/** Range of the weekly community reward multiplier (#148). */
 		communityMultiplierMax: { max: 3, min: 1, type: Number },
 		communityMultiplierMin: { max: 3, min: 1, type: Number },

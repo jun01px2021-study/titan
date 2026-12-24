@@ -29,6 +29,7 @@ import {
 } from "./campaign/campaign-filters";
 import { campaignsOf, playableFirst } from "./campaign/campaign-model";
 import { CampaignView } from "./campaign/campaign-view";
+import { RewardLimitNote } from "./campaign/reward-limit-note";
 import { ChallengesFaq } from "./faq";
 import type { ActivationResult, Hub } from "./types";
 import { errorMessage } from "./utils";
@@ -194,6 +195,7 @@ export function ChallengesHub({
 						onChange={changeFilters}
 						result={filtered}
 					/>
+					<RewardLimitNote allowance={data.rewardLimit} nowMs={nowMs} />
 					<CampaignView
 						asked={asked}
 						campaigns={campaigns}

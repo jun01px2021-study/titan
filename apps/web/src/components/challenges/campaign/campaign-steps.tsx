@@ -1,5 +1,6 @@
 "use client";
 
+import { noRewardWords } from "@hype/contracts/challenge-reward-limit";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
@@ -57,7 +58,11 @@ function viewOf(step: CampaignStep): StepView {
 		detail: "",
 		goal: step.goal,
 		id: c.id,
-		notes: [...objectiveNotes(c), ...stepRuleNotes(c.rules)],
+		notes: [
+			...objectiveNotes(c),
+			...stepRuleNotes(c.rules),
+			...(c.rewardLimited ? [noRewardWords(c.rewardLimited)] : []),
+		],
 		progress: step.progress,
 		reward: null,
 		rewardLarge: paid ? <RewardWords rewards={c.rewards} /> : null,
@@ -187,12 +192,17 @@ function StepRow({
 								/>
 							</span>
 						) : null}
+						{c.rewardLimited ? (
+							<span className="block text-[13px] leading-5">
+								{noRewardWords(c.rewardLimited)}
+							</span>
+						) : null}
 						<StepObjectives challenge={c} />
 						<RuleChips rules={c.rules} />
 					</span>
 					<StepReward
 						bonus={bonus}
-						paid={step.state === "done"}
+						paid={step.state === "done" && !c.rewardLimited}
 						rewards={c.rewards}
 					/>
 				</button>

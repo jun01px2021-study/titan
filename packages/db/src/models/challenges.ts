@@ -297,6 +297,10 @@ const userChallengeSchema = new Schema(
 		pinned: { default: false, type: Boolean }, // challenge_pinned
 		progress: { default: 0, min: 0, type: Number }, // challenge_progress
 		receivedAt: { default: Date.now, type: Date }, // challenge_received
+		/** Paid a reward: it counts toward the reward limit of this day and week (#219). */
+		rewardedAt: Date,
+		/** Finished over this reward limit (#219): it paid nothing, and never will. */
+		rewardLimited: { enum: ["day", "week"], type: String },
 		/** Denormalized `Challenge.setId` (legacy joined through challenge.challenge_set). */
 		setId: { ref: "ChallengeSet", required: true, type: ObjectId },
 		status: {

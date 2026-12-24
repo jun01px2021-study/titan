@@ -8,6 +8,7 @@
 // price, or paid out (the game pays each challenge and the set
 // bonus when it completes). Nothing here starts or drops a pack.
 
+import { noRewardWords } from "@hype/contracts/challenge-reward-limit";
 import {
 	bannerImage,
 	type HubChallenge,
@@ -193,7 +194,12 @@ const goalOf = (c: HubChallenge) => Math.max(0, Math.floor(c.points ?? 0));
 
 /** What to do, under the step's name: its objectives (#248), then its text. */
 function detailOf(c: HubChallenge): string {
-	const text = (c.description ?? "").trim();
+	const text = [
+		(c.description ?? "").trim(),
+		c.rewardLimited ? noRewardWords(c.rewardLimited) : "",
+	]
+		.filter(Boolean)
+		.join("\n");
 	if (!c.objectives) {
 		return text;
 	}

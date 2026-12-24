@@ -16,7 +16,8 @@
 // Modules (titan-challenges/*.sp): globals, objectives (contracts that ask for
 // several things, #248), cache (snapshot → contracts),
 // community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
-// (menu of the community goal), rewards (reward lines), notices, cards (challenge cards players
+// (menu of the community goal), rewards (reward lines), reward_limit (rewards per day and week,
+// #219), notices, cards (challenge cards players
 // make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, panel
 // (titan-hud lines).
 #pragma semicolon 1
@@ -65,6 +66,7 @@
 #include "titan-challenges/progress.sp"
 #include "titan-challenges/rewards-pure.sp"
 #include "titan-challenges/rewards.sp"
+#include "titan-challenges/reward_limit.sp"
 #include "titan-challenges/notices.sp"
 #include "titan-challenges/cards.sp"
 #include "titan-challenges/cards_actions.sp"

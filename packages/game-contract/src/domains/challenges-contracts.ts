@@ -23,6 +23,7 @@ import {
 	defineServerSection,
 } from "../registry";
 import { ChallengeObjectivesShape } from "./challenge-objectives";
+import { ChallengeRewardLimitShape } from "./challenge-reward-limit";
 
 /** Domain key. */
 export const challengesContractsDomain = "challenges-contracts" as const;
@@ -322,6 +323,7 @@ export const ChallengeItemSchema = z.object({
 });
 
 export const ChallengesSectionSchema = z.object({
+	...ChallengeRewardLimitShape,
 	items: z.array(ChallengeItemSchema).max(MAX_GAME_CHALLENGES),
 });
 export type ChallengesSection = z.infer<typeof ChallengesSectionSchema>;

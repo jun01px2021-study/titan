@@ -2,6 +2,11 @@
  * Challenges API contracts (`/api/challenges/*`), shared by the server, web
  * and native. The server's challenges services return exactly these shapes.
  */
+import type {
+	RewardAllowance,
+	RewardLimits,
+	RewardSpan,
+} from "./challenge-reward-limit";
 import type { CommunityWeekBonus } from "./community-bonus";
 import type { CommunityReward } from "./community-rewards";
 import type { LawMapRule, TfClassName } from "./contracts-hub";
@@ -200,6 +205,8 @@ export interface FactoryOptions {
 	/** Older API builds omit it. */
 	limits?: FactoryLimits;
 	modules: { code: string; description: string; id: string }[];
+	/** The limit on challenge rewards (#219). Older API builds omit it. */
+	rewardLimits?: RewardLimits & { canEdit: boolean };
 	sets: {
 		categoryName: string;
 		code: string;
@@ -273,6 +280,8 @@ export interface HubChallenge {
 	pinned: boolean;
 	points: number | null;
 	progress: number;
+	/** Finished over this limit (#219): it paid none of its rewards. */
+	rewardLimited?: RewardSpan;
 	rewards: RewardView[];
 	/** Absent when the step has no class, map, mode or time rule (or is hidden). */
 	rules?: HubStepRules;
@@ -342,6 +351,8 @@ export interface Hub {
 	activeWarning: number;
 	categories: HubCategory[];
 	now: string;
+	/** The limit on challenge rewards (#219). Absent: staff set none. */
+	rewardLimit?: RewardAllowance;
 }
 
 const SPACE = /\s/;

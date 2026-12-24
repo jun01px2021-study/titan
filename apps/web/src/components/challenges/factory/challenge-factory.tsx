@@ -6,6 +6,7 @@ import { api } from "@/lib/api-client";
 import type { FactoryOptions } from "../types";
 import { CreateChallengeForm } from "./challenge-form";
 import { PackList } from "./pack-list";
+import { RewardLimitForm } from "./reward-limit-form";
 import { CreateSetForm } from "./set-form";
 import { OPTIONS_KEY, Panel } from "./shared";
 
@@ -29,6 +30,16 @@ export function ChallengeFactory({ initial }: { initial: FactoryOptions }) {
 			>
 				<CreateChallengeForm key={options.sets.length} options={options} />
 			</Panel>
+			{options.rewardLimits ? (
+				<div className="min-w-0 lg:col-span-2">
+					<Panel
+						description="How many finished contracts pay a player. A contract finished over the limit counts as done but pays nothing, also not later. Campaign bonuses, quests and the community goal are not limited. Days start at 00:00 UTC, weeks on Monday."
+						title="Reward limit"
+					>
+						<RewardLimitForm limits={options.rewardLimits} />
+					</Panel>
+				</div>
+			) : null}
 			<div className="min-w-0 lg:col-span-2">
 				<Panel
 					description={

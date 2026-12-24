@@ -227,6 +227,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"PUT /api/admin/tickets/settings",
 		"PUT /api/admin/withdrawals/settings",
 		"PUT /api/admin/workshop-reviews/settings",
+		"PUT /api/challenges/factory/reward-limits",
 		"PUT /api/hire/admin/settings",
 	],
 	"server commands, files and restarts": ["* /api/servers/admin/*"],

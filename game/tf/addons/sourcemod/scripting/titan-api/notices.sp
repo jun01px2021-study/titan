@@ -108,7 +108,8 @@ static bool Notices_LateText(const char[] kind, JSONObject data, char[] out, int
 			Notices_AddRewards(pack, got, sizeof(got));
 			delete pack;
 		}
-		FormatEx(out, maxlen, "Your campaign contract '%s' is complete.", name);
+		FormatEx(out, maxlen, "Your campaign contract '%s' is complete.%s", name,
+			data.HasKey("limited") && !data.IsNull("limited") ? " It paid no reward: the reward limit was reached." : "");
 	}
 	else if (StrEqual(kind, "contracts.completed"))
 	{

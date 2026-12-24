@@ -1,11 +1,14 @@
 // Work package: challenges — Challenge Factory (staff tooling, challenge_factory.php).
 //
 // GET    /factory                           staff: form options
+// PUT    /factory/reward-limits             admin: rewards per player, day and week (#219)
 // GET    /factory/items?q=                  staff: reward item search
 // POST   /factory/sets                      staff: create a challenge pack
 // POST   /factory/challenges                staff: create a challenge
 // PATCH  /factory/sets/:id { enabled }      root: enable / disable a pack
 import { hasRole } from "@hype/auth";
+import { staffReasonSchema } from "@hype/contracts/admin";
+import { MAX_REWARD_LIMIT } from "@hype/contracts/challenge-reward-limit";
 import {
 	CHALLENGE_COMPLETIONS,
 	MAX_CHALLENGE_OBJECTIVES,
@@ -23,6 +26,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { staffActorOf } from "../../lib/staff-audit";
 import {
 	createChallenge,
 	createChallengeSet,
@@ -31,6 +35,10 @@ import {
 	searchRewardItems,
 	setChallengeSetEnabled,
 } from "../../services/challenges/factory";
+import {
+	rewardLimits,
+	saveRewardLimits,
+} from "../../services/game/challenges-contracts/reward-limit";
 
 const TAGS = ["challenges"];
 const idParam = z.object({ id: objectId });
@@ -44,6 +52,13 @@ const rewardsSchema = z
 	)
 	.max(25)
 	.default([]);
+
+/** Paid challenges per player. null: no limit. */
+const rewardLimit = z.number().int().min(1).max(MAX_REWARD_LIMIT).nullable();
+const rewardLimitsSchema = z.object({
+	perDay: rewardLimit,
+	perWeek: rewardLimit,
+});
 
 const optionalDate = z
 	.union([z.iso.datetime({ offset: true }), z.literal(""), z.null()])
@@ -115,7 +130,29 @@ function staffOf(c: AppContext): Staff {
 
 export const factoryRoutes = new Hono<AppEnv>()
 	.use(requireRole("mod"))
-	.get("/", async (c) => c.json(await factoryOptions(staffOf(c))))
+	.get("/", async (c) => {
+		const [options, limits] = await Promise.all([
+			factoryOptions(staffOf(c)),
+			rewardLimits(),
+		]);
+		const canEdit = hasRole(currentUser(c).role, "admin");
+		return c.json({ ...options, rewardLimits: { ...limits, canEdit } });
+	})
+	.put(
+		"/reward-limits",
+		describe({
+			response: rewardLimitsSchema,
+			summary: "Limit the challenge rewards per player (audited)",
+			tags: TAGS,
+		}),
+		requireRole("admin"),
+		idempotent(),
+		validate("json", rewardLimitsSchema.extend(staffReasonSchema.shape)),
+		async (c) => {
+			const { reason, ...limits } = c.req.valid("json");
+			return c.json(await saveRewardLimits(limits, staffActorOf(c), reason));
+		}
+	)
 	.get(
 		"/items",
 		validate("query", z.object({ q: z.string().max(100).default("") })),

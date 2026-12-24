@@ -50,6 +50,7 @@ export function setupSuite(): void {
 			"ContractOffer",
 			"ContractRun",
 			"ContractTask",
+			"ContractsConfig",
 			"FlairUnlock",
 			"InventoryItem",
 			"LawModule",

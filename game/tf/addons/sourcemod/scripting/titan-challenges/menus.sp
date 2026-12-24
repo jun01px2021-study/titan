@@ -65,7 +65,14 @@ void Menus_Main(int client)
 	char line[64];
 	Menu menu = new Menu(Menus_MainHandler);
 	Format(line, sizeof(line), "%d active · %d on this map", total, local);
-	TitanMenu_SetTitle(menu, MENUS_PATH, line);
+	char head[192], rewards[96];
+	strcopy(head, sizeof(head), line);
+	RewardLimit_Lines(client, rewards, sizeof(rewards));
+	if (rewards[0] != '\0')
+	{
+		Format(head, sizeof(head), "%s\n \n%s", head, rewards);
+	}
+	TitanMenu_SetTitle(menu, MENUS_PATH, head);
 	Format(line, sizeof(line), "Tracked (★%d)", pinned);
 	menu.AddItem("Pinned", line);
 	Format(line, sizeof(line), "On this map (%d)", local);
@@ -378,6 +385,11 @@ void Menus_Actions(int client, const char[] id)
 	FormatEx(extra, sizeof(extra), "\nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
 		slot.local ? "" : "\nNot on this map");
 	StrCat(about, sizeof(about), extra);
+	if (RewardLimit_Lines(client, extra, sizeof(extra)))
+	{
+		Format(extra, sizeof(extra), "\n \nNo reward now:\n%s", extra);
+		StrCat(about, sizeof(about), extra);
+	}
 	Objectives_Page(client, slot, tasks, sizeof(tasks));
 	StrCat(about, sizeof(about), tasks);
 

@@ -72,6 +72,9 @@ shows as done, counting or locked:
 | Unlock time | A goal can unlock later than its contract. Until then it shows as locked with the time it unlocks. |
 | Expiry | Time-limited contracts show when they expire. Contracts that expire with unfinished goals move to **Expired**. Past packs that had expired are live again with their rewards and no longer expire, and every weekly pack is open or can be unlocked early with gems; packs tied to a battle pass are the exception. |
 | Rewards | Each goal has its own rewards. Some contracts also give **bonus rewards** for completing *all* of their goals or *any N* of them. |
+| Reward limit | Staff can limit how many goals pay you per day, per week, or both. While no limit is set, every goal pays. A day starts at **00:00 UTC** and a week on **Monday 00:00 UTC**. A goal you finish over the limit counts as completed, but it is **not paid, also not later**. The bonus rewards of a contract, the community goal, quests and goals without rewards are not part of the limit. |
+
+While a limit is set, your contracts show how much of it is left, for example *3 of 3 rewards today, more in 4 h*, and a finished goal says when it paid no reward. In game, the `!challenges` menu shows the same, and the chat tells you when a goal paid nothing.
 
 ## In game
 
@@ -213,3 +216,8 @@ goal is bound to a LAW module. Packs ideally contain **10 goals or fewer**.
 name, module, points, parameters and map, and **Done with** sets whether all of them or any
 one finish the goal. Add such goals only once every game server runs a plugin version that
 knows objectives: on an older one they show, but do not count.
+
+**Reward limit** in the factory sets how many goals can pay a player per day and per
+week. Only admins can change it, with a reason that goes to the staff log; moderators see it.
+An empty field means no limit. A change works at once and counts what was paid earlier that day
+and week. A goal over the limit is never paid afterwards, so tell players before you lower it.

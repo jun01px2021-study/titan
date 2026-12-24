@@ -3,6 +3,7 @@
 // buckets each set belongs to. A season pack shows a week before it opens,
 // locked and in no tab bucket, so the page can count down to it (#1684).
 
+import type { RewardSpan } from "@hype/contracts/challenge-reward-limit";
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
 import { contractWords } from "@hype/contracts/law-words";
 import { compareStepNames } from "@hype/contracts/step-order";
@@ -29,6 +30,7 @@ import {
 	type WithObjectives,
 } from "../game/challenges-contracts/challenge-objectives";
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
+import { rewardAllowance } from "../game/challenges-contracts/reward-limit";
 import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
 import { fixedSetIds } from "./fixed-rewards";
@@ -93,6 +95,8 @@ interface RowDoc {
 	objectiveProgress?: number[] | null;
 	pinned: boolean;
 	progress: number;
+	/** Finished over the reward limit (#219). */
+	rewardLimited?: RewardSpan | null;
 	setId: Id;
 	status: string;
 }
@@ -203,6 +207,7 @@ function challengeView(
 		pinned: row?.pinned ?? false,
 		points: c.points,
 		progress: row?.progress ?? 0,
+		...(row?.rewardLimited && { rewardLimited: row.rewardLimited }),
 		rewards: rewardMap.get(String(c._id)) ?? [],
 		rules: stepRules(c),
 		status: (row?.status as UserChallengeStatus | undefined) ?? null,
@@ -365,6 +370,7 @@ export async function buildHub(
 					objectiveProgress: 1,
 					pinned: 1,
 					progress: 1,
+					rewardLimited: 1,
 					setId: 1,
 					status: 1,
 				}
@@ -391,22 +397,24 @@ export async function buildHub(
 
 	// What this player gets: a pack unlocked with gems pays no random item.
 	const fixed = fixedSetIds(sets, rows, now);
-	const [setRewardMap, rewardMap, lockedBy, art] = await Promise.all([
-		setRewards(setIds, fixed),
-		challengeRewards(
-			challenges
-				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
-				.map((c) => c._id),
-			new Set(
+	const [setRewardMap, rewardMap, lockedBy, art, rewardLimit] =
+		await Promise.all([
+			setRewards(setIds, fixed),
+			challengeRewards(
 				challenges
-					.filter((c) => fixed.has(String(c.setId)))
-					.map((c) => String(c._id))
-			)
-		),
-		lockedByMap(requirements, rows),
-		// A pack without its picture still shows, with its group's.
-		packArt().catch(() => new Map<string, string>()),
-	]);
+					.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
+					.map((c) => c._id),
+				new Set(
+					challenges
+						.filter((c) => fixed.has(String(c.setId)))
+						.map((c) => String(c._id))
+				)
+			),
+			lockedByMap(requirements, rows),
+			// A pack without its picture still shows, with its group's.
+			packArt().catch(() => new Map<string, string>()),
+			rewardAllowance(userId, now),
+		]);
 	// Items a host gave run out: a reward nobody can earn any more is not shown.
 	const held = new Set(
 		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))
@@ -452,5 +460,6 @@ export async function buildHub(
 			sets: setsByCategory.get(String(c._id)) ?? [],
 		})),
 		now: now.toISOString(),
+		...(rewardLimit && { rewardLimit }),
 	};
 }

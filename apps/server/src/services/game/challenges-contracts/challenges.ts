@@ -51,9 +51,10 @@ import {
 	STEP_IN_PLAY,
 	STEP_ON_HOLD,
 } from "./game-fit";
-import { payRewards } from "./payout";
+import { payWithinLimit } from "./limited-payout";
 import { refuseByPlace } from "./place-refusals";
 import { setTracked } from "./player-tracking";
+import { sectionRewardLimit } from "./reward-limit";
 import { counterMap, snapshotMap } from "./session-map";
 import { paySetBonus, setBonusReached } from "./set-bonus";
 
@@ -207,12 +208,14 @@ export async function loadChallengesSection(
 		return { items: [] };
 	}
 	const map = await snapshotMap(ctx.server._id, ctx.steamId);
-	const { modules, rows } = await activeRows(ctx.userId, new Date(), {
+	const now = new Date();
+	const { modules, rows } = await activeRows(ctx.userId, now, {
 		id: ctx.server._id,
 		map,
 		tags: ctx.server.tags,
 	});
 	return {
+		...(await sectionRewardLimit(ctx.userId, now)),
 		items: rows.map(({ challenge, row, set }) => {
 			const module = modules.get(String(challenge.lawModuleId)) ?? "";
 			const law = challengeLaw(challenge, module, GAME_NAME_BYTES);
@@ -314,11 +317,18 @@ export async function completeChallenge(
 	const rowsPaid = fixed
 		? await fixRandomRewards(rewardRows, () => "", ctx.session)
 		: rewardRows;
-	const rewards = await payRewards(ctx, player, rowsPaid, {
-		name: challenge.name,
-		pot: held ? taskPot(challenge._id) : null,
-		reason: "challenges.completed",
-	});
+	// Over the limit staff set (#219) it is done, but never paid.
+	const { limited, rewards } = await payWithinLimit(
+		ctx,
+		player,
+		row._id,
+		rowsPaid,
+		{
+			name: challenge.name,
+			pot: held ? taskPot(challenge._id) : null,
+			reason: "challenges.completed",
+		}
+	);
 
 	const onHold = await ChallengeModel.find(
 		{ ...STEP_ON_HOLD, setId: set._id },
@@ -349,6 +359,7 @@ export async function completeChallenge(
 			})
 		: null;
 	ctx.notice(steamId, "challenges.completed", {
+		...(limited && { limited }),
 		name: challenge.name,
 		rewards,
 		set: bonus,
