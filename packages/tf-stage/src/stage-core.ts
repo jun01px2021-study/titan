@@ -12,7 +12,7 @@ import { promiseCache } from "./cache";
 import { loadStageKit, type StageKit } from "./kit";
 import { createLighting, type LightId, type Lighting } from "./lighting";
 import { createTeamSkins, type TeamSkins } from "./team-skins";
-import { disposeTree } from "./tree";
+import { disposeTree, forgetLastRay } from "./tree";
 
 export interface StageCoreOptions {
 	/** Base URL of the assets; "/assets/tf" by default. */
@@ -152,6 +152,7 @@ export async function createStageCore(
 					.then((gltf) => disposeTree(THREE, gltf.scene))
 					.catch(() => undefined);
 			}
+			forgetLastRay(THREE);
 			renderer.dispose();
 			// Give the context back now, but only once the canvas is gone: a
 			// remount (React's strict mode) may already draw on it.

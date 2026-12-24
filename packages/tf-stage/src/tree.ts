@@ -88,6 +88,20 @@ export function disposeTree(THREE: typeof Three, root: Three.Object3D): void {
 	});
 }
 
+/**
+ * three keeps the last instanced mesh a ray met in a variable of its own: its
+ * material, and by that the renderer and the canvas of a stage long gone
+ * (#1819). A ray at an empty one takes its place.
+ */
+export function forgetLastRay(THREE: typeof Three): void {
+	const empty = new THREE.InstancedMesh(
+		new THREE.BufferGeometry(),
+		new THREE.MeshBasicMaterial(),
+		0
+	);
+	empty.raycast(new THREE.Raycaster(), []);
+}
+
 /** Every texture the meshes under root draw with, each once. */
 export function texturesOf(
 	THREE: typeof Three,

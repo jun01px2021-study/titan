@@ -58,7 +58,9 @@ function authorTarget(target: EventTarget | null) {
 function watchCards() {
 	const queued = new Map<string, ProfileViewSource>();
 	const sent = new Set<string>();
-	const timers = new Map<Element, number>();
+	/** Weak, so a card that left with its page is not kept (#1819). */
+	const timers = new WeakMap<Element, number>();
+	const running = new Set<number>();
 	let flushTimer = 0;
 
 	const flush = () => {
@@ -101,12 +103,15 @@ function watchCards() {
 					entry.intersectionRect.height >= viewport / 2;
 				const timer = timers.get(entry.target);
 				if (seen && id && timer === undefined) {
-					timers.set(
-						entry.target,
-						window.setTimeout(() => queue(id), DWELL_MS)
-					);
+					const dwell = window.setTimeout(() => {
+						running.delete(dwell);
+						queue(id);
+					}, DWELL_MS);
+					running.add(dwell);
+					timers.set(entry.target, dwell);
 				} else if (!seen && timer !== undefined) {
 					window.clearTimeout(timer);
+					running.delete(timer);
 					timers.delete(entry.target);
 				}
 			}
@@ -156,7 +161,7 @@ function watchCards() {
 		observer.disconnect();
 		mutations.disconnect();
 		window.cancelAnimationFrame(scanFrame);
-		for (const timer of timers.values()) {
+		for (const timer of running) {
 			window.clearTimeout(timer);
 		}
 		document.removeEventListener("click", onClick, true);
