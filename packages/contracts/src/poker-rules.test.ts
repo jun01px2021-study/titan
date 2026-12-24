@@ -249,9 +249,14 @@ describe("bets and raises", () => {
 
 	test("two short all ins that make a full raise open it", () => {
 		// 3 raises to 30 (20 more); 40 and 55 are 25 more together.
-		const hand = play(deal([40, 55, 200, 200]), 30, 40, 55, "fold");
+		const short = play(deal([40, 55, 200, 200]), 30, 40, 55);
+		const hand = play(short, "call");
 		expect(hand.turn).toBe(3);
 		expect(optionsOf(hand, 3)).toEqual({ call: 25, max: 200, min: 75 });
+		// When 2 folds, only all in players are left to raise against.
+		const alone = play(short, "fold");
+		expect(alone.turn).toBe(3);
+		expect(optionsOf(alone, 3)).toEqual({ call: 25, max: 200, min: 0 });
 	});
 
 	test("nobody raises when all others are all in", () => {
