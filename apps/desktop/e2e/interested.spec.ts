@@ -41,13 +41,15 @@ for (const theme of ["light", "dark"] as const) {
 		await expect(toggle(page)).toHaveAccessibleName(`Interested 2/5: ${QUIET}`);
 		await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
 		await expect(connect(page)).toBeEnabled();
+		await toggle(page).scrollIntoViewIfNeeded();
 		await shot(page, `home-${theme}`);
 		await toggle(page).click();
 		await expect(toggle(page)).toHaveText("Interested 3/5");
 		await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
-		await expect(
-			page.getByText(/^You get a notice at 5 players\./u)
-		).toBeVisible();
+		const notice = page.getByText(/^You get a notice at 5 players\./u);
+		await expect(notice).toBeVisible();
+		// In the launcher's own face, not the system font Sonner brings.
+		await expect(notice).toHaveCSS("font-family", /^"?Hanken Grotesk/u);
 		// Back from its pressed look, or axe reads the colours half way.
 		await expect(toggle(page)).toHaveCSS("opacity", "1");
 		expect(

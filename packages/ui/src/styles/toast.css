@@ -31,6 +31,12 @@
 	--toast-hue-c: 0.12;
 }
 
+/* Sonner sets a system font on the list itself, so `inherit` on a toast found
+ * that one and not the page's face. */
+.toaster[data-sonner-toaster] {
+	font-family: inherit;
+}
+
 /* The card for custom toasts (`data-styled="false"`), as Sonner's capsule. */
 .cn-toast-card {
 	box-sizing: border-box;
