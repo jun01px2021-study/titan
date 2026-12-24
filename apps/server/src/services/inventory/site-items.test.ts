@@ -10,6 +10,7 @@ import {
 	SITE_THEME_FLAIR,
 	THEME_FLAIR,
 } from "@hype/contracts/flair-catalog";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
@@ -55,6 +56,8 @@ const EARNED = new Set(
 		return item !== undefined && !flairTradeable(item);
 	}).map((id) => siteItemLegacyId({ id, source: "flair" }))
 );
+/** Poses that look the same as another one: not sold any more (#1968). */
+const LOOKALIKES = SITE_WARDROBE_IDS.filter(isLookalike);
 /** Still a surprise at NOW: later birthday hats, event looks nobody has. */
 const SECRET = FLAIR.filter(
 	(item) => item.event !== undefined || (item.birthday ?? 0) > 2026
@@ -133,7 +136,10 @@ describe("the catalogue", () => {
 		const query = { limit: 100, order: 1, page: 1, search: "" };
 		const all = await listCatalog({ ...query, category: SITE_ITEM_TYPE });
 		expect(all.total).toBe(
-			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length - EARNED.size
+			SITE_FLAIR_IDS.length +
+				SITE_WARDROBE_IDS.length -
+				EARNED.size -
+				LOOKALIKES.length
 		);
 		// Themes are a kind of it (#1781); their old category still lists them.
 		const themes = await listCatalog({

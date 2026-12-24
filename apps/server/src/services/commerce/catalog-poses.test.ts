@@ -25,11 +25,13 @@ const find = async (kind: "moving" | "pose" | "stance" | "still") => {
 describe("the kinds of pose in the shop's list", () => {
 	test("Poses has all, Still and Moving their own", async () => {
 		await probe("Poseprobe Winner", "stance-1");
+		await probe("Poseprobe Snap", "avatar-solo-snap");
+		// Looks the same as another pose, so it is not sold any more.
 		await probe("Poseprobe Laugh", "avatar-laugh");
 		await probe("Poseprobe Kazotsky", "taunt-kazotsky");
 		await probe("Poseprobe Flames", "unusual-burning-flames");
-		expect(await find("pose")).toEqual(["Kazotsky", "Laugh", "Winner"]);
-		expect(await find("moving")).toEqual(["Kazotsky", "Laugh"]);
+		expect(await find("pose")).toEqual(["Kazotsky", "Snap", "Winner"]);
+		expect(await find("moving")).toEqual(["Kazotsky", "Snap"]);
 		expect(await find("still")).toEqual(["Winner"]);
 		// Old links ask for a stored kind.
 		expect(await find("stance")).toEqual(["Winner"]);
