@@ -56,6 +56,14 @@ export const EXTRA_PAGES: (LocalEntry & {
 		title: "New invoice",
 	},
 	{
+		href: "/admin/servers/plugins/reload",
+		icon: PuzzleIcon,
+		keywords: "page restart refresh smx sourcemod phrases translations cfg",
+		minRole: "admin",
+		sub: "Servers · restart a plugin on running servers, without a map change",
+		title: "Reload plugins",
+	},
+	{
 		href: "/admin/servers/plugins/uploads",
 		icon: PuzzleIcon,
 		keywords: "page smx sourcemod added by hand versions",

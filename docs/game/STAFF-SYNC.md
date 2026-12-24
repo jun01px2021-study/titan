@@ -65,6 +65,7 @@ also for a server id that is not in the registry. Lists show only the covered se
 | Tool | Route | With a limited grant |
 | --- | --- | --- |
 | Console commands | `GET`, `POST /api/servers/admin/rcon` | Picker and recent commands of the covered servers; commands go to those only |
+| Reload plugins | `POST /api/servers/admin/plugin-reloads` | Covered servers only; `GET` shows only the reloads you sent |
 | Registry | `GET /api/servers/admin/registry`, `PATCH /registry/:id` | Lists and edits the covered servers |
 | New server | `POST /api/servers/admin/registry` | Refused: a new server is in no grant yet |
 | Plugin token | `POST /api/servers/admin/registry/:id/token` | Covered servers only |

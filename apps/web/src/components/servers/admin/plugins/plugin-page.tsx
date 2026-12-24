@@ -90,7 +90,13 @@ function Summary({ data }: { data: ServerPluginList }) {
 	);
 }
 
-function PluginList({ data }: { data: ServerPluginList }) {
+function PluginList({
+	canAdmin,
+	data,
+}: {
+	canAdmin: boolean;
+	data: ServerPluginList;
+}) {
 	const details = useDialogTarget<ServerPlugin>();
 	const { shown, tools } = useListTools({
 		filters: PLUGIN_FILTERS,
@@ -117,6 +123,7 @@ function PluginList({ data }: { data: ServerPluginList }) {
 				<NoListMatch noun="plugins" tools={tools} />
 			)}
 			<PluginDetails
+				canAdmin={canAdmin}
 				key={details.id}
 				onClose={details.close}
 				open={details.open}
@@ -128,7 +135,13 @@ function PluginList({ data }: { data: ServerPluginList }) {
 }
 
 /** One game server's plugins: its last report, and what has a plugin off. */
-export function PluginPage({ id }: { id: string }) {
+export function PluginPage({
+	canAdmin,
+	id,
+}: {
+	canAdmin: boolean;
+	id: string;
+}) {
 	const query = useQuery(serverPluginsQuery(id));
 	const { data } = query;
 	if (!data) {
@@ -165,7 +178,7 @@ export function PluginPage({ id }: { id: string }) {
 		>
 			<Summary data={data} />
 			{data.plugins.length > 0 ? (
-				<PluginList data={data} />
+				<PluginList canAdmin={canAdmin} data={data} />
 			) : (
 				<EmptyState
 					hint="A server sends the list of its plugins at every map start. Change its map, or check that it is running, then look again."

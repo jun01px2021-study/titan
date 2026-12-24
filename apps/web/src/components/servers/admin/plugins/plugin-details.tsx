@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 
+import { ReloadPlugin } from "../plugin-reload/reload-plugin";
 import { uploadHref, uploadsQuery } from "../plugin-uploads/upload-queries";
 import { pendingNote, pluginState, pluginTitle } from "./plugin-model";
 import { PluginPlace } from "./plugin-place";
@@ -65,11 +66,13 @@ function placeHint(plugin: ServerPlugin): string | null {
 
 /** Everything about one plugin; a drawer from the bottom on a phone. */
 export function PluginDetails({
+	canAdmin,
 	onClose,
 	open,
 	plugin,
 	server,
 }: {
+	canAdmin: boolean;
 	onClose: () => void;
 	open: boolean;
 	plugin: ServerPlugin | null;
@@ -132,6 +135,11 @@ export function PluginDetails({
 									) : null}
 								</div>
 							</Row>
+							{canAdmin && plugin.status === "running" ? (
+								<Row label="Reload">
+									<ReloadPlugin file={plugin.file} server={server} />
+								</Row>
+							) : null}
 						</dl>
 					</>
 				) : null}

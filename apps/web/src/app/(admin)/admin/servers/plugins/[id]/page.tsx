@@ -1,3 +1,4 @@
+import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -14,9 +15,9 @@ export default async function Page({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = await params;
-	await requireAdminRole("mod", `/admin/servers/plugins/${id}`);
+	const me = await requireAdminRole("mod", `/admin/servers/plugins/${id}`);
 	if (!isObjectId(id)) {
 		notFound();
 	}
-	return <PluginPage id={id} />;
+	return <PluginPage canAdmin={hasRole(me.user.role, "admin")} id={id} />;
 }

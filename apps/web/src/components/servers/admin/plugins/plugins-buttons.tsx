@@ -1,9 +1,10 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { ArrowLeftIcon, PackageOpenIcon } from "lucide-react";
+import { ArrowLeftIcon, PackageOpenIcon, RotateCwIcon } from "lucide-react";
 import Link from "next/link";
 
+import { RELOAD_HREF } from "../plugin-reload/reload-queries";
 import { UPLOADS_HREF } from "../plugin-uploads/upload-queries";
 import { PLUGINS_HREF } from "./plugin-queries";
 
@@ -17,6 +18,20 @@ export function AllServersButton() {
 		>
 			<ArrowLeftIcon data-icon="inline-start" />
 			All servers
+		</Button>
+	);
+}
+
+/** To the page that reloads a plugin on running servers. */
+export function ReloadPluginsButton() {
+	return (
+		<Button
+			nativeButton={false}
+			render={<Link href={RELOAD_HREF} />}
+			variant="outline"
+		>
+			<RotateCwIcon data-icon="inline-start" />
+			Reload plugins
 		</Button>
 	);
 }

@@ -107,6 +107,22 @@ modes. Every upload of the same plugin is a new version; 50 are kept.
   `plugins`, `gamedata`, `translations`, `configs` and `data`, over 8 MB
   together, over 100 files.
 
+## Reload on a running server (#1076)
+
+Admins reload a plugin, the phrases or a config without a map change at
+`/admin/servers/plugins/reload` (staff API `/api/servers/admin/plugin-reloads`)
+on single servers, a template's servers, a game mode's servers or all of them,
+and one plugin of one server in its details on the Plugins page.
+
+- It sends up to three console commands per server through the RCON queue, in
+  this order: `sm_reload_translations`, `sm plugins reload <plugin>`,
+  `sm_execcfg <file>`. The page shows what each server printed.
+- A server that is offline gets nothing, so an old reload never runs later.
+- It works with the files the server has now. An uploaded version still goes in
+  at the next map change.
+- The plugin that reads the RCON queue (`titan-server`) cannot answer for its
+  own reload: the page keeps saying "Sent, no answer yet".
+
 ## Server templates
 
 A server template is a map pool, plugins on or off, settings and game modes, kept

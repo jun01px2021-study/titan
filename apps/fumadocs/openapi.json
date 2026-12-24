@@ -60113,6 +60113,48 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/servers/admin/plugin-reloads": {
+			"get": {
+				"operationId": "get_api_servers_admin_plugin_reloads",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"answer":{"type":["string","null"]},"id":{"type":"string"},"taken":{"type":"boolean"}},"required":["answer","id","taken"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "What the servers answered to the reloads you sent",
+				"parameters": [{"in":"query","name":"ids","required":true,"schema":{"type":"string","maxLength":3000,"pattern":"^[a-f0-9]{24}(?:,[a-f0-9]{24})*$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_reloads",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"commands": {"type":"array","items":{"type":"string"}},
+										"servers": {"type":"array","items":{"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"commandIds":{"type":"array","items":{"type":"string"}},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","commandIds","id"],"additionalProperties":false}}
+									},
+									"required": ["commands","servers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Reload a plugin, the phrases or a config on running game servers",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cfg":{"default":"","type":"string","maxLength":120},"phrases":{"default":false,"type":"boolean"},"plugin":{"default":"","type":"string","maxLength":200},"serverIds":{"minItems":1,"maxItems":40,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["serverIds"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/servers/admin/plugin-uploads": {
 			"get": {
 				"operationId": "get_api_servers_admin_plugin_uploads",

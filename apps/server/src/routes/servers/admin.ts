@@ -8,7 +8,8 @@
 // the plugin build each server reports (./admin/builds); map pools: rotation
 // and missions per server (./admin/map-pools); game modes and server configs
 // (./admin/configs); the plugins each server reported, and what is off
-// (./admin/plugins); plugins admins upload (./admin/plugin-uploads); the sponsor of a registry server (./admin/sponsors);
+// (./admin/plugins); plugins admins upload (./admin/plugin-uploads);
+// reloads on running servers (./admin/plugin-reloads); the sponsor of a registry server (./admin/sponsors);
 // server templates: pool, plugins, settings, game modes (./admin/templates);
 // the sky, light and fog theme of each server (./admin/themes) and the themes
 // staff mix themselves (./admin/theme-presets);
@@ -33,6 +34,7 @@ import { mapAddRoutes } from "./admin/map-adds";
 import { mapPoolRoutes } from "./admin/map-pools";
 import { missionPoolRoutes } from "./admin/mission-pools";
 import { missionSubmissionRoutes } from "./admin/mission-submissions";
+import { pluginReloadRoutes } from "./admin/plugin-reloads";
 import { pluginUploadRoutes } from "./admin/plugin-uploads";
 import { pluginRoutes } from "./admin/plugins";
 import { rconRoutes } from "./admin/rcon";
@@ -60,6 +62,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", themeRoutes)
 	.route("/", pluginRoutes)
 	.route("/", pluginUploadRoutes)
+	.route("/", pluginReloadRoutes)
 	.route("/", balanceSuggestionRoutes)
 	.route("/", balanceRoutes)
 	.route("/", hostRoutes)

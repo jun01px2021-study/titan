@@ -15,6 +15,15 @@ import { placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { withTarget } from "./upload-model";
 
+/** Who gets a plugin with each choice; a page with another use has its own. */
+const UPLOAD_HINTS: Record<keyof PluginUploadTargets, string> = {
+	packIds:
+		"The plugin loads only on maps of the game mode, on every server that plays it.",
+	serverIds: "The plugin runs on these servers, on every map.",
+	templateIds:
+		"Every server on the template runs it, also servers that join the template later.",
+};
+
 /** Lists longer than this get a search box. */
 const LONG = 8;
 
@@ -81,14 +90,16 @@ function reachText(
 	return `${countLabel(serverIds.length, "server")}: ${list.join(", ")}`;
 }
 
-/** Where a plugin goes: single servers, server templates and game modes. */
+/** Pick servers one by one, by server template or by game mode. */
 export function TargetPicker({
 	disabled,
+	hints = UPLOAD_HINTS,
 	onChange,
 	options,
 	targets,
 }: {
 	disabled: boolean;
+	hints?: Record<keyof PluginUploadTargets, string>;
 	onChange: (targets: PluginUploadTargets) => void;
 	options: PluginUploadOptions;
 	targets: PluginUploadTargets;
@@ -100,7 +111,7 @@ export function TargetPicker({
 		const text = placeText(server).toLowerCase();
 		return words.every((word) => text.includes(word));
 	});
-	// Servers that already get it from a template or a game mode.
+	// Servers already in the choice through a template or a game mode.
 	const shared = new Set(
 		serversOfTargets({ ...targets, serverIds: [] }, options)
 	);
@@ -108,10 +119,7 @@ export function TargetPicker({
 		onChange(withTarget(targets, key, id, on));
 	return (
 		<div className="space-y-5">
-			<Group
-				hint="The plugin runs on these servers, on every map."
-				title="Servers"
-			>
+			<Group hint={hints.serverIds} title="Servers">
 				{options.servers.length > LONG ? (
 					<SearchField
 						className="mt-2"
@@ -137,7 +145,7 @@ export function TargetPicker({
 							key={server.id}
 							note={
 								shared.has(server.id)
-									? "Already gets it from a template or game mode below"
+									? "Already picked by a template or game mode below"
 									: undefined
 							}
 							onCheck={check("serverIds", server.id)}
@@ -148,10 +156,7 @@ export function TargetPicker({
 				</ul>
 			</Group>
 			{options.templates.length > 0 ? (
-				<Group
-					hint="Every server on the template runs it, also servers that join the template later."
-					title="Server templates"
-				>
+				<Group hint={hints.templateIds} title="Server templates">
 					<ul className="mt-1">
 						{options.templates.map((template) => (
 							<Choice
@@ -168,10 +173,7 @@ export function TargetPicker({
 				</Group>
 			) : null}
 			{options.packs.length > 0 ? (
-				<Group
-					hint="The plugin loads only on maps of the game mode, on every server that plays it."
-					title="Game modes"
-				>
+				<Group hint={hints.packIds} title="Game modes">
 					<ul className="mt-1">
 						{options.packs.map((pack) => (
 							<Choice
