@@ -62,7 +62,7 @@ export function TugView({ initial }: { initial: TugState | null }) {
 				isEmpty={!state?.event}
 				loading={query.isPending}
 				onRetry={() => query.refetch()}
-				skeleton={<SkeletonList count={3} />}
+				skeleton={<SkeletonList className="h-28" count={3} />}
 			>
 				{state?.event ? (
 					<TugEvent

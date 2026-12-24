@@ -137,7 +137,7 @@ export function TugAdminView() {
 			isEmpty={false}
 			loading={query.isPending}
 			onRetry={() => query.refetch()}
-			skeleton={<SkeletonList count={3} />}
+			skeleton={<SkeletonList className="h-28" count={3} />}
 		>
 			<div className="grid gap-5">
 				{live ? (
