@@ -47,6 +47,8 @@ const endFields = (at: Date, endedBy: EndedBy) => ({
  */
 export async function openPresence(
 	input: {
+		/** Play time carried over from the sessions before (./play-run.ts). */
+		carriedSeconds: number;
 		install: InstallCtx;
 		map: string;
 		name: string;
@@ -88,6 +90,7 @@ export async function openPresence(
 				...(newer
 					? endFields(newer.startedAt, "superseded")
 					: { endedAt: null, endedBy: null, expiresAt: null }),
+				carriedSeconds: input.carriedSeconds,
 				lastSeenAt: now,
 				map: input.map,
 				name: input.name,

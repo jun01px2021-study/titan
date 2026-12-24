@@ -16,6 +16,7 @@ import {
 	type SessionMove,
 } from "../../chat/player-lines";
 import { welcomeOnJoin } from "../../welcome-boost/give";
+import { carriedPlay } from "./play-run";
 import { closePresence, openPresence } from "./presence";
 import { type EventCtx, registerEvent } from "./registry";
 import type { ClientSession } from "./types";
@@ -85,8 +86,14 @@ export function registerSessions(): void {
 		// First, before this join is recorded: it must not count as the
 		// player's last game (#1716).
 		await welcomeOnJoin(ctx, { steamId, userId }, session);
+		// Before the older session is closed at this start (#319).
+		const carried = await carriedPlay(
+			{ occurredAt: ctx.occurredAt, sessionId: payload.sessionId, steamId },
+			session
+		);
 		const open = await openPresence(
 			{
+				carriedSeconds: carried.seconds,
 				install: ctx.install,
 				map: payload.map,
 				name: payload.name,
@@ -135,7 +142,13 @@ export function registerSessions(): void {
 			},
 			{ session }
 		);
-		if (await syncJoinName(steamId, payload.name, ctx.occurredAt, session)) {
+		const renamed = await syncJoinName(
+			steamId,
+			payload.name,
+			ctx.occurredAt,
+			session
+		);
+		if (renamed || carried.changed) {
 			ctx.touch(steamId, "profile");
 		}
 		return { userId: String(ctx.userId) };

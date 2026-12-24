@@ -294,6 +294,13 @@ export const ProfileSectionSchema = z.object({
 	/** True while it is the player's birthday in their own time zone (chat badge). */
 	birthday: z.boolean(),
 	/**
+	 * Seconds the player had already played on other Titan servers, or before a
+	 * short drop, when they joined this one (#319); absent without any. The XP
+	 * supercharge counts them on top of the connection time, and so do the
+	 * plugins that show it.
+	 */
+	carriedSeconds: z.number().int().min(0).optional(),
+	/**
 	 * The role icons before the name in chat (#1241, #1342), drawn part by
 	 * part as `\x07<color><glyph>`, the site's role marks
 	 * (@hype/contracts/role-marks): `staff` the star of a staff member (Admin

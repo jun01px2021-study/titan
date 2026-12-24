@@ -28,6 +28,10 @@ int g_iLifetimeLevel[MAXPLAYERS + 1];
 /** Season level (`season.level`, 0 = none yet, include/titan/level.inc) and its season number. */
 int g_iSeason[MAXPLAYERS + 1];
 int g_iSeasonNumber[MAXPLAYERS + 1];
+/** Supercharge (#319): seconds played before this connection, and the tier the player knows of. */
+#define SUPER_NOT_LOOKED -2
+int g_iSuperCarried[MAXPLAYERS + 1];
+int g_iSuperTold[MAXPLAYERS + 1] = { SUPER_NOT_LOOKED, ... };
 int g_iCredits[MAXPLAYERS + 1];
 int g_iGems[MAXPLAYERS + 1];
 int g_iLucky[MAXPLAYERS + 1];
@@ -74,6 +78,8 @@ void Player_Reset(int client)
 	g_iLifetimeLevel[client] = 0;
 	g_iSeason[client] = 0;
 	g_iSeasonNumber[client] = 0;
+	g_iSuperCarried[client] = 0;
+	g_iSuperTold[client] = SUPER_NOT_LOOKED;
 	g_iCredits[client] = 0;
 	g_iGems[client] = 0;
 	g_iLucky[client] = 0;
@@ -106,6 +112,7 @@ void Player_CacheProfile(int client)
 	g_iRebirthNext[client] = TitanAPI_GetInt(client, "profile.rebirth.nextLevel", value) && value > 0
 		? value
 		: TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(g_iRebirths[client] + 1)];
+	g_iSuperCarried[client] = TitanSupercharge_Carried(client);
 }
 
 /**

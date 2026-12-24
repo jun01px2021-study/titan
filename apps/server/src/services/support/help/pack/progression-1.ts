@@ -129,7 +129,7 @@ Boosts add together. Two +200% boosts make +400%, so you earn 5 times the base X
 | Daily raid server | +200% |
 | Event with an XP bonus | +200% |
 | Fewer than 5 human players (fewer than 3 on MvM) | +50% |
-| Supercharge: time connected to one server | +125% at 30 min, up to +800% at 6 h |
+| Supercharge: play time without a break of more than 10 minutes, also when you switch Titan servers | +125% at 30 min, up to +800% at 6 h |
 | Region owner title | +15% |
 
 Type \`!boosts\` in game to see which boosts are active for you right now.

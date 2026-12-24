@@ -48,11 +48,11 @@ static bool Events_DailyRaid(char[] gamemode, int maxlen)
 	return g_bApi && TitanAPI_GetServerString("boosts.dailyRaid.gamemode", gamemode, maxlen) && gamemode[0] != '\0';
 }
 
-/** Supercharge tier by connection time (legacy GetClientTime thresholds). */
+/** Supercharge tier by play time, servers before this one included (titan/supercharge.inc). */
 static void Events_Supercharge(int client, bool upcoming, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	float t = GetClientTime(client);
+	float t = TitanSupercharge_Seconds(GetClientTime(client), g_bApi ? TitanSupercharge_Carried(client) : 0);
 	static const float thresholds[] = { 1800.0, 3600.0, 7200.0, 10800.0, 14400.0, 21600.0 };
 	static const char names[][] = { "30m", "1h", "2h", "3h", "4h", "6h" };
 	static const char rates[][] = { "1.25x", "1.5x", "2x", "4x", "6x", "8x" };

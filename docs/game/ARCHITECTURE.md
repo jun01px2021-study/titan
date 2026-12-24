@@ -796,7 +796,7 @@ Presence is keyed by the **connection-scoped session**, not by time windows alon
   It also runs `ensureGamePlayer` (§11.4) and writes the `ServerConnect` row.
 - `lastSeenAt` is refreshed by the heartbeat `playerList` **and** by every accepted batch
   that contains events of the session.
-- `session.end` sets `endedAt = occurredAt`, `endedBy: "event"`.
+- `session.end` sets `endedAt = occurredAt`, `endedBy: "event"`. **Play across servers** (#319): `carriedSeconds` is written once, at the start: what the session before it carried plus its own length, when that session was on an official server and ended at most 10 minutes earlier, else 0 (`core/play-run.ts`). The XP supercharge counts it on top of the session's own time; the game reads it as `profile.carriedSeconds`.
 - The job `game-presence-sweep` (every minute) closes sessions with `lastSeenAt` older than
   **10 minutes** **provisionally** (`endedAt = lastSeenAt`, `endedBy: "sweep"`).
 - A player may have at most one *open* session. A `session.start` on server B closes an

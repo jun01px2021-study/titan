@@ -34,6 +34,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/level>
+#include <titan/supercharge>
 #include <titan/version>
 #include <titan/nopay>
 #include <titan/common/contract-hint>

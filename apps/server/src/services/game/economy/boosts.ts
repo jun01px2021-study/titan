@@ -55,7 +55,7 @@ export const XP_BONUS_PCT = {
 	twilight: 400,
 } as const;
 
-/** Supercharge tiers by session time (legacy `GetClientTime`), highest first. */
+/** Supercharge tiers by play time without a longer break (#319), highest first. */
 export const SUPERCHARGE_TIERS = [
 	{ bonusPct: 800, seconds: 21_600 },
 	{ bonusPct: 600, seconds: 14_400 },
@@ -302,8 +302,8 @@ export function xpBonusPct(input: {
 }
 
 /**
- * Seconds the REWARD RECIPIENT has been connected (legacy GetClientTime of
- * each winner): the event's own session when the recipient is the actor,
+ * Seconds the REWARD RECIPIENT has been playing without a longer break, on
+ * this server and the official ones before it (#319, core/play-run.ts): the event's own session when the recipient is the actor,
  * else the recipient's open session on the calling server (server-scoped
  * team missions and boss rewards have no session of their own).
  */
@@ -316,7 +316,7 @@ async function sessionSeconds(input: XpBoostInput): Promise<number> {
 	const presence = isActor
 		? await GamePresenceModel.findOne(
 				{ installId: ctx.install.installId, sessionId: ctx.sessionId },
-				{ startedAt: 1 },
+				{ carriedSeconds: 1, startedAt: 1 },
 				{ session: ctx.session }
 			).lean()
 		: await GamePresenceModel.findOne(
@@ -326,7 +326,7 @@ async function sessionSeconds(input: XpBoostInput): Promise<number> {
 					startedAt: { $lte: ctx.occurredAt },
 					userId: input.userId,
 				},
-				{ startedAt: 1 },
+				{ carriedSeconds: 1, startedAt: 1 },
 				{ session: ctx.session }
 			)
 				.sort({ startedAt: -1 })
@@ -334,10 +334,8 @@ async function sessionSeconds(input: XpBoostInput): Promise<number> {
 	if (!presence) {
 		return 0;
 	}
-	return Math.max(
-		0,
-		Math.floor((ctx.occurredAt.getTime() - presence.startedAt.getTime()) / 1000)
-	);
+	const here = ctx.occurredAt.getTime() - presence.startedAt.getTime();
+	return (presence.carriedSeconds ?? 0) + Math.max(0, Math.floor(here / 1000));
 }
 
 /** The kernel boost provider: multiplier = 1 + Σ bonuses (legacy additive boosts). */

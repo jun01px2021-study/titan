@@ -115,7 +115,7 @@ int Boosts_RoundLeft(int seconds)
 	return seconds >= 60 ? seconds - seconds % 60 : seconds;
 }
 
-/** Highest supercharge tier reached after `seconds` on the server (-1 = none). */
+/** Highest supercharge tier reached after `seconds` of play (-1 = none). */
 int Boosts_TierFor(float seconds, const int[] tierSeconds, int count)
 {
 	for (int i = count - 1; i >= 0; i--)

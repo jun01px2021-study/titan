@@ -5,7 +5,7 @@
 #define PANEL_TICK       1.0     // legacy Timer_RightPanel
 #define LAST_XP_RESET    3.5     // legacy Timer_ResetLastXP
 #define JUST_SPAWNED     5.0     // legacy Timer_ResetSpawn
-#define SUPERCHARGE_TIME 1800.0  // 30 min on the server: "ϟ" and the supercharge colour
+#define SUPERCHARGE_TIME 1800.0  // 30 min of play: "ϟ" and the supercharge colour
 #define LEVEL_HUD_PLACE  3       // levelHudX and levelHudY unless moved: 3% from the left and the top (#120)
 
 bool g_bApi;
@@ -31,6 +31,7 @@ enum struct HudCache
 	int rebirths;        // profile.rebirth.count: the R mark
 	int spentXp;         // profile.rebirth.spentXp: score that no longer counts for `level`
 	int season;          // season.level, 0 = none yet (TitanLevel_ReadSeason)
+	int carried;         // profile.carriedSeconds: play before this connection (titan/supercharge.inc)
 	int lastXp;          // XP gained from profile updates (only without titan-economy)
 	int lastXpMilli;     // XP x 1000 pushed by titan-economy (TitanHud_AddLevelXp)
 	bool plus;

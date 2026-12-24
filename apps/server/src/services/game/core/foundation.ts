@@ -15,6 +15,7 @@ import { activeWelcomeBoost } from "../../welcome-boost/active";
 
 import { contributorLevelOf, gameRoleBadges } from "./chat-icons";
 import { registerCounters } from "./counters";
+import { carriedSecondsOf } from "./play-run";
 import { profileLevelBody } from "./profile-level";
 import {
 	registerCounterPrefix,
@@ -80,7 +81,7 @@ export function registerFoundation(): void {
 			if (!profile) {
 				return null;
 			}
-			const [user, adminBadge, title, contributorLevel, boost] =
+			const [user, adminBadge, title, contributorLevel, boost, carried] =
 				await Promise.all([
 					UserModel.findById(profile.userId)
 						.select("role ageBracket")
@@ -89,6 +90,7 @@ export function registerFoundation(): void {
 					gameTitleOf(profile.userId),
 					contributorLevelOf(profile.userId),
 					activeWelcomeBoost(profile.userId),
+					carriedSecondsOf(steamId),
 				]);
 			const plusUntil = profile.plusUntil ?? null;
 			const plusActive = isPlusActive(plusUntil);
@@ -102,6 +104,7 @@ export function registerFoundation(): void {
 					role: user?.role,
 				}),
 				birthday: isBirthdayToday(profile),
+				...(carried > 0 ? { carriedSeconds: carried } : {}),
 				contributor: contributorLevel > 0,
 				country: profile.country ?? "",
 				description: profile.statusText ?? "",

@@ -1,6 +1,12 @@
 // Supercharge announcements (legacy titan/progression/supercharge.sp): the
-// XP bonus for long sessions is applied server-side from the session's start;
-// this only tells the player when a tier unlocks.
+// XP bonus for long play is applied server-side, and goes along to the next
+// server (#319); this only tells the player when a tier unlocks, or that it
+// came along.
+
+/** Seconds after the connect before the first look: the profile is on its way until then. */
+#define SUPER_SETTLE 30.0
+/** A first look later than this is a map change or a plugin reload, not a join. */
+#define SUPER_JOINED 90.0
 
 Handle g_hSuperHud;
 
@@ -25,14 +31,24 @@ public Action Timer_Supercharge(Handle timer)
 		{
 			continue;
 		}
-		int seconds = RoundFloat(GetClientTime(client));
-		for (int tier = 0; tier < SUPERCHARGE_TIERS; tier++)
+		float connected = GetClientTime(client);
+		if (connected < SUPER_SETTLE || !g_bLoaded[client])
 		{
-			if (seconds == g_iSuperSeconds[tier])
+			continue;
+		}
+		int tier = Boosts_SuperchargeTier(client);
+		int told = g_iSuperTold[client];
+		g_iSuperTold[client] = tier;
+		if (told != SUPER_NOT_LOOKED)
+		{
+			if (tier > told)
 			{
 				Supercharge_Announce(client, tier);
-				break;
 			}
+		}
+		else if (tier >= 0 && g_iSuperCarried[client] > 0 && connected < SUPER_JOINED)
+		{
+			Titan_PrintPlain(client, "\x07ADFF2FYour %s Supercharge XP came with you to this server.", g_sSuperLabel[tier]);
 		}
 	}
 	return Plugin_Continue;
@@ -42,11 +58,11 @@ void Supercharge_Announce(int client, int tier)
 {
 	if (tier == SUPERCHARGE_TIERS - 1)
 	{
-		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked the final %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
+		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked the final %s Supercharge XP for playing more than %s on Titan servers.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
 	}
 	else
 	{
-		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
+		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked %s Supercharge XP for playing more than %s on Titan servers.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
 		Titan_PrintPlain(client, "\x07E0DA66The next supercharge level unlocks at %s which multiplies at %s.", g_sSuperDuration[tier + 1], g_sSuperLabel[tier + 1]);
 	}
 	char color[16], text[512], prefix[512];

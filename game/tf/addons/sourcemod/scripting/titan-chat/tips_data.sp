@@ -58,7 +58,7 @@ char g_sTips[][] =
 	"{{cmd:sm_wts}}Selling something? Make a post at `titan.tf/market/posts`, then type `/wts` to show it to everyone on this server.",
 	"Supply drops can land every 30 to 40 minutes with 6 or more players. Shoot one open for gems, XP and runes. Hold M2 + M3 to look at it.",
 	"%DOWNLOADS%",
-	"Stay on one server to supercharge your XP: +125% after 30 minutes, up to +800% after 6 hours.",
+	"Keep playing to supercharge your XP: +125% after 30 minutes, up to +800% after 6 hours. It comes with you when you switch Titan servers.",
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{NORM}}{{cmd:sm_spot}}Can't find the last robots? Type `/spot` during a wave to mark the nearest ones for 8 seconds. Only you see it.",
 	"{{MA}}{{map:mvm_ma_ep1_}}{{cmd:sm_hint}}Lost? Type `/hint` to see what to do next and where. Help also comes on its own when the team is stuck: `/hint off` stops that.",

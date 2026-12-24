@@ -10,7 +10,7 @@ import { formatNumberFull } from "@/lib/format";
  * Every number here is from the public docs (Getting started: Levels & XP,
  * and Economy): 85 XP of "Time Played" every 5 minutes, one gem every
  * 3 minutes, bonuses that add up, and a session supercharge that grows with
- * the time you stay on one server (only the highest tier counts).
+ * the time you keep playing on our servers (only the highest tier counts).
  */
 const TICK_MINUTES = 5;
 const TICK_XP = 85;
@@ -45,7 +45,7 @@ const BOOSTS = [
 
 type BoostId = (typeof BOOSTS)[number]["id"];
 
-/** The supercharge bonus after `minutes` on the same server. */
+/** The supercharge bonus after `minutes` of play. */
 function superchargeAt(minutes: number): number {
 	const reached = SUPERCHARGE.filter((tier) => minutes >= tier.minutes);
 	return reached.at(-1)?.bonus ?? 0;
@@ -139,7 +139,7 @@ export function EarnCalculator() {
 				</output>
 			</div>
 			<input
-				aria-valuetext={`${duration(minutes)} on one server`}
+				aria-valuetext={`${duration(minutes)} of play`}
 				className="tl-range mt-2"
 				id={sliderId}
 				max={MAX_MINUTES}
@@ -152,7 +152,8 @@ export function EarnCalculator() {
 			/>
 
 			<p className="mt-1 text-muted-foreground text-sm">
-				Session supercharge: stay on one server and the bonus climbs.
+				Session supercharge: keep playing and the bonus climbs, also when you
+				switch servers.
 			</p>
 			{/* Six across only from a card that can hold "+800%" six times. */}
 			<ol className="mt-2 grid @md:grid-cols-6 grid-cols-3 gap-1.5">

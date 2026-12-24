@@ -96,6 +96,7 @@ void Cache_Profile(int client, bool trackGain)
 	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
 	g_Cache[client].rebirths = rebirths;
 	g_Cache[client].spentXp = spentXp;
+	g_Cache[client].carried = TitanSupercharge_Carried(client);
 	Cache_AdminBadge(client);
 	char status[128];
 	if (TitanAPI_GetString(client, "profile.description", status, sizeof(status)))

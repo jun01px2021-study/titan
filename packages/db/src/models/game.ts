@@ -195,6 +195,12 @@ export type GameInstall = InferSchemaType<typeof gameInstallSchema>;
 const gamePresenceSchema = new Schema(
 	{
 		/**
+		 * Seconds the player had already played on official servers when this
+		 * session started, without a longer break (#319, core/play-run.ts of the
+		 * game API). Written once, at the start.
+		 */
+		carriedSeconds: { default: 0, type: Number },
+		/**
 		 * Counter amounts credited per key in this session (`counters.delta`,
 		 * §9.3 item 5): the plausibility allowance is cumulative per session.
 		 */

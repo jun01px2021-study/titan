@@ -132,7 +132,7 @@ void Level_SetParams(int client)
 				isStatic = true;
 			}
 		}
-		float time = GetClientTime(client);
+		float time = TitanSupercharge_Seconds(GetClientTime(client), g_Cache[client].carried);
 		if (time >= SUPERCHARGE_TIME && RoundFloat(time / 60.0) % 2 == 0)
 		{
 			fg[0] = 247;
@@ -188,7 +188,7 @@ void Level_Draw(int client)
 	Format(afkLine, sizeof(afkLine), "\n \n%s", afk);
 
 	char supercharged[8];
-	if (GetClientTime(client) >= SUPERCHARGE_TIME)
+	if (TitanSupercharge_Seconds(GetClientTime(client), g_Cache[client].carried) >= SUPERCHARGE_TIME)
 	{
 		strcopy(supercharged, sizeof(supercharged), "ϟ ");
 	}

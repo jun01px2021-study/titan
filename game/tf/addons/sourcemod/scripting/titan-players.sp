@@ -30,6 +30,7 @@
 #include <titan/api>
 #include <titan/lowperf>
 #include <titan/level>
+#include <titan/supercharge>
 #include <titan/settings>
 #include <titan/version>
 #include <titan/common/format>

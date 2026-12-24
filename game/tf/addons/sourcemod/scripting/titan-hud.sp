@@ -40,6 +40,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/level>
+#include <titan/supercharge>
 #include <titan/item-effects>
 #include <titan/spots>
 #include <titan/version>

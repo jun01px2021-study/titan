@@ -220,10 +220,10 @@ void Boosts_Name(int kind, char[] out, int maxlen)
 	}
 }
 
-/** Supercharge tier index for the client's connection time (-1 = none). */
+/** Supercharge tier index for the client's play time, servers before this one included (-1 = none). */
 int Boosts_SuperchargeTier(int client)
 {
-	return Boosts_TierFor(GetClientTime(client), g_iSuperSeconds, SUPERCHARGE_TIERS);
+	return Boosts_TierFor(TitanSupercharge_Seconds(GetClientTime(client), g_iSuperCarried[client]), g_iSuperSeconds, SUPERCHARGE_TIERS);
 }
 
 /**

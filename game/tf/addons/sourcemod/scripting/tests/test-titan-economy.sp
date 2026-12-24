@@ -8,6 +8,7 @@
 #include <titan/common/number>
 #include <titan/common/format>
 #include <titan/level>
+#include <titan/supercharge>
 
 #include "harness.sp"
 #include "../titan-economy/pure.sp"
@@ -32,6 +33,7 @@ public void OnPluginStart()
 	Tests_Run("Boosts_Label", Test_BoostLabel);
 	Tests_Run("Boosts_RoundLeft", Test_RoundLeft);
 	Tests_Run("Boosts_TierFor", Test_TierFor);
+	Tests_Run("supercharge after a server switch (#319)", Test_SuperchargeCarried);
 	Tests_Run("Boosts_MvMPct", Test_MvMPct);
 	Tests_Run("Display_RarityColor", Test_RarityColor);
 	Tests_Run("Display_Xp", Test_DisplayXp);
@@ -173,6 +175,15 @@ void Test_TierFor()
 	AssertEq("30 minutes", Boosts_TierFor(1800.0, tiers, sizeof(tiers)), 0);
 	AssertEq("between tiers", Boosts_TierFor(7199.0, tiers, sizeof(tiers)), 1);
 	AssertEq("past the last tier", Boosts_TierFor(30000.0, tiers, sizeof(tiers)), 5);
+}
+
+void Test_SuperchargeCarried()
+{
+	int tiers[6] = { 1800, 3600, 7200, 10800, 14400, 21600 };
+	AssertEq("nothing carried", Boosts_TierFor(TitanSupercharge_Seconds(60.0, 0), tiers, sizeof(tiers)), -1);
+	AssertEq("two hours carried", Boosts_TierFor(TitanSupercharge_Seconds(60.0, 7200), tiers, sizeof(tiers)), 2);
+	AssertEq("both parts add up", Boosts_TierFor(TitanSupercharge_Seconds(900.0, 900), tiers, sizeof(tiers)), 0);
+	AssertEq("never below the connection time", Boosts_TierFor(TitanSupercharge_Seconds(1800.0, -5), tiers, sizeof(tiers)), 0);
 }
 
 void Test_MvMPct()
