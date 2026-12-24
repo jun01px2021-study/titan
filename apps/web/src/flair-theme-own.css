@@ -8,6 +8,8 @@
 html {
 	/* The site's own page colour, also inside a theme. */
 	--site-paper: var(--background);
+	/* And its own text font. */
+	--site-text-font: var(--font-hanken);
 }
 [data-profile-theme="own"] {
 	--own-page: var(--day-page);
@@ -61,6 +63,72 @@ html {
 /* Nobody checked what lies behind this sheet, so nothing shines through. */
 html [data-profile-theme="own"][data-profile-theme] .theme-sheet {
 	background: var(--background);
+}
+
+/* -------------------------------- fonts -------------------------------- */
+/*
+ * The member's own fonts (#1835). ThemeScope loads the stylesheets of the ones
+ * a design uses. A letter the font does not have shows in the site's own.
+ */
+:is(
+	html:not([data-flair-others="off"]) [data-profile-theme="own"],
+	html [data-profile-theme="own"][data-theme-own]
+)[data-theme-fonts~="text"] {
+	--text-xs: calc(0.75rem * var(--theme-text-size));
+	--text-sm: calc(0.875rem * var(--theme-text-size));
+	--text-base: calc(1rem * var(--theme-text-size));
+	--text-lg: calc(1.125rem * var(--theme-text-size));
+	--text-xl: calc(1.25rem * var(--theme-text-size));
+	--text-2xl: calc(1.5rem * var(--theme-text-size));
+	--text-3xl: calc(1.875rem * var(--theme-text-size));
+	--text-4xl: calc(2.25rem * var(--theme-text-size));
+	--text-5xl: calc(3rem * var(--theme-text-size));
+	--font-weight-normal: var(--theme-text-weight);
+	--font-weight-medium: min(900, var(--theme-text-weight) + 100);
+	--font-weight-semibold: min(900, var(--theme-text-weight) + 200);
+	--font-weight-bold: min(900, var(--theme-text-weight) + 300);
+	font-size: calc(1rem * var(--theme-text-size));
+	font-weight: var(--theme-text-weight);
+	letter-spacing: var(--theme-text-spacing);
+}
+:is(
+	html:not([data-flair-others="off"]) [data-profile-theme="own"],
+	html [data-profile-theme="own"][data-theme-own]
+)[data-theme-fonts~="text-face"] {
+	--font-hanken: var(--theme-text-face), var(--site-text-font, ui-sans-serif);
+	font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+}
+:is(
+		html:not([data-flair-others="off"]) [data-profile-theme="own"],
+		html [data-profile-theme="own"][data-theme-own]
+	)[data-theme-fonts~="head"]
+	:is(h1, h2, h3, .font-display, .theme-name) {
+	--text-xs: calc(0.75rem * var(--theme-head-size));
+	--text-sm: calc(0.875rem * var(--theme-head-size));
+	--text-base: calc(1rem * var(--theme-head-size));
+	--text-lg: calc(1.125rem * var(--theme-head-size));
+	--text-xl: calc(1.25rem * var(--theme-head-size));
+	--text-2xl: calc(1.5rem * var(--theme-head-size));
+	--text-3xl: calc(1.875rem * var(--theme-head-size));
+	--text-4xl: calc(2.25rem * var(--theme-head-size));
+	--text-5xl: calc(3rem * var(--theme-head-size));
+	--font-weight-medium: var(--theme-head-weight);
+	--font-weight-semibold: var(--theme-head-weight);
+	--font-weight-bold: var(--theme-head-weight);
+	font-weight: var(--theme-head-weight);
+	letter-spacing: var(--theme-head-spacing);
+}
+:is(
+		html:not([data-flair-others="off"]) [data-profile-theme="own"],
+		html [data-profile-theme="own"][data-theme-own]
+	)[data-theme-fonts~="head-face"]
+	:is(h1, h2, h3, .font-display, .theme-name) {
+	font-family:
+		var(--theme-head-face), var(--site-text-font, ui-sans-serif), ui-sans-serif,
+		system-ui, sans-serif;
+	font-stretch: 100%;
+	/* A font of one weight stays as it was drawn. */
+	font-synthesis-weight: none;
 }
 
 /* -------------------------------- scene -------------------------------- */

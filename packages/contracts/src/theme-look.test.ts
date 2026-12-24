@@ -72,6 +72,32 @@ describe("cleanLook", () => {
 		}
 	});
 
+	test("keeps fonts, and leaves out what cannot be drawn", () => {
+		const head = { id: "bangers", size: 120, spacing: 4, weight: 400 };
+		const text = { id: "site", size: 100, spacing: 0, weight: 500 };
+		const fonts = { head, text };
+		expect(cleanLook({ ...LOOK, fonts }, isKnownPiece)?.fonts).toEqual(fonts);
+		for (const bad of [
+			{ ...text, id: 'x"; } body { display: none' },
+			{ ...text, size: 400 },
+			{ ...text, spacing: 0.5 },
+			{ ...text, weight: "bold" },
+			null,
+		]) {
+			const look = { ...LOOK, fonts: { head, text: bad } };
+			expect(cleanLook(look, isKnownPiece)?.fonts).toEqual({ head });
+		}
+	});
+
+	test("a design from before the fonts stays as it was", () => {
+		for (const raw of [LOOK, { ...LOOK, fonts: {} }]) {
+			expect(JSON.stringify(cleanLook(raw, isKnownPiece))).toBe(
+				JSON.stringify(cleanLook(LOOK, isKnownPiece))
+			);
+		}
+		expect(cleanLook(LOOK, isKnownPiece)).not.toHaveProperty("fonts");
+	});
+
 	test("an unknown scene is no look; the plain blend always is", () => {
 		const scene = { id: "nowhere", kind: "ready" };
 		expect(cleanLook({ ...LOOK, scene }, isKnownPiece)).toBeUndefined();
@@ -107,6 +133,24 @@ describe("the theme slot", () => {
 });
 
 describe("schemas", () => {
+	test("a request names a font of the list", () => {
+		const { url: _url, ...scene } = picture("") as Extract<
+			ThemeLook["scene"],
+			{ kind: "picture" }
+		>;
+		const sent = (id: string) =>
+			themeLookInputSchema.safeParse({
+				...LOOK,
+				fonts: { head: { id, size: 100, spacing: 0, weight: 400 } },
+				scene,
+			}).success;
+		expect(["bangers", "site", "comic-sans"].map(sent)).toEqual([
+			true,
+			true,
+			false,
+		]);
+	});
+
 	test("an answer has the picture's address, a request never does", () => {
 		const url = `https://media.example.test/uploads/${UPLOAD}.webp`;
 		const look = { ...LOOK, scene: picture(url) };

@@ -127,7 +127,7 @@ function SampleHeader({
 						context="profile"
 					/>
 				</div>
-				<p className="mt-2 font-bold text-2xl">
+				<p className="theme-name mt-2 font-bold text-2xl">
 					<PlayerName
 						context="profile"
 						flair={flair}

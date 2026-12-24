@@ -53,6 +53,10 @@ const ExtrasTab = dynamic(
 	() => import("./extras-tab").then((m) => m.ExtrasTab),
 	{ loading: TabLoading, ssr: false }
 );
+const FontsTab = dynamic(() => import("./fonts-tab").then((m) => m.FontsTab), {
+	loading: TabLoading,
+	ssr: false,
+});
 const MotionTab = dynamic(
 	() => import("./motion-tab").then((m) => m.MotionTab),
 	{ loading: TabLoading, ssr: false }
@@ -128,11 +132,12 @@ function Loading() {
 const TABS = [
 	{ label: "Scene", value: "scene" },
 	{ label: "Colors", value: "colors" },
+	{ label: "Fonts", value: "fonts" },
 	{ label: "Motion", value: "motion" },
 	{ label: "Extras", value: "extras" },
 ] as const;
 
-/** The four tabs with the controls of a design. */
+/** The tabs with the controls of a design. */
 function Panel({
 	dark,
 	designer,
@@ -149,7 +154,7 @@ function Panel({
 			<div className="z-10 bg-background py-2 max-lg:sticky max-lg:top-[calc(var(--stage)+env(safe-area-inset-top))] lg:pt-0">
 				<TabsList className="h-11! w-full lg:h-10!">
 					{TABS.map(({ label, value }) => (
-						<TabsTrigger key={value} value={value}>
+						<TabsTrigger className="px-1" key={value} value={value}>
 							{label}
 						</TabsTrigger>
 					))}
@@ -161,6 +166,9 @@ function Panel({
 				</TabsContent>
 				<TabsContent value="colors">
 					<ColorsTab dark={dark} designer={designer} working={working} />
+				</TabsContent>
+				<TabsContent value="fonts">
+					<FontsTab designer={designer} player={player} working={working} />
 				</TabsContent>
 				<TabsContent value="motion">
 					<MotionTab dark={dark} designer={designer} working={working} />

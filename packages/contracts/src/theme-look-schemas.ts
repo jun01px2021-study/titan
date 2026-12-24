@@ -6,6 +6,13 @@
 import { z } from "zod";
 
 import { FLAIR_ITEM_ID_MAX } from "./flair-catalog";
+import { THEME_FONTS } from "./theme-fonts";
+import {
+	SITE_FONT,
+	THEME_FONT_LIMITS,
+	THEME_FONT_WEIGHTS,
+	type ThemeFontPart,
+} from "./theme-lettering";
 import { THEME_MOTIONS, THEME_ZOOM_MAX } from "./theme-look";
 
 const hexSchema = z.string().regex(/^#[0-9a-f]{6}$/, "Invalid colour");
@@ -60,8 +67,30 @@ const themeSceneSchema = z.object({
 	theme: z.string().min(1).max(FLAIR_ITEM_ID_MAX),
 });
 
+const whole = ([min, max]: readonly [number, number]) =>
+	z.number().int().min(min).max(max);
+
+const fontSchema = (part: ThemeFontPart) =>
+	z.object({
+		id: z.string().min(1).max(24),
+		size: whole(THEME_FONT_LIMITS[part].size),
+		spacing: whole(THEME_FONT_LIMITS[part].spacing),
+		weight: whole(THEME_FONT_WEIGHTS),
+	});
+
+const fontsSchema = z.object({
+	head: fontSchema("head").optional(),
+	text: fontSchema("text").optional(),
+});
+
+const isFont = (id: string | undefined) =>
+	id === undefined ||
+	id === SITE_FONT ||
+	THEME_FONTS.some((font) => font.id === id);
+
 const base = {
 	day: paletteSchema,
+	fonts: fontsSchema.optional(),
 	motion: z.enum(THEME_MOTIONS),
 	night: paletteSchema,
 	pieces: piecesSchema,
@@ -83,6 +112,11 @@ export const themeLookSchema = z
 /** A look as it is sent: a picture is named by its upload id only. */
 export const themeLookInputSchema = z.object({
 	...base,
+	fonts: fontsSchema
+		.refine(({ head, text }) => isFont(head?.id) && isFont(text?.id), {
+			message: "Unknown font",
+		})
+		.optional(),
 	scene: z.discriminatedUnion("kind", [
 		blendSceneSchema,
 		sentPictureSchema,

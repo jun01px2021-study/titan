@@ -35,6 +35,10 @@ const LOOKS = [
 			page: "#f4faf7",
 			text: "#10241b",
 		},
+		fonts: {
+			head: { id: "pacifico", size: 110, spacing: 0, weight: 400 },
+			text: { id: "nunito", size: 105, spacing: 1, weight: 500 },
+		},
 		motion: "none",
 		night: NIGHT,
 		pieces: {},
@@ -51,6 +55,10 @@ const LOOKS = [
 			card: "#f7e9e6",
 			page: "#fdf6f4",
 			text: "#2a1310",
+		},
+		fonts: {
+			head: { id: "black-ops-one", size: 125, spacing: 3, weight: 400 },
+			text: { id: "oswald", size: 100, spacing: 1, weight: 400 },
 		},
 		motion: "sparks",
 		night: NIGHT,

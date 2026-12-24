@@ -2,6 +2,13 @@
 // as custom properties, which flair-themes.css and flair-theme-own.css use the
 // way they use a shop theme's. No React state, no DOM.
 import {
+	SITE_FONT,
+	THEME_FONT_PARTS,
+	type ThemeFonts,
+	themeFontFamily,
+	themeFontHref,
+} from "@hype/contracts/theme-lettering";
+import {
 	READY_SCENES,
 	readyScenePath,
 	type ThemeCrop,
@@ -61,6 +68,47 @@ export const ownThemeColours = ({
 		...paletteVars("day", day),
 		...paletteVars("night", night),
 	}) as CSSProperties;
+
+/** What a design's fonts put on the part of the page it dresses. */
+export interface Lettering {
+	/** Stylesheets of the fonts it uses; none for the site's own. */
+	sheets: string[];
+	/** `data-theme-fonts`: which rules of flair-theme-own.css apply. */
+	tokens: string;
+	vars: CSSProperties;
+}
+
+/** The fonts of a design (#1835), or undefined for the site's own. */
+export function lettering(
+	fonts: ThemeFonts | undefined
+): Lettering | undefined {
+	if (!fonts) {
+		return;
+	}
+	const sheets = new Set<string>();
+	const tokens: string[] = [];
+	const vars: Vars = {};
+	for (const part of THEME_FONT_PARTS) {
+		const font = fonts[part];
+		if (!font) {
+			continue;
+		}
+		tokens.push(part);
+		vars[`--theme-${part}-size`] = String(font.size / 100);
+		vars[`--theme-${part}-spacing`] = `${font.spacing / 100}em`;
+		vars[`--theme-${part}-weight`] = String(font.weight);
+		if (font.id !== SITE_FONT) {
+			tokens.push(`${part}-face`);
+			vars[`--theme-${part}-face`] = `"${themeFontFamily(font.id)}"`;
+			sheets.add(themeFontHref(font.id));
+		}
+	}
+	return {
+		sheets: [...sheets],
+		tokens: tokens.join(" "),
+		vars: vars as CSSProperties,
+	};
+}
 
 const cropVars = ({ x, y, zoom }: ThemeCrop, end = ""): Vars => ({
 	[`--at${end}`]: `${x}% ${y}%`,

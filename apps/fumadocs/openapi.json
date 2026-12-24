@@ -59,6 +59,14 @@
 				"type": "object",
 				"properties": {
 					"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"],"additionalProperties":false},
+					"fonts": {
+						"type": "object",
+						"properties": {
+							"head": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":80,"maximum":140},"spacing":{"type":"integer","minimum":-5,"maximum":20},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"],"additionalProperties":false},
+							"text": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":90,"maximum":115},"spacing":{"type":"integer","minimum":-2,"maximum":10},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"],"additionalProperties":false}
+						},
+						"additionalProperties": false
+					},
 					"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 					"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"],"additionalProperties":false},
 					"pieces": {
@@ -22978,6 +22986,13 @@
 										"type": "object",
 										"properties": {
 											"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"fonts": {
+												"type": "object",
+												"properties": {
+													"head": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":80,"maximum":140},"spacing":{"type":"integer","minimum":-5,"maximum":20},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"]},
+													"text": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":90,"maximum":115},"spacing":{"type":"integer","minimum":-2,"maximum":10},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"]}
+												}
+											},
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 											"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
 											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
@@ -23098,6 +23113,13 @@
 										"type": "object",
 										"properties": {
 											"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"fonts": {
+												"type": "object",
+												"properties": {
+													"head": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":80,"maximum":140},"spacing":{"type":"integer","minimum":-5,"maximum":20},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"]},
+													"text": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":90,"maximum":115},"spacing":{"type":"integer","minimum":-2,"maximum":10},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"]}
+												}
+											},
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 											"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
 											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
@@ -23187,6 +23209,13 @@
 										"type": "object",
 										"properties": {
 											"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"fonts": {
+												"type": "object",
+												"properties": {
+													"head": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":80,"maximum":140},"spacing":{"type":"integer","minimum":-5,"maximum":20},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"]},
+													"text": {"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":90,"maximum":115},"spacing":{"type":"integer","minimum":-2,"maximum":10},"weight":{"type":"integer","minimum":100,"maximum":900}},"required":["id","size","spacing","weight"]}
+												}
+											},
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 											"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
 											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},

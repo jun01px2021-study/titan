@@ -2,6 +2,11 @@
 // brings every colour flair-theme-own.css reads.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { THEME_FONTS } from "@hype/contracts/theme-fonts";
+import {
+	themeFontFamily,
+	themeFontHref,
+} from "@hype/contracts/theme-lettering";
 import {
 	READY_SCENES,
 	readyScenePath,
@@ -9,6 +14,7 @@ import {
 } from "@hype/contracts/theme-look";
 
 import {
+	lettering,
 	MOTION_LAYERS,
 	ownThemeColours,
 	sceneVars,
@@ -52,6 +58,43 @@ describe("own theme", () => {
 		);
 		expect(read).toHaveLength(set.length);
 		expect(read.sort()).toEqual(set.sort());
+	});
+
+	test("every font has its stylesheet, its files and its licence", () => {
+		const read = (path: string) =>
+			readFileSync(new URL(`../../../public${path}`, import.meta.url), "utf8");
+		const licences = read("/fonts/theme/LICENSES.txt");
+		for (const { id, name, weights } of THEME_FONTS) {
+			const sheet = read(themeFontHref(id));
+			const files = [...sheet.matchAll(/url\("\.\/([^"]+)"\)/g)].map(
+				(match) => `/fonts/theme/${match[1]}`
+			);
+			expect(files.length).toBeGreaterThan(0);
+			expect(files.filter((path) => !inPublic(path))).toEqual([]);
+			expect(sheet).toContain(`font-family: "${themeFontFamily(id)}"`);
+			for (const weight of [weights[0], weights.at(-1)]) {
+				expect(sheet).toMatch(new RegExp(`font-weight:[ \\d]* ${weight}\\b`));
+			}
+			expect(licences).toContain(`- ${name}: `);
+		}
+		expect(new Set(THEME_FONTS.map(({ id }) => id)).size).toBe(
+			THEME_FONTS.length
+		);
+	});
+
+	test("fonts: what they load and what the stylesheet reads", () => {
+		const font = { id: "bangers", size: 120, spacing: -2, weight: 400 };
+		const both = lettering({ head: font, text: font });
+		expect(both?.sheets).toEqual(["/fonts/theme/bangers.css"]);
+		const read = [...css.matchAll(/var\((--theme-(?:head|text)-[a-z]+)\)/g)];
+		expect([...new Set(read.map((match) => match[1] ?? ""))].sort()).toEqual(
+			Object.keys(both?.vars ?? {}).sort()
+		);
+		expect(lettering(undefined)).toBeUndefined();
+		expect(lettering({ text: { ...font, id: "site" } })).toMatchObject({
+			sheets: [],
+			tokens: "text",
+		});
 	});
 
 	test("a picture keeps its point in view, on a phone its own", () => {

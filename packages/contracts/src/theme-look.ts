@@ -8,6 +8,7 @@
 // ./theme-readable.
 import type { FlairKind } from "./flair-item";
 import { THEME_COVERS, THEME_FLAIR, type ThemeCover } from "./flair-themes";
+import { cleanFonts, type ThemeFonts } from "./theme-lettering";
 
 /** The id in the theme slot while a design of the player's own is worn. */
 export const OWN_THEME_ID = "theme-own";
@@ -95,6 +96,8 @@ export type ThemeScene =
 
 export interface ThemeLook {
 	day: ThemePalette;
+	/** Left out while the site's own fonts are used (./theme-lettering). */
+	fonts?: ThemeFonts;
 	motion: ThemeMotion;
 	night: ThemePalette;
 	/** Pieces the player owns; a kind left out shows nothing. */
@@ -206,8 +209,10 @@ export function cleanLook(
 			pieces[kind] = id;
 		}
 	}
+	const fonts = cleanFonts(look?.fonts);
 	return {
 		day,
+		...(fonts && { fonts }),
 		motion: THEME_MOTIONS.find((motion) => motion === look?.motion) ?? "none",
 		night,
 		pieces,

@@ -91,7 +91,7 @@ function Identity({
 }) {
 	return (
 		<div className="min-w-0">
-			<p className="flex min-w-0 items-center gap-1.5">
+			<p className="theme-name flex min-w-0 items-center gap-1.5">
 				<PlayerName
 					birthday={user.birthday}
 					className="truncate font-semibold text-base"
