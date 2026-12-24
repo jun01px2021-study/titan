@@ -18,6 +18,8 @@
 # (scripts/ci/launcher-tools.mjs).
 # `core` gets Titan Core on this clean machine and compares every file on disk
 # with the live list (scripts/ci/launcher-core.mjs).
+# `outdated` turns an installed pack into an older copy and presses Play: the
+# update has to be done before Steam is asked (scripts/ci/launcher-outdated.mjs).
 # `join` presses Join and Play everywhere, with a stand-in for Steam that writes
 # down what it is asked (scripts/ci/launcher-join.mjs, launcher-steam.cs).
 # `player` adds the account button, its menu, the account page and the chat of a
@@ -71,6 +73,10 @@ on:
         description: "Also install Titan Core and compare every file with the live list (1.2 GB)"
         type: boolean
         default: false
+      outdated:
+        description: "Also Play with an outdated pack, with a stand-in for Steam (1.2 GB)"
+        type: boolean
+        default: false
       join:
         description: "Also press Join and Play everywhere, with a stand-in for Steam"
         type: boolean
@@ -114,6 +120,7 @@ jobs:
             scripts/ci/launcher-mod-files.mjs
             scripts/ci/launcher-tools.mjs
             scripts/ci/launcher-core.mjs
+            scripts/ci/launcher-outdated.mjs
             scripts/ci/launcher-join.mjs
             scripts/ci/launcher-steam.cs
             scripts/ci/launcher-desktop-shots.ps1
@@ -282,11 +289,9 @@ jobs:
           Set-Location "$env:RUNNER_TEMP\shots-run"
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-core.mjs" .
           node launcher-core.mjs
-      - name: Join and Play, up to Steam
-        if: inputs.join
+      - name: A stand-in for Steam
+        if: inputs.join || inputs.outdated
         shell: pwsh
-        env:
-          SHOT_OUT: ${{ github.workspace }}\shots
         run: |
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /target:winexe /out:C:\Steam\steam.exe "$env:GITHUB_WORKSPACE\scripts\ci\launcher-steam.cs"
@@ -301,6 +306,21 @@ jobs:
           Set-ItemProperty $link '(default)' 'URL:steam protocol'
           Set-ItemProperty $link 'URL Protocol' ''
           Set-ItemProperty "$link\shell\open\command" '(default)' '"C:\Steam\steam.exe" -- "%1"'
+      - name: Play with an outdated pack
+        if: inputs.outdated
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+          TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          node launcher-outdated.mjs
+      - name: Join and Play, up to Steam
+        if: inputs.join
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+        run: |
           $env:LAUNCHER = (Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1).FullName
           Set-Location "$env:RUNNER_TEMP\shots-run"
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-join.mjs" .
