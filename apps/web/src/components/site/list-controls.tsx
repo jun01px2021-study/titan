@@ -152,7 +152,7 @@ export function ClearListFilters({
 
 /**
  * The row above a list: the search box takes the free width (full width on
- * phones), filters and sort follow and wrap under it on small screens.
+ * phones), filters and sort follow and wrap under it when they do not fit.
  */
 export function ListToolbar({
 	search,
@@ -173,7 +173,9 @@ export function ListToolbar({
 			)}
 		>
 			{search ? (
-				<div className="min-w-0 md:max-w-xl md:flex-1">{search}</div>
+				<div className="min-w-0 md:min-w-64 md:max-w-xl md:flex-1">
+					{search}
+				</div>
 			) : null}
 			{children || remembered ? (
 				<div className="flex flex-wrap items-center gap-2">
