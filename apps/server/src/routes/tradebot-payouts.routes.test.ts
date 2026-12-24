@@ -67,6 +67,21 @@ describe("POST /api/tradebot/admin/payouts/:id/approve", () => {
 	});
 });
 
+describe("POST /api/tradebot/admin/payouts/test-alert", () => {
+	const path = "/api/tradebot/admin/payouts/test-alert";
+
+	test("is for admins only", async () => {
+		expect((await call("POST", path, { user: player })).status).toBe(403);
+	});
+
+	test("says so when the message did not go out", async () => {
+		// No Discord channel in this setup.
+		const res = await call("POST", path, { user: admin });
+		expect(res.status).toBe(503);
+		expect((await errorOf(res)).code).toBe("ALERT_NOT_SENT");
+	});
+});
+
 describe("POST /api/commerce/admin/orders/refund", () => {
 	test("asks for the look on Steam, then closes the withdrawal", async () => {
 		const id = await placeOrder({

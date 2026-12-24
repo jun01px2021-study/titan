@@ -98468,6 +98468,30 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/tradebot/admin/payouts/test-alert": {
+			"post": {
+				"operationId": "post_api_tradebot_admin_payouts_test_alert",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"sent":{"type":"boolean","const":true}},"required":["sent"],"additionalProperties":false}}},"description":"Success"},
+					"503": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ALERT_NOT_SENT`: Discord did not take the message",
+						"x-error-codes": ["ALERT_NOT_SENT"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "Send staff a withdrawal alert marked as a test",
+				"parameters": [
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/tradebot/admin/payouts/{id}/approve": {
 			"post": {
 				"operationId": "post_api_tradebot_admin_payouts_id_approve",

@@ -24,6 +24,7 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import type { TradebotConfig } from "../services/tradebot/config";
+import { sendTestPayoutAlert } from "../services/tradebot/payout-alert";
 import { reservedAssetIds } from "../services/tradebot/payout-order";
 import {
 	claimPayout,
@@ -288,6 +289,25 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 			c.json(
 				await adminListPayouts(config, new Date(), String(currentUser(c).id))
 			)
+	);
+
+	routes.post(
+		"/test-alert",
+		describe({
+			errors: [
+				{
+					code: "ALERT_NOT_SENT",
+					description: "Discord did not take the message",
+					status: 503,
+				},
+			],
+			response: z.object({ sent: z.literal(true) }),
+			summary: "Send staff a withdrawal alert marked as a test",
+			tags,
+		}),
+		rateLimit({ key: "tradebot.payout-test", max: 3, windowMs: 60_000 }),
+		idempotent(),
+		async (c) => c.json(await sendTestPayoutAlert(staffActorOf(c)))
 	);
 
 	routes.post(

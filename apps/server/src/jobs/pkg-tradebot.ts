@@ -10,6 +10,7 @@ import {
 	countStuckOrders,
 	expireStaleOrders,
 } from "../services/tradebot/orders";
+import { alertPayouts } from "../services/tradebot/payout-alert";
 import {
 	countPayoutsForStaff,
 	countPayoutsWaitingForSteam,
@@ -40,30 +41,18 @@ export const expireKeyOrders = defineJob({
 		const payouts = await countPayoutsForStaff();
 		setGauge("hype_tradebot_payouts_review", payouts);
 		if (payouts > 0) {
-			await ctx.alert(
-				"payouts-review",
-				`${payouts} withdrawal(s) the trade bot could not finish: /admin/commerce/key-payments/payouts`,
-				{ payouts }
-			);
+			await alertPayouts(ctx.name, "payouts-review");
 		}
 		const config = tradebotConfigFromEnv(ENV);
 		const waiting = await countPayoutsWaitingForSteam(config);
 		setGauge("hype_tradebot_payouts_steam_wait", waiting);
 		if (waiting > 0) {
-			await ctx.alert(
-				"payouts-steam-wait",
-				"The trade bot sends no withdrawals: Steam has not answered about the next player's bans for 30 minutes or more. Wait, or take that one back and deliver it by hand: /admin/commerce/key-payments/payouts",
-				{ waiting }
-			);
+			await alertPayouts(ctx.name, "payouts-steam-wait");
 		}
 		const since = await payoutLineStuckSince(config);
 		setGauge("hype_tradebot_payouts_line_stuck", since ? 1 : 0);
 		if (since) {
-			await ctx.alert(
-				"payouts-line-stuck",
-				"The trade bot has taken no withdrawal for an hour or more, and approved ones wait. Check that the bot runs and can read its items, or take one back and deliver it by hand: /admin/commerce/key-payments/payouts",
-				{ since: since.toISOString() }
-			);
+			await alertPayouts(ctx.name, "payouts-line-stuck");
 		}
 		return { expired, payouts, since, stuck, waiting };
 	},

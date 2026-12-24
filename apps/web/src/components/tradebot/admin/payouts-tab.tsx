@@ -72,6 +72,16 @@ export function PayoutsTab() {
 		"Taken back from the trade bot",
 		nothing
 	);
+	const testAlert = useAdminMutation(
+		(_: null, idempotencyKey) =>
+			api.post(
+				"/api/tradebot/admin/payouts/test-alert",
+				{},
+				{ idempotencyKey }
+			),
+		"Test alert sent to the staff channel",
+		nothing
+	);
 
 	if (isPending) {
 		return <Skeleton className="h-64 w-full" />;
@@ -111,6 +121,19 @@ export function PayoutsTab() {
 					</Button>
 				</div>
 			) : null}
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<p className="text-muted-foreground text-sm">
+					Staff get a Discord message when a withdrawal waits for them.
+				</p>
+				<Button
+					disabled={testAlert.isPending}
+					onClick={() => testAlert.mutate(null)}
+					size="sm"
+					variant="outline"
+				>
+					Send a test alert
+				</Button>
+			</div>
 			<AdminTable
 				columns={COLUMNS}
 				empty="No open withdrawals."
