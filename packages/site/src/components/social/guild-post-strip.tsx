@@ -93,7 +93,7 @@ export function GuildPostStrip({
 	const togglePin = () => pin.mutate({ id: post.id, pinned: !pinned });
 	return (
 		<div
-			className="-mb-2 flex min-h-6 items-center gap-2 px-4 pt-3 text-muted-foreground text-xs sm:gap-3"
+			className="-mb-1 flex min-h-6 items-center gap-2 px-4 pt-3 text-muted-foreground text-xs sm:gap-3"
 			data-guild-strip=""
 		>
 			<GuildBadge guild={guild} />

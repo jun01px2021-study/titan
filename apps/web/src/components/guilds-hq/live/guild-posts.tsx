@@ -156,7 +156,7 @@ function PostStrip({
 		return null;
 	}
 	return (
-		<div className="-mb-2 flex min-h-6 items-center gap-3 px-4 pt-3 text-muted-foreground text-xs">
+		<div className="-mb-1 flex min-h-6 items-center gap-3 px-4 pt-3 text-muted-foreground text-xs">
 			{/* Pinned to home too: the card's own line says it. */}
 			{isPinned && !post.homePinned ? (
 				<span className="flex items-center gap-1.5 font-semibold">

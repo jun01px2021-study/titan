@@ -14,7 +14,7 @@ export function GuestbookLine({
 }) {
 	return (
 		<div
-			className="-mb-2 flex min-h-6 items-center gap-1.5 px-4 pt-3 text-muted-foreground text-xs"
+			className="-mb-1 flex min-h-6 items-center gap-1.5 px-4 pt-3 text-muted-foreground text-xs"
 			data-guestbook-line=""
 		>
 			<NotebookPenIcon aria-hidden="true" className="size-3.5 shrink-0" />

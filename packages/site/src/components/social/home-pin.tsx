@@ -66,7 +66,7 @@ export function useShownPin(post: FeedPost) {
 export function HomePinnedLine() {
 	return (
 		<div
-			className="-mb-2 flex min-h-6 items-center gap-1.5 px-4 pt-3 font-semibold text-muted-foreground text-xs"
+			className="-mb-1 flex min-h-6 items-center gap-1.5 px-4 pt-3 font-semibold text-muted-foreground text-xs"
 			data-home-pin=""
 		>
 			<PinIcon aria-hidden="true" className="size-3.5" />
