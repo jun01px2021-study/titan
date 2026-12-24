@@ -1,0 +1,265 @@
+// The map of the week (titantf/titan#377): the pick stays the same all week,
+// staff's choice wins, and a pool gets the map once and is as before after it.
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
+import type { StaffMapWeek } from "@hype/contracts/staff-map-week";
+import { DAY_MS, utcWeek } from "@hype/contracts/utc-day";
+
+import {
+	buildApp,
+	connect,
+	db,
+	disconnect,
+	freshData,
+	logMessages,
+	send,
+} from "./maps-commands.testing";
+
+const {
+	GameServerModel,
+	MapPoolModel,
+	MapPoolServerModel,
+	MapWeekModel,
+	NewMapModel,
+	RconCommandModel,
+} = db;
+const { clearCache } = await import("../../../services/stats/cache");
+const { MAP_LIST_CACHE } = await import("../../../services/maps/list");
+const { ROTATIONS_CACHE } = await import("../../../services/servers/rotations");
+const { updateLive } = await import(
+	"../../../services/servers/live-state/store"
+);
+const { listsMap } = await import("../../../services/servers/map-week/files");
+const { nextPick } = await import("../../../services/servers/map-week/pick");
+const { getMapWeek } = await import(
+	"../../../services/servers/map-week/public"
+);
+const { runMapWeek } = await import("../../../services/servers/map-week/run");
+
+const NOW = new Date();
+const WEEK = utcWeek(NOW);
+const NEXT = new Date(NOW.getTime() + 7 * DAY_MS);
+const NEXT_WEEK = utcWeek(NEXT);
+const LIBRARY = ["koth_first_b1", "koth_second_b2", "pl_third_rc3"];
+
+const admin = buildApp("admin");
+
+const put = async (path: string, body: unknown) => {
+	const res = await send(admin, "PUT", `/admin/map-week/${path}`, body);
+	return {
+		body: (await res.json()) as StaffMapWeek & {
+			error?: { message: string };
+		},
+		status: res.status,
+	};
+};
+
+const poolMaps = async (id: unknown) =>
+	(await MapPoolModel.findById(id).lean())?.maps.map((entry) => entry.map);
+
+async function online(serverId: Parameters<typeof updateLive>[0]) {
+	await updateLive(serverId, (live) => {
+		live.plugin.at = new Date();
+		return live;
+	});
+}
+
+/** A koth pool with one server that plays it and is online. */
+async function kothPool() {
+	const server = await GameServerModel.create({
+		address: "203.0.113.7:27015",
+		alias: "Titan Koth",
+		region: "EU",
+	});
+	const pool = await MapPoolModel.create({
+		description: "",
+		maps: [
+			{ group: "Koth", map: "koth_harvest_final", offMissions: [] },
+			{ group: "Koth", map: "koth_viaduct", offMissions: [] },
+		],
+		name: "Koth",
+	});
+	await MapPoolServerModel.create({ poolId: pool._id, serverId: server._id });
+	await online(server._id);
+	return { pool, server };
+}
+
+/** Answers the question about the map's file, as a game server does. */
+const answer = (response: string) =>
+	RconCommandModel.updateMany({ response: null }, { $set: { response } });
+
+beforeAll(connect, 60_000);
+afterAll(disconnect);
+beforeEach(async () => {
+	await freshData();
+	await NewMapModel.create(
+		LIBRARY.map((map) => ({ addedAt: NOW, map, thumbnailUrl: "" }))
+	);
+	clearCache(MAP_LIST_CACHE);
+	clearCache(ROTATIONS_CACHE);
+});
+
+describe("the pick", () => {
+	test("goes through the list, then starts with the oldest one again", () => {
+		expect(nextPick(LIBRARY, new Map())).toBe("koth_first_b1");
+		expect(nextPick(LIBRARY, new Map([["koth_first_b1", "2026-12-14"]]))).toBe(
+			"koth_second_b2"
+		);
+		expect(
+			nextPick(
+				LIBRARY,
+				new Map([
+					["koth_first_b1", "2026-12-14"],
+					["koth_second_b2", "2026-11-30"],
+					["pl_third_rc3", "2026-12-07"],
+				])
+			)
+		).toBe("koth_second_b2");
+		expect(nextPick([], new Map())).toBeNull();
+	});
+
+	test("stays the same all week, also when the list changes", async () => {
+		await put("list", { maps: LIBRARY });
+		expect((await runMapWeek(NOW)).map).toBe("koth_first_b1");
+		await put("list", { maps: ["pl_third_rc3"] });
+		expect((await runMapWeek(NOW)).map).toBe("koth_first_b1");
+		expect((await getMapWeek(NOW)).map?.name).toBe("koth_first_b1");
+		expect((await runMapWeek(NEXT)).map).toBe("pl_third_rc3");
+	});
+
+	test("staff's choice wins, for this week and a coming one", async () => {
+		await put("list", { maps: LIBRARY });
+		await runMapWeek(NOW);
+		await put(`weeks/${WEEK}`, { map: "PL_third_rc3" });
+		await put(`weeks/${NEXT_WEEK}`, { map: "koth_second_b2" });
+		expect((await runMapWeek(NOW)).map).toBe("pl_third_rc3");
+		expect((await runMapWeek(NEXT)).map).toBe("koth_second_b2");
+		expect((await logMessages()).join("\n")).toContain(
+			`set the map of the week of ${WEEK} to pl_third_rc3 (was koth_first_b1)`
+		);
+	});
+
+	test("a week goes back to the list, one that is over cannot change", async () => {
+		await put("list", { maps: LIBRARY });
+		await put(`weeks/${NEXT_WEEK}`, { map: "koth_second_b2" });
+		const { body } = await put(`weeks/${NEXT_WEEK}`, { map: null });
+		expect(body.choices).toEqual([]);
+		const old = utcWeek(new Date(NOW.getTime() - 7 * DAY_MS));
+		expect((await put(`weeks/${old}`, { map: LIBRARY[0] })).status).toBe(400);
+	});
+
+	test("refuses a map the library does not know", async () => {
+		const { body, status } = await put("list", { maps: ["koth_nobody"] });
+		expect(status).toBe(400);
+		expect(body.error?.message).toContain("koth_nobody");
+	});
+});
+
+describe("the map pools", () => {
+	test("stay as they are while the switch is off", async () => {
+		const { pool } = await kothPool();
+		await put(`weeks/${WEEK}`, { map: "koth_first_b1" });
+		await runMapWeek(NOW);
+		expect(await RconCommandModel.countDocuments()).toBe(0);
+		expect(await poolMaps(pool._id)).toHaveLength(2);
+	});
+
+	test("get the map once, and are as before after the week", async () => {
+		const { pool } = await kothPool();
+		const before = (await MapPoolModel.findById(pool._id).lean())?.maps;
+		await put("list", { maps: ["koth_first_b1", "pl_third_rc3"] });
+		await put("live", { live: true });
+		// The server is asked first; nothing changes until it answers.
+		await runMapWeek(NOW);
+		expect(await poolMaps(pool._id)).toHaveLength(2);
+		const asked = await RconCommandModel.find().lean();
+		expect(asked.map(({ command }) => command)).toEqual(["maps koth_first_b1"]);
+		await answer("PENDING:   (fs) koth_first_b1.bsp");
+		expect((await runMapWeek(NOW)).added).toBe(1);
+		expect((await runMapWeek(NOW)).added).toBe(0);
+		expect(await poolMaps(pool._id)).toEqual([
+			"koth_harvest_final",
+			"koth_viaduct",
+			"koth_first_b1",
+		]);
+		// pl_third_rc3 is next, and a koth pool does not take it.
+		await runMapWeek(NEXT);
+		expect((await MapPoolModel.findById(pool._id).lean())?.maps).toEqual(
+			before
+		);
+		const row = await MapWeekModel.findById(WEEK).lean();
+		expect(row?.pools.map(({ state }) => state)).toEqual(["removed"]);
+	});
+
+	test("a server without the file keeps the map out, and staff see it", async () => {
+		const { pool } = await kothPool();
+		await put(`weeks/${WEEK}`, { map: "koth_first_b1" });
+		await put("live", { live: true });
+		await runMapWeek(NOW);
+		await answer("No maps found");
+		await runMapWeek(NOW);
+		expect(await poolMaps(pool._id)).toHaveLength(2);
+		const res = await send(buildApp("mod"), "GET", "/admin/map-week");
+		const { pools } = (await res.json()) as StaffMapWeek;
+		expect(pools.map(({ message, state }) => ({ message, state }))).toEqual([
+			{ message: "No map file on: Titan Koth.", state: "skipped" },
+		]);
+	});
+
+	test("a pool that had the map keeps it", async () => {
+		const { pool } = await kothPool();
+		await NewMapModel.create({
+			addedAt: NOW,
+			map: "koth_viaduct",
+			thumbnailUrl: "",
+		});
+		clearCache(MAP_LIST_CACHE);
+		await put(`weeks/${WEEK}`, { map: "koth_viaduct" });
+		await put("live", { live: true });
+		await runMapWeek(NOW);
+		await put("live", { live: false });
+		await runMapWeek(NOW);
+		expect(await poolMaps(pool._id)).toEqual([
+			"koth_harvest_final",
+			"koth_viaduct",
+		]);
+	});
+
+	test("switched off: only our entry comes out, edits of staff stay", async () => {
+		const { pool } = await kothPool();
+		await put(`weeks/${WEEK}`, { map: "koth_first_b1" });
+		await put("live", { live: true });
+		await runMapWeek(NOW);
+		await answer("PENDING:   (fs) koth_first_b1.bsp");
+		await runMapWeek(NOW);
+		await MapPoolModel.updateOne(
+			{ _id: pool._id },
+			{
+				$inc: { revision: 1 },
+				$push: {
+					maps: { group: "Koth", map: "koth_lakeside_final", offMissions: [] },
+				},
+			}
+		);
+		await put("live", { live: false });
+		await runMapWeek(NOW);
+		expect(await poolMaps(pool._id)).toEqual([
+			"koth_harvest_final",
+			"koth_viaduct",
+			"koth_lakeside_final",
+		]);
+	});
+});
+
+test("an answer counts only for exactly this map", () => {
+	const text =
+		"PENDING:   (fs) koth_first_b10.bsp\nPENDING:   (fs) maps/CP_a.bsp";
+	expect(listsMap(text, "cp_a")).toBe(true);
+	expect(listsMap(text, "koth_first_b1")).toBe(false);
+});

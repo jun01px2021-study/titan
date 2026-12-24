@@ -2,6 +2,7 @@
 
 import type { AdventState } from "@hype/contracts/advent";
 import type { LegendsHunt } from "@hype/contracts/legends-hunt";
+import type { MapWeek } from "@hype/contracts/map-week";
 import { createContext, type ReactNode, useContext } from "react";
 
 import type { BrowserResponse } from "@/components/servers/types";
@@ -17,6 +18,8 @@ export interface WidgetSeed {
 	advent: AdventState | null;
 	/** The open legend hunt (lib/legends-hunt.ts), or null. */
 	hunt: LegendsHunt | null;
+	/** The map of the week (lib/map-week.ts), or null. */
+	mapWeek: MapWeek | null;
 	/** The request's clock, for the hunt strip's "wakes in". */
 	nowMs: number;
 	/** GET /api/social/home: news. */
@@ -28,6 +31,7 @@ export interface WidgetSeed {
 const EMPTY: WidgetSeed = {
 	advent: null,
 	hunt: null,
+	mapWeek: null,
 	nowMs: 0,
 	panel: null,
 	servers: null,

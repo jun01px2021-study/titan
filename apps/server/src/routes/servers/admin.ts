@@ -17,7 +17,7 @@
 // missions players sent in for them (./admin/mission-submissions); the weapon
 // lists of the servers and their versions (./admin/balance); the changes
 // players voted for (./admin/balance-suggestions); maps staff upload or take
-// from the Steam Workshop (./admin/map-adds).
+// from the Steam Workshop (./admin/map-adds); the map of the week (./admin/map-week).
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
@@ -32,6 +32,7 @@ import { hostFileRoutes } from "./admin/hosts-files";
 import { logsRoutes } from "./admin/logs";
 import { mapAddRoutes } from "./admin/map-adds";
 import { mapPoolRoutes } from "./admin/map-pools";
+import { mapWeekRoutes } from "./admin/map-week";
 import { missionPoolRoutes } from "./admin/mission-pools";
 import { missionSubmissionRoutes } from "./admin/mission-submissions";
 import { pluginReloadRoutes } from "./admin/plugin-reloads";
@@ -55,6 +56,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", mapPoolRoutes)
 	.route("/", missionPoolRoutes)
 	.route("/", mapAddRoutes)
+	.route("/", mapWeekRoutes)
 	.route("/", missionSubmissionRoutes)
 	.route("/", configRoutes)
 	.route("/", templateRoutes)

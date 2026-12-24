@@ -17,7 +17,8 @@ import { ServersWidget } from "./widgets/servers";
  * in the first HTML (the calendar's code is a chunk of its own, with no bars:
  * it draws nothing out of season); the others read their own data in
  * the browser, each in a chunk of its own (`/` is first-load JS for everyone,
- * bundle budget), with grey bars in the widget's frame until it is in. The
+ * bundle budget), with grey bars in the widget's frame until it is in. The map
+ * of the week is drawn from the page's copy in a chunk of its own. The
  * Legend Hunt starts from the page's copy too, but draws in the browser: its
  * fight reads the browser's clock and zone.
  * Secret Santa draws nothing until its round is in (as before), so no bars.
@@ -76,6 +77,9 @@ export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 		loading: loadingOf("hunt"),
 		ssr: false,
 	}),
+	mapweek: dynamic(() =>
+		import("./widgets/map-week").then((m) => m.MapWeekWidget)
+	),
 	news: NewsWidget,
 	renown: dynamic(
 		() => import("./widgets/renown").then((m) => m.RenownWidget),

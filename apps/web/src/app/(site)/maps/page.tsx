@@ -6,6 +6,7 @@ import { AdSlot } from "@/components/ads/ad-slot";
 import { loadMapDatabase } from "@/components/map-db/list/load-maps";
 import { MapDatabase } from "@/components/map-db/list/map-database";
 import { MapListSkeleton } from "@/components/map-db/list/map-list-skeleton";
+import { MapWeekBand } from "@/components/map-db/list/map-week-band";
 import { NextUpdateBand } from "@/components/map-db/list/next-update-band";
 import { RequestBand } from "@/components/map-db/list/request-band";
 import {
@@ -57,6 +58,9 @@ export default async function MapsPage({
 			/>
 			<Suspense fallback={null}>
 				<NextUpdateBand />
+			</Suspense>
+			<Suspense fallback={null}>
+				<MapWeekBand />
 			</Suspense>
 			<RememberedList choices="mode sort" name="maps">
 				<Suspense fallback={<MapListSkeleton />}>

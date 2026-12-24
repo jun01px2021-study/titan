@@ -104,8 +104,10 @@ describe("arrangeWidgets", () => {
 			...before
 				.filter((id) => id !== "countdown" && id !== "hunt")
 				.map((id) => (id === "boss" ? "hunt" : id))
-				// New since that save (#1407): after the advent calendar.
-				.flatMap((id) => (id === "advent" ? [id, "community"] : [id])),
+				// New since that save: the community contract after the advent
+				// calendar (#1407), the map of the week after the servers (#377).
+				.flatMap((id) => (id === "advent" ? [id, "community"] : [id]))
+				.flatMap((id) => (id === "servers" ? [id, "mapweek"] : [id])),
 		]);
 		expect(all.indexOf("hunt")).toBe(all.indexOf("farm") + 1);
 		expect(hidden).toEqual(["farm"]);
@@ -188,6 +190,14 @@ describe("arrangeWidgets", () => {
 		expect(all.indexOf("community")).toBe(all.indexOf("advent") + 1);
 		expect(shown).toContain("community");
 		expect(hidden).toEqual(["advent"]);
+	});
+
+	test("a save from before the map of the week gains it, shown (#377)", () => {
+		const older = HOME_WIDGET_IDS.filter((id) => id !== "mapweek").reverse();
+		const { all, hidden, shown } = arrangeWidgets(saved(older, ["servers"]));
+		expect(all.indexOf("mapweek")).toBe(all.indexOf("servers") + 1);
+		expect(shown).toContain("mapweek");
+		expect(hidden).toEqual(["servers"]);
 	});
 
 	test("an id this client does not know is kept but not shown", () => {

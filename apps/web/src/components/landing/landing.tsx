@@ -1,5 +1,6 @@
 import "./landing.css";
 
+import type { MapWeek } from "@hype/contracts/map-week";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -7,6 +8,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import { LegendsBanner } from "@/components/legends/legends-banner";
+import { MapWeekCard } from "@/components/map-db/shared/map-week-card";
 import type { BrowserResponse } from "@/components/servers/types";
 import { liveTotals } from "@/components/social/live-servers";
 import {
@@ -61,9 +63,11 @@ function Fact({
 /** Shows only while the server list is open (see visibleChapters). */
 function Play({
 	chapters,
+	mapWeek,
 	servers,
 }: {
 	chapters: Chapters;
+	mapWeek: MapWeek | null;
 	servers: BrowserResponse | null;
 }) {
 	const { rule } = TEAM.blu;
@@ -110,6 +114,11 @@ function Play({
 				<LandingPhoto name="servers" sizes="(min-width: 1024px) 40vw, 92vw" />
 				<LiveBoard servers={servers} />
 			</div>
+			{mapWeek?.map ? (
+				<div className={cn(PAPER, "mt-5")}>
+					<MapWeekCard week={mapWeek} />
+				</div>
+			) : null}
 		</Chapter>
 	);
 }
@@ -428,7 +437,8 @@ export async function Landing({
 	reads,
 	viewer = null,
 }: LandingProps) {
-	const { home, legends, servers, switches } = await readLanding(reads);
+	const { home, legends, mapWeek, servers, switches } =
+		await readLanding(reads);
 	// The request's clock, for the hunt strip's "wakes in".
 	const nowMs = Date.now();
 	const totals = liveTotals(servers);
@@ -458,7 +468,7 @@ export async function Landing({
 			<TrailerBand />
 			<TickerBand />
 			<ChapterIndex chapters={chapters} />
-			<Play chapters={chapters} servers={servers} />
+			<Play chapters={chapters} mapWeek={mapWeek} servers={servers} />
 			<Earn chapters={chapters} />
 			{arcade ? <RiskIt chapters={chapters} /> : null}
 			<Belong chapters={chapters} registered={registered} />

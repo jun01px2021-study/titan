@@ -1,5 +1,7 @@
 // Work package: servers. Extra scheduled jobs owned by this package (append here).
 // (save_server_stat.php is implemented by the stats package: `save-server-stat`.)
+import { MAP_WEEK_CHECK_MINUTES } from "@hype/contracts/staff-map-week";
+
 import { ensureMonthRates } from "../services/commerce/raised";
 import { syncServerCommands } from "../services/servers/command-sync";
 import { syncServerCosts } from "../services/servers/cost-sync";
@@ -7,6 +9,7 @@ import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
 import { runMapAdds } from "../services/servers/map-adds/run";
+import { runMapWeek } from "../services/servers/map-week/run";
 import { tellNews } from "../services/servers/news-chat";
 import { syncPublishedBuild } from "../services/servers/stable-build";
 import { defineJob, type Job } from "./types";
@@ -156,6 +159,25 @@ export const newsGameChat = defineJob({
 	timeoutMs: 60_000,
 });
 
+/**
+ * The map of the week (titantf/titan#377): gives a new week its map, puts it
+ * in the map pools while staff have that switched on, and takes the old one
+ * out. Servers read their pool as after any edit, from the next map on.
+ */
+const mapWeek = defineJob({
+	name: "map-week",
+	async run(ctx) {
+		const result = await runMapWeek();
+		if (result.added + result.stuck > 0) {
+			ctx.log("map of the week in the map pools", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: `*/${MAP_WEEK_CHECK_MINUTES} * * * *`,
+	timeoutMs: 2 * 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
@@ -166,4 +188,5 @@ export const serversJobs: Job[] = [
 	serverCommandSync,
 	mapAdds,
 	newsGameChat,
+	mapWeek,
 ];

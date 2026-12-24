@@ -132,6 +132,7 @@ async function views(switches: typeof OFF) {
 				seed={{
 					advent: null,
 					hunt: null,
+					mapWeek: null,
 					nowMs: 0,
 					panel: null,
 					servers: BROWSER,

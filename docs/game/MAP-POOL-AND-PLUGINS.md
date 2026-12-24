@@ -30,6 +30,14 @@ and `POST /plugins/report` in `/api/game/v1`.
 - A map name or group the server cannot use changes nothing. Group names
   may not hold `"`, `{`, `}`, `\` or `/` (KeyValues reads `/` as a path), nor
   start or end with a space; the website should refuse them too.
+- Map of the week (titantf/titan#377, Servers > Map of the week): the `map-week`
+  job looks every 5 minutes. While an admin has it switched on, it puts the
+  week's map in each pool that has maps of the same game mode, with a normal
+  save of the pool, and takes the same entry out again after the week. So it
+  reaches a server like any edit: no map change and no restart. A pool that had
+  the map keeps it. Before that, each server of the pool is asked over RCON with
+  `maps <name>`, which only lists files; one without the file, offline or with
+  no answer yet keeps the pool out, and the page says which one.
 - Log lines: `Map pool: N maps written to ...`, `Map pool: N maps in vote groups
   written to ...`, `Map pool: ... is the server's own map list again`.
 

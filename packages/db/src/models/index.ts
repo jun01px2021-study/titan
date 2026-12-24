@@ -145,6 +145,8 @@ export * from "./server-queue";
 export * from "./servers";
 // Maps staff add from the portal (#1489).
 export * from "./servers/map-adds";
+// The map of the week and its settings (titantf/titan#377).
+export * from "./servers/map-weeks";
 // What each server said about its MvM missions (#1488).
 export * from "./servers/mission-loads";
 // Plugins admins upload, and how they stand on each server (titantf/titan#1749).

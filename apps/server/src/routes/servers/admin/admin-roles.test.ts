@@ -93,12 +93,16 @@ const ADMIN_CONTENT_ROUTES: [string, string, unknown?][] = [
 	["POST", `/admin/map-adds/${someId}/retry`],
 	["DELETE", `/admin/map-adds/${someId}`],
 	["POST", "/admin/map-uploads/part"],
+	["PUT", "/admin/map-week/weeks/2026-12-21", {}],
+	["PUT", "/admin/map-week/list", {}],
+	["PUT", "/admin/map-week/live", {}],
 ];
 
 /** Map requests, map feedback and the maps being added are for moderators. */
 const MOD_ROUTES: [string, string, unknown?][] = [
 	["GET", "/admin/map-adds"],
 	["GET", "/admin/map-requests"],
+	["GET", "/admin/map-week"],
 	["GET", "/admin/maps/feedback?map=cp_badlands"],
 	["PATCH", `/admin/map-requests/${someId}`, {}],
 ];

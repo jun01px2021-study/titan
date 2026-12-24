@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import type { FeatureSwitches } from "@hype/contracts/feature-switches";
 import type { LegendsHunt } from "@hype/contracts/legends-hunt";
+import type { MapWeek } from "@hype/contracts/map-week";
 
 import type { HomeResponse } from "@/components/core/types";
 import type { BrowserResponse } from "@/components/servers/types";
@@ -32,6 +33,7 @@ describe("readLanding", () => {
 		).toEqual({
 			home: HOME,
 			legends: null,
+			mapWeek: null,
 			servers: BROWSER,
 			switches: SWITCHES,
 		});
@@ -47,6 +49,7 @@ describe("readLanding", () => {
 		).toEqual({
 			home: null,
 			legends: null,
+			mapWeek: null,
 			servers: null,
 			switches: SWITCHES,
 		});
@@ -63,5 +66,18 @@ describe("readLanding", () => {
 			});
 		expect((await read(() => Promise.resolve(hunt))).legends).toBe(hunt);
 		expect((await read(fail)).legends).toBeNull();
+	});
+
+	test("the map of the week passes through; a failed read is no card", async () => {
+		const week: MapWeek = { endsAt: "2026-12-28T00:00:00.000Z", map: null };
+		const read = (mapWeek: () => Promise<MapWeek | null>) =>
+			readLanding({
+				home: () => Promise.resolve(HOME),
+				mapWeek,
+				servers: () => Promise.resolve(BROWSER),
+				switches: () => Promise.resolve(SWITCHES),
+			});
+		expect((await read(() => Promise.resolve(week))).mapWeek).toBe(week);
+		expect((await read(fail)).mapWeek).toBeNull();
 	});
 });

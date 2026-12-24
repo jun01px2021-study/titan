@@ -26,6 +26,7 @@ import type { FeedPage, HomePanel } from "@/components/social/types";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { type PageQuery, queryParams } from "@/lib/feed-query";
 import { getLegendsHunt } from "@/lib/legends-hunt";
+import { getMapWeek } from "@/lib/map-week";
 import { HOME_TITLE, TITLE_SUFFIX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 import { FeedTitle } from "./feed-title";
@@ -96,20 +97,20 @@ export async function Timeline({
 	variant: "home" | "activity";
 }) {
 	const me = await getMe();
-	const [home, feed, panel, servers, advent, hunt, layouts] = await Promise.all(
-		[
+	const [home, feed, panel, servers, advent, hunt, mapWeek, layouts] =
+		await Promise.all([
 			apiGetOrNull<HomeResponse>("/api/core/home"),
 			readFeed(tab, queryParams(query), Boolean(me)),
 			safe(() => apiGet<HomePanel>("/api/social/home")),
 			safe(() => apiGet<BrowserResponse>("/api/servers")),
 			safe(() => apiGet<AdventState>("/api/advent")),
 			getLegendsHunt(),
+			getMapWeek(),
 			// The widget layout saved on the account (the sidebar's read, #849).
 			me ? safe(() => apiGet<NavLayouts>(NAV_LAYOUT_PATH)) : null,
-		]
-	);
+		]);
 	// `nowMs`: the request's clock, for the hunt strip's "wakes in".
-	const seed = { advent, hunt, nowMs: Date.now(), panel, servers };
+	const seed = { advent, hunt, mapWeek, nowMs: Date.now(), panel, servers };
 
 	// The right column, in the aside from `xl` and in the drawer below.
 	// The mini chat is one of its widgets (#1334); in the drawer it is a short

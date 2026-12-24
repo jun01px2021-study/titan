@@ -134,6 +134,10 @@ async function allCards(now: Date): Promise<Card[]> {
 	});
 }
 
+/** Every map's card, unsorted. */
+export const allMapSummaries = async (now: Date): Promise<MapSummary[]> =>
+	(await allCards(now)).map((card) => card.summary);
+
 /**
  * Index of the first card after `cursor`: right after the card it names,
  * or, when that map left the list, at the position it held.

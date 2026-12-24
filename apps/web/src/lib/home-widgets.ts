@@ -49,6 +49,7 @@ export const HOME_WIDGET_IDS = [
 	...HOME_EVENT_WIDGETS,
 	"events",
 	"servers",
+	"mapweek",
 	"supply",
 	"tracked",
 	"friends",
@@ -76,6 +77,7 @@ const SAVED_SLOT_ORDER: readonly HomeWidgetId[] = [
 	"community",
 	"events",
 	"servers",
+	"mapweek",
 	"supply",
 	"tracked",
 	"friends",
@@ -100,6 +102,7 @@ export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	friends: "Friends playing",
 	guild: "Guild",
 	hunt: "Legend Hunt",
+	mapweek: "Map of the week",
 	news: "Latest news",
 	renown: "Renown",
 	santa: "Secret Santa",
@@ -113,7 +116,7 @@ export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 /**
  * What a new player and a signed-out visitor see, in this order: every
  * widget (players hide what they don't want). A widget with nothing to say
- * (no Secret Santa round, no advent calendar) draws nothing.
+ * (no Secret Santa round, no map of the week) draws nothing.
  */
 export const DEFAULT_HOME_WIDGETS: readonly HomeWidgetId[] = HOME_WIDGET_IDS;
 
