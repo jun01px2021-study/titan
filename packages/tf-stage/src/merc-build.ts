@@ -70,6 +70,8 @@ export interface BuiltMerc {
 	release: () => void;
 	/** The class model, feet at its parent's origin. */
 	root: Three.Object3D;
+	/** Shows one second of the clip he plays; nothing in a stand pose. */
+	seek: (seconds: number) => void;
 	/** How far his soles reach from under his hips, any way he turns, in
 	 * model units (soleReach); null when the model has no foot bones. */
 	soles: number | null;
@@ -247,15 +249,11 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			const { parent } = root;
 			parent?.remove(root);
 			const now = action.time;
-			const show = (moment: number) => {
-				action.time = moment;
-				mixer?.update(0);
-			};
 			const moments = action.paused
 				? [now]
 				: clipMoments(action.getClip().duration);
-			const points = clipReach(THREE, root, moments, show);
-			show(now);
+			const points = clipReach(THREE, root, moments, merc.seek);
+			merc.seek(now);
 			parent?.add(root);
 			return points;
 		},
@@ -265,6 +263,12 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			dressed.undress();
 		},
 		root,
+		seek(seconds) {
+			if (playing) {
+				playing.time = seconds;
+				mixer?.update(0);
+			}
+		},
 		width: 0,
 	};
 

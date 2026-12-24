@@ -2,8 +2,12 @@
 // the backdrop item they wear, the team wall without one. It follows the
 // backdrop without a new save, and its pictures leave storage with it.
 import { describe, expect, test } from "bun:test";
-import { AVATAR_PICTURE_SIZE } from "@hype/contracts/avatar-choice";
-import { titanLook } from "@hype/contracts/avatar-look";
+import {
+	AVATAR_CHOICE_ERROR_CODES,
+	AVATAR_PICTURE_SIZE,
+	AVATAR_SHEET_CELL_MIN,
+} from "@hype/contracts/avatar-choice";
+import { SHEET_COLUMNS, titanLook } from "@hype/contracts/avatar-look";
 
 import {
 	db,
@@ -19,7 +23,7 @@ import { webpChunks } from "../page-background/sniff";
 import { png } from "../page-background/testing/pictures";
 
 const { equipFlair } = await import("../flair/flair");
-const { chooseAvatar } = await import("./avatar-choice");
+const { avatarDueOf, chooseAvatar } = await import("./avatar-choice");
 const { syncAllAvatarLooks } = await import("./avatar-look");
 
 registerMediaUploadSuite();
@@ -119,6 +123,119 @@ describe("the picture of a Titan 3D avatar", () => {
 		expect((await syncAllAvatarLooks(new Date())).changed).toBeGreaterThan(0);
 		expect(await shown(user)).toBe(wall);
 		expect((await syncAllAvatarLooks(new Date())).changed).toBe(0);
+	});
+
+	describe("in the pose the player wears (#1969)", () => {
+		const TAUNT = "taunt-kazotsky";
+		const wear = (user: SessionUser, wardrobe: Record<string, string>) =>
+			ProfileModel.updateOne({ userId: user.id }, { $set: { wardrobe } });
+		const due = async ({ id }: SessionUser) =>
+			avatarDueOf(await ProfileModel.findOne({ userId: id }).lean());
+		const square = (user: SessionUser) =>
+			uploaded(
+				user,
+				png(AVATAR_PICTURE_SIZE, AVATAR_PICTURE_SIZE, { alpha: true })
+			);
+		const sheetOf = (user: SessionUser, rows: number) =>
+			uploaded(
+				user,
+				png(
+					AVATAR_SHEET_CELL_MIN * SHEET_COLUMNS,
+					AVATAR_SHEET_CELL_MIN * rows,
+					{
+						alpha: true,
+					}
+				)
+			);
+		const loadout = (upload: string) =>
+			({ kind: "loadout", team: "red", tfClass: "spy", upload }) as const;
+
+		test("one drawn before it was put on is due, and again after it comes off", async () => {
+			const { user } = await withLook();
+			expect(await due(user)).toBeNull();
+			// An effect is drawn live on top: no new picture.
+			await wear(user, { unusual: "unusual-13" });
+			expect(await due(user)).toBeNull();
+
+			await wear(user, { taunt: TAUNT, unusual: "unusual-13" });
+			expect(await due(user)).toEqual({
+				act: TAUNT,
+				tfClass: "spy",
+				wardrobe: { taunt: TAUNT },
+			});
+			const cut = await square(user);
+			await chooseAvatar(user.id, { ...loadout(cut.id), act: TAUNT });
+			expect(await due(user)).toBeNull();
+
+			await wear(user, {});
+			expect(await due(user)).toEqual({
+				act: "",
+				tfClass: "spy",
+				wardrobe: {},
+			});
+		});
+
+		test("a picture of a pose that is no longer worn is refused", async () => {
+			const { avatar, user } = await withLook();
+			const cut = await square(user);
+			await expect(
+				chooseAvatar(user.id, { ...loadout(cut.id), act: TAUNT })
+			).rejects.toMatchObject({ code: AVATAR_CHOICE_ERROR_CODES.actChanged });
+			expect(await shown(user)).toBe(avatar);
+		});
+
+		test("the film is in the address, follows the backdrop and goes with the picture", async () => {
+			const { user } = await withLook("backdrop-stage");
+			await wear(user, { taunt: TAUNT });
+			const [cut, sheet] = [await square(user), await sheetOf(user, 2)];
+			const film = { frames: 16, ms: 1300, upload: sheet.id };
+			const { avatar } = await chooseAvatar(user.id, {
+				...loadout(cut.id),
+				act: TAUNT,
+				motion: film,
+			});
+			const motion = { frames: 16, ms: 1300, sheet: sheet.url };
+			expect(titanLook(avatar)).toEqual({
+				backdrop: undefined,
+				cut: cut.url,
+				motion,
+				team: "red",
+			});
+			await equipFlair(user.steamId, "backdrop", "backdrop-stage");
+			expect(titanLook(await shown(user))).toEqual({
+				backdrop: "backdrop-stage",
+				cut: cut.url,
+				motion,
+				team: "red",
+			});
+
+			await chooseAvatar(user.id, { kind: "steam" });
+			expect(drawnKeys()).toEqual([]);
+			expect(objects.has(keyOf(cut))).toBe(false);
+			expect(objects.has(keyOf(sheet))).toBe(false);
+		});
+
+		test("a sheet that is no full grid, or not the player's, is refused", async () => {
+			const { user } = await withLook();
+			const cut = await square(user);
+			const other = await makeUser();
+			const [short, foreign] = [
+				await sheetOf(user, 2),
+				await sheetOf(other, 2),
+			];
+			for (const [upload, frames, code] of [
+				[short.id, 24, AVATAR_CHOICE_ERROR_CODES.sheetShape],
+				[foreign.id, 16, AVATAR_CHOICE_ERROR_CODES.uploadNotFound],
+			] as const) {
+				// biome-ignore lint/performance/noAwaitInLoops: one save after another
+				await expect(
+					chooseAvatar(user.id, {
+						...loadout(cut.id),
+						motion: { frames, ms: 2000, upload },
+					})
+				).rejects.toMatchObject({ code });
+			}
+		});
 	});
 
 	test("its pictures go when the player shows another avatar", async () => {

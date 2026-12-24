@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
 import { CornerMiniChat } from "@/components/chat/corner-mini-chat";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
+import { AvatarRedraw } from "@/components/flair/avatar-redraw";
 import { NotifyLayer } from "@/components/notify/notify-layer";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
 import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
@@ -153,6 +154,8 @@ export default async function SiteLayout({
 						{/* The countdown while a site theme is tried on (#1784). */}
 						<SiteThemeTry />
 						<SeenBadges />
+						{/* Their 3D avatar follows the pose they wear (#1969). */}
+						{ingame ? null : <AvatarRedraw />}
 						<SeasonalLayer />
 						{/* The launcher keeps its own sound settings; the game panel has none. */}
 						{launcher || ingame ? null : <SeasonalMusic />}

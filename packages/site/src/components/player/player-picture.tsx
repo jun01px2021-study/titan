@@ -1,6 +1,7 @@
-import { titanLook } from "@hype/contracts/avatar-look";
+import { type TitanLook, titanLook } from "@hype/contracts/avatar-look";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
+import dynamic from "next/dynamic";
 import type { ComponentProps, ReactNode } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
@@ -10,11 +11,18 @@ import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarFor } from "@/lib/avatar";
 import { ReadFlairAvatar } from "./read-flair-avatar";
 
+const LookMotion = dynamic(
+	() => import("@/components/flair/look-motion").then((m) => m.LookMotion),
+	{ loading: () => null }
+);
+
 /** What a picture needs to know about its player. */
 export interface PicturePlayer {
 	avatar?: string | null;
 	/** Null: nothing worn. Left out: read by `steamId` (read-flair-avatar.tsx). */
 	flair?: FlairLoadout | null;
+	/** A Titan 3D avatar drawn in this browser and not saved, instead of `avatar`. */
+	look?: TitanLook | null;
 	name: string;
 	/** Without it (a guest, a removed account) there is no fire. */
 	steamId?: string | null;
@@ -25,7 +33,8 @@ export interface PicturePlayer {
  * picture (or the class silhouette), the flair around it and the play streak
  * fire. `size` and `className` are those of `Avatar`; the file that fits the
  * drawn size is picked here. A Titan 3D avatar is drawn see-through, so the
- * backdrop its player wears shows behind it and moves (#1833).
+ * backdrop its player wears shows behind it and moves (#1833). One in a pose that
+ * moves plays where flair does: `context` (#1969).
  *
  * The level goes next to the name, not on the face: `PlayerLevel`
  * (player-level.tsx). A face with no name beside it stands in a `PlayerLink`,
@@ -49,13 +58,16 @@ export function PlayerPicture({
 	player: PicturePlayer;
 }) {
 	const { flair, steamId } = player;
-	const look = titanLook(player.avatar);
+	const look = player.look ?? titanLook(player.avatar);
 	const picture = (
 		<Avatar className={className} size={size} {...props}>
 			<AvatarImage
 				alt=""
 				src={look?.cut ?? avatarFor(player.avatar, size, className)}
 			/>
+			{look?.motion ? (
+				<LookMotion context={context ?? "list"} motion={look.motion} />
+			) : null}
 			{fallback ?? <ClassAvatarFallback seed={player.name} />}
 			<AvatarFire steamId={steamId} />
 		</Avatar>

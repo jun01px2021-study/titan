@@ -14,11 +14,19 @@
  * A class portrait is drawn by the server
  * (`GET /api/core/avatar/class/<class>/<paint>.png`). A "My loadout" picture
  * is drawn in the browser (WebGL) with nothing behind it, sent as a picture
- * upload (`/api/media/uploads`) and named here by its id.
+ * upload (`/api/media/uploads`) and named here by its id. It shows him in the
+ * stance, taunt or animated avatar the player wears (#1969): `act` says which
+ * one was drawn, and one that moves comes with a second upload, the sheet of
+ * its moments (./avatar-look).
  */
 import { z } from "zod";
 
-import { AVATAR_TEAMS } from "./avatar-look";
+import {
+	AVATAR_TEAMS,
+	SHEET_COLUMNS,
+	SHEET_FRAMES,
+	SHEET_MS,
+} from "./avatar-look";
 
 export const AVATAR_KINDS = ["steam", "class", "loadout"] as const;
 export type AvatarKind = (typeof AVATAR_KINDS)[number];
@@ -154,8 +162,24 @@ export const AVATAR_PICTURE_SIZE = 512;
 /** The smallest titan 3D picture the server takes. */
 export const AVATAR_PICTURE_MIN = 128;
 
+/** The smallest side of one moment on a sheet the server takes. */
+export const AVATAR_SHEET_CELL_MIN = 96;
+
 /** A picture upload's id (`MediaUpload.id`). */
 const uploadId = z.string().regex(/^[0-9a-f]{32}$/u, "Not a picture id");
+
+const motionSchema = z.object({
+	frames: z
+		.number()
+		.int()
+		.min(SHEET_FRAMES.min)
+		.max(SHEET_FRAMES.max)
+		.multipleOf(SHEET_COLUMNS),
+	/** Once through, in milliseconds. */
+	ms: z.number().int().min(SHEET_MS.min).max(SHEET_MS.max).multipleOf(100),
+	/** The sheet: every moment in rows of SHEET_COLUMNS, uploaded first. */
+	upload: uploadId,
+});
 
 export const avatarChoiceBodySchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("steam") }),
@@ -165,7 +189,12 @@ export const avatarChoiceBodySchema = z.discriminatedUnion("kind", [
 		tfClass: z.enum(AVATAR_CLASSES),
 	}),
 	z.object({
+		/** What the figure does in the picture (`wornPose`); "" for his usual
+		 * pose. Left out by a client from before #1969: the usual pose. */
+		act: z.string().max(200).optional(),
 		kind: z.literal("loadout"),
+		/** The film of an act that moves. */
+		motion: motionSchema.optional(),
 		/** The team wall that shows while no backdrop item is worn. */
 		team: z.enum(AVATAR_TEAMS),
 		tfClass: z.enum(AVATAR_CLASSES),
@@ -189,6 +218,11 @@ export const avatarChoiceSchema = z.object({
 export type AvatarChoice = z.infer<typeof avatarChoiceSchema>;
 
 export const AVATAR_CHOICE_ERROR_CODES = {
+	/** The player put on or took off a stance, taunt or animated avatar after
+	 * this picture was drawn: draw it again. */
+	actChanged: "AVATAR_ACT_CHANGED",
+	/** The sheet is not a full grid of square moments. */
+	sheetShape: "AVATAR_SHEET_SHAPE",
 	/** The upload is not the player's, was removed, or is not a still. */
 	uploadNotFound: "AVATAR_UPLOAD_NOT_FOUND",
 	/** The upload is not a square of at least AVATAR_PICTURE_MIN. */

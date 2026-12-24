@@ -1,6 +1,8 @@
 "use client";
 
+import { titanLook } from "@hype/contracts/avatar-look";
 import type { OwnedWearable } from "@hype/contracts/inventory";
+import { isPoseKind } from "@hype/contracts/poses";
 import {
 	siteItemOfFunction,
 	siteItemOfLegacyId,
@@ -18,6 +20,7 @@ import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useWearFlair } from "@/components/flair/wear-button";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
+import { useMe } from "@/hooks/use-me";
 import { toast } from "@/lib/toast";
 import { wornText } from "./equip-words";
 import { useOwnedWearables } from "./use-loadout";
@@ -72,7 +75,7 @@ function SiteLookEquip({ id, ...look }: Look & { id: string }) {
 }
 
 /** A site look of the Wardrobe: the player's figure wears it at once, and an
- * Unusual their avatar too (#1897). */
+ * Unusual or a pose their avatar too (#1897, #1969). */
 function WardrobeEquip({
 	id,
 	kind,
@@ -80,17 +83,22 @@ function WardrobeEquip({
 }: Look & { id: string; kind: WardrobeKind }) {
 	const wear = useWearWardrobe();
 	const { data } = useMyWardrobe();
+	const { data: me } = useMe();
+	const has3dAvatar = titanLook(me?.profile?.avatar) !== null;
 	const worn = data?.equipped[kind] === id;
+	let where = "It shows on your profile.";
+	if (kind === "unusual") {
+		where = "It shows on your avatar and your profile.";
+	} else if (isPoseKind(kind) && has3dAvatar) {
+		where = "It shows on your profile, and on your avatar in a moment.";
+	}
 	const put = () =>
 		wear.mutate(
 			{ itemId: id, kind },
 			{
 				onSuccess: () =>
 					toast.success("Equipped", {
-						description:
-							kind === "unusual"
-								? "It shows on your avatar and your profile."
-								: "It shows on your profile.",
+						description: where,
 					}),
 			}
 		);

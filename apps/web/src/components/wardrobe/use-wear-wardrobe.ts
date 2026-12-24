@@ -1,6 +1,7 @@
 "use client";
 
 import type { FlairMine } from "@hype/contracts/flair";
+import { isPoseKind } from "@hype/contracts/poses";
 import type {
 	WardrobeEquip,
 	WardrobeEquipResult,
@@ -22,7 +23,9 @@ import type { Me } from "@/lib/types";
  * Wear a Wardrobe item, or take one off with a null `itemId`. The figure that
  * wears it stands on the profile and the podiums, so a saved change refreshes
  * the whole page, as a profile item's does (components/flair/use-my-flair.ts).
- * An Unusual goes on their avatar with the flair, so that is read again too.
+ * An Unusual goes on their avatar with the flair, so that is read again too. A
+ * pose is drawn into it: the page does that when `Me` says so (flair/
+ * avatar-redraw.tsx, #1969), and a player with a Steam picture is asked once.
  */
 export function useWearWardrobe() {
 	const queryClient = useQueryClient();
@@ -31,7 +34,7 @@ export function useWearWardrobe() {
 		mutationFn: (body: WardrobeEquip) =>
 			api.put<WardrobeEquipResult>("/api/wardrobe/equip", body),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async ({ equipped }) => {
+		onSuccess: async ({ equipped }, { itemId, kind }) => {
 			// A read that started before the save must not land after it.
 			await queryClient.cancelQueries({ queryKey: WARDROBE_KEY });
 			queryClient.setQueriesData<WardrobeResponse>(
@@ -41,10 +44,19 @@ export function useWearWardrobe() {
 			queryClient.invalidateQueries();
 			router.refresh();
 			const me = queryClient.getQueryData<Me | null>(ME_QUERY_KEY);
-			if (me?.user.steamId) {
+			const steamId = me?.user.steamId;
+			if (steamId) {
+				if (itemId && isPoseKind(kind)) {
+					import("@/components/flair/pose-question")
+						.then(({ askFor3dAvatar }) =>
+							askFor3dAvatar(queryClient, steamId, () => router.refresh())
+						)
+						// Only a question: the pose is on without it.
+						.catch(() => undefined);
+				}
 				const flair = await api.get<FlairMine>("/api/flair/mine");
 				queryClient.setQueryData(FLAIR_QUERY_KEY, flair);
-				setReadFlair(me.user.steamId, flair.equipped);
+				setReadFlair(steamId, flair.equipped);
 			}
 		},
 		// One after another, so the last pick always wins.

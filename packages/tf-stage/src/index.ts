@@ -114,6 +114,7 @@ export {
 } from "./maps";
 export { cloneSurface, halfLambert, tfSurface } from "./materials";
 export type { MercPose } from "./merc-build";
+export { type FilmOptions, filmMerc, type MercFilm } from "./merc-film";
 export type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
 export {
 	createMercStage,

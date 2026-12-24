@@ -7,6 +7,8 @@ import {
 	WARDROBE,
 	WARDROBE_KINDS,
 	wardrobeKindsOff,
+	wornPose,
+	wornPoses,
 } from "./wardrobe-catalog";
 
 describe("wardrobe catalogue", () => {
@@ -67,6 +69,13 @@ describe("wardrobe catalogue", () => {
 			})
 		).toEqual({ stance: "stance-1" });
 		expect(cleanWardrobe(undefined)).toEqual({});
+	});
+
+	test("the worn pose is one word to compare, without the effect (#1969)", () => {
+		const worn = { taunt: "taunt-kazotsky", unusual: "unusual-13" };
+		expect(wornPoses(worn)).toEqual({ taunt: "taunt-kazotsky" });
+		expect(wornPose(worn)).toBe("taunt-kazotsky");
+		expect(wornPose({ unusual: "unusual-13" })).toBe("");
 	});
 
 	test("the poses replace each other; an effect does not", () => {

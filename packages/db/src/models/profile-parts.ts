@@ -191,10 +191,26 @@ export const statsSchema = new Schema(
  */
 export const avatarChoiceSchema = new Schema(
 	{
+		/** What the figure does in the picture, "" for his usual pose
+		 * (wornPose); absent on one drawn before #1969 ("loadout" only). */
+		act: { type: String },
 		at: { type: Date },
 		/** Storage keys of the look drawn on each backdrop so far ("loadout" only). */
 		drawn: { default: undefined, type: [String] },
 		kind: { enum: ["steam", "class", "loadout"], required: true, type: String },
+		/** The film of an act that moves: the upload of its sheet ("loadout"
+		 * only). */
+		motion: {
+			default: undefined,
+			type: new Schema(
+				{
+					frames: { required: true, type: Number },
+					ms: { required: true, type: Number },
+					upload: { required: true, type: String },
+				},
+				{ _id: false }
+			),
+		},
 		/** The class portrait's paint id ("class" only). */
 		paint: { type: String },
 		/** The team wall behind the look without a backdrop item ("loadout" only). */

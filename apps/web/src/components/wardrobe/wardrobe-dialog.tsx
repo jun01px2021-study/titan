@@ -12,7 +12,7 @@ import { unlockState } from "./state";
 
 type Item = WardrobeItemDto;
 
-/** Wears an owned item on the player's figure, or takes it off. */
+/** Wears an owned item on the player's figure and avatar, or takes it off. */
 function WearAction({
 	className,
 	onWear,
@@ -41,8 +41,8 @@ function WearAction({
 			</Button>
 			<p className="text-center text-muted-foreground text-xs">
 				{worn
-					? "You are wearing it. It shows on your figure on your profile."
-					: "It shows on your figure on your profile."}
+					? "You are wearing it. It shows on your Titan 3D avatar and on your profile."
+					: "It shows on your Titan 3D avatar and on your profile."}
 			</p>
 		</div>
 	);

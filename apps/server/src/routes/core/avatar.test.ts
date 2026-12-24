@@ -185,6 +185,34 @@ describe("/api/core/avatar", () => {
 		expect((await stored(user.id)).profile?.avatar).toBe(STEAM);
 	});
 
+	test("the viewer hears when the avatar must be drawn in another pose (#1969)", async () => {
+		const user = await makeUser();
+		const due = async () =>
+			(
+				(await (await call("GET", "/api/core/viewer", user)).json()) as {
+					avatarDue?: unknown;
+				}
+			).avatarDue;
+		const wear = (kind: string) =>
+			ProfileModel.updateOne(
+				{ userId: user.id },
+				{
+					$set: {
+						avatarChoice: { kind, tfClass: "spy", upload: "b".repeat(32) },
+						wardrobe: { stance: "stance-1" },
+					},
+				}
+			);
+		await wear("steam");
+		expect(await due()).toBeUndefined();
+		await wear("loadout");
+		expect(await due()).toEqual({
+			act: "stance-1",
+			tfClass: "spy",
+			wardrobe: { stance: "stance-1" },
+		});
+	});
+
 	test("bad choices are 400", async () => {
 		const user = await makeUser();
 		const bodies = [
@@ -198,11 +226,18 @@ describe("/api/core/avatar", () => {
 				upload: "0".repeat(32),
 			},
 			{ kind: "gif" },
+			{
+				kind: "loadout",
+				motion: { frames: 17, ms: 2000, upload: "0".repeat(32) },
+				team: "red",
+				tfClass: "spy",
+				upload: "0".repeat(32),
+			},
 		];
 		const answers = await Promise.all(
 			bodies.map((body) => call("PUT", PATH, user, body))
 		);
-		expect(answers.map((res) => res.status)).toEqual([400, 400, 400, 400, 400]);
+		expect(answers.map((res) => res.status)).toEqual(bodies.map(() => 400));
 	});
 
 	test("a removed loadout picture puts the Steam picture back", async () => {

@@ -9,6 +9,13 @@
 //   <media>/uploads/<upload>.webp                      the cut
 //   <media>/looks/<upload>/<team>-<backdrop|wall>.webp the drawn picture
 //
+// An avatar in an act that moves (#1969) has a third picture, the sheet: every
+// moment of the act in a grid. The drawn picture's address names it, how many
+// moments it has and how long they take, in tenths of a second:
+//
+//   <media>/uploads/<sheet>.webp                       the sheet
+//   <media>/looks/<upload>/<team>-<backdrop|wall>.<sheet>-<frames>-<tenths>.webp
+//
 // No zod: every page that draws a player imports this.
 import { flairSlug } from "./flair-worn";
 
@@ -16,23 +23,54 @@ import { flairSlug } from "./flair-worn";
 export const AVATAR_TEAMS = ["red", "blu"] as const;
 export type AvatarTeam = (typeof AVATAR_TEAMS)[number];
 
+/** Moments in a row of a sheet; every row is full. */
+export const SHEET_COLUMNS = 8;
+/** The fewest and most moments of a sheet, and the longest film. */
+export const SHEET_FRAMES = { max: 96, min: 16 } as const;
+export const SHEET_MS = { max: 8000, min: 500 } as const;
+
+/** The film of an act that moves, as the server keeps it. */
+export interface LookFilm {
+	frames: number;
+	/** Once through, in milliseconds: whole tenths of a second. */
+	ms: number;
+	/** Id of the sheet's upload. */
+	upload: string;
+}
+
 /** Storage key of the picture drawn on `backdrop` (none: the team wall). */
 export const lookKey = (
 	upload: string,
 	team: AvatarTeam,
-	backdrop?: string
-): string =>
-	`looks/${upload}/${team}-${backdrop ? flairSlug(backdrop) : "wall"}.webp`;
+	backdrop?: string,
+	film?: LookFilm
+): string => {
+	const moves = film
+		? `.${film.upload}-${film.frames}-${Math.round(film.ms / 100)}`
+		: "";
+	return `looks/${upload}/${team}-${backdrop ? flairSlug(backdrop) : "wall"}${moves}.webp`;
+};
 
-// Media, upload, team, backdrop. No names: the website's compile target
-// (ES2017) has no named groups.
-const DRAWN = /^(.+)\/looks\/([0-9a-f]{32})\/(red|blu)-([a-z0-9-]+)\.webp$/u;
+// Media, upload, team, backdrop; sheet, moments, tenths of a second. No names:
+// the website's compile target (ES2017) has no named groups.
+const DRAWN =
+	/^(.+)\/looks\/([0-9a-f]{32})\/(red|blu)-([a-z0-9-]+)(?:\.([0-9a-f]{32})-(\d{1,3})-(\d{1,3}))?\.webp$/u;
+
+/** An act that moves, ready to play. */
+export interface LookMotion {
+	frames: number;
+	ms: number;
+	/** Address of the sheet. */
+	sheet: string;
+}
 
 export interface TitanLook {
 	/** Id of the backdrop in the drawn picture; none is the team wall. */
 	backdrop?: string;
 	/** Address of the see-through picture. */
 	cut: string;
+	/** Absent for an avatar that holds still. */
+	motion?: LookMotion;
 	team: AvatarTeam;
 }
 
@@ -44,10 +82,19 @@ export function titanLook(
 	if (!parts) {
 		return null;
 	}
-	const [, media, upload, team, slug] = parts;
+	const [, media, upload, team, slug, sheet, frames, tenths] = parts;
 	return {
 		backdrop: slug === "wall" ? undefined : `backdrop-${slug}`,
 		cut: `${media}/uploads/${upload}.webp`,
+		...(sheet
+			? {
+					motion: {
+						frames: Number(frames),
+						ms: Number(tenths) * 100,
+						sheet: `${media}/uploads/${sheet}.webp`,
+					},
+				}
+			: {}),
 		team: team === "blu" ? "blu" : "red",
 	};
 }

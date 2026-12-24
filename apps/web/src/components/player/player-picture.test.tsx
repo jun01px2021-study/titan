@@ -4,6 +4,7 @@
 // flair come from here, and the levels of a page are read in one request.
 
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { titanLook } from "@hype/contracts/avatar-look";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import {
@@ -106,6 +107,33 @@ describe("PlayerPicture", () => {
 				team: "blu",
 			});
 		}
+	});
+
+	test("a pose that moves has its film beside the still (#1969)", () => {
+		const media = "https://media.example.test";
+		const [upload, sheet] = ["b".repeat(32), "c".repeat(32)];
+		const still = `${media}/looks/${upload}/red-wall.webp`;
+		const moving = `${media}/looks/${upload}/red-wall.${sheet}-48-41.webp`;
+		const inside = (player: Parameters<typeof PlayerPicture>[0]["player"]) =>
+			parts(
+				part(parts(PlayerPicture({ player })), Avatar)?.props
+					.children as ReactNode
+			);
+		expect(inside({ ...PLAYER, avatar: still })).toHaveLength(3);
+		const drawn = inside({ ...PLAYER, avatar: moving });
+		// Right after the still: the stylesheet hides that one while it plays.
+		expect(drawn[0]?.type).toBe(AvatarImage);
+		expect(drawn[1]?.props).toEqual({
+			context: "list",
+			motion: {
+				frames: 48,
+				ms: 4100,
+				sheet: `${media}/uploads/${sheet}.webp`,
+			},
+		});
+		// A preview of a picture that is not saved yet says what it is itself.
+		const look = titanLook(moving) ?? undefined;
+		expect(inside({ ...PLAYER, look })).toHaveLength(4);
 	});
 
 	test("nobody gets a hat for free, in December too (#1506)", () => {

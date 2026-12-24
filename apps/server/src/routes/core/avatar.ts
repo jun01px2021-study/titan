@@ -65,12 +65,14 @@ export const avatarRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				'"steam" shows your Steam picture, "class" a class portrait on a TF2 paint (drawn by the server), "loadout" the Titan 3D avatar: a see-through picture of your in-game look that you uploaded first (POST /api/media/uploads, a square still). The backdrop item you wear goes behind it, or the wall of the team you name. The picture becomes your avatar everywhere and follows the backdrop you wear. A "loadout" picture that is replaced is removed.',
+				'"steam" shows your Steam picture, "class" a class portrait on a TF2 paint (drawn by the server), "loadout" the Titan 3D avatar: a see-through picture of your in-game look that you uploaded first (POST /api/media/uploads, a square still). The backdrop item you wear goes behind it, or the wall of the team you name. `act` says which stance, taunt or animated avatar you wear in it (409 when that changed meanwhile) and `motion` names a second upload with every moment of one that moves. The picture becomes your avatar everywhere and follows the backdrop you wear. A "loadout" picture that is replaced is removed.',
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: "PROFILE_NOT_FOUND", status: 404 },
 				{ code: CODES.uploadNotFound, status: 404 },
+				{ code: CODES.actChanged, status: 409 },
 				{ code: CODES.uploadShape, status: 422 },
+				{ code: CODES.sheetShape, status: 422 },
 			],
 			response: avatarChoiceSchema,
 			summary: "Choose your avatar",

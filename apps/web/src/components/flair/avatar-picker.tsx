@@ -3,7 +3,7 @@
 // The avatar picker (#434, #1335; opened from the profile, the settings and
 // the Loadout, ./avatar-change.tsx): two big tiles, the Steam picture
 // and the titan 3D avatar (the player's own head and shoulders as worn in
-// game). What is behind it is not chosen here: it is the backdrop item the
+// game, in the pose they wear on the site, #1969). What is behind it is not chosen here: it is the backdrop item the
 // player wears, or the team wall (#1833). A dialog on a computer, a sheet of
 // half the screen on a phone. The saved picture becomes the profile's avatar
 // everywhere.
@@ -38,50 +38,24 @@ import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import {
+	useMyWardrobe,
+	WARDROBE_KEY,
+} from "@/components/commerce/use-site-shop";
 import { ClassIcon } from "@/components/core/class-icon";
+import { LookMotion } from "@/components/flair/look-motion";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { classTitle } from "@/components/tf2/classes";
-import { useInvalidateMe } from "@/hooks/use-me";
 import { api, errorMessage } from "@/lib/api-client";
-import {
-	removeUpload,
-	uploadErrorText,
-	uploadPicture,
-} from "@/lib/media-upload";
+import { uploadErrorText } from "@/lib/media-upload";
 import { toast } from "@/lib/toast";
 import { AvatarTile, ClassChoices } from "./avatar-options";
-import { avatarSquare } from "./avatar-still";
+import { AVATAR_CHOICE_KEY, saveAvatar, showSavedAvatar } from "./titan-avatar";
 import { useMyFlair } from "./use-my-flair";
 import { type TitanAvatar, useTitanAvatar } from "./use-titan-avatar";
 
-export const AVATAR_CHOICE_KEY = ["avatar-choice"] as const;
-
 type Side = "steam" | "titan";
-
-/** Uploads the see-through bust, then names it as the avatar. */
-async function saveTitan({ team, tfClass }: TitanAvatar, bust: string) {
-	const blob = await avatarSquare(bust);
-	if (!blob) {
-		throw new Error("The picture could not be drawn on this device.");
-	}
-	const type = blob.type || "image/webp";
-	const file = new File([blob], `avatar.${type.split("/")[1] ?? "webp"}`, {
-		type,
-	});
-	const upload = await uploadPicture(file);
-	try {
-		return await api.put<AvatarChoice>("/api/core/avatar", {
-			kind: "loadout",
-			team,
-			tfClass,
-			upload: upload.id,
-		} satisfies AvatarChoiceBody);
-	} catch (error) {
-		removeUpload(upload.id).catch(() => undefined);
-		throw error;
-	}
-}
 
 /** The titan 3D picture with the flair the player wears, as others see it. */
 function TitanPicture({
@@ -97,22 +71,27 @@ function TitanPicture({
 		<PlayerAvatar
 			context="profile"
 			flair={flair}
-			look={{ cut: look.bust ?? "", team: look.team }}
+			look={look.look ?? { cut: "", team: look.team }}
 			steamId={steamId}
 		>
 			<span
 				aria-hidden="true"
 				className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full md:size-36"
 			>
-				{look.bust ? (
-					// biome-ignore lint/performance/noImgElement: drawn in this browser.
-					<img
-						alt=""
-						className="size-full"
-						height={160}
-						src={look.bust}
-						width={160}
-					/>
+				{look.look ? (
+					<>
+						{/* biome-ignore lint/performance/noImgElement: drawn in this browser. */}
+						<img
+							alt=""
+							className="size-full"
+							height={160}
+							src={look.look.cut}
+							width={160}
+						/>
+						{look.look.motion ? (
+							<LookMotion context="profile" motion={look.look.motion} />
+						) : null}
+					</>
 				) : (
 					<ClassIcon
 						className={
@@ -152,11 +131,11 @@ function BackdropNote({ flair }: { flair: FlairLoadout }) {
 }
 
 /** What the titan 3D tile says about its picture. */
-function titanNote({ bust, failed, tfClass, worn }: TitanAvatar): string {
+function titanNote({ drawn, failed, tfClass, worn }: TitanAvatar): string {
 	if (failed) {
 		return "Your look could not be drawn on this device. Try on a computer.";
 	}
-	if (!bust) {
+	if (!drawn) {
 		return "Drawing your look.";
 	}
 	return worn
@@ -178,7 +157,7 @@ export function AvatarPicker({
 	const phone = useIsMobile();
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
+	const wardrobe = useMyWardrobe();
 	const current = useQuery({
 		queryFn: () => api.get<AvatarChoice>("/api/core/avatar"),
 		queryKey: AVATAR_CHOICE_KEY,
@@ -195,6 +174,8 @@ export function AvatarPicker({
 		open: open && saved !== undefined,
 		steamId,
 		wanted: tfClass ?? saved?.tfClass ?? null,
+		// Its pose cannot be read: the usual one is better than none.
+		wardrobe: wardrobe.isError ? {} : wardrobe.data?.equipped,
 	});
 
 	// Pages drawn on the server show the new picture too. Only once the picker
@@ -217,12 +198,14 @@ export function AvatarPicker({
 
 	const save = useMutation({
 		mutationFn: (): Promise<AvatarChoice> =>
-			tried === "titan" && titan.bust
-				? saveTitan(titan, titan.bust)
+			tried === "titan" && titan.drawn
+				? saveAvatar({ ...titan, drawn: titan.drawn })
 				: api.put<AvatarChoice>("/api/core/avatar", {
 						kind: "steam",
 					} satisfies AvatarChoiceBody),
 		onError: (error) => {
+			// The pose may have changed in another tab: the picture follows it.
+			queryClient.invalidateQueries({ queryKey: WARDROBE_KEY });
 			toast.error(
 				tried === "titan"
 					? uploadErrorText(error)
@@ -230,12 +213,8 @@ export function AvatarPicker({
 			);
 		},
 		onSuccess: (choice) => {
-			queryClient.setQueryData(AVATAR_CHOICE_KEY, choice);
-			invalidateMe();
 			// Posts, chat, comments and boards on this page show it at once.
-			queryClient.invalidateQueries({
-				predicate: ({ queryKey }) => queryKey[0] !== AVATAR_CHOICE_KEY[0],
-			});
+			showSavedAvatar(queryClient, choice);
 			stale.current = true;
 			toast.success("Avatar saved. It shows everywhere on titan.tf now.");
 			close(false);
@@ -245,7 +224,7 @@ export function AvatarPicker({
 	// A titan 3D picture is drawn from the latest look: always savable.
 	const wearing = saved?.kind === "steam" && tried === "steam";
 	const ready =
-		saved !== undefined && (tried === "steam" || titan.bust !== null);
+		saved !== undefined && (tried === "steam" || titan.drawn !== null);
 
 	const choices = (
 		<>

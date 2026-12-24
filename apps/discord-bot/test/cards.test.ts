@@ -134,11 +134,15 @@ describe("avatars", () => {
 		for (const url of [
 			`${media}/uploads/${upload}.webp`,
 			`${media}/looks/${upload}/../a.webp`,
+			`${media}/looks/${upload}/red-wall.${upload}.webp`,
 			`${media}.evil.example/looks/${upload}/red-wall.webp`,
 			`http://media.titan.tf/looks/${upload}/red-wall.webp`,
 		]) {
 			expect(pictureUrl(url)).toBeNull();
 		}
+		// One that moves on the site names its film too; the card has the still.
+		const moving = `${media}/looks/${upload}/red-wall.${upload}-48-41.webp`;
+		expect(pictureUrl(moving)).toBe(moving);
 		const webp = Buffer.from(await new Image(TINY_PNG).webp().bytes());
 		const urls: string[] = [];
 		const answer = (body: Buffer | string, type: string) =>

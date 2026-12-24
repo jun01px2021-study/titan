@@ -4,6 +4,7 @@
 // content, in the same window: on the live 3D figure, with its price and the
 // button that buys it. They have no shop item of their own to open, so this is
 // where they are bought. A chunk of its own, opened by useItemView.
+import { isPoseKind } from "@hype/contracts/poses";
 import { Button } from "@hype/ui/components/button";
 import {
 	DialogDescription,
@@ -15,6 +16,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { useMyWardrobe } from "@/components/commerce/use-site-shop";
+import { PoseTryOn } from "@/components/items/preview/pose-try-on";
 import { useMe } from "@/hooks/use-me";
 
 import { wardrobeDto } from "./look-list";
@@ -80,6 +82,11 @@ export function LookView({ id, onBack }: { id: string; onBack: () => void }) {
 							owned={owned.includes(id)}
 						/>
 					</div>
+					{isPoseKind(item.kind) ? (
+						<div className="md:col-span-2">
+							<PoseTryOn id={id} kind={item.kind} />
+						</div>
+					) : null}
 				</div>
 			) : (
 				<div data-item-view="">

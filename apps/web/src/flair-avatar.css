@@ -67,6 +67,25 @@
 		visibility: hidden;
 	}
 
+	/* A Titan 3D avatar in a pose that moves (#1969): its sheet, eight moments
+	   in a row, over the still, which hides while it plays. */
+	.look-motion {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		border-radius: inherit;
+	}
+	.look-motion[data-playing] {
+		background-size: 800% calc(var(--look-rows) * 100%);
+		animation:
+			look-row calc(var(--look-ms) / var(--look-rows)) steps(8) infinite,
+			look-rows var(--look-ms) steps(var(--look-rows)) infinite;
+	}
+	img:has(+ .look-motion[data-playing]),
+	.look-motion[data-playing] + [data-slot="avatar-fallback"] {
+		visibility: hidden;
+	}
+
 	.flair-frame--ring {
 		color: var(--flair-ring);
 	}

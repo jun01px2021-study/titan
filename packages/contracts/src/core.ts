@@ -2,6 +2,7 @@
 // by web, native and the extension. The server builds these with explicit DTO
 // mappers (`services/core/dto.ts`): ids are strings, never `_id` / `__v`.
 import type { AgeStatus } from "./age";
+import type { AvatarClass } from "./avatar-choice";
 import type { FlairLoadout } from "./flair-catalog";
 import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
@@ -9,6 +10,7 @@ import type { ContributorMark } from "./player-marks";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
 import type { MeTwoStep } from "./two-step";
+import type { WardrobeLoadout } from "./wardrobe-catalog";
 import type { MeWelcomeBoost } from "./welcome-boost";
 
 export interface Balances {
@@ -105,6 +107,16 @@ export interface MeBan {
 /** Code of the `403` every locked route answers a banned account with. */
 export const BANNED_CODE = "BANNED";
 
+/** `Me.avatarDue`: what to draw the player's avatar as. */
+export interface MeAvatarDue {
+	/** What the figure does (`wornPose`), for the choice that is saved. */
+	act: string;
+	/** The class the player chose; null when it is no longer known. */
+	tfClass: AvatarClass | null;
+	/** The worn stance, taunt or animated avatar; empty for the usual pose. */
+	wardrobe: WardrobeLoadout;
+}
+
 /** `GET /api/core/me` (401 when signed out). */
 export interface Me {
 	/**
@@ -112,6 +124,11 @@ export interface Me {
 	 * server: clients treat that as not confirmed.
 	 */
 	age?: AgeStatus;
+	/**
+	 * Set while the player's Titan 3D avatar was not drawn in the stance, taunt
+	 * or animated avatar they wear now (#1969): their browser draws it again.
+	 */
+	avatarDue?: MeAvatarDue;
 	balances: Balances;
 	/** Set while the account is locked out by a ban (#835); staff never are. */
 	ban?: MeBan | null;

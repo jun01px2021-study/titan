@@ -103,7 +103,7 @@ function toBone(
 
 /** The outermost points of everything shown, by the bone (or the mesh
  * without bones) that carries them, in its own space. */
-function outline(THREE: typeof Three, root: Three.Object3D) {
+export function outline(THREE: typeof Three, root: Three.Object3D) {
 	const found = new Map<Three.Object3D, Farthest>();
 	const at = new THREE.Vector3();
 	const ways = boneWays();

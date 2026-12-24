@@ -35,6 +35,7 @@ import { useRouter } from "next/navigation";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LevelNum } from "@/components/core/num";
+import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
@@ -89,10 +90,20 @@ async function signOut() {
 	window.location.assign("/");
 }
 
-function AccountAvatar({ className, me }: { className: string; me: Me }) {
+function AccountAvatar({
+	className,
+	context,
+	me,
+}: {
+	className: string;
+	/** "profile" in the open menu: what they wear plays there. */
+	context?: FlairContext;
+	me: Me;
+}) {
 	return (
 		<PlayerPicture
 			className={className}
+			context={context}
 			player={{
 				avatar: me.user.image,
 				flair: me.flair,
@@ -253,7 +264,7 @@ function AccountDropdown({
 						className="gap-3 rounded-lg p-1.5"
 						onClick={() => router.push(profileLink)}
 					>
-						<AccountAvatar className="size-11" me={me} />
+						<AccountAvatar className="size-11" context="profile" me={me} />
 						<Identity chevron="size-3.5" me={me} />
 					</DropdownMenuItem>
 					<Levels className="mt-1 px-1.5" me={me} />
@@ -352,7 +363,7 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						href={profileLink}
 						onClick={close}
 					>
-						<AccountAvatar className="size-12" me={me} />
+						<AccountAvatar className="size-12" context="profile" me={me} />
 						<Identity chevron="size-4" me={me} />
 					</Link>
 					<Levels className="mt-1.5 px-1.5" me={me} />

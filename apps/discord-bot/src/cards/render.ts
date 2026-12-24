@@ -143,7 +143,7 @@ const SITE_PICTURE = /^\/assets\/(?:[\w-]+\/)*[\w.%-]+\.(?:gif|jpe?g|png)$/i;
  * keeps it (@hype/contracts/avatar-look). The see-through cut is not taken.
  */
 const TITAN_AVATAR =
-	/^https:\/\/media\.titan\.tf\/looks\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/;
+	/^https:\/\/media\.titan\.tf\/looks\/[0-9a-f]{32}\/[a-z0-9-]+(?:\.[0-9a-f]{32}-\d+-\d+)?\.webp$/;
 
 /** Where to fetch a picture from, or null when the bot may not fetch it. */
 export function pictureUrl(raw: string, siteUrl?: string): string | null {

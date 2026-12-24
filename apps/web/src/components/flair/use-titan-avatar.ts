@@ -1,123 +1,132 @@
 "use client";
 
-// The titan 3D avatar being picked (avatar-picker.tsx): which look a class
-// has, and its picture. A class the player has worn on a Titan server stands
-// in what they last wore there; the others stand as the class comes.
+// The titan 3D avatar being picked (avatar-picker.tsx) or tried on in the
+// window of a pose (items/preview/pose-try-on.tsx): which look a class has,
+// and its picture. A class the player has worn on a Titan server stands in
+// what they last wore there; the others stand as the class comes.
 
 import type { AvatarClass } from "@hype/contracts/avatar-choice";
-import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
+import type { AvatarTeam, TitanLook } from "@hype/contracts/avatar-look";
+import {
+	cleanWardrobe,
+	type WardrobeLoadout,
+	wornPose,
+	wornPoses,
+} from "@hype/contracts/wardrobe-catalog";
+import type { WornClassLook } from "@hype/contracts/worn-look";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { useCatalog } from "@/components/tf2/use-catalog";
-import { wornSpec } from "@/components/worn-look/worn-spec";
-import { api } from "@/lib/api-client";
-import { drawBust } from "./avatar-still";
-
-const DEFAULT_CLASS: AvatarClass = "soldier";
-
-/** Shared with the profile's "Worn in game" card and the podium. */
-const wornKey = (steamId: string) => ["worn-look", steamId] as const;
-
-/** A class as it comes, for one the player has not worn on Titan yet. */
-const stockLook = (tfClass: AvatarClass): WornClassLook => ({
-	class: tfClass,
-	items: [],
-	seenAt: "",
-	team: "red",
-});
+import { type DrawnAvatar, drawAvatar } from "./avatar-still";
+import { lookOf, wornLooksQuery } from "./titan-avatar";
 
 export interface TitanAvatar {
-	/** The see-through picture; null while it is drawn and when it failed. */
-	bust: string | null;
+	/** What the figure does in the picture (`wornPose`). */
+	act: string;
+	/** The pictures to save; null while they are drawn and when that failed. */
+	drawn: DrawnAvatar | null;
 	failed: boolean;
-	team: "red" | "blu";
+	/** The same pictures, to show in this browser. */
+	look: TitanLook | null;
+	team: AvatarTeam;
 	tfClass: AvatarClass;
 	/** In what the player wears in game, not the stock look. */
 	worn: boolean;
 }
 
-/**
- * The see-through picture of a look: drawn when the look changes. It is a
- * still of the head and shoulders with nothing of the Wardrobe: a stance or a
- * taunt would turn the face away, and a worn Unusual effect is drawn over the
- * avatar wherever it shows (PlayerAvatar, #1897).
- */
-function useBust(look: WornClassLook | null) {
+interface Shot {
+	drawn: DrawnAvatar | null;
+	look: WornClassLook;
+	poses: WardrobeLoadout;
+	shown: TitanLook | null;
+}
+
+/** Addresses this browser can show the pictures by; the caller revokes them. */
+const shownAs = ({ motion, still }: DrawnAvatar, team: AvatarTeam) =>
+	({
+		cut: URL.createObjectURL(still),
+		motion: motion
+			? {
+					frames: motion.frames,
+					ms: motion.ms,
+					sheet: URL.createObjectURL(motion.sheet),
+				}
+			: undefined,
+		team,
+	}) satisfies TitanLook;
+
+/** The pictures of a look in a pose: drawn when one of them changes. */
+function useDrawn(look: WornClassLook | null, poses: WardrobeLoadout | null) {
 	const { catalog, state } = useCatalog(
-		look?.class ?? DEFAULT_CLASS,
+		look?.class ?? "soldier",
 		look !== null
 	);
-	const spec = useMemo(
-		() => (catalog && look ? wornSpec(catalog, look) : null),
-		[catalog, look]
-	);
-	const [drawn, setDrawn] = useState<{
-		look: WornClassLook;
-		url: string | null;
-	} | null>(null);
+	const [shot, setShot] = useState<Shot | null>(null);
 	useEffect(() => {
-		if (!(spec && look)) {
+		if (!(catalog && look && poses)) {
 			return;
 		}
 		let live = true;
-		let url: string | null = null;
-		drawBust(spec)
+		let shown: ReturnType<typeof shownAs> | null = null;
+		drawAvatar(catalog, look, poses)
 			.catch(() => null)
-			.then((bust) => {
+			.then((drawn) => {
 				if (live) {
-					url = bust;
-					setDrawn({ look, url });
-				} else if (bust) {
-					URL.revokeObjectURL(bust);
+					shown = drawn && shownAs(drawn, look.team);
+					setShot({ drawn, look, poses, shown });
 				}
 			});
 		return () => {
 			live = false;
-			if (url) {
-				URL.revokeObjectURL(url);
+			if (shown) {
+				URL.revokeObjectURL(shown.cut);
+				if (shown.motion) {
+					URL.revokeObjectURL(shown.motion.sheet);
+				}
 			}
 		};
-	}, [spec, look]);
-	const mine = drawn && drawn.look === look ? drawn : null;
+	}, [catalog, look, poses]);
+	const mine = shot && shot.look === look && shot.poses === poses ? shot : null;
 	return {
-		bust: mine?.url ?? null,
-		failed: state === "failed" || (mine !== null && mine.url === null),
+		drawn: mine?.drawn ?? null,
+		failed: state === "failed" || (mine !== null && mine.drawn === null),
+		look: mine?.shown ?? null,
 	};
 }
 
 /**
  * `wanted` is the class to show; none takes the one the player wore last.
- * Nothing is loaded or drawn until the picker is `open`.
+ * `wardrobe` is what the figure wears on the site: only the pose counts, and
+ * nothing is drawn until it is known. Nothing is loaded either until `open`.
  */
 export function useTitanAvatar({
 	open,
 	steamId,
 	wanted,
+	wardrobe,
 }: {
 	open: boolean;
 	steamId: string;
 	wanted: AvatarClass | null;
+	wardrobe: WardrobeLoadout | undefined;
 }): TitanAvatar {
-	const looks = useQuery({
-		enabled: open,
-		queryFn: () => api.get<WornLooks>(`/api/worn-look/players/${steamId}`),
-		queryKey: wornKey(steamId),
-		retry: 1,
-		staleTime: 5 * 60_000,
-	});
-	const worn = looks.data?.looks;
-	const tfClass = wanted ?? worn?.[0]?.class ?? DEFAULT_CLASS;
-	const wornLook = worn?.find((one) => one.class === tfClass) ?? null;
-	const settled = open && !looks.isPending;
-	const look = useMemo(
-		() => (settled ? (wornLook ?? stockLook(tfClass)) : null),
-		[settled, tfClass, wornLook]
+	const looks = useQuery({ ...wornLooksQuery(steamId), enabled: open });
+	const { look, worn } = useMemo(
+		() => lookOf(looks.data?.looks, wanted),
+		[looks.data, wanted]
+	);
+	// The same pose read again is no reason to draw again.
+	const pose = wardrobe ? JSON.stringify(wornPoses(wardrobe)) : null;
+	const poses = useMemo(
+		() => (pose === null ? null : cleanWardrobe(JSON.parse(pose))),
+		[pose]
 	);
 	return {
-		...useBust(look),
-		team: look?.team ?? "red",
-		tfClass,
-		worn: wornLook !== null,
+		...useDrawn(open && !looks.isPending ? look : null, poses),
+		act: wornPose(poses ?? {}),
+		team: look.team,
+		tfClass: look.class,
+		worn,
 	};
 }

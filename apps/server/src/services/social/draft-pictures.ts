@@ -76,6 +76,7 @@ async function textsWithUploads(userId: ObjectId): Promise<string> {
 		...pieces.map(({ piece }) => piece),
 		...sent.map(({ itemFunction }) => itemFunction),
 		String(profile?.avatarChoice?.upload ?? ""),
+		String(profile?.avatarChoice?.motion?.upload ?? ""),
 		...rows.flat().map((row) => String(row.message)),
 	].join("\n");
 }

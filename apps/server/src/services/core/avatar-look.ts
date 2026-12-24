@@ -14,7 +14,11 @@
 // A drawn picture is kept while the avatar is, so putting a backdrop back on
 // draws nothing.
 import { AVATAR_PICTURE_SIZE } from "@hype/contracts/avatar-choice";
-import { type AvatarTeam, lookKey } from "@hype/contracts/avatar-look";
+import {
+	type AvatarTeam,
+	type LookFilm,
+	lookKey,
+} from "@hype/contracts/avatar-look";
 import { flairSlug, wornId } from "@hype/contracts/flair-worn";
 import { ProfileModel, UserModel } from "@hype/db";
 import { Image } from "bun";
@@ -41,6 +45,8 @@ const WALLS: Record<AvatarTeam, { edge: string; mid: string; spot: string }> = {
 interface Look {
 	/** Keys of the pictures drawn from this cut so far. */
 	drawn?: string[] | null;
+	/** The film of an act that moves (#1969); its sheet is an upload too. */
+	motion?: LookFilm | null;
 	team: AvatarTeam;
 	/** Id of the cut (`MediaUpload.id`). */
 	upload: string;
@@ -49,7 +55,12 @@ interface Look {
 interface LookRow extends FlairRow {
 	_id: unknown;
 	avatar?: string | null;
-	avatarChoice?: { drawn?: string[]; team?: string; upload?: string };
+	avatarChoice?: {
+		drawn?: string[];
+		motion?: LookFilm | null;
+		team?: string;
+		upload?: string;
+	};
 	steamId: string;
 	userId?: unknown;
 }
@@ -109,12 +120,12 @@ export async function drawLook(
 /** The key of the look on what the player wears now, drawn if it was not yet. */
 export async function drawnLook(
 	bucket: MediaBucket,
-	{ drawn, team, upload }: Look,
+	{ drawn, motion, team, upload }: Look,
 	profile: FlairRow,
 	now = new Date()
 ): Promise<string> {
 	const backdrop = wornId(wornFlair(profile, now), "backdrop");
-	const key = lookKey(upload, team, backdrop);
+	const key = lookKey(upload, team, backdrop, motion ?? undefined);
 	if (drawn?.includes(key)) {
 		return key;
 	}
@@ -146,11 +157,12 @@ export async function dropDrawn(keys: readonly string[] | null | undefined) {
 /** Shows the look on the backdrop worn now; true when the avatar changed. */
 async function followBackdrop(row: LookRow, now: Date): Promise<boolean> {
 	const bucket = mediaBucket();
-	const { drawn, team, upload } = row.avatarChoice ?? {};
+	const { drawn, motion, team, upload } = row.avatarChoice ?? {};
 	if (!(bucket && upload && (team === "red" || team === "blu"))) {
 		return false;
 	}
-	const key = await drawnLook(bucket, { drawn, team, upload }, row, now);
+	const look = { drawn, motion, team, upload };
+	const key = await drawnLook(bucket, look, row, now);
 	const avatar = bucket.publicUrl(key);
 	if (avatar === row.avatar) {
 		return false;

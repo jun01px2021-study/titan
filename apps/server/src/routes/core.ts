@@ -15,6 +15,7 @@ import {
 } from "../lib/http";
 import { isInGame } from "../lib/in-game/session";
 import { describe } from "../lib/route-meta";
+import { avatarDueOf } from "../services/core/avatar-choice";
 import { toMeProfileDto } from "../services/core/dto";
 import { contributorMarksByUserId } from "../services/core/player-marks";
 import { seenBadgesOf } from "../services/core/seen-badges";
@@ -83,8 +84,11 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		}),
 		activeWelcomeBoost(user.id),
 	]);
+	const avatarDue = avatarDueOf(profile);
 	return {
 		age: ageStatusOf(user),
+		// Their browser draws the avatar again (#1969).
+		...(avatarDue ? { avatarDue } : {}),
 		balances: balancesOf(profile),
 		// The ban screen in place of every page (#835, lib/ban-gate.ts).
 		ban,

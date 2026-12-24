@@ -1,5 +1,6 @@
 "use client";
 
+import type { TitanLook } from "@hype/contracts/avatar-look";
 import { plainText } from "@hype/contracts/colour-codes";
 import {
 	type FlairItem,
@@ -60,6 +61,8 @@ export const lockedReason = (item: FlairItem): string =>
 /** The player whose card the section previews. */
 export interface FlairSelf {
 	avatar: string;
+	/** A Titan 3D avatar tried on, instead of the picture they have. */
+	look?: TitanLook | null;
 	name: string;
 	nameColor?: string | null;
 	steamId: string;
@@ -126,6 +129,7 @@ function CardPreview({
 						player={{
 							avatar: self.avatar,
 							flair: loadout,
+							look: self.look,
 							name: self.name,
 							steamId: self.steamId,
 						}}
@@ -191,6 +195,7 @@ function PreviewCard({
 	const player = {
 		avatar: self.avatar,
 		flair: loadout,
+		look: self.look,
 		name: self.name,
 		steamId: self.steamId,
 	};

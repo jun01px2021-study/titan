@@ -58,6 +58,24 @@ export const WARDROBE_ACT_KINDS = POSE_KINDS;
 export const wardrobeKindsOff = (kind: WardrobeKind): WardrobeKind[] =>
 	isPoseKind(kind) ? WARDROBE_ACT_KINDS.filter((other) => other !== kind) : [];
 
+/** The worn items that say how the figure stands or moves. */
+export function wornPoses(worn: WardrobeLoadout): WardrobeLoadout {
+	const out: WardrobeLoadout = {};
+	for (const kind of WARDROBE_ACT_KINDS) {
+		if (worn[kind]) {
+			out[kind] = worn[kind];
+		}
+	}
+	return out;
+}
+
+/**
+ * What the figure does with these on, as one word to compare: "" is his usual
+ * pose. A Titan 3D avatar keeps the one it was drawn with (#1969).
+ */
+export const wornPose = (worn: WardrobeLoadout): string =>
+	WARDROBE_ACT_KINDS.flatMap((kind) => worn[kind] ?? []).join(" ");
+
 /**
  * A stored or sent loadout cleaned to known ids of the right kind; anything
  * else (an id that left the catalogue, a still pose stored as a moving one) is dropped.

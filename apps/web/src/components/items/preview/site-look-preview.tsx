@@ -2,6 +2,7 @@
 
 import type { FlairMine } from "@hype/contracts/flair";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
+import { isPoseKind } from "@hype/contracts/poses";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { findWardrobeItem } from "@hype/contracts/wardrobe-catalog";
@@ -18,6 +19,7 @@ import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { WardrobeFigure } from "@/components/wardrobe/wardrobe-figure";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { PoseTryOn } from "./pose-try-on";
 import { UnusualTryOn } from "./unusual-try-on";
 
 // The 3D figure: loaded when an unusual's preview opens.
@@ -84,6 +86,33 @@ function wardrobePiece(id: string, stored: { image?: string; name?: string }) {
 		: own;
 }
 
+/** A pose or an effect: on the figure, and on the player's own things. */
+function WardrobePreview({
+	compact,
+	piece,
+}: {
+	compact: boolean;
+	piece: NonNullable<ReturnType<typeof wardrobePiece>>;
+}) {
+	const unusual = piece.kind === "unusual";
+	const live = !compact && (unusual || tf2Wardrobe(piece.id) !== null);
+	return (
+		<>
+			{live ? (
+				<UnusualStage item={piece} />
+			) : (
+				<div className="aspect-[4/3]">
+					<WardrobeFigure item={piece} />
+				</div>
+			)}
+			{live && unusual ? <UnusualTryOn id={piece.id} /> : null}
+			{!compact && isPoseKind(piece.kind) ? (
+				<PoseTryOn id={piece.id} kind={piece.kind} />
+			) : null}
+		</>
+	);
+}
+
 /**
  * The preview of a Site Look item (#933), by its store item's function. An
  * unusual plays over the head of your class in 3D, and so do TF2's own
@@ -114,8 +143,6 @@ export function SiteLookPreview({
 					...(name ? { name } : {}),
 				})
 			: undefined;
-	const live =
-		!compact && (piece?.kind === "unusual" || tf2Wardrobe(piece?.id) !== null);
 	// It is on no profile: a page of the website shows it.
 	const siteTheme = siteThemeOfItem(flair?.id);
 	return (
@@ -130,15 +157,7 @@ export function SiteLookPreview({
 			{flair && !siteTheme ? (
 				<FlairTryOn compact={compact} item={flair} />
 			) : null}
-			{piece && live ? <UnusualStage item={piece} /> : null}
-			{live && piece?.kind === "unusual" ? (
-				<UnusualTryOn id={piece.id} />
-			) : null}
-			{piece && !live ? (
-				<div className="aspect-[4/3]">
-					<WardrobeFigure item={piece} />
-				</div>
-			) : null}
+			{piece ? <WardrobePreview compact={compact} piece={piece} /> : null}
 		</div>
 	);
 }

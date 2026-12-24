@@ -1,8 +1,10 @@
 // Response schemas (documentation only) for the external core surfaces in
 // `/api/openapi.json`. Types for clients live in `@hype/contracts/core`.
 import { AGE_BRACKETS } from "@hype/contracts/age";
+import { AVATAR_CLASSES } from "@hype/contracts/avatar-choice";
 import { flairLoadoutSchema } from "@hype/contracts/flair";
 import { STAFF_GATE_STATES } from "@hype/contracts/two-step";
+import { wardrobeLoadoutSchema } from "@hype/contracts/wardrobe";
 import { WELCOME_BOOST_KINDS } from "@hype/contracts/welcome-boost";
 import { z } from "zod";
 
@@ -23,6 +25,16 @@ export const ageStatusSchema = z.object({
 
 export const meResponse = z.object({
 	age: ageStatusSchema,
+	avatarDue: z
+		.object({
+			act: z.string(),
+			tfClass: z.enum(AVATAR_CLASSES).nullable(),
+			wardrobe: wardrobeLoadoutSchema,
+		})
+		.optional()
+		.describe(
+			"Set while the Titan 3D avatar was not drawn in the stance, taunt or animated avatar worn now: draw it again"
+		),
 	balances,
 	ban: z
 		.object({
