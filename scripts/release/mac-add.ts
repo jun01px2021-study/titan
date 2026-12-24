@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * The files that add a later Mac build to a launcher release that is already
- * out for Windows (scripts/release/release-files.sh, LATE=true).
+ * The files that add the Mac build to a launcher release that is already out
+ * for Windows (scripts/release/release-files.sh, MAC=true).
  *
  *   bun scripts/release/mac-add.ts --dir <release dir> --live <live latest.json> --sums <the release's SHA256SUMS>
  *

@@ -1,6 +1,5 @@
 // A Mac build that missed its release (#1799): when its job starts again
-// (mac-later.ts), what the run then does (mac-gate.ts) and how its files join
-// the release that is out (mac-add.ts).
+// (mac-later.ts) and how its files join the release that is out (mac-add.ts).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,13 +7,8 @@ import type { LatestJson } from "../release/desktop-assets";
 import { addedSums, withMac } from "../release/mac-add";
 import {
 	type BuildJob,
-	lateUpdatePassed,
 	MAC_JOB,
 	MAC_UPDATE_JOB,
-	updateMatrix,
-	WINDOWS_JOB,
-} from "../release/mac-gate";
-import {
 	type ReleaseRun,
 	waitingMacJob,
 	waitReason,
@@ -61,7 +55,7 @@ test("only the newest launcher misses a Mac build, and only until Macs have it",
 });
 
 test("the Mac job that never got a machine starts again", async () => {
-	const windows = job(WINDOWS_JOB);
+	const windows = job("build (windows-x86_64)");
 	expect(await waiting([windows, unstarted(MAC_JOB)])).toBe(MAC_JOB);
 	expect(
 		await waiting([windows, job(MAC_JOB), unstarted(MAC_UPDATE_JOB)])
@@ -94,18 +88,6 @@ test("tries are 20 minutes apart, then four hours, and end before GitHub's limit
 	expect(reason(24, 3)).toContain("four hours");
 	expect(reason(24, 4)).toBeUndefined();
 	expect(reason(48, 9)).toContain("next release");
-});
-
-test("a later Mac build is tested alone, and has to pass", () => {
-	const legs = (mac: boolean, late: boolean) =>
-		updateMatrix(mac, late).include.map((leg) => leg.platform);
-	expect(legs(true, true)).toEqual(["macos-latest"]);
-	expect(legs(false, true)).toEqual([]);
-	expect(() => lateUpdatePassed([job(MAC_UPDATE_JOB)])).not.toThrow();
-	expect(() => lateUpdatePassed([unstarted(MAC_UPDATE_JOB)])).toThrow(
-		"ended cancelled"
-	);
-	expect(() => lateUpdatePassed([])).toThrow("found 0");
 });
 
 const WINDOWS_FILES = {

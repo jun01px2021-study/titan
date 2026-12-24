@@ -1,8 +1,9 @@
 /**
  * What the live launcher feeds say about the Mac: the newest launcher, and
- * the newest one with a Mac build. They differ after a release that GitHub had
- * no Mac machine for (scripts/release/mac-gate.ts), until its Mac build is
- * added later (scripts/release/mac-later.ts).
+ * the newest one with a Mac build. They differ from the moment a release is out
+ * for Windows until its Mac files are added (.github/workflows/desktop.yml),
+ * which can take long when GitHub has no Mac machine
+ * (scripts/release/mac-later.ts).
  */
 import { semver } from "bun";
 

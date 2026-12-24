@@ -7,7 +7,7 @@
 #   publish.sh check   the live feeds and every file they point at
 #
 #   VERSION  the release's version, without the v
-#   LATE     true when only its Mac build is added to a release that is out
+#   MAC      true when its Mac files join the release that is out
 set -euo pipefail
 
 out="$RUNNER_TEMP/out"
@@ -40,7 +40,7 @@ files() {
     case "$file" in latest.json | latest-portable.json) continue ;; esac
     # Written once, with the Windows files. The GitHub release's copy gets the
     # Mac files too; here each has its hash in latest.json.
-    if [ "$LATE" = true ] && [ "$file" = SHA256SUMS ]; then continue; fi
+    if [ "$MAC" = true ] && [ "$file" = SHA256SUMS ]; then continue; fi
     key="launcher/releases/$VERSION/$file"
     have=$(s3 s3api head-object --bucket "$R2_BUCKET" --key "$key" --query ContentLength --output text 2>/dev/null || true)
     if [ -n "$have" ]; then
@@ -59,13 +59,12 @@ put_feed() {
 }
 
 # Installed launchers and titan.tf/downloads move to the new version only once
-# everything they point at is in place. A later Mac build has no portable zip.
+# everything they point at is in place. The portable zip is a Windows file.
 feed() {
-  if [ "$LATE" != true ]; then
-    put_feed "$out/release/latest-portable.json"
-  fi
-  if [ -f "$out/latest-mac.json" ]; then
+  if [ "$MAC" = true ]; then
     put_feed "$out/latest-mac.json"
+  else
+    put_feed "$out/release/latest-portable.json"
   fi
   put_feed "$out/release/latest.json"
 }
@@ -79,16 +78,13 @@ check() {
     [ "$got" = "$size" ] || { echo "::error::$key: $url is $got bytes, the feed says $size"; exit 1; }
     echo "ok $key $url"
   done < <(jq -r '.platforms | to_entries[] | [.key, .value.url, .value.size] | @tsv' <<< "$live")
-  if [ -f "$out/latest-mac.json" ]; then
+  if [ "$MAC" = true ]; then
     # Its files are latest.json's, checked above.
     live_feed latest-mac.json | cmp - "$out/latest-mac.json" ||
       { echo "::error::the live Mac feed is not this release's"; exit 1; }
-  else
-    echo "::warning::$VERSION is out for Windows only until its Mac build is added: GitHub had no free Mac machine"
-  fi
-  if [ "$LATE" = true ]; then
     return
   fi
+  echo "::notice::$VERSION is out for Windows. Its Mac files are added when their build and test are done"
   portable=$(live_feed latest-portable.json)
   [ "$(jq -r .version <<< "$portable")" = "$VERSION" ] || { echo "::error::the live portable feed is not $VERSION"; exit 1; }
   url=$(jq -r .url <<< "$portable")

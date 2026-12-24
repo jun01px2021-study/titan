@@ -1,14 +1,16 @@
 #!/usr/bin/env bun
 /**
- * Builds the Mac launcher of a release that went out for Windows only
+ * Builds the Mac launcher of a release that is out for Windows only
  * (.github/workflows/desktop-mac-later.yml, on every push to main and a timer).
  *
- * GitHub had no free Mac machine for it, so its Mac build, or the test of that
- * build, never started. This runs that one job of the release's own run
- * again, and with it what follows: the update test, signing and publishing,
- * which add the Mac files to the release (scripts/release/mac-add.ts).
- * It is the tag's own run, so the code, the checks and the signing are the
- * release's.
+ * Free Mac machines are often short. A Mac job that never got one ends
+ * cancelled after 15 minutes, with no machine and no step, and GitHub's note
+ * "The job was not acquired by Runner of type hosted". When that happened to
+ * the release's Mac build, or to the test of that build, this runs that one
+ * job of the release's own run again, and with it what follows: the update
+ * test, signing and publishing, which add the Mac files to the release
+ * (scripts/release/mac-add.ts). It is the tag's own run, so the code, the
+ * checks and the signing are the release's.
  *
  * Only the newest launcher, and only a job that never got a machine: a Mac
  * build that ran and failed needs somebody to look at it.
@@ -16,17 +18,17 @@
  * Needs GH_TOKEN with `actions: write` and `checks: read`. `--dry` only says
  * what it would do.
  */
+import { setTimeout as sleep } from "node:timers/promises";
 import { semver } from "bun";
-import {
-	type BuildJob,
-	github,
-	MAC_JOB,
-	MAC_UPDATE_JOB,
-	type NotesOf,
-	noMachine,
-	readNotes,
-} from "./mac-gate";
 import { liveVersions, missesMac } from "./mac-live";
+
+/** The names of the Mac chain's jobs in desktop.yml. */
+export const MAC_JOB = "build (darwin-aarch64)";
+export const MAC_UPDATE_JOB = "update (macos-latest, darwin-aarch64)";
+
+const NO_MACHINE = "The job was not acquired by Runner";
+const NOTE_TRIES = 4;
+const NOTE_WAIT_MS = 5000;
 
 /** The first release whose run can add a Mac build to a release that is out. */
 const SINCE = "0.2.32";
@@ -39,6 +41,14 @@ const MOST_TRIES = 48;
 const QUICK_TRIES = 24;
 const QUICK_WAIT_MS = 20 * 60 * 1000;
 const SLOW_WAIT_MS = 4 * 60 * 60 * 1000;
+
+export interface BuildJob {
+	conclusion: string | null;
+	id: number;
+	name: string;
+	runner_id: number | null;
+	steps?: unknown[];
+}
 
 export interface ReleaseRun {
 	id: number;
@@ -64,6 +74,20 @@ export function waitReason(run: ReleaseRun, now: number): string | undefined {
 	}
 }
 
+/** Cancelled before a machine took it: no machine, no step. */
+const neverStarted = (job: BuildJob) =>
+	job.conclusion === "cancelled" && !job.runner_id && !job.steps?.length;
+
+type NotesOf = (job: BuildJob) => Promise<readonly string[]>;
+
+/** True: GitHub gave up on the job because it had no machine for it. */
+async function noMachine(job: BuildJob, notesOf: NotesOf): Promise<boolean> {
+	return (
+		neverStarted(job) &&
+		(await notesOf(job)).some((note) => note.includes(NO_MACHINE))
+	);
+}
+
 /** The Mac job of the run that never got a machine, if that is what it misses. */
 export async function waitingMacJob(
 	jobs: readonly BuildJob[],
@@ -74,6 +98,31 @@ export async function waitingMacJob(
 		if (job && (await noMachine(job, notesOf))) {
 			return job;
 		}
+	}
+}
+
+async function github<T>(path: string, method = "GET"): Promise<T> {
+	const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY } = process.env;
+	const response = await fetch(
+		`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/${path}`,
+		{ headers: { authorization: `Bearer ${GH_TOKEN}` }, method }
+	);
+	if (!response.ok) {
+		throw new Error(`GitHub answered ${response.status} for ${path}`);
+	}
+	return (await response.json()) as T;
+}
+
+/** GitHub may write the note a moment after the job ends. */
+async function readNotes(job: BuildJob): Promise<string[]> {
+	for (let tried = 1; ; tried += 1) {
+		const notes = await github<{ message: string | null }[]>(
+			`check-runs/${job.id}/annotations`
+		);
+		if (notes.length > 0 || tried === NOTE_TRIES) {
+			return notes.map(({ message }) => message ?? "");
+		}
+		await sleep(NOTE_WAIT_MS);
 	}
 }
 

@@ -111,31 +111,32 @@ GitHub-hosted runners, which are free for a public repository.
 2. A repository admin tags that commit: `git tag desktop-v<version> && git push origin desktop-v<version>`.
    Only admins can create `desktop-v*` tags (tag ruleset), and the `release`
    environment only accepts those tags.
-3. `desktop.yml` runs the checks, builds both platforms with no secret, then
-   signs and publishes: the GitHub release of the tag, the versioned files under
+3. `desktop.yml` runs the checks, builds Windows with no secret, puts the build
+   over an older launcher (update test), then signs and publishes: the GitHub
+   release of the tag, the versioned files under
    `https://downloads.titan.tf/launcher/releases/<version>/` (write-once), and
    last `https://downloads.titan.tf/launcher/latest.json`, which installed
    launchers and https://titan.tf/downloads read. The run checks that the tag is
    the app version, that the commit is on `main`, that the version is newer than
    the one live, and that the live feed and every file it points at answer.
-4. Free Mac machines are often short. When GitHub has none for the Mac build
-   (the job ends without ever starting), the release goes out for Windows alone
-   and the run says so in a warning. Until its Mac build is there,
-   titan.tf/downloads keeps the last Mac disk image with its own version, and
-   installed Macs stay on theirs. `desktop-mac-later.yml` starts the Mac build
-   of that run again 20 minutes after each try (after 24 tries every four hours)
-   until it gets a machine; pushes to main start it, because GitHub's timer runs
-   hours late. The run then tests and signs it and adds the Mac files to the
-   release; the Windows files stay as they are. A Mac build that ran and failed, or a failed
-   update test, still stops the release (`scripts/release/mac-gate.ts`).
-5. A manual run (Actions, Desktop release) builds both platforms and keeps the
+4. The Mac build has its own jobs in the same run (`mac-build`, `mac-update`,
+   `mac-sign`, `mac-publish`) with the same steps. Windows never waits for them:
+   the Mac files are added to the release once it is out and they are built,
+   tested and signed. Until then titan.tf/downloads keeps the last Mac disk
+   image with its own version, and installed Macs stay on theirs. Free Mac
+   machines are often short: when GitHub has none, the job ends without ever
+   starting, and `desktop-mac-later.yml` starts it again 20 minutes after each
+   try (after 24 tries every four hours) until it gets one; pushes to main start
+   it, because GitHub's timer runs hours late. A Mac build or update test that
+   ran and failed leaves the run red and the release without Mac files.
+5. A manual run (Actions, Desktop release) builds and tests both platforms and keeps the
    bundles as workflow artifacts for 7 days, without signing or publishing.
 
 Secrets live only in the `release` environment of this repository:
 `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (the
-updater key, used only by the `sign` job), `R2_ACCESS_KEY_ID` and
+updater key, used only by the `sign` jobs), `R2_ACCESS_KEY_ID` and
 `R2_SECRET_ACCESS_KEY` (a token for the `titan-downloads` bucket only, used
-only by the `publish` job), and the variable `R2_ACCOUNT_ID`. The `build`
+only by the `publish` jobs), and the variable `R2_ACCOUNT_ID`. The `build`
 jobs, which run install and build scripts, hold none of them.
 
 ### Code signing

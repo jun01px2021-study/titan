@@ -1,5 +1,5 @@
 // Fixtures for desktop-release*.test.ts: fake Tauri builds staged the way
-// desktop.yml's build matrix stages them, and the publish step's manifest.
+// desktop.yml's build jobs stage them, and the publish step's manifest.
 import { afterAll } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";

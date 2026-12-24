@@ -1,6 +1,6 @@
 /**
- * latest.json of a release without a Mac build (GitHub had no Mac machine for
- * it, scripts/release/mac-gate.ts).
+ * latest.json of a release that is out for Windows, before its Mac files are
+ * added (.github/workflows/desktop.yml).
  *
  * Its Mac disk image stays the last good one, taken from the live feed, so
  * titan.tf/downloads keeps offering it.

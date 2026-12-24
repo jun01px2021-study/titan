@@ -61,7 +61,7 @@ import {
 import { keepMacFiles } from "./mac-feed";
 import { PORTABLE_FEED, writePortableFeed } from "./portable-feed";
 
-/** Updater platform keys built by desktop.yml's matrix. */
+/** Updater platform keys built by desktop.yml. */
 export const UPDATER_KEYS = [
 	"darwin-aarch64",
 	"darwin-x86_64",

@@ -1,9 +1,7 @@
 // Update checks on a Mac after releases without a Mac build (#1564): what
-// latest.json and latest-mac.json tell it, and when such a release is signed.
+// latest.json and latest-mac.json tell it.
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { semver, YAML } from "bun";
+import { semver } from "bun";
 import type { LatestJson } from "../release/desktop-assets";
 import { keptMacUpdates, MAC_DOWNLOAD, MAC_UPDATES } from "../release/mac-feed";
 import {
@@ -27,17 +25,6 @@ const MAC_FILES = {
 	"Titan.Launcher_aarch64.dmg.sig": "sig-dmg",
 };
 const MAC_VERSION = /\/releases\/([\d.]+)\//u;
-
-const DESKTOP = join(import.meta.dir, "../../.github/workflows/desktop.yml");
-
-interface Workflow {
-	jobs: Record<string, { if: string; steps: Step[] } | undefined>;
-}
-
-interface Step {
-	env?: Record<string, string>;
-	run?: string;
-}
 
 interface Feeds {
 	latest: LatestJson;
@@ -121,20 +108,4 @@ test("a Mac update entry that isn't a file of a release fails", () => {
 		const live = { platforms: { "darwin-aarch64": { ...entry, ...change } } };
 		expect(() => keptMacUpdates(live, ORIGIN)).toThrow("no usable");
 	}
-});
-
-test("signing reads each update test's own result, before the key is used", () => {
-	const { sign } = (YAML.parse(readFileSync(DESKTOP, "utf8")) as Workflow).jobs;
-	// One test passed and one without a machine is neither success nor cancelled.
-	expect(sign?.if).toContain("needs.update.result != 'skipped'");
-	expect(sign?.if).not.toContain("needs.update.result ==");
-	const steps = sign?.steps ?? [];
-	const checked = steps.findIndex(
-		({ run }) => run === "bun scripts/release/mac-gate.ts --updates"
-	);
-	const signed = steps.findIndex(
-		({ env }) => env && "TAURI_SIGNING_PRIVATE_KEY" in env
-	);
-	expect(checked).toBeGreaterThan(-1);
-	expect(signed).toBeGreaterThan(checked);
 });
