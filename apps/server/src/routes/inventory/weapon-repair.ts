@@ -4,7 +4,7 @@
 // weapon as it is now and its durability before and after.
 import { itemDefSchema } from "@hype/contracts/inventory-schemas";
 import { REPAIR_OUTCOMES } from "@hype/contracts/weapon-kits";
-import { weaponWearSchema } from "@hype/contracts/weapon-wear";
+import { weaponWearSchema } from "@hype/contracts/weapon-wear-schema";
 import { Hono } from "hono";
 import { z } from "zod";
 

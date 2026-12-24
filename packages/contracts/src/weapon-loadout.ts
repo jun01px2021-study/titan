@@ -23,7 +23,7 @@ import {
 	weaponBodySchema,
 	weaponTierSchema,
 } from "./item-details";
-import { weaponWearSchema } from "./weapon-wear";
+import { weaponWearSchema } from "./weapon-wear-schema";
 
 /** TF2's classes as TFClassType numbers, in the loadout screen's order. */
 export const WEAPON_CLASSES = [

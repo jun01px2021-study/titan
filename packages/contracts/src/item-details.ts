@@ -6,7 +6,7 @@
 import { z } from "zod";
 
 import { itemHoldSchema } from "./item-hold";
-import { weaponWearSchema } from "./weapon-wear";
+import { weaponWearSchema } from "./weapon-wear-schema";
 
 /** The things a player may want to do with a copy, in the order shown. */
 export const ITEM_USES = [

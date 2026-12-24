@@ -14,7 +14,7 @@ import { ITEM_STYLES, type ItemStylesView } from "./item-styles";
 import type { StrangeView } from "./strange";
 import type { TitleSizeView } from "./title-size";
 import { unusualEffectSchema } from "./unusual-schemas";
-import { weaponWearSchema } from "./weapon-wear";
+import { weaponWearSchema } from "./weapon-wear-schema";
 
 const paintSchema = z.object({
 	at: z.string(),

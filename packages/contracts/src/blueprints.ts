@@ -5,7 +5,7 @@
 import { z } from "zod";
 
 import { itemStatSchema } from "./item-details";
-import { weaponWearSchema } from "./weapon-wear";
+import { weaponWearSchema } from "./weapon-wear-schema";
 
 /** As much of an item definition as crafting shows. */
 export const craftItemDefSchema = z.object({

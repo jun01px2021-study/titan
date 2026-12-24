@@ -7,9 +7,8 @@
 // left. A Legend's weapon never wears. One with random stats (#1838, `find` and
 // `chest`) wears like a robot's.
 //
-// The numbers and names match titan-robotweapons/pure.sp.
-import { z } from "zod";
-
+// The numbers and names match titan-robotweapons/pure.sp. No zod here: the
+// item tile of every page reads this file. The schema is ./weapon-wear-schema.
 import { mostDurability, type RepairOutcome } from "./weapon-kits";
 
 /** Durability of a fresh weapon, by where it came from. A source not listed never wears. */
@@ -20,17 +19,16 @@ export const WEAPON_DURABILITY: Readonly<Record<string, number>> = {
 	robot: 400,
 };
 
-export const weaponWearSchema = z.object({
+export interface WeaponWear {
 	/** Durability left; 0 only for a broken weapon, over `max` for a reinforced one. */
-	left: z.number().int().min(0),
+	left: number;
 	/** Full durability. */
-	max: z.number().int().min(1),
+	max: number;
 	/** TF2's wear name ("Field-Tested"), "Broken" or "Reinforced". */
-	name: z.string(),
+	name: string;
 	/** 0 to 200; a weapon with any durability left shows at least 1. */
-	percent: z.number().int().min(0).max(200),
-});
-export type WeaponWear = z.infer<typeof weaponWearSchema>;
+	percent: number;
+}
 
 /** What one used Weapon Repair Kit did to a weapon. */
 export interface WeaponRepair {
