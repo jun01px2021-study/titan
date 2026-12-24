@@ -286,6 +286,7 @@ static HelpItem g_HelpItems[] =
 	{ HelpPage_Upgrades, HelpWhen_Mvm, "Buy upgrades for me: %s", "run:sm_autoupgrade" },
 	{ HelpPage_Upgrades, HelpWhen_Always, "Your Titan items: wear and use", "cmd:sm_loadout" },
 	{ HelpPage_Upgrades, HelpWhen_Always, "Open chests from levelling up", "cmd:sm_chests" },
+	{ HelpPage_Upgrades, HelpWhen_Always, "What drops where, and how often", "docs:/docs/economy/where-to-get-it" },
 	{ HelpPage_Upgrades, HelpWhen_Always, "Settings: view, HUD, sounds", "cmd:sm_settings" },
 
 	{ HelpPage_Earn, HelpWhen_Always, "Contracts: goals with rewards", "cmd:sm_contracts" },
