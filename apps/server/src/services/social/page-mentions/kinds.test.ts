@@ -107,7 +107,11 @@ test("a guild is found by its tag, in any case", async () => {
 });
 
 test("a deleted Workshop submission tells nothing", async () => {
-	const submission = { title: "Hat", type: "Item", userId: newId() };
+	const submission = {
+		title: "Hat",
+		type: "Item" as const,
+		userId: newId(),
+	};
 	const shown = await WorkshopSubmissionModel.create(submission);
 	expect(await one("workshop", shown._id)).toMatchObject({ title: "Hat" });
 	const gone = await WorkshopSubmissionModel.create({
@@ -156,7 +160,7 @@ describe("posts", () => {
 
 test("only a public loadout is shown, and its name keeps its case", async () => {
 	const loadout = {
-		kind: "loadout",
+		kind: "loadout" as const,
 		name: "Fancy",
 		payload: { class: "soldier", items: {}, schemaVersion: 1 },
 		userId: await makeUser(),
@@ -185,7 +189,7 @@ test("an Outpost listing never shows the owner's trade link", async () => {
 		ownerId: await makeUser(),
 		ownerSteamId: STEAM_ID,
 		tradeOfferUrl: offerLink(STEAM_ID),
-		wants: [{ kind: "offers", text: "any" }],
+		wants: [{ kind: "offers" as const, text: "any" }],
 	};
 	const shown = await Tf2ListingModel.create(listing);
 	const card = await one("outpost", shown._id);

@@ -9,6 +9,7 @@ import {
 	Tf2ListingModel,
 	TradePostModel,
 } from "@hype/db";
+import { isObjectIdString } from "@hype/db/lib/text";
 
 import { nameSearch } from "../../core/search-names";
 import { loadUserCards } from "../../core/user-cards";
@@ -29,7 +30,6 @@ import {
 } from "./source";
 
 const HAS_LENGTH = 60;
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/u;
 
 const by = (name: string | null | undefined) => {
 	const plain = plainPlayerName(name);
@@ -85,7 +85,7 @@ export const tradePages: PageSource = {
 	cards: async (refs, { userId }) => {
 		const rows = await TradePostModel.find({
 			$or: [
-				{ _id: { $in: refs.filter((ref) => OBJECT_ID_RE.test(ref)) } },
+				{ _id: { $in: refs.filter((ref) => isObjectIdString(ref)) } },
 				{ code: { $in: refs } },
 			],
 			// What staff took off the board is not shown around either.
