@@ -298,7 +298,6 @@ describe("the website's rules hold in game", () => {
 		await refused(sim, "muted");
 		await markNetworkGag(A, { marks: ["gag"], on: false });
 		await BanModel.create({
-			bannerSteamId: B,
 			expiresAt: new Date(Date.now() + 60_000),
 			permanent: false,
 			reason: "test",
