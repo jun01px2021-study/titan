@@ -194,7 +194,7 @@ static void AutoUpgrade_LogList(const char[] path, bool parsed)
 /** For the log: "MA" for the Machine Attacks lists (mvm_pu*.txt, scripts/ma_pu), "stock" for TF2's, else "custom". */
 void AutoUpgrade_ListKind(char[] out, int size)
 {
-	if (g_bUpExt)
+	if (UpExt_On())
 	{
 		strcopy(out, size, "stock"); // auto-upgrade buys TF2's own upgrades only
 	}

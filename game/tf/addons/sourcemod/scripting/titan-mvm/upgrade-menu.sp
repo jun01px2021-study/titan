@@ -435,8 +435,7 @@ static void UpgradeMenu_BuyShown(int client)
 			{
 				SetEntProp(client, Prop_Send, "m_nCurrency", 30000);
 				UpgradeMenu_Buy(client, i);
-				LogMessage("upgrades menu: %s place %d \"%s\" slot %d paid %d of %d", g_AutoClassNames[view_as<int>(TF2_GetPlayerClass(client))],
-					i, entry.attr, slots[s], 30000 - UpgradeMenu_Cash(client), entry.cost);
+				Upgrade_LogBought(client, i, entry.attr, slots[s], 30000 - UpgradeMenu_Cash(client), entry.cost);
 			}
 		}
 	}

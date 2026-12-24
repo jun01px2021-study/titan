@@ -25,6 +25,15 @@ bool Upgrade_IsBot(int client)
 #endif
 }
 
+#if defined TITAN_BOTS_BUY
+/** The test's log line for each upgrade a bot buys from the menu. Here, because the class names come after upgrade-menu.sp. */
+void Upgrade_LogBought(int client, int place, const char[] attr, int slot, int paid, int cost)
+{
+	LogMessage("upgrades menu: %s place %d \"%s\" slot %d paid %d of %d",
+		g_AutoClassNames[view_as<int>(TF2_GetPlayerClass(client))], place, attr, slot, paid, cost);
+}
+#endif
+
 void UpgradeFiles_OnMapStart()
 {
 	UpgradeMenu_OnMapStart();
