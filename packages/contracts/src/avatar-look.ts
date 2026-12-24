@@ -24,8 +24,9 @@ export const lookKey = (
 ): string =>
 	`looks/${upload}/${team}-${backdrop ? flairSlug(backdrop) : "wall"}.webp`;
 
-const DRAWN =
-	/^(?<media>.+)\/looks\/(?<upload>[0-9a-f]{32})\/(?<team>red|blu)-(?<slug>[a-z0-9-]+)\.webp$/u;
+// Media, upload, team, backdrop. No names: the website's compile target
+// (ES2017) has no named groups.
+const DRAWN = /^(.+)\/looks\/([0-9a-f]{32})\/(red|blu)-([a-z0-9-]+)\.webp$/u;
 
 export interface TitanLook {
 	/** Id of the backdrop in the drawn picture; none is the team wall. */
@@ -39,12 +40,14 @@ export interface TitanLook {
 export function titanLook(
 	address: string | null | undefined
 ): TitanLook | null {
-	const parts = address ? DRAWN.exec(address)?.groups : undefined;
-	return parts
-		? {
-				backdrop: parts.slug === "wall" ? undefined : `backdrop-${parts.slug}`,
-				cut: `${parts.media}/uploads/${parts.upload}.webp`,
-				team: parts.team === "blu" ? "blu" : "red",
-			}
-		: null;
+	const parts = address ? DRAWN.exec(address) : null;
+	if (!parts) {
+		return null;
+	}
+	const [, media, upload, team, slug] = parts;
+	return {
+		backdrop: slug === "wall" ? undefined : `backdrop-${slug}`,
+		cut: `${media}/uploads/${upload}.webp`,
+		team: team === "blu" ? "blu" : "red",
+	};
 }
