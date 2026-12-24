@@ -226,6 +226,30 @@
 				}
 			}
 
+			// titan-mvm (#1675): a full refund asks for the same items of the loadout again after each upgrade step.
+			"CTFPlayer::GetLoadoutItem"
+			{
+				"signature"	"CTFPlayer::GetLoadoutItem"
+				"callconv"	"thiscall"
+				"return"	"int"
+				"this"		"entity"
+				"arguments"
+				{
+					"iClass"
+					{
+						"type"	"int"
+					}
+					"iSlot"
+					{
+						"type"	"int"
+					}
+					"bReportWhitelistFails"
+					{
+						"type"	"bool"
+					}
+				}
+			}
+
 			// titan-mvm (#900): a full refund tells every player about each upgrade step, with cost 0.
 			"CMannVsMachineStats::PlayerEvent_Upgraded"
 			{
