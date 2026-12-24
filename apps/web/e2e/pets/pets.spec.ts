@@ -322,13 +322,15 @@ test("a pet on the market is sold and paid for once", async () => {
 	expect(paid).toBeLessThanOrEqual(75);
 
 	expect((await sendAgain(api, bought)).body).toEqual(bought.body);
-	// Another attempt at a listing that is gone.
-	const late = await api.send(
-		"POST",
-		new URL(bought.request.url()).pathname,
-		bought.request.postDataJSON() ?? undefined
-	);
-	expect(late.status).toBeGreaterThanOrEqual(400);
+	// A new attempt by the buyer shows the same purchase and charges nothing;
+	// for anyone else the listing is gone.
+	const buyPath = new URL(bought.request.url()).pathname;
+	const late = await api.send("POST", buyPath);
+	expect(late.status).toBe(200);
+	expect(late.body).toEqual(bought.body);
+	const playerBefore = await credits(player);
+	expect((await player.api.send("POST", buyPath)).status).toBe(409);
+	expect(await credits(player)).toBe(playerBefore);
 	expect(await credits(staff)).toBe(before - 75);
 	expect(await credits(friend)).toBe(sellerBefore + paid);
 	expect(await named(api, PET_NAME)).toHaveLength(1);

@@ -12,6 +12,20 @@ const PAIR_RE = /^\t"(?<word>[a-z0-9_]+) (?<command>[a-z0-9_]+)",$/gmu;
 /** Only the servers with Ultimate Mapchooser have this one as a command. */
 const SOMETIMES = new Set(["rockthevote"]);
 
+/** Commands of the server's own plugins, which allCommands() does not read. */
+const SERVER_PLUGINS = "game/server/plugins";
+const SERVER_OWN: Record<string, string> = {
+	ready: "mvm_speedmode.sp",
+	rtv: "rockthevote.sp",
+};
+const hasDescription = (command: string, plugin: string) =>
+	new RegExp(`RegConsoleCmd\\("sm_${command}", \\w+, "[^"]+"`, "u").test(
+		readFileSync(
+			join(import.meta.dir, "..", "..", SERVER_PLUGINS, plugin),
+			"utf8"
+		)
+	);
+
 const source = readFileSync(join(import.meta.dir, "..", "..", FILE), "utf8");
 const pairs = [...source.matchAll(PAIR_RE)].map((m) => ({
 	command: m.groups?.command ?? "",
@@ -23,6 +37,11 @@ const all = names(allCommands());
 const player = names(
 	allCommands().filter((c) => c.admin === null && c.help !== "")
 );
+for (const [command, plugin] of Object.entries(SERVER_OWN)) {
+	if (hasDescription(command, plugin)) {
+		player.add(command);
+	}
+}
 
 describe("did you mean", () => {
 	test("autoready leads to ready", () => {
