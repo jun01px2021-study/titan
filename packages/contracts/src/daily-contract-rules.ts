@@ -30,6 +30,23 @@ export const dailyGoalRange = (
 export const DAILY_FREQUENCIES = ["rare", "normal", "often"] as const;
 export type DailyFrequency = (typeof DAILY_FREQUENCIES)[number];
 
+/**
+ * Who fills a daily contract (`Quest.scope`, #196): each player their own, or
+ * everyone on a server, on a team or in a party together.
+ */
+export const DAILY_SCOPES = ["player", "server", "team", "party"] as const;
+export type DailyScope = (typeof DAILY_SCOPES)[number];
+
+export const DAILY_SCOPE_LABELS: Record<DailyScope, string> = {
+	party: "Party",
+	player: "Each player",
+	server: "Server",
+	team: "Team",
+};
+
+export const dailyScope = (scope: string | null | undefined): DailyScope =>
+	DAILY_SCOPES.find((known) => known === scope) ?? "player";
+
 /** Chance of a drop next to a normal contract (`Quest.dropWeight`). */
 export const DAILY_DROP_WEIGHT: Record<DailyFrequency, number> = {
 	normal: 1,

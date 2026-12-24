@@ -4,6 +4,7 @@
 import {
 	DAILY_CONTRACT_LIMITS as D,
 	type DailyFrequency,
+	type DailyScope,
 	dailyGoalRange,
 } from "@hype/contracts/daily-contract-rules";
 import type {
@@ -39,6 +40,8 @@ export interface DailyDraft {
 	ownReward: boolean;
 	/** Only for Titan+ members (#370). */
 	plusOnly: boolean;
+	/** Who fills it: each player, or a group together (#196). */
+	scope: DailyScope;
 	/** Null: the objective stays as it is stored. */
 	task: TaskDraft | null;
 	/** Hours, as typed; empty: no time limit. */
@@ -79,6 +82,7 @@ export const newDraft = (
 	hard: false,
 	ownReward: false,
 	plusOnly: false,
+	scope: "player",
 	task: blankTask(modules),
 	timeLimitHours: "",
 	xp: "",
@@ -107,6 +111,7 @@ export const savedDraft = (
 	hard: saved.hard,
 	ownReward: saved.pay !== null,
 	plusOnly: saved.plusOnly,
+	scope: saved.scope,
 	task: savedTask(saved, options),
 	timeLimitHours: String(saved.timeLimitHours ?? ""),
 	xp: String(saved.pay?.xp ?? ""),
@@ -161,8 +166,9 @@ export function dailyBody({
 					xp: amount(draft.xp) ?? 0,
 				}
 			: null,
-		plusOnly: draft.plusOnly,
+		plusOnly: draft.scope === "player" && draft.plusOnly,
 		...(from === null ? {} : { ruleFrom: from }),
+		scope: draft.scope,
 		startsAt,
 		task: draft.task && !kept ? objectiveOf(draft.task) : null,
 		timeLimitHours: whole(draft.timeLimitHours),

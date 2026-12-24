@@ -22,6 +22,10 @@ void Notices_Handle(int client, const char[] kind, JSONObject data)
 		EmitSoundToClient(client, QUEST_SOUND_ALERT);
 		CreateTimer(1.0, Timer_ReopenQuests, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	}
+	else if (StrEqual(kind, "groupquests.completed"))
+	{
+		Group_OnCompleted(client, data);
+	}
 }
 
 static void Notices_Completed(int client, JSONObject data)

@@ -10,6 +10,7 @@ import { HubRewardSchema, LawRuleSchema } from "./contracts-hub";
 import {
 	DAILY_CONTRACT_LIMITS as D,
 	DAILY_FREQUENCIES,
+	DAILY_SCOPES,
 } from "./daily-contract-rules";
 import { isoDateTimeSchema } from "./dates";
 import { playerContractTaskInputSchema } from "./player-contracts";
@@ -54,6 +55,8 @@ export const dailyContractInputSchema = z
 			.string()
 			.regex(/^[a-f\d]{24}$/i, "Invalid id")
 			.optional(),
+		/** Who fills it (#196). One of a group is open to all, so never Titan+. */
+		scope: z.enum(DAILY_SCOPES).default("player"),
 		/** Drops from then. Null: at once. */
 		startsAt: isoDateTimeSchema.nullable(),
 		/** Null: keep the objective of the edited (or copied) contract. */
@@ -70,7 +73,11 @@ export const dailyContractInputSchema = z
 	.refine(
 		({ endsAt, startsAt }) => !(startsAt && endsAt) || endsAt > startsAt,
 		{ message: "The end must be after the start", path: ["endsAt"] }
-	);
+	)
+	.refine(({ plusOnly, scope }) => scope === "player" || !plusOnly, {
+		message: "A group contract is for everyone, not only for Titan+ members",
+		path: ["plusOnly"],
+	});
 export type DailyContractInput = z.output<typeof dailyContractInputSchema>;
 /** The same as the website sends it: dates as ISO text. */
 export type DailyContractBody = z.input<typeof dailyContractInputSchema>;
@@ -88,6 +95,7 @@ export const dailyContractForEditSchema = z.object({
 	id: z.string(),
 	pay: dailyPaySchema.nullable(),
 	plusOnly: z.boolean(),
+	scope: z.enum(DAILY_SCOPES),
 	startsAt: z.string().nullable(),
 	/** Null: its objective cannot be shown with the pickers of the editor. */
 	task: dailyTaskSchema.nullable(),

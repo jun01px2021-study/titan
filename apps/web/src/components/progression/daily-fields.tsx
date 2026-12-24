@@ -5,7 +5,9 @@
 // dates.
 import {
 	DAILY_CONTRACT_LIMITS as D,
+	DAILY_SCOPE_LABELS,
 	type DailyFrequency,
+	type DailyScope,
 } from "@hype/contracts/daily-contract-rules";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
@@ -38,6 +40,29 @@ const FREQUENCIES: { label: string; note: string; value: DailyFrequency }[] = [
 	{ label: "Rarely", note: "A quarter of the usual chance", value: "rare" },
 	{ label: "Normal", note: "The usual chance", value: "normal" },
 	{ label: "Often", note: "Three times the usual chance", value: "often" },
+];
+
+const SCOPES: { label: string; note: string; value: DailyScope }[] = [
+	{
+		label: DAILY_SCOPE_LABELS.player,
+		note: "Everyone has their own",
+		value: "player",
+	},
+	{
+		label: DAILY_SCOPE_LABELS.server,
+		note: "All players of a server, starts again every day",
+		value: "server",
+	},
+	{
+		label: DAILY_SCOPE_LABELS.team,
+		note: "RED and BLU of a server, starts again every day",
+		value: "team",
+	},
+	{
+		label: DAILY_SCOPE_LABELS.party,
+		note: "The members of a party",
+		value: "party",
+	},
 ];
 
 const OLD_WORDS =
@@ -149,8 +174,25 @@ export function DailyFields({
 	starts: DateState;
 }) {
 	const id = useId();
+	const group = draft.scope !== "player";
 	return (
 		<>
+			<Field
+				hint={
+					group
+						? "They fill one goal together, so set a higher one. It does not drop: it is open to everyone while it is on."
+						: undefined
+				}
+				htmlFor={`${id}-scope`}
+				label="Who fills it"
+			>
+				<OptionSelect
+					id={`${id}-scope`}
+					onValueChange={(scope) => onChange({ scope })}
+					options={SCOPES}
+					value={draft.scope}
+				/>
+			</Field>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Field htmlFor={`${id}-hard`} label="Difficulty">
 					<OptionSelect
@@ -160,14 +202,16 @@ export function DailyFields({
 						value={draft.hard ? "hard" : "normal"}
 					/>
 				</Field>
-				<Field htmlFor={`${id}-often`} label="How often it drops">
-					<OptionSelect
-						id={`${id}-often`}
-						onValueChange={(frequency) => onChange({ frequency })}
-						options={FREQUENCIES}
-						value={draft.frequency}
-					/>
-				</Field>
+				{group ? null : (
+					<Field htmlFor={`${id}-often`} label="How often it drops">
+						<OptionSelect
+							id={`${id}-often`}
+							onValueChange={(frequency) => onChange({ frequency })}
+							options={FREQUENCIES}
+							value={draft.frequency}
+						/>
+					</Field>
+				)}
 			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Field htmlFor={`${id}-reward`} label="Reward">
@@ -199,20 +243,22 @@ export function DailyFields({
 				<DateField hint="Empty: right away." label="Starts" state={starts} />
 				<DateField hint="Empty: no end." label="Ends" state={ends} />
 			</div>
-			<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">
-				<div>
-					<Label htmlFor={`${id}-plus`}>Only for Titan+ members</Label>
-					<p className="text-muted-foreground text-xs">
-						Others see it locked. It pays more than the reward you set: the card
-						shows how much.
-					</p>
+			{group ? null : (
+				<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">
+					<div>
+						<Label htmlFor={`${id}-plus`}>Only for Titan+ members</Label>
+						<p className="text-muted-foreground text-xs">
+							Others see it locked. It pays more than the reward you set: the
+							card shows how much.
+						</p>
+					</div>
+					<Switch
+						checked={draft.plusOnly}
+						id={`${id}-plus`}
+						onCheckedChange={(plusOnly) => onChange({ plusOnly })}
+					/>
 				</div>
-				<Switch
-					checked={draft.plusOnly}
-					id={`${id}-plus`}
-					onCheckedChange={(plusOnly) => onChange({ plusOnly })}
-				/>
-			</div>
+			)}
 			<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">
 				<div>
 					<Label htmlFor={`${id}-on`}>Turned on</Label>

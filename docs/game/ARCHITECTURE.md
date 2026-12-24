@@ -901,6 +901,7 @@ become one event each.
   | `stat` | `stat:kills`, `stat:robotDeaths` | economy | `Profile.stats.<k> += d` |
   | `playtime` | `playtime:red\|blu\|spectator\|afk` (seconds) | players-chat (+ economy for rewards) | `ServerPlaytime` (legacy `mostactive`), weekly hours and weekly reward claims; **time-based rewards** (gems, lucky coins, time XP) derived by the economy handler from the team seconds, AFK included (§6.1) |
   | `quest` | `quest:<playerQuestId>` | quests-law | progress `+= d` capped at goal; completion and rewards; the quest drop check piggybacks here |
+  | `groupquest` | `groupquest:<questId>`, team contracts `groupquest:<questId>:<red\|blue>` | quests-law | shared counter of the calling server, its team or the player's party `+= d`, and the player's own part (group contracts, #196) |
   | `card` | `card:<runId>` | challenges-contracts | same caps; completes the challenge card, pays nothing (#111) |
   | `challenge` | `challenge:<userChallengeId>` | challenges-contracts | same, plus set bonus |
   | `community` | `community:<weekId>` | challenges-contracts | week progress and contribution |
@@ -1661,6 +1662,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
 | `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard, expiresAt}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+; an `expiresAt` in the past is over, hide it) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
+| `groupQuests` | quests-law | private | `day, items[{id, mine, mineRed, mineBlue, party, paid, reward}], partyEndsAt` (the player's own part of the group contracts, #196) |
 | `cards` | challenges-contracts | private | `items[{id, cardId, name, module, goal, progress, filter}]` (challenge cards being played, up to 3) |
 | `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
@@ -1689,6 +1691,7 @@ Server sections (bootstrap):
 | `catalog{rev}` | store |
 | `cheats{shared{key, expiresAt, name, steamId}, cooldownUntil}` (the server's shared cheat code) | store |
 | `law{rev}`, `seasonal` | quests-law / presentation-gamemodes |
+| `groupQuests{day, items[]}` (group contracts and how far this server and its teams are today) | quests-law |
 | `community` | challenges-contracts |
 | `server, version, sponsor, welcome, commands{rev}, content{rev}` | server-admin |
 | `dodgeball{worldRecord}` | presentation-gamemodes |
@@ -1760,16 +1763,13 @@ is in brackets where it is not obvious.
     description, inspect panel), `GET /catalog/chests/:itemRef/contents` (chest odds)
 - **quests-law**
   - events: `quests.pin`, `quests.replace` (imm), `quests.report`,
-    `missions.complete {missionKey, objectives[], winners[steamId]}` [value] (server-scoped;
-    XP + random item per present winner through the kernel; ≤ 1 per 30 min per server)
+    `missions.complete {missionKey, objectives[], winners[steamId]}` [value] (server-scoped; XP + random item per present winner through the kernel; ≤ 1 per 30 min per server)
   - the quest **drop check** is server-side: it runs in the `quest:` counter handler and on `session.start` (idempotent by `GameQuestState.lastDropAt`) and first closes quests whose time ran out (#349); there is no `quests.dropCheck` event any more
-  - counters: `quest:*`, `mission:*`
+  - counters: `quest:*`, `mission:*`, `groupquest:*` (group contracts, #196, with the job `game-group-quests`: [GROUP-QUESTS.md](GROUP-QUESTS.md))
   - endpoints: `GET /law/modules`, `GET /missions/pool?gamemode=`, `GET /battlepass/:campaign`
   - exported services for other domains: `alterQuest(ctx, userId)` (used by `store.use`)
 - **challenges-contracts**
-  - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (older plugins
-    only, quick tasks are team contracts since #1370; server pays
-    $10–30 through the kernel; capped), `contracts.accept` (imm), `contracts.abandon` (imm),
+  - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (older plugins only, quick tasks are team contracts since #1370; server pays $10–30 through the kernel; capped), `contracts.accept` (imm), `contracts.abandon` (imm),
     `contracts.turnIn` (imm) [value], `cards.create/start/stop/rate/delete` (imm; challenge cards, #111)
   - counters: `card:*`, `challenge:*`, `community:*`, `contract:*`
   - endpoints: `GET /challenges/catalog`, `GET /challenges/community`, `GET /contracts/offers`, `GET /contracts/offers/:id`, `GET /players/:id/challenge-cards`, `GET /challenge-cards/objectives`

@@ -170,6 +170,10 @@ static void Menu_DrawQuests(int client, any data)
 	{
 		menu.AddItem("side", "Side contracts");
 	}
+	if (Group_Count() > 0)
+	{
+		menu.AddItem("group", "Group contracts");
+	}
 	menu.AddItem("web", "Open on titan.tf");
 
 	menu.ExitBackButton = CommandExists("sm_contracts") || CommandExists("sm_today");
@@ -195,6 +199,10 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 		else if (StrEqual(info, "side"))
 		{
 			FakeClientCommand(client, "sm_contracts side");
+		}
+		else if (StrEqual(info, "group"))
+		{
+			GroupMenu_Show(client);
 		}
 		else if (info[0] != '\0')
 		{

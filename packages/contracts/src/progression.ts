@@ -19,6 +19,8 @@ export interface QuestSummary {
 	plusOnly?: boolean;
 	points: number;
 	reward: number;
+	/** Who fills it together (#196); absent: every player their own. */
+	scope?: "party" | "server" | "team";
 	/** ISO time it starts to drop; absent or null: at once. */
 	startsAt?: string | null;
 }

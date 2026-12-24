@@ -62,6 +62,7 @@ export * from "./game-casino";
 export * from "./game-challenges-contracts";
 export * from "./game-contract-ranks";
 export * from "./game-economy";
+export * from "./game-group-quests";
 export * from "./game-mvm-challenges";
 export * from "./game-players-chat";
 export * from "./game-presentation-gamemodes";

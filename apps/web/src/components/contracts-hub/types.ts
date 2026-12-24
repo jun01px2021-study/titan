@@ -8,6 +8,7 @@ export type {
 	ContractStatus,
 	ContractsHub,
 	HubContract,
+	HubGroup,
 	HubPack,
 	HubPackStep,
 	HubReward,

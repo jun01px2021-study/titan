@@ -1,6 +1,7 @@
 // The contracts hub read (`GET /api/progression/hub`): every contract run
 // and quest of the player plus the job board, with the server clock, the
-// side contract count, the drop timer of quests and the next restock. A
+// side contract count, the group contracts (./hub-groups.ts), the drop timer
+// of quests and the next restock. A
 // visitor gets the board and the locked Titan+ quests only. Actions:
 // ./hub-actions.ts.
 
@@ -12,6 +13,7 @@ import { QUESTS } from "@hype/game-contract";
 import { calculateLevel } from "../../core/level";
 import { placesOf } from "../../game/challenges-contracts/config";
 import { heldChallenges } from "./hub-challenges";
+import { groupContracts } from "./hub-groups";
 import { nextRestockAt } from "./hub-parts";
 import { lockedPlusQuests } from "./hub-plus-quests";
 import { heldQuests } from "./hub-quests";
@@ -45,7 +47,7 @@ export async function buildHub(
 			: null;
 	const owner =
 		id && profile?.steamId ? { steamId: profile.steamId, userId: id } : null;
-	const [board, held, quests, plusQuests, packs] = await Promise.all([
+	const [board, held, quests, plusQuests, packs, groups] = await Promise.all([
 		boardContracts(viewer, now),
 		id ? heldContracts(id, now) : Promise.resolve(null),
 		owner
@@ -53,6 +55,7 @@ export async function buildHub(
 			: Promise.resolve(null),
 		lockedPlusQuests(owner, profile?.plusUntil, now),
 		id ? heldChallenges(id, now) : Promise.resolve([]),
+		groupContracts(owner, now),
 	]);
 	return {
 		contracts: [
@@ -63,6 +66,7 @@ export async function buildHub(
 			// One they hold is not on offer to them (#1858).
 			...board.cards.filter((c) => !held?.contractIds.has(c.id)),
 		],
+		groups,
 		jobs: { nextRestockAt: nextRestockAt(now).toISOString() },
 		now: now.toISOString(),
 		places: placesOf(board.config, profile?.plusUntil, now),

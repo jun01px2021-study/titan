@@ -14,6 +14,7 @@ import { newFirst } from "@/hooks/use-news";
 import { BoardView } from "./board-view";
 import { ContractCards } from "./contract-cards";
 import { ContractsHeader } from "./contracts-header";
+import { GroupContracts } from "./group-contracts";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import { ms, sortContracts } from "./hub-model";
@@ -190,6 +191,9 @@ function Visitor({
 					/>
 				</section>
 			) : null}
+			{tab === "daily" ? (
+				<GroupContracts groups={hub.groups} nowMs={nowMs} />
+			) : null}
 		</div>
 	);
 }
@@ -242,6 +246,9 @@ function ListView(props: Omit<ListProps, "hub"> & { hub: ContractsHub }) {
 					/>
 				) : null}
 				<List {...props} hub={hub} visible={visible} />
+				{tab === "daily" ? (
+					<GroupContracts groups={hub.groups} nowMs={nowMs} signedIn />
+				) : null}
 			</div>
 		</div>
 	);

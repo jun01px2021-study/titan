@@ -10,6 +10,8 @@
 // - counters `quest:<playerQuestId>` (progress, completion + rewards server-side;
 //   `quest:drop` is the periodic drop-check tick) and `mission:<missionKey>:<team>`
 //   (team mission tally, audit only);
+// - group contracts of a server, team or party (#196): counter `groupquest:*` and
+//   the sections `groupQuests` (./quests-law-group.ts);
 // - snapshot sections `quests` (private) and `battlepass` (public), server
 //   section `law` (module catalogue + mission pool revs);
 // - read endpoints `GET /law/modules`, `GET /missions/pool`, `GET /battlepass/:campaign`.
@@ -30,6 +32,7 @@ import {
 	defineServerSection,
 } from "../registry";
 
+export * from "./quests-law-group";
 export * from "./quests-law-scale";
 export * from "./quests-law-sidequests";
 export * from "./quests-law-team-contracts";

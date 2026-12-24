@@ -44,6 +44,7 @@ const saved = (map: string): DailyContractForEdit => ({
 	id: ID,
 	pay: { battlepassXp: 5, gems: 10, xp: 100 },
 	plusOnly: true,
+	scope: "player",
 	startsAt: null,
 	task: {
 		classes: ["soldier"],
@@ -82,6 +83,17 @@ describe("dailyBody", () => {
 			task: null,
 		});
 		expect(body.pay).toEqual({ battlepassXp: 5, gems: 10, xp: 100 });
+	});
+
+	test("a group contract is for everyone, not only for Titan+", () => {
+		const start = savedDraft(saved("pl_upward"), options);
+		const draft = { ...start, scope: "server" as const };
+		const body = dailyBody({ draft, from: ID, start, ...NO_DATES });
+		expect(body).toMatchObject({ plusOnly: false, scope: "server" });
+		expect(dailyContractInputSchema.safeParse(body).success).toBe(true);
+		expect(
+			dailyContractInputSchema.safeParse({ ...body, plusOnly: true }).success
+		).toBe(false);
 	});
 
 	test("another class sends the whole objective", () => {

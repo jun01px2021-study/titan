@@ -6,6 +6,10 @@ export const SITE_REWARD_LEDGER_REASONS = {
 		group: "rewards",
 		text: "Contract drop fee returned",
 	},
+	"site:groupquests.completed": {
+		group: "rewards",
+		text: "Group contract completed",
+	},
 	"site:levelUp": { group: "rewards", text: "Level up reward" },
 	"site:loot:pinata": {
 		group: "rewards",

@@ -1,3 +1,4 @@
+import { DAILY_SCOPE_LABELS } from "@hype/contracts/daily-contract-rules";
 import { Badge } from "@hype/ui/components/badge";
 import { Progress } from "@hype/ui/components/progress";
 import type { ReactNode } from "react";
@@ -47,6 +48,11 @@ export function QuestRow({
 						{quest.plusOnly ? (
 							<Badge className="ml-2 align-middle" variant="secondary">
 								Titan+
+							</Badge>
+						) : null}
+						{quest.scope ? (
+							<Badge className="ml-2 align-middle" variant="secondary">
+								{DAILY_SCOPE_LABELS[quest.scope]}
 							</Badge>
 						) : null}
 					</p>

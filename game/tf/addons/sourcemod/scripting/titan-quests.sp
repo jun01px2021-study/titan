@@ -20,7 +20,8 @@
 // notices (completion / drop broadcasts), timer (drop tick, round end, time
 // limits), panel
 // (tracked daily contracts on the titan-hud side panel, #1269, and the blocks
-// of an Auto side panel, #1419).
+// of an Auto side panel, #1419), group (contracts a server, team or party fills
+// together, #196) and group_menu (their pages).
 //
 // Players see these as "Daily contracts" (#62): !quest, !quests, !q and
 // !mycontracts open the Daily page of the one contracts menu (!contracts).
@@ -57,9 +58,11 @@
 #include "titan-quests-law/shared.sp"
 #include "titan-quests/globals.sp"
 #include "titan-quests/cache.sp"
+#include "titan-quests/group.sp"
 #include "titan-quests/progress.sp"
 #include "titan-quests/actions.sp"
 #include "titan-quests/menu.sp"
+#include "titan-quests/group_menu.sp"
 #include "titan-quests/notices.sp"
 #include "titan-quests/timer.sp"
 #include "titan-quests/panel.sp"
@@ -90,6 +93,12 @@ public void OnPluginStart()
 			Cache_Load(client);
 		}
 	}
+	Group_LoadServer();
+}
+
+public void TitanAPI_OnBootstrap()
+{
+	Group_LoadServer();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -122,11 +131,13 @@ public void OnConfigsExecuted()
 public void OnClientDisconnect(int client)
 {
 	Cache_Reset(client);
+	Group_ResetClient(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Group_LoadPlayer(client);
 	Panel_Forget(client);
 }
 
@@ -150,6 +161,11 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		Cache_LoadStats(client);
 	}
+	else if (StrEqual(section, "groupQuests"))
+	{
+		Group_LoadPlayer(client);
+		GroupMenu_OnUpdated(client);
+	}
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
@@ -157,6 +173,7 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 	if (!mapChange)
 	{
 		Cache_Reset(client);
+		Group_ResetClient(client);
 	}
 }
 

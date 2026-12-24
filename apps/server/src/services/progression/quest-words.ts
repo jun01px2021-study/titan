@@ -1,6 +1,10 @@
 // Daily contracts in the staff log (#1699): what one is made of, in words, and
 // what a change changed.
-import { dailyFrequency } from "@hype/contracts/daily-contract-rules";
+import {
+	DAILY_SCOPE_LABELS,
+	dailyFrequency,
+	dailyScope,
+} from "@hype/contracts/daily-contract-rules";
 import {
 	playerContractLawLabel,
 	playerContractTaskName,
@@ -29,6 +33,15 @@ function objectiveWords(code: string, quest: StoredQuest): string {
 		: playerContractLawLabel(code) || "none";
 }
 
+/** Who gets it: a group (#196), Titan+ members (#370) or every player. */
+function forWords({ plusOnly, scope }: StoredQuest): string {
+	const who = dailyScope(scope);
+	if (who !== "player") {
+		return `a ${DAILY_SCOPE_LABELS[who].toLowerCase()} together`;
+	}
+	return plusOnly ? "Titan+ members" : "everyone";
+}
+
 /** Every fact of a contract, in the order staff fill them in. */
 const factsOf = (code: string, quest: StoredQuest): [string, string][] => [
 	["words", `"${quest.description ?? ""}"`],
@@ -36,7 +49,7 @@ const factsOf = (code: string, quest: StoredQuest): [string, string][] => [
 	["goal", number(quest.points ?? 0)],
 	["difficulty", isHard({ reward: quest.reward }) ? "hard" : "normal"],
 	["reward", rewardWords(quest)],
-	["for", quest.plusOnly ? "Titan+ members" : "everyone"],
+	["for", forWords(quest)],
 	["drops", dailyFrequency(quest.dropWeight)],
 	["time limit", quest.timeLimitHours ? `${quest.timeLimitHours} h` : "none"],
 	["starts", dateWords(quest.startsAt, "at once")],

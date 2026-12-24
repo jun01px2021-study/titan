@@ -51,6 +51,7 @@
 #define TITAN_EV_TEAMCONTRACTS_START_FLAGS (TitanEmit_ServerScoped)
 
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_GROUPQUEST "groupquest"
 #define TITAN_COUNTER_MISSION "mission"
 #define TITAN_COUNTER_QUEST "quest"
 

@@ -5,7 +5,10 @@
 import { isDeepStrictEqual } from "node:util";
 
 import type { HubReward } from "@hype/contracts/contracts-hub";
-import { dailyFrequency } from "@hype/contracts/daily-contract-rules";
+import {
+	dailyFrequency,
+	dailyScope,
+} from "@hype/contracts/daily-contract-rules";
 import type {
 	DailyContractForEdit,
 	DailyContractInput,
@@ -38,6 +41,7 @@ import {
 import { ProgressionAdminError, toQuestDto } from "./admin";
 import { moduleDescriptions, questRewards, ruleOf } from "./hub/hub-parts";
 import {
+	assertGroupRoom,
 	type BuiltQuest,
 	buildQuest,
 	type QuestBase,
@@ -77,6 +81,7 @@ export async function dailyContractForEdit(
 		id: String(quest._id),
 		pay: quest.pay ?? null,
 		plusOnly: quest.plusOnly ?? false,
+		scope: dailyScope(quest.scope),
 		startsAt: isoOrNull(quest.startsAt),
 		task: storedTask(codeOf(base), quest),
 		timeLimitHours: quest.timeLimitHours ?? null,
@@ -117,6 +122,17 @@ export async function previewDailyContract(
 		rewardsWithPass: rewards(OPEN_PASS),
 		rule: ruleOf(def.code, shown.filter, await moduleDescriptions([def.code])),
 	};
+}
+
+/** One of a group that is on counts against their limit (#196). */
+async function checkGroupRoom(
+	id: StoredQuest["_id"] | null,
+	{ enabled, scope }: Pick<StoredQuest, "enabled" | "scope">,
+	session: Session
+): Promise<void> {
+	if (enabled && dailyScope(scope) !== "player") {
+		await assertGroupRoom(id, session);
+	}
 }
 
 /** `retired` only ever goes away here: a contract that is on can drop. */
@@ -185,6 +201,7 @@ export function createDailyContract(
 	return withTransaction(async (session) => {
 		const base = await baseOf(input, session);
 		const built = await buildQuest(input, base);
+		await checkGroupRoom(null, built.quest, session);
 		const quest = { ...built.quest, _id: new mongoose.Types.ObjectId() };
 		await QuestModel.create([{ ...quest, editedAt: new Date() }], { session });
 		await saveDef(quest._id, built, session);
@@ -206,6 +223,7 @@ export function updateDailyContract(
 	return withTransaction(async (session) => {
 		const base = await questBase(id, session);
 		const built = await buildQuest(input, base);
+		await checkGroupRoom(base.quest._id, built.quest, session);
 		await keepHeld(base, built, session);
 		const quest: StoredQuest = { ...base.quest, ...built.quest };
 		await QuestModel.updateOne(
@@ -253,6 +271,7 @@ export function setDailyContractEnabled(
 		const base = await questBase(id, session);
 		if (enabled) {
 			assertCanDrop(base);
+			await checkGroupRoom(base.quest._id, { ...base.quest, enabled }, session);
 			await GameQuestDefModel.updateOne(
 				{ questId: id },
 				{ $set: { retired: false } },

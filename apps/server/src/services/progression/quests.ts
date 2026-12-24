@@ -34,7 +34,16 @@ interface QuestLean {
 	plusOnly?: boolean | null;
 	points?: number | null;
 	reward?: number | null;
+	scope?: string | null;
 	startsAt?: Date | null;
+}
+
+const GROUP_SCOPES = ["party", "server", "team"] as const;
+
+/** Nothing for a contract of one player, like rows from before #196. */
+function scopeOf({ scope }: QuestLean): Pick<QuestSummary, "scope"> {
+	const group = GROUP_SCOPES.find((known) => known === scope);
+	return group ? { scope: group } : {};
 }
 
 export const toQuestSummary = (q: QuestLean): QuestSummary => ({
@@ -45,6 +54,7 @@ export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 	points: q.points ?? 0,
 	reward: q.reward ?? 0,
 	...(q.plusOnly && { plusOnly: true }),
+	...scopeOf(q),
 	...((q.startsAt || q.endsAt) && {
 		endsAt: isoOrNull(q.endsAt),
 		startsAt: isoOrNull(q.startsAt),

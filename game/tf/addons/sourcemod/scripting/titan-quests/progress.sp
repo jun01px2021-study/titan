@@ -73,6 +73,10 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 			completed = true;
 		}
 	}
+	if (Group_OnLaw(client, code, amount, client2, extra))
+	{
+		completed = true;
+	}
 	if (hint[0] != '\0')
 	{
 		Titan_HintShow(client, hint, "Daily Contract");

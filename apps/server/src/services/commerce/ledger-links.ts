@@ -68,6 +68,7 @@ const OWN_PAGES: Record<string, string> = {
 const OWN_REASONS: readonly (readonly [string, string])[] = [
 	["game:quests.", "/contracts/daily"],
 	["site:quests.", "/contracts/daily"],
+	["site:groupquests.", "/contracts/daily"],
 	["game:battlepass.", "/battlepass"],
 	["site:battlepass.", "/battlepass"],
 	["game:contracts.", "/contracts"],

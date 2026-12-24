@@ -36,6 +36,15 @@ const questSchema = new Schema(
 		/** Removed by staff: never listed or dropped again, held copies stay. */
 		removedAt: { type: Date },
 		reward: { default: 0, type: Number }, // quest_reward (10 = HARD)
+		/**
+		 * Who fills it (#196): one player, or everyone on a server, in a team or
+		 * in a party together. Rows from before this field are for one player.
+		 */
+		scope: {
+			default: "player",
+			enum: ["player", "server", "team", "party"],
+			type: String,
+		},
 		/** Drops from this moment. Unset: at once. */
 		startsAt: { type: Date },
 		/** What staff picked in the editor (`dailyTaskSchema`); `filter` is built from it. */
@@ -47,6 +56,7 @@ const questSchema = new Schema(
 );
 questSchema.plugin(legacyPlugin);
 questSchema.index({ enabled: 1, description: 1 });
+questSchema.index({ scope: 1, enabled: 1 });
 
 export const QuestModel = defineModel("Quest", questSchema);
 export type Quest = InferSchemaType<typeof questSchema>;

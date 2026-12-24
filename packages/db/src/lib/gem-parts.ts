@@ -59,6 +59,7 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	"game:teamcontracts.complete",
 	"legends.loot",
 	"season.reward",
+	"site:groupquests.completed",
 	// Demo data only.
 	"seed.demo",
 ]);

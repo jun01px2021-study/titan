@@ -63,6 +63,8 @@ export const SNAPSHOT_SECTIONS = {
 		owner: "presentation-gamemodes",
 		visibility: "public",
 	},
+	/** Own part of the group contracts of the server, team and party (#196). */
+	groupQuests: { hotPaths: [], owner: "quests-law", visibility: "private" },
 	inventory: { hotPaths: [], owner: "items", visibility: "private" },
 	loadout: { hotPaths: [], owner: "items", visibility: "public" },
 	plus: { hotPaths: [], owner: "presentation-gamemodes", visibility: "public" },
@@ -133,6 +135,7 @@ export const SERVER_SECTIONS = {
 	eventEffects: "presentation-gamemodes",
 	/** Event hosts on this server while their event runs (#836). */
 	eventhosts: "server-admin",
+	groupQuests: "quests-law",
 	/** Salted hashes of banned IPs (official servers only). */
 	ipbans: "server-admin",
 	law: "quests-law",
@@ -162,6 +165,7 @@ export const COUNTER_PREFIXES = {
 	debug: "foundation",
 	/** Farm perk time used, and time stood as a target, on the Idle server (#1754). */
 	farmtime: "farm",
+	groupquest: "quests-law",
 	mission: "quests-law",
 	playtime: "players-chat",
 	quest: "quests-law",

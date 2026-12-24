@@ -11,8 +11,8 @@ import { offerQuest } from "./quest-offers";
 import { QUEST_STATUS, type QuestOwner } from "./quest-rows";
 import { plusWords } from "./quest-text";
 
-/** The quests that can drop at `at`, for normal and Titan+ ones alike. */
-export const droppableAt = (at: Date) => ({
+/** The quests that are on at `at`, of one player or of a group (#196). */
+export const openAt = (at: Date) => ({
 	$and: [
 		{ $or: [{ startsAt: null }, { startsAt: { $lte: at } }] },
 		{ $or: [{ endsAt: null }, { endsAt: { $gt: at } }] },
@@ -20,6 +20,16 @@ export const droppableAt = (at: Date) => ({
 	enabled: true,
 	points: { $gt: 0 },
 	removedAt: null,
+});
+
+/**
+ * The quests that can drop at `at`, for normal and Titan+ ones alike. A group
+ * fills its own together, so nobody gets one of those. Rows from before
+ * `scope` have none and are for one player.
+ */
+export const droppableAt = (at: Date) => ({
+	...openAt(at),
+	scope: { $in: [null, "player"] },
 });
 
 interface PickedQuest {

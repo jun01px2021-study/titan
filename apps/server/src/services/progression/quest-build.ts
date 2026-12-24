@@ -3,6 +3,7 @@
 // the quest around it. Errors read as sentences for staff.
 import {
 	DAILY_DROP_WEIGHT,
+	type DailyScope,
 	dailyGoalRange,
 } from "@hype/contracts/daily-contract-rules";
 import type {
@@ -10,8 +11,15 @@ import type {
 	DailyTask,
 } from "@hype/contracts/daily-contracts";
 import { GameQuestDefModel, type mongoose, QuestModel } from "@hype/db";
-import { QUESTS, type QuestReward } from "@hype/game-contract";
+import {
+	GROUP_QUESTS,
+	GROUP_SCOPES,
+	LawFilterSchema,
+	QUESTS,
+	type QuestReward,
+} from "@hype/game-contract";
 
+import { isPersonalRule } from "../game/quests-law/group-defs";
 import { isHard } from "../game/quests-law/quest-rows";
 import { canBeDone } from "../game/quests-law/quest-text";
 import { buildTasks } from "../player-contracts/law";
@@ -25,6 +33,7 @@ export interface StoredQuest extends QuestDoc {
 	filter?: unknown;
 	pay?: QuestReward | null;
 	plusOnly?: boolean | null;
+	scope?: string | null;
 	startsAt?: Date | null;
 	task?: unknown;
 	timeLimitHours?: number | null;
@@ -136,10 +145,56 @@ export interface BuiltQuest {
 		plusOnly: boolean;
 		points: number;
 		reward: number;
+		scope: DailyScope;
 		startsAt: Date | null;
 		task: unknown;
 		timeLimitHours: number | null;
 	};
+}
+
+const groupError = (code: string, message: string) =>
+	new ProgressionAdminError(400, code, message);
+
+/** Whether a group contract may be on next to the others (#196). */
+export async function assertGroupRoom(
+	id: Id | null,
+	session?: mongoose.ClientSession
+): Promise<void> {
+	const others = await QuestModel.countDocuments(
+		{
+			...(id && { _id: { $ne: id } }),
+			enabled: true,
+			removedAt: null,
+			scope: { $in: [...GROUP_SCOPES] },
+		},
+		{ session }
+	);
+	if (others >= GROUP_QUESTS.maxActive) {
+		throw groupError(
+			"GROUP_LIMIT",
+			`At most ${GROUP_QUESTS.maxActive} group contracts can be on. Turn one off first.`
+		);
+	}
+}
+
+/** What a group cannot fill together: a rule that follows one player's life. */
+function assertGroupRule(input: DailyContractInput, filter: unknown): void {
+	if (input.scope === "player") {
+		return;
+	}
+	if (input.plusOnly) {
+		throw groupError(
+			"GROUP_PLUS",
+			"A group contract is for everyone, not only for Titan+ members."
+		);
+	}
+	const rule = LawFilterSchema.safeParse(filter ?? {});
+	if (!rule.success || isPersonalRule(rule.data)) {
+		throw groupError(
+			"GROUP_RULE",
+			"A group cannot fill an objective with a streak or a time limit. Choose another one."
+		);
+	}
 }
 
 /** `base`: the contract being edited or copied; null for a new one. */
@@ -157,6 +212,7 @@ export async function buildQuest(
 			"Nobody can finish this objective in its game mode. Choose another one."
 		);
 	}
+	assertGroupRule(input, objective.filter);
 	return {
 		def: {
 			code: objective.code,
@@ -173,6 +229,7 @@ export async function buildQuest(
 			plusOnly: input.plusOnly,
 			points: input.goal,
 			reward: rewardOf(input.hard, base),
+			scope: input.scope,
 			startsAt: input.startsAt,
 			task: objective.task,
 			timeLimitHours: input.timeLimitHours,

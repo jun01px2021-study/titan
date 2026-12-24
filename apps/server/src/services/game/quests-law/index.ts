@@ -8,6 +8,7 @@
 //   `sidequests.start` and `sidequests.complete` [value];
 // - counter prefixes `quest` (progress, completion, rewards, drop check) and
 //   `mission` (team mission contributions, audit);
+// - group contracts of a server, team or party (#196, ./group-register.ts);
 // - the reward kernel's `battlepassXp` handler (level-up loop + level items);
 // - the quest drop check on `session.start` (chained after the foundation's
 //   handler, same transaction);
@@ -40,6 +41,7 @@ import {
 import { registerRewardHandler } from "../core/rewards";
 import { grantBattlepassXp, loadBattlepassSection } from "./battlepass";
 import { loadLawServerSection } from "./catalog";
+import { registerGroupQuests } from "./group-register";
 import { applyMissionCounters, completeMission } from "./missions";
 import {
 	applyQuestCounters,
@@ -93,6 +95,7 @@ export function register(): void {
 	registerCounterPrefix("mission", (ctx, entries) =>
 		applyMissionCounters(ctx, entries)
 	);
+	registerGroupQuests();
 
 	registerRewardHandler("battlepassXp", grantBattlepassXp);
 	chainSessionStartDropCheck();

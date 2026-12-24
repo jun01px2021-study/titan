@@ -366,8 +366,32 @@ export const HubContractSchema = z.object({
 });
 export type HubContract = z.infer<typeof HubContractSchema>;
 
+/**
+ * A contract a server, a team or a party fills together (#196). `progress` is
+ * the group's, `mine` the viewer's part; who adds `minPart` is paid, once a day.
+ * `endsAt` null: in no party. `place`: the server of `progress`, if any.
+ */
+export const HubGroupSchema = z.object({
+	description: z.string(),
+	endsAt: iso.nullable(),
+	goal: z.number().int().min(1),
+	hard: z.boolean(),
+	id: z.string(),
+	mine: z.number().int().min(0),
+	minPart: z.number().int().min(1),
+	paid: z.boolean(),
+	place: z.string().nullable(),
+	progress: z.number().int().min(0),
+	rewards: z.array(HubRewardSchema),
+	rule: LawRuleSchema,
+	scope: z.enum(["server", "team", "party"]),
+	team: z.enum(["red", "blue"]).nullable(),
+});
+export type HubGroup = z.infer<typeof HubGroupSchema>;
+
 export const ContractsHubSchema = z.object({
 	contracts: z.array(HubContractSchema),
+	groups: z.array(HubGroupSchema).optional(),
 	jobs: z.object({
 		/** When the board restocks next (the `restock-contracts` job). */
 		nextRestockAt: iso,
