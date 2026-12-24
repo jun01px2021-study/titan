@@ -19,8 +19,8 @@ import taunt_dances
 
 PARTS = ("mdl", "vvd", "dx90.vtx")
 # Our file name -> the class, and the file with the movement below <own>. floss_scout_v2.mdl is the Floss of
-# "MEDIC is DEAD" (gamebanana.com/mods/388986, CC BY 4.0), cut to a clean loop.
-DANCES = {"floss_scout_v3": ("scout", "models/titan/taunts/floss_scout_v2.mdl")}
+# "MEDIC is DEAD" (gamebanana.com/mods/388986, CC BY 4.0), cut to a clean loop. v3 is a test file on the FastDL.
+DANCES = {"floss_scout_v4": ("scout", "models/titan/taunts/floss_scout_v2.mdl")}
 # "taunt-dances/<slug>.json" (taunt_dances.py) -> the classes that dance it: "<slug>_<class>_v1".
 MOVES = {
     "moonwalk": ("scout", "spy"),
