@@ -2,8 +2,13 @@ import type {
 	ChatAuthor,
 	ChatChannel,
 	ChatMessage,
+	ChatViewers,
 } from "@hype/contracts/chat";
-import { channelMark } from "@hype/contracts/chat-view";
+import {
+	channelMark,
+	membersLabel,
+	unnamedLabel,
+} from "@hype/contracts/chat-view";
 import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -118,14 +123,65 @@ export function ChannelAvatar({
 	);
 }
 
-/** The header's online count; opens the list of who is in the channel. */
-export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
+function MemberRow({ member }: { member: ChatAuthor }) {
+	return (
+		<li>
+			<PlayerLink
+				className="flex items-center gap-2.5 rounded-lg px-1 py-1 outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+				steamId={member.steamId}
+			>
+				<span aria-hidden="true">
+					<AuthorAvatar author={member} className="size-6" />
+				</span>
+				<span className="min-w-0 truncate font-medium text-sm">
+					{member.name}
+				</span>
+			</PlayerLink>
+		</li>
+	);
+}
+
+/** Who has the server's chat open on the website, apart from the players. */
+function ViewerList({ viewers }: { viewers: ChatViewers }) {
+	const unnamed = unnamedLabel(viewers);
+	return (
+		<section aria-label="On the web" className="mt-2">
+			<p className="flex items-center gap-1.5 px-1 font-semibold text-muted-foreground text-xs">
+				<GlobeIcon aria-hidden="true" className="size-3.5" />
+				On the web
+			</p>
+			{/* Room at the top: the first person's hat stands above the row. */}
+			<ul className="space-y-0.5 pt-2">
+				{viewers.people.map((person) => (
+					<MemberRow key={person.steamId} member={person} />
+				))}
+			</ul>
+			{unnamed ? (
+				<p className="px-1 py-1 text-muted-foreground text-sm">{unnamed}</p>
+			) : null}
+		</section>
+	);
+}
+
+/**
+ * The header's online count, then how many more read the chat on the website;
+ * opens the list of who is in the channel.
+ */
+export function ChannelPlayersButton({
+	players,
+	viewers,
+}: {
+	players: ChatAuthor[];
+	/** None in Global, and from an older API. */
+	viewers?: ChatViewers;
+}) {
+	const watching = viewers?.count ?? 0;
 	return (
 		<Popover>
 			<PopoverTrigger
 				render={
 					<Button
-						aria-label={`Players in this channel: ${players.length}`}
+						aria-label={membersLabel(players.length, watching)}
 						className="h-9 gap-1.5 rounded-full px-3 text-foreground tabular-nums"
 						variant="ghost"
 					/>
@@ -133,33 +189,30 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 			>
 				<UsersIcon aria-hidden="true" />
 				{formatNumber(players.length)}
+				{watching > 0 ? (
+					<span className="flex items-center gap-1.5 text-muted-foreground">
+						<GlobeIcon aria-hidden="true" />
+						{formatNumber(watching)}
+					</span>
+				) : null}
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-72 rounded-xl p-3">
 				<p className="font-bold text-sm">In this channel</p>
-				{players.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						Nobody is playing here right now.
-					</p>
-				) : (
-					// Room at the top: the first player's hat stands above the row.
-					<ul className="-mx-1 -mt-2 max-h-72 space-y-0.5 overflow-y-auto pt-2">
-						{players.map((player) => (
-							<li key={player.steamId}>
-								<PlayerLink
-									className="flex items-center gap-2.5 rounded-lg px-1 py-1 outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
-									steamId={player.steamId}
-								>
-									<span aria-hidden="true">
-										<AuthorAvatar author={player} className="size-6" />
-									</span>
-									<span className="min-w-0 truncate font-medium text-sm">
-										{player.name}
-									</span>
-								</PlayerLink>
-							</li>
-						))}
-					</ul>
-				)}
+				{/* Room at the top: the first player's hat stands above the row. */}
+				<div className="-mx-1 -mt-2 max-h-72 overflow-y-auto pt-2">
+					{players.length === 0 ? (
+						<p className="px-1 text-muted-foreground text-sm">
+							Nobody is playing here right now.
+						</p>
+					) : (
+						<ul className="space-y-0.5">
+							{players.map((player) => (
+								<MemberRow key={player.steamId} member={player} />
+							))}
+						</ul>
+					)}
+					{watching > 0 && viewers ? <ViewerList viewers={viewers} /> : null}
+				</div>
 			</PopoverContent>
 		</Popover>
 	);

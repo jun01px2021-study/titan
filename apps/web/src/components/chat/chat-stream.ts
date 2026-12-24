@@ -50,9 +50,12 @@ export function streamStale(
 	return lastCheck !== null && now - lastCheck > STREAM_WAKE_GAP_MS;
 }
 
-/** URL of the stream of `channel`, continuing from cursor `live` if known. */
+/**
+ * URL of the stream of `channel`, continuing from cursor `live` if known.
+ * `viewer`: a server's channel lists who reads it here (titantf/titan#842).
+ */
 export function streamUrl(channel: string, live: string | null): string {
-	const query = new URLSearchParams({ channel });
+	const query = new URLSearchParams({ channel, viewer: "1" });
 	if (live) {
 		query.set("live", live);
 	}
@@ -139,14 +142,15 @@ export function typingLabel(list: Typist[]): string | null {
  * The member list after a join or leave line. In Global (`global`) leaving a
  * server is not leaving: the player may still be on the website, so only the
  * next member list from the server takes them out. A hop and a combined line
- * ("5 players joined") do not say who is here: that member list does.
+ * ("5 players joined") do not say who is here: that member list does. A line
+ * about somebody on the website (`web`) is about no player.
  */
 export function applyPresence(
 	players: ChatAuthor[],
-	ev: Pick<ChatPresence, "author" | "count" | "kind">,
+	ev: Pick<ChatPresence, "author" | "count" | "kind" | "web">,
 	global = false
 ): ChatAuthor[] {
-	if (ev.kind === "hop" || ev.count) {
+	if (ev.kind === "hop" || ev.count || ev.web) {
 		return players;
 	}
 	const { steamId } = ev.author;

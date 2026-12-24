@@ -9,7 +9,7 @@ Owned by this domain. Contract source:
 
 ### `chat.message`
 
-A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`; a `crossChat` line (a public line, sent at the next tick) is relayed the same way while the `crossServerChat` flag is on and the player is not banned, gagged or muted on the network or over the relay cap, else kept local. A `bubble` line (the phrase of a chat bubble) is stored for moderation only: no chat shows it and it is never relayed.
+A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`; a `crossChat` line (a public line, sent at the next tick) is relayed the same way while the `crossServerChat` flag is on and the player is not banned, gagged or muted on the network or over the relay cap, else kept local. `GET /chat/messages` also gives a server, and only that server, a line without a sender when somebody opens its chat on the website (tag `titan.tf`, `services/chat/web-viewers.ts`). A `bubble` line (the phrase of a chat bubble) is stored for moderation only: no chat shows it and it is never relayed.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

@@ -160,8 +160,14 @@ export const playerSettingsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Change one or more settings; send only the keys that change. An unknown key or a value outside its limits is 400 VALIDATION_ERROR, a setting or option the player may not use is 403 SETTING_LOCKED with the `keys`, and in both cases nothing is saved. Answers the full settings after the write.",
+				"Change one or more settings; send only the keys that change. An unknown key or a value outside its limits is 400 VALIDATION_ERROR, a setting or option the player may not use is 403 SETTING_LOCKED with the `keys`, and a join message chat may not show is 400 INVALID_TEXT, and in every case nothing is saved. Answers the full settings after the write.",
 			errors: [
+				{
+					code: "INVALID_TEXT",
+					description:
+						"The join message has no {name}, a blocked word or colour codes; `message` says which",
+					status: 400,
+				},
 				{
 					code: "SETTING_LOCKED",
 					description:

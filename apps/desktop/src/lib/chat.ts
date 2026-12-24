@@ -128,14 +128,15 @@ export function unseenMaps(
  * The member list after a join or leave line (the website's `applyPresence`).
  * In Global (`global`) leaving a server is not leaving: the player may still
  * be on the website, so only the next member list takes them out. A hop and a
- * combined line ("5 players joined") leave it to that list as well.
+ * combined line ("5 players joined") leave it to that list as well. A line
+ * about somebody on the website (`web`, #842) is about no player.
  */
 export function applyPresence(
 	players: ChatAuthor[],
-	line: Pick<ChatPresence, "author" | "count" | "kind">,
+	line: Pick<ChatPresence, "author" | "count" | "kind" | "web">,
 	global: boolean
 ): ChatAuthor[] {
-	if (line.kind === "hop" || line.count) {
+	if (line.kind === "hop" || line.count || line.web) {
 		return players;
 	}
 	const { steamId } = line.author;
@@ -154,7 +155,7 @@ export function applyPresence(
  */
 export function membersAfter(
 	players: ChatAuthor[],
-	lines: readonly Pick<ChatPresence, "author" | "count" | "kind">[],
+	lines: readonly Pick<ChatPresence, "author" | "count" | "kind" | "web">[],
 	members: ChatAuthor[] | undefined,
 	global: boolean
 ): ChatAuthor[] {
@@ -170,8 +171,11 @@ export function membersAfter(
 
 /** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
 export function presenceText(
-	line: Pick<ChatPresence, "from" | "kind" | "serverName">
+	line: Pick<ChatPresence, "from" | "kind" | "serverName" | "web">
 ): string {
+	if (line.web) {
+		return "joined the chat from the web";
+	}
 	if (line.kind === "hop") {
 		return `moved from ${line.from} to ${line.serverName}`;
 	}

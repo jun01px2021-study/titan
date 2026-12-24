@@ -82,6 +82,49 @@ int Economy_RebirthEstimate(int milli, int pct)
 	return RoundToFloor(float(milli) * float(pct - 100) / 100.0);
 }
 
+/* --------------------------- multi-kills (#348) ---------------------------- */
+
+/** Most seconds between two kills of one multi-kill. */
+#define MULTIKILL_WINDOW 4.0
+/** A quad kill is the highest. */
+#define MULTIKILL_MAX 4
+
+/** A player's running multi-kill: who died (user ids) and when the last one did. */
+enum struct MultiKill
+{
+	int count;
+	float lastAt;
+	int victims[MULTIKILL_MAX];
+}
+
+/**
+ * Counts a kill at `now` and returns how many players the multi-kill holds, 0
+ * when this kill adds nothing: the same victim again, or more after a quad kill
+ * (a new one starts when the window has run out). Those do not keep it running.
+ */
+int MultiKill_Add(MultiKill streak, int victim, float now)
+{
+	if (now < streak.lastAt || now - streak.lastAt > MULTIKILL_WINDOW)
+	{
+		streak.count = 0;
+	}
+	if (streak.count >= MULTIKILL_MAX)
+	{
+		return 0;
+	}
+	for (int i = 0; i < streak.count; i++)
+	{
+		if (streak.victims[i] == victim)
+		{
+			return 0;
+		}
+	}
+	streak.victims[streak.count] = victim;
+	streak.count++;
+	streak.lastAt = now;
+	return streak.count;
+}
+
 /* --------------------------------- boosts ---------------------------------- */
 
 /** "2X" / "+50％" / "1.25X" label of a bonus ×100. */

@@ -1,5 +1,5 @@
 // Tests of titan-economy's pure logic (titan-economy/pure.sp): counter keys,
-// milli-XP, the AFK share, boost labels, supercharge tiers and the display
+// milli-XP, the AFK share, multi-kills, boost labels, supercharge tiers and the display
 // formatting. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -29,6 +29,7 @@ public void OnPluginStart()
 	Tests_Run("counter keys", Test_CounterKeys);
 	Tests_Run("Economy_ReasonLabel", Test_ReasonLabel);
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
+	Tests_Run("MultiKill_Add (#348)", Test_MultiKill);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
 	Tests_Run("Boosts_RoundLeft", Test_RoundLeft);
@@ -89,6 +90,22 @@ void Test_RebirthEstimate()
 	AssertEq("2.5x", Economy_RebirthEstimate(1000, 250), 1500);
 	AssertEq("nothing earned", Economy_RebirthEstimate(0, 300), 0);
 	AssertEq("rounds down", Economy_RebirthEstimate(325, 150), 162);
+}
+
+void Test_MultiKill()
+{
+	MultiKill streak;
+	AssertEq("first kill", MultiKill_Add(streak, 11, 100.0), 1);
+	AssertEq("same victim again", MultiKill_Add(streak, 11, 101.0), 0);
+	AssertEq("double, at the end of the window", MultiKill_Add(streak, 12, 104.0), 2);
+	AssertEq("an earlier victim again", MultiKill_Add(streak, 11, 105.0), 0);
+	AssertEq("triple", MultiKill_Add(streak, 13, 107.0), 3);
+	AssertEq("quad, in the same moment", MultiKill_Add(streak, 14, 107.0), 4);
+	AssertEq("nothing after a quad", MultiKill_Add(streak, 15, 108.0), 0);
+	AssertEq("a new one after the window", MultiKill_Add(streak, 11, 111.5), 1);
+	AssertEq("a repeat kill does not keep it running", MultiKill_Add(streak, 11, 114.0), 0);
+	AssertEq("too late for a double", MultiKill_Add(streak, 12, 116.0), 1);
+	AssertEq("the clock starts over with the map", MultiKill_Add(streak, 13, 5.0), 1);
 }
 
 void Test_LevelText()

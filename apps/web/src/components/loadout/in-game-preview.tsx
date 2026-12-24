@@ -1,8 +1,8 @@
 "use client";
 
 // The live preview of the Titan+ In-game card (Loadout, Site part).
-// "Screen": the chat line with your tag, the level HUD and the target HUD in
-// your colour, as the Titan plugins print them
+// "Screen": your join message, the chat line with your tag, the level HUD and
+// the target HUD in your colour, as the Titan plugins print them
 // (components/tf2-scene/screen/lines.ts). "Trail": your merc running with
 // your Titan+ trail (components/tf2-scene/merc). It turns to the trail when a
 // trail setting changes.
@@ -13,11 +13,13 @@ import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
 import type { TrailType } from "@/components/tf2-scene/merc/trail";
 import {
 	hudColor,
+	joinMessageRuns,
 	levelHudLines,
 	SHOWN_PREFIXES,
 	sayLineRuns,
 	type Team,
 	targetHudLines,
+	teamTag,
 } from "@/components/tf2-scene/screen/lines";
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { Tf2Screen } from "@/components/tf2-scene/screen/tf2-screen";
@@ -71,17 +73,35 @@ export function InGamePreview({
 	const color = hudColor(player.plus, rgb);
 	const opacity =
 		player.plus && alpha ? Number.parseInt(alpha, 16) / 255 : undefined;
+	const shared = {
+		color: String(values.customTitleColor),
+		tag: String(values.customTitle),
+	};
+	const own =
+		team === "red"
+			? {
+					color: String(values.customTitleRedColor),
+					tag: String(values.customTitleRed),
+				}
+			: {
+					color: String(values.customTitleBluColor),
+					tag: String(values.customTitleBlu),
+				};
+	const chatPlayer = {
+		customTag: shared.tag,
+		customTagColor: shared.color,
+		level: player.level,
+		name: player.name,
+		plus: player.plus,
+		prefix,
+		prefixColor: String(values.chatPrefixColor),
+		team,
+	};
+	const join = player.plus
+		? joinMessageRuns(chatPlayer, String(values.joinMessage))
+		: [];
 	const chat = sayLineRuns(
-		{
-			customTag: String(values.customTitle),
-			customTagColor: String(values.customTitleColor),
-			level: player.level,
-			name: player.name,
-			plus: player.plus,
-			prefix,
-			prefixColor: String(values.chatPrefixColor),
-			team,
-		},
+		player.plus ? { ...chatPlayer, ...teamTag(shared, own) } : chatPlayer,
 		"gg"
 	);
 	const level =
@@ -123,8 +143,8 @@ export function InGamePreview({
 			</div>
 			{view === "screen" ? (
 				<Tf2Screen
-					chat={[chat]}
-					label="In-game preview: your chat line, level HUD and target HUD"
+					chat={join.length > 0 ? [join, chat] : [chat]}
+					label="In-game preview: your chat lines, level HUD and target HUD"
 					levelHud={{ color, lines: level }}
 					targetHud={{ color, lines: target, opacity }}
 				/>

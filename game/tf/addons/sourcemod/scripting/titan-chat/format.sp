@@ -1,6 +1,6 @@
 // titan-chat: name and prefix formatting (legacy titan/chat/stock.sp:
 // FormatChatRank, FormatDodgeballSkillRating, FormatName, FormatNameDye,
-// FormatChatSymbol). Names are inserted with %N / %s, never as a format.
+// FormatChatSymbol). The Titan+ tag is custom-tag.sp. Names are inserted with %N / %s, never as a format.
 
 static const char g_sTierColors[][] = { "B0C3D9", "5E98D9", "4B69FF", "8847FF", "D32CE6", "EB4B4B" };
 
@@ -87,29 +87,6 @@ void Format_NameDye(int client, char[] out, int maxlen)
 }
 
 /**
- * The Titan+ custom title in front of the name. Every role icon (staff star,
- * Titan+ heart, Contributor diamond) comes from the API (adminbadge.sp, #1241,
- * #1342), no longer from admin flags, so a player's hide settings (#1242) hold
- * on every server.
- */
-static void Format_Symbols(int client, char[] out, int maxlen)
-{
-	out[0] = '\0';
-	if (g_Cache[client].customTag[0] != '\0')
-	{
-		if (g_Cache[client].customTagColor[0] == '\0')
-		{
-			Format(out, maxlen, "%s%s%s ", out, C_WHITE, g_Cache[client].customTag);
-		}
-		else
-		{
-			Format(out, maxlen, "%s%s%s%s ", out, strlen(g_Cache[client].customTagColor) == 6 ? "\x07" : "\x08",
-				g_Cache[client].customTagColor, g_Cache[client].customTag);
-		}
-	}
-}
-
-/**
  * Full display name: role icons (staff, Titan+, contributor: adminbadge.sp), symbols, front name tag,
  * birthday badge, dyed name, back name tag, sponsor star.
  * No title: the worn title floats over the head (titan-hud), never in chat (#945, #1241).
@@ -125,7 +102,7 @@ void Format_Name(int client, char[] out, int maxlen)
 	{
 		Format(name, sizeof(name), "%s%s", CHAT_BIRTHDAY_TAG, name);
 	}
-	Format_Symbols(client, symbols, sizeof(symbols));
+	CustomTag_Format(client, symbols, sizeof(symbols));
 	NameTags_Format(client, front, sizeof(front), back, sizeof(back));
 	AdminBadge_Icons(client, icons, sizeof(icons));
 	FormatEx(full, sizeof(full), "%s%s%s%s%s%s", Cache_IsSponsor(client) ? C_SPONSOR ... "★ Sponsor " : "", icons, symbols, front,

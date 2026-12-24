@@ -105,8 +105,11 @@ export function originText(msg: ChatMessage, showServer: boolean): string {
 
 /** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
 export function presenceText(
-	ev: Pick<ChatPresence, "from" | "kind" | "serverName">
+	ev: Pick<ChatPresence, "from" | "kind" | "serverName" | "web">
 ): string {
+	if (ev.web) {
+		return "joined the chat from the web";
+	}
 	if (ev.kind === "hop") {
 		return `moved from ${ev.from} to ${ev.serverName}`;
 	}

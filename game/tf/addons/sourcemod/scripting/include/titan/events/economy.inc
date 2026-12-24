@@ -27,6 +27,7 @@
 
 // ---- XP reasons (counter key xp:<reason>, base milli-XP) ----
 #define TITAN_XP_ASSIST "xp:assist"
+#define TITAN_XP_DOUBLE_KILL "xp:doubleKill"
 #define TITAN_XP_ENDGAME_ITEM "xp:endgameItem"
 #define TITAN_XP_EPISODE_COMPLETED "xp:episodeCompleted"
 #define TITAN_XP_GIANT_ASSIST "xp:giantAssist"
@@ -35,12 +36,14 @@
 #define TITAN_XP_MISSION_COMPLETED "xp:missionCompleted"
 #define TITAN_XP_ODDITY "xp:oddity"
 #define TITAN_XP_PIN_KNOCKED "xp:pinKnocked"
+#define TITAN_XP_QUAD_KILL "xp:quadKill"
 #define TITAN_XP_REVIVE "xp:revive"
 #define TITAN_XP_ROBOT_ASSIST "xp:robotAssist"
 #define TITAN_XP_ROBOT_KILL "xp:robotKill"
 #define TITAN_XP_ROUND_COMPLETE "xp:roundComplete"
 #define TITAN_XP_ROUND_WON "xp:roundWon"
 #define TITAN_XP_TANK_DESTROYED "xp:tankDestroyed"
+#define TITAN_XP_TRIPLE_KILL "xp:tripleKill"
 #define TITAN_XP_WAVE_COMPLETED "xp:waveCompleted"
 #define TITAN_XP_WAVE_FINISHED "xp:waveFinished"
 #define TITAN_XP_ZOMBIE_ASSIST "xp:zombieAssist"

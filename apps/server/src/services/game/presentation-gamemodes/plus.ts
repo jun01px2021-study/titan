@@ -8,6 +8,8 @@
 // The chat tag is one value (#1166): `!tag` here and the website's Custom
 // Title (`/api/core/player-settings` `customTitle`) both write
 // `Profile.customTitle`, and the `plus` section reads it back to the game.
+// The tags of one team (#369) and the join message (#375) are set on the
+// website only; the section carries them the same way.
 import {
 	PLAYER_SETTINGS,
 	type PlayerSetting,
@@ -28,6 +30,7 @@ import {
 	type PlusSetPayload,
 } from "@hype/game-contract";
 
+import { shownJoinMessage } from "../../core/join-message";
 import type { EventCtx } from "../core/registry";
 import type { GameProfile } from "../core/types";
 import {
@@ -258,6 +261,10 @@ function hex(v: unknown, alpha = false): string {
 		: "";
 }
 
+/** A stored chat tag, no longer than the game takes it. */
+const tag = (v: unknown): string =>
+	typeof v === "string" ? v.slice(0, PLUS_TAG_MAX) : "";
+
 /** Deterministic `plus` section body. */
 export async function loadPlus(
 	steamId: string,
@@ -270,11 +277,13 @@ export async function loadPlus(
 	const trailType = Number(profile?.trailType ?? 0);
 	return PlusSectionSchema.parse({
 		chatPrefixColor: hex(profile?.chatPrefixColor),
-		customTitle:
-			typeof profile?.customTitle === "string"
-				? profile.customTitle.slice(0, PLUS_TAG_MAX)
-				: "",
+		customTitle: tag(profile?.customTitle),
+		customTitleBlu: tag(profile?.customTitleBlu),
+		customTitleBluColor: hex(profile?.customTitleBluColor),
 		customTitleColor: hex(profile?.customTitleColor),
+		customTitleRed: tag(profile?.customTitleRed),
+		customTitleRedColor: hex(profile?.customTitleRedColor),
+		joinMessage: shownJoinMessage(profile?.joinMessage),
 		lostTrails: lostTrailsBody(doc?.lostTrails),
 		targetHudColor: hex(profile?.gameSettings?.targetHudColor, true),
 		trailColor: hex(profile?.trailColor),

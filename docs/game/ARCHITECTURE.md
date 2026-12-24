@@ -1670,7 +1670,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |
 | `spells` | store | private | `items[{function, kind}]` (#1681: the Halloween spells that are on, one per kind, sorted by function; a spell ends when the player has been on none of our servers for more than 600 s) |
 | `cosmetics` | presentation-gamemodes | public | `skins{scout…spy}, bodyColor{r,g,b}, respawnEffect` |
-| `plus` | presentation-gamemodes | public | `customTitle, customTitleColor, trailType, trailColor, lostTrails{lFoot,rFoot,lHand,rHand,back,special}, targetHudColor` |
+| `plus` | presentation-gamemodes | public | `customTitle, customTitleColor, customTitle{Red,Blu}, customTitle{Red,Blu}Color, joinMessage, trailType, trailColor, lostTrails{lFoot,rFoot,lHand,rHand,back,special}, targetHudColor` |
 | `dodgeball` | presentation-gamemodes | public | `sr, seasonHigh, topSpeed` (season 2) |
 
 Hot paths (§7.2) that handlers may patch without a rev bump: `profile.score`, `profile.level`,

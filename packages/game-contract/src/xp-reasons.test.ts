@@ -22,6 +22,25 @@ describe("defineXpReasons", () => {
 		});
 	});
 
+	it("caps the multi-kill bonuses below what the kill cap allows (#348)", () => {
+		const { doubleKill, kill, quadKill, tripleKill } = ECONOMY_XP_REASONS;
+		expect(doubleKill).toMatchObject({
+			capPerDay: 75_000_000,
+			capPerMinute: 225_000,
+		});
+		expect(tripleKill).toMatchObject({
+			capPerDay: 60_000_000,
+			capPerMinute: 300_000,
+		});
+		expect(quadKill).toMatchObject({
+			capPerDay: 45_000_000,
+			capPerMinute: 315_000,
+		});
+		expect(
+			doubleKill.capPerMinute + tripleKill.capPerMinute + quadKill.capPerMinute
+		).toBeLessThan(kill.capPerMinute);
+	});
+
 	it("describes the base XP, with the optional note", () => {
 		expect(SEASONAL_XP_REASONS.escaped.description).toBe(
 			"Slender Fortress: escaped as RED. Base 50 XP."

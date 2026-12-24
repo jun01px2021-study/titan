@@ -5,11 +5,13 @@ import {
 	fakeItemRuns,
 	formatNumber,
 	hudColor,
+	joinMessageRuns,
 	levelBar,
 	levelHudLines,
 	progression,
 	sayLineRuns,
 	targetHudLines,
+	teamTag,
 } from "./lines";
 
 const text = (runs: { text: string }[]) => runs.map((run) => run.text).join("");
@@ -66,6 +68,33 @@ describe("chat line", () => {
 		const runs = sayLineRuns({ ...player, prefix: -1 }, "gg");
 		expect(text(runs)).toBe("❤Pyro Main Ann : gg");
 		expect(runs.at(-1)).toEqual({ color: "#FFFFFF", text: "gg" });
+	});
+	test("a team's own tag, with the shared one for what it leaves empty", () => {
+		const shared = { color: "ff8800", tag: "Pyro Main" };
+		expect(teamTag(shared, { color: "", tag: "" })).toEqual({
+			customTag: "Pyro Main",
+			customTagColor: "ff8800",
+		});
+		expect(teamTag(shared, { color: "", tag: "Red Pyro" })).toEqual({
+			customTag: "Red Pyro",
+			customTagColor: "ff8800",
+		});
+		expect(teamTag(shared, { color: "00ff00", tag: "" })).toEqual({
+			customTag: "Pyro Main",
+			customTagColor: "00ff00",
+		});
+	});
+	test("a join message: the styled name in white, no prefix", () => {
+		const runs = joinMessageRuns(player, "Hide, {name} is here!");
+		expect(runs).toEqual([
+			{ color: "#FFFFFF", text: "Hide, " },
+			{ color: "#EF4293", text: "❤" },
+			{ color: "#FF8800", text: "Pyro Main " },
+			{ color: "#FFFFFF", text: "Ann" },
+			{ color: "#FFFFFF", text: " is here!" },
+		]);
+		expect(joinMessageRuns(player, "Hello")).toEqual([]);
+		expect(joinMessageRuns(player, "")).toEqual([]);
 	});
 });
 

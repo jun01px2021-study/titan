@@ -217,10 +217,8 @@ export const CHANGES: readonly {
 				"building",
 			],
 			["Faction wars and resources", "later"],
-			[
-				"A birthday package every year, gifts from your faction, a join message",
-				"building",
-			],
+			["A birthday package every year, gifts from your faction", "building"],
+			["A join message of your own with Titan+", "live"],
 			[
 				"Strikes: three and it's permanent, each one expires after six months",
 				"building",

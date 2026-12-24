@@ -26,7 +26,8 @@
 //   misses them.
 // - Joins, leaves and hops of the public servers come the same way
 //   (titantf/titan#1569, chat/player-lines.ts), never to a server they are
-//   about: it shows its own.
+//   about: it shows its own. A server does hear who opened its own chat on
+//   the website (titantf/titan#842, chat/web-viewers.ts), and only that one.
 // - A public line that mentions a player ("@kiwi") is stored with who that is
 //   (titantf/titan#1568, chat/mention-people.ts); the relayed line lists in
 //   `mentions` whom the plugin tells "X has mentioned you.". In `styled` the
@@ -161,6 +162,8 @@ export interface GameChatLine {
 
 /** White, the colour of plain chat text (after the grey server tag). */
 const WHITE = "\u0007FFFFFF";
+/** The tag of a line about somebody on the website (titantf/titan#842). */
+const WEB_TAG = "titan.tf";
 /** What titan-chat puts before a relayed line besides the server's name. */
 const SERVER_TAG_BYTES = byteLength(`\u0001${WHITE}() \u0001`);
 
@@ -300,20 +303,29 @@ async function toMapLine(row: MapLineRow): Promise<GameChatLine[]> {
 	];
 }
 
-/** "(Global) Kiwi moved from SG - x10 to HK - x1000". */
+/**
+ * "(Global) Kiwi moved from SG - x10 to HK - x1000", or in the server's own
+ * chat "(titan.tf) Kiwi joined the chat from the web" (titantf/titan#842).
+ */
 async function toPlayerLine(row: PlayerLineRow): Promise<GameChatLine[]> {
 	const message = stripGameMarkup(await playerLineText(row));
-	return message ? [systemLine(row, { message, tag: "Global" })] : [];
+	const tag = row.web ? WEB_TAG : "Global";
+	return message ? [systemLine(row, { message, tag })] : [];
 }
+
+/** A join of a server's web chat is for that server, the others for the rest. */
+const hearsPlayerLine = (server: GameServerCtx, row: PlayerLineRow): boolean =>
+	row.web
+		? row.channel === server.address
+		: row.relayed === true &&
+			row.channel !== server.address &&
+			row.fromChannel !== server.address;
 
 /** Whether a live event is a line for `server`. */
 const hears = (server: GameServerCtx, { event }: ChatLiveEntry): boolean =>
 	(event.kind === "message" && relays(server, event.row)) ||
 	(event.kind === "mapLine" && event.row.channel !== server.address) ||
-	(event.kind === "presence" &&
-		event.row.relayed === true &&
-		event.row.channel !== server.address &&
-		event.row.fromChannel !== server.address);
+	(event.kind === "presence" && hearsPlayerLine(server, event.row));
 
 /** The line of a live event, built once for every listening server. */
 const lineOf = (entry: ChatLiveEntry): Promise<GameChatLine[]> =>

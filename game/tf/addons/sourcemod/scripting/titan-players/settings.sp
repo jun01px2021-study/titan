@@ -164,10 +164,12 @@ static bool Settings_IsServed(int client, int def)
 		bool own;
 		return Settings_UpgradeOrder(client, own);
 	}
-	if (StrEqual(g_TitanSettings[def].key, "chatPrefixColor"))
+	char path[48], text[16];
+	Format(path, sizeof(path), "|%s|", g_TitanSettings[def].key);
+	if (StrContains("|chatPrefixColor|customTitleRed|customTitleRedColor|customTitleBlu|customTitleBluColor|joinMessage|", path) != -1)
 	{
-		char color[16];
-		return g_bApi && TitanAPI_GetString(client, "plus.chatPrefixColor", color, sizeof(color));
+		Format(path, sizeof(path), "plus.%s", g_TitanSettings[def].key);
+		return g_bApi && TitanAPI_GetString(client, path, text, sizeof(text));
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",

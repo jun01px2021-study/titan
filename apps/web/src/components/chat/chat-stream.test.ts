@@ -25,10 +25,10 @@ const author = (steamId: string, name = steamId) =>
 describe("stream url and data", () => {
 	test("channel is encoded, cursor only when known", () => {
 		expect(streamUrl("1.2.3.4:27015", null)).toBe(
-			"/api/chat/stream?channel=1.2.3.4%3A27015"
+			"/api/chat/stream?channel=1.2.3.4%3A27015&viewer=1"
 		);
 		expect(streamUrl("global", "b1.42")).toBe(
-			"/api/chat/stream?channel=global&live=b1.42"
+			"/api/chat/stream?channel=global&viewer=1&live=b1.42"
 		);
 	});
 
@@ -146,6 +146,11 @@ describe("players and cursors", () => {
 		expect(applyPresence([a], { author: a, count: 5, kind: "leave" })).toEqual([
 			a,
 		]);
+	});
+
+	test("somebody who opened the chat on the website is no player (#842)", () => {
+		const line = { author: author("1"), kind: "join", web: true } as const;
+		expect(applyPresence([], line)).toEqual([]);
 	});
 
 	test("cursor only moves forward", () => {

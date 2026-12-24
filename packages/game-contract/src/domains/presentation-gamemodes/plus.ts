@@ -1,6 +1,6 @@
-// Titan+ customisation (§13): chat tag and colour, custom trail, target HUD
-// colour and lost trails. The `plus` snapshot section, `plus.set` and
-// `plus.lostTrails.copy`.
+// Titan+ customisation (§13): chat tag and colour (one for both teams, or one
+// for each), join message, custom trail, target HUD colour and lost trails. The
+// `plus` snapshot section, `plus.set` and `plus.lostTrails.copy`.
 import { z } from "zod";
 
 import { cleanString, keyedShape, SteamId64 } from "../../common";
@@ -12,6 +12,9 @@ export const PLUS_TRAIL_TYPES = [0, 1, 2, 3] as const;
 
 /** Plus tag length (legacy `sTag[64]`). */
 export const PLUS_TAG_MAX = 63;
+
+/** Join message length, as of a Join Message item (#375). */
+export const PLUS_JOIN_MESSAGE_MAX = 64;
 
 /** Hex colour as the legacy commands accepted it (no '#', 1–6 digits, "" resets). */
 const HEX_RE = /^[0-9A-Fa-f]{0,6}$/;
@@ -41,7 +44,15 @@ export const PlusSectionSchema = z.object({
 	/** Colour of the chat prefix; empty for its own (#373). */
 	chatPrefixColor: z.string().max(6),
 	customTitle: z.string().max(PLUS_TAG_MAX),
+	/** The tag on BLU; empty for `customTitle` (#369). */
+	customTitleBlu: z.string().max(PLUS_TAG_MAX),
+	customTitleBluColor: z.string().max(6),
 	customTitleColor: z.string().max(6),
+	/** The tag on RED; empty for `customTitle` (#369). */
+	customTitleRed: z.string().max(PLUS_TAG_MAX),
+	customTitleRedColor: z.string().max(6),
+	/** Shown in chat when they join, with `{name}`; empty for none (#375). */
+	joinMessage: z.string().max(PLUS_JOIN_MESSAGE_MAX),
 	lostTrails: LostTrails,
 	targetHudColor: z.string().max(8),
 	trailColor: z.string().max(6),
@@ -51,7 +62,7 @@ export type PlusSection = z.infer<typeof PlusSectionSchema>;
 
 export const plusSection = defineSection({
 	description:
-		"Titan+ customisation: chat tag and colour, chat prefix colour, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle`) and titan-hud.",
+		"Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.",
 	domain: "presentation-gamemodes",
 	name: "plus",
 	schema: PlusSectionSchema,

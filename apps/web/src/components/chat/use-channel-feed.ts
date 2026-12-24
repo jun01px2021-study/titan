@@ -3,6 +3,7 @@
 import type {
 	ChatAuthor,
 	ChatMessage,
+	ChatViewers,
 	MessagesResponse,
 	OpenChannelResponse,
 } from "@hype/contracts/chat";
@@ -84,6 +85,8 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	const [loadingOlder, setLoadingOlder] = useState(false);
 	const [ready, setReady] = useState(false);
 	const [players, setPlayers] = useState<ChatAuthor[]>([]);
+	/** Who has the server's chat open on the website (none in Global). */
+	const [viewers, setViewers] = useState<ChatViewers | undefined>();
 	const [typists, setTypists] = useState<Typist[]>([]);
 	/** Players blocked while the channel is open: their lines leave it. */
 	const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -168,6 +171,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		setEmotes(data.emotes);
 		setHasMore(data.hasMore);
 		setPlayers(data.players);
+		setViewers(data.viewers);
 		readyRef.current = true;
 		setReady(true);
 	}, [openData, ready, opened]);
@@ -201,6 +205,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 			const { players: members } = data;
 			if (members) {
 				setPlayers(members);
+				setViewers(data.viewers);
 			}
 			appendFresh(freshEntries(data, seen.current), data.emotes);
 		},
@@ -312,7 +317,10 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 				appendFresh(unseenMessages([item], seen.current), newEmotes);
 			},
 			onMap: ({ item }) => appendFresh(unseenMaps([item], seen.current), {}),
-			onMembers: ({ players: members }) => setPlayers(members),
+			onMembers: (members) => {
+				setPlayers(members.players);
+				setViewers(members.viewers);
+			},
 			onPresence: ({ item }) => {
 				cursor.current.eventsAfter = item.at;
 				applyRead(eventsOnly([item]));
@@ -430,5 +438,6 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		status,
 		typists,
 		unread,
+		viewers,
 	};
 }

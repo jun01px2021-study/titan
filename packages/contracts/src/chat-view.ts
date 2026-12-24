@@ -190,6 +190,30 @@ export function pickerOrder(channels: readonly ChatChannel[]): ChatChannel[] {
 	return [...global, ...busy, ...quiet];
 }
 
+/** What the button that opens a channel's member list says (titantf/titan#842). */
+export function membersLabel(players: number, viewers: number): string {
+	const label = `Players in this channel: ${players}`;
+	return viewers > 0 ? `${label}, on the web: ${viewers}` : label;
+}
+
+/**
+ * The line under the people who read a server's chat on the website: how many
+ * more do, whose names are not shown. Null when everybody is in the list.
+ */
+export function unnamedLabel(viewers: {
+	count: number;
+	people: readonly unknown[];
+}): string | null {
+	const unnamed = viewers.count - viewers.people.length;
+	if (unnamed <= 0) {
+		return null;
+	}
+	if (viewers.people.length > 0) {
+		return `and ${unnamed} more`;
+	}
+	return unnamed === 1 ? "1 person" : `${unnamed} people`;
+}
+
 /** The dropdown shows its own search field when it lists more channels than this. */
 export const PICKER_SEARCH_ABOVE = 8;
 

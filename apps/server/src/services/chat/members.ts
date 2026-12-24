@@ -4,6 +4,7 @@
 // "on the website right now"). Opening a channel reads the list fresh; the
 // live stream and the fallback poll share one read per channel for
 // CHANNEL_MEMBERS_TTL_MS, so many viewers cost one query.
+import type { ChatViewers } from "@hype/contracts/chat";
 import { GLOBAL_CHAT_CHANNEL, ProfileModel } from "@hype/db";
 
 import { webOnlineFilter } from "../core/presence";
@@ -38,7 +39,7 @@ export async function channelMemberIds(
 	return [...new Set([...playing, ...web])];
 }
 
-const byName = (a: ChatAuthor, b: ChatAuthor) =>
+export const byName = (a: ChatAuthor, b: ChatAuthor) =>
 	a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
 	a.steamId.localeCompare(b.steamId);
 
@@ -73,6 +74,15 @@ const membersKey = (members: Member[]): string =>
 		.sort()
 		.join(",");
 
+/** What a list of web viewers is compared by. */
+interface ViewerList extends Pick<ChatViewers, "count"> {
+	people: Member[];
+}
+
+/** The same for the web viewers of a server channel (none in Global). */
+const viewersKey = (viewers: ViewerList | undefined): string =>
+	viewers ? ` web ${viewers.count} ${membersKey(viewers.people)}` : "";
+
 /**
  * The member list one stream's client shows: the last list it was sent, plus
  * the join and leave lines since (clients apply those themselves). A list is
@@ -86,8 +96,8 @@ export function memberView(global: boolean) {
 	let movedAt = Number.NEGATIVE_INFINITY;
 	return {
 		/** Whether to send `members`, read at `readAt` (ms); taken as sent when true. */
-		due(members: Member[], readAt: number): boolean {
-			const key = membersKey(members);
+		due(members: Member[], readAt: number, viewers?: ViewerList): boolean {
+			const key = membersKey(members) + viewersKey(viewers);
 			if (key === sent) {
 				// A shared read may be older than the last line: the next one tells.
 				const settled = readAt - movedAt >= CHANNEL_MEMBERS_TTL_MS;

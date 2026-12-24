@@ -55,6 +55,7 @@
 #include "titan-chat/nametags-pure.sp"
 #include "titan-chat/nametags.sp"
 #include "titan-chat/adminbadge.sp"
+#include "titan-chat/custom-tag.sp"
 #include "titan-chat/format.sp"
 #include "titan-chat/capture.sp"
 #include "titan-chat/mentions.sp"

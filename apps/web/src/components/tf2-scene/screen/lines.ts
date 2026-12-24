@@ -3,7 +3,8 @@
 // shows the same text and colours as the game:
 // - chat: titan-chat/format.sp (Format_Name) and say.sp (Say_Broadcast,
 //   Say_Divider). The prefix comes from @hype/contracts/chat-prefix-look, which
-//   the API draws website lines in game with.
+//   the API draws website lines in game with. Join messages:
+//   titan-chat/item-messages.sp (ItemMessages_Print).
 // - target HUD: titan-hud/target.sp, ranks from titan-hud/globals.sp.
 // - level HUD: titan-hud/level.sp (Level_Draw) and pure.sp.
 // - fake item: titan-plus/fakeitem.sp.
@@ -85,6 +86,34 @@ export function sayLineRuns(player: ChatPlayer, message: string): Run[] {
 		{ color: WHITE, text: " : " },
 		{ color: WHITE, text: message },
 	];
+}
+
+/** CustomTag_Format: what a team has not set is the shared title and colour. */
+export const teamTag = (
+	shared: { color: string; tag: string },
+	own: { color: string; tag: string }
+) => ({
+	customTag: own.tag.trim() || shared.tag,
+	customTagColor: own.color || shared.color,
+});
+
+/**
+ * ItemMessages_Print for the Titan+ join message: the name as chat shows it
+ * where the text says {name}, the rest in white. A player who joins is on no
+ * team yet, so the name is white too. Empty without a {name}.
+ */
+export function joinMessageRuns(player: ChatPlayer, message: string): Run[] {
+	const [first = "", ...rest] = message.trim().split("{name}");
+	if (rest.length === 0) {
+		return [];
+	}
+	const name = chatNameRuns({ ...player, prefix: -1 }).map((run, index, all) =>
+		index === all.length - 1 ? { ...run, color: WHITE } : run
+	);
+	return [
+		{ color: WHITE, text: first },
+		...rest.flatMap((text) => [...name, { color: WHITE, text }]),
+	].filter(({ text }) => text !== "");
 }
 
 /** Hud_FormatRanks for a player whose only rank is known from Titan+. */

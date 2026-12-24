@@ -4,8 +4,7 @@
  * takes and answers exactly these keys, and the settings pages and menus draw
  * their rows from it. Add a setting here first, then its stored path in
  * `apps/server/src/services/core/player-settings.ts`.
- * Not in the list: favourite servers (`/api/servers/favorites`), notification
- * and email choices (`/api/core/settings/notifications`, `/email`), profile
+ * Not in the list: favourite servers, notification and email choices, profile
  * text, and what belongs to one PC (TF2 folder, tray), which the launcher keeps.
  * Client code loads this file: import only import-free ones (zod-free.test.ts).
  */
@@ -29,6 +28,7 @@ import {
 	SIZE_SETTINGS,
 	TRADE_OFFER_SETTINGS,
 } from "./player-setting-types";
+import { PLUS_CHAT_SETTINGS } from "./plus-chat-settings";
 import { SITE_CHOICE_SETTINGS } from "./site-choice-settings";
 
 export {
@@ -333,6 +333,7 @@ export const PLAYER_SETTINGS = [
 		"plus",
 		GAME,
 		[
+			...PLUS_CHAT_SETTINGS,
 			colour(
 				"chatPrefixColor",
 				"Chat Prefix Colour",

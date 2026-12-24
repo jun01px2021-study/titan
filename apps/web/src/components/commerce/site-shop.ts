@@ -108,6 +108,7 @@ export const SITE_PERK_TITLES = [
 	"Your own theme",
 	"Titan+ badge",
 	"Custom tag",
+	"Join message",
 	"Target HUD",
 	"Trails+",
 ] as const;

@@ -71,6 +71,12 @@ describe("join, leave and hop lines (titantf/titan#1569)", () => {
 		);
 	});
 
+	test("somebody on the website joined the chat, not the server (#842)", () => {
+		expect(presenceText(event("1", { serverName: null, web: true }))).toBe(
+			"joined the chat from the web"
+		);
+	});
+
 	test("each one shows once, wherever it was read", () => {
 		const seen = new Set<string>();
 		expect(unseenEvents([event("1")], seen)).toHaveLength(1);

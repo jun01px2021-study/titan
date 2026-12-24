@@ -16,7 +16,7 @@
 //
 // Modules (titan-economy/*.sp): globals, gamemode, display,
 // boosts (display mirror, sm_boosts, daily raid), awards, natives,
-// progression (kills/rounds/waves), stats (season board stats: damage,
+// progression (kills/rounds/waves), multikill (double, triple and quad kills, #348), stats (season board stats: damage,
 // healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
 // rebirth notice), rebirth (!rebirth), wallet (drop notices + commands),
 // botlevel (#55: bots on PvP maps level up just for show, never sent to the API).
@@ -62,6 +62,7 @@
 #include "titan-economy/boosts.sp"
 #include "titan-economy/awards.sp"
 #include "titan-economy/natives.sp"
+#include "titan-economy/multikill.sp"
 #include "titan-economy/progression.sp"
 #include "titan-economy/stats.sp"
 #include "titan-economy/round.sp"
@@ -167,6 +168,7 @@ public void OnClientPutInServer(int client)
 	Player_Reset(client);
 	Rebirth_Reset(client);
 	BotLevel_Reset(client);
+	MultiKill_Reset(client);
 	Stats_OnClientPutInServer(client);
 }
 

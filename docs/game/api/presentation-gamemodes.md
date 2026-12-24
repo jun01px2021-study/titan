@@ -1824,7 +1824,7 @@ Hot paths: none
 
 ### Section `plus` (public)
 
-Titan+ customisation: chat tag and colour, chat prefix colour, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle`) and titan-hud.
+Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.
 
 Hot paths: none
 
@@ -1840,9 +1840,29 @@ Hot paths: none
       "type": "string",
       "maxLength": 63
     },
+    "customTitleBlu": {
+      "type": "string",
+      "maxLength": 63
+    },
+    "customTitleBluColor": {
+      "type": "string",
+      "maxLength": 6
+    },
     "customTitleColor": {
       "type": "string",
       "maxLength": 6
+    },
+    "customTitleRed": {
+      "type": "string",
+      "maxLength": 63
+    },
+    "customTitleRedColor": {
+      "type": "string",
+      "maxLength": 6
+    },
+    "joinMessage": {
+      "type": "string",
+      "maxLength": 64
     },
     "lostTrails": {
       "type": "object",
@@ -1898,7 +1918,12 @@ Hot paths: none
   "required": [
     "chatPrefixColor",
     "customTitle",
+    "customTitleBlu",
+    "customTitleBluColor",
     "customTitleColor",
+    "customTitleRed",
+    "customTitleRedColor",
+    "joinMessage",
     "lostTrails",
     "targetHudColor",
     "trailColor",

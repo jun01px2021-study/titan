@@ -38,6 +38,12 @@ export const ON_PROFILE = PLUS_SETTINGS.filter(
 
 export const nothing = () => undefined;
 
+/** An example in the empty box of a text. */
+const EXAMPLES: Partial<Record<PlayerSettingKey, string>> = {
+	customTitle: "Supporter",
+	joinMessage: "{name} has arrived",
+};
+
 /** The settings of `list` that differ from what is saved. */
 export const changedIn = (
 	list: readonly ListedSetting[],
@@ -98,7 +104,7 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 					id={id}
 					maxLength={setting.type === "text" ? setting.maxLength : undefined}
 					onChange={(event) => onChange(event.target.value)}
-					placeholder={setting.key === "customTitle" ? "Supporter" : undefined}
+					placeholder={EXAMPLES[setting.key]}
 					value={String(value)}
 				/>
 			)}

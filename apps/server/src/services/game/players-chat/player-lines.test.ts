@@ -29,6 +29,7 @@ import {
 	writePlayerLines,
 } from "../../chat/player-lines";
 import { clearChatServerNames } from "../../chat/server-names";
+import { viewerSeen } from "../../chat/web-viewers";
 import { makeUser } from "../../commerce/test-helpers";
 import { clearFlagsCache, setFlag } from "../../core/flags";
 import { seedLive } from "../../servers/live-state/testing";
@@ -279,6 +280,27 @@ describe("the lines (#1569)", () => {
 		expect((await listen(hk.sim, atHk.nextCursor, 1)).items).toEqual([]);
 		expect((await listen(sg.sim, atSg.nextCursor, 1)).items).toEqual([]);
 		expect(await ChatMessageModel.countDocuments({})).toBe(0);
+	});
+
+	test("who opens a server's chat on the website is told to that one (#842)", async () => {
+		const { hk, sg } = await twoServers();
+		const userId = await makeUser({}, { name: "Kiwi", steamId: A });
+		const [atHk, atSg] = await Promise.all([listen(hk.sim), listen(sg.sim)]);
+		const channel = hk.row.address;
+		await viewerSeen({ channel, steamId: A, userId: String(userId) });
+		const page = await listen(hk.sim, atHk.nextCursor, 5);
+		expect(page.items).toMatchObject([
+			{
+				message: "Kiwi joined the chat from the web",
+				name: "",
+				serverName: "titan.tf",
+			},
+		]);
+		expect((await listen(sg.sim, atSg.nextCursor, 1)).items).toEqual([]);
+		expect(await playerLinesIn(channel, {})).toMatchObject([
+			{ author: { name: "Kiwi" }, kind: "join", web: true },
+		]);
+		expect(await playerLinesIn("global", {})).toEqual([]);
 	});
 
 	test("the website keeps them, without players the viewer blocked", async () => {

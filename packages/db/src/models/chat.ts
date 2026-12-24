@@ -96,8 +96,9 @@ export type ChatMessage = InferSchemaType<typeof chatMessageSchema>;
 /* -------------------------------------------------------------------------- */
 /* ChatSignal: short-lived live-chat signals that are not messages ("X is      */
 /* typing"). Every API process reads them from the change stream, so a signal  */
-/* written on one replica reaches the viewers connected to another. Rows       */
-/* delete themselves (TTL). New; no legacy table.                              */
+/* written on one replica reaches the viewers connected to another. Who has a  */
+/* server's chat open on the website is kept here too. Rows delete themselves  */
+/* (TTL). New; no legacy table.                                                */
 /* -------------------------------------------------------------------------- */
 /** Seconds a signal row lives before MongoDB's TTL monitor removes it. */
 export const CHAT_SIGNAL_TTL_SECONDS = 60;
@@ -115,28 +116,41 @@ export const QUIET_DELETES_SIGNAL = "quietDeletes";
  */
 export const BLOCKS_SIGNAL = "blocks";
 
-const isTyping = function (this: { kind?: string }) {
-	return this.kind === "typing";
+/**
+ * Kind of the row that says a user has a server's chat open on the website
+ * (titantf/titan#842): one per user and channel, `createdAt` moves on while
+ * it is open. The live chat ignores it; the member lists read it.
+ */
+export const VIEWING_SIGNAL = "viewing";
+
+/** Kinds about one user in one channel. */
+const inChannel = function (this: { kind?: string }) {
+	return this.kind === "typing" || this.kind === VIEWING_SIGNAL;
 };
 
 const chatSignalSchema = new Schema(
 	{
 		/** "global" or a server "ip:port" (same ids as `ChatMessage.channel`). */
-		channel: { required: isTyping, trim: true, type: String },
+		channel: { required: inChannel, trim: true, type: String },
 		createdAt: { default: Date.now, required: true, type: Date },
 		kind: {
-			enum: ["typing", QUIET_DELETES_SIGNAL, BLOCKS_SIGNAL],
+			enum: ["typing", QUIET_DELETES_SIGNAL, BLOCKS_SIGNAL, VIEWING_SIGNAL],
 			required: true,
 			type: String,
 		},
-		steamId: { required: isTyping, type: String },
-		userId: { ref: "User", required: isTyping, type: ObjectId },
+		steamId: { required: inChannel, type: String },
+		userId: { ref: "User", required: inChannel, type: ObjectId },
 	},
 	{ collection: "chat_signals", versionKey: false }
 );
 chatSignalSchema.index(
 	{ createdAt: 1 },
 	{ expireAfterSeconds: CHAT_SIGNAL_TTL_SECONDS }
+);
+// Several tabs of one user are one viewer; also the read of a channel's viewers.
+chatSignalSchema.index(
+	{ channel: 1, userId: 1 },
+	{ partialFilterExpression: { kind: VIEWING_SIGNAL }, unique: true }
 );
 
 export const ChatSignalModel = defineModel("ChatSignal", chatSignalSchema);

@@ -1,8 +1,13 @@
 "use client";
 
-import type { ChatAuthor, ChatChannel } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatChannel,
+	ChatViewers,
+} from "@hype/contracts/chat";
+import { membersLabel } from "@hype/contracts/chat-view";
 import { Button } from "@hype/ui/components/button";
-import { InfoIcon, UsersIcon } from "lucide-react";
+import { GlobeIcon, InfoIcon, UsersIcon } from "lucide-react";
 import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
@@ -20,11 +25,21 @@ const ChannelInfoPopover = lazy(() =>
 	loadPopovers().then((m) => ({ default: m.ChannelInfoPopover }))
 );
 
-/** Players button with the count; opens the list of who is in the channel. */
-export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
+/**
+ * Players button with the count, then how many more read the chat on the
+ * website; opens the list of who is in the channel.
+ */
+export function ChannelPlayersButton({
+	players,
+	viewers,
+}: {
+	players: ChatAuthor[];
+	viewers?: ChatViewers;
+}) {
+	const watching = viewers?.count ?? 0;
 	const trigger = (
 		<Button
-			aria-label={`Players in this channel: ${players.length}`}
+			aria-label={membersLabel(players.length, watching)}
 			className={`${ICON_BUTTON} h-9 gap-1.5 px-3 tabular-nums`}
 			variant="ghost"
 		/>
@@ -33,6 +48,12 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 		<>
 			<UsersIcon aria-hidden="true" />
 			<Num value={players.length} />
+			{watching > 0 ? (
+				<span className="flex items-center gap-1.5 text-muted-foreground">
+					<GlobeIcon aria-hidden="true" />
+					<Num value={watching} />
+				</span>
+			) : null}
 		</>
 	);
 	return (
@@ -43,6 +64,7 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 					label={label}
 					players={players}
 					trigger={trigger}
+					viewers={viewers}
 				/>
 			}
 			preload={preloadPopovers}

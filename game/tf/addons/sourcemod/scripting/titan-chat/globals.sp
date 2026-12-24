@@ -101,6 +101,11 @@ enum struct ChatCache
 	char backTagGradient[NAME_TAG_GRADIENT_MAX];
 	char customTag[64];
 	char customTagColor[16];
+	// the Titan+ tag of one team (custom-tag.sp, #369), "" = the shared one above
+	char customTagRed[64];
+	char customTagRedColor[16];
+	char customTagBlu[64];
+	char customTagBluColor[16];
 	// text items (include/titan/item-effects.inc), "" when none may show
 	char divider[16];
 	char dividerColor[TITAN_FX_COLOR_LEN];

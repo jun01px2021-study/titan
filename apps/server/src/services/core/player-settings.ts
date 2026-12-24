@@ -25,6 +25,7 @@ import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { switchedOff, withdrawMoments } from "../social/moment-posts";
+import { assertJoinMessage } from "./join-message";
 
 /** The fields of a lean Profile this module reads. */
 export type SettingsProfile = object;
@@ -66,7 +67,17 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 	),
 	chatPrefixColor: at("chatPrefixColor", "plusUpdatedAt.chatPrefixColor"),
 	customTitle: at("customTitle", "plusUpdatedAt.customTitle"),
+	customTitleBlu: at("customTitleBlu", "plusUpdatedAt.customTitleBlu"),
+	customTitleBluColor: at(
+		"customTitleBluColor",
+		"plusUpdatedAt.customTitleBluColor"
+	),
 	customTitleColor: at("customTitleColor", "plusUpdatedAt.customTitleColor"),
+	customTitleRed: at("customTitleRed", "plusUpdatedAt.customTitleRed"),
+	customTitleRedColor: at(
+		"customTitleRedColor",
+		"plusUpdatedAt.customTitleRedColor"
+	),
 	fullWidth: at("settings.fullWidth", "settingsUpdatedAt.fullWidth"),
 	hideAdminLevel: at(
 		"settings.hideAdminLevel",
@@ -80,6 +91,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.hideRoleIcons",
 		"settingsUpdatedAt.hideRoleIcons"
 	),
+	joinMessage: at("joinMessage", "plusUpdatedAt.joinMessage"),
 	launchOptions: at(
 		"launcherSettings.launchOptions",
 		"settingsUpdatedAt.launchOptions"
@@ -361,7 +373,10 @@ export function playerSettingsView(
 
 /* ---------------------------------- write ---------------------------------- */
 
-/** 403 SETTING_LOCKED when the patch holds a setting or option this player may not use. */
+/**
+ * 403 SETTING_LOCKED when the patch holds a setting or option this player may
+ * not use; 400 INVALID_TEXT for a join message chat may not show.
+ */
 export function assertMayChange(
 	patch: PlayerSettingsPatch,
 	viewer: SettingsViewer
@@ -385,6 +400,9 @@ export function assertMayChange(
 				: `You cannot use this ${locked[0]?.label.toLowerCase()}`,
 			{ keys: locked.map((setting) => setting.key) }
 		);
+	}
+	if (patch.joinMessage !== undefined) {
+		assertJoinMessage(patch.joinMessage);
 	}
 }
 

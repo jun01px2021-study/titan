@@ -244,6 +244,19 @@ export interface ChatPresence<D = string> {
 	 * server ("X joined.").
 	 */
 	serverName: string | null;
+	/**
+	 * Joined the server's chat on the website, not the game
+	 * (titantf/titan#842): they are no player. Absent on every other line.
+	 */
+	web?: boolean;
+}
+
+/** Who has a server's chat open on the website (titantf/titan#842). */
+export interface ChatViewers {
+	/** All of them, each person once however many tabs they have open. */
+	count: number;
+	/** The ones who can be named, by name: a private profile only counts. */
+	people: ChatAuthor[];
 }
 
 /**
@@ -298,10 +311,15 @@ export interface ChatCursor<D = string> {
 export const typingBodySchema = z.object({ channel: channelSchema });
 export type TypingBody = z.infer<typeof typingBodySchema>;
 
-/** `GET /api/chat/stream` query. `live` is a cursor from {@link ChatCursor.live}. */
+/**
+ * `GET /api/chat/stream` query. `live` is a cursor from {@link ChatCursor.live}.
+ * The website sends `viewer=1`: while its stream of a server channel is open,
+ * the user is one of the channel's {@link ChatViewers}.
+ */
 export const streamQuerySchema = z.object({
 	channel: channelSchema,
 	live: z.string().max(64).optional(),
+	viewer: z.literal("1").optional(),
 });
 
 /**
@@ -316,8 +334,8 @@ export const streamQuerySchema = z.object({
  *   SteamID64s of everyone they block now: lines by these players leave the
  *   channel, lines by anyone unblocked can be read again.
  * - `members`: everyone in the channel now (see
- *   {@link OpenChannelResponse.players}); sent when the stream opens and
- *   whenever it changes. It replaces the client's list.
+ *   {@link OpenChannelResponse.players} and `viewers`); sent when the stream
+ *   opens and whenever it changes. It replaces the client's list.
  * - `ping`: the heartbeat, every 15 s. A client that hears nothing, not even
  *   a ping, for much longer holds a dead connection and opens a new one.
  */
@@ -326,7 +344,7 @@ export interface ChatStreamEvents<D = string> {
 	delete: { id: string };
 	/** A map started on the channel's server (in Global: a public server's new map). */
 	map: { item: ChatMapChange<D> };
-	members: { players: ChatAuthor[] };
+	members: { players: ChatAuthor[]; viewers?: ChatViewers };
 	message: { emotes: Record<string, string>; item: ChatMessage<D> };
 	ping: Record<string, never>;
 	presence: { item: ChatPresence<D> };
@@ -356,6 +374,8 @@ export interface OpenChannelResponse<D = string> {
 	 * website.
 	 */
 	players: ChatAuthor[];
+	/** A server channel: who has it open on the website and is not playing there. */
+	viewers?: ChatViewers;
 }
 
 /** `GET /api/chat/messages`. */
@@ -374,6 +394,8 @@ export interface MessagesResponse<D = string> {
 	maps?: ChatMapChange<D>[];
 	/** A poll (`eventsAfter`): everyone in the channel now, as when it was opened. */
 	players?: ChatAuthor[];
+	/** With `players`: as in {@link OpenChannelResponse.viewers}. */
+	viewers?: ChatViewers;
 }
 
 /** `POST /api/chat/messages`. */

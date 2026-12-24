@@ -1,6 +1,7 @@
 // Live chat: the push side of the chat package.
 //
-//   GET  /stream?channel&live    Server-Sent Events: ready, message, delete,
+//   GET  /stream?channel&live&viewer
+//                                Server-Sent Events: ready, message, delete,
 //                                typing, presence, members, blocks, reset
 //                                (contracts/chat.ts)
 //   POST /typing {channel}       "I am typing" signal
@@ -35,6 +36,11 @@ import {
 } from "../../services/chat/live/web";
 import { memberView, sharedChannelMembers } from "../../services/chat/members";
 import { isGlobal } from "../../services/chat/messages";
+import {
+	keepViewing,
+	sharedViewers,
+	withoutHidden,
+} from "../../services/chat/web-viewers";
 import { actorOf, assertNotBanned, ok } from "./context";
 
 const tags = ["chat"];
@@ -110,6 +116,8 @@ interface StreamInput {
 	resumeFrom: string | undefined;
 	slot: OpenStream;
 	viewer: ChatStreamViewer;
+	/** The website: its user is one of the channel's viewers (#842). */
+	watching: boolean;
 }
 
 /**
@@ -118,28 +126,33 @@ interface StreamInput {
  * CHAT_MEMBERS_REFRESH_MS when it differs from what the client shows
  * (`view`). Web visitors come and go without a join/leave line, and a player
  * who crashes has no leave line, so this list is what keeps the count true.
+ * In a server channel it also says who has the chat open on the website.
  * The event carries no `id:`: a snapshot is not a place to resume the stream
  * from.
  */
 function sendMembers(
 	stream: SSEStreamingApi,
-	channel: string,
+	viewer: ChatStreamViewer,
 	view: ReturnType<typeof memberView>,
 	enqueue: (write: () => Promise<unknown>) => void
 ): { stop: () => void } {
 	let stopped = false;
 	const send = () => {
 		const readAt = Date.now();
-		sharedChannelMembers(channel)
-			.then((players) => {
+		Promise.all([
+			sharedChannelMembers(viewer.channel),
+			sharedViewers(viewer.channel),
+		])
+			.then(([players, everyone]) => {
 				if (stopped) {
 					return;
 				}
 				// Compared in its turn, after every line queued before it.
 				enqueue(async () => {
-					if (view.due(players, readAt)) {
+					const viewers = withoutHidden(everyone, viewer.hidden);
+					if (view.due(players, readAt, viewers)) {
 						await stream.writeSSE({
-							data: JSON.stringify({ players }),
+							data: JSON.stringify({ players, viewers }),
 							event: "members",
 						});
 					}
@@ -160,7 +173,7 @@ function sendMembers(
 /** Write the viewer's frames until the client leaves or the stream ends. */
 async function runStream(
 	stream: SSEStreamingApi,
-	{ hub, resumeFrom, slot, viewer }: StreamInput
+	{ hub, resumeFrom, slot, viewer, watching }: StreamInput
 ): Promise<void> {
 	let finish: () => void = () => undefined;
 	const finished = new Promise<void>((resolve) => {
@@ -205,7 +218,9 @@ async function runStream(
 				if (frame.event === "presence") {
 					const { author, count, kind } = frame.data.item;
 					// A hop or a line of several players changes no client's list:
-					// the next `members` read does.
+					// the next `members` read does. A web viewer's line (#842) is
+					// passed on although it is about no player: a client from before
+					// it lists them as one, and the list sent again takes them out.
 					if (kind !== "hop" && count === undefined) {
 						view.line(kind, author.steamId, Date.now());
 					}
@@ -245,12 +260,20 @@ async function runStream(
 		const id = hub.cursor();
 		enqueue(() => stream.writeSSE({ data: "{}", event: "ping", id }));
 	}, CHAT_STREAM_HEARTBEAT_MS);
-	const members = sendMembers(stream, viewer.channel, view, enqueue);
+	const members = sendMembers(stream, viewer, view, enqueue);
+	const viewing = watching
+		? keepViewing({
+				channel: viewer.channel,
+				steamId: viewer.steamId,
+				userId: slot.userId,
+			})
+		: null;
 	const maxAge = setTimeout(finish, CHAT_STREAM_MAX_AGE_MS);
 	try {
 		await finished;
 	} finally {
 		members.stop();
+		viewing?.stop();
 		clearInterval(heartbeat);
 		clearTimeout(maxAge);
 		unsubscribe();
@@ -269,7 +292,7 @@ export const streamRoutes = new Hono<AppEnv>()
 		requireUser,
 		validate("query", streamQuerySchema),
 		async (c) => {
-			const { channel, live } = c.req.valid("query");
+			const { channel, live, viewer } = c.req.valid("query");
 			const actor = actorOf(c);
 			const slot = takeSlot(actor.userId);
 			let hidden: ReadonlySet<string>;
@@ -292,6 +315,7 @@ export const streamRoutes = new Hono<AppEnv>()
 					steamId: actor.steamId,
 					userId: actor.userId,
 				},
+				watching: viewer === "1",
 			};
 			const response = streamSSE(
 				c,

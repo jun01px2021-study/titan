@@ -124,7 +124,12 @@ export function register(): void {
 		fields: [
 			"chatPrefixColor",
 			"customTitle",
+			"customTitleBlu",
+			"customTitleBluColor",
 			"customTitleColor",
+			"customTitleRed",
+			"customTitleRedColor",
+			"joinMessage",
 			"trailColor",
 			"trailType",
 			"gameSettings.targetHudColor",

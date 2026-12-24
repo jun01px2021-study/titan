@@ -27,6 +27,15 @@ describe("memberView", () => {
 		expect(view.due([A, B], 3)).toBe(true);
 	});
 
+	test("so is somebody opening the chat on the website (#842)", () => {
+		const view = memberView(false);
+		expect(view.due([A], 0, { count: 0, people: [] })).toBe(true);
+		expect(view.due([A], 1, { count: 1, people: [B] })).toBe(true);
+		expect(view.due([A], 2, { count: 1, people: [B] })).toBe(false);
+		// Somebody without a name came.
+		expect(view.due([A], 3, { count: 2, people: [B] })).toBe(true);
+	});
+
 	test("a player who joined and dropped without a leave line goes", () => {
 		const view = memberView(false);
 		view.due([A], 0);

@@ -210,7 +210,7 @@ export function ChannelView({
 	const deleteMessage = removeMessage.mutate;
 
 	// The live list (stream and polls keep it current), not the first load's.
-	const { players } = feed;
+	const { players, viewers } = feed;
 	// The list's live numbers, with the name and map from the open call
 	// until the list has this channel (a `?channel=` link).
 	const base = channel ?? channelStub(channelId);
@@ -223,7 +223,12 @@ export function ChannelView({
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			{variant === "page" ? (
-				<ChannelHeader channel={shown} onBack={onBack} players={players} />
+				<ChannelHeader
+					channel={shown}
+					onBack={onBack}
+					players={players}
+					viewers={viewers}
+				/>
 			) : null}
 
 			<div className="relative min-h-0 flex-1">

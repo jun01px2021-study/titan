@@ -1,6 +1,10 @@
 "use client";
 
-import type { ChatAuthor, ChatChannel } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatChannel,
+	ChatViewers,
+} from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
 
@@ -22,10 +26,13 @@ import { SAMPLE_CHANNEL_NAME } from "./chat-samples";
 export function ChannelHeader({
 	channel,
 	players,
+	viewers,
 	onBack,
 }: {
 	channel: ChatChannel;
 	players: ChatAuthor[];
+	/** Who reads a server's chat on the website; none in Global. */
+	viewers?: ChatViewers;
 	onBack?: () => void;
 }) {
 	const name = channelName(channel);
@@ -54,7 +61,7 @@ export function ChannelHeader({
 					{channelSubline(channel)}
 				</p>
 			</div>
-			<ChannelPlayersButton players={players} />
+			<ChannelPlayersButton players={players} viewers={viewers} />
 			<ChannelInfoButton channel={channel} />
 		</header>
 	);

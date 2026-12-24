@@ -107,6 +107,39 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		expect(settings.targetHudColor).toBe("ABCDEF80");
 	});
 
+	test("the section carries the tags of each team and the join message", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		await givePlus(A);
+		expect(await section(sim, A, "plus")).toMatchObject({
+			customTitleBlu: "",
+			customTitleBluColor: "",
+			customTitleRed: "",
+			customTitleRedColor: "",
+			joinMessage: "",
+		});
+		const saved = {
+			customTitleBlu: "Blu Boss",
+			customTitleBluColor: "0000FF",
+			customTitleRed: "Red Boss",
+			customTitleRedColor: "FF0000",
+			joinMessage: "{name} has arrived",
+		};
+		await ProfileModel.updateOne({ steamId: A }, { $set: saved });
+		expect(await section(sim, A, "plus")).toMatchObject(saved);
+	});
+
+	test("a stored join message that chat may not show stays out", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		await givePlus(A);
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { joinMessage: "I have arrived" } }
+		);
+		expect(await section(sim, A, "plus")).toMatchObject({ joinMessage: "" });
+	});
+
 	test("lost trails: one point, apply-to-all, special and allow-lists", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

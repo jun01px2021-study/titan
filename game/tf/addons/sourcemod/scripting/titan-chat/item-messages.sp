@@ -1,4 +1,6 @@
-// titan-chat: Join, Leave and Join Team Message items (owner seq 2119).
+// titan-chat: Join, Leave and Join Team Message items (owner seq 2119), and the
+// join message of Titan+ (`plus.joinMessage`, #375), which is shown in white in
+// place of the item's: one line per join, never two.
 //
 // One chat line to everyone per event, in the item's colour, with {name} and
 // {team} filled in (include/titan/item-effects.inc). The server checked the
@@ -51,7 +53,14 @@ void ItemMessages_OnUnloading(int client, bool mapChange)
 	}
 }
 
-/** Read the three message items (called by Cache_Load). */
+/** The Titan+ join message, stored without Titan+ but shown only with it. */
+static bool ItemMessages_ReadPlus(int client, char[] text, int maxlen)
+{
+	return TitanSettings_MayUse(client, TitanAccess_Plus) && TitanAPI_GetString(client, "plus.joinMessage", text, maxlen)
+		&& TitanFx_IsShowable(text, TITAN_FX_MESSAGE_MAX) && StrContains(text, "{name}") != -1;
+}
+
+/** Read the three message items and the Titan+ join message (called by Cache_Load). */
 void ItemMessages_OnCache(int client)
 {
 	ItemMessages m;
@@ -62,6 +71,12 @@ void ItemMessages_OnCache(int client)
 		m.leave, sizeof(m.leave));
 	TitanFx_Read(client, TITAN_FX_SLOT_JOINTEAMMESSAGE, TITAN_FX_MESSAGE_MAX, false, m.teamColor, sizeof(m.teamColor),
 		m.team, sizeof(m.team));
+	char plus[TITAN_FX_TEXT_LEN];
+	if (ItemMessages_ReadPlus(client, plus, sizeof(plus)))
+	{
+		strcopy(m.join, sizeof(m.join), plus);
+		strcopy(m.joinColor, sizeof(m.joinColor), "FFFFFF");
+	}
 	g_Messages[client] = m;
 }
 

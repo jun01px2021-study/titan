@@ -136,6 +136,11 @@ describe("who is in the channel", () => {
 		).toEqual([a]);
 	});
 
+	test("somebody who opened the chat on the website is no player", () => {
+		const line = { author: b, kind: "join", web: true } as const;
+		expect(membersAfter([a], [line], undefined, false)).toEqual([a]);
+	});
+
 	test("in Global, leaving a server keeps the member until the next list", () => {
 		const both = [a, b];
 		expect(applyPresence(both, { author: a, kind: "leave" }, true)).toBe(both);
@@ -211,6 +216,9 @@ describe("chat helpers", () => {
 		expect(
 			presenceText({ from: "SG x10", kind: "hop", serverName: "HK x1000" })
 		).toBe("moved from SG x10 to HK x1000");
+		expect(presenceText({ kind: "join", serverName: null, web: true })).toBe(
+			"joined the chat from the web"
+		);
 	});
 
 	test("cursors keep the newest id", () => {

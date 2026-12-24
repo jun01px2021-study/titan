@@ -1,11 +1,16 @@
 "use client";
 
-import type { ChatAuthor, ChatChannel } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatChannel,
+	ChatViewers,
+} from "@hype/contracts/chat";
+import { unnamedLabel } from "@hype/contracts/chat-view";
 import { Button } from "@hype/ui/components/button";
 import { PopoverSheet } from "@hype/ui/components/popover-sheet";
 import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
-import { InfoIcon } from "lucide-react";
+import { GlobeIcon, InfoIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement, ReactNode } from "react";
 import { Flag } from "@/components/core/flag";
@@ -22,46 +27,71 @@ import { countryCode, slotsLabel, slotsText } from "./channel-identity";
  * core/lazy-menu.tsx).
  */
 
-/** Who is in the channel. */
+function MemberRow({ member }: { member: ChatAuthor }) {
+	return (
+		<li className="flex items-center gap-2.5 rounded-lg px-1 py-1">
+			<span aria-hidden="true">
+				<AuthorAvatar author={member} size="sm" />
+			</span>
+			<AuthorName author={member} className="min-w-0 truncate text-sm" />
+			<RoleBadge badge={member.badge} />
+			<LevelPill author={member} />
+			<PlayerMarks player={member} />
+			{member.away ? <AwayMark /> : null}
+		</li>
+	);
+}
+
+/** Who has the server's chat open on the website, apart from the players. */
+function ViewerList({ viewers }: { viewers: ChatViewers }) {
+	const unnamed = unnamedLabel(viewers);
+	return (
+		<section aria-label="On the web" className="mt-2">
+			<p className="flex items-center gap-1.5 px-1 font-semibold text-muted-foreground text-xs">
+				<GlobeIcon aria-hidden="true" className="size-3.5" />
+				On the web
+			</p>
+			<ul className="mt-1 space-y-0.5">
+				{viewers.people.map((person) => (
+					<MemberRow key={person.steamId} member={person} />
+				))}
+			</ul>
+			{unnamed ? (
+				<p className="px-1 py-1 text-muted-foreground text-sm">{unnamed}</p>
+			) : null}
+		</section>
+	);
+}
+
+/** Who is in the channel: its players, then who reads it on the website. */
 export function ChannelPlayersPopover({
 	players,
+	viewers,
 	trigger,
 	label,
 }: {
 	players: ChatAuthor[];
+	viewers?: ChatViewers;
 	trigger: ReactElement;
 	/** The trigger's content (icon and count). */
 	label: ReactNode;
 }) {
-	const list = (sheet: boolean) =>
-		players.length === 0 ? (
-			<p className="text-muted-foreground text-sm">
-				Nobody is playing here right now.
-			</p>
-		) : (
-			<ul
-				className={cn(
-					"-mx-1 space-y-0.5",
-					sheet ? null : "max-h-72 overflow-y-auto"
-				)}
-			>
-				{players.map((player) => (
-					<li
-						className="flex items-center gap-2.5 rounded-lg px-1 py-1"
-						key={player.steamId}
-					>
-						<span aria-hidden="true">
-							<AuthorAvatar author={player} size="sm" />
-						</span>
-						<AuthorName author={player} className="min-w-0 truncate text-sm" />
-						<RoleBadge badge={player.badge} />
-						<LevelPill author={player} />
-						<PlayerMarks player={player} />
-						{player.away ? <AwayMark /> : null}
-					</li>
-				))}
-			</ul>
-		);
+	const list = (sheet: boolean) => (
+		<div className={cn("-mx-1", sheet ? null : "max-h-72 overflow-y-auto")}>
+			{players.length === 0 ? (
+				<p className="px-1 text-muted-foreground text-sm">
+					Nobody is playing here right now.
+				</p>
+			) : (
+				<ul className="space-y-0.5">
+					{players.map((player) => (
+						<MemberRow key={player.steamId} member={player} />
+					))}
+				</ul>
+			)}
+			{viewers && viewers.count > 0 ? <ViewerList viewers={viewers} /> : null}
+		</div>
+	);
 	return (
 		<PopoverSheet
 			align="end"

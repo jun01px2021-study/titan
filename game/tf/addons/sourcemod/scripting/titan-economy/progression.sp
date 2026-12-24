@@ -188,6 +188,7 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	}
 	else if (!botVictim)
 	{
+		MultiKill_OnKill(attacker, victim, afkVictim); // first, so the hint ends on the kill; chat names the bonus
 		Economy_AwardXP(attacker, victim, Awards_Milli(30.0), "kill", "Kill", afkVictim);
 		Progression_Stat(attacker, "kills");
 	}

@@ -249,6 +249,7 @@ Result:
 | reason | cap / min (milli-XP) | cap / day (milli-XP) | description |
 |---|---|---|---|
 | `xp:assist` | 450000 | 300000000 | Assist on a human kill. Base 15 XP. |
+| `xp:doubleKill` | 225000 | 75000000 | Two human players killed within seconds, on top of the kills. Base 15 XP. |
 | `xp:endgameItem` | 250000 | 2500000 | Collected the map's end-game oddity (law_spawn). Base 250 XP. |
 | `xp:episodeCompleted` | 2000000 | 8000000 | Machine Attacks episode completed (before #1789). Base 2000 XP. |
 | `xp:giantAssist` | 60000 | 15000000 | Assist on a giant robot (MvM). Base 3 XP. |
@@ -257,12 +258,14 @@ Result:
 | `xp:missionCompleted` | 2000000 | 16000000 | MvM mission completed. Base 2000 XP. |
 | `xp:oddity` | 125000 | 5000000 | Oddity collectible picked up. Base 25 XP. |
 | `xp:pinKnocked` | 12000 | 5000000 | Bowling pin knocked. Base 0.1 XP. |
+| `xp:quadKill` | 315000 | 45000000 | Fourth player of a multi-kill, on top of the triple kill. Base 45 XP. |
 | `xp:revive` | 60000 | 6000000 | Teammate revived at their revive marker (titan-revives). Base 15 XP. |
 | `xp:robotAssist` | 48900 | 16300000 | Assist on a robot (MvM). Base 0.1625 XP. |
 | `xp:robotKill` | 97500 | 32500000 | Robot destroyed (MvM). Base 0.325 XP. |
 | `xp:roundComplete` | 600000 | 300000000 | Round finished on the losing team. Base 300 XP. |
 | `xp:roundWon` | 1000000 | 500000000 | Round won (arena: 475 when dead). Base 500 XP. |
 | `xp:tankDestroyed` | 150000 | 25000000 | MvM tank destroyed (every player). Base 50 XP. |
+| `xp:tripleKill` | 300000 | 60000000 | Third player of a multi-kill, on top of the double kill. Base 30 XP. |
 | `xp:waveCompleted` | 400000 | 60000000 | MvM wave completed (not the last). Base 200 XP. |
 | `xp:waveFinished` | 200000 | 30000000 | MvM wave failed/finished. Base 100 XP. |
 | `xp:zombieAssist` | 15000 | 5000000 | Assist on a zombie kill. Base 0.05 XP. |

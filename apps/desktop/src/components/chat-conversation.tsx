@@ -1,4 +1,8 @@
-import type { ChatAuthor, ChatChannel } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatChannel,
+	ChatViewers,
+} from "@hype/contracts/chat";
 import { channelName, channelSubline } from "@hype/contracts/chat-view";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -80,11 +84,14 @@ function ConversationHeader({
 	channel,
 	onBack,
 	players,
+	viewers,
 }: {
 	channel: ChatChannel;
 	onBack?: () => void;
 	/** Who is in the channel, once it has loaded. */
 	players: ChatAuthor[] | null;
+	/** Who reads a server's chat on the website; none in Global. */
+	viewers?: ChatViewers;
 }) {
 	return (
 		<header className="flex shrink-0 items-center gap-3 @min-[560px]:px-5 px-3 py-3">
@@ -108,7 +115,9 @@ function ConversationHeader({
 					{channelSubline(channel)}
 				</p>
 			</div>
-			{players ? <ChannelPlayersButton players={players} /> : null}
+			{players ? (
+				<ChannelPlayersButton players={players} viewers={viewers} />
+			) : null}
 		</header>
 	);
 }
@@ -356,6 +365,7 @@ export function Conversation({
 				channel={channel}
 				onBack={onBack}
 				players={feed.ready ? feed.players : null}
+				viewers={feed.viewers}
 			/>
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				{feed.reconnecting ? (

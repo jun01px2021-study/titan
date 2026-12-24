@@ -39,6 +39,7 @@ import {
 	hasChatServerDirectory,
 } from "./servers";
 import { eventsCursor, type TimelineLines, timelineIn } from "./timeline";
+import { viewersFor } from "./web-viewers";
 
 /* ---------------------------------- types --------------------------------- */
 
@@ -249,7 +250,7 @@ export async function openChannel(
 	// Taken before the read: the stream replays whatever commits after it.
 	await ensureChatFeed();
 	const live = chatHub().cursor();
-	const [rows, info, players] = await Promise.all([
+	const [rows, info, players, viewers] = await Promise.all([
 		// limit + 1: `hasMore` without an extra empty round trip.
 		ChatMessageModel.find(channelFilter(channel))
 			.sort({ _id: -1 })
@@ -257,6 +258,7 @@ export async function openChannel(
 			.lean<MessageRow[]>(),
 		channelServerInfo(channel),
 		channelMembers(channel),
+		viewersFor(channel, viewer),
 	]);
 	const hasMore = rows.length > CHANNEL_INITIAL_LIMIT;
 	rows.length = Math.min(rows.length, CHANNEL_INITIAL_LIMIT);
@@ -288,6 +290,7 @@ export async function openChannel(
 		items,
 		maps: lines.maps,
 		players,
+		...(viewers ? { viewers } : {}),
 	};
 }
 
@@ -354,11 +357,12 @@ export async function listMessages(
 		rows.reverse();
 	}
 	const wantEvents = !query.before && query.eventsAfter !== undefined;
-	const [{ emotes, items }, lines, players] = await Promise.all([
+	const [{ emotes, items }, lines, players, viewers] = await Promise.all([
 		shownTo(rows, viewer).then((shown) => toDtos(shown, channel, viewer)),
 		pageLines(channel, query, hasMore ? rows[0] : undefined, viewer),
 		// A poll also refreshes who is in the channel.
 		wantEvents ? sharedChannelMembers(channel) : undefined,
+		wantEvents ? viewersFor(channel, viewer) : undefined,
 	]);
 	return {
 		cursor: {
@@ -374,6 +378,7 @@ export async function listMessages(
 		items,
 		...(lines ? { maps: lines.maps } : {}),
 		...(players ? { players } : {}),
+		...(viewers ? { viewers } : {}),
 	};
 }
 

@@ -97,12 +97,16 @@ These show when you play on a Titan server.
 | --- | --- |
 | **Custom title** | Your chat tag, up to 32 characters |
 | **Custom title colour** | A 6-digit hex colour |
+| **RED custom title** and **BLU custom title** | Another chat tag for while you play on that team, up to 32 characters, each with its own colour. Left empty, your custom title and its colour show |
+| **Join message** | Shown to everyone in chat when you join a server, up to 64 characters. Write \`{name}\` where your name goes |
 | **Chat prefix colour** | A 6-digit hex colour for the prefix before your name, such as your level or rank |
 | **Trail colour** | A 6-digit hex colour |
 | **Target HUD colour** | A 6-digit hex colour. Add 2 more digits for its opacity, such as FF69B480 for half see-through. The site has an **Opacity** slider for it |
 | **Trail** | **Disabled**, **Solid**, **Thick Outline** or **Thin Outline** |
 
-Leave a colour empty to use the default. Clear **Custom title** to remove your tag.
+Leave a colour empty to use the default. Clear **Custom title** to remove your tag, and the RED and BLU titles if you set them.
+
+The join message is plain text: no colour codes, and no words that are blocked in chat. Players see it once every 2 minutes at most, and not when the map changes. It shows instead of a Join Message item you have equipped.
 
 ## Changing it in game
 
@@ -110,7 +114,7 @@ Several settings also have chat commands, such as \`!tag\`, \`!tcolor\`, \`!pcol
 
 ## Good to know
 
-- If your Titan+ ends, saving is no longer possible until you have Titan+ again.
+- If your Titan+ ends, saving is no longer possible until you have Titan+ again. Your RED and BLU titles and your join message are hidden until then, not deleted.
 - Everything you set is public, so the rules apply.
 
 Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/docs/economy/titan-plus). Need help? Open a ticket at [/tickets/new](/tickets/new).
@@ -118,7 +122,7 @@ Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/doc
 		featured: false,
 		legacy: false,
 		number: 147,
-		revised: "2026-12-23T12:00:00.000Z",
+		revised: "2026-12-24T03:45:00.000Z",
 		slug: "plus-settings",
 		title: "How do I change my Titan+ settings?",
 	},
@@ -145,7 +149,9 @@ If you do not have Titan+, these commands reply "You must be a Titan Plus subscr
 2. In the **In-game** card, fill in **Custom title** (up to 32 characters) and **Custom title colour**.
 3. Press **Save in-game look**.
 
-To remove your tag, clear **Custom title** and save.
+To wear another tag on each team, fill in **RED custom title** and **BLU custom title** too. A team you leave empty shows **Custom title**.
+
+To remove your tag, clear **Custom title** and the team titles, and save.
 
 ## Tips
 
@@ -157,7 +163,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 		featured: false,
 		legacy: true,
 		number: 24,
-		revised: "2026-12-23T12:00:00.000Z",
+		revised: "2026-12-24T03:45:00.000Z",
 		slug: "plus-tag-customization",
 		title: "How do I set a custom tag and tag colour with Titan+?",
 	},
@@ -172,7 +178,8 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Exclusive pink tag and a **Titan+** status on the HUD
 - Reserved slots: the last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else
 - +1 gem on every gem drop
-- Custom tag with \`!tag\` and \`!tcolor\`, and the colour of your chat prefix with \`!pcolor\`
+- Custom tag with \`!tag\` and \`!tcolor\`, and the colour of your chat prefix with \`!pcolor\`. You can set another tag for RED and for BLU on the site
+- A join message: your own line in chat when you join a server
 - Target HUD colour with \`!hudcolor\`
 - Trails+ with \`!ctrail\` and \`!ctc\`
 - 5 contracts at a time instead of 3, in any mix. If your Titan+ ends, you keep the ones you have
@@ -214,7 +221,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-24T10:00:00.000Z",
+		revised: "2026-12-24T09:56:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

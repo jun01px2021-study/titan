@@ -23,9 +23,18 @@ const CONTROLS: Readonly<Record<PerkTitle, PerkControl | null>> = {
 	"Custom banner": { card: "profile" },
 	"Custom tag": {
 		card: "in-game",
-		keys: ["customTitle", "customTitleColor", "chatPrefixColor"],
+		keys: [
+			"customTitle",
+			"customTitleColor",
+			"customTitleRed",
+			"customTitleRedColor",
+			"customTitleBlu",
+			"customTitleBluColor",
+			"chatPrefixColor",
+		],
 	},
 	"Custom URL": { card: "profile" },
+	"Join message": { card: "in-game", keys: ["joinMessage"] },
 	"Name color": { card: "profile" },
 	"Target HUD": { card: "in-game", keys: ["targetHudColor"] },
 	// Worn by every Titan+ player: there is nothing to set.

@@ -2,10 +2,10 @@
 // OnPlayerSectionUpdated). Formatting a chat line never calls a titan-api getter.
 //
 // Cross-domain snapshot paths read here (§12): profile.* (profile.adminBadge: adminbadge.sp), social.*, wallet.*,
-// stats.*, dodgeball.*, inventory.passives.* (titan/passives.inc), plus.customTitle(Color), plus.chatPrefixColor,
+// stats.*, dodgeball.*, inventory.passives.* (titan/passives.inc), plus.customTitle* (custom-tag.sp), plus.chatPrefixColor,
 // profile.plus.active and the loadout slots `chatdye`, `namedye`, `nametag`,
 // `nametagpost` (nametags.sp) and the text items `prefixdivider`, `deadtag`,
-// `spectatortag`, the messages (item-messages.sp) and the chat bubbles
+// `spectatortag`, the messages (item-messages.sp, with plus.joinMessage) and the chat bubbles
 // (bubbles.sp).
 //
 // Every load is also kept in plugin memory by Steam account (#1311). When a
@@ -191,16 +191,7 @@ void Cache_Load(int client)
 		}
 	}
 	NameTags_Load(client, c);
-	if (TitanAPI_GetString(client, "plus.customTitle", c.customTag, sizeof(c.customTag)))
-	{
-		Titan_CleanNameText(c.customTag);
-		char color[16];
-		if (TitanAPI_GetString(client, "plus.customTitleColor", color, sizeof(color))
-			&& (strlen(color) == 6 || strlen(color) == 8) && Titan_IsValidHex(color))
-		{
-			strcopy(c.customTagColor, sizeof(c.customTagColor), color);
-		}
-	}
+	CustomTag_Load(client, c);
 
 	TitanFx_Read(client, TITAN_FX_SLOT_PREFIXDIVIDER, TITAN_FX_DIVIDER_MAX, true, c.dividerColor, sizeof(c.dividerColor),
 		c.divider, sizeof(c.divider));

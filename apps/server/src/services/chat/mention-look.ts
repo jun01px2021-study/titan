@@ -9,6 +9,7 @@ import { ProfileModel } from "@hype/db";
 import { type LoadoutSection, PLUS_TAG_MAX } from "@hype/game-contract";
 
 import { logEvent } from "../../lib/request-log";
+import { hasPlus } from "../core/badges";
 import { isPlusActive, loadUserCards, type UserCard } from "../core/user-cards";
 import { contributorLevelOf, gameRoleBadges } from "../game/core/chat-icons";
 import type { GameProfile } from "../game/core/types";
@@ -25,6 +26,35 @@ const TEAM_COLORS: Readonly<Record<number, string>> = {
 	3: "5885A2",
 };
 const WHITE = "FFFFFF";
+
+/** The Titan+ title and title colour of one team; empty without either. */
+function teamTitleOf(profile: GameProfile, team: number, plus: boolean) {
+	if (plus && team === 2) {
+		return { color: profile.customTitleRedColor, text: profile.customTitleRed };
+	}
+	if (plus && team === 3) {
+		return { color: profile.customTitleBluColor, text: profile.customTitleBlu };
+	}
+	return { color: "", text: "" };
+}
+
+/** Their Titan+ title as titan-chat picks it: the team's, else the shared one (#369). */
+function titleOf(
+	profile: GameProfile | undefined,
+	team: number,
+	plus: boolean
+) {
+	if (!profile) {
+		return null;
+	}
+	const own = teamTitleOf(profile, team, plus);
+	const text =
+		stripGameMarkup(own.text ?? "", PLUS_TAG_MAX) ||
+		stripGameMarkup(profile.customTitle ?? "", PLUS_TAG_MAX);
+	return text
+		? { color: own.color || (profile.customTitleColor ?? ""), text }
+		: null;
+}
 
 /** A name as chat may print it: no idle tag, colour tags or control bytes. */
 export const chatName = (name: string | null | undefined): string =>
@@ -88,9 +118,11 @@ export async function playerLooks(
 				role: card.roleRaw,
 			});
 			const team = player?.team ?? 0;
+			const plus = hasPlus(card.plusUntil, card.roleRaw, {
+				staffImpliesPlus: true,
+			});
 			const dye = parseNameDye(loadout.slots.namedye?.function);
 			const ownColor = team === 3 ? dye?.blu : dye?.red;
-			const title = stripGameMarkup(profile?.customTitle ?? "", PLUS_TAG_MAX);
 			looks.set(steamId, {
 				card,
 				contributor: contributorLevel > 0,
@@ -104,9 +136,7 @@ export async function playerLooks(
 					],
 					name,
 					tags: card.tags,
-					title: title
-						? { color: profile?.customTitleColor ?? "", text: title }
-						: null,
+					title: titleOf(profile, team, plus),
 				},
 				profile: profile ?? null,
 				slots: loadout.slots,

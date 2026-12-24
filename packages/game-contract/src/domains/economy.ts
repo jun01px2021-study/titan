@@ -37,6 +37,7 @@ export const economyDomain = "economy" as const;
  */
 export const ECONOMY_XP_BASE = {
 	assist: 15,
+	doubleKill: 15,
 	endgameItem: 250,
 	episodeCompleted: 2000,
 	giantAssist: 3,
@@ -45,12 +46,14 @@ export const ECONOMY_XP_BASE = {
 	missionCompleted: 2000,
 	oddity: 25,
 	pinKnocked: 0.1,
+	quadKill: 45,
 	revive: 15,
 	robotAssist: 0.1625,
 	robotKill: 0.325,
 	roundComplete: 300,
 	roundWon: 500,
 	tankDestroyed: 50,
+	tripleKill: 30,
 	waveCompleted: 200,
 	waveFinished: 100,
 	zombieAssist: 0.05,
@@ -65,6 +68,12 @@ const XP_REASON_RATES: Record<EconomyXpReason, XpReasonRate> = {
 		description: "Assist on a human kill.",
 		perDay: 20_000,
 		perMinute: 30,
+	},
+	doubleKill: {
+		description:
+			"Two human players killed within seconds, on top of the kills.",
+		perDay: 5000,
+		perMinute: 15,
 	},
 	endgameItem: {
 		description: "Collected the map's end-game oddity (law_spawn).",
@@ -102,6 +111,11 @@ const XP_REASON_RATES: Record<EconomyXpReason, XpReasonRate> = {
 		perDay: 50_000,
 		perMinute: 120,
 	},
+	quadKill: {
+		description: "Fourth player of a multi-kill, on top of the triple kill.",
+		perDay: 1000,
+		perMinute: 7,
+	},
 	revive: {
 		description: "Teammate revived at their revive marker (titan-revives).",
 		perDay: 400,
@@ -131,6 +145,11 @@ const XP_REASON_RATES: Record<EconomyXpReason, XpReasonRate> = {
 		description: "MvM tank destroyed (every player).",
 		perDay: 500,
 		perMinute: 3,
+	},
+	tripleKill: {
+		description: "Third player of a multi-kill, on top of the double kill.",
+		perDay: 2000,
+		perMinute: 10,
 	},
 	waveCompleted: {
 		description: "MvM wave completed (not the last).",

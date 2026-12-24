@@ -9,6 +9,7 @@ import type {
 	ChatMapChange,
 	ChatMessage,
 	ChatPresence,
+	ChatViewers,
 } from "@hype/contracts/chat";
 import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +46,8 @@ export function useChatFeed(channel: string) {
 	/** Map starts of the channel's server (in Global: the servers' map changes). */
 	const [maps, setMaps] = useState<ChatMapChange[]>([]);
 	const [players, setPlayers] = useState<ChatAuthor[]>([]);
+	/** Who has the server's chat open on the website (none in Global). */
+	const [viewers, setViewers] = useState<ChatViewers | undefined>();
 	const [emotes, setEmotes] = useState<Record<string, string>>({});
 	const [hasMore, setHasMore] = useState(false);
 	const [loadingOlder, setLoadingOlder] = useState(false);
@@ -91,6 +94,7 @@ export function useChatFeed(channel: string) {
 		setEmotes(openData.emotes);
 		setHasMore(openData.hasMore);
 		setPlayers(openData.players);
+		setViewers(openData.viewers);
 		setLive(openData.cursor.live ?? null);
 		setReady(true);
 	}, [openData, ready]);
@@ -173,6 +177,7 @@ export function useChatFeed(channel: string) {
 			pollData.cursor.eventsAfter ?? cursor.current.eventsAfter;
 		addFresh(pollData.items, pollData.emotes);
 		addEvents(pollData.events, pollData.players);
+		setViewers(pollData.viewers);
 		addMaps(pollData.maps);
 	}, [pollData, addFresh, addEvents, addMaps]);
 
@@ -191,7 +196,10 @@ export function useChatFeed(channel: string) {
 			onMap: ({ item }) => addMaps([item]),
 			// Players who crash or time out have no leave line, and web visitors
 			// none at all: this list is what takes them out.
-			onMembers: ({ players: members }) => setPlayers(members),
+			onMembers: (members) => {
+				setPlayers(members.players);
+				setViewers(members.viewers);
+			},
 			onMessage: ({ emotes: newEmotes, item }) => addFresh([item], newEmotes),
 			onPresence: ({ item }) => addEvents([item]),
 			// Missed events: one read of what came after the cursor.
@@ -206,6 +214,7 @@ export function useChatFeed(channel: string) {
 							data.cursor.eventsAfter ?? cursor.current.eventsAfter;
 						addFresh(data.items, data.emotes);
 						addEvents(data.events, data.players);
+						setViewers(data.viewers);
 						addMaps(data.maps);
 					})
 					.catch(() => refetchPoll());
@@ -275,5 +284,6 @@ export function useChatFeed(channel: string) {
 		ready,
 		remove,
 		status,
+		viewers,
 	};
 }

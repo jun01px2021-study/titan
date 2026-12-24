@@ -34,6 +34,11 @@ const chatPlayerLineSchema = new Schema(
 		relayed: { default: false, type: Boolean },
 		/** Display name of the server at the time. */
 		serverName: { default: "", type: String },
+		/**
+		 * A join of the server's chat on the website, not of the game
+		 * (titantf/titan#842): only that channel and that server show it.
+		 */
+		web: { type: Boolean },
 	},
 	{ collection: "chat_player_lines", versionKey: false }
 );

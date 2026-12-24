@@ -111,7 +111,12 @@ const profileSchema = new Schema(
 		// Balances (see CURRENCY_FIELDS) — mutate ONLY via @hype/db/lib/wallet
 		credits: { default: 0, min: 0, type: Number }, // currency (DECIMAL dollars → integer cents)
 		customTitle: { default: "", type: String }, // admintag
+		/** Titan+ tags of one team (#369); empty for the shared one. */
+		customTitleBlu: { default: "", type: String },
+		customTitleBluColor: { default: "", type: String },
 		customTitleColor: { default: "", type: String }, // admincolor
+		customTitleRed: { default: "", type: String },
+		customTitleRedColor: { default: "", type: String },
 		customUrl: { trim: true, type: String }, // customurl (vanity profile url)
 		daily: { default: () => ({}), type: dailySchema },
 		/** Equipped flair ids (./flair.ts flairLoadoutSchema, with the medal's year); absent when nothing is worn. */
@@ -130,6 +135,8 @@ const profileSchema = new Schema(
 		// shelf is taken twice (market/shelves.ts).
 		listingWrites: { required: false, type: Number },
 		joinedAt: { default: Date.now, type: Date }, // joined
+		/** Titan+ message in game chat when they join a server (#375). */
+		joinMessage: { default: "", type: String },
 		lastPlayedAt: { type: Date }, // lastplayed
 		lastSeenWebAt: { type: Date }, // lastseen_web
 		/** (new) Launcher choices that follow the account; absent until the player makes one. */

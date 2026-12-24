@@ -122,7 +122,7 @@ async function publicServer(
 }
 
 /** Whether the player hides that they are online. */
-const isPrivate = async (steamId: string): Promise<boolean> =>
+export const isPrivate = async (steamId: string): Promise<boolean> =>
 	(await ProfileModel.exists({
 		"settings.privateProfile": true,
 		steamId,

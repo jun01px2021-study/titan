@@ -25,14 +25,19 @@ export interface PlayerLineRow {
 	players: { steamId: string }[];
 	relayed?: boolean;
 	serverName?: string;
+	/** Joined the channel on the website (web-viewers.ts), not the game. */
+	web?: boolean;
 }
 
-/** A hop shows on both servers, a join or leave on its own. */
+/**
+ * A hop shows on both servers, a join or leave on its own. Global has them
+ * all, but nobody who only opened a server's chat on the website.
+ */
 export const showsPlayerLine = (
-	row: Pick<PlayerLineRow, "channel" | "fromChannel">,
+	row: Pick<PlayerLineRow, "channel" | "fromChannel" | "web">,
 	channel: string
 ): boolean =>
-	channel === GLOBAL_CHAT_CHANNEL ||
+	(channel === GLOBAL_CHAT_CHANNEL && !row.web) ||
 	row.channel === channel ||
 	row.fromChannel === channel;
 
@@ -92,6 +97,7 @@ export async function playerLineDtos(
 			everywhere || row.kind === "hop"
 				? serverLabel(names.get(row.channel), row.serverName)
 				: null,
+		...(row.web ? { web: true } : {}),
 	}));
 }
 
@@ -104,7 +110,7 @@ export async function playerLinesIn(
 ): Promise<ChatPresenceDto[]> {
 	const where =
 		channel === GLOBAL_CHAT_CHANNEL
-			? {}
+			? { web: { $ne: true } }
 			: { $or: [{ channel }, { fromChannel: channel }] };
 	const rows = await ChatPlayerLineModel.find({ ...where, ...spanFilter(span) })
 		.sort({ at: -1 })
@@ -115,7 +121,8 @@ export async function playerLinesIn(
 
 /**
  * The words of a line in game, player and server names without colour codes:
- * "Kiwi moved from SG - x10 to HK - x1000". Empty when nobody is left to name.
+ * "Kiwi moved from SG - x10 to HK - x1000", "Kiwi joined the chat from the
+ * web". Empty when nobody is left to name.
  */
 export async function playerLineText(row: PlayerLineRow): Promise<string> {
 	const steamIds = shownPlayers(row);
@@ -134,6 +141,9 @@ export async function playerLineText(row: PlayerLineRow): Promise<string> {
 			? `${steamIds.length} players`
 			: stripGameMarkup(plainPlayerName(cards.get(first)?.name), 64) ||
 				"A player";
+	if (row.web) {
+		return `${who} joined the chat from the web`;
+	}
 	const server = tag(row.channel, row.serverName);
 	if (row.kind === "hop") {
 		return `${who} moved from ${tag(row.fromChannel ?? "", row.fromServerName)} to ${server}`;
