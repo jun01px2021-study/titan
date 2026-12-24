@@ -1590,6 +1590,14 @@
 		},
 		{
 			"default": "0",
+			"description": "1 = players can talk to each other (Steam codec). Stays off while voice_amount or voiceannounce_ex runs.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_voice_chat",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",
 			"min": "0",

@@ -30,6 +30,7 @@
 // reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
 // challenge.sp changes an empty server to the map and mission of a Challenge now request (#1894).
+// voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
@@ -116,6 +117,7 @@
 #include "titan-server/reserved.sp"
 #include "titan-server/netlimits.sp"
 #include "titan-server/challenge.sp"
+#include "titan-server/voicechat.sp"
 
 public Plugin myinfo =
 {
@@ -176,6 +178,7 @@ public void OnPluginStart()
 	Reserved_Init();
 	NetLimits_Init();
 	Challenge_Init();
+	VoiceChat_Init();
 	AutoExecConfig(true, "titan-server");
 }
 

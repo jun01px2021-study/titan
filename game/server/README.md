@@ -71,7 +71,7 @@ Written with defaults on the first run and never overwritten (new keys are appen
 
 ### Lock-down
 
-titan-server sets `sv_allowupload 1`, `sv_allowdownload 1` and `sv_allow_point_servercommand always`
+titan-server sets `sv_allowupload 0` (Security hold), `sv_allowdownload 1` and `sv_allow_point_servercommand always`
 on every map. That fits production, not an open test server that loads community maps from FastDL.
 `titan-lock` (`plugins/titan-lock.sp`) hooks those cvars and `sv_cheats` and puts them straight back
 to `0`, `0`, `disallow` and `0`, logging once per map when something changed them.
