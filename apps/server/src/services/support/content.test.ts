@@ -2,9 +2,25 @@
 import { describe, expect, test } from "bun:test";
 
 import { renderMarkdown } from "../../lib/sanitize";
-import { linkExternalImages } from "./content";
+import { linkExternalImages, ticketText } from "./content";
 
 const noEmotes = () => false;
+
+describe("ticketText", () => {
+	const old = new Date("2021-04-16T09:00:00Z");
+
+	test("a message of the old site gets its line breaks back", () => {
+		expect(ticketText("#### You\\n\\n**Age**: 20\\r\\nBye", old)).toBe(
+			"#### You\n\n**Age**: 20\nBye"
+		);
+	});
+
+	test("a newer message stays as it was typed", () => {
+		const path = "C:\\new\\notes";
+		expect(ticketText(path, new Date("2026-12-20T09:00:00Z"))).toBe(path);
+		expect(ticketText(path)).toBe(path);
+	});
+});
 
 describe("linkExternalImages", () => {
 	test("an external image becomes a link with its alt text", () => {

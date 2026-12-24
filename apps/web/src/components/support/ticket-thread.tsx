@@ -12,13 +12,20 @@ import { TicketStatusBadge } from "./status-badge";
 import { TicketFiles } from "./ticket-files";
 
 /** Ticket header + original message + replies (date ASC). Server component. */
-export function TicketThreadView({ thread }: { thread: TicketThread }) {
+export function TicketThreadView({
+	name = "Ticket",
+	thread,
+}: {
+	/** What the number is of, on pages that are not about tickets. */
+	name?: string;
+	thread: TicketThread;
+}) {
 	const { ticket, replies } = thread;
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
 				<span>
-					Ticket{" "}
+					{name}{" "}
 					<span className="font-mono text-foreground">#{ticket.number}</span>
 				</span>
 				<span>{ticket.category}</span>

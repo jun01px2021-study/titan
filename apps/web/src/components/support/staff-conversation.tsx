@@ -25,9 +25,10 @@ export async function StaffConversation({ number }: { number: number | null }) {
 	const { ticket } = thread.data;
 	return (
 		<>
-			<TicketThreadView thread={thread.data} />
+			<TicketThreadView name="Conversation" thread={thread.data} />
 			<TicketReplyBox
 				mode="staff"
+				name="conversation"
 				number={ticket.number}
 				status={ticket.status}
 			/>

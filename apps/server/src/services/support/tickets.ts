@@ -197,7 +197,7 @@ export async function getTicketThread(
 		replies: replies.map((r) => ({
 			author: replyAuthor(people, r),
 			createdAt: r.createdAt,
-			html: renderTicketMarkdown(r.message),
+			html: renderTicketMarkdown(r.message, r.createdAt),
 			id: String(r._id),
 			staff: r.staff,
 		})),
@@ -208,7 +208,7 @@ export async function getTicketThread(
 			category: ticket.category,
 			createdAt: ticket.createdAt,
 			...(asStaff ? { github: ticketIssueView(ticket) } : {}),
-			html: renderTicketMarkdown(ticket.message),
+			html: renderTicketMarkdown(ticket.message, ticket.createdAt),
 			id: String(ticket._id),
 			number: ticket.number,
 			owner: personOrUnknown(people, ticket.userId),

@@ -27,6 +27,7 @@ import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
 import { searchWords } from "../../core/list-search";
 import { peopleOfRows } from "../../core/list-search-rows";
 import { type CaseSummary, caseIdOfNumber, casesById } from "../cases";
+import { ticketText } from "../content";
 import { supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { loadPeople, personOrUnknown } from "../people";
@@ -349,7 +350,9 @@ export async function getApplication(id: string): Promise<ApplicationDetail> {
 		acceptedAt: doc.acceptedAt ? doc.acceptedAt.toISOString() : null,
 		acceptedBy: staffRef(doc.acceptedBy, names),
 		addedBy: staffRef(doc.addedBy, names),
-		answers: parseApplicationAnswers(ticket?.message ?? ""),
+		answers: parseApplicationAnswers(
+			ticketText(ticket?.message ?? "", doc.createdAt)
+		),
 		listed: Boolean(doc.listed),
 		pitch: doc.pitch ?? "",
 		statusSet: isStatus(doc.status),

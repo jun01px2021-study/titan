@@ -23,10 +23,13 @@ import { api } from "@/lib/api-client";
  * `mode="staff"` hits /api/support/admin/tickets/:n (adds "Post & Close").
  */
 export function TicketReplyBox({
+	name = "ticket",
 	number,
 	status,
 	mode,
 }: {
+	/** What is replied to, on pages that are not about tickets. */
+	name?: string;
 	number: number;
 	status: number;
 	mode: "user" | "staff";
@@ -53,7 +56,7 @@ export function TicketReplyBox({
 	);
 	const close = useSubmit(() => api.post(`${base}/close`), {
 		onSuccess: () => router.refresh(),
-		success: "The ticket has been closed.",
+		success: `The ${name} has been closed.`,
 	});
 	const empty = message.trim().length === 0;
 
@@ -63,7 +66,7 @@ export function TicketReplyBox({
 				maxLength={8000}
 				onChange={setMessage}
 				placeholder={
-					status === 0 ? "Reply to reopen this ticket…" : "Leave a reply…"
+					status === 0 ? `Reply to reopen this ${name}…` : "Leave a reply…"
 				}
 				rows={5}
 				value={message}
@@ -80,11 +83,13 @@ export function TicketReplyBox({
 								/>
 							}
 						>
-							Close ticket
+							Close {name}
 						</AlertDialogTrigger>
 						<AlertDialogContent>
 							<AlertDialogHeader>
-								<AlertDialogTitle>Close ticket #{number}?</AlertDialogTitle>
+								<AlertDialogTitle>
+									Close {name} #{number}?
+								</AlertDialogTitle>
 								<AlertDialogDescription>
 									It can be reopened at any time by adding a reply.
 								</AlertDialogDescription>
@@ -92,7 +97,7 @@ export function TicketReplyBox({
 							<AlertDialogFooter>
 								<AlertDialogCancel>Cancel</AlertDialogCancel>
 								<AlertDialogAction onClick={() => close.mutate(undefined)}>
-									Close ticket
+									Close {name}
 								</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>
