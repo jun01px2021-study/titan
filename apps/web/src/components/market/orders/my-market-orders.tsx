@@ -347,7 +347,7 @@ export function MyOrdersHead() {
 			    goes must not wrap it and move the list (#1424). */}
 			<nav
 				aria-label="Lists"
-				className="flex gap-2 max-sm:page-bleed max-sm:overflow-x-auto max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap"
+				className="max-sm:page-bleed flex gap-2 max-sm:overflow-x-auto max-sm:py-1 sm:flex-wrap max-sm:[scrollbar-width:none]"
 			>
 				{ORDER_VIEW_LIST.map((view) => {
 					const { label, path } = ORDER_VIEWS[view];

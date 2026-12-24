@@ -4239,6 +4239,7 @@
 										"balanceSuggestions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"banAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"banReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"emotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"events": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"gallerySubmissions": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"helpArticles": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -4249,7 +4250,7 @@
 										"tradeBanAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"workshopReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["balanceSuggestions","banAppeals","banReviews","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews"],
+									"required": ["balanceSuggestions","banAppeals","banReviews","emotes","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews"],
 									"additionalProperties": false
 								}
 							}
@@ -18464,6 +18465,13 @@
 												"navbarInverse": {"type":"boolean","description":"Colour the Navigation Text. Used by: site."},
 												"fullWidth": {"type":"boolean","description":"Full Width. Used by: site."},
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
+												"navDock": {"type":"boolean","description":"Menu Beside the Page. On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Used by: site."},
+												"quietLook": {"type":"boolean","description":"Quiet Look. One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Used by: site."},
+												"siteSnow": {"type":"boolean","description":"Snow. Falling snow over the site from 1 December to 15 January. Never shown with the quiet look or reduced motion. Used by: site."},
+												"siteMusic": {"type":"boolean","description":"Christmas Music. Carols played softly by the site itself from 1 December to 15 January, starting on your first click or tap. Off by default with the quiet look or reduced motion. Used by: site."},
+												"siteSounds": {"type":"boolean","description":"Sounds. Play sounds when you open crates and buy things. Off by default with the quiet look. Used by: site."},
+												"othersFlair": {"type":"boolean","description":"Show Other Players' Flair. Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Used by: site."},
+												"skipChestRoll": {"type":"boolean","description":"Skip the Chest Roll. Show what a chest held at once, without the reel. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
@@ -18612,6 +18620,13 @@
 												"navbarInverse",
 												"fullWidth",
 												"walletLeather",
+												"navDock",
+												"quietLook",
+												"siteSnow",
+												"siteMusic",
+												"siteSounds",
+												"othersFlair",
+												"skipChestRoll",
 												"privateProfile",
 												"privateInventory",
 												"tradeOffersTitan",
@@ -18799,6 +18814,13 @@
 												"navbarInverse": {"type":"boolean","description":"Colour the Navigation Text. Used by: site."},
 												"fullWidth": {"type":"boolean","description":"Full Width. Used by: site."},
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
+												"navDock": {"type":"boolean","description":"Menu Beside the Page. On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Used by: site."},
+												"quietLook": {"type":"boolean","description":"Quiet Look. One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Used by: site."},
+												"siteSnow": {"type":"boolean","description":"Snow. Falling snow over the site from 1 December to 15 January. Never shown with the quiet look or reduced motion. Used by: site."},
+												"siteMusic": {"type":"boolean","description":"Christmas Music. Carols played softly by the site itself from 1 December to 15 January, starting on your first click or tap. Off by default with the quiet look or reduced motion. Used by: site."},
+												"siteSounds": {"type":"boolean","description":"Sounds. Play sounds when you open crates and buy things. Off by default with the quiet look. Used by: site."},
+												"othersFlair": {"type":"boolean","description":"Show Other Players' Flair. Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Used by: site."},
+												"skipChestRoll": {"type":"boolean","description":"Skip the Chest Roll. Show what a chest held at once, without the reel. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
@@ -18947,6 +18969,13 @@
 												"navbarInverse",
 												"fullWidth",
 												"walletLeather",
+												"navDock",
+												"quietLook",
+												"siteSnow",
+												"siteMusic",
+												"siteSounds",
+												"othersFlair",
+												"skipChestRoll",
 												"privateProfile",
 												"privateInventory",
 												"tradeOffersTitan",
@@ -19117,6 +19146,13 @@
 									"navbarInverse": {"type":"boolean","description":"Colour the Navigation Text. Used by: site."},
 									"fullWidth": {"type":"boolean","description":"Full Width. Used by: site."},
 									"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
+									"navDock": {"type":"boolean","description":"Menu Beside the Page. On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Used by: site."},
+									"quietLook": {"type":"boolean","description":"Quiet Look. One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Used by: site."},
+									"siteSnow": {"type":"boolean","description":"Snow. Falling snow over the site from 1 December to 15 January. Never shown with the quiet look or reduced motion. Used by: site."},
+									"siteMusic": {"type":"boolean","description":"Christmas Music. Carols played softly by the site itself from 1 December to 15 January, starting on your first click or tap. Off by default with the quiet look or reduced motion. Used by: site."},
+									"siteSounds": {"type":"boolean","description":"Sounds. Play sounds when you open crates and buy things. Off by default with the quiet look. Used by: site."},
+									"othersFlair": {"type":"boolean","description":"Show Other Players' Flair. Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Used by: site."},
+									"skipChestRoll": {"type":"boolean","description":"Skip the Chest Roll. Show what a chest held at once, without the reel. Used by: site."},
 									"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 									"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
@@ -31644,7 +31680,14 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"content":{"type":"string","minLength":1,"maxLength":5000},"guildOnly":{"type":"boolean"},"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"linkCard":{"description":"false: the author removed the link preview before posting.","type":"boolean"}},
+								"properties": {
+									"content": {"type":"string","minLength":1,"maxLength":5000},
+									"guildOnly": {"type":"boolean"},
+									"approveReplies": {"type":"boolean"},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
+									"linkCard": {"description":"false: the author removed the link preview before posting.","type":"boolean"},
+									"quotedPostId": {"type":"string","pattern":"^[a-f\\d]{24}$"}
+								},
 								"required": ["content","guildOnly"]
 							}
 						}
@@ -57495,6 +57538,7 @@
 						},
 						"description": "Success"
 					},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request",
@@ -57527,6 +57571,7 @@
 						},
 						"description": "Success"
 					},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request",
@@ -57548,6 +57593,7 @@
 						"content": {"application/json":{"schema":{"type":"object","properties":{"createdAt":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"sizeBytes":{"type":"number"},"status":{"type":"string","enum":["creating","failed","fetching","ready","restoring","uploading"]}},"required":["createdAt","id","name","sizeBytes","status"],"additionalProperties":false}}},
 						"description": "Success"
 					},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57568,7 +57614,8 @@
 			"delete": {
 				"operationId": "delete_api_servers_admin_hosts_id_backups_backupId",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"pending":{"type":"boolean"}},"required":["ok","pending"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57592,7 +57639,8 @@
 			"post": {
 				"operationId": "post_api_servers_admin_hosts_id_backups_backupId_restore",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"pending":{"type":"boolean"}},"required":["ok","pending"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57617,6 +57665,7 @@
 				"operationId": "post_api_servers_admin_hosts_id_command",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57638,6 +57687,7 @@
 				"operationId": "get_api_servers_admin_hosts_id_console",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"lines":{"type":"array","items":{"type":"string"}}},"required":["lines"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request",
@@ -57674,7 +57724,11 @@
 						},
 						"description": "Success"
 					},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request",
@@ -57694,8 +57748,12 @@
 			"get": {
 				"operationId": "get_api_servers_admin_hosts_id_files_content",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string"},"path":{"type":"string"},"size":{"type":"number"}},"required":["content","path","size"],"additionalProperties":false}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string"},"path":{"type":"string"},"size":{"type":"number"},"version":{"type":"string"}},"required":["content","path","size","version"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request",
@@ -57714,21 +57772,25 @@
 			"put": {
 				"operationId": "put_api_servers_admin_hosts_id_files_content",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"version":{"type":"string"}},"required":["ok","version"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
-						"x-error-codes": ["HOST_NOT_CONNECTED","HOST_REFUSED","HOST_READ_ONLY"]
+						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off; `FILE_CHANGED`: Somebody else changed the file since it was opened",
+						"x-error-codes": ["HOST_NOT_CONNECTED","HOST_REFUSED","HOST_READ_ONLY","FILE_CHANGED"]
 					},
 					"413": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FILE_TOO_BIG`: The file is too big for this","x-error-codes":["FILE_TOO_BIG"]},
 					"502": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HOST_UNREACHABLE`: The panel of the server's machine did not answer","x-error-codes":["HOST_UNREACHABLE"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Save a text file of a server",
+				"summary": "Save a text file of a server. Send the `version` it was opened with to be refused when it changed since.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":196608},"path":{"type":"string","maxLength":400}},"required":["content","path"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":196608},"path":{"type":"string","maxLength":400},"version":{"type":"string","maxLength":64}},"required":["content","path"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -57737,8 +57799,12 @@
 			"post": {
 				"operationId": "post_api_servers_admin_hosts_id_files_delete",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"pending":{"type":"boolean"}},"required":["ok","pending"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57760,7 +57826,11 @@
 				"operationId": "get_api_servers_admin_hosts_id_files_download",
 				"responses": {
 					"200": {"content":{"application/octet-stream":{"schema":{"type":"string"}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request",
@@ -57782,7 +57852,11 @@
 				"operationId": "post_api_servers_admin_hosts_id_files_folder",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57804,7 +57878,11 @@
 				"operationId": "post_api_servers_admin_hosts_id_files_move",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
@@ -57825,21 +57903,30 @@
 			"post": {
 				"operationId": "post_api_servers_admin_hosts_id_files_upload",
 				"responses": {
-					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"uploaded":{"type":"array","items":{"type":"string"}}},"required":["ok","uploaded"],"additionalProperties":false}}},"description":"Success"},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIDDEN_PATH`: The file holds keys or passwords","x-error-codes":["HIDDEN_PATH"]},
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"pending":{"type":"boolean"},"uploaded":{"type":"array","items":{"type":"string"}}},"required":["ok","pending","uploaded"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server; `HIDDEN_PATH`: The file holds keys or passwords",
+						"x-error-codes": ["OUTSIDE_STAFF_SCOPE","HIDDEN_PATH"]
+					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off",
-						"x-error-codes": ["HOST_NOT_CONNECTED","HOST_REFUSED","HOST_READ_ONLY"]
+						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off; `FILE_EXISTS`: A file with this name is already there: send `replace`",
+						"x-error-codes": ["HOST_NOT_CONNECTED","HOST_REFUSED","HOST_READ_ONLY","FILE_EXISTS"]
 					},
 					"413": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FILE_TOO_BIG`: The file is too big for this","x-error-codes":["FILE_TOO_BIG"]},
 					"502": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HOST_UNREACHABLE`: The panel of the server's machine did not answer","x-error-codes":["HOST_UNREACHABLE"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Upload files to a folder of a server",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"path","required":false,"schema":{"default":"","type":"string","maxLength":400}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"files":{"type":"string","description":"One or more files (form field \"files\"), up to 240 KB together"}},"required":["files"]}}},"required":true},
+				"summary": "Upload files to a folder of a server. Names that are already there need `replace=1`.",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"path","required":false,"schema":{"default":"","type":"string","maxLength":400}},
+					{"in":"query","name":"replace","required":false,"schema":{"type":"string","const":"1"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"files":{"type":"string","description":"One or more files (form field \"files\"), up to 8 MB together"}},"required":["files"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -57848,7 +57935,8 @@
 			"post": {
 				"operationId": "post_api_servers_admin_hosts_id_power",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true},"pending":{"type":"boolean"}},"required":["ok","pending"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`OUTSIDE_STAFF_SCOPE`: Your staff role does not cover this server","x-error-codes":["OUTSIDE_STAFF_SCOPE"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`HOST_NOT_CONNECTED`: No panel manages this server's machine yet; `HOST_REFUSED`: The panel of the server's machine refused the request; `HOST_READ_ONLY`: Changes to this server's machine are switched off; `PLAYERS_ONLINE`: Players are on the server: stopping needs `force` and a reason",
@@ -57861,6 +57949,273 @@
 				"summary": "Start, restart, stop or force stop a server. Refused while players are on unless forced with a reason.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","enum":["start","restart","stop","kill"]},"force":{"default":false,"type":"boolean"},"reason":{"type":"string","maxLength":200}},"required":["action"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-adds": {
+			"get": {
+				"operationId": "get_api_servers_admin_map_adds",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"addedBy": {"type":"string"},
+													"canRetry": {"type":"boolean"},
+													"createdAt": {"type":["string","null"]},
+													"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["bsp","nav","pop"]},"name":{"type":"string"},"size":{"type":"number"}},"required":["kind","name","size"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"map": {"type":"string"},
+													"open": {"type":"boolean"},
+													"poolIds": {"type":"array","items":{"type":"string"}},
+													"serverIds": {"type":"array","items":{"type":"string"}},
+													"servers": {"type":"array","items":{"type":"object","properties":{"message":{"type":"string"},"serverId":{"type":"string"},"state":{"type":"string","enum":["pending","waiting","failed","done","offline"]}},"required":["message","serverId","state"],"additionalProperties":false}},
+													"source": {"type":"string","enum":["upload","workshop"]},
+													"steps": {"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"id":{"type":"string","enum":["fetch","check","store","record","pools","servers"]},"message":{"type":"string"},"state":{"type":"string","enum":["pending","running","waiting","failed","done","skipped"]}},"required":["at","id","message","state"],"additionalProperties":false}},
+													"templateIds": {"type":"array","items":{"type":"string"}},
+													"title": {"type":"string"},
+													"upload": {
+														"anyOf": [{"type":"object","properties":{"mine":{"type":"boolean"},"parts":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["file","got"],"additionalProperties":false}}},"required":["mine","parts"],"additionalProperties":false},{"type":"null"}]
+													},
+													"workshopId": {"type":["string","null"]}
+												},
+												"required": ["addedBy","canRetry","createdAt","files","id","map","open","poolIds","serverIds","servers","source","steps","templateIds","title","upload","workshopId"],
+												"additionalProperties": false
+											}
+										},
+										"storageReady": {"type":"boolean"},
+										"uploadsReady": {"type":"boolean"}
+									},
+									"required": ["items","storageReady","uploadsReady"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Maps staff added, with the state of every step and server",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_map_adds",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"addedBy": {"type":"string"},
+										"canRetry": {"type":"boolean"},
+										"createdAt": {"type":["string","null"]},
+										"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["bsp","nav","pop"]},"name":{"type":"string"},"size":{"type":"number"}},"required":["kind","name","size"],"additionalProperties":false}},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"open": {"type":"boolean"},
+										"poolIds": {"type":"array","items":{"type":"string"}},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"servers": {"type":"array","items":{"type":"object","properties":{"message":{"type":"string"},"serverId":{"type":"string"},"state":{"type":"string","enum":["pending","waiting","failed","done","offline"]}},"required":["message","serverId","state"],"additionalProperties":false}},
+										"source": {"type":"string","enum":["upload","workshop"]},
+										"steps": {"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"id":{"type":"string","enum":["fetch","check","store","record","pools","servers"]},"message":{"type":"string"},"state":{"type":"string","enum":["pending","running","waiting","failed","done","skipped"]}},"required":["at","id","message","state"],"additionalProperties":false}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"title": {"type":"string"},
+										"upload": {
+											"anyOf": [{"type":"object","properties":{"mine":{"type":"boolean"},"parts":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["file","got"],"additionalProperties":false}}},"required":["mine","parts"],"additionalProperties":false},{"type":"null"}]
+										},
+										"workshopId": {"type":["string","null"]}
+									},
+									"required": ["addedBy","canRetry","createdAt","files","id","map","open","poolIds","serverIds","servers","source","steps","templateIds","title","upload","workshopId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`MAP_NAME_TAKEN`: Servers have another map with this name; `MAP_ADD_RUNNING`: A map with this name is being added right now",
+						"x-error-codes": ["MAP_NAME_TAKEN","MAP_ADD_RUNNING"]
+					},
+					"502": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`STEAM_UNAVAILABLE`: Steam did not answer, or not in a way we can read","x-error-codes":["STEAM_UNAVAILABLE"]},
+					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`UPLOADS_CLOSED`: The API server has no private bucket for uploaded files","x-error-codes":["UPLOADS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Add a map from files or from the Steam Workshop",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"poolIds": {"default":[],"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"serverIds": {"default":[],"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"templateIds": {"default":[],"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"files": {"minItems":1,"maxItems":22,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":200},"size":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["name","size"]}},
+											"source": {"type":"string","const":"upload"}
+										},
+										"required": ["files","source"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"poolIds": {"default":[],"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"serverIds": {"default":[],"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"templateIds": {"default":[],"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"map": {"type":"string","minLength":1,"maxLength":200},
+											"source": {"type":"string","const":"workshop"},
+											"workshopId": {"type":"string","minLength":1,"maxLength":500}
+										},
+										"required": ["map","source","workshopId"]
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-adds/{id}": {
+			"delete": {
+				"operationId": "delete_api_servers_admin_map_adds_id",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`MAP_ADD_DONE`: The map is added, so there is nothing left to stop","x-error-codes":["MAP_ADD_DONE"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Stop an add that is not finished and take it off the list",
+				"description": "What is done already stays: files on FastDL, the map list and the pools.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-adds/{id}/retry": {
+			"post": {
+				"operationId": "post_api_servers_admin_map_adds_id_retry",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"addedBy": {"type":"string"},
+										"canRetry": {"type":"boolean"},
+										"createdAt": {"type":["string","null"]},
+										"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["bsp","nav","pop"]},"name":{"type":"string"},"size":{"type":"number"}},"required":["kind","name","size"],"additionalProperties":false}},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"open": {"type":"boolean"},
+										"poolIds": {"type":"array","items":{"type":"string"}},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"servers": {"type":"array","items":{"type":"object","properties":{"message":{"type":"string"},"serverId":{"type":"string"},"state":{"type":"string","enum":["pending","waiting","failed","done","offline"]}},"required":["message","serverId","state"],"additionalProperties":false}},
+										"source": {"type":"string","enum":["upload","workshop"]},
+										"steps": {"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"id":{"type":"string","enum":["fetch","check","store","record","pools","servers"]},"message":{"type":"string"},"state":{"type":"string","enum":["pending","running","waiting","failed","done","skipped"]}},"required":["at","id","message","state"],"additionalProperties":false}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"title": {"type":"string"},
+										"upload": {
+											"anyOf": [{"type":"object","properties":{"mine":{"type":"boolean"},"parts":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["file","got"],"additionalProperties":false}}},"required":["mine","parts"],"additionalProperties":false},{"type":"null"}]
+										},
+										"workshopId": {"type":["string","null"]}
+									},
+									"required": ["addedBy","canRetry","createdAt","files","id","map","open","poolIds","serverIds","servers","source","steps","templateIds","title","upload","workshopId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOTHING_TO_RETRY`: No step or server of this add failed or waits","x-error-codes":["NOTHING_TO_RETRY"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Try the failed or waiting steps of an add again",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-adds/{id}/start": {
+			"post": {
+				"operationId": "post_api_servers_admin_map_adds_id_start",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"addedBy": {"type":"string"},
+										"canRetry": {"type":"boolean"},
+										"createdAt": {"type":["string","null"]},
+										"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["bsp","nav","pop"]},"name":{"type":"string"},"size":{"type":"number"}},"required":["kind","name","size"],"additionalProperties":false}},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"open": {"type":"boolean"},
+										"poolIds": {"type":"array","items":{"type":"string"}},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"servers": {"type":"array","items":{"type":"object","properties":{"message":{"type":"string"},"serverId":{"type":"string"},"state":{"type":"string","enum":["pending","waiting","failed","done","offline"]}},"required":["message","serverId","state"],"additionalProperties":false}},
+										"source": {"type":"string","enum":["upload","workshop"]},
+										"steps": {"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"id":{"type":"string","enum":["fetch","check","store","record","pools","servers"]},"message":{"type":"string"},"state":{"type":"string","enum":["pending","running","waiting","failed","done","skipped"]}},"required":["at","id","message","state"],"additionalProperties":false}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"title": {"type":"string"},
+										"upload": {
+											"anyOf": [{"type":"object","properties":{"mine":{"type":"boolean"},"parts":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["file","got"],"additionalProperties":false}}},"required":["mine","parts"],"additionalProperties":false},{"type":"null"}]
+										},
+										"workshopId": {"type":["string","null"]}
+									},
+									"required": ["addedBy","canRetry","createdAt","files","id","map","open","poolIds","serverIds","servers","source","steps","templateIds","title","upload","workshopId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`MAP_PARTS_MISSING`: Not every part of every file is there yet; `MAP_NAME_TAKEN`: Servers have another map with this name; `MAP_ADD_RUNNING`: A map with this name is being added right now",
+						"x-error-codes": ["MAP_PARTS_MISSING","MAP_NAME_TAKEN","MAP_ADD_RUNNING"]
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Start an add once its files are uploaded",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-adds/workshop": {
+			"get": {
+				"operationId": "get_api_servers_admin_map_adds_workshop",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"map":{"type":"string"},"pictureUrl":{"type":"string"},"size":{"type":"number"},"title":{"type":"string"}},"required":["id","map","pictureUrl","size","title"],"additionalProperties":false}}},"description":"Success"},
+					"502": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`STEAM_UNAVAILABLE`: Steam did not answer, or not in a way we can read","x-error-codes":["STEAM_UNAVAILABLE"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Look up a Steam Workshop map by its link or id",
+				"parameters": [{"in":"query","name":"item","required":true,"schema":{"type":"string","minLength":1,"maxLength":500}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -58309,6 +58664,23 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"note":{"type":"string","maxLength":1000},"status":{"type":"string","enum":["open","accepted","rejected","done"]}},"required":["status"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/map-uploads/part": {
+			"post": {
+				"operationId": "post_api_servers_admin_map_uploads_part",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["got"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`MAP_ADD_STARTED`: The add has started, so it takes no more parts","x-error-codes":["MAP_ADD_STARTED"]},
+					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`UPLOADS_CLOSED`: The API server has no private bucket for uploaded files","x-error-codes":["UPLOADS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Send one part of a map file",
+				"description": "The body is the part itself: 8 MiB, only the last one is smaller. Sent again, a part replaces itself.",
+				"parameters": [{"in":"query","name":"addId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"file","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}},{"in":"query","name":"part","required":true,"schema":{"type":"integer","minimum":0,"maximum":9007199254740991}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
 			}
 		},
 		"/api/servers/admin/maps/{id}": {
@@ -62812,7 +63184,15 @@
 				"tags": ["social"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","minLength":1,"maxLength":5000},"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"linkCard":{"description":"false: the author removed the link preview before posting.","type":"boolean"}},"required":["content"]}}},
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"content":{"type":"string","minLength":1,"maxLength":5000},"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"linkCard":{"description":"false: the author removed the link preview before posting.","type":"boolean"},"quotedPostId":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+								"required": ["content"]
+							}
+						}
+					},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -62925,11 +63305,13 @@
 											"additionalProperties": false
 										},
 										"postedAt": {"type":"string"},
+										"quotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"range": {"type":"string","enum":["since","day","week"]},
+										"reposts": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"series": {"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"post":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"typical":{"type":["number","null"]}},"required":["hour","post","typical"],"additionalProperties":false}},
 										"typicalOf": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["audience","bucketHours","metrics","postedAt","range","series","typicalOf"],
+									"required": ["audience","bucketHours","metrics","postedAt","quotes","range","reposts","series","typicalOf"],
 									"additionalProperties": false
 								}
 							}
@@ -63030,6 +63412,24 @@
 				"tags": ["social"],
 				"summary": "Count a profile visit from a post",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
+			}
+		},
+		"/api/social/posts/{id}/repost": {
+			"put": {
+				"operationId": "put_api_social_posts_id_repost",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"repostCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reposted":{"type":"boolean"}},"required":["repostCount","reposted"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_SHAREABLE`","x-error-codes":["NOT_SHAREABLE"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`BLOCKED`; `SHARE_LIMITED`","x-error-codes":["BLOCKED","SHARE_LIMITED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Repost a post to your followers, or undo it",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reposted":{"type":"boolean"}},"required":["reposted"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/social/posts/{id}/share": {
@@ -66360,9 +66760,48 @@
 										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"statusLabel": {"type":"string"},
 										"subject": {"type":"string"},
+										"content": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"item": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"author": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"avatar":{"type":"string"},"role":{"type":"string","enum":["user","mod","admin","root"]},"steamId":{"type":"string"}},"required":["id","name","avatar","role","steamId"],"additionalProperties":false},{"type":"null"}]},
+																		"can": {"type":"object","properties":{"remove":{"type":"boolean"},"restore":{"type":"boolean"}},"required":["remove","restore"],"additionalProperties":false},
+																		"createdAt": {"type":"string"},
+																		"href": {"type":["string","null"]},
+																		"id": {"type":"string"},
+																		"removalReason": {"type":["string","null"]},
+																		"removedAt": {"type":["string","null"]},
+																		"removedBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"staffKind": {"anyOf":[{"type":"string","enum":["post","comment","wall","thread","reply"]},{"type":"null"}]},
+																		"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+																		"status": {"type":["string","null"]},
+																		"text": {"type":["string","null"]},
+																		"title": {"type":["string","null"]}
+																	},
+																	"required": ["author","can","createdAt","href","id","removalReason","removedAt","removedBy","staffKind","state","status","text","title"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}
+													},
+													"required": ["item","otherOpenReports","type"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"message": {"type":"string"}
 									},
-									"required": ["about","category","createdAt","lastReplyAt","number","replyCount","reporter","source","status","statusLabel","subject","message"],
+									"required": ["about","category","createdAt","lastReplyAt","number","replyCount","reporter","source","status","statusLabel","subject","content","message"],
 									"additionalProperties": false
 								}
 							}
@@ -66398,9 +66837,48 @@
 										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"statusLabel": {"type":"string"},
 										"subject": {"type":"string"},
+										"content": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"item": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"author": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"avatar":{"type":"string"},"role":{"type":"string","enum":["user","mod","admin","root"]},"steamId":{"type":"string"}},"required":["id","name","avatar","role","steamId"],"additionalProperties":false},{"type":"null"}]},
+																		"can": {"type":"object","properties":{"remove":{"type":"boolean"},"restore":{"type":"boolean"}},"required":["remove","restore"],"additionalProperties":false},
+																		"createdAt": {"type":"string"},
+																		"href": {"type":["string","null"]},
+																		"id": {"type":"string"},
+																		"removalReason": {"type":["string","null"]},
+																		"removedAt": {"type":["string","null"]},
+																		"removedBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"staffKind": {"anyOf":[{"type":"string","enum":["post","comment","wall","thread","reply"]},{"type":"null"}]},
+																		"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+																		"status": {"type":["string","null"]},
+																		"text": {"type":["string","null"]},
+																		"title": {"type":["string","null"]}
+																	},
+																	"required": ["author","can","createdAt","href","id","removalReason","removedAt","removedBy","staffKind","state","status","text","title"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}
+													},
+													"required": ["item","otherOpenReports","type"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"message": {"type":"string"}
 									},
-									"required": ["about","category","createdAt","lastReplyAt","number","replyCount","reporter","source","status","statusLabel","subject","message"],
+									"required": ["about","category","createdAt","lastReplyAt","number","replyCount","reporter","source","status","statusLabel","subject","content","message"],
 									"additionalProperties": false
 								}
 							}
