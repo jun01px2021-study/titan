@@ -112,10 +112,25 @@ describe("quantity", () => {
 	});
 });
 
+/** Puts this copy in the next preset of its owner's loadout. */
+async function wear(id: string) {
+	const copy = await InventoryItemModel.findById(id).lean();
+	const userId = copy?.userId;
+	const preset = await LoadoutSlotModel.countDocuments({ userId });
+	const { itemId } = copy ?? {};
+	await LoadoutSlotModel.create({
+		inventoryId: id,
+		itemId,
+		preset,
+		slot: 12,
+		userId,
+	});
+}
+
 /** Makes a copy one a rule is about. */
 const MARKS: Record<AutoSlotNever, (id: string) => PromiseLike<unknown>> = {
 	changed: (id) => mark(id, { titleSize: { at: new Date(), percent: 125 } }),
-	equipped: (id) => mark(id, { loadoutSlot: 12 }),
+	equipped: wear,
 	favourite: (id) => mark(id, { favourite: true }),
 	painted: (id) =>
 		mark(id, {
@@ -148,6 +163,16 @@ describe("never use", () => {
 			});
 		});
 	}
+
+	test("equipped once and taken off: free again (#1899)", async () => {
+		const owner = await player();
+		const { ids } = await seed(owner, 2);
+		await mark(ids[0], { loadoutSlot: 12 });
+		expect(await picks(owner, { order: "oldest" })).toEqual({
+			ids: [ids[0] ?? ""],
+			left: [],
+		});
+	});
 
 	test("equipped by item: the copy that is shown", async () => {
 		const owner = await player();

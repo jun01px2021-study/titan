@@ -9,6 +9,7 @@ import {
 	BirthdayGiftModel,
 	FoundEntryModel,
 	ItemHistoryModel,
+	LoadoutSlotModel,
 	NotificationModel,
 } from "@hype/db";
 import { clearTestDatabase } from "../../testing/db";
@@ -137,7 +138,14 @@ describe("items", () => {
 		const { receiver, sender } = await birthdayPair(NOW);
 		const trail = await makeItem();
 		const [fav] = await give(sender, trail, 1, { favourite: true });
-		const [equipped] = await give(sender, trail, 1, { loadoutSlot: 2 });
+		const [equipped] = await give(sender, trail);
+		await LoadoutSlotModel.create({
+			inventoryId: equipped,
+			itemId: trail,
+			preset: 5,
+			slot: 16,
+			userId: sender.userId,
+		});
 		const other = await makePlayer();
 		const [theirs] = await give(other, trail);
 		const [card] = await give(sender, await makeItem({ fn: "Item_Gift10" }));
@@ -159,6 +167,18 @@ describe("items", () => {
 		}
 		expect(await BirthdayGiftModel.countDocuments()).toBe(0);
 		expect(await inventoryOf(sender)).toHaveLength(8);
+	});
+
+	test("a copy that was equipped once and taken off goes (#1899)", async () => {
+		const { receiver, sender } = await birthdayPair(NOW);
+		// Only the slot of its next equip is left of it.
+		const ids = await give(sender, await makeItem(), 1, { loadoutSlot: 16 });
+		const page = { limit: 10, page: 1, skip: 0 };
+		const { items } = await listGiftable(sender.userId, page);
+		expect(items.map((item) => item.blocked)).toEqual([null]);
+		const sent = await sendGift(sender, itemsGift(receiver, ids), NOW);
+		expect(sent.state).toBe("wrapped");
+		expect(await inventoryOf(sender)).toEqual([]);
 	});
 
 	test("1 to 10 items", async () => {

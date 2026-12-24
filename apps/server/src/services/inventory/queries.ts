@@ -37,7 +37,7 @@ import {
 import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
 import { cmpId, compareDefs, idDirection } from "./grid-order";
 import type { HistoryViewer } from "./history-players";
-import { type DetailsCopy, itemDetails } from "./item-details";
+import { type DetailsCopy, itemDetails, type OwnState } from "./item-details";
 import { BOOK_REF } from "./item-gateway-book";
 import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
@@ -47,6 +47,7 @@ import {
 	unusualStacks,
 	withoutStacks,
 } from "./unusual-stacks";
+import { isWorn } from "./worn-now";
 import {
 	insideLevel,
 	listedCopies,
@@ -418,14 +419,20 @@ function refusalsOf(
 	return refusals ? { refusals } : {};
 }
 
-/** The hold on a copy (#483), for its owner only. */
-const holdFor = async (
-	row: { heldUntil?: Date | null; userId: Id },
+/** The hold on a copy (#483) and whether it is worn, for its owner only. */
+async function ownState(
+	row: { heldUntil?: Date | null } & Parameters<typeof isWorn>[0],
 	viewer: HistoryViewer | null
-) =>
-	isOwn(row.userId, viewer)
-		? copyHold(await loadOwnerHold(row.userId), row)
-		: null;
+): Promise<OwnState> {
+	if (!isOwn(row.userId, viewer)) {
+		return { hold: null, worn: false };
+	}
+	const [hold, worn] = await Promise.all([
+		loadOwnerHold(row.userId),
+		isWorn(row),
+	]);
+	return { hold: copyHold(hold, row), worn };
+}
 
 export async function inspectItem(
 	inventoryId: Id,
@@ -447,14 +454,14 @@ export async function inspectItem(
 		marks
 	);
 	const inBook = !hidden && (await inOwnBook(row, viewer));
-	const hold = await holdFor(row, viewer);
+	const own = await ownState(row, viewer);
 	return {
 		actions: {
 			equipSlots: slotsForItem(view),
 			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),
-			...(hidden ? {} : refusalsOf(item, hold)),
+			...(hidden ? {} : refusalsOf(item, own.hold)),
 			sellable: !hidden && isSellable(item),
 			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
@@ -462,7 +469,7 @@ export async function inspectItem(
 			item as StoreItemLike,
 			row as DetailsCopy,
 			viewer,
-			hold
+			own
 		),
 		item: {
 			...view,

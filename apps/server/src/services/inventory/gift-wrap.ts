@@ -22,7 +22,7 @@ import {
 	copyBlockReason,
 	flagBlockReason,
 	giftBlockReason,
-	PLAIN_COPY_FILTER,
+	NOT_FAVOURITE,
 	type TradableDef,
 } from "../market/tradable";
 import { wrapViews } from "./copy-marks";
@@ -32,6 +32,7 @@ import type { HistoryViewer } from "./history-players";
 import { type StoredItemWrap, unwrapCopy, wrapCopy } from "./item-gateway-wrap";
 import { consume, type Id, loadOwned, type Owner } from "./items";
 import { pruneLoadout } from "./loadout";
+import { isWorn } from "./worn-now";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -53,17 +54,17 @@ interface WrapDef extends TradableDef {
 
 interface WrapRow {
 	favourite?: boolean | null;
-	loadoutSlot?: number | null;
 	quantity?: number | null;
 	weapon?: object | null;
 	wrap?: StoredItemWrap | null;
 }
 
-/** Why this copy cannot be wrapped, or null when it can. */
+/** Why this copy cannot be wrapped (`worn`: it is equipped), or null. */
 export function wrapBlockReason(
 	item: WrapDef,
 	row: WrapRow,
-	giftWrapId: ObjectId | string | null
+	giftWrapId: ObjectId | string | null,
+	worn: boolean
 ): string | null {
 	if (row.wrap) {
 		return "This item is already a present.";
@@ -77,7 +78,7 @@ export function wrapBlockReason(
 	if ((row.quantity ?? 1) > 1) {
 		return "Old stacks of several items cannot be wrapped.";
 	}
-	return giftBlockReason(item) ?? copyBlockReason(row);
+	return giftBlockReason(item) ?? copyBlockReason(row, worn);
 }
 
 /** Gift Wraps `userId` holds (not counting one that is itself a present). */
@@ -106,7 +107,8 @@ export async function wrapItem(
 	}
 	return withTransaction(async (session) => {
 		const { item, row } = await loadOwned(owner, inventoryId, session);
-		const blocked = wrapBlockReason(item, row, giftWrapId);
+		const worn = await isWorn(row, session);
+		const blocked = wrapBlockReason(item, row, giftWrapId, worn);
 		if (blocked) {
 			throw new InventoryError(409, "NOT_WRAPPABLE", blocked);
 		}
@@ -135,7 +137,7 @@ export async function wrapItem(
 			userId,
 			{ id: paper._id, type: "InventoryItem" },
 			session,
-			PLAIN_COPY_FILTER
+			NOT_FAVOURITE
 		);
 		if (!wrapped) {
 			throw new InventoryError(
@@ -223,7 +225,9 @@ export async function giftWrapState(
 		giftWrapItemId(),
 	]);
 	const [wrap] = await wrapViews([row], viewer);
-	const blocked = wrap ? null : wrapBlockReason(item, row, giftWrapId);
+	const blocked = wrap
+		? null
+		: wrapBlockReason(item, row, giftWrapId, await isWorn(row));
 	return {
 		blocked,
 		takesOff: !(wrap || blocked) && (await takesOff(owner.userId, row)),

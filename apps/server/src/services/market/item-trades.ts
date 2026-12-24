@@ -21,6 +21,7 @@ import {
 	copyViews,
 	type StoredCopy,
 } from "../inventory/item-copies";
+import { wornCopyIds } from "../inventory/worn-now";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 
 import {
@@ -120,7 +121,6 @@ interface CopyLean {
 	_id: ObjectId;
 	favourite?: boolean | null;
 	itemId: ObjectId;
-	loadoutSlot?: number | null;
 	unusual?: number | null;
 }
 
@@ -149,7 +149,7 @@ async function copiesOf(
 				itemId: want.itemId,
 				userId: toObjectId(userId),
 			},
-			{ ...COPY_FIELDS, favourite: 1, loadoutSlot: 1 },
+			{ ...COPY_FIELDS, favourite: 1 },
 			session ? { session } : {}
 		)
 			.sort({ unusual: 1, _id: 1 })
@@ -160,10 +160,16 @@ async function copiesOf(
 	return byItem;
 }
 
-/** The plainest copies: never equipped, favourited or Unusual, oldest first. */
-const defaultPick = (copies: CopyLean[], quantity: number): CopyLean[] =>
+/** The plainest copies: never `worn`, favourited or Unusual, oldest first. */
+const defaultPick = (
+	copies: CopyLean[],
+	quantity: number,
+	worn: ReadonlySet<string>
+): CopyLean[] =>
 	copies
-		.filter((copy) => isPlainCopy(copy) && !copy.unusual)
+		.filter(
+			(copy) => isPlainCopy(copy, worn.has(String(copy._id))) && !copy.unusual
+		)
 		.slice(0, quantity);
 
 /** What "Trade for it" would move for this viewer (nothing is changed). */
@@ -184,10 +190,14 @@ export async function tradeOptions(
 		);
 	}
 	const wants = listing.wants ?? [];
-	const [copies, items, balances] = await Promise.all([
+	const [copies, items, balances, worn] = await Promise.all([
 		copiesOf(viewerId, wants),
 		loadItemViews(wants.map((w) => w.itemId)),
 		getBalances(viewerId),
+		wornCopyIds(
+			viewerId,
+			wants.map((w) => w.itemId)
+		),
 	]);
 	const owned = [...copies.values()].flat();
 	const views = await copyViews(owned, viewerId);
@@ -200,14 +210,14 @@ export async function tradeOptions(
 					{
 						copies: mine.map((c) => ({
 							...viewOf.get(String(c._id)),
-							equipped: !(
-								c.loadoutSlot === null || c.loadoutSlot === undefined
-							),
+							equipped: worn.has(String(c._id)),
 							favourite: Boolean(c.favourite),
 							inventoryItemId: String(c._id),
 						})),
 						item,
-						picked: defaultPick(mine, want.quantity).map((c) => String(c._id)),
+						picked: defaultPick(mine, want.quantity, worn).map((c) =>
+							String(c._id)
+						),
 						quantity: want.quantity,
 					},
 				]
@@ -240,14 +250,14 @@ export async function resolveGiven(
 ): Promise<CopyLean[]> {
 	if (!give) {
 		const copies = await copiesOf(actor.userId, wants, session);
-		const items = await loadItemViews(
-			wants.map((w) => w.itemId),
-			session
-		);
+		const wanted = wants.map((w) => w.itemId);
+		const worn = await wornCopyIds(actor.userId, wanted, session);
+		const items = await loadItemViews(wanted, session);
 		return wants.flatMap((want) => {
 			const picked = defaultPick(
 				copies.get(String(want.itemId)) ?? [],
-				want.quantity
+				want.quantity,
+				worn
 			);
 			if (picked.length < want.quantity) {
 				throw missing(
@@ -263,7 +273,7 @@ export async function resolveGiven(
 	}
 	const rows = await InventoryItemModel.find(
 		{ _id: { $in: give.map(toObjectId) }, userId: toObjectId(actor.userId) },
-		{ favourite: 1, itemId: 1, loadoutSlot: 1 },
+		{ favourite: 1, itemId: 1 },
 		{ session }
 	).lean<CopyLean[]>();
 	if (rows.length !== give.length) {

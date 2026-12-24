@@ -17,6 +17,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { NOT_BROKEN } from "../inventory/broken";
+import { wornCopyIds } from "../inventory/worn-now";
 import { cached } from "../stats/cache";
 import {
 	type Id,
@@ -183,7 +184,7 @@ export async function itemViewerState(
 ): Promise<ItemViewerState> {
 	const owner = toObjectId(userId);
 	const itemId = toObjectId(item.id);
-	const [order, copies, best, refusals] = await Promise.all([
+	const [order, copies, best, refusals, worn] = await Promise.all([
 		MarketBuyOrderModel.findOne({
 			itemId,
 			status: "open",
@@ -191,20 +192,19 @@ export async function itemViewerState(
 		}).lean<OrderLean>(),
 		InventoryItemModel.find(
 			{ ...NOT_BROKEN, favourite: { $ne: true }, itemId, userId: owner },
-			{ loadoutSlot: 1 }
+			{ _id: 1 }
 		)
 			.sort({ _id: 1 })
 			.limit(SELLABLE_SCAN)
-			.lean<{ _id: ObjectId; loadoutSlot?: number | null }[]>(),
+			.lean<{ _id: ObjectId }[]>(),
 		bestOrderFor(itemId, owner, new Date()),
 		loadMoveRefusals([itemId]),
+		wornCopyIds(owner, [itemId]),
 	]);
 	// An unequipped copy goes first, so selling does not change the loadout.
 	// An item that cannot be sold (a medal, its switch is off) has none to sell.
 	const mine = refusals.get(item.id)?.market ? [] : copies;
-	const pick =
-		mine.find((c) => c.loadoutSlot === null || c.loadoutSlot === undefined) ??
-		mine[0];
+	const pick = mine.find((c) => !worn.has(String(c._id))) ?? mine[0];
 	return {
 		myOrder: order ? toOrderView(order, item) : null,
 		owned: copies.length,

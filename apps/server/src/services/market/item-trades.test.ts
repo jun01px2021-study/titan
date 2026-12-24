@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/market-exchange";
 import {
 	InventoryItemModel,
+	LoadoutSlotModel,
 	MarketListingModel,
 	MarketSaleModel,
 	NotificationModel,
@@ -237,8 +238,16 @@ describe("trade for it", () => {
 	test("the buyer chooses which copies; equipped and favourited ones only when picked", async () => {
 		const { buyer, crate, id, key, seller } = await setup();
 		const equipped = await giveItem(buyer, key._id, { loadoutSlot: 2 });
+		await LoadoutSlotModel.create({
+			inventoryId: equipped._id,
+			itemId: key._id,
+			preset: 5,
+			slot: 2,
+			userId: buyer.userId,
+		});
 		const favourite = await giveItem(buyer, key._id, { favourite: true });
-		const plain = await giveItem(buyer, key._id);
+		// Worn once and taken off: only its next slot is left of it (#1899).
+		const plain = await giveItem(buyer, key._id, { loadoutSlot: 2 });
 		const box = await giveItem(buyer, crate._id);
 		// By default only one plain key: not enough, and the others are not touched.
 		await expect(tradeForListing(buyer, id)).rejects.toMatchObject({
@@ -246,6 +255,11 @@ describe("trade for it", () => {
 		});
 		const options = await tradeOptions(buyer.userId, id);
 		expect(options.wants[0]?.copies).toHaveLength(3);
+		expect(
+			options.wants[0]?.copies
+				.filter((copy) => copy.equipped)
+				.map((copy) => copy.inventoryItemId)
+		).toEqual([String(equipped._id)]);
 		expect(options.wants[0]?.picked).toEqual([String(plain._id)]);
 		const pick = (ids: { _id: unknown }[]) => ids.map((i) => String(i._id));
 		// Not what was asked: too few, a copy twice, somebody else's copy.

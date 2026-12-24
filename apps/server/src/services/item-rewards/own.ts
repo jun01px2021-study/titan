@@ -10,10 +10,11 @@ import { itemTypeName } from "@hype/contracts/item-type-names";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
 import { cleanItemText } from "../challenges/rules";
+import { wornCopyIds } from "../inventory/worn-now";
 import {
 	flagBlockReason,
 	giftBlockReason,
-	PLAIN_COPY_FILTER,
+	NOT_FAVOURITE,
 	type TradableDef,
 } from "../market/tradable";
 import { ItemRewardError } from "./errors";
@@ -41,9 +42,13 @@ const blockReason = (def: TradableDef): string | null =>
 
 const oid = (id: Id | string) => new mongoose.Types.ObjectId(String(id));
 
-/** The copies of `userId` that may be offered. */
-export const offerableCopies = (userId: Id | string) => ({
-	...PLAIN_COPY_FILTER,
+/** The copies of `userId` that may be offered; `worn`: the equipped ones. */
+export const offerableCopies = (
+	userId: Id | string,
+	worn: ReadonlySet<string>
+) => ({
+	...NOT_FAVOURITE,
+	_id: { $nin: [...worn].map(oid) },
 	// A row without a quantity is one copy; an empty stack is none.
 	quantity: { $not: { $lt: 1 } },
 	unusual: null,
@@ -58,10 +63,11 @@ export async function offerableCounts(
 	itemIds?: readonly (Id | string)[],
 	session?: Session
 ): Promise<Map<string, number>> {
+	const worn = await wornCopyIds(userId, itemIds, session);
 	const rows = await InventoryItemModel.aggregate<{ _id: Id; n: number }>([
 		{
 			$match: {
-				...offerableCopies(userId),
+				...offerableCopies(userId, worn),
 				...(itemIds ? { itemId: { $in: itemIds.map(oid) } } : {}),
 			},
 		},

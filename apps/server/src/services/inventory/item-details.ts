@@ -56,6 +56,7 @@ import { weaponStats } from "./item-stats";
 import { notDeletableMessage } from "./keepsakes";
 import { shownLevel } from "./levels";
 import { type HeldWeapon, heldStats, weaponBody } from "./weapon-held";
+import { isWorn } from "./worn-now";
 
 /** The fields of a kept weapon the details are read from. */
 interface StoredWeapon extends HeldWeapon, WeaponRead {
@@ -66,12 +67,12 @@ interface StoredWeapon extends HeldWeapon, WeaponRead {
 
 /** The fields of a copy the details are read from, wherever the copy is. */
 export interface DetailsCopy {
+	_id?: unknown;
 	customName?: ItemTagRead | null;
 	customText?: ItemTagRead | null;
 	favourite?: boolean | null;
 	heldUntil?: Date | null;
 	level?: unknown;
-	loadoutSlot?: number | null;
 	paint?: PaintRead | null;
 	strange?: StrangeRead | null;
 	titleSize?: TitleSizeRead | null;
@@ -87,7 +88,6 @@ const COPY_FIELDS = [
 	"favourite",
 	"heldUntil",
 	"level",
-	"loadoutSlot",
 	"paint",
 	"strange",
 	"titleSize",
@@ -155,17 +155,23 @@ function defUses(def: StoreItemLike): ItemUse[] {
 /** What a copy on hold (#483) cannot be used for. */
 const HOLD_BLOCKS: readonly ItemUseKind[] = ["gift", "market", "trade"];
 
+/** What only the owner of a copy is told, read for them by the caller. */
+export interface OwnState {
+	hold: ItemHold | null;
+	/** It is in a loadout now, in any preset (./worn-now.ts). */
+	worn: boolean;
+}
+
 /** Why the copy itself is kept from this now, or null. */
 function copyNote(
 	copy: DetailsCopy,
 	kind: ItemUseKind,
-	hold: ItemHold | null
+	{ hold, worn }: OwnState
 ): string | null {
 	if (copy.favourite && FAVOURITE_BLOCKS.includes(kind)) {
 		return FAVOURITE;
 	}
-	const equipped = copy.loadoutSlot !== null && copy.loadoutSlot !== undefined;
-	if (equipped && EQUIPPED_BLOCKS.includes(kind)) {
+	if (worn && EQUIPPED_BLOCKS.includes(kind)) {
 		return EQUIPPED;
 	}
 	return hold && HOLD_BLOCKS.includes(kind) ? hold.text : null;
@@ -216,13 +222,13 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
  * The details of one copy for one viewer. Null for a wrapped present: they
  * would tell what is inside. `copy` is null once it is used up or destroyed.
  * Only its owner is told that a copy is their favourite, equipped or on hold
- * (`hold`: what the caller read for the owner).
+ * (`own`: what the caller read for the owner).
  */
 export function itemDetails(
 	def: StoreItemLike,
 	copy: DetailsCopy | null,
 	viewer: HistoryViewer | null,
-	hold: ItemHold | null = null
+	own: OwnState = { hold: null, worn: false }
 ): ItemDetails | null {
 	if (copy?.wrap) {
 		return null;
@@ -240,7 +246,7 @@ export function itemDetails(
 			? (COLLECTION_SECTIONS.find((section) => section.pick(view))?.title ??
 				null)
 			: null,
-		hold: mine ? hold : null,
+		hold: mine ? own.hold : null,
 		customName: tagText(copy?.customName),
 		customText: tagText(copy?.customText),
 		level: shownLevel(copy?.level, def.type),
@@ -253,7 +259,7 @@ export function itemDetails(
 			if (broken) {
 				return { ...use, allowed: false, note: BROKEN };
 			}
-			const note = mine && use.allowed ? copyNote(copy, use.kind, hold) : null;
+			const note = mine && use.allowed ? copyNote(copy, use.kind, own) : null;
 			return note === null ? use : { ...use, allowed: false, note };
 		}),
 		weapon: weaponDetails(copy?.weapon),
@@ -323,11 +329,20 @@ export async function detailsOfCopy(
 		StoreItemModel.findById(at.itemId).lean<StoreItemLike | null>(),
 		copyOfSerial(serial, at.location),
 	]);
-	const hold =
-		copy && viewer && String(viewer.id) === String(copy.userId)
-			? copyHold(await loadOwnerHold(viewer.id), copy)
-			: null;
-	return def ? itemDetails(def, copy, viewer, hold) : null;
+	if (!def) {
+		return null;
+	}
+	if (!(copy && viewer && String(viewer.id) === String(copy.userId))) {
+		return itemDetails(def, copy, viewer);
+	}
+	const [ownerHold, worn] = await Promise.all([
+		loadOwnerHold(viewer.id),
+		isWorn({ _id: copy._id, itemId: String(at.itemId), userId: viewer.id }),
+	]);
+	return itemDetails(def, copy, viewer, {
+		hold: copyHold(ownerHold, copy),
+		worn,
+	});
 }
 
 /** The hover card's read: the details alone. Undefined for an unknown serial. */

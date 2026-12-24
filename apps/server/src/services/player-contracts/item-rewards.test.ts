@@ -18,6 +18,7 @@ import {
 	BankItemModel,
 	ContractOfferModel,
 	InventoryItemModel,
+	LoadoutSlotModel,
 	mongoose,
 	NotificationModel,
 	PlayerContractModel,
@@ -231,7 +232,14 @@ describe("holding the items", () => {
 		await give(userId, giftCard, 3);
 		const notMine = await storeItem();
 		const equipped = await storeItem();
-		await give(userId, equipped, 1, { loadoutSlot: 1 });
+		const [worn] = await give(userId, equipped, 1);
+		await LoadoutSlotModel.create({
+			inventoryId: worn?._id,
+			itemId: equipped,
+			preset: 5,
+			slot: 16,
+			userId,
+		});
 		await give(userId, equipped, 2, { favourite: true });
 		const post = (rewards: ReturnType<typeof reward>[]) =>
 			codeOf(

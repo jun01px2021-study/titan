@@ -21,6 +21,7 @@ import { InventoryItemModel } from "@hype/db";
 
 import { cleanItemName } from "../commerce/items";
 import type { BanParty } from "../core/bans";
+import { wornCopyIds } from "../inventory/worn-now";
 import { copyBlockReason, giftBlockReason } from "../market/tradable";
 import {
 	assertTransferAllowed,
@@ -40,7 +41,6 @@ export interface GiftCopy {
 	favourite?: boolean | null;
 	heldUntil?: Date | null;
 	itemId: ObjectId;
-	loadoutSlot?: number | null;
 	weapon?: object | null;
 }
 
@@ -56,16 +56,21 @@ export interface CheckedContents {
 export const itemRefusal = (def: GiftDef | undefined): string | null =>
 	def ? giftBlockReason(def) : "This item no longer exists.";
 
-/** Why one copy cannot leave its owner's inventory as a gift, or null. */
-export const copyRefusal = (copy: GiftCopy): string | null =>
-	copyBlockReason(copy);
+/**
+ * Why one copy cannot leave its owner's inventory as a gift, or null. `worn`:
+ * the copies they have equipped (../inventory/worn-now.ts).
+ */
+export const copyRefusal = (
+	copy: GiftCopy,
+	worn: ReadonlySet<string>
+): string | null => copyBlockReason(copy, worn.has(String(copy._id)));
 
 /**
  * Every refusal of what goes into a gift, for `senderId`, read in the
  * caller's transaction: 1 to BIRTHDAY_GIFT_MAX_ITEMS copies, owned by the
  * sender, not favourited, not equipped, not Flair, not a currency stand-in
  * (gift cards, Titan+ passes, EXP packs, refund tickets). The move itself
- * guards ownership, favourite and slot again.
+ * guards ownership and favourite again.
  */
 export async function assertGiftContents(
 	senderId: Id,
@@ -83,7 +88,7 @@ export async function assertGiftContents(
 	}
 	const rows = await InventoryItemModel.find(
 		{ _id: { $in: ids }, userId: senderId },
-		{ favourite: 1, itemId: 1, loadoutSlot: 1, "weapon.brokenAt": 1 },
+		{ favourite: 1, itemId: 1, "weapon.brokenAt": 1 },
 		session ? { session } : {}
 	).lean<GiftCopy[]>();
 	if (rows.length !== ids.length) {
@@ -101,8 +106,13 @@ export async function assertGiftContents(
 			)
 		).map((d) => [String(d._id), d])
 	);
+	const worn = await wornCopyIds(
+		senderId,
+		rows.map((r) => r.itemId),
+		session
+	);
 	for (const row of rows) {
-		const copyReason = copyRefusal(row);
+		const copyReason = copyRefusal(row, worn);
 		if (copyReason) {
 			throw giftError(409, "ITEM_LOCKED", copyReason, { id: String(row._id) });
 		}

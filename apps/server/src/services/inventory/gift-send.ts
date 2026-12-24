@@ -19,7 +19,7 @@ import { isOfferedTo, offerChoice } from "../market/offer-rules";
 import {
 	copyBlockReason,
 	giftBlockReason,
-	PLAIN_COPY_FILTER,
+	NOT_FAVOURITE,
 } from "../market/tradable";
 import { assertTransferAllowed } from "../market/transfer-guard";
 import { eitherBlocked } from "../social/block-checks";
@@ -115,7 +115,8 @@ async function checkSend(
 			"This item is not a present (any more)."
 		);
 	}
-	const blocked = giftBlockReason(item) ?? copyBlockReason(row);
+	// A present is never worn (./wrapped.ts).
+	const blocked = giftBlockReason(item) ?? copyBlockReason(row, false);
 	if (blocked) {
 		// The reason tells what kind of item it is: only its wrapper knows that.
 		const own = String(row.wrap?.by) === String(owner.userId);
@@ -180,7 +181,7 @@ export async function sendPresent(
 				via: SENT_VIA,
 			},
 			session,
-			{ ...PLAIN_COPY_FILTER, wrap: { $ne: null } }
+			{ ...NOT_FAVOURITE, wrap: { $ne: null } }
 		);
 		if (moved === null) {
 			throw new InventoryError(

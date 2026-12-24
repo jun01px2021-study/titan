@@ -205,31 +205,34 @@ export function giftBlockReason(def: TradableDef): string | null {
 /** A copy's own state that keeps it out of any swap or gift. */
 export interface CopyState {
 	favourite?: boolean | null;
-	loadoutSlot?: number | null;
 	/** Read it wherever a kept weapon can be offered: a broken one stays. */
 	weapon?: object | null;
 }
 
-/** Not favourited and not equipped: the copies a swap or a gift may take. */
-export const isPlainCopy = (copy: CopyState): boolean =>
-	!copy.favourite &&
-	(copy.loadoutSlot === null || copy.loadoutSlot === undefined);
+/**
+ * Not favourited and not equipped: the copies a swap or a gift may take.
+ * `worn`: it is in a loadout now, by ../inventory/worn-now.ts (#1899). The
+ * slot a copy remembers for its next equip does not count.
+ */
+export const isPlainCopy = (copy: CopyState, worn: boolean): boolean =>
+	!(copy.favourite || worn);
 
-/** `isPlainCopy` as a query condition, for the guarded move itself. */
-export const PLAIN_COPY_FILTER = {
-	favourite: { $ne: true },
-	loadoutSlot: null,
-} as const;
+/**
+ * The favourite half of `isPlainCopy` as a query condition, for the guarded
+ * move itself. The equipped half needs none: an equip writes the copy, so it
+ * conflicts with a move in a transaction that read the loadout.
+ */
+export const NOT_FAVOURITE = { favourite: { $ne: true } } as const;
 
 /** Why a copy cannot leave its owner's inventory as a gift, or null. */
-export function copyBlockReason(copy: CopyState): string | null {
+export function copyBlockReason(copy: CopyState, worn: boolean): string | null {
 	if (isBroken(copy)) {
 		return brokenMessage("given");
 	}
 	if (copy.favourite) {
 		return "Favourited items cannot be given. Unfavourite it first.";
 	}
-	return isPlainCopy(copy)
+	return isPlainCopy(copy, worn)
 		? null
 		: "Equipped items cannot be given. Unequip it first.";
 }

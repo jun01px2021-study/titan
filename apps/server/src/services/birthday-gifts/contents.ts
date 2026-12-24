@@ -9,7 +9,7 @@
 // copy is in exactly one inventory or one wrapped gift. What may go in was
 // decided by ./rules.ts `assertGiftContents`, and whether the two accounts
 // may trade at all by ./rules.ts `assertGiftTransfer`; the moves here guard
-// ownership, favourite and slot again on the write itself. Held items (a
+// ownership and favourite again on the write itself. Held items (a
 // game, a giveaway, a bank) are not inventory rows, so they can never be
 // picked. Gifts never carry currency.
 import { pruneLoadout } from "../inventory";
@@ -18,7 +18,7 @@ import {
 	type WrappedCopy,
 	wrapInParcel,
 } from "../inventory/item-gateway-parcel";
-import { PLAIN_COPY_FILTER } from "../market/tradable";
+import { NOT_FAVOURITE } from "../market/tradable";
 import {
 	type GiftDoc,
 	giftError,
@@ -39,14 +39,15 @@ export async function takeItems(
 	giftId: ObjectId,
 	session: Session
 ): Promise<WrappedCopy[]> {
-	// Guarded again on the move itself: a copy traded, favourited or equipped
-	// since the check is not taken, and the whole gift is refused.
+	// Guarded again on the move itself: a copy traded or favourited since the
+	// check is not taken, and the whole gift is refused. One equipped since
+	// conflicts, and the send runs again (../market/tradable.ts).
 	const wrapped = await wrapInParcel(
 		senderId,
 		checked.ids,
 		giftRef(giftId),
 		session,
-		PLAIN_COPY_FILTER
+		NOT_FAVOURITE
 	);
 	if (!wrapped) {
 		throw giftError(

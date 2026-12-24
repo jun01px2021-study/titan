@@ -20,6 +20,7 @@ import { loadProfileCards, type ProfileCard } from "../core/user-cards";
 import { MARK_FIELDS, type MarkRead } from "../inventory/copy-marks";
 import { copyViews, type StoredCopy, withCopy } from "../inventory/item-copies";
 import { originOfParcel } from "../inventory/item-origin";
+import { wornCopyIds } from "../inventory/worn-now";
 import { copyHold, loadOwnerHold } from "../market/item-hold";
 import { type GiftDef, loadGiftDefs } from "../secret-santa/gift-rules";
 import {
@@ -237,7 +238,6 @@ export async function listGiftable(
 			favourite: 1,
 			heldUntil: 1,
 			itemId: 1,
-			loadoutSlot: 1,
 			"weapon.brokenAt": 1,
 		})
 			.sort({ _id: -1 })
@@ -246,13 +246,17 @@ export async function listGiftable(
 			.lean<(GiftCopy & MarkRead)[]>(),
 		InventoryItemModel.countDocuments(filter),
 	]);
-	const [found, views, ownerHold] = await Promise.all([
+	const [found, views, ownerHold, worn] = await Promise.all([
 		loadGiftDefs(rows.map((r) => r.itemId)),
 		copyViews(
 			rows.map((row) => ({ ...row, userId })),
 			userId
 		),
 		loadOwnerHold(userId),
+		wornCopyIds(
+			userId,
+			rows.map((r) => r.itemId)
+		),
 	]);
 	const defs = new Map(found.map((d) => [String(d._id), d]));
 	const items = rows.map((row, i) => {
@@ -261,7 +265,7 @@ export async function listGiftable(
 			...withCopy(giftItem(row._id, row.itemId, def), views[i]),
 			blocked:
 				itemRefusal(def) ??
-				copyRefusal(row) ??
+				copyRefusal(row, worn) ??
 				copyHold(ownerHold, row)?.text ??
 				null,
 		};

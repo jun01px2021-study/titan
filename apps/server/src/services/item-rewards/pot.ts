@@ -15,6 +15,7 @@ import {
 	holdItems,
 	releaseHeldItems,
 } from "../inventory/holds";
+import { wornCopyIds } from "../inventory/worn-now";
 import { ItemRewardError } from "./errors";
 import { offerableCopies, offerableCounts, STACK_UNITS_MAX } from "./own";
 
@@ -72,13 +73,18 @@ export async function holdPot(
 		}
 		missing.set(id, line.quantity);
 	}
+	const worn = await wornCopyIds(
+		authorId,
+		lines.map((line) => line.itemId),
+		session
+	);
 	let held = 0;
 	for (let pass = 0; pass < STACK_UNITS_MAX && missing.size > 0; pass += 1) {
 		const ids: Id[] = [];
 		for (const [itemId, needs] of missing) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, at most 5 items
 			const rows = await InventoryItemModel.find(
-				{ ...offerableCopies(authorId), itemId: oid(itemId) },
+				{ ...offerableCopies(authorId, worn), itemId: oid(itemId) },
 				{ _id: 1 },
 				{ session }
 			)

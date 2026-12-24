@@ -5,7 +5,7 @@
 // fit. An item listed on the Marketplace has left the inventory.
 import type { OwnedItem } from "@hype/contracts/blueprints";
 import { weaponWear } from "@hype/contracts/weapon-wear";
-import { InventoryItemModel, LoadoutSlotModel, type mongoose } from "@hype/db";
+import { InventoryItemModel, type mongoose } from "@hype/db";
 import type { KeptWeaponSource } from "@hype/game-contract";
 
 import { tradedCopies } from "../inventory/auto-slot-rules";
@@ -15,6 +15,7 @@ import { rolledName } from "../inventory/copy-marks";
 import { weaponStats } from "../inventory/item-stats";
 import type { Id } from "../inventory/items";
 import { weaponRarity } from "../inventory/weapon-rarity";
+import { wornCopyIds } from "../inventory/worn-now";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { moveBlockReason } from "../market/tradable";
 import { craftItemDef } from "./recipes";
@@ -49,7 +50,7 @@ export async function craftCopies(
 			...NOT_BROKEN,
 			...NOT_WRAPPED,
 		},
-		{ favourite: 1, heldUntil: 1, itemId: 1, loadoutSlot: 1, weapon: 1 }
+		{ favourite: 1, heldUntil: 1, itemId: 1, weapon: 1 }
 	)
 		.sort({ _id: -1 })
 		.session(session)
@@ -57,13 +58,11 @@ export async function craftCopies(
 	if (rows.length === 0) {
 		return [];
 	}
-	const slots = await LoadoutSlotModel.find(
-		{ inventoryId: { $in: rows.map(({ _id }) => _id) }, userId },
-		{ inventoryId: 1 }
-	)
-		.session(session)
-		.lean();
-	const picked = new Set(slots.map((slot) => String(slot.inventoryId)));
+	const worn = await wornCopyIds(
+		userId,
+		rows.map(({ itemId }) => itemId),
+		session
+	);
 	const traded = await tradedCopies(userId, session);
 	const catalog = await storeCatalog(rows.map((row) => String(row.itemId)));
 	return rows.flatMap((row) => {
@@ -80,7 +79,7 @@ export async function craftCopies(
 			...itemDef,
 			acquiredAt: row._id.getTimestamp().toISOString(),
 			byHand: weapon.source === "legend" || BY_HAND.has(weaponRarity(weapon)),
-			equipped: Boolean(row.loadoutSlot) || picked.has(id),
+			equipped: worn.has(id),
 			favourite: Boolean(row.favourite),
 			id,
 			inTrade: traded.has(id),

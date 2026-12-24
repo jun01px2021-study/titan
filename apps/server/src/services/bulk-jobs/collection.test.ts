@@ -209,19 +209,12 @@ describe("a copy that changes between the preview and the run", () => {
 		expect(code).toBe("ITEM_NOT_FOUND");
 	});
 
-	test("equipped", async () => {
-		const { changed, code } = await runAfter((_, { id }) =>
-			InventoryItemModel.updateOne({ _id: id }, { $set: { loadoutSlot: 12 } })
-		);
-		expect(code).toBe("AUTO_SLOT_EQUIPPED");
-		expect(await stillThere([changed.id])).toEqual([changed.id]);
-	});
-
 	test("equipped as this exact copy in a loadout", async () => {
-		const { code } = await runAfter(({ userId }, { id, itemId }) =>
+		const { changed, code } = await runAfter(({ userId }, { id, itemId }) =>
 			LoadoutSlotModel.create({ inventoryId: id, itemId, slot: 100, userId })
 		);
 		expect(code).toBe("AUTO_SLOT_EQUIPPED");
+		expect(await stillThere([changed.id])).toEqual([changed.id]);
 	});
 
 	test("put into a trade offer", async () => {
