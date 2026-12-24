@@ -1,12 +1,6 @@
 import type { Plugin } from "vite";
 
-/** Where the art of the profile themes is: the launcher has no copy of its own. */
-const SITE = "https://titan.tf";
-const ART = /(?<=url\(["']?)\/themes\//g;
-
-/** The site's theme styles, with their art read from the website. */
-export const withSiteArt = (css: string) =>
-	css.replaceAll(ART, `${SITE}/themes/`);
+import { withSiteArt } from "./site-art";
 
 /**
  * The Feed uses the website's stylesheets as they are (src/site-feed.css), and

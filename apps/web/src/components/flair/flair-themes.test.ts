@@ -13,7 +13,7 @@ import { skullArt } from "@/components/flair/living-skull";
 import { smissmasArt } from "@/components/flair/living-smissmas";
 import { spaceBaseArt } from "@/components/flair/living-space-base";
 import { layerFiles, THEME_LAYERS } from "@/components/flair/theme-scene";
-import { withSiteArt } from "../../../../desktop/theme-art";
+import { withSiteArt } from "../../../../desktop/site-art";
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), "utf8");
