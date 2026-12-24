@@ -197,12 +197,12 @@ export function PlayerContractQueueView({
 		queryKey: QUEUE_KEY,
 	});
 	// Search and order stay when the tab changes.
-	const hrefOf = (to: PlayerContractQueue, page?: number) =>
+	const hrefOf = (to: PlayerContractQueue, page?: number): string =>
 		listHref(BOUNTY_QUEUE_PAGES[to].path, {
 			page,
 			q: query,
 			sort: sort === "queue" ? undefined : sort,
-		}) as Route;
+		});
 	return (
 		<div className="space-y-4">
 			<nav
@@ -217,7 +217,7 @@ export function PlayerContractQueueView({
 								? "rounded-md bg-background px-3 py-1.5 font-medium text-sm shadow-sm"
 								: "rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground"
 						}
-						href={hrefOf(t)}
+						href={hrefOf(t) as Route}
 						key={t}
 					>
 						{BOUNTY_QUEUE_PAGES[t].label} {data.counts[t]}

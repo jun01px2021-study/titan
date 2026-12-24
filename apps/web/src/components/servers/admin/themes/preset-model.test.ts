@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	PLAIN_THEME_LOOK,
 	SERVER_THEME_LOOKS,
+	type ServerThemeLook,
 	type ServerThemePreset,
 	THEME_FOG_DENSITIES,
 } from "@hype/contracts/staff-server-theme-looks";
@@ -59,7 +60,7 @@ describe("one choice", () => {
 describe("in words", () => {
 	test("a look says what differs from the map", () => {
 		expect(lookText(PLAIN_THEME_LOOK)).toBe("As the map was made");
-		const storm = SERVER_THEME_LOOKS.storm ?? PLAIN_THEME_LOOK;
+		const storm = SERVER_THEME_LOOKS.storm as ServerThemeLook;
 		expect(lookText(withWeather(storm, "rain", 3))).toBe(
 			"Alpine storm, dark, storm colours, fog, heavy rain, lightning"
 		);
