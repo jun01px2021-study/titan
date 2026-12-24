@@ -1,0 +1,236 @@
+name: Try a change
+
+# Manual helper (#966): the checks of ci.yml and game.yml on a change that is not
+# pushed yet, so a large one arrives green on main. GitHub-hosted, read-only token,
+# no secrets, never pushes. The change is a git blob (scripts/ci/apply-patch.sh):
+#   git diff --binary <base> <commit> | xz -9 | base64 -w0 > patch.b64
+#   gh api repos/titantf/titan/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
+#   gh workflow run try.yml -f patch=<base commit>:<blob>
+# After a fix, only the parts that failed:
+#   -f parts="types tests" -f groups="[2,5]"
+# It takes few runners at a time: 20 are shared with main. Restores caches, saves none.
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: The change, as base commit:blob
+        required: true
+        type: string
+      parts:
+        description: Which checks, any of types tests lint build plugins
+        default: types tests lint build plugins
+        type: string
+      groups:
+        description: Groups of scripts/ci/test-group.sh to run, as a JSON list
+        default: "[0,1,2,3,4,5,6,7,8]"
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Same non-secret values as ci.yml, for the server's varlock schemas.
+  NODE_ENV: test
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3001
+  CORS_ORIGIN: http://localhost:3001
+  DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+  POLAR_SUCCESS_URL: http://localhost:3001/success
+  JOBS_ENABLED: "false"
+  SERVER_URL: http://localhost:3000
+  NEXT_PUBLIC_APP_URL: http://localhost:3001
+  NEXT_PUBLIC_DOCS_URL: http://localhost:4000
+  EXPO_PUBLIC_SERVER_URL: http://localhost:3000
+  EXPO_PUBLIC_SITE_URL: http://localhost:3001
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  types:
+    name: Type check (${{ matrix.part }})
+    if: ${{ contains(inputs.parts, 'types') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { part: [packages, web] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-try", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
+      - name: Type check
+        run: bash scripts/ci/check-types.sh ${{ matrix.part }}
+
+  tests:
+    name: Tests (${{ matrix.group }})
+    if: ${{ contains(inputs.parts, 'tests') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: ${{ fromJSON(inputs.groups) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Start MongoDB replica set (in the background; test-group.sh waits)
+        run: (scripts/ci/mongo-replset.sh > "$RUNNER_TEMP/mongo.log" 2>&1; echo $? > "$RUNNER_TEMP/mongo.rc") &
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Tests
+        env:
+          GROUP: ${{ matrix.group }}
+        run: bash scripts/ci/test-group.sh "$GROUP"
+
+  lint:
+    name: Lint
+    if: ${{ contains(inputs.parts, 'lint') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Ultracite (Biome)
+        run: bun x ultracite check
+      - name: Repository hygiene (scripts/hygiene)
+        if: ${{ !cancelled() }}
+        run: bun run check:hygiene
+
+  build:
+    name: Build
+    if: ${{ contains(inputs.parts, 'build') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: |
+            .turbo/cache
+            apps/web/.next/cache
+            apps/fumadocs/.next/cache
+          key: turbo-build-${{ runner.os }}-try
+          restore-keys: turbo-build-${{ runner.os }}-
+      - name: Build server, web, docs and the desktop UI
+        env:
+          NODE_ENV: production
+          NEXT_SKIP_TYPECHECK: "1"
+        run: bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop
+
+  plugins:
+    name: Game plugins and their contract
+    if: ${{ contains(inputs.parts, 'plugins') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/hype-game-vendor
+          key: "game-vendor-${{ hashFiles('game/vendor/lock.json') }}"
+      - name: Fetch SourceMod (checksummed)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/scripts/vendor.sh fetch compiler .sm
+      - name: Compile plugins (SM 1.12, warnings as errors, each standalone)
+        run: >
+          SPCOMP=$PWD/.sm/addons/sourcemod/scripting/spcomp64
+          SM_INCLUDE=$PWD/.sm/addons/sourcemod/scripting/include
+          scripts/game/compile.sh --each-standalone --version "0.0.0-ci" --commit "$GITHUB_SHA"
+      - name: Compile the server's own plugins (SM 1.12, warnings as errors)
+        if: ${{ !cancelled() }}
+        run: game/scripts/compile-server-plugins.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/server-plugins
+      - name: Lint plugins
+        if: ${{ !cancelled() }}
+        run: scripts/game/lint.sh
+      - name: MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Plugin name collisions (with stock SourceMod)
+        if: ${{ !cancelled() }}
+        run: bun run game:collisions --stock .sm/addons/sourcemod/scripting
+      - name: Vendored includes reachable
+        if: ${{ !cancelled() }}
+        run: bun run game:includes --sm-include .sm/addons/sourcemod/scripting/include
+      # The tests of our Slender Fortress changes read its source (#1737).
+      - name: Game tests
+        if: ${{ !cancelled() }}
+        run: game/scripts/fetch-sf2.sh && bun run game:test
+      - name: Game contract
+        if: ${{ !cancelled() }}
+        run: |
+          bun run --cwd packages/game-contract check
+          bun run --cwd packages/game-contract docs:check
+          bun run --cwd packages/game-contract sp:check
+          bun test --cwd packages/game-contract src

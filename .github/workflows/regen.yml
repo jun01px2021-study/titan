@@ -17,9 +17,16 @@ name: Regenerate
 # `settings` tries Biome settings without a push: JSON merged over biome.json
 # before the safe fixes. The patch carries it, the log counts what is left per rule:
 #   -f settings='{"linter":{"rules":{"style":{"useUnicodeRegex":"off"}}}}'
+# `patch` starts from a change that is not pushed yet (scripts/ci/apply-patch.sh);
+# regen.patch then holds only what was regenerated on top of it:
+#   -f patch=<base commit>:<blob>
 on:
   workflow_dispatch:
     inputs:
+      patch:
+        description: A change to start from, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
       add:
         description: Packages to add as workspace=package@exact version (or root=...), space separated
         default: ""
@@ -56,6 +63,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
