@@ -164,7 +164,7 @@ async function finishPath(
 async function leftovers(move: MoveRow): Promise<string | null> {
 	const { clashes } = await targetRows(
 		{ steamId: move.fromSteamId, userId: move.shellUserId },
-		{ afterMove: true }
+		{ movedTo: move.toSteamId }
 	);
 	return clashes.length > 0
 		? `The locked account still has rows in: ${clashes

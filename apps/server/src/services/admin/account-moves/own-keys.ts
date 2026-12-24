@@ -80,8 +80,16 @@ function sameAs(path: string): readonly string[] {
 
 const pathOf = (filter: Filter) => Object.keys(filter)[0] ?? "";
 
-/** The "or" that finds the account's own rows of one collection. */
-export function ownKeys(plan: CollectionPlan, subject: Subject): Filter[] {
+/**
+ * The "or" that finds the account's own rows of one collection. After a move,
+ * `movedTo` is the player's new SteamID64: a row written meanwhile can hold it
+ * next to the user id of the locked account.
+ */
+export function ownKeys(
+	plan: CollectionPlan,
+	subject: Subject,
+	movedTo: string | null = null
+): Filter[] {
 	const filter = ownerFilter(plan, subject);
 	const or = (filter?.$or as Filter[] | undefined) ?? [];
 	const { indexed, sure } = keysOf(plan.collection);
@@ -92,7 +100,12 @@ export function ownKeys(plan: CollectionPlan, subject: Subject): Filter[] {
 			return key;
 		}
 		const other = sameAs(path).find((id) => asked.has(id) && sure.has(id));
+		if (!other) {
+			return key;
+		}
 		// `null` also finds the rows without the field.
-		return other ? { ...key, [other]: null } : key;
+		const lacking =
+			other === STEAM_ID && movedTo ? { $in: [null, movedTo] } : null;
+		return { ...key, [other]: lacking };
 	});
 }

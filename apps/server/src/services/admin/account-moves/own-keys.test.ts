@@ -61,6 +61,21 @@ describe("the ids an account's rows are counted by", () => {
 		]);
 	});
 
+	test("after a move, also the locked account's rows with the new SteamID64", () => {
+		const to = "76561198000000002";
+		const chat = ownKeys(planOf("chat_messages"), subject, to);
+		expect(chat).toHaveLength(2);
+		expect(chat).toContainEqual({ steamId: STEAM });
+		expect(chat).toContainEqual({
+			steamId: { $in: [null, to] },
+			userId: BY_USER,
+		});
+		// The player's own items hold the new SteamID64: they are not looked for.
+		expect(ownKeys(planOf("store_inventory"), subject, to)).toEqual(
+			keysOf("store_inventory")
+		);
+	});
+
 	test("both stay as they are when many rows may lack the one with the index", () => {
 		// A game event can have no SteamID64.
 		const keys = keysOf("game_events");

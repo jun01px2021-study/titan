@@ -127,8 +127,9 @@ export async function playerRows(
  * Where to look for what the new account has: own rows, named party, SteamID64.
  * After the move the old SteamID64 is on it, and payments and staff logs of the
  * player still name that one on purpose: there only the user id counts.
+ * `movedTo` is the player's new SteamID64 then, and null before the move.
  */
-function targetFilters(subject: Subject, afterMove: boolean) {
+function targetFilters(subject: Subject, movedTo: string | null) {
 	const byCollection = new Map<
 		string,
 		{ model: Model<unknown>; or: Filter[] }
@@ -144,11 +145,11 @@ function targetFilters(subject: Subject, afterMove: boolean) {
 			continue;
 		}
 		const own =
-			afterMove && KEPT_COLLECTIONS.has(plan.collection)
+			movedTo && KEPT_COLLECTIONS.has(plan.collection)
 				? { ...subject, steamId: null }
 				: subject;
 		add(plan.collection, plan.model, [
-			...ownKeys(plan, own),
+			...ownKeys(plan, own, movedTo),
 			...plan.partyIds.map((path) => ({
 				[path]: { $in: [subject.userId, String(subject.userId)] },
 			})),
@@ -187,12 +188,12 @@ export interface TargetRows {
 /** Everything the new Steam account's own account already has. */
 export async function targetRows(
 	subject: Subject,
-	{ afterMove = false }: { afterMove?: boolean } = {}
+	{ movedTo = null }: { movedTo?: string | null } = {}
 ): Promise<TargetRows> {
 	const medals = await medalItemIds();
 	const clashes: AccountMoveCount[] = [];
 	const leftBehind: AccountMoveCount[] = [];
-	const filters = targetFilters(subject, afterMove);
+	const filters = targetFilters(subject, movedTo);
 	await inBatches(filters, async ({ collection, model, or }) => {
 		const all = await count(model, { $or: or });
 		if (all === 0) {
