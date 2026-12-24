@@ -710,8 +710,8 @@
 	{
 		"alias": "!equip, !lo",
 		"category": "Backpack and loadout",
-		"command": "!loadout",
-		"description": "Your loadout"
+		"command": "!loadout [name]",
+		"description": "Your loadout, or the slots of a name: sm_loadout [name]"
 	},
 	{
 		"alias": "!refresh",

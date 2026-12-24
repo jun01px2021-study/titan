@@ -100,7 +100,7 @@ static const char g_sHelpItemLabels[][] =
 	"!zombie: Zombie skin", "!smug: Smug dance", "!buildinghats: Hats on buildings", "!footprints: Footprint effects",
 	"!glow: Glow outline", "!sheen: Weapon sheen", "!ks: Killstreak effect",
 	// Server
-	"!today: What's on today", "!loadout: Your loadout", "!shop: Item shop", "!inv: Your backpack",
+	"!today: What's on today", "!loadout [name]: Wear your items", "!shop: Item shop", "!inv: Your backpack",
 	"!search: Search your backpack", "!chest: Open your chests", "!consumables: Your consumables",
 	"!xp: Your rank and level", "!levels: Level rewards table", "!arcade: Casino and minigames",
 	"!contracts: Goals with rewards", "!quests: Your daily contracts", "!missions: MvM missions",

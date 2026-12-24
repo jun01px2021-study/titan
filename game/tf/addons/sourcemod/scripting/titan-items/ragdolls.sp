@@ -1,25 +1,16 @@
 // titan-items: equipping a Death Ragdoll (titantf/titan#1485). One item fits
 // two slots: your own body when you die, and the bodies of the players you
-// kill. Equip asks which, or both; `!ragdoll` opens the loadout page that has
+// kill. Equip asks which, or both; `!ragdoll` lists
 // them. titan-cosmetics (ragdolls.sp) shows the look.
 
 #define RAGDOLL_ITEM_TYPE "Death Ragdoll"
 #define RAGDOLL_OWN_SLOT "ragdoll"
 #define RAGDOLL_KILLS_SLOT "killragdoll"
 
-/** `!ragdoll`: the loadout page with both slots. */
+/** `!ragdoll`: the list of both slots. */
 void Ragdolls_Menu(int client)
 {
-	char key[SLOT_KEY_LEN], label[64], filter[ITEM_TYPE_LEN];
-	for (int row = 0; row < Slots_MenuCount(); row++)
-	{
-		if (Slots_MenuRow(row, key, sizeof(key), label, sizeof(label), filter, sizeof(filter)) && StrEqual(key, RAGDOLL_OWN_SLOT))
-		{
-			g_Menu[client].loadoutPage = row / LOADOUT_ROWS_PER_PAGE;
-			break;
-		}
-	}
-	Loadout_Menu(client);
+	Loadout_Find(client, RAGDOLL_ITEM_TYPE);
 }
 
 bool Ragdolls_Selected(int client)

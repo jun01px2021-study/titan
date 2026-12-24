@@ -52,6 +52,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-items/style-pure.sp"
+#include "titan-items/loadout-find-pure.sp"
 #include "titan-items/globals.sp"
 #include "titan-items/paint-pure.sp"
 #include "titan-items/slots.sp"
@@ -69,6 +70,8 @@
 #include "titan-items/chestcontents.sp"
 #include "titan-items/sell.sp"
 #include "titan-items/loadout.sp"
+#include "titan-items/loadout_find.sp"
+#include "titan-items/loadout_views.sp"
 #include "titan-items/ragdolls.sp"
 #include "titan-items/preview.sp"
 #include "titan-items/store.sp"
@@ -118,6 +121,7 @@ public void OnPluginStart()
 	OutpostAds_Init();
 	AutoExecConfig(true, "titan-items");
 	LogMessage("titan-items: item styles ready (up to %d per item)", STYLE_ROWS_MAX);
+	LogMessage("titan-items: loadout search ready (%d slots in %d groups)", Slots_Count(), LoadoutGroup_Count);
 }
 
 public void OnAllPluginsLoaded()

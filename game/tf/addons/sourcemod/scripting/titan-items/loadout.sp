@@ -1,15 +1,13 @@
-// titan-items: the loadout panel, presets and refresh (legacy
-// titan/item/loadout/{menu,function}.sp). The panel reads the cached `loadout`
-// section. Equips and unequip-all show at the press (actions.sp); a preset
+// titan-items: the loadout commands, presets and refresh (legacy
+// titan/item/loadout/{menu,function}.sp). The screens are in loadout_views.sp
+// and read the cached `loadout` section. Equips and unequip-all show at the press (actions.sp); a preset
 // switch still reopens the panel when the refreshed section arrives.
-
-#define LOADOUT_ROWS_PER_PAGE 6
 
 void Loadout_Init()
 {
-	RegConsoleCmd("sm_equip", Command_Loadout, "Your loadout");
-	RegConsoleCmd("sm_loadout", Command_Loadout, "Your loadout");
-	RegConsoleCmd("sm_lo", Command_Loadout, "Your loadout");
+	RegConsoleCmd("sm_equip", Command_Loadout, "Your loadout, or the slots of a name: sm_loadout [name]");
+	RegConsoleCmd("sm_loadout", Command_Loadout, "Your loadout, or the slots of a name: sm_loadout [name]");
+	RegConsoleCmd("sm_lo", Command_Loadout, "Your loadout, or the slots of a name: sm_loadout [name]");
 	RegConsoleCmd("sm_ref", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_refresh", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_preset", Command_Preset, "Switch loadout preset: sm_preset <A-H|1-8>");
@@ -19,12 +17,17 @@ void Loadout_Init()
 	RegConsoleCmd("sm_ragdolls", Command_Ragdoll, "Pick how your body looks when you die, and those of your kills");
 }
 
+/** `!loadout` opens the groups of slots; `!loadout trail` that slot, or the list of what fits (#1914). */
 public Action Command_Loadout(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
 		float startedAt = GetEngineTime();
-		Loadout_Menu(client);
+		char name[TITAN_SEARCH_LEN];
+		GetCmdArgString(name, sizeof(name));
+		StripQuotes(name);
+		TrimString(name);
+		Loadout_Find(client, name);
 		TitanPerf_Log("loadout", "cache", startedAt);
 	}
 	return Plugin_Handled;
@@ -39,6 +42,7 @@ public Action Command_Titles(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
+		Loadout_SetView(client, LoadoutView_Home);
 		g_Menu[client].fromLoadout = true;
 		strcopy(g_Menu[client].region, sizeof(g_Menu[].region), "title");
 		Backpack_Open(client, View_Type, "Player Title");
@@ -46,7 +50,7 @@ public Action Command_Titles(int client, int args)
 	return Plugin_Handled;
 }
 
-/** !ragdoll (#1485): the loadout page with the two Death Ragdoll slots. */
+/** !ragdoll (#1485): the list of the two Death Ragdoll slots. */
 public Action Command_Ragdoll(int client, int args)
 {
 	if (Items_IsHuman(client))
@@ -56,175 +60,7 @@ public Action Command_Ragdoll(int client, int args)
 	return Plugin_Handled;
 }
 
-static int Loadout_Pages()
-{
-	return (Slots_MenuCount() + LOADOUT_ROWS_PER_PAGE - 1) / LOADOUT_ROWS_PER_PAGE;
-}
-
-/** A filled slot as the menu names it: "↻ Rare Unusual Title: Boss (Burning Flames)" (#1724). */
-static void Loadout_SlotText(int client, const char[] key, int i, char[] out, int maxlen)
-{
-	char path[64], effect[ITEM_EFFECT_LEN];
-	Format(path, sizeof(path), "loadout.slots.%s.unusualName", key);
-	if (!g_bApi || !TitanAPI_GetString(client, path, effect, sizeof(effect)))
-	{
-		effect[0] = '\0';
-	}
-	Format(out, maxlen, "%s%s %s%s", g_bSlotRandom[client][i] ? "↻ " : "", g_sSlotQuality[client][i],
-		effect[0] != '\0' ? "Unusual " : "", g_sSlotName[client][i]);
-	if (effect[0] != '\0')
-	{
-		Format(out, maxlen, "%s (%s)", out, effect);
-	}
-	Titan_RemoveHexColors(out, maxlen);
-}
-
-void Loadout_Menu(int client)
-{
-	g_Menu[client].region[0] = '\0';
-	int pages = Loadout_Pages();
-	int page = g_Menu[client].loadoutPage;
-	if (page < 0 || page >= pages)
-	{
-		page = 0;
-		g_Menu[client].loadoutPage = 0;
-	}
-	Panel panel = new Panel();
-	char text[256];
-	Format(text, sizeof(text), "Loadout %d/%d", page + 1, pages);
-	Titan_PanelTitle(panel, text);
-
-	char key[SLOT_KEY_LEN];
-	char label[64];
-	char filter[ITEM_TYPE_LEN];
-	for (int row = page * LOADOUT_ROWS_PER_PAGE; row < (page + 1) * LOADOUT_ROWS_PER_PAGE; row++)
-	{
-		if (!Slots_MenuRow(row, key, sizeof(key), label, sizeof(label), filter, sizeof(filter)))
-		{
-			// Padding rows keep the 6-per-page key layout of the legacy panel.
-			panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-			continue;
-		}
-		if (StrEqual(key, SLOTS_WEAPONS))
-		{
-			bool here = TitanOwnWeapon_Has();
-			panel.DrawItem(here ? "Weapons: Titan's or your own" : " ", here ? ITEMDRAW_DEFAULT : ITEMDRAW_NOTEXT);
-			continue;
-		}
-		int i = Slots_IndexOf(key);
-		if (i < 0 || (!g_bSlotFilled[client][i] && !g_bSlotRandom[client][i]))
-		{
-			Format(text, sizeof(text), "%s: -", label);
-		}
-		else if (!g_bSlotFilled[client][i])
-		{
-			Format(text, sizeof(text), "%s: ↻", label);
-		}
-		else
-		{
-			char worn[256];
-			Loadout_SlotText(client, key, i, worn, sizeof(worn));
-			Format(text, sizeof(text), "%s: %s", label, worn);
-		}
-		panel.DrawItem(text);
-	}
-	Format(text, sizeof(text), "[Current Preset: %c]", 'A' + g_iPreset[client]);
-	panel.DrawItem(text, ITEMDRAW_CONTROL);
-	panel.DrawItem(page > 0 ? "[< Prev Page]" : "[Unequip All]", ITEMDRAW_CONTROL);
-	if (page + 1 >= pages && CommandExists("sm_tf2loadout"))
-	{
-		panel.DrawItem("[> TF2 Loadouts]", ITEMDRAW_CONTROL); // titan-tf2loadout (#1726)
-	}
-	else
-	{
-		panel.DrawItem("[> Next Page]", page + 1 < pages ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
-	}
-	panel.DrawItem("[Close]", ITEMDRAW_CONTROL);
-	panel.Send(client, Loadout_PanelHandler, MENU_TIME_FOREVER);
-	delete panel;
-}
-
-public int Loadout_PanelHandler(Menu menu, MenuAction action, int client, int key)
-{
-	if (action != MenuAction_Select || !Items_IsHuman(client))
-	{
-		return 0;
-	}
-	int page = g_Menu[client].loadoutPage;
-	if (key >= 1 && key <= LOADOUT_ROWS_PER_PAGE)
-	{
-		char slot[SLOT_KEY_LEN];
-		char label[64];
-		char filter[ITEM_TYPE_LEN];
-		if (!Slots_MenuRow(page * LOADOUT_ROWS_PER_PAGE + key - 1, slot, sizeof(slot), label, sizeof(label), filter, sizeof(filter)))
-		{
-			Loadout_Menu(client);
-			return 0;
-		}
-		if (StrEqual(slot, SLOTS_WEAPONS))
-		{
-			if (TitanOwnWeapon_Has())
-			{
-				TitanRobotWeapons_OwnMenu(client); // "use my own TF2 weapon" per slot (#1851)
-			}
-			else
-			{
-				Loadout_Menu(client);
-			}
-			return 0;
-		}
-		g_Menu[client].fromLoadout = true;
-		strcopy(g_Menu[client].region, sizeof(g_Menu[].region), slot);
-		int i = Slots_IndexOf(slot);
-		if (i < 0 || !g_bSlotFilled[client][i] || g_bSlotRandom[client][i])
-		{
-			Backpack_Open(client, View_Type, filter);
-		}
-		else
-		{
-			strcopy(g_Menu[client].filter, sizeof(g_Menu[].filter), filter);
-			g_Menu[client].view = View_Type;
-			Inspect_OpenByRef(client, g_sSlotRef[client][i]);
-		}
-	}
-	else if (key == 7)
-	{
-		Items_Loading(client);
-		if (Actions_SetPreset(client, (g_iPreset[client] + 1) % LOADOUT_PRESETS))
-		{
-			g_Menu[client].awaitLoadout = true;
-		}
-	}
-	else if (key == 8)
-	{
-		if (page > 0)
-		{
-			g_Menu[client].loadoutPage = page - 1;
-			Loadout_Menu(client);
-		}
-		else
-		{
-			Loadout_UnequipAllConfirm(client);
-		}
-	}
-	else if (key == 9 && page + 1 >= Loadout_Pages())
-	{
-		g_Menu[client].loadoutPage = 0;
-		FakeClientCommand(client, "sm_tf2loadout");
-	}
-	else if (key == 9)
-	{
-		g_Menu[client].loadoutPage = page + 1;
-		Loadout_Menu(client);
-	}
-	else
-	{
-		g_Menu[client].loadoutPage = 0;
-	}
-	return 0;
-}
-
-static void Loadout_UnequipAllConfirm(int client)
+void Loadout_UnequipAllConfirm(int client)
 {
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Are you sure you want to unequip all loadout slots from this preset?");

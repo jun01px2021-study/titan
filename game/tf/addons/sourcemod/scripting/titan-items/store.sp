@@ -108,7 +108,7 @@ public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (StrEqual(parts[0], "loadout"))
 	{
-		Loadout_Menu(client);
+		Loadout_Find(client, "");
 	}
 	else if (StrEqual(parts[0], "chests"))
 	{

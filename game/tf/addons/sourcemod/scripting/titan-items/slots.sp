@@ -181,6 +181,26 @@ bool Slots_MenuRow(int row, char[] key, int keyLen, char[] label, int labelLen, 
 	return true;
 }
 
+/** Slots in use: the built-in ones and those of the API. */
+int Slots_Count()
+{
+	return g_iSlots;
+}
+
+/** Label and item type of a slot (or of SLOTS_WEAPONS); false when no row has the key. */
+bool Slots_MenuRowOf(const char[] key, char[] label, int labelLen, char[] filter, int filterLen)
+{
+	char found[SLOT_KEY_LEN];
+	for (int row = 0; row < Slots_MenuCount(); row++)
+	{
+		if (Slots_MenuRow(row, found, sizeof(found), label, labelLen, filter, filterLen) && StrEqual(found, key))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 /**
  * The one loadout slot an item type fits ("" when it fits several or none):
  * where items.equip without a slot puts it, so it can be shown at once.

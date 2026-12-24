@@ -94,7 +94,7 @@
 !inventory|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack|Backpack and loadout
 !searchinventory <text>|!si, !search, !searchinv|Search your backpack: sm_si <text>|Backpack and loadout
 !chests|!ch, !chest, !openchest, !openchests|Your unopened chests|Backpack and loadout
-!loadout|!equip, !lo|Your loadout|Backpack and loadout
+!loadout [name]|!equip, !lo|Your loadout, or the slots of a name: sm_loadout [name]|Backpack and loadout
 !ref|!refresh|Re-roll random slots and reload your loadout|Backpack and loadout
 !preset <A-H/1-8>||Switch loadout preset: sm_preset <A-H/1-8>|Backpack and loadout
 !titles|!title|Pick the title you show, or None|Backpack and loadout

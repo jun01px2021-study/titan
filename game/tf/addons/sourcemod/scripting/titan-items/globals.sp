@@ -81,6 +81,17 @@ enum struct SelectedItem
 	bool detailed;
 }
 
+/** The loadout screen a player is on (loadout_views.sp, #1914). */
+enum LoadoutView
+{
+	LoadoutView_Home = 0, // the groups of slots
+	LoadoutView_All,      // every slot, page by page
+	LoadoutView_Group,    // the slots of one group, numbered ones in one row
+	LoadoutView_Found,    // what a search found
+	LoadoutView_Closest,  // nothing found: the closest names
+	LoadoutView_Family    // the numbered slots of one kind: Emote 1 to 8
+}
+
 /** Per-player menu state. */
 enum struct MenuState
 {
@@ -92,7 +103,15 @@ enum struct MenuState
 	/** Opened from the loadout: the slot being filled ("" = none; legacy g_iEquipRegion). */
 	char region[SLOT_KEY_LEN];
 	bool fromLoadout;
+	LoadoutView loadoutView;
 	int loadoutPage;
+	int loadoutGroup;
+	/** The search of the list on screen, as typed. */
+	char loadoutFind[TITAN_SEARCH_LEN];
+	char loadoutFamily[SLOT_KEY_LEN];
+	/** Where Back of a family goes. */
+	LoadoutView loadoutParent;
+	int loadoutParentPage;
 	float lastRefresh;
 	bool awaitLoadout;
 	bool announceRefresh;
