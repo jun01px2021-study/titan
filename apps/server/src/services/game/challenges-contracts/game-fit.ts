@@ -8,7 +8,8 @@ import {
 	type GameMode,
 	gameModeTracks,
 } from "@hype/contracts/game-modes";
-import type { LawFilter, MapRule } from "@hype/game-contract";
+import { gamemodeRuleMatches, mapRuleMatches } from "@hype/contracts/law-fit";
+import type { LawFilter } from "@hype/game-contract";
 
 import { type GameSlot, gamePriority } from "../../challenges/rules";
 import { objectivesOf, type WithObjectives } from "./challenge-objectives";
@@ -57,22 +58,6 @@ export function serverModes(tags: readonly string[], map = ""): GameMode[] {
 		}
 	}
 	return [...out];
-}
-
-/**
- * One gamemode rule against a mode name, as the plugin reads it
- * (Law_GamemodeRuleMatches): `#` is dropped, a `*` anywhere means "contains",
- * case does not matter.
- */
-export function gamemodeRuleMatches(rule: string, name: string): boolean {
-	const contains = rule.includes("*");
-	const match = rule.replaceAll("#", "").replaceAll("*", "").trim();
-	if (match === "") {
-		return contains;
-	}
-	const have = name.toLowerCase();
-	const want = match.toLowerCase();
-	return contains ? have.includes(want) : have === want;
 }
 
 /** The game mode the 17 Dec pause (#776) wrote: no server plays it. */
@@ -174,25 +159,6 @@ export function isNarrow(filter: LawFilter, onThisMap = false): boolean {
 		filter.counts,
 		filter.placement,
 	].some(hasAny);
-}
-
-/**
- * One map rule against the map being played, as the plugin reads it
- * (Objective_IsLocal): "contains" or the whole name, any case unless the
- * rule says so; an exact rule may also name a mission of the map
- * (`mvm_decoy_advanced` on mvm_decoy) when `missions` is set.
- */
-export function mapRuleMatches(
-	rule: MapRule,
-	map: string,
-	missions: boolean
-): boolean {
-	const have = rule.caseSensitive ? map : map.toLowerCase();
-	const want = rule.caseSensitive ? rule.pattern : rule.pattern.toLowerCase();
-	if (rule.match === "contains") {
-		return have.includes(want);
-	}
-	return have === want || (missions && want.startsWith(`${have}_`));
 }
 
 /**

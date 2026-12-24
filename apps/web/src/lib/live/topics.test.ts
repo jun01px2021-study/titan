@@ -111,6 +111,7 @@ const OWN_KEYS = new Set([
 	"components/market/market-browser.tsx",
 	"components/secret-santa/use-santa.ts",
 	"components/security/two-step/use-two-step.ts",
+	"components/servers/challenge-now/use-challenge.ts",
 	"components/servers/admin/builds-panel.tsx",
 	"components/servers/admin/map-adds/map-add-queries.ts",
 	"components/servers/admin/console/console-queries.ts",

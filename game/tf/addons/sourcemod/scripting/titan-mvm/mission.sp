@@ -18,6 +18,7 @@
 // of a map in configs/titan-map-trial.txt are in play on that one server all the same (#1453).
 
 #include <titan/common/map-trial>
+#include "challenge.sp"   // the mission of a "Challenge now" request (#1894)
 
 #define POPULATION_PATH "scripts/population/"
 #define RAFMOD_VOTE_WINDOW 10.5
@@ -355,7 +356,10 @@ ArrayList Mission_CurrentPopfiles()
 	return Mission_ListOf(index);
 }
 
-/** Legacy MvM_LoadRandomMission: `tf_mvm_popfile <random popfile of this map>`, by weight. */
+/**
+ * Legacy MvM_LoadRandomMission: `tf_mvm_popfile <random popfile of this map>`, by weight.
+ * The mission somebody asked for on the website comes first (challenge.sp).
+ */
 void Mission_LoadRandom()
 {
 	ArrayList list = Mvm_Playing() ? Mission_CurrentPopfiles() : null;
@@ -369,7 +373,8 @@ void Mission_LoadRandom()
 		return;
 	}
 	char popfile[PLATFORM_MAX_PATH];
-	list.GetString(Pool_Pick(list), popfile, sizeof(popfile));
+	int wanted = Challenge_MissionIn(list);
+	list.GetString(wanted == -1 ? Pool_Pick(list) : wanted, popfile, sizeof(popfile));
 	Mission_Load(popfile);
 }
 

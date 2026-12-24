@@ -354,12 +354,15 @@ export async function ackRconCommand(
 /** Queue a command (staff or automated job). */
 export async function queueRconCommand(input: {
 	command: string;
+	/** Its id, when the caller wrote it down before (#1894). */
+	id?: ObjectId;
 	issuerJob?: string;
 	issuerSteamId?: string | null;
 	issuerUserId?: ObjectId | string | null;
 	serverId: ObjectId | string;
 }) {
 	const doc = await RconCommandModel.create({
+		...(input.id ? { _id: input.id } : {}),
 		command: input.command,
 		issuerJob: input.issuerJob,
 		issuerSteamId: input.issuerSteamId ?? undefined,

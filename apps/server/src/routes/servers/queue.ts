@@ -22,6 +22,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { leaveChallenge } from "../../services/servers/challenge-now/service";
 import {
 	checkQueue,
 	joinQueue,
@@ -57,6 +58,8 @@ export const queueRoutes = new Hono<AppEnv>()
 		validate("json", serverQueueJoinInputSchema),
 		async (c) => {
 			assertNotBanned(c);
+			// One way to a server at a time (#1894).
+			await leaveChallenge(playerOf(c));
 			return c.json(await joinQueue(playerOf(c), c.req.valid("json")));
 		}
 	)

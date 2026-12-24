@@ -17,6 +17,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=new-marks -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=design-proof -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
+#   gh workflow run e2e-one.yml --ref main -f suite=challenge  (with screenshots)
 on:
   workflow_dispatch:
     inputs:
@@ -24,7 +25,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, social-proof, new-marks, design-proof, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -69,7 +70,7 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "social-proof", "new-marks", "design-proof"]'), inputs.suite) }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "challenge", "social-proof", "new-marks", "design-proof"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -123,6 +124,8 @@ jobs:
               E2E_BAN=1 bun run test:e2e -- --project ban "${args[@]}" ;;
             queue)
               E2E_QUEUE=1 bun run test:e2e -- --project queue "${args[@]}" ;;
+            challenge)
+              E2E_CHALLENGE=1 bun run test:e2e -- --project challenge "${args[@]}" ;;
             social-proof)
               # Players' screenshots (#426) need a picture bucket: the walk
               # runs one itself on this port (social-proof/picture-store.ts).
@@ -169,6 +172,7 @@ jobs:
             apps/web/e2e/__screenshots__/auto-slot
             apps/web/e2e/__screenshots__/ban
             apps/web/e2e/__screenshots__/queue
+            apps/web/e2e/__screenshots__/challenge
             apps/web/e2e/__screenshots__/social-proof
             apps/web/e2e/__screenshots__/new-marks
             apps/web/e2e/__screenshots__/design-proof

@@ -316,6 +316,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/secret-santa/state",
 	"GET /api/servers/:id",
 	"GET /api/servers/:id/connect",
+	"GET /api/servers/challenge",
+	"GET /api/servers/challenge/targets",
 	"GET /api/servers/commands",
 	"GET /api/servers/disconnects",
 	"GET /api/servers/favorites",

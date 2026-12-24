@@ -1581,6 +1581,14 @@
 			"plugin": "titan-server"
 		},
 		{
+			"default": "",
+			"description": "The map and mission a player asked for with Challenge now on the website. Set by the plugin.",
+			"max": null,
+			"min": null,
+			"name": "titan_challenge",
+			"plugin": "titan-server"
+		},
+		{
 			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",

@@ -2,13 +2,13 @@
 // ./missions.json, which `bun run game:missions` writes from the popfiles in
 // game/. An episode taken out of play has its popfile set aside (ep7, #1453),
 // so it drops out here with it, and is back in when the popfile is.
+import { mapRuleMatches } from "@hype/contracts/law-fit";
 import type {
 	LawFilter,
 	MapRule,
 	MvmChallengeMission,
 } from "@hype/game-contract";
 
-import { mapRuleMatches } from "../../game/challenges-contracts/game-fit";
 import table from "./missions.json";
 
 const EPISODE = "mvm_ma_ep";

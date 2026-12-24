@@ -42915,6 +42915,204 @@
 			}
 		},
 		"/api/servers/auto-seed/stop": {"post":{"operationId":"post_api_servers_auto_seed_stop","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Stop Auto seed","security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/servers/challenge": {
+			"get": {
+				"operationId": "get_api_servers_challenge",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"joinedAt": {"type":["string","null"]},
+										"line": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"map": {"type":"string"},
+										"match": {"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},
+										"server": {"type":"string"},
+										"state": {"type":"string","enum":["idle","waiting","changing","ready","arrived","expired","failed"]},
+										"target": {
+											"anyOf": [
+												{
+													"oneOf": [
+														{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+														{
+															"type": "object",
+															"properties": {
+																"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																"kind": {"type":"string","const":"rule"},
+																"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+															},
+															"required": ["gamemodes","kind","maps"],
+															"additionalProperties": false
+														}
+													]
+												},
+												{"type":"null"}
+											]
+										},
+										"title": {"type":"string"}
+									},
+									"required": ["joinedAt","line","map","match","server","state","target","title"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "My Challenge now request",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_servers_challenge",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"joinedAt": {"type":["string","null"]},
+										"line": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"map": {"type":"string"},
+										"match": {"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},
+										"server": {"type":"string"},
+										"state": {"type":"string","enum":["idle","waiting","changing","ready","arrived","expired","failed"]},
+										"target": {
+											"anyOf": [
+												{
+													"oneOf": [
+														{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+														{
+															"type": "object",
+															"properties": {
+																"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																"kind": {"type":"string","const":"rule"},
+																"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+															},
+															"required": ["gamemodes","kind","maps"],
+															"additionalProperties": false
+														}
+													]
+												},
+												{"type":"null"}
+											]
+										},
+										"title": {"type":"string"}
+									},
+									"required": ["joinedAt","line","map","match","server","state","target","title"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Ask for a server with this mission or map",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"pings": {"default":{},"type":"object","propertyNames":{"type":"string","pattern":"^[0-9a-f]{24}$"},"additionalProperties":{"type":"number","minimum":0,"maximum":5000}},
+									"target": {
+										"oneOf": [
+											{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"]},
+											{
+												"type": "object",
+												"properties": {
+													"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"]},
+													"kind": {"type":"string","const":"rule"},
+													"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"]}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"]}}},"required":["any","none"]}
+												},
+												"required": ["gamemodes","kind","maps"]
+											}
+										]
+									},
+									"title": {"type":"string","minLength":1,"maxLength":120}
+								},
+								"required": ["target","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/challenge/check": {
+			"post": {
+				"operationId": "post_api_servers_challenge_check",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"joinedAt": {"type":["string","null"]},
+										"line": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"map": {"type":"string"},
+										"match": {"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},
+										"server": {"type":"string"},
+										"state": {"type":"string","enum":["idle","waiting","changing","ready","arrived","expired","failed"]},
+										"target": {
+											"anyOf": [
+												{
+													"oneOf": [
+														{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+														{
+															"type": "object",
+															"properties": {
+																"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																"kind": {"type":"string","const":"rule"},
+																"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+															},
+															"required": ["gamemodes","kind","maps"],
+															"additionalProperties": false
+														}
+													]
+												},
+												{"type":"null"}
+											]
+										},
+										"title": {"type":"string"}
+									},
+									"required": ["joinedAt","line","map","match","server","state","target","title"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Take my Challenge now request further",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/challenge/leave": {"post":{"operationId":"post_api_servers_challenge_leave","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"End my Challenge now request","security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/servers/challenge/targets": {
+			"get": {
+				"operationId": "get_api_servers_challenge_targets",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"missions":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"array","items":{"type":"string"}}},"on":{"type":"boolean"},"places":{"type":"array","items":{"type":"object","properties":{"maps":{"type":"array","items":{"type":"string"}},"modes":{"type":"array","items":{"type":"string"}}},"required":["maps","modes"],"additionalProperties":false}},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"pingUrl":{"type":"string"},"region":{"type":"string"}},"required":["id","pingUrl","region"],"additionalProperties":false}}},"required":["missions","on","places","servers"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Maps and missions Challenge now can start"
+			}
+		},
 		"/api/servers/commands": {"get":{"operationId":"get_api_servers_commands","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"]}},
 		"/api/servers/costs": {
 			"get": {

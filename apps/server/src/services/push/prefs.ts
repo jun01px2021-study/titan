@@ -48,8 +48,11 @@ const LIKE_TYPES: ReadonlySet<string> = new Set([
 	"social.like",
 	"social.repost",
 ]);
-/** Invites: with the Team switch, next to guild and faction invites. */
-const PARTY_INVITE = "lfg.invite";
+/** From their party: with the Team switch, next to guild and faction invites. */
+const PARTY_TYPES: ReadonlySet<string> = new Set([
+	"lfg.invite",
+	"servers.challenge",
+]);
 /** Rewards are stored as activity but belong to the Items switch. */
 const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"boost.start",
@@ -78,7 +81,7 @@ export function switchCategoryOf(row: NotificationKind): PushCategory {
 	if (LIKE_TYPES.has(row.type)) {
 		return "activity";
 	}
-	if (row.type === PARTY_INVITE) {
+	if (PARTY_TYPES.has(row.type)) {
 		return "team";
 	}
 	if (REWARD_TYPES.has(row.type)) {

@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
+import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
 import { NewMark } from "@/components/site/new-mark";
 import { DropAction, ReportAction } from "./card-actions";
 import { ClaimButton } from "./claim-button";
@@ -165,22 +166,23 @@ export function MainAction({
 			</ClaimButton>
 		);
 	}
-	// Daily contracts and campaigns run on their own: nothing to give up.
-	if (
-		isRunning(state) &&
-		takesFromBoard(contract) &&
-		contract.dropFeeCents !== null
-	) {
-		return (
-			<DropAction
-				contract={contract}
-				credits={viewer.credits}
-				onDrop={actions.onDrop}
-				title={title}
-			/>
-		);
+	if (!isRunning(state)) {
+		return null;
 	}
-	return null;
+	return (
+		<div className="flex flex-col gap-2 empty:hidden">
+			<ChallengeContractButton contract={contract} title={title} />
+			{/* Daily contracts and campaigns run on their own: nothing to give up. */}
+			{takesFromBoard(contract) && contract.dropFeeCents !== null ? (
+				<DropAction
+					contract={contract}
+					credits={viewer.credits}
+					onDrop={actions.onDrop}
+					title={title}
+				/>
+			) : null}
+		</div>
+	);
 }
 
 /** A daily contract with one task is named by its objective. */

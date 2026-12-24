@@ -3,9 +3,9 @@
 // match.inc: `target.kind` and `gamemodes`), and where the API lets it count.
 import { describe, expect, test } from "bun:test";
 import { botTask } from "@hype/contracts/law-bots";
+import { gamemodeRuleMatches } from "@hype/contracts/law-fit";
 import type { LawFilter } from "@hype/game-contract";
 
-import { gamemodeRuleMatches } from "./game-fit";
 import {
 	countsAt,
 	isRobotPlace,

@@ -1,10 +1,10 @@
 // Which challenges can count on the calling server (titantf/titan#812).
 import { describe, expect, test } from "bun:test";
+import { gamemodeRuleMatches } from "@hype/contracts/law-fit";
 import { MAX_GAME_CHALLENGES, TF_CLASSES } from "@hype/game-contract";
 
 import {
 	gameFit,
-	gamemodeRuleMatches,
 	isNarrow,
 	type KeepRow,
 	keepForServer,

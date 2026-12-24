@@ -106,6 +106,18 @@ const queueProjects = process.env.E2E_QUEUE
 		]
 	: [];
 
+// "Challenge now" (e2e/challenge, #1894) registers its own demo game server
+// too: only when asked for, alone.
+const challengeProjects = process.env.E2E_CHALLENGE
+	? [
+			{
+				name: "challenge",
+				testMatch: /e2e\/challenge\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Pictures of edit history, party invites and nested forum replies
 // (e2e/social-proof, #908, #494, #224): only when asked for, alone.
 const socialProofProjects = process.env.E2E_SOCIAL_PROOF
@@ -166,6 +178,7 @@ export default defineConfig({
 		...autoSlotProjects,
 		...banProjects,
 		...queueProjects,
+		...challengeProjects,
 		...socialProofProjects,
 		...newMarksProjects,
 		...designProofProjects,

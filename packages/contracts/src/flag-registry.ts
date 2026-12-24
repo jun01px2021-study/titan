@@ -19,6 +19,11 @@ export interface FeatureFlagDefinition {
 }
 
 export const FEATURE_FLAGS = {
+	challengeNow: {
+		default: true,
+		description:
+			"Challenge now on mission and contract pages: an empty server changes to what the player wants to play, is kept for them, and the site connects them. Off hides the buttons and changes no server any more; a server that is ready already is still kept until its time is up.",
+	},
 	crossServerChat: {
 		default: true,
 		description:

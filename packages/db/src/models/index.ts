@@ -28,6 +28,8 @@ export * from "./casino";
 export * from "./casino-tables";
 // Challenge cards (#111): challenges players make in the game.
 export * from "./challenge-cards";
+// "Challenge now" (#1894): who gets which server.
+export * from "./challenge-now";
 export * from "./challenges";
 export * from "./chat";
 export * from "./chat-player-line";

@@ -1,0 +1,163 @@
+// "Challenge now" (#1894). A press writes one row; an open page asks "check"
+// every few seconds, and each check takes the request one step further:
+//
+//   waiting -> changing -> ready -> arrived
+//
+// A server is picked (./rules.ts, ./steps.ts) and kept by its id in `heldServerId`: the
+// unique index lets one request have it. It is looked at once more right
+// before the change, and the game server itself changes nothing unless it is
+// empty at that moment (titan-server/challenge.sp). Every step counts `rev`
+// up, so two open pages never take the same step twice. No job runs: a request
+// nobody looks at gives its server back (`releaseLapsed`) and goes with the
+// row's time limit.
+import type {
+	ChallengeInput,
+	ChallengeState,
+	ChallengeTarget,
+} from "@hype/contracts/challenge-now";
+import { targetKey } from "@hype/contracts/law-fit";
+import { ChallengeNowModel } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+
+import { HttpError } from "../../../lib/http";
+import { isFlagEnabled } from "../../core/flags";
+import { missionNow } from "../map-pools/renames";
+import { partyOf } from "../queue/party";
+import { PARTY_MAX, partyMembers } from "./party";
+import {
+	dropCommand,
+	IDLE,
+	loadLine,
+	logStep,
+	type ObjectId,
+	type Row,
+	releaseLapsed,
+	stateOf,
+} from "./rows";
+import { canRun, placeInLine } from "./rules";
+import { advance, finish } from "./steps";
+import { loadWorld } from "./world";
+
+export interface Challenger {
+	steamId: string;
+	userId: ObjectId;
+}
+
+/** Where the player stands. Reads only. */
+export async function readChallenge(
+	{ userId }: Challenger,
+	now = new Date()
+): Promise<ChallengeState> {
+	const row = await ChallengeNowModel.findOne({ userId }).lean<Row | null>();
+	if (!row) {
+		return IDLE;
+	}
+	const [world, waiting] = await Promise.all([
+		loadWorld(now),
+		row.state === "waiting" ? loadLine(row, now) : [],
+	]);
+	return stateOf(
+		row,
+		world,
+		waiting.length > 0 ? placeInLine(waiting, row.joinedAt) : 0
+	);
+}
+
+/** The open page's question: takes the request further. */
+export async function checkChallenge(
+	{ userId }: Challenger,
+	now = new Date()
+): Promise<ChallengeState> {
+	const row = await ChallengeNowModel.findOneAndUpdate(
+		{ userId },
+		{ $set: { seenAt: now } },
+		{ returnDocument: "after" }
+	).lean<Row | null>();
+	if (!row) {
+		return IDLE;
+	}
+	const [world, on] = await Promise.all([
+		loadWorld(now),
+		isFlagEnabled("challengeNow"),
+		releaseLapsed(now),
+	]);
+	// Switched off: nothing is changed any more. Who has a server keeps it.
+	if (!on && row.state !== "ready") {
+		return await finish(row, "failed", undefined, now);
+	}
+	const fresh = await ChallengeNowModel.findById(row._id).lean<Row | null>();
+	return fresh ? await advance(fresh, world, now) : IDLE;
+}
+
+/** Ends the request and gives the server back ("Not now", or another one). */
+export async function leaveChallenge({ userId }: Challenger): Promise<void> {
+	const row = await ChallengeNowModel.findOneAndDelete({
+		userId,
+	}).lean<Row | null>();
+	if (row) {
+		await dropCommand(row);
+		logStep(row, "left");
+	}
+}
+
+const targetNow = (target: ChallengeTarget): ChallengeTarget =>
+	target.kind === "mission"
+		? { ...target, mission: missionNow(target.mission) }
+		: target;
+
+/** "Challenge now": pressed twice for the same place it is one request. */
+export async function startChallenge(
+	player: Challenger,
+	input: Required<ChallengeInput>,
+	now = new Date()
+): Promise<ChallengeState> {
+	if (!(await isFlagEnabled("challengeNow"))) {
+		throw new HttpError(
+			409,
+			"CHALLENGE_OFF",
+			"Challenge now is switched off at the moment."
+		);
+	}
+	const { userId } = player;
+	const target = targetNow(input.target);
+	const before = await ChallengeNowModel.findOne({
+		userId,
+	}).lean<Row | null>();
+	if (before && targetKey(before.target) === targetKey(target)) {
+		return await checkChallenge(player, now);
+	}
+	const [world, party] = await Promise.all([
+		loadWorld(now),
+		partyOf(userId, now),
+	]);
+	if (!canRun(world, target)) {
+		throw new HttpError(
+			409,
+			"CHALLENGE_NO_SERVER",
+			"None of our servers that are up can run this."
+		);
+	}
+	if (before) {
+		await leaveChallenge(player);
+	}
+	const members = party ? await partyMembers(party.id, userId) : [];
+	try {
+		await ChallengeNowModel.create({
+			joinedAt: now,
+			party: Math.min(PARTY_MAX, members.length + 1),
+			partyId: party?.id ?? null,
+			pings: input.pings,
+			seenAt: now,
+			steamId: player.steamId,
+			target,
+			title: input.title,
+			userId,
+		});
+	} catch (error) {
+		// A second press at the same moment: that request is the one.
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+	}
+	return await checkChallenge(player, now);
+}
