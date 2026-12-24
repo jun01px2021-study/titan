@@ -38,9 +38,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/live/anims"
           cd "$RUNNER_TEMP/live"
           curl -fsS --retry 3 -o taunts.json https://titan.tf/api/tf2-data/files/taunts.json
+          # The CDN keeps these for a day, so the plain address can still give the lists from before the last clips.
           for class in scout soldier pyro demoman heavy engineer medic sniper spy; do
             for ext in json glb; do
-              curl -fsS --retry 3 -o "anims/$class.$ext" "https://titan.tf/assets/tf/anims/$class.$ext"
+              curl -fsS --retry 3 -o "anims/$class.$ext" "https://titan.tf/assets/tf/anims/$class.$ext?run=$GITHUB_RUN_ID"
             done
           done
       - name: Fetch the class models, animations and scenes
