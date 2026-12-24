@@ -52,7 +52,11 @@ function Result({ result }: { result: BingoVerification | null }) {
 			<Check
 				no="A card does not come from the seed"
 				ok={result.cardsMatch}
-				yes={`All ${result.cards} cards come from the seed`}
+				yes={
+					result.cards === 1
+						? "The card comes from the seed"
+						: `All ${result.cards} cards come from the seed`
+				}
 			/>
 			<dl className="divide-y">
 				<FairRow label="Draw" value={result.number} />

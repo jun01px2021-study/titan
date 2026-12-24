@@ -82,7 +82,15 @@ function SoundDelay() {
 	);
 }
 
-function Shows({ onCheck, shown }: { onCheck: () => void; shown: Shown }) {
+function Shows({
+	onCheck,
+	shown,
+	stake,
+}: {
+	onCheck: () => void;
+	shown: Shown;
+	stake: { atMostStake: boolean; coins: number };
+}) {
 	switch (shown.kind) {
 		case "counting":
 			return <CountingPanel />;
@@ -93,7 +101,7 @@ function Shows({ onCheck, shown }: { onCheck: () => void; shown: Shown }) {
 		case "result":
 			return <ResultPanel round={shown.round} />;
 		default:
-			return <ReadyPanel />;
+			return <ReadyPanel stake={stake} />;
 	}
 }
 
@@ -200,6 +208,7 @@ function Hall({ onCheck, view }: { onCheck: () => void; view: SeenView }) {
 							onCheck();
 						}}
 						shown={shown}
+						stake={{ atMostStake: paying === 0, coins }}
 					/>
 				)}
 			</section>

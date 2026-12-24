@@ -79,7 +79,9 @@ function SeatRow({ seat }: { seat: BingoSeat }) {
 					Won <CurrencyAmount amount={seat.payout} currency="luckycoins" />
 				</span>
 			) : null}
-			{settled && seat.payout === 0 ? <span>No win</span> : null}
+			{settled && seat.payout === 0 ? (
+				<span>{seat.won.length > 0 ? "Empty pot" : "No win"}</span>
+			) : null}
 			{seat.status === "refunded" ? <span>Given back</span> : null}
 			{seat.status === "open" ? <span>Not over yet</span> : null}
 			{seat.settledAt ? (

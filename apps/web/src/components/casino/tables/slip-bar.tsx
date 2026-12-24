@@ -5,12 +5,26 @@ import { EraserIcon, Undo2Icon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+/** Says how tall the bar is, so the round buttons stand above it (corner.css). */
+function measured(bar: HTMLDivElement) {
+	const { style } = document.documentElement;
+	const watch = new ResizeObserver(() =>
+		style.setProperty("--bottom-bar", `${bar.offsetHeight}px`)
+	);
+	watch.observe(bar);
+	return () => {
+		watch.disconnect();
+		style.removeProperty("--bottom-bar");
+	};
+}
+
 /** The bar with what the player can do now, kept in reach under the table. */
 export function TableBar({ children }: { children: ReactNode }) {
 	return (
 		<div
 			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
 			data-bottom-bar=""
+			ref={measured}
 		>
 			<div className="space-y-2 rounded-2xl bg-popover p-2.5 shadow-lg">
 				{children}

@@ -82,7 +82,7 @@ export function RhythmStart({
 				))}
 			</ToggleGroup>
 			<div className="flex flex-wrap items-center gap-2 pl-1.5">
-				<p className="min-w-0 flex-1 basis-48 text-muted-foreground text-sm">
+				<p className="min-w-0 basis-full text-muted-foreground text-sm sm:flex-1 sm:basis-48">
 					{short ? (
 						<>
 							You have <CurrencyAmount amount={balance} currency="luckycoins" />
@@ -94,7 +94,7 @@ export function RhythmStart({
 				</p>
 				<Button
 					busy={busy === "practice"}
-					className="h-10 px-4"
+					className="h-10 flex-1 px-4 sm:flex-none"
 					disabled={busy !== null}
 					onClick={onPractice}
 					size="lg"
@@ -104,7 +104,7 @@ export function RhythmStart({
 				</Button>
 				<Button
 					busy={busy === "play"}
-					className="h-10 px-4"
+					className="h-10 flex-1 px-4 sm:flex-none"
 					disabled={short || busy !== null}
 					onClick={onPlay}
 					size="lg"

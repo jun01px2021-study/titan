@@ -4,11 +4,13 @@ import { describe, expect, test } from "bun:test";
 import { fillsWindow } from "./full-window";
 
 describe("pages without a free bottom right corner (#1552)", () => {
-	test("chat and the two full-window games", () => {
+	test("chat and the full-window games", () => {
 		for (const path of ["/chat", "/chat/general", "/arcade/farm"]) {
 			expect(fillsWindow(path)).toBe(true);
 		}
-		expect(fillsWindow("/arcade/fortune")).toBe(true);
+		for (const game of ["fishing", "fortune", "mine"]) {
+			expect(fillsWindow(`/arcade/${game}`)).toBe(true);
+		}
 	});
 
 	test("the theme designer, whose panel ends in that corner (#1783)", () => {

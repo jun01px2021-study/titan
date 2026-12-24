@@ -112,8 +112,8 @@ export function MineFurnace({
 				}
 			/>
 			<p className="mn-soft">
-				Each bar of a day takes more ore than the last one. Titan Farm, Fort
-				Fortune and the mine share one weekly limit.
+				Each bar of a day takes more ore than the last one. The mine shares one
+				weekly limit with the other arcade games that pay without a stake.
 			</p>
 		</div>
 	);

@@ -11,7 +11,9 @@
  * `.corner-float` is the bottom offset all of them share: above the phone's
  * bar, and above a bar the page keeps at the end of its column (the reply bar
  * of posts and threads, or a page's own marked `data-bottom-bar`) on windows
- * too narrow to have room beside it. An open reply bar hides them there.
+ * too narrow to have room beside it. A bar with more than one row says how tall
+ * it is in `--bottom-bar` (casino/tables/slip-bar.tsx). An open reply bar hides
+ * them there.
  */
 :root {
 	--above-bar: calc(6.5rem + env(safe-area-inset-bottom));
@@ -52,7 +54,10 @@ html[data-quiet]:has([data-panel-button]) {
 		margin-bottom: 1rem;
 	}
 	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
-		bottom: calc(var(--composer-bottom, var(--above-bar)) + 4rem);
+		bottom: calc(
+			var(--composer-bottom, var(--above-bar)) +
+			var(--bottom-bar, 4rem)
+		);
 	}
 	/* Scrolled to its end, a page stops above the buttons: its last button, often
 	   the one that saves a form, would else sit under the pill (#399). */
@@ -62,7 +67,7 @@ html[data-quiet]:has([data-panel-button]) {
 }
 @media (48rem <= width < 80rem) {
 	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
-		bottom: 5.5rem;
+		bottom: calc(1.5rem + var(--bottom-bar, 4rem));
 	}
 }
 @media (width < 80rem) {

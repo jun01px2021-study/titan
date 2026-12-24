@@ -1,7 +1,7 @@
 "use client";
 
 import type { RhythmPlayed } from "@hype/contracts/rhythm";
-import type { RhythmResult } from "@hype/contracts/rhythm-rules";
+import { type RhythmResult, rhythmPayout } from "@hype/contracts/rhythm-rules";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useState } from "react";
@@ -11,26 +11,44 @@ import { setRhythmDelay, useRhythmDelay } from "./rhythm-keep";
 import { usualOffset } from "./rhythm-run";
 import { offsetText, PAY_ROWS, reasonText, scoreText } from "./words";
 
+/** Coins a round is played for; without them the table says only the shares. */
+interface Stake {
+	/** No profit left today, or the timing was too exact. */
+	atMostStake: boolean;
+	coins: number;
+}
+
 /** What a score pays, with the row that was reached lit up. */
-export function PayTable({ score }: { score?: number }) {
+export function PayTable({ score, stake }: { score?: number; stake?: Stake }) {
 	const reached =
 		score === undefined
 			? undefined
 			: PAY_ROWS.find((row) => score >= row.score);
 	return (
 		<dl className="rhythm-pays">
-			{PAY_ROWS.map((row) => (
-				<div data-reached={row === reached ? "" : undefined} key={row.from}>
-					<dt>{row.from}</dt>
-					<dd>{row.pays}</dd>
-				</div>
-			))}
+			{PAY_ROWS.map((row) => {
+				const pays = stake
+					? rhythmPayout(stake.coins, row.score, stake.atMostStake)
+					: 0;
+				return (
+					<div data-reached={row === reached ? "" : undefined} key={row.from}>
+						<dt>{row.from}</dt>
+						<dd>
+							{pays > 0 ? (
+								<CurrencyAmount amount={pays} currency="luckycoins" />
+							) : null}
+							{stake && pays === 0 ? "Nothing" : null}
+							{stake ? null : row.pays}
+						</dd>
+					</div>
+				);
+			})}
 		</dl>
 	);
 }
 
-/** Before a round: what to do and what it pays. */
-export function ReadyPanel() {
+/** Before a round: what to do and what it pays for the coins picked below. */
+export function ReadyPanel({ stake }: { stake: Stake }) {
 	return (
 		<div className="rhythm-panel">
 			<h2>Hit every note on the line</h2>
@@ -38,7 +56,7 @@ export function ReadyPanel() {
 				Press D F J K or the arrow keys, or tap the lanes. The notes come down
 				for 40 seconds, on the beat.
 			</p>
-			<PayTable />
+			<PayTable stake={stake} />
 		</div>
 	);
 }
@@ -161,7 +179,15 @@ export function ResultPanel({ round }: { round: RhythmPlayed }) {
 			</p>
 			{played ? <Counts {...round} /> : null}
 			{reason ? <p>{reason}</p> : null}
-			{played ? <PayTable score={round.score} /> : null}
+			{played ? (
+				<PayTable
+					score={round.score}
+					stake={{
+						atMostStake: round.tooExact || round.capped,
+						coins: round.coins,
+					}}
+				/>
+			) : null}
 		</div>
 	);
 }

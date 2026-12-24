@@ -36,7 +36,11 @@ export function BingoLast({
 					</p>
 				) : null}
 				{mine && mine.payout === 0 ? (
-					<p className="text-muted-foreground">No win for your cards.</p>
+					<p className="text-muted-foreground">
+						{mine.won.length > 0
+							? "You were first, but the pot was empty."
+							: "No win for your cards."}
+					</p>
 				) : null}
 				<dl className="space-y-2">
 					<PrizeRow
