@@ -9,7 +9,7 @@
 #
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
-# leaves for a second dummy, "Titan Bot" comes and goes with the Steam bot (#1332), bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
+# leaves for a second dummy, "Titan Bot" comes and goes with the Steam bot (#1332), also when another plugin renames it as it joins (#1864), bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 MAP=$1 OUT=$2
@@ -112,6 +112,25 @@ SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64 SM_INCLUDE=/tmp/sm/addons/sou
 cp /tmp/plugins/titan-api.smx /tmp/plugins/titan-server.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
+# Renames Titan Bot at its first spawn, like titan-chat did (#1864). Loaded further down, for that check only.
+cat >/tmp/rename-bot.sp <<'END'
+#pragma semicolon 1
+#pragma newdecls required
+#include <sourcemod>
+#include <sdktools>
+public void OnPluginStart() { HookEvent("player_spawn", Event_Spawn); }
+public void Event_Spawn(Event event, const char[] event_name, bool silent)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	char name[MAX_NAME_LENGTH];
+	if (client > 0 && IsClientInGame(client) && IsFakeClient(client) && GetClientName(client, name, sizeof(name)) && StrEqual(name, "Titan Bot"))
+	{
+		SetClientInfo(client, "name", "Renamed Bot");
+	}
+}
+END
+mkdir -p $SM/plugins/disabled
+(cd /tmp && /tmp/sm/addons/sourcemod/scripting/spcomp64 rename-bot.sp -i/tmp/sm/addons/sourcemod/scripting/include -o$SM/plugins/disabled/rename-bot.smx) || die "rename-bot.sp does not compile"
 mkdir -p $SM/logs; chown -R tf2:tf2 $TF/addons
 echo 'titan_idle 1' | start
 until_log 60 'Idle server on: ' || { send "sm plugins list"; sleep 3; die "titan-server did not turn the idle server on"; }
@@ -143,12 +162,12 @@ N=$(humans_and_bots); echo "$N in the match"
 wait_bots 20 "8 bots (4 RED, 4 BLU)"
 
 say "the Steam bot goes idle: Titan Bot joins; it goes to work: Titan Bot leaves (#1332)"
-named() { local at; at=$(stat -c %s $LOG); send status; sleep 3; tail -c +$((at + 1)) $LOG | grep -acE '^# +[0-9]+ +"Titan Bot" +BOT' || true; }
-wait_named() { # seconds, how many
+named() { local at; at=$(stat -c %s $LOG); send status; sleep 3; tail -c +$((at + 1)) $LOG | grep -acE "^# +[0-9]+ +\"${1:-Titan Bot}\" +BOT" || true; }
+wait_named() { # seconds, how many, the name (Titan Bot)
 	local end=$((SECONDS + $1))
-	while ((SECONDS < end)); do [[ $(named) == "$2" ]] && return 0; sleep 2; done
+	while ((SECONDS < end)); do [[ $(named "${3:-}") == "$2" ]] && return 0; sleep 2; done
 	smlog | grep -a 'Idle bots: ' | tail -n 20; send status; sleep 3
-	die "wanted $2 bots with the name Titan Bot"
+	die "wanted $2 bots with the name ${3:-Titan Bot}"
 }
 [[ $(named) == 0 ]] || die "Titan Bot is there while the Steam bot is not idle"
 send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy idle"'
@@ -158,6 +177,20 @@ N=$(humans_and_bots); echo "$N in the match with Titan Bot"
 [[ $N == 8 && $(named) == 1 ]] || die "$N in the match with Titan Bot, wanted 8 and one Titan Bot"
 send 'kick "AFK dummy idle"'
 wait_named 40 0
+wait_bots 30 "8 bots"
+
+say "another plugin renames Titan Bot as it joins: no second one comes, and it still leaves (#1864)"
+joins() { smlog | grep -acE 'Idle bots: .* joins' || true; }
+BEFORE=$(joins)
+send 'sm plugins load disabled/rename-bot'
+send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy idle"'
+wait_named 60 1 "Renamed Bot"
+sleep 75 # it was added again every 30 seconds
+RENAMED=$(humans_and_bots); echo "$RENAMED in the match with the renamed bot, added $(($(joins) - BEFORE)) time"
+[[ $RENAMED == 8 && $(named "Renamed Bot") == 1 && $(named) == 0 && $(joins) == $((BEFORE + 1)) ]] || die "$RENAMED in the match, wanted 8 with one renamed bot, added once"
+send 'kick "AFK dummy idle"'
+wait_named 40 0 "Renamed Bot"
+send 'sm plugins unload disabled/rename-bot'
 wait_bots 30 "8 bots"
 until_log 30 'Idle bots: Steam shows .* TF2' || die "no answer about the Steam status"
 smlog | grep -aE 'Idle bots: (Steam shows|.* (joins|leaves))' | tail -n 6
@@ -220,6 +253,7 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 | Match | $FULL |
 | After one more AFK stand-in joined | $N in the match, so one bot left |
 | Titan Bot (#1332) | joined when the Steam bot went idle, left when it went to work |
+| Titan Bot, renamed as it joined (#1864) | $RENAMED in the match, no second one came, and it left |
 | Kills in $FIGHT seconds | RED $RED, BLU $BLU |
 | Bots killed an AFK stand-in | $DUMMY times |
 | Bots stuck | $STUCK log lines, $LONGEST seconds at most; $AGAIN spawned again |

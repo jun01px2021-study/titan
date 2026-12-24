@@ -45,7 +45,20 @@ public void OnPluginStart()
 	Tests_Run("JoinHelp_Message fits the engine's text", Test_JoinHelpMessage);
 	Tests_Run("Content_IsVoiceLine only the vo folder", Test_VoiceLine);
 	Tests_Run("Broadcast_HexDigits only whole colour tags", Test_HexDigits);
+	Tests_Run("IdleName_CanJoin one named bot, 8 bots at most", Test_IdleNameCanJoin);
 	Tests_End();
+}
+
+void Test_IdleNameCanJoin()
+{
+	AssertTrue("one player and 7 bots", IdleName_CanJoin(false, 7, 24, 30));
+	AssertTrue("8 bots, it takes the place of one", IdleName_CanJoin(false, 8, 23, 30));
+	AssertTrue("a match of players only", IdleName_CanJoin(false, 0, 4, 3600));
+	AssertFalse("it is here", IdleName_CanJoin(true, 7, 24, 3600));
+	AssertFalse("a bot too many", IdleName_CanJoin(false, 9, 22, 3600));
+	AssertFalse("the pile of #1864", IdleName_CanJoin(false, 28, 4, 3600));
+	AssertFalse("too few free slots", IdleName_CanJoin(false, 0, 3, 3600));
+	AssertFalse("just added", IdleName_CanJoin(false, 7, 24, 29));
 }
 
 void Test_HexDigits()

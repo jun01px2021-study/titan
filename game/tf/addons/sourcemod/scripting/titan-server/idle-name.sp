@@ -20,10 +20,7 @@
 #define IDLE_NAME_ASK_EVERY 60
 /** Without an answer for this long the named bot leaves: nobody knows where the Steam bot is. */
 #define IDLE_NAME_TRUST 300
-/** Seconds before the bot is added again when it did not show up. */
-#define IDLE_NAME_RETRY 30
-/** It joins with this many free slots, and leaves for a player when only the last one is free. */
-#define IDLE_NAME_SLOTS_JOIN 4
+/** It leaves for a player when only the last slot is free. When it joins: IdleName_CanJoin (pure.sp). */
 #define IDLE_NAME_SLOTS_LEAVE 1
 
 static int s_iNameAccount;      // Steam account number of the trade bot, 0 = not known yet
@@ -55,6 +52,30 @@ void IdleName_OnClientPutInServer(int client)
 		s_bNameJoining = false;
 		s_iNameBot = GetClientUserId(client);
 	}
+}
+
+/** Bots on the server; `nameless` gets one that can make room for ours, 0 = none. */
+static int IdleName_CountBots(int &nameless)
+{
+	int bots;
+	nameless = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client)
+			|| IsClientInKickQueue(client))
+		{
+			continue;
+		}
+		bots++;
+#if defined TITAN_LIVETEST
+		if (IdleBots_Spares(client))
+		{
+			continue; // stands in for a player
+		}
+#endif
+		nameless = client;
+	}
+	return bots;
 }
 
 /** Our bot, 0 when it is not here. */
@@ -92,12 +113,19 @@ void IdleName_Tick(int players)
 		}
 		return;
 	}
-	if (bot != 0 || left < IDLE_NAME_SLOTS_JOIN || now - s_iNameAdded < IDLE_NAME_RETRY)
+	int nameless, bots = IdleName_CountBots(nameless);
+	if (!IdleName_CanJoin(bot != 0, bots, left, now - s_iNameAdded) || (bots >= IDLE_NAME_BOTS_MAX && nameless == 0))
 	{
 		return;
 	}
 	s_iNameAdded = now;
 	strcopy(s_sNameBot, sizeof(s_sNameBot), s_sNameSteam);
+	// Its place is free before it joins, so there is never a bot too many. Without this the bot manager
+	// sends a nameless one away a moment later.
+	if (nameless != 0)
+	{
+		KickClient(nameless, "%s", "Makes room");
+	}
 	// noquota: the bot manager does not send this one away when players join.
 	// ServerExecute: it joins now, so the bot that joins until then is ours.
 	ServerCommand("tf_bot_add 1 heavyweapons noquota \"%s\"", s_sNameBot);

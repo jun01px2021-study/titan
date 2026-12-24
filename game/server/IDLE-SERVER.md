@@ -108,7 +108,9 @@ While the trade bot has no work, its Steam account shows TF2 on this server (`ap
 and one of the server's own bots carries its name (`titan-server/idle-name.sp`, titantf/titan#1332). It is a normal
 TF2 bot: BOT in the player list, counted as a bot, earns nothing. It counts toward the 8 of the match, and it stays
 when 8 or more players are on. It leaves when the Steam bot goes to work, when the last player leaves, and when
-the server is full.
+the server is full. There is never more than one, and it takes the place of a nameless bot, so the match stays at 8:
+`titan-server` knows it by its user id from the moment it joins, and `titan-chat`, which gives the other bots random
+player names, leaves its name alone (titantf/titan#1864).
 
 The server asks Steam for the public status of that account once a minute, so the named bot is up to about three
 minutes behind. Without an answer for 5 minutes it leaves. The log says `Idle bots: Steam shows ...`,

@@ -16,6 +16,20 @@
 #define NETLIMIT_EYE_HEIGHT 256.0   // m_vecViewOffset[2]
 #define NETLIMIT_PITCH      90.0    // m_angEyeAngles[0], up and down
 
+// When the bot with the name of the Steam bot joins the idle server (idle-name.sp, #1332).
+#define IDLE_NAME_RETRY      30  // seconds before it is added again when it did not show up
+#define IDLE_NAME_SLOTS_JOIN 4   // free slots it needs
+#define IDLE_NAME_BOTS_MAX   8   // bots of the match, idle.sp: it takes the place of one
+
+/**
+ * May the named bot be added now? Never a second one, and never while the server has more bots than the match
+ * holds: whatever goes wrong with finding it again, bots cannot fill the server (#1864).
+ */
+bool IdleName_CanJoin(bool here, int bots, int slots, int sinceAdded)
+{
+	return !here && bots <= IDLE_NAME_BOTS_MAX && slots >= IDLE_NAME_SLOTS_JOIN && sinceAdded >= IDLE_NAME_RETRY;
+}
+
 /** Is this sound, named without "sound/", a voice line (vo/)? voicelines.sp holds the listed ones back (#1579). */
 bool Content_IsVoiceLine(const char[] sound)
 {
