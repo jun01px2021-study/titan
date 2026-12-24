@@ -72,6 +72,9 @@ handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the cal
 handoff Menu_DisplayPage 1             # titan-hop/menu.sp, titan-hire/menu.sp: shows the menu at a page, its handler deletes it on MenuAction_End
 handoff Events_SendList 2              # titan-players/events.sp: the same, Menu_EventList deletes it
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
+handoff DmMenu_Send 2                  # titan-chat/dm_menu.sp: sends the panel, then deletes it on its only path
+handoff DmMenu_ShowPick 2              # titan-chat/dm_pick.sp: deletes an empty menu, shows the others: DmMenu_PickHandler deletes them on MenuAction_End
+handoff Dm_Post 1                      # titan-chat/dm_send.sp: the request's job, Dm_OnSent retries with it or Dm_Finish deletes it
 handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
 handoff Rating_OnMission 1             # titan-mvm/rating.sp: keeps it until the credits are known, sends it, then deletes it
 handler Menu_ResizeNone                # titan-cosmetics/resize.sp: never shown, Resize_Give deletes the menu after its one call
