@@ -37,6 +37,9 @@ permissions:
 jobs:
   memory:
     name: Memory (${{ matrix.plan }})
+    # One of each kind at a time, the rest wait in line: the site's CI goes first
+    # on the 20 shared runners (#966, #991).
+    concurrency: { group: "web-memory-${{ matrix.plan }}", queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     container: mcr.microsoft.com/playwright:v1.65.2-noble

@@ -103,6 +103,11 @@ permissions:
 
 jobs:
   shots:
+    # At most two at a time, the rest wait in line: the site's CI goes first on
+    # the 20 shared runners (#966, #991).
+    concurrency:
+      group: launcher-shots-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 1 || 2 }}
+      queue: max
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
