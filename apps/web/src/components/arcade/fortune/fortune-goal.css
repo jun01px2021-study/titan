@@ -1,0 +1,63 @@
+/*
+ * Fort Fortune: the daily goal under the spins tank, in the tank's own look,
+ * and the star that comes with a gain.
+ */
+.ff-goal {
+	position: relative;
+	display: grid;
+	gap: 0.35rem;
+	padding: 0.55rem 0.75rem 0.6rem;
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1.1;
+	background: #2f1f18;
+	border-radius: 0.6rem;
+}
+.ff-goal p {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+}
+.ff-goal-gives {
+	color: #ffe39a;
+	white-space: nowrap;
+}
+.ff-goal[data-done] {
+	color: #b6e39e;
+}
+
+/* On a cream card: a star, then how many. */
+.ff-star-gain {
+	display: inline-flex;
+	gap: 0.3em;
+	align-items: center;
+	font-size: 1.4rem;
+	line-height: 1;
+	color: #a86a12;
+	white-space: nowrap;
+}
+.ff-star-gain::before,
+.ff-goal-gives::before {
+	display: inline-block;
+	width: 0.95em;
+	height: 0.95em;
+	content: "";
+	background: #e8a83a;
+	clip-path: polygon(
+		50% 0,
+		61% 35%,
+		98% 35%,
+		68% 57%,
+		79% 91%,
+		50% 70%,
+		21% 91%,
+		32% 57%,
+		2% 35%,
+		39% 35%
+	);
+}
+.ff-goal-gives::before {
+	margin-right: 0.3em;
+	vertical-align: -0.1em;
+}

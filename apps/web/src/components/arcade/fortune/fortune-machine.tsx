@@ -31,6 +31,7 @@ import { TodoMark } from "@/components/site/section-count";
 
 import { fortuneSymbolSrc } from "./fortune-art";
 import { FortunePic } from "./fortune-board";
+import { DailyGoal, type FortuneGoalView } from "./fortune-goal";
 import { clock, cssVars } from "./fortune-hooks";
 import { ffCount, ffShort } from "./fortune-number";
 import { playReelStop, playSpinWin, stopShuffle } from "./fortune-sounds";
@@ -176,6 +177,7 @@ export function FortuneMachine({
 	busy,
 	checkIn,
 	className,
+	goal,
 	locked,
 	onBet,
 	onCheckIn,
@@ -196,6 +198,7 @@ export function FortuneMachine({
 	busy: boolean;
 	checkIn: { done: boolean; nextInSeconds: number; spins: number };
 	className?: string;
+	goal: FortuneGoalView;
 	/** Why the machine cannot spin now (an attack or a raid waits), or null. */
 	locked: string | null;
 	onBet: (bet: number) => void;
@@ -372,6 +375,7 @@ export function FortuneMachine({
 				fullInSeconds={spins.fullInSeconds}
 				nextInSeconds={spins.nextInSeconds}
 			/>
+			<DailyGoal goal={goal} />
 			<div className="ff-machine-foot">
 				{checkIn.done ? (
 					<p className="ff-soft tabular-nums">

@@ -242,7 +242,7 @@ export const fortuneRoutes = new Hono<AppEnv>()
 		"/leaderboard",
 		describe({
 			response: fortuneLeaderboardSchema,
-			summary: "Players by stars (landmark stages built), and your own place",
+			summary: "Players by stars, and your own place",
 			tags: TAGS,
 		}),
 		requireUser,

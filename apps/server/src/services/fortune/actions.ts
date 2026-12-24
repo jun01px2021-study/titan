@@ -63,6 +63,7 @@ export interface Spun {
 	paylines: number[];
 	reels: FortuneReels;
 	spinId: string;
+	starsEarned: number;
 }
 
 /**
@@ -101,7 +102,8 @@ export async function spin(
 		throw fortuneError("PENDING_ACTION");
 	}
 	const now = ctx.now.getTime();
-	const spent = rule(() => fortuneSpendBet(coreOf(board), bet, now));
+	const core = coreOf(board);
+	const spent = rule(() => fortuneSpendBet(core, bet, now));
 	const reels = fortuneRollReels((stops) => ctx.rng.int(0, stops));
 	const line = fortuneLine(reels);
 	const pending = await startPending(ctx, board, line.kind, bet);
@@ -120,6 +122,7 @@ export async function spin(
 		paylines: fortunePaylines(reels, line),
 		reels,
 		spinId: randomUUID(),
+		starsEarned: settled.core.starsEarned - core.starsEarned,
 	};
 }
 
@@ -222,6 +225,7 @@ export async function place(
 			spentCoins: built.spentCoins,
 			stage: built.stage,
 			stageBefore: built.stageBefore,
+			starsEarned: built.starsEarned,
 		},
 	};
 }

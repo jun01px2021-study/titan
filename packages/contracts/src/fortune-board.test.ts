@@ -17,7 +17,6 @@ import {
 	fortuneReward,
 	fortuneSettleLine,
 	fortuneSpendBet,
-	fortuneStars,
 	fortuneTargetMap,
 } from "./fortune-board";
 import {
@@ -43,6 +42,7 @@ import {
 	fortuneMapXp,
 	fortuneStageCost,
 } from "./fortune-rules";
+import { fortuneStars } from "./fortune-stars";
 
 const T0 = Date.UTC(2026, 11, 9, 10, 0, 0);
 const DAY = 86_400_000;
@@ -233,7 +233,7 @@ describe("building", () => {
 		expect(built.core.coins).toBe(300);
 		expect(built.finishedMapIndex).toBeNull();
 		expect(built.xp).toBe(0);
-		expect(fortuneStars(built.core.mapIndex, built.core.landmarks)).toBe(1);
+		expect(fortuneStars(built.core)).toBe(1);
 	});
 
 	test("refusals: no coins, finished, damaged, no such landmark", () => {
@@ -292,7 +292,7 @@ describe("building", () => {
 		expect(built.core.landmarks).toEqual(fortuneEmptyLandmarks());
 		const state = fortuneBoardState(built.core, T0);
 		expect(state.level).toBe(2);
-		expect(state.stars).toBe(15);
+		expect(state.stars).toBe(15 + FORTUNE_RULES.mapFinishStars);
 		expect(state.map.mapId).toBe("well");
 	});
 
@@ -327,7 +327,9 @@ describe("building", () => {
 		expect(state.map.complete).toBe(true);
 		expect(state.level).toBe(FORTUNE_LAST_MAP + 2);
 		const starsPerMap = FORTUNE_LANDMARKS_PER_MAP * FORTUNE_RULES.maxStage;
-		expect(state.stars).toBe((FORTUNE_LAST_MAP + 1) * starsPerMap);
+		expect(state.stars).toBe(
+			(FORTUNE_LAST_MAP + 1) * (starsPerMap + FORTUNE_RULES.mapFinishStars)
+		);
 		// The board stays put until more maps are playable.
 		expect(fortuneCatchUp(built.core)).toBe(built.core);
 		// An attack damages it; the repair finishes it again, for nothing.
@@ -358,9 +360,7 @@ describe("building", () => {
 			landmarks: fortuneEmptyLandmarks(),
 			mapIndex: FORTUNE_LAST_MAP,
 		});
-		expect(fortuneStars(moved.mapIndex, moved.landmarks)).toBe(
-			fortuneStars(waiting.mapIndex, waiting.landmarks)
-		);
+		expect(fortuneStars(moved)).toBe(fortuneStars(waiting));
 		// Not finished, finished but never counted, or damaged: nothing moves.
 		for (const still of [
 			{ ...waiting, landmarks: stages(3, 3, 3, 3, 2) },
@@ -387,9 +387,9 @@ describe("attacks", () => {
 		});
 		expect(first.landmarks[0]).toEqual({ damaged: true, stage: 2 });
 		const second = fortuneStrike({ ...target, landmarks: first.landmarks }, 0);
-		expect(second.landmarks[0]).toEqual({ damaged: true, stage: 1 });
+		expect(second.landmarks[0]).toEqual({ best: 2, damaged: true, stage: 1 });
 		const third = fortuneStrike({ ...target, landmarks: second.landmarks }, 0);
-		expect(third.landmarks[0]).toEqual({ damaged: false, stage: 0 });
+		expect(third.landmarks[0]).toEqual({ best: 2, damaged: false, stage: 0 });
 		expect(third.stageAfter).toBe(0);
 		expect(third.damagedAfter).toBe(false);
 		// The input is never changed.

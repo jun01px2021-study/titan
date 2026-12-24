@@ -165,6 +165,8 @@ export type FortuneHit = z.infer<typeof fortuneHitSchema>;
 /* ---------------------------------- state --------------------------------- */
 
 export const fortuneStateSchema = z.object({
+	/** Stars earned from attacks this UTC day, and the most a day gives. */
+	attackStars: z.object({ cap: count, count }),
 	/** Allowed bets. */
 	bets: z.array(z.number().int()),
 	checkIn: z.object({
@@ -175,6 +177,17 @@ export const fortuneStateSchema = z.object({
 	}),
 	/** This game's own coins, whole numbers. */
 	coins: count,
+	/** The daily goal, a new one every UTC day (at `checkIn.nextAt`). */
+	goal: z.object({
+		/** Reached today: its stars are in `stars`. */
+		done: z.boolean(),
+		/** Spins used today, up to `target`. */
+		spins: count,
+		/** Stars it gives. */
+		stars: count,
+		/** Spins that reach it. */
+		target: count,
+	}),
 	/** Who hit you, newest first. */
 	hits: z.object({ items: z.array(fortuneHitSchema), unread: count }),
 	/** Maps finished + 1. */
@@ -196,7 +209,7 @@ export const fortuneStateSchema = z.object({
 		nextInSeconds: count.nullable(),
 		perHour: z.number(),
 	}),
-	/** Landmark stages built in total: the leaderboard's order. */
+	/** Stages built plus the stars earned besides: the leaderboard's order. */
 	stars: count,
 	/** The weekly credit cap shared with Titan Farm (map rewards pay inside it). */
 	week: arcadeWeekSchema,
@@ -235,6 +248,8 @@ export const fortuneSpinResultSchema = z.object({
 	]),
 	/** A key of this spin, so an animation never plays the same spin twice. */
 	spinId: z.string().min(1),
+	/** Stars of the daily goal, on the spin that reached it (else 0). */
+	starsEarned: count,
 	state: fortuneStateSchema,
 });
 export type FortuneSpinResult = z.infer<typeof fortuneSpinResultSchema>;
@@ -262,6 +277,8 @@ export const fortuneBuildResultSchema = z.object({
 	stage: count,
 	/** The landmark's stage before the call. */
 	stageBefore: count,
+	/** Stars for finishing the map, besides the stage's own star (else 0). */
+	starsEarned: count,
 	state: fortuneStateSchema,
 });
 export type FortuneBuildResult = z.infer<typeof fortuneBuildResultSchema>;
@@ -285,6 +302,8 @@ export const fortuneAttackResultSchema = z.object({
 	/** Ubers the target still holds after blocking; null when the hit landed. */
 	shieldsLeft: count.nullable(),
 	stageAfter: count,
+	/** 0 when blocked, at the day's limit, or already earned on this player this week. */
+	starsEarned: count,
 	state: fortuneStateSchema,
 	target: fortunePlayerSchema,
 });

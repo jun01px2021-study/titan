@@ -82,6 +82,8 @@ interface MapDone {
 	mapName: string;
 	nextName: string | null;
 	reward: FortuneBuildResult["reward"];
+	/** Stars for finishing it. */
+	stars: number;
 }
 
 /** The bet to play: the one picked, or the largest one the spins still cover. */
@@ -121,6 +123,7 @@ const finishedMap = (
 			? (fortuneMapById(answer.nextMapId)?.name ?? null)
 			: null,
 		reward: answer.reward,
+		stars: answer.starsEarned,
 	};
 };
 
@@ -143,8 +146,8 @@ const secondsUntil = (iso: string, serverTime: string) =>
 	Math.max(0, Math.round((Date.parse(iso) - Date.parse(serverTime)) / 1000));
 
 /**
- * The spin and check-in countdowns, ticking from the last answer. While a spin
- * plays, the spin clocks hold still and ask for nothing.
+ * The spin countdowns and the one to the next UTC day, ticking from the last
+ * answer. While a spin plays, the spin clocks hold still and ask for nothing.
  */
 function useFortuneClocks(
 	view: FortuneState | undefined,
@@ -156,15 +159,13 @@ function useFortuneClocks(
 	const nextSpin = view
 		? countdown(view.spins.nextInSeconds, spinElapsed)
 		: null;
-	const checkInAt =
-		view?.checkIn.done === true
-			? secondsUntil(view.checkIn.nextAt, view.serverTime)
-			: null;
-	const checkInLeft = view ? countdown(checkInAt, elapsed) : null;
+	const dayLeft = view
+		? countdown(secondsUntil(view.checkIn.nextAt, view.serverTime), elapsed)
+		: null;
 	useRefetchAtZero(held ? null : nextSpin, fetching);
-	useRefetchAtZero(checkInLeft, fetching);
+	useRefetchAtZero(dayLeft, fetching);
 	return {
-		checkInLeft,
+		dayLeft,
 		fullIn: view ? countdown(view.spins.fullInSeconds, spinElapsed) : 0,
 		nextSpin,
 	};
@@ -227,7 +228,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 		live: game?.pending ?? null,
 		reduced,
 	});
-	const { checkInLeft, fullIn, nextSpin } = useFortuneClocks(
+	const { dayLeft, fullIn, nextSpin } = useFortuneClocks(
 		view,
 		held !== null,
 		elapsed,
@@ -411,6 +412,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 								nextName={mapDone.nextName}
 								onDone={() => setMapDone(null)}
 								reward={mapDone.reward}
+								stars={mapDone.stars}
 							/>
 						) : null}
 					</div>
@@ -421,10 +423,11 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 						busy={busy}
 						checkIn={{
 							done: view.checkIn.done,
-							nextInSeconds: checkInLeft ?? 0,
+							nextInSeconds: dayLeft ?? 0,
 							spins: view.checkIn.spins,
 						}}
 						className="ff-side scroll-fade-y"
+						goal={{ ...view.goal, nextInSeconds: dayLeft ?? 0 }}
 						locked={locked}
 						onBet={setPicked}
 						onCheckIn={() =>
@@ -460,6 +463,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 			/>
 			<FortuneBoardSheet onOpenChange={closeSheet} open={sheet === "board"} />
 			<FortunePaysSheet
+				attackStars={view.attackStars}
 				bet={bet}
 				mapIndex={view.map.index}
 				onOpenChange={closeSheet}

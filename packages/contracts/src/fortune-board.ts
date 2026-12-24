@@ -34,20 +34,31 @@ import {
 	spinsAt,
 	spinsFullInSeconds,
 } from "./fortune-rules";
+import { fortuneCountSpins, fortuneStarState } from "./fortune-stars";
 import type { RegenClock } from "./regen-clock";
 import { nextUtcDay, utcDay } from "./utc-day";
 
 /** One landmark as stored: by its position on the map, so ids can be renamed. */
 export interface FortuneLandmarkCore {
+	/** The highest stage it stood at; only stored once an attack took one away. */
+	best?: number;
 	damaged: boolean;
 	stage: number;
 }
 
 /** What the rules need of a board (the server's document holds more). */
 export interface FortuneBoardCore {
+	/** UTC day `attackStarsToday` counts; null before the first. */
+	attackStarDay: string | null;
+	/** Stars earned from attacks on `attackStarDay`. */
+	attackStarsToday: number;
 	/** UTC day of the last check-in; null before the first. */
 	checkInDay: string | null;
 	coins: number;
+	/** UTC day `goalSpins` counts; null before the first spin. */
+	goalDay: string | null;
+	/** Spins used on `goalDay`, for the daily goal. */
+	goalSpins: number;
 	/** The landmarks of the map being built, first to fifth. */
 	landmarks: FortuneLandmarkCore[];
 	/** The map being built (a finished game stays on the last map). */
@@ -57,6 +68,8 @@ export interface FortuneBoardCore {
 	/** Ubers held. */
 	shields: number;
 	spins: RegenClock;
+	/** Stars from attacks and daily goals: it only ever grows. */
+	starsEarned: number;
 }
 
 export const fortuneEmptyLandmarks = (): FortuneLandmarkCore[] =>
@@ -67,13 +80,18 @@ export const fortuneEmptyLandmarks = (): FortuneLandmarkCore[] =>
 
 /** A new player's board: the first map, a full tank, no coins. */
 export const fortuneNewBoard = (now: number): FortuneBoardCore => ({
+	attackStarDay: null,
+	attackStarsToday: 0,
 	checkInDay: null,
 	coins: 0,
+	goalDay: null,
+	goalSpins: 0,
 	landmarks: fortuneEmptyLandmarks(),
 	mapIndex: 0,
 	mapsDone: 0,
 	shields: 0,
 	spins: { at: now, count: FORTUNE_RULES.regenCap },
+	starsEarned: 0,
 });
 
 /* ---------------------------------- views --------------------------------- */
@@ -106,14 +124,6 @@ export function fortuneCatchUp(core: FortuneBoardCore): FortuneBoardCore {
 			}
 		: core;
 }
-
-/** Landmark stages built in total: every finished map before this one, plus this one's. */
-export const fortuneStars = (
-	mapIndex: number,
-	landmarks: readonly FortuneLandmarkCore[]
-): number =>
-	mapIndex * FORTUNE_LANDMARKS_PER_MAP * FORTUNE_RULES.maxStage +
-	landmarks.reduce((total, l) => total + l.stage, 0);
 
 export function fortuneMapState(
 	mapIndex: number,
@@ -184,13 +194,13 @@ export function fortuneBoardState(
 			nextInSeconds: nextSpinInSeconds(core.spins, now),
 			perHour: FORTUNE_SPINS_PER_HOUR,
 		},
-		stars: fortuneStars(core.mapIndex, core.landmarks),
+		...fortuneStarState(core, now),
 	};
 }
 
 /* ---------------------------------- spins --------------------------------- */
 
-/** Takes the bet out of the tank. Throws `NO_SPINS`. */
+/** Takes the bet out of the tank and counts it for the daily goal. Throws `NO_SPINS`. */
 export function fortuneSpendBet(
 	core: FortuneBoardCore,
 	bet: number,
@@ -199,7 +209,11 @@ export function fortuneSpendBet(
 	if (spinsAt(core.spins, now).count < bet) {
 		throw new FortuneRuleError("NO_SPINS");
 	}
-	return { ...core, spins: spendSpins(core.spins, bet, now) };
+	return fortuneCountSpins(
+		{ ...core, spins: spendSpins(core.spins, bet, now) },
+		bet,
+		now
+	);
 }
 
 export interface FortuneSettled {
@@ -309,6 +323,8 @@ export interface FortuneBuilt {
 	stage: number;
 	/** The landmark's stage before the call. */
 	stageBefore: number;
+	/** Stars for finishing the map, besides the stage's own; 0 when none are due. */
+	starsEarned: number;
 	/** XP of the finished map; 0 when none is due. */
 	xp: number;
 }
@@ -345,6 +361,7 @@ function payAndPlace(
 		spentCoins: cost,
 		stage: next.stage,
 		stageBefore: landmarkAt(core, landmarkIndex).stage,
+		starsEarned: 0,
 		xp: 0,
 	};
 	if (!fortuneMapComplete(landmarks)) {
@@ -364,6 +381,7 @@ function payAndPlace(
 		creditsCents: firstFinish ? fortuneMapCredits(core.mapIndex) : 0,
 		finishedMapIndex: core.mapIndex,
 		firstFinish,
+		starsEarned: firstFinish ? FORTUNE_RULES.mapFinishStars : 0,
 		xp: firstFinish ? fortuneMapXp(core.mapIndex) : 0,
 	};
 }
@@ -397,7 +415,7 @@ export function fortuneBuild(
 	return payAndPlace(
 		core,
 		landmarkIndex,
-		{ damaged: false, stage: landmark.stage + 1 },
+		{ ...landmark, stage: landmark.stage + 1 },
 		cost
 	);
 }
@@ -414,7 +432,7 @@ export function fortuneRepair(
 	return payAndPlace(
 		core,
 		landmarkIndex,
-		{ damaged: false, stage: landmark.stage },
+		{ ...landmark, damaged: false },
 		fortuneRepairCost(core.mapIndex, landmarkIndex, landmark.stage)
 	);
 }

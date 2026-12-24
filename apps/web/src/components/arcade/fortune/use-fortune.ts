@@ -132,8 +132,8 @@ function rewardText(reward: FortuneReward): string {
 const builtOn = (result: FortuneBuildResult): FortuneMap =>
 	fortuneMap(result.state.map.index - (result.nextMapId ? 1 : 0));
 
-/** What a spin did, in one sentence. */
-export function spinNote({ coins, outcome, state }: FortuneSpinResult): string {
+/** What the line of a spin did, in one sentence. */
+function lineNote({ coins, outcome, state }: FortuneSpinResult): string {
 	switch (outcome.kind) {
 		case "none":
 			return "No win this time.";
@@ -156,6 +156,12 @@ export function spinNote({ coins, outcome, state }: FortuneSpinResult): string {
 			return outcome satisfies never;
 	}
 }
+
+/** What a spin did, and the daily goal when this one reached it. */
+export const spinNote = (result: FortuneSpinResult): string =>
+	result.starsEarned > 0
+		? `${lineNote(result)} Daily goal done: +${countLabel(result.starsEarned, "star")}.`
+		: lineNote(result);
 
 /** What a build or a repair did, in one sentence. */
 export function buildNote(
@@ -188,7 +194,11 @@ export function buildNote(
 export const attackNote = (result: FortuneAttackResult): string =>
 	result.blocked
 		? `${result.target.name}'s Uber blocked the attack. You got ${coinsText(result.coinsWon)}.`
-		: `You hit ${result.target.name} and got ${coinsText(result.coinsWon)}.`;
+		: `You hit ${result.target.name} and got ${coinsText(result.coinsWon)}${
+				result.starsEarned > 0
+					? ` and ${countLabel(result.starsEarned, "star")}`
+					: ""
+			}.`;
 
 /** What a crate held, in one sentence. */
 export function raidPickNote(result: FortuneRaidPickResult): string {
@@ -218,8 +228,13 @@ export function useFortuneActions() {
 	// and in the map (spinNote, buildNote, checkInNote, attackNote and
 	// raidPickNote give the sentences), so nothing here raises a toast.
 	// A toast would also cover the top strip on a phone.
-	const spin = useFortuneAction((bet: number, send: FortuneSend) =>
-		call((game) => game.spin(bet, send))
+	const spin = useFortuneAction(
+		(bet: number, send: FortuneSend) => call((game) => game.spin(bet, send)),
+		(result) => {
+			if (result.starsEarned > 0) {
+				queryClient.invalidateQueries({ predicate: isStarList });
+			}
+		}
 	);
 	const attack = useFortuneAction(
 		(landmarkId: string, send: FortuneSend) =>

@@ -71,7 +71,7 @@ export interface FortuneBoardRow extends Ranked {
 	/** Name of the map being built. */
 	map: string;
 	mapsDone: number;
-	/** Landmark stages built in total. */
+	/** Stages built plus the stars earned besides. */
 	stars: number;
 }
 

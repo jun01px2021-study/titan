@@ -13,6 +13,8 @@ import { defineModel } from "../lib/model";
 
 const landmarkSchema = new Schema(
 	{
+		/** The highest stage it stood at; only there once an attack took one away. */
+		best: { type: Number },
 		/** Hit by an attack: must be repaired before its next stage. */
 		damaged: { default: false, type: Boolean },
 		stage: { default: 0, type: Number },
@@ -48,11 +50,19 @@ const pendingSchema = new Schema(
 
 const fortuneBoardSchema = new Schema(
 	{
+		/** UTC day `attackStarsToday` counts, `YYYY-MM-DD`. */
+		attackStarDay: { default: "", type: String },
+		/** Stars earned from attacks on `attackStarDay` (the day has a limit). */
+		attackStarsToday: { default: 0, type: Number },
 		/** UTC day of the last daily check-in, `YYYY-MM-DD`. */
 		checkInDay: { default: "", type: String },
 		coins: { default: 0, type: Number },
 		/** The first spin: a player is protected from attacks for a while after it. */
 		firstSpinAt: { default: null, type: Date },
+		/** UTC day `goalSpins` counts, `YYYY-MM-DD`. */
+		goalDay: { default: "", type: String },
+		/** Spins used on `goalDay`, for the daily goal. */
+		goalSpins: { default: 0, type: Number },
 		/** Hits on this player not yet seen. */
 		hitsUnread: { default: 0, type: Number },
 		/** The last attack or raid on this player (the server's pick rests them). */
@@ -71,8 +81,10 @@ const fortuneBoardSchema = new Schema(
 		/** Spins stored at `spinsAt` (regen is derived from the server clock). */
 		spins: { default: 0, type: Number },
 		spinsAt: { required: true, type: Date },
-		/** Landmark stages built in total (stored for the leaderboard). */
+		/** All stars: stages built, maps finished and `starsEarned` (stored for the leaderboard). */
 		stars: { default: 0, type: Number },
+		/** Stars from attacks and daily goals: it only ever grows. */
+		starsEarned: { default: 0, type: Number },
 		steamId: { required: true, type: String },
 		userId: { required: true, type: Schema.Types.ObjectId },
 		/** Version: every board write matches and bumps it. */

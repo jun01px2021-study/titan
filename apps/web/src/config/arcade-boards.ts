@@ -49,7 +49,7 @@ export const ARCADE_BOARD_INFO: Readonly<
 	fortune: {
 		chance: true,
 		description:
-			"The top 100 builders by stars. Every landmark stage built is one star.",
+			"The top 100 builders by stars, from landmarks and maps built, attacks and daily goals.",
 		empty: "Nobody has built a landmark yet.",
 		name: "Fort Fortune",
 	},

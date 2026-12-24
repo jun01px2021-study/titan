@@ -3,7 +3,6 @@
 // removes or changes the pending action in one write guarded by its id, so
 // a second resolution of the same action finds nothing to play.
 import type { FortunePlayer } from "@hype/contracts/fortune";
-import { fortuneStars } from "@hype/contracts/fortune-board";
 import {
 	fortuneLandmarkIndex,
 	fortuneMap,
@@ -13,6 +12,8 @@ import {
 	fortuneOpenCrate,
 	fortuneStrike,
 } from "@hype/contracts/fortune-combat";
+import { fortuneAttackStar, fortuneStars } from "@hype/contracts/fortune-stars";
+import { utcWeek } from "@hype/contracts/utc-day";
 import { FortuneBoardModel, FortuneHitModel } from "@hype/db";
 import { openBoard } from "./actions";
 import {
@@ -21,6 +22,7 @@ import {
 	type ObjectId,
 	type StoredPending,
 	saveBoard,
+	starFields,
 } from "./board";
 import type { FortuneCtx } from "./context";
 import { fortuneError, rule } from "./errors";
@@ -56,13 +58,31 @@ export interface Attacked {
 	landmarkId: string;
 	shieldsLeft: number | null;
 	stageAfter: number;
+	starsEarned: number;
 	target: FortunePlayer;
 }
 
 /**
+ * True when the attacker already landed an attack on this player this UTC
+ * week: only the first one earns a star, so two players cannot trade them.
+ */
+const landedThisWeek = async (
+	ctx: FortuneCtx,
+	attackerId: ObjectId,
+	targetId: ObjectId
+): Promise<boolean> =>
+	(await FortuneHitModel.exists({
+		attackerId,
+		blocked: false,
+		kind: "attack",
+		targetId,
+		week: utcWeek(ctx.now),
+	}).session(ctx.session)) !== null;
+
+/**
  * The pending attack lands on one landmark of the target's current map. An
- * Uber blocks it (smaller payout). The attacker's open hits from the target
- * count as revenged.
+ * Uber blocks it (smaller payout, no star). The attacker's open hits from
+ * the target count as revenged.
  */
 export async function attack(
 	ctx: FortuneCtx,
@@ -79,7 +99,8 @@ export async function attack(
 	if (index < 0) {
 		throw fortuneError("LANDMARK_NOT_FOUND");
 	}
-	const struck = rule(() => fortuneStrike(coreOf(target), index));
+	const targetCore = coreOf(target);
+	const struck = rule(() => fortuneStrike(targetCore, index));
 	const hitTarget = await saveBoard(
 		target,
 		{
@@ -88,11 +109,16 @@ export async function attack(
 				landmarks: struck.landmarks,
 				lastHitAt: ctx.now,
 				shields: struck.shields,
-				stars: fortuneStars(target.mapIndex, struck.landmarks),
+				stars: fortuneStars({ ...targetCore, landmarks: struck.landmarks }),
 			},
 		},
 		ctx.session
 	);
+	const core = coreOf(board);
+	const starred =
+		struck.blocked || (await landedThisWeek(ctx, userId, target.userId))
+			? core
+			: fortuneAttackStar(core, ctx.now.getTime());
 	await recordHit(ctx, {
 		attackerId: userId,
 		blocked: struck.blocked,
@@ -115,7 +141,10 @@ export async function attack(
 	);
 	const saved = await saveBoard(
 		board,
-		{ $inc: { coins: coinsWon }, $set: { pending: null } },
+		{
+			$inc: { coins: coinsWon },
+			$set: { ...starFields(starred), pending: null },
+		},
 		ctx.session,
 		{ "pending.id": pending.id }
 	);
@@ -127,6 +156,7 @@ export async function attack(
 		landmarkId,
 		shieldsLeft: struck.blocked ? struck.shields : null,
 		stageAfter: struck.stageAfter,
+		starsEarned: starred.starsEarned - core.starsEarned,
 		target: await playerCard(hitTarget, ctx.session),
 	};
 }

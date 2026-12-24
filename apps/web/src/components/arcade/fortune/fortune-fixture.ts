@@ -25,7 +25,6 @@ import {
 	fortuneReward,
 	fortuneSettleLine,
 	fortuneSpendBet,
-	fortuneStars,
 	fortuneTargetMap,
 } from "@hype/contracts/fortune-board";
 import {
@@ -54,6 +53,7 @@ import {
 	fortuneRaidWeeklyCap,
 	fortuneRollReels,
 } from "@hype/contracts/fortune-rules";
+import { fortuneAttackStar, fortuneStars } from "@hype/contracts/fortune-stars";
 import { ApiError } from "@/lib/api-client";
 import type { FortuneApi } from "./fortune-api";
 import {
@@ -130,6 +130,8 @@ function createFixture(search: string): FortuneApi {
 	let unread = 2;
 	let spinCount = 0;
 	const hits = fixtureHits(startMap, soldier, medic);
+	/** Players who already gave a star (one a week each). */
+	const starredOn = new Set<string>();
 
 	const rival = (steamId: string): Rival =>
 		players.find((p) => p.steamId === steamId) ?? fail("PLAYER_NOT_FOUND");
@@ -253,6 +255,7 @@ function createFixture(search: string): FortuneApi {
 			spentCoins: result.spentCoins,
 			stage: result.stage,
 			stageBefore: result.stageBefore,
+			starsEarned: result.starsEarned,
 			state: state(now),
 		};
 	}
@@ -282,7 +285,15 @@ function createFixture(search: string): FortuneApi {
 			);
 			target.landmarks = struck.landmarks;
 			target.shields = struck.shields;
-			core = { ...core, coins: core.coins + coinsWon };
+			const starred =
+				struck.blocked || starredOn.has(target.steamId)
+					? core
+					: fortuneAttackStar(core, now);
+			const starsEarned = starred.starsEarned - core.starsEarned;
+			if (starsEarned > 0) {
+				starredOn.add(target.steamId);
+			}
+			core = { ...starred, coins: core.coins + coinsWon };
 			for (const hit of hits) {
 				if (hit.by.steamId === target.steamId) {
 					hit.canRevenge = false;
@@ -296,6 +307,7 @@ function createFixture(search: string): FortuneApi {
 				landmarkId,
 				shieldsLeft: struck.blocked ? struck.shields : null,
 				stageAfter: struck.stageAfter,
+				starsEarned,
 				state: state(now),
 				target: fixtureCard(target),
 			};
@@ -334,12 +346,12 @@ function createFixture(search: string): FortuneApi {
 			return { spins: result.spins, state: state(now) };
 		},
 		leaderboard: () => {
-			const stars = fortuneStars(core.mapIndex, core.landmarks);
+			const stars = fortuneStars(core);
 			const rows = [
 				...players.map((p) => ({
 					mapId: fortuneMap(p.mapIndex).id,
 					player: fixtureCard(p),
-					stars: fortuneStars(p.mapIndex, p.landmarks),
+					stars: fortuneStars(p),
 				})),
 				{
 					mapId: fortuneMap(core.mapIndex).id,
@@ -415,6 +427,7 @@ function createFixture(search: string): FortuneApi {
 				return fail("PENDING_ACTION");
 			}
 			const spent = fortuneSpendBet(core, bet, now);
+			const starsEarned = spent.starsEarned - core.starsEarned;
 			const reels = forced ?? fortuneRollReels(draw);
 			const line = fortuneLine(reels);
 			const settled = fortuneSettleLine(spent, line, bet, now, true);
@@ -433,6 +446,7 @@ function createFixture(search: string): FortuneApi {
 				paylines: fortunePaylines(reels, line),
 				reels,
 				spinId: `fixture-${now.toString(36)}-${spinCount}`,
+				starsEarned,
 				state: state(now),
 			};
 		},

@@ -319,7 +319,8 @@ describe("build and repair", () => {
 		});
 		expect(result.state.map.mapId).toBe("well");
 		expect(result.state.level).toBe(2);
-		expect(result.state.stars).toBe(15);
+		expect(result.state.stars).toBe(15 + FORTUNE_RULES.mapFinishStars);
+		expect(result.starsEarned).toBe(FORTUNE_RULES.mapFinishStars);
 		expect(await scoreOf(p.userId)).toBe(before + fortuneMapXp(0) + PLAY.build);
 	});
 

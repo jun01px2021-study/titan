@@ -18577,9 +18577,11 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 										"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 										"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 										"hits": {
 											"type": "object",
 											"properties": {
@@ -18640,7 +18642,7 @@
 										"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 									},
-									"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+									"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 									"additionalProperties": false
 								}
 							}
@@ -18673,12 +18675,15 @@
 										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"shieldsLeft": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
 										"stageAfter": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"starsEarned": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -18739,12 +18744,12 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										},
 										"target": {"type":"object","properties":{"avatarUrl":{"type":"string"},"level":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatarUrl","level","name","steamId"],"additionalProperties":false}
 									},
-									"required": ["blocked","coinsWon","damagedAfter","landmarkId","shieldsLeft","stageAfter","state","target"],
+									"required": ["blocked","coinsWon","damagedAfter","landmarkId","shieldsLeft","stageAfter","starsEarned","state","target"],
 									"additionalProperties": false
 								}
 							}
@@ -18789,9 +18794,11 @@
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -18852,7 +18859,7 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										}
 									},
@@ -18895,12 +18902,15 @@
 										"spentCoins": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"stage": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"stageBefore": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"starsEarned": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -18961,11 +18971,11 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										}
 									},
-									"required": ["landmarkId","mapComplete","nextMapId","reward","spentCoins","stage","stageBefore","state"],
+									"required": ["landmarkId","mapComplete","nextMapId","reward","spentCoins","stage","stageBefore","starsEarned","state"],
 									"additionalProperties": false
 								}
 							}
@@ -18999,9 +19009,11 @@
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -19062,7 +19074,7 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										}
 									},
@@ -19097,9 +19109,11 @@
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -19160,7 +19174,7 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										}
 									},
@@ -19205,7 +19219,7 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["fortune"],
-				"summary": "Players by stars (landmark stages built), and your own place",
+				"summary": "Players by stars, and your own place",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -19264,9 +19278,11 @@
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -19327,7 +19343,7 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										},
 										"totalCoins": {"type":"integer","minimum":0,"maximum":9007199254740991}
@@ -19369,12 +19385,15 @@
 										"spentCoins": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"stage": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"stageBefore": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"starsEarned": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -19435,11 +19454,11 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										}
 									},
-									"required": ["landmarkId","mapComplete","nextMapId","reward","spentCoins","stage","stageBefore","state"],
+									"required": ["landmarkId","mapComplete","nextMapId","reward","spentCoins","stage","stageBefore","starsEarned","state"],
 									"additionalProperties": false
 								}
 							}
@@ -19484,12 +19503,15 @@
 										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reels": {"type":"array","prefixItems":[{"type":"string","enum":["coin","australium","rocket","knife","uber","sandvich"]},{"type":"string","enum":["coin","australium","rocket","knife","uber","sandvich"]},{"type":"string","enum":["coin","australium","rocket","knife","uber","sandvich"]}],"items":false,"minItems":3,"maxItems":3},
 										"spinId": {"type":"string","minLength":1},
+										"starsEarned": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
 											"properties": {
+												"attackStars": {"type":"object","properties":{"cap":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cap","count"],"additionalProperties":false},
 												"bets": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"},"spins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["done","nextAt","spins"],"additionalProperties":false},
 												"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"object","properties":{"done":{"type":"boolean"},"spins":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":9007199254740991},"target":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["done","spins","stars","target"],"additionalProperties":false},
 												"hits": {
 													"type": "object",
 													"properties": {
@@ -19550,11 +19572,11 @@
 												"stars": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["bets","checkIn","coins","hits","level","map","pending","serverTime","shields","spins","stars","week"],
+											"required": ["attackStars","bets","checkIn","coins","goal","hits","level","map","pending","serverTime","shields","spins","stars","week"],
 											"additionalProperties": false
 										}
 									},
-									"required": ["bet","coins","outcome","paylines","reels","spinId","state"],
+									"required": ["bet","coins","outcome","paylines","reels","spinId","starsEarned","state"],
 									"additionalProperties": false
 								}
 							}
@@ -49970,7 +49992,7 @@
 																"additionalProperties": false
 															},
 															"rank": {"type":"number"},
-															"stars": {"type":"number","description":"Landmark stages built in total"}
+															"stars": {"type":"number","description":"Stages built plus the stars earned besides"}
 														},
 														"required": ["map","mapsDone","player","rank","stars"],
 														"additionalProperties": false

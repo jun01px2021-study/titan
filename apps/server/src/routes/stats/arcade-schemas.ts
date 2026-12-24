@@ -48,7 +48,9 @@ export const arcadeBoardResponse = z.discriminatedUnion("game", [
 				map: z.string().describe("The map being built"),
 				mapsDone: z.number(),
 				...ranked,
-				stars: z.number().describe("Landmark stages built in total"),
+				stars: z
+					.number()
+					.describe("Stages built plus the stars earned besides"),
 			})
 		),
 	}),

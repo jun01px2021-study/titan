@@ -165,7 +165,8 @@ describe("attack", () => {
 		expect(result.coinsWon).toBe(
 			fortuneCoins(FORTUNE_RULES.attackHitCoins, 0, 3)
 		);
-		expect((await boardOf(target.userId))?.stars).toBe(2);
+		// The stage is gone, the star of having built it is not.
+		expect((await boardOf(target.userId))?.stars).toBe(3);
 	});
 
 	test("an Uber blocks it: nothing breaks and the pay is smaller", async () => {

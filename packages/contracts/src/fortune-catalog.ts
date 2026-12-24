@@ -49,14 +49,18 @@ export const FORTUNE_SYMBOL_NAMES: Readonly<Record<FortuneSymbol, string>> = {
  * Stops of each symbol on the reel strip. All three reels use this strip and
  * stop independently, each on one uniformly drawn stop: the faces shown are
  * the faces drawn, and nothing is reshaped after the draw.
+ *
+ * Three rockets come up on 2.7% of the spins, so players attack often. The
+ * rockets took their stops from the faces that pay coins, so a spin does not
+ * pay more than it did with 26 rockets (./fortune-stars.test.ts holds that).
  */
 export const FORTUNE_REEL_WEIGHTS: Readonly<Record<FortuneSymbol, number>> = {
-	australium: 6,
-	coin: 21,
-	knife: 17,
-	rocket: 26,
+	australium: 5,
+	coin: 20,
+	knife: 16,
+	rocket: 30,
 	sandvich: 10,
-	uber: 20,
+	uber: 19,
 };
 
 /** Stops on the strip (the weights add up to this). */
@@ -87,6 +91,14 @@ export const FORTUNE_RULES = {
 	attackHitCoins: 800,
 	/** Coins three rockets pay when nobody can be attacked (base). */
 	attackNoTargetCoins: 400,
+	/**
+	 * Stars of an attack that lands. An Uber that blocks it gives none, and one
+	 * player gives another at most one per UTC week, so a friend or a second
+	 * account is no source of stars.
+	 */
+	attackStars: 1,
+	/** Most stars one player earns from attacks per UTC day. */
+	attackStarsPerDay: 3,
 	/** Coins for 0, 1, 2 and 3 Australium bars on the line (base). */
 	australiumLineCoins: [0, 150, 600, 10_000],
 	/** Bonus spins may stack up to this (check-in, Sandvich wins). */
@@ -97,6 +109,13 @@ export const FORTUNE_RULES = {
 	coinLineCoins: [0, 25, 70, 500],
 	/** Stage and repair costs of each map, in percent of the first map's. */
 	costScalePercent: [100, 160, 250, 380, 560, 800, 1150, 1600, 2200, 3000],
+	/**
+	 * Spins of the daily goal, counted per UTC day. A bet counts as the spins it
+	 * uses, so one full tank (`regenCap`) reaches it.
+	 */
+	dailyGoalSpins: 30,
+	/** Stars of the daily goal, once per UTC day. */
+	dailyGoalStars: 2,
 	/** Hits kept in a player's log. */
 	hitsKept: 30,
 	/** A player who has not played for this long cannot be attacked or raided. */
@@ -110,6 +129,8 @@ export const FORTUNE_RULES = {
 	 * only inside the weekly credit cap Titan Farm uses (one cap for both).
 	 */
 	mapCreditsCents: [500, 600, 700, 800, 1000, 1200, 1400, 1600, 1800, 2000],
+	/** Stars for finishing a map, once per player and map, on top of its stages. */
+	mapFinishStars: 5,
 	/** XP for finishing each map, paid once per player and map. */
 	mapXp: [300, 350, 400, 500, 600, 700, 800, 900, 1050, 1200],
 	/** Stages of a landmark. */

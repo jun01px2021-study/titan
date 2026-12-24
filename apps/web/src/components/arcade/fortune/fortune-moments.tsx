@@ -34,6 +34,7 @@ import {
 	FortunePic,
 	FortunePips,
 } from "./fortune-board";
+import { StarGain } from "./fortune-goal";
 import { clock, cssVars, spokenClock, useAfter } from "./fortune-hooks";
 import { FfNum, ffExact } from "./fortune-number";
 
@@ -109,12 +110,15 @@ export function MomentCard({
 	detail,
 	headline,
 	onDone,
+	stars = 0,
 	tone,
 }: {
 	coins: number;
 	detail: ReactNode;
 	headline: string;
 	onDone: () => void;
+	/** Stars it gave; nothing shows for none. */
+	stars?: number;
 	tone: "bad" | "good";
 }) {
 	const focus = useFocusOnShow();
@@ -127,6 +131,7 @@ export function MomentCard({
 				<FortunePic height={256} src={fortuneSymbolSrc("coin")} width={256} />+
 				<FfNum value={coins} />
 			</p>
+			{stars > 0 ? <StarGain stars={stars} /> : null}
 			<p className="ff-card-detail">{detail}</p>
 			<button
 				className="ff-continue font-display font-extrabold uppercase"
@@ -256,6 +261,7 @@ function AttackHitCard({
 			}
 			headline={hit.blocked ? "Uber blocked it" : "Direct hit"}
 			onDone={onDone}
+			stars={hit.starsEarned}
 			tone={hit.blocked ? "bad" : "good"}
 		/>
 	);
@@ -386,12 +392,14 @@ export function FortuneMapDone({
 	nextName,
 	onDone,
 	reward,
+	stars,
 }: {
 	mapName: string;
 	nextName: string | null;
 	onDone: () => void;
 	/** Null when the last map is finished again: nothing is paid twice. */
 	reward: FortuneBuildResult["reward"];
+	stars: number;
 }) {
 	const focus = useFocusOnShow();
 	return (
@@ -413,6 +421,7 @@ export function FortuneMapDone({
 								<Credits cents={reward.creditsCents} sign="+" />
 							</span>
 						) : null}
+						{stars > 0 ? <StarGain stars={stars} /> : null}
 					</p>
 				) : null}
 				{reward && reward.cappedCents > 0 ? (

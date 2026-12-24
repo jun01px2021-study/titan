@@ -23,7 +23,8 @@ export interface FortuneStruck {
 /**
  * An attack on one landmark of a target. An Uber blocks it and is used up.
  * Otherwise a standing landmark is damaged, and one already damaged loses a
- * stage (at stage 0 nothing is left to repair). Throws `NOT_ATTACKABLE` for a
+ * stage (at stage 0 nothing is left to repair); the stage it stood at is
+ * remembered, so its star stays (./fortune-stars). Throws `NOT_ATTACKABLE` for a
  * landmark with nothing built.
  */
 export function fortuneStrike(
@@ -47,7 +48,14 @@ export function fortuneStrike(
 		};
 	}
 	const stage = landmark.damaged ? landmark.stage - 1 : landmark.stage;
-	const after = { damaged: stage > 0, stage };
+	const after: FortuneLandmarkCore =
+		stage < landmark.stage
+			? {
+					best: Math.max(landmark.best ?? 0, landmark.stage),
+					damaged: stage > 0,
+					stage,
+				}
+			: { ...landmark, damaged: true };
 	return {
 		blocked: false,
 		damagedAfter: after.damaged,

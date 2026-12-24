@@ -9,7 +9,7 @@
  */
 import "./fortune-sheets.css";
 
-import type { FortuneHit } from "@hype/contracts/fortune";
+import type { FortuneHit, FortuneState } from "@hype/contracts/fortune";
 import {
 	FORTUNE_RULES,
 	FORTUNE_SYMBOL_NAMES,
@@ -205,10 +205,13 @@ function PlayerMap({ steamId }: { steamId: string }) {
 	);
 }
 
+const STAR_SOURCES =
+	"Stars come from building, finished maps, attacks that land and the daily goal.";
+
 export function FortuneBoardSheet({ onOpenChange, open }: FortuneSheetProps) {
 	const { data, isError } = useFortuneLeaderboard(open);
 	const [viewing, setViewing] = useState<string | null>(null);
-	let lead: ReactNode = "One star for every landmark stage built.";
+	let lead: ReactNode = STAR_SOURCES;
 	if (data?.me) {
 		lead = (
 			<>
@@ -217,7 +220,7 @@ export function FortuneBoardSheet({ onOpenChange, open }: FortuneSheetProps) {
 					suffix={data.me.stars === 1 ? " star" : " stars"}
 					value={data.me.stars}
 				/>
-				. One star for every stage built.
+				. {STAR_SOURCES}
 			</>
 		);
 	}
@@ -295,13 +298,64 @@ function Faces({ faces }: { faces: readonly (FortuneSymbol | null)[] }) {
 	);
 }
 
-/** What each line pays at this map and bet. */
+/** Every way to earn stars, and how far today's attack stars are. */
+function StarRows({
+	attackStars,
+}: {
+	attackStars: FortuneState["attackStars"];
+}) {
+	const rows = [
+		{ how: "Build a stage of a landmark.", stars: 1 },
+		{ how: "Finish a map.", stars: FORTUNE_RULES.mapFinishStars },
+		{
+			how: `Reach the daily goal: use ${FORTUNE_RULES.dailyGoalSpins} spins in one day. A new day starts at midnight UTC.`,
+			stars: FORTUNE_RULES.dailyGoalStars,
+		},
+		{
+			how: `Land an attack. At most ${attackStars.cap} stars a day (${attackStars.count} so far today), and one a week for each player you hit. An attack stopped by an Uber gives none.`,
+			stars: FORTUNE_RULES.attackStars,
+		},
+	];
+	return (
+		<section aria-labelledby="ff-how-stars">
+			<h3
+				className="ff-sheet-title font-display font-extrabold uppercase"
+				id="ff-how-stars"
+			>
+				How to earn stars
+			</h3>
+			<ul>
+				{rows.map(({ how, stars }) => (
+					<li className="ff-sheet-row" key={how}>
+						<span className="ff-stars ff-stars-given font-display font-extrabold tabular-nums">
+							+{stars}
+							<span className="sr-only">
+								{stars === 1 ? " star" : " stars"}
+							</span>
+						</span>
+						<p className="ff-row-text">{how}</p>
+					</li>
+				))}
+			</ul>
+			<p className="ff-sheet-note">
+				Stars set your place on the leaderboard. You never lose one.
+			</p>
+		</section>
+	);
+}
+
+/** What each line pays at this map and bet, and what gives stars. */
 export function FortunePaysSheet({
+	attackStars,
 	bet,
 	mapIndex,
 	onOpenChange,
 	open,
-}: FortuneSheetProps & { bet: number; mapIndex: number }) {
+}: FortuneSheetProps & {
+	attackStars: FortuneState["attackStars"];
+	bet: number;
+	mapIndex: number;
+}) {
 	const coins = (base: number) => ffShort(fortuneCoins(base, mapIndex, bet));
 	const rows: { faces: (FortuneSymbol | null)[]; pays: string }[] = [
 		{
@@ -365,6 +419,7 @@ export function FortunePaysSheet({
 					</li>
 				))}
 			</ul>
+			<StarRows attackStars={attackStars} />
 		</FortuneSheet>
 	);
 }

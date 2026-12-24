@@ -3,11 +3,12 @@
 // rules live in @hype/contracts/fortune-board; nothing here decides a result.
 import {
 	type FortuneBoardCore,
+	type FortuneLandmarkCore,
 	fortuneCatchUp,
 	fortuneNewBoard,
-	fortuneStars,
 } from "@hype/contracts/fortune-board";
 import { FORTUNE_LANDMARKS_PER_MAP } from "@hype/contracts/fortune-catalog";
+import { fortuneStars } from "@hype/contracts/fortune-stars";
 import { FortuneBoardModel, mongoose, ProfileModel } from "@hype/db";
 
 import { fortuneError } from "./errors";
@@ -29,11 +30,16 @@ export interface StoredPending {
 
 export interface Board {
 	_id: ObjectId;
+	/** This and the other star fields are missing on boards from before #1921. */
+	attackStarDay?: string;
+	attackStarsToday?: number;
 	checkInDay: string;
 	coins: number;
 	firstSpinAt: Date | null;
+	goalDay?: string;
+	goalSpins?: number;
 	hitsUnread: number;
-	landmarks: { damaged: boolean; stage: number }[];
+	landmarks: FortuneLandmarkCore[];
 	lastHitAt: Date | null;
 	lastSpinAt: Date | null;
 	mapIndex: number;
@@ -43,6 +49,7 @@ export interface Board {
 	spins: number;
 	spinsAt: Date;
 	stars: number;
+	starsEarned?: number;
 	steamId: string;
 	userId: ObjectId;
 	v: number;
@@ -51,40 +58,62 @@ export interface Board {
 export const toObjectId = (id: string | ObjectId): ObjectId =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
 
+/** A landmark as it is stored: `best` only when an attack took a stage away. */
+const landmarkOf = ({
+	best,
+	damaged,
+	stage,
+}: FortuneLandmarkCore): FortuneLandmarkCore => ({
+	...(best ? { best } : {}),
+	damaged,
+	stage,
+});
+
 /**
  * The part of a board the pure rules read and write, moved on to the next map
  * when it waits on a map that became playable (saved with the next change).
  */
 export function coreOf(board: Board): FortuneBoardCore {
-	const landmarks = Array.from(
-		{ length: FORTUNE_LANDMARKS_PER_MAP },
-		(_, i) => ({
-			damaged: board.landmarks[i]?.damaged ?? false,
-			stage: board.landmarks[i]?.stage ?? 0,
-		})
+	const landmarks = Array.from({ length: FORTUNE_LANDMARKS_PER_MAP }, (_, i) =>
+		landmarkOf(board.landmarks[i] ?? { damaged: false, stage: 0 })
 	);
 	return fortuneCatchUp({
+		attackStarDay: board.attackStarDay || null,
+		attackStarsToday: board.attackStarsToday ?? 0,
 		checkInDay: board.checkInDay || null,
 		coins: board.coins,
+		goalDay: board.goalDay || null,
+		goalSpins: board.goalSpins ?? 0,
 		landmarks,
 		mapIndex: board.mapIndex,
 		mapsDone: board.mapsDone,
 		shields: board.shields,
 		spins: { at: board.spinsAt.getTime(), count: board.spins },
+		starsEarned: board.starsEarned ?? 0,
 	});
 }
 
-/** `$set` fields for a core, with the stars the leaderboard sorts by. */
+/** `$set` fields of a core's stars, with the total the leaderboard sorts by. */
+export const starFields = (core: FortuneBoardCore) => ({
+	attackStarDay: core.attackStarDay ?? "",
+	attackStarsToday: core.attackStarsToday,
+	goalDay: core.goalDay ?? "",
+	goalSpins: core.goalSpins,
+	stars: fortuneStars(core),
+	starsEarned: core.starsEarned,
+});
+
+/** `$set` fields for a core, its stars included. */
 export const coreFields = (core: FortuneBoardCore) => ({
+	...starFields(core),
 	checkInDay: core.checkInDay ?? "",
 	coins: core.coins,
-	landmarks: core.landmarks.map(({ damaged, stage }) => ({ damaged, stage })),
+	landmarks: core.landmarks.map(landmarkOf),
 	mapIndex: core.mapIndex,
 	mapsDone: core.mapsDone,
 	shields: core.shields,
 	spins: core.spins.count,
 	spinsAt: new Date(core.spins.at),
-	stars: fortuneStars(core.mapIndex, core.landmarks),
 });
 
 /** Fields a fresh board is inserted with (a full tank, the first map). */

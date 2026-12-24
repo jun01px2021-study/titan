@@ -134,6 +134,24 @@ describe("the fixture's answers", () => {
 		expect(await codeOf(() => api.spin(4))).toBe("VALIDATION_ERROR");
 	});
 
+	test("the daily goal gives its stars once", async () => {
+		const api = fresh("line=none");
+		const earned: number[] = [];
+		for (let used = 5; used <= 35; used += 5) {
+			// biome-ignore lint/performance/noAwaitInLoops: each spin counts on the last
+			const spin = exact(fortuneSpinResultSchema, await api.spin(5));
+			earned.push(spin.starsEarned);
+			expect(spin.state.goal).toEqual({
+				done: used >= 30,
+				spins: Math.min(used, 30),
+				stars: 2,
+				target: 30,
+			});
+		}
+		expect(earned).toEqual([0, 0, 0, 0, 0, 2, 0]);
+		expect((await api.state()).stars).toBe(2);
+	});
+
 	test("build, repair and their refusals", async () => {
 		const api = fresh("coins=250");
 		const built = exact(fortuneBuildResultSchema, await api.build("red-fort"));
@@ -183,7 +201,8 @@ describe("the fixture's answers", () => {
 		expect(done.nextMapId).toBe("well");
 		expect(done.state.map.mapId).toBe("well");
 		expect(done.state.level).toBe(2);
-		expect(done.state.stars).toBe(15);
+		expect(done.starsEarned).toBe(5);
+		expect(done.state.stars).toBe(15 + 5);
 	});
 
 	test("the map's credits stop at the weekly cap shared with the farm", async () => {
@@ -236,6 +255,7 @@ describe("the fixture's attack and raid", () => {
 			landmarkId: "red-fort",
 			shieldsLeft: null,
 			stageAfter: 2,
+			starsEarned: 1,
 		});
 		expect(hit.state.pending).toBeNull();
 		expect(hit.state.coins).toBe(5000 + 1600);

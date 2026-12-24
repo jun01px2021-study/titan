@@ -2,13 +2,14 @@
 // lands the reels on chosen faces, boards moved to a state, follows, and
 // parallel calls.
 import { expect } from "bun:test";
-import { fortuneNewBoard, fortuneStars } from "@hype/contracts/fortune-board";
+import { fortuneNewBoard } from "@hype/contracts/fortune-board";
 import {
 	FORTUNE_REEL_STOPS,
 	FORTUNE_RULES,
 	type FortuneSymbol,
 } from "@hype/contracts/fortune-catalog";
 import { fortuneSymbolAt } from "@hype/contracts/fortune-rules";
+import { fortuneStars } from "@hype/contracts/fortune-stars";
 import { utcDay, utcWeek } from "@hype/contracts/utc-day";
 import {
 	FortuneBoardModel,
@@ -81,10 +82,14 @@ export async function player() {
 export type Player = Awaited<ReturnType<typeof player>>;
 
 export interface BoardSetup {
+	attackStarDay?: string;
+	attackStarsToday?: number;
 	coins?: number;
 	firstSpinAt?: Date | null;
+	goalDay?: string;
+	goalSpins?: number;
 	hitsUnread?: number;
-	landmarks?: { damaged: boolean; stage: number }[];
+	landmarks?: { best?: number; damaged: boolean; stage: number }[];
 	lastHitAt?: Date | null;
 	lastSpinAt?: Date | null;
 	mapIndex?: number;
@@ -93,6 +98,7 @@ export interface BoardSetup {
 	shields?: number;
 	spins?: number;
 	spinsAt?: Date;
+	starsEarned?: number;
 }
 
 /** Writes a board straight to the database (setup only; the rules are under test elsewhere). */
@@ -106,7 +112,12 @@ export async function setBoard(
 	const set: Record<string, unknown> = fields.landmarks
 		? {
 				...fields,
-				stars: fortuneStars(fields.mapIndex ?? 0, fields.landmarks),
+				stars: fortuneStars({
+					landmarks: fields.landmarks,
+					mapIndex: fields.mapIndex ?? 0,
+					mapsDone: fields.mapsDone ?? 0,
+					starsEarned: fields.starsEarned,
+				}),
 			}
 		: { ...fields };
 	const board = await FortuneBoardModel.findOneAndUpdate(

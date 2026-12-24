@@ -96,6 +96,7 @@ export const spinFortune = (
 			play: await payPlay(ctx, spun.board, "spin"),
 			reels: spun.reels,
 			spinId: spun.spinId,
+			starsEarned: spun.starsEarned,
 			state: await fortuneState(ctx, spun.board),
 		};
 	});

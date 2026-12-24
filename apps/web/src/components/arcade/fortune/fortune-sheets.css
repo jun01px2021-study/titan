@@ -135,6 +135,21 @@
 		39% 35%
 	);
 }
+/* What gives stars: the numbers line up in a column of their own. */
+.ff-stars-given {
+	flex: none;
+	width: 3rem;
+}
+.ff-sheet-title {
+	padding: 1.1rem 1.1rem 0.5rem;
+	font-size: 1.15rem;
+	line-height: 1;
+}
+.ff-sheet-note {
+	padding: 0.8rem 1.1rem 1.1rem;
+	font-size: 0.8rem;
+	color: rgb(243 228 192 / 0.72);
+}
 .ff-peek-button {
 	padding: 0.35rem 0.7rem 0.45rem;
 	font-size: 0.78rem;
