@@ -421,8 +421,13 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 	{
 		Titan_PrintPlain(client, "\x07FF4040This cheat code is already active for the longest time allowed (60 minutes). The item was not consumed.");
 	}
+	else if (StrEqual(code, "BUDGET_EXCEEDED") || StrEqual(code, "RATE_LIMITED"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040Too many items were used on this server for now. The item was not consumed. Try again later, or use it on titan.tf.");
+	}
 	else
 	{
-		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed. (%s)", code);
+		LogMessage("Item use of %N refused: %s", client, code);
+		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
 	}
 }

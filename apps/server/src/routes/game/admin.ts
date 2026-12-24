@@ -56,6 +56,7 @@ const budgetsSchema = z
 		luckycoinsOut: z.number().int().min(0),
 		newUsers: z.number().int().min(0),
 		p2pTransfersCents: z.number().int().min(0),
+		storeSpentCents: z.number().int().min(0),
 		tokensOut: z.number().int().min(0),
 		xpOut: z.number().int().min(0),
 	})

@@ -22,6 +22,17 @@ export const bulkTotalCents = (
 	quantity: PurchaseQuantity
 ): number => Math.round(unitCents * quantity * (1 - BULK_DISCOUNTS[quantity]));
 
+/**
+ * Highest price of one store item, in cents ($1,000,000). The staff item
+ * editor and the Workshop stop at the same price (store-limits.test.ts).
+ */
+export const STORE_PRICE_MAX_CENTS = 100_000_000;
+
+/** The dearest order one player can place: the highest price, any quantity. */
+export const DEAREST_ORDER_CENTS = Math.max(
+	...PURCHASE_QUANTITIES.map((q) => bulkTotalCents(STORE_PRICE_MAX_CENTS, q))
+);
+
 /** Consumable slot number (1–8, `sm_c <n>`) → legacy `loadoutid` (`store_loadout`). */
 export const CONSUMABLE_SLOT_IDS = [1, 17, 25, 26, 27, 28, 29, 30] as const;
 

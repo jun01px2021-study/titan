@@ -48,6 +48,7 @@ const gameServerSchema = new Schema(
 					luckycoinsOut: { min: 0, type: Number },
 					newUsers: { min: 0, type: Number },
 					p2pTransfersCents: { min: 0, type: Number },
+					storeSpentCents: { min: 0, type: Number },
 					tokensOut: { min: 0, type: Number },
 					xpOut: { min: 0, type: Number },
 				},

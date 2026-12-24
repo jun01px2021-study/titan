@@ -103,16 +103,19 @@ int Store_UnitPrice(const CatalogItem item)
 {
 	if (item.sale > 0.0)
 	{
-		return RoundFloat(float(item.price) * (1.0 - item.sale));
+		// Whole numbers: a float loses cents above about $167,000 (#1902).
+		int keep = 10000 - RoundFloat(item.sale * 10000.0);
+		return item.price / 10000 * keep + (item.price % 10000 * keep + 5000) / 10000;
 	}
 	return item.price;
 }
 
-/** Contract `bulkTotalCents`. */
+/** Contract `bulkTotalCents`, in whole numbers (ten of a $1,000,000 item still fit an int). */
 int Store_BulkTotal(int unit, int quantity)
 {
 	int discount = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
-	return RoundFloat(float(unit) * float(quantity) * float(100 - discount) / 100.0);
+	int full = unit * quantity;
+	return full / 100 * (100 - discount) + (full % 100 * (100 - discount) + 50) / 100;
 }
 
 /** "Rare Fancy Hat" with hex colour codes removed (legacy RemoveHEX). */

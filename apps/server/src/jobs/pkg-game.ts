@@ -5,6 +5,7 @@ import { challengesContractsGameJobs } from "../services/game/challenges-contrac
 import { compactEvents } from "../services/game/core/audit";
 import { bumpBirthdayFlips } from "../services/game/core/birthday-revs";
 import { replayHeldEvents } from "../services/game/core/budget-hold";
+import { clearOldSpendLimitOnce } from "../services/game/core/old-spend-limit";
 import { sweepPresence } from "../services/game/core/presence";
 import { refreshListedPresence } from "../services/game/core/presence-live";
 import { economyGameJobs } from "../services/game/economy/jobs";
@@ -75,11 +76,30 @@ const budgetReplay = defineJob({
 	timeoutMs: 4 * 60_000,
 });
 
+/**
+ * Servers that still stored the old spending limit follow the default (#1902):
+ * a one-time step at the first deploy (core/old-spend-limit.ts), a single
+ * marker read after that.
+ */
+const oldSpendLimit = defineJob({
+	name: "game-old-spend-limit",
+	async run(ctx) {
+		const servers = await clearOldSpendLimitOnce(new Date());
+		if (servers) {
+			ctx.log("old spending limits removed", { servers });
+		}
+		return servers;
+	},
+	runOnStart: true,
+	schedule: "37 * * * *",
+});
+
 export const gameJobs: Job[] = [
 	presenceSweep,
 	eventCompact,
 	birthdayRevs,
 	budgetReplay,
+	oldSpendLimit,
 	...economyGameJobs,
 	...itemsGameJobs,
 	...storeGameJobs,

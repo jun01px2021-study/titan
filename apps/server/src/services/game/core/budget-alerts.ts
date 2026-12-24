@@ -4,12 +4,17 @@
 // by name, what went over with the numbers, what happened to the event, and
 // a link to that server's admin page. The token stays live (#825).
 import { GameAlertModel } from "@hype/db";
-import { BUDGET_WARN_FRACTION } from "@hype/game-contract";
+import {
+	BUDGET_DAILY_HOURS,
+	BUDGET_UNUSUAL,
+	BUDGET_WARN_FRACTION,
+} from "@hype/game-contract";
 
 import {
 	type BudgetFate,
 	type BudgetWindow,
 	budgetExceededText,
+	budgetUnusualText,
 	budgetWarningText,
 } from "./budget-text";
 import {
@@ -105,9 +110,116 @@ export async function alertBudgetExceeded(
 	);
 }
 
+/** The window that went over a level, with the numbers for the alert. */
+interface Crossing {
+	limit: number;
+	used: number;
+	window: BudgetWindow;
+}
+
+/** Did `v` more take a window from below `level` to `level` or above? */
+const crossed = (after: number, v: number, level: number) =>
+	after >= level && after - v < level;
+
+/** The window that `v` took over `share` of its limit: the hour, else the day. */
+function crossing(
+	v: number,
+	after: { day: number; hour: number },
+	limit: { day: number; hour: number },
+	share: number
+): Crossing | null {
+	for (const window of ["hour", "day"] as const) {
+		if (crossed(after[window], v, limit[window] * share)) {
+			return { limit: limit[window], used: after[window], window };
+		}
+	}
+	return null;
+}
+
+/**
+ * The flow took a field over its unusual level (`BUDGET_UNUSUAL`): one alert
+ * per server, field and hour, and the admins are paged, because the limit
+ * itself is too far away to notice a leaked server key in time (#1902).
+ */
+async function warnUnusual(
+	server: GameServerCtx,
+	field: BudgetField,
+	over: Crossing,
+	now: Date
+): Promise<void> {
+	const text = budgetUnusualText(
+		server,
+		field,
+		over.window,
+		over.used,
+		over.limit
+	);
+	await openHourlyAlert(
+		server._id,
+		"budgetWarning",
+		field,
+		now,
+		text.message,
+		() =>
+			notifyAdmins({
+				message: text.message,
+				payload: { field, href: text.href, serverId: String(server._id) },
+				title: text.title,
+				type: "game.server.budgetWarning",
+			})
+	);
+}
+
+/** `warnBudget` for one field that `v` was added to. */
+async function warnField(
+	server: GameServerCtx,
+	field: BudgetField,
+	v: number,
+	usage: BudgetUsage,
+	now: Date
+): Promise<void> {
+	const hourly = server.budgets[field];
+	if (hourly <= 0) {
+		return;
+	}
+	const after = {
+		day: (usage.daily?.[field] ?? 0) + v,
+		hour: (usage[field] ?? 0) + v,
+	};
+	const usual = BUDGET_UNUSUAL[field];
+	if (usual !== undefined && usual < hourly * BUDGET_WARN_FRACTION) {
+		const level = { day: usual * BUDGET_DAILY_HOURS, hour: usual };
+		const over = crossing(v, after, level, 1);
+		if (over) {
+			await warnUnusual(server, field, over, now);
+		}
+		return;
+	}
+	const limit = { day: dailyLimit(server, field), hour: hourly };
+	const over = crossing(v, after, limit, BUDGET_WARN_FRACTION);
+	if (!over) {
+		return;
+	}
+	await openHourlyAlert(
+		server._id,
+		"budgetWarning",
+		field,
+		now,
+		budgetWarningText(
+			server,
+			field,
+			over.window,
+			over.used,
+			over.limit,
+			Math.round(BUDGET_WARN_FRACTION * 100)
+		)
+	);
+}
+
 /**
  * After commit: alert admins (once per server, field and hour) when this
- * flow pushed a field past `BUDGET_WARN_FRACTION` of its hourly or daily limit.
+ * flow pushed a field past `BUDGET_WARN_FRACTION` of its hourly or daily
+ * limit, or past its unusual level when that is lower.
  */
 export async function warnBudget(
 	server: GameServerCtx,
@@ -116,38 +228,9 @@ export async function warnBudget(
 	now: Date
 ): Promise<void> {
 	for (const [k, v] of Object.entries(flow)) {
-		const field = k as BudgetField;
-		if (!(typeof v === "number" && v > 0)) {
-			continue;
+		if (typeof v === "number" && v > 0) {
+			// biome-ignore lint/performance/noAwaitInLoops: rare, one alert per crossed field
+			await warnField(server, k as BudgetField, v, usage, now);
 		}
-		const hourly = server.budgets[field];
-		const daily = dailyLimit(server, field);
-		const hourAfter = (usage[field] ?? 0) + v;
-		const dayAfter = (usage.daily?.[field] ?? 0) + v;
-		const crossedHour =
-			hourAfter >= hourly * BUDGET_WARN_FRACTION &&
-			hourAfter - v < hourly * BUDGET_WARN_FRACTION;
-		const crossedDay =
-			dayAfter >= daily * BUDGET_WARN_FRACTION &&
-			dayAfter - v < daily * BUDGET_WARN_FRACTION;
-		if (!(crossedHour || crossedDay) || hourly <= 0) {
-			continue;
-		}
-		const window: BudgetWindow = crossedHour ? "hour" : "day";
-		// biome-ignore lint/performance/noAwaitInLoops: rare, one alert per crossed field
-		await openHourlyAlert(
-			server._id,
-			"budgetWarning",
-			field,
-			now,
-			budgetWarningText(
-				server,
-				field,
-				window,
-				crossedHour ? hourAfter : dayAfter,
-				crossedHour ? hourly : daily,
-				Math.round(BUDGET_WARN_FRACTION * 100)
-			)
-		);
 	}
 }

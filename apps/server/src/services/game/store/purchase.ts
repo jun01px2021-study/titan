@@ -65,7 +65,7 @@ export async function applyPurchase(
 		ctx.reject("PRICE_CHANGED", "The price of this item changed");
 	}
 	const total = bulkTotalCents(unit, payload.quantity);
-	ctx.budget("creditsSpentCents", total);
+	ctx.budget("storeSpentCents", total);
 	const buyer = await getProfileByUserId(owner.userId, ctx.session);
 	let inventoryIds: mongoose.Types.ObjectId[] = [];
 	await executePurchase(

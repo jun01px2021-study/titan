@@ -206,9 +206,27 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 			{
 				Titan_PrintToChat(client, "This item is no longer sold in the shop.");
 			}
+			else if (StrEqual(code, "SOLD_OUT"))
+			{
+				Titan_PrintToChat(client, "This item is sold out. You were not charged.");
+				Catalog_Sync();
+			}
+			else if (StrEqual(code, "PLUS_REQUIRED"))
+			{
+				Titan_PrintToChat(client, "This item is for Titan+ members. You were not charged.");
+			}
+			else if (StrEqual(code, "BUDGET_EXCEEDED"))
+			{
+				Titan_PrintToChat(client, "This server sold as much as it may for now. You were not charged. Try again in an hour, or buy it now on titan.tf.");
+			}
+			else if (StrEqual(code, "RATE_LIMITED"))
+			{
+				Titan_PrintToChat(client, "The shop is busy right now. You were not charged. Try again in a minute.");
+			}
 			else
 			{
-				Titan_PrintToChat(client, "The purchase failed (%s). You were not charged.", code);
+				LogMessage("Purchase %s of %s refused: %s", eventId, steamId64, code);
+				Titan_PrintToChat(client, "The purchase did not go through. You were not charged. Try again in a minute, or buy it on titan.tf.");
 			}
 		}
 	}
@@ -374,8 +392,13 @@ void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, cons
 	{
 		Titan_PrintToChat(client, "Your cart is full. Check it out on the website (/cart).");
 	}
+	else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
+	{
+		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+	}
 	else if (status == TitanEvent_Rejected || status == TitanEvent_Expired)
 	{
-		Titan_PrintToChat(client, "The item could not be added to your cart (%s).", code[0] != '\0' ? code : "expired");
+		LogMessage("Cart add of %s refused: %s", steamId64, code[0] != '\0' ? code : "expired");
+		Titan_PrintToChat(client, "The item was not added to your cart. Try again in a minute, or add it on titan.tf.");
 	}
 }

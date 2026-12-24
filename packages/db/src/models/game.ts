@@ -315,6 +315,7 @@ const gameServerBudgetSchema = new Schema(
 		luckycoinsOut: { default: 0, type: Number },
 		newUsers: { default: 0, type: Number },
 		p2pTransfersCents: { default: 0, type: Number },
+		storeSpentCents: { default: 0, type: Number },
 		tokensOut: { default: 0, type: Number },
 		xpOut: { default: 0, type: Number },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },

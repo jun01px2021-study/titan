@@ -44,6 +44,7 @@ const BUDGET_KEYS = [
 	"luckycoinsOut",
 	"newUsers",
 	"p2pTransfersCents",
+	"storeSpentCents",
 	"tokensOut",
 	"xpOut",
 ] as const satisfies readonly BudgetField[];

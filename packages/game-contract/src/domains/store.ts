@@ -33,6 +33,7 @@ import {
 	CONSUMABLE_SLOT_IDS,
 	CONSUME_MAX_LATENCY_MS,
 	MAX_CONSUMABLE_RECIPIENTS,
+	STORE_PRICE_MAX_CENTS,
 } from "./store/consumables";
 import { SPELL_KINDS } from "./store/spells";
 
@@ -76,7 +77,12 @@ export type GrantedItem = z.infer<typeof GrantedItem>;
 
 export const StorePurchasePayload = z.object({
 	/** Only so the server can answer PRICE_CHANGED instead of charging a surprise price. */
-	expectedUnitPriceCents: z.number().int().min(0).max(100_000_000).optional(),
+	expectedUnitPriceCents: z
+		.number()
+		.int()
+		.min(0)
+		.max(STORE_PRICE_MAX_CENTS)
+		.optional(),
 	itemRef: ItemRef,
 	quantity: z.union([z.literal(1), z.literal(5), z.literal(10)]),
 });

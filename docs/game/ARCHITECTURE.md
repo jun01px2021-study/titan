@@ -1205,14 +1205,14 @@ is on that server. The server therefore bounds what each token can do.
 - **Value-flow budgets** — `GameServer.budgets` (defaults per tier), counted per server and
   hour in `GameServerBudget { serverId, hour, creditsOutCents, gemsOut, itemsOut,
   p2pTransfersCents, newUsers, levelUps, luckycoinsOut, tokensOut, xpOut, battlepassXpOut,
-  creditsSpentCents, itemsDestroyed }` after each commit. Every field also binds per
+  creditsSpentCents, storeSpentCents, itemsDestroyed }` after each commit. Every field also binds per
   rolling 24 h at `BUDGET_DAILY_HOURS` (8) × the hourly limit, and crossing 80 %
   (`BUDGET_WARN_FRACTION`) of an hourly or daily limit raises a `budgetWarning` alert.
-  Destructive flows are metered too (purchases, fees and casino stakes as
+  Destructive flows are metered too (store purchases as `storeSpentCents`; fees and casino stakes as
   `creditsSpentCents`; consumed, used, sold and deleted items as `itemsDestroyed`).
   Game-originated player-to-player flows (duels, bounties) are additionally capped per
   player (1 000 000 cents and 100 000 Lucky Coins lost per UTC day) and per pair (20 settled duels per day):
-  official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 5 000 000 cents player-to-player/h (sized from real traffic in #1134: about 10 × the busiest real hour), 60 new users/h;
+  official: 2 000 000 cents out/h, 250 000 000 cents of fees and stakes/h, 2 800 000 000 cents of store orders/h (a very busy hour plus three of the dearest order, `DEAREST_ORDER_CENTS`: 10 × the highest price; above the unusual level `BUDGET_UNUSUAL`, 200 000 000 cents/h, day 8 × that, a `budgetWarning` alert also pages the admins and stops nothing; #1902), 5 000 000 cents player-to-player/h (sized from real traffic in #1134: about 10 × the busiest real hour), 60 new users/h;
   community: 200 000 / 0 / 10. Before applying an event, the current hour is read; an event whose own flow would go over a limit is
   stopped, and only that event: a background value-flow event is **held** (stored `rejected` `BUDGET_HELD` with its envelope) and applied by the `game-budget-replay` job (every 5 min, oldest first per server) once the budget has room, at most once, given up as `BUDGET_EXCEEDED` after 24 h (#1134); an immediate event (casino, store: a player waits on it) and `newUsers` are rejected `BUDGET_EXCEEDED`. A budget **never suspends the token** (#825, one purchase used to cut a public
   server off for hours). The first breach of a field in an hour raises one `budgetExceeded` alert; for a value flow it also pages

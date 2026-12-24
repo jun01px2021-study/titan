@@ -3,6 +3,8 @@
 // tier grants unless an admin overrides them.
 import { z } from "zod";
 
+import { DEAREST_ORDER_CENTS } from "../domains/store/consumables";
+
 /** Capability classes (§9.2). Every event type declares exactly one. */
 export const EVENT_CLASSES = [
 	"session",
@@ -55,7 +57,7 @@ export interface ServerBudgets {
 	battlepassXpOut: number;
 	/** Credits (cents) granted to players by the server's events. */
 	creditsOutCents: number;
-	/** Credits (cents) taken from players (purchases, fees, stakes). */
+	/** Credits (cents) taken from players by fees and casino stakes. */
 	creditsSpentCents: number;
 	/** Gems granted. */
 	gemsOut: number;
@@ -71,6 +73,8 @@ export interface ServerBudgets {
 	newUsers: number;
 	/** Credits (cents) moved between players (bounties, duels, …). */
 	p2pTransfersCents: number;
+	/** Credits (cents) players paid for store items (`store.purchase`). */
+	storeSpentCents: number;
 	/** Tokens granted. */
 	tokensOut: number;
 	/** XP (leaderboard score) granted. */
@@ -91,7 +95,7 @@ export const BUDGET_FIELD_TEXT: Readonly<
 		money: true,
 	},
 	creditsSpentCents: {
-		label: "credits players spent (purchases, fees, stakes)",
+		label: "credits players spent on fees and stakes",
 		money: true,
 	},
 	gemsOut: { label: "gems given to players", money: false },
@@ -108,6 +112,10 @@ export const BUDGET_FIELD_TEXT: Readonly<
 			"player-to-player transfers (bounties, coinflips and other duels, jackpots, player contract payouts)",
 		money: true,
 	},
+	storeSpentCents: {
+		label: "credits players spent in the store",
+		money: true,
+	},
 	tokensOut: { label: "tokens given to players", money: false },
 	xpOut: { label: "XP given to players", money: false },
 };
@@ -116,6 +124,22 @@ export const BUDGET_FIELD_TEXT: Readonly<
 export const BUDGET_DAILY_HOURS = 8;
 /** Fraction of an hourly or daily budget at which admins are alerted. */
 export const BUDGET_WARN_FRACTION = 0.8;
+
+/**
+ * Hourly amounts that are unusual long before the limit is near (the rolling
+ * day: `BUDGET_DAILY_HOURS` times this). Going over one pages the admins and
+ * stops nothing. Store orders need a limit far above normal use (one order can
+ * cost `DEAREST_ORDER_CENTS`), so a leaked server key is noticed here: above
+ * the busiest real hour on any server ($1,700,472.91, 22 Dec 2026).
+ */
+export const BUDGET_UNUSUAL: Readonly<Partial<ServerBudgets>> = {
+	storeSpentCents: 200_000_000,
+};
+
+/** Store spending of a very busy hour, without the dearest orders. */
+const STORE_BUSY_HOUR_CENTS = 250_000_000;
+/** Dearest orders that still fit on top of a very busy hour. */
+const STORE_DEAREST_ORDERS = 3;
 
 const COMMUNITY_BUDGETS: ServerBudgets = {
 	battlepassXpOut: 50_000,
@@ -128,6 +152,7 @@ const COMMUNITY_BUDGETS: ServerBudgets = {
 	luckycoinsOut: 2000,
 	newUsers: 10,
 	p2pTransfersCents: 0,
+	storeSpentCents: 0,
 	tokensOut: 0,
 	xpOut: 5_000_000,
 };
@@ -140,13 +165,13 @@ export const DEFAULT_BUDGETS: Readonly<Record<Trust, ServerBudgets>> = {
 		creditsSpentCents: 200_000,
 		itemsDestroyed: 200,
 		p2pTransfersCents: 200_000,
+		storeSpentCents: 200_000,
 		tokensOut: 1000,
 	},
 	official: {
 		battlepassXpOut: 500_000,
 		creditsOutCents: 2_000_000,
-		// Above the dearest store item (100,000,000 cents, 13 Dec 2026), so one
-		// in-game purchase always fits an unused hour.
+		// Fees and casino stakes; store orders have `storeSpentCents`.
 		creditsSpentCents: 250_000_000,
 		gemsOut: 20_000,
 		itemsDestroyed: 5000,
@@ -165,6 +190,12 @@ export const DEFAULT_BUDGETS: Readonly<Record<Trust, ServerBudgets>> = {
 		// P2P_PAIR_DUELS_PER_DAY), not by this cap. Every official server
 		// shares this default; the admin `budgets` override sets one server's.
 		p2pTransfersCents: 5_000_000,
+		// $28,000,000 an hour. Built from the dearest order a player can place,
+		// so an order of 1, 5 or 10 of any item fits, in a busy hour too
+		// (#1902: ten Armageddons were refused). Staff hear of unusual spending
+		// much earlier (`BUDGET_UNUSUAL`).
+		storeSpentCents:
+			STORE_BUSY_HOUR_CENTS + STORE_DEAREST_ORDERS * DEAREST_ORDER_CENTS,
 		tokensOut: 10_000,
 		xpOut: 50_000_000,
 	},

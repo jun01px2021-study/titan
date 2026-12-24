@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	budgetExceededText,
 	budgetFieldLabel,
+	budgetUnusualText,
 	budgetWarningText,
 	heldMessage,
 	serverAdminHref,
@@ -84,6 +85,17 @@ describe("budget alert text", () => {
 		);
 		expect(message).toContain("New players are turned away");
 		expect(message).not.toContain("$");
+	});
+
+	test("unusual spending: the numbers, that nothing was stopped, and the link", () => {
+		expect(
+			budgetUnusualText(HK, "storeSpentCents", "hour", 850_000_000, 200_000_000)
+		).toEqual({
+			href: "/admin/servers/game-api?server=6b1d93d7a78a10f67a3fe5df",
+			message:
+				"titan.tf HK | x1000, credits players spent in the store: $8,500,000.00 this hour, more than a normal busy hour ($2,000,000.00). Nothing was stopped. If players did not do this themselves, suspend the server's token on its page.",
+			title: "Unusual spending on titan.tf HK | x1000",
+		});
 	});
 
 	test("warning, held message and an unknown breach", () => {

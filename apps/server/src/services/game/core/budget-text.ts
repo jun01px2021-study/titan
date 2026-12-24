@@ -111,6 +111,26 @@ export function budgetWarningText(
 	return `${serverLabel(server)}, ${budgetFieldLabel(field)}: over ${percent}% of the ${capWords(window)}, ${fmt(used)} ${usedWords(window)} of ${fmt(limit)}.`;
 }
 
+/**
+ * Spending that is unusual but far from the limit (`BUDGET_UNUSUAL`, #1902):
+ * notification title and message, and the admin link.
+ */
+export function budgetUnusualText(
+	server: ServerNaming,
+	field: BudgetField,
+	window: BudgetWindow,
+	used: number,
+	usual: number
+): { href: string; message: string; title: string } {
+	const who = serverLabel(server);
+	const fmt = (n: number) => formatBudgetAmount(field, n);
+	return {
+		href: serverAdminHref(server._id),
+		message: `${who}, ${budgetFieldLabel(field)}: ${fmt(used)} ${usedWords(window)}, more than a normal busy ${window} (${fmt(usual)}). Nothing was stopped. If players did not do this themselves, suspend the server's token on its page.`,
+		title: `Unusual spending on ${who}`,
+	};
+}
+
 /** The stored message of a held event (what a resend is answered with). */
 export const heldMessage = (field: BudgetField): string =>
 	`Held: the server's limit for ${budgetFieldLabel(field)} is full. Applied automatically when there is room (given up after ${BUDGET_HOLD_HOURS} hours).`;
