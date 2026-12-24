@@ -52,6 +52,9 @@ export function useConversation(steamId: string, initial?: ConversationView) {
 		queryFn: ({ pageParam }) =>
 			api.get<ConversationView>(`${PATH}/${steamId}`, { before: pageParam }),
 		queryKey: conversationKey(steamId),
+		// What changes while the page still loads has no listener yet, so the
+		// open page asks once itself.
+		refetchOnMount: "always",
 	});
 }
 

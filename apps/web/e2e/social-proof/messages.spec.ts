@@ -149,8 +149,13 @@ test("a group, from the first invite to a removed player (#1964)", async ({
 	await shoot(page, "group-read-by");
 
 	// Removed with the page open: the chat goes from the screen at once.
+	const listens = friend.page.waitForResponse(
+		(answer) => answer.url().endsWith(`${chat}/typing`) && answer.ok(),
+		SLOW
+	);
 	await friend.page.goto(`/messages/group/${id}`);
 	await expect(friend.page.getByRole("log")).toBeVisible(SLOW);
+	await listens;
 	await write(
 		owner.api,
 		"DELETE",

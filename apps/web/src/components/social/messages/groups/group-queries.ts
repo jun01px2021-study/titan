@@ -68,6 +68,9 @@ export function useGroupChat(initial: ChatView) {
 		queryFn: ({ pageParam }) =>
 			api.get<ChatView>(chatPath(ref), { before: pageParam }),
 		queryKey: messagesKey(id),
+		// A message, or being removed, while the page still loads has no
+		// listener yet, so the open page asks once itself.
+		refetchOnMount: "always",
 	});
 }
 
