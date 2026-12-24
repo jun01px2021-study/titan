@@ -7,6 +7,7 @@
 // sprites) has its effect in `unusual`. The
 // styles of the copy (#1678) are already in it: still colours have no
 // `gradient`, a quiet one has no `unusual`.
+import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import {
 	type ItemPaint,
 	isPaintableItemType,
@@ -108,11 +109,25 @@ export async function loadInventorySection(
 	]);
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: groups.map((g) => g._id) } },
-		{ legacyId: 1, parentId: 1, quality: 1, type: 1 }
-	).lean<(ItemDefLike & { _id: ObjectId; parentId?: unknown })[]>();
+		{
+			failChance: 1,
+			function: 1,
+			legacyId: 1,
+			parentId: 1,
+			quality: 1,
+			type: 1,
+		}
+	).lean<
+		(ItemDefLike & {
+			_id: ObjectId;
+			failChance?: number | null;
+			parentId?: unknown;
+		})[]
+	>();
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
 	const byType = new Map<string, number>();
 	const consumables = new Map<string, number>();
+	const failChances = new Map<string, number>();
 	const passives = new Map<string, number>();
 	let used = 0;
 	let spoiler = false;
@@ -128,6 +143,10 @@ export async function loadInventorySection(
 		if (type === "Consumable" && !isCollectableTier(def)) {
 			const ref = itemRefOf(def);
 			consumables.set(ref, (consumables.get(ref) ?? 0) + g.n);
+			const failChance = failChanceOf(def);
+			if (failChance > 0) {
+				failChances.set(ref, failChance);
+			}
 		}
 		// A present does nothing until its owner unwraps it (#1351).
 		const working = g.n - g.wrapped;
@@ -139,6 +158,7 @@ export async function loadInventorySection(
 	return {
 		byType: sortedRecord(byType),
 		consumables: sortedRecord(consumables),
+		...(failChances.size > 0 ? { failChances: sortedRecord(failChances) } : {}),
 		maxSlots: Math.max(0, Math.trunc(Number(ctx.profile.maxSlots ?? 0))),
 		passives: sortedRecord(passives),
 		perks: { spoiler },

@@ -6,6 +6,7 @@ import { pieceOfId } from "@hype/contracts/flair-piece";
 import { isMadePieceId } from "@hype/contracts/flair-piece-id";
 import { isValidEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemEffectOf } from "@hype/contracts/item-effects";
+import { canFail, FAIL_CHANCE_MAX } from "@hype/contracts/item-fail-chance";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
 import {
@@ -197,6 +198,35 @@ function assertCollectable(check: EditCheck): void {
 	}
 }
 
+/** Only a consumable that is one effect in game can fail (#310), never one that pays out. */
+function assertFailChance(check: EditCheck): void {
+	const { after } = check;
+	if (!changed(check, "failChance", "function", "type")) {
+		return;
+	}
+	const { failChance } = after;
+	if (
+		!Number.isSafeInteger(failChance) ||
+		failChance < 0 ||
+		failChance > FAIL_CHANCE_MAX
+	) {
+		throw new StaffItemError(
+			400,
+			"ITEM_FAIL_CHANCE_INVALID",
+			`The fail chance is a whole number from 0 to ${FAIL_CHANCE_MAX}.`,
+			{ fields: ["failChance"] }
+		);
+	}
+	if (failChance > 0 && !canFail(after)) {
+		throw new StaffItemError(
+			400,
+			"ITEM_FAIL_CHANCE_NOT_ALLOWED",
+			"Only consumables that are one effect in game can fail. Items that give something or that players paid for never do. Set the fail chance to 0.",
+			{ fields: ["failChance"] }
+		);
+	}
+}
+
 /**
  * The function string of a kind picker choice, written by the server.
  * 400 when the kind is unknown; the result is checked like any function.
@@ -344,7 +374,7 @@ function reasonOf(check: EditCheck): string {
 			"REASON_REQUIRED",
 			check.creating
 				? "Say what the new item is for."
-				: "A change to the price, the sale, the function, the quality or the trade flags needs a reason."
+				: "A change to the price, the sale, the function, the fail chance, the quality or the trade flags needs a reason."
 		);
 	}
 	return reason;
@@ -359,6 +389,7 @@ export function checkEdit(check: EditCheck): EditVerdict {
 	assertIdentity(check);
 	assertFunction(check);
 	assertCollectable(check);
+	assertFailChance(check);
 	assertSlotAndLevels(check);
 	assertPrice(check);
 	assertSaleWindow(check);

@@ -194,6 +194,8 @@ export const shopItemSchema = z.object({
 	description: z.string(),
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect: z.string().nullable().optional(),
+	/** Percent of the uses that fail (item-fail-chance); left out at 0. */
+	failChance: z.number().int().optional(),
 	featured: z.boolean(),
 	id: z.string(),
 	image: z.string(),

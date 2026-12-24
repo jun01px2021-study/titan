@@ -47,8 +47,8 @@ import {
 	type RevealOptions,
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
+import { UseNotes } from "@/components/items/fail-chance";
 import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
-import { TypeExplanation } from "@/components/items/item-type-info";
 import { OwnershipLine } from "@/components/items/ownership-line";
 import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
 import { asKnown } from "@/components/items/present";
@@ -243,7 +243,7 @@ function ItemBody({
 				</p>
 			) : null}
 			<SoundPackNote item={preview.item} />
-			<TypeExplanation text={item.typeExplanation} />
+			<UseNotes item={item} />
 			<ItemPlaceLinks
 				copy={item.id}
 				itemId={item.itemId}

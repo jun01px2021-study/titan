@@ -332,19 +332,19 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 		Results_ShowFailure(client, status, code, pending.name, pending.func);
 		return;
 	}
-	if (result == null)
-	{
-		return;
-	}
-	if (!known)
+	if (!known && result != null)
 	{
 		Results_FromResult(client, result, pending);
+	}
+	if (result == null || FailChance_Fizzled(client, result, pending))
+	{
+		return;
 	}
 	bool serverSide = result.GetBool("serverSide");
 	char session[80];
 	TitanAPI_GetSessionId(client, session, sizeof(session));
 	bool sameSession = pending.session[0] == '\0' || StrEqual(session, pending.session);
-	bool delivered = sameSession && Results_ApplyEffect(client, pending, eventId);
+	bool delivered = sameSession && FailChance_StillUsable(client, pending.func) && Results_ApplyEffect(client, pending, eventId);
 	if (!delivered && !serverSide)
 	{
 		Results_Undelivered(client, eventId, pending.func);

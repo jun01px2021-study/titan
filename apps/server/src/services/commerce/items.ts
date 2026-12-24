@@ -1,6 +1,7 @@
 // Store item helpers: catalogue filters, prices and display formatting.
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import type { SaleRules } from "@hype/contracts/commerce";
+import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import {
 	itemLevelRange,
 	itemTypeExplanation,
@@ -20,6 +21,8 @@ import { LOOKALIKE_FUNCTION } from "./unsold-looks";
 export interface StoreItemLean {
 	_id: ObjectId;
 	description?: string | null;
+	/** Percent of the uses that fail (contracts/item-fail-chance). */
+	failChance?: number | null;
 	featured?: boolean | null;
 	function?: string | null;
 	image?: string | null;
@@ -231,6 +234,7 @@ export function serializeItem(item: StoreItemLean) {
 	const price = item.price ?? 0;
 	const sale = item.sale ?? 0;
 	const saleRules = saleRulesOf(item);
+	const failChance = failChanceOf(item);
 	return {
 		colouredName: colouredName(item),
 		description: cleanItemDescription(item.description),
@@ -239,6 +243,7 @@ export function serializeItem(item: StoreItemLean) {
 			publicEffectFunction(item) ??
 			titleColourCode(item) ??
 			tagColourCode(item),
+		...(failChance > 0 ? { failChance } : {}),
 		featured: Boolean(item.featured),
 		id: String(item._id),
 		image: item.image ?? "",

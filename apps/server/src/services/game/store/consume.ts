@@ -14,7 +14,9 @@
 // on for the session (#1681, ./spells). MvM-only items are refused off MvM
 // (#1074, ./mvm-items). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
-// plugin emits `store.consume.undelivered` and the unit is refunded once.
+// plugin emits `store.consume.undelivered` and the unit is refunded once. An
+// effect that staff gave a chance to fail (#310, ./fizzle) is rolled here: a
+// failed use is spent, has `fizzled` in its result and is never refunded.
 import { plainText } from "@hype/contracts/colour-codes";
 import { PINATA_FUNCTION } from "@hype/contracts/pinata";
 import { pluralName } from "@hype/contracts/plural";
@@ -70,6 +72,7 @@ import {
 	startPartyPack,
 	unhangPinata,
 } from "../economy";
+import { rollFizzle } from "./fizzle";
 import { aimGiftapult, fireGiftapult, type GiftapultShot } from "./giftapult";
 import { grantToServer } from "./grants";
 import {
@@ -180,8 +183,10 @@ export async function applyConsume(
 		ctx.touch(owner.steamId, "loadout");
 	}
 	ctx.touch(owner.steamId, "inventory");
+	const fizzled = rollFizzle(item, payload.failChance);
 
 	return {
+		...(fizzled ? { fizzled } : {}),
 		grants: await consumeGrants(ctx, owner, fn, {
 			giftapult,
 			heldUntil,
@@ -302,7 +307,7 @@ export async function applyUndelivered(
 	) {
 		ctx.reject("CONSUME_NOT_FOUND", "Unknown consume event");
 	}
-	if (consume.result.serverSide) {
+	if (consume.result.serverSide || consume.result.fizzled) {
 		ctx.reject("NOT_REFUNDABLE", "This consumable cannot be refunded");
 	}
 	const appliedAt = consume.appliedAt?.getTime() ?? 0;

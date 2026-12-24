@@ -19,6 +19,7 @@ export const BASE: StaffItemValues = {
 /** A different, valid value for each field. */
 export const OTHER: StaffItemValues = {
 	description: "New text",
+	failChance: 25,
 	featured: true,
 	function: "Item_Refund",
 	image: "images/items/new.png",
@@ -46,6 +47,13 @@ export function singleChange(field: StaffItemFieldKey): {
 	set: Partial<StaffItemValues>;
 } {
 	const set = { [field]: OTHER[field] } as Partial<StaffItemValues>;
+	if (field === "failChance") {
+		// Only a consumable that is an effect in game can fail.
+		return {
+			before: { ...BASE, function: "Item_Nuke", type: "Consumable" },
+			set,
+		};
+	}
 	if (field === "loadoutSlot") {
 		// Slot 6 takes battle calls only.
 		return { before: { ...BASE, type: "Battle Call" }, set };

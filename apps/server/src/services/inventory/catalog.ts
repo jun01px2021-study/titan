@@ -3,6 +3,7 @@
 // load_collection.php, slot_item.php, load_inventory_item.php).
 import { colouredName } from "@hype/contracts/colour-codes";
 import type { ItemDef } from "@hype/contracts/inventory";
+import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import {
 	itemLevelRange,
 	itemTypeExplanation,
@@ -338,6 +339,8 @@ export const cleanDescription = (desc: string | null | undefined): string =>
 export interface StoreItemLike {
 	_id: unknown;
 	description?: string | null;
+	/** Percent of the uses that fail (contracts/item-fail-chance). */
+	failChance?: number | null;
 	function?: string | null;
 	image?: string | null;
 	/** The staff switches; missing means allowed (../market/tradable.ts). */
@@ -363,9 +366,11 @@ export type ItemDefView = ItemDef;
 /** Public view of a store item definition (names cleaned; render as text). */
 export function toItemDefView(item: StoreItemLike): ItemDefView {
 	const type = item.type ?? "Miscellaneous";
+	const failChance = failChanceOf(item);
 	return {
 		colouredName: colouredName(item),
 		description: cleanDescription(item.description),
+		...(failChance > 0 ? { failChance } : {}),
 		function: item.function ?? "",
 		image: resolveItemImage(item.image),
 		itemId: String(item._id),

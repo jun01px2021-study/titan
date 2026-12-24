@@ -20,6 +20,8 @@ export interface ShopItem {
 	description: string;
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect?: string | null;
+	/** Percent of the uses that fail; left out at 0. */
+	failChance?: number;
 	featured: boolean;
 	id: string;
 	image: string;

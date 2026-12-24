@@ -1,5 +1,6 @@
 "use client";
 
+import { canFail, FAIL_CHANCE_MAX } from "@hype/contracts/item-fail-chance";
 import { itemTypeStaffName } from "@hype/contracts/item-type-names";
 import { ITEM_KIND_BY_ID } from "@hype/contracts/staff-item-kinds";
 import {
@@ -12,7 +13,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
 
-import { EditorField, EditorGroup, fieldId } from "./editor-inputs";
+import { EditorField, EditorGroup, fieldId, NumberBox } from "./editor-inputs";
 import { FunctionPicker } from "./function-picker";
 import { ImageField } from "./image-field";
 import { TypeExplanation } from "./type-explanation";
@@ -133,6 +134,8 @@ export function LooksGroup({ form }: GroupProps) {
 
 /** What it does: the kind picker and the kind's inputs. */
 export function FunctionGroup({ form, isRoot, meta }: GroupProps) {
+	const { values } = form;
+	const failLocked = !canEditStaffItemField("failChance", isRoot);
 	return (
 		<EditorGroup group="function">
 			<FunctionPicker
@@ -141,6 +144,18 @@ export function FunctionGroup({ form, isRoot, meta }: GroupProps) {
 				locked={!canEditStaffItemField("function", isRoot)}
 				meta={meta}
 			/>
+			{canFail(values) || values.failChance > 0 ? (
+				<EditorField field="failChance" locked={failLocked}>
+					<NumberBox
+						disabled={failLocked}
+						id={fieldId("failChance")}
+						max={FAIL_CHANCE_MAX}
+						onChange={(next) => form.set("failChance", next)}
+						suffix="%"
+						value={values.failChance}
+					/>
+				</EditorField>
+			) : null}
 		</EditorGroup>
 	);
 }

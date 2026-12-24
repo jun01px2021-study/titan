@@ -335,3 +335,42 @@ describe("price, confirmations and reason", () => {
 		).toBe("400 REASON_REQUIRED");
 	});
 });
+
+describe("fail chance", () => {
+	const NUKE = { ...BASE, function: "Item_Nuke", type: "Consumable" };
+	const set = (before: StaffItemValues, values: Partial<StaffItemValues>) =>
+		codeOf(() => attempt({ before, set: values }));
+
+	test("a new item never fails", () => {
+		expect(STAFF_ITEM_DEFAULTS.failChance).toBe(0);
+	});
+
+	test("is a whole number from 0 to 100", () => {
+		expect(set(NUKE, { failChance: 1 })).toBe("ok");
+		expect(set(NUKE, { failChance: 100 })).toBe("ok");
+		expect(set({ ...NUKE, failChance: 5 }, { failChance: 0 })).toBe("ok");
+		for (const failChance of [-1, 101, 2.5, Number.NaN]) {
+			expect(set(NUKE, { failChance })).toBe("400 ITEM_FAIL_CHANCE_INVALID");
+		}
+	});
+
+	test("is refused on everything that is not an effect in game", () => {
+		for (const [type, fn] of [
+			["Consumable", "Item_GoldenKey"],
+			["Consumable", "Item_StackOfChests"],
+			["Chest", "Chest"],
+			["Miscellaneous", "Item_Gift25"],
+			["Miscellaneous", "Item_EXPPack500"],
+		] as const) {
+			expect(set({ ...BASE, function: fn, type }, { failChance: 5 })).toBe(
+				"400 ITEM_FAIL_CHANCE_NOT_ALLOWED"
+			);
+		}
+	});
+
+	test("does not stay on an item that becomes something else", () => {
+		expect(
+			set({ ...NUKE, failChance: 5 }, { function: "Item_GoldenKey" })
+		).toBe("400 ITEM_FAIL_CHANCE_NOT_ALLOWED");
+	});
+});

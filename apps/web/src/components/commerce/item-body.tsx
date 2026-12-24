@@ -30,13 +30,11 @@ import { AmountControl } from "@/components/core/amount-control";
 import { Credits } from "@/components/core/num";
 import { TryThemeButton } from "@/components/flair/try-theme-button";
 import { ItemTagShopNote } from "@/components/item-tags/item-tag-shop-note";
+import { FailChanceBadge, UseNotes } from "@/components/items/fail-chance";
 import { ItemName } from "@/components/items/item-name";
 import { ItemNumberLines } from "@/components/items/item-numbers";
 import { ItemTile } from "@/components/items/item-tile";
-import {
-	itemKindLabel,
-	TypeExplanation,
-} from "@/components/items/item-type-info";
+import { itemKindLabel } from "@/components/items/item-type-info";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { WindowItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
@@ -94,6 +92,7 @@ function ItemHeading({
 			<QualityTag quality={item.quality} />
 			<span className="text-xs">{itemKindLabel(item)}</span>
 			<MvmOnlyBadge item={item} />
+			<FailChanceBadge item={item} />
 			<SaleRuleBadges rules={item.saleRules} />
 			<OwnedCount className="text-xs" itemId={item.id} />
 		</div>
@@ -193,7 +192,7 @@ export function ItemBody({
 			<ItemTagShopNote type={item.type} />
 			<StrangeShopNote type={item.type} />
 			<EggOddsNote type={item.type} />
-			<TypeExplanation text={item.typeExplanation} />
+			<UseNotes item={item} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">
 					Each copy rolls its own level between {item.levelRange.min} and{" "}

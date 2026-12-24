@@ -22,7 +22,8 @@ void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = ""
 		LogError("titan-api is not loaded; consumables are disabled.");
 		return;
 	}
-	bool serverSide = Results_WaitsForResult(g_sSlotFunction[client][index]); // the Cash Pack waits too
+	int failChance = FailChance_Agreed(client, g_sSlotRef[client][index]); // #310
+	bool serverSide = failChance > 0 || Results_WaitsForResult(g_sSlotFunction[client][index]); // the Cash Pack waits too
 	if (serverSide && !TitanAPI_IsOnline())
 	{
 		Cons_Refuse(client, g_sSlotFunction[client][index], true, "offline", "This item is opened by the titan.tf service, which this server cannot reach right now. The item was not consumed; try again in a minute.");
@@ -36,6 +37,10 @@ void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = ""
 	JSONObject payload = new JSONObject();
 	payload.SetString("itemRef", g_sSlotRef[client][index]);
 	payload.SetInt("slot", Slots_WireSlot(slot));
+	if (failChance > 0)
+	{
+		payload.SetInt("failChance", failChance); // the server decides, never with more than this
+	}
 	if (StrEqual(choice, SPELLS_REPLACE))
 	{
 		payload.SetBool("replace", true); // #1681: the player agreed to end the spell that is on

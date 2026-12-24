@@ -20,6 +20,8 @@ export interface ItemDef {
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
 	colouredName?: string;
 	description: string;
+	/** Percent of the uses that fail (./item-fail-chance); left out at 0. */
+	failChance?: number;
 	function: string;
 	image: string;
 	itemId: string;

@@ -4,7 +4,7 @@
 void SlotsMenu_Show(int client)
 {
 	Panel panel = TitanMenu_Page("Consumables");
-	char line[160], row[49]; // eight rows of 48 bytes fit in the 511 bytes of a panel
+	char line[160], suffix[16], row[49]; // eight rows of 48 bytes fit in the 511 bytes of a panel
 	bool alive = IsPlayerAlive(client);
 	int equipped = 0;
 	for (int i = 0; i < CONS_SLOTS; i++)
@@ -17,7 +17,14 @@ void SlotsMenu_Show(int client)
 		equipped++;
 		Format(line, sizeof(line), "%s %s", g_sSlotQuality[client][i], g_sSlotName[client][i]);
 		Titan_RemoveHexColors(line, sizeof(line));
-		TitanMenu_Fit(row, sizeof(row), line);
+		int failChance = FailChance_Of(client, g_sSlotRef[client][i]);
+		suffix[0] = '\0';
+		if (failChance > 0)
+		{
+			Format(suffix, sizeof(suffix), " (%d%% fail)", failChance);
+		}
+		TitanMenu_Fit(row, sizeof(row) - strlen(suffix), line, TITAN_MENU_WIDTH - strlen(suffix));
+		StrCat(row, sizeof(row), suffix);
 		bool dead = StrEqual(g_sSlotFunction[client][i], "Item_Reanimate") || Slender_WorksDead(g_sSlotFunction[client][i]);
 		panel.DrawItem(row, alive || dead ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}

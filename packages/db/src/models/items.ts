@@ -50,6 +50,7 @@ const storeItemSchema = new Schema(
 				typeof value === "string" ? normalizeItemDescription(value) : value,
 			type: String,
 		},
+		failChance: { default: 0, max: 100, min: 0, type: Number }, // percent of uses that fail (contracts/item-fail-chance, #310)
 		featured: { default: false, type: Boolean }, // featured
 		function: { default: "", type: String }, // item_function (Chest, Item_Gift<N>, ...)
 		image: { default: "", type: String }, // item_image (relative asset path; 'random' special)

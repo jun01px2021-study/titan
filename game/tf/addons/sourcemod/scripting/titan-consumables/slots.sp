@@ -206,7 +206,7 @@ bool Slots_Spawns(const char[] fn)
  * Legacy gating of T_Item_Comsumable, in the legacy order. Every refusal tells
  * the player why and is logged (#39); "rule" = a game rule, "fault" = ours.
  */
-static bool Slots_CheckUsable(int client, const char[] fn)
+bool Slots_CheckUsable(int client, const char[] fn)
 {
 	bool boss = Gamemode_IsBossMode();
 	bool reanimate = StrEqual(fn, "Item_Reanimate");
@@ -375,6 +375,10 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	if (!Slots_CheckUsable(client, g_sSlotFunction[client][index]))
 	{
 		return;
+	}
+	if (!FailChance_Shown(client, slot))
+	{
+		return; // #310: told the chance to fail, the next use goes on
 	}
 	if (Slots_OpenChoice(client, slot, g_sSlotFunction[client][index]))
 	{

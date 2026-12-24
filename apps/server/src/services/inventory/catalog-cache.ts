@@ -47,6 +47,7 @@ async function load(at: number): Promise<Snapshot> {
 		{},
 		{
 			description: 1,
+			failChance: 1,
 			function: 1,
 			image: 1,
 			isGiftable: 1,

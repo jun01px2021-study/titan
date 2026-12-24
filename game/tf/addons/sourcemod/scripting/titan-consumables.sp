@@ -116,6 +116,7 @@
 #include "titan-consumables/slots_menu.sp"
 #include "titan-consumables/slots_rules.sp"
 #include "titan-consumables/slots_emit.sp"
+#include "titan-consumables/failchance.sp"
 #include "titan-consumables/aoe.sp"
 #include "titan-consumables/player.sp"
 #include "titan-consumables/disguise.sp"
@@ -353,6 +354,7 @@ public void OnClientDisconnect(int client)
 	PlayerBoss_ResetClient(client);
 	Summon_ResetClient(client);
 	Spells_ResetClient(client);
+	FailChance_ResetClient(client);
 	Slots_ResetClient(client);
 }
 

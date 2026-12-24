@@ -20,6 +20,8 @@
 // written and read) is ./staff-item-kinds, re-exported below so this module is
 // the one entry point for both. Pure data and functions, no zod.
 
+import { FAIL_CHANCE_MAX } from "./item-fail-chance";
+
 export * from "./staff-item-kinds";
 
 export type StaffItemFieldGroup =
@@ -44,6 +46,8 @@ export type StaffItemFieldType =
 /** The editable values of a store item, exactly as stored. */
 export interface StaffItemValues {
 	description: string;
+	/** Percent of the uses that fail; 0 never fails (./item-fail-chance). */
+	failChance: number;
 	featured: boolean;
 	function: string;
 	image: string;
@@ -176,6 +180,17 @@ export const STAFF_ITEM_FIELDS: readonly StaffItemFieldDef[] = [
 		needsReason: true,
 		ownedConfirm: true,
 		type: "function",
+	},
+	{
+		group: "function",
+		help: "How often a use fails, in percent. A failed use does nothing and still uses up the item. Players see the chance before they use it. 0 to never fail. Only for consumables that are one effect in game.",
+		key: "failChance",
+		label: "Fail chance",
+		max: FAIL_CHANCE_MAX,
+		minRole: "root",
+		needsReason: true,
+		ownedConfirm: true,
+		type: "integer",
 	},
 	{
 		group: "slot",
@@ -355,6 +370,7 @@ export const STAFF_ITEM_GROUPS: readonly {
  */
 export const STAFF_ITEM_DEFAULTS: StaffItemValues = {
 	description: "",
+	failChance: 0,
 	featured: false,
 	function: "",
 	image: "",

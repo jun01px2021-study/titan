@@ -1,5 +1,6 @@
 import { Badge } from "@hype/ui/components/badge";
 import { BookCheckIcon } from "lucide-react";
+import { FailChanceBadge } from "@/components/items/fail-chance";
 import { GiftGlyph } from "@/components/items/gift-badge";
 import { giftLine } from "@/components/items/gift-line";
 import { itemKindLabel } from "@/components/items/item-type-info";
@@ -18,6 +19,7 @@ export function InspectBadges({ item }: { item: InventoryRow }) {
 		<>
 			<Badge variant="outline">{itemKindLabel(item)}</Badge>
 			<MvmOnlyBadge item={item} />
+			<FailChanceBadge item={item} />
 			{item.limited ? <Badge>Limited</Badge> : null}
 			{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
 			{(places?.book?.collected ?? item.inBook) ? (
