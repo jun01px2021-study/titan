@@ -5,7 +5,8 @@
 // (it rolls one at each spawn). The drop is the weapon's own model at the size
 // it had on the legend (#1422), turning. A glow in the colour of
 // its rarity (#1656), a marker and a chat line (weapon-names.sp) are for the
-// players who can take it (titan/ground-weapon, #1454); its name over it is for everyone near (#1661). The first human
+// players who can take it (titan/ground-weapon, #1454); its name over it is for
+// everyone near (#1661). The first human
 // of the legend's class, on either team, who presses the pickup key at it takes
 // it with the exact stats it had on the legend (weapon-pickup.sp, weapon-hold.sp); walking
 // over it does nothing (#1348). A weapon a player let go of (weapon-letgo.sp,

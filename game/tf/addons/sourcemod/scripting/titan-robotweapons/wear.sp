@@ -1,19 +1,18 @@
 // titan-robotweapons: how the custom weapons in a player's hands wear down
 // (hold.sp has the robot weapon they took, loadout.sp the ones of their Titan
 // loadout, copies.sp the wear the inventory saves, #1599), and their name on the
-// screen. A shot or a hit costs 1 durability (at most one per ROBOTHOLD_USE_GAP
-// seconds, so a minigun or flamethrower does not burn through it), and holding it
-// out costs 1 every ROBOTHOLD_ACTIVE_SECONDS. A switch to one writes its name with
+// screen. Shots and hits count (at most one per ROBOTHOLD_USE_GAP seconds, so a
+// minigun or flamethrower does not burn through it), and so do the seconds it is
+// out: every ROBOTWEAPON_LASTS uses and every ROBOTWEAPON_WEAR_SECONDS cost 1
+// durability (pure.sp, #1843). A switch to one writes its name with
 // the durability left (#1661, titan/weapon-name); chat warns at 25% and 10%. At
 // zero it breaks. A Legend's weapon from the loadout (maxDurability 0) never wears.
 
 #define ROBOTHOLD_USE_GAP         0.25
-#define ROBOTHOLD_ACTIVE_SECONDS  5
 /** The server log gets a player's switch to a custom weapon at most this often. */
 #define ROBOTHOLD_NAME_LOG        120.0
 
 static float s_fLastUse[MAXPLAYERS + 1];
-static int s_iActiveSeconds[MAXPLAYERS + 1];
 /* When the log may have the next switch of this player. */
 static float s_fNameLog[MAXPLAYERS + 1];
 
@@ -22,34 +21,33 @@ void Hold_WearStart()
 	CreateTimer(1.0, Timer_RobotHoldSecond, _, TIMER_REPEAT);
 }
 
-/** The player just took the weapon: the time held out counts from now. */
-void Hold_StartWear(int client)
-{
-	s_iActiveSeconds[client] = 0;
-}
-
-/** The player's custom weapon `which` (RobotWeapons_Which) wears by `amount`. */
-static void Wear_By(int client, int which, int amount)
+/** The player's custom weapon `which` (RobotWeapons_Which) was used (a shot or a hit), or was out one more second. */
+static void Wear_Count(int client, int which, bool use)
 {
 	if (which >= ROBOTWEAPON_HELD)
 	{
-		Wear_Item(client, g_Held[TitanFound_At(client, which - ROBOTWEAPON_HELD)], amount);
+		Wear_Item(client, g_Held[TitanFound_At(client, which - ROBOTWEAPON_HELD)], use);
 	}
 	else
 	{
-		Wear_Item(client, g_Given[client * ROBOTLOADOUT_SLOTS + which], amount);
+		Wear_Item(client, g_Given[client * ROBOTLOADOUT_SLOTS + which], use);
 	}
 }
 
-/** The weapon wears by `amount`; it breaks at zero. */
-static void Wear_Item(int client, RobotWeaponItem item, int amount)
+/** One use or second more for the weapon: when that costs durability it wears, and it breaks at zero. */
+static void Wear_Item(int client, RobotWeaponItem item, bool use)
 {
 	if (item.maxDurability <= 0 || item.durability <= 0)
 	{
 		return; // it never wears, or it breaks in the next frame
 	}
+	int cost = use ? RobotWeapon_CountUse(item) : RobotWeapon_CountSecond(item);
+	if (cost == 0)
+	{
+		return;
+	}
 	int before = RobotWeapon_Percent(item.durability, item.maxDurability);
-	item.durability = Copies_Wear(client, item, amount);
+	item.durability = Copies_Wear(client, item, cost);
 	if (item.durability <= 0)
 	{
 		// Not now: a shot or a hit can be what wore it out, and TF2 is still
@@ -77,14 +75,14 @@ static void Wear_Item(int client, RobotWeaponItem item, int amount)
 	}
 }
 
-/** Use (a shot or a hit) wears the weapon, at most once per ROBOTHOLD_USE_GAP. */
+/** Use (a shot or a hit) counts for the weapon, at most once per ROBOTHOLD_USE_GAP. */
 static void Wear_Use(int client, int which)
 {
 	float now = GetGameTime();
 	if (now - s_fLastUse[client] >= ROBOTHOLD_USE_GAP)
 	{
 		s_fLastUse[client] = now;
-		Wear_By(client, which, 1);
+		Wear_Count(client, which, true);
 	}
 }
 
@@ -126,17 +124,16 @@ public void Hold_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast
 	}
 }
 
-/** Holding it out wears it too: 1 every ROBOTHOLD_ACTIVE_SECONDS. */
+/** Holding it out wears it too. */
 public Action Timer_RobotHoldSecond(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		RobotWeaponItem item;
 		int which = Wear_Out(client, item);
-		if (which != -1 && ++s_iActiveSeconds[client] >= ROBOTHOLD_ACTIVE_SECONDS)
+		if (which != -1)
 		{
-			s_iActiveSeconds[client] = 0;
-			Wear_By(client, which, 1);
+			Wear_Count(client, which, false);
 		}
 	}
 	return Plugin_Continue;

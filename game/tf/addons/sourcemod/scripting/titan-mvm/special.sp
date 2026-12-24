@@ -24,11 +24,19 @@ void Special_CreateNatives()
 	CreateNative("TitanMvm_IsForcedRobot", Native_IsForcedRobot);
 	CreateNative("TitanMvm_MarkTestRun", Native_MarkTestRun);
 	CreateNative("TitanMvm_SpecialRobotsHere", Native_SpecialRobotsHere);
+	CreateNative("TitanMvm_RobotKind", Native_RobotKind);
 }
 
 public any Native_IsForcedRobot(Handle plugin, int numParams)
 {
 	return Special_IsForced(GetNativeCell(1));
+}
+
+/** include/titan/robot-kind.inc: how the robot is charged now. */
+public any Native_RobotKind(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return client >= 1 && client <= MaxClients ? g_iChargeTier[client] : CHARGE_NONE;
 }
 
 public any Native_MarkTestRun(Handle plugin, int numParams)

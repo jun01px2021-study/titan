@@ -2,7 +2,8 @@
 // robots drop, durability, the name with the wear and pickup. Of the wear of weapons in the
 // inventory (titan-robotweapons/copy-rules.sp, #1599). And of the rules shared with
 // titan-legends (titan/found-weapon-rules): reach, one weapon per slot (#1682),
-// slots, stats, tiers and names.
+// slots, stats, tiers and names. What charged robots drop (kind-rules.sp, #1830) is in
+// robotweapons-kinds.sp.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -12,7 +13,9 @@
 #include "../titan-robotweapons/pure.sp"
 #include "../titan-robotweapons/copy-rules.sp"
 #include "../titan-robotweapons/pvp-rules.sp"
+#include "../titan-robotweapons/kind-rules.sp"
 #include "robotweapons-found.sp"
+#include "robotweapons-kinds.sp"
 #include "robotweapons-place.sp"
 #include "robotweapons-pvp.sp"
 #include <titan/letgo-rules>
@@ -34,6 +37,7 @@ public void OnPluginStart()
 	Tests_Run("RobotWeapon_ScaleOf", Test_ScaleOf);
 	Tests_Run("RobotWeapon_Durability", Test_Durability);
 	Tests_Run("RobotWeapon_Label", Test_Label);
+	Tests_Run("a weapon lasts twice as long", Test_Lasts);
 	Tests_Run("RobotWeapon_WarningCrossed", Test_Warning);
 	Tests_Run("RobotWeapon_IsHoldable", Test_IsHoldable);
 	Tests_Run("RobotWeapon_CanPick", Test_CanPick);
@@ -66,6 +70,12 @@ public void OnPluginStart()
 	Tests_Run("where loadout weapons are off", Test_PvpOff);
 	Tests_Run("Pvp_Limit", Test_PvpLimits);
 	Tests_Run("no one-shot the stock weapon has not", Test_PvpOneShot);
+	Tests_Run("the kinds are titan-mvm's", Test_KindNames);
+	Tests_Run("the drop chance of each kind", Test_KindChances);
+	Tests_Run("the tier shares of each kind", Test_KindShares);
+	Tests_Run("RobotKind_Owner", Test_KindOwner);
+	Tests_Run("RobotKind_Gild", Test_KindGold);
+	Tests_Run("which weapon makes room", Test_DropReplace);
 	Tests_End();
 }
 
@@ -101,18 +111,6 @@ void Test_Durability()
 	AssertEq("almost gone shows 1", RobotWeapon_Percent(1, 900), 1);
 	AssertEq("gone", RobotWeapon_Percent(0, 400), 0);
 	AssertEq("no max", RobotWeapon_Percent(5, 0), 0);
-}
-
-/** What a custom weapon is called wherever it is seen (#1661). */
-void Test_Label()
-{
-	char label[ROBOTWEAPON_LABEL_BYTES];
-	RobotWeapon_Label("Soldier's Rocket Launcher", 320, 400, label, sizeof(label));
-	AssertStrEq("the name with the wear", label, "Soldier's Rocket Launcher (80%)");
-	RobotWeapon_Label("Soldier's Rocket Launcher", 1, 400, label, sizeof(label));
-	AssertStrEq("almost broken", label, "Soldier's Rocket Launcher (1%)");
-	RobotWeapon_Label("Captain Crocket's Rocket Launcher", 0, 0, label, sizeof(label));
-	AssertStrEq("a Legend's weapon never wears", label, "Captain Crocket's Rocket Launcher");
 }
 
 void Test_Warning()
@@ -389,7 +387,7 @@ void Test_AddLook()
 	AssertTrue("the sheen", values[2] == 7.0);
 	AssertFalse("damage is no look", TitanFound_IsLook(2));
 	AssertEq("never past the end", TitanFound_AddLook(attrs, values, 3, sizeof(attrs), 7), 3);
-	AssertTrue("all TF2 names of one weapon fit, and the looks", TITAN_FOUND_LISTED + 2 <= TITAN_FOUND_ATTRS_MAX);
+	AssertTrue("all TF2 names of one weapon fit, the looks and the gold", TITAN_FOUND_LISTED + 3 <= TITAN_FOUND_ATTRS_MAX);
 }
 
 /** 70% base, 20% mythic, 10% exotic (#1656). */

@@ -1,14 +1,16 @@
 // titan-robotweapons: the weapon a killed robot drops (#894). On a robot's
 // death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
-// decides, and a second one its tier (#1656); the weapon it held (the active one, else its first holdable one)
-// lies where it fell: its stock model turning (a giant's at the giant's size,
-// #1422), its name with its wear over it for everyone near (#1661). A glow in the colour of its rarity, a marker and a chat line are for the
-// players who can take it (titan/ground-weapon, #1454). The first RED human of
+// and kind (kinds.sp, #1830) decides, and a second one its tier (#1656). The weapon
+// it held (the active one, else its first holdable one: drop-item.sp) lies where it
+// fell: its stock model turning (a giant's at the giant's size, #1422), its name
+// with its wear over it for everyone near (#1661). A glow in the colour of its
+// rarity, a marker and a chat line are for the players who can take it
+// (titan/ground-weapon, #1454). The first RED human of
 // the robot's class who presses the pickup key at it takes it (pickup.sp,
 // hold.sp); walking over it does nothing (#1348). A weapon a player let go of
 // (letgo.sp, #1468) lies here the same way. A drop nobody takes vanishes
 // after titan_robotweapons_lifetime seconds; at most ROBOTWEAPON_DROPS_MAX lie
-// around at once (a new one replaces the oldest).
+// around at once (a new one replaces the weakest, but none that is rarer).
 // Root-only `sm_robotweapon` drops a copy of a player's active weapon in front
 // of them as if a robot or giant had it, for a test.
 
@@ -32,8 +34,6 @@ enum struct RobotDrop
 
 static RobotDrop s_Drops[ROBOTWEAPON_DROPS_MAX];
 static Handle s_hTick;
-/** The log says once that the stats of a weapon can not be read. */
-static bool s_bNoStats;
 
 void Drop_Start()
 {
@@ -68,115 +68,42 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 	{
 		return Plugin_Continue;
 	}
-	char robot[MAX_NAME_LENGTH];
+	int kind = Titan_RobotKind(victim); // titan-mvm takes the charge off after this hook
+	char robot[MAX_NAME_LENGTH], owner[MAX_NAME_LENGTH + 16];
 	GetClientName(victim, robot, sizeof(robot));
-	RobotWeaponSource source = RobotWeapon_SourceOf(IsFakeClient(victim), Titan_IsGiant(victim), Titan_IsBusterModel(victim), robot);
-	float chance = RobotWeapon_Chance(source, g_cvChance.FloatValue, g_cvGiantChance.FloatValue);
+	RobotWeaponSource source = RobotWeapon_SourceOf(IsFakeClient(victim), Kinds_IsGiant(victim, kind), Titan_IsBusterModel(victim), robot);
+	float chance = Kinds_Chance(source, kind);
 	if (chance <= 0.0 || GetURandomFloat() >= chance)
 	{
 		return Plugin_Continue;
 	}
+	RobotKind_Owner(kind, robot, owner, sizeof(owner));
 	RobotWeaponItem item;
-	if (!Drop_ItemOf(victim, source, robot, item))
+	if (!Drop_ItemOf(victim, source, owner, item))
 	{
 		return Plugin_Continue;
 	}
 	item.scale = RobotWeapon_ScaleOf(source, GetEntPropFloat(victim, Prop_Send, "m_flModelScale"));
-	item.tier = TitanFound_RollTier();
+	item.tier = Kinds_RollTier(kind);
 	RobotWeapon_SetRarity(item);
+	RobotKind_Gild(kind, item);
 	TitanFound_ReadRobot(victim, item.robot);
+	strcopy(item.robot.name, sizeof(TitanWeaponRobot::name), owner);
+	TitanFound_CleanName(item.robot.name);
+	if (Drop_Place(item, false) == -1)
+	{
+		LogMessage("robot weapon not dropped: %s, every weapon on the ground is rarer", item.title);
+		return Plugin_Continue;
+	}
 	float origin[3];
 	GetClientAbsOrigin(victim, origin);
 	int drop = Drop_Spawn(origin, item);
 	if (drop != -1)
 	{
-		char label[ROBOTWEAPON_LABEL_BYTES], tier[8], rarity[16];
-		Drop_Label(drop, label, sizeof(label));
-		TitanFound_TierName(s_Drops[drop].item.tier, tier, sizeof(tier));
-		TitanRarity_Name(s_Drops[drop].item.rarity, rarity, sizeof(rarity));
-		LogMessage("robot weapon dropped: %s, tier %s, rarity %s, name over it %s, robot health %d, size %.2f, %d attribute(s)", label,
-			tier, rarity, TitanGround_HasName(drop) ? "yes" : "NO (no entity room)", s_Drops[drop].item.robot.health, s_Drops[drop].item.robot.scale, s_Drops[drop].item.robot.attrCount);
-		Drop_Announce(drop, 0);
+		Kinds_LogDrop(s_Drops[drop].item, kind, TitanGround_HasName(drop));
+		Drop_Announce(drop, 0, kind);
 	}
 	return Plugin_Continue;
-}
-
-/**
- * The robot's weapon to drop (the active one, else the first of slots 0-2 a
- * player can hold, with a model) as an item with its stats and its model on
- * the ground; false for none.
- */
-static bool Drop_ItemOf(int robot, RobotWeaponSource source, const char[] robotName, RobotWeaponItem item)
-{
-	int active = GetEntPropEnt(robot, Prop_Send, "m_hActiveWeapon");
-	for (int i = -1; i <= 2; i++)
-	{
-		int weapon = i == -1 ? active : GetPlayerWeaponSlot(robot, i);
-		if (weapon <= MaxClients || !IsValidEntity(weapon) || !Drop_WorldModel(weapon, item.model, sizeof(RobotWeaponItem::model)))
-		{
-			continue;
-		}
-		for (int s = 0; s <= 2; s++)
-		{
-			if (GetPlayerWeaponSlot(robot, s) == weapon && Drop_Fill(weapon, s, robot, source, robotName, item))
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-/** Fill `item` from a weapon entity: what it is, its exact stats, full durability. */
-static bool Drop_Fill(int weapon, int slot, int owner, RobotWeaponSource source, const char[] robotName, RobotWeaponItem item)
-{
-	if (!GetEntityClassname(weapon, item.classname, sizeof(item.classname)) || !RobotWeapon_IsHoldable(item.classname)
-		|| !HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"))
-	{
-		return false;
-	}
-	item.defindex = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
-	item.slot = slot;
-	item.classType = view_as<int>(TF2_GetPlayerClass(owner));
-	item.source = source;
-	item.maxDurability = RobotWeapon_MaxDurability(source);
-	item.durability = item.maxDurability;
-	char kind[32];
-	TitanFound_KindName(item.classname, kind, sizeof(kind));
-	TitanFound_Title(robotName, kind, item.title, sizeof(item.title));
-
-	int stats = TitanFound_ReadStats(weapon, item.attrs, item.values, TITAN_FOUND_ATTRS_MAX - 2);
-	if (stats < 0)
-	{
-		if (!s_bNoStats)
-		{
-			s_bNoStats = true;
-			LogError("titan-robotweapons: tf_econ_data is missing, so no robot drops its weapon");
-		}
-		return false;
-	}
-	item.attrCount = TitanFound_AddLook(item.attrs, item.values, stats, TITAN_FOUND_ATTRS_MAX, RobotWeapon_Sheen(source));
-	return true;
-}
-
-/** The weapon's model on the ground: its world model, else its own model. */
-static bool Drop_WorldModel(int weapon, char[] model, int maxlen)
-{
-	model[0] = '\0';
-	if (HasEntProp(weapon, Prop_Send, "m_iWorldModelIndex"))
-	{
-		int index = GetEntProp(weapon, Prop_Send, "m_iWorldModelIndex");
-		int table = FindStringTable("modelprecache");
-		if (index > 0 && table != INVALID_STRING_TABLE)
-		{
-			ReadStringTable(table, index, model, maxlen);
-		}
-	}
-	if (StrContains(model, ".mdl") == -1)
-	{
-		GetEntPropString(weapon, Prop_Data, "m_ModelName", model, maxlen);
-	}
-	return StrContains(model, ".mdl") != -1;
 }
 
 /**
@@ -248,7 +175,7 @@ bool Drop_LetGo(int client, const float origin[3], RobotWeaponItem item)
 	Drop_Label(i, label, sizeof(label));
 	LogMessage("robot weapon dropped by \"%L\": %s, durability %d/%d, name over it %s", client, label,
 		s_Drops[i].item.durability, s_Drops[i].item.maxDurability, TitanGround_HasName(i) ? "yes" : "NO (no entity room)");
-	Drop_Announce(i, client);
+	Drop_Announce(i, client, TITAN_KIND_NONE);
 	return true;
 }
 
@@ -264,7 +191,7 @@ static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 	{
 		return -1;
 	}
-	int i = Drop_FreeSlot();
+	int i = Drop_Place(item, true);
 	Drop_Clear(i);
 	PrecacheModel(item.model);
 	char target[48];
@@ -273,6 +200,12 @@ static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 	DispatchKeyValue(prop, "model", item.model);
 	DispatchKeyValue(prop, "solid", "0");
 	DispatchKeyValue(prop, "disableshadows", "1");
+	if (TitanFound_IsGold(item.attrs, item.values, item.attrCount))
+	{
+		char skin[8];
+		IntToString(Titan_GoldSkin(item.model), skin, sizeof(skin));
+		DispatchKeyValue(prop, "skin", skin);
+	}
 	DispatchSpawn(prop);
 	float height = Titan_SetWeaponSize(prop, item.scale);
 	float pos[3];
@@ -366,8 +299,8 @@ void Drop_PutBack(const float origin[3], RobotWeaponItem item)
 	Drop_Spawn(origin, item);
 }
 
-/** Chat tells the players who can take drop `i`, a robot's or the one `dropper` let go of (0 = a robot's). */
-static void Drop_Announce(int i, int dropper)
+/** Chat tells the players who can take drop `i`, a robot's of this kind or the one `dropper` let go of (0 = a robot's). */
+static void Drop_Announce(int i, int dropper, int kind)
 {
 	char className[16], name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
@@ -382,6 +315,12 @@ static void Drop_Announce(int i, int dropper)
 		{
 			continue;
 		}
+		if (RobotKind_IsSpecial(kind))
+		{
+			Titan_PrintPlain(client, "%s%s drop!\x01 %s is on the ground. The first \x05%s\x01 to pick it up (H key) keeps it.",
+				TITAN_KIND_CHAT[kind], TITAN_KIND_NAMES[kind], painted, className);
+			continue;
+		}
 		if (dropper == 0)
 		{
 			Titan_PrintPlain(client, "%s dropped! The first \x05%s\x01 to pick it up (H key) keeps it.", painted, className);
@@ -392,22 +331,30 @@ static void Drop_Announce(int i, int dropper)
 	}
 }
 
-/** A free drop slot, else the one that vanishes soonest. */
-static int Drop_FreeSlot()
+/**
+ * The place for `item`: a free one, else that of the weakest weapon on the ground
+ * (RobotDrop_GoesFirst). -1 when that one is rarer, but not with `always` (a
+ * player's weapon must go somewhere).
+ */
+static int Drop_Place(const RobotWeaponItem item, bool always)
 {
-	int oldest = 0;
+	int weakest = -1;
+	float least;
 	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)
 	{
 		if (!s_Drops[i].active)
 		{
 			return i;
 		}
-		if (s_Drops[i].expires < s_Drops[oldest].expires)
+		float score = TitanRarity_Score(s_Drops[i].item.attrs, s_Drops[i].item.values, s_Drops[i].item.attrCount);
+		if (weakest == -1 || RobotDrop_GoesFirst(s_Drops[i].item.rarity, score, s_Drops[i].expires,
+			s_Drops[weakest].item.rarity, least, s_Drops[weakest].expires))
 		{
-			oldest = i;
+			weakest = i;
+			least = score;
 		}
 	}
-	return oldest;
+	return always || RobotDrop_MayReplace(item.rarity, s_Drops[weakest].item.rarity) ? weakest : -1;
 }
 
 /** Drop `i` goes (taken, vanished, replaced). */

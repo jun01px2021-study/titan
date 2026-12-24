@@ -18,8 +18,10 @@
 #define TITAN_FOUND_BODY_RANGE 80.0
 /** Most attributes TF2Attrib_ListDefIndices names of one weapon. */
 #define TITAN_FOUND_LISTED     20
-/** Most item attributes a found weapon carries (its stats and its killstreak look; the event takes 32). */
-#define TITAN_FOUND_ATTRS_MAX  22
+/** Most item attributes a found weapon carries (its stats, its killstreak look and gold; the event takes 32). */
+#define TITAN_FOUND_ATTRS_MAX  23
+/** Its stats: the look and the gold (TitanFound_AddLook, TitanFound_AddGold) always have room after them. */
+#define TITAN_FOUND_STATS_MAX  (TITAN_FOUND_ATTRS_MAX - 3)
 /** The event takes values up to this, up and down. */
 #define TITAN_FOUND_VALUE_MAX  1000000.0
 /**
@@ -142,7 +144,7 @@ stock bool TitanFound_IsStat(int attr, const char[] type, bool integer, float va
 		&& value >= -TITAN_FOUND_VALUE_MAX && value <= TITAN_FOUND_VALUE_MAX;
 }
 
-/** Looks, no stats: the killstreak sheen and tier, which a found weapon gets of its own (TitanFound_AddLook), and the item style (542) of an Australium robot's gold weapon (#1763). */
+/** Looks, no stats: the killstreak sheen and tier, which a found weapon gets of its own (TitanFound_AddLook), and the gold item style (542) of an Australium robot's weapon (#1763, TitanFound_AddGold). */
 stock bool TitanFound_IsLook(int attr)
 {
 	return attr == 542 || attr == 2014 || attr == 2025;
@@ -210,6 +212,31 @@ stock int TitanFound_AddLook(int[] attrs, float[] values, int count, int maxlen,
 	attrs[count + 1] = 2014; // killstreak sheen
 	values[count + 1] = float(sheen);
 	return count + 2;
+}
+
+/** Add TF2's own gold (the item style) of an Australium robot's weapon, whose item number is a gold one (titan/gold-items, #1830). Returns the new count. */
+stock int TitanFound_AddGold(int[] attrs, float[] values, int count, int maxlen)
+{
+	if (count >= maxlen)
+	{
+		return count;
+	}
+	attrs[count] = 542;
+	values[count] = 1.0;
+	return count + 1;
+}
+
+/** The weapon has that gold. */
+stock bool TitanFound_IsGold(const int[] attrs, const float[] values, int count)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (attrs[i] == 542 && values[i] == 1.0)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** The item number the site knows a weapon by: TF2's stock bat is 0, the same bat as 190. */

@@ -97,14 +97,14 @@ void WeaponHold_FillStats(int robot, LegendWeaponItem item)
 		int weapon = GetPlayerWeaponSlot(robot, slot);
 		if (weapon > MaxClients && Titan_GetWeaponIndex(weapon) == item.defindex)
 		{
-			count = TitanFound_ReadStats(weapon, item.attrs, item.values, TITAN_FOUND_ATTRS_MAX - 2);
+			count = TitanFound_ReadStats(weapon, item.attrs, item.values, TITAN_FOUND_STATS_MAX);
 		}
 	}
 	LegendWeaponSpec spec;
 	if (count < 0 && WeaponHold_Spec(item, spec))
 	{
 		count = LegendWeapon_Stats(item.power == LegendPower_ArrowVolley, StrEqual(spec.classname, "tf_weapon_medigun"),
-			item.attrs, item.values, TITAN_FOUND_ATTRS_MAX - 2);
+			item.attrs, item.values, TITAN_FOUND_STATS_MAX);
 	}
 	item.attrCount = TitanFound_AddLook(item.attrs, item.values, count < 0 ? 0 : count, TITAN_FOUND_ATTRS_MAX, 1); // team shine
 }

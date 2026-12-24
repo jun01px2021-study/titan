@@ -32,14 +32,18 @@
 // or Exotic one gives its holder the robot's own attributes too, within limits,
 // while it is in the hands (titan/weapon-powers, #1657), an Exotic one its health, size and look too.
 //
+// Overclocked, Australium and Cursed robots (titan-mvm, titan/robot-kind) drop
+// theirs more often, and better ones (#1830). Its name has the kind in it, and the
+// weapon of an Australium robot has TF2's own gold where there is one.
+//
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow, an
-// annotation and a point_worldtext with the name
-// (titan/ground-weapon).
+// annotation and a point_worldtext with the name.
 // No client file or setting is involved.
 //
-// Modules (titan-robotweapons/*.sp): pure and copy-rules (rules, tested), drop
-// (the weapon on the ground), hold (the robot weapon a player took), copies (the
+// Modules (titan-robotweapons/*.sp): pure, copy-rules and kind-rules (rules, tested),
+// kinds (the odds of charged robots), drop (the weapon on the ground), drop-item
+// (which one, with its stats), hold (the robot weapon a player took), copies (the
 // wear of kept weapons, saved in the inventory), loadout and loadout-parse (the
 // weapons picked on titan.tf), equip (a custom weapon into the hands), pvp and
 // pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability,
@@ -65,6 +69,7 @@
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/modes>
+#include <titan/robot-kind>
 #include <titan/stafftest>
 #include <titan/mvm-upgrades>
 #include <titan/weapon-name>
@@ -75,6 +80,7 @@
 #include "titan-robotweapons/pure.sp"
 #include "titan-robotweapons/copy-rules.sp"
 #include "titan-robotweapons/pvp-rules.sp"
+#include "titan-robotweapons/kind-rules.sp"
 
 ConVar g_cvEnabled;
 ConVar g_cvChance;
@@ -84,6 +90,8 @@ ConVar g_cvLoadout;
 bool g_bApi;
 bool g_bAttrib;
 
+#include "titan-robotweapons/kinds.sp"
+#include "titan-robotweapons/drop-item.sp"
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
 #include "titan-robotweapons/copies.sp"
@@ -130,6 +138,7 @@ public void OnPluginStart()
 		"Seconds a dropped robot weapon stays on the ground", _, true, 5.0, true, 300.0);
 	g_cvLoadout = CreateConVar("titan_robotweapons_loadout", "1",
 		"Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on but in modes with their own weapons and matches, 2 on everywhere", _, true, 0.0, true, 2.0);
+	Kinds_Start();
 	AutoExecConfig(true, "titan-robotweapons");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -224,7 +233,7 @@ bool RobotWeapons_IsHuman(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
-/** The weapon in words for chat and the marker. */
+/** The class in words for chat and the marker. */
 void RobotWeapons_ClassName(int classType, char[] name, int maxlen)
 {
 	static const char names[10][] = {

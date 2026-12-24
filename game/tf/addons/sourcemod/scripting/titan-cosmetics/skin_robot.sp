@@ -4,7 +4,7 @@
 // First TF2's own way, on the robot's real weapon: the item style of its gold
 // look. No entity, and a barrel that turns is gold too. TF2's plain weapons have
 // no such style, but their "Upgradeable" twins do: same class, model, stats and
-// kill icon, only another item number. So a robot's plain weapon has its twin's
+// kill icon, only another item number (titan/gold-items). So a robot's plain weapon has its twin's
 // number while the robot lives. Only robots: a player's weapon keeps its number.
 //
 // Every other weapon gets the copy of the Golden skin (skin_weapons.sp): one
@@ -17,12 +17,6 @@
 
 /** How long a robot may be without gold before the log says so: its weapon comes a moment after the spawn. */
 #define SKIN_ROBOT_LOG_SECONDS 3.0
-
-/** TF2's plain weapons, and the twin that has a gold style. */
-static const int s_iPlain[] = { 4, 7, 13, 14, 15, 18, 19, 20, 21, 29 };
-static const int s_iTwin[] = { 194, 197, 200, 201, 202, 205, 206, 207, 208, 211 };
-/** Weapons with a gold style of their own; the style is number 1 on all of them. */
-static const int s_iStyled[] = { 16, 36, 38, 45, 61, 132, 141, 194, 197, 200, 201, 202, 203, 205, 206, 207, 208, 211, 228, 424, 1082, 1085 };
 
 static bool s_bRobot[MAXPLAYERS + 1];
 /** The real weapon that is gold now, 0 for none, and its own item number. */
@@ -138,7 +132,7 @@ static void SkinRobot_Real(int client, int weapon)
 		return;
 	}
 	int item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
-	int gold = SkinRobot_GoldItem(item);
+	int gold = Titan_GoldItem(item);
 	if (gold == 0)
 	{
 		return;
@@ -150,26 +144,6 @@ static void SkinRobot_Real(int client, int weapon)
 		SetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex", gold);
 	}
 	TF2Attrib_SetByDefIndex(weapon, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE);
-}
-
-/** The item number that shows `item` in gold: its own or its twin's; 0 when TF2 has none. */
-static int SkinRobot_GoldItem(int item)
-{
-	for (int row = 0; row < sizeof(s_iPlain); row++)
-	{
-		if (s_iPlain[row] == item)
-		{
-			return s_iTwin[row];
-		}
-	}
-	for (int row = 0; row < sizeof(s_iStyled); row++)
-	{
-		if (s_iStyled[row] == item)
-		{
-			return item;
-		}
-	}
-	return 0;
 }
 
 /** `weapon` itself is gold on this robot, so it needs no copy. */
@@ -242,7 +216,7 @@ static bool SkinRobot_IsGold(int client, int weapon, char[] how, int size)
 		Address style = TF2Attrib_GetByDefIndex(weapon, SKIN_ATTRIB_STYLE);
 		int item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
 		FormatEx(how, size, "TF2's own on the weapon itself, shown as item %d, no entity", item);
-		return style != Address_Null && TF2Attrib_GetValue(style) == SKIN_STOCK_STYLE && item == SkinRobot_GoldItem(s_iRealItem[client]);
+		return style != Address_Null && TF2Attrib_GetValue(style) == SKIN_STOCK_STYLE && item == Titan_GoldItem(s_iRealItem[client]);
 	}
 	return SkinWeapons_HasGold(client, weapon, how, size);
 }

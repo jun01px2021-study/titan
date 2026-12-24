@@ -2963,6 +2963,126 @@
 			"plugin": "titan-robotweapons"
 		},
 		{
+			"default": "0.08",
+			"description": "Chance (0-1) that an Overclocked robot drops its weapon when killed (#1830)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_overclocked_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0.35",
+			"description": "Chance (0-1) that an Overclocked giant drops its weapon when killed",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_overclocked_giant_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "45",
+			"description": "Share of an Overclocked robot's weapons that are Base, next to the other two tiers",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_overclocked_tier_base",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "35",
+			"description": "Share of an Overclocked robot's weapons that are Mythic",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_overclocked_tier_mythic",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "20",
+			"description": "Share of an Overclocked robot's weapons that are Exotic",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_overclocked_tier_exotic",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0.25",
+			"description": "Chance (0-1) that an Australium robot drops its weapon when killed (#1830)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_australium_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0.6",
+			"description": "Chance (0-1) that an Australium giant drops its weapon when killed",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_australium_giant_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0",
+			"description": "Share of an Australium robot's weapons that are Base, next to the other two tiers",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_australium_tier_base",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "65",
+			"description": "Share of an Australium robot's weapons that are Mythic",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_australium_tier_mythic",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "35",
+			"description": "Share of an Australium robot's weapons that are Exotic",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_australium_tier_exotic",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "1",
+			"description": "Chance (0-1) that a Cursed robot drops its weapon when killed (#1830)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_cursed_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "1",
+			"description": "Chance (0-1) that a Cursed giant drops its weapon when killed",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_cursed_giant_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0",
+			"description": "Share of a Cursed robot's weapons that are Base, next to the other two tiers",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_cursed_tier_base",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "40",
+			"description": "Share of a Cursed robot's weapons that are Mythic",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_cursed_tier_mythic",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "60",
+			"description": "Share of a Cursed robot's weapons that are Exotic",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_cursed_tier_exotic",
+			"plugin": "titan-robotweapons"
+		},
+		{
 			"default": "0",
 			"description": "A bot plays for AFK players (#1417): 0 off, 1 on",
 			"max": "1",

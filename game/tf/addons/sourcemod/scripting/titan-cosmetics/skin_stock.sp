@@ -21,41 +21,11 @@
 // Weapons that are gold by themselves (Golden Wrench, Saxxy, Golden Frying Pan)
 // stay as they are.
 
-/** Attribute "item style override", and the gold style of the Australium items. */
-#define SKIN_ATTRIB_STYLE 542
-#define SKIN_STOCK_STYLE 1.0
+#include <titan/gold-items>
+
 /** Australium items whose gold style is skin 8 and 9 (Rocket Launcher), and 2 and 3 (Black Box). */
 #define SKIN_STOCK_ITEM_8 205
 #define SKIN_STOCK_ITEM_2 228
-
-/** Every weapon model of TF2 that has gold skins of its own: gold in skin 8 and 9. */
-static const char s_sGold8[][] = {
-	"models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
-	"models/weapons/c_models/c_knife/c_knife.mdl",
-	"models/weapons/c_models/c_medigun/c_medigun.mdl",
-	"models/weapons/c_models/c_minigun/c_minigun.mdl",
-	"models/weapons/c_models/c_rocketlauncher/c_rocketlauncher.mdl",
-	"models/weapons/c_models/c_scattergun.mdl",
-	"models/weapons/c_models/c_sniperrifle/c_sniperrifle.mdl",
-	"models/weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher.mdl",
-	"models/weapons/c_models/c_wrench/c_wrench.mdl",
-};
-/** The same with the gold in skin 2 and 3. */
-static const char s_sGold2[][] = {
-	"models/weapons/c_models/c_ambassador/c_ambassador.mdl",
-	"models/weapons/c_models/c_axtinguisher/c_axtinguisher_pyro.mdl",
-	"models/weapons/c_models/c_blackbox/c_blackbox.mdl",
-	"models/workshop/weapons/c_models/c_blackbox/c_blackbox.mdl",
-	"models/weapons/c_models/c_claymore/c_claymore.mdl",
-	"models/weapons/c_models/c_double_barrel.mdl",
-	"models/weapons/c_models/c_frontierjustice/c_frontierjustice.mdl",
-	"models/weapons/c_models/c_frying_pan/c_frying_pan.mdl",
-	"models/weapons/c_models/c_grenadelauncher/c_grenadelauncher.mdl",
-	"models/weapons/c_models/c_leechgun/c_leechgun.mdl",
-	"models/weapons/c_models/c_smg/c_smg.mdl",
-	"models/weapons/c_models/c_tomislav/c_tomislav.mdl",
-	"models/workshop/weapons/c_models/c_tomislav/c_tomislav.mdl",
-};
 
 static ConVar s_cvStock;
 
@@ -92,19 +62,10 @@ int SkinStock_Item(int entity, int model)
 	{
 		return 0;
 	}
-	for (int row = 0; row < sizeof(s_sGold8); row++)
+	switch (Titan_GoldSkin(path))
 	{
-		if (StrEqual(path, s_sGold8[row]))
-		{
-			return SKIN_STOCK_ITEM_8;
-		}
-	}
-	for (int row = 0; row < sizeof(s_sGold2); row++)
-	{
-		if (StrEqual(path, s_sGold2[row]))
-		{
-			return SKIN_STOCK_ITEM_2;
-		}
+		case 8: return SKIN_STOCK_ITEM_8;
+		case 2: return SKIN_STOCK_ITEM_2;
 	}
 	return 0;
 }

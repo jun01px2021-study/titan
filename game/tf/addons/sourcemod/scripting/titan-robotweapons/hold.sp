@@ -205,7 +205,6 @@ bool Hold_Take(int client, RobotWeaponItem item)
 	}
 	s_iHeldUserId[client] = GetClientUserId(client);
 	s_iHeldWeapon[at] = EntIndexToEntRef(weapon);
-	Hold_StartWear(client);
 	TitanAmmo_Taken(client, ammo, weapon, slot, g_Held[at].used, g_Held[at].clip);
 	g_Held[at].used = false;
 	Titan_SwitchToSlot(client, slot);

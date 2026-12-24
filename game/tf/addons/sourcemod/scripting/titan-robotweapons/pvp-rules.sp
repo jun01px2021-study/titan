@@ -96,7 +96,7 @@ int Pvp_StatOf(int attr)
 {
 	switch (attr)
 	{
-		case 134, 142, 150, 261, 350, 436, 2013, 2014, 2025: return PVPSTAT_LOOK;
+		case 134, 142, 150, 261, 350, 436, 542, 2013, 2014, 2025: return PVPSTAT_LOOK;
 		case 2, 45: return PVPSTAT_DAMAGE;
 		case 1, 138: return PVPSTAT_LESS_DAMAGE;
 		case 137, 775: return PVPSTAT_BUILDINGS;

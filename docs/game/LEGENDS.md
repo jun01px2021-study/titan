@@ -414,8 +414,9 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   signature weapon where it fell, the first weapon of its loadout a player can hold (no shield,
   builder, sapper or PDA); The Larper drops the launcher it fought with. The stock world model turns
   and glows in the color of its rarity (#1656: Legendary, or Mythic or Exotic by its tier), with a
-  marker and a chat line; its name has that color in chat, and on the screen when its holder
-  switches to it (#1661, `weapon-names.sp`). The first human of the legend's class (either team) who
+  marker and a chat line; its name has that color in chat, over the weapon on the ground (#1661,
+  `include/titan/ground-weapon.inc`), and on the screen when its holder switches to it
+  (`weapon-names.sp`). The first human of the legend's class (either team) who
   presses TF2's pickup key at it (#1348, `weapon-pickup.sp`) gets it in place of theirs, active,
   with the exact stats it had on the legend (`stats.sp`) and a killstreak sheen, and once in their
   titan inventory (`items.weapon.keep`). A player has one found weapon per slot, a legend's or a

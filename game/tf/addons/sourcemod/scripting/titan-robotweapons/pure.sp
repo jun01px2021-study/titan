@@ -1,7 +1,7 @@
 // titan-robotweapons: pure rules of the weapons robots drop (#894). Which
 // robots drop, how often, which weapons carry over, how much
 // use a weapon takes before it breaks and its name with its wear. No game state
-// here; tests in tests/test-titan-robotweapons.sp.
+// here; tests in tests/test-titan-robotweapons.sp. The better odds of charged robots: kind-rules.sp.
 
 #include <titan/found-weapon-rules>
 #include <titan/weapon-rarity>
@@ -18,6 +18,14 @@ enum RobotWeaponSource
 /** Durability (uses) of a fresh weapon, by source. */
 #define ROBOTWEAPON_DURABILITY_ROBOT 400
 #define ROBOTWEAPON_DURABILITY_GIANT 900
+/**
+ * How many times longer a weapon lasts than its durability alone says (#1843). It
+ * costs 1 durability after this many counted shots or hits, and after this many
+ * times 5 seconds in the hands. The durability itself stays, so a weapon that a
+ * player owns already lasts longer too, at the same percentage.
+ */
+#define ROBOTWEAPON_LASTS         2
+#define ROBOTWEAPON_WEAR_SECONDS  (5 * ROBOTWEAPON_LASTS)
 /** Chat warnings when durability falls to these percentages. */
 #define ROBOTWEAPON_WARN_LOW      25
 #define ROBOTWEAPON_WARN_CRITICAL 10
@@ -40,6 +48,9 @@ enum struct RobotWeaponItem
 	int durability;
 	/** 0 = no weapon here. */
 	int maxDurability;
+	/** Counted shots and hits, and seconds in the hands, since each last cost it 1 durability (#1843). */
+	int uses;
+	int held;
 	/** Steam account whose titan inventory has it (0 = nobody's yet, TITAN_FOUND_NEVER_KEPT = never saved, #1348). */
 	int keptBy;
 	/** Number of its record while it is in a titan inventory (copies.sp, #1599), 0 = none. */
@@ -119,6 +130,30 @@ float RobotWeapon_ScaleOf(RobotWeaponSource source, float robotScale)
 int RobotWeapon_MaxDurability(RobotWeaponSource source)
 {
 	return source == RobotWeaponSource_Giant ? ROBOTWEAPON_DURABILITY_GIANT : ROBOTWEAPON_DURABILITY_ROBOT;
+}
+
+/** One counted shot or hit with the weapon: the durability it costs, 0 or 1. The weapon counts, so a switch or a drop saves nothing. */
+int RobotWeapon_CountUse(RobotWeaponItem item)
+{
+	item.uses++;
+	if (item.uses < ROBOTWEAPON_LASTS)
+	{
+		return 0;
+	}
+	item.uses = 0;
+	return 1;
+}
+
+/** One more second in the hands: the durability it costs, 0 or 1. */
+int RobotWeapon_CountSecond(RobotWeaponItem item)
+{
+	item.held++;
+	if (item.held < ROBOTWEAPON_WEAR_SECONDS)
+	{
+		return 0;
+	}
+	item.held = 0;
+	return 1;
 }
 
 /** Durability left as a whole percentage (0-100); a weapon with any left shows at least 1. */
@@ -220,7 +255,7 @@ bool RobotWeapon_IsX1000(const RobotWeaponItem item)
 		float value = item.values[i];
 		switch (item.attrs[i])
 		{
-			case 2014, 2025: continue; // the killstreak look
+			case 542, 2014, 2025: continue; // gold (#1830) and the killstreak look
 			case 1, 2, 476: // damage
 			{
 				if (value >= 10.0)
