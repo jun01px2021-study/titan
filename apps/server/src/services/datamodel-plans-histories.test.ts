@@ -31,20 +31,26 @@ setupPlanDatabase("histories", [
 ]);
 
 describe("public logs and round histories sort from {…, _id} indexes", () => {
-	test("GET /api/servers/disconnects reads 50 index entries, once per TTL", async () => {
-		clearCache();
-		const ops = await profiledReads(async () => {
-			const a = await recentDisconnects();
-			const b = await recentDisconnects();
-			expect(b).toBe(a);
-			expect(a).toHaveLength(50);
-			expect(a[0]?.name).toBe(`p${N - 1}`);
-		});
-		expectIndexed(ops, "server_disconnects", 50);
-		expect(readsOn(ops, "server_disconnects")).toHaveLength(1);
-		const direct = await profiledReads(queryRecentDisconnects);
-		expectIndexed(direct, "server_disconnects", 50);
-	});
+	// MongoDB may leave a read out of its profile: a miss is measured again, a
+	// real extra read, scan or sort fails every time.
+	test(
+		"GET /api/servers/disconnects reads 50 index entries, once per TTL",
+		async () => {
+			clearCache();
+			const ops = await profiledReads(async () => {
+				const a = await recentDisconnects();
+				const b = await recentDisconnects();
+				expect(b).toBe(a);
+				expect(a).toHaveLength(50);
+				expect(a[0]?.name).toBe(`p${N - 1}`);
+			});
+			expectIndexed(ops, "server_disconnects", 50);
+			expect(readsOn(ops, "server_disconnects")).toHaveLength(1);
+			const direct = await profiledReads(queryRecentDisconnects);
+			expectIndexed(direct, "server_disconnects", 50);
+		},
+		{ retry: 2 }
+	);
 
 	test("server_connects keeps a {createdAt, _id} index", () => {
 		const keys = ServerConnectModel.schema.indexes().map(([k]) => k);

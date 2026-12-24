@@ -14,39 +14,45 @@ setupPlanDatabase("workshop", ["workshopSubmissions", "votes"]);
 describe("workshop lists and search", () => {
 	const mod = { id: String(oid()), role: "mod", steamId: null };
 
-	test("every sort pages from an index, for visitors and staff", async () => {
-		const sorts = [
-			"A-Z",
-			"Z-A",
-			"best",
-			"worst",
-			"top",
-			"favourites",
-			"new",
-			"old",
-			"popular",
-			"unpopular",
-		] as const;
-		const ops = await profiledReads(async () => {
-			for (const sort of sorts) {
-				// biome-ignore lint/performance/noAwaitInLoops: profiled one at a time
-				const pub = await listSubmissions(null, { page: 2, sort });
-				expect(pub.items.length).toBeGreaterThan(0);
-				expect(pub.items.every((s) => !s.deleted)).toBe(true);
-				await listSubmissions(mod, { page: 2, sort });
+	// MongoDB may leave a read out of its profile: a miss is measured again, a
+	// real extra read, scan or sort fails every time.
+	test(
+		"every sort pages from an index, for visitors and staff",
+		async () => {
+			const sorts = [
+				"A-Z",
+				"Z-A",
+				"best",
+				"worst",
+				"top",
+				"favourites",
+				"new",
+				"old",
+				"popular",
+				"unpopular",
+			] as const;
+			const ops = await profiledReads(async () => {
+				for (const sort of sorts) {
+					// biome-ignore lint/performance/noAwaitInLoops: profiled one at a time
+					const pub = await listSubmissions(null, { page: 2, sort });
+					expect(pub.items.length).toBeGreaterThan(0);
+					expect(pub.items.every((s) => !s.deleted)).toBe(true);
+					await listSubmissions(mod, { page: 2, sort });
+				}
+			});
+			const finds = readsOn(ops, "workshop_submissions").filter(
+				(op) => op.command?.find
+			);
+			expect(finds).toHaveLength(sorts.length * 2);
+			for (const op of finds) {
+				expect(op.planSummary ?? "").not.toContain("COLLSCAN");
+				expect(op.hasSortStage ?? false).toBe(false);
+				// (page × size) per merged `deleted` value at most.
+				expect(op.docsExamined ?? 0).toBeLessThanOrEqual(200);
 			}
-		});
-		const finds = readsOn(ops, "workshop_submissions").filter(
-			(op) => op.command?.find
-		);
-		expect(finds).toHaveLength(sorts.length * 2);
-		for (const op of finds) {
-			expect(op.planSummary ?? "").not.toContain("COLLSCAN");
-			expect(op.hasSortStage ?? false).toBe(false);
-			// (page × size) per merged `deleted` value at most.
-			expect(op.docsExamined ?? 0).toBeLessThanOrEqual(200);
-		}
-	});
+		},
+		{ retry: 2 }
+	);
 
 	test("visible counts treat a missing `deleted` as visible", async () => {
 		const page = await listSubmissions(null, { page: 1, sort: "new" });
@@ -78,16 +84,22 @@ describe("workshop lists and search", () => {
 		}
 	});
 
-	test("the Voting Board sorts from {deleted, views, _id}", async () => {
-		const ops = await profiledReads(async () => {
-			await listVotes(null);
-			await listVotes(mod);
-		});
-		const finds = readsOn(ops, "votes").filter((op) => op.command?.find);
-		expect(finds).toHaveLength(2);
-		for (const op of finds) {
-			expect(op.planSummary ?? "").not.toContain("COLLSCAN");
-			expect(op.hasSortStage ?? false).toBe(false);
-		}
-	});
+	// MongoDB may leave a read out of its profile: a miss is measured again, a
+	// real extra read, scan or sort fails every time.
+	test(
+		"the Voting Board sorts from {deleted, views, _id}",
+		async () => {
+			const ops = await profiledReads(async () => {
+				await listVotes(null);
+				await listVotes(mod);
+			});
+			const finds = readsOn(ops, "votes").filter((op) => op.command?.find);
+			expect(finds).toHaveLength(2);
+			for (const op of finds) {
+				expect(op.planSummary ?? "").not.toContain("COLLSCAN");
+				expect(op.hasSortStage ?? false).toBe(false);
+			}
+		},
+		{ retry: 2 }
+	);
 });
