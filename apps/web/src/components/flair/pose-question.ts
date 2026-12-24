@@ -22,14 +22,20 @@ const DRAWING_ID = "titan-avatar-drawing";
 /** Long enough to read it and look at the pose. */
 const ASK_MS = 20_000;
 
-/** True the first time; a browser that keeps nothing asks each time. */
-function firstTime(): boolean {
+/** A browser that keeps nothing is asked each time. */
+function wasAsked(): boolean {
 	try {
-		const asked = window.localStorage.getItem(ASKED_KEY) !== null;
-		window.localStorage.setItem(ASKED_KEY, "1");
-		return !asked;
+		return window.localStorage.getItem(ASKED_KEY) !== null;
 	} catch {
-		return true;
+		return false;
+	}
+}
+
+function rememberAsked(): void {
+	try {
+		window.localStorage.setItem(ASKED_KEY, "1");
+	} catch {
+		// Asked again next time.
 	}
 }
 
@@ -66,13 +72,14 @@ export async function askFor3dAvatar(
 		queryFn: () => api.get<AvatarChoice>("/api/core/avatar"),
 		queryKey: AVATAR_CHOICE_KEY,
 	});
-	if (choice.kind === "loadout" || !firstTime()) {
+	if (choice.kind === "loadout" || wasAsked()) {
 		return;
 	}
 	toast("Use your 3D avatar to show it?", {
 		action: {
 			label: "Use it",
 			onClick: () => {
+				rememberAsked();
 				switchTo3d(queryClient, steamId, done);
 			},
 		},
@@ -80,4 +87,7 @@ export async function askFor3dAvatar(
 		duration: ASK_MS,
 		id: QUESTION_ID,
 	});
+	// Only once it was answered or had its time: a page that loads again in
+	// between takes the question with it.
+	window.setTimeout(rememberAsked, ASK_MS);
 }
