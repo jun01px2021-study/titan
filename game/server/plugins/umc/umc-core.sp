@@ -4057,6 +4057,13 @@ Float:GetMapWeight(Handle:mapcycle, const String:map[], const String:group[])
 	new Handle:kv = CreateKeyValues("umc_rotation");
 	KvCopySubkeys(mapcycle, kv);
 
+	//titan: a map's own "weight" in the mapcycle, 1 without one (titantf/titan#110)
+	if (KvJumpToKey(kv, group) && KvJumpToKey(kv, map))
+	{
+		current_weight = KvGetFloat(kv, "weight", 1.0);
+	}
+	KvRewind(kv);
+
 	reweight_active = true;
 
 	Call_StartForward(reweight_forward);

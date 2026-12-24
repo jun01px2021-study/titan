@@ -426,6 +426,14 @@ export const GAME_MODE_LIST = [
 		sets:
 			"combat support engineer objective movement round worldboss event specialrobot",
 	},
+	{
+		id: "zombie-mod",
+		law: "",
+		maps: "",
+		name: "Zombie Mod",
+		servertypes: "",
+		sets: "combat support engineer movement round",
+	},
 ] as const;
 
 /** Objectives of one mode alone that players may use in their own jobs. */

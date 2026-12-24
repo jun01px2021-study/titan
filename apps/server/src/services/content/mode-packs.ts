@@ -192,7 +192,7 @@ export const MODE_PACKS: readonly ModePack[] = [
 		plugins: [],
 	},
 	{
-		// No map config yet: the mode is not in the rotation (#110).
+		// The maps only: Zombie Mod's plugin (#110) uses TF2's own files.
 		configs: [],
 		description:
 			"Zombie Mod, Zombie Escape and Zombie Infection maps from Titan's map library.",

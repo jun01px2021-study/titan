@@ -24,6 +24,9 @@ import {
 	X1000_PLUGIN,
 } from "./map-cfg-loader";
 
+/** The start of a classic zombie map's name: zm_ or zom_. */
+const CLASSIC_ZOMBIE = /^zo?m_/u;
+
 describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 	test("each mode is found from its map prefix", () => {
 		expect(configsFor(X1000)).toContain("x1000/ctf_2fort.cfg");
@@ -93,6 +96,38 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 				"sf2_boss_profile_pack"
 			)
 		).toBe("fnaf");
+	});
+
+	test("Zombie Mod (#110): every voted map runs it alone, the next mode unloads it", () => {
+		const ZOMBIE = "disabled/zombiemod";
+		const cycle = readFileSync(
+			join(ROOT, "game/custom/hub/umc_mapcycle.txt"),
+			"utf8"
+		);
+		const group = cycle.split('"Zombie Mod"')[1]?.split("\n    }")[0] ?? "";
+		const voted = [...group.matchAll(/"((?:cp|zm|zom)_\w+)" \{/gu)].map(
+			(m) => m[1]
+		);
+		expect(voted.length).toBeGreaterThan(5);
+		for (const map of voted) {
+			const file = CLASSIC_ZOMBIE.exec(map ?? "")?.[0] ?? map;
+			expect(configsFor(map ?? "")).toEqual([`zombiemod/${file}.cfg`]);
+			const s = play(X1000, map ?? "");
+			expect(s.plugins.has(ZOMBIE)).toBe(true);
+			expect(s.plugins.has(X1000_PLUGIN)).toBe(false);
+			// titan-cosmetics and titan-law read the mode from this name.
+			expect(s.cvars.get("sm_servertype")).toBe("Zombie Mod");
+			const next = play(map ?? "", X1000);
+			expect(next.plugins.has(ZOMBIE)).toBe(false);
+			expect(next.cvars.get("mp_tournament_redteamname")).toBe("RED");
+		}
+		const own = ALL.filter(
+			(rel) => rel.startsWith("zombiemod/") && !rel.includes("load_")
+		);
+		// zm_.cfg and zom_.cfg, and one for each of TF2's own maps
+		expect(own.length).toBe(
+			voted.filter((map) => map?.startsWith("cp_")).length + 2
+		);
 	});
 
 	test("x1000 / x10 mode cvars are on only with their plugin (they outlive it)", () => {

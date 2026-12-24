@@ -1367,7 +1367,52 @@
     
     "Zombie Mod"
     {
-        "maps_invote"   "0"
+        "maps_invote"   "1"
+        
+        // Classic zombie maps: "weight" makes the vote pick them more often than a map without one (1).
+        "zm_manor" { "weight" "3" }
+        "zm_moonshine" { "weight" "3" }
+        "zom_military_rm" { "weight" "3" }
+        "zom_rooftops_v5" { "weight" "3" }
+        "zm_harvest" { "weight" "3" }
+        "zm_nomercy" { "weight" "3" }
+        "zm_degroot_keep" { "weight" "3" }
+        "zm_field" { "weight" "3" }
+        "zom_gravelpit_v5" { "weight" "3" }
+        "zom_ravine_v3" { "weight" "3" }
+        "zom_day_z_v1" { "weight" "3" }
+        "zom_egypt_v4" { "weight" "3" }
+        "zm_flame_town_fin" { "weight" "3" }
+        "zm_king" { "weight" "3" }
+        "zm_scaryfort" { "weight" "3" }
+        "zom_floating_city_v1" { "weight" "3" }
+        "zom_lostisle_rm_ig" { "weight" "3" }
+        "zom_planks_v2" { "weight" "3" }
+        "zm_blood_harvest_v1" { "weight" "3" }
+        "zm_goneship" { "weight" "3" }
+        "zm_spookytown_v1a" { "weight" "3" }
+        "zom_floating_rock_ig" { "weight" "3" }
+        "zom_military_cl1" { "weight" "3" }
+        "zom_rage" { "weight" "3" }
+        "zm_boatescape_xy" { "weight" "3" }
+        "zm_reboot" { "weight" "3" }
+        "zm_woodland_v1_intox" { "weight" "3" }
+        "zom_halo_up_ig" { "weight" "3" }
+        "zom_office_horror_ig_v3" { "weight" "3" }
+        "zom_snow_massacre" { "weight" "3" }
+        "zom_indoor" { "weight" "3" }
+        "zom_panic_apartment_a_ig" { "weight" "3" }
+        "zom_wild_cbble_rm2" { "weight" "3" }
+        // TF2's own maps, no download.
+        "cp_badlands" {}
+        "cp_foundry" {}
+        "cp_granary" {}
+        "cp_gullywash_final1" {}
+        "cp_mercenarypark" {}
+        "cp_metalworks" {}
+        "cp_process_final" {}
+        "cp_snakewater_final1" {}
+        "cp_vanguard" {}
     }
     
     "Zombie Escape"

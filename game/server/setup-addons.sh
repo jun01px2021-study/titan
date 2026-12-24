@@ -131,6 +131,11 @@ addons_fetch() {
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.1/deathrun-rebalance.zip 47ee2119e3c281c49adbf4b4f6df8f8c6d49541555a0a20c67d1da7df85b9557) || exit 1
 	fi
+	# TITAN_GAMEMODES=1 on x1000: Zombie Mod (titantf/Zombie-Mod v1.0.16, release of 24 Dec 2026, titantf/titan#110):
+	# plugin, class and weapon stats, gamedata and texts, all from the release zip.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		Z_ZIP=$(pinned https://github.com/titantf/Zombie-Mod/releases/download/v1.0.16/zombie-mod.zip f66945a5fb47afd753ad30ed135b68f2d1493b0d25c85f11c7c5f77c53b50395) || exit 1
+	fi
 	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.129
 	# (titantf fork of TF2-DMB 1.15.4.126, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
 	# release of 3 Dec 2026). The plugin itself is built from titantf's fork, fetched here at the commit in
@@ -326,6 +331,16 @@ addons_install() {
 		tf2_install "$x/addons/sourcemod/plugins/deathrun-rebalance.smx" "$SM/plugins/disabled/deathrun/"
 		tf2_install "$x/addons/sourcemod/configs/deathrun-rebalance.attributes.txt" "$SM/configs/"
 		tf2_install "$x/cfg/sourcemod/plugin.deathrun-rebalance.cfg" "$TF/cfg/sourcemod/"
+	fi
+	# Zombie Mod (Z_ZIP): map-cfg/zombiemod loads disabled/zombiemod on the maps of its vote group. Never in plugins/:
+	# there it would run in every mode. It needs TF2Attributes, which every server has.
+	if [[ -n ${Z_ZIP:-} ]]; then
+		x=$BUILD/zombie-mod; rm -rf "$x"; mkdir -p "$x"; unzip -qo "$Z_ZIP" -d "$x"; chmod -R a+rX "$x"
+		as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/configs"
+		tf2_install "$x/addons/sourcemod/plugins/zombiemod.smx" "$SM/plugins/disabled/"
+		tf2_install "$x/addons/sourcemod/configs/zombiemod.cfg" "$SM/configs/"
+		tf2_install "$x/addons/sourcemod/gamedata/zombiemod.txt" "$SM/gamedata/"
+		tf2_install "$x/addons/sourcemod/translations/zombiemod.phrases.txt" "$SM/translations/"
 	fi
 	# CBaseNPC (S_NPC) for Slender Fortress and the walking pets (pets_tf2, #1378), on every server once
 	# CBASENPC_HOLD is 0; its gamedata/cbasenpc.txt is this repo's (setup.sh puts it on every server).
