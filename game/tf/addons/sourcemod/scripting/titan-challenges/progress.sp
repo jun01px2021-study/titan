@@ -192,9 +192,27 @@ bool Progress_HintDue(int client, const char[] id, int before, int current, int 
 /** A counter batch was answered: once its new values are in, look at the goals still waiting. */
 void Progress_CheckGoalsSoon(int client)
 {
-	if (client > 0 && Titan_GoalsWaiting(client) > 0)
+	if (client > 0 && Titan_GoalsOpen(client))
 	{
 		RequestFrame(Progress_CheckGoals, GetClientUserId(client));
+	}
+}
+
+/** The server holds a batch of this player: the goals with points in it finish later. */
+void Progress_HoldGoals(int client)
+{
+	if (!Challenges_IsHuman(client))
+	{
+		return;
+	}
+	for (int i = 0; i < Cache_Count(client); i++)
+	{
+		ChallengeSlot slot;
+		g_hSlots[client].GetArray(i, slot, sizeof(slot));
+		if (Titan_GoalWaiting(client, slot.id) && Objectives_Pending(client, slot) != 0)
+		{
+			Titan_GoalHeld(client, slot.id, slot.name);
+		}
 	}
 }
 

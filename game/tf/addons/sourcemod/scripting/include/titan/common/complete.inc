@@ -6,6 +6,8 @@
 //                        Never name a reward here, the server has not given it yet.
 //   Titan_GoalConfirmed  the server says it is complete: true when the player
 //                        already heard the sound, so it plays once.
+//   Titan_GoalHeld       the server keeps the points and counts them later: say
+//                        so once, and wait for as long as it takes (#1945).
 //   Titan_GoalRefused    the server counted less: the goal may be reached again.
 //   Titan_GoalReset      OnClientDisconnect.
 //
@@ -26,8 +28,12 @@
 #define TITAN_GOAL_FORGET 60.0
 /** Confirmed: a late reload of old progress can't announce it again. */
 #define TITAN_GOAL_DONE   -1.0
+/** Held: the server has the points and counts them later (TITAN_GOAL_HELD_CODE). */
+#define TITAN_GOAL_HELD   -2.0
+/** Result code of an event the server stored to apply later: it is not lost. */
+#define TITAN_GOAL_HELD_CODE "BUDGET_HELD"
 
-/** key -> engine time the goal was reached, or TITAN_GOAL_DONE. */
+/** key -> engine time the goal was reached, TITAN_GOAL_HELD or TITAN_GOAL_DONE. */
 static StringMap s_TitanGoals[MAXPLAYERS + 1];
 static float s_TitanGoalSound[MAXPLAYERS + 1];
 
@@ -79,8 +85,35 @@ stock bool Titan_GoalConfirmed(int client, const char[] key)
 	}
 	if (since != TITAN_GOAL_DONE)
 	{
-		LogMessage("Goal confirmed after %.1f s: %s", GetEngineTime() - since, key);
+		if (since == TITAN_GOAL_HELD)
+		{
+			LogMessage("Goal confirmed after it was held: %s", key);
+		}
+		else
+		{
+			LogMessage("Goal confirmed after %.1f s: %s", GetEngineTime() - since, key);
+		}
 		s_TitanGoals[client].SetValue(key, TITAN_GOAL_DONE);
+	}
+	return true;
+}
+
+/**
+ * The server keeps the points of `key` and counts them later. Tells the player
+ * once; `name` "" = the caller says it. False when it does not wait or was told.
+ */
+stock bool Titan_GoalHeld(int client, const char[] key, const char[] name)
+{
+	float since;
+	if (!Titan_GoalWaiting(client, key) || !s_TitanGoals[client].GetValue(key, since) || since == TITAN_GOAL_HELD)
+	{
+		return false;
+	}
+	s_TitanGoals[client].SetValue(key, TITAN_GOAL_HELD);
+	LogMessage("Goal held: %s", key);
+	if (name[0] != '\0')
+	{
+		Titan_PrintToChat(client, "Your points for '%s' are saved. This server has given out all the rewards it can for this hour, so it finishes by itself a bit later. You can keep playing.", name);
 	}
 	return true;
 }
@@ -103,7 +136,26 @@ stock bool Titan_GoalWaiting(int client, const char[] key)
 		&& s_TitanGoals[client].GetValue(key, since) && since != TITAN_GOAL_DONE;
 }
 
-/** Goals of `client` whose answer is still expected. */
+/** Any goal of `client` that is not confirmed yet, however old, held ones too. */
+stock bool Titan_GoalsOpen(int client)
+{
+	if (client < 1 || client > MaxClients || s_TitanGoals[client] == null)
+	{
+		return false;
+	}
+	bool open = false;
+	StringMapSnapshot keys = s_TitanGoals[client].Snapshot();
+	for (int i = 0; i < keys.Length && !open; i++)
+	{
+		char key[64];
+		keys.GetKey(i, key, sizeof(key));
+		open = Titan_GoalWaiting(client, key);
+	}
+	delete keys;
+	return open;
+}
+
+/** Goals of `client` whose answer is expected any moment (not the held ones). */
 stock int Titan_GoalsWaiting(int client)
 {
 	if (client < 1 || client > MaxClients || s_TitanGoals[client] == null)
@@ -118,7 +170,7 @@ stock int Titan_GoalsWaiting(int client)
 		char key[64];
 		float since;
 		keys.GetKey(i, key, sizeof(key));
-		if (s_TitanGoals[client].GetValue(key, since) && since != TITAN_GOAL_DONE && now - since < TITAN_GOAL_FORGET)
+		if (s_TitanGoals[client].GetValue(key, since) && since >= 0.0 && now - since < TITAN_GOAL_FORGET)
 		{
 			waiting++;
 		}
@@ -141,7 +193,10 @@ static stock Action Timer_TitanGoalSlow(Handle timer, DataPack pack)
 	char key[64], name[128];
 	pack.ReadString(key, sizeof(key));
 	pack.ReadString(name, sizeof(name));
-	if (client > 0 && IsClientInGame(client) && Titan_GoalWaiting(client, key))
+	float since;
+	// A held goal already has its own line.
+	if (client > 0 && IsClientInGame(client) && Titan_GoalWaiting(client, key)
+		&& s_TitanGoals[client].GetValue(key, since) && since != TITAN_GOAL_HELD)
 	{
 		Titan_PrintToChat(client, "The server is slow. '%s' is saved and finishes when it answers. Nothing is lost.", name);
 	}

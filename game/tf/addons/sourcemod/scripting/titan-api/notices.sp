@@ -18,6 +18,12 @@ void Notices_Dispatch(JSONArray list)
 		Notices_Text(n, "eventId", eventId, sizeof(eventId));
 		JSONObject data = n.HasKey("data") && !n.IsNull("data") ? view_as<JSONObject>(n.Get("data")) : null;
 		delete n;
+		if (StrEqual(kind, "counters.settled"))
+		{
+			Notices_CountersSettled(eventId, steamid, data);
+			delete data;
+			continue;
+		}
 		Notices_About(data, about, sizeof(about));
 
 		int client = Players_FindBySteamId(steamid);
@@ -44,6 +50,26 @@ void Notices_Dispatch(JSONArray list)
 		delete data;
 	}
 	delete list;
+}
+
+/**
+ * Counters the server held (BUDGET_HELD) have their final result: the points
+ * leave the pending totals and the plugins hear it like any other result. What
+ * the batch completed came just before it in the same list.
+ */
+static void Notices_CountersSettled(const char[] eventId, const char[] steamid, JSONObject data)
+{
+	// An id of another server: the player moved here since, nothing is pending.
+	if (data == null || SeqFromEventId(eventId) <= 0)
+	{
+		return;
+	}
+	char status[16], code[64];
+	Notices_Text(data, "status", status, sizeof(status));
+	Notices_Text(data, "code", code, sizeof(code));
+	LogMessage("Held points settled: %s %s %s", eventId, status, code);
+	Results_Dispatch(eventId, "counters.delta", steamid,
+		StrEqual(status, "applied") ? TitanEvent_Applied : TitanEvent_Rejected, code, null);
 }
 
 /**

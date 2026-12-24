@@ -38,7 +38,13 @@ void Callbacks_Fire(const char[] eventId, TitanEventStatus status, const char[] 
 	delete fwd;
 }
 
-/** Persistent forward + per-call callback for one event outcome. */
+/**
+ * Persistent forward + per-call callback for one event outcome.
+ *
+ * Counters answered BUDGET_HELD are kept by the server and applied later: their
+ * points stay pending until its `counters.settled` notice (notices.sp), so a
+ * reached goal is not taken for a refused one (#1945).
+ */
 void Results_Dispatch(const char[] eventId, const char[] type, const char[] steamid,
 	TitanEventStatus status, const char[] code, JSONObject result)
 {
@@ -56,7 +62,7 @@ void Results_Dispatch(const char[] eventId, const char[] type, const char[] stea
 	Call_Finish();
 	if (status != TitanEvent_Retry)
 	{
-		if (StrEqual(type, "counters.delta"))
+		if (StrEqual(type, "counters.delta") && !(status == TitanEvent_Rejected && StrEqual(code, "BUDGET_HELD")))
 		{
 			int client = Players_FindBySteamId(steamid);
 			if (client > 0)

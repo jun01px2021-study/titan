@@ -11,7 +11,8 @@
 //
 // The answer also carries what a website action changed for a listed player
 // (a rebirth): `hot` values, applied before the revs, and `notices`, shown
-// like a batch answer's (Revs_ApplyHot, notices.sp).
+// like a batch answer's (Revs_ApplyHot, notices.sp). An event the server held
+// and applied later sends its notices this way too (#1945).
 //
 // The answer's `version` (the published build) refetches the bootstrap when
 // it differs from the cached `version` section, so titan-server reads the new

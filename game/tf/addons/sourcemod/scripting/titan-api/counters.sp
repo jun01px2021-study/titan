@@ -269,8 +269,9 @@ void Counters_FlushDue()
 /**
  * A counters.delta got its terminal result (applied/duplicate: the same
  * response's hot values reflect it; rejected/expired/dropped: it never
- * lands): its deltas leave the in-flight totals. Snapshots and unrelated
- * hot values never clear in-flight progress.
+ * lands): its deltas leave the in-flight totals. A batch the server holds
+ * (BUDGET_HELD) stays in flight until its `counters.settled` notice.
+ * Snapshots and unrelated hot values never clear in-flight progress.
  */
 void Counters_SettleInFlight(int client, int seq)
 {

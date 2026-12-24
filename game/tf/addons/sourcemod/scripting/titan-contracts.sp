@@ -215,8 +215,15 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry
 		&& status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
+		int client = TitanAPI_FindClientBySteamId64(steamId64);
+		if (StrEqual(code, TITAN_GOAL_HELD_CODE))
+		{
+			// Kept by the server and counted later: nothing was refused (#1945).
+			Progress_HoldGoals(client);
+			return;
+		}
 		// Points that did count come as a new `contracts` section.
-		Progress_CheckGoalSoon(TitanAPI_FindClientBySteamId64(steamId64));
+		Progress_CheckGoalSoon(client);
 	}
 }
 

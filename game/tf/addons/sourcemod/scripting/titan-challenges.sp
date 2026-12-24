@@ -250,6 +250,13 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry)
 	{
 		int client = TitanAPI_FindClientBySteamId64(steamId64);
+		if (StrEqual(code, TITAN_GOAL_HELD_CODE))
+		{
+			// Kept by the server and counted later: nothing was refused (#1945).
+			Progress_HoldGoals(client);
+			Cards_HoldGoals(client);
+			return;
+		}
 		Progress_CheckGoalsSoon(client);
 		Cards_CheckGoalsSoon(client);
 	}

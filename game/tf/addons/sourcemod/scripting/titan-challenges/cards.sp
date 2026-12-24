@@ -231,9 +231,27 @@ void Cards_OnCompleted(int client, JSONObject data)
 /** A counter batch was answered: once its new values are in, look at the goals still waiting. */
 void Cards_CheckGoalsSoon(int client)
 {
-	if (client > 0 && Titan_GoalsWaiting(client) > 0)
+	if (client > 0 && Titan_GoalsOpen(client))
 	{
 		RequestFrame(Cards_CheckGoals, GetClientUserId(client));
+	}
+}
+
+/** The server holds a batch of this player (see Progress_HoldGoals). */
+void Cards_HoldGoals(int client)
+{
+	if (!g_bApi || !Challenges_IsHuman(client))
+	{
+		return;
+	}
+	for (int i = 0; i < Cards_Count(client); i++)
+	{
+		CardSlot slot;
+		g_hCards[client].GetArray(i, slot, sizeof(slot));
+		if (Titan_GoalWaiting(client, slot.id) && TitanAPI_GetPendingCounter(client, slot.key) != 0)
+		{
+			Titan_GoalHeld(client, slot.id, slot.name);
+		}
 	}
 }
 

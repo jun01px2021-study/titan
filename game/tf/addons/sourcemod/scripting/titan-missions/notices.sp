@@ -120,6 +120,16 @@ void Notices_OnResult(const char[] type, TitanEventStatus status, const char[] c
 		return;
 	}
 	g_bRewardDue = false;
+	if (StrEqual(code, TITAN_GOAL_HELD_CODE))
+	{
+		// Kept by the server and paid later: each player gets `teamcontracts.rewarded` then (#1945).
+		for (int client = 1; client <= MaxClients; client++)
+		{
+			Titan_GoalHeld(client, g_sWonKey, "");
+		}
+		Titan_PrintPlainAll("Your team contract is complete. This server has given out all the rewards it can for this hour, so yours come by themselves a bit later.");
+		return;
+	}
 	Notices_Forget();
 	if (StrEqual(code, "TOO_SOON"))
 	{

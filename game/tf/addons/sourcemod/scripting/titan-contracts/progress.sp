@@ -95,6 +95,22 @@ bool Progress_Pending(int client, int n)
 	return false;
 }
 
+/** The server holds a batch of this player: the contracts with points in it finish later. */
+void Progress_HoldGoals(int client)
+{
+	if (!Contracts_IsHuman(client))
+	{
+		return;
+	}
+	for (int n = 0; n < g_iHeld[client]; n++)
+	{
+		if (g_Contract[client][n].active && Titan_GoalWaiting(client, g_Contract[client][n].runId) && Progress_Pending(client, n))
+		{
+			Titan_GoalHeld(client, g_Contract[client][n].runId, g_Contract[client][n].name);
+		}
+	}
+}
+
 public void Progress_CheckGoals(any userid)
 {
 	int client = GetClientOfUserId(userid);
