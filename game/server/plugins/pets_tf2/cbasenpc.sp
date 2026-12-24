@@ -20,6 +20,8 @@ public Extension __ext_cbasenpc =
 
 typedef PetActorFilter = function bool(int entity, int contentsMask, int desiredcollisiongroup);
 
+typedef PetClimb = function bool(CBaseNPC_Locomotion loco, const float goal[3], const float forwards[3], int entity);
+
 methodmap CEntityFactory < Handle
 {
 	public native CEntityFactory(const char[] classname, Function postConstructor = INVALID_FUNCTION, Function onRemove = INVALID_FUNCTION, Handle plugin = null);
@@ -29,6 +31,7 @@ methodmap CEntityFactory < Handle
 
 methodmap INextBot
 {
+	public native bool SetPosition(const float pos[3]);
 };
 
 methodmap ILocomotion
@@ -43,12 +46,23 @@ methodmap ILocomotion
 	public native float GetStuckDuration();
 	public native void ClearStuckStatus(const char[] reason = "");
 	public native float GetGroundSpeed();
+	public native void GetVelocity(float vel[3]);
 	public native void Jump(); // not in g_NpcNatives: without it a pet that eats does not hop
 };
 
 methodmap NextBotGroundLocomotion < ILocomotion
 {
 	public native void SetVelocity(const float vel[3]);
+};
+
+enum LocomotionCallbackType // the extension's own order
+{
+	LocomotionCallback_ClimbUpToLedge = 5,
+};
+
+methodmap CBaseNPC_Locomotion < NextBotGroundLocomotion
+{
+	public native void SetCallback(LocomotionCallbackType callbackType, PetClimb callback);
 };
 
 methodmap CBaseNPC
@@ -111,7 +125,7 @@ methodmap CNPCs
 
 methodmap Path
 {
-	public native bool ComputeToTarget(INextBot bot, int entity, float maxPathLength = 0.0, bool includeGoalIfPathFails = true);
+	public native bool ComputeToPos(INextBot bot, const float pos[3], float maxPathLength = 0.0, bool includeGoalIfPathFails = true);
 	public native bool IsValid();
 	public native void Invalidate();
 	public native void Destroy();
@@ -168,6 +182,7 @@ char g_NpcNatives[][] = {
 	"CBaseNPC.flWalkSpeed.set",
 	"CBaseNPC.flRunSpeed.set",
 	"CBaseNPC.flMaxYawRate.set",
+	"INextBot.SetPosition",
 	"ILocomotion.Run",
 	"ILocomotion.Walk",
 	"ILocomotion.FaceTowards",
@@ -178,8 +193,10 @@ char g_NpcNatives[][] = {
 	"ILocomotion.GetStuckDuration",
 	"ILocomotion.ClearStuckStatus",
 	"ILocomotion.GetGroundSpeed",
+	"ILocomotion.GetVelocity",
 	"NextBotGroundLocomotion.SetVelocity",
-	"Path.ComputeToTarget",
+	"CBaseNPC_Locomotion.SetCallback",
+	"Path.ComputeToPos",
 	"Path.IsValid",
 	"Path.Invalidate",
 	"Path.Destroy",

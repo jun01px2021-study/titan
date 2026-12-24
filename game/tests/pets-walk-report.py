@@ -46,6 +46,7 @@ def row(title, some):
         part(sum(t["sunk"] > 3 for t in some), n),
         f"{100 * sum(t['aside'] for t in some) / moving:.1f} %",
         f"{max(t['highest'] for t in some):.0f}",
+        f"{max(t['rise'] for t in some):.0f}",
         f"{times[n // 2]:.1f} s",
     ]) + " |"
 
@@ -53,8 +54,8 @@ def row(title, some):
 def main():
     trials, wrong, flown = read(sys.argv[1])
     print("**Pets on stairs, and when their owner jumps** (trials with the thing in each column)\n")
-    print("| Code, way | Trials | Not there | Flew | Put there | Stopped | In the floor | Sideways | Highest over the floor | Time |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    print("| Code, way | Trials | Not there | Flew | Put there | Stopped | In the floor | Sideways | Highest over the floor | Up while its owner was | Time |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for t in trials:
         groups[(t["build"], t["what"])].append(t)
@@ -77,7 +78,7 @@ def main():
     least("stopped on a way", ways, lambda t: t["stops"] > 0, 0.03)
     least("in the floor", ways, lambda t: t["sunk"] > 3, 0.02)
     least("sideways", ways, lambda t: t["aside"] > 0.1 * max(t["moving"], 1), 0.05)
-    least("up in the air with its owner", jumps, lambda t: t["highest"] > 90, 0)
+    least("up in the air with its owner", jumps, lambda t: t["rise"] > 90, 0)
     least("not at its owner after a jump", jumps, lambda t: t["how"] != "there", 0.03)
     kinds = {t["what"].split("-")[0] for t in ways}
     if len(ways) < 200 or len(jumps) < 60 or not {"stairs", "ramp"} <= kinds:

@@ -1,9 +1,12 @@
 // pets_tf2: pets that walk (titantf/titan#1378). With the CBaseNPC extension and a nav mesh, a ground pet is a
 // NextBot ("titan_pet", a CEntityFactory entity derived from CBaseNPC) that finds a path to its owner on the nav
 // mesh and walks, runs and jumps along it, playing the pet's idle, walk and jump sequences when its model has
-// them. It flies as before (the prop_dynamic in pet.sp) when it cannot walk: no CBaseNPC, no nav mesh, the
-// owner is off the mesh, there is no path or it is too long, or pets_nextbot is 0; it walks again once its owner
-// is back on the mesh. Changing between the two is quiet: the new entity is made first, then the old one goes.
+// them. It flies (the prop_dynamic in pet.sp) only when it can never walk here: no CBaseNPC, no nav mesh, a type
+// that flies by nature or is too big for a path, or pets_nextbot is 0. The log says why a walking one changed.
+// It goes to where its owner stands. While they are in the air (a rocket jump) that is where they last stood, so it
+// stays on the ground. Too far, stuck or without a path it is put on the ground next to them, never flown there.
+// On stairs it only walks: NextBots look 50 units ahead for things to avoid and take the higher steps for a wall, so
+// that is off while a pet follows its path, and it jumps only on a ledge that it cannot walk up (Npc_Climb).
 // A pet keeps a distance that fits its size and steps aside when its owner walks into it (space.sp, #1861).
 // Crash #1289: no nav native is called before OnConfigsExecuted has seen this map's mesh loaded (TheNavMesh
 // resolved, IsLoaded, areas), and every NPC is looked up again each tick from the checked entity reference.
@@ -15,15 +18,15 @@
 #define NPC_JUMP            72.0
 #define NPC_EAT_HOP         12.0   // the little hop of a pet that eats without an animation for it
 #define NPC_EAT_FOR         2.0    // seconds of an eating animation
-#define NPC_REACH_MOST      128.0  // a pet that reaches further does not fit on a path: it moves as a flying one
+#define NPC_REACH_MOST      256.0  // a pet that reaches further does not fit on a path: it moves as a flying one
 #define NPC_RUN             300.0  // further than this: run, else walk
-#define NPC_FAR             1024.0 // further than this: next to the owner again, as the flying pets
-#define NPC_STUCK           2.0    // seconds stuck before it is put next to the owner
-#define NPC_PATH_MAX        2048.0 // a longer path counts as none: fly
+#define NPC_SAME            64.0   // put next to an owner who is this close to where they were then: not again
+#define NPC_CLOSE           128.0  // but only when it is no further than this from where it would stand
+#define NPC_PATH_MAX        2048.0 // a longer path counts as none
 #define NPC_PATHS_PER_TICK  2      // path computations and walk tries for all pets in one tick
 #define NPC_PATH_EVERY      0.75   // seconds between one pet's path computations
-#define NPC_PATH_FAILS      3      // failed paths in a row before the pet flies
-#define NPC_PLACES          8      // places around the owner that are tried for a pet
+#define NPC_PATH_FAILS      3      // failed paths in a row before it is put next to the owner
+#define NPC_STRAIGHT        384.0  // without a path it walks straight to an owner this close, when nothing is between
 #define NPC_TRY_EVERY       1.0    // seconds between a flying pet's tries to walk
 #define NPC_SWAP_COOLDOWN   5.0    // seconds after changing between walking and flying
 #define NPC_LOG_UNITS       2000.0 // after this much walking: one log line per map that pets walk
@@ -37,10 +40,7 @@ bool g_FactoryOk;
 CEntityFactory g_Factory;
 int g_PathBudget;
 int g_Seq[MAXPLAYERS + 1][4]; // sequence per STATE_*, -1 when the model does not have it
-PathFollower g_Path[MAXPLAYERS + 1];
-float g_NextPath[MAXPLAYERS + 1];
 float g_NextSwap[MAXPLAYERS + 1];
-int g_PathFails[MAXPLAYERS + 1];
 bool g_NpcStands[MAXPLAYERS + 1];        // near enough to its owner, until they are far enough away
 bool g_WalkLogged;                       // this map's walk line is written
 float g_WalkUnits;                       // walked by all pets on this map, until the line
@@ -48,6 +48,10 @@ float g_WalkFrom[MAXPLAYERS + 1][3];     // where the pet was on the tick before
 int g_WalkPuts;                          // times a walking pet was put next to its owner (far or stuck)
 float g_EatUntil[MAXPLAYERS + 1];        // its eating animation plays until then, unless it walks
 int g_WalkFlies;                         // times a walking pet changed to flying
+float g_PutFor[MAXPLAYERS + 1][3];       // where the owner was when it was last put next to them
+bool g_HasPut[MAXPLAYERS + 1];
+bool g_Waits[MAXPLAYERS + 1];            // it can come no closer to its owner until they move
+bool g_NoRoomLogged[MAXPLAYERS + 1];
 
 /** OnMapStart and OnMapEnd: no nav native until OnConfigsExecuted has checked this map's mesh (#1289). */
 void Npc_MapReset()
@@ -57,6 +61,7 @@ void Npc_MapReset()
 	g_WalkUnits = 0.0;
 	g_WalkPuts = 0;
 	g_WalkFlies = 0;
+	g_WalkJumps = 0;
 }
 
 /**
@@ -66,6 +71,7 @@ void Npc_MapReset()
 void Npc_MapReady()
 {
 	g_NavReady = false;
+	g_cvAvoiding = FindConVar("nb_allow_avoiding");
 	int status = GetExtensionFileStatus("cbasenpc.ext"); // 1 running, -2 not there, else an error
 	g_NpcLoaded = status == 1 && Npc_NativesBound();
 
@@ -140,59 +146,19 @@ bool Npc_CanWalk(int client, int type)
 		&& !Acts_Flies(type) && Space_PetReach(type) * Pet_Size(client) <= NPC_REACH_MOST;
 }
 
-/**
- * A point on the nav mesh near the owner with room for the pet; false when there is none, or the owner is not over
- * the mesh.
- */
-bool Npc_GroundNear(int client, int type, float pos[3])
+/** Why a pet of this type does not walk here now; what Npc_CanWalk checks, in words for the log. */
+static void Npc_WhyNot(int client, int type, char[] why, int maxlength)
 {
-	float owner[3], near[3], from[3], to[3];
-	GetClientAbsOrigin(client, owner);
-	CNavArea area = TheNavMesh.GetNavArea(owner, 120.0);
-	if (area == NULL_AREA)
-		return false;
-	float least = Space_LeastFor(client, type);
-	float rest = SPACE_NORMAL * Space_Grow(least), way = GetRandomFloat(0.0, 2.0 * FLOAT_PI);
-	from = owner;
-	from[2] += 48.0;
-	for (int i = 0; i < NPC_PLACES; i++)
-	{
-		near = owner;
-		near[0] += rest * Cosine(way);
-		near[1] += rest * Sine(way);
-		way += 2.0 * FLOAT_PI / float(NPC_PLACES);
-		CNavArea there = TheNavMesh.GetNavArea(near, 120.0);
-		if (there == NULL_AREA)
-			there = area;
-		there.GetClosestPointOnArea(near, pos);
-		if (Space_Length(pos[0] - owner[0], pos[1] - owner[1]) < least)
-			continue;
-		to = pos;
-		to[2] += 48.0;
-		if (Acts_Clear(from, to))
-			return true;
-	}
-	return false;
-}
-
-/** The player's path follower, made on first use and kept (a pet that is replaced uses it again). */
-PathFollower Npc_Path(int client)
-{
-	if (g_Path[client] == NULL_PET_PATH)
-		g_Path[client] = PathFollower(_, PetPath_IgnoreActors, PetPath_OnlyActors);
-	return g_Path[client];
-}
-
-/** Path traces see everything but players. */
-public bool PetPath_IgnoreActors(int entity, int contentsMask, int desiredcollisiongroup)
-{
-	return entity == 0 || entity > MaxClients;
-}
-
-/** Path traces that look for actors see only players. */
-public bool PetPath_OnlyActors(int entity, int contentsMask, int desiredcollisiongroup)
-{
-	return entity > 0 && entity <= MaxClients;
+	if (!g_NavReady || !g_FactoryOk)
+		strcopy(why, maxlength, "no nav mesh on this map now");
+	else if (!g_cvNextbot.BoolValue)
+		strcopy(why, maxlength, "pets_nextbot is 0");
+	else if (g_Pet[type].height == HEIGHT_CUSTOM || g_Pet[type].hasFeet || Acts_Flies(type))
+		strcopy(why, maxlength, "this pet flies by nature");
+	else if (Space_PetReach(type) * Pet_Size(client) > NPC_REACH_MOST)
+		strcopy(why, maxlength, "too big for a path");
+	else
+		strcopy(why, maxlength, "its walking entity is gone");
 }
 
 /**
@@ -201,8 +167,17 @@ public bool PetPath_OnlyActors(int entity, int contentsMask, int desiredcollisio
  */
 int Npc_SpawnNear(int client, int type, float pos[3])
 {
-	if (!Npc_CanWalk(client, type) || !Npc_GroundNear(client, type, pos))
+	if (!Npc_CanWalk(client, type))
 		return -1;
+	float goal[3];
+	Npc_Goal(client, goal);
+	if (!Npc_GroundNear(client, type, goal, pos))
+	{
+		if (!g_NoRoomLogged[client])
+			LogMessage("[pets] %N's %s flies for now: no ground under its owner", client, g_Pet[type].name);
+		g_NoRoomLogged[client] = true;
+		return -1;
+	}
 	int pet = NewPet(type, NPC_CLASSNAME, pos);
 	if (pet == -1)
 		return -1;
@@ -217,14 +192,15 @@ int Npc_SpawnNear(int client, int type, float pos[3])
 	float mins[3] = { -10.0, -10.0, 0.0 }, maxs[3] = { 10.0, 10.0, 30.0 };
 	npc.SetBodyMins(mins);
 	npc.SetBodyMaxs(maxs);
-	npc.flStepSize = 18.0;
-	npc.flGravity = 800.0;
+	npc.flStepSize = NPC_STEP;
+	npc.flGravity = NPC_GRAVITY;
 	npc.flAcceleration = 2000.0;
 	npc.flJumpHeight = NPC_JUMP;
 	npc.flDeathDropHeight = 400.0;
 	npc.flWalkSpeed = 200.0;
 	npc.flRunSpeed = 450.0;
 	npc.flMaxYawRate = 720.0;
+	view_as<CBaseNPC_Locomotion>(npc.GetLocomotion()).SetCallback(LocomotionCallback_ClimbUpToLedge, Npc_Climb);
 
 	// Cosmetic: not solid (players pass through it), no damage, on its owner's team and marked no-target.
 	SetEntityCollisionGroup(pet, PET_COLLISION_DEBRIS_TRIGGER);
@@ -239,10 +215,9 @@ int Npc_SpawnNear(int client, int type, float pos[3])
 	g_Seq[client][STATE_WALKING] = g_Pet[type].animWalk[0] != '\0' ? anim.LookupSequence(g_Pet[type].animWalk) : -1;
 	g_Seq[client][STATE_JUMPING] = g_Pet[type].animJump[0] != '\0' ? anim.LookupSequence(g_Pet[type].animJump) : -1;
 
-	Npc_Path(client).Invalidate(); // the last pet's path, maybe from the last map: never followed
-	g_NextPath[client] = 0.0;
-	g_PathFails[client] = 0;
+	Npc_Fresh(client, pos);
 	g_NpcStands[client] = false;
+	g_NoRoomLogged[client] = false;
 	return pet;
 }
 
@@ -266,7 +241,12 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 	AcceptEntityInput(old, "Kill");
 	g_PetRef[client] = EntIndexToEntRef(pet);
 	if (!walk)
+	{
+		char why[48];
+		Npc_WhyNot(client, type, why, sizeof why);
+		LogMessage("[pets] %N's %s changed from walking to flying: %s", client, g_Pet[type].name, why);
 		g_WalkFlies++;
+	}
 	g_Walk[client] = walk;
 	g_State[client] = STATE_NONE;
 	g_NextSwap[client] = GetGameTime() + NPC_SWAP_COOLDOWN;
@@ -276,7 +256,7 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 	return true;
 }
 
-/** From the flying pet's think: about once a second, walk again when the owner is over the nav mesh. */
+/** From the flying pet's think: about once a second, walk when it can. */
 bool Npc_TryWalk(int client, int pet, int type)
 {
 	float now = GetGameTime();
@@ -302,34 +282,50 @@ void Npc_Think(int client, int pet, int type)
 	NextBotGroundLocomotion loco = npc.GetLocomotion();
 	PathFollower path = Npc_Path(client);
 
-	float pos[3], ang[3], owner[3];
+	float pos[3], ang[3], owner[3], goal[3];
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
+	if (loco.IsOnGround() && !loco.IsClimbingOrJumping() && (!g_NpcStands[client] || GetVectorDistance(pos, g_WalkFrom[client]) > 0.1))
+		Npc_Unsink(bot, pos);
 	GetClientAbsOrigin(client, owner);
-	float dist = GetVectorDistance(pos, owner);
+	bool stands = Npc_Goal(client, goal);
+	float dist = GetVectorDistance(pos, goal);
 	float least = Space_LeastFor(client, type), grow = Space_Grow(least);
 	float further = SPACE_NORMAL * (grow - 1.0); // than a pet of normal size
-
-	if (dist > NPC_FAR + further || (loco.IsStuck() && loco.GetStuckDuration() > NPC_STUCK))
-	{
-		if (!Npc_GroundNear(client, type, pos))
-		{
-			Npc_Swap(client, pet, type, false); // far or stuck, and the owner is off the mesh or has no room: fly to them
-			return;
-		}
-		float still[3];
-		TeleportEntity(pet, pos, NULL_VECTOR, still);
-		loco.SetVelocity(still);
-		loco.ClearStuckStatus("pets_tf2: next to the owner");
-		path.Invalidate();
-		g_WalkPuts++;
-		g_NextPath[client] = 0.0;
-		dist = GetVectorDistance(pos, owner);
-	}
-
 	float near = NPC_NEAR * Mood_Start(Pet_Mood(client)) + further;
 	if (grow > 1.0 && g_NpcStands[client])
 		near *= NPC_NEAR_START;
-	g_NpcStands[client] = dist <= near;
+	bool far = dist > NPC_FAR + further;
+	if (far || GetVectorDistance(goal, g_PutFor[client]) >= NPC_SAME)
+		g_Waits[client] = false;
+	bool wasThere = g_NpcStands[client];
+	g_NpcStands[client] = dist <= near || g_Waits[client];
+	if (wasThere && !g_NpcStands[client])
+		Npc_Fresh(client, pos); // it stood: its time to get somewhere starts now
+
+	if (far || (!g_NpcStands[client] && (g_PathFails[client] >= NPC_PATH_FAILS || Npc_Stuck(client, pos, loco))))
+	{
+		if (g_HasPut[client] && dist <= near + NPC_CLOSE && GetVectorDistance(goal, g_PutFor[client]) < NPC_SAME)
+		{
+			g_Waits[client] = true;
+			g_NpcStands[client] = true;
+		}
+		else if (Npc_GroundNear(client, type, goal, pos))
+		{
+			float still[3];
+			TeleportEntity(pet, pos, NULL_VECTOR, still);
+			loco.SetVelocity(still);
+			loco.ClearStuckStatus("pets_tf2: next to the owner");
+			Npc_Fresh(client, pos);
+			g_PutFor[client] = goal;
+			g_HasPut[client] = true;
+			g_WalkPuts++;
+			dist = GetVectorDistance(pos, goal);
+			g_NpcStands[client] = dist <= near;
+		}
+		else
+			Npc_Fresh(client, pos); // no ground there: it walks on and tries again
+	}
+
 	float ownerVel[3], aside[3];
 	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", ownerVel);
 	if (FloatAbs(owner[2] - pos[2]) < 72.0 && Space_Aside(pos, owner, ownerVel, least, client % 2 == 0 ? 1.0 : -1.0, aside))
@@ -337,6 +333,7 @@ void Npc_Think(int client, int pet, int type)
 		loco.Run(); // its owner stands in it, or is about to walk into it
 		loco.FaceTowards(aside);
 		loco.Approach(aside);
+		g_StuckTime[client] = GetGameTime();
 	}
 	else if (g_NpcStands[client])
 		loco.FaceTowards(owner);
@@ -347,20 +344,36 @@ void Npc_Think(int client, int pet, int type)
 		{
 			g_PathBudget++;
 			g_NextPath[client] = now + NPC_PATH_EVERY;
-			if (path.ComputeToTarget(bot, client, NPC_PATH_MAX, false))
+			bool found = path.ComputeToPos(bot, goal, NPC_PATH_MAX, false);
+			g_Straight[client] = !found && dist < NPC_STRAIGHT && Npc_Walkable(pos, goal);
+			if (found || g_Straight[client])
 				g_PathFails[client] = 0;
-			else if (++g_PathFails[client] >= NPC_PATH_FAILS)
-			{
-				Npc_Swap(client, pet, type, false); // no path to the owner, or a too long one: fly
-				return;
-			}
+			else if (stands) // not while they are in the air: it has time until they land
+				g_PathFails[client]++;
 		}
 		if (dist > NPC_RUN + further)
 			loco.Run();
 		else
 			loco.Walk();
-		if (path.IsValid())
-			path.Update(bot);
+		if (g_Straight[client])
+		{
+			loco.FaceTowards(goal);
+			loco.Approach(goal);
+		}
+		else if (path.IsValid())
+			Npc_Follow(client, bot, loco, path);
+		if (!loco.IsOnGround()) // down from a ledge: it looks where it falls, not where its path goes
+		{
+			float vel[3];
+			loco.GetVelocity(vel);
+			if (Space_Length(vel[0], vel[1]) > 30.0)
+			{
+				vel[0] += pos[0];
+				vel[1] += pos[1];
+				vel[2] = pos[2];
+				loco.FaceTowards(vel);
+			}
+		}
 	}
 
 	if (!loco.IsOnGround() || loco.IsClimbingOrJumping())
@@ -390,8 +403,8 @@ void Npc_LogWalk(int client, const float pos[3])
 	if (g_WalkUnits < NPC_LOG_UNITS)
 		return;
 	g_WalkLogged = true;
-	LogMessage("[pets] walking: %.0f units on the ground so far, walk animation %s, put next to the owner %d times, changed to flying %d times (once per map)",
-		g_WalkUnits, g_Seq[client][STATE_WALKING] >= 0 ? "yes" : "no", g_WalkPuts, g_WalkFlies);
+	LogMessage("[pets] walking: %.0f units on the ground so far, walk animation %s, put next to the owner %d times, %d jumps on a ledge, changed to flying %d times (once per map)",
+		g_WalkUnits, g_Seq[client][STATE_WALKING] >= 0 ? "yes" : "no", g_WalkPuts, g_WalkJumps, g_WalkFlies);
 }
 
 /** SetPetState for a walking pet: its sequence, when the model has one for `status`. */
@@ -411,6 +424,10 @@ void Npc_Forget(int client)
 	g_NextSwap[client] = 0.0;
 	g_PathFails[client] = 0;
 	g_EatUntil[client] = 0.0;
+	g_HasStood[client] = false;
+	g_HasPut[client] = false;
+	g_Waits[client] = false;
+	g_NoRoomLogged[client] = false;
 }
 
 /** A walking pet got food: its eating animation where it stands, or one little hop. */

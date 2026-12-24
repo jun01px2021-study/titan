@@ -19,6 +19,7 @@
 #define SETTLE    1.0    // seconds before the owner goes
 #define PATIENCE  9.0    // the pet must be there by then
 #define STOPPED   0.6    // not 20 units further in this time: a stop
+#define TURN      0.25   // seconds in which it can turn round (720 degrees a second)
 #define OPEN      700.0  // free height for a jump
 #define PER_FRAME 40     // starts looked at in one frame
 
@@ -55,10 +56,15 @@ enum struct Trial
 	float longest;
 	int puts;       // moved more than 100 units in one tick
 	int flew;       // ticks that it was not the walking entity
-	int sunk;       // ticks under the floor
+	int sunk;       // ticks under the floor, from the second in a row: the pet is put right one tick after it moved
+	bool under;     // on the tick before
 	int up;         // ticks more than 24 units over it
 	float highest;  // over the floor
-	int aside;      // ticks that it went where it did not look
+	float start;    // its height at the start
+	float rise;     // over that, while its owner is in the air
+	int aside;      // ticks that it went where it did not look, once it had TURN seconds
+	float went;     // when it last moved
+	float goes;     // since when it moves
 	float landed;   // when the owner stood again after a jump
 	float peak;     // how high the owner was
 }

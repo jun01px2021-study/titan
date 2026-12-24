@@ -22,6 +22,7 @@ Action Command_Run(int args)
 		{
 			TF2_RespawnPlayer(client);
 		}
+		Soldier(client);
 		g_Trial[client].number = -1;
 		g_iBot[client] = g_iBots++;
 	}
@@ -45,6 +46,17 @@ Action Command_Run(int args)
 		}
 	}
 	return Plugin_Handled;
+}
+
+/** A bot may choose to be a Spy, and the pet of a disguised Spy waits hidden (#1446). */
+void Soldier(int client)
+{
+	if (TF2_GetPlayerClass(client) != TFClass_Soldier)
+	{
+		LogMessage("PW %N was class %d", client, TF2_GetPlayerClass(client));
+		TF2_SetPlayerClass(client, TFClass_Soldier);
+		TF2_RespawnPlayer(client);
+	}
 }
 
 /** The next trial of this bot: its share of the ways, then its jumps. */
@@ -72,8 +84,9 @@ void Next(int client)
 	if (jumps)
 	{
 		fresh.jump = true;
-		fresh.kind = (number - jobs + g_iBot[client]) % 4;
-		g_hSpots.GetArray((number * 5 + g_iBot[client]) % g_hSpots.Length, at);
+		int jump = (number - jobs) * g_iBots + g_iBot[client];
+		fresh.kind = jump % 4;
+		g_hSpots.GetArray((jump + jump / g_hSpots.Length) % g_hSpots.Length, at); // every kind at every place
 	}
 	else
 	{
@@ -86,6 +99,7 @@ void Next(int client)
 		fresh.goal = fresh.down ? way.low : way.high;
 	}
 	at[2] += 3.0;
+	Soldier(client);
 	TeleportEntity(client, at, NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
 	fresh.type = Call_Pet(client, fresh.kind);
 	fresh.step = Do_Settle;
@@ -180,6 +194,7 @@ void Start(int client)
 	}
 	GetEntPropVector(pet, Prop_Data, "m_vecAbsOrigin", g_Trial[client].from);
 	g_Trial[client].last = g_Trial[client].from;
+	g_Trial[client].start = g_Trial[client].from[2];
 	g_Trial[client].step = Do_Go;
 	g_Trial[client].since = GetGameTime();
 	g_Trial[client].fromTime = GetGameTime();
@@ -233,16 +248,22 @@ void Watch(int client)
 	if (GetVectorDistance(pos, trial.last) > 100.0)
 	{
 		trial.puts++;
+		trial.went = 0.0;
 		trial.from = pos;
 		trial.fromTime = now;
 	}
 	else if (moved > 60.0 * tick)
 	{
 		trial.moving++;
+		if (now - trial.went > 0.2)
+		{
+			trial.goes = now;
+		}
+		trial.went = now;
 		float ang[3];
 		GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
 		float off = FloatAbs(Turned(ang[1] - RadToDeg(ArcTangent2(step[1], step[0]))));
-		trial.aside += walks && moved > 100.0 * tick && off > 70.0 ? 1 : 0;
+		trial.aside += walks && moved > 100.0 * tick && off > 70.0 && now - trial.goes > TURN ? 1 : 0;
 	}
 	trial.last = pos;
 
@@ -256,7 +277,9 @@ void Watch(int client)
 	{
 		TR_GetEndPosition(hit);
 		float over = pos[2] - hit[2];
-		trial.sunk += over < -8.0 && trial.kind != Kind_Other ? 1 : 0;
+		bool under = over < -8.0 && trial.kind != Kind_Other;
+		trial.sunk += under && trial.under ? 1 : 0;
+		trial.under = under;
 		trial.up += over > 24.0 ? 1 : 0;
 		if (over > trial.highest)
 		{
@@ -275,6 +298,10 @@ void Watch(int client)
 		}
 		if (trial.landed <= 0.0)
 		{
+			if (pos[2] - trial.start > trial.rise)
+			{
+				trial.rise = pos[2] - trial.start;
+			}
 			trial.from = pos;
 			trial.fromTime = now;
 			trial.begun = false;
@@ -345,8 +372,19 @@ void Result(int client, const char[] how)
 		FormatEx(what, sizeof(what), "%s-%s", g_sWays[way.kind], trial.down ? "down" : "up");
 	}
 	float after = GetGameTime() - (trial.jump && trial.landed > 0.0 ? trial.landed : trial.since);
-	LogMessage("PW trial build=%s what=%s way=%d pet=%s how=%s time=%.2f delay=%.2f stops=%d longest=%.2f puts=%d flew=%d sunk=%d up=%d highest=%.0f aside=%d ticks=%d moving=%d air=%.1f peak=%.0f name=%s",
+	LogMessage("PW trial build=%s what=%s way=%d pet=%s how=%s time=%.2f delay=%.2f stops=%d longest=%.2f puts=%d flew=%d sunk=%d up=%d highest=%.0f rise=%.0f aside=%d ticks=%d moving=%d air=%.1f peak=%.0f name=%s",
 		g_sBuild, what, trial.jump ? -1 : trial.way, g_sKinds[trial.kind], how, after, trial.delay, trial.stops, trial.longest, trial.puts, trial.flew,
-		trial.sunk, trial.up, trial.highest, trial.aside, trial.ticks, trial.moving, trial.landed > 0.0 ? trial.landed - trial.since : 0.0, trial.peak, name);
+		trial.sunk, trial.up, trial.highest, trial.rise, trial.aside, trial.ticks, trial.moving, trial.landed > 0.0 ? trial.landed - trial.since : 0.0, trial.peak, name);
+	Function reason = Pets("Test_Why");
+	if (reason != INVALID_FUNCTION && !StrEqual(how, "there"))
+	{
+		char why[256];
+		Call_StartFunction(FindPluginByFile(PETS), reason);
+		Call_PushCell(client);
+		Call_PushStringEx(why, sizeof(why), SM_PARAM_STRING_UTF8, SM_PARAM_COPYBACK);
+		Call_PushCell(sizeof(why));
+		Call_Finish();
+		LogMessage("PW why %s %s", how, why);
+	}
 	Next(client);
 }

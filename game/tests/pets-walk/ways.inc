@@ -10,14 +10,9 @@ Action Command_Look(int args)
 	{
 		g_iFound[i] = 0;
 	}
-	int areas = TheNavMesh.GetNavAreaCount();
-	for (int id = 1; id < areas * 4 + 4000 && g_hStarts.Length < areas; id++)
+	for (int i = 0; i < TheNavAreas.Count; i++) // not GetNavAreaByID: an id that no area has stops the server
 	{
-		CNavArea area = TheNavMesh.GetNavAreaByID(id);
-		if (area != NULL_AREA)
-		{
-			g_hStarts.Push(area);
-		}
+		g_hStarts.Push(TheNavAreas.Get(i));
 	}
 	int seed = 7; // the same order in every run
 	for (int i = g_hStarts.Length - 1; i > 0; i--)
@@ -68,6 +63,33 @@ bool Fits(const float at[3])
 	}
 	float floor;
 	return Floor(at, floor) && FloatAbs(floor - at[2]) < 20.0;
+}
+
+/**
+ * Where an owner stands here: from above, as a player who starts inside the ground of a hill is stuck there and no
+ * trace from the inside says so. False: nothing flat, or something is in the way.
+ */
+bool Stands(float at[3])
+{
+	float from[3], to[3], normal[3], hit[3];
+	from = at;
+	from[2] += 60.0;
+	to = at;
+	to[2] -= 20.0;
+	TR_TraceHullFilter(from, to, view_as<float>({ -25.0, -25.0, 0.0 }), view_as<float>({ 25.0, 25.0, 83.0 }), MASK_PLAYERSOLID, Filter_NoPlayer);
+	TR_GetPlaneNormal(null, normal);
+	TR_GetEndPosition(hit);
+	if (!TR_DidHit() || TR_StartSolid() || normal[2] < 0.7 || hit[2] - at[2] > 20.0)
+	{
+		return false;
+	}
+	at[2] = hit[2];
+	return true;
+}
+
+bool Filter_NoPlayer(int entity, int mask)
+{
+	return entity == 0 || (entity > MaxClients && !IsPet(entity));
 }
 
 bool Floor(const float at[3], float &floor)
@@ -236,7 +258,7 @@ void LookOpen(CNavArea area)
 	up = at;
 	up[2] += OPEN;
 	TR_TraceHullFilter(at, up, view_as<float>({ -40.0, -40.0, 20.0 }), view_as<float>({ 40.0, 40.0, 90.0 }), MASK_PLAYERSOLID, Filter_Map);
-	if (TR_DidHit())
+	if (TR_DidHit() || !Stands(at))
 	{
 		return;
 	}

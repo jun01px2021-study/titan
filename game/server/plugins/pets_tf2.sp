@@ -426,6 +426,8 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"
+#include "pets_tf2/walk-floor.sp"
+#include "pets_tf2/walk-path.sp"
 #include "pets_tf2/walk.sp"
 #include "pets_tf2/anim.sp"
 #include "pets_tf2/move.sp"

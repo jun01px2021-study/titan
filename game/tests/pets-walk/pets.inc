@@ -46,6 +46,25 @@ public void Test_Name(int type, char[] name, int maxlength)
 		strcopy(name, maxlength, g_Pet[type].name);
 }
 
+/** Why the pet does not think, or what it waits for: for the line of a trial that failed. */
+public void Test_Why(int client, char[] why, int maxlength)
+{
+	int conds[] = { 4, 13, 64, 66, 3 };
+	char on[32];
+	for (int i = 0; i < sizeof conds; i++)
+	{
+		if (TF2_IsPlayerInCondition(client, view_as<TFCond>(conds[i])))
+			Format(on, sizeof on, "%s%d,", on, conds[i]);
+	}
+	float owner[3], pos[3];
+	GetClientAbsOrigin(client, owner);
+	if (PetEntity(client) != -1)
+		GetEntPropVector(PetEntity(client), Prop_Data, "m_vecAbsOrigin", pos);
+	FormatEx(why, maxlength, "client %d unseen %d conds %s type %d of %d walk %d stands %d fails %d ground %d move %d owner %.0f %.0f %.0f pet %.0f %.0f %.0f",
+		client, PetUnseen(client), on, PetType(client), g_Type[client], g_Walk[client], g_NpcStands[client], g_PathFails[client],
+		(GetEntityFlags(client) & FL_ONGROUND) != 0, GetEntityMoveType(client), owner[0], owner[1], owner[2], pos[0], pos[1], pos[2]);
+}
+
 /** Which code this is: pets-walk.sh writes it here. */
 public void Test_Build(char[] name, int maxlength)
 {

@@ -132,6 +132,15 @@ void Move_Think(int client, int pet, int type)
 	float ownerSpeed = SquareRoot(ownerVel[0] * ownerVel[0] + ownerVel[1] * ownerVel[1]);
 	bool swims = GetEntProp(client, Prop_Data, "m_nWaterLevel") >= 2;
 	bool air = !swims && !(GetEntityFlags(client) & FL_ONGROUND);
+	float stood[3], still[3];
+	Npc_Goal(client, stood);
+	if (air && g_Pet[type].height != HEIGHT_CUSTOM) // a ground pet stays where they last stood until they land (#1378)
+	{
+		air = false;
+		owner = stood;
+		ownerVel = still;
+		ownerSpeed = 0.0;
+	}
 
 	// The spot beside the owner's way. Only walking turns that way, so looking around leaves the pet alone.
 	if (ownerSpeed > 40.0)
@@ -204,7 +213,7 @@ void Move_Think(int client, int pet, int type)
 	}
 	float speed = Flat(move.vel[0], move.vel[1]);
 
-	// Its height: on the floor beside the owner, with them in the air, or above them for one that flies. A flyer
+	// Its height: on the floor beside the owner (where they last stood), or above them for one that flies. A flyer
 	// with "height_rest" comes down while it rests.
 	bool flies = g_Pet[type].height == HEIGHT_CUSTOM;
 	bool lands = flies && g_Pet[type].heightRest >= 0.0 && !move.moving;

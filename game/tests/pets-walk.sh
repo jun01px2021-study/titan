@@ -62,7 +62,7 @@ build "$ROOT/game/tests/pets-walk-test.sp" "$ROOT" /tmp/build-test
 ((BAD == 0)) || die "a plugin does not compile"
 
 tf2_server
-for a in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
+for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 cp /tmp/build-test/*.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
@@ -82,6 +82,7 @@ wait_new() { # seconds, regex
 	while ((SECONDS < end)); do
 		new | grep -E "$2" >/dev/null && return 0
 		pgrep -x srcds_linux >/dev/null || die "the server stopped"
+		grep -aE 'Unable to load plugin "pets' $LOG && die "a plugin did not load"
 		sleep 1
 	done
 	return 1
@@ -115,7 +116,7 @@ for map in "${MAPS[@]}"; do
 		send 'pw_run 3'
 		wait_new 400 "PW (done $b|cannot run)" || die "the trials on $map did not end"
 		new | grep -oE 'PW cannot run.*' && die "no trials on $map"
-		new | grep -oE 'PW (trial|FAIL).*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
+		new | grep -oE 'PW (trial|FAIL|why).*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
 	done
 done
 sleep 1
