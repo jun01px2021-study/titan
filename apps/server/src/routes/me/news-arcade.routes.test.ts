@@ -320,7 +320,10 @@ describe("the Secret Santa gift", () => {
 			signupOpensAt: ago(10 * DAY),
 			year: new Date().getUTCFullYear(),
 		});
-	async function gift(to: TestUser, eventId: unknown) {
+	async function gift(
+		to: TestUser,
+		eventId: Awaited<ReturnType<typeof event>>["_id"]
+	) {
 		const from = await makeUser();
 		return await SecretSantaParcelModel.create({
 			eventId,
@@ -355,7 +358,7 @@ describe("the Secret Santa gift", () => {
 });
 
 describe("updates", () => {
-	const entry = (type: string, date: Date) =>
+	const entry = (type: "event" | "patch", date: Date) =>
 		UpdateEntryModel.create({
 			date,
 			slug: `entry-${type}`,
