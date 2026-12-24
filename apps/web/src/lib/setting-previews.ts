@@ -95,17 +95,14 @@ export const previewId = ({
 export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	// Customization
 	fullWidth: "fullWidth",
-	Inverse: "navbar",
 	lite: "lite",
-	"Navigation bar": "navbar",
 	"nav-dock": "menuDock",
 	navbar: "navbar",
 	navbarIntensity: "navbar",
 	navbarInverse: "navbar",
 	quiet: "quiet",
-	Shade: "navbar",
 	"show-flair": "showFlair",
-	Snow: "siteSnow",
+	"site-snow": "siteSnow",
 	walletLeather: "wallet",
 	// Activity feed and Badges
 	...Object.fromEntries(
@@ -248,7 +245,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	username: TYPED,
 	// Privacy
 	"Blocked players": ACCOUNT,
-	"Let anyone send me gifts": ACCOUNT,
+	"open-gifts": ACCOUNT,
 	privateInventory: WHO_SEES,
 	privateProfile: WHO_SEES,
 	Sessions: ACCOUNT,
@@ -258,6 +255,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	tradeOffersTitan: WHO_SENDS,
 	// Customization
 	menu: "Opens the editor of the menu, which shows the menu itself.",
+	music: SOUND,
 	sfx: SOUND,
 	// Game
 	afkAutoplay: PLAY,

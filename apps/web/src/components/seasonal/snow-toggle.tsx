@@ -16,9 +16,9 @@ export function SnowSettingRow() {
 	return (
 		<SettingRow
 			description="Falling snow over the site from 1 December to 15 January. Never shown with the quiet look or reduced motion. Saved on this device."
-			id="setting-snow"
+			id="setting-site-snow"
 			label="Snow"
-			preview={<SettingPreview id="Snow" value={enabled} />}
+			preview={<SettingPreview id="site-snow" value={enabled} />}
 		>
 			<Switch
 				aria-label="Snow"

@@ -18,7 +18,7 @@ export const DEVICE_ROWS: readonly SettingsRow[] = [
 		label: "Low performance mode",
 	},
 	{
-		anchor: "setting-snow",
+		anchor: "setting-site-snow",
 		description: "Falling snow over the site from 1 December to 15 January.",
 		label: "Snow",
 	},
