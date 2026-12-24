@@ -85,13 +85,13 @@ describe("site navigation", () => {
 		).toEqual(MARKET_PAGES.map((page) => [page.title, page.href, page.auth]));
 		// The Gems exchange is the Bank (#1335).
 		expect(findNavLink("/gems")).toBeUndefined();
-		// An empty trade offer and the Cart are in the command palette only
-		// (#1334).
+		// An empty trade offer, Daily contracts and the Cart are in the command
+		// palette only (#1334).
 		const paletteOnly = primaryNav
 			.flatMap((item) => deep(item.children))
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
-		expect(paletteOnly).toEqual(["/trading/new", "/cart"]);
+		expect(paletteOnly).toEqual(["/trading/new", "/contracts/daily", "/cart"]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);
@@ -212,6 +212,49 @@ describe("site navigation", () => {
 		expect(
 			[...NAV_ENTRIES.keys()].filter((id) => !NAV_LAYOUT_ID_PATTERN.test(id))
 		).toEqual([]);
+	});
+
+	test("Daily is not in the sidebar, not even in a menu a player arranged (#1334)", () => {
+		const daily = "contracts.daily";
+		expect(NAV_ENTRIES.has(daily)).toBe(false);
+		const updatedAt = "2026-12-23T08:00:00.000Z";
+		// As it came, as a main item with a page under it, and moved inside
+		// Contracts.
+		const layouts: (NavLayout | null)[] = [
+			null,
+			{
+				sections: [
+					{ hidden: [], id: "main", order: [daily, "contracts"] },
+					{ hidden: [], id: placeIn(daily), order: ["contracts.team"] },
+				],
+				updatedAt,
+				version: 1,
+			},
+			{
+				sections: [
+					{
+						hidden: [],
+						id: placeIn("contracts"),
+						order: [daily, "contracts.team"],
+					},
+				],
+				updatedAt,
+				version: 1,
+			},
+		];
+		for (const layout of layouts) {
+			const places = arrangePlaces(layout, NAV_RULES);
+			const shown = Object.values(places).flatMap((place) => place.shown);
+			expect(shown).not.toContain(daily);
+			// What was under it is back in its own place.
+			expect(places[placeIn("contracts")]?.shown).toContain("contracts.team");
+		}
+		// The search still finds it, and its page lights Contracts.
+		expect(findNavLink("/contracts/daily")?.title).toBe("Daily");
+		const contracts = primaryNav.find((item) => item.href === "/contracts");
+		expect(contracts && isInSection(contracts, "/contracts/daily", null)).toBe(
+			true
+		);
 	});
 
 	test("every item has an icon, and no two in one list the same (#849)", () => {

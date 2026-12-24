@@ -190,11 +190,13 @@ export const economyNavGroup: NavGroup = {
 					longTitle: "Guild contracts",
 					title: "Guild",
 				},
+				// A tab of the Contracts page and in the search, out of the rail (#1334).
 				{
 					href: "/contracts/daily",
 					icon: CalendarCheckIcon,
 					keywords: ["daily contracts", "quests", "dailies", "drops"],
 					longTitle: "Daily contracts",
+					paletteOnly: true,
 					title: "Daily",
 				},
 				{
