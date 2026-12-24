@@ -186,6 +186,24 @@ describe("a like and the live counts", () => {
 		await read;
 		expect(client.getQueryData<unknown>(key)).toEqual(counts("p1", 5));
 	});
+
+	test("the very first answer too, when it was on its way", async () => {
+		const key = postCountsKey("p1");
+		const answer = laterAnswer<LiveCounts>();
+		const read = client
+			.fetchQuery({ queryFn: () => answer.promise, queryKey: key })
+			.catch(() => null);
+		showLike(client, { id: "p1" }, PRESSED);
+		answer.land(counts("p1", 4));
+		await read;
+		expect(client.getQueryData<unknown>(key)).toBeUndefined();
+		// The next read is newer than the like.
+		await client.fetchQuery({
+			queryFn: () => counts("p1", 5),
+			queryKey: key,
+		});
+		expect(client.getQueryData<unknown>(key)).toEqual(counts("p1", 5));
+	});
 });
 
 describe("the saved like", () => {

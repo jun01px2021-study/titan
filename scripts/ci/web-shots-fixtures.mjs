@@ -25,6 +25,7 @@ import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { guildLevel } from "./web-shots-guild-level.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
 import { foundGrid, foundSteps } from "./web-shots-items-found.mjs";
+import { liveCounts } from "./web-shots-live-counts.mjs";
 import { loadout } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { marketBuy } from "./web-shots-market-buy.mjs";
@@ -383,6 +384,7 @@ export const FIXTURES = {
 	"items-found": foundSteps(TEST_VIEWER),
 	"items-found-grid": foundGrid(TEST_VIEWER),
 	"legends-place": legendsPlace,
+	"live-counts": liveCounts,
 	loadout: loadout(TEST_VIEWER),
 	"look-designer": lookDesigner(TEST_VIEWER),
 	"look-designer-ended": lookDesigner(TEST_VIEWER, { plus: false }),

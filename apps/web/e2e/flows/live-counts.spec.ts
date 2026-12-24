@@ -80,9 +80,12 @@ for (const size of SIZES) {
 		});
 		await likeAndAnswer(second.api, id);
 		await expect(likes).toHaveAttribute("title", "2 likes");
-		await expect(
-			card.getByRole("button", { name: "2 comments" })
-		).toBeVisible();
+		const comments = card.getByRole("button", { name: "2 comments" });
+		await expect(comments).toBeVisible();
+		// Both rolled up to the new number, in place.
+		for (const count of [likes, comments]) {
+			await expect(count.locator(".roll")).toHaveAttribute("data-dir", "up");
+		}
 		await look("after");
 		expect(reads).toEqual([]);
 

@@ -2,7 +2,7 @@
 
 import { BottomSheet } from "@hype/ui/components/bottom-sheet";
 import type { RefObject } from "react";
-import { Num } from "@/components/core/num";
+import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Comments } from "./comments";
 import type { FeedPost } from "./types";
 
@@ -32,7 +32,7 @@ export function CommentsSheet({
 			aside={
 				count > 0 ? (
 					<span className="text-muted-foreground tabular-nums">
-						<Num value={count} />
+						<RollingNumber value={count} />
 					</span>
 				) : null
 			}

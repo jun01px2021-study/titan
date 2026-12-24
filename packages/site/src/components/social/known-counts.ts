@@ -20,8 +20,9 @@ export const countKeysOf = (ids: Ids): QueryKey[] =>
 	ids.flatMap((id) => (id ? [postCountsKey(id), replyCountsKey(id)] : []));
 
 /**
- * Changes the counts of `ids` that are known; an answer still on its way is
- * older, so it is dropped.
+ * Changes the counts of `ids` that are known. An answer still on its way is
+ * older, so it is dropped, also the very first one: it would take the change
+ * back off the number the button already shows.
  */
 export function changeKnownCounts(
 	client: QueryClient,
@@ -29,8 +30,8 @@ export function changeKnownCounts(
 	change: (old: LiveCounts) => LiveCounts
 ) {
 	for (const queryKey of countKeysOf(ids)) {
+		client.cancelQueries({ exact: true, queryKey });
 		if (client.getQueryData<LiveCounts | null>(queryKey)) {
-			client.cancelQueries({ exact: true, queryKey });
 			client.setQueryData<LiveCounts | null>(queryKey, (old) =>
 				old ? change(old) : old
 			);

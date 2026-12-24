@@ -18,6 +18,7 @@ import { useOnScreen } from "@/hooks/use-on-screen";
 import { api } from "@/lib/api-client";
 import { postCountsKey, replyCountsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { batchedCounts } from "./counts-batch";
 import {
 	changeKnownCounts,
 	countKeysOf,
@@ -50,37 +51,17 @@ const FRESH_MS = 10_000;
 /** What comes on screen within this time goes out as one request. */
 const BATCH_MS = 100;
 
-interface Batch {
-	answer: Promise<Map<string, LiveCounts>>;
-	ids: Set<string>;
-}
-
-let open: Batch | null = null;
-
-async function readBatch(ids: Set<string>): Promise<Map<string, LiveCounts>> {
-	await new Promise((done) => {
-		setTimeout(done, BATCH_MS);
-	});
-	if (open?.ids === ids) {
-		open = null;
-	}
-	const { items } = await api.get<{ items: LiveCounts[] }>(
-		"/api/social/counts",
-		{ ids: [...ids].join(",") }
-	);
-	return new Map(items.map((item) => [item.id, item]));
-}
-
 /** The counts of `id`, or null when the server leaves it out. */
-async function countsOf(id: string): Promise<LiveCounts | null> {
-	if (!open || open.ids.size >= POST_COUNTS_MAX) {
-		const ids = new Set<string>();
-		open = { answer: readBatch(ids), ids };
-	}
-	open.ids.add(id);
-	const answer = await open.answer;
-	return answer.get(id) ?? null;
-}
+const countsOf = batchedCounts(
+	async (ids) => {
+		const { items } = await api.get<{ items: LiveCounts[] }>(
+			"/api/social/counts",
+			{ ids: ids.join(",") }
+		);
+		return items;
+	},
+	{ max: POST_COUNTS_MAX, waitMs: BATCH_MS }
+);
 
 const countsQuery = (of: CountsOf | undefined) => {
 	const id = of?.id ?? "";
