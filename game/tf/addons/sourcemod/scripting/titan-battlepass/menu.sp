@@ -1,6 +1,7 @@
 // !battlepass menu (legacy Command_BattlePasses / Client_BattlePass, whose
 // SQL menus were never registered): progress of the running campaign and its
-// reward track from GET /battlepass/current.
+// reward track from GET /battlepass/current. The track opens on the page of the
+// player's level (titantf/titan#1915).
 
 #define BATTLEPASS_TRACK_CACHE 300
 
@@ -108,10 +109,12 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 		return;
 	}
 	Menu menu = new Menu(Menu_TrackHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "Battle Pass: " ... FIT_NAME ... "\nReward Track (your level: %d)\n \n", g_sCampaign[client], g_iLevel[client]);
+	Titan_MenuTitle(menu, "Battle Pass: " ... FIT_NAME ... "\nRewards by level (yours: %d)\n \n", g_sCampaign[client], g_iLevel[client]);
 	char name[96];
 	char quality[32];
 	char text[192];
+	char row[128];
+	int reached = -1; // the row of the player's level, else of the next one with a reward
 	for (int i = 0; i < levels.Length; i++)
 	{
 		JSONObject level = view_as<JSONObject>(levels.Get(i));
@@ -132,8 +135,13 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 			entry.GetString("quality", quality, sizeof(quality));
 			TitanAPI_SanitizeRemoteText(name, sizeof(name));
 			TitanAPI_SanitizeRemoteText(quality, sizeof(quality));
-			Format(text, sizeof(text), "%sLevel %d: " ... FIT_NAME ... " (%s)", number <= g_iLevel[client] ? "✔ " : "", number, name, quality);
-			menu.AddItem("", text, ITEMDRAW_DISABLED);
+			FormatEx(text, sizeof(text), "%s%d: %s (%s)", number <= g_iLevel[client] ? "✔ " : "", number, name, quality);
+			TitanMenu_Fit(row, sizeof(row), text);
+			if (reached < 0 && number >= g_iLevel[client])
+			{
+				reached = menu.ItemCount;
+			}
+			menu.AddItem("", row, ITEMDRAW_DISABLED);
 			delete entry;
 		}
 		delete items;
@@ -144,9 +152,13 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 	{
 		menu.AddItem("", "No rewards on this track.", ITEMDRAW_DISABLED);
 	}
+	if (reached < 0)
+	{
+		reached = menu.ItemCount - 1; // past the last reward: its page
+	}
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "battle pass rewards");
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, reached / TITAN_MENU_PAGE_ITEMS * TITAN_MENU_PAGE_ITEMS, MENU_TIME_FOREVER);
 }
 
 public int Menu_TrackHandler(Menu menu, MenuAction action, int client, int item)

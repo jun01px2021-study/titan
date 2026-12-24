@@ -1,8 +1,9 @@
 // titan-players: the time played board (#161). `!toptime` and its aliases open
-// a period menu (this week, all time); each period is a paged panel of 6 rows
-// from GET /leaderboards/playtime?period=week|all&page&size=6, the same
-// Back / previous / next keys as the XP leaderboards in rank.sp. Picking a
-// row opens that player's profile (board_profile.sp, #254).
+// a period menu (this week, all time), or a period at once with `!toptime week`;
+// each period is a paged panel of 6 rows from
+// GET /leaderboards/playtime?period=week|all&page&size=6, with the same keys as
+// the XP leaderboards in rank.sp: 8 Back, 9 Next, 0 Exit. Picking a row opens
+// that player's profile (board_profile.sp, #254).
 
 #define TOPTIME_PAGE_SIZE 6
 
@@ -12,10 +13,10 @@ static bool g_bTopTimeWeek[MAXPLAYERS + 1];
 
 void TopTime_Init()
 {
-	RegConsoleCmd("sm_toptime", Command_TopTime, "Show the players with the most time played");
-	RegConsoleCmd("sm_toptimes", Command_TopTime, "Show the players with the most time played");
-	RegConsoleCmd("sm_topplaytime", Command_TopTime, "Show the players with the most time played");
-	RegConsoleCmd("sm_mostactive", Command_TopTime, "Show the players with the most time played");
+	RegConsoleCmd("sm_toptime", Command_TopTime, "Show the players with the most time played: sm_toptime [week|all]");
+	RegConsoleCmd("sm_toptimes", Command_TopTime, "Show the players with the most time played: sm_toptime [week|all]");
+	RegConsoleCmd("sm_topplaytime", Command_TopTime, "Show the players with the most time played: sm_toptime [week|all]");
+	RegConsoleCmd("sm_mostactive", Command_TopTime, "Show the players with the most time played: sm_toptime [week|all]");
 }
 
 void TopTime_OnDisconnect(int client)
@@ -39,11 +40,31 @@ static bool TopTime_Cooldown(int client)
 
 public Action Command_TopTime(int client, int args)
 {
-	if (Players_IsHuman(client) && !TopTime_Cooldown(client))
+	if (!Players_IsHuman(client) || TopTime_Cooldown(client))
 	{
-		TopTime_ShowPeriods(client);
+		return Plugin_Handled;
 	}
+	char typed[TITAN_SEARCH_LEN];
+	if (Lists_Typed(args, typed, sizeof(typed)))
+	{
+		bool week = TitanSearch_Fit("week|this week|weekly", typed) == TitanFit_Word;
+		if (week || TitanSearch_Fit("all|all time|total|overall", typed) == TitanFit_Word)
+		{
+			TopTime_Open(client, week);
+			return Plugin_Handled;
+		}
+		Players_Reply(client, "Type %s!toptime week%s or %s!toptime all%s, or pick one from the menu.", C_BLUE, C_WHITE, C_BLUE, C_WHITE);
+	}
+	TopTime_ShowPeriods(client);
 	return Plugin_Handled;
+}
+
+/** The first page of a period. */
+static void TopTime_Open(int client, bool week)
+{
+	g_bTopTimeWeek[client] = week;
+	g_iTopTimePage[client] = 0;
+	TopTime_Fetch(client);
 }
 
 static void TopTime_ShowPeriods(int client)
@@ -52,6 +73,7 @@ static void TopTime_ShowPeriods(int client)
 	Titan_MenuTitle(menu, "Time Played\n \n");
 	menu.AddItem("week", "This week");
 	menu.AddItem("all", "All time");
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -63,9 +85,14 @@ public int Menu_TopTimePeriod(Menu menu, MenuAction action, int client, int item
 		{
 			char period[8];
 			menu.GetItem(item, period, sizeof(period));
-			g_bTopTimeWeek[client] = StrEqual(period, "week");
-			g_iTopTimePage[client] = 0;
-			TopTime_Fetch(client);
+			TopTime_Open(client, StrEqual(period, "week"));
+		}
+		case MenuAction_Cancel:
+		{
+			if (item == MenuCancel_ExitBack)
+			{
+				Today_Show(client);
+			}
 		}
 		case MenuAction_End:
 		{
@@ -131,8 +158,8 @@ public void OnTopTime(int status, JSON body, const char[] error, any userid)
 	bool hasMore = obj.GetBool("hasMore");
 	JSONArray items = view_as<JSONArray>(obj.Get("items"));
 	Panel panel = new Panel();
-	Titan_PanelTitle(panel, g_bTopTimeWeek[client] ? "Time Played - This Week\n \n" : "Time Played - All Time\n \n");
-	char line[192], name[MAX_NAME_LENGTH], hours[24];
+	Titan_PanelTitle(panel, g_bTopTimeWeek[client] ? "Time Played -> This week" : "Time Played -> All time");
+	char line[192], name[MAX_NAME_LENGTH], hours[24], before[16], after[32];
 	int count = items == null ? 0 : items.Length;
 	if (count > TOPTIME_PAGE_SIZE)
 	{
@@ -146,23 +173,18 @@ public void OnTopTime(int status, JSON body, const char[] error, any userid)
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TopTime_Hours(row.GetInt("seconds"), hours, sizeof(hours));
-		Format(line, sizeof(line), "#%d %s  %s", row.GetInt("rank"), name, hours);
+		Format(before, sizeof(before), "#%d ", row.GetInt("rank"));
+		Format(after, sizeof(after), "  %s", hours);
+		Lists_Row(line, sizeof(line), before, name, after);
 		panel.DrawItem(line);
 		delete row;
 	}
 	delete items;
 	if (count == 0)
 	{
-		panel.DrawText("No time played yet.\n \n");
+		panel.DrawText(g_iTopTimePage[client] > 0 ? "No more players here." : "No time played yet.");
 	}
-	for (int i = count; i < TOPTIME_PAGE_SIZE; i++)
-	{
-		panel.DrawItem("", ITEMDRAW_NOTEXT);
-	}
-	panel.DrawItem("[Back]", ITEMDRAW_CONTROL);
-	panel.DrawItem("[<]", g_iTopTimePage[client] == 0 ? ITEMDRAW_DISABLED : ITEMDRAW_CONTROL);
-	panel.DrawItem("[>]", hasMore ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
-	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
+	TitanMenu_PageEnd(panel, true, hasMore);
 	panel.Send(client, Panel_TopTime, MENU_TIME_FOREVER);
 	delete panel;
 }
@@ -175,19 +197,19 @@ public int Panel_TopTime(Menu menu, MenuAction action, int client, int item)
 	}
 	switch (item)
 	{
-		case 7:
-		{
-			TopTime_ShowPeriods(client);
-		}
-		case 8:
+		case TITAN_MENU_KEY_BACK:
 		{
 			if (g_iTopTimePage[client] > 0)
 			{
 				g_iTopTimePage[client]--;
 				TopTime_Fetch(client);
 			}
+			else
+			{
+				TopTime_ShowPeriods(client);
+			}
 		}
-		case 9:
+		case TITAN_MENU_KEY_NEXT:
 		{
 			g_iTopTimePage[client]++;
 			TopTime_Fetch(client);

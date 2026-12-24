@@ -1,6 +1,6 @@
 // Tests of the lost trail rules (titan-plus/lost_pure.sp, #1817): which values need Titan+, what a random
 // pick may take and how players without Titan+ share the point limit; and of the names of the presets
-// (titan-plus/lost_presets_pure.sp, #374).
+// (titan-plus/lost_presets_pure.sp, #374); and of how a typed colour is read (titan-plus/color_pure.sp, #1915).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -8,6 +8,7 @@
 #include <sourcemod>
 
 #include "harness.sp"
+#include "../titan-plus/color_pure.sp"
 #include "../titan-plus/lost_pure.sp"
 #include "../titan-plus/lost_presets_pure.sp"
 
@@ -15,7 +16,7 @@ public Plugin myinfo =
 {
 	name = "Titan tests: titan-plus",
 	author = "Titan",
-	description = "SourceMod tests of titan-plus/lost_pure.sp and lost_presets_pure.sp",
+	description = "SourceMod tests of titan-plus/color_pure.sp, lost_pure.sp and lost_presets_pure.sp",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -29,6 +30,8 @@ public void OnPluginStart()
 	Tests_Run("the point limit", Test_Share);
 	Tests_Run("preset names", Test_PresetName);
 	Tests_Run("long preset names", Test_PresetNameLength);
+	Tests_Run("a typed colour", Test_Color);
+	Tests_Run("what is no colour", Test_NoColor);
 	Tests_End();
 }
 
@@ -107,4 +110,31 @@ void Test_PresetNameLength()
 	AssertStrEq("a small buffer has whole characters", small, "🔥");
 	Lost_CleanPresetName("12345678901234567890123 tail", name, sizeof(name));
 	AssertStrEq("no space at the cut", name, "12345678901234567890123");
+}
+
+void Test_Color()
+{
+	char hex[12];
+	AssertTrue("six digits", Color_Read("FF69B4", hex, sizeof(hex), false));
+	AssertStrEq("stay as they are", hex, "FF69B4");
+	AssertTrue("a # in front", Color_Read("#ff69b4", hex, sizeof(hex), false));
+	AssertStrEq("is left out", hex, "ff69b4");
+	AssertTrue("eight digits for the target HUD", Color_Read("#FF69B480", hex, sizeof(hex), true));
+	AssertStrEq("with the opacity", hex, "FF69B480");
+	AssertTrue("reset", Color_Read("Reset", hex, sizeof(hex), false));
+	AssertStrEq("is the default", hex, "");
+}
+
+void Test_NoColor()
+{
+	char hex[12];
+	AssertFalse("nothing typed", Color_Read("", hex, sizeof(hex), true));
+	AssertFalse("only a #", Color_Read("#", hex, sizeof(hex), true));
+	AssertFalse("three digits", Color_Read("F0F", hex, sizeof(hex), true));
+	AssertFalse("seven digits", Color_Read("FF69B48", hex, sizeof(hex), true));
+	AssertFalse("eight digits of another colour", Color_Read("FF69B480", hex, sizeof(hex), false));
+	AssertFalse("a letter that is no digit", Color_Read("GG69B4", hex, sizeof(hex), false));
+	AssertFalse("two #", Color_Read("##F69B4", hex, sizeof(hex), false));
+	AssertFalse("a name", Color_Read("pink", hex, sizeof(hex), false));
+	AssertStrEq("and gives none", hex, "");
 }

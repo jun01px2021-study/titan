@@ -63,6 +63,8 @@
 #include <titan/common/number>
 #include <titan/common/string>
 #include <titan/common/time>
+#include <titan/menu>
+#include <titan/search>
 
 #undef REQUIRE_EXTENSIONS
 #include <SteamWorks>
@@ -86,6 +88,7 @@
 #include "titan-server/commands.sp"
 #include "titan-server/links.sp"
 #include "titan-server/fun.sp"
+#include "titan-server/fun-affection.sp"
 #include "titan-server/voicelines.sp"
 #include "titan-server/content.sp"
 #include "titan-server/restart.sp"

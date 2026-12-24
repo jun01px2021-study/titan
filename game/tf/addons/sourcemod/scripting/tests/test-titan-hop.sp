@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("AfkOffer_IsBusier", Test_IsBusier);
 	Tests_Run("AutoSeed_AskIn", Test_AskIn);
 	Tests_Run("AutoSeed_IsRunning", Test_IsRunning);
+	Tests_Run("AutoSeed_ParseWord", Test_ParseWord);
 	Tests_Run("AutoSeed_NextRegion", Test_NextRegion);
 	Tests_End();
 }
@@ -61,6 +62,18 @@ void Test_IsRunning()
 	AssertFalse("setup time", AutoSeed_IsRunning(false, true, false, false, true));
 	AssertFalse("waiting for players", AutoSeed_IsRunning(false, true, false, true, false));
 	AssertFalse("the round is over", AutoSeed_IsRunning(false, false, false, false, false));
+}
+
+void Test_ParseWord()
+{
+	bool on;
+	AssertTrue("on is a word", AutoSeed_ParseWord("On", on));
+	AssertTrue("and switches it on", on);
+	AssertTrue("off is a word", AutoSeed_ParseWord("off", on));
+	AssertFalse("and switches it off", on);
+	AssertTrue("0 too", AutoSeed_ParseWord("0", on));
+	AssertFalse("off again", on);
+	AssertFalse("another word", AutoSeed_ParseWord("maybe", on));
 }
 
 void Test_NextRegion()

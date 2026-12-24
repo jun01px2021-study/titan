@@ -44,8 +44,8 @@
 	{
 		"alias": "!hud, !set, !setting, !titan",
 		"category": "Profile, settings and stats",
-		"command": "!settings",
-		"description": "Open the settings menu"
+		"command": "!settings [name]",
+		"description": "Open the settings menu, or find a setting: sm_settings [name]"
 	},
 	{
 		"alias": "",
@@ -62,32 +62,32 @@
 	{
 		"alias": "!p, !pro, !prof, !profile",
 		"category": "Profile, settings and stats",
-		"command": "!profiles",
-		"description": "View player profiles"
+		"command": "!profiles [name]",
+		"description": "View player profiles: sm_profile [name]"
 	},
 	{
 		"alias": "!pos, !position, !place, !xp, !exp, !level",
 		"category": "Profile, settings and stats",
-		"command": "!rank",
-		"description": "Show your rank"
+		"command": "!rank [name]",
+		"description": "Show your rank, or another player's: sm_rank [name]"
 	},
 	{
 		"alias": "!nrank",
 		"category": "Profile, settings and stats",
-		"command": "!nr",
-		"description": "Show your national rank"
+		"command": "!nr [name]",
+		"description": "Show your national rank, or another player's: sm_nr [name]"
 	},
 	{
 		"alias": "!lb, !leaderboard, !top, !top3, !top5, !top10, !top25, !top50, !top100, !top200, !top500",
 		"category": "Profile, settings and stats",
-		"command": "!leaderboards",
-		"description": "Show the leaderboards"
+		"command": "!leaderboards [place or country]",
+		"description": "Show the leaderboards, from a place or of a country: sm_top [place or country]"
 	},
 	{
 		"alias": "!ntop, !nation, !nationtop, !national, !nationaltop, !topn, !topnation",
 		"category": "Profile, settings and stats",
-		"command": "!topnations",
-		"description": "Show the top nations"
+		"command": "!topnations [country]",
+		"description": "Show the top nations, or the players of one: sm_ntop [country]"
 	},
 	{
 		"alias": "!near",
@@ -98,20 +98,20 @@
 	{
 		"alias": "!toptimes, !topplaytime, !mostactive",
 		"category": "Profile, settings and stats",
-		"command": "!toptime",
-		"description": "Show the players with the most time played"
+		"command": "!toptime [week/all]",
+		"description": "Show the players with the most time played: sm_toptime [week/all]"
 	},
 	{
 		"alias": "!ev, !evt, !event",
 		"category": "Profile, settings and stats",
-		"command": "!events",
-		"description": "Browse events"
+		"command": "!events [name]",
+		"description": "Browse events, or find one: sm_events [name]"
 	},
 	{
 		"alias": "",
 		"category": "Profile, settings and stats",
-		"command": "!votes",
-		"description": "Vote in the open community votes"
+		"command": "!votes [name]",
+		"description": "Vote in the open community votes, or find one: sm_votes [name]"
 	},
 	{
 		"alias": "!td",
@@ -122,8 +122,8 @@
 	{
 		"alias": "!h, !helpmenu",
 		"category": "Profile, settings and stats",
-		"command": "!help",
-		"description": "Open the help menu"
+		"command": "!help [words]",
+		"description": "Open the help menu, or look up a command: sm_help [words]"
 	},
 	{
 		"alias": "!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall",
@@ -350,8 +350,8 @@
 	{
 		"alias": "!prefix",
 		"category": "Chat",
-		"command": "!chatprefix",
-		"description": "Cycle your chat prefix (\"short\" toggles short numbers)"
+		"command": "!chatprefix [name or short]",
+		"description": "Pick your chat prefix, or \"short\" for short numbers: sm_chatprefix [name or short]"
 	},
 	{
 		"alias": "",
@@ -362,20 +362,20 @@
 	{
 		"alias": "!irc, !global, !world",
 		"category": "Chat",
-		"command": "!gc",
-		"description": "Send a message to every Titan server"
+		"command": "!gc <text>",
+		"description": "Send a message to every Titan server: sm_gc <text>"
 	},
 	{
 		"alias": "!r, !rep, !reports",
 		"category": "Chat",
-		"command": "!report",
-		"description": "Report a bug"
+		"command": "!report [what is wrong]",
+		"description": "Report a bug: sm_report [what is wrong]"
 	},
 	{
 		"alias": "",
 		"category": "Chat",
-		"command": "!reportmsg",
-		"description": "Explain the bug you reported"
+		"command": "!reportmsg <text>",
+		"description": "Explain the bug you reported: sm_reportmsg <text>"
 	},
 	{
 		"alias": "",
@@ -692,8 +692,8 @@
 	{
 		"alias": "!bp, !backpack, !in, !inv, !item, !items, !sell",
 		"category": "Backpack and loadout",
-		"command": "!inventory",
-		"description": "Open your backpack"
+		"command": "!inventory [name]",
+		"description": "Open your backpack: sm_bp [name]"
 	},
 	{
 		"alias": "!si, !search, !searchinv",
@@ -704,8 +704,8 @@
 	{
 		"alias": "!ch, !chest, !openchest, !openchests",
 		"category": "Backpack and loadout",
-		"command": "!chests",
-		"description": "Your unopened chests"
+		"command": "!chests [name]",
+		"description": "Your unopened chests: sm_chests [name]"
 	},
 	{
 		"alias": "!equip, !lo",
@@ -728,8 +728,8 @@
 	{
 		"alias": "!title",
 		"category": "Backpack and loadout",
-		"command": "!titles",
-		"description": "Pick the title you show, or None"
+		"command": "!titles [name]",
+		"description": "Pick the title you show, or None: sm_titles [name]"
 	},
 	{
 		"alias": "!ragdolls",
@@ -740,8 +740,8 @@
 	{
 		"alias": "!preview",
 		"category": "Backpack and loadout",
-		"command": "!pre <item id>",
-		"description": "Preview an item: sm_preview <item id>"
+		"command": "!pre [item id or name]",
+		"description": "Preview an item: sm_preview [item id or name]"
 	},
 	{
 		"alias": "",
@@ -752,14 +752,14 @@
 	{
 		"alias": "!trader, !trading, !tradeoffer, !tradeoffers",
 		"category": "Backpack and loadout",
-		"command": "!to",
-		"description": "Send a trade request to a player on this server"
+		"command": "!to [player]",
+		"description": "Send a trade request to a player on this server: sm_to [player]"
 	},
 	{
 		"alias": "",
 		"category": "Backpack and loadout",
-		"command": "!outpost",
-		"description": "Browse the trade listings of the Outpost"
+		"command": "!outpost [titan/tf2/mine/here]",
+		"description": "Browse the trade listings of the Outpost: sm_outpost [titan/tf2/mine/here]"
 	},
 	{
 		"alias": "",
@@ -812,8 +812,8 @@
 	{
 		"alias": "!buy",
 		"category": "Shop and website",
-		"command": "!shop",
-		"description": "Open the item shop"
+		"command": "!shop [name]",
+		"description": "Open the item shop: sm_shop [name]"
 	},
 	{
 		"alias": "!ss, !searchsh",
@@ -861,13 +861,13 @@
 		"alias": "",
 		"category": "Your contracts (pool)",
 		"command": "!cqr",
-		"description": "Cancel a contract report."
+		"description": "Cancel the report of a contract you started in the !mycontracts menu."
 	},
 	{
 		"alias": "!q, !quest, !quests",
 		"category": "Your contracts (pool)",
-		"command": "!mycontracts",
-		"description": "Open your daily contracts."
+		"command": "!mycontracts [name]",
+		"description": "Open your daily contracts, or find one: sm_quests [name]"
 	},
 	{
 		"alias": "!battlepasses",
@@ -902,14 +902,14 @@
 	{
 		"alias": "!cha, !challenge",
 		"category": "Challenges",
-		"command": "!challenges",
-		"description": "Open your campaign contracts."
+		"command": "!challenges [name]",
+		"description": "Open your campaign contracts, or find one: sm_challenges [name]"
 	},
 	{
 		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",
 		"category": "Contracts",
-		"command": "!contracker",
-		"description": "Open the contracts menu."
+		"command": "!contracker [name]",
+		"description": "Open the contracts menu, or find a contract: sm_contracts [name]"
 	},
 	{
 		"alias": "!mg, !mini, !minigame, !minigames, !game, !games, !arcade",
@@ -926,14 +926,14 @@
 	{
 		"alias": "!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf",
 		"category": "In-game casino",
-		"command": "!coinflip",
-		"description": "Coinflip: flip for fun or start a duel"
+		"command": "!coinflip [coins]",
+		"description": "Coinflip: flip for fun or start a duel: sm_coinflip [coins]"
 	},
 	{
 		"alias": "!rock, !stone, !paper, !scissor, !scissors",
 		"category": "In-game casino",
-		"command": "!rps",
-		"description": "Betrayal rock, paper, scissors"
+		"command": "!rps [coins]",
+		"description": "Betrayal rock, paper, scissors: sm_rps [coins]"
 	},
 	{
 		"alias": "",
@@ -1058,14 +1058,14 @@
 	{
 		"alias": "",
 		"category": "Server, links and fun",
-		"command": "!hug",
-		"description": "Hug a player."
+		"command": "!hug [player]",
+		"description": "Hug a player: sm_hug [player]"
 	},
 	{
 		"alias": "",
 		"category": "Server, links and fun",
-		"command": "!kiss",
-		"description": "Kiss a player."
+		"command": "!kiss [player]",
+		"description": "Kiss a player: sm_kiss [player]"
 	},
 	{
 		"alias": "",
@@ -1112,20 +1112,20 @@
 	{
 		"alias": "",
 		"category": "Server, links and fun",
-		"command": "!bonkme <time> <type 1-3>",
-		"description": "sm_bonkme <time> <type 1-3>"
+		"command": "!bonkme <seconds> <type 1-3>",
+		"description": "Bonk yourself: sm_bonkme <seconds> <type 1-3>"
 	},
 	{
 		"alias": "",
 		"category": "Server, links and fun",
-		"command": "!stunme <time>",
-		"description": "sm_stunme <time>"
+		"command": "!stunme <seconds>",
+		"description": "Stun yourself: sm_stunme <seconds>"
 	},
 	{
 		"alias": "",
 		"category": "Server, links and fun",
-		"command": "!scareme <time>",
-		"description": "sm_scareme <time>"
+		"command": "!scareme <seconds>",
+		"description": "Scare yourself: sm_scareme <seconds>"
 	},
 	{
 		"alias": "!civ",
@@ -1137,7 +1137,7 @@
 		"alias": "!name, !myname",
 		"category": "Server, links and fun",
 		"command": "!changename <name>",
-		"description": "sm_name <name>"
+		"description": "Change your name in the game: sm_name <name>"
 	},
 	{
 		"alias": "!stats",
@@ -1154,14 +1154,14 @@
 	{
 		"alias": "!servers, !serverhop",
 		"category": "Server hop",
-		"command": "!hop",
-		"description": "Open the server hop menu: join another Titan server."
+		"command": "!hop [name]",
+		"description": "Join another Titan server, or find one by name, map, mode or region: sm_hop [name]"
 	},
 	{
 		"alias": "",
 		"category": "Server hop",
-		"command": "!autoseed",
-		"description": "Turn Auto seed on or off: while you are AFK you go to a server that needs players, for extra XP."
+		"command": "!autoseed [on/off]",
+		"description": "Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on/off]"
 	},
 	{
 		"alias": "",
@@ -1262,14 +1262,14 @@
 	{
 		"alias": "",
 		"category": "Titan+",
-		"command": "!tcolor",
-		"description": "Set your Titan+ chat tag colour (hex)"
+		"command": "!tcolor <hex or reset>",
+		"description": "Set your Titan+ chat tag colour: sm_tcolor <hex or reset>"
 	},
 	{
 		"alias": "",
 		"category": "Titan+",
-		"command": "!pcolor",
-		"description": "Set the colour of your chat prefix (hex, empty resets it)"
+		"command": "!pcolor <hex or reset>",
+		"description": "Set the colour of your chat prefix: sm_pcolor <hex or reset>"
 	},
 	{
 		"alias": "",
@@ -1280,8 +1280,8 @@
 	{
 		"alias": "!targethud, !hudcolor",
 		"category": "Titan+",
-		"command": "!th",
-		"description": "Set your Titan+ target HUD colour (hex)"
+		"command": "!th <hex or reset>",
+		"description": "Set your Titan+ target HUD colour: sm_hudcolor <hex or reset>"
 	},
 	{
 		"alias": "",
@@ -1292,14 +1292,14 @@
 	{
 		"alias": "",
 		"category": "Titan+",
-		"command": "!ctc",
-		"description": "Set your Titan+ custom trail colour (hex)"
+		"command": "!ctc <hex or reset>",
+		"description": "Set your Titan+ custom trail colour: sm_ctc <hex or reset>"
 	},
 	{
 		"alias": "!lt, !lost, !losttrail",
 		"category": "Titan+",
-		"command": "!losttrails",
-		"description": "Lost trails: hat effects for everyone, taunt and special effects with Titan+"
+		"command": "!losttrails [effect name]",
+		"description": "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]"
 	},
 	{
 		"alias": "",
@@ -1328,8 +1328,8 @@
 	{
 		"alias": "!mm, !model, !models, !skin, !char, !character, !characters",
 		"category": "Cosmetics",
-		"command": "!skins",
-		"description": "Open the skin changer"
+		"command": "!skins [name]",
+		"description": "Open the skin changer, or pick a skin: sm_skin [name]"
 	},
 	{
 		"alias": "!colorme, !bodyc, !colorb, !colorbody",
@@ -1340,8 +1340,8 @@
 	{
 		"alias": "",
 		"category": "Cosmetics",
-		"command": "!re",
-		"description": "Pick your respawn effect"
+		"command": "!re [name]",
+		"description": "Pick your respawn effect: sm_re [name]"
 	},
 	{
 		"alias": "tp, !tp",
@@ -1358,8 +1358,8 @@
 	{
 		"alias": "!taunts",
 		"category": "Cosmetics",
-		"command": "!taunt",
-		"description": "Open the taunt menu"
+		"command": "!taunt [name]",
+		"description": "Open the taunt menu, or play a taunt: sm_taunt [name]"
 	},
 	{
 		"alias": "",
@@ -1370,8 +1370,8 @@
 	{
 		"alias": "!poses, !tauntspeed",
 		"category": "Cosmetics",
-		"command": "!pose",
-		"description": "Open the taunt poser"
+		"command": "!pose [speed]",
+		"description": "Open the taunt poser, or set the taunt speed: sm_tauntspeed [speed]"
 	},
 	{
 		"alias": "!zom, !zomb",
@@ -1382,14 +1382,20 @@
 	{
 		"alias": "!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines",
 		"category": "Cosmetics",
-		"command": "!speak",
-		"description": "Open the voice line menu"
+		"command": "!speak [text]",
+		"description": "Open the voice line menu, or search it: sm_speak [text]"
 	},
 	{
-		"alias": "!stopradio, !listen",
+		"alias": "!listen",
 		"category": "Cosmetics",
-		"command": "!radio",
-		"description": "Open the radio"
+		"command": "!radio [song]",
+		"description": "Open the radio, or play a song: sm_radio [song]"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!stopradio",
+		"description": "Stop the radio"
 	},
 	{
 		"alias": "!radiovol",
@@ -1436,8 +1442,8 @@
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
-		"command": "!autoupgrade",
-		"description": "Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you"
+		"command": "!autoupgrade [on/off]",
+		"description": "Let your MvM cash buy your class's upgrades for you, or stop it: sm_autoupgrade [on/off]"
 	},
 	{
 		"alias": "",
@@ -1484,8 +1490,8 @@
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
-		"command": "!mvmmod",
-		"description": "MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)"
+		"command": "!mvmmod [glass/gravity/bloodlust/hardcore/norespawns] [on/off]",
+		"description": "Vote a run modifier on or off between waves (Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns; at once for admins): sm_mvmmod [glass/gravity/bloodlust/hardcore/norespawns] [on/off]"
 	},
 	{
 		"alias": "",
@@ -1682,8 +1688,8 @@
 	{
 		"alias": "!sound_menu, !sound_list",
 		"category": "Say sounds",
-		"command": "!sounds",
-		"description": "Open the list of say sounds."
+		"command": "!sounds [name]",
+		"description": "Open the list of say sounds: sm_sounds [name]"
 	},
 	{
 		"alias": "",

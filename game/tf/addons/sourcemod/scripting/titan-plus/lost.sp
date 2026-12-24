@@ -28,6 +28,7 @@ bool g_bLostTold[MAXPLAYERS + 1];       // was told that the limit left points o
 int g_iLostPeak[2];                     // most particles at once this map, and their wearers
 int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS - 1];
 int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..6 = point, LOST_ALL = Apply To All
+int g_iLostMenuFirst[MAXPLAYERS + 1];   // row the list of points was at, for Back
 int g_iLostMenuGroup[MAXPLAYERS + 1];   // LOST_GROUP_HATS / LOST_GROUP_TAUNTS
 bool g_bLostMenuPicked[MAXPLAYERS + 1]; // a pick was made since the point was chosen
 
@@ -50,10 +51,10 @@ void Lost_Init()
 	{
 		g_LostIndex.SetValue(g_sLostParticles[i], i, false);
 	}
-	RegConsoleCmd("sm_lt", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
-	RegConsoleCmd("sm_lost", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
-	RegConsoleCmd("sm_losttrail", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
-	RegConsoleCmd("sm_losttrails", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
+	RegConsoleCmd("sm_lt", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]");
+	RegConsoleCmd("sm_lost", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]");
+	RegConsoleCmd("sm_losttrail", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]");
+	RegConsoleCmd("sm_losttrails", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]");
 	g_cvLostMax = CreateConVar("titan_lost_points_max", "100", "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their six points, at least one (0 = no limit)", _, true, 0.0);
 	CreateTimer(60.0, Timer_LostStatus, _, TIMER_REPEAT);
 }
@@ -64,6 +65,8 @@ void Lost_Reset(int client)
 	g_bLostPlus[client] = false;
 	g_bLostSpecial[client] = false;
 	g_bLostTold[client] = false;
+	g_iLostMenuFirst[client] = 0;
+	LostSearch_Reset(client);
 }
 
 /* ---------------------------------- Titan+ --------------------------------- */

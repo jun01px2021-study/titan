@@ -18,8 +18,8 @@
 // community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
 // (menu of the community goal), rewards (reward lines), reward_limit (rewards per day and week,
 // #219), notices, cards (challenge cards players
-// make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, panel
-// (titan-hud lines).
+// make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, search
+// (!challenges <text>), panel (titan-hud lines).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -50,6 +50,7 @@
 #include <titan/tracking>
 #include <titan/perf>
 #include <titan/menu>
+#include <titan/search>
 #include <titan/common/wrap>
 
 #undef REQUIRE_PLUGIN
@@ -73,6 +74,7 @@
 #include "titan-challenges/cards_create.sp"
 #include "titan-challenges/cards_menu.sp"
 #include "titan-challenges/menus.sp"
+#include "titan-challenges/search.sp"
 #include "titan-challenges/panel.sp"
 
 public Plugin myinfo =

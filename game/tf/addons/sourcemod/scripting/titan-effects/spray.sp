@@ -78,21 +78,13 @@ public Action Command_Sprays(int client, int args)
 
 void Spray_Menu(int client)
 {
-	Panel panel = new Panel();
-	bool alive = IsPlayerAlive(client);
-	for (int i = 0; i < EFFECT_SLOTS; i++)
+	if (!SlotMenu_Any(g_sSpray[client]))
 	{
-		if (g_sSpray[client][i][0] != '\0')
-		{
-			panel.DrawItem(g_sSprayLabel[client][i], alive ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-		}
-		else
-		{
-			panel.DrawItem("", ITEMDRAW_DISABLED);
-		}
+		PrintToChat(client, "%s You have no spray equipped. Equip one with !loadout.", CHAT_TAG);
+		return;
 	}
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem("Sprays: Cancel", ITEMDRAW_CONTROL);
+	Panel panel = SlotMenu_Panel("Sprays", g_sSpray[client], g_sSprayLabel[client], IsPlayerAlive(client));
+	TitanMenu_PageEnd(panel, false, false);
 	panel.Send(client, Spray_MenuHandler, MENU_TIME_FOREVER);
 	delete panel;
 }
@@ -122,8 +114,14 @@ public bool Spray_TraceFilter(int entity, int mask, int client)
 /** Legacy Client_Spray: world decal where the player aims + hologram sound (or their Spray Sound). */
 void Spray_Place(int client, const char[] itemFunction)
 {
-	if (!IsPlayerAlive(client) || !Voice_IsSafeName(itemFunction))
+	if (!Voice_IsSafeName(itemFunction))
 	{
+		return;
+	}
+	// The menu can still be open after a death.
+	if (!IsPlayerAlive(client))
+	{
+		PrintToChat(client, "%s You must be alive to use a spray.", CHAT_TAG);
 		return;
 	}
 	if (!g_cvSprays.BoolValue)

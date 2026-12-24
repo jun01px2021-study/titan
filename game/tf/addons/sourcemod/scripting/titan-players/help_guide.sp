@@ -7,7 +7,7 @@
 // Start here also opens by itself, once per player, on their first ever join
 // (discord.sp decides when: HelpGuide_FirstJoin).
 //
-// All commands is a row of pages (#1192): Key, Fun, Server, Titan+ and the
+// All commands is a row of pages (#1192): Key, Play, Fun, Server, MvM, Titan+ and the
 // full list, seven commands of help_pure.sp to a page, with 8 Back and 9 Next.
 // Picking a command runs it. A command no loaded plugin registers is left out
 // (no dead entries), so the number of pages follows what the server runs.
@@ -175,6 +175,12 @@ void HelpGuide_Page(int client, int page, int seconds = MENU_TIME_FOREVER)
 	}
 	HelpGuide_Items(client, panel, page, mode, mod);
 	HelpGuide_Send(client, panel, page == HelpPage_Start ? "All help" : "Back", false, seconds);
+}
+
+/** The page the player was on (Back from a profile). */
+void HelpGuide_Reopen(int client)
+{
+	HelpGuide_Page(client, s_HelpPage[client]);
 }
 
 /** TitanMenu_PageEnd with this guide's words ("All help" on the first screen a player sees, and Close), then sends and deletes the panel. */

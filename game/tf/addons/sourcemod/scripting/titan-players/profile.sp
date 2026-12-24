@@ -3,17 +3,36 @@
 // level/XP, ranks and balances, plus a statistics page. Everything comes from
 // the cached snapshot; nothing is queried. Fixes the legacy KDR, which used
 // the viewer's kills instead of the target's. Opened from a leaderboard row
-// (board_profile.sp), Back returns to that board page.
+// (board_profile.sp), Back returns to that board page; from !today or !help it
+// returns there (#1915).
 
-static bool g_bProfileFromBoard[MAXPLAYERS + 1];
+/** What opened a profile: Back goes there. */
+enum ProfileFrom
+{
+	ProfileFrom_List = 0, // !profile
+	ProfileFrom_Board,
+	ProfileFrom_Today,
+	ProfileFrom_Help
+}
+
+static ProfileFrom g_eProfileFrom[MAXPLAYERS + 1];
+static int g_iProfileFirst[MAXPLAYERS + 1];                    // first row of the page of the list
+static char g_sProfileTyped[MAXPLAYERS + 1][TITAN_SEARCH_LEN]; // the name the list shows the hits of
 
 void Profile_Init()
 {
-	RegConsoleCmd("sm_p", Command_Profiles, "View player profiles");
-	RegConsoleCmd("sm_pro", Command_Profiles, "View player profiles");
-	RegConsoleCmd("sm_prof", Command_Profiles, "View player profiles");
-	RegConsoleCmd("sm_profile", Command_Profiles, "View player profiles");
-	RegConsoleCmd("sm_profiles", Command_Profiles, "View player profiles");
+	RegConsoleCmd("sm_p", Command_Profiles, "View player profiles: sm_profile [name]");
+	RegConsoleCmd("sm_pro", Command_Profiles, "View player profiles: sm_profile [name]");
+	RegConsoleCmd("sm_prof", Command_Profiles, "View player profiles: sm_profile [name]");
+	RegConsoleCmd("sm_profile", Command_Profiles, "View player profiles: sm_profile [name]");
+	RegConsoleCmd("sm_profiles", Command_Profiles, "View player profiles: sm_profile [name]");
+}
+
+void Profile_OnDisconnect(int client)
+{
+	g_eProfileFrom[client] = ProfileFrom_List;
+	g_iProfileFirst[client] = 0;
+	g_sProfileTyped[client][0] = '\0';
 }
 
 public Action Command_Profiles(int client, int args)
@@ -22,36 +41,96 @@ public Action Command_Profiles(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	if (args > 0)
+	g_iProfileFirst[client] = 0;
+	if (Lists_Typed(args, g_sProfileTyped[client], sizeof(g_sProfileTyped[])))
 	{
-		char pattern[MAX_NAME_LENGTH];
-		GetCmdArgString(pattern, sizeof(pattern));
-		StripQuotes(pattern);
-		int target = FindTarget(client, pattern, true, false);
+		ArrayList hits = new ArrayList();
+		int found = Lists_Players(g_sProfileTyped[client], hits);
+		int target = found == 1 ? GetClientOfUserId(hits.Get(0)) : 0;
+		delete hits;
 		if (target > 0)
 		{
+			g_sProfileTyped[client][0] = '\0';
 			Profile_Show(client, target);
+			return Plugin_Handled;
 		}
-		return Plugin_Handled;
-	}
-	Menu menu = new Menu(Menu_Profiles, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Profiles\n \n");
-	menu.AddItem("web", "[Web UI: My Profile]");
-	char id[16], name[MAX_NAME_LENGTH];
-	IntToString(GetClientUserId(client), id, sizeof(id));
-	menu.AddItem(id, "Mine");
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (i != client && Players_IsHuman(i))
+		if (found == 0)
 		{
-			IntToString(GetClientUserId(i), id, sizeof(id));
-			GetClientName(i, name, sizeof(name));
-			menu.AddItem(id, name);
+			Players_Reply(client, "Nobody here is called %s%s%s. Pick a player from the list.", C_BLUE, g_sProfileTyped[client], C_WHITE);
+		}
+	}
+	Profile_ShowList(client);
+	return Plugin_Handled;
+}
+
+static void Profile_AddPlayer(Menu menu, int target)
+{
+	char id[16], name[MAX_NAME_LENGTH];
+	IntToString(GetClientUserId(target), id, sizeof(id));
+	GetClientName(target, name, sizeof(name));
+	menu.AddItem(id, name);
+}
+
+/** The players that fit the typed name when there are several, else everyone. */
+static void Profile_ShowList(int client)
+{
+	Menu menu = new Menu(Menu_Profiles, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+	if (g_sProfileTyped[client][0] != '\0')
+	{
+		ArrayList hits = new ArrayList();
+		int found = Lists_Players(g_sProfileTyped[client], hits);
+		if (found > 1)
+		{
+			char title[TITAN_MENU_WIDTH * 4 + 4];
+			Lists_Row(title, sizeof(title), "Profiles -> ", g_sProfileTyped[client], "");
+			Titan_MenuTitle(menu, "%s", title);
+			for (int i = 0; i < found; i++)
+			{
+				Profile_AddPlayer(menu, GetClientOfUserId(hits.Get(i)));
+			}
+		}
+		else
+		{
+			g_sProfileTyped[client][0] = '\0';
+		}
+		delete hits;
+	}
+	if (g_sProfileTyped[client][0] == '\0')
+	{
+		Titan_MenuTitle(menu, "Profiles\n \n");
+		menu.AddItem("web", "[Web UI: My Profile]");
+		char id[16];
+		IntToString(GetClientUserId(client), id, sizeof(id));
+		menu.AddItem(id, "Mine");
+		for (int i = 1; i <= MaxClients; i++)
+		{
+			if (i != client && Players_IsHuman(i))
+			{
+				Profile_AddPlayer(menu, i);
+			}
 		}
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-	return Plugin_Handled;
+	menu.DisplayAt(client, Lists_First(g_iProfileFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
+}
+
+/** The picked player left meanwhile. */
+static void Profile_Gone(int client)
+{
+	Players_Reply(client, "That player has left the server.");
+	Profile_Back(client);
+}
+
+/** Back from a profile: to what opened it. */
+static void Profile_Back(int client)
+{
+	switch (g_eProfileFrom[client])
+	{
+		case ProfileFrom_Board: Board_Back(client);
+		case ProfileFrom_Today: Today_Show(client);
+		case ProfileFrom_Help: HelpGuide_Reopen(client);
+		default: Profile_ShowList(client);
+	}
 }
 
 public int Menu_Profiles(Menu menu, MenuAction action, int client, int item)
@@ -62,6 +141,7 @@ public int Menu_Profiles(Menu menu, MenuAction action, int client, int item)
 		{
 			char info[16];
 			menu.GetItem(item, info, sizeof(info));
+			g_iProfileFirst[client] = menu.Selection;
 			if (StrEqual(info, "web"))
 			{
 				char steamId[24], path[64];
@@ -76,11 +156,23 @@ public int Menu_Profiles(Menu menu, MenuAction action, int client, int item)
 				{
 					Profile_Show(client, target);
 				}
+				else
+				{
+					g_eProfileFrom[client] = ProfileFrom_List;
+					Profile_Gone(client);
+				}
 			}
 		}
 		case MenuAction_Cancel:
 		{
-			if (item == MenuCancel_ExitBack)
+			if (item == MenuCancel_ExitBack && g_sProfileTyped[client][0] != '\0')
+			{
+				// From the hits to everyone.
+				g_sProfileTyped[client][0] = '\0';
+				g_iProfileFirst[client] = 0;
+				Profile_ShowList(client);
+			}
+			else if (item == MenuCancel_ExitBack)
 			{
 				Today_Show(client);
 			}
@@ -117,13 +209,14 @@ void Profile_LevelSpan(int level, int score, int spentXp, float progress, int &c
 	current = RoundToFloor(progress * float(span));
 }
 
-void Profile_Show(int client, int target, bool fromBoard = false)
+/** The profile of a player on this server. `from`: where Back goes. */
+void Profile_Show(int client, int target, ProfileFrom from = ProfileFrom_List)
 {
 	if (!Players_IsHuman(target))
 	{
 		return;
 	}
-	g_bProfileFromBoard[client] = fromBoard;
+	g_eProfileFrom[client] = from;
 	char userId[32], level[TITAN_LEVEL_TEXT], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
 	int current, levelSpan;
 	Profile_LevelXp(target, current, levelSpan);
@@ -165,19 +258,16 @@ public int Menu_Profile(Menu menu, MenuAction action, int client, int item)
 			{
 				Profile_ShowStatistics(client, target);
 			}
+			else
+			{
+				Profile_Gone(client);
+			}
 		}
 		case MenuAction_Cancel:
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				if (g_bProfileFromBoard[client])
-				{
-					Board_Back(client);
-				}
-				else
-				{
-					Command_Profiles(client, 0);
-				}
+				Profile_Back(client);
 			}
 		}
 		case MenuAction_End:
@@ -229,7 +319,11 @@ public int Menu_ProfileStatistics(Menu menu, MenuAction action, int client, int 
 		int target = GetClientOfUserId(StringToInt(id));
 		if (target > 0)
 		{
-			Profile_Show(client, target, g_bProfileFromBoard[client]);
+			Profile_Show(client, target, g_eProfileFrom[client]);
+		}
+		else
+		{
+			Profile_Gone(client);
 		}
 	}
 	else if (action == MenuAction_End)

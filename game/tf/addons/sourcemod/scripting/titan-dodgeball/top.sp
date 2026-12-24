@@ -11,7 +11,10 @@ int g_iTopSeason[MAXPLAYERS + 1];
 int g_iTopMetric[MAXPLAYERS + 1];
 int g_iTopPage[MAXPLAYERS + 1];
 bool g_bTopFull[MAXPLAYERS + 1];
-int g_iTopRows[MAXPLAYERS + 1];
+
+/** Players on one page (the API's page size); the keys under them stay the same on every page. */
+#define TOP_ROWS 6
+#define TOP_KEY_SORT 7
 
 void Top_Init()
 {
@@ -33,17 +36,10 @@ public Action Command_DodgeballSeasons(int client, int args)
 		return Plugin_Handled;
 	}
 	Panel panel = new Panel();
-	Titan_PanelTitle(panel, "Top Players Menu -> Seasons\n \n");
+	Titan_PanelTitle(panel, "Top Players Menu -> Seasons");
 	panel.DrawItem("Season 1");
 	panel.DrawItem("Season 2");
-	for (int i = 0; i < 5; i++)
-	{
-		panel.DrawItem(" ", ITEMDRAW_SPACER);
-	}
-	panel.DrawItem(" ", ITEMDRAW_RAWLINE);
-	panel.DrawItem("[<]", ITEMDRAW_DISABLED);
-	panel.DrawItem("[>]", ITEMDRAW_DISABLED);
-	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
+	TitanMenu_PageEnd(panel, false, false);
 	panel.Send(client, Panel_Seasons, MENU_TIME_FOREVER);
 	delete panel;
 	return Plugin_Handled;
@@ -107,35 +103,35 @@ public void Top_OnPage(int httpStatus, JSON body, const char[] error, any userid
 	JSONArray items = view_as<JSONArray>(page.Get("items"));
 	Panel panel = new Panel();
 	char title[160];
-	Format(title, sizeof(title), "Top Players Menu -> %s\nDodgeball/Season %d\n \n", g_sMetricTitles[g_iTopMetric[client]],
+	Format(title, sizeof(title), "Top Players Menu -> %s\nSeason %d: SR (best speed)", g_sMetricTitles[g_iTopMetric[client]],
 		g_iTopSeason[client]);
 	Titan_PanelTitle(panel, title);
 	int count = items == null ? 0 : items.Length;
-	char name[64], line[160];
-	for (int i = 0; i < count; i++)
+	char name[64], shown[64], line[96];
+	for (int i = 0; i < count && i < TOP_ROWS; i++)
 	{
 		JSONObject row = view_as<JSONObject>(items.Get(i));
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		int sr = g_iTopMetric[client] == 2 ? row.GetInt("high") : row.GetInt("sr");
-		Format(line, sizeof(line), "[#%d] %s - %d SR (%d mph)%s", row.GetInt("rank"), name, sr, row.GetInt("speed"),
-			i == 5 ? "\n \n" : "");
+		TitanMenu_Fit(shown, sizeof(shown), name, 12);
+		Format(line, sizeof(line), "#%d %s: %d (%d mph)", row.GetInt("rank"), shown, sr, row.GetInt("speed"));
 		panel.DrawItem(line);
 		delete row;
 	}
 	delete items;
-	g_bTopFull[client] = count == 6;
+	if (count == 0)
+	{
+		panel.DrawText("Nobody is on this page yet.");
+	}
+	g_bTopFull[client] = count >= TOP_ROWS;
 	int metrics = g_iTopSeason[client] == 1 ? 2 : 3;
+	panel.CurrentKey = TOP_KEY_SORT;
 	panel.DrawItem(g_iTopSeason[client] == 1 && g_iTopMetric[client] == 1 ? "[Sort by SR]" : g_sMetricNext[g_iTopMetric[client] % metrics]);
-	panel.DrawItem("[<]", ITEMDRAW_CONTROL);
-	panel.DrawItem("[>]", g_bTopFull[client] ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
-	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
-	// Item numbers after the rows: rows 1..count, then sort, back, next, close.
-	g_iTopRows[client] = count;
+	TitanMenu_PageEnd(panel, true, g_bTopFull[client]);
 	panel.Send(client, Panel_Top, MENU_TIME_FOREVER);
 	delete panel;
 }
-
 
 public int Panel_Top(Menu menu, MenuAction action, int client, int item)
 {
@@ -143,15 +139,14 @@ public int Panel_Top(Menu menu, MenuAction action, int client, int item)
 	{
 		return 0;
 	}
-	int rows = g_iTopRows[client];
-	if (item == rows + 1)
+	if (item == TOP_KEY_SORT)
 	{
 		int metrics = g_iTopSeason[client] == 1 ? 2 : 3;
 		g_iTopMetric[client] = (g_iTopMetric[client] + 1) % metrics;
 		g_iTopPage[client] = 0;
 		Top_Request(client);
 	}
-	else if (item == rows + 2)
+	else if (item == TITAN_MENU_KEY_BACK)
 	{
 		if (g_iTopPage[client] == 0)
 		{
@@ -163,12 +158,12 @@ public int Panel_Top(Menu menu, MenuAction action, int client, int item)
 			Top_Request(client);
 		}
 	}
-	else if (item == rows + 3 && g_bTopFull[client])
+	else if (item == TITAN_MENU_KEY_NEXT && g_bTopFull[client])
 	{
 		g_iTopPage[client]++;
 		Top_Request(client);
 	}
-	else if (item <= rows)
+	else if (item <= TOP_ROWS)
 	{
 		// Rows are informational: redraw the same page.
 		Top_Request(client);

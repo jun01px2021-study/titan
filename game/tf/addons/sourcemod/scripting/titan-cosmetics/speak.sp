@@ -1,6 +1,7 @@
 // titan-cosmetics: the speak menu (legacy titan/misc/speak/function.sp): play
 // any of ~8 600 voice lines on the player's voice channel, heard by everyone.
 // The previous line of the player is stopped first. Tables in speak_data.sp.
+// `!speak <text>` searches the names of all lines in one pass (search_pure.sp).
 
 static const char g_sSpeakCategories[][] =
 {
@@ -25,7 +26,13 @@ static const char g_sSpeakCategories[][] =
 	"Others"
 };
 
+/** A hit of a search: its category times this plus the line. A whole category is -1 - category. */
+#define SPEAK_ID 10000
+
 int g_iSpeakCategory[MAXPLAYERS + 1];
+static int s_iSpeakPage[MAXPLAYERS + 1];     // of the categories
+static int s_iSpeakHitPage[MAXPLAYERS + 1];  // of the hits of a search
+static bool s_bSpeakFromHits[MAXPLAYERS + 1]; // the open category was picked in the hits
 char g_sSpeakLast[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 
 void Speak_Init()
@@ -34,7 +41,7 @@ void Speak_Init()
 	static const char aliases[][] = { "sm_speak", "sm_speakmenu", "sm_vo", "sm_voice", "sm_voices", "sm_voiceline", "sm_voicelines" };
 	for (int i = 0; i < sizeof(aliases); i++)
 	{
-		RegConsoleCmd(aliases[i], Command_Speak, "Open the voice line menu");
+		RegConsoleCmd(aliases[i], Command_Speak, "Open the voice line menu, or search it: sm_speak [text]");
 	}
 }
 
@@ -42,6 +49,9 @@ void Speak_OnDisconnect(int client)
 {
 	g_sSpeakLast[client][0] = '\0';
 	g_iSpeakCategory[client] = 0;
+	s_iSpeakPage[client] = 0;
+	s_iSpeakHitPage[client] = 0;
+	s_bSpeakFromHits[client] = false;
 }
 
 /** Number of lines of a category. */
@@ -232,12 +242,91 @@ void Speak_Line(int category, int index, char[] path, int pathLen, char[] name, 
 	}
 }
 
+/** Look for the search in the names of a category. */
+static void Speak_SearchLines(int category)
+{
+	switch (category)
+	{
+		case 0: CosSearch_AddList(g_sSpeakBombinomiconNames, sizeof(g_sSpeakBombinomiconNames), 0 * SPEAK_ID);
+		case 1: CosSearch_AddList(g_sSpeakHHHNames, sizeof(g_sSpeakHHHNames), 1 * SPEAK_ID);
+		case 2: CosSearch_AddList(g_sSpeakMonoculusNames, sizeof(g_sSpeakMonoculusNames), 2 * SPEAK_ID);
+		case 3: CosSearch_AddList(g_sSpeakMannBrothersNames, sizeof(g_sSpeakMannBrothersNames), 3 * SPEAK_ID);
+		case 4: CosSearch_AddList(g_sSpeakMeasmusNames, sizeof(g_sSpeakMeasmusNames), 4 * SPEAK_ID);
+		case 5: CosSearch_AddList(g_sSpeakWheatleyNames, sizeof(g_sSpeakWheatleyNames), 5 * SPEAK_ID);
+		case 6: CosSearch_AddList(g_sSpeakDestructionBotNames, sizeof(g_sSpeakDestructionBotNames), 6 * SPEAK_ID);
+		case 7: CosSearch_AddList(g_sSpeakMissPaulingNames, sizeof(g_sSpeakMissPaulingNames), 7 * SPEAK_ID);
+		case 8: CosSearch_AddList(g_sSpeakAdministratorNames, sizeof(g_sSpeakAdministratorNames), 8 * SPEAK_ID);
+		case 9: CosSearch_AddList(g_sSpeakScoutNames, sizeof(g_sSpeakScoutNames), 9 * SPEAK_ID);
+		case 10: CosSearch_AddList(g_sSpeakSoldierNames, sizeof(g_sSpeakSoldierNames), 10 * SPEAK_ID);
+		case 11: CosSearch_AddList(g_sSpeakPyroNames, sizeof(g_sSpeakPyroNames), 11 * SPEAK_ID);
+		case 12: CosSearch_AddList(g_sSpeakDemomanNames, sizeof(g_sSpeakDemomanNames), 12 * SPEAK_ID);
+		case 13: CosSearch_AddList(g_sSpeakHeavyNames, sizeof(g_sSpeakHeavyNames), 13 * SPEAK_ID);
+		case 14: CosSearch_AddList(g_sSpeakEngineerNames, sizeof(g_sSpeakEngineerNames), 14 * SPEAK_ID);
+		case 15: CosSearch_AddList(g_sSpeakMedicNames, sizeof(g_sSpeakMedicNames), 15 * SPEAK_ID);
+		case 16: CosSearch_AddList(g_sSpeakSniperNames, sizeof(g_sSpeakSniperNames), 16 * SPEAK_ID);
+		case 17: CosSearch_AddList(g_sSpeakSpyNames, sizeof(g_sSpeakSpyNames), 17 * SPEAK_ID);
+		case 18: CosSearch_AddList(g_sSpeakOthersNames, sizeof(g_sSpeakOthersNames), 18 * SPEAK_ID);
+	}
+}
+
+/** Search the categories, then every line: "heavy" gives the Heavy first, "heavy thanks" only his lines. */
+static int Speak_Search(int client, const char[] typed)
+{
+	CosSearch_Begin(typed);
+	for (int i = 0; i < sizeof(g_sSpeakCategories); i++)
+	{
+		if (CosSearch_In(g_sSpeakCategories[i]))
+		{
+			CosSearch_Add(-1 - i, TitanFit_Word);
+		}
+	}
+	for (int i = 0; i < sizeof(g_sSpeakCategories) && !CosSearch_Full(); i++)
+	{
+		CosSearch_In(g_sSpeakCategories[i]);
+		Speak_SearchLines(i);
+	}
+	return Search_Keep(client, SearchKind_Speak, typed);
+}
+
 public Action Command_Speak(int client, int args)
 {
 	if (!Cosmetics_IsHuman(client))
 	{
 		return Plugin_Handled;
 	}
+	s_bSpeakFromHits[client] = false;
+	char typed[SEARCH_TYPED_LEN];
+	if (!Search_Argument(typed, sizeof(typed)))
+	{
+		Speak_Menu(client, 0);
+		return Plugin_Handled;
+	}
+	int count = Speak_Search(client, typed);
+	if (count == 0)
+	{
+		Search_NotFound(client, "voice line");
+		Speak_Menu(client, 0);
+	}
+	else if (count > 1)
+	{
+		Speak_HitMenu(client, 0);
+	}
+	else if (Search_Hit(client, 0) < 0)
+	{
+		g_iSpeakCategory[client] = -1 - Search_Hit(client, 0);
+		Speak_CategoryMenu(client, 0);
+	}
+	else
+	{
+		char name[96];
+		Speak_PlayHit(client, Search_Hit(client, 0), name, sizeof(name));
+		Cosmetics_Reply(client, "Playing \"%s\".", name);
+	}
+	return Plugin_Handled;
+}
+
+void Speak_Menu(int client, int position)
+{
 	Menu menu = new Menu(Menu_Speak);
 	Titan_MenuTitle(menu, "Speak\n \n");
 	char id[4];
@@ -247,8 +336,7 @@ public Action Command_Speak(int client, int args)
 		menu.AddItem(id, g_sSpeakCategories[i]);
 	}
 	menu.ExitBackButton = false;
-	menu.Display(client, MENU_TIME_FOREVER);
-	return Plugin_Handled;
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
 public int Menu_Speak(Menu menu, MenuAction action, int client, int item)
@@ -261,10 +349,94 @@ public int Menu_Speak(Menu menu, MenuAction action, int client, int item)
 	{
 		char id[4];
 		menu.GetItem(item, id, sizeof(id));
+		s_iSpeakPage[client] = menu.Selection;
+		s_bSpeakFromHits[client] = false;
 		g_iSpeakCategory[client] = StringToInt(id);
 		Speak_CategoryMenu(client, 0);
 	}
 	return 0;
+}
+
+/** Only what the search found, the categories first. */
+static void Speak_HitMenu(int client, int position)
+{
+	int count = Search_Count(client, SearchKind_Speak);
+	if (count == 0)
+	{
+		Speak_Menu(client, s_iSpeakPage[client]);
+		return;
+	}
+	Menu menu = new Menu(Menu_SpeakHits);
+	Search_Title(menu, client, "Speak");
+	char id[12], label[128], path[PLATFORM_MAX_PATH], name[96];
+	for (int i = 0; i < count; i++)
+	{
+		int hit = Search_Hit(client, i);
+		if (hit < 0)
+		{
+			FormatEx(label, sizeof(label), "» %s (%d lines)", g_sSpeakCategories[-1 - hit], Speak_Count(-1 - hit));
+		}
+		else
+		{
+			Speak_Line(hit / SPEAK_ID, hit % SPEAK_ID, path, sizeof(path), name, sizeof(name));
+			FormatEx(label, sizeof(label), "%s (%s)", name, g_sSpeakCategories[hit / SPEAK_ID]);
+			if (strlen(label) > TITAN_MENU_WIDTH)
+			{
+				TitanMenu_Fit(label, sizeof(label), name);
+			}
+		}
+		IntToString(hit, id, sizeof(id));
+		menu.AddItem(id, label);
+	}
+	menu.ExitBackButton = true;
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+}
+
+public int Menu_SpeakHits(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		Speak_Menu(client, 0);
+	}
+	else if (action == MenuAction_Select)
+	{
+		char id[12], name[96];
+		menu.GetItem(item, id, sizeof(id));
+		int hit = StringToInt(id);
+		if (hit < 0)
+		{
+			s_iSpeakHitPage[client] = menu.Selection;
+			s_bSpeakFromHits[client] = true;
+			g_iSpeakCategory[client] = -1 - hit;
+			Speak_CategoryMenu(client, 0);
+			return 0;
+		}
+		Speak_PlayHit(client, hit, name, sizeof(name));
+		Speak_HitMenu(client, menu.Selection);
+	}
+	return 0;
+}
+
+static void Speak_PlayHit(int client, int hit, char[] name, int maxlen)
+{
+	char path[PLATFORM_MAX_PATH];
+	Speak_Line(hit / SPEAK_ID, hit % SPEAK_ID, path, sizeof(path), name, maxlen);
+	Speak_Play(client, path);
+}
+
+static void Speak_Play(int client, const char[] sound)
+{
+	if (g_sSpeakLast[client][0] != '\0')
+	{
+		StopSound(client, SNDCHAN_VOICE, g_sSpeakLast[client]);
+	}
+	strcopy(g_sSpeakLast[client], sizeof(g_sSpeakLast[]), sound);
+	PrecacheSound(sound);
+	EmitSoundToAll(sound, client, SNDCHAN_VOICE, _, _, 1.0, 100);
 }
 
 void Speak_CategoryMenu(int client, int position)
@@ -276,22 +448,16 @@ void Speak_CategoryMenu(int client, int position)
 	}
 	Menu menu = new Menu(Menu_SpeakCategory);
 	Titan_MenuTitle(menu, "Speak -> %s\n \n", g_sSpeakCategories[category]);
-	char path[PLATFORM_MAX_PATH], name[96];
+	char path[PLATFORM_MAX_PATH], name[96], label[96];
 	int count = Speak_Count(category);
 	for (int i = 0; i < count; i++)
 	{
 		Speak_Line(category, i, path, sizeof(path), name, sizeof(name));
-		menu.AddItem(path, name);
+		TitanMenu_Fit(label, sizeof(label), name);
+		menu.AddItem(path, label);
 	}
 	menu.ExitBackButton = true;
-	if (position > 0)
-	{
-		menu.DisplayAt(client, position, MENU_TIME_FOREVER);
-	}
-	else
-	{
-		menu.Display(client, MENU_TIME_FOREVER);
-	}
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
 public int Menu_SpeakCategory(Menu menu, MenuAction action, int client, int item)
@@ -300,24 +466,22 @@ public int Menu_SpeakCategory(Menu menu, MenuAction action, int client, int item
 	{
 		delete menu;
 	}
-	else if (action == MenuAction_Cancel)
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
-		if (item == MenuCancel_ExitBack)
+		if (s_bSpeakFromHits[client])
 		{
-			Command_Speak(client, 0);
+			Speak_HitMenu(client, s_iSpeakHitPage[client]);
+		}
+		else
+		{
+			Speak_Menu(client, s_iSpeakPage[client]);
 		}
 	}
 	else if (action == MenuAction_Select)
 	{
 		char sound[PLATFORM_MAX_PATH];
 		menu.GetItem(item, sound, sizeof(sound));
-		if (g_sSpeakLast[client][0] != '\0')
-		{
-			StopSound(client, SNDCHAN_VOICE, g_sSpeakLast[client]);
-		}
-		strcopy(g_sSpeakLast[client], sizeof(g_sSpeakLast[]), sound);
-		PrecacheSound(sound);
-		EmitSoundToAll(sound, client, SNDCHAN_VOICE, _, _, 1.0, 100);
+		Speak_Play(client, sound);
 		Speak_CategoryMenu(client, menu.Selection);
 	}
 	return 0;

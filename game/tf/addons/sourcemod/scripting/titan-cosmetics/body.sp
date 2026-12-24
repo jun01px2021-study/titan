@@ -12,28 +12,42 @@ void Body_Init()
 	}
 }
 
+/** The three numbers after the command ("255 0 0" or "255, 0, 0"); false when they are not there or not 0 to 255. */
+static bool Body_ReadColor(int color[3])
+{
+	char text[64], part[8];
+	GetCmdArgString(text, sizeof(text));
+	StripQuotes(text);
+	ReplaceString(text, sizeof(text), ",", " ");
+	TrimString(text);
+	int at = 0;
+	for (int i = 0; i < sizeof(color); i++)
+	{
+		int next = at == -1 ? -1 : BreakString(text[at], part, sizeof(part));
+		if (at == -1 || part[0] == '\0' || StringToIntEx(part, color[i]) != strlen(part) || color[i] < 0 || color[i] > 255)
+		{
+			return false;
+		}
+		at = next == -1 ? -1 : at + next;
+	}
+	return true;
+}
+
 public Action Command_BodyColor(int client, int args)
 {
 	if (!Cosmetics_IsHuman(client))
 	{
 		return Plugin_Handled;
 	}
-	char text[16], parts[3][8];
-	GetCmdArgString(text, sizeof(text));
-	if (ExplodeString(text, " ", parts, sizeof(parts), sizeof(parts[])) < 3 || parts[0][0] == '\0' || parts[1][0] == '\0'
-		|| parts[2][0] == '\0')
+	int color[3];
+	if (!Body_ReadColor(color))
 	{
-		Cosmetics_Reply(client, "Usage: sm_bodycolor <red 0-255> <green 0-255> <blue 0-255>");
+		Cosmetics_Reply(client, "Type red, green and blue, each from 0 to 255. For example !bodycolor 255 0 0 for red.");
 		return Plugin_Handled;
 	}
-	int r = StringToInt(parts[0]);
-	int g = StringToInt(parts[1]);
-	int b = StringToInt(parts[2]);
-	if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255)
-	{
-		Cosmetics_Reply(client, "Values must be within 0 to 255.");
-		return Plugin_Handled;
-	}
+	int r = color[0];
+	int g = color[1];
+	int b = color[2];
 	JSONObject payload = new JSONObject();
 	payload.SetString("kind", "bodyColor");
 	payload.SetInt("r", r);

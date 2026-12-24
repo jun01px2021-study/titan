@@ -43,13 +43,15 @@ bool Help_ModCredit(const char[] mode, char[] line, int maxlen)
 
 /** The parts of !help > All commands, in page order (Next goes from one to the next). */
 #define HELP_SECTION_KEY 0
-#define HELP_SECTION_FUN 1
-#define HELP_SECTION_SERVER 2
-#define HELP_SECTION_PLUS 3
-#define HELP_SECTION_ALL 4
-#define HELP_SECTIONS 5
+#define HELP_SECTION_PLAY 1
+#define HELP_SECTION_FUN 2
+#define HELP_SECTION_SERVER 3
+#define HELP_SECTION_MVM 4
+#define HELP_SECTION_PLUS 5
+#define HELP_SECTION_ALL 6
+#define HELP_SECTIONS 7
 
-static const char g_sHelpSections[][] = { "Key", "Fun", "Server", "Titan+", "Full list" };
+static const char g_sHelpSections[][] = { "Key", "Play", "Fun", "Server", "MvM", "Titan+", "Full list" };
 
 /**
  * The commands of !help > All commands, in menu order: the part each one is
@@ -64,49 +66,87 @@ static const char g_sHelpSections[][] = { "Key", "Fun", "Server", "Titan+", "Ful
 static const int g_iHelpItemSection[] =
 {
 	HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY,
+	HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY,
+	HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY,
+	HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY, HELP_SECTION_PLAY,
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
-	HELP_SECTION_FUN, HELP_SECTION_FUN,
-	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
-	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
-	HELP_SECTION_SERVER,
-	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS
+	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
+	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
+	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
+	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
+	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
+	HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM,
+	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS,
+	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS
 };
 
 static const char g_sHelpItemActions[][] =
 {
 	// Key
 	"cmd:sm_hop", "cmd:sm_motd", "run:sm_rtv", "cmd:sm_nominate", "cmd:sm_settings", "cmd:sm_report", "run:sm_tp",
+	// Play
+	"cmd:sm_today", "cmd:sm_contracts", "cmd:sm_quests", "cmd:sm_challenges", "cmd:sm_battlepass", "cmd:sm_events", "cmd:sm_farm",
+	"run:sm_xp", "cmd:sm_levels", "cmd:sm_rebirth", "cmd:sm_lb", "cmd:sm_toptime", "cmd:sm_around", "run:sm_nr",
+	"cmd:sm_arcade", "cmd:sm_coinflip", "run:sm_jackpot", "cmd:sm_towers", "cmd:sm_bounties", "cmd:sm_raids", "cmd:sm_votes",
 	// Fun
 	"cmd:sm_taunt", "cmd:sm_pose", "cmd:sm_skin", "cmd:sm_voice", "cmd:sm_pitch", "cmd:sm_pets", "cmd:sm_trail",
-	"cmd:sm_lost", "run:sm_robot", "run:sm_zombie", "run:sm_smug", "cmd:sm_buildinghats", "cmd:sm_footprints", "cmd:sm_glow", "cmd:sm_sheen",
-	"cmd:sm_ks",
+	"cmd:sm_lost", "run:sm_robot", "run:sm_zombie", "run:sm_smug", "cmd:sm_buildinghats", "cmd:sm_footprints", "cmd:sm_glow",
+	"cmd:sm_sheen", "cmd:sm_ks", "cmd:sm_emote", "run:sm_bodycolor", "cmd:sm_bubbles", "cmd:sm_couple", "cmd:sm_sounds",
+	"cmd:sm_radio", "run:sm_music", "run:sm_volume", "run:sm_effects", "run:sm_snow", "run:sm_fov", "run:sm_bhop",
 	// Server
-	"cmd:sm_today", "cmd:sm_loadout", "cmd:sm_shop", "cmd:sm_inv", "run:sm_search", "cmd:sm_chest", "cmd:sm_consumables",
-	"run:sm_xp", "cmd:sm_levels", "cmd:sm_arcade", "cmd:sm_contracts", "cmd:sm_quests", "cmd:sm_missions",
+	"cmd:sm_loadout", "cmd:sm_shop", "cmd:sm_inv", "run:sm_search", "cmd:sm_chest", "cmd:sm_consumables", "cmd:sm_preset",
+	"cmd:sm_titles", "cmd:sm_store", "cmd:sm_outpost", "run:sm_bal", "cmd:sm_exchange", "cmd:sm_profile", "cmd:sm_invites",
+	"cmd:sm_pages", "cmd:sm_news", "run:sm_afk", "run:sm_seed", "run:sm_autoseed", "cmd:sm_rate", "run:sm_feedback",
+	// MvM
+	"cmd:sm_missions", "cmd:sm_upgrades", "cmd:sm_times", "run:sm_perks", "run:sm_mvmc", "run:sm_chaos", "run:sm_hint",
 	// Titan+
-	"run:sm_tag", "run:sm_tcolor", "cmd:sm_ctrail", "run:sm_resizeme", "cmd:sm_ragdoll", "cmd:sm_plus"
+	"run:sm_tag", "run:sm_tcolor", "cmd:sm_ctrail", "run:sm_resizeme", "cmd:sm_ragdoll", "cmd:sm_plus", "run:sm_pcolor",
+	"run:sm_chatrainbow", "run:sm_ctc", "run:sm_hudcolor", "run:sm_propgun"
 };
 
 static const char g_sHelpItemLabels[][] =
 {
 	// Key
 	"!servers / !hop: Switch server", "!motd: Show the server message", "!rtv: Vote to change the map",
-	"!nominate: Suggest the next map", "!settings: Your settings", "!report: Report a bug", "!tp / !fp: Third / first person",
+	"!nominate: Suggest the next map", "!settings: Your settings", "!report: Report a bug",
+	"!tp / !fp: Third / first person",
+	// Play
+	"!today: What's on today", "!contracts: Goals with rewards", "!quests: Your daily contracts",
+	"!challenges: Campaign contracts", "!battlepass: Your battle pass", "!events: Events now and soon",
+	"!farm: Plant, water and harvest", "!xp: Your rank and level", "!levels: Level rewards table",
+	"!rebirth: Restart for more XP", "!lb [country]: Top players", "!toptime: Most time played",
+	"!around: Players ranked near you", "!nr: Your rank in your country", "!arcade: Casino and minigames",
+	"!coinflip / !rps: Duel a player", "!jackpot 25: Bet Lucky Coins", "!towers: Bet on a tower climb",
+	"!bounties: Prices on players", "!raids: Raids in the next days", "!votes [name]: Community votes",
 	// Fun
-	"!taunt: Taunt menu", "!pose: Freeze a taunt pose", "!skin: Change your model", "!voice: Voice line menu",
-	"!pitch: Change your voice pitch", "!pets: Get a pet", "!trail: Pick a trail",
-	"!lost: Unusual effects on you", "!robot: Become a robot",
-	"!zombie: Zombie skin", "!smug: Smug dance", "!buildinghats: Hats on buildings", "!footprints: Footprint effects",
-	"!glow: Glow outline", "!sheen: Weapon sheen", "!ks: Killstreak effect",
+	"!taunt: Taunt menu", "!pose: Freeze a taunt pose", "!skin: Change your model",
+	"!voice: Voice line menu", "!pitch: Change your voice pitch", "!pets: Get a pet",
+	"!trail: Pick a trail", "!lost: Unusual effects on you", "!robot: Become a robot",
+	"!zombie: Zombie skin", "!smug: Smug dance", "!buildinghats: Hats on buildings",
+	"!footprints: Footprint effects", "!glow: Glow outline", "!sheen: Weapon sheen",
+	"!ks: Killstreak effect", "!emote: Your emotes", "!bodycolor 255 0 0: Body colour",
+	"!bubbles: Chat bubbles", "!couple: Marry a player", "!sounds: Sounds you can say",
+	"!radio: Listen to the radio", "!music: Titan's music on or off", "!volume 50: Titan sound volume",
+	"!effects: Show or hide effects", "!snow: Snow on or off", "!fov 90: Your field of view",
+	"!bhop: Bunny hopping on or off",
 	// Server
-	"!today: What's on today", "!loadout [name]: Wear your items", "!shop: Item shop", "!inv: Your backpack",
+	"!loadout [name]: Wear your items", "!shop: Item shop", "!inv: Your backpack",
 	"!search: Search your backpack", "!chest: Open your chests", "!consumables: Your consumables",
-	"!xp: Your rank and level", "!levels: Level rewards table", "!arcade: Casino and minigames",
-	"!contracts: Goals with rewards", "!quests: Your daily contracts", "!missions: MvM missions",
+	"!preset B: Switch loadout", "!titles: Pick your title", "!store: Everything you can buy",
+	"!outpost: Trades of players", "!bal: Your credits", "!exchange: Gems and credits",
+	"!profile [name]: See a player", "!invites: Your guild invites", "!pages: Pages of our website",
+	"!news: The latest news", "!afk: Mark yourself away", "!seed: Call more players here",
+	"!autoseed: Help fill servers", "!rate: Rate this map", "!feedback: Tell us about a map",
+	// MvM
+	"!missions: MvM missions", "!upgrades: Buy upgrades", "!times: Wave times and records",
+	"!perks: Your gauntlet perks", "!mvmc: Bonus goals of this map", "!chaos: Vote for Chaos mode",
+	"!hint: What to do next",
 	// Titan+
 	"!tag: Custom chat tag", "!tcolor: Chat tag colour", "!ctrail: Custom trail",
-	"!resizeme: Resize yourself", "!ragdoll: How your kills fall", "!plus: Titan+ and its perks"
+	"!resizeme: Resize yourself", "!ragdoll: How your kills fall", "!plus: Titan+ and its perks",
+	"!pcolor FF69B4: Prefix colour", "!chatrainbow: Rainbow chat", "!ctc FF69B4: Trail colour",
+	"!hudcolor FF69B4: HUD colour", "!propgun: Launch props"
 };
 
 /** Name of part `section` (0 .. HELP_SECTIONS - 1): "Key". */

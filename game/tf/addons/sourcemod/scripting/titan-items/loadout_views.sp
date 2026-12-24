@@ -74,6 +74,11 @@ static void Loadout_RowText(int client, const char[] key, char[] out, int maxlen
 			}
 		}
 	}
+	if (StrEqual(key, LOADOUT_UNEQUIP_ROW))
+	{
+		strcopy(out, maxlen, "[Unequip All]");
+		return;
+	}
 	if (StrEqual(key, SLOTS_WEAPONS))
 	{
 		strcopy(out, maxlen, "Weapons: Titan's or your own");
@@ -197,7 +202,7 @@ static void Loadout_DrawPreset(int client, Panel panel)
 	panel.DrawItem(text, ITEMDRAW_CONTROL);
 }
 
-/** The first screen: groups of slots, the preset, Unequip All and the TF2 loadout. */
+/** The first screen: groups of slots, the preset, Unequip All (Back when the store hub opened it) and the TF2 loadout. */
 static void Loadout_Home(int client)
 {
 	Panel panel = TitanMenu_Page("Loadout\nFind a slot: !loadout trail");
@@ -211,7 +216,7 @@ static void Loadout_Home(int client)
 	panel.DrawItem("All slots");
 	Loadout_DrawPreset(client, panel);
 	panel.CurrentKey = TITAN_MENU_KEY_BACK;
-	panel.DrawItem("[Unequip All]", ITEMDRAW_CONTROL);
+	panel.DrawItem(g_Menu[client].storeLoadout ? "[< Back]" : "[Unequip All]", ITEMDRAW_CONTROL);
 	if (CommandExists("sm_tf2loadout"))
 	{
 		panel.CurrentKey = TITAN_MENU_KEY_NEXT;
@@ -248,7 +253,14 @@ public int Loadout_HomeHandler(Menu menu, MenuAction action, int client, int key
 	}
 	else if (key == TITAN_MENU_KEY_BACK)
 	{
-		Loadout_UnequipAllConfirm(client);
+		if (g_Menu[client].storeLoadout)
+		{
+			Store_Menu(client); // Unequip All is the last row of "All slots"
+		}
+		else
+		{
+			Loadout_UnequipAllConfirm(client);
+		}
 	}
 	else if (key == TITAN_MENU_KEY_NEXT)
 	{
@@ -331,6 +343,11 @@ void Loadout_OpenRow(int client, const char[] key)
 	if (StrContains(key, LOADOUT_LINK_MARK) == 0)
 	{
 		FakeClientCommand(client, "%s", key[strlen(LOADOUT_LINK_MARK)]);
+		return;
+	}
+	if (StrEqual(key, LOADOUT_UNEQUIP_ROW))
+	{
+		Loadout_UnequipAllConfirm(client);
 		return;
 	}
 	if (StrEqual(key, SLOTS_WEAPONS))

@@ -32,6 +32,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/common/chat>
+#include <titan/search>
 #include <titan/version>
 
 /** The item type of @hype/contracts/say-sounds. */
@@ -132,6 +133,7 @@ public void OnClientConnected(int client)
 	Owned_Reset(client);
 	Play_ResetClient(client);
 	Staff_ResetClient(client);
+	Menu_ResetClient(client);
 }
 
 public void OnClientPutInServer(int client)
@@ -146,6 +148,7 @@ public void OnClientDisconnect(int client)
 	Owned_Reset(client);
 	Play_ResetClient(client);
 	Staff_ResetClient(client);
+	Menu_ResetClient(client);
 }
 
 public void OnClientCookiesCached(int client)

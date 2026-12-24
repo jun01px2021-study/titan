@@ -16,7 +16,8 @@
 //
 // Modules (titan-quests/*.sp): globals, cache (snapshot → slots + compiled
 // filters), progress (Titan_OnLaw, hints, local completion), menu (!quests,
-// actions, replace), actions (pin / replace / report events and results),
+// actions, replace), search (!quests <text>, #1915), actions (pin / replace /
+// report events and results),
 // notices (completion / drop broadcasts), timer (drop tick, round end, time
 // limits), panel
 // (tracked daily contracts on the titan-hud side panel, #1269, and the blocks
@@ -46,6 +47,7 @@
 #include <titan/modes>
 #include <titan/challenges>
 #include <titan/menu>
+#include <titan/search>
 #include <titan/common/wrap>
 #include <titan/common/utf8>
 #include <titan/common/contract-hint>
@@ -63,6 +65,7 @@
 #include "titan-quests/actions.sp"
 #include "titan-quests/menu.sp"
 #include "titan-quests/group_menu.sp"
+#include "titan-quests/search.sp"
 #include "titan-quests/notices.sp"
 #include "titan-quests/timer.sp"
 #include "titan-quests/panel.sp"
@@ -132,6 +135,8 @@ public void OnClientDisconnect(int client)
 {
 	Cache_Reset(client);
 	Group_ResetClient(client);
+	Menu_ResetPage(client);
+	Search_Reset(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

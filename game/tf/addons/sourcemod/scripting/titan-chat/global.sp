@@ -28,10 +28,10 @@ bool g_bListening;
 
 void Global_Init()
 {
-	RegConsoleCmd("sm_gc", Command_SendGlobalChat, "Send a message to every Titan server");
-	RegConsoleCmd("sm_irc", Command_SendGlobalChat, "Send a message to every Titan server");
-	RegConsoleCmd("sm_global", Command_SendGlobalChat, "Send a message to every Titan server");
-	RegConsoleCmd("sm_world", Command_SendGlobalChat, "Send a message to every Titan server");
+	RegConsoleCmd("sm_gc", Command_SendGlobalChat, "Send a message to every Titan server: sm_gc <text>");
+	RegConsoleCmd("sm_irc", Command_SendGlobalChat, "Send a message to every Titan server: sm_gc <text>");
+	RegConsoleCmd("sm_global", Command_SendGlobalChat, "Send a message to every Titan server: sm_gc <text>");
+	RegConsoleCmd("sm_world", Command_SendGlobalChat, "Send a message to every Titan server: sm_gc <text>");
 }
 
 static void Global_ServerLabel(char[] out, int maxlen)
@@ -68,7 +68,7 @@ public Action Command_SendGlobalChat(int client, int args)
 	Chat_StripColorBytes(message);
 	if (message[0] == '\0')
 	{
-		Chat_Reply(client, "No message was supplied.");
+		Chat_Reply(client, "Type your message after the command, for example !gc hello.");
 		return Plugin_Handled;
 	}
 	Cache_RefreshAllSettings();

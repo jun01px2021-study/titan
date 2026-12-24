@@ -68,7 +68,7 @@ void Store_Menu(int client)
 		menu.AddItem(g_StoreEntries[i], parts[1]);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, g_Menu[client].storePosition, MENU_TIME_FOREVER);
 }
 
 public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
@@ -84,6 +84,10 @@ public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	}
 	if (action == MenuAction_Cancel)
 	{
+		if (item == MenuCancel_ExitBack || item == MenuCancel_Exit)
+		{
+			g_Menu[client].storePosition = 0;
+		}
 		if (item == MenuCancel_ExitBack && CommandExists("sm_today"))
 		{
 			FakeClientCommand(client, "sm_today");
@@ -94,6 +98,8 @@ public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	{
 		return 0;
 	}
+	g_Menu[client].storePosition = menu.Selection; // Back from an entry returns to this screen
+	Backpack_LeaveLoadout(client);
 	char entry[192];
 	menu.GetItem(item, entry, sizeof(entry));
 	char parts[4][64];
@@ -108,6 +114,7 @@ public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (StrEqual(parts[0], "loadout"))
 	{
+		g_Menu[client].storeLoadout = true;
 		Loadout_Find(client, "");
 	}
 	else if (StrEqual(parts[0], "chests"))
@@ -119,6 +126,7 @@ public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (StrEqual(parts[0], "trade"))
 	{
+		g_Menu[client].storeTrade = true;
 		Trade_Menu(client);
 	}
 	else if (parts[2][0] != '\0' && CommandExists(parts[2]))

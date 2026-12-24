@@ -3,24 +3,13 @@
 // starts the same flow as the chat command of that perk. Everyone else sees
 // what Titan+ gives. Both have a row that opens titan.tf/plus.
 //
-// !tcolor, !pcolor, !hudcolor and !ctc need a colour after the command and
-// have no menu, so their rows ask for it in chat (TitanChat_CaptureInput, as
+// !tcolor, !pcolor, !hudcolor and !ctc need a colour after the command
+// (color.sp) and have no menu, so their rows ask for it in chat (TitanChat_CaptureInput, as
 // !tag does). Perks of other plugins are rows only when their command exists.
 //
 // scripts/game/plus-menu.test.ts checks the rows.
 
 #define PLUS_MENU_PAGE "/plus"
-
-enum
-{
-	PlusColor_Tag = 0,
-	PlusColor_Prefix,
-	PlusColor_Hud,
-	PlusColor_Trail
-}
-
-/** The command of each colour, for the answer when chat cannot be read. */
-static const char g_sPlusColorCommands[][] = { "!tcolor", "!pcolor", "!hudcolor", "!ctc" };
 
 /**
  * What Titan+ gives, for players without it: the perks in game of titan.tf/plus.
@@ -219,7 +208,7 @@ static void PlusMenu_AskColor(int client, int color)
 	}
 	if (!g_bChat)
 	{
-		Plus_Reply(client, "Usage: %s <hex>, for example %s FF69B4", g_sPlusColorCommands[color], g_sPlusColorCommands[color]);
+		Plus_Reply(client, "Type %s and the colour, for example %s FF69B4.", g_sPlusColorCommands[color], g_sPlusColorCommands[color]);
 		return;
 	}
 	if (!TitanChat_CaptureInput(client, PlusMenu_OnColor, color, 30.0))
@@ -245,22 +234,10 @@ public void PlusMenu_OnColor(int client, const char[] text, any color)
 		return;
 	}
 	char hex[PLUS_HUD_MAX];
-	if (!StrEqual(typed, "reset", false))
+	if (!Color_Read(typed, hex, sizeof(hex), color == PlusColor_Hud))
 	{
-		strcopy(hex, sizeof(hex), typed[typed[0] == '#' ? 1 : 0]);
-		int digits = strlen(hex);
-		// The target HUD colour also takes RRGGBBAA (#106).
-		if ((digits != 6 && (digits != 8 || color != PlusColor_Hud)) || !HudColor_IsValid(hex))
-		{
-			Plus_Reply(client, "That is not a hex colour. Pick it again in !plus and type 6 digits, for example FF69B4.");
-			return;
-		}
+		Plus_Reply(client, "That is not a hex colour. Pick it again in !plus and type 6 digits, for example FF69B4.");
+		return;
 	}
-	switch (color)
-	{
-		case PlusColor_Tag: Tag_SetColor(client, hex);
-		case PlusColor_Prefix: Tag_SetPrefixColor(client, hex);
-		case PlusColor_Hud: HudColor_Set(client, hex);
-		case PlusColor_Trail: Trail_SetColor(client, hex);
-	}
+	Color_Set(client, color, hex);
 }

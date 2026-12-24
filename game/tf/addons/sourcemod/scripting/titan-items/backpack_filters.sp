@@ -12,7 +12,7 @@ void Backpack_TypePicker(int client)
 	Titan_MenuTitle(menu, "Backpack\n \n");
 	Categories_AddItems(menu);
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, g_Menu[client].typePosition < menu.ItemCount ? g_Menu[client].typePosition : 0, MENU_TIME_FOREVER);
 }
 
 public int Backpack_TypePickerHandler(Menu menu, MenuAction action, int client, int item)
@@ -29,6 +29,7 @@ public int Backpack_TypePickerHandler(Menu menu, MenuAction action, int client, 
 	{
 		char type[ITEM_TYPE_LEN];
 		menu.GetItem(item, type, sizeof(type));
+		g_Menu[client].typePosition = menu.Selection;
 		Backpack_Open(client, View_Type, type);
 	}
 	return 0;
@@ -43,7 +44,7 @@ void Backpack_RarityPicker(int client)
 		menu.AddItem(g_Rarities[i], g_Rarities[i]);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, g_Menu[client].rarityPosition, MENU_TIME_FOREVER);
 }
 
 public int Backpack_RarityPickerHandler(Menu menu, MenuAction action, int client, int item)
@@ -60,6 +61,7 @@ public int Backpack_RarityPickerHandler(Menu menu, MenuAction action, int client
 	{
 		char rarity[32];
 		menu.GetItem(item, rarity, sizeof(rarity));
+		g_Menu[client].rarityPosition = menu.Selection;
 		Backpack_Open(client, View_Rarity, rarity);
 	}
 	return 0;

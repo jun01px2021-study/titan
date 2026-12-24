@@ -33,6 +33,7 @@
 #include <titan/common/stocks>
 #include <titan/common/loading>
 #include <titan/common/fit>
+#include <titan/search>
 #include <titan/perf>
 #include <titan/events/store>
 #include <titan/chests>
@@ -44,6 +45,7 @@
 #include "titan-store/catalog.sp"
 #include "titan-store/categories.sp"
 #include "titan-store/menus.sp"
+#include "titan-store/menus_search.sp"
 #include "titan-store/inspect.sp"
 #include "titan-store/purchase.sp"
 #include "titan-store/use.sp"

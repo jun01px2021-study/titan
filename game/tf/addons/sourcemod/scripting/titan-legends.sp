@@ -80,6 +80,7 @@
 #include <titan/version>
 #include <titan/nopay>
 #include <titan/common/entity>
+#include <titan/common/fit>
 #include <titan/common/hudplace>
 #include <titan/common/number>
 #include <titan/common/particle>

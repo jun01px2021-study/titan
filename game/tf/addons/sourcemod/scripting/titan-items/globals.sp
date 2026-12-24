@@ -99,6 +99,16 @@ enum struct MenuState
 	char filter[64];
 	int page;
 	int listPosition;
+	/** The list was asked for with a search: its only hit opens as an item (backpack_search.sp). */
+	bool searching;
+	/** Where the type and the rarity list were left. */
+	int typePosition;
+	int rarityPosition;
+	/** Where the store hub was left. */
+	int storePosition;
+	/** The loadout or the player list of a trade was opened from the store hub: Back goes there. */
+	bool storeLoadout;
+	bool storeTrade;
 	int request;
 	/** Opened from the loadout: the slot being filled ("" = none; legacy g_iEquipRegion). */
 	char region[SLOT_KEY_LEN];

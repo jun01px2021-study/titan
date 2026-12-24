@@ -17,7 +17,7 @@ void Place_ShowTargets(int client)
 {
 	Menu menu = new Menu(Place_TargetHandler);
 	Titan_MenuTitle(menu, "Place Bounty\n \n");
-	char id[16], name[MAX_NAME_LENGTH];
+	char id[16], name[MAX_NAME_LENGTH], fit[MAX_NAME_LENGTH];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		// The server refuses bounties on yourself (CANNOT_TARGET_SELF).
@@ -25,12 +25,13 @@ void Place_ShowTargets(int client)
 		{
 			IntToString(GetClientUserId(i), id, sizeof(id));
 			GetClientName(i, name, sizeof(name));
-			menu.AddItem(id, name);
+			TitanMenu_Fit(fit, sizeof(fit), name);
+			menu.AddItem(id, fit);
 		}
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", "There is no one on the server.", ITEMDRAW_DISABLED);
+		menu.AddItem("", "No other players are here.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);

@@ -187,6 +187,10 @@ public int Rebirth_ConfirmHandler(Menu menu, MenuAction action, int client, int 
 	{
 		Rebirth_Send(client);
 	}
+	else if (action == MenuAction_Select && item == 2)
+	{
+		Rebirth_ShowInfo(client, 0); // "No": back to where the confirm was opened
+	}
 	return 0;
 }
 

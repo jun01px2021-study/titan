@@ -17,7 +17,8 @@
 // Modules (titan-contracts/*.sp): globals, places (how many contracts a player
 // holds and may hold), cache (snapshot → tasks), format
 // (time estimate, progress bar), progress (Titan_OnLaw), contracker (main and
-// contract views), offers (limited timed contracts, tutorial), actions (accept,
+// contract views), offers (limited timed contracts, tutorial), search
+// (!contracts <text>, #1915), actions (accept,
 // cancel, turn in, results, completion notice), panel (titan-hud lines, only
 // tracked contracts: the `tracking` section, include/titan/tracking.inc, #748).
 #pragma semicolon 1
@@ -43,6 +44,8 @@
 #include <titan/common/loading>
 #include <titan/common/fit>
 #include <titan/common/zone>
+#include <titan/menu>
+#include <titan/search>
 #include <titan/perf>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
@@ -62,6 +65,7 @@
 #include "titan-contracts/contracker.sp"
 #include "titan-contracts/offers.sp"
 #include "titan-contracts/offers_list.sp"
+#include "titan-contracts/search.sp"
 #include "titan-contracts/actions.sp"
 #include "titan-contracts/actions_turnin.sp"
 #include "titan-contracts/panel.sp"

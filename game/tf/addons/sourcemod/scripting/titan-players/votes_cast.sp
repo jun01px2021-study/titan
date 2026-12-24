@@ -61,7 +61,7 @@ public int Menu_VoteConfirm(Menu menu, MenuAction action, int client, int item)
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				VotesMenu_ShowVote(client, 0);
+				VotesMenu_ShowVote(client);
 			}
 		}
 		case MenuAction_End:
@@ -128,7 +128,7 @@ public void VotesCast_OnSent(int status, JSON body, const char[] error, any user
 		Players_Reply(client, "titan.tf can not be reached now, so your vote was not sent. Please try again later.");
 		if (wanted)
 		{
-			VotesMenu_ShowVote(client, 0);
+			VotesMenu_ShowVote(client);
 		}
 		return;
 	}
@@ -172,7 +172,8 @@ static void VotesCast_Sent(int client, JSONObject answer, bool show)
 	if (show)
 	{
 		VotesMenu_Read(client, vote);
-		VotesMenu_ShowVote(client, 0);
+		g_iVoteFirst[client] = 0;
+		VotesMenu_ShowVote(client);
 	}
 	delete vote;
 }

@@ -9,6 +9,10 @@
 // appear in the command, its aliases or its description, the matching and
 // order of the site's titan.tf/commands search, and the hits show in the same
 // list menu (Back opens the full grouped menu). No hit: one chat line.
+//
+// Back from the categories goes to the menu that opened them (#1915): a menu of
+// another plugin runs `sm_commands from:sm_help`, a bare `sm_commands` from a
+// menu is the one of !today, and a typed !commands has no Back.
 
 #include <titan/menu>
 
@@ -17,6 +21,8 @@
 #define COMMANDS_FRESH_SECONDS 600
 /** Longest search kept (the API's `q` limit). */
 #define COMMANDS_QUERY_LEN 65
+/** `sm_commands from:<command>`: the menu that Back returns to. */
+#define COMMANDS_FROM "from:"
 
 enum struct CommandsView
 {
@@ -33,6 +39,8 @@ enum struct CommandsView
 
 CommandsView g_CommandsView[MAXPLAYERS + 1];
 int g_iCommandsPosition[MAXPLAYERS + 1];
+static int s_CommandsCategory[MAXPLAYERS + 1];    // first item of the page of the categories
+static char s_CommandsFrom[MAXPLAYERS + 1][32];   // command of the menu that opened !commands, "" when typed
 int g_iCommandsSerial; // pages of an older load are dropped
 
 void Commands_Init()
@@ -105,21 +113,50 @@ public Action Command_CommandsMenu(int client, int args)
 	}
 	char query[COMMANDS_QUERY_LEN];
 	Commands_ReadQuery(args, query, sizeof(query));
+	Commands_ReadFrom(client, query);
+	s_CommandsCategory[client] = 0;
+	Commands_Open(client, query);
+	return Plugin_Handled;
+}
+
+/** Where Back goes: takes "from:<command>" out of `query`. Only a menu can name one, typed text is a search. */
+static void Commands_ReadFrom(int client, char[] query)
+{
+	s_CommandsFrom[client][0] = '\0';
+	if (GetCmdReplySource() == SM_REPLY_TO_CHAT)
+	{
+		return;
+	}
+	int skip = strlen(COMMANDS_FROM);
+	if (strncmp(query, COMMANDS_FROM, skip) != 0)
+	{
+		strcopy(s_CommandsFrom[client], sizeof(s_CommandsFrom[]), "sm_today");
+		return;
+	}
+	if (StrEqual(query[skip], "sm_help") || StrEqual(query[skip], "sm_today"))
+	{
+		strcopy(s_CommandsFrom[client], sizeof(s_CommandsFrom[]), query[skip]);
+	}
+	query[0] = '\0';
+}
+
+/** The categories, or the result of a search. */
+static void Commands_Open(int client, const char[] query)
+{
 	if (!g_bApi)
 	{
 		char path[256];
 		Commands_WebPath(query, path, sizeof(path));
 		Server_OpenWeb(client, path);
-		return Plugin_Handled;
+		return;
 	}
 	if (query[0] != '\0')
 	{
 		g_iCommandsPosition[client] = 0;
 		Commands_Search(client, query);
-		return Plugin_Handled;
+		return;
 	}
 	Commands_LoadCategories(client, 0);
-	return Plugin_Handled;
 }
 
 static void Commands_LoadCategories(int client, any data)
@@ -157,8 +194,8 @@ public void Commands_OnCategories(int httpStatus, JSON body, const char[] error,
 		}
 		delete categories;
 	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.ExitBackButton = s_CommandsFrom[client][0] != '\0';
+	menu.DisplayAt(client, s_CommandsCategory[client], MENU_TIME_FOREVER);
 }
 
 public int Commands_CategoriesHandler(Menu menu, MenuAction action, int client, int item)
@@ -169,10 +206,11 @@ public int Commands_CategoriesHandler(Menu menu, MenuAction action, int client, 
 		{
 			char category[64];
 			menu.GetItem(item, category, sizeof(category));
+			s_CommandsCategory[client] = menu.Selection;
 			if (StrEqual(category, "#web"))
 			{
 				Server_OpenWeb(client, "/commands");
-				Command_CommandsMenu(client, 0);
+				Commands_Open(client, "");
 				return 0;
 			}
 			g_iCommandsPosition[client] = 0;
@@ -182,7 +220,7 @@ public int Commands_CategoriesHandler(Menu menu, MenuAction action, int client, 
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				FakeClientCommand(client, "sm_today");
+				FakeClientCommand(client, "%s", s_CommandsFrom[client]);
 			}
 		}
 		case MenuAction_End:
@@ -378,7 +416,7 @@ public int Commands_ListHandler(Menu menu, MenuAction action, int client, int it
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				Command_CommandsMenu(client, 0);
+				Commands_Open(client, "");
 			}
 		}
 		case MenuAction_End:
@@ -393,4 +431,6 @@ void Commands_OnClientDisconnect(int client)
 {
 	Commands_ResetView(client);
 	g_iCommandsPosition[client] = 0;
+	s_CommandsCategory[client] = 0;
+	s_CommandsFrom[client][0] = '\0';
 }

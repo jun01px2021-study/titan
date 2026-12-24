@@ -1,6 +1,14 @@
 // titan-players: what the numbered lines of !help do (help_guide.sp draws them,
 // help_text.sp and help_pure.sp say which action each line has; #1562, #1192).
 
+/** Run a command as if the player typed it in chat: some (!raids) answer in the console otherwise. */
+static void HelpGuide_Type(int client, const char[] command)
+{
+	ReplySource before = SetCmdReplySource(SM_REPLY_TO_CHAT);
+	FakeClientCommand(client, "%s", command);
+	SetCmdReplySource(before);
+}
+
 /**
  * Run a page item: "cmd:<command>" opens that command's own menu, "run:<command>" answers in chat
  * or on a web page and keeps this page, "site:<path>" opens a titan.tf page, "docs:<path>" a page
@@ -8,9 +16,15 @@
  */
 void HelpGuide_Run(int client, const char[] action, int page)
 {
+	if (StrEqual(action, "cmd:sm_commands"))
+	{
+		// Not as typed in chat, that would search for these words: Back there comes back here.
+		FakeClientCommand(client, "sm_commands from:sm_help");
+		return;
+	}
 	if (strncmp(action, "cmd:", 4) == 0)
 	{
-		FakeClientCommand(client, action[4]);
+		HelpGuide_Type(client, action[4]);
 		return;
 	}
 	if (StrEqual(action, "maps"))
@@ -20,7 +34,7 @@ void HelpGuide_Run(int client, const char[] action, int page)
 	}
 	if (StrEqual(action, "profile"))
 	{
-		Profile_Show(client, client);
+		Profile_Show(client, client, ProfileFrom_Help);
 		return;
 	}
 	if (StrEqual(action, "stuck") && HelpGuide_Unstick(client))
@@ -34,7 +48,7 @@ void HelpGuide_Run(int client, const char[] action, int page)
 	}
 	if (strncmp(action, "run:", 4) == 0)
 	{
-		FakeClientCommand(client, action[4]);
+		HelpGuide_Type(client, action[4]);
 	}
 	else if (strncmp(action, "site:", 5) == 0)
 	{

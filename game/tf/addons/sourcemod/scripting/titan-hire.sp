@@ -8,7 +8,7 @@
 //
 // Modules (titan-hire/*.sp): globals, board (offers and jobs from the site and
 // what the players are told), clock (once a second), panel (the side panel
-// line), actions (events and their refusals), menu (`!farmmarket`).
+// line), actions (events and their refusals), menu (`!farmmarket`), menu-job (its job screens).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -18,6 +18,7 @@
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/time>
+#include <titan/common/wrap>
 #include <titan/events/hire>
 #include <titan/hire>
 #include <titan/menu>
@@ -34,6 +35,7 @@
 #include "titan-hire/panel.sp"
 #include "titan-hire/actions.sp"
 #include "titan-hire/menu.sp"
+#include "titan-hire/menu-job.sp"
 
 public Plugin myinfo =
 {
@@ -109,6 +111,7 @@ public void OnMapEnd()
 public void OnClientDisconnect(int client)
 {
 	Hire_ResetClient(client);
+	Menu_ResetClient(client);
 }
 
 /** The board is read while someone is here to see it, or a job waits for its players. */

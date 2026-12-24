@@ -83,9 +83,17 @@ public Action Command_JoinBlu(int client, int args)
 
 public Action Command_Online(int client, int args)
 {
-	if (g_bApi && Server_IsHuman(client))
+	if (!Server_IsHuman(client))
+	{
+		return Plugin_Handled;
+	}
+	if (g_bApi)
 	{
 		TitanAPI_Get("/stats/online", null, Links_OnOnline, GetClientUserId(client), 60, 0, 60);
+	}
+	else
+	{
+		Links_NoCount(client);
 	}
 	return Plugin_Handled;
 }
@@ -93,15 +101,22 @@ public Action Command_Online(int client, int args)
 public void Links_OnOnline(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0 || httpStatus != 200 || body == null)
+	if (client == 0 || !IsClientInGame(client))
 	{
 		return;
 	}
-	int players = view_as<JSONObject>(body).GetInt("players");
-	if (players > 0)
+	int players = httpStatus == 200 && body != null ? view_as<JSONObject>(body).GetInt("players") : 0;
+	if (players <= 0)
 	{
-		char count[16];
-		Titan_FormatNumber(players, count, sizeof(count));
-		Titan_PrintToChat(client, "Online in Titan: \x074BDEFF%s", count);
+		Links_NoCount(client);
+		return;
 	}
+	char count[16];
+	Titan_FormatNumber(players, count, sizeof(count));
+	Titan_PrintToChat(client, "Online in Titan: \x074BDEFF%s", count);
+}
+
+static void Links_NoCount(int client)
+{
+	Titan_PrintToChat(client, "The player count is not available right now. Try again later.");
 }

@@ -18,6 +18,7 @@
 #include "../titan-players/help_text.sp"
 #include "players-pages.sp"
 #include "players-invites.sp"
+#include "players-lists.sp"
 #include "../titan-players/name_pure.sp"
 #include "../titan-players/idle_pure.sp"
 
@@ -44,6 +45,7 @@ public void OnPluginStart()
 	Tests_Run("help pages, every mode", Test_HelpPages);
 	Pages_RunTests();
 	Invites_RunTests();
+	Lists_RunTests();
 	Tests_Run("AFK tag, 31 byte name", Test_AfkLongName);
 	Tests_Run("AFK tag, cut inside a character", Test_AfkSymbols);
 	Tests_Run("AFK tag, real rename while AFK", Test_AfkRename);

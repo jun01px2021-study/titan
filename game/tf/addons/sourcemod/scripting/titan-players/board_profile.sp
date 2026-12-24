@@ -113,7 +113,7 @@ bool Board_Open(int client, int item)
 	int target = Board_FindClient(steamId);
 	if (target > 0)
 	{
-		Profile_Show(client, target, true);
+		Profile_Show(client, target, ProfileFrom_Board);
 		return true;
 	}
 	if (!g_bApi)

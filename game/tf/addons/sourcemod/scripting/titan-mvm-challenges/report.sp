@@ -77,13 +77,13 @@ Action Report_Command(int client, int args)
 	return Plugin_Handled;
 }
 
-/** The goals of this mission and how far each is; one of them prints its steps in chat, where a long text fits. */
-void Report_Menu(int client)
+/** The goals of this mission and how far each is; one of them prints its steps in chat, where a long text fits. `first`: a row of the page to open (#1915). */
+void Report_Menu(int client, int first = 0)
 {
 	Menu menu = new Menu(Report_MenuHandler);
 	Titan_MenuTitle(menu, "Bonus goals\nPick one to read its steps");
 	Challenge c;
-	char line[96], index[8], progress[24];
+	char line[96], index[8], progress[24], name[96], state[12];
 	for (int i = 0; i < g_Challenges.Length; i++)
 	{
 		g_Challenges.GetArray(i, c);
@@ -92,7 +92,9 @@ void Report_Menu(int client)
 			continue;
 		}
 		Report_Progress(c, progress, sizeof(progress));
-		FormatEx(line, sizeof(line), "%s%s%s", c.done ? "[done] " : (c.failed ? "[failed] " : ""), c.name, progress);
+		strcopy(state, sizeof(state), c.done ? "[done] " : (c.failed ? "[failed] " : ""));
+		TitanMenu_Fit(name, sizeof(name), c.name, TITAN_MENU_WIDTH - strlen(state) - strlen(progress));
+		FormatEx(line, sizeof(line), "%s%s%s", state, name, progress);
 		IntToString(i, index, sizeof(index));
 		menu.AddItem(index, line);
 	}
@@ -102,7 +104,7 @@ void Report_Menu(int client)
 		Titan_PrintPlain(client, "This mission has no bonus goals.");
 		return;
 	}
-	menu.Display(client, 30);
+	menu.DisplayAt(client, first < menu.ItemCount ? first : 0, MENU_TIME_FOREVER);
 }
 
 /** How far a goal that counts up is, " (120/300)"; empty for every other goal. */
@@ -132,7 +134,7 @@ int Report_MenuHandler(Menu menu, MenuAction action, int client, int item)
 			Challenge c;
 			g_Challenges.GetArray(i, c);
 			Titan_PrintPlain(client, "\x07FFD700%s%s\x01 %s", c.name, c.win ? " (bonus win):" : ":", c.desc);
-			Report_Menu(client);
+			Report_Menu(client, menu.Selection);
 		}
 	}
 	return 0;

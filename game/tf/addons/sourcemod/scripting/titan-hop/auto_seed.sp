@@ -38,7 +38,7 @@ static char s_sSeedAddress[MAXPLAYERS + 1][64];
 void AutoSeed_Init()
 {
 	RegConsoleCmd("sm_autoseed", Command_AutoSeed,
-		"Turn Auto seed on or off: while you are AFK you go to a server that needs players, for extra XP.");
+		"Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on|off]");
 	HookEvent("teamplay_round_win", Event_SeedRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_SeedRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", Event_SeedRoundEnd, EventHookMode_PostNoCopy);
@@ -385,13 +385,24 @@ public Action Command_AutoSeed(int client, int args)
 		ReplyToCommand(client, "This command is for players in the game.");
 		return Plugin_Handled;
 	}
+	bool wanted;
+	if (args > 0)
+	{
+		char word[8];
+		GetCmdArg(1, word, sizeof(word));
+		if (!AutoSeed_ParseWord(word, wanted))
+		{
+			Titan_PrintToChat(client, "Type !autoseed on or !autoseed off.");
+			return Plugin_Handled;
+		}
+	}
 	int on;
 	if (!g_bApi || !TitanAPI_GetSetting(client, HOP_SEED_SETTING, on))
 	{
 		Titan_PrintToChat(client, "Your settings are still loading. Try again in a moment.");
 		return Plugin_Handled;
 	}
-	AutoSeed_Set(client, on == 0);
+	AutoSeed_Set(client, args > 0 ? wanted : on == 0); // without a word it switches
 	return Plugin_Handled;
 }
 

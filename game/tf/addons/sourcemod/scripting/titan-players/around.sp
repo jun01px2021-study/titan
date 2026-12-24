@@ -84,7 +84,7 @@ public void OnAround(int status, JSON body, const char[] error, any userid)
 	}
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Players Ranked Around You\n \n");
-	char line[192], name[MAX_NAME_LENGTH], steamId[24], place[16], level[TITAN_LEVEL_TEXT];
+	char line[192], name[MAX_NAME_LENGTH], steamId[24], place[16], level[TITAN_LEVEL_TEXT], before[20], after[TITAN_LEVEL_TEXT + 16];
 	for (int i = 0; i < count && i < AROUND_SIZE; i++)
 	{
 		JSONObject row = view_as<JSONObject>(items.Get(i));
@@ -94,18 +94,14 @@ public void OnAround(int status, JSON body, const char[] error, any userid)
 		Titan_FormatNumber(row.GetInt("rank"), place, sizeof(place));
 		TitanLevel_Format(row.GetInt("level"), level, sizeof(level));
 		bool you = own[0] != '\0' && StrEqual(steamId, own);
-		Format(line, sizeof(line), "#%s %s  Lv %s%s", place, name, level, you ? "  (you)" : "");
+		Format(before, sizeof(before), "#%s ", place);
+		Format(after, sizeof(after), "  Lv %s%s", level, you ? " (you)" : "");
+		Lists_Row(line, sizeof(line), before, name, after);
 		panel.DrawText(line);
 		delete row;
 	}
 	delete items;
-	panel.DrawText(" ");
-	// The close key sits on 0 like the other leaderboard panels.
-	for (int i = 0; i < 9; i++)
-	{
-		panel.DrawItem("", ITEMDRAW_NOTEXT);
-	}
-	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
+	TitanMenu_PageEnd(panel, false, false);
 	panel.Send(client, Panel_Around, MENU_TIME_FOREVER);
 	delete panel;
 }

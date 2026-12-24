@@ -5,15 +5,17 @@
 // from GET /challenges/catalog (cached by titan-api); the lists come from the
 // player's snapshot objectives, so menus open instantly. One short line per
 // contract (TITAN_MENU_WIDTH); its pack, time left and pin are on its own page.
+// Back shows the page of the list the player was on (g_iViewFirst, #1915);
+// "!challenges <text>" finds a contract by name (search.sp).
 // Sync runs in the background only: no Force Sync entry (#1250).
 
 #define MENUS_PATH "Contracts -> Campaign contracts"
 
 void Menus_Init()
 {
-	RegConsoleCmd("sm_cha", Command_Challenges, "Open your campaign contracts.");
-	RegConsoleCmd("sm_challenge", Command_Challenges, "Open your campaign contracts.");
-	RegConsoleCmd("sm_challenges", Command_Challenges, "Open your campaign contracts.");
+	RegConsoleCmd("sm_cha", Command_Challenges, "Open your campaign contracts, or find one: sm_challenges [name]");
+	RegConsoleCmd("sm_challenge", Command_Challenges, "Open your campaign contracts, or find one: sm_challenges [name]");
+	RegConsoleCmd("sm_challenges", Command_Challenges, "Open your campaign contracts, or find one: sm_challenges [name]");
 }
 
 public Action Command_Challenges(int client, int args)
@@ -28,14 +30,26 @@ public Action Command_Challenges(int client, int args)
 		Titan_PrintToChat(client, "Campaign contracts are unavailable right now.");
 		return Plugin_Handled;
 	}
-	Menus_Main(client);
+	Globals_ResetPages(client);
+	char typed[TITAN_SEARCH_LEN];
+	GetCmdArgString(typed, sizeof(typed));
+	StripQuotes(typed);
+	TrimString(typed);
+	if (typed[0] != '\0')
+	{
+		Search_Open(client, typed);
+	}
+	else
+	{
+		Menus_Main(client);
+	}
 	// Slots and catalog names are plugin memory: nothing waits on the backend (#41).
 	TitanPerf_Log("challenge", "cache", started);
 	return Plugin_Handled;
 }
 
 /** "Campaign contracts -> <name>", cut to fit one line. */
-static void Menus_Path(const char[] name, char[] out, int maxlen)
+void Menus_Path(const char[] name, char[] out, int maxlen)
 {
 	char fit[64];
 	TitanMenu_Fit(fit, sizeof(fit), name, 20);
@@ -50,6 +64,18 @@ static void Menus_About(const char[] text, char[] out, int maxlen)
 	{
 		Titan_WrapText(text, out, maxlen, TITAN_MENU_WIDTH);
 	}
+}
+
+/** The page of list `view` the player was on, as a first row this menu has. */
+int Menus_FirstRow(int client, int view, Menu menu)
+{
+	int first = g_iViewFirst[client][view];
+	int last = menu.ItemCount - 1;
+	if (first <= last)
+	{
+		return first;
+	}
+	return last < 0 ? 0 : last / TITAN_MENU_PAGE_ITEMS * TITAN_MENU_PAGE_ITEMS;
 }
 
 void Menus_Main(int client)
@@ -115,16 +141,17 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		}
 		else if (StrEqual(item, "Pinned"))
 		{
-			g_iView[client] = CHALLENGES_VIEW_PINNED;
-			Menus_Pinned(client);
+			g_iViewFirst[client][CHALLENGES_VIEW_PINNED] = 0;
+			Menus_List(client, CHALLENGES_VIEW_PINNED);
 		}
 		else if (StrEqual(item, "Local"))
 		{
-			g_iView[client] = CHALLENGES_VIEW_LOCAL;
-			Menus_Local(client);
+			g_iViewFirst[client][CHALLENGES_VIEW_LOCAL] = 0;
+			Menus_List(client, CHALLENGES_VIEW_LOCAL);
 		}
 		else if (StrEqual(item, "Active"))
 		{
+			g_iViewFirst[client][CHALLENGES_VIEW_CATEGORIES] = 0;
 			Menus_Categories(client);
 		}
 	}
@@ -142,8 +169,9 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 
 /* ------------------------------ pinned / local ------------------------------ */
 
-static void Menus_List(int client, int view, int first)
+static void Menus_List(int client, int view)
 {
+	g_iView[client] = view;
 	Menu menu = new Menu(Menus_ListHandler);
 	if (view == CHALLENGES_VIEW_PINNED)
 	{
@@ -167,26 +195,17 @@ static void Menus_List(int client, int view, int first)
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", view == CHALLENGES_VIEW_PINNED ? "None tracked yet." : "None on this map.", ITEMDRAW_DISABLED);
+		menu.AddItem("", view == CHALLENGES_VIEW_PINNED ? "None. Open one and track it." : "None on this map.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
-}
-
-void Menus_Pinned(int client, int first = 0)
-{
-	Menus_List(client, CHALLENGES_VIEW_PINNED, first);
-}
-
-void Menus_Local(int client, int first = 0)
-{
-	Menus_List(client, CHALLENGES_VIEW_LOCAL, first);
+	menu.DisplayAt(client, Menus_FirstRow(client, view, menu), MENU_TIME_FOREVER);
 }
 
 public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param)
 {
 	if (action == MenuAction_Select)
 	{
+		g_iViewFirst[client][g_iView[client]] = menu.Selection;
 		char id[32];
 		menu.GetItem(param, id, sizeof(id));
 		Menus_Actions(client, id);
@@ -228,13 +247,15 @@ void Menus_Categories(int client)
 		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Menus_FirstRow(client, CHALLENGES_VIEW_CATEGORIES, menu), MENU_TIME_FOREVER);
 }
 
 public int Menus_CategoriesHandler(Menu menu, MenuAction action, int client, int param)
 {
 	if (action == MenuAction_Select)
 	{
+		g_iViewFirst[client][CHALLENGES_VIEW_CATEGORIES] = menu.Selection;
+		g_iViewFirst[client][CHALLENGES_VIEW_SETS] = 0;
 		menu.GetItem(param, g_sViewCategory[client], sizeof(g_sViewCategory[]));
 		Menus_Sets(client);
 	}
@@ -278,15 +299,16 @@ void Menus_Sets(int client)
 		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Menus_FirstRow(client, CHALLENGES_VIEW_SETS, menu), MENU_TIME_FOREVER);
 }
 
 public int Menus_SetsHandler(Menu menu, MenuAction action, int client, int param)
 {
 	if (action == MenuAction_Select)
 	{
+		g_iViewFirst[client][CHALLENGES_VIEW_SETS] = menu.Selection;
+		g_iViewFirst[client][CHALLENGES_VIEW_SET] = 0;
 		menu.GetItem(param, g_sViewSet[client], sizeof(g_sViewSet[]));
-		g_iView[client] = CHALLENGES_VIEW_SET;
 		Menus_SetChallenges(client);
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
@@ -300,8 +322,9 @@ public int Menus_SetsHandler(Menu menu, MenuAction action, int client, int param
 	return 0;
 }
 
-void Menus_SetChallenges(int client, int first = 0)
+void Menus_SetChallenges(int client)
 {
+	g_iView[client] = CHALLENGES_VIEW_SET;
 	char set[128], description[256], path[96], about[256];
 	Cache_CatalogName(g_sViewSet[client], "Pack", set, sizeof(set));
 	Cache_CatalogDescription(g_sViewSet[client], description, sizeof(description));
@@ -325,13 +348,14 @@ void Menus_SetChallenges(int client, int first = 0)
 		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Menus_FirstRow(client, CHALLENGES_VIEW_SET, menu), MENU_TIME_FOREVER);
 }
 
 public int Menus_SetChallengesHandler(Menu menu, MenuAction action, int client, int param)
 {
 	if (action == MenuAction_Select)
 	{
+		g_iViewFirst[client][CHALLENGES_VIEW_SET] = menu.Selection;
 		char id[32];
 		menu.GetItem(param, id, sizeof(id));
 		Menus_Actions(client, id);
@@ -347,14 +371,15 @@ public int Menus_SetChallengesHandler(Menu menu, MenuAction action, int client, 
 	return 0;
 }
 
-/** Back from a contract's page: the list it was picked from. */
+/** Back from a contract's page: the list it was picked from, on the same page. */
 static void Menus_BackToView(int client)
 {
 	switch (g_iView[client])
 	{
-		case CHALLENGES_VIEW_PINNED: Menus_Pinned(client);
-		case CHALLENGES_VIEW_LOCAL: Menus_Local(client);
-		default: Menus_SetChallenges(client);
+		case CHALLENGES_VIEW_PINNED, CHALLENGES_VIEW_LOCAL: Menus_List(client, g_iView[client]);
+		case CHALLENGES_VIEW_SET: Menus_SetChallenges(client);
+		case CHALLENGES_VIEW_SEARCH: Search_Back(client);
+		default: Menus_Main(client);
 	}
 }
 

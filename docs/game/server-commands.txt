@@ -1,20 +1,20 @@
 !clearmotd||Close the MOTD panel|Profile, settings and stats
 !afk||Mark yourself AFK, or back again.|Profile, settings and stats
 !invites|!guildinvites|See your open guild invites, and accept or decline them.|Profile, settings and stats
-!settings|!hud, !set, !setting, !titan|Open the settings menu|Profile, settings and stats
+!settings [name]|!hud, !set, !setting, !titan|Open the settings menu, or find a setting: sm_settings [name]|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
 !bhop [on/off]|!bunnyhop|Turn bunny hopping on or off for you: !bhop [on/off]|Profile, settings and stats
-!profiles|!p, !pro, !prof, !profile|View player profiles|Profile, settings and stats
-!rank|!pos, !position, !place, !xp, !exp, !level|Show your rank|Profile, settings and stats
-!nr|!nrank|Show your national rank|Profile, settings and stats
-!leaderboards|!lb, !leaderboard, !top, !top3, !top5, !top10, !top25, !top50, !top100, !top200, !top500|Show the leaderboards|Profile, settings and stats
-!topnations|!ntop, !nation, !nationtop, !national, !nationaltop, !topn, !topnation|Show the top nations|Profile, settings and stats
+!profiles [name]|!p, !pro, !prof, !profile|View player profiles: sm_profile [name]|Profile, settings and stats
+!rank [name]|!pos, !position, !place, !xp, !exp, !level|Show your rank, or another player's: sm_rank [name]|Profile, settings and stats
+!nr [name]|!nrank|Show your national rank, or another player's: sm_nr [name]|Profile, settings and stats
+!leaderboards [place or country]|!lb, !leaderboard, !top, !top3, !top5, !top10, !top25, !top50, !top100, !top200, !top500|Show the leaderboards, from a place or of a country: sm_top [place or country]|Profile, settings and stats
+!topnations [country]|!ntop, !nation, !nationtop, !national, !nationaltop, !topn, !topnation|Show the top nations, or the players of one: sm_ntop [country]|Profile, settings and stats
 !around|!near|Show the players ranked around you|Profile, settings and stats
-!toptime|!toptimes, !topplaytime, !mostactive|Show the players with the most time played|Profile, settings and stats
-!events|!ev, !evt, !event|Browse events|Profile, settings and stats
-!votes||Vote in the open community votes|Profile, settings and stats
+!toptime [week/all]|!toptimes, !topplaytime, !mostactive|Show the players with the most time played: sm_toptime [week/all]|Profile, settings and stats
+!events [name]|!ev, !evt, !event|Browse events, or find one: sm_events [name]|Profile, settings and stats
+!votes [name]||Vote in the open community votes, or find one: sm_votes [name]|Profile, settings and stats
 !today|!td|Open the today menu|Profile, settings and stats
-!help|!h, !helpmenu|Open the help menu|Profile, settings and stats
+!help [words]|!h, !helpmenu|Open the help menu, or look up a command: sm_help [words]|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
 !advent||Open today's door of the advent calendar.|Profile, settings and stats
 !santa|!secretsanta|Give a gift and get one: Secret Santa.|Profile, settings and stats
@@ -51,11 +51,11 @@
 !pages||Open the list of website pages.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
-!chatprefix|!prefix|Cycle your chat prefix ("short" toggles short numbers)|Chat
+!chatprefix [name or short]|!prefix|Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short]|Chat
 !hidechat||Hide other players' chat messages|Chat
-!gc|!irc, !global, !world|Send a message to every Titan server|Chat
-!report|!r, !rep, !reports|Report a bug|Chat
-!reportmsg||Explain the bug you reported|Chat
+!gc <text>|!irc, !global, !world|Send a message to every Titan server: sm_gc <text>|Chat
+!report [what is wrong]|!r, !rep, !reports|Report a bug: sm_report [what is wrong]|Chat
+!reportmsg <text>||Explain the bug you reported: sm_reportmsg <text>|Chat
 !marry|!propose|Propose to a player|Chat
 !proposals||Your marriage proposals|Chat
 !accept||Accept a marriage proposal|Chat
@@ -91,18 +91,18 @@
 !allbubbles||Backpack items of one type: Chat Bubble|Backpack and loadout
 !joinlocations||Backpack items of one type: Join Location|Backpack and loadout
 !voicemessages||Backpack items of one type: Voice Line Message|Backpack and loadout
-!inventory|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack|Backpack and loadout
+!inventory [name]|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack: sm_bp [name]|Backpack and loadout
 !searchinventory <text>|!si, !search, !searchinv|Search your backpack: sm_si <text>|Backpack and loadout
-!chests|!ch, !chest, !openchest, !openchests|Your unopened chests|Backpack and loadout
+!chests [name]|!ch, !chest, !openchest, !openchests|Your unopened chests: sm_chests [name]|Backpack and loadout
 !loadout [name]|!equip, !lo|Your loadout, or the slots of a name: sm_loadout [name]|Backpack and loadout
 !ref|!refresh|Re-roll random slots and reload your loadout|Backpack and loadout
 !preset <A-H/1-8>||Switch loadout preset: sm_preset <A-H/1-8>|Backpack and loadout
-!titles|!title|Pick the title you show, or None|Backpack and loadout
+!titles [name]|!title|Pick the title you show, or None: sm_titles [name]|Backpack and loadout
 !ragdoll|!ragdolls|Pick how your body looks when you die, and those of your kills|Backpack and loadout
-!pre <item id>|!preview|Preview an item: sm_preview <item id>|Backpack and loadout
+!pre [item id or name]|!preview|Preview an item: sm_preview [item id or name]|Backpack and loadout
 !store||The store hub|Backpack and loadout
-!to|!trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server|Backpack and loadout
-!outpost||Browse the trade listings of the Outpost|Backpack and loadout
+!to [player]|!trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server: sm_to [player]|Backpack and loadout
+!outpost [titan/tf2/mine/here]||Browse the trade listings of the Outpost: sm_outpost [titan/tf2/mine/here]|Backpack and loadout
 !trade [name]||Open the latest trade ad of this server, or a player's latest trade listing: sm_trade [name]|Backpack and loadout
 em [1-8]||Use or pick an equipped emote: em [1-8]|Effects
 emote [1-8]||Use or pick an equipped emote: emote [1-8]|Effects
@@ -111,21 +111,21 @@ battlecall [1-8]||Play an equipped battle cry: battlecall [1-8]|Effects
 bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !volume <percent 0-100>|!vol|Set the volume of Titan sounds: <percent 0-100>|Effects
 !music [on/off]||Turn the music Titan plays on or off: !music [on/off]|Effects
-!shop|!buy|Open the item shop|Shop and website
+!shop [name]|!buy|Open the item shop: sm_shop [name]|Shop and website
 !searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
 !light||Remove your glowing dust|Consumables
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
 !rq <message>||Report the contract chosen in the !mycontracts menu: !rq <message>|Your contracts (pool)
-!cqr||Cancel a contract report.|Your contracts (pool)
-!mycontracts|!q, !quest, !quests|Open your daily contracts.|Your contracts (pool)
+!cqr||Cancel the report of a contract you started in the !mycontracts menu.|Your contracts (pool)
+!mycontracts [name]|!q, !quest, !quests|Open your daily contracts, or find one: sm_quests [name]|Your contracts (pool)
 !battlepass|!battlepasses|Show your battle pass.|Battle pass
-!challenges|!cha, !challenge|Open your campaign contracts.|Challenges
-!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu.|Contracts
+!challenges [name]|!cha, !challenge|Open your campaign contracts, or find one: sm_challenges [name]|Challenges
+!contracker [name]|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu, or find a contract: sm_contracts [name]|Contracts
 !casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
 !jackpot <coins>|!dep, !deposit, !jp, !jack, !pot|Enter the jackpot with Lucky Coins: !jackpot <coins>|In-game casino
-!coinflip|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel|In-game casino
-!rps|!rock, !stone, !paper, !scissor, !scissors|Betrayal rock, paper, scissors|In-game casino
+!coinflip [coins]|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel: sm_coinflip [coins]|In-game casino
+!rps [coins]|!rock, !stone, !paper, !scissor, !scissors|Betrayal rock, paper, scissors: sm_rps [coins]|In-game casino
 !coinbet <coins>||Start a coinflip duel for Lucky Coins: !coinbet <coins>|In-game casino
 !rpsbet <coins>||Start an rps duel for Lucky Coins: !rpsbet <coins>|In-game casino
 !towers|!tow, !tower|Play towers (15 Lucky Coins)|In-game casino
@@ -146,8 +146,8 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !stuck||Join RED if you are stuck in spectator.|Server, links and fun
 !joinblu|!joinblue, !bwr|How to play on BLU in MvM.|Server, links and fun
 !online||Players online on every Titan server.|Server, links and fun
-!hug||Hug a player.|Server, links and fun
-!kiss||Kiss a player.|Server, links and fun
+!hug [player]||Hug a player: sm_hug [player]|Server, links and fun
+!kiss [player]||Kiss a player: sm_kiss [player]|Server, links and fun
 !triggered||Announce that you are triggered.|Server, links and fun
 !tilt||Announce that you are tilted.|Server, links and fun
 !sus [player]||Call a player suspicious, or yourself: sm_sus [player]|Server, links and fun
@@ -155,36 +155,37 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !like|!liked, !likes|Smash the like button.|Server, links and fun
 !payrespect|!pay, !res, !resp, !respect, !pr|Press F to pay respects.|Server, links and fun
 !emoji|!emo, !emoj, !lenny|Say a random emoticon.|Server, links and fun
-!bonkme <time> <type 1-3>||sm_bonkme <time> <type 1-3>|Server, links and fun
-!stunme <time>||sm_stunme <time>|Server, links and fun
-!scareme <time>||sm_scareme <time>|Server, links and fun
+!bonkme <seconds> <type 1-3>||Bonk yourself: sm_bonkme <seconds> <type 1-3>|Server, links and fun
+!stunme <seconds>||Stun yourself: sm_stunme <seconds>|Server, links and fun
+!scareme <seconds>||Scare yourself: sm_scareme <seconds>|Server, links and fun
 !civilian|!civ|Strip all your weapons.|Server, links and fun
-!changename <name>|!name, !myname|sm_name <name>|Server, links and fun
+!changename <name>|!name, !myname|Change your name in the game: sm_name <name>|Server, links and fun
 !fix|!stats|Restore your weapon stats (before the round starts).|Server, links and fun
-!hop|!servers, !serverhop|Open the server hop menu: join another Titan server.|Server hop
-!autoseed||Turn Auto seed on or off: while you are AFK you go to a server that needs players, for extra XP.|Server hop
+!hop [name]|!servers, !serverhop|Join another Titan server, or find one by name, map, mode or region: sm_hop [name]|Server hop
+!autoseed [on/off]||Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on/off]|Server hop
 !t|!tag|Set your Titan+ chat tag|Titan+
-!tcolor||Set your Titan+ chat tag colour (hex)|Titan+
-!pcolor||Set the colour of your chat prefix (hex, empty resets it)|Titan+
+!tcolor <hex or reset>||Set your Titan+ chat tag colour: sm_tcolor <hex or reset>|Titan+
+!pcolor <hex or reset>||Set the colour of your chat prefix: sm_pcolor <hex or reset>|Titan+
 !chatrainbow||Rainbow colours for your chat tag, name or message|Titan+
-!th|!targethud, !hudcolor|Set your Titan+ target HUD colour (hex)|Titan+
+!th <hex or reset>|!targethud, !hudcolor|Set your Titan+ target HUD colour: sm_hudcolor <hex or reset>|Titan+
 !ctrail||Pick your Titan+ custom trail|Titan+
-!ctc||Set your Titan+ custom trail colour (hex)|Titan+
-!losttrails|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+|Titan+
+!ctc <hex or reset>||Set your Titan+ custom trail colour: sm_ctc <hex or reset>|Titan+
+!losttrails [effect name]|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]|Titan+
 !propgun||Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop|Titan+
 !plus|!tplus|Your Titan+ and its perks, or what Titan+ gives.|Titan+
 !eff|!effects|Hide or show particle effects|Cosmetics
-!skins|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer|Cosmetics
+!skins [name]|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer, or pick a skin: sm_skin [name]|Cosmetics
 !bodycolor <red 0-255> <green 0-255> <blue 0-255>|!colorme, !bodyc, !colorb, !colorbody|Set your body colour: <red 0-255> <green 0-255> <blue 0-255>|Cosmetics
-!re||Pick your respawn effect|Cosmetics
+!re [name]||Pick your respawn effect: sm_re [name]|Cosmetics
 !thirdperson|tp, !tp|Switch to third person|Cosmetics
 !firstperson|fp, !fp|Switch to first person|Cosmetics
-!taunt|!taunts|Open the taunt menu|Cosmetics
+!taunt [name]|!taunts|Open the taunt menu, or play a taunt: sm_taunt [name]|Cosmetics
 !floss||Scout: dance the Floss (a shop item)|Cosmetics
-!pose|!poses, !tauntspeed|Open the taunt poser|Cosmetics
+!pose [speed]|!poses, !tauntspeed|Open the taunt poser, or set the taunt speed: sm_tauntspeed [speed]|Cosmetics
 !zombie|!zom, !zomb|Toggle the zombie skin|Cosmetics
-!speak|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu|Cosmetics
-!radio|!stopradio, !listen|Open the radio|Cosmetics
+!speak [text]|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu, or search it: sm_speak [text]|Cosmetics
+!radio [song]|!listen|Open the radio, or play a song: sm_radio [song]|Cosmetics
+!stopradio||Stop the radio|Cosmetics
 !radiovolume <percent 10-100>|!radiovol|Set the radio volume: <percent 10-100>|Cosmetics
 !footprints|!footsteps|Pick the footprints you leave behind|Cosmetics
 !ks <number 0-100>||Set the killstreak you spawn with: <number 0-100>|Cosmetics
@@ -192,12 +193,12 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
 !upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine
-!autoupgrade||Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you|Mann vs. Machine
+!autoupgrade [on/off]||Let your MvM cash buy your class's upgrades for you, or stop it: sm_autoupgrade [on/off]|Mann vs. Machine
 !upgradeorder||Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades|Mann vs. Machine
 !chaos||Vote to turn Chaos mode on or off (every MvM map and mission)|Mann vs. Machine
 !fastmode||Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own|Mann vs. Machine
 !spot||Mark the nearest robots of the wave for a few seconds (MvM)|Mann vs. Machine
-!mvmmod||MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)|Mann vs. Machine
+!mvmmod [glass/gravity/bloodlust/hardcore/norespawns] [on/off]||Vote a run modifier on or off between waves (Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns; at once for admins): sm_mvmmod [glass/gravity/bloodlust/hardcore/norespawns] [on/off]|Mann vs. Machine
 !spell||Cast the spell you picked up from a robot (MvM)|Mann vs. Machine
 !perk||Pick your gauntlet perk after a won wave (MvM)|Mann vs. Machine
 !perks||The gauntlet perks you have in this mission (MvM)|Mann vs. Machine
@@ -214,7 +215,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !feedback <text>||Tell staff what you think of the current map: !feedback <text>|Maps
 !dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|Defeat the 7 Legends
 !raids||List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect|Defeat the 7 Legends
-!sounds|!sound_menu, !sound_list|Open the list of say sounds.|Say sounds
+!sounds [name]|!sound_menu, !sound_list|Open the list of say sounds: sm_sounds [name]|Say sounds
 !dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|titan-robotweapons
 !tf2loadout|!tf2loadouts|Pick your TF2 loadout from titan.tf for the class you play|TF2 loadouts
 !farmmarket||Hire a player as a target, or stand as one, for gems by the minute (Idle server)|Farm market

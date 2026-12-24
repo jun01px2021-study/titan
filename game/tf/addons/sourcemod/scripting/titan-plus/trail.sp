@@ -1,7 +1,7 @@
 // titan-plus: Titan+ custom sprite trail (legacy titan/plus/trail/custom.sp,
 // §16 rows 168–170). `!ctrail` picks the type (0 Disable, 1 Solid, 2 Thick
 // Outline, 3 Thin Outline; `!ctrail <type>` sets it at once, for the !settings
-// menu), `!ctc <hex>` the colour. The env_spritetrail is
+// menu), `!ctc <hex>` the colour (color.sp). The env_spritetrail is
 // parented to the player on spawn and removed on death and while they are
 // hidden (titan/hidden.inc).
 
@@ -20,7 +20,7 @@ int g_iTrail[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 void Trail_Init()
 {
 	RegConsoleCmd("sm_ctrail", Command_CustomTrail, "Pick your Titan+ custom trail");
-	RegConsoleCmd("sm_ctc", Command_CustomTrailColor, "Set your Titan+ custom trail colour (hex)");
+	RegConsoleCmd("sm_ctc", Command_CustomTrailColor, "Set your Titan+ custom trail colour: sm_ctc <hex or reset>");
 }
 
 void Trail_Precache()
@@ -102,19 +102,7 @@ static void Trail_SetType(int client, int type)
 
 public Action Command_CustomTrailColor(int client, int args)
 {
-	if (!Plus_Require(client))
-	{
-		return Plugin_Handled;
-	}
-	char hex[PLUS_HEX_MAX];
-	GetCmdArgString(hex, sizeof(hex));
-	TrimString(hex);
-	if (!Plus_IsHex(hex))
-	{
-		Plus_Reply(client, "The hex value you have provided is invalid.");
-		return Plugin_Handled;
-	}
-	Trail_SetColor(client, hex);
+	Color_Command(client, PlusColor_Trail);
 	return Plugin_Handled;
 }
 

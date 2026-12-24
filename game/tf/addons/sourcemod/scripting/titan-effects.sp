@@ -50,6 +50,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-effects/globals.sp"
+#include "titan-effects/slotmenu.sp"
 #include "titan-effects/stocksounds.sp"
 #include "titan-effects/cache.sp"
 #include "titan-effects/sound.sp"

@@ -1,16 +1,8 @@
-// titan-cosmetics — player cosmetics and fun menus (docs/game/ARCHITECTURE.md
-// §10.1 "titan-cosmetics", §16 rows 1–15). Replaces the legacy titan/misc/** except soldierstatue.sp
-// (titan-seasonal), gold/pitch and the pyrovision command (dropped; the setting is applied on spawn,
-// pyrovision.sp), plus titan/radio/*, effect.sp, spray.sp and the spawn cosmetics of event.sp.
-//
-// No SQL: skins, body colour and the respawn effect come from the public snapshot section
-// `cosmetics` and are written with `cosmetics.set` (allow-listed and Titan+-checked server-side,
-// last-write-wins against website edits). Third person and "hide effects" are
-// `Profile.gameSettings` keys written with TitanAPI_SetSetting.
-//
-// Each module in titan-cosmetics/*.sp (included below) says at its top what it does.
-// Footprints, killstreaks, sheens, building hats, say sounds, the spray rules, the pet, the Titan+
-// sizes and the glow are saved on the account (choices.sp, pets.sp, resize.sp, glow.sp, #1376).
+// titan-cosmetics: player cosmetics and fun menus (docs/game/ARCHITECTURE.md §10.1, §16 rows 1–15).
+// No SQL: skins, body colour and the respawn effect come from the public snapshot section `cosmetics`
+// and are written with `cosmetics.set` (allow-listed and Titan+-checked server-side, last write wins).
+// Third person, "hide effects" and the choices of choices.sp, pets.sp, resize.sp and glow.sp are
+// `Profile.gameSettings` keys written with TitanAPI_SetSetting. Each module says at its top what it does.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -32,6 +24,7 @@
 #include <titan/common/tag>
 #include <titan/common/utf8>
 #include <titan/rolemenu>
+#include <titan/search>
 #include <titan/giant>
 #include <titan/hidden>
 #include <titan/disguise>
@@ -54,6 +47,8 @@
 #define REQUIRE_EXTENSIONS
 
 #include "titan-cosmetics/globals.sp"
+#include "titan-cosmetics/search_pure.sp"
+#include "titan-cosmetics/search.sp"
 #include "titan-cosmetics/effects.sp"
 #include "titan-cosmetics/skin_data.sp"
 #include "titan-cosmetics/skin_fitted.sp"
@@ -93,6 +88,7 @@
 #include "titan-cosmetics/custom_taunts_owned.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"
+#include "titan-cosmetics/taunt_search.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-cosmetics/livetest.sp"
@@ -269,6 +265,8 @@ public void OnClientDisconnect(int client)
 	Zombie_OnDisconnect(client);
 	Speak_OnDisconnect(client);
 	Radio_OnDisconnect(client);
+	Search_Reset(client);
+	g_bPoseFirst[client] = false;
 	Pyrovision_Reset(client);
 	Choices_Reset(client);
 	Footprints_Reset(client);

@@ -31,7 +31,8 @@ public Action Command_RpsBet(int client, int args)
 	return Plugin_Handled;
 }
 
-static void Duels_SetBet(int client, DuelGame game)
+/** The stake typed after the command, then the opponent list. */
+void Duels_SetBet(int client, DuelGame game)
 {
 	if (!Casino_IsHuman(client))
 	{
@@ -76,22 +77,21 @@ static int Duels_SetupTarget(int client)
 	return target;
 }
 
-/** "Name (played 25 min together)", or the name alone under a minute. */
+/** "Name (25 min)", or the name alone under a minute; a long name is cut so the time still fits. */
 static void Duels_TogetherLabel(const char[] name, int seconds, char[] label, int size)
 {
 	int minutes = seconds / 60;
+	char played[24];
 	if (minutes >= 60)
 	{
-		Format(label, size, "%s (played %dh %dm together)", name, minutes / 60, minutes % 60);
+		Format(played, sizeof(played), " (%dh %dm)", minutes / 60, minutes % 60);
 	}
 	else if (minutes >= 1)
 	{
-		Format(label, size, "%s (played %d min together)", name, minutes);
+		Format(played, sizeof(played), " (%d min)", minutes);
 	}
-	else
-	{
-		strcopy(label, size, name);
-	}
+	TitanMenu_Fit(label, size, name, TITAN_MENU_WIDTH - strlen(played));
+	StrCat(label, size, played);
 }
 
 static void Duels_ShowSelectPlayer(int client)
@@ -100,7 +100,7 @@ static void Duels_ShowSelectPlayer(int client)
 	char stake[40];
 	Duels_StakeText(g_DuelSetup[client].betCoins, stake, sizeof(stake));
 	Menu menu = new Menu(Duels_SelectPlayerHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "%s -> Start a Battle\nfor %s\n(only players with enough Lucky Coins\nwill appear here)\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", stake);
+	Titan_MenuTitle(menu, "%s -> Start a Battle\nfor %s\n(only players with enough Lucky Coins\nwill appear here)\nIn brackets: time played together\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", stake);
 	// The players you have played with longest on this server come first
 	// (#1056): the in-game side of "people you played with lately".
 	int targets[MAXPLAYERS + 1];

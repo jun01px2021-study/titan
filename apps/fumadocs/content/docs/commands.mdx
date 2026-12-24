@@ -33,9 +33,14 @@ commands: type them in the developer console.
 - **Earn and spend**: your level, credits and gems, contracts, the shop and the bank.
 - **Play with friends**: other servers, parties, trading, gifts and our Discord.
 - **Something's wrong**: when you are stuck or a page stays blank, reports and staff.
-- **All commands**: pages with the key commands, fun commands, server commands and Titan+
-  commands, and a link to the [full list](#all-commands). `9` is the next page, `8` goes back.
-  Pick a command to run it. Commands that the server you are on does not have are left out.
+- **All commands**: six parts, which are key commands, things to do, fun commands, the server,
+  Mann vs. Machine and Titan+, and a link to the [full list](#all-commands). `9` is the next
+  page, `8` goes back. Pick a command to run it. Commands that the server you are on does not
+  have are left out.
+
+Type words after `!help` to look a command up, for example `!help trade`. Most commands that open a long list take text the same way: `!loadout hat` goes to your hat
+slots, `!shop key` to the keys in the shop, `!settings chat` to the chat settings and
+`!taunt conga` starts that taunt. The [full list](#all-commands) shows which text each takes.
 
 The first page of **All commands** has the key commands:
 
@@ -46,6 +51,7 @@ The first page of **All commands** has the key commands:
 | `!rtv` | Vote to change the map |
 | `!nominate` | Suggest the next map |
 | `!settings` | Your settings |
+| `!glow`, `!resizeme` | `!rainbow`, `!body`, `!big` | Your glow and your size, on the servers that have them. See [in-game settings](/docs/getting-started/in-game-settings#items). |
 | `!report` | Report a bug |
 | `!tp` / `!fp` | Third / first person |
 
@@ -57,7 +63,7 @@ turn off **Tips** in `!settings` to hide it.
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Opens your in-game settings menu (see [in-game settings](/docs/getting-started/in-game-settings)). `!hud` takes no argument. |
+| `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Opens your in-game settings menu (see [in-game settings](/docs/getting-started/in-game-settings)). `!settings chat` finds the settings with that word. |
 | `!challenges` | `!cha`, `!challenge` | Opens your campaign contracts: the tracked ones, the ones that count on this map, all your packs and the community goal. |
 | `/preview <item_id>` | `!pre` | Previews an item in-game. The website copies this command for you when you click the preview button on an item in your inventory, in the shop, or in the results after opening a chest. |
 | `!boosts` | `!boost` | Shows the XP boosts in force for you right now. |
@@ -96,11 +102,12 @@ plugin set, so they only work on servers running that gamemode.
 ### Chat prefix
 
 Your chat prefix is shown in front of your name in chat. `!chatprefix` (or the chat
-prefix entry of the `!settings` menu) moves to the next prefix and shows you how your
-messages will look. `!chatprefix short` switches between full and shortened numbers. The
+prefix entry of the `!settings` menu) opens a list of the prefixes you can pick, and a pick
+shows you how your messages will look. `!chatprefix rank` picks one by its name.
+`!chatprefix short` switches between full and shortened numbers. The
 default is **Level Tier**.
 
-The prefixes, in order: Off, Random, Level Tier, Level, XP, Rank, National Rank, Credits,
+The prefixes: Off, Random, Level Tier, Level, XP, Rank, National Rank, Credits,
 Gems, Kills, Assists, Deaths, Rounds Won, Kill-Death Ratio, Robot Kills, Robot Assists,
 Robot Deaths, Robot Kill-Death Ratio, 2 Letter Country Code, 3 Letter Country Code,
 YouTuber, Twitch Streamer, Titan+, Staff, Mod, Admin and Developer.
@@ -146,7 +153,7 @@ Keep colours readable. Chat still has to follow the [rules](/docs/rules).
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 220 commands, 526 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 221 commands, 526 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -155,20 +162,20 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | `!clearmotd` |  | Close the MOTD panel |
 | `!afk` |  | Mark yourself AFK, or back again. |
 | `!invites` | `!guildinvites` | See your open guild invites, and accept or decline them. |
-| `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Open the settings menu |
+| `!settings [name]` | `!hud`, `!set`, `!setting`, `!titan` | Open the settings menu, or find a setting: sm_settings [name] |
 | `!fov <number>` |  | Set your field of view on every server: !fov \<number\>, 0 = your game's own |
 | `!bhop [on\|off]` | `!bunnyhop` | Turn bunny hopping on or off for you: !bhop [on\|off] |
-| `!profiles` | `!p`, `!pro`, `!prof`, `!profile` | View player profiles |
-| `!rank` | `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level` | Show your rank |
-| `!nr` | `!nrank` | Show your national rank |
-| `!leaderboards` | `!lb`, `!leaderboard`, `!top`, `!top3`, `!top5`, `!top10`, `!top25`, `!top50`, `!top100`, `!top200`, `!top500` | Show the leaderboards |
-| `!topnations` | `!ntop`, `!nation`, `!nationtop`, `!national`, `!nationaltop`, `!topn`, `!topnation` | Show the top nations |
+| `!profiles [name]` | `!p`, `!pro`, `!prof`, `!profile` | View player profiles: sm_profile [name] |
+| `!rank [name]` | `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level` | Show your rank, or another player's: sm_rank [name] |
+| `!nr [name]` | `!nrank` | Show your national rank, or another player's: sm_nr [name] |
+| `!leaderboards [place or country]` | `!lb`, `!leaderboard`, `!top`, `!top3`, `!top5`, `!top10`, `!top25`, `!top50`, `!top100`, `!top200`, `!top500` | Show the leaderboards, from a place or of a country: sm_top [place or country] |
+| `!topnations [country]` | `!ntop`, `!nation`, `!nationtop`, `!national`, `!nationaltop`, `!topn`, `!topnation` | Show the top nations, or the players of one: sm_ntop [country] |
 | `!around` | `!near` | Show the players ranked around you |
-| `!toptime` | `!toptimes`, `!topplaytime`, `!mostactive` | Show the players with the most time played |
-| `!events` | `!ev`, `!evt`, `!event` | Browse events |
-| `!votes` |  | Vote in the open community votes |
+| `!toptime [week\|all]` | `!toptimes`, `!topplaytime`, `!mostactive` | Show the players with the most time played: sm_toptime [week\|all] |
+| `!events [name]` | `!ev`, `!evt`, `!event` | Browse events, or find one: sm_events [name] |
+| `!votes [name]` |  | Vote in the open community votes, or find one: sm_votes [name] |
 | `!today` | `!td` | Open the today menu |
-| `!help` | `!h`, `!helpmenu` | Open the help menu |
+| `!help [words]` | `!h`, `!helpmenu` | Open the help menu, or look up a command: sm_help [words] |
 | `!exchange` | `!ex`, `!exc`, `!free`, `!freehat`, `!freehats`, `!freeitem`, `!freeitems`, `!freeunu`, `!freeunusual`, `!freeunusuals`, `!ge`, `!gem`, `!gems`, `!gemsexchange`, `!givemeall` | Gems and exchange information |
 | `!advent` |  | Open today's door of the advent calendar. |
 | `!santa` | `!secretsanta` | Give a gift and get one: Secret Santa. |
@@ -210,11 +217,11 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!cb [1-8]` | `!bubble`, `!bubbles`, `!chatbubble` | Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8] |
-| `!chatprefix` | `!prefix` | Cycle your chat prefix ("short" toggles short numbers) |
+| `!chatprefix [name or short]` | `!prefix` | Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short] |
 | `!hidechat` |  | Hide other players' chat messages |
-| `!gc` | `!irc`, `!global`, `!world` | Send a message to every Titan server |
-| `!report` | `!r`, `!rep`, `!reports` | Report a bug |
-| `!reportmsg` |  | Explain the bug you reported |
+| `!gc <text>` | `!irc`, `!global`, `!world` | Send a message to every Titan server: sm_gc \<text\> |
+| `!report [what is wrong]` | `!r`, `!rep`, `!reports` | Report a bug: sm_report [what is wrong] |
+| `!reportmsg <text>` |  | Explain the bug you reported: sm_reportmsg \<text\> |
 | `!marry` | `!propose` | Propose to a player |
 | `!proposals` |  | Your marriage proposals |
 | `!accept` |  | Accept a marriage proposal |
@@ -260,18 +267,18 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | `!allbubbles` |  | Backpack items of one type: Chat Bubble |
 | `!joinlocations` |  | Backpack items of one type: Join Location |
 | `!voicemessages` |  | Backpack items of one type: Voice Line Message |
-| `!inventory` | `!bp`, `!backpack`, `!in`, `!inv`, `!item`, `!items`, `!sell` | Open your backpack |
+| `!inventory [name]` | `!bp`, `!backpack`, `!in`, `!inv`, `!item`, `!items`, `!sell` | Open your backpack: sm_bp [name] |
 | `!searchinventory <text>` | `!si`, `!search`, `!searchinv` | Search your backpack: sm_si \<text\> |
-| `!chests` | `!ch`, `!chest`, `!openchest`, `!openchests` | Your unopened chests |
+| `!chests [name]` | `!ch`, `!chest`, `!openchest`, `!openchests` | Your unopened chests: sm_chests [name] |
 | `!loadout [name]` | `!equip`, `!lo` | Your loadout, or the slots of a name: sm_loadout [name] |
 | `!ref` | `!refresh` | Re-roll random slots and reload your loadout |
 | `!preset <A-H\|1-8>` |  | Switch loadout preset: sm_preset \<A-H\|1-8\> |
-| `!titles` | `!title` | Pick the title you show, or None |
+| `!titles [name]` | `!title` | Pick the title you show, or None: sm_titles [name] |
 | `!ragdoll` | `!ragdolls` | Pick how your body looks when you die, and those of your kills |
-| `!pre <item id>` | `!preview` | Preview an item: sm_preview \<item id\> |
+| `!pre [item id or name]` | `!preview` | Preview an item: sm_preview [item id or name] |
 | `!store` |  | The store hub |
-| `!to` | `!trader`, `!trading`, `!tradeoffer`, `!tradeoffers` | Send a trade request to a player on this server |
-| `!outpost` |  | Browse the trade listings of the Outpost |
+| `!to [player]` | `!trader`, `!trading`, `!tradeoffer`, `!tradeoffers` | Send a trade request to a player on this server: sm_to [player] |
+| `!outpost [titan\|tf2\|mine\|here]` |  | Browse the trade listings of the Outpost: sm_outpost [titan\|tf2\|mine\|here] |
 | `!trade [name]` |  | Open the latest trade ad of this server, or a player's latest trade listing: sm_trade [name] |
 
 ### Effects
@@ -290,7 +297,7 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!shop` | `!buy` | Open the item shop |
+| `!shop [name]` | `!buy` | Open the item shop: sm_shop [name] |
 | `!searchshop <text>` | `!ss`, `!searchsh` | Search the item shop: sm_ss \<text\> |
 
 ### Consumables
@@ -305,8 +312,8 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!rq <message>` |  | Report the contract chosen in the !mycontracts menu: !rq \<message\> |
-| `!cqr` |  | Cancel a contract report. |
-| `!mycontracts` | `!q`, `!quest`, `!quests` | Open your daily contracts. |
+| `!cqr` |  | Cancel the report of a contract you started in the !mycontracts menu. |
+| `!mycontracts [name]` | `!q`, `!quest`, `!quests` | Open your daily contracts, or find one: sm_quests [name] |
 
 ### In-game casino
 
@@ -314,8 +321,8 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | --- | --- | --- |
 | `!casino` | `!mg`, `!mini`, `!minigame`, `!minigames`, `!game`, `!games`, `!arcade` | Open the casino |
 | `!jackpot <coins>` | `!dep`, `!deposit`, `!jp`, `!jack`, `!pot` | Enter the jackpot with Lucky Coins: !jackpot \<coins\> |
-| `!coinflip` | `!coin`, `!coins`, `!random`, `!toss`, `!flip`, `!flips`, `!flipc`, `!flipcoin`, `!coinf` | Coinflip: flip for fun or start a duel |
-| `!rps` | `!rock`, `!stone`, `!paper`, `!scissor`, `!scissors` | Betrayal rock, paper, scissors |
+| `!coinflip [coins]` | `!coin`, `!coins`, `!random`, `!toss`, `!flip`, `!flips`, `!flipc`, `!flipcoin`, `!coinf` | Coinflip: flip for fun or start a duel: sm_coinflip [coins] |
+| `!rps [coins]` | `!rock`, `!stone`, `!paper`, `!scissor`, `!scissors` | Betrayal rock, paper, scissors: sm_rps [coins] |
 | `!coinbet <coins>` |  | Start a coinflip duel for Lucky Coins: !coinbet \<coins\> |
 | `!rpsbet <coins>` |  | Start an rps duel for Lucky Coins: !rpsbet \<coins\> |
 | `!towers` | `!tow`, `!tower` | Play towers (15 Lucky Coins) |
@@ -346,8 +353,8 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | `!stuck` |  | Join RED if you are stuck in spectator. |
 | `!joinblu` | `!joinblue`, `!bwr` | How to play on BLU in MvM. |
 | `!online` |  | Players online on every Titan server. |
-| `!hug` |  | Hug a player. |
-| `!kiss` |  | Kiss a player. |
+| `!hug [player]` |  | Hug a player: sm_hug [player] |
+| `!kiss [player]` |  | Kiss a player: sm_kiss [player] |
 | `!triggered` |  | Announce that you are triggered. |
 | `!tilt` |  | Announce that you are tilted. |
 | `!sus [player]` |  | Call a player suspicious, or yourself: sm_sus [player] |
@@ -355,32 +362,32 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | `!like` | `!liked`, `!likes` | Smash the like button. |
 | `!payrespect` | `!pay`, `!res`, `!resp`, `!respect`, `!pr` | Press F to pay respects. |
 | `!emoji` | `!emo`, `!emoj`, `!lenny` | Say a random emoticon. |
-| `!bonkme <time> <type 1-3>` |  | sm_bonkme \<time\> \<type 1-3\> |
-| `!stunme <time>` |  | sm_stunme \<time\> |
-| `!scareme <time>` |  | sm_scareme \<time\> |
+| `!bonkme <seconds> <type 1-3>` |  | Bonk yourself: sm_bonkme \<seconds\> \<type 1-3\> |
+| `!stunme <seconds>` |  | Stun yourself: sm_stunme \<seconds\> |
+| `!scareme <seconds>` |  | Scare yourself: sm_scareme \<seconds\> |
 | `!civilian` | `!civ` | Strip all your weapons. |
-| `!changename <name>` | `!name`, `!myname` | sm_name \<name\> |
+| `!changename <name>` | `!name`, `!myname` | Change your name in the game: sm_name \<name\> |
 | `!fix` | `!stats` | Restore your weapon stats (before the round starts). |
 
 ### Server hop
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!hop` | `!servers`, `!serverhop` | Open the server hop menu: join another Titan server. |
-| `!autoseed` |  | Turn Auto seed on or off: while you are AFK you go to a server that needs players, for extra XP. |
+| `!hop [name]` | `!servers`, `!serverhop` | Join another Titan server, or find one by name, map, mode or region: sm_hop [name] |
+| `!autoseed [on\|off]` |  | Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on\|off] |
 
 ### Titan+
 
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!t` | `!tag` | Set your Titan+ chat tag |
-| `!tcolor` |  | Set your Titan+ chat tag colour (hex) |
-| `!pcolor` |  | Set the colour of your chat prefix (hex, empty resets it) |
+| `!tcolor <hex or reset>` |  | Set your Titan+ chat tag colour: sm_tcolor \<hex or reset\> |
+| `!pcolor <hex or reset>` |  | Set the colour of your chat prefix: sm_pcolor \<hex or reset\> |
 | `!chatrainbow` |  | Rainbow colours for your chat tag, name or message |
-| `!th` | `!targethud`, `!hudcolor` | Set your Titan+ target HUD colour (hex) |
+| `!th <hex or reset>` | `!targethud`, `!hudcolor` | Set your Titan+ target HUD colour: sm_hudcolor \<hex or reset\> |
 | `!ctrail` |  | Pick your Titan+ custom trail |
-| `!ctc` |  | Set your Titan+ custom trail colour (hex) |
-| `!losttrails` | `!lt`, `!lost`, `!losttrail` | Lost trails: hat effects for everyone, taunt and special effects with Titan+ |
+| `!ctc <hex or reset>` |  | Set your Titan+ custom trail colour: sm_ctc \<hex or reset\> |
+| `!losttrails [effect name]` | `!lt`, `!lost`, `!losttrail` | Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name] |
 | `!propgun` |  | Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop |
 | `!plus` | `!tplus` | Your Titan+ and its perks, or what Titan+ gives. |
 
@@ -389,17 +396,18 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!eff` | `!effects` | Hide or show particle effects |
-| `!skins` | `!mm`, `!model`, `!models`, `!skin`, `!char`, `!character`, `!characters` | Open the skin changer |
+| `!skins [name]` | `!mm`, `!model`, `!models`, `!skin`, `!char`, `!character`, `!characters` | Open the skin changer, or pick a skin: sm_skin [name] |
 | `!bodycolor <red 0-255> <green 0-255> <blue 0-255>` | `!colorme`, `!bodyc`, `!colorb`, `!colorbody` | Set your body colour: \<red 0-255\> \<green 0-255\> \<blue 0-255\> |
-| `!re` |  | Pick your respawn effect |
+| `!re [name]` |  | Pick your respawn effect: sm_re [name] |
 | `!thirdperson` | `tp`, `!tp` | Switch to third person |
 | `!firstperson` | `fp`, `!fp` | Switch to first person |
-| `!taunt` | `!taunts` | Open the taunt menu |
+| `!taunt [name]` | `!taunts` | Open the taunt menu, or play a taunt: sm_taunt [name] |
 | `!floss` |  | Scout: dance the Floss (a shop item) |
-| `!pose` | `!poses`, `!tauntspeed` | Open the taunt poser |
+| `!pose [speed]` | `!poses`, `!tauntspeed` | Open the taunt poser, or set the taunt speed: sm_tauntspeed [speed] |
 | `!zombie` | `!zom`, `!zomb` | Toggle the zombie skin |
-| `!speak` | `!speakmenu`, `!vo`, `!voice`, `!voices`, `!voiceline`, `!voicelines` | Open the voice line menu |
-| `!radio` | `!stopradio`, `!listen` | Open the radio |
+| `!speak [text]` | `!speakmenu`, `!vo`, `!voice`, `!voices`, `!voiceline`, `!voicelines` | Open the voice line menu, or search it: sm_speak [text] |
+| `!radio [song]` | `!listen` | Open the radio, or play a song: sm_radio [song] |
+| `!stopradio` |  | Stop the radio |
 | `!radiovolume <percent 10-100>` | `!radiovol` | Set the radio volume: \<percent 10-100\> |
 | `!footprints` | `!footsteps` | Pick the footprints you leave behind |
 | `!ks <number 0-100>` |  | Set the killstreak you spawn with: \<number 0-100\> |
@@ -412,12 +420,12 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | `!mission [popfile]` |  | Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile] |
 | `!missions` |  | Open the mission menu of this MvM map |
 | `!upgrades` |  | Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks) |
-| `!autoupgrade` |  | Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you |
+| `!autoupgrade [on\|off]` |  | Let your MvM cash buy your class's upgrades for you, or stop it: sm_autoupgrade [on\|off] |
 | `!upgradeorder` |  | Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades |
 | `!chaos` |  | Vote to turn Chaos mode on or off (every MvM map and mission) |
 | `!fastmode` |  | Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own |
 | `!spot` |  | Mark the nearest robots of the wave for a few seconds (MvM) |
-| `!mvmmod` |  | MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins) |
+| `!mvmmod [glass\|gravity\|bloodlust\|hardcore\|norespawns] [on\|off]` |  | Vote a run modifier on or off between waves (Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns; at once for admins): sm_mvmmod [glass\|gravity\|bloodlust\|hardcore\|norespawns] [on\|off] |
 | `!spell` |  | Cast the spell you picked up from a robot (MvM) |
 | `!perk` |  | Pick your gauntlet perk after a won wave (MvM) |
 | `!perks` |  | The gauntlet perks you have in this mission (MvM) |
@@ -454,11 +462,11 @@ Every command the titan.tf server plugins register for players: 220 commands, 52
 | --- | --- | --- |
 | `!cheats` |  | List your active cheat codes and the server's shared cheat code |
 | `!battlepass` | `!battlepasses` | Show your battle pass. |
-| `!challenges` | `!cha`, `!challenge` | Open your campaign contracts. |
-| `!contracker` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu. |
+| `!challenges [name]` | `!cha`, `!challenge` | Open your campaign contracts, or find one: sm_challenges [name] |
+| `!contracker [name]` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu, or find a contract: sm_contracts [name] |
 | `!dtop` |  | Dodgeball top players |
 | `!farm` |  | Open your Titan Farm: water, harvest and plant |
-| `!sounds` | `!sound_menu`, `!sound_list` | Open the list of say sounds. |
+| `!sounds [name]` | `!sound_menu`, `!sound_list` | Open the list of say sounds: sm_sounds [name] |
 | `!dropweapon` |  | Drop the robot or Legend weapon in your hands and get your own weapon back |
 | `!tf2loadout` | `!tf2loadouts` | Pick your TF2 loadout from titan.tf for the class you play |
 | `!farmmarket` |  | Hire a player as a target, or stand as one, for gems by the minute (Idle server) |

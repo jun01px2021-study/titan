@@ -42,6 +42,11 @@ public Action Command_Skins(int client, int args)
 	{
 		Cosmetics_Reply(client, "This gamemode does not support skins as boss. Skins will not appear while playing as BOSS in this gamemode.");
 	}
+	char typed[SEARCH_TYPED_LEN];
+	if (Search_Argument(typed, sizeof(typed)) && Skin_Search(client, typed))
+	{
+		return Plugin_Handled;
+	}
 	int group = Skin_LastGroup(client);
 	int count[GROUP_COUNT];
 	Skin_Count(Skin_ClassIndex(client), count);
@@ -274,20 +279,160 @@ public int Menu_SkinList(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (action == MenuAction_Select)
 	{
-		char model[SKIN_VALUE_MAX], name[64];
+		char model[SKIN_VALUE_MAX];
 		menu.GetItem(item, model, sizeof(model));
-		Skin_Name(model, name, sizeof(name));
-		int group = Skin_Group(model);
-		if (Skin_Allowed(client, group)) // Titan+ may have ended while the menu was open
+		Skin_Pick(client, model);
+		Skin_List(client, Skin_Group(model), menu.Selection);
+	}
+	return 0;
+}
+
+/** A skin was chosen in a list or by name. */
+static void Skin_Pick(int client, const char[] model)
+{
+	char name[64];
+	Skin_Name(model, name, sizeof(name));
+	int group = Skin_Group(model);
+	if (Skin_Allowed(client, group)) // Titan+ may have ended while the menu was open
+	{
+		Skin_Set(client, model, name);
+	}
+	else
+	{
+		LogMessage("skins: player #%d: %s refused, no access", GetClientUserId(client), name);
+		RoleMenu_Refuse(client, name, "skin", group, g_Cos[client].loaded);
+	}
+}
+
+/* --------------------------- !skin <name> (#1915) -------------------------- */
+
+/** A hit: 0 is "Default", 1 "Random", then the statue skins; the two tables start at these. */
+#define SKIN_HIT_STATUE 2
+#define SKIN_HIT_FREE 1000
+#define SKIN_HIT_PLUS 2000
+
+/** The skins that fit the class and what was typed: one goes on, several are a list. False when there is none. */
+static bool Skin_Search(int client, const char[] typed)
+{
+	int cls = Skin_ClassIndex(client);
+	CosSearch_Begin(typed);
+	CosSearch_Add(0, CosSearch_Fit("Default|Off|None|Remove"));
+	CosSearch_Add(1, CosSearch_Fit("Random"));
+	CosSearch_AddList(g_sStatueSkin, sizeof(g_sStatueSkin), SKIN_HIT_STATUE);
+	for (int i = 0; i < sizeof(g_sSkinFree); i++)
+	{
+		int fit = CosSearch_Fit(g_sSkinFreeNames[i]);
+		if (fit != TitanFit_None && Skin_Fits(g_sSkinFree[i], cls))
 		{
-			Skin_Set(client, model, name);
+			CosSearch_Add(SKIN_HIT_FREE + i, fit);
+		}
+	}
+	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
+	{
+		int fit = CosSearch_Fit(g_sSkinPlusNames[i]);
+		if (fit != TitanFit_None && Skin_Fits(g_sSkinPlus[i], cls))
+		{
+			CosSearch_Add(SKIN_HIT_PLUS + i, fit);
+		}
+	}
+	int count = Search_Keep(client, SearchKind_Skin, typed);
+	if (count == 0)
+	{
+		Search_NotFound(client, "skin for your class");
+		return false;
+	}
+	if (count > 1)
+	{
+		Skin_HitMenu(client, 0);
+		return true;
+	}
+	char model[SKIN_VALUE_MAX];
+	Skin_HitModel(Search_Hit(client, 0), model, sizeof(model));
+	if (StrEqual(model, SKIN_NONE))
+	{
+		Skin_Set(client, "", "");
+	}
+	else
+	{
+		Skin_Pick(client, model);
+	}
+	return true;
+}
+
+/** The model of a hit, SKIN_NONE for "Default". */
+static void Skin_HitModel(int hit, char[] model, int size)
+{
+	if (hit >= SKIN_HIT_PLUS)
+	{
+		strcopy(model, size, g_sSkinPlus[hit - SKIN_HIT_PLUS]);
+	}
+	else if (hit >= SKIN_HIT_FREE)
+	{
+		strcopy(model, size, g_sSkinFree[hit - SKIN_HIT_FREE]);
+	}
+	else if (hit >= SKIN_HIT_STATUE)
+	{
+		strcopy(model, size, g_sStatueSkin[hit - SKIN_HIT_STATUE]);
+	}
+	else
+	{
+		strcopy(model, size, hit == 1 ? "Random" : SKIN_NONE);
+	}
+}
+
+/** Only what the search found. */
+static void Skin_HitMenu(int client, int position)
+{
+	int count = Search_Count(client, SearchKind_Skin);
+	if (count == 0)
+	{
+		Skin_Menu(client, 0);
+		return;
+	}
+	char current[SKIN_VALUE_MAX], model[SKIN_VALUE_MAX], name[64];
+	Skin_Current(client, current, sizeof(current));
+	Menu menu = new Menu(Menu_SkinHits);
+	Search_Title(menu, client, "Skin Changer");
+	for (int i = 0; i < count; i++)
+	{
+		Skin_HitModel(Search_Hit(client, i), model, sizeof(model));
+		if (StrEqual(model, SKIN_NONE))
+		{
+			bool none = current[0] == '\0';
+			RoleMenu_Label(name, sizeof(name), "Default", GROUP_FREE, true, none);
+			menu.AddItem(SKIN_NONE, name, none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+			continue;
+		}
+		Skin_Name(model, name, sizeof(name));
+		Skin_AddRow(client, menu, current, model, name);
+	}
+	menu.ExitBackButton = true;
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+}
+
+public int Menu_SkinHits(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		Skin_Menu(client, 0);
+	}
+	else if (action == MenuAction_Select)
+	{
+		char model[SKIN_VALUE_MAX];
+		menu.GetItem(item, model, sizeof(model));
+		if (StrEqual(model, SKIN_NONE))
+		{
+			Skin_Set(client, "", "");
 		}
 		else
 		{
-			LogMessage("skins: player #%d: %s refused, no access", GetClientUserId(client), name);
-			RoleMenu_Refuse(client, name, "skin", group, g_Cos[client].loaded);
+			Skin_Pick(client, model);
 		}
-		Skin_List(client, group, menu.Selection);
+		Skin_HitMenu(client, menu.Selection);
 	}
 	return 0;
 }

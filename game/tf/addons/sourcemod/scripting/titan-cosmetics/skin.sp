@@ -27,7 +27,7 @@ void Skin_Init()
 	static const char aliases[][] = { "sm_mm", "sm_model", "sm_models", "sm_skin", "sm_skins", "sm_char", "sm_character", "sm_characters" };
 	for (int i = 0; i < sizeof(aliases); i++)
 	{
-		RegConsoleCmd(aliases[i], Command_Skins, "Open the skin changer");
+		RegConsoleCmd(aliases[i], Command_Skins, "Open the skin changer, or pick a skin: sm_skin [name]");
 	}
 	SkinMenu_Init();
 }

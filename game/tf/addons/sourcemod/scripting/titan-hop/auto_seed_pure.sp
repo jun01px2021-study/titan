@@ -27,6 +27,13 @@ bool AutoSeed_IsRunning(bool mvm, bool running, bool stalemate, bool waiting, bo
 	return (running || stalemate) && !waiting && !setup;
 }
 
+/** "on" or "1", "off" or "0" after `!autoseed`; false for another word. */
+bool AutoSeed_ParseWord(const char[] word, bool &on)
+{
+	on = StrEqual(word, "on", false) || StrEqual(word, "1");
+	return on || StrEqual(word, "off", false) || StrEqual(word, "0");
+}
+
 /** The next code of a ";HK;SEA;" list; false at its end. Start with `pos` 0. */
 bool AutoSeed_NextRegion(const char[] list, int &pos, char[] code, int maxlen)
 {

@@ -5,6 +5,8 @@
 // Catalog ids are item refs: a legacy id (digits) or a 24 hex StoreItem id for
 // items made on the new site, so 16 chars cut them short.
 #define STORE_ID_LEN 32
+/** Bytes of a shop search (/ss). */
+#define STORE_SEARCH_LEN 32
 
 /** Bulk discount ×100 per quantity (contract BULK_DISCOUNTS: 1 → 0, 5 → 5, 10 → 15). */
 #define STORE_BULK_5 5
@@ -36,8 +38,9 @@ ConVar g_cvReopenInventory;
 // selected item / navigation (legacy g_iSelectedItemId, g_sPrevious_ShopCategory, g_iPage_Shop)
 char g_sSelected[MAXPLAYERS + 1][STORE_ID_LEN];
 char g_sCategory[MAXPLAYERS + 1][48];  // list key: Hot / Sale / New / Search or an item type
-char g_sSearch[MAXPLAYERS + 1][32];
+char g_sSearch[MAXPLAYERS + 1][STORE_SEARCH_LEN];
 int g_iPage[MAXPLAYERS + 1];
+int g_iBrowsePage[MAXPLAYERS + 1];     // page of the Browse menu the category was picked on
 int g_iInspectSerial[MAXPLAYERS + 1];
 
 Handle g_hHud;
@@ -58,6 +61,7 @@ void Globals_ResetClient(int client)
 	g_sCategory[client][0] = '\0';
 	g_sSearch[client][0] = '\0';
 	g_iPage[client] = 0;
+	g_iBrowsePage[client] = 0;
 	g_iInspectSerial[client]++;
 }
 

@@ -9,7 +9,8 @@
 // effect runs in the same frame; a refusal gives the unit back to the count.
 // Server-side consumables (chests, eggs, Golden Key, quest alter, Party Pack,
 // Contract Booster) still wait for the result, which carries their grants.
-// The gate's per-item rules are in slots_rules.sp, the emit in slots_emit.sp.
+// The gate's per-item rules are in slots_rules.sp, the emit in slots_emit.sp,
+// the panel of !c in slots_menu.sp.
 
 // Slot CONS_PICK (row CONS_SLOTS) is the consumable picked in the inventory
 // that is in no slot (#1316): it goes through the same Slots_Use as !c.
@@ -180,39 +181,12 @@ public Action Command_Consumable(int client, int args)
 		}
 		else
 		{
-			Titan_PrintToChat(client, "Please use a number from 1 to 8 to indicate the consumable slot you want to use.");
+			Titan_PrintToChat(client, "Please use a number from 1 to 8 to indicate the consumable slot you want to use, for example !c 1.");
 		}
 		return Plugin_Handled;
 	}
-	Panel panel = new Panel();
-	char line[160];
-	bool alive = IsPlayerAlive(client);
-	for (int i = 0; i < CONS_SLOTS; i++)
-	{
-		if (g_sSlotRef[client][i][0] == '\0')
-		{
-			panel.DrawItem("", ITEMDRAW_DISABLED);
-			continue;
-		}
-		Format(line, sizeof(line), "%s %s", g_sSlotQuality[client][i], g_sSlotName[client][i]);
-		Titan_RemoveHexColors(line, sizeof(line));
-		bool dead = StrEqual(g_sSlotFunction[client][i], "Item_Reanimate") || Slender_WorksDead(g_sSlotFunction[client][i]);
-		panel.DrawItem(line, alive || dead ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	}
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem("Consumables: Cancel", ITEMDRAW_CONTROL);
-	panel.Send(client, Slots_PanelHandler, 5);
-	delete panel;
+	SlotsMenu_Show(client);
 	return Plugin_Handled;
-}
-
-public int Slots_PanelHandler(Menu menu, MenuAction action, int client, int param)
-{
-	if (action == MenuAction_Select && param >= 1 && param <= CONS_SLOTS)
-	{
-		Slots_Use(client, param);
-	}
-	return 0;
 }
 
 static bool Slots_IsAoe(const char[] fn)

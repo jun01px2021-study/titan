@@ -3,6 +3,49 @@
 // rarity, search, chests and Unusual match as the API does
 // (services/game/items/reads.ts itemMatch), so no read is needed.
 
+/**
+ * The filter of a type list with a search in it: "<type>\n<text>". The filter of
+ * the chest list is the search itself, "" for all chests.
+ */
+void InvCache_JoinFilter(const char[] type, const char[] find, char[] filter, int maxlen)
+{
+	Format(filter, maxlen, "%s\n%s", type, find);
+}
+
+/** The type and the search ("" for none) of a type list's filter. */
+void InvCache_SplitFilter(const char[] filter, char[] type, int typeLen, char[] find, int findLen)
+{
+	int end = FindCharInString(filter, '\n');
+	if (end < 0)
+	{
+		strcopy(type, typeLen, filter);
+		find[0] = '\0';
+		return;
+	}
+	strcopy(type, end + 1 < typeLen ? end + 1 : typeLen, filter);
+	strcopy(find, findLen, filter[end + 1]);
+}
+
+/** The search of the API: the type, or "<quality> <name>" without colour codes, case-insensitive. */
+static bool InvCache_RowFound(JSONObject row, const char[] find)
+{
+	if (find[0] == '\0')
+	{
+		return true;
+	}
+	char text[ITEM_NAME_LEN + 40], quality[32], name[ITEM_NAME_LEN];
+	row.GetString("type", text, sizeof(text));
+	if (StrContains(text, find, false) != -1)
+	{
+		return true;
+	}
+	row.GetString("quality", quality, sizeof(quality));
+	row.GetString("name", name, sizeof(name));
+	Format(text, sizeof(text), "%s %s", quality, name);
+	Titan_RemoveHexColors(text, sizeof(text));
+	return StrContains(text, find, false) != -1;
+}
+
 /** Legacy filters, as GET /inventory applies them (type contains, rarity equals, search, chests). */
 static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] filter)
 {
@@ -11,8 +54,10 @@ static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] 
 	{
 		case View_Type:
 		{
+			char type[64], find[64];
+			InvCache_SplitFilter(filter, type, sizeof(type), find, sizeof(find));
 			row.GetString("type", text, sizeof(text));
-			return StrContains(text, filter) != -1;
+			return StrContains(text, type) != -1 && InvCache_RowFound(row, find);
 		}
 		case View_Rarity:
 		{
@@ -21,19 +66,7 @@ static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] 
 		}
 		case View_Search:
 		{
-			// The type, or "<quality> <name>" without colour codes, case-insensitive.
-			row.GetString("type", text, sizeof(text));
-			if (StrContains(text, filter, false) != -1)
-			{
-				return true;
-			}
-			char quality[32];
-			char name[ITEM_NAME_LEN];
-			row.GetString("quality", quality, sizeof(quality));
-			row.GetString("name", name, sizeof(name));
-			Format(text, sizeof(text), "%s %s", quality, name);
-			Titan_RemoveHexColors(text, sizeof(text));
-			return StrContains(text, filter, false) != -1;
+			return InvCache_RowFound(row, filter);
 		}
 		case View_Chests:
 		{
@@ -44,7 +77,7 @@ static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] 
 			}
 			row.GetString("function", text, sizeof(text));
 			return StrContains(text, "chest", false) != -1 && StrContains(text, "fragment", false) == -1
-				&& !StrEqual(text, "Item_StackOfChests");
+				&& !StrEqual(text, "Item_StackOfChests") && InvCache_RowFound(row, filter);
 		}
 		case View_Unusual:
 		{

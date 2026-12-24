@@ -17,9 +17,9 @@ static int g_iMapSerial = -1;
 
 void Help_Init()
 {
-	RegConsoleCmd("sm_h", Command_Help, "Open the help menu");
-	RegConsoleCmd("sm_help", Command_Help, "Open the help menu");
-	RegConsoleCmd("sm_helpmenu", Command_Help, "Open the help menu");
+	RegConsoleCmd("sm_h", Command_Help, "Open the help menu, or look up a command: sm_help [words]");
+	RegConsoleCmd("sm_help", Command_Help, "Open the help menu, or look up a command: sm_help [words]");
+	RegConsoleCmd("sm_helpmenu", Command_Help, "Open the help menu, or look up a command: sm_help [words]");
 	static const char exchange[][] =
 	{
 		"sm_ex", "sm_exc", "sm_exchange", "sm_free", "sm_freehat", "sm_freehats", "sm_freeitem", "sm_freeitems",
@@ -32,8 +32,24 @@ void Help_Init()
 	g_hMapList = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 }
 
+/** `!help` opens the menu; `!help <words>` looks the words up in the command list (!commands). */
 public Action Command_Help(int client, int args)
 {
+	char words[TITAN_SEARCH_LEN];
+	if (Players_IsHuman(client) && Lists_Typed(args, words, sizeof(words)) && CommandExists("sm_commands"))
+	{
+		// The words go into another command line: nothing in them may end it.
+		ReplaceString(words, sizeof(words), ";", " ");
+		ReplaceString(words, sizeof(words), "\"", " ");
+		ReplaceString(words, sizeof(words), "\n", " ");
+		ReplaceString(words, sizeof(words), "\r", " ");
+		TrimString(words);
+		if (words[0] != '\0')
+		{
+			FakeClientCommand(client, "sm_commands %s", words);
+			return Plugin_Handled;
+		}
+	}
 	Help_Show(client);
 	return Plugin_Handled;
 }

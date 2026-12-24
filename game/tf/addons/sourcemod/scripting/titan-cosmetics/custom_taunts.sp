@@ -90,13 +90,19 @@ public Action Command_CustomTaunt(int client, int args)
 	return Plugin_Handled;
 }
 
+/** !taunt lists this taunt for the class. */
+bool CustomTaunts_Offered(int taunt, TFClassType class)
+{
+	return s_bReady[taunt] && g_eCtClass[taunt] == class;
+}
+
 /** The taunts of the player's class, at the top of !taunt. */
 void CustomTaunts_AddToMenu(Menu menu, TFClassType class)
 {
 	char info[12], label[CT_NAME_LEN + 16];
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
-		if (s_bReady[i] && g_eCtClass[i] == class)
+		if (CustomTaunts_Offered(i, class))
 		{
 			FormatEx(info, sizeof(info), CT_MENU_PREFIX ... "%d", i);
 			FormatEx(label, sizeof(label), "%s (titan.tf)", g_sCtName[i]);

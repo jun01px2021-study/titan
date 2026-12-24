@@ -25,6 +25,8 @@
 #define RAIDS_HOUR_MAX_SECONDS  7200
 #define RAIDS_DAY_MIN_SECONDS   72000
 #define RAIDS_MENU_SECONDS      30
+/** Raids on one menu page: each takes two lines, and a page holds 511 bytes. */
+#define RAIDS_MENU_ROWS         4
 
 enum struct Raid
 {
@@ -234,6 +236,39 @@ static void Raids_Line(const Raid raid, int now, char[] out, int maxlen)
 	FormatEx(out, maxlen, "%s%s%s · %s (%s)", status, kind, raid.title, where, span);
 }
 
+/** A menu row in two lines that fit the screen: "Raid Hour · title", then "server (now, 45m left)" or "server (in 2d 4h)". */
+static void Raids_Row(const Raid raid, int now, char[] out, int maxlen)
+{
+	char kind[24], span[32], left[48], text[128], title[128], where[64];
+	Raids_Format(raid, kind, sizeof(kind));
+	FormatEx(text, sizeof(text), "%s%s", kind, raid.title);
+	TitanMenu_Fit(title, sizeof(title), text);
+	if (raid.startsAt <= now && raid.endsAt - now < 60)
+	{
+		strcopy(left, sizeof(left), "(ends soon)"); // the span "under a minute" leaves no room for the server
+	}
+	else if (raid.startsAt <= now)
+	{
+		Raids_FormatSpan(raid.endsAt - now, span, sizeof(span));
+		FormatEx(left, sizeof(left), "(now, %s left)", span);
+	}
+	else
+	{
+		Raids_FormatSpan(raid.startsAt - now, span, sizeof(span));
+		FormatEx(left, sizeof(left), "(in %s)", span);
+	}
+	// 4: the indent and the space before the time.
+	if (raid.here)
+	{
+		strcopy(where, sizeof(where), "This server");
+	}
+	else
+	{
+		TitanMenu_Fit(where, sizeof(where), raid.server, TITAN_MENU_WIDTH - 4 - strlen(left));
+	}
+	FormatEx(out, maxlen, FIT_NAME ... "\n   " ... FIT_NAME ... " %s", title, where, left);
+}
+
 public Action Command_Raids(int client, int args)
 {
 	int now = Raids_Now();
@@ -260,12 +295,14 @@ public Action Command_Raids(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Raids_MenuHandler);
-	menu.SetTitle("Raids: now and the next 7 days\nPick another server's raid to connect");
+	Titan_MenuTitle(menu, "Raids: now and the next 7 days\nPick one to join its server");
+	menu.Pagination = RAIDS_MENU_ROWS;
 	for (int i = 0; i < s_iRaidCount; i++)
 	{
-		Raids_Line(s_Raids[i], now, line, sizeof(line));
+		Raids_Row(s_Raids[i], now, line, sizeof(line));
 		menu.AddItem(s_Raids[i].id, line);
 	}
+	Titan_FitMenu(menu, "raids menu");
 	menu.Display(client, RAIDS_MENU_SECONDS);
 	return Plugin_Handled;
 }

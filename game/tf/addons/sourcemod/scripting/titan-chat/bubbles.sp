@@ -4,9 +4,9 @@
 //
 // `!cb` (also `!bubble`, `!bubbles`, `!chatbubble`) opens the bubble menu:
 // keys 1 to 8 are the eight quick slots of the loadout (`chatbubble1`..8),
-// each line shows its phrase; key 9 opens the backpack list of Chat Bubbles
-// (titan-items `sm_allbubbles`) to equip others. `sm_cb <1-8>` says a slot at
-// once, for binds. Using a phrase:
+// each line shows its phrase and an empty slot has no line; key 9 opens the
+// backpack list of Chat Bubbles (titan-items `sm_allbubbles`) to equip others.
+// `sm_cb <1-8>` says a slot at once, for binds. Using a phrase:
 // - shows TF2's callout above the player's head for TITAN_FX_BUBBLE_SECONDS to
 //   players within TITAN_FX_BUBBLE_RANGE units who have `chatBubbles` on. It is
 //   the only place the phrase shows: it is never printed in chat (#1776);
@@ -23,6 +23,8 @@
 #define BUBBLE_SLOTS 8
 #define BUBBLE_ANNOTATION_BASE 0x7C00
 #define BUBBLE_PHRASE_LEN 136
+#define BUBBLE_MENU_KEY_ALL 9
+#define BUBBLE_MENU_BYTES 49 // of one phrase in the menu: eight fit in the 511 bytes of a panel
 
 static char g_sBubble[MAXPLAYERS + 1][BUBBLE_SLOTS][BUBBLE_PHRASE_LEN];
 static float g_fBubbleReady[MAXPLAYERS + 1];
@@ -109,44 +111,45 @@ public Action Command_Cb(int client, int args)
 
 static void Bubbles_Menu(int client)
 {
-	Menu menu = new Menu(Menu_ChatBubbles);
-	Titan_MenuTitle(menu, "Chat Bubbles\n ");
-	char info[8], line[BUBBLE_PHRASE_LEN + 8];
+	Panel panel = TitanMenu_Page("Chat Bubbles");
+	char line[BUBBLE_MENU_BYTES];
+	int equipped = 0;
 	for (int i = 0; i < BUBBLE_SLOTS; i++)
 	{
-		IntToString(i, info, sizeof(info));
 		if (g_sBubble[client][i][0] == '\0')
 		{
-			menu.AddItem(info, "(empty)", ITEMDRAW_DISABLED);
 			continue;
 		}
-		Format(line, sizeof(line), "%s", g_sBubble[client][i]);
-		menu.AddItem(info, line);
+		TitanMenu_Fit(line, sizeof(line), g_sBubble[client][i]);
+		panel.CurrentKey = i + 1; // the key stays the number of the quick slot
+		panel.DrawItem(line);
+		equipped++;
 	}
-	menu.AddItem("all", "[All my bubbles]");
-	menu.Pagination = MENU_NO_PAGINATION;
-	menu.ExitButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	if (equipped == 0)
+	{
+		panel.DrawText("You have no bubble equipped.");
+		panel.DrawText("Equip one here or with !loadout.");
+	}
+	panel.CurrentKey = BUBBLE_MENU_KEY_ALL;
+	panel.DrawItem("All my bubbles");
+	TitanMenu_PageEnd(panel, false, false);
+	panel.Send(client, Panel_ChatBubbles, MENU_TIME_FOREVER);
+	delete panel;
 }
 
-public int Menu_ChatBubbles(Menu menu, MenuAction action, int client, int item)
+public int Panel_ChatBubbles(Menu menu, MenuAction action, int client, int key)
 {
-	if (action == MenuAction_End)
+	if (action != MenuAction_Select)
 	{
-		delete menu;
+		return 0;
 	}
-	else if (action == MenuAction_Select)
+	if (key == BUBBLE_MENU_KEY_ALL)
 	{
-		char info[8];
-		menu.GetItem(item, info, sizeof(info));
-		if (StrEqual(info, "all"))
-		{
-			FakeClientCommand(client, "sm_allbubbles");
-		}
-		else
-		{
-			Bubbles_Use(client, StringToInt(info));
-		}
+		FakeClientCommand(client, "sm_allbubbles");
+	}
+	else if (key >= 1 && key <= BUBBLE_SLOTS)
+	{
+		Bubbles_Use(client, key - 1);
 	}
 	return 0;
 }

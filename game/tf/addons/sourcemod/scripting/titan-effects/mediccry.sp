@@ -41,7 +41,7 @@ public Action Listener_VoiceMenu(int client, const char[] command, int args)
 	GetCmdArgString(arg, sizeof(arg));
 	if (StrEqual(arg, "2 1"))
 	{
-		BattleCall_Menu(client);
+		BattleCall_Menu(client, 5);
 	}
 	if (!IsPlayerAlive(client) || !StrEqual(arg, "0 0") || g_sMedicCry[client][0] == '\0')
 	{

@@ -110,7 +110,7 @@ void AutoUpgrade_OnMapStart()
 			// The choice while titan-api lacks the setting.
 			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade while the setting mvmAutoUpgrade is not stored (1 on, 0 off)", CookieAccess_Private);
 		}
-		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you");
+		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Let your MvM cash buy your class's upgrades for you, or stop it: sm_autoupgrade [on|off]");
 		RegConsoleCmd("sm_upgradeorder", Command_UpgradeOrder, "Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades");
 		HookEventEx("mvm_begin_wave", AutoUpgrade_OnWaveStart, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
@@ -228,11 +228,10 @@ public Action Command_AutoUpgrade(int client, int args)
 	}
 	AutoUpgrade_Own(client);
 	bool on = AutoUpgrade_Choice(client) == AutoChoice_Off;
-	if (args > 0)
+	if (args > 0 && !Mods_OnOffArg(1, on))
 	{
-		char arg[8];
-		GetCmdArg(1, arg, sizeof(arg));
-		on = StrEqual(arg, "on", false) || StrEqual(arg, "1");
+		Titan_PrintToChat(client, "Type !autoupgrade on or !autoupgrade off.");
+		return Plugin_Handled;
 	}
 	AutoUpgrade_Set(client, on);
 	return Plugin_Handled;

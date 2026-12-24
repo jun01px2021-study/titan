@@ -27,6 +27,7 @@
 #include <titan/api>
 #include <titan/level>
 #include <titan/settings>
+#include <titan/search>
 #include <titan/item-effects>
 #include <titan/passives>
 #include <titan/version>
@@ -211,6 +212,7 @@ public void OnClientDisconnect(int client)
 	Say_OnDisconnect(client);
 	Mentions_OnDisconnect(client);
 	Report_OnDisconnect(client);
+	Prefix_OnDisconnect(client);
 	Sponsor_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);
 	CouplesMenus_OnDisconnect(client);

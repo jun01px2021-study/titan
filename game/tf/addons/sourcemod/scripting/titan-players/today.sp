@@ -29,6 +29,7 @@ static int s_FetchUser[MAXPLAYERS + 1];
 static float s_FetchAt[MAXPLAYERS + 1];
 static bool s_Waiting[MAXPLAYERS + 1];       // the player waits on the read (loading panel)
 static Menu s_TodayMenu[MAXPLAYERS + 1];     // the today menu on screen, null otherwise
+static int s_TodayFirst[MAXPLAYERS + 1];     // first row of the page the player picked from (#1915)
 
 static const char g_sTodayMessages[][] =
 {
@@ -52,6 +53,11 @@ void Today_Init()
 {
 	RegConsoleCmd("sm_td", Command_Today, "Open the today menu");
 	RegConsoleCmd("sm_today", Command_Today, "Open the today menu");
+}
+
+void Today_OnDisconnect(int client)
+{
+	s_TodayFirst[client] = 0;
 }
 
 public Action Command_Today(int client, int args)
@@ -321,7 +327,7 @@ static void Today_Render(int client, JSONObject feed)
 	menu.AddItem("commands", "Commands List");
 	menu.AddItem("profile", "Profile");
 	menu.ExitBackButton = true;
-	if (menu.Display(client, MENU_TIME_FOREVER))
+	if (menu.DisplayAt(client, Lists_First(s_TodayFirst[client], menu.ItemCount), MENU_TIME_FOREVER))
 	{
 		s_TodayMenu[client] = menu;
 	}
@@ -371,6 +377,7 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 		{
 			char info[16];
 			menu.GetItem(item, info, sizeof(info));
+			s_TodayFirst[client] = menu.Selection;
 			if (StrEqual(info, "news")) FakeClientCommand(client, "sm_news");
 			else if (StrEqual(info, "calendar"))
 			{
@@ -378,22 +385,27 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 				Today_Show(client);
 			}
 			else if (StrEqual(info, "help")) Help_Show(client);
-			else if (StrEqual(info, "pages")) Pages_Show(client);
+			else if (StrEqual(info, "pages")) Pages_ShowFrom(client, false);
 			else if (StrEqual(info, "quests")) FakeClientCommand(client, "sm_quests");
 			else if (StrEqual(info, "challenges")) FakeClientCommand(client, "sm_challenges");
 			else if (StrEqual(info, "contracts")) FakeClientCommand(client, "sm_contracts");
-			else if (StrEqual(info, "now")) Events_ShowCategory(client, Category_HappeningNow);
-			else if (StrEqual(info, "upcoming")) Events_ShowCategory(client, Category_Upcoming);
+			else if (StrEqual(info, "now")) Events_ShowCategory(client, Category_HappeningNow, true);
+			else if (StrEqual(info, "upcoming")) Events_ShowCategory(client, Category_Upcoming, true);
 			else if (StrEqual(info, "shop")) FakeClientCommand(client, "sm_shop");
 			else if (StrEqual(info, "casino")) FakeClientCommand(client, "sm_casino");
 			else if (StrEqual(info, "outpost")) FakeClientCommand(client, "sm_outpost");
 			else if (StrEqual(info, "plus")) FakeClientCommand(client, "sm_plus");
 			else if (StrEqual(info, "settings")) Command_Settings(client, 0);
 			else if (StrEqual(info, "commands")) FakeClientCommand(client, "sm_commands");
-			else if (StrEqual(info, "profile")) Profile_Show(client, client);
+			else if (StrEqual(info, "profile")) Profile_Show(client, client, ProfileFrom_Today);
 		}
 		case MenuAction_Cancel:
 		{
+			// Back from what a row opened shows this page again; closed is closed.
+			if (item == MenuCancel_Exit || item == MenuCancel_ExitBack)
+			{
+				s_TodayFirst[client] = 0;
+			}
 			if (item == MenuCancel_ExitBack)
 			{
 				FakeClientCommand(client, "sm_welcome");

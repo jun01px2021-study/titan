@@ -1,9 +1,36 @@
 // titan-hire: `!farmmarket`. A player without a job sees the offers of players
 // who are here and can put one up; a player with a question or a job sees that.
 // Every deal has a screen with the price, the fee and the rules before the yes.
+// Back goes one screen up, to the page of the list the player left (#1915).
 
 static const int MENU_PRICES[] = { 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500 };
 static const int MENU_MINUTES[] = { 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240 };
+
+/** First row of the page each list was left on. */
+enum struct HirePages
+{
+	int offers;
+	int minutes;    // of an offer
+	int prices;
+	int shortest;
+}
+
+static HirePages s_Pages[MAXPLAYERS + 1];
+
+void Menu_ResetClient(int client)
+{
+	s_Pages[client].offers = 0;
+	s_Pages[client].minutes = 0;
+	s_Pages[client].prices = 0;
+	s_Pages[client].shortest = 0;
+}
+
+/** Show a list with a Back from the page with row `first`; from the start when it got shorter since. */
+static void Menu_DisplayPage(Menu menu, int client, int first)
+{
+	menu.ExitBackButton = true;
+	menu.DisplayAt(client, first < menu.ItemCount ? first : 0, MENU_TIME_FOREVER);
+}
 
 /** The first screen, or the player's own question or job. */
 void Menu_Open(int client)
@@ -52,6 +79,7 @@ public int Menu_HomeHandler(Menu menu, MenuAction action, int client, int param)
 	{
 		char info[16];
 		menu.GetItem(param, info, sizeof(info));
+		Menu_ResetClient(client);
 		if (StrEqual(info, "offers"))
 		{
 			Menu_ShowOffers(client);
@@ -75,20 +103,18 @@ public int Menu_HomeHandler(Menu menu, MenuAction action, int client, int param)
 
 static void Menu_ShowRules(int client)
 {
-	Menu menu = new Menu(Menu_BackHandler);
-	Titan_MenuTitle(menu, "Farm Market -> How it works\nTitan holds the gems of a job.\nFull minutes worked go to the\ntarget minus %d%%, the rest back.\nThe clock needs both of you here,\non opposite teams, the target in\nplace. If one leaves, there are\n5 minutes to come back.\nGems a target earns are for\nspending here, not to withdraw.", g_FeePercent);
-	menu.AddItem("back", "Back");
-	menu.Display(client, MENU_TIME_FOREVER);
+	char text[320];
+	FormatEx(text, sizeof(text), "Titan holds the gems of a job.\nFull minutes worked go to the\ntarget minus %d%%, the rest back.\nThe clock needs both of you here,\non opposite teams, the target in\nplace. If one leaves, there are\n5 minutes to come back.\nGems a target earns are for\nspending here, not to withdraw.", g_FeePercent);
+	Panel panel = TitanMenu_Page("Farm Market -> How it works");
+	panel.DrawText(text);
+	TitanMenu_PageEnd(panel, true, false);
+	panel.Send(client, Menu_RulesHandler, MENU_TIME_FOREVER);
+	delete panel;
 }
 
-/** A screen with nothing to choose: every way out but closing it goes home. */
-public int Menu_BackHandler(Menu menu, MenuAction action, int client, int param)
+public int Menu_RulesHandler(Menu menu, MenuAction action, int client, int key)
 {
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Select)
+	if (action == MenuAction_Select && key == TITAN_MENU_KEY_BACK)
 	{
 		Menu_Open(client);
 	}
@@ -114,8 +140,7 @@ static void Menu_ShowOffers(int client)
 	{
 		menu.AddItem("", "No offers right now", ITEMDRAW_DISABLED);
 	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	Menu_DisplayPage(menu, client, s_Pages[client].offers);
 }
 
 public int Menu_OffersHandler(Menu menu, MenuAction action, int client, int param)
@@ -132,6 +157,8 @@ public int Menu_OffersHandler(Menu menu, MenuAction action, int client, int para
 	{
 		char offerId[HIRE_ID_LEN];
 		menu.GetItem(param, offerId, sizeof(offerId));
+		s_Pages[client].offers = menu.Selection;
+		s_Pages[client].minutes = 0;
 		Menu_ShowOffer(client, offerId);
 	}
 	return 0;
@@ -155,14 +182,16 @@ static void Menu_ShowOffer(int client, const char[] offerId)
 	g_Choice[client].maxMinutes = g_Offers[offer].maxMinutes;
 	g_Choice[client].feePercent = g_FeePercent;
 
-	char note[HIRE_NOTE_LEN + 2];
+	char name[HIRE_NAME_LEN], note[HIRE_NOTE_LEN * 2];
+	TitanMenu_Fit(name, sizeof(name), g_Offers[offer].name, 17);
 	if (g_Offers[offer].note[0] != '\0')
 	{
 		FormatEx(note, sizeof(note), "\n%s", g_Offers[offer].note);
+		Titan_WrapText(note[1], note[1], sizeof(note) - 1, TITAN_MENU_WIDTH);
 	}
 	Menu menu = new Menu(Menu_OfferHandler);
-	Titan_MenuTitle(menu, "Farm Market -> Offers -> %s\n%s\n%d gems a minute, reputation %d%s\nFor how long?",
-		g_Offers[offer].name, g_Offers[offer].standsAsTarget ? "Stands as a target" : "Needs a target",
+	Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d gems a minute, reputation %d%s\nFor how long?",
+		name, g_Offers[offer].standsAsTarget ? "Stands as a target" : "Needs a target",
 		g_Offers[offer].price, g_Offers[offer].reputation, note);
 	int shortest = g_Offers[offer].minMinutes;
 	int longest = g_Offers[offer].maxMinutes;
@@ -178,8 +207,7 @@ static void Menu_ShowOffer(int client, const char[] offerId)
 	{
 		Menu_AddTime(menu, longest);
 	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	Menu_DisplayPage(menu, client, s_Pages[client].minutes);
 }
 
 static void Menu_AddTime(Menu menu, int minutes)
@@ -211,13 +239,14 @@ public int Menu_OfferHandler(Menu menu, MenuAction action, int client, int param
 	else if (action == MenuAction_Select)
 	{
 		g_Choice[client].minutes = Menu_Number(menu, param);
+		s_Pages[client].minutes = menu.Selection;
 		Menu_ShowConfirm(client);
 	}
 	return 0;
 }
 
 /** Price, fee and rules in a few short lines, the same before every yes. */
-static void Menu_Terms(int minutes, int price, int feePercent, bool asTarget, char[] out, int maxlen)
+void Menu_Terms(int minutes, int price, int feePercent, bool asTarget, char[] out, int maxlen)
 {
 	int total = minutes * price;
 	int paid = Hire_Payout(minutes, price, feePercent);
@@ -228,13 +257,14 @@ static void Menu_Terms(int minutes, int price, int feePercent, bool asTarget, ch
 
 static void Menu_ShowConfirm(int client)
 {
-	char terms[256];
+	char terms[256], name[HIRE_NAME_LEN];
+	TitanMenu_Fit(name, sizeof(name), g_Choice[client].name, 17);
 	Menu_Terms(g_Choice[client].minutes, g_Choice[client].price, g_Choice[client].feePercent, g_Choice[client].asTarget,
 		terms, sizeof(terms));
 	Menu menu = new Menu(Menu_ConfirmHandler);
-	Titan_MenuTitle(menu, "Farm Market -> %s\n%s", g_Choice[client].name, terms);
+	Titan_MenuTitle(menu, "Farm Market -> %s\n%s", name, terms);
 	menu.AddItem("ask", g_Choice[client].asTarget ? "Offer to stand" : "Ask to hire");
-	menu.AddItem("no", "Back to the offers");
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -244,16 +274,15 @@ public int Menu_ConfirmHandler(Menu menu, MenuAction action, int client, int par
 	{
 		delete menu;
 	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
+	{
+		char offerId[HIRE_ID_LEN];
+		strcopy(offerId, sizeof(offerId), g_Choice[client].offerId);
+		Menu_ShowOffer(client, offerId);
+	}
 	else if (action == MenuAction_Select)
 	{
-		if (param == 0)
-		{
-			Actions_Ask(client);
-		}
-		else
-		{
-			Menu_ShowOffers(client);
-		}
+		Actions_Ask(client);
 	}
 	return 0;
 }
@@ -272,8 +301,7 @@ static void Menu_ShowPrices(int client)
 		FormatEx(label, sizeof(label), "%d gems", MENU_PRICES[i]);
 		menu.AddItem(info, label);
 	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	Menu_DisplayPage(menu, client, s_Pages[client].prices);
 }
 
 public int Menu_PriceHandler(Menu menu, MenuAction action, int client, int param)
@@ -289,6 +317,8 @@ public int Menu_PriceHandler(Menu menu, MenuAction action, int client, int param
 	else if (action == MenuAction_Select)
 	{
 		g_Choice[client].price = Menu_Number(menu, param);
+		s_Pages[client].prices = menu.Selection;
+		s_Pages[client].shortest = 0;
 		Menu_ShowTimes(client, false);
 	}
 	return 0;
@@ -312,8 +342,7 @@ static void Menu_ShowTimes(int client, bool longest)
 			Menu_AddTime(menu, MENU_MINUTES[i]);
 		}
 	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	Menu_DisplayPage(menu, client, longest ? 0 : s_Pages[client].shortest);
 }
 
 public int Menu_ShortestHandler(Menu menu, MenuAction action, int client, int param)
@@ -329,6 +358,7 @@ public int Menu_ShortestHandler(Menu menu, MenuAction action, int client, int pa
 	else if (action == MenuAction_Select)
 	{
 		g_Choice[client].minMinutes = Menu_Number(menu, param);
+		s_Pages[client].shortest = menu.Selection;
 		Menu_ShowTimes(client, true);
 	}
 	return 0;
@@ -350,130 +380,4 @@ public int Menu_LongestHandler(Menu menu, MenuAction action, int client, int par
 		Actions_Offer(client);
 	}
 	return 0;
-}
-
-// ---- a question or a job ----------------------------------------------------
-
-/** The player's own question or job; the first screen without one. */
-void Menu_ShowJob(int client)
-{
-	int job = Hire_JobOf(client);
-	if (job == -1)
-	{
-		Menu_Open(client);
-		return;
-	}
-	char steamId[HIRE_STEAM_LEN], text[256];
-	Hire_SteamOf(client, steamId, sizeof(steamId));
-	bool isTarget = StrEqual(g_Jobs[job].target, steamId);
-	bool isAsker = StrEqual(g_Jobs[job].asker, steamId);
-	Menu menu = new Menu(Menu_JobHandler);
-	if (Hire_IsOpen(job))
-	{
-		Panel_Text(client, job, text, sizeof(text));
-		Titan_MenuTitle(menu, "Farm Market -> Your job\n%s\n%d of %d minutes worked", text, Hire_Minutes(job), g_Jobs[job].minutes);
-		Menu_AddAction(menu, "look", job, "Refresh");
-		if (isTarget)
-		{
-			Menu_AddAction(menu, "spot", job, "Go to my spot");
-		}
-		Menu_AddAction(menu, "stop", job, "End the job");
-	}
-	else
-	{
-		char name[HIRE_NAME_LEN];
-		Hire_NameOf(job, isTarget, name, sizeof(name));
-		Menu_Terms(g_Jobs[job].minutes, g_Jobs[job].price, g_Jobs[job].feePercent, isTarget, text, sizeof(text));
-		Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d seconds left to answer",
-			name, text, Hire_Left(g_Jobs[job].answerIn, g_Jobs[job].at));
-		if (isAsker)
-		{
-			Menu_AddAction(menu, "end", job, "Take my question back");
-		}
-		else
-		{
-			Menu_AddAction(menu, "yes", job, isTarget ? "Yes, I stand as the target" : "Yes, hire this player");
-			Menu_AddAction(menu, "no", job, "No, thanks");
-		}
-	}
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-/** An item that remembers its job: another one may be on by the time it is chosen. */
-static void Menu_AddAction(Menu menu, const char[] action, int job, const char[] label)
-{
-	char info[48];
-	FormatEx(info, sizeof(info), "%s:%s", action, g_Jobs[job].id);
-	menu.AddItem(info, label);
-}
-
-public int Menu_JobHandler(Menu menu, MenuAction action, int client, int param)
-{
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Select)
-	{
-		char info[48], parts[2][HIRE_ID_LEN];
-		menu.GetItem(param, info, sizeof(info));
-		ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
-		if (StrEqual(parts[0], "yes") || StrEqual(parts[0], "no"))
-		{
-			Actions_Answer(client, parts[1], StrEqual(parts[0], "yes"));
-		}
-		else if (StrEqual(parts[0], "end"))
-		{
-			Actions_End(client, parts[1]);
-		}
-		else if (StrEqual(parts[0], "stop"))
-		{
-			Menu_ShowStop(client, parts[1]);
-		}
-		else if (StrEqual(parts[0], "spot"))
-		{
-			Menu_GoToSpot(client, parts[1]);
-		}
-		else
-		{
-			Menu_ShowJob(client);
-		}
-	}
-	return 0;
-}
-
-static void Menu_GoToSpot(int client, const char[] jobId)
-{
-	int job = Hire_FindJob(jobId);
-	if (job == -1)
-	{
-		return;
-	}
-	int hirer, target;
-	Board_Players(job, hirer, target);
-	if (target == client && !Clock_Place(job, hirer, target))
-	{
-		Titan_PrintToChat(client, "You are there already, or it does not work right now. %s!afk%s puts you in the enemy spawn too.",
-			TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
-	}
-	Menu_ShowJob(client);
-}
-
-/** Ending early: both the split and the way back. */
-static void Menu_ShowStop(int client, const char[] jobId)
-{
-	int job = Hire_FindJob(jobId);
-	if (job == -1)
-	{
-		Titan_PrintToChat(client, "This job is over already.");
-		return;
-	}
-	int minutes = Hire_Minutes(job);
-	Menu menu = new Menu(Menu_JobHandler);
-	Titan_MenuTitle(menu, "Farm Market -> End the job\n%d full minutes were worked.\nThe target gets %d gems,\n%d gems go back to the hirer.",
-		minutes, Hire_Payout(minutes, g_Jobs[job].price, g_Jobs[job].feePercent),
-		g_Jobs[job].total - minutes * g_Jobs[job].price);
-	Menu_AddAction(menu, "end", job, "End it now");
-	Menu_AddAction(menu, "look", job, "Go on");
-	menu.Display(client, MENU_TIME_FOREVER);
 }

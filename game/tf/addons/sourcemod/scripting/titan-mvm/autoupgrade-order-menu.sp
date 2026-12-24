@@ -22,7 +22,7 @@ void AutoOrder_Open(int client)
 	int class = view_as<int>(TF2_GetPlayerClass(client));
 	if (class < 1 || class >= sizeof(g_hAutoPlans))
 	{
-		AutoOrder_ShowClasses(client);
+		AutoOrder_ShowClasses(client, false);
 		return;
 	}
 	s_iOrderMenuClass[client] = class;
@@ -101,7 +101,7 @@ public int AutoOrder_OnMain(Menu menu, MenuAction action, int client, int item)
 		menu.GetItem(item, info, sizeof(info));
 		if (StrEqual(info, "class"))
 		{
-			AutoOrder_ShowClasses(client);
+			AutoOrder_ShowClasses(client, true);
 		}
 		else if (StrEqual(info, "reset"))
 		{
@@ -212,7 +212,8 @@ public int AutoOrder_OnGroup(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-static void AutoOrder_ShowClasses(int client)
+/** `back`: opened from a class's order, where Back returns to. */
+static void AutoOrder_ShowClasses(int client, bool back)
 {
 	Menu menu = new Menu(AutoOrder_OnClass);
 	Titan_MenuTitle(menu, "Upgrade order: pick a class");
@@ -225,6 +226,7 @@ static void AutoOrder_ShowClasses(int client)
 		IntToString(s_iOrderClasses[i], info, sizeof(info));
 		menu.AddItem(info, text);
 	}
+	menu.ExitBackButton = back;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -236,7 +238,14 @@ public int AutoOrder_OnClass(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (action == MenuAction_Cancel)
 	{
-		AutoOrder_Closed(client, item);
+		if (item == MenuCancel_ExitBack)
+		{
+			AutoOrder_ShowMain(client);
+		}
+		else
+		{
+			AutoOrder_Closed(client, item);
+		}
 	}
 	else if (action == MenuAction_Select)
 	{

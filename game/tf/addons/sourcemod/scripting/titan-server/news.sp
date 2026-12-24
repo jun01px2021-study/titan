@@ -25,6 +25,8 @@ static char s_NewsOpen[MAXPLAYERS + 1][NEWS_ID_LEN];
 /** userid of the player whose like is on its way in this slot (0: none). */
 static int s_NewsLiking[MAXPLAYERS + 1];
 static char s_NewsLikeId[MAXPLAYERS + 1][NEWS_ID_LEN];
+/** First item of the list page the player picked from; a newly loaded list starts at 0. */
+static int s_NewsFirst[MAXPLAYERS + 1];
 
 void News_Init()
 {
@@ -130,6 +132,7 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any dat
 	delete s_NewsItems[client];
 	s_NewsItems[client] = items;
 	s_NewsUser[client] = GetClientUserId(client);
+	s_NewsFirst[client] = 0;
 	News_ShowList(client);
 }
 
@@ -248,7 +251,7 @@ static void News_ShowList(int client)
 	}
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "news list");
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, s_NewsFirst[client], MENU_TIME_FOREVER);
 }
 
 public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
@@ -259,6 +262,7 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 		{
 			char id[NEWS_ID_LEN];
 			menu.GetItem(item, id, sizeof(id));
+			s_NewsFirst[client] = menu.Selection;
 			JSONObject news = News_Find(client, id);
 			if (news == null)
 			{

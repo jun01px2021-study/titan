@@ -1,15 +1,20 @@
 // titan-items: the backpack (legacy titan/item/inventory/{inventory,chest,
-// filter,search}.sp). Lists come from GET /players/:id/inventory (grouped per
+// filter,search}.sp). Text after a command: backpack_search.sp. Lists come from GET /players/:id/inventory (grouped per
 // item, legacy type/name order, ✔ = equipped in the active preset, ★ =
 // favourite). Search text is sent as a query value (percent-encoded by
 // titan-api, escaped server-side): the legacy SQL injection is gone.
+
+/** Rows of a menu on one screen (keys 1-7). */
+#define BACKPACK_ROWS_ON_SCREEN 7
+/** A list position past every page: Backpack_Show makes it the last screen. */
+#define BACKPACK_LAST_SCREEN 10000
 
 void Backpack_Init()
 {
 	static const char inventory[][] = { "sm_bp", "sm_backpack", "sm_in", "sm_inv", "sm_inventory", "sm_item", "sm_items", "sm_sell" };
 	for (int i = 0; i < sizeof(inventory); i++)
 	{
-		RegConsoleCmd(inventory[i], Command_Inventory, "Open your backpack");
+		RegConsoleCmd(inventory[i], Command_Inventory, "Open your backpack: sm_bp [name]");
 	}
 	static const char search[][] = { "sm_si", "sm_search", "sm_searchinv", "sm_searchinventory" };
 	for (int i = 0; i < sizeof(search); i++)
@@ -19,7 +24,7 @@ void Backpack_Init()
 	static const char chests[][] = { "sm_ch", "sm_chest", "sm_chests", "sm_openchest", "sm_openchests" };
 	for (int i = 0; i < sizeof(chests); i++)
 	{
-		RegConsoleCmd(chests[i], Command_Chests, "Your unopened chests");
+		RegConsoleCmd(chests[i], Command_Chests, "Your unopened chests: sm_chests [name]");
 	}
 }
 
@@ -27,9 +32,8 @@ public Action Command_Inventory(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
-		g_Menu[client].fromLoadout = false;
-		g_Menu[client].region[0] = '\0';
-		Backpack_Open(client, View_All, "");
+		Backpack_LeaveLoadout(client);
+		Backpack_OpenTyped(client, args, View_All);
 	}
 	return Plugin_Handled;
 }
@@ -43,7 +47,8 @@ public Action Command_Chests(int client, int args)
 	}
 	if (Items_IsHuman(client))
 	{
-		Backpack_Open(client, View_Chests, "");
+		Backpack_LeaveLoadout(client);
+		Backpack_OpenTyped(client, args, View_Chests);
 	}
 	return Plugin_Handled;
 }
@@ -56,20 +61,18 @@ public Action Command_SearchInventory(int client, int args)
 	}
 	if (args < 1)
 	{
-		Backpack_Open(client, View_All, "");
-		PrintToChat(client, "%s Please add the name of the item you want to search for after the command.", CHAT_TAG);
-		return Plugin_Handled;
+		PrintToChat(client, "%s Add the name of an item after the command, like %s/si name tag%s.", CHAT_TAG, C_BLUE, C_WHITE);
 	}
-	char text[32];
-	GetCmdArgString(text, sizeof(text));
-	StripQuotes(text);
-	TrimString(text);
-	Backpack_Open(client, View_Search, text);
+	Backpack_LeaveLoadout(client);
+	Backpack_OpenTyped(client, args, View_All);
 	return Plugin_Handled;
 }
 
-/** Request a backpack list: from memory at once when cached, else from the API. */
-void Backpack_Open(int client, BackpackView view, const char[] filter, int page = 1)
+/**
+ * Request a backpack list: from memory at once when cached, else from the API.
+ * `search`: a search just typed, see Backpack_Settle.
+ */
+void Backpack_Open(int client, BackpackView view, const char[] filter, int page = 1, bool search = false)
 {
 	float startedAt = GetEngineTime();
 	if (g_Menu[client].view != view || !StrEqual(g_Menu[client].filter, filter))
@@ -79,6 +82,7 @@ void Backpack_Open(int client, BackpackView view, const char[] filter, int page 
 	g_Menu[client].view = view;
 	strcopy(g_Menu[client].filter, sizeof(g_Menu[].filter), filter);
 	g_Menu[client].page = page;
+	g_Menu[client].searching = search;
 	Titan_ResetLoading(client); // an older wait is over
 
 	char path[96];
@@ -110,7 +114,7 @@ static void Backpack_Retry(int client, any data)
 {
 	char filter[64];
 	strcopy(filter, sizeof(filter), g_Menu[client].filter);
-	Backpack_Open(client, g_Menu[client].view, filter, g_Menu[client].page);
+	Backpack_Open(client, g_Menu[client].view, filter, g_Menu[client].page, g_Menu[client].searching);
 }
 
 /** A backpack page read for a waiting player (InvCache_OnPage). */
@@ -160,6 +164,10 @@ void Backpack_OnPageRefreshed(int client)
 /** Build and show one list page. */
 static void Backpack_Display(int client, JSONObject obj)
 {
+	if (Backpack_Settle(client, obj))
+	{
+		return;
+	}
 	int sig;
 	Menu menu = Backpack_Build(client, obj, sig);
 	Backpack_Show(client, menu, sig);
@@ -167,6 +175,10 @@ static void Backpack_Display(int client, JSONObject obj)
 
 static void Backpack_Show(int client, Menu menu, int sig)
 {
+	if (g_Menu[client].listPosition >= menu.ItemCount)
+	{
+		g_Menu[client].listPosition = (menu.ItemCount - 1) / BACKPACK_ROWS_ON_SCREEN * BACKPACK_ROWS_ON_SCREEN;
+	}
 	menu.DisplayAt(client, g_Menu[client].listPosition, MENU_TIME_FOREVER);
 	// After DisplayAt: the list it replaces is cancelled inside the call.
 	g_Menu[client].listOpen = true;
@@ -194,7 +206,14 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		}
 		case View_Chests:
 		{
-			Titan_MenuTitle(menu, "Backpack -> Chests\n \n");
+			if (g_Menu[client].filter[0] != '\0')
+			{
+				Titan_MenuTitle(menu, "Backpack -> Chests -> \"" ... FIT_NAME ... "\"\n \n", g_Menu[client].filter);
+			}
+			else
+			{
+				Titan_MenuTitle(menu, "Backpack -> Chests\n \n");
+			}
 			menu.AddItem("#web", "[Web UI: Chests]");
 		}
 		case View_Unusual:
@@ -207,9 +226,17 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		}
 		default:
 		{
-			char shown[64];
-			Categories_Name(g_Menu[client].filter, shown, sizeof(shown));
-			Titan_MenuTitle(menu, "Backpack -> %s\n \n", shown);
+			char shown[64], type[64], find[64];
+			InvCache_SplitFilter(g_Menu[client].filter, type, sizeof(type), find, sizeof(find));
+			Categories_Name(type, shown, sizeof(shown));
+			if (find[0] != '\0')
+			{
+				Titan_MenuTitle(menu, "Backpack -> %s -> \"" ... FIT_NAME ... "\"\n \n", shown, find);
+			}
+			else
+			{
+				Titan_MenuTitle(menu, "Backpack -> %s\n \n", shown);
+			}
 		}
 	}
 	if (g_Menu[client].view == View_Type && g_Menu[client].fromLoadout)
@@ -297,10 +324,12 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	}
 	else if (StrEqual(info, "#type"))
 	{
+		g_Menu[client].typePosition = 0;
 		Backpack_TypePicker(client);
 	}
 	else if (StrEqual(info, "#rarity"))
 	{
+		g_Menu[client].rarityPosition = 0;
 		Backpack_RarityPicker(client);
 	}
 	else if (StrEqual(info, "#unusual"))
@@ -336,6 +365,7 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	}
 	else if (StrEqual(info, "#more"))
 	{
+		g_Menu[client].listPosition = 0;
 		Backpack_Open(client, g_Menu[client].view, g_Menu[client].filter, g_Menu[client].page + 1);
 	}
 	else
@@ -348,6 +378,19 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 
 static void Backpack_Back(int client)
 {
+	if (g_Menu[client].page > 1)
+	{
+		g_Menu[client].listPosition = BACKPACK_LAST_SCREEN;
+		Backpack_Open(client, g_Menu[client].view, g_Menu[client].filter, g_Menu[client].page - 1);
+		return;
+	}
+	char find[64], whole[64];
+	Backpack_Find(client, find, sizeof(find), whole, sizeof(whole));
+	if (find[0] != '\0')
+	{
+		Backpack_OpenWhole(client); // the list the search was made in
+		return;
+	}
 	switch (g_Menu[client].view)
 	{
 		case View_All, View_Chests:
@@ -391,5 +434,5 @@ void Backpack_ProcessPrevious(int client)
 	}
 	char filter[64];
 	strcopy(filter, sizeof(filter), g_Menu[client].filter);
-	Backpack_Open(client, g_Menu[client].view, filter);
+	Backpack_Open(client, g_Menu[client].view, filter, g_Menu[client].page);
 }

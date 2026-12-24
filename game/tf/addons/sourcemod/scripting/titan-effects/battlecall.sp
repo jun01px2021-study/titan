@@ -37,22 +37,15 @@ static int BattleCall_RandomSlot(int client)
 	return count > 0 ? slots[GetRandomInt(0, count - 1)] : 0;
 }
 
-static bool BattleCall_Any(int client)
-{
-	for (int i = 0; i < EFFECT_SLOTS; i++)
-	{
-		if (g_sBattleCall[client][i][0] != '\0')
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
 public Action Command_BattleCalls(int client, int args)
 {
-	if (!Effects_IsHuman(client) || !BattleCall_Any(client))
+	if (!Effects_IsHuman(client))
 	{
+		return Plugin_Handled;
+	}
+	if (!SlotMenu_Any(g_sBattleCall[client]))
+	{
+		PrintToChat(client, "%s You have no battle cry equipped. Equip one with !loadout.", CHAT_TAG);
 		return Plugin_Handled;
 	}
 	if (args > 0)
@@ -66,7 +59,7 @@ public Action Command_BattleCalls(int client, int args)
 		}
 		else
 		{
-			PrintToChat(client, "%s Please use a number from 1 to 8 to indicate the battle cry slot you want to use.", CHAT_TAG);
+			PrintToChat(client, "%s Please use a number from 1 to 8 to indicate the battle cry slot you want to use, for example !bc 1.", CHAT_TAG);
 		}
 		return Plugin_Handled;
 	}
@@ -74,28 +67,19 @@ public Action Command_BattleCalls(int client, int args)
 	return Plugin_Handled;
 }
 
-void BattleCall_Menu(int client)
+/** Nothing equipped opens nothing: every "voicemenu 2 1" comes here too, with a shorter `time`. */
+void BattleCall_Menu(int client, int time = SLOTMENU_TIME)
 {
-	if (!BattleCall_Any(client))
+	if (!SlotMenu_Any(g_sBattleCall[client]))
 	{
 		return;
 	}
-	Panel panel = new Panel();
 	bool alive = IsPlayerAlive(client);
-	for (int i = 0; i < EFFECT_SLOTS; i++)
-	{
-		if (g_sBattleCall[client][i][0] != '\0')
-		{
-			panel.DrawItem(g_sBattleCallLabel[client][i], alive ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-		}
-		else
-		{
-			panel.DrawItem("", ITEMDRAW_DISABLED);
-		}
-	}
+	Panel panel = SlotMenu_Panel("Battle Cries", g_sBattleCall[client], g_sBattleCallLabel[client], alive);
+	panel.CurrentKey = SLOTMENU_KEY_MORE;
 	panel.DrawItem("Random", alive ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	panel.DrawItem("Battle Cry: Cancel", ITEMDRAW_CONTROL);
-	panel.Send(client, BattleCall_MenuHandler, 5);
+	TitanMenu_PageEnd(panel, false, false);
+	panel.Send(client, BattleCall_MenuHandler, time);
 	delete panel;
 }
 
@@ -110,7 +94,7 @@ public int BattleCall_MenuHandler(Menu menu, MenuAction action, int client, int 
 		BattleCall_Play(client, item);
 		BattleCall_Menu(client);
 	}
-	else if (item == EFFECT_SLOTS + 1)
+	else if (item == SLOTMENU_KEY_MORE)
 	{
 		BattleCall_Play(client, BattleCall_RandomSlot(client));
 		BattleCall_Menu(client);

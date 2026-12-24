@@ -17,6 +17,9 @@ ConVar g_cvActionTauntDelay;
 
 int g_iLastTauntTime[MAXPLAYERS + 1][2];
 
+/** !pose opened the menus, so !taunt is a list inside the poser and not the other way round. */
+bool g_bPoseFirst[MAXPLAYERS + 1];
+
 /** !taunt taunts on this map: started, and refused by the game (one log line at map end). */
 static int g_iTauntsPlayed;
 static int g_iTauntsRefused;
@@ -27,8 +30,8 @@ void Taunt_Init()
 	g_cvTauntDelay = CreateConVar("sm_taunt_primary", "2", "Delay after normal taunts (-1 never allow)", _, true, -1.0);
 	g_cvActionTauntDelay = CreateConVar("sm_taunt_action", "2", "Delay after action taunts (-1 never allow)", _, true, -1.0);
 
-	RegConsoleCmd("sm_taunt", Command_TauntMenu, "Open the taunt menu");
-	RegConsoleCmd("sm_taunts", Command_TauntMenu, "Open the taunt menu");
+	RegConsoleCmd("sm_taunt", Command_TauntMenu, "Open the taunt menu, or play a taunt: sm_taunt [name]");
+	RegConsoleCmd("sm_taunts", Command_TauntMenu, "Open the taunt menu, or play a taunt: sm_taunt [name]");
 
 	AddCommandListener(Command_InterceptTaunt, "sm_taunt");
 	AddCommandListener(Command_InterceptTaunt, "sm_taunts");
@@ -106,7 +109,12 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 
 public Action Command_TauntMenu(int client, int args)
 {
-	if (Cosmetics_IsHuman(client) && !(args == 1 && Taunt_PlayById(client, GetCmdArgInt(1))))
+	if (!Cosmetics_IsHuman(client) || (args == 1 && Taunt_PlayById(client, GetCmdArgInt(1))))
+	{
+		return Plugin_Handled;
+	}
+	g_bPoseFirst[client] = false;
+	if (!Taunt_Search(client))
 	{
 		Taunt_Menu(client, 0);
 	}
@@ -145,14 +153,8 @@ void Taunt_Menu(int client, int position)
 			menu.AddItem(id, g_sTauntNames[i]);
 		}
 	}
-	if (position > 0)
-	{
-		menu.DisplayAt(client, position, MENU_TIME_FOREVER);
-	}
-	else
-	{
-		menu.Display(client, MENU_TIME_FOREVER);
-	}
+	menu.ExitBackButton = g_bPoseFirst[client];
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
 public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
@@ -160,6 +162,10 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		Pose_Menu(client, 0);
 	}
 	else if (action == MenuAction_Select)
 	{

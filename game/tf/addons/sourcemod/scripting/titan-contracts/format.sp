@@ -227,3 +227,28 @@ void Format_Clip(const char[] text, char[] out, int maxlen, int limit)
 	strcopy(out, cut + 1 < maxlen ? cut + 1 : maxlen, text);
 	StrCat(out, maxlen, "...");
 }
+
+/** "★★ [S] Rocket Rumble x2": one list line of TITAN_MENU_WIDTH. */
+void Format_OfferLine(JSONObject row, char[] out, int maxlen)
+{
+	char name[96], fit[64], stars[32], rank[24], stamp[8], head[16], tail[16];
+	row.GetString("name", name, sizeof(name));
+	TitanAPI_SanitizeRemoteText(name, sizeof(name));
+	int level = row.GetInt("level");
+	Objective_Stars(level, stars, sizeof(stars));
+	head[0] = '\0';
+	if (Format_Rank(row, rank, sizeof(rank), stamp, sizeof(stamp)))
+	{
+		FormatEx(head, sizeof(head), "[%s] ", stamp);
+	}
+	tail[0] = '\0';
+	int available = row.GetInt("available");
+	if (available > 1)
+	{
+		FormatEx(tail, sizeof(tail), " x%d", available);
+	}
+	// The stars are three bytes each: count them, not their bytes.
+	int width = TITAN_MENU_WIDTH - (level > 10 ? 10 : level) - 1 - strlen(head) - strlen(tail);
+	TitanMenu_Fit(fit, sizeof(fit), name, width < 12 ? 12 : width);
+	FormatEx(out, maxlen, "%s %s%s%s", stars, head, fit, tail);
+}

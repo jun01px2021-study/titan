@@ -137,7 +137,8 @@ public Action Command_TypeShortcut(int client, int args)
 	}
 	if (s_Commands.GetString(command, type, sizeof(type)))
 	{
-		Backpack_Open(client, View_Type, type);
+		Backpack_LeaveLoadout(client);
+		Backpack_OpenTyped(client, args, View_Type, type); // "!em dance"
 	}
 	return Plugin_Handled;
 }

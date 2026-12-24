@@ -15,6 +15,8 @@
 
 static int s_iPage[MAXPLAYERS + 1] = { GROUPMENU_CLOSED, ... }; // or the slot of the open page
 static float s_fAskedAt[MAXPLAYERS + 1];
+/** First row of the page of the list the player is on, also while they only turn pages (#1915). */
+static int s_iListFirst[MAXPLAYERS + 1];
 
 static void GroupMenu_Ask(int client)
 {
@@ -47,11 +49,20 @@ void GroupMenu_OnUpdated(int client)
 
 void GroupMenu_Show(int client)
 {
+	s_iListFirst[client] = 0;
 	GroupMenu_Ask(client);
 	GroupMenu_DrawList(client);
 }
 
-static void GroupMenu_Scope(int slot, char[] out, int maxlen)
+/** One contract's page, from a search (search.sp). */
+void GroupMenu_Open(int client, int slot)
+{
+	s_iListFirst[client] = 0;
+	GroupMenu_Ask(client);
+	GroupMenu_DrawPage(client, slot);
+}
+
+void GroupMenu_Scope(int slot, char[] out, int maxlen)
 {
 	switch (g_Group[slot].scope)
 	{
@@ -72,7 +83,7 @@ static bool GroupMenu_InGroup(int client, int slot)
 }
 
 /** "Server: Eliminate Op.. 320/500": one list line of TITAN_MENU_WIDTH. */
-static void GroupMenu_Line(int client, int slot, char[] out, int maxlen)
+void GroupMenu_Line(int client, int slot, char[] out, int maxlen)
 {
 	char have[16], goal[16], count[40], scope[16], name[QUEST_DESC_LEN];
 	QL_Number(Group_Total(client, slot), have, sizeof(have));
@@ -91,7 +102,7 @@ static void GroupMenu_Line(int client, int slot, char[] out, int maxlen)
 static void GroupMenu_DrawList(int client)
 {
 	Group_CheckDay();
-	Menu menu = new Menu(GroupMenu_ListHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
+	Menu menu = new Menu(GroupMenu_ListHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End | MenuAction_DisplayItem);
 	TitanMenu_SetTitle(menu, GROUPMENU_PATH, "Filled together.\nEveryone who adds enough is paid.");
 	char text[128], info[8];
 	for (int slot = 0; slot < Group_Count(); slot++)
@@ -106,7 +117,7 @@ static void GroupMenu_DrawList(int client)
 	}
 	menu.ExitBackButton = true;
 	// Display closes the page before it (its Cancel marks it closed), so this comes after.
-	bool shown = menu.Display(client, MENU_TIME_FOREVER);
+	bool shown = menu.DisplayAt(client, Menu_FirstRow(menu, s_iListFirst[client]), MENU_TIME_FOREVER);
 	s_iPage[client] = shown ? GROUPMENU_LIST : GROUPMENU_CLOSED;
 }
 
@@ -116,9 +127,18 @@ public int GroupMenu_ListHandler(Menu menu, MenuAction action, int client, int i
 	{
 		delete menu;
 	}
+	else if (action == MenuAction_DisplayItem)
+	{
+		// Called for each row that is drawn: a row outside the page starts another one.
+		if (item < s_iListFirst[client] || item >= s_iListFirst[client] + TITAN_MENU_PAGE_ITEMS)
+		{
+			s_iListFirst[client] = item;
+		}
+	}
 	else if (action == MenuAction_Select)
 	{
 		s_iPage[client] = GROUPMENU_CLOSED;
+		s_iListFirst[client] = menu.Selection;
 		char info[8];
 		menu.GetItem(item, info, sizeof(info));
 		GroupMenu_DrawPage(client, StringToInt(info));
@@ -235,7 +255,10 @@ public int GroupMenu_PageHandler(Menu menu, MenuAction action, int client, int i
 		s_iPage[client] = GROUPMENU_CLOSED;
 		if (item == MenuCancel_ExitBack)
 		{
-			GroupMenu_DrawList(client);
+			if (!Search_Back(client))
+			{
+				GroupMenu_DrawList(client);
+			}
 		}
 	}
 	return 0;

@@ -1,6 +1,8 @@
 // titan-chat: in-game bug reports (legacy titan/report.sp, rows 112–114).
-// !report → category menu → !reportmsg <text> → immediate `support.report`;
-// the server creates the ticket + report and answers with the ticket URL.
+// !report → category menu → !reportmsg <text> → immediate `support.report`.
+// Text after !report (or !reportmsg before a category is picked) is kept and
+// sent when the category is picked. The server creates the ticket + report and
+// answers with the ticket URL.
 
 static const char g_sReportReasons[][] =
 {
@@ -13,15 +15,18 @@ static const char g_sReportReasons[][] =
 	"Other"
 };
 
+#define REPORT_TEXT_LEN 512
+
 static char g_sReportCategory[MAXPLAYERS + 1][32];
+static char g_sReportText[MAXPLAYERS + 1][REPORT_TEXT_LEN]; // typed before the category was picked
 
 void Report_Init()
 {
-	RegConsoleCmd("sm_r", Command_Report, "Report a bug");
-	RegConsoleCmd("sm_rep", Command_Report, "Report a bug");
-	RegConsoleCmd("sm_report", Command_Report, "Report a bug");
-	RegConsoleCmd("sm_reports", Command_Report, "Report a bug");
-	RegConsoleCmd("sm_reportmsg", Command_ReportMessage, "Explain the bug you reported");
+	RegConsoleCmd("sm_r", Command_Report, "Report a bug: sm_report [what is wrong]");
+	RegConsoleCmd("sm_rep", Command_Report, "Report a bug: sm_report [what is wrong]");
+	RegConsoleCmd("sm_report", Command_Report, "Report a bug: sm_report [what is wrong]");
+	RegConsoleCmd("sm_reports", Command_Report, "Report a bug: sm_report [what is wrong]");
+	RegConsoleCmd("sm_reportmsg", Command_ReportMessage, "Explain the bug you reported: sm_reportmsg <text>");
 	HookEvent("mvm_begin_wave", Event_ReportAnnounce, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_ReportAnnounce, EventHookMode_PostNoCopy);
 	// A lost wave too (titantf/titan#603): that is when /voterestart and /wave help most.
@@ -31,6 +36,7 @@ void Report_Init()
 void Report_OnDisconnect(int client)
 {
 	g_sReportCategory[client][0] = '\0';
+	g_sReportText[client][0] = '\0';
 }
 
 public void Event_ReportAnnounce(Event event, const char[] name, bool dontBroadcast)
@@ -50,18 +56,31 @@ public void Event_ReportAnnounce(Event event, const char[] name, bool dontBroadc
 
 public Action Command_Report(int client, int args)
 {
-	if (!Chat_IsHuman(client))
+	if (Chat_IsHuman(client))
 	{
-		return Plugin_Handled;
+		Report_ReadText(g_sReportText[client], sizeof(g_sReportText[]));
+		Report_Menu(client);
 	}
+	return Plugin_Handled;
+}
+
+static void Report_ReadText(char[] text, int maxlen)
+{
+	GetCmdArgString(text, maxlen);
+	StripQuotes(text);
+	TrimString(text);
+	Chat_StripColorBytes(text);
+}
+
+static void Report_Menu(int client)
+{
 	Menu menu = new Menu(Menu_Report);
-	Titan_MenuTitle(menu, "Report\n \n");
+	Titan_MenuTitle(menu, g_sReportText[client][0] != '\0' ? "Report\nPick what it is about to send it" : "Report");
 	for (int i = 0; i < sizeof(g_sReportReasons); i++)
 	{
 		menu.AddItem(g_sReportReasons[i], g_sReportReasons[i]);
 	}
 	menu.Display(client, MENU_TIME_FOREVER);
-	return Plugin_Handled;
 }
 
 public int Menu_Report(Menu menu, MenuAction action, int client, int item)
@@ -69,8 +88,13 @@ public int Menu_Report(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_Select)
 	{
 		menu.GetItem(item, g_sReportCategory[client], sizeof(g_sReportCategory[]));
-		Chat_Reply(client, "Type %s!reportmsg *explanation*%s to explain what went wrong and complete the report. Please provide as much detail as possible.",
-			C_BLUE, C_WHITE);
+		if (g_sReportText[client][0] != '\0')
+		{
+			Report_Send(client, g_sReportText[client]);
+			return 0;
+		}
+		Chat_Reply(client, "Type %s!reportmsg%s and what went wrong to send the report, for example %s!reportmsg The bomb is stuck%s. Please give as much detail as possible.",
+			C_BLUE, C_WHITE, C_BLUE, C_WHITE);
 	}
 	else if (action == MenuAction_End)
 	{
@@ -96,25 +120,30 @@ public Action Command_ReportMessage(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	char message[REPORT_TEXT_LEN];
+	Report_ReadText(message, sizeof(message));
 	if (g_sReportCategory[client][0] == '\0')
 	{
-		Command_Report(client, 0);
+		strcopy(g_sReportText[client], sizeof(g_sReportText[]), message);
+		Report_Menu(client);
 		return Plugin_Handled;
 	}
-	char message[512];
-	GetCmdArgString(message, sizeof(message));
-	StripQuotes(message);
-	TrimString(message);
-	Chat_StripColorBytes(message);
 	if (message[0] == '\0')
 	{
-		Chat_Reply(client, "Your report message cannot be empty.");
+		Chat_Reply(client, "Type what went wrong after the command, for example %s!reportmsg The bomb is stuck%s.", C_BLUE, C_WHITE);
 		return Plugin_Handled;
 	}
+	Report_Send(client, message);
+	return Plugin_Handled;
+}
+
+/** Sends `message` under the category the player picked; both are kept when it cannot be sent now. */
+static void Report_Send(int client, const char[] message)
+{
 	if (!g_bApi)
 	{
 		Chat_Reply(client, "Service temporarily unavailable. Please try again later.");
-		return Plugin_Handled;
+		return;
 	}
 	char map[128];
 	GetCurrentMap(map, sizeof(map));
@@ -129,9 +158,9 @@ public Action Command_ReportMessage(int client, int args)
 	if (queued)
 	{
 		g_sReportCategory[client][0] = '\0';
+		g_sReportText[client][0] = '\0';
 		Chat_Reply(client, "Your report has been submitted. Thank you for your feedback.");
 	}
-	return Plugin_Handled;
 }
 
 public void OnReportResult(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any userid)

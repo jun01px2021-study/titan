@@ -18,7 +18,7 @@ void Mods_MenuInit()
 {
 	g_cvModsVote = CreateConVar("titan_mvm_mods_vote", "1", "Defenders may vote a run modifier on or off (sm_mvmmod); admins set them without a vote", _, true, 0.0, true, 1.0);
 	g_cvModsVotePercent = CreateConVar("titan_mvm_mods_vote_percent", "0.5", "A run modifier vote passes with more than this share of yes votes, of every defender who could vote", _, true, 0.0, true, 1.0);
-	RegConsoleCmd("sm_mvmmod", Command_MvmMod, "MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)");
+	RegConsoleCmd("sm_mvmmod", Command_MvmMod, "Vote a run modifier on or off between waves (Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns; at once for admins): sm_mvmmod [glass|gravity|bloodlust|hardcore|norespawns] [on|off]");
 }
 
 static bool Mods_IsAdmin(int client)
@@ -46,6 +46,24 @@ static void Mods_Refusal(int client, char[] out, int maxlen)
 	{
 		strcopy(out, maxlen, "Run modifier votes are off on this server.");
 	}
+}
+
+/** Argument `arg` of a command as "on" or "1", "off" or "0"; false (and `on` as it was) for another word. */
+bool Mods_OnOffArg(int arg, bool &on)
+{
+	char word[8];
+	GetCmdArg(arg, word, sizeof(word));
+	if (StrEqual(word, "on", false) || StrEqual(word, "1"))
+	{
+		on = true;
+		return true;
+	}
+	if (StrEqual(word, "off", false) || StrEqual(word, "0"))
+	{
+		on = false;
+		return true;
+	}
+	return false;
 }
 
 public Action Command_MvmMod(int client, int args)
@@ -80,10 +98,11 @@ public Action Command_MvmMod(int client, int args)
 		return Plugin_Handled;
 	}
 	bool on = !Mods_Has(mod);
-	if (args >= 2)
+	if (args >= 2 && !Mods_OnOffArg(2, on))
 	{
-		GetCmdArg(2, word, sizeof(word));
-		on = StrEqual(word, "on", false) || StrEqual(word, "1");
+		FormatEx(why, sizeof(why), "Type %smvmmod %s on, or off.", client == 0 ? "sm_" : "!", word);
+		Mods_Reply(client, why);
+		return Plugin_Handled;
 	}
 	Mods_Ask(client, mod, on);
 	return Plugin_Handled;

@@ -162,7 +162,7 @@ char g_sTips[][] =
 	"%PLAYERS%",
 	"Titan+ unlocks perks like a custom chat tag and trails. Type `/plus` or visit `titan.tf/plus`.",
 	"Titan+ members set a chat tag with `/tag` and its colour with `/tcolor`.",
-	"{{cmd:sm_pcolor}}Titan+ members pick the colour of their chat prefix with `/pcolor (hex)`. `/pcolor` alone resets it.",
+	"{{cmd:sm_pcolor}}Titan+ members pick the colour of their chat prefix with `/pcolor (hex)`. `/pcolor reset` gives it its own colours again.",
 	"{{cmd:sm_chatrainbow}}Titan+ members type `/chatrainbow` for rainbow colours in their chat tag, name or messages.",
 	"Want a clean, minimal HUD? Titan Launcher installs mysthud for you. Type `/launcher` to get it.",
 	"{{cmd:sm_drops}}Type `/drops` to see what players found on our servers.",

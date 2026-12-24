@@ -1,7 +1,8 @@
 // titan-plus: the lost trails menu (sm_lt / sm_lost / sm_losttrail /
 // sm_losttrails): pick a point, then a hat or taunt effect group and a
 // particle, open the presets (lost_presets.sp), or copy another player's
-// trails. The trails themselves (spawn, remove, the values) are in lost.sp.
+// trails. Text after the command searches the effects (lost_search.sp). The
+// trails themselves (spawn, remove, the values) are in lost.sp.
 //
 // The menu is for everyone (#1817). What needs Titan+ (the taunt effects and
 // the special point) is in it with "(Titan+)" behind the name, as in !pets
@@ -35,9 +36,19 @@ bool Lost_Refuse(int client, int point, const char[] value, const char[] name)
 
 public Action Command_LostTrails(int client, int args)
 {
+	if (Lost_Ready(client) && (args < 1 || !LostSearch_Command(client)))
+	{
+		Lost_Menu(client);
+	}
+	return Plugin_Handled;
+}
+
+/** The points, from row `first`: Back returns to the page the player left. */
+void Lost_Menu(int client, int first = 0)
+{
 	if (!Lost_Ready(client))
 	{
-		return Plugin_Handled;
+		return;
 	}
 	Menu menu = new Menu(Menu_LostTrails);
 	Titan_MenuTitle(menu, "Lost Trails\n \n");
@@ -49,7 +60,7 @@ public Action Command_LostTrails(int client, int args)
 		Format(text, sizeof(text), "%s (%s)", g_sLostLabels[i], name);
 		// A saved taunt effect that does not show without Titan+ is marked too.
 		bool open = plus || (i < LOST_POINTS - 1 && Lost_MayWear(client, i, g_sLost[client][i]));
-		RoleMenu_Label(label, sizeof(label), text, GROUP_PLUS, open);
+		RoleMenu_Label(label, sizeof(label), text, GROUP_PLUS, open, false, TITAN_MENU_WIDTH);
 		IntToString(i, id, sizeof(id));
 		menu.AddItem(id, label);
 	}
@@ -59,8 +70,7 @@ public Action Command_LostTrails(int client, int args)
 	menu.AddItem("presets", label);
 	menu.AddItem("copy", "Copy");
 	menu.ExitBackButton = true;   // back to the Titan+ menu (menu.sp)
-	menu.Display(client, MENU_TIME_FOREVER);
-	return Plugin_Handled;
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
 public int Menu_LostTrails(Menu menu, MenuAction action, int client, int item)
@@ -80,6 +90,7 @@ public int Menu_LostTrails(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[8];
 		menu.GetItem(item, info, sizeof(info));
+		g_iLostMenuFirst[client] = menu.Selection;
 		if (StrEqual(info, "copy"))
 		{
 			Lost_CopyMenu(client);
@@ -157,7 +168,7 @@ void Lost_EffectsMenu(int client, int position)
 		{
 			bool selected = StrEqual(current, g_sLostSpecial[i]);
 			Format(info, sizeof(info), "%s:%s", g_sLostSpecial[i], g_sLostSpecialNames[i]);
-			RoleMenu_Label(label, sizeof(label), g_sLostSpecialNames[i], GROUP_PLUS, plus, selected);
+			RoleMenu_Label(label, sizeof(label), g_sLostSpecialNames[i], GROUP_PLUS, plus, selected, TITAN_MENU_WIDTH);
 			menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 		}
 	}
@@ -191,7 +202,7 @@ public int Menu_LostEffects(Menu menu, MenuAction action, int client, int item)
 	{
 		if (item == MenuCancel_ExitBack)
 		{
-			Command_LostTrails(client, 0);
+			Lost_Menu(client, g_iLostMenuFirst[client]);
 		}
 	}
 	else if (action == MenuAction_Select)
@@ -237,7 +248,7 @@ void Lost_ParticlesMenu(int client, int position)
 	{
 		bool selected = StrEqual(current, g_sLostParticles[i]);
 		Format(info, sizeof(info), "%s:%s", g_sLostParticles[i], g_sLostNames[i]);
-		RoleMenu_Label(label, sizeof(label), g_sLostNames[i], GROUP_PLUS, open, selected);
+		RoleMenu_Label(label, sizeof(label), g_sLostNames[i], GROUP_PLUS, open, selected, TITAN_MENU_WIDTH);
 		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	menu.ExitBackButton = true;
@@ -378,14 +389,15 @@ void Lost_CopyMenu(int client)
 	Menu menu = new Menu(Menu_LostCopy);
 	Titan_MenuTitle(menu, "Lost Trails -> Copy\n \n");
 	menu.AddItem("aim", ">> Looking at Player");
-	char id[16], name[MAX_NAME_LENGTH];
+	char id[16], name[MAX_NAME_LENGTH], label[MAX_NAME_LENGTH];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Plus_IsHuman(i) && i != client)
 		{
 			IntToString(GetClientUserId(i), id, sizeof(id));
 			GetClientName(i, name, sizeof(name));
-			menu.AddItem(id, name);
+			TitanMenu_Fit(label, sizeof(label), name);
+			menu.AddItem(id, label);
 		}
 	}
 	if (menu.ItemCount == 1)
@@ -406,7 +418,7 @@ public int Menu_LostCopy(Menu menu, MenuAction action, int client, int item)
 	{
 		if (item == MenuCancel_ExitBack)
 		{
-			Command_LostTrails(client, 0);
+			Lost_Menu(client, g_iLostMenuFirst[client]);
 		}
 	}
 	else if (action == MenuAction_Select)
@@ -436,14 +448,14 @@ void Lost_Copy(int client, int target)
 	if (left == LOST_PARTICLE_POINTS)
 	{
 		Plus_Reply(client, "%N wears only unusual taunt effects, which need Titan+. Get it at titan.tf/plus or type /plus.", target);
-		Command_LostTrails(client, 0);
+		Lost_Menu(client, g_iLostMenuFirst[client]);
 		return;
 	}
 	char steamId[24];
 	if (!TitanAPI_GetSteamId64(target, steamId, sizeof(steamId)))
 	{
 		Plus_Reply(client, "No valid player found.");
-		Command_LostTrails(client, 0);
+		Lost_Menu(client, g_iLostMenuFirst[client]);
 		return;
 	}
 	JSONObject payload = new JSONObject();
@@ -474,5 +486,5 @@ void Lost_Copy(int client, int target)
 	{
 		Plus_Reply(client, "The unusual taunt effects of %N were left out: they need Titan+.", target);
 	}
-	Command_LostTrails(client, 0);
+	Lost_Menu(client, g_iLostMenuFirst[client]);
 }

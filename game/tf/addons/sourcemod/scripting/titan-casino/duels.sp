@@ -67,12 +67,12 @@ void Duels_Init()
 	static const char coin[][] = { "sm_coin", "sm_coins", "sm_random", "sm_toss", "sm_flip", "sm_flips", "sm_flipc", "sm_flipcoin", "sm_coinf", "sm_coinflip" };
 	for (int i = 0; i < sizeof(coin); i++)
 	{
-		RegConsoleCmd(coin[i], Command_Coinflip, "Coinflip: flip for fun or start a duel");
+		RegConsoleCmd(coin[i], Command_Coinflip, "Coinflip: flip for fun or start a duel: sm_coinflip [coins]");
 	}
 	static const char rps[][] = { "sm_rps", "sm_rock", "sm_stone", "sm_paper", "sm_scissor", "sm_scissors" };
 	for (int i = 0; i < sizeof(rps); i++)
 	{
-		RegConsoleCmd(rps[i], Command_Rps, "Betrayal rock, paper, scissors");
+		RegConsoleCmd(rps[i], Command_Rps, "Betrayal rock, paper, scissors: sm_rps [coins]");
 	}
 	RegConsoleCmd("sm_coinbet", Command_CoinBet, "Start a coinflip duel for Lucky Coins: !coinbet <coins>");
 	RegConsoleCmd("sm_rpsbet", Command_RpsBet, "Start an rps duel for Lucky Coins: !rpsbet <coins>");

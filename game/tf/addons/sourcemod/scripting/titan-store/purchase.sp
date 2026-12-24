@@ -99,7 +99,7 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	{
 		Store_Hud(client, 2.0, "You do not have enough credits.");
 		Titan_PrintToChat(client, "You do not have enough credits.");
-		Menus_ShowMain(client);
+		Menus_Back(client);
 		TitanPerf_Log("buy", "cache", started);
 		return;
 	}
@@ -232,12 +232,12 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 	}
 }
 
-/** The shop again, unless the result came late. */
+/** The list the item was picked from, unless the result came late. */
 static void Purchase_BackToShop(int client, bool late)
 {
 	if (!late)
 	{
-		Menus_ShowMain(client);
+		Menus_Back(client);
 	}
 }
 
@@ -275,7 +275,7 @@ static void Purchase_Done(int client, JSONObject result, bool late)
 	delete ids;
 	if (inventoryId[0] == '\0')
 	{
-		Menus_ShowMain(client);
+		Menus_Back(client);
 		return;
 	}
 	Store_DisplayName(quality, name, display, sizeof(display));
@@ -318,7 +318,7 @@ public int Purchase_EquipHandler(Menu menu, MenuAction action, int client, int p
 		menu.GetItem(param, inventoryId, sizeof(inventoryId));
 		if (inventoryId[0] == '\0')
 		{
-			Menus_ShowMain(client);
+			Menus_Back(client);
 		}
 		else
 		{

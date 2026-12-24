@@ -4,17 +4,38 @@
 // One short line per contract (TITAN_MENU_WIDTH); the wrapped description,
 // progress and reward are on the contract's own page with track, replace and
 // report. Side contracts (solo, daily-capped extras) sit on this page too:
-// their list lives in titan-contracts ("sm_contracts side").
+// their list lives in titan-contracts ("sm_contracts side"). Text after the
+// command searches the contracts (search.sp).
 
 void Menu_Init()
 {
-	RegConsoleCmd("sm_mycontracts", Command_MyContracts, "Open your daily contracts.");
-	RegConsoleCmd("sm_q", Command_MyContracts, "Open your daily contracts.");
-	RegConsoleCmd("sm_quest", Command_MyContracts, "Open your daily contracts.");
-	RegConsoleCmd("sm_quests", Command_MyContracts, "Open your daily contracts.");
+	RegConsoleCmd("sm_mycontracts", Command_MyContracts, "Open your daily contracts, or find one: sm_quests [name]");
+	RegConsoleCmd("sm_q", Command_MyContracts, "Open your daily contracts, or find one: sm_quests [name]");
+	RegConsoleCmd("sm_quest", Command_MyContracts, "Open your daily contracts, or find one: sm_quests [name]");
+	RegConsoleCmd("sm_quests", Command_MyContracts, "Open your daily contracts, or find one: sm_quests [name]");
 }
 
 #define MENU_PATH "Contracts -> Daily contracts"
+
+/** First row of the page of the list the player was on (#1915). */
+static int s_iFirst[MAXPLAYERS + 1];
+
+/** The next list opens on page 1 again: a command, or another player. */
+void Menu_ResetPage(int client)
+{
+	s_iFirst[client] = 0;
+}
+
+/** `first` as a row this menu has: the list can be shorter than when the page was left. */
+int Menu_FirstRow(Menu menu, int first)
+{
+	int last = menu.ItemCount - 1;
+	if (last < 0 || first < 0)
+	{
+		return 0;
+	}
+	return first <= last ? first : last / TITAN_MENU_PAGE_ITEMS * TITAN_MENU_PAGE_ITEMS;
+}
 
 /** From the quest slots in memory (the `quests` snapshot section): no request (#41). */
 public Action Command_MyContracts(int client, int args)
@@ -22,7 +43,19 @@ public Action Command_MyContracts(int client, int args)
 	if (QL_IsHuman(client))
 	{
 		float started = GetEngineTime();
-		Menu_ShowQuests(client);
+		Menu_ResetPage(client);
+		char typed[TITAN_SEARCH_LEN];
+		GetCmdArgString(typed, sizeof(typed));
+		StripQuotes(typed);
+		TrimString(typed);
+		if (typed[0] != '\0')
+		{
+			Search_Open(client, typed);
+		}
+		else
+		{
+			Menu_ShowQuests(client);
+		}
 		TitanPerf_Log("quest", "cache", started);
 	}
 	return Plugin_Handled;
@@ -93,7 +126,7 @@ static void Menu_ShortLeft(int index, char[] out, int maxlen)
 }
 
 /** "★ Kill 10 robots as Heavy 3/10 · 5h": one list line of TITAN_MENU_WIDTH. */
-static void Menu_QuestLine(int index, char[] out, int maxlen)
+void Menu_QuestLine(int index, char[] out, int maxlen)
 {
 	char progress[16], goal[16], left[16], count[56], name[QUEST_DESC_LEN];
 	QL_Number(g_Quest[index].progress, progress, sizeof(progress));
@@ -118,14 +151,24 @@ static void Menu_Back(int client)
 	}
 }
 
-static bool Menu_Ready(int client)
+bool Menu_Ready(int client)
 {
 	return g_bLoaded[client];
+}
+
+/** Back from a contract: the hits of a search it was opened from, else the list. */
+void Menu_BackToList(int client)
+{
+	if (!Search_Back(client))
+	{
+		Menu_ShowQuests(client);
+	}
 }
 
 /** The list; right after joining the loading panel first, until the contracts are here (#1703). */
 void Menu_ShowQuests(int client)
 {
+	Search_Reset(client);
 	Titan_LoadingUntil(client, Menu_Ready, Menu_DrawQuests, 0, "Loading daily contracts");
 }
 
@@ -177,7 +220,7 @@ static void Menu_DrawQuests(int client, any data)
 	menu.AddItem("web", "Open on titan.tf");
 
 	menu.ExitBackButton = CommandExists("sm_contracts") || CommandExists("sm_today");
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Menu_FirstRow(menu, s_iFirst[client]), MENU_TIME_FOREVER);
 }
 
 public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item)
@@ -188,6 +231,7 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 	}
 	else if (action == MenuAction_Select)
 	{
+		s_iFirst[client] = menu.Selection;
 		char info[16];
 		menu.GetItem(item, info, sizeof(info));
 		if (StrEqual(info, "web"))
@@ -222,7 +266,7 @@ void Menu_ShowActions(int client, int slot)
 	int index = Quest_Index(client, slot);
 	if (slot < 0 || slot >= QUESTS_MAX || !g_Quest[index].used)
 	{
-		Menu_ShowQuests(client);
+		Menu_BackToList(client);
 		return;
 	}
 	char about[384], reward[64], progress[16], goal[16], extra[160];
@@ -283,12 +327,12 @@ public int Menu_ActionsHandler(Menu menu, MenuAction action, int client, int ite
 			}
 			case 'r': Menu_ShowReplaceConfirm(client, slot);
 			case 'x': Actions_BeginReport(client, slot);
-			default: Menu_ShowQuests(client);
+			default: Menu_BackToList(client);
 		}
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
-		Menu_ShowQuests(client);
+		Menu_BackToList(client);
 	}
 	return 0;
 }
@@ -298,7 +342,7 @@ static void Menu_ShowReplaceConfirm(int client, int slot)
 	if (!Actions_CanReplace(client))
 	{
 		Actions_PrintCooldown(client);
-		Menu_ShowQuests(client);
+		Menu_BackToList(client);
 		return;
 	}
 	char info[8];
@@ -327,7 +371,7 @@ public int Menu_ReplaceConfirmHandler(Menu menu, MenuAction action, int client, 
 		else
 		{
 			Titan_PrintToChat(client, "Contract replacement cancelled.");
-			Menu_ShowQuests(client);
+			Menu_BackToList(client);
 		}
 	}
 	return 0;
@@ -338,7 +382,7 @@ static void Menu_ShowReplaceGamemode(int client, int slot)
 	if (!Actions_CanReplace(client))
 	{
 		Actions_PrintCooldown(client);
-		Menu_ShowQuests(client);
+		Menu_BackToList(client);
 		return;
 	}
 	char info[8];

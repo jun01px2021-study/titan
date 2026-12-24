@@ -6,42 +6,18 @@
 
 void HudColor_Init()
 {
-	RegConsoleCmd("sm_th", Command_TargetHudColor, "Set your Titan+ target HUD colour (hex)");
-	RegConsoleCmd("sm_targethud", Command_TargetHudColor, "Set your Titan+ target HUD colour (hex)");
-	RegConsoleCmd("sm_hudcolor", Command_TargetHudColor, "Set your Titan+ target HUD colour (hex)");
-}
-
-/** A legacy colour (`Plus_IsHex`: up to 6 digits, "" resets) or 8 digits RRGGBBAA. */
-bool HudColor_IsValid(const char[] hex)
-{
-	if (strlen(hex) != 8)
-	{
-		return Plus_IsHex(hex);
-	}
-	char rgb[8];
-	strcopy(rgb, 7, hex);
-	return Plus_IsHex(rgb) && Plus_IsHex(hex[6]);
+	RegConsoleCmd("sm_th", Command_TargetHudColor, "Set your Titan+ target HUD colour: sm_hudcolor <hex or reset>");
+	RegConsoleCmd("sm_targethud", Command_TargetHudColor, "Set your Titan+ target HUD colour: sm_hudcolor <hex or reset>");
+	RegConsoleCmd("sm_hudcolor", Command_TargetHudColor, "Set your Titan+ target HUD colour: sm_hudcolor <hex or reset>");
 }
 
 public Action Command_TargetHudColor(int client, int args)
 {
-	if (!Plus_Require(client))
-	{
-		return Plugin_Handled;
-	}
-	char hex[PLUS_HUD_MAX];
-	GetCmdArgString(hex, sizeof(hex));
-	TrimString(hex);
-	if (!HudColor_IsValid(hex))
-	{
-		Plus_Reply(client, "The hex value you have provided is invalid. Use RRGGBB, or RRGGBBAA to set the opacity.");
-		return Plugin_Handled;
-	}
-	HudColor_Set(client, hex);
+	Color_Command(client, PlusColor_Hud);
 	return Plugin_Handled;
 }
 
-/** `hex` is checked by the caller (HudColor_IsValid). */
+/** `hex` is checked by the caller (Color_Read); "" is the default colour. */
 void HudColor_Set(int client, const char[] hex)
 {
 	if (!Plus_SetString(client, "hudColor", hex, "targetHudColor"))

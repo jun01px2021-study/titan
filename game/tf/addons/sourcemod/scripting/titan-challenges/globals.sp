@@ -7,6 +7,10 @@
 #define CHALLENGES_VIEW_PINNED 1
 #define CHALLENGES_VIEW_LOCAL 2
 #define CHALLENGES_VIEW_SET 3
+#define CHALLENGES_VIEW_SEARCH 4
+#define CHALLENGES_VIEW_CATEGORIES 5
+#define CHALLENGES_VIEW_SETS 6
+#define CHALLENGES_VIEWS 7
 
 #define SND_CHALLENGE_TICK "ui/quest_status_tick_novice.wav"
 #define SND_CHALLENGE_COMPLETE "ui/quest_status_tick_novice_complete.wav"
@@ -57,6 +61,8 @@ float g_fRoundStart;
 
 // menu navigation (legacy g_iChallenges_Current*)
 int g_iView[MAXPLAYERS + 1];
+/** First row of the page the player was on, for each list: Back shows it again (titantf/titan#1915). */
+int g_iViewFirst[MAXPLAYERS + 1][CHALLENGES_VIEWS];
 char g_sViewCategory[MAXPLAYERS + 1][32];
 char g_sViewSet[MAXPLAYERS + 1][32];
 
@@ -135,10 +141,21 @@ void Globals_RefreshGamemode()
 
 void Globals_ResetClient(int client)
 {
-	g_iView[client] = 0;
+	Globals_ResetPages(client);
+	Search_Reset(client);
 	g_sViewCategory[client][0] = '\0';
 	g_sViewSet[client][0] = '\0';
 	delete g_hHintNext[client];
+}
+
+/** Every list opens at its first page again, and Back from a contract goes to the main page. */
+void Globals_ResetPages(int client)
+{
+	g_iView[client] = 0;
+	for (int view = 0; view < CHALLENGES_VIEWS; view++)
+	{
+		g_iViewFirst[client][view] = 0;
+	}
 }
 
 bool Challenges_IsHuman(int client)

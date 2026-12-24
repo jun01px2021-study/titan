@@ -6,7 +6,7 @@
 void Actions_Init()
 {
 	RegConsoleCmd("sm_rq", Command_ReportQuest, "Report the contract chosen in the !mycontracts menu: !rq <message>");
-	RegConsoleCmd("sm_cqr", Command_ReportQuestCancel, "Cancel a contract report.");
+	RegConsoleCmd("sm_cqr", Command_ReportQuestCancel, "Cancel the report of a contract you started in the !mycontracts menu.");
 }
 
 /** Track or untrack one quest (#748; optimistic, the snapshot confirms). */
@@ -105,8 +105,8 @@ void Actions_BeginReport(int client, int slot)
 		return;
 	}
 	strcopy(g_sReportQuest[client], QUEST_ID_LEN, g_Quest[index].questId);
-	Titan_PrintToChat(client, "Please describe the issue with this contract using the command in the format \"!rq <message>\" (without brackets).");
-	Titan_PrintToChat(client, "To cancel this operation, type \"!cqr\"");
+	Titan_PrintToChat(client, "Say what is wrong with this contract, such as: !rq It does not count my kills");
+	Titan_PrintToChat(client, "Changed your mind? Type !cqr");
 }
 
 public Action Command_ReportQuest(int client, int args)
@@ -119,6 +119,9 @@ public Action Command_ReportQuest(int client, int args)
 	float started = GetEngineTime();
 	if (g_sReportQuest[client][0] == '\0')
 	{
+		// No contract yet: say how, or the typed message seems to be sent.
+		Titan_PrintToChat(client, "Nothing is reported yet. Pick a contract, then \"Report a problem\", then type: !rq <message>");
+		Menu_ResetPage(client);
 		Menu_ShowQuests(client);
 		TitanPerf_Log("quest-report", "cache", started);
 		return Plugin_Handled;
@@ -129,7 +132,7 @@ public Action Command_ReportQuest(int client, int args)
 	TrimString(message);
 	if (message[0] == '\0')
 	{
-		Titan_PrintToChat(client, "Your message cannot be empty.");
+		Titan_PrintToChat(client, "Your message is empty. Type it after the command, such as: !rq It does not count my kills");
 		return Plugin_Handled;
 	}
 	JSONObject payload = new JSONObject();

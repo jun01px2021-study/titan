@@ -78,13 +78,17 @@ public Action Command_Emotes(int client, int args)
 		char arg[8];
 		GetCmdArg(1, arg, sizeof(arg));
 		int slot = StringToInt(arg);
-		if (slot >= 1 && slot <= EFFECT_SLOTS && g_sEmote[client][slot - 1][0] != '\0')
+		if (slot < 1 || slot > EFFECT_SLOTS)
+		{
+			PrintToChat(client, "%s Please use a number from 1 to 8 to indicate the emote slot you want to use, for example !em 1.", CHAT_TAG);
+		}
+		else if (g_sEmote[client][slot - 1][0] == '\0')
+		{
+			PrintToChat(client, "%sYou do not have any items equipped in this slot.", C_RED);
+		}
+		else
 		{
 			Emote_Use(client, g_sEmote[client][slot - 1]);
-		}
-		else if (slot < 1 || slot > EFFECT_SLOTS)
-		{
-			PrintToChat(client, "%s Please use a number from 1 to 8 to indicate the emote slot you want to use.", CHAT_TAG);
 		}
 		return Plugin_Handled;
 	}
@@ -94,22 +98,18 @@ public Action Command_Emotes(int client, int args)
 
 void Emote_Menu(int client)
 {
-	Panel panel = new Panel();
-	bool alive = IsPlayerAlive(client);
-	for (int i = 0; i < EFFECT_SLOTS; i++)
+	// An emote that is still shown can be removed after its item left the loadout.
+	if (!SlotMenu_Any(g_sEmote[client]) && g_sCurrentEmote[client][0] == '\0' && !g_bRandomEmote[client])
 	{
-		if (g_sEmote[client][i][0] != '\0')
-		{
-			panel.DrawItem(g_sEmoteLabel[client][i], alive ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-		}
-		else
-		{
-			panel.DrawItem("", ITEMDRAW_DISABLED);
-		}
+		PrintToChat(client, "%s You have no emote equipped. Equip one with !loadout.", CHAT_TAG);
+		return;
 	}
+	bool alive = IsPlayerAlive(client);
+	Panel panel = SlotMenu_Panel("Emotes", g_sEmote[client], g_sEmoteLabel[client], alive);
+	panel.CurrentKey = SLOTMENU_KEY_MORE;
 	panel.DrawItem("Random/Remove", alive ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	panel.DrawItem("Emotes: Cancel", ITEMDRAW_CONTROL);
-	panel.Send(client, Emote_MenuHandler, 5);
+	TitanMenu_PageEnd(panel, false, false);
+	panel.Send(client, Emote_MenuHandler, SLOTMENU_TIME);
 	delete panel;
 }
 
@@ -132,12 +132,12 @@ public int Emote_MenuHandler(Menu menu, MenuAction action, int client, int item)
 		g_bRandomEmote[client] = false;
 		Emote_Menu(client);
 	}
-	else if (item == EFFECT_SLOTS + 1)
+	else if (item == SLOTMENU_KEY_MORE)
 	{
-		Panel panel = new Panel();
-		Titan_PanelTitle(panel, "Do you want to remove or randomize your emote?");
-		panel.DrawItem("Random");
-		panel.DrawItem("Remove");
+		Panel panel = TitanMenu_Page("Emotes -> Random/Remove");
+		panel.DrawItem("Random on every spawn");
+		panel.DrawItem("Remove my emote");
+		TitanMenu_PageEnd(panel, true, false);
 		panel.Send(client, Emote_RandomOrRemoveHandler, MENU_TIME_FOREVER);
 		delete panel;
 	}
@@ -155,10 +155,14 @@ public int Emote_RandomOrRemoveHandler(Menu menu, MenuAction action, int client,
 		PrintToChat(client, "%s Your emote is now randomized each time you spawn.", CHAT_TAG);
 		g_bRandomEmote[client] = true;
 	}
-	else
+	else if (item == 2)
 	{
 		PrintToChat(client, "%s Emote removed.", CHAT_TAG);
 		Emote_Remove(client, true);
+	}
+	else if (item != TITAN_MENU_KEY_BACK)
+	{
+		return 0;
 	}
 	Emote_Menu(client);
 	return 0;

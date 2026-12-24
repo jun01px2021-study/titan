@@ -123,7 +123,7 @@ char g_sEventDetailDescription[][] =
 	"Defeat the Halloween boss for a load\nof experience points.",
 	"One goal for your team, or a race\nbetween RED and BLU: objectives,\ntarget elimination, quizzes and quick\ntasks. Help win it for the reward.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"A quick start to increasing your lucky\ncoins after the weekly reset.",
+	"Supply drops, chests, faucets and\nvaults appear on the map. Grab them.",
 	"Collect them to complete contracts.",
 	"Supply drops, supply chests and item\nboxes come more often.",
 	"Every hit is a critical hit, for both\nteams.",

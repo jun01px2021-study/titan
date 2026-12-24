@@ -29,6 +29,9 @@
 #define CONTRACT_VIEW_AUTHORS 2
 #define CONTRACT_VIEW_LIST 3
 #define CONTRACT_VIEW_DETAIL 4
+#define CONTRACT_VIEW_SEARCH 5
+/** Of the menus with pages: also one call for each row that is drawn (Contracts_PageRow). */
+#define CONTRACT_MENU_ACTIONS (MENU_ACTIONS_DEFAULT | MenuAction_DisplayItem)
 
 #define SND_CYOA_OPEN "ui/cyoa_map_open.wav"
 #define SND_CYOA_CLOSE "ui/cyoa_map_close.wav"
@@ -110,6 +113,8 @@ char g_sAuthor[MAXPLAYERS + 1][64];
 char g_sDetailContract[MAXPLAYERS + 1][32];
 /** The offer list shows side contracts (Daily page) instead of one market author (#1269). */
 bool g_bSideList[MAXPLAYERS + 1];
+/** First row of the page the player is on, per CONTRACT_VIEW_*: Back and a redraw go there (#1915). */
+int g_iFirst[MAXPLAYERS + 1][CONTRACT_VIEW_SEARCH + 1];
 
 // #41: the offer view on screen (redrawn when a background answer changes it),
 // the view a player waits for while nothing is in memory yet, and the press
@@ -285,6 +290,7 @@ void Globals_ResetClient(int client)
 	g_sAuthor[client][0] = '\0';
 	g_sDetailContract[client][0] = '\0';
 	g_bSideList[client] = false;
+	Contracts_ResetPages(client);
 	g_hShown[client] = null; // the menu's own End deletes it
 	g_iShown[client] = CONTRACT_VIEW_NONE;
 	g_iWaiting[client] = CONTRACT_VIEW_NONE;
@@ -292,6 +298,36 @@ void Globals_ResetClient(int client)
 	g_fActionAt[client] = 0.0;
 	g_sActionRun[client][0] = '\0';
 	g_bActionTurnIn[client] = false;
+}
+
+/** Every menu starts on page 1 again. */
+void Contracts_ResetPages(int client)
+{
+	for (int view = 0; view < sizeof(g_iFirst[]); view++)
+	{
+		g_iFirst[client][view] = 0;
+	}
+}
+
+/** MenuAction_DisplayItem: a row outside the known page is drawn, so the player turned to its page. */
+void Contracts_PageRow(int client, int view, int row)
+{
+	if (row < g_iFirst[client][view] || row >= g_iFirst[client][view] + TITAN_MENU_PAGE_ITEMS)
+	{
+		g_iFirst[client][view] = row;
+	}
+}
+
+/** Where `menu` opens: the page the player was on, or the last one of a list that got shorter. */
+int Contracts_FirstRow(int client, int view, Menu menu)
+{
+	int last = menu.ItemCount - 1;
+	int first = g_iFirst[client][view];
+	if (last < 0 || first <= last)
+	{
+		return last < 0 ? 0 : first;
+	}
+	return last / TITAN_MENU_PAGE_ITEMS * TITAN_MENU_PAGE_ITEMS;
 }
 
 /** True while an accept / cancel / turn in of this player waits for its result. */

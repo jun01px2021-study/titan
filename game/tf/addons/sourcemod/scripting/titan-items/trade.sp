@@ -22,7 +22,7 @@ void Trade_Init()
 	static const char commands[][] = { "sm_to", "sm_trader", "sm_trading", "sm_tradeoffer", "sm_tradeoffers" };
 	for (int i = 0; i < sizeof(commands); i++)
 	{
-		RegConsoleCmd(commands[i], Command_TradeRequest, "Send a trade request to a player on this server");
+		RegConsoleCmd(commands[i], Command_TradeRequest, "Send a trade request to a player on this server: sm_to [player]");
 	}
 }
 
@@ -41,32 +41,95 @@ public Action Command_TradeRequest(int client, int args)
 	if (Items_IsHuman(client))
 	{
 		float startedAt = GetEngineTime();
-		Trade_Menu(client); // players on the server: nothing waits
+		g_Menu[client].storeTrade = false;
+		char name[TITAN_SEARCH_LEN];
+		if (Items_TypedText(args, name, sizeof(name)))
+		{
+			Trade_Find(client, name);
+		}
+		else
+		{
+			Trade_Menu(client); // players on the server: nothing waits
+		}
 		TitanPerf_Log("trade", "cache", startedAt);
 	}
 	return Plugin_Handled;
 }
 
+/** `!to bob`: one player with that name gets the request, several are listed. */
+static void Trade_Find(int client, const char[] typed)
+{
+	ArrayList found = new ArrayList();
+	char name[MAX_NAME_LENGTH];
+	int word = 0; // names with a word that starts like the text stand first
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (i == client || !Items_IsHuman(i))
+		{
+			continue;
+		}
+		GetClientName(i, name, sizeof(name));
+		int fit = TitanSearch_Fit(name, typed);
+		if (fit == TitanFit_Word && word < found.Length)
+		{
+			found.ShiftUp(word);
+			found.Set(word++, i);
+		}
+		else if (fit != TitanFit_None)
+		{
+			found.Push(i);
+			word += fit == TitanFit_Word ? 1 : 0;
+		}
+	}
+	if (found.Length == 1)
+	{
+		Trade_Send(client, found.Get(0));
+	}
+	else if (found.Length > 1)
+	{
+		Menu menu = new Menu(Trade_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+		Titan_MenuTitle(menu, "Trade -> \"%s\"\n \n", typed);
+		for (int i = 0; i < found.Length; i++)
+		{
+			Trade_AddPlayer(menu, found.Get(i));
+		}
+		menu.ExitBackButton = true;
+		menu.Display(client, MENU_TIME_FOREVER);
+	}
+	else
+	{
+		PrintToChat(client, "%s No player on this server is called \"%s\".", CHAT_TAG, typed);
+		Trade_Menu(client);
+	}
+	delete found;
+}
+
+static void Trade_AddPlayer(Menu menu, int player)
+{
+	char id[16], name[MAX_NAME_LENGTH], shown[MAX_NAME_LENGTH];
+	IntToString(GetClientUserId(player), id, sizeof(id));
+	GetClientName(player, name, sizeof(name));
+	TitanMenu_Fit(shown, sizeof(shown), name);
+	menu.AddItem(id, shown);
+}
+
 void Trade_Menu(int client)
 {
-	Menu menu = new Menu(Trade_MenuHandler);
+	Menu menu = new Menu(Trade_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Trade\n \n");
 	menu.AddItem("#offers", "Trade Offers");
-	char id[16];
-	char name[MAX_NAME_LENGTH];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (i != client && Items_IsHuman(i))
 		{
-			IntToString(GetClientUserId(i), id, sizeof(id));
-			GetClientName(i, name, sizeof(name));
-			menu.AddItem(id, name);
+			Trade_AddPlayer(menu, i);
 		}
 	}
 	if (menu.ItemCount == 1)
 	{
 		menu.AddItem("", "There is no one on the server.", ITEMDRAW_DISABLED);
 	}
+	menu.ExitBackButton = g_Menu[client].storeTrade;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -75,6 +138,18 @@ public int Trade_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_End)
 	{
 		delete menu;
+		return 0;
+	}
+	if (action == MenuAction_Cancel && item == MenuCancel_ExitBack && Items_IsHuman(client))
+	{
+		if (g_Menu[client].storeTrade)
+		{
+			Store_Menu(client);
+		}
+		else
+		{
+			Trade_Menu(client); // from the names a search found to all players
+		}
 		return 0;
 	}
 	if (action != MenuAction_Select || !Items_IsHuman(client))

@@ -11,7 +11,7 @@ float g_flRespawnReadyAt[MAXPLAYERS + 1];
 
 void Respawn_Init()
 {
-	RegConsoleCmd("sm_re", Command_RespawnEffects, "Pick your respawn effect");
+	RegConsoleCmd("sm_re", Command_RespawnEffects, "Pick your respawn effect: sm_re [name]");
 }
 
 void Respawn_OnMapStart()
@@ -23,50 +23,119 @@ void Respawn_OnMapStart()
 	}
 }
 
+/** Rows of the menu: Off, the free effects, Random, the Titan+ effects. */
+#define RESPAWN_RANDOM (1 + sizeof(g_sRespawnFree))
+#define RESPAWN_ROWS (RESPAWN_RANDOM + 1 + sizeof(g_sRespawnPlus))
+#define RESPAWN_VALUE_LEN 64
+
+/** The saved value ("" is off) and the name of a row. */
+static void Respawn_Row(int row, char value[RESPAWN_VALUE_LEN], char name[RESPAWN_VALUE_LEN])
+{
+	if (row == 0)
+	{
+		value[0] = '\0';
+		strcopy(name, sizeof(name), "Off");
+	}
+	else if (row < RESPAWN_RANDOM)
+	{
+		strcopy(value, sizeof(value), g_sRespawnFree[row - 1]);
+		strcopy(name, sizeof(name), g_sRespawnFreeNames[row - 1]);
+	}
+	else if (row == RESPAWN_RANDOM)
+	{
+		strcopy(value, sizeof(value), "Random");
+		strcopy(name, sizeof(name), "Random");
+	}
+	else
+	{
+		strcopy(value, sizeof(value), g_sRespawnPlus[row - RESPAWN_RANDOM - 1]);
+		strcopy(name, sizeof(name), g_sRespawnPlusNames[row - RESPAWN_RANDOM - 1]);
+	}
+}
+
+static int Respawn_Search(int client, const char[] typed)
+{
+	CosSearch_Begin(typed);
+	CosSearch_Add(0, CosSearch_Fit("Off|None|Remove"));
+	CosSearch_AddList(g_sRespawnFreeNames, sizeof(g_sRespawnFreeNames), 1);
+	CosSearch_Add(RESPAWN_RANDOM, CosSearch_Fit("Random"));
+	CosSearch_AddList(g_sRespawnPlusNames, sizeof(g_sRespawnPlusNames), RESPAWN_RANDOM + 1);
+	return Search_Keep(client, SearchKind_Respawn, typed);
+}
+
 public Action Command_RespawnEffects(int client, int args)
 {
-	if (Cosmetics_IsHuman(client))
+	if (!Cosmetics_IsHuman(client))
+	{
+		return Plugin_Handled;
+	}
+	char typed[SEARCH_TYPED_LEN];
+	int count = 0;
+	if (Search_Argument(typed, sizeof(typed)))
+	{
+		count = Respawn_Search(client, typed);
+		if (count == 0)
+		{
+			Search_NotFound(client, "respawn effect");
+		}
+	}
+	if (count == 0)
 	{
 		Respawn_Menu(client, 0);
 	}
+	else if (count == 1)
+	{
+		Respawn_Pick(client, Search_Hit(client, 0));
+	}
+	else
+	{
+		Respawn_HitMenu(client, 0);
+	}
 	return Plugin_Handled;
+}
+
+/** A Titan+ effect can be chosen without Titan+: the answer says how to get it. */
+static void Respawn_AddRow(Menu menu, int client, int row)
+{
+	char value[RESPAWN_VALUE_LEN], name[RESPAWN_VALUE_LEN], label[128], info[8];
+	Respawn_Row(row, value, name);
+	int group = row >= RESPAWN_RANDOM ? GROUP_PLUS : GROUP_FREE;
+	bool allowed = group == GROUP_FREE || g_Cos[client].plus;
+	bool selected = allowed && StrEqual(g_Cos[client].respawn, value);
+	RoleMenu_Label(label, sizeof(label), name, group, allowed, selected, TITAN_MENU_WIDTH);
+	IntToString(row, info, sizeof(info));
+	menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 }
 
 void Respawn_Menu(int client, int position)
 {
 	Menu menu = new Menu(Menu_RespawnEffects);
 	Titan_MenuTitle(menu, "Respawn Effects\n \n");
-	char current[64];
-	strcopy(current, sizeof(current), g_Cos[client].respawn);
-	bool none = current[0] == '\0';
-	menu.AddItem(":", none ? "Off ✓" : "Off", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	char label[128], info[128];
-	for (int i = 0; i < sizeof(g_sRespawnFree); i++)
+	for (int row = 0; row < RESPAWN_ROWS; row++)
 	{
-		bool selected = StrEqual(current, g_sRespawnFree[i]);
-		Format(label, sizeof(label), "%s%s", g_sRespawnFreeNames[i], selected ? " ✓" : "");
-		Format(info, sizeof(info), "%s:%s", g_sRespawnFree[i], g_sRespawnFreeNames[i]);
-		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	}
-	bool plus = g_Cos[client].plus;
-	bool random = StrEqual(current, "Random");
-	menu.AddItem("Random:Random", random ? "Random ✓" : (plus ? "Random" : "Random (Titan Plus)"), (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	for (int i = 0; i < sizeof(g_sRespawnPlus); i++)
-	{
-		bool selected = StrEqual(current, g_sRespawnPlus[i]);
-		Format(label, sizeof(label), "%s%s", g_sRespawnPlusNames[i], selected ? " ✓" : (plus ? "" : " (Titan Plus)"));
-		Format(info, sizeof(info), "%s:%s", g_sRespawnPlus[i], g_sRespawnPlusNames[i]);
-		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+		Respawn_AddRow(menu, client, row);
 	}
 	menu.ExitBackButton = false;
-	if (position > 0)
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+}
+
+/** Only what the search found. */
+static void Respawn_HitMenu(int client, int position)
+{
+	int count = Search_Count(client, SearchKind_Respawn);
+	if (count == 0)
 	{
-		menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+		Respawn_Menu(client, 0);
+		return;
 	}
-	else
+	Menu menu = new Menu(Menu_RespawnHits);
+	Search_Title(menu, client, "Respawn Effects");
+	for (int i = 0; i < count; i++)
 	{
-		menu.Display(client, MENU_TIME_FOREVER);
+		Respawn_AddRow(menu, client, Search_Hit(client, i));
 	}
+	menu.ExitBackButton = true;
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
 public int Menu_RespawnEffects(Menu menu, MenuAction action, int client, int item)
@@ -77,36 +146,66 @@ public int Menu_RespawnEffects(Menu menu, MenuAction action, int client, int ite
 	}
 	else if (action == MenuAction_Select)
 	{
-		char info[128], parts[2][64];
+		char info[8];
 		menu.GetItem(item, info, sizeof(info));
-		ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
-		JSONObject payload = new JSONObject();
-		payload.SetString("kind", "respawnEffect");
-		payload.SetString("value", parts[0]);
-		JSONObject patch = new JSONObject();
-		patch.SetString("respawnEffect", parts[0]);
-		bool ok = Cosmetics_Emit(client, payload, "cosmetics", patch);
-		delete payload;
-		delete patch;
-		if (!ok)
-		{
-			Cosmetics_Reply(client, "Your respawn effect could not be saved right now.");
-		}
-		else
-		{
-			strcopy(g_Cos[client].respawn, sizeof(CosmeticsState::respawn), parts[0]);
-			if (parts[0][0] == '\0')
-			{
-				Cosmetics_Reply(client, "Removed respawn effect.");
-			}
-			else
-			{
-				Cosmetics_Reply(client, "Updated respawn effect to \"%s\".", parts[1]);
-			}
-		}
+		Respawn_Pick(client, StringToInt(info));
 		Respawn_Menu(client, menu.Selection);
 	}
 	return 0;
+}
+
+public int Menu_RespawnHits(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		Respawn_Menu(client, 0);
+	}
+	else if (action == MenuAction_Select)
+	{
+		char info[8];
+		menu.GetItem(item, info, sizeof(info));
+		Respawn_Pick(client, StringToInt(info));
+		Respawn_HitMenu(client, menu.Selection);
+	}
+	return 0;
+}
+
+/** Save the effect of a row and say what happened. */
+static void Respawn_Pick(int client, int row)
+{
+	char value[RESPAWN_VALUE_LEN], name[RESPAWN_VALUE_LEN];
+	Respawn_Row(row, value, name);
+	if (row >= RESPAWN_RANDOM && !g_Cos[client].plus)
+	{
+		RoleMenu_Refuse(client, name, "respawn effect", GROUP_PLUS, g_Cos[client].loaded);
+		return;
+	}
+	JSONObject payload = new JSONObject();
+	payload.SetString("kind", "respawnEffect");
+	payload.SetString("value", value);
+	JSONObject patch = new JSONObject();
+	patch.SetString("respawnEffect", value);
+	bool ok = Cosmetics_Emit(client, payload, "cosmetics", patch);
+	delete payload;
+	delete patch;
+	if (!ok)
+	{
+		Cosmetics_Reply(client, "Your respawn effect could not be saved right now.");
+		return;
+	}
+	strcopy(g_Cos[client].respawn, sizeof(CosmeticsState::respawn), value);
+	if (value[0] == '\0')
+	{
+		Cosmetics_Reply(client, "Removed respawn effect.");
+	}
+	else
+	{
+		Cosmetics_Reply(client, "Updated respawn effect to \"%s\".", name);
+	}
 }
 
 #define RESPAWN_PARTICLE_MAX 64

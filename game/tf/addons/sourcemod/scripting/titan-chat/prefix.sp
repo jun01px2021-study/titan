@@ -1,14 +1,20 @@
 // titan-chat: chat prefix choice and preview (legacy titan/chat/prefix.sp).
-// The !settings → Chat menu of titan-players runs `sm_chatprefix` /
-// `sm_chatprefix short`; the choice is stored in the `chatPrefix` setting
-// ("-1" off, "0" random, "1".."31"; legacy `leveltiers`). Names and who may
-// pick them come from the shared settings list (titan/settings.inc); the chat
+// `sm_chatprefix` opens a menu of the prefixes, `sm_chatprefix <name>` picks one
+// and `sm_chatprefix short` toggles short numbers; the !settings → Chat menu of
+// titan-players runs the first and the last (#1915). The choice is stored in the
+// `chatPrefix` setting ("-1" off, "0" random, "1".."31"; legacy `leveltiers`).
+// Names and who may pick them come from the shared settings list (titan/settings.inc); the chat
 // line shows a special tag by the same rule (Format_PrefixAllowed, #729).
+
+/** Longer than a frame: titan-players draws its !settings page again one frame after the command. */
+#define PREFIX_MENU_DELAY 0.1
+
+static char g_sPrefixTyped[MAXPLAYERS + 1][TITAN_SEARCH_LEN]; // what the open menu searches ("" = all prefixes)
 
 void Prefix_Init()
 {
-	RegConsoleCmd("sm_chatprefix", Command_ChatPrefix, "Cycle your chat prefix (\"short\" toggles short numbers)");
-	RegConsoleCmd("sm_prefix", Command_ChatPrefix, "Cycle your chat prefix (\"short\" toggles short numbers)");
+	RegConsoleCmd("sm_chatprefix", Command_ChatPrefix, "Pick your chat prefix, or \"short\" for short numbers: sm_chatprefix [name or short]");
+	RegConsoleCmd("sm_prefix", Command_ChatPrefix, "Pick your chat prefix, or \"short\" for short numbers: sm_chatprefix [name or short]");
 	RegConsoleCmd("sm_hidechat", Command_HideChat, "Hide other players' chat messages");
 }
 
@@ -45,27 +51,157 @@ public Action Command_ChatPrefix(int client, int args)
 		return Plugin_Handled;
 	}
 	Cache_RefreshSettings(client);
-	char arg[16];
-	GetCmdArg(1, arg, sizeof(arg));
-	if (StrEqual(arg, "short", false))
+	char typed[TITAN_SEARCH_LEN];
+	GetCmdArgString(typed, sizeof(typed));
+	StripQuotes(typed);
+	TrimString(typed);
+	if (StrEqual(typed, "short", false))
 	{
 		g_Cache[client].shortPrefix = !g_Cache[client].shortPrefix;
 		TitanAPI_SetSetting(client, "shortChatPrefix", g_Cache[client].shortPrefix ? 1 : 0);
+		Prefix_Preview(client);
+		return Plugin_Handled;
+	}
+	g_sPrefixTyped[client][0] = '\0';
+	if (typed[0] != '\0')
+	{
+		int prefix;
+		int count = Prefix_Search(client, typed, prefix);
+		if (count == 1)
+		{
+			Prefix_Set(client, prefix);
+			return Plugin_Handled;
+		}
+		if (count == 0)
+		{
+			Chat_Reply(client, "No chat prefix you can pick is called \"%s\".", typed);
+		}
+		else
+		{
+			strcopy(g_sPrefixTyped[client], sizeof(g_sPrefixTyped[]), typed);
+		}
+	}
+	CreateTimer(PREFIX_MENU_DELAY, Timer_PrefixMenu, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	return Plugin_Handled;
+}
+
+void Prefix_OnDisconnect(int client)
+{
+	g_sPrefixTyped[client][0] = '\0';
+}
+
+static void Prefix_Set(int client, int prefix)
+{
+	g_Cache[client].prefix = prefix;
+	char value[8];
+	IntToString(prefix, value, sizeof(value));
+	TitanAPI_SetSettingString(client, "chatPrefix", value);
+	if (prefix >= 0)
+	{
+		TitanAPI_SetSetting(client, "levelTiers", prefix);
+	}
+	Prefix_Preview(client);
+}
+
+/** How well the option in this row of g_TitanSettingOptions fits what was typed (TitanFit_*). */
+static int Prefix_Fit(int row, const char[] typed)
+{
+	char names[64];
+	strcopy(names, sizeof(names), g_TitanSettingOptions[row].label);
+	if (g_TitanSettingOptions[row].value == CHAT_PREFIX_OFF)
+	{
+		StrCat(names, sizeof(names), "|off");
+	}
+	return TitanSearch_Fit(names, typed);
+}
+
+/** Counts the prefixes this player can pick that fit `typed`; `prefix` is the last one. The whole name is one hit. */
+static int Prefix_Search(int client, const char[] typed, int &prefix)
+{
+	int def = TitanSettings_Find("chatPrefix");
+	int first = g_TitanSettings[def].firstOption;
+	int count = 0;
+	for (int row = first; row < first + g_TitanSettings[def].optionCount; row++)
+	{
+		if (Prefix_Fit(row, typed) == TitanFit_None || !TitanSettings_MayPick(client, row))
+		{
+			continue;
+		}
+		prefix = g_TitanSettingOptions[row].value;
+		if (StrEqual(g_TitanSettingOptions[row].label, typed, false))
+		{
+			return 1;
+		}
+		count++;
+	}
+	return count;
+}
+
+public Action Timer_PrefixMenu(Handle timer, int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (Chat_IsHuman(client) && g_bApi)
+	{
+		Prefix_Menu(client, 0);
+	}
+	return Plugin_Stop;
+}
+
+/** The prefixes this player can pick, or the ones that fit g_sPrefixTyped with whole words first. */
+static void Prefix_Menu(int client, int first)
+{
+	Menu menu = new Menu(Menu_Prefix);
+	if (g_sPrefixTyped[client][0] == '\0')
+	{
+		TitanMenu_SetTitle(menu, "Chat Prefix");
+		Prefix_AddRows(client, menu, TitanFit_None);
 	}
 	else
 	{
-		int prefix = TitanSettings_Next(client, TitanSettings_Find("chatPrefix"), g_Cache[client].prefix);
-		g_Cache[client].prefix = prefix;
-		char value[8];
-		IntToString(prefix, value, sizeof(value));
-		TitanAPI_SetSettingString(client, "chatPrefix", value);
-		if (prefix >= 0)
-		{
-			TitanAPI_SetSetting(client, "levelTiers", prefix);
-		}
+		Titan_MenuTitle(menu, "Chat Prefix -> %s", g_sPrefixTyped[client]);
+		Prefix_AddRows(client, menu, TitanFit_Word);
+		Prefix_AddRows(client, menu, TitanFit_Inside);
 	}
-	Prefix_Preview(client);
-	return Plugin_Handled;
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
+}
+
+/** The prefixes that fit as `fit`; without a search none fits, so all are TitanFit_None. */
+static void Prefix_AddRows(int client, Menu menu, int fit)
+{
+	int def = TitanSettings_Find("chatPrefix");
+	int first = g_TitanSettings[def].firstOption;
+	char info[8], label[64];
+	for (int row = first; row < first + g_TitanSettings[def].optionCount; row++)
+	{
+		if (Prefix_Fit(row, g_sPrefixTyped[client]) != fit || !TitanSettings_MayPick(client, row))
+		{
+			continue;
+		}
+		bool picked = g_TitanSettingOptions[row].value == g_Cache[client].prefix;
+		IntToString(g_TitanSettingOptions[row].value, info, sizeof(info));
+		TitanMenu_Fit(label, sizeof(label), g_TitanSettingOptions[row].label, picked ? TITAN_MENU_WIDTH - 2 : TITAN_MENU_WIDTH);
+		if (picked)
+		{
+			StrCat(label, sizeof(label), " ✓");
+		}
+		menu.AddItem(info, label, picked ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	}
+}
+
+public int Menu_Prefix(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Select && g_bApi)
+	{
+		char info[8];
+		menu.GetItem(item, info, sizeof(info));
+		Prefix_Set(client, StringToInt(info));
+		Prefix_Menu(client, menu.Selection);
+	}
+	return 0;
 }
 
 /** "Your chat messages will look like this." + the special-tag explanation (legacy Client_UpdateChatPrefixMessage). */

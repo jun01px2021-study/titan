@@ -8,9 +8,9 @@
 // - Contract market: the shared offers (offers_list.sp), side ones left out.
 // Every old command opens its page: the job and market commands the market,
 // !contracts the hub; `sm_contracts <daily|campaign|guild|market|side>` opens
-// one page (the other plugins' Back and links use it).
+// one page (the other plugins' Back and links use it), any other text searches
+// the contracts (search.sp).
 
-#include <titan/menu>
 #include <titan/common/wrap>
 #include <titan/site>
 
@@ -23,14 +23,14 @@ void ConTracker_Init()
 	static const char commands[][] = { "sm_j", "sm_jm", "sm_job", "sm_jobm", "sm_jobmarket", "sm_jobsmarket", "sm_cont", "sm_contract", "sm_contracts", "sm_contracker" };
 	for (int i = 0; i < sizeof(commands); i++)
 	{
-		RegConsoleCmd(commands[i], Command_ConTracker, "Open the contracts menu.");
+		RegConsoleCmd(commands[i], Command_ConTracker, "Open the contracts menu, or find a contract: sm_contracts [name]");
 	}
 	// Roleplay maps use sm_jobs for their own job system (legacy g_bIsNotRP).
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	if (StrContains(map, "rp_") == -1)
 	{
-		RegConsoleCmd("sm_jobs", Command_ConTracker, "Open the contracts menu.");
+		RegConsoleCmd("sm_jobs", Command_ConTracker, "Open the contracts menu, or find a contract: sm_contracts [name]");
 	}
 }
 
@@ -40,23 +40,30 @@ public Action Command_ConTracker(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	char page[16];
-	page[0] = '\0';
-	if (args >= 1)
-	{
-		GetCmdArg(1, page, sizeof(page));
-	}
-	else
+	Search_Reset(client);
+	Contracts_ResetPages(client);
+	char text[TITAN_SEARCH_LEN];
+	GetCmdArgString(text, sizeof(text));
+	StripQuotes(text);
+	TrimString(text);
+	if (text[0] == '\0')
 	{
 		// The old job board commands (!job, !jobs, !jm, ...) open the market.
 		char name[32];
 		GetCmdArg(0, name, sizeof(name));
-		if (StrContains(name, "sm_j", false) == 0)
+		ConTracker_OpenPage(client, StrContains(name, "sm_j", false) == 0 ? "market" : "");
+		return Plugin_Handled;
+	}
+	static const char pages[][] = { "daily", "campaign", "guild", "market", "side" };
+	for (int i = 0; i < sizeof(pages); i++)
+	{
+		if (StrEqual(text, pages[i], false))
 		{
-			strcopy(page, sizeof(page), "market");
+			ConTracker_OpenPage(client, text);
+			return Plugin_Handled;
 		}
 	}
-	ConTracker_OpenPage(client, page);
+	Search_Open(client, text);
 	return Plugin_Handled;
 }
 
@@ -79,6 +86,7 @@ void ConTracker_OpenPage(int client, const char[] page)
 	{
 		if (ConTracker_Ready(client))
 		{
+			g_iFirst[client][CONTRACT_VIEW_AUTHORS] = 0;
 			Offers_Authors(client);
 		}
 	}
@@ -95,7 +103,7 @@ void ConTracker_OpenPage(int client, const char[] page)
 	}
 }
 
-static bool ConTracker_Ready(int client)
+bool ConTracker_Ready(int client)
 {
 	if (!g_bApi)
 	{
@@ -112,6 +120,7 @@ static bool ConTracker_Ready(int client)
 void ConTracker_Open(int client)
 {
 	float started = GetEngineTime();
+	Search_Reset(client);
 	if (!ConTracker_Ready(client))
 	{
 		return;
@@ -164,7 +173,7 @@ static void ConTracker_State(int client, int n, char[] out, int maxlen)
 /** quiet: a background redraw of the open menu (no sound). market: open contracts on the market. */
 void ConTracker_Main(int client, int market, bool quiet = false)
 {
-	Menu menu = new Menu(ConTracker_MainHandler);
+	Menu menu = new Menu(ConTracker_MainHandler, CONTRACT_MENU_ACTIONS);
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
@@ -217,7 +226,7 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 	menu.AddItem("market", line);
 	menu.ExitBackButton = CommandExists("sm_today"); // Back: the !today hub, like !help
 	Titan_FitMenu(menu, "contracts menu");
-	if (menu.Display(client, MENU_TIME_FOREVER))
+	if (menu.DisplayAt(client, Contracts_FirstRow(client, CONTRACT_VIEW_MAIN, menu), MENU_TIME_FOREVER))
 	{
 		Offers_Shown(client, menu, CONTRACT_VIEW_MAIN);
 	}
@@ -225,8 +234,13 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 
 public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int param)
 {
-	if (action == MenuAction_Select)
+	if (action == MenuAction_DisplayItem)
 	{
+		Contracts_PageRow(client, CONTRACT_VIEW_MAIN, param);
+	}
+	else if (action == MenuAction_Select)
+	{
+		g_iFirst[client][CONTRACT_VIEW_MAIN] = menu.Selection;
 		char item[40];
 		menu.GetItem(param, item, sizeof(item));
 		if (strncmp(item, CONTRACT_RUN_ITEM, strlen(CONTRACT_RUN_ITEM)) == 0)
@@ -430,7 +444,10 @@ public int ConTracker_ActiveHandler(Menu menu, MenuAction action, int client, in
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		ConTracker_Open(client);
+		if (!Search_Back(client))
+		{
+			ConTracker_Open(client);
+		}
 	}
 	else if (action == MenuAction_End)
 	{

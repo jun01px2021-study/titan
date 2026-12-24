@@ -12,7 +12,7 @@
 /** Details asked ahead when a list opens (one menu page). */
 #define OFFERS_PREFETCH 7
 
-static const char s_ViewNames[][] = { "contract", "contract", "contract-offers", "contract-list", "contract-detail" };
+static const char s_ViewNames[][] = { "contract", "contract", "contract-offers", "contract-list", "contract-detail", "contract-search" };
 
 static JSONArray s_Authors;    // last good /contracts/offers "authors" (owned), null = none
 static JSONArray s_Offers;     // its "offers" (owned), null = none
@@ -47,7 +47,7 @@ static int Offers_HashRows(JSONArray offers, int total)
 }
 
 /** A side contract's row: listed on the Daily page, not on the market (#1269). */
-static bool Offers_IsSide(JSONObject row)
+bool Offers_IsSide(JSONObject row)
 {
 	char category[16];
 	return row.HasKey("category") && row.GetString("category", category, sizeof(category)) && StrEqual(category, "side");
@@ -159,7 +159,7 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		int view = g_iWaiting[client];
-		if (view >= CONTRACT_VIEW_MAIN && view <= CONTRACT_VIEW_LIST)
+		if (Offers_DrawsList(view))
 		{
 			g_iWaiting[client] = CONTRACT_VIEW_NONE;
 			if (!Titan_HideLoading(client))
@@ -174,7 +174,7 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 			}
 			Offers_Draw(client, view, false); // the ConTracker also has the player's own contracts
 		}
-		else if (changed && g_hShown[client] != null && g_iShown[client] >= CONTRACT_VIEW_MAIN && g_iShown[client] <= CONTRACT_VIEW_LIST)
+		else if (changed && g_hShown[client] != null && Offers_DrawsList(g_iShown[client]))
 		{
 			Offers_Draw(client, g_iShown[client], true);
 		}
@@ -184,6 +184,18 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 		s_bOffersAgain = false;
 		Offers_Revalidate(true);
 	}
+}
+
+/** The views Offers_Draw draws; a contract's own page has its own memory (offers.sp). */
+static bool Offers_DrawsList(int view)
+{
+	return view != CONTRACT_VIEW_NONE && view != CONTRACT_VIEW_DETAIL;
+}
+
+/** The offers in memory, null = none. Stays owned by this file. */
+JSONArray Offers_Memory()
+{
+	return s_Offers;
 }
 
 /** Show an offer view from memory; only when nothing is in memory yet wait for the first answer. */
@@ -225,11 +237,15 @@ static void Offers_Draw(int client, int view, bool quiet)
 	{
 		Offers_DrawList(client, quiet);
 	}
+	else if (view == CONTRACT_VIEW_SEARCH)
+	{
+		Search_Draw(client, quiet);
+	}
 }
 
 /**
- * An offer view is on screen (call after its Display succeeded). Callers keep
- * `menu.Display` themselves: leak-check only accepts that hand-off.
+ * An offer view is on screen (call after its DisplayAt succeeded). Callers keep
+ * `menu.DisplayAt` themselves: leak-check only accepts that hand-off.
  */
 void Offers_Shown(int client, Menu menu, int view)
 {
@@ -264,12 +280,13 @@ void Offers_Free()
 /** The Contract market page: who gives contracts right now. */
 void Offers_Authors(int client)
 {
+	Search_Reset(client);
 	Offers_Open(client, CONTRACT_VIEW_AUTHORS, "Loading contracts", GetEngineTime());
 }
 
 static void Offers_DrawAuthors(int client, bool quiet)
 {
-	Menu menu = new Menu(Offers_AuthorsHandler);
+	Menu menu = new Menu(Offers_AuthorsHandler, CONTRACT_MENU_ACTIONS);
 	TitanMenu_SetTitle(menu, "Contracts -> Contract market", "First come, first served.");
 	if (!quiet)
 	{
@@ -315,7 +332,7 @@ static void Offers_DrawAuthors(int client, bool quiet)
 		menu.AddItem("", "None open. Check back later.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	if (menu.Display(client, MENU_TIME_FOREVER))
+	if (menu.DisplayAt(client, Contracts_FirstRow(client, CONTRACT_VIEW_AUTHORS, menu), MENU_TIME_FOREVER))
 	{
 		Offers_Shown(client, menu, CONTRACT_VIEW_AUTHORS);
 	}
@@ -323,8 +340,13 @@ static void Offers_DrawAuthors(int client, bool quiet)
 
 public int Offers_AuthorsHandler(Menu menu, MenuAction action, int client, int param)
 {
-	if (action == MenuAction_Select)
+	if (action == MenuAction_DisplayItem)
 	{
+		Contracts_PageRow(client, CONTRACT_VIEW_AUTHORS, param);
+	}
+	else if (action == MenuAction_Select)
+	{
+		g_iFirst[client][CONTRACT_VIEW_AUTHORS] = menu.Selection;
 		char item[64];
 		menu.GetItem(param, item, sizeof(item));
 		if (StrEqual(item, "#tutorial"))
@@ -335,6 +357,7 @@ public int Offers_AuthorsHandler(Menu menu, MenuAction action, int client, int p
 		{
 			strcopy(g_sAuthor[client], sizeof(g_sAuthor[]), item);
 			g_bSideList[client] = false;
+			g_iFirst[client][CONTRACT_VIEW_LIST] = 0;
 			Offers_List(client);
 		}
 	}
@@ -355,44 +378,24 @@ public int Offers_AuthorsHandler(Menu menu, MenuAction action, int client, int p
 /** The side contracts, from the Daily contracts page (#1269). */
 void Offers_Side(int client)
 {
+	Search_Reset(client);
 	g_bSideList[client] = true;
+	g_iFirst[client][CONTRACT_VIEW_LIST] = 0;
 	Offers_List(client);
 }
 
-/** The list the player came from: one author's contracts, or the side contracts. */
+/** The list the player came from: a search, one author's contracts, or the side contracts. */
 void Offers_List(int client)
 {
-	Offers_Open(client, CONTRACT_VIEW_LIST, "Loading contracts", GetEngineTime());
-}
-
-/** "★★ [S] Rocket Rumble x2": one list line of TITAN_MENU_WIDTH. */
-static void Offers_Line(JSONObject row, char[] out, int maxlen)
-{
-	char name[96], fit[64], stars[32], rank[24], stamp[8], head[16], tail[16];
-	row.GetString("name", name, sizeof(name));
-	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	int level = row.GetInt("level");
-	Objective_Stars(level, stars, sizeof(stars));
-	head[0] = '\0';
-	if (Format_Rank(row, rank, sizeof(rank), stamp, sizeof(stamp)))
+	if (!Search_Back(client))
 	{
-		FormatEx(head, sizeof(head), "[%s] ", stamp);
+		Offers_Open(client, CONTRACT_VIEW_LIST, "Loading contracts", GetEngineTime());
 	}
-	tail[0] = '\0';
-	int available = row.GetInt("available");
-	if (available > 1)
-	{
-		FormatEx(tail, sizeof(tail), " x%d", available);
-	}
-	// The stars are three bytes each: count them, not their bytes.
-	int width = TITAN_MENU_WIDTH - (level > 10 ? 10 : level) - 1 - strlen(head) - strlen(tail);
-	TitanMenu_Fit(fit, sizeof(fit), name, width < 12 ? 12 : width);
-	FormatEx(out, maxlen, "%s %s%s%s", stars, head, fit, tail);
 }
 
 static void Offers_DrawList(int client, bool quiet)
 {
-	Menu menu = new Menu(Offers_ListHandler);
+	Menu menu = new Menu(Offers_ListHandler, CONTRACT_MENU_ACTIONS);
 	bool side = g_bSideList[client];
 	char author[64], line[128];
 	if (side)
@@ -430,7 +433,7 @@ static void Offers_DrawList(int client, bool quiet)
 		if (listed)
 		{
 			row.GetString("contractId", id, sizeof(id));
-			Offers_Line(row, line, sizeof(line));
+			Format_OfferLine(row, line, sizeof(line));
 			menu.AddItem(id, line);
 			// The player picks one of these next: have its detail in memory by then.
 			if (prefetched < OFFERS_PREFETCH)
@@ -446,7 +449,7 @@ static void Offers_DrawList(int client, bool quiet)
 		menu.AddItem("", "None open. Check back later.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	if (menu.Display(client, MENU_TIME_FOREVER))
+	if (menu.DisplayAt(client, Contracts_FirstRow(client, CONTRACT_VIEW_LIST, menu), MENU_TIME_FOREVER))
 	{
 		Offers_Shown(client, menu, CONTRACT_VIEW_LIST);
 	}
@@ -454,8 +457,13 @@ static void Offers_DrawList(int client, bool quiet)
 
 public int Offers_ListHandler(Menu menu, MenuAction action, int client, int param)
 {
-	if (action == MenuAction_Select)
+	if (action == MenuAction_DisplayItem)
 	{
+		Contracts_PageRow(client, CONTRACT_VIEW_LIST, param);
+	}
+	else if (action == MenuAction_Select)
+	{
+		g_iFirst[client][CONTRACT_VIEW_LIST] = menu.Selection;
 		menu.GetItem(param, g_sDetailContract[client], sizeof(g_sDetailContract[]));
 		Offers_Detail(client);
 	}

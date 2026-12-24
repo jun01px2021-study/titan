@@ -73,19 +73,15 @@ public void Welcome_OnLoaded(int httpStatus, JSON body, const char[] error, any 
 		return;
 	}
 	TitanAPI_SanitizeRemoteText(text, sizeof(text));
-	StrCat(text, sizeof(text), "\n \n");
 
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, text);
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem("Contracts");
 	panel.DrawItem("Today");
 	panel.DrawItem("Rules");
 	panel.DrawItem("Help: start here");
-	panel.DrawItem(" ", ITEMDRAW_SPACER);
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
+	panel.DrawText(" ");
+	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	panel.Send(client, Welcome_PanelHandler, 15);
 	delete panel;
@@ -99,10 +95,10 @@ public int Welcome_PanelHandler(Menu menu, MenuAction action, int client, int it
 	}
 	switch (item)
 	{
-		case 3: FakeClientCommand(client, "sm_contracker");
-		case 4: FakeClientCommand(client, "sm_today");
-		case 5: FakeClientCommand(client, "sm_rules");
-		case 6: FakeClientCommand(client, "sm_help");
+		case 1: FakeClientCommand(client, "sm_contracker");
+		case 2: FakeClientCommand(client, "sm_today");
+		case 3: FakeClientCommand(client, "sm_rules");
+		case 4: FakeClientCommand(client, "sm_help");
 	}
 	return 0;
 }

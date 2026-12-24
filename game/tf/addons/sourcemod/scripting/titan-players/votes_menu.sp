@@ -43,10 +43,14 @@ enum struct VoteMenuView
 VoteMenuView g_Vote[MAXPLAYERS + 1];
 /** The vote that is being loaded (the loading panel's Retry). */
 char g_sVoteAsked[MAXPLAYERS + 1][32];
+/** First row of the page of options the player was on (#1915). */
+int g_iVoteFirst[MAXPLAYERS + 1];
+static int g_iVotesFirst[MAXPLAYERS + 1];                    // the same in the list of votes
+static char g_sVotesTyped[MAXPLAYERS + 1][TITAN_SEARCH_LEN]; // the text the list shows the hits of
 
 void VotesMenu_Init()
 {
-	RegConsoleCmd("sm_votes", Command_Votes, "Vote in the open community votes");
+	RegConsoleCmd("sm_votes", Command_Votes, "Vote in the open community votes, or find one: sm_votes [name]");
 }
 
 void VotesMenu_OnDisconnect(int client)
@@ -54,6 +58,9 @@ void VotesMenu_OnDisconnect(int client)
 	delete g_Vote[client].options;
 	g_Vote[client].id[0] = '\0';
 	g_sVoteAsked[client][0] = '\0';
+	g_iVoteFirst[client] = 0;
+	g_iVotesFirst[client] = 0;
+	g_sVotesTyped[client][0] = '\0';
 	VotesCast_OnDisconnect(client);
 }
 
@@ -61,6 +68,8 @@ public Action Command_Votes(int client, int args)
 {
 	if (Players_IsHuman(client))
 	{
+		Lists_Typed(args, g_sVotesTyped[client], sizeof(g_sVotesTyped[]));
+		g_iVotesFirst[client] = 0;
 		VotesMenu_AskList(client);
 	}
 	return Plugin_Handled;
@@ -107,8 +116,9 @@ public void VotesMenu_OnList(int status, JSON body, const char[] error, any user
 		Titan_LoadingFailed(client, "The votes can not be loaded now.");
 		return;
 	}
-	Menu menu = new Menu(Menu_VotesList);
-	TitanMenu_SetTitle(menu, "Votes", items.Length > 0 ? "Pick a vote to see its options." : "No vote is open right now.");
+	ArrayList ids = new ArrayList(ByteCountToCells(32));
+	ArrayList names = new ArrayList(ByteCountToCells(128));
+	ArrayList rows = new ArrayList(ByteCountToCells(80));
 	for (int i = 0; i < items.Length; i++)
 	{
 		JSONObject vote = view_as<JSONObject>(items.Get(i));
@@ -123,12 +133,68 @@ public void VotesMenu_OnList(int status, JSON body, const char[] error, any user
 		{
 			StrCat(row, sizeof(row), " (voted)");
 		}
-		menu.AddItem(id, row);
+		ids.PushString(id);
+		rows.PushString(row);
+		ReplaceString(title, sizeof(title), "|", " "); // splits names in a search
+		names.PushString(title);
 	}
 	delete items;
+	VotesMenu_ShowList(client, ids, names, rows);
+	delete ids;
+	delete names;
+	delete rows;
+}
+
+/** The votes that fit the typed text: one opens at once, none is said in chat before the whole list. */
+static void VotesMenu_ShowList(int client, ArrayList ids, ArrayList names, ArrayList rows)
+{
+	char id[32], row[80], title[TITAN_MENU_WIDTH * 4 + 4];
+	ArrayList hits = new ArrayList();
+	int found = 0;
+	if (g_sVotesTyped[client][0] != '\0')
+	{
+		found = Lists_Find(names, g_sVotesTyped[client], hits);
+		if (found == 0)
+		{
+			Players_Reply(client, "No open vote is called %s%s%s.", C_BLUE, g_sVotesTyped[client], C_WHITE);
+		}
+		else if (found == 1)
+		{
+			ids.GetString(hits.Get(0), g_sVoteAsked[client], sizeof(g_sVoteAsked[]));
+		}
+		if (found <= 1)
+		{
+			g_sVotesTyped[client][0] = '\0'; // Back shows the whole list
+		}
+	}
+	if (found == 1)
+	{
+		delete hits;
+		VotesMenu_AskVote(client);
+		return;
+	}
+	Menu menu = new Menu(Menu_VotesList);
+	if (found > 1)
+	{
+		Lists_Row(title, sizeof(title), "Votes -> ", g_sVotesTyped[client], "");
+		TitanMenu_SetTitle(menu, title, "Pick a vote to see its options.");
+	}
+	else
+	{
+		TitanMenu_SetTitle(menu, "Votes", ids.Length > 0 ? "Pick a vote to see its options." : "No vote is open right now.");
+	}
+	int count = found > 1 ? found : ids.Length;
+	for (int i = 0; i < count; i++)
+	{
+		int index = found > 1 ? hits.Get(i) : i;
+		ids.GetString(index, id, sizeof(id));
+		rows.GetString(index, row, sizeof(row));
+		menu.AddItem(id, row);
+	}
+	delete hits;
 	menu.AddItem(VOTE_INFO_PAGE, "All votes on titan.tf");
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Lists_First(g_iVotesFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
 }
 
 public int Menu_VotesList(Menu menu, MenuAction action, int client, int item)
@@ -139,6 +205,7 @@ public int Menu_VotesList(Menu menu, MenuAction action, int client, int item)
 		{
 			char info[32];
 			menu.GetItem(item, info, sizeof(info));
+			g_iVotesFirst[client] = menu.Selection;
 			if (StrEqual(info, VOTE_INFO_PAGE))
 			{
 				Motd_OpenSite(client, "/votes");
@@ -149,7 +216,14 @@ public int Menu_VotesList(Menu menu, MenuAction action, int client, int item)
 		}
 		case MenuAction_Cancel:
 		{
-			if (item == MenuCancel_ExitBack)
+			if (item == MenuCancel_ExitBack && g_sVotesTyped[client][0] != '\0')
+			{
+				// From the hits to every vote.
+				g_sVotesTyped[client][0] = '\0';
+				g_iVotesFirst[client] = 0;
+				VotesMenu_AskList(client);
+			}
+			else if (item == MenuCancel_ExitBack)
 			{
 				Today_Show(client);
 			}
@@ -203,7 +277,8 @@ public void VotesMenu_OnVote(int status, JSON body, const char[] error, any user
 		return;
 	}
 	VotesMenu_Read(client, view_as<JSONObject>(body));
-	VotesMenu_ShowVote(client, 0);
+	g_iVoteFirst[client] = 0;
+	VotesMenu_ShowVote(client);
 }
 
 /** Keep the vote of an answer for the menus. */
@@ -264,7 +339,7 @@ int VotesMenu_Picked(int client)
 }
 
 /** The vote of g_Vote: its page, then the options to pick, or the results. */
-void VotesMenu_ShowVote(int client, int position)
+void VotesMenu_ShowVote(int client)
 {
 	bool canVote = VotesMenu_CanVote(client);
 	char line[64], row[64], info[8];
@@ -305,7 +380,7 @@ void VotesMenu_ShowVote(int client, int position)
 		menu.AddItem(info, row, canVote ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Lists_First(g_iVoteFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
 }
 
 /** "[x] Option" to tick, "42% Option" as a result; "[x]" is the player's own. */
@@ -333,6 +408,7 @@ public int Menu_Vote(Menu menu, MenuAction action, int client, int item)
 		{
 			char info[8], path[64];
 			menu.GetItem(item, info, sizeof(info));
+			g_iVoteFirst[client] = menu.Selection;
 			if (StrEqual(info, VOTE_INFO_PAGE))
 			{
 				Format(path, sizeof(path), "/votes/%s", g_Vote[client].id);
@@ -347,7 +423,7 @@ public int Menu_Vote(Menu menu, MenuAction action, int client, int item)
 			VotesMenu_Pick(client, StringToInt(info));
 			if (g_Vote[client].multiple)
 			{
-				VotesMenu_ShowVote(client, menu.Selection);
+				VotesMenu_ShowVote(client);
 			}
 			else
 			{

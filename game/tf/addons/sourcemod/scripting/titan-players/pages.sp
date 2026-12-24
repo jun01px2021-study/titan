@@ -84,6 +84,7 @@ static SitePage g_SitePages[] =
 };
 
 static StringMap g_PageByCommand;
+static bool g_bPagesFromSettings[MAXPLAYERS + 1]; // the menu was opened in !settings: Back goes there (#1915)
 
 void Pages_Init()
 {
@@ -129,7 +130,7 @@ public Action Command_SitePage(int client, int args)
 
 public Action Command_Pages(int client, int args)
 {
-	Pages_Show(client);
+	Pages_ShowFrom(client, false);
 	return Plugin_Handled;
 }
 
@@ -166,8 +167,15 @@ static bool Pages_Offered(int page)
 	return Pages_InSeason(g_SitePages[page].from, g_SitePages[page].to, month * 100 + day);
 }
 
-/** The seasonal pages that run now, then the groups. Back opens !today. */
-void Pages_Show(int client)
+/** The menu from its first screen. Back opens !settings when that opened it, else !today. */
+void Pages_ShowFrom(int client, bool settings)
+{
+	g_bPagesFromSettings[client] = settings;
+	Pages_Show(client);
+}
+
+/** The seasonal pages that run now, then the groups. */
+static void Pages_Show(int client)
 {
 	if (!Players_IsHuman(client))
 	{
@@ -252,6 +260,10 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 				if (info[0] != 'g' && g_SitePages[StringToInt(info)].group != PageGroup_Season)
 				{
 					Pages_Show(client);
+				}
+				else if (g_bPagesFromSettings[client])
+				{
+					Command_Settings(client, 0);
 				}
 				else
 				{

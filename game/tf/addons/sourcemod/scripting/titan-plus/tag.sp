@@ -4,7 +4,7 @@
 // characters the chat command parser would split. `!tcolor <hex>` sets its
 // colour. titan-chat reads `plus.customTitle` / `plus.customTitleColor`.
 // `!pcolor <hex>` sets the colour of the chat prefix ("Lvl 12 |", #373):
-// titan-chat reads `plus.chatPrefixColor`; `!pcolor` alone resets it.
+// titan-chat reads `plus.chatPrefixColor`. Both read the colour in color.sp.
 // One tag per player (#1166): `plus.set` writes the same stored value as the
 // website's Custom Title (Titan+ settings on /loadout and the /plus page), and
 // a website change reaches the game through the `plus` section refresh.
@@ -13,8 +13,8 @@ void Tag_Init()
 {
 	RegConsoleCmd("sm_t", Command_CustomTag, "Set your Titan+ chat tag");
 	RegConsoleCmd("sm_tag", Command_CustomTag, "Set your Titan+ chat tag");
-	RegConsoleCmd("sm_tcolor", Command_TagColor, "Set your Titan+ chat tag colour (hex)");
-	RegConsoleCmd("sm_pcolor", Command_PrefixColor, "Set the colour of your chat prefix (hex, empty resets it)");
+	RegConsoleCmd("sm_tcolor", Command_TagColor, "Set your Titan+ chat tag colour: sm_tcolor <hex or reset>");
+	RegConsoleCmd("sm_pcolor", Command_PrefixColor, "Set the colour of your chat prefix: sm_pcolor <hex or reset>");
 }
 
 public Action Command_CustomTag(int client, int args)
@@ -88,19 +88,7 @@ void Tag_CancelCapture(int client)
 
 public Action Command_TagColor(int client, int args)
 {
-	if (!Plus_Require(client))
-	{
-		return Plugin_Handled;
-	}
-	char hex[PLUS_HEX_MAX];
-	GetCmdArgString(hex, sizeof(hex));
-	TrimString(hex);
-	if (!Plus_IsHex(hex))
-	{
-		Plus_Reply(client, "The hex value you have provided is invalid.");
-		return Plugin_Handled;
-	}
-	Tag_SetColor(client, hex);
+	Color_Command(client, PlusColor_Tag);
 	return Plugin_Handled;
 }
 
@@ -118,22 +106,7 @@ void Tag_SetColor(int client, const char[] hex)
 
 public Action Command_PrefixColor(int client, int args)
 {
-	if (!Plus_Require(client))
-	{
-		return Plugin_Handled;
-	}
-	char typed[16];
-	GetCmdArgString(typed, sizeof(typed));
-	StripQuotes(typed);
-	TrimString(typed);
-	char hex[PLUS_HEX_MAX];
-	strcopy(hex, sizeof(hex), typed[typed[0] == '#' ? 1 : 0]);
-	if (!Plus_IsHex(hex) || (hex[0] != '\0' && strlen(hex) != 6))
-	{
-		Plus_Reply(client, "The hex value you have provided is invalid.");
-		return Plugin_Handled;
-	}
-	Tag_SetPrefixColor(client, hex);
+	Color_Command(client, PlusColor_Prefix);
 	return Plugin_Handled;
 }
 

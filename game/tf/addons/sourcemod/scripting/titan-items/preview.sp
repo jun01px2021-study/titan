@@ -16,8 +16,8 @@ static const char g_MultiVariant[][] = { "102", "750", "751", "752", "753", "139
 
 void Preview_Init()
 {
-	RegConsoleCmd("sm_pre", Command_PreviewItem, "Preview an item: sm_preview <item id>");
-	RegConsoleCmd("sm_preview", Command_PreviewItem, "Preview an item: sm_preview <item id>");
+	RegConsoleCmd("sm_pre", Command_PreviewItem, "Preview an item: sm_preview [item id or name]");
+	RegConsoleCmd("sm_preview", Command_PreviewItem, "Preview an item: sm_preview [item id or name]");
 }
 
 public Action Command_PreviewItem(int client, int args)
@@ -31,7 +31,13 @@ public Action Command_PreviewItem(int client, int args)
 	TrimString(ref);
 	if (args != 1 || !Preview_IsItemRef(ref))
 	{
-		PrintToChat(client, "%s Usage: !preview <item id>", CHAT_TAG);
+		// No id: the inspect panel of the backpack previews an item too.
+		if (args < 1)
+		{
+			PrintToChat(client, "%s Pick an item here to preview it, or type its name: %s!preview boss%s.", CHAT_TAG, C_BLUE, C_WHITE);
+		}
+		Backpack_LeaveLoadout(client);
+		Backpack_OpenTyped(client, args, View_All);
 		return Plugin_Handled;
 	}
 	if (!g_bApi)

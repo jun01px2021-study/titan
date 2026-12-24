@@ -3,22 +3,33 @@
 // GET /leaderboards/players?country&page&size=6, GET /leaderboards/nations.
 // `sm_boost(s)` (same legacy file) belongs to titan-economy. Picking a
 // leaderboard row opens that player's profile (board_profile.sp, #254).
+//
+// With text (#1915): `!rank <name>` tells the asker the rank of a player who is
+// here (rank_other.sp), `!top <place>` opens the page with that place, and
+// `!top <country>` or `!ntop <country>` that country's players. The list of
+// countries is in rank_nations.sp.
+
+/** Players on one page of the leaderboard. */
+#define LEADERBOARD_ROWS 6
+/** Last page (from 0) that titan.tf gives. */
+#define LEADERBOARD_LAST_PAGE 1000
 
 static float g_fLastFunCommand[MAXPLAYERS + 1];
 static int g_iPage[MAXPLAYERS + 1];
-static char g_sCountry[MAXPLAYERS + 1][64];
+static char g_sCountry[MAXPLAYERS + 1][64]; // code (or name) of the country on the board, "" for all
+static char g_sCountryName[MAXPLAYERS + 1][64];
 
 void Rank_Init()
 {
-	RegConsoleCmd("sm_pos", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_position", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_rank", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_place", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_xp", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_exp", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_level", Command_Rank, "Show your rank");
-	RegConsoleCmd("sm_nr", Command_NationalRank, "Show your national rank");
-	RegConsoleCmd("sm_nrank", Command_NationalRank, "Show your national rank");
+	RegConsoleCmd("sm_pos", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_position", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_rank", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_place", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_xp", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_exp", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_level", Command_Rank, "Show your rank, or another player's: sm_rank [name]");
+	RegConsoleCmd("sm_nr", Command_NationalRank, "Show your national rank, or another player's: sm_nr [name]");
+	RegConsoleCmd("sm_nrank", Command_NationalRank, "Show your national rank, or another player's: sm_nr [name]");
 	static const char boards[][] =
 	{
 		"sm_lb", "sm_leaderboard", "sm_leaderboards", "sm_top", "sm_top3", "sm_top5", "sm_top10", "sm_top25",
@@ -26,7 +37,7 @@ void Rank_Init()
 	};
 	for (int i = 0; i < sizeof(boards); i++)
 	{
-		RegConsoleCmd(boards[i], Command_Leaderboards, "Show the leaderboards");
+		RegConsoleCmd(boards[i], Command_Leaderboards, "Show the leaderboards, from a place or of a country: sm_top [place or country]");
 	}
 	static const char nations[][] =
 	{
@@ -35,7 +46,7 @@ void Rank_Init()
 	// No sm_nt: the titan-items Name Tag shortcut owns it.
 	for (int i = 0; i < sizeof(nations); i++)
 	{
-		RegConsoleCmd(nations[i], Command_TopNations, "Show the top nations");
+		RegConsoleCmd(nations[i], Command_TopNations, "Show the top nations, or the players of one: sm_ntop [country]");
 	}
 }
 
@@ -44,9 +55,11 @@ void Rank_OnDisconnect(int client)
 	g_fLastFunCommand[client] = 0.0;
 	g_iPage[client] = 0;
 	g_sCountry[client][0] = '\0';
+	g_sCountryName[client][0] = '\0';
+	TopNations_Start(client);
 }
 
-static bool Rank_Cooldown(int client)
+bool Rank_Cooldown(int client)
 {
 	float since = GetEngineTime() - g_fLastFunCommand[client];
 	if (g_fLastFunCommand[client] > 0.0 && since < FUN_COMMAND_COOLDOWN)
@@ -73,6 +86,10 @@ static bool Rank_Request(int client, bool national)
 
 public Action Command_Rank(int client, int args)
 {
+	if (RankOther_Command(client, args, false))
+	{
+		return Plugin_Handled;
+	}
 	if (Players_IsHuman(client) && !Rank_Cooldown(client) && Rank_Request(client, false))
 	{
 		Players_Reply(client, "Fetching Your Rank..");
@@ -82,6 +99,10 @@ public Action Command_Rank(int client, int args)
 
 public Action Command_NationalRank(int client, int args)
 {
+	if (RankOther_Command(client, args, true))
+	{
+		return Plugin_Handled;
+	}
 	if (Players_IsHuman(client) && !Rank_Cooldown(client) && Rank_Request(client, true))
 	{
 		Players_Reply(client, "Fetching Your National Rank..");
@@ -142,13 +163,36 @@ public void OnNationalRank(int status, JSON body, const char[] error, any userid
 
 public Action Command_Leaderboards(int client, int args)
 {
-	if (Players_IsHuman(client))
+	if (!Players_IsHuman(client))
 	{
-		g_iPage[client] = 0;
-		g_sCountry[client][0] = '\0';
-		Leaderboards_Fetch(client);
+		return Plugin_Handled;
 	}
+	g_iPage[client] = 0;
+	g_sCountry[client][0] = '\0';
+	TopNations_Start(client);
+	char typed[TITAN_SEARCH_LEN];
+	if (Lists_Typed(args, typed, sizeof(typed)))
+	{
+		int page = Lists_PageOf(typed, LEADERBOARD_ROWS, LEADERBOARD_LAST_PAGE);
+		if (page == -1)
+		{
+			TopNations_Start(client, typed);
+			TopNations_Fetch(client);
+			return Plugin_Handled;
+		}
+		g_iPage[client] = page;
+	}
+	Leaderboards_Fetch(client);
 	return Plugin_Handled;
+}
+
+/** The first page of one country. */
+void Leaderboards_OpenCountry(int client, const char[] code, const char[] name)
+{
+	strcopy(g_sCountry[client], sizeof(g_sCountry[]), code);
+	strcopy(g_sCountryName[client], sizeof(g_sCountryName[]), name);
+	g_iPage[client] = 0;
+	Leaderboards_Fetch(client);
 }
 
 /** The leaderboard page the player was on (Back from a profile). */
@@ -170,10 +214,11 @@ static void Leaderboards_Fetch(int client)
 		return;
 	}
 	StringMap query = new StringMap();
-	char page[8];
+	char page[8], size[8];
 	IntToString(g_iPage[client], page, sizeof(page));
+	IntToString(LEADERBOARD_ROWS, size, sizeof(size));
 	query.SetString("page", page);
-	query.SetString("size", "6");
+	query.SetString("size", size);
 	if (g_sCountry[client][0] != '\0')
 	{
 		query.SetString("country", g_sCountry[client]);
@@ -200,39 +245,38 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 	bool hasMore = obj.GetBool("hasMore");
 	JSONArray items = view_as<JSONArray>(obj.Get("items"));
 	Panel panel = new Panel();
-	char title[128], line[192], name[MAX_NAME_LENGTH], score[24], level[TITAN_LEVEL_TEXT];
-	if (g_sCountry[client][0] != '\0')
-	{
-		Format(title, sizeof(title), "Top Players in %s\n \n", g_sCountry[client]);
-	}
-	else
-	{
-		strcopy(title, sizeof(title), "Leaderboards - Overall\n \n");
-	}
-	Titan_PanelTitle(panel, title);
+	char line[192], name[MAX_NAME_LENGTH], score[24], level[TITAN_LEVEL_TEXT], before[16], after[TITAN_LEVEL_TEXT + 32];
+	bool national = g_sCountry[client][0] != '\0';
+	Lists_Row(line, sizeof(line), "Leaderboards -> ", national ? g_sCountryName[client] : "Overall", "");
+	Titan_PanelTitle(panel, line);
 	Board_Begin(client, BOARD_XP);
 	int count = items == null ? 0 : items.Length;
+	if (count > LEADERBOARD_ROWS)
+	{
+		count = LEADERBOARD_ROWS;
+	}
 	for (int i = 0; i < count; i++)
 	{
 		JSONObject row = view_as<JSONObject>(items.Get(i));
 		Board_SetRow(client, i, row);
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
-		Titan_FormatNumber(row.GetInt("score"), score, sizeof(score));
+		Titan_FormatBigNumber(row.GetInt("score"), score, sizeof(score));
 		TitanLevel_Format(row.GetInt("level"), level, sizeof(level));
-		Format(line, sizeof(line), "[#%d] %s - %s xp (Lvl %s)", row.GetInt("rank"), name, score, level);
+		Format(before, sizeof(before), "#%d ", row.GetInt("rank"));
+		Format(after, sizeof(after), "  %s XP Lv %s", score, level);
+		Lists_Row(line, sizeof(line), before, name, after);
 		panel.DrawItem(line);
 		delete row;
 	}
 	delete items;
-	for (int i = count; i < 6; i++)
+	if (count == 0)
 	{
-		panel.DrawItem("", ITEMDRAW_NOTEXT);
+		panel.DrawText(g_iPage[client] > 0 ? "No more players here." : "Nobody is ranked here yet.");
 	}
-	panel.DrawItem(g_sCountry[client][0] != '\0' ? "[Overall Top Players]" : "[Top Nations]");
-	panel.DrawItem("[<]", g_iPage[client] == 0 && g_sCountry[client][0] == '\0' ? ITEMDRAW_DISABLED : ITEMDRAW_CONTROL);
-	panel.DrawItem("[>]", hasMore ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
-	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
+	panel.CurrentKey = 7;
+	panel.DrawItem(national ? "Overall Top Players" : "Top Nations");
+	TitanMenu_PageEnd(panel, true, hasMore);
 	panel.Send(client, Panel_Leaderboards, MENU_TIME_FOREVER);
 	delete panel;
 }
@@ -258,18 +302,25 @@ public int Panel_Leaderboards(Menu menu, MenuAction action, int client, int item
 				Command_TopNations(client, 0);
 			}
 		}
-		case 8:
+		case TITAN_MENU_KEY_BACK:
 		{
-			if (g_iPage[client] == 0 && g_sCountry[client][0] != '\0')
+			if (g_iPage[client] > 0)
 			{
-				g_sCountry[client][0] = '\0';
-				Command_TopNations(client, 0);
-				return 0;
+				g_iPage[client]--;
+				Leaderboards_Fetch(client);
 			}
-			g_iPage[client] = g_iPage[client] > 0 ? g_iPage[client] - 1 : 0;
-			Leaderboards_Fetch(client);
+			else if (g_sCountry[client][0] != '\0')
+			{
+				// The list of countries, at the page this one was on.
+				g_sCountry[client][0] = '\0';
+				TopNations_Fetch(client);
+			}
+			else
+			{
+				Today_Show(client);
+			}
 		}
-		case 9:
+		case TITAN_MENU_KEY_NEXT:
 		{
 			g_iPage[client]++;
 			Leaderboards_Fetch(client);
@@ -284,91 +335,6 @@ public int Panel_Leaderboards(Menu menu, MenuAction action, int client, int item
 		default:
 		{
 			g_iPage[client] = 0;
-		}
-	}
-	return 0;
-}
-
-static void TopNations_Retry(int client, any data)
-{
-	Command_TopNations(client, 0);
-}
-
-public Action Command_TopNations(int client, int args)
-{
-	if (!Players_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	if (!g_bApi)
-	{
-		Players_Reply(client, "Service temporarily unavailable.");
-		return Plugin_Handled;
-	}
-	g_fLastFunCommand[client] = GetEngineTime();
-	Titan_ShowLoading(client, "Loading the top countries");
-	Titan_LoadingRetry(client, TopNations_Retry);
-	TitanAPI_Get("/leaderboards/nations", null, OnTopNations, GetClientUserId(client), 300, 0, 300);
-	return Plugin_Handled;
-}
-
-public void OnTopNations(int status, JSON body, const char[] error, any userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client == 0 || !Titan_HideLoading(client))
-	{
-		return;
-	}
-	if (status != 200 || body == null)
-	{
-		Titan_LoadingFailed(client, "The leaderboard did not load.");
-		return;
-	}
-	JSONArray items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
-	Menu menu = new Menu(Menu_TopNations, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Top Countries - Overall\n \n");
-	char name[64], code[8], score[24], line[128];
-	int count = items == null ? 0 : items.Length;
-	for (int i = 0; i < count; i++)
-	{
-		JSONObject row = view_as<JSONObject>(items.Get(i));
-		row.GetString("name", name, sizeof(name));
-		row.GetString("code", code, sizeof(code));
-		TitanAPI_SanitizeRemoteText(name, sizeof(name));
-		Titan_FormatNumber(row.GetInt("score"), score, sizeof(score));
-		Format(line, sizeof(line), "[#%d] %s - %s xp", row.GetInt("rank"), name, score);
-		menu.AddItem(code[0] != '\0' ? code : name, line);
-		delete row;
-	}
-	delete items;
-	if (count == 0)
-	{
-		menu.AddItem("", "No countries found.", ITEMDRAW_DISABLED);
-	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Menu_TopNations(Menu menu, MenuAction action, int client, int item)
-{
-	switch (action)
-	{
-		case MenuAction_Select:
-		{
-			menu.GetItem(item, g_sCountry[client], sizeof(g_sCountry[]));
-			g_iPage[client] = 0;
-			Leaderboards_Fetch(client);
-		}
-		case MenuAction_Cancel:
-		{
-			if (item == MenuCancel_ExitBack)
-			{
-				Command_Leaderboards(client, 0);
-			}
-		}
-		case MenuAction_End:
-		{
-			delete menu;
 		}
 	}
 	return 0;

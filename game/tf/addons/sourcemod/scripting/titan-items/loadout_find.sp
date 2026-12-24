@@ -11,6 +11,8 @@
 #define LOADOUT_FAMILY_MARK '*'
 /** Marks a row that opens a menu of another plugin: "cmd:sm_pets". */
 #define LOADOUT_LINK_MARK "cmd:"
+/** The last row of "All slots": the first screen has no key left for it when Back goes to the store hub. */
+#define LOADOUT_UNEQUIP_ROW "#unequip"
 
 /** What players look for in the loadout and find in another menu: command, label, words. */
 stock const char g_LoadoutLinks[][][] =
@@ -299,6 +301,10 @@ ArrayList Loadout_Rows(int client)
 		{
 			Loadout_PushFolded(rows, key);
 		}
+	}
+	if (view == LoadoutView_All && rows.Length > 0)
+	{
+		rows.PushString(LOADOUT_UNEQUIP_ROW);
 	}
 	return rows;
 }

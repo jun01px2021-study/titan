@@ -11,5 +11,5 @@ Commands registered by `titan-hop` (2). How the columns are read: [Commands](/do
 
 | Command | Parameters | Permission | Example | Description |
 | --- | --- | --- | --- | --- |
-| `sm_hop`<br />also `sm_servers`, `sm_serverhop` | No parameters | everyone | `!hop` | Open the server hop menu: join another Titan server.<br />[`titan-hop/menu.sp:30`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-hop/menu.sp#L30) |
-| `sm_autoseed` | No parameters | everyone | `!autoseed` | Turn Auto seed on or off: while you are AFK you go to a server that needs players, for extra XP.<br />[`titan-hop/auto_seed.sp:40`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-hop/auto_seed.sp#L40) |
+| `sm_hop`<br />also `sm_servers`, `sm_serverhop` | `[name]`<br />reads all args → `typed` | everyone | `!hop` | Join another Titan server, or find one by name, map, mode or region: sm\_hop \[name\]<br />[`titan-hop/menu.sp:38`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-hop/menu.sp#L38) |
+| `sm_autoseed` | `[on\|off]`<br />reads arg 1 → `word` | everyone | `!autoseed` | Go to a server that needs players while you are AFK, for extra XP: sm\_autoseed \[on\|off\]<br />[`titan-hop/auto_seed.sp:40`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-hop/auto_seed.sp#L40) |

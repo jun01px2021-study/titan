@@ -21,8 +21,33 @@ bool Partners_IsRow(const char[] info, char[] key, int maxlen)
 	return true;
 }
 
-/** Add the partner rows ("" = every partner, else the partners listed under that mode). */
-int Partners_AddRows(Menu menu, const char[] mode)
+/** The partner's name, title or mode fits the typed text. */
+static bool Partners_Fits(const HopPartner partner, const char[] typed)
+{
+	char text[256];
+	FormatEx(text, sizeof(text), "%s|%s|%s", partner.name, partner.title, partner.mode);
+	return TitanSearch_Fit(text, typed) != TitanFit_None;
+}
+
+/** How many partners fit the typed text; `key` gets the first one's. */
+int Partners_Count(const char[] typed, char[] key, int maxlen)
+{
+	HopPartner partner;
+	int count = 0;
+	key[0] = '\0';
+	for (int i = 0; i < g_Partners.Length; i++)
+	{
+		g_Partners.GetArray(i, partner, sizeof(partner));
+		if (Partners_Fits(partner, typed) && count++ == 0)
+		{
+			strcopy(key, maxlen, partner.key);
+		}
+	}
+	return count;
+}
+
+/** Add the partner rows: those listed under `mode` ("" = any) that fit `typed` ("" = all). */
+int Partners_AddRows(Menu menu, const char[] mode, const char[] typed = "")
 {
 	HopPartner partner;
 	char info[40];
@@ -34,6 +59,10 @@ int Partners_AddRows(Menu menu, const char[] mode)
 		{
 			continue;
 		}
+		if (typed[0] != '\0' && !Partners_Fits(partner, typed))
+		{
+			continue;
+		}
 		Format(info, sizeof(info), "%s%s", HOP_PARTNER_PREFIX, partner.key);
 		menu.AddItem(info, partner.title);
 		added++;
@@ -41,7 +70,7 @@ int Partners_AddRows(Menu menu, const char[] mode)
 	return added;
 }
 
-/** Confirm panel of a partner: its text, the open server's players, Join / Back. */
+/** Confirm panel of a partner: its text, the open server's players, 1 Join, 8 Back and 0 Exit. */
 void Partners_Confirm(int client, const char[] key)
 {
 	HopPartner partner;
@@ -56,7 +85,8 @@ void Partners_Confirm(int client, const char[] key)
 	char line[256];
 	Format(line, sizeof(line), "Join %s?\n%s", partner.name, partner.title);
 	Titan_PanelTitle(panel, line);
-	panel.DrawText(partner.text);
+	Titan_WrapText(partner.text, line, sizeof(line));
+	panel.DrawText(line);
 	bool open = partner.address[0] != '\0';
 	if (open)
 	{
@@ -65,11 +95,12 @@ void Partners_Confirm(int client, const char[] key)
 	else
 	{
 		Format(line, sizeof(line), "No %s server is open right now. Visit %s to play.", partner.name, partner.website);
+		Titan_WrapText(line, line, sizeof(line));
 	}
 	panel.DrawText(line);
 	panel.DrawText(" ");
 	panel.DrawItem("Join", open ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	panel.DrawItem("Back");
+	TitanMenu_PageEnd(panel, true, false);
 	panel.Send(client, Partners_ConfirmHandler, 30);
 	delete panel;
 }
@@ -80,7 +111,7 @@ public int Partners_ConfirmHandler(Menu menu, MenuAction action, int client, int
 	{
 		return 0;
 	}
-	if (item == 2)
+	if (item == TITAN_MENU_KEY_BACK)
 	{
 		Menu_Return(client);
 		return 0;

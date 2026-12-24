@@ -11,8 +11,8 @@ void Loadout_Init()
 	RegConsoleCmd("sm_ref", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_refresh", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_preset", Command_Preset, "Switch loadout preset: sm_preset <A-H|1-8>");
-	RegConsoleCmd("sm_titles", Command_Titles, "Pick the title you show, or None");
-	RegConsoleCmd("sm_title", Command_Titles, "Pick the title you show, or None");
+	RegConsoleCmd("sm_titles", Command_Titles, "Pick the title you show, or None: sm_titles [name]");
+	RegConsoleCmd("sm_title", Command_Titles, "Pick the title you show, or None: sm_titles [name]");
 	RegConsoleCmd("sm_ragdoll", Command_Ragdoll, "Pick how your body looks when you die, and those of your kills");
 	RegConsoleCmd("sm_ragdolls", Command_Ragdoll, "Pick how your body looks when you die, and those of your kills");
 }
@@ -23,6 +23,7 @@ public Action Command_Loadout(int client, int args)
 	if (Items_IsHuman(client))
 	{
 		float startedAt = GetEngineTime();
+		g_Menu[client].storeLoadout = false;
 		char name[TITAN_SEARCH_LEN];
 		GetCmdArgString(name, sizeof(name));
 		StripQuotes(name);
@@ -36,16 +37,18 @@ public Action Command_Loadout(int client, int args)
 /**
  * !titles (#945): the titles you own and None, the same list as the loadout's
  * Title row. Picking one equips it in the active preset (the site shows the
- * same loadout); None empties the slot, so no title shows anywhere.
+ * same loadout); None empties the slot, so no title shows anywhere. Text after
+ * the command ("!titles boss") lists only the titles that fit it.
  */
 public Action Command_Titles(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
 		Loadout_SetView(client, LoadoutView_Home);
+		g_Menu[client].storeLoadout = false;
 		g_Menu[client].fromLoadout = true;
 		strcopy(g_Menu[client].region, sizeof(g_Menu[].region), "title");
-		Backpack_Open(client, View_Type, "Player Title");
+		Backpack_OpenTyped(client, args, View_Type, "Player Title");
 	}
 	return Plugin_Handled;
 }
@@ -55,6 +58,7 @@ public Action Command_Ragdoll(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
+		g_Menu[client].storeLoadout = false;
 		Ragdolls_Menu(client);
 	}
 	return Plugin_Handled;
@@ -151,7 +155,9 @@ public Action Command_Preset(int client, int args)
 	}
 	if (preset < 0)
 	{
-		ReplyToCommand(client, "%s Usage: !preset <A|B|C|D|E|F|G|H>", CHAT_TAG);
+		PrintToChat(client, "%s Type a preset from A to H after the command, like %s!preset B%s. Key 7 of the loadout switches it too.", CHAT_TAG, C_BLUE, C_WHITE);
+		g_Menu[client].storeLoadout = false;
+		Loadout_Find(client, "");
 		return Plugin_Handled;
 	}
 	if (Actions_SetPreset(client, preset))

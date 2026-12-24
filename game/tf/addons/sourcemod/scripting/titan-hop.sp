@@ -6,7 +6,8 @@
 //
 // `!hop`, `!servers`, `!serverhop` open the menu: Recommended, By region,
 // By mode, Favourites (the player's website favourites) and partner rows
-// (Renown for Mann vs. Machine, served by the website). Picking a server
+// (Renown for Mann vs. Machine, served by the website). `!hop <text>` finds
+// servers by name, map, mode or region (#1915). Picking a server
 // shows a confirm panel, then the client is redirected (see join.sp for why
 // `redirect` plus a printed `connect` line and not the askconnect box).
 // Every few minutes (`titan_hop_advert_minutes`) a chat line names the
@@ -19,7 +20,7 @@
 // the website goes through TitanAPI_SanitizeRemoteText.
 //
 // Modules (titan-hop/*.sp): globals, nearest (region order per player), cache (shared hop list), favorites,
-// partners (partner rows and their panel), menu (menus and confirm panel),
+// partners (partner rows and their panel), menu (menus and the server search), confirm (join panel),
 // join (redirect), advert, auto_seed_pure and auto_seed (Auto seed), afk_pure and
 // afk_offer (the offer to AFK players).
 #pragma semicolon 1
@@ -34,8 +35,10 @@
 #include <titan/common/chat>
 #include <titan/common/loading>
 #include <titan/common/fit>
+#include <titan/common/wrap>
 #include <titan/common/string>
 #include <titan/common/tf2>
+#include <titan/search>
 #undef REQUIRE_PLUGIN
 #define TITAN_AFK_WATCH
 #include <titan/afk>
@@ -50,6 +53,7 @@
 #include "titan-hop/join.sp"
 #include "titan-hop/partners.sp"
 #include "titan-hop/menu.sp"
+#include "titan-hop/confirm.sp"
 #include "titan-hop/advert.sp"
 #include "titan-hop/auto_seed_pure.sp"
 #include "titan-hop/auto_seed.sp"

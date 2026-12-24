@@ -10,8 +10,9 @@
 //     3. 3 stars  Fine
 //     4. 2 stars  Meh
 //     5. 1 star   Skip it
-//     7. Ask me later
-//     8. Never ask for this map
+//     6. Ask me later
+//     7. Never ask for this map
+//     0. Exit
 //
 // The round end menu skips players who rated the map already or chose
 // "Never ask for this map". `!rate` opens the menu any time once the server
@@ -20,8 +21,9 @@
 // players."
 
 #define RATING_MENU_SECONDS 30
-#define RATING_KEY_LATER    7
-#define RATING_KEY_NEVER    8
+// Not on 8 or 9: those are Back and Next in every other menu (#1915).
+#define RATING_KEY_LATER    6
+#define RATING_KEY_NEVER    7
 
 static const char g_sRatingLines[][] = {
 	"5 stars  Love it",
@@ -160,9 +162,10 @@ void Rating_ShowMenu(int client, int givenStars)
 	{
 		panel.DrawItem(g_sRatingLines[i]);
 	}
-	panel.DrawItem(" ", ITEMDRAW_SPACER);
+	panel.CurrentKey = RATING_KEY_LATER;
 	panel.DrawItem("Ask me later");
-	panel.DrawItem("Never ask for this map");
+	panel.DrawItem("Never ask for this map"); // RATING_KEY_NEVER
+	TitanMenu_PageEnd(panel, false, false);
 	panel.Send(client, Panel_Rating, RATING_MENU_SECONDS);
 	delete panel;
 }

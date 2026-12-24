@@ -6,11 +6,13 @@
 //   !divorce                      divorce, after a confirm menu
 //   !couple                       your couple: partner, score, time together, rank
 //   !couples                      the top couples board (couples_board.sp)
-// Menus that show proposals or the couple read the state fresh first.
+// Menus that show proposals or the couple read the state fresh first. A menu
+// opened from !couple has a Back to it.
 
 #define COUPLE_COMMAND_COOLDOWN 1.0
 
 static float g_fCoupleLast[MAXPLAYERS + 1];
+static bool g_bCoupleBack[MAXPLAYERS + 1]; // the open menu came from !couple
 static char g_sCouplePickId[MAXPLAYERS + 1][COUPLE_ID];
 static char g_sCouplePickName[MAXPLAYERS + 1][COUPLE_NAME];
 
@@ -30,11 +32,12 @@ void CouplesMenus_Init()
 void CouplesMenus_OnDisconnect(int client)
 {
 	g_fCoupleLast[client] = 0.0;
+	g_bCoupleBack[client] = false;
 	g_sCouplePickId[client][0] = '\0';
 	g_sCouplePickName[client][0] = '\0';
 }
 
-/** False (and a reply) while the player asked less than a second ago. */
+/** At the start of every command. False (and a reply) while the player asked less than a second ago. */
 static bool Couples_Ready(int client)
 {
 	if (!Chat_IsHuman(client))
@@ -48,6 +51,7 @@ static bool Couples_Ready(int client)
 		return false;
 	}
 	g_fCoupleLast[client] = now;
+	g_bCoupleBack[client] = false;
 	return true;
 }
 
@@ -216,7 +220,7 @@ void CouplesMenus_ShowPicker(int client)
 	}
 	Menu menu = new Menu(Menu_CouplePicker);
 	Titan_MenuTitle(menu, "Propose to\n \n");
-	char info[16], label[MAX_NAME_LENGTH + 16], id[COUPLE_ID];
+	char info[16], name[MAX_NAME_LENGTH], mark[16], label[MAX_NAME_LENGTH + 16], id[COUPLE_ID];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (i == client || !Chat_IsHuman(i))
@@ -224,22 +228,23 @@ void CouplesMenus_ShowPicker(int client)
 			continue;
 		}
 		IntToString(GetClientUserId(i), info, sizeof(info));
-		GetClientName(i, label, sizeof(label));
+		GetClientName(i, name, sizeof(name));
 		bool proposed = g_bApi && TitanAPI_GetSteamId64(i, id, sizeof(id)) && StrEqual(id, g_Couple[client].outgoingId);
-		if (g_Couple[i].married || proposed)
+		bool taken = g_Couple[i].married || proposed;
+		mark[0] = '\0';
+		if (taken)
 		{
-			StrCat(label, sizeof(label), g_Couple[i].married ? " (married)" : " (proposed)");
-			menu.AddItem(info, label, ITEMDRAW_DISABLED);
+			strcopy(mark, sizeof(mark), g_Couple[i].married ? " (married)" : " (proposed)");
 		}
-		else
-		{
-			menu.AddItem(info, label);
-		}
+		TitanMenu_Fit(label, sizeof(label), name, TITAN_MENU_WIDTH - strlen(mark));
+		StrCat(label, sizeof(label), mark);
+		menu.AddItem(info, label, taken ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	if (menu.ItemCount == 0)
 	{
 		menu.AddItem("", "Nobody here to propose to", ITEMDRAW_DISABLED);
 	}
+	menu.ExitBackButton = g_bCoupleBack[client];
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -258,6 +263,10 @@ public int Menu_CouplePicker(Menu menu, MenuAction action, int client, int item)
 		{
 			Couples_Propose(client, target);
 		}
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		CouplesMenus_ShowCouple(client);
 	}
 	else if (action == MenuAction_End)
 	{
@@ -284,22 +293,25 @@ void CouplesMenus_ShowProposals(int client)
 {
 	Menu menu = new Menu(Menu_CoupleProposals);
 	Titan_MenuTitle(menu, g_Couple[client].married ? "Proposals\n \nYou are married: divorce before you accept.\n \n" : "Proposals\n \n");
-	char info[COUPLE_ID + 2], label[COUPLE_NAME + 32];
+	char info[COUPLE_ID + 2], text[COUPLE_NAME + 32], label[COUPLE_NAME + 32];
 	for (int i = 0; i < g_Couple[client].incoming; i++)
 	{
 		Format(info, sizeof(info), "i%s", g_sCoupleInId[client][i]);
-		Format(label, sizeof(label), "From %s", g_sCoupleInName[client][i]);
+		Format(text, sizeof(text), "From %s", g_sCoupleInName[client][i]);
+		TitanMenu_Fit(label, sizeof(label), text);
 		menu.AddItem(info, label);
 	}
 	if (g_Couple[client].outgoingId[0] != '\0')
 	{
-		Format(label, sizeof(label), "Cancel your proposal to %s", g_Couple[client].outgoingName);
+		Format(text, sizeof(text), "Cancel proposal to %s", g_Couple[client].outgoingName);
+		TitanMenu_Fit(label, sizeof(label), text);
 		menu.AddItem("o", label);
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", "No proposals. Propose with !marry", ITEMDRAW_DISABLED);
+		menu.AddItem("", "No proposals yet. Try !marry", ITEMDRAW_DISABLED);
 	}
+	menu.ExitBackButton = g_bCoupleBack[client];
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -319,6 +331,10 @@ public int Menu_CoupleProposals(Menu menu, MenuAction action, int client, int it
 			Couples_IncomingName(client, g_sCouplePickId[client], g_sCouplePickName[client], sizeof(g_sCouplePickName[]));
 			CouplesMenus_ShowAnswer(client);
 		}
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		CouplesMenus_ShowCouple(client);
 	}
 	else if (action == MenuAction_End)
 	{
@@ -368,6 +384,7 @@ void CouplesMenus_ShowDivorce(int client)
 	Titan_MenuTitle(menu, "Divorce %s?\n \nYour couple score and time together are lost.\n \n", g_Couple[client].partnerName);
 	menu.AddItem("yes", "Yes, divorce");
 	menu.AddItem("no", "No");
+	menu.ExitBackButton = g_bCoupleBack[client];
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -381,6 +398,14 @@ public int Menu_CoupleDivorce(Menu menu, MenuAction action, int client, int item
 		{
 			Couples_Emit(client, COUPLE_EV_DIVORCE, g_Couple[client].partnerId, g_Couple[client].partnerName);
 		}
+		else if (g_bCoupleBack[client])
+		{
+			CouplesMenus_ShowCouple(client);
+		}
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		CouplesMenus_ShowCouple(client);
 	}
 	else if (action == MenuAction_End)
 	{
@@ -425,9 +450,10 @@ public int Menu_CoupleShow(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[16];
 		menu.GetItem(item, info, sizeof(info));
+		g_bCoupleBack[client] = true;
 		if (StrEqual(info, "board"))
 		{
-			CouplesBoard_Open(client);
+			CouplesBoard_Open(client, true);
 		}
 		else if (StrEqual(info, "divorce"))
 		{

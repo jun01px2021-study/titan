@@ -68,7 +68,7 @@ static void Events_Supercharge(int client, bool upcoming, char[] out, int maxlen
 		{
 			if (t < thresholds[i])
 			{
-				Format(out, maxlen, "%s Supercharge in %.0f mins (%s XP)", names[i], (thresholds[i] - t) / 60.0, rates[i]);
+				Format(out, maxlen, "Supercharge %s XP in %.0f mins", rates[i], (thresholds[i] - t) / 60.0);
 				return;
 			}
 		}
@@ -171,7 +171,7 @@ static bool Events_PushEffects(EventCategory category, ArrayList labels, ArrayLi
 	return boxes;
 }
 
-/** One line per active boost/season for `client` ("\n  " separated), detail keys in `keys`. */
+/** One line of at most TITAN_MENU_WIDTH characters per active boost/season for `client`, detail keys in `keys`. */
 void Events_BuildList(int client, EventCategory category, ArrayList labels, ArrayList keys)
 {
 	int hour;
@@ -191,22 +191,21 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 			char name[48], dates[32];
 			Season_Name(s, name, sizeof(name));
 			Season_Dates(s, dates, sizeof(dates));
-			Format(text, sizeof(text), "Season: %s (%s)", name, dates);
+			Format(dates, sizeof(dates), " (%s)", dates);
+			Lists_Row(text, sizeof(text), "", name, dates);
 			Events_Push(labels, keys, text, name);
 		}
 	}
 	if (category == Category_Recurring)
 	{
 		static const char recurring[][] = { "Boss Spawns", "Team Contracts", "Item Drops", "Supply Spawns", "Oddity Spawns" };
-		static const char recurringLabels[][] = { "Boss Spawns", "Team Contracts", "Item Drops",
-			"Supply Spawns (Drops, Chests, Faucets, Vaults)", "Oddity Spawns" };
 		for (int i = 0; i < sizeof(recurring); i++)
 		{
 			if (i == 0 && !Players_ServerTypeContains("Orange"))
 			{
 				continue;
 			}
-			Events_Push(labels, keys, recurringLabels[i], recurring[i]);
+			Events_Push(labels, keys, recurring[i], recurring[i]);
 		}
 		return;
 	}
@@ -217,24 +216,24 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	// Manual events are listed only while they run (never as inactive).
 	if (now && Events_CvarEvent("titan_xp_eventname", value, sizeof(value)))
 	{
-		Format(text, sizeof(text), "Double XP Event: %s", value);
+		Format(text, sizeof(text), "2x XP: %s", value);
 		Events_Push(labels, keys, text, "Double XP Event");
 	}
 	if (now && Events_CvarEvent("titan_gems_eventname", value, sizeof(value)))
 	{
-		Format(text, sizeof(text), "2X Gem Rush Event: %s", value);
+		Format(text, sizeof(text), "2x Gems: %s", value);
 		Events_Push(labels, keys, text, "2X Gem Rush Event");
 	}
 	bool raid = Events_DailyRaid(value, sizeof(value));
 	if (Events_InCategory(category, raid))
 	{
-		Format(text, sizeof(text), "Daily Raids: %s (2x XP)", raid ? value : "-");
+		Lists_Row(text, sizeof(text), raid ? "Raid: " : "Daily Raids", value, " (2x XP)");
 		Events_Push(labels, keys, text, "Daily Raids");
 	}
 	bool twilight = hour >= 0 && hour <= 8;
 	if (Events_InCategory(category, twilight, !twilight))
 	{
-		Events_Push(labels, keys, "Twilight Hours 12-9 AM (4x XP, Gems)", "Twilight Hours");
+		Events_Push(labels, keys, "Twilight 12-9 AM (4x XP, Gems)", "Twilight Hours");
 	}
 	bool friday = StrEqual(weekday, "Friday");
 	if (Events_InCategory(category, friday, StrEqual(weekday, "Thursday")))

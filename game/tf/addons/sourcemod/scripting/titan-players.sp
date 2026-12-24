@@ -58,6 +58,8 @@
 
 #include "titan-players/globals.sp"
 #include "titan-players/stocks.sp"
+#include "titan-players/lists_pure.sp"
+#include "titan-players/lists.sp"
 #include "titan-players/cache.sp"
 #include "titan-players/motd.sp"
 #include "titan-players/playtime.sp"
@@ -76,6 +78,7 @@
 #include "titan-players/invites_pure.sp"
 #include "titan-players/invites.sp"
 #include "titan-players/settings.sp"
+#include "titan-players/settings_search.sp"
 #include "titan-players/settings-plus.sp"
 #include "titan-players/settings_place.sp"
 #include "titan-players/fov.sp"
@@ -83,6 +86,8 @@
 #include "titan-players/profile.sp"
 #include "titan-players/board_profile.sp"
 #include "titan-players/rank.sp"
+#include "titan-players/rank_nations.sp"
+#include "titan-players/rank_other.sp"
 #include "titan-players/around.sp"
 #include "titan-players/playtime_board.sp"
 #include "titan-players/events_data.sp"
@@ -237,9 +242,13 @@ public void OnClientDisconnect(int client)
 	Name_OnDisconnect(client);
 	Look_OnDisconnect(client);
 	Discord_OnDisconnect(client);
+	Settings_OnDisconnect(client);
+	Profile_OnDisconnect(client);
 	Rank_OnDisconnect(client);
 	Around_OnDisconnect(client);
 	TopTime_OnDisconnect(client);
+	Events_OnDisconnect(client);
+	Today_OnDisconnect(client);
 	VotesMenu_OnDisconnect(client);
 	Board_OnDisconnect(client);
 	Ads_OnDisconnect(client);

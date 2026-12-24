@@ -1,0 +1,43 @@
+// titan-consumables: the panel of !c, the 8 consumable slots (slots.sp).
+// Keys 1 to 8 are the slots, 0 is Exit.
+
+void SlotsMenu_Show(int client)
+{
+	Panel panel = TitanMenu_Page("Consumables");
+	char line[160], row[49]; // eight rows of 48 bytes fit in the 511 bytes of a panel
+	bool alive = IsPlayerAlive(client);
+	int equipped = 0;
+	for (int i = 0; i < CONS_SLOTS; i++)
+	{
+		if (g_sSlotRef[client][i][0] == '\0')
+		{
+			panel.DrawItem("Empty", ITEMDRAW_DISABLED);
+			continue;
+		}
+		equipped++;
+		Format(line, sizeof(line), "%s %s", g_sSlotQuality[client][i], g_sSlotName[client][i]);
+		Titan_RemoveHexColors(line, sizeof(line));
+		TitanMenu_Fit(row, sizeof(row), line);
+		bool dead = StrEqual(g_sSlotFunction[client][i], "Item_Reanimate") || Slender_WorksDead(g_sSlotFunction[client][i]);
+		panel.DrawItem(row, alive || dead ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	}
+	if (equipped > 0)
+	{
+		TitanMenu_PageEnd(panel, false, false);
+		panel.Send(client, SlotsMenu_Handler, 5);
+	}
+	else
+	{
+		Titan_PrintToChat(client, "You have no consumable equipped. Equip one with !loadout.");
+	}
+	delete panel;
+}
+
+public int SlotsMenu_Handler(Menu menu, MenuAction action, int client, int param)
+{
+	if (action == MenuAction_Select && param >= 1 && param <= CONS_SLOTS)
+	{
+		Slots_Use(client, param);
+	}
+	return 0;
+}

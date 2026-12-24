@@ -299,7 +299,13 @@ void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page
 	{
 		case View_Type:
 		{
-			query.SetString("type", filter);
+			char type[64], find[64];
+			InvCache_SplitFilter(filter, type, sizeof(type), find, sizeof(find));
+			query.SetString("type", type);
+			if (find[0] != '\0')
+			{
+				query.SetString("q", find);
+			}
 			query.SetString("order", "unusual"); // a list to pick from: Unusual copies first (#1724)
 		}
 		case View_Rarity:
@@ -313,6 +319,10 @@ void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page
 		case View_Chests:
 		{
 			query.SetString("kind", "chest");
+			if (filter[0] != '\0')
+			{
+				query.SetString("q", filter);
+			}
 		}
 		case View_Unusual:
 		{

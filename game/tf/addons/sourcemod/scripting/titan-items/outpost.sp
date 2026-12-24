@@ -12,8 +12,9 @@
 #define OUTPOST_TEXT_LEN 256
 /** One listing is one menu line (#1704): its Has and Wants texts are cut to fit; its page shows them whole. */
 #define OUTPOST_WIDTH "32"
-#define OUTPOST_HAS_BYTES 24
-#define OUTPOST_WANTS_BYTES 16
+#define OUTPOST_ROW_BYTES 32
+/** Room kept for the Wants text when the Has text is long. */
+#define OUTPOST_WANTS_BYTES 11
 #define OUTPOST_KEY_FILTER 6
 /** A page somebody just read is shown again without a round trip. */
 #define OUTPOST_FRESH_SECONDS 15
@@ -36,6 +37,16 @@ static const char g_sOutpostFilters[][] =
 	"Players on this server"
 };
 
+/** What players type for a filter: "!outpost tf2". */
+static const char g_sOutpostWords[][] =
+{
+	"all|everything",
+	"titan",
+	"tf2",
+	"mine|my",
+	"here|server|players"
+};
+
 enum struct OutpostState
 {
 	OutpostFilter filter;
@@ -52,7 +63,7 @@ static ArrayList g_hOutpostCursors[MAXPLAYERS + 1];
 
 void Outpost_Init()
 {
-	RegConsoleCmd("sm_outpost", Command_Outpost, "Browse the trade listings of the Outpost");
+	RegConsoleCmd("sm_outpost", Command_Outpost, "Browse the trade listings of the Outpost: sm_outpost [titan|tf2|mine|here]");
 }
 
 void Outpost_OnClientDisconnect(int client)
@@ -66,9 +77,30 @@ public Action Command_Outpost(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
-		Outpost_Browse(client, Outpost_All);
+		char typed[TITAN_SEARCH_LEN];
+		int filter = view_as<int>(Outpost_All);
+		if (Items_TypedText(args, typed, sizeof(typed)) && !Outpost_FindFilter(typed, filter))
+		{
+			// GET /outpost cannot search in the items (#1932).
+			PrintToChat(client, "%s In game the Outpost only filters: %s!outpost tf2%s, titan, mine or here. Search for \"%s\" on titan.tf/outpost.", CHAT_TAG, C_BLUE, C_WHITE, typed);
+		}
+		Outpost_Browse(client, view_as<OutpostFilter>(filter));
 	}
 	return Plugin_Handled;
+}
+
+/** The filter a word stands for. */
+static bool Outpost_FindFilter(const char[] typed, int &filter)
+{
+	for (int i = 0; i < sizeof(g_sOutpostWords); i++)
+	{
+		if (TitanSearch_Fit(g_sOutpostWords[i], typed) == TitanFit_Word)
+		{
+			filter = i;
+			return true;
+		}
+	}
+	return false;
 }
 
 /** The first page under `filter`. */
@@ -226,14 +258,17 @@ static void Outpost_Panel(int client, JSONObject body)
 	delete panel;
 }
 
-/** "<has> for <wants>": the trader is on the listing's own page. */
+/** "<has> for <wants>" on one line: the trader and the whole texts are on the listing's own page. */
 static void Outpost_Row(JSONObject row, char[] out, int maxlen)
 {
 	char has[OUTPOST_TEXT_LEN], wants[OUTPOST_TEXT_LEN];
 	row.GetString("has", has, sizeof(has));
 	row.GetString("wants", wants, sizeof(wants));
-	Outpost_Clean(has, sizeof(has), OUTPOST_HAS_BYTES);
-	Outpost_Clean(wants, sizeof(wants), OUTPOST_WANTS_BYTES);
+	int room = OUTPOST_ROW_BYTES - strlen(" for ");
+	Outpost_Clean(has, sizeof(has), room);
+	int left = room - strlen(has);
+	Outpost_Clean(wants, sizeof(wants), left > OUTPOST_WANTS_BYTES ? left : OUTPOST_WANTS_BYTES);
+	Outpost_Clean(has, sizeof(has), room - strlen(wants));
 	Format(out, maxlen, "%s for %s", has, wants);
 }
 

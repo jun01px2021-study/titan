@@ -68,6 +68,7 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 bool Titan_IsHidden(int client) { return TF2_IsPlayerInCondition(client, TFCond_Cloaked); }
 void Titan_MenuTitle(Menu menu, const char[] title) { menu.SetTitle(title); }
 void Pose_Menu(int client, int position) { LogMessage("Taunt test: poses %d %d", client, position); }
+bool Taunt_Search(int client) { return client == 0; } // no search by name here: the full menu
 void TF2Attrib_SetByName(int client, const char[] name, float value) { LogMessage("Taunt test: %d %s %f", client, name, value); }
 
 void TauntOwned_Reset(int client) { g_eSkinMode[client] = SkinMode_None; }

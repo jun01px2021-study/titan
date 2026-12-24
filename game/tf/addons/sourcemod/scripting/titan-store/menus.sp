@@ -1,7 +1,7 @@
 // titan-store: shop menus (legacy titan/item/shop/shop.sp + search.sp):
 // main menu, Hot / On Sale / Newest, Browse Shop categories (./categories.sp,
-// the website shop's list) and text search, all filtered and sorted from the
-// in-memory catalog.
+// the website shop's list), all filtered and sorted from the in-memory catalog.
+// Text search: ./menus_search.sp.
 
 enum StoreSort
 {
@@ -41,13 +41,13 @@ void Menus_Init()
 {
 	Categories_Init();
 
-	RegConsoleCmd("sm_buy", Command_Shop, "Open the item shop");
+	RegConsoleCmd("sm_buy", Command_Shop, "Open the item shop: sm_shop [name]");
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	if (StrContains(map, "rp_") == -1)
 	{
 		// legacy: sm_shop is left to the roleplay mod on rp_ maps
-		RegConsoleCmd("sm_shop", Command_Shop, "Open the item shop");
+		RegConsoleCmd("sm_shop", Command_Shop, "Open the item shop: sm_shop [name]");
 	}
 	RegConsoleCmd("sm_ss", Command_SearchShop, "Search the item shop: sm_ss <text>");
 	RegConsoleCmd("sm_searchsh", Command_SearchShop, "Search the item shop: sm_ss <text>");
@@ -60,6 +60,12 @@ public Action Command_Shop(int client, int args)
 {
 	if (Store_IsHuman(client))
 	{
+		char typed[STORE_SEARCH_LEN];
+		if (Menus_TypedText(args, typed, sizeof(typed)))
+		{
+			Menus_Search(client, typed); // "!buy rocket"
+			return Plugin_Handled;
+		}
 		float started = GetEngineTime();
 		Menus_ShowMain(client);
 		TitanPerf_Log("shop", "cache", started);
@@ -101,6 +107,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		}
 		else if (StrEqual(key, "Browse"))
 		{
+			g_iBrowsePage[client] = 0;
 			Menus_ShowBrowse(client);
 		}
 		else if (StrEqual(key, "Search"))
@@ -140,7 +147,11 @@ void Menus_ShowBrowse(int client)
 		menu.AddItem(cat.type, cat.label);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	if (g_iBrowsePage[client] >= menu.ItemCount)
+	{
+		g_iBrowsePage[client] = 0;
+	}
+	menu.DisplayAt(client, g_iBrowsePage[client], MENU_TIME_FOREVER);
 }
 
 public int Menus_BrowseHandler(Menu menu, MenuAction action, int client, int param)
@@ -150,6 +161,7 @@ public int Menus_BrowseHandler(Menu menu, MenuAction action, int client, int par
 		char key[CATEGORY_LEN];
 		menu.GetItem(param, key, sizeof(key));
 		g_iPage[client] = 0;
+		g_iBrowsePage[client] = menu.Selection;
 		Menus_ShowCategory(client, key);
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
@@ -165,32 +177,11 @@ public int Menus_BrowseHandler(Menu menu, MenuAction action, int client, int par
 
 /* ------------------------------ item lists -------------------------------- */
 
-public Action Command_SearchShop(int client, int args)
+/** Sort catalog indexes by item name (the order of a search). */
+void Menus_SortByName(ArrayList list)
 {
-	if (!Store_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	if (args < 1)
-	{
-		Menus_ShowMain(client);
-		Titan_PrintToChat(client, "Please add the name of the item you want to search for after the command.");
-		return Plugin_Handled;
-	}
-	GetCmdArgString(g_sSearch[client], sizeof(g_sSearch[]));
-	StripQuotes(g_sSearch[client]);
-	TrimString(g_sSearch[client]);
-	g_iPage[client] = 0;
-	Menus_ShowCategory(client, "Search");
-	return Plugin_Handled;
-}
-
-/** Case-insensitive "quality name" (hex stripped) or type contains `needle`. */
-static bool Menus_MatchesSearch(const CatalogItem item, const char[] needle)
-{
-	char hay[160];
-	Store_DisplayName(item.quality, item.name, hay, sizeof(hay));
-	return StrContains(hay, needle, false) != -1 || StrContains(item.type, needle, false) != -1;
+	s_SortMode = Sort_Name;
+	list.SortCustom(Menus_Compare);
 }
 
 public int Menus_Compare(int index1, int index2, Handle array, Handle hndl)
@@ -275,7 +266,7 @@ static ArrayList Menus_CachedList(const char[] key)
 	return list;
 }
 
-static bool Menus_CatalogReady(int client)
+bool Menus_CatalogReady(int client)
 {
 	return Catalog_Count() > 0;
 }
@@ -285,8 +276,11 @@ static void Menus_OpenList(int client, any data)
 	Menus_Back(client);
 }
 
-/** Open a list: "Hot", "Sale", "New", "Search" or a Browse category key. */
-void Menus_ShowCategory(int client, const char[] key)
+/**
+ * Open a list: "Hot", "Sale", "New", "Search" or a Browse category key.
+ * `hits`: what a search found already (closed here); null looks it up.
+ */
+void Menus_ShowCategory(int client, const char[] key, ArrayList hits = null)
 {
 	float started = GetEngineTime();
 	strcopy(g_sCategory[client], sizeof(g_sCategory[]), key);
@@ -324,7 +318,6 @@ void Menus_ShowCategory(int client, const char[] key)
 	else if (StrEqual(key, "Search"))
 	{
 		Format(title, sizeof(title), "Item Shop -> \"%s\"\n \n", g_sSearch[client]);
-		s_SortMode = Sort_Name;
 	}
 	else if (Categories_Find(key, cat))
 	{
@@ -341,7 +334,11 @@ void Menus_ShowCategory(int client, const char[] key)
 	// A search is per player; every other list is the same for everyone.
 	bool search = StrEqual(key, "Search");
 	CatalogItem item;
-	ArrayList list = search ? null : Menus_CachedList(key);
+	ArrayList list = hits;
+	if (list == null)
+	{
+		list = search ? Menus_SearchHits(g_sSearch[client]) : Menus_CachedList(key);
+	}
 	if (list == null)
 	{
 		list = new ArrayList();
@@ -352,10 +349,6 @@ void Menus_ShowCategory(int client, const char[] key)
 			if (StrEqual(key, "Sale"))
 			{
 				match = item.sale > 0.0;
-			}
-			else if (search)
-			{
-				match = Menus_MatchesSearch(item, g_sSearch[client]);
 			}
 			else if (category)
 			{
@@ -372,10 +365,7 @@ void Menus_ShowCategory(int client, const char[] key)
 			}
 		}
 		list.SortCustom(Menus_Compare);
-		if (!search)
-		{
-			s_Lists.SetValue(key, list);
-		}
+		s_Lists.SetValue(key, list);
 	}
 
 	Menu menu = new Menu(Menus_ListHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
@@ -407,6 +397,10 @@ void Menus_ShowCategory(int client, const char[] key)
 	}
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "shop list");
+	if (g_iPage[client] >= menu.ItemCount)
+	{
+		g_iPage[client] = 0; // the list got shorter since
+	}
 	menu.DisplayAt(client, g_iPage[client], MENU_TIME_FOREVER);
 	TitanPerf_Log("shop-page", "cache", started);
 }
@@ -440,7 +434,7 @@ public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param
 	return 0;
 }
 
-/** Back from the item panel: the list the player came from. */
+/** Back from the item panel or a purchase: the list the player came from. */
 void Menus_Back(int client)
 {
 	if (g_sCategory[client][0] == '\0')

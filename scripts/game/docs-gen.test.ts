@@ -46,12 +46,32 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	farmshop: "Idle server (game/server/plugins/achievement_strange.sp)",
 	farmspot: "Idle server (game/server/plugins/achievement_strange.sp)",
 	freerun: "deathrun gamemode plugin, not vendored (attributed on the page)",
-	glow: "old outline command, documented as gone",
+	glow: "rainbowglow.smx, without source (titan-cosmetics/glow.sp listens to it)",
 	hudpos: "old Novus HUD command, documented as gone",
 	nominate: "Ultimate Mapchooser (compile-umc.sh)",
 	pets: "Pets (pets_tf2, game/vendor/plugins.json)",
 	resize: "Resize plugin, configured by titan-server/cvars.sp (sm_resize_*)",
-	rainbow: "old outline command, documented as gone",
+	...Object.fromEntries(
+		[
+			"resizeme",
+			"body",
+			"big",
+			"resizemyhead",
+			"head",
+			"heads",
+			"resizemytorso",
+			"torso",
+			"resizemyhands",
+			"hands",
+			"hand",
+			"resetme",
+		].map((name) => [
+			name,
+			"resize.smx, without source (titan-cosmetics/resize.sp listens to it)",
+		])
+	),
+	rainbow:
+		"rainbowglow.smx, without source (titan-cosmetics/glow.sp listens to it)",
 	rtv: "Ultimate Mapchooser (compile-umc.sh)",
 	voteban: "GameVoting (game/vendor/plugins.json)",
 	votekick: "GameVoting (game/vendor/plugins.json)",
@@ -171,12 +191,11 @@ describe("hand-written docs name only registered commands", () => {
 		});
 	}
 
-	test("sm_hud is the settings menu and takes no argument", () => {
+	test("sm_hud is the settings menu and takes the name of a setting", () => {
 		const hud = commands.find((c) => c.names.includes("sm_hud"));
 		expect(hud?.callback).toBe("Command_Settings");
-		expect(commandArgs(hud?.help ?? "")).toEqual([]);
+		expect(commandArgs(hud?.help ?? "")).toEqual(["[name]"]);
 		expect(manual).not.toContain("`sm_hud` | `[0");
-		expect(manual).toContain("`!hud` takes no argument");
 	});
 
 	test("!freerun is attributed to the deathrun plugin", () => {

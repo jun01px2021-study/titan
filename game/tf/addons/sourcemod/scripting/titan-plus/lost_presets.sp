@@ -293,7 +293,7 @@ void Lost_PresetsMenu(int client)
 		Lost_PresetLocked(client, trails, open);
 		// The name, not the place: the list can change while the menu is open.
 		Format(info, sizeof(info), ":%s", name);
-		RoleMenu_Label(label, sizeof(label), name, GROUP_PLUS, open);
+		RoleMenu_Label(label, sizeof(label), name, GROUP_PLUS, open, false, TITAN_MENU_WIDTH);
 		menu.AddItem(info, label);
 	}
 	if (count == 0)
@@ -314,7 +314,7 @@ public int Menu_LostPresets(Menu menu, MenuAction action, int client, int item)
 	{
 		if (item == MenuCancel_ExitBack)
 		{
-			Command_LostTrails(client, 0);
+			Lost_Menu(client, g_iLostMenuFirst[client]);
 		}
 	}
 	else if (action == MenuAction_Select)

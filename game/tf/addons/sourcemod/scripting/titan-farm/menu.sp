@@ -253,7 +253,8 @@ void Menu_ShowSeeds(int client)
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", "No seeds. Find them by playing or buy them on titan.tf/arcade/farm", ITEMDRAW_DISABLED);
+		menu.AddItem("", "No seeds yet. Play to find some,", ITEMDRAW_DISABLED);
+		menu.AddItem("", "or buy: titan.tf/arcade/farm", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);

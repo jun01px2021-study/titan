@@ -18,19 +18,21 @@
 #define HIDEHUD_FLAG_CROSSHAIR (1 << 8)
 
 // Rows of this server only, under the Hud page: not stored on the account.
-static const char g_sHideKeys[][] = { "#hud", "#health", "#chat", "#crosshair" };
-static const char g_sHideLabels[][] = { "Hide Hud", "Hide Health", "Hide Chat", "Hide Crosshair" };
+stock const char g_sHideKeys[][] = { "#hud", "#health", "#chat", "#crosshair" };
+stock const char g_sHideLabels[][] = { "Hide Hud", "Hide Health", "Hide Chat", "Hide Crosshair" };
 static const int g_iHideFlags[] = { HIDEHUD_FLAG_ALL, HIDEHUD_FLAG_HEALTH, HIDEHUD_FLAG_CHAT, HIDEHUD_FLAG_CROSSHAIR };
 
 bool g_bChanged[MAXPLAYERS + 1];
+/** First row of the page of the main list the player picked from (#1915). */
+int g_iSettingsFirst[MAXPLAYERS + 1];
 
 void Settings_Init()
 {
-	RegConsoleCmd("sm_hud", Command_Settings, "Open the settings menu");
-	RegConsoleCmd("sm_set", Command_Settings, "Open the settings menu");
-	RegConsoleCmd("sm_setting", Command_Settings, "Open the settings menu");
-	RegConsoleCmd("sm_settings", Command_Settings, "Open the settings menu");
-	RegConsoleCmd("sm_titan", Command_Settings, "Open the settings menu");
+	RegConsoleCmd("sm_hud", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
+	RegConsoleCmd("sm_set", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
+	RegConsoleCmd("sm_setting", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
+	RegConsoleCmd("sm_settings", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
+	RegConsoleCmd("sm_titan", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
 }
 
 public Action Command_Settings(int client, int args)
@@ -39,6 +41,12 @@ public Action Command_Settings(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	char typed[TITAN_SEARCH_LEN];
+	if (Lists_Typed(args, typed, sizeof(typed)) && SettingsSearch_Open(client, typed))
+	{
+		return Plugin_Handled;
+	}
+	SettingsSearch_Clear(client);
 	Menu menu = new Menu(Menu_Settings, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Settings\n \n");
 	char info[8];
@@ -50,7 +58,7 @@ public Action Command_Settings(int client, int args)
 	menu.AddItem("web", "Web");
 	menu.AddItem("pages", "Website pages");
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, Lists_First(g_iSettingsFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
 	return Plugin_Handled;
 }
 
@@ -71,6 +79,7 @@ public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
 		{
 			char info[8];
 			menu.GetItem(item, info, sizeof(info));
+			g_iSettingsFirst[client] = menu.Selection;
 			if (StrEqual(info, "web"))
 			{
 				Motd_OpenSite(client, "/settings");
@@ -78,7 +87,7 @@ public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
 			}
 			else if (StrEqual(info, "pages"))
 			{
-				Pages_Show(client);
+				Pages_ShowFrom(client, true);
 			}
 			else
 			{
@@ -87,6 +96,7 @@ public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
 		}
 		case MenuAction_Cancel:
 		{
+			g_iSettingsFirst[client] = 0;
 			if (item == MenuCancel_Exit)
 			{
 				Settings_Saved(client);
@@ -106,7 +116,7 @@ public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
 
 /* ---------------------------------- rows ----------------------------------- */
 
-static bool Settings_IsPlusPage(int page)
+bool Settings_IsPlusPage(int page)
 {
 	return StrEqual(g_TitanSettingSections[page].id, "plus");
 }
@@ -240,6 +250,13 @@ static bool Settings_IsOffered(int client, int def)
 	return other == -1 || Settings_Value(client, other) == g_TitanSettings[def].shownValue;
 }
 
+/** The setting has a row on its page for this player. */
+bool Settings_IsRow(int client, int def)
+{
+	return TitanSettings_MayUse(client, g_TitanSettings[def].access) && Settings_IsOffered(client, def)
+		&& Settings_IsServed(client, def);
+}
+
 void Settings_ShowPage(int client, int page, int firstItem)
 {
 	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
@@ -261,8 +278,7 @@ void Settings_ShowPage(int client, int page, int firstItem)
 	{
 		for (int def = 0; def < sizeof(g_TitanSettings); def++)
 		{
-			if (g_TitanSettings[def].section == page && TitanSettings_MayUse(client, g_TitanSettings[def].access)
-				&& Settings_IsOffered(client, def) && Settings_IsServed(client, def))
+			if (g_TitanSettings[def].section == page && Settings_IsRow(client, def))
 			{
 				Settings_ItemText(client, def, text, sizeof(text));
 				menu.AddItem(g_TitanSettings[def].key, text);
@@ -456,7 +472,7 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 			}
 			else if (item == MenuCancel_ExitBack)
 			{
-				Command_Settings(client, 0);
+				SettingsSearch_Back(client);
 			}
 		}
 		case MenuAction_End:

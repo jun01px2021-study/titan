@@ -184,13 +184,47 @@ void Killstreak_ApplySheen(int client)
 
 /* --------------------------------- commands -------------------------------- */
 
+/** What was typed after !ks: a number, "on", "off" or nothing. False when it is something else, after an example. */
+static bool Killstreak_Arg(int client, int args, int &wanted)
+{
+	wanted = KILLSTREAK_SWITCH;
+	if (args == 0)
+	{
+		return true;
+	}
+	char text[12];
+	GetCmdArg(1, text, sizeof(text));
+	if (StrEqual(text, "on", false))
+	{
+		wanted = KILLSTREAK_ON;
+		return true;
+	}
+	if (StrEqual(text, "off", false))
+	{
+		wanted = 0;
+		return true;
+	}
+	int amount;
+	if (text[0] == '\0' || StringToIntEx(text, amount) != strlen(text))
+	{
+		Cosmetics_Reply(client, "Type a number from 0 to %d, for example !ks 10. !ks 0 turns it off.", KILLSTREAK_MAX);
+		return false;
+	}
+	wanted = Killstreak_Clamp(amount);
+	return true;
+}
+
 public Action Listener_Killstreak(int client, const char[] command, int args)
 {
 	if (!Choices_TakesOver(client, KILLSTREAK_KEY))
 	{
 		return Plugin_Continue;
 	}
-	Killstreak_Save(client, args > 0 ? Killstreak_Clamp(GetCmdArgInt(1)) : KILLSTREAK_SWITCH);
+	int wanted;
+	if (Killstreak_Arg(client, args, wanted))
+	{
+		Killstreak_Save(client, wanted);
+	}
 	return Plugin_Stop;
 }
 
@@ -222,8 +256,11 @@ static void Killstreak_Save(int client, any wanted)
 
 public Action Command_Killstreak(int client, int args)
 {
-	Choices_Wait(client, "killstreak.smx", Killstreak_Ready, Killstreak_Save,
-		args > 0 ? Killstreak_Clamp(GetCmdArgInt(1)) : KILLSTREAK_SWITCH);
+	int wanted;
+	if (Killstreak_Arg(client, args, wanted))
+	{
+		Choices_Wait(client, "killstreak.smx", Killstreak_Ready, Killstreak_Save, wanted);
+	}
 	return Plugin_Handled;
 }
 

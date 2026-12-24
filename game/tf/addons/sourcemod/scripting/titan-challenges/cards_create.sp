@@ -1,7 +1,8 @@
 // titan-challenges: text typed in chat for the challenge cards (#111): the
 // search, and the name and goal of a new card. titan-chat hands the player's
 // next chat line to this plugin, so nobody else sees it. A new card is made in
-// steps: name, objective (GET /challenge-cards/objectives), goal, yes.
+// steps: name, objective (GET /challenge-cards/objectives), goal, yes. Back goes
+// one step back and keeps what was filled in (titantf/titan#1915).
 
 /** Seconds a player has to type. */
 #define CARD_PROMPT_TIME 60
@@ -14,6 +15,15 @@ enum CardPrompt
 	CardPrompt_Search,
 	CardPrompt_Name,
 	CardPrompt_Goal
+}
+
+/** The part of a finished card the player changes: the rows of CardsCreate_Confirm. */
+enum
+{
+	CardEdit_None = 0,
+	CardEdit_Name,
+	CardEdit_Objective,
+	CardEdit_Goal
 }
 
 /** One objective a card can have, with the range of its goal. */
@@ -36,6 +46,10 @@ ArrayList g_hCardObjectives;
 char g_sNewName[MAXPLAYERS + 1][CARD_NAME_BYTES];
 CardObjective g_NewObjective[MAXPLAYERS + 1];
 int g_iNewGoal[MAXPLAYERS + 1];
+/** CardEdit_*: picked on the confirm page, where Back returns to then. */
+int g_iCardEdit[MAXPLAYERS + 1];
+/** First row of the page of objectives the player was on. */
+int g_iObjectiveFirst[MAXPLAYERS + 1];
 
 void CardsCreate_ResetClient(int client)
 {
@@ -44,6 +58,8 @@ void CardsCreate_ResetClient(int client)
 	g_sNewName[client][0] = '\0';
 	g_NewObjective[client].code[0] = '\0';
 	g_iNewGoal[client] = 0;
+	g_iCardEdit[client] = CardEdit_None;
+	g_iObjectiveFirst[client] = 0;
 }
 
 /* ------------------------------ typing in chat ------------------------------ */
@@ -91,9 +107,46 @@ void CardsPrompt_Ask(int client, CardPrompt prompt)
 	Titan_WrapText(line, about, sizeof(about), TITAN_MENU_WIDTH);
 	Menu menu = new Menu(CardsPrompt_Handler);
 	TitanMenu_SetTitle(menu, path, about);
+	CardsPrompt_AddKeep(client, prompt, menu);
 	menu.AddItem("", "Cancel");
 	menu.ExitBackButton = true;
 	g_bCardPromptOpen[client] = menu.Display(client, CARD_PROMPT_TIME);
+}
+
+/** A step that was filled in before can stay as it is: "Keep "Rocket rain"". */
+static void CardsPrompt_AddKeep(int client, CardPrompt prompt, Menu menu)
+{
+	char kept[CARD_NAME_BYTES], line[CARD_NAME_BYTES + 16];
+	if (prompt == CardPrompt_Name && g_sNewName[client][0] != '\0')
+	{
+		TitanMenu_Fit(kept, sizeof(kept), g_sNewName[client], TITAN_MENU_WIDTH - 7);
+		FormatEx(line, sizeof(line), "Keep \"%s\"", kept);
+		menu.AddItem("name", line);
+	}
+	else if (prompt == CardPrompt_Goal && g_iNewGoal[client] > 0)
+	{
+		Objective_Number(g_iNewGoal[client], kept, sizeof(kept));
+		FormatEx(line, sizeof(line), "Keep %s", kept);
+		menu.AddItem("goal", line);
+	}
+}
+
+/** Back from a menu that waits for text: the step before it, or the confirm page it was opened from. */
+static void CardsPrompt_Back(int client, CardPrompt prompt)
+{
+	int edit = g_iCardEdit[client];
+	if ((prompt == CardPrompt_Name && edit == CardEdit_Name) || (prompt == CardPrompt_Goal && edit == CardEdit_Goal))
+	{
+		CardsCreate_Confirm(client);
+	}
+	else if (prompt == CardPrompt_Goal)
+	{
+		CardsCreate_ShowObjectives(client);
+	}
+	else
+	{
+		CardsMenu_Main(client);
+	}
 }
 
 /** Give the chat back to the player. */
@@ -112,10 +165,29 @@ public int CardsPrompt_Handler(Menu menu, MenuAction action, int client, int par
 	{
 		g_bCardPromptOpen[client] = false;
 	}
-	if (action == MenuAction_Select || (action == MenuAction_Cancel && param == MenuCancel_ExitBack))
+	if (action == MenuAction_Select)
 	{
+		char item[8];
+		menu.GetItem(param, item, sizeof(item));
 		CardsPrompt_Stop(client);
-		CardsMenu_Main(client);
+		if (StrEqual(item, "name"))
+		{
+			CardsCreate_AfterName(client);
+		}
+		else if (StrEqual(item, "goal"))
+		{
+			CardsCreate_Confirm(client);
+		}
+		else
+		{
+			CardsMenu_Main(client);
+		}
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
+	{
+		CardPrompt prompt = g_iCardPrompt[client];
+		CardsPrompt_Stop(client);
+		CardsPrompt_Back(client, prompt);
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_Exit)
 	{
@@ -203,12 +275,7 @@ static void CardsPrompt_Name(int client, const char[] line)
 		return;
 	}
 	strcopy(g_sNewName[client], sizeof(g_sNewName[]), line);
-	if (g_iNewGoal[client] > 0)
-	{
-		CardsCreate_Confirm(client); // only the name was changed
-		return;
-	}
-	CardsCreate_Objectives(client);
+	CardsCreate_AfterName(client);
 }
 
 static void CardsPrompt_Goal(int client, char[] line)
@@ -238,6 +305,17 @@ void CardsCreate_Begin(int client)
 	CardsPrompt_Ask(client, CardPrompt_Name);
 }
 
+/** The name is there: the objective is next, or the confirm page when the rest is filled in. */
+static void CardsCreate_AfterName(int client)
+{
+	if (g_iNewGoal[client] > 0)
+	{
+		CardsCreate_Confirm(client);
+		return;
+	}
+	CardsCreate_Objectives(client);
+}
+
 static void CardsCreate_Objectives(int client)
 {
 	if (!g_bApi)
@@ -264,13 +342,10 @@ public void CardsCreate_OnObjectives(int httpStatus, JSON body, const char[] err
 	delete g_hCardObjectives;
 	g_hCardObjectives = new ArrayList(sizeof(CardObjective));
 	JSONArray items = view_as<JSONArray>(root.Get("items"));
-	Menu menu = new Menu(CardsCreate_ObjectiveHandler);
-	TitanMenu_SetTitle(menu, "Challenge cards -> Objective", "What must players do?");
 	for (int i = 0; i < items.Length; i++)
 	{
 		JSONObject row = view_as<JSONObject>(items.Get(i));
 		CardObjective objective;
-		char line[64];
 		row.GetString("code", objective.code, sizeof(objective.code));
 		row.GetString("label", objective.label, sizeof(objective.label));
 		objective.min = row.GetInt("min");
@@ -278,22 +353,38 @@ public void CardsCreate_OnObjectives(int httpStatus, JSON body, const char[] err
 		delete row;
 		TitanAPI_SanitizeRemoteText(objective.label, sizeof(objective.label));
 		g_hCardObjectives.PushArray(objective, sizeof(objective));
+	}
+	delete items;
+	CardsCreate_ShowObjectives(client);
+}
+
+/** The objectives as last read, on the page the player was on. */
+static void CardsCreate_ShowObjectives(int client)
+{
+	Menu menu = new Menu(CardsCreate_ObjectiveHandler);
+	TitanMenu_SetTitle(menu, "Challenge cards -> Objective", "What must players do?");
+	for (int i = 0; g_hCardObjectives != null && i < g_hCardObjectives.Length; i++)
+	{
+		CardObjective objective;
+		char line[64];
+		g_hCardObjectives.GetArray(i, objective, sizeof(objective));
 		TitanMenu_Fit(line, sizeof(line), objective.label);
 		menu.AddItem(objective.code, line);
 	}
-	delete items;
-	if (menu.ItemCount == 0)
+	int last = menu.ItemCount - 1;
+	if (last < 0)
 	{
 		menu.AddItem("", "No objectives right now.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, g_iObjectiveFirst[client] <= last ? g_iObjectiveFirst[client] : 0, MENU_TIME_FOREVER);
 }
 
 public int CardsCreate_ObjectiveHandler(Menu menu, MenuAction action, int client, int param)
 {
 	if (action == MenuAction_Select)
 	{
+		g_iObjectiveFirst[client] = menu.Selection;
 		char code[48];
 		menu.GetItem(param, code, sizeof(code));
 		for (int i = 0; g_hCardObjectives != null && i < g_hCardObjectives.Length; i++)
@@ -303,6 +394,10 @@ public int CardsCreate_ObjectiveHandler(Menu menu, MenuAction action, int client
 			if (StrEqual(objective.code, code))
 			{
 				g_hCardObjectives.GetArray(i, g_NewObjective[client], sizeof(CardObjective));
+				if (g_iNewGoal[client] < objective.min || g_iNewGoal[client] > objective.max)
+				{
+					g_iNewGoal[client] = 0; // the goal of the last objective does not fit this one
+				}
 				CardsPrompt_Ask(client, CardPrompt_Goal);
 				return 0;
 			}
@@ -311,7 +406,14 @@ public int CardsCreate_ObjectiveHandler(Menu menu, MenuAction action, int client
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		CardsMenu_Main(client);
+		if (g_iCardEdit[client] == CardEdit_Objective && g_iNewGoal[client] > 0)
+		{
+			CardsCreate_Confirm(client);
+		}
+		else
+		{
+			CardsPrompt_Ask(client, CardPrompt_Name);
+		}
 	}
 	else if (action == MenuAction_End)
 	{
@@ -323,6 +425,7 @@ public int CardsCreate_ObjectiveHandler(Menu menu, MenuAction action, int client
 /** The whole card once more, before it is made; also after the server refused it. */
 void CardsCreate_Confirm(int client)
 {
+	g_iCardEdit[client] = CardEdit_None;
 	char about[384], goal[16], part[128];
 	Titan_WrapText(g_sNewName[client], about, sizeof(about), TITAN_MENU_WIDTH);
 	Objective_Number(g_iNewGoal[client], goal, sizeof(goal));
@@ -342,6 +445,7 @@ public int CardsCreate_ConfirmHandler(Menu menu, MenuAction action, int client, 
 {
 	if (action == MenuAction_Select)
 	{
+		g_iCardEdit[client] = param; // the rows are CardEdit_*
 		switch (param)
 		{
 			case 0: CardsAction_Create(client, g_sNewName[client], g_NewObjective[client].code, g_iNewGoal[client]);
@@ -352,7 +456,7 @@ public int CardsCreate_ConfirmHandler(Menu menu, MenuAction action, int client, 
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		CardsMenu_Main(client);
+		CardsPrompt_Ask(client, CardPrompt_Goal);
 	}
 	else if (action == MenuAction_End)
 	{

@@ -1,4 +1,5 @@
-// titan-casino duels: the game menus (`!coin`, `!rps` and their aliases) and
+// titan-casino duels: the game menus (`!coin`, `!rps` and their aliases; with a
+// number, "!coin 25", they start a duel like `!coinbet` and `!rpsbet`) and
 // the practice modes, flip for fun and rps against the AI, which are local and
 // move nothing.
 
@@ -14,7 +15,14 @@ public Action Command_Coinflip(int client, int args)
 	if (Casino_IsHuman(client))
 	{
 		float startedAt = GetEngineTime();
-		Duels_ShowGameMenu(client, Duel_Coinflip);
+		if (args > 0)
+		{
+			Duels_SetBet(client, Duel_Coinflip);
+		}
+		else
+		{
+			Duels_ShowGameMenu(client, Duel_Coinflip);
+		}
 		TitanPerf_Log("coin", "cache", startedAt);
 	}
 	return Plugin_Handled;
@@ -30,7 +38,14 @@ public Action Command_Rps(int client, int args)
 	if (Casino_IsHuman(client))
 	{
 		float startedAt = GetEngineTime();
-		Duels_ShowGameMenu(client, Duel_Rps);
+		if (args > 0)
+		{
+			Duels_SetBet(client, Duel_Rps);
+		}
+		else
+		{
+			Duels_ShowGameMenu(client, Duel_Rps);
+		}
 		TitanPerf_Log("rps", "cache", startedAt);
 	}
 	return Plugin_Handled;

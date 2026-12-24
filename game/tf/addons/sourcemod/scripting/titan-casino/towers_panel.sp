@@ -1,8 +1,11 @@
 // titan-casino towers: the panels. The live tower (redrawn every second while
-// no request is in flight; keys 7/8/9 pick a staircase, 0 claims), the short
-// "mined" notice and the game-over tower with every revealed bomb.
+// no request is in flight; keys 4/5/6 pick a staircase, 7 claims, 0 closes),
+// the short "mined" notice and the game-over tower with every revealed bomb.
 
-#define TOWERS_THREE_COLUMNS "     1              2              3"
+/** The key of the first staircase; the header of a column is its key. */
+#define TOWERS_KEY_STAIRS 4
+#define TOWERS_KEY_CLAIM 7
+#define TOWERS_THREE_COLUMNS "     4              5              6"
 
 static Handle s_hTowerHud;
 
@@ -57,70 +60,67 @@ static void Towers_DrawRows(Panel panel, int client, bool markCurrent)
 	}
 }
 
-/** Invisible items that push the next item onto the wanted key. */
-static void Towers_DrawSpacers(Panel panel, int count)
-{
-	for (int i = 0; i < count; i++)
-	{
-		panel.DrawItem("", ITEMDRAW_NOTEXT);
-	}
-}
-
 void Towers_ShowPanel(int client)
 {
-	if (!g_TowerRun[client].playing)
+	if (!g_TowerRun[client].playing || g_TowerRun[client].hidden)
 	{
 		return;
 	}
 	char title[160];
-	Towers_FormatTitle(client, "15 LUCKY COINS PLAYED", "Level", "      1                 2       ", title, sizeof(title));
+	Towers_FormatTitle(client, "15 LUCKY COINS PLAYED", "Level", "      4                 5       ", title, sizeof(title));
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, true);
-	Towers_DrawSpacers(panel, 6);
 	panel.DrawText(" \n   Use Staircase");
 	int style = g_TowerRun[client].pending ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
-	panel.DrawItem("      1", style);
-	if (g_TowerRun[client].columns == 2)
+	panel.CurrentKey = TOWERS_KEY_STAIRS;
+	panel.DrawItem("Left", style);
+	if (g_TowerRun[client].columns > 2)
 	{
-		panel.DrawItem("     2\n \n", style);
-		Towers_DrawSpacers(panel, 1);
+		panel.DrawItem("Middle", style);
 	}
-	else
-	{
-		panel.DrawItem("     2", style);
-		panel.DrawItem("     3\n \n", style);
-	}
+	panel.DrawItem("Right", style);
+	panel.DrawText(" ");
 	char claim[64], payout[24];
 	if (g_TowerRun[client].cleared > 0)
 	{
 		Casino_Money(Towers_CurrentPayout(client), payout, sizeof(payout));
-		Format(claim, sizeof(claim), "Claim $%s\n \n", payout);
+		Format(claim, sizeof(claim), "Claim $%s and leave", payout);
 	}
 	else
 	{
-		strcopy(claim, sizeof(claim), "Leave, get 15 Lucky Coins back\n \n");
+		strcopy(claim, sizeof(claim), "Leave, get 15 Lucky Coins back");
 	}
+	panel.CurrentKey = TOWERS_KEY_CLAIM;
 	panel.DrawItem(claim, style);
+	panel.DrawText(" ");
+	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
+	panel.DrawItem("Close (!towers opens it)", ITEMDRAW_CONTROL);
 	panel.Send(client, Towers_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
 }
 
 public int Towers_PanelHandler(Menu menu, MenuAction action, int client, int key)
 {
-	if (action != MenuAction_Select || !g_TowerRun[client].playing || g_TowerRun[client].pending)
+	if (action != MenuAction_Select || !g_TowerRun[client].playing)
 	{
 		return 0;
 	}
-	if (key >= 7 && key <= 9)
+	if (key == TITAN_MENU_KEY_EXIT)
 	{
-		int column = key - 6;
-		if (column <= g_TowerRun[client].columns)
-		{
-			Towers_Emit(client, TITAN_EV_CASINO_TOWERS_STEP, TITAN_EV_CASINO_TOWERS_STEP_FLAGS, column);
-		}
+		g_TowerRun[client].hidden = true; // only the panel closes: the climb goes on
+		return 0;
 	}
-	else if (key == 10)
+	if (g_TowerRun[client].pending)
+	{
+		return 0;
+	}
+	int column = key - TOWERS_KEY_STAIRS + 1;
+	if (column >= 1 && column <= g_TowerRun[client].columns)
+	{
+		Towers_Emit(client, TITAN_EV_CASINO_TOWERS_STEP, TITAN_EV_CASINO_TOWERS_STEP_FLAGS, column);
+	}
+	else if (key == TOWERS_KEY_CLAIM)
 	{
 		Towers_Emit(client, TITAN_EV_CASINO_TOWERS_CASHOUT, TITAN_EV_CASINO_TOWERS_CASHOUT_FLAGS, 0);
 	}
@@ -135,7 +135,7 @@ public Action Timer_TowerHud(Handle timer)
 	}
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Casino_IsHuman(i) && g_TowerRun[i].playing && !g_TowerRun[i].pending)
+		if (Casino_IsHuman(i) && g_TowerRun[i].playing && !g_TowerRun[i].pending && !g_TowerRun[i].hidden)
 		{
 			Towers_ShowPanel(i);
 		}
@@ -163,13 +163,13 @@ public int Towers_IgnoreHandler(Menu menu, MenuAction action, int client, int ke
 void Towers_ShowGameOver(int client)
 {
 	char title[160];
-	Towers_FormatTitle(client, "15 LUCKY COINS LOST", "Lost at Level", "      1                 2         ", title, sizeof(title));
+	Towers_FormatTitle(client, "15 LUCKY COINS LOST", "Lost at Level", "      4                 5         ", title, sizeof(title));
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, false);
-	Towers_DrawSpacers(panel, 9);
-	panel.DrawText(" \n \n");
-	panel.DrawItem("GAME OVER");
+	panel.DrawText(" \nGAME OVER\n ");
+	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
+	panel.DrawItem("Close", ITEMDRAW_CONTROL);
 	panel.Send(client, Towers_IgnoreHandler, MENU_TIME_FOREVER);
 	delete panel;
 }

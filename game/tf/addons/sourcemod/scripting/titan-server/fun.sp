@@ -1,5 +1,5 @@
-// titan-server: fun chat commands (legacy titan/command/fun.sp): hug, kiss,
-// triggered, tilt, sus, melon, like, pay respects, emoji, bonk/stun/scare yourself,
+// titan-server: fun chat commands (legacy titan/command/fun.sp): hug and kiss
+// (fun-affection.sp), triggered, tilt, sus, melon, like, pay respects, emoji, bonk/stun/scare yourself,
 // civilian, name. `!radio` belongs to titan-cosmetics (titan/radio).
 // Every social command shares one 5 s cooldown per player.
 
@@ -117,8 +117,8 @@ static const char g_sEmojis[][] =
 
 void Fun_Init()
 {
-	RegConsoleCmd("sm_hug", Command_Hug, "Hug a player.");
-	RegConsoleCmd("sm_kiss", Command_Kiss, "Kiss a player.");
+	RegConsoleCmd("sm_hug", Command_Hug, "Hug a player: sm_hug [player]");
+	RegConsoleCmd("sm_kiss", Command_Kiss, "Kiss a player: sm_kiss [player]");
 	RegConsoleCmd("sm_triggered", Command_Triggered, "Announce that you are triggered.");
 	RegConsoleCmd("sm_tilt", Command_Tilted, "Announce that you are tilted.");
 	RegConsoleCmd("sm_sus", Command_Sus, "Call a player suspicious, or yourself: sm_sus [player]");
@@ -139,14 +139,14 @@ void Fun_Init()
 	RegConsoleCmd("sm_emoj", Command_Emoji, "Say a random emoticon.");
 	RegConsoleCmd("sm_emoji", Command_Emoji, "Say a random emoticon.");
 	RegConsoleCmd("sm_lenny", Command_Emoji, "Say a random emoticon.");
-	RegConsoleCmd("sm_bonkme", Command_BonkMe, "sm_bonkme <time> <type 1-3>");
-	RegConsoleCmd("sm_stunme", Command_StunMe, "sm_stunme <time>");
-	RegConsoleCmd("sm_scareme", Command_ScareMe, "sm_scareme <time>");
+	RegConsoleCmd("sm_bonkme", Command_BonkMe, "Bonk yourself: sm_bonkme <seconds> <type 1-3>");
+	RegConsoleCmd("sm_stunme", Command_StunMe, "Stun yourself: sm_stunme <seconds>");
+	RegConsoleCmd("sm_scareme", Command_ScareMe, "Scare yourself: sm_scareme <seconds>");
 	RegConsoleCmd("sm_civ", Command_Civilian, "Strip all your weapons.");
 	RegConsoleCmd("sm_civilian", Command_Civilian, "Strip all your weapons.");
-	RegConsoleCmd("sm_name", Command_ChangeName, "sm_name <name>");
-	RegConsoleCmd("sm_myname", Command_ChangeName, "sm_name <name>");
-	RegConsoleCmd("sm_changename", Command_ChangeName, "sm_name <name>");
+	RegConsoleCmd("sm_name", Command_ChangeName, "Change your name in the game: sm_name <name>");
+	RegConsoleCmd("sm_myname", Command_ChangeName, "Change your name in the game: sm_name <name>");
+	RegConsoleCmd("sm_changename", Command_ChangeName, "Change your name in the game: sm_name <name>");
 }
 
 void Fun_OnClientDisconnect(int client)
@@ -157,7 +157,7 @@ void Fun_OnClientDisconnect(int client)
 }
 
 /** Shared cooldown; replies and returns false while it runs. */
-static bool Fun_Ready(int client)
+bool Fun_Ready(int client)
 {
 	float since = GetEngineTime() - g_flLastFun[client];
 	if (g_flLastFun[client] > 0.0 && since < FUN_COOLDOWN)
@@ -168,84 +168,9 @@ static bool Fun_Ready(int client)
 	return true;
 }
 
-static void Fun_Used(int client)
+void Fun_Used(int client)
 {
 	g_flLastFun[client] = GetEngineTime();
-}
-
-/** Hug / kiss: "*hugs X*" or "*hugs X back*" when X did it to us in the last 35 s. */
-static void Fun_Affection(int client, int args, bool hug, const char[] verb, const char[] usage)
-{
-	if (!Server_IsHuman(client) || !Fun_Ready(client))
-	{
-		return;
-	}
-	if (args != 1)
-	{
-		ReplyToCommand(client, "%sUsage: %s", TITAN_CHAT_TAG, usage);
-		return;
-	}
-	char arg[MAX_NAME_LENGTH];
-	GetCmdArg(1, arg, sizeof(arg));
-	int target = FindTarget(client, arg, false, false);
-	if (target == -1)
-	{
-		return;
-	}
-	if (target == client)
-	{
-		ReplyToCommand(client, "%sYou can't %s yourself.", TITAN_CHAT_TAG, verb);
-		return;
-	}
-	char name[MAX_NAME_LENGTH];
-	Titan_CleanClientName(target, name, sizeof(name));
-	int theirs = hug ? g_iHugTarget[target] : g_iKissTarget[target];
-	bool back = theirs != 0 && theirs == GetClientUserId(client);
-	FakeClientCommand(client, "say *%s %s%s*", hug ? "hugs" : "kisses", name, back ? " back" : "");
-	if (hug)
-	{
-		g_iHugTarget[client] = GetClientUserId(target);
-	}
-	else
-	{
-		g_iKissTarget[client] = GetClientUserId(target);
-	}
-	DataPack pack;
-	CreateDataTimer(FUN_REPLY_SECONDS, Timer_FunForget, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(hug);
-	Fun_Used(client);
-}
-
-public Action Timer_FunForget(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	bool hug = view_as<bool>(pack.ReadCell());
-	if (client > 0)
-	{
-		if (hug)
-		{
-			g_iHugTarget[client] = 0;
-		}
-		else
-		{
-			g_iKissTarget[client] = 0;
-		}
-	}
-	return Plugin_Stop;
-}
-
-public Action Command_Hug(int client, int args)
-{
-	Fun_Affection(client, args, true, "hug", "!hug <target>");
-	return Plugin_Handled;
-}
-
-public Action Command_Kiss(int client, int args)
-{
-	Fun_Affection(client, args, false, "kiss", "!kiss <target>");
-	return Plugin_Handled;
 }
 
 static void Fun_SayLine(int client, const char[] line)
@@ -387,20 +312,35 @@ static bool Fun_ReadSeconds(int arg, float &seconds)
 	return true;
 }
 
+/** The self-stun commands need a living player; replies and returns false for a dead one. */
+static bool Fun_Alive(int client)
+{
+	if (!Server_IsHuman(client))
+	{
+		return false;
+	}
+	if (!IsPlayerAlive(client))
+	{
+		ReplyToCommand(client, "%sYou can only do this while you are alive.", TITAN_CHAT_TAG);
+		return false;
+	}
+	return true;
+}
+
 public Action Command_BonkMe(int client, int args)
 {
 	float seconds;
-	if (args != 2 || !Fun_ReadSeconds(1, seconds))
-	{
-		ReplyToCommand(client, "%sUsage: sm_bonkme <time> <type 1-3>", TITAN_CHAT_TAG);
-		return Plugin_Handled;
-	}
-	if (!Server_IsHuman(client) || !IsPlayerAlive(client))
-	{
-		return Plugin_Handled;
-	}
 	char type[8];
 	GetCmdArg(2, type, sizeof(type));
+	if (args != 2 || !Fun_ReadSeconds(1, seconds) || type[1] != '\0' || type[0] < '1' || type[0] > '3')
+	{
+		ReplyToCommand(client, "%sType the seconds and a bonk from 1 (small) to 3 (big), like: !bonkme 5 1", TITAN_CHAT_TAG);
+		return Plugin_Handled;
+	}
+	if (!Fun_Alive(client))
+	{
+		return Plugin_Handled;
+	}
 	int flags = TF_STUNFLAGS_BIGBONK;
 	switch (StringToInt(type))
 	{
@@ -417,10 +357,10 @@ public Action Command_StunMe(int client, int args)
 	float seconds;
 	if (args != 1 || !Fun_ReadSeconds(1, seconds))
 	{
-		ReplyToCommand(client, "%sUsage: sm_stunme <time>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the seconds, like: !stunme 5", TITAN_CHAT_TAG);
 		return Plugin_Handled;
 	}
-	if (Server_IsHuman(client) && IsPlayerAlive(client))
+	if (Fun_Alive(client))
 	{
 		ReplyToCommand(client, "%sYou have been stunned for %.0f seconds!", TITAN_CHAT_TAG, seconds);
 		TF2_StunPlayer(client, seconds, _, TF_STUNFLAGS_LOSERSTATE, 0);
@@ -433,10 +373,10 @@ public Action Command_ScareMe(int client, int args)
 	float seconds;
 	if (args != 1 || !Fun_ReadSeconds(1, seconds))
 	{
-		ReplyToCommand(client, "%sUsage: sm_scareme <time>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the seconds, like: !scareme 5", TITAN_CHAT_TAG);
 		return Plugin_Handled;
 	}
-	if (Server_IsHuman(client) && IsPlayerAlive(client))
+	if (Fun_Alive(client))
 	{
 		ReplyToCommand(client, "%sYou have been scared for %.0f seconds!", TITAN_CHAT_TAG, seconds);
 		TF2_StunPlayer(client, seconds, _, TF_STUNFLAGS_GHOSTSCARE, 0);
@@ -462,7 +402,7 @@ public Action Command_ChangeName(int client, int args)
 	}
 	if (args < 1)
 	{
-		ReplyToCommand(client, "%sUsage: sm_name <name>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the new name, like: !name Engineer Gaming", TITAN_CHAT_TAG);
 		return Plugin_Handled;
 	}
 	char name[MAX_NAME_LENGTH];

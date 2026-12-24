@@ -1,8 +1,11 @@
 // titan-bounty: the bounty board (legacy Command_Bounties / T_Bounties):
 // open bounties grouped by target, biggest first, 6 per page, from
-// `GET /bounties/top`. Keys: 7 new bounty, 8 previous, 9 next, 0 close.
+// `GET /bounties/top`. Keys: 7 new bounty, 8 previous, 9 next, 0 close. Each
+// row fits one menu line, and a short page has no empty rows (titantf/titan#1915).
 
 #define BOARD_PAGE_SIZE 6
+/** Letters of a name that always stay. */
+#define BOARD_NAME_MIN 8
 
 static int s_Page[MAXPLAYERS + 1];
 
@@ -54,6 +57,30 @@ static void Board_Retry(int client, any data)
 	Board_Load(client);
 }
 
+/** "[#1] Player $1,250.50 (3h)": one line of the board; the name gets the room the rest leaves. */
+static void Board_Line(int rank, const char[] name, int cents, int seconds, char[] out, int maxlen)
+{
+	char money[32], ago[16], place[16], fit[MAX_NAME_LENGTH];
+	Titan_FormatCredits(cents, money, sizeof(money));
+	if (seconds < 3600)
+	{
+		FormatEx(ago, sizeof(ago), "%dm", seconds > 0 ? seconds / 60 : 0);
+	}
+	else if (seconds < 86400)
+	{
+		FormatEx(ago, sizeof(ago), "%dh", seconds / 3600);
+	}
+	else
+	{
+		FormatEx(ago, sizeof(ago), "%dd", seconds / 86400);
+	}
+	FormatEx(place, sizeof(place), "[#%d]", rank);
+	// Two spaces, and a space with the two brackets of the age.
+	int width = TITAN_MENU_WIDTH - strlen(place) - strlen(money) - strlen(ago) - 5;
+	TitanMenu_Fit(fit, sizeof(fit), name, width < BOARD_NAME_MIN ? BOARD_NAME_MIN : width);
+	FormatEx(out, maxlen, "%s %s %s (%s)", place, fit, money, ago);
+}
+
 public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
@@ -71,7 +98,7 @@ public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	bool hasMore = root.GetBool("hasMore");
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Bounties\n \n");
-	char name[MAX_NAME_LENGTH], money[32], ago[32], line[160];
+	char name[MAX_NAME_LENGTH], line[160];
 	int now = TitanAPI_Now();
 	int shown = items.Length;
 	for (int i = 0; i < shown; i++)
@@ -79,21 +106,22 @@ public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 		JSONObject item = view_as<JSONObject>(items.Get(i));
 		item.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
-		Titan_FormatCredits(item.GetInt("totalCents"), money, sizeof(money));
-		Titan_TimeAgo(item.GetInt("lastPlacedAt"), now, ago, sizeof(ago));
-		Format(line, sizeof(line), "[#%d] %s - %s (%s)", item.GetInt("rank"), name, money, ago);
+		Board_Line(item.GetInt("rank"), name, item.GetInt("totalCents"), now - item.GetInt("lastPlacedAt"), line, sizeof(line));
 		panel.DrawItem(line);
 		delete item;
 	}
 	delete items;
-	if (shown == 0)
+	if (shown == 0 && s_Page[client] > 0)
 	{
-		panel.DrawItem("There are no more bounties.", ITEMDRAW_RAWLINE);
+		panel.DrawText("There are no more bounties.");
 	}
-	for (int j = shown; j < BOARD_PAGE_SIZE; j++)
+	else if (shown == 0)
 	{
-		panel.DrawItem(" ", ITEMDRAW_SPACER);
+		panel.DrawText("No open bounties right now.");
+		panel.DrawText("Press 7 to put one on a player.");
 	}
+	panel.DrawText(" ");
+	panel.CurrentKey = BOARD_PAGE_SIZE + 1; // the keys below stay the same on a short page
 	panel.DrawItem("[New Bounty]");
 	panel.DrawItem("[<]", s_Page[client] == 0 ? ITEMDRAW_DISABLED : ITEMDRAW_CONTROL);
 	panel.DrawItem("[>]", hasMore ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
@@ -112,8 +140,7 @@ public int Board_Handler(Menu menu, MenuAction action, int client, int key)
 	{
 		case 7:
 		{
-			s_Page[client] = 0;
-			Place_ShowTargets(client);
+			Place_ShowTargets(client); // Back there returns to this page
 		}
 		case 8:
 		{

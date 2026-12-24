@@ -7,8 +7,9 @@
 // `casino.towers.step` whose result says whether it was safe and which columns
 // held bombs; the full layout is revealed when the run ends. "Claim" is
 // `casino.towers.cashout`. The panel is redrawn every second (legacy
-// Timer_TowerHUD) while no request is in flight. Keys 7/8/9 are the
-// staircases and 0 claims, as in the legacy panel.
+// Timer_TowerHUD) while no request is in flight. Keys 4/5/6 are the staircases
+// (1-3 stay free for the weapons: the panel is open while you fight), 7 claims
+// or leaves, and 0 only closes the panel: `!towers` opens it again (#1915).
 
 #define TOWERS_MAX_ROWS     10
 #define TOWERS_LUCKY_COINS  15
@@ -18,6 +19,7 @@ enum struct TowerRun
 	char runId[32];
 	bool playing;
 	bool pending;
+	bool hidden;               // closed with 0: the run goes on, !towers shows it again
 	int difficulty;            // 1 easy, 2 medium, 3 hard
 	int totalRows;
 	int columns;
@@ -54,6 +56,7 @@ void Towers_ResetClient(int client)
 	g_TowerRun[client].runId[0] = '\0';
 	g_TowerRun[client].playing = false;
 	g_TowerRun[client].pending = false;
+	g_TowerRun[client].hidden = false;
 	g_TowerRun[client].difficulty = 0;
 	g_TowerRun[client].totalRows = 0;
 	g_TowerRun[client].columns = 0;
@@ -96,7 +99,12 @@ void Towers_Command(int client)
 	// Every answer here is local (snapshot + run state); the difficulty menu opens at once.
 	float startedAt = GetEngineTime();
 	int left = Casino_MapTimeLeft();
-	if (left <= 5 && left > 0)
+	if (g_TowerRun[client].playing)
+	{
+		g_TowerRun[client].hidden = false;
+		Towers_ShowPanel(client);
+	}
+	else if (left <= 5 && left > 0)
 	{
 		Casino_Reply(client, "Towers is no longer available. Please wait for the next map.");
 	}
@@ -104,16 +112,12 @@ void Towers_Command(int client)
 	{
 		Casino_Reply(client, "Your towers game is being processed…");
 	}
-	else if (Casino_LuckyCoins(client) < TOWERS_LUCKY_COINS && !g_TowerRun[client].playing)
+	else if (Casino_LuckyCoins(client) < TOWERS_LUCKY_COINS)
 	{
 		Casino_Reply(client, "You need %d Lucky Coins for each attempt at towers.", TOWERS_LUCKY_COINS);
 	}
 	else if (Casino_RequireOnline(client))
 	{
-		if (g_TowerRun[client].playing)
-		{
-			Casino_Reply(client, "You are already playing Towers. If you start a new game, this one is cancelled and its Lucky Coins are given back.");
-		}
 		Towers_ShowDifficulty(client);
 	}
 	TitanPerf_Log("towers", "cache", startedAt);
@@ -122,10 +126,10 @@ void Towers_Command(int client)
 static void Towers_ShowDifficulty(int client)
 {
 	Menu menu = new Menu(Towers_DifficultyHandler);
-	Titan_MenuTitle(menu, "Towers -> Select Difficulty\nA game costs %d Lucky Coins", TOWERS_LUCKY_COINS);
-	menu.AddItem("1", "Easy: 8 rows, 1 bomb in 3, $0.30 to $4.60");
-	menu.AddItem("2", "Medium: 6 rows, 1 bomb in 2, $0.40 to $12.00");
-	menu.AddItem("3", "Hard: 5 rows, 2 bombs in 3, $0.60 to $45.00");
+	Titan_MenuTitle(menu, "Towers -> Select Difficulty\nA game costs %d Lucky Coins\nRows, share of bombs, prize at the top\n \n", TOWERS_LUCKY_COINS);
+	menu.AddItem("1", "Easy: 8 rows, 1/3 bombs, $4.60");
+	menu.AddItem("2", "Medium: 6 rows, 1/2 bombs, $12");
+	menu.AddItem("3", "Hard: 5 rows, 2/3 bombs, $45");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
