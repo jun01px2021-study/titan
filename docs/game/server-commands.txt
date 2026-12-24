@@ -110,6 +110,7 @@ sprays||Place one of your equipped sprays|Effects
 battlecall [1-8]||Play an equipped battle cry: battlecall [1-8]|Effects
 bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !volume <percent 0-100>|!vol|Set the volume of Titan sounds: <percent 0-100>|Effects
+!music [on/off]||Turn the music Titan plays on or off: !music [on/off]|Effects
 !shop|!buy|Open the item shop|Shop and website
 !searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables

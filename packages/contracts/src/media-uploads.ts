@@ -10,7 +10,8 @@
  *   DELETE  /:id      removes the picture                           uploader or staff
  *
  * A picture shown in a Workshop look (#1630) stays with it when its uploader
- * removes it or leaves; only staff can remove that one.
+ * removes it or leaves; only staff can remove that one. One in an art contest
+ * (#404) stays as long as its entry does.
  *
  * The type is read from the file's bytes, never its name: PNG, JPEG, WebP or
  * GIF. A still picture is re-encoded to WebP without metadata (camera, GPS);
@@ -63,6 +64,8 @@ export const MEDIA_UPLOAD_ERROR_CODES = {
 	forbidden: "MEDIA_FORBIDDEN",
 	/** The hourly cap of the account is used up. */
 	hourlyCap: "MEDIA_HOURLY_CAP",
+	/** An art contest shows the picture: its player takes the entry back first. */
+	inContest: "MEDIA_IN_CONTEST",
 	/** A Workshop look shows the picture: only staff may remove it. */
 	inWorkshop: "MEDIA_IN_WORKSHOP",
 	/** The bytes are not a PNG, JPEG, WebP or GIF picture. */

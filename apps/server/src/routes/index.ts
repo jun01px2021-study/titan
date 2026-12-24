@@ -26,6 +26,7 @@ import { climbRoutes } from "./climb";
 import { coinflipRoutes } from "./coinflip";
 import { commerceRoutes } from "./commerce";
 import { contentRoutes } from "./content";
+import { contestRoutes } from "./contests";
 import { coreRoutes } from "./core";
 import { discordRoutes } from "./discord";
 import { eventsRoutes } from "./events";
@@ -122,6 +123,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/tradebot/chat", steamChatRoutes)
 	.route("/tradebot", tradebotRoutes)
 	.route("/content", contentRoutes)
+	.route("/contests", contestRoutes)
 	.route("/flair", flairRoutes)
 	.route("/medals", medalsRoutes)
 	.route("/game/v1", gameV1Routes)

@@ -804,6 +804,12 @@
 		"description": "Set the volume of Titan sounds: <percent 0-100>"
 	},
 	{
+		"alias": "",
+		"category": "Effects",
+		"command": "!music [on/off]",
+		"description": "Turn the music Titan plays on or off: !music [on/off]"
+	},
+	{
 		"alias": "!buy",
 		"category": "Shop and website",
 		"command": "!shop",

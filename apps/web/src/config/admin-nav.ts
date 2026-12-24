@@ -49,6 +49,7 @@ import { BAN_APPEALS_NAV_ITEM } from "@/components/admin/ban-appeals/ban-appeals
 import { BOARD_NAV_ITEM } from "@/components/admin/board/board-nav";
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
 import { PLAYER_ECONOMY_NAV_ITEMS } from "@/components/admin/commerce/player-economy-nav";
+import { CONTESTS_NAV_ITEM } from "@/components/admin/contests/contests-nav";
 import { DAILY_QUOTES_NAV_ITEM } from "@/components/admin/daily-quotes/daily-quotes-nav";
 import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
 import { REPORTS_NAV_ITEM } from "@/components/admin/reports/reports-nav";
@@ -232,6 +233,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Screenshots",
 			},
 			WORKSHOP_REVIEWS_NAV_ITEM,
+			CONTESTS_NAV_ITEM,
 		],
 		tab: true,
 		title: "Community",

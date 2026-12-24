@@ -148,9 +148,12 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	// Deleting asks: the handler calls `confirmQuiet` for that one action.
 	"POST /api/support/admin/tickets/bulk",
 	// Gallery and workshop reviews.
+	"DELETE /api/contests/admin/:id",
 	"DELETE /api/gallery/submissions/admin/bans/:userId",
 	"DELETE /api/gallery/submissions/admin/map-pictures/:key/thumbnail",
 	"DELETE /api/workshop/filters/:id",
+	"POST /api/contests/admin",
+	"POST /api/contests/admin/entries/:id/remove",
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
 	"POST /api/servers/admin/mission-submissions/:id/changes",
@@ -161,6 +164,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/workshop/filters",
 	"POST /api/workshop/submissions/:id/publish/retry",
 	"POST /api/workshop/votes/:id/accept",
+	"PUT /api/contests/admin/:id",
 	"PUT /api/gallery/submissions/admin/bans/:userId",
 	"PUT /api/gallery/submissions/admin/map-pictures/:key/thumbnail",
 	"PUT /api/workshop/collections/:id/featured",
@@ -243,6 +247,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		// Takes back a flag or an address ban, which ask too.
 		"POST /api/admin/logs/:id/undo",
 		"POST /api/admin/sponsor-lines/:id/approve",
+		"POST /api/contests/admin/:id/confirm",
 		"POST /api/jobs/*",
 		"PUT /api/admin/alerts/:key",
 		"PUT /api/admin/flags/:key",

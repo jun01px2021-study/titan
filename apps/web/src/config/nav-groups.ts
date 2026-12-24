@@ -18,6 +18,7 @@ import {
 	MessagesSquareIcon,
 	NewspaperIcon,
 	PaintbrushIcon,
+	PaletteIcon,
 	RocketIcon,
 	ScaleIcon,
 	ScrollIcon,
@@ -249,6 +250,12 @@ export const navGroups: NavGroup[] = [
 				icon: ImagesIcon,
 				keywords: ["gallery", "screenshots", "pictures", "weare", "artwork"],
 				title: "We are Titan",
+			},
+			{
+				href: "/contests",
+				icon: PaletteIcon,
+				keywords: ["contest", "competition", "banner", "avatar frame", "vote"],
+				title: "Art contests",
 			},
 			{
 				// The landing for signed-in players (titan#452), in More from Titan.

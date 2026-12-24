@@ -6,6 +6,8 @@ export * from "./admin";
 // Admin XP ledger (#1164).
 export * from "./admin-xp";
 export * from "./advent";
+// Art contests (#404): contests, entries and votes.
+export * from "./art-contests";
 export * from "./auth.model";
 // Auto seed (#1691).
 export * from "./auto-seed";

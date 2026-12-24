@@ -54,6 +54,7 @@ const MAIN_TAB_PAGES: {
 			// Titan history stays in the account menu: not "catalog" here.
 			"/weare",
 			{ href: "/servers/sponsored", pages: "catalog" },
+			"/contests",
 			"/activity",
 			"/updates",
 			// The major updates, newest first (#505).

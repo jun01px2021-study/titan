@@ -6,6 +6,7 @@
  * Records are read like load.ts reads them: without a session, so a draft
  * or a hidden event shares as the site.
  */
+import type { Contest } from "@hype/contracts/art-contests-schemas";
 import type { UpdateEntry } from "@hype/contracts/updates";
 import {
 	UPDATE_SLUG_MAX,
@@ -98,6 +99,18 @@ export async function loadEventCover(
 		event?: { banner?: string | null; title: string };
 	}>(`/api/events/${id}`);
 	return cover(data?.event?.banner, data?.event?.title);
+}
+
+/** An art contest (`/contests/<id>`): the picture that won it. */
+export async function loadContestCover(
+	id: string | undefined
+): Promise<CoverModel | null> {
+	if (!(id && OBJECT_ID_RE.test(id))) {
+		return null;
+	}
+	const contest = await read<Contest>(`/api/contests/${id}`);
+	const entry = contest?.winner?.entry;
+	return cover(entry?.picture.url, entry?.title);
 }
 
 /** An update read on the hub (`/updates/<slug>`). */

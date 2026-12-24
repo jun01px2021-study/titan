@@ -43,6 +43,7 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import { logStaffAction } from "../services/admin/logs";
+import { forgetRemovedContestPicture } from "../services/contests/staff";
 import { forgetRemovedAvatar } from "../services/core/avatar-choice";
 import { forgetRemovedThemePicture } from "../services/flair/own-theme/pictures";
 import {
@@ -144,11 +145,12 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 		"/:id",
 		describe({
 			description:
-				"The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged. A picture shown in a Workshop look stays with it: its uploader gets MEDIA_IN_WORKSHOP, only staff can remove it.",
+				"The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged. A picture shown in a Workshop look stays with it: its uploader gets MEDIA_IN_WORKSHOP, only staff can remove it. One in an art contest stays while its entry does (MEDIA_IN_CONTEST); when staff remove it, the entry goes too.",
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: CODES.forbidden, status: 403 },
 				{ code: CODES.notFound, status: 404 },
+				{ code: CODES.inContest, status: 409 },
 				{ code: CODES.inWorkshop, status: 409 },
 				{ code: CODES.notSetUp, status: 503 },
 			],
@@ -173,6 +175,8 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 			await forgetRemovedAvatar(id);
 			// One in the player's own profile theme (#1783) becomes a plain blend.
 			await forgetRemovedThemePicture(removed.ownerId, id);
+			// One in an art contest (#404) takes its entry out, and says so.
+			await forgetRemovedContestPicture(staffActorOf(c), id);
 			if (removed.byStaff) {
 				await logStaffAction(
 					staffActorOf(c),

@@ -30,6 +30,7 @@ const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 
 describe("zod-free contract entry points", () => {
 	for (const file of [
+		"art-contests.ts",
 		"awards.ts",
 		"blackjack-rules.ts",
 		"bot-exchange-limits.ts",
