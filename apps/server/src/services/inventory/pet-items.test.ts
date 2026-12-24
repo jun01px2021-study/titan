@@ -12,7 +12,6 @@ import {
 	petFoodOf,
 } from "@hype/contracts/pets/care";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
-import { CREDIT_CENTS_PER_HOUR } from "@hype/contracts/wardrobe-catalog";
 import { StoreItemModel } from "@hype/db";
 
 import { inShopFilter } from "../commerce/sale-window";
@@ -25,6 +24,8 @@ import {
 	PET_ITEMS,
 } from "./pet-items";
 
+/** What play earns at the base rate: 1 gem per 3 active minutes, $0.30 a gem. */
+const CREDIT_CENTS_PER_HOUR = 600;
 const PUBLIC = join(import.meta.dir, "../../../../../apps/web/public");
 const eggs = PET_ITEMS.filter((item) => item.type === "Pet Egg");
 const foods = PET_ITEMS.filter((item) => item.type === "Pet Food");
