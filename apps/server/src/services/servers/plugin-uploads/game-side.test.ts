@@ -194,6 +194,35 @@ describe("the result", () => {
 		});
 	});
 
+	test("files without a plugin count as loaded after the map start", async () => {
+		const sim = await createSimServer(app);
+		const id = await saveUpload(
+			{
+				files: [
+					{
+						bytes: new TextEncoder().encode('"Games" {}'),
+						name: "gamedata/rocket.txt",
+					},
+				],
+				keep: true,
+				seen: null,
+				targets: { ...emptyTargets(), serverIds: [sim.serverId] },
+			},
+			noLog,
+			anyServer
+		);
+		const [mine] = await manifest(sim);
+		expect(mine?.files.map(({ path }) => path)).toEqual([
+			"gamedata/rocket.txt",
+		]);
+		await report(sim, "running");
+		await say(sim, id, 1);
+		expect((await readUpload(id)).servers[0]).toMatchObject({
+			runs: 1,
+			state: "loaded",
+		});
+	});
+
 	test("a version that fails goes back to the last good one, once in the log", async () => {
 		const sim = await createSimServer(app);
 		const targets = { serverIds: [sim.serverId] };

@@ -39,12 +39,13 @@ function visit(
 ) {
 	const id = String(serverId);
 	const mode = upload.live ? modeOn(upload, id, ground) : null;
-	const files =
-		versionOf(upload, entry.version)?.plugins.map(({ file }) => file) ?? [];
+	const version = versionOf(upload, entry.version);
+	// None for an upload of files only: on the server at a map start is all it needs.
+	const files = version?.plugins.map(({ file }) => file) ?? [];
 	const off = offOn(ground, id);
 	const judged =
 		mode !== null &&
-		files.length > 0 &&
+		version !== undefined &&
 		!files.some((file) => off.has(file.toLowerCase())) &&
 		(mode === "always" || onModeMap(upload, id, body.map, ground));
 	return judge(row ?? NEW_STANDING, {

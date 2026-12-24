@@ -67,6 +67,15 @@ function ownerProblems(
 	});
 }
 
+/** What a new upload is called: its first plugin, or else its first file. */
+function nameOf({ plugins: [plugin], ready: [file] }: Inspected): string {
+	return (
+		plugin?.name ||
+		plugin?.file ||
+		(file?.path.slice(file.path.lastIndexOf("/") + 1) ?? "")
+	);
+}
+
 export async function checkUpload(
 	inspected: Inspected,
 	keep: boolean,
@@ -78,9 +87,11 @@ export async function checkUpload(
 		owners(paths, session),
 		runningPlugins(),
 	]);
-	// The upload that has one of these plugins: this is its next version.
+	// The upload that has one of these plugins, or without a plugin one of these
+	// files: this is its next version.
+	const own = plugins.length > 0 ? plugins : paths;
 	const existing =
-		found.find((upload) => plugins.some((p) => upload.paths.includes(p))) ??
+		found.find((upload) => own.some((path) => upload.paths.includes(path))) ??
 		null;
 	const current = existing ? versionOf(existing, existing.current) : undefined;
 	const kept = keep
@@ -89,6 +100,9 @@ export async function checkUpload(
 				.map(({ path, sha256, size }) => ({ path, sha256, size }))
 		: [];
 	const [first] = inspected.plugins;
+	const keptPlugin = kept.some(({ path }) => path.startsWith("plugins/"));
+	// Only new files for a plugin that stays: it is still that plugin's version.
+	const about = first ?? (keptPlugin ? current : undefined);
 	const problems = [
 		...inspected.problems,
 		...ownerProblems(paths, found, existing),
@@ -96,7 +110,7 @@ export async function checkUpload(
 	const bad = inspected.files.some(({ problem }) => problem !== null);
 	return {
 		check: {
-			author: first?.author ?? "",
+			author: about?.author ?? "",
 			existing:
 				existing && current
 					? {
@@ -119,7 +133,7 @@ export async function checkUpload(
 				[...inspected.ready, ...kept].map(({ path }) => path),
 				new Set(running.keys())
 			),
-			name: existing?.name ?? (first?.name || (first?.file ?? "")),
+			name: existing?.name ?? nameOf(inspected),
 			ok: problems.length === 0 && !bad,
 			plugins: inspected.plugins,
 			problems,
@@ -133,7 +147,7 @@ export async function checkUpload(
 								]
 							: [];
 					}),
-			version: first?.version ?? "",
+			version: about?.version ?? "",
 		},
 		existing,
 		kept,

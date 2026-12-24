@@ -225,8 +225,8 @@ describe("what is refused", () => {
 		});
 	});
 
-	test("no plugin at all, and a form that is not one", async () => {
-		await refused({ "gamedata/rocket.txt": '"Games" {}' });
+	test("nothing for a server, and a form that is not one", async () => {
+		await refused({ "scripting/rocket.sp": "// source" });
 		const form = formOf(SET());
 		form.set("targets", "everywhere");
 		expect((await post(admin, BASE, form)).status).toBe(400);
@@ -313,6 +313,29 @@ describe("versions", () => {
 		const third = await save(next, { keep: "0", seen: seenOf(second) });
 		expect(third.versions[0]?.files.map(({ path }) => path)).toEqual([
 			"plugins/rocket.smx",
+		]);
+	});
+
+	test("files without a plugin are an upload of their own", async () => {
+		const files: Files = { "gamedata/rocket.txt": '"Games" {}' };
+		const first = await save(files);
+		expect(first).toMatchObject({ name: "rocket.txt", number: 1, version: "" });
+		expect(first.versions[0]?.plugins).toEqual([]);
+		expect((await logMessages())[0]).toContain("uploaded the files rocket.txt");
+		const second = await save(files, { seen: seenOf(first) });
+		expect(second).toMatchObject({ id: first.id, number: 2 });
+	});
+
+	test("new files for an uploaded plugin are its next version", async () => {
+		const first = await save(SET());
+		const next: Files = { "gamedata/rocket.txt": '"Games" { "tf" {} }' };
+		const found = await check(next);
+		expect(found.existing).toMatchObject({ id: first.id });
+		expect(found.kept.map(({ path }) => path)).toEqual(["plugins/rocket.smx"]);
+		const second = await save(next, { seen: seenOf(first) });
+		expect(second).toMatchObject({ name: "Rocket", number: 2, version: "1.0" });
+		expect(second.versions[0]?.plugins.map(({ file }) => file)).toEqual([
+			"rocket.smx",
 		]);
 	});
 

@@ -125,6 +125,15 @@ function pillOf(check: PluginUploadCheck): { label: string; tone: Tone } {
 		: { label: "Ready", tone: "good" };
 }
 
+function whatHint({ existing, plugins }: PluginUploadCheck): string {
+	if (existing) {
+		return `The next version of ${existing.name}. It replaces ${versionText(existing)}, which stays kept.`;
+	}
+	return plugins.length > 0
+		? "A new plugin. This is what its file says; nothing of it was run."
+		: "New files without a plugin. The files a server has now come back when you remove the upload.";
+}
+
 /** Step two: what the upload is, before anything is saved. */
 export function UploadPreview({
 	check,
@@ -150,11 +159,7 @@ export function UploadPreview({
 						{pill.label}
 					</StatusPill>
 				}
-				hint={
-					existing
-						? `The next version of ${existing.name}. It replaces ${versionText(existing)}, which stays kept.`
-						: "A new plugin. This is what its file says; nothing of it was run."
-				}
+				hint={whatHint(check)}
 				title="What it is"
 			/>
 			{check.plugins.length > 0 ? (
@@ -165,6 +170,12 @@ export function UploadPreview({
 						</li>
 					))}
 				</ul>
+			) : null}
+			{check.ok && check.plugins.length === 0 ? (
+				<p className="text-sm">
+					There is no plugin (.smx) in this upload, only files. A plugin reads
+					them when it loads: reload it if a new map does not pick them up.
+				</p>
 			) : null}
 			<Notes
 				icon={CircleAlertIcon}

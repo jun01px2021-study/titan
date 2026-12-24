@@ -284,7 +284,7 @@ export async function saveUpload(
 			const where = targetsText(next, ground);
 			const label = `${check.name}${version.version ? ` ${version.version}` : ""} (version ${version.number})`;
 			await log(
-				`uploaded the plugin ${label}: ${version.files.length} files, for ${where}`,
+				`uploaded the ${version.plugins.length > 0 ? "plugin" : "files"} ${label}: ${version.files.length} files, for ${where}`,
 				session
 			);
 			if (existing) {

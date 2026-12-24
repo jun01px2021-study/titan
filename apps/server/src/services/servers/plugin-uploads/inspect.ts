@@ -90,7 +90,7 @@ function wholeProblems(files: readonly SentFile[]): string[] {
 	const total = files.reduce((sum, { bytes }) => sum + bytes.byteLength, 0);
 	const problems: string[] = [];
 	if (files.length === 0) {
-		problems.push("Choose a .smx file, or a folder with one");
+		problems.push("Choose a file or a folder");
 	}
 	if (files.length > PLUGIN_UPLOAD_MAX_FILES) {
 		problems.push(`An upload has at most ${PLUGIN_UPLOAD_MAX_FILES} files`);
@@ -140,11 +140,10 @@ export function inspectUpload(sent: readonly SentFile[]): Inspected {
 		}
 		out.files.push(row);
 	}
-	if (
-		out.plugins.length === 0 &&
-		!out.files.some(({ name, problem }) => problem && SMX_RE.test(name))
-	) {
-		out.problems.push("There is no .smx file in this upload");
+	// Files without a plugin are fine (titantf/titan#1076): new gamedata, phrases
+	// or settings for a plugin that is already there.
+	if (out.ready.length === 0 && !out.files.some(({ problem }) => problem)) {
+		out.problems.push("There is nothing for a server in this upload");
 	}
 	return out;
 }

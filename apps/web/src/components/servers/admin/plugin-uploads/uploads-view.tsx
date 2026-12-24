@@ -79,7 +79,7 @@ function UploadRow({ upload }: { upload: PluginUploadSummary }) {
 						<RelativeTime date={upload.updatedAt} />
 					</p>
 					<p className="truncate font-mono text-muted-foreground text-xs">
-						{upload.plugins.join(", ")}
+						{upload.plugins.join(", ") || "Only files, no plugin"}
 					</p>
 				</div>
 				<StatusPill dot tone={pill.tone}>
@@ -121,7 +121,7 @@ export function UploadsView({ canAdmin }: { canAdmin: boolean }) {
 				action={canAdmin ? <UploadPluginButton /> : undefined}
 				hint={
 					canAdmin
-						? "Drop a .smx file, or a folder with its gamedata, phrases and configs, and pick the servers it goes to."
+						? "Drop a plugin, alone or with its gamedata, phrases and configs, or only those files, and pick the servers."
 						: "Admins upload plugins here and pick the servers they go to."
 				}
 				icon={PuzzleIcon}

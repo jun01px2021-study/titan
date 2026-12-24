@@ -84,9 +84,12 @@ function DropZone({
 		>
 			<p className="text-sm">
 				<span className="hidden md:inline">
-					Drop a .smx file or the plugin&apos;s whole folder here, or choose:
+					Drop a plugin (.smx), its whole folder, or only its gamedata, phrases
+					or configs here, or choose:
 				</span>
-				<span className="md:hidden">Choose the .smx file and its files.</span>
+				<span className="md:hidden">
+					Choose a plugin (.smx) with its files, or only the files.
+				</span>
 			</p>
 			<div className="flex flex-wrap justify-center gap-2">
 				<Button

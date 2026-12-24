@@ -65,6 +65,13 @@ describe("judge", () => {
 		expect(judge(ranOne, visit({ report })).failed?.number).toBe(2);
 	});
 
+	test("files without a plugin are good once a map started with them", () => {
+		const report = { plugins: [], reportedAt: ago(45) };
+		const { failed, next } = judge(ranOne, visit({ files: [], report }));
+		expect(failed).toBeNull();
+		expect(next).toMatchObject({ good: [2, 1], runs: 2 });
+	});
+
 	test("game-mode plugins are looked up in plugins/disabled", () => {
 		const report = {
 			plugins: [{ error: "", file: "disabled/rocket.smx", status: "running" }],
