@@ -54,6 +54,7 @@ import type {
 } from "@hype/contracts/coinflip";
 import type { AutoSlotPreview } from "@hype/contracts/collection-auto-slot";
 import type { CheckoutResponse } from "@hype/contracts/commerce";
+import type { CommunityVoteQueueResponse } from "@hype/contracts/community-votes";
 import type {
 	Connections,
 	Me,
@@ -180,6 +181,9 @@ export type ContractConformance = [
 	// admin
 	Expect<Check<Json<"/admin/activity", "$get">, ActivityResponse>>,
 	Expect<Check<Json<"/admin/queues", "$get">, StaffQueues>>,
+	Expect<
+		Check<Json<"/admin/community-votes", "$get">, CommunityVoteQueueResponse>
+	>,
 	Expect<Check<Json<"/admin/users", "$get">, AdminUserPage>>,
 	Expect<Check<Json<"/admin/users/:id", "$get">, AdminUserDetail>>,
 	Expect<Check<Json<"/admin/search", "$get">, AdminSearchResult>>,

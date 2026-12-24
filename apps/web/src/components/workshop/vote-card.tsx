@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
-import { VoteStatusBadge } from "./shared";
+import { VoteCategoryBadge, VoteStatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
 import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
 
@@ -104,6 +104,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 						</Badge>
 					) : null}
 					<VoteStatusBadge expired={vote.expired} result={vote.result} />
+					<VoteCategoryBadge category={vote.category} />
 					{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
 					{vote.tags.slice(0, 3).map((t) => (
 						<Badge key={t} variant="secondary">

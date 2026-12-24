@@ -15,7 +15,7 @@ import {
 	rowClass,
 } from "@/components/site/nav-row";
 import type { AdminNavGroup as NavGroup } from "@/config/admin-nav";
-import { sectionHref } from "@/config/admin-nav-bar";
+import { sectionHref, waitingOn } from "@/config/admin-nav-bar";
 
 const shown = (count: number) => (count > 99 ? "99+" : String(count));
 
@@ -61,11 +61,12 @@ export function AdminNavGroup({
 }) {
 	const toggle = useGroup(pathname);
 	const href = sectionHref(group);
-	const waitingAt = (page: string) => {
-		const item = group.items.find((i) => i.href === page);
-		return item?.queue ? (queues?.[item.queue] ?? 0) : 0;
-	};
-	const waiting = group.items.reduce((sum, i) => sum + waitingAt(i.href), 0);
+	const waitingAt = (page: string) =>
+		waitingOn(
+			group.items.filter((i) => i.href === page),
+			queues
+		);
+	const waiting = waitingOn(group.items, queues);
 	const inGroup = group.items.some((i) => i.href === activeHref);
 	const pages = group.items.length > 1;
 	const expanded = pages && toggle.expanded(inGroup);

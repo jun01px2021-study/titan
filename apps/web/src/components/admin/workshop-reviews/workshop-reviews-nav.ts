@@ -5,15 +5,17 @@ import type { AdminNavItem } from "@/config/admin-nav";
 
 /**
  * The staff nav entry of the votes on Workshop submissions, missions and
- * balance changes (titantf/titan#1824). Plain data with no client code, so
- * server components can read the nav too.
+ * balance changes (titantf/titan#1824) and of the community votes to review
+ * (#393); its count adds up both. Plain data with no client code, so server
+ * components can read the nav too.
  */
 export const WORKSHOP_REVIEWS_NAV_ITEM: AdminNavItem = {
-	description: "Staff votes on Workshop submissions and balance changes",
+	description:
+		"Staff votes on Workshop submissions and balance changes, and community votes to review",
 	href: "/admin/workshop-reviews",
 	icon: VoteIcon,
 	minRole: "mod",
-	queue: "workshopReviews",
+	queue: ["workshopReviews", "communityVotes"],
 	title: "Workshop reviews",
 };
 

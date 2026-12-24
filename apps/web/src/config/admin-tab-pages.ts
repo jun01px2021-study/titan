@@ -150,3 +150,20 @@ export const TICKET_QUEUE_PAGES = {
 		title: "Maps · Support Tickets",
 	},
 } as const satisfies Record<string, AdminTabPage>;
+
+export const WORKSHOP_REVIEW_PAGES = {
+	submissions: {
+		description: "Staff votes on submissions, missions and balance changes",
+		label: "Submissions",
+		path: "/admin/workshop-reviews",
+		title: "Workshop reviews",
+	},
+	votes: {
+		description: "Community votes waiting for review",
+		label: "Community votes",
+		path: "/admin/workshop-reviews/votes",
+		title: "Community votes · Workshop reviews",
+	},
+} as const satisfies Record<string, AdminTabPage>;
+
+export type WorkshopReviewTab = keyof typeof WORKSHOP_REVIEW_PAGES;

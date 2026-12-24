@@ -1861,6 +1861,57 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/admin/community-votes": {
+			"get": {
+				"operationId": "get_api_admin_community_votes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+													"category": {"type":"string","enum":["bug","suggestion","none"]},
+													"createdAt": {"type":"string"},
+													"endsAt": {"type":["string","null"]},
+													"expired": {"type":"boolean"},
+													"id": {"type":"string"},
+													"title": {"type":"string"},
+													"votes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["author","category","createdAt","endsAt","expired","id","title","votes"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Community votes waiting for review, oldest first",
+				"parameters": [
+					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["bug","suggestion","none"]}},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{"in":"query","name":"limit","required":false,"schema":{"default":30,"type":"integer","minimum":1,"maximum":100}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/discord/announce": {
 			"post": {
 				"operationId": "post_api_admin_discord_announce",
@@ -4240,6 +4291,7 @@
 										"balanceSuggestions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"banAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"banReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"communityVotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"emotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"events": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"gallerySubmissions": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
@@ -4251,7 +4303,7 @@
 										"tradeBanAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"workshopReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["balanceSuggestions","banAppeals","banReviews","emotes","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews"],
+									"required": ["balanceSuggestions","banAppeals","banReviews","communityVotes","emotes","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews"],
 									"additionalProperties": false
 								}
 							}
@@ -77400,7 +77452,10 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["workshop"],
 				"summary": "Voting Board (featured, open and closed votes)",
-				"parameters": [{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}}]
+				"parameters": [
+					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["bug","suggestion","none"]}},
+					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}}
+				]
 			},
 			"post": {
 				"operationId": "post_api_workshop_votes",
@@ -77418,6 +77473,7 @@
 									"allowMultiple": {"default":false,"type":"boolean"},
 									"allowVotingTickets": {"default":false,"type":"boolean"},
 									"banner": {"default":"","anyOf":[{"type":"string","const":""},{"type":"string","maxLength":2048,"format":"uri"}]},
+									"category": {"type":"string","enum":["bug","suggestion","none"]},
 									"description": {"type":"string","maxLength":40000},
 									"endsAt": {
 										"default": null,
@@ -77470,6 +77526,7 @@
 									"allowMultiple": {"default":false,"type":"boolean"},
 									"allowVotingTickets": {"default":false,"type":"boolean"},
 									"banner": {"default":"","anyOf":[{"type":"string","const":""},{"type":"string","maxLength":2048,"format":"uri"}]},
+									"category": {"type":"string","enum":["bug","suggestion","none"]},
 									"description": {"type":"string","maxLength":40000},
 									"endsAt": {
 										"default": null,

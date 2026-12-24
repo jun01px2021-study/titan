@@ -22,6 +22,10 @@ export const REVIEW_RESULTS = [
 ] as const;
 export type ReviewResult = (typeof REVIEW_RESULTS)[number];
 
+/** What a community vote is about (#399). Votes from before the field have none stored. */
+export const VOTE_CATEGORIES = ["bug", "suggestion", "none"] as const;
+export type VoteCategory = (typeof VOTE_CATEGORIES)[number];
+
 /** Legacy store item id of the "Voting Ticket" (StoreItem.legacyId). */
 export const VOTING_TICKET_LEGACY_ITEM_ID = 3698;
 
@@ -34,6 +38,7 @@ const voteSchema = new Schema(
 		allowMultiple: { default: false, type: Boolean }, // allow_multiple
 		allowVotingTickets: { default: false, type: Boolean }, // allow_voting_tickets
 		banner: { default: "", type: String }, // banner ('' = random default)
+		category: { default: "none", enum: VOTE_CATEGORIES, type: String }, // new (#399)
 		createdAt: { default: Date.now, type: Date }, // created
 		deleted: { default: false, type: Boolean }, // deleted (soft delete)
 		description: { default: "", type: String }, // description (markdown)
@@ -69,6 +74,8 @@ voteSchema.index(
 );
 voteSchema.index({ userId: 1, createdAt: -1 });
 voteSchema.index({ parentId: 1 });
+// Staff queue (#393): votes nobody reviewed yet, oldest first.
+voteSchema.index({ result: 1, createdAt: 1, _id: 1 });
 voteSchema.index(
 	{ userId: 1, requestId: 1 },
 	{ partialFilterExpression: { requestId: { $gt: "" } }, unique: true }

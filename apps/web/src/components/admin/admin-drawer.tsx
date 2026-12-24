@@ -14,20 +14,9 @@ import { LogoMark } from "@/components/site/logo";
 import { DrillButton } from "@/components/site/nav-drill";
 import { FOCUS, RowIcon, rowClass } from "@/components/site/nav-row";
 import type { AdminNavGroup } from "@/config/admin-nav";
-import { sectionHref } from "@/config/admin-nav-bar";
+import { sectionHref, waitingOn } from "@/config/admin-nav-bar";
 
 const shown = (count: number) => (count > 99 ? "99+" : String(count));
-
-/** Work waiting in a section or on a page. */
-function waitingOn(
-	items: AdminNavGroup["items"],
-	queues: StaffQueues | undefined
-): number {
-	return items.reduce(
-		(sum, item) => sum + (item.queue ? (queues?.[item.queue] ?? 0) : 0),
-		0
-	);
-}
 
 /**
  * One section stepped into, as the site drawer's steps (nav-drill.tsx): Back,

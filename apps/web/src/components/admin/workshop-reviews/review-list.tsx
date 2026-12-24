@@ -24,7 +24,10 @@ import {
 } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -71,7 +74,7 @@ const EMPTY = {
 
 /** Open votes (oldest first) or the latest decided ones, for every staff member. */
 export function WorkshopReviewList() {
-	const [filters, setFilters] = useUrlFilters(DEFAULTS);
+	const [filters, setFilters] = useUrlFilters(DEFAULTS, IN_PLACE);
 	const status =
 		STAFF_VOTE_STATUSES.find((s) => s === filters.status) ?? "open";
 	const kind = WORKSHOP_REVIEW_KINDS.find((k) => k === filters.kind);

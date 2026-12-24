@@ -15,6 +15,7 @@ import {
 	moreSheetSections,
 	sectionHref,
 	waitingIn,
+	waitingOn,
 } from "./admin-nav-bar";
 
 const STAFF: Role[] = ["mod", "admin", "root"];
@@ -143,26 +144,39 @@ describe("active section", () => {
 });
 
 describe("waiting counts", () => {
+	const queues = {
+		balanceSuggestions: 0,
+		banAppeals: 0,
+		banReviews: 0,
+		communityVotes: 0,
+		emotes: 0,
+		events: 2,
+		gallerySubmissions: null,
+		helpArticles: 3,
+		mapRequests: 4,
+		missionSubmissions: 0,
+		reports: 0,
+		tickets: 5,
+		tradeBanAppeals: 0,
+		workshopReviews: 0,
+	};
+
 	test("sum the queues of the sections' pages", () => {
 		const { more, tabs } = adminBar("root");
-		const queues = {
-			balanceSuggestions: 0,
-			banAppeals: 0,
-			banReviews: 0,
-			emotes: 0,
-			events: 2,
-			gallerySubmissions: null,
-			helpArticles: 3,
-			mapRequests: 4,
-			missionSubmissions: 0,
-			reports: 0,
-			tickets: 5,
-			tradeBanAppeals: 0,
-			workshopReviews: 0,
-		};
 		const support = tabs.filter((g) => g.title === "Support");
 		expect(waitingIn(support, queues)).toBe(8);
 		expect(waitingIn(more, queues)).toBe(4);
 		expect(waitingIn(tabs, undefined)).toBe(0);
+	});
+
+	test("Workshop reviews counts the staff votes and the community votes", () => {
+		const items = visibleAdminNavGroups("mod")
+			.flatMap((group) => group.items)
+			.filter((item) => item.href === "/admin/workshop-reviews");
+		expect(items).toHaveLength(1);
+		expect(
+			waitingOn(items, { ...queues, communityVotes: 3, workshopReviews: 2 })
+		).toBe(5);
+		expect(waitingOn(items, undefined)).toBe(0);
 	});
 });

@@ -13,6 +13,7 @@ import {
 	ImageIcon,
 	type LucideIcon,
 	MapIcon,
+	MessagesSquareIcon,
 	ScaleIcon,
 	SmileIcon,
 	SwordIcon,
@@ -26,6 +27,7 @@ import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-links";
 import { SkeletonOf } from "@/components/site/skullet";
+import { WORKSHOP_REVIEW_PAGES } from "@/config/admin-tab-pages";
 
 import { useStaffQueues } from "./admin-sidebar";
 import { WORKSHOP_REVIEWS_NAV_ITEM } from "./workshop-reviews/workshop-reviews-nav";
@@ -148,6 +150,14 @@ const QUEUES: Queue[] = [
 		waiting: (n) =>
 			n === 1 ? "submission needs your vote" : "submissions need your vote",
 	},
+	{
+		empty: "No votes to review",
+		href: WORKSHOP_REVIEW_PAGES.votes.path as Route,
+		icon: MessagesSquareIcon,
+		key: "communityVotes",
+		title: "Community votes",
+		waiting: (n) => (n === 1 ? "vote to review" : "votes to review"),
+	},
 ];
 
 /** Layout only, never shown: two busy queues and three quiet ones. */
@@ -155,6 +165,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	balanceSuggestions: 0,
 	banAppeals: 0,
 	banReviews: 0,
+	communityVotes: 0,
 	emotes: 0,
 	events: 0,
 	gallerySubmissions: null,

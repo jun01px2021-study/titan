@@ -35,7 +35,8 @@ import {
 	TagsInput,
 } from "./client";
 import { FormSection } from "./shared";
-import type { CreateVoteResult, VoteDetail } from "./types";
+import type { CreateVoteResult, VoteCategory, VoteDetail } from "./types";
+import { VoteCategoryPicker } from "./vote-category-picker";
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -83,6 +84,7 @@ function initialVoteState(zone: string, initial?: VoteDetail) {
 			allowMultiple: false,
 			allowTickets: false,
 			banner: "",
+			category: "none" as VoteCategory,
 			description: "",
 			endsAt: endInput(null, zone),
 			maxReward: "",
@@ -98,6 +100,7 @@ function initialVoteState(zone: string, initial?: VoteDetail) {
 		allowMultiple: v.allowMultiple,
 		allowTickets: v.allowVotingTickets,
 		banner: v.banner,
+		category: v.category,
 		description: v.description,
 		endsAt: endInput(v.endsAt, zone),
 		maxReward: dollars(v.maxReward),
@@ -181,6 +184,7 @@ export function VoteForm({
 	const [init] = useState(() => initialVoteState(zone, initial));
 	const [title, setTitle] = useState(init.title);
 	const [banner, setBanner] = useState(init.banner);
+	const [category, setCategory] = useState(init.category);
 	const [description, setDescription] = useState(init.description);
 	const [minReward, setMinReward] = useState(init.minReward);
 	const [maxReward, setMaxReward] = useState(init.maxReward);
@@ -196,6 +200,7 @@ export function VoteForm({
 		allowMultiple,
 		allowVotingTickets: allowTickets,
 		banner: banner.trim(),
+		category,
 		description,
 		// Never null by accident (that is "No End"): the API refuses "".
 		endsAt: noEnd ? null : (fromViewerInput(endsAt, zone) ?? ""),
@@ -310,6 +315,7 @@ export function VoteForm({
 						</div>
 					</div>
 				) : null}
+				<VoteCategoryPicker onChange={setCategory} value={category} />
 				<div className="grid gap-2">
 					<Label htmlFor="vote-tags">Tags</Label>
 					<TagsInput id="vote-tags" onChange={setTags} value={tags} />

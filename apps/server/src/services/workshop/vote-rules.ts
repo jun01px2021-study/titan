@@ -1,6 +1,6 @@
 // Pure rules for community votes (no DB access): payouts, open/closed state,
 // percentages and the winner of a tally.
-import type { ReviewResult } from "@hype/db";
+import type { ReviewResult, VoteCategory } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
 /**
@@ -39,6 +39,12 @@ export const isVotingOpen = (
 	now = Date.now()
 ): boolean =>
 	!(vote.deleted || isExpired(vote, now) || isResolved(vote.result));
+
+/** A vote's category (#399); one from before the field is "none". */
+export const categoryOf = (vote: { category?: string | null }): VoteCategory =>
+	vote.category === "bug" || vote.category === "suggestion"
+		? vote.category
+		: "none";
 
 /** Percentage with 2 decimals (legacy number_format + strip '.00'). */
 export const percentOf = (count: number, total: number): number =>

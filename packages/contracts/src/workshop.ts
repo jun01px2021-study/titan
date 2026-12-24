@@ -27,6 +27,9 @@ export type ReviewResult =
 	| "closed"
 	| "closed_mod";
 
+/** What a community vote is about (#399). */
+export type VoteCategory = "bug" | "suggestion" | "none";
+
 export interface Author {
 	avatar: string;
 	id: string;
@@ -44,6 +47,7 @@ export interface VoteCard {
 	allowMultiple: boolean;
 	allowVotingTickets: boolean;
 	banner: string;
+	category: VoteCategory;
 	createdAt: string;
 	deleted: boolean;
 	distribution:
@@ -121,6 +125,7 @@ export interface VoteDetail {
 		allowVotingTickets: boolean;
 		author: Author;
 		banner: string;
+		category: VoteCategory;
 		createdAt: string;
 		deleted: boolean;
 		description: string;
@@ -322,6 +327,8 @@ export interface VoteBody {
 	allowMultiple?: boolean;
 	allowVotingTickets?: boolean;
 	banner?: string;
+	/** Left out on an edit: the vote keeps its category. */
+	category?: VoteCategory;
 	description?: string;
 	endsAt?: string | null;
 	maxReward?: number;

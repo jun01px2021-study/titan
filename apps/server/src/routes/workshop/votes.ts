@@ -1,6 +1,6 @@
 // /api/workshop/votes — community votes (Voting Board).
 //
-//   GET    /                     board (featured / open / closed) ?search=
+//   GET    /                     board (featured / open / closed) ?search=&category=
 //   GET    /mine                 my votes (cursor)
 //   GET    /tickets              my voting-ticket balance
 //   POST   /                     create (costs 1 voting ticket)
@@ -14,7 +14,6 @@
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
-import { z } from "zod";
 
 import {
 	type AppEnv,
@@ -47,6 +46,7 @@ import {
 	optionalActor,
 	reasonBody,
 	viewQuery,
+	voteBoardQuery,
 	voteBody,
 } from "./schemas";
 
@@ -54,9 +54,11 @@ export const voteRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
 		describe({ summary: "Voting Board (featured, open and closed votes)" }),
-		validate("query", z.object({ search: z.string().max(100).optional() })),
-		async (c) =>
-			c.json(await listVotes(optionalActor(c), c.req.valid("query").search))
+		validate("query", voteBoardQuery),
+		async (c) => {
+			const { category, search } = c.req.valid("query");
+			return c.json(await listVotes(optionalActor(c), search, category));
+		}
 	)
 	.get(
 		"/mine",

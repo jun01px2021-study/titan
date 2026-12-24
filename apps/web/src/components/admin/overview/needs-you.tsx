@@ -9,6 +9,7 @@ import { useStaffQueues } from "@/components/admin/admin-sidebar";
 import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { Num } from "@/components/core/num";
 import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-links";
+import { WORKSHOP_REVIEW_PAGES } from "@/config/admin-tab-pages";
 
 interface Tile {
 	href: Route;
@@ -73,6 +74,12 @@ export function NeedsYou({
 			key: "workshop-reviews",
 			label: "Workshop reviews",
 			n: queue(data?.workshopReviews),
+		},
+		{
+			href: WORKSHOP_REVIEW_PAGES.votes.path as Route,
+			key: "community-votes",
+			label: "Community votes",
+			n: queue(data?.communityVotes),
 		},
 		{
 			href: "/admin/mission-submissions" as Route,

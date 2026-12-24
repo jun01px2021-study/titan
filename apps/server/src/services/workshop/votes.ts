@@ -5,6 +5,7 @@
 import {
 	mongoose,
 	type ReviewResult,
+	type VoteCategory,
 	VoteModel,
 	VoteOptionModel,
 	VoteResultModel,
@@ -39,6 +40,8 @@ export interface VoteInput {
 	allowMultiple: boolean;
 	allowVotingTickets: boolean;
 	banner: string;
+	/** Left out: "none" on create, unchanged on edit (#399). */
+	category?: VoteCategory;
 	description: string;
 	/** null = no end. */
 	endsAt: Date | null;
@@ -135,6 +138,7 @@ export async function createVote(
 						allowMultiple: input.allowMultiple,
 						allowVotingTickets: input.allowVotingTickets,
 						banner: input.banner,
+						category: input.category ?? "none",
 						description: input.description,
 						endsAt: input.endsAt,
 						official: isModerator(actor.role) && Boolean(input.official),
@@ -205,6 +209,9 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 			tags: normalizeTags(input.tags),
 			title: input.title.trim(),
 		};
+		if (input.category) {
+			set.category = input.category;
+		}
 		// Legacy bug fixed: non-mods no longer un-feature, non-master edits keep rewards.
 		if (isModerator(actor.role)) {
 			set.official = Boolean(input.official);

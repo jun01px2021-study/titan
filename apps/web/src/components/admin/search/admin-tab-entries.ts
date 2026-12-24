@@ -9,6 +9,7 @@ import {
 	SwordsIcon,
 	TicketIcon,
 	TruckIcon,
+	VoteIcon,
 } from "lucide-react";
 
 import {
@@ -18,6 +19,7 @@ import {
 	MAP_ADMIN_PAGES,
 	SUPPLY_ADMIN_PAGES,
 	TICKET_QUEUE_PAGES,
+	WORKSHOP_REVIEW_PAGES,
 } from "@/config/admin-tab-pages";
 
 const tabEntries = (
@@ -44,6 +46,7 @@ export const ADMIN_TAB_ENTRIES = [
 	...tabEntries(MapIcon, "mod", "servers thumbnails", MAP_ADMIN_PAGES),
 	...tabEntries(SwordsIcon, "mod", "contracts review", BOUNTY_QUEUE_PAGES),
 	...tabEntries(TicketIcon, "mod", "queue", TICKET_QUEUE_PAGES),
+	...tabEntries(VoteIcon, "mod", "polls review", WORKSHOP_REVIEW_PAGES),
 	...tabEntries(TruckIcon, "admin", "store delivery", SUPPLY_ADMIN_PAGES),
 	...tabEntries(KeyRoundIcon, "admin", "trade bot metal", KEY_PAYMENT_PAGES),
 ];

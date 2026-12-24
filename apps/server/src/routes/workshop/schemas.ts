@@ -3,6 +3,7 @@ import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
 import {
 	REVIEW_RESULTS,
 	TF2_CLASSES,
+	VOTE_CATEGORIES,
 	WEAPON_SLOTS,
 	WORKSHOP_RARITIES,
 	WORKSHOP_TYPES,
@@ -83,6 +84,8 @@ export const voteBody = z
 		allowMultiple: z.boolean().default(false),
 		allowVotingTickets: z.boolean().default(false),
 		banner: httpUrl.default(""),
+		/** Left out on an edit: the vote keeps its category. */
+		category: z.enum(VOTE_CATEGORIES).optional(),
 		description: text(20_000).default(""),
 		endsAt: z.iso.datetime({ offset: true }).nullable().default(null),
 		maxReward: z.number().int().min(0).max(10_000_000).optional(),
@@ -96,6 +99,12 @@ export const voteBody = z
 		...rest,
 		endsAt: endsAt ? new Date(endsAt) : null,
 	}));
+
+/** Voting Board: words to look for, and one category (#399). */
+export const voteBoardQuery = z.object({
+	category: z.enum(VOTE_CATEGORIES).optional(),
+	search: z.string().max(100).optional(),
+});
 
 export const deleteVoteBody = z.object({
 	all: z.boolean().default(false),

@@ -2,13 +2,13 @@
 import { stripColourCodes } from "@hype/contracts/colour-codes";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
-import { StarIcon } from "lucide-react";
+import { BugIcon, LightbulbIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { nameColorStyle } from "@/lib/name-color";
-import type { Author, ReviewResult } from "./types";
+import type { Author, ReviewResult, VoteCategory } from "./types";
 
 export function AuthorChip({
 	author,
@@ -92,6 +92,31 @@ export function StatusBadge({
 			variant="outline"
 		>
 			{s.label}
+		</Badge>
+	);
+}
+
+/** What a vote can be about (#399), in the order the vote form offers it. */
+export const VOTE_CATEGORIES: { label: string; value: VoteCategory }[] = [
+	{ label: "None", value: "none" },
+	{ label: "Bug", value: "bug" },
+	{ label: "Suggestion", value: "suggestion" },
+];
+
+/** "Bug" or "Suggestion" on a vote; nothing for a vote about neither. */
+export function VoteCategoryBadge({ category }: { category: VoteCategory }) {
+	if (category === "none") {
+		return null;
+	}
+	return category === "bug" ? (
+		<Badge variant="destructive">
+			<BugIcon />
+			Bug
+		</Badge>
+	) : (
+		<Badge variant="secondary">
+			<LightbulbIcon />
+			Suggestion
 		</Badge>
 	);
 }

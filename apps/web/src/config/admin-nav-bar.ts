@@ -5,7 +5,12 @@ import {
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { Route } from "next";
 
-import { type AdminNavGroup, visibleAdminNavGroups } from "./admin-nav";
+import {
+	type AdminNavGroup,
+	type AdminNavItem,
+	type AdminQueueKey,
+	visibleAdminNavGroups,
+} from "./admin-nav";
 import { activeAdminHref } from "./admin-nav-active";
 
 /**
@@ -85,16 +90,30 @@ export function activeAdminSection(
 	return group?.title ?? null;
 }
 
+const queuesOf = ({ queue }: AdminNavItem): readonly AdminQueueKey[] => {
+	if (!queue) {
+		return [];
+	}
+	return typeof queue === "string" ? [queue] : queue;
+};
+
+/** Work waiting on some of a section's pages (0 while the counts load). */
+export function waitingOn(
+	items: readonly AdminNavItem[],
+	queues: StaffQueues | undefined
+): number {
+	return items
+		.flatMap(queuesOf)
+		.reduce((sum, key) => sum + (queues?.[key] ?? 0), 0);
+}
+
 /** Items waiting across the sections' queues (0 while the counts load). */
 export function waitingIn(
 	groups: AdminNavGroup[],
 	queues: StaffQueues | undefined
 ): number {
-	let total = 0;
-	for (const group of groups) {
-		for (const item of group.items) {
-			total += item.queue ? (queues?.[item.queue] ?? 0) : 0;
-		}
-	}
-	return total;
+	return waitingOn(
+		groups.flatMap((group) => group.items),
+		queues
+	);
 }

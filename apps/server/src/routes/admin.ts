@@ -21,6 +21,7 @@
 //                                                 unbans of others' bans go to a staff vote
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
 //   /workshop-reviews/*                   mod     staff votes on submissions, missions and balance (#1824), see ./admin/workshop-reviews.ts
+//   GET    /community-votes              mod     community votes to review, oldest first (#393), see ./admin/community-votes.ts
 //   /ban-appeals/*                        mod     ban appeals and their decision (#1629), see ./admin/ban-appeals.ts
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /users/:id/trade-bans, /trade-bans/*  mod     trade bans and their appeals (#1695), see ./admin/trade-bans.ts
@@ -67,6 +68,7 @@ import { applicationAdminRoutes } from "./admin/applications";
 import { banAppealAdminRoutes } from "./admin/ban-appeals";
 import { banReviewRoutes } from "./admin/ban-reviews";
 import { boardRoutes } from "./admin/board";
+import { communityVoteRoutes } from "./admin/community-votes";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
 import { economyAdminRoutes } from "./admin/economy";
@@ -145,6 +147,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
 	.route("/", workshopReviewRoutes)
+	.route("/", communityVoteRoutes)
 	.route("/", strikeRoutes)
 	.route("/", tradeBanRoutes)
 	.route("/", tradeRatingRoutes)

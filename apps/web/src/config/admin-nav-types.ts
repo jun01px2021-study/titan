@@ -18,8 +18,8 @@ export interface AdminNavItem {
 	icon: LucideIcon;
 	/** Lowest role that sees the entry (the API enforces the same rule). */
 	minRole: Role;
-	/** Shows the number of waiting items beside the entry. */
-	queue?: AdminQueueKey;
+	/** Shows the number of waiting items beside the entry; several queues add up. */
+	queue?: AdminQueueKey | readonly AdminQueueKey[];
 	title: string;
 }
 

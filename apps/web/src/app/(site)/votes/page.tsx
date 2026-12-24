@@ -17,6 +17,10 @@ import type {
 	VoteCard as VoteCardData,
 } from "@/components/workshop/types";
 import { VoteCard } from "@/components/workshop/vote-card";
+import {
+	parseVoteCategory,
+	VoteCategoryFilter,
+} from "@/components/workshop/vote-category-filter";
 import { NewVoteLink, VotesTabs } from "@/components/workshop/votes-tabs";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 import { apiGet } from "@/lib/api";
@@ -51,10 +55,12 @@ function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 export default async function VotesPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ search?: string }>;
+	searchParams: Promise<{ category?: string; search?: string }>;
 }) {
-	const { search } = await searchParams;
+	const { category: picked, search } = await searchParams;
+	const category = parseVoteCategory(picked);
 	const board = await apiGet<VoteBoard>("/api/workshop/votes", {
+		category,
 		search: search || undefined,
 	});
 	return (
@@ -68,7 +74,10 @@ export default async function VotesPage({
 				description="Community questions. Vote, earn payouts and use voting tickets to back your choice."
 				title="Voting Board"
 			/>
-			<form action="/votes" className="mb-6 flex max-w-md gap-2">
+			<form action="/votes" className="mb-4 flex max-w-md gap-2">
+				{category ? (
+					<input name="category" type="hidden" value={category} />
+				) : null}
 				<Input
 					aria-label="Search votes"
 					defaultValue={search ?? ""}
@@ -80,6 +89,7 @@ export default async function VotesPage({
 					<SearchIcon />
 				</Button>
 			</form>
+			<VoteCategoryFilter category={category} search={search || undefined} />
 			<SectionVisit section="votes">
 				{board.featured.length > 0 ? (
 					<section className="mb-8 space-y-3">

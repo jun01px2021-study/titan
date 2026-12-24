@@ -6,6 +6,7 @@ import {
 	mongoose,
 	type ReviewResult,
 	type Vote,
+	type VoteCategory,
 	VoteModel,
 	VoteOptionModel,
 	VoteResultModel,
@@ -30,6 +31,7 @@ import {
 } from "./common";
 import { countVotingTickets } from "./tickets";
 import {
+	categoryOf,
 	isExpired,
 	isResolved,
 	isVotingOpen,
@@ -87,7 +89,7 @@ async function optionsByVote(voteIds: ObjectId[]) {
 }
 
 /** Result rows grouped per (vote, option, ticket flag) — one row per group. */
-async function tallyRowsByVote(voteIds: ObjectId[]) {
+export async function tallyRowsByVote(voteIds: ObjectId[]) {
 	const groups = await VoteResultModel.aggregate<{
 		_id: { optionId: ObjectId; ticket: boolean; voteId: ObjectId };
 		n: number;
@@ -133,11 +135,22 @@ async function respondedVoteIds(
 
 /* --------------------------------- board ---------------------------------- */
 
+/** Votes of one category; those from before the field (#399) have none stored. */
+export const categoryFilter = (category?: VoteCategory) =>
+	category
+		? { category: category === "none" ? { $in: ["none", null] } : category }
+		: {};
+
 /** GET /votes — Voting Board: featured, open and closed cards. */
-export async function listVotes(actor: Actor | null, search?: string) {
-	const filter: Record<string, unknown> = deletedFilter(
-		isModerator(actor?.role)
-	);
+export async function listVotes(
+	actor: Actor | null,
+	search?: string,
+	category?: VoteCategory
+) {
+	const filter: Record<string, unknown> = {
+		...deletedFilter(isModerator(actor?.role)),
+		...categoryFilter(category),
+	};
 	const q = search?.trim();
 	if (q) {
 		// Phrase match on the vote_search text index (not an unanchored regex).
@@ -180,6 +193,7 @@ export async function listVotes(actor: Actor | null, search?: string) {
 			allowMultiple: Boolean(v.allowMultiple),
 			allowVotingTickets: Boolean(v.allowVotingTickets),
 			banner: v.banner ?? "",
+			category: categoryOf(v),
 			createdAt: v.createdAt,
 			deleted: Boolean(v.deleted),
 			distribution,
@@ -245,6 +259,7 @@ function voteView(vote: LeanVote, author: AuthorView) {
 		allowVotingTickets: Boolean(vote.allowVotingTickets),
 		author,
 		banner: vote.banner ?? "",
+		category: categoryOf(vote),
 		createdAt: vote.createdAt,
 		deleted: Boolean(vote.deleted),
 		description: vote.description ?? "",
