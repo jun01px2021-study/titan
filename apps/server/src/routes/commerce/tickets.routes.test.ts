@@ -48,7 +48,7 @@ let other: Player;
 let mod: Player;
 let admin: Player;
 let seq = 9000;
-const REMOVED_LOG = /-2 reward tickets/;
+const REMOVED_LOG = /removed 2 reward tickets/;
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const json = async <T>(res: Response) => (await res.json()) as T;
