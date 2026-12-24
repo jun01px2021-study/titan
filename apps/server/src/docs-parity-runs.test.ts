@@ -351,8 +351,8 @@ describe("Legend Eggs, hunts and weapons", () => {
 			expect(LEGEND_EGG_ITEMS.map((item) => item.name)).toContain(name);
 			expect(legendsText).toContain(`**${name}**`);
 		}
-		expect(LEGEND_EGG_ITEMS.every(givesRandomItem)).toBe(true);
-		expect(legendsText).toContain("the shop does not sell Legend Eggs now");
+		expect(LEGEND_EGG_ITEMS.some(givesRandomItem)).toBe(false);
+		expect(legendsText).toContain("sells all seven eggs for credits");
 	});
 
 	test("where and how often an egg hatches", () => {

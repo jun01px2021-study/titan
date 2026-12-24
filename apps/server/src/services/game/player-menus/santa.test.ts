@@ -3,6 +3,7 @@
 //
 // Run: bun test src/services/game/player-menus/santa.test.ts
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { ITEM_HOLD_MS } from "@hype/contracts/item-hold";
 import {
 	InventoryItemModel,
 	NotificationModel,
@@ -74,6 +75,11 @@ beforeEach(async () => {
 		PLAYERS.map((steamId) =>
 			ProfileModel.updateOne({ steamId }, { $set: { name: NAMES[steamId] } })
 		)
+	);
+	// Items of a new account are on hold for 3 days and cannot be a gift.
+	await UserModel.collection.updateMany(
+		{},
+		{ $set: { createdAt: new Date(Date.now() - 2 * ITEM_HOLD_MS) } }
 	);
 });
 

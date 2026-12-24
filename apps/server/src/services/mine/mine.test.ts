@@ -152,7 +152,7 @@ describe("helpers", () => {
 			levels: { pickaxe: 48 },
 		});
 		await expect(
-			buyHelper(p.id, { count: 1, from: 0, helper: "payload" }, { now: T0 })
+			buyHelper(p.id, { count: 50, from: 0, helper: "payload" }, { now: T0 })
 		).rejects.toMatchObject({ code: "NOT_ENOUGH_ORE" });
 		const { count, state } = await buyHelper(
 			p.id,

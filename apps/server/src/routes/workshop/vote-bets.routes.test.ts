@@ -140,6 +140,7 @@ describe("PUT /votes/:id/bets", () => {
 		expect(done.status).toBe(200);
 		expect(await done.json()).toEqual({ on: false });
 		expect(await coinsOf(user)).toBe(100);
-		expect(await VoteBetModel.countDocuments({ status: "open" })).toBe(0);
+		const open = { status: "open" as const, userId: user.id };
+		expect(await VoteBetModel.countDocuments(open)).toBe(0);
 	});
 });
