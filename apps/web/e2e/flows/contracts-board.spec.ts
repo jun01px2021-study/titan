@@ -215,7 +215,9 @@ test.describe("the board", () => {
 				const pinned = answerOf(page, "pin");
 				await press(pin);
 				expect((await pinned).status()).toBe(200);
-				const kept = () => expect(pin).toHaveAttribute("aria-pressed", pressed);
+				// The board loads again on each tab, so it gets the time of a change.
+				const kept = () =>
+					expect(pin).toHaveAttribute("aria-pressed", pressed, TAB_CHANGE);
 				await backAndForward(page, press, kept, kept);
 				await open();
 				await expect(pin).toHaveAttribute("aria-pressed", pressed);

@@ -98,6 +98,7 @@ const call = (method: string, path: string, as?: Device, body?: unknown) =>
 		...(body === undefined ? {} : { body: JSON.stringify(body) }),
 		headers: {
 			"content-type": "application/json",
+			"idempotency-key": crypto.randomUUID(),
 			origin: ORIGIN,
 			...(as ? { cookie: as.cookie } : {}),
 		},
