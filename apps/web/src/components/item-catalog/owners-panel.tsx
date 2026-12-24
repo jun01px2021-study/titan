@@ -22,8 +22,12 @@ import { countLabel } from "@/lib/format";
 import { PANEL, PANEL_TITLE } from "./panel";
 
 const ROW = "flex h-10 min-w-0 items-center gap-3 text-sm";
-/** Two columns read across, so more rows never move the ones above. */
-const LIST = "grid gap-x-8 md:grid-cols-2";
+/**
+ * Two columns read across, so more rows never move the ones above. They
+ * follow the width of the panel, not of the screen: beside the open menu of a
+ * tablet two columns leave no room for the names.
+ */
+const LIST = "grid gap-x-8 @2xl:grid-cols-2";
 const LOADING_ROWS = ["a", "b", "c", "d", "e", "f"];
 
 function LoadingRows({ rows }: { rows: number }) {
@@ -119,7 +123,7 @@ export function OwnersPanel({
 					{countLabel(copies, "copy", "copies")}
 				</p>
 			</div>
-			<div className="mt-3 space-y-3">
+			<div className="@container mt-3 space-y-3">
 				{failed ? (
 					<div className="flex items-center justify-between gap-3 text-sm">
 						<p>The owners could not be loaded.</p>
