@@ -55,7 +55,7 @@ public Action Command_Settings(int client, int args)
 		IntToString(page, info, sizeof(info));
 		menu.AddItem(info, g_TitanSettingSections[page].title);
 	}
-	menu.AddItem("web", "Web");
+	menu.AddItem("web", "All settings (website)");
 	menu.AddItem("pages", "Website pages");
 	menu.ExitBackButton = true;
 	menu.DisplayAt(client, Lists_First(g_iSettingsFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
@@ -236,7 +236,7 @@ static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 			}
 		}
 	}
-	Format(out, maxlen, "[%s] %s", shown, g_TitanSettings[def].label);
+	Format(out, maxlen, "[%s] %s%s", shown, g_TitanSettings[def].label, Settings_OpensSite(def) ? " (website)" : "");
 }
 
 /** A setting of another one's choice is left out while it does nothing, as on the website. */
@@ -267,11 +267,11 @@ void Settings_ShowPage(int client, int page, int firstItem)
 		// titan-plus only serves subscribers; the website lets staff in too.
 		if (TitanSettings_MayUse(client, TitanAccess_Plus))
 		{
-			menu.AddItem("@/settings/plus", "Change on titan.tf");
+			menu.AddItem("@/settings/plus", "Titan+ settings (website)");
 		}
 		else
 		{
-			menu.AddItem("@/plus", "Get Titan+");
+			menu.AddItem(CommandExists("sm_plus") ? "+" : "@/plus", "Get Titan+"); // the !plus menu
 		}
 	}
 	else
@@ -440,11 +440,11 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 		{
 			char key[32];
 			menu.GetItem(item, key, sizeof(key));
-			if (StrEqual(key, "mvmUpgradeOrder") && CommandExists("sm_upgradeorder"))
+			if (key[0] == '+' || (StrEqual(key, "mvmUpgradeOrder") && CommandExists("sm_upgradeorder")))
 			{
-				// titan-mvm's menu takes the place of this one.
+				// The menu of titan-plus or titan-mvm takes the place of this one.
 				Settings_Saved(client);
-				FakeClientCommand(client, "sm_upgradeorder");
+				FakeClientCommand(client, key[0] == '+' ? "sm_plus" : "sm_upgradeorder");
 				return 0;
 			}
 			if (Settings_IsPlace(key))

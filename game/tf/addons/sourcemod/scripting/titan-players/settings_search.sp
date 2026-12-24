@@ -71,7 +71,7 @@ static void SettingsSearch_Collect(int client, ArrayList names, ArrayList labels
 		keys.PushString(g_sHideKeys[i]);
 	}
 	names.PushString("Web");
-	labels.PushString("Settings on titan.tf");
+	labels.PushString("All settings (website)");
 	keys.PushString(SETTINGS_FOUND_WEB);
 	names.PushString("Website pages");
 	labels.PushString("Website pages");

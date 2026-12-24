@@ -1,24 +1,73 @@
 // titan-players: the Titan+ rows of the in-game settings menu (settings.sp).
 
+// The titan-plus command of each row. One that needs a text or a colour says
+// or asks for it in chat, so nobody needs the website for it (#1954).
+enum struct PlusSetting
+{
+	char key[24];
+	char command[16];
+}
+
+static const PlusSetting s_PlusSettings[] = {
+	{ "trailType", "sm_ctrail" },
+	{ "trailColor", "sm_ctc" },
+	{ "customTitle", "sm_tag" },
+	{ "customTitleColor", "sm_tcolor" },
+	{ "chatPrefixColor", "sm_pcolor" },
+	{ "targetHudColor", "sm_hudcolor" },
+	{ "chatRainbowTag", "sm_chatrainbow" },
+	{ "chatRainbowName", "sm_chatrainbow" },
+	{ "chatRainbowMessage", "sm_chatrainbow" }
+};
+
+/** The command that changes a Titan+ setting here; false when only the website can. */
+static bool Settings_PlusCommand(int def, char[] command, int maxlen)
+{
+	for (int i = 0; i < sizeof(s_PlusSettings); i++)
+	{
+		if (StrEqual(s_PlusSettings[i].key, g_TitanSettings[def].key))
+		{
+			strcopy(command, maxlen, s_PlusSettings[i].command);
+			return CommandExists(command);
+		}
+	}
+	return false;
+}
+
+/** Picking the row opens titan.tf, so its name says it. */
+bool Settings_OpensSite(int def)
+{
+	char command[24];
+	if (Settings_IsPlusPage(g_TitanSettings[def].section))
+	{
+		return !Settings_PlusCommand(def, command, sizeof(command));
+	}
+	if (StrEqual(g_TitanSettings[def].key, "mvmUpgradeOrder"))
+	{
+		return !CommandExists("sm_upgradeorder");
+	}
+	return g_TitanSettings[def].type == TitanSetting_Colour || g_TitanSettings[def].type == TitanSetting_Text;
+}
+
 /** A Titan+ row: the titan-plus command that changes it, else the settings page. */
 void Settings_SelectPlus(int client, int def)
 {
-	if (StrEqual(g_TitanSettings[def].key, "trailType") && CommandExists("sm_ctrail"))
+	char command[24];
+	if (!Settings_PlusCommand(def, command, sizeof(command)))
+	{
+		Motd_OpenSite(client, "/settings/plus");
+	}
+	else if (StrEqual(command, "sm_ctrail"))
 	{
 		FakeClientCommand(client, "sm_ctrail %d", TitanSettings_Next(client, def, Settings_Value(client, def)));
 	}
-	else if (StrEqual(g_TitanSettings[def].key, "customTitle") && CommandExists("sm_tag"))
-	{
-		// Asks for the new title in chat.
-		FakeClientCommand(client, "sm_tag");
-	}
-	else if (StrContains(g_TitanSettings[def].key, "chatRainbow") == 0 && CommandExists("sm_chatrainbow"))
+	else if (StrEqual(command, "sm_chatrainbow"))
 	{
 		// "chatRainbowName" -> "name": switches that part.
 		FakeClientCommand(client, "sm_chatrainbow %s", g_TitanSettings[def].key[strlen("chatRainbow")]);
 	}
 	else
 	{
-		Motd_OpenSite(client, "/settings/plus");
+		FakeClientCommand(client, "%s", command);
 	}
 }
