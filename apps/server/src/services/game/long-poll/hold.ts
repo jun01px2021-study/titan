@@ -1,4 +1,4 @@
-// The two long-poll reads of /api/game/v1 that wait for a commit
+// The long-poll reads of /api/game/v1 that wait for a commit
 // (ARCHITECTURE.md §7.2, §8; wire types: @hype/game-contract long-poll.ts):
 //
 //   POST /players:revs?wait&since   answers when a listed player's rev or the
@@ -7,6 +7,8 @@
 //                                   something for a listed player
 //                                   (player-push.ts)
 //   GET  /rcon?wait                 answers when a console command is queued
+//   GET  /private-messages?wait&after  (#1967) players-chat/private-messages/
+//                                   deliver.ts, held by `holdUntil` here
 //
 // A call is answered at once when there is something to say, otherwise it is
 // held until ./wake.ts wakes it (a change committed) or `wait` seconds passed.
@@ -61,7 +63,7 @@ export interface HoldOptions {
 type Revs = Record<string, Record<string, string>>;
 type Version = NonNullable<RevsResponse["version"]>;
 
-const digest = (value: unknown): string =>
+export const digest = (value: unknown): string =>
 	createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 12);
 
 /**
@@ -103,7 +105,7 @@ const nextWait = (left: number, options: HoldOptions): number =>
  * read. Listening starts before the first read, so a commit between a read
  * and the wait still wakes the call.
  */
-async function holdUntil<T>(
+export async function holdUntil<T>(
 	keys: readonly string[],
 	options: HoldOptions,
 	read: () => Promise<T>,

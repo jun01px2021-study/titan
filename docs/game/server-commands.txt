@@ -23,7 +23,7 @@
 !calendar|!cal|Open the calendar of events and announcements.|Profile, settings and stats
 !supply|!supplies|Open the Supply Store.|Profile, settings and stats
 !bank|!key, !keys|Open the bank: gems, credits, keys and withdrawals.|Profile, settings and stats
-!market|!bm, !dm, !ls, !listings|Open the market.|Profile, settings and stats
+!market|!bm, !ls, !listings|Open the market.|Profile, settings and stats
 !posts|!tradeposts|Open the trade posts of other players.|Profile, settings and stats
 !cards|!card|Open your trading cards.|Profile, settings and stats
 !collection|!collections|Open your collection.|Profile, settings and stats
@@ -49,11 +49,13 @@
 !website|!web|Open the website.|Profile, settings and stats
 !pages||Open the list of website pages.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
+!dm <player> <message>|!pm, !msg, !w, !whisper, !tell|Write to a player in private: sm_dm <player> <message>|Chat
+!r <message>|!reply|Answer the last player who wrote to you in private: sm_r <message>|Chat
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
 !chatprefix [name or short]|!prefix|Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short]|Chat
 !hidechat||Hide other players' chat messages|Chat
 !gc <text>|!irc, !global, !world|Send a message to every Titan server: sm_gc <text>|Chat
-!report [what is wrong]|!r, !rep, !reports|Report a bug: sm_report [what is wrong]|Chat
+!report [what is wrong]|!rep, !reports|Report a bug: sm_report [what is wrong]|Chat
 !reportmsg <text>||Explain the bug you reported: sm_reportmsg <text>|Chat
 !marry|!propose|Propose to a player|Chat
 !proposals||Your marriage proposals|Chat

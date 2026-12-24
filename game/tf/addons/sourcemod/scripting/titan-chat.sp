@@ -4,7 +4,8 @@
 // titan/chat/function.sp). It formats and broadcasts every chat line itself
 // (rank/level prefixes, name and chat dyes, name tags, Titan+ tags, the admin
 // rank badge of staff with the level for staff viewers (#1164), mentions,
-// spoilers, easter eggs), logs it as `chat.message`, relays the cross-server
+// spoilers, easter eggs), logs it as `chat.message`, keeps private messages out of all of
+// that (#1967: `!dm`, `!r`, the conversations of titan.tf/messages), relays the cross-server
 // "IRC" chat (`!gc`, one open GET /chat/messages listen call), runs the anti-spam, the
 // `!report` flow (`support.report`), the rotating tips, the sponsor line, the bot names, the
 // built-in weddings (#764: `!marry`, `!proposals`, `!divorce`, `!couple`, `!couples`,
@@ -26,6 +27,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/level>
+#include <titan/menu>
 #include <titan/settings>
 #include <titan/search>
 #include <titan/item-effects>
@@ -38,6 +40,10 @@
 #include <titan/common/chat-state>
 #include <titan/common/shimmer>
 #include <titan/common/loading>
+#include <titan/common/private-line>
+#include <titan/common/time>
+#include <titan/common/utf8>
+#include <titan/common/wrap>
 #include <titan/common/zone>
 #include <titan/hidden>
 #include <titan/botname>
@@ -62,6 +68,13 @@
 #include "titan-chat/capture.sp"
 #include "titan-chat/mentions.sp"
 #include "titan-chat/say.sp"
+#include "titan-chat/dm-pure.sp"
+#include "titan-chat/dm.sp"
+#include "titan-chat/dm_menu.sp"
+#include "titan-chat/dm_talk.sp"
+#include "titan-chat/dm_pick.sp"
+#include "titan-chat/dm_send.sp"
+#include "titan-chat/dm_deliver.sp"
 #include "titan-chat/item-messages.sp"
 #include "titan-chat/bubbles.sp"
 #include "titan-chat/prefix.sp"
@@ -86,7 +99,7 @@ public Plugin myinfo =
 {
 	name = "Titan Chat",
 	author = "Titan",
-	description = "Chat formatting, global chat, reports, tips, bot names, weddings",
+	description = "Chat formatting, global chat, private messages, reports, tips, bot names, weddings",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -104,6 +117,7 @@ public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
 	Say_Init();
+	Dm_Init();
 	Prefix_Init();
 	Global_Init();
 	Report_Init();
@@ -159,6 +173,7 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bApi = false;
 		g_bListening = false;
+		g_bDmListening = false;
 	}
 	else if (StrEqual(name, "basecomm"))
 	{
@@ -178,10 +193,12 @@ void Chat_OnApiReady()
 			if (!TitanAPI_IsPlayerFromCache(client))
 			{
 				Cache_OnLive(client);
+				Dm_OnPlayerLoaded(client);
 			}
 		}
 	}
 	Global_Listen();
+	Dm_Listen();
 }
 
 public void OnMapStart()
@@ -191,6 +208,7 @@ public void OnMapStart()
 	Sponsor_OnMapStart();
 	Bots_OnMapStart();
 	Global_Listen();
+	Dm_Listen();
 }
 
 public void OnClientConnected(int client)
@@ -208,6 +226,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	Dm_OnDisconnect(client); // before the capture ends, so it says nothing
 	Capture_OnDisconnect(client);
 	Say_OnDisconnect(client);
 	Mentions_OnDisconnect(client);
@@ -231,6 +250,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 	if (!fromCache)
 	{
 		Cache_OnLive(client);
+		Dm_OnPlayerLoaded(client);
 	}
 	ItemMessages_OnLoaded(client);
 	Tips_OnPlayerLoaded(client, fromCache);
@@ -262,5 +282,6 @@ public void TitanAPI_OnStateChanged(TitanApiState oldState, TitanApiState newSta
 	if (newState == TitanApi_Online)
 	{
 		Global_Listen();
+		Dm_Listen();
 	}
 }

@@ -47,6 +47,7 @@ export * from "./domains/players-chat-throwback";
 export * from "./domains/players-chat-votes";
 export * from "./domains/plugin-uploads";
 export * from "./domains/presentation-gamemodes";
+export * from "./domains/private-messages";
 export * from "./domains/quests-law";
 export * from "./domains/server-admin";
 export * from "./domains/server-admin-anticheat";

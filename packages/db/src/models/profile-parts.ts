@@ -121,6 +121,7 @@ export const siteSettingsSchema = new Schema(
 		othersFlair: { default: undefined, type: Boolean }, // (new) draw other players' flair; unset is on (#668)
 		privateInventory: { default: false, type: Boolean }, // private_inventory
 		privateMessages: { default: undefined, type: String }, // (new) who may send private messages; unset is everyone (#249)
+		privateMessagesInGame: { default: undefined, type: Boolean }, // (new) private messages show in the game chat; unset is on (#1967)
 		privateProfile: { default: false, type: Boolean }, // private
 		/** (new) Section ids of the profile's left column in the player's order (#1613, @hype/contracts/profile-sections); absent is the default order. */
 		profileSections: { default: undefined, type: [String] },

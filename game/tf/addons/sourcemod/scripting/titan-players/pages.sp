@@ -46,7 +46,7 @@ static SitePage g_SitePages[] =
 	{ "sm_supply sm_supplies", "/supply", "Supply Store", "Open the Supply Store.", PageGroup_Shop, 0, 0 },
 	{ "sm_bank sm_key sm_keys", "/bank", "Bank", "Open the bank: gems, credits, keys and withdrawals.", PageGroup_Shop, 0, 0 },
 	{ "", "/cart", "Shopping cart", "", PageGroup_Shop, 0, 0 },
-	{ "sm_market sm_bm sm_dm sm_ls sm_listings", "/market", "Market", "Open the market.", PageGroup_Shop, 0, 0 },
+	{ "sm_market sm_bm sm_ls sm_listings", "/market", "Market", "Open the market.", PageGroup_Shop, 0, 0 },
 	{ "sm_posts sm_tradeposts", "/outpost?kind=titan", "Trade posts", "Open the trade posts of other players.", PageGroup_Shop, 0, 0 },
 	{ "", "/inventory", "Inventory", "", PageGroup_Shop, 0, 0 },
 	{ "", "/loadout", "Loadout", "", PageGroup_Shop, 0, 0 },

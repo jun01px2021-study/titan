@@ -10,7 +10,6 @@ import {
 	CONVERSATION_PAGE,
 	conversationPageSchema,
 	conversationSchema,
-	NEW_CONVERSATIONS_PER_HOUR,
 	PRIVATE_MESSAGE_PAGE,
 	PRIVATE_MESSAGES_PER_MINUTE,
 	privateMessagesReadSchema,
@@ -27,21 +26,23 @@ import {
 	type AppContext,
 	type AppEnv,
 	currentUser,
-	HttpError,
 	rateLimit,
 	requireUser,
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
-import { hitMongo } from "../../lib/rate-limit";
 import { describe } from "../../lib/route-meta";
+import {
+	limitNewConversations,
+	SEND_LIMIT_KEY,
+	SEND_WINDOW_MS,
+} from "../../services/social/messages/limits";
 import {
 	listConversations,
 	markConversationRead,
 	readConversation,
 } from "../../services/social/messages/read";
 import {
-	hasConversation,
 	partnerBySteamId,
 	sendPrivateMessage,
 } from "../../services/social/messages/send";
@@ -66,9 +67,9 @@ const conversationQuery = z.object({
 });
 
 const sendLimit = rateLimit({
-	key: "social.message.send",
+	key: SEND_LIMIT_KEY,
 	max: PRIVATE_MESSAGES_PER_MINUTE,
-	windowMs: 60_000,
+	windowMs: SEND_WINDOW_MS,
 });
 
 const readLimit = rateLimit({
@@ -77,28 +78,8 @@ const readLimit = rateLimit({
 	windowMs: 60_000,
 });
 
-const HOUR_MS = 60 * 60 * 1000;
-
 const viewerId = (c: AppContext) =>
 	new mongoose.Types.ObjectId(currentUser(c).id);
-
-/** Writing to many strangers in a row is spam; an answer never counts. */
-async function limitNewConversations(
-	userId: mongoose.Types.ObjectId,
-	partnerId: mongoose.Types.ObjectId
-): Promise<void> {
-	if (await hasConversation(userId, partnerId)) {
-		return;
-	}
-	const { count } = await hitMongo(`social.message.new:u:${userId}`, HOUR_MS);
-	if (count > NEW_CONVERSATIONS_PER_HOUR) {
-		throw new HttpError(
-			429,
-			"RATE_LIMITED",
-			"You wrote to many new players. Try again in an hour."
-		);
-	}
-}
 
 const NOT_FOUND = { code: "PLAYER_NOT_FOUND", status: 404 } as const;
 const SELF = { code: "CANNOT_MESSAGE_SELF", status: 400 } as const;

@@ -174,7 +174,7 @@
 		"description": "Open the bank: gems, credits, keys and withdrawals."
 	},
 	{
-		"alias": "!bm, !dm, !ls, !listings",
+		"alias": "!bm, !ls, !listings",
 		"category": "Profile, settings and stats",
 		"command": "!market",
 		"description": "Open the market."
@@ -336,6 +336,18 @@
 		"description": "sm_adminlevel - Team levels: rank and level of the staff in game. Staff only (admin flag b)."
 	},
 	{
+		"alias": "!pm, !msg, !w, !whisper, !tell",
+		"category": "Chat",
+		"command": "!dm <player> <message>",
+		"description": "Write to a player in private: sm_dm <player> <message>"
+	},
+	{
+		"alias": "!reply",
+		"category": "Chat",
+		"command": "!r <message>",
+		"description": "Answer the last player who wrote to you in private: sm_r <message>"
+	},
+	{
 		"alias": "!bubble, !bubbles, !chatbubble",
 		"category": "Chat",
 		"command": "!cb [1-8]",
@@ -360,7 +372,7 @@
 		"description": "Send a message to every Titan server: sm_gc <text>"
 	},
 	{
-		"alias": "!r, !rep, !reports",
+		"alias": "!rep, !reports",
 		"category": "Chat",
 		"command": "!report [what is wrong]",
 		"description": "Report a bug: sm_report [what is wrong]"

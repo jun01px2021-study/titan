@@ -121,6 +121,10 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.privateMessages",
 		"settingsUpdatedAt.privateMessages"
 	),
+	privateMessagesInGame: at(
+		"settings.privateMessagesInGame",
+		"settingsUpdatedAt.privateMessagesInGame"
+	),
 	privateProfile: at(
 		"settings.privateProfile",
 		"settingsUpdatedAt.privateProfile"

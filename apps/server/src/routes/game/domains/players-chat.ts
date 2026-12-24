@@ -31,6 +31,12 @@
 //   POST /players/:id/gifts/open     opens one [value]
 //   GET /players/:id/inbox           website notifications (#1933, ./inbox.ts; private read)
 //   POST /players/:id/inbox/read     marks one read
+//   GET /players/:id/messages        private conversations (#1967, ./private-messages.ts; private read)
+//   GET /players/:id/messages/find   ?q: whom a name typed after !dm means
+//   GET /players/:id/messages/:partnerId  one conversation
+//   POST /players/:id/messages/:partnerId/read      marks it read up to a message
+//   POST /players/:id/messages/:partnerId/send/:id  sends one typed line, once per id
+//   GET /private-messages            ?after&wait (long-poll): new ones for players on this server
 //   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read);
 //                                    a line handed out is counted as shown for this server (#953)
 //   GET /stats/online
@@ -106,6 +112,7 @@ import { assertPrivateRead } from "../private-reads";
 import { giftsGameRoutes } from "./gifts";
 import { guildInvitesGameRoutes } from "./guild-invites";
 import { inboxGameRoutes } from "./inbox";
+import { privateMessagesGameRoutes } from "./private-messages";
 
 /** Concurrent chat long-polls per server (the plugin keeps one open). */
 const CHAT_LONG_POLLS_PER_SERVER = 4;
@@ -400,4 +407,5 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 	)
 	.route("/", giftsGameRoutes)
 	.route("/", guildInvitesGameRoutes)
-	.route("/", inboxGameRoutes);
+	.route("/", inboxGameRoutes)
+	.route("/", privateMessagesGameRoutes);

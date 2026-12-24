@@ -173,7 +173,8 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 
 public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
 {
-	if (!Say_IsHuman(client))
+	// A private message makes no sound the others can hear (#1967).
+	if (!Say_IsHuman(client) || TitanChat_KeepsPrivate(client, sArgs))
 	{
 		return;
 	}

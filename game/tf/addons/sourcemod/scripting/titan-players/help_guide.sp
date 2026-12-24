@@ -326,6 +326,12 @@ static void HelpGuide_Server(Panel panel, int mode, const char[] mod)
 
 static void HelpGuide_Friends(Panel panel)
 {
+	if (CommandExists("sm_dm"))
+	{
+		panel.DrawText(HELP_FRIENDS_DM_1);
+		panel.DrawText(HELP_FRIENDS_DM_2);
+		panel.DrawText(" ");
+	}
 	char url[HELP_LINE_LEN];
 	Discord_GetUrl(url, sizeof(url));
 	if (url[0] != '\0')

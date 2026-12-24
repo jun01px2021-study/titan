@@ -2,8 +2,11 @@
 // titan/chat/function.sp, titan/chat/log.sp, titan/chat/quote.sp).
 //
 // For every human chat line:
-//  1. an active TitanChat_CaptureInput gets the line instead of the chat;
-//  2. gagged players are silenced;
+//  0. a private message ("!dm", "!r", also one with a slip in it) is taken out before
+//     anything else sees it (#1967, dm.sp): it is never shown, logged or sent on;
+//  1. an active TitanChat_CaptureInput or an open private conversation gets the line
+//     instead of the chat;
+//  2. gagged players are silenced; a line that looks meant for one player is held back once;
 //  3. chat triggers typed with smart quotes ('like this') are re-sent with
 //     straight double quotes so their arguments parse (legacy quote.sp);
 //  4. command triggers ("!cmd", "/cmd") run through SourceMod; a "!cmd" line
@@ -171,14 +174,25 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	StripQuotes(message);
 	TrimString(message);
 
+	if (Dm_TakeLine(client, message))
+	{
+		Dm_SetHidden(client);
+		return Plugin_Handled;
+	}
 	if (Capture_IsActive(client))
 	{
+		Dm_SetHidden(client);
 		Chat_StripColorBytes(message);
 		Capture_Deliver(client, message);
 		return Plugin_Handled;
 	}
 	if (Chat_IsGagged(client) || message[0] == '\0')
 	{
+		return Plugin_Handled;
+	}
+	if (Dm_HoldLine(client, message))
+	{
+		Dm_SetHidden(client);
 		return Plugin_Handled;
 	}
 	if (IsChatTrigger())

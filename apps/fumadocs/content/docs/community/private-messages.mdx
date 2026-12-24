@@ -1,6 +1,6 @@
 ---
 title: Private messages
-description: Write to one player in private on titan.tf. The inbox, emotes, read ticks, who can message you, blocking, reporting a message to staff, limits, and what happens to messages in a data export.
+description: Write to one player in private on titan.tf or in game with !dm. The inbox, emotes, read ticks, who can message you, blocking, reporting a message to staff, limits, and what happens to messages in a data export.
 ---
 
 A private message goes to one player. Only the two of you can read the conversation. Your inbox is
@@ -25,6 +25,38 @@ Open the player's profile and press **Message**. Each conversation has its own a
 - A message cannot be changed or taken back after you send it.
 - New messages show at once, without a reload.
 - To find a conversation again, type the player's name in the search field above the list.
+
+## In game
+
+The same conversations work on every Titan server. What you write in game is on the website at once,
+and an answer from the website shows in your game chat.
+
+| Type in chat | What it does |
+| --- | --- |
+| `!dm <player> <message>` | Writes to a player. They can be on your server, on another Titan server or offline. |
+| `!r <message>` | Answers the last player who wrote to you |
+| `!dm <player>` | Opens your conversation with a player |
+| `!dm` | Opens your conversations, the players on your server and a search by name or SteamID |
+
+- **Nobody else sees the line.** It never shows in the server chat, the global chat, the server chat
+  on the website or Discord, whether you type `!dm` or `/dm`. When you mistype it, the line stays
+  hidden too, and only you are told that nothing was sent.
+- A part of the name is enough. When more than one player fits, a menu asks who you mean. Put a name
+  with spaces in quotes: `!dm "Big Joe" hello`.
+- `!pm`, `!msg`, `!w`, `!whisper` and `!tell` do the same as `!dm`, and `!reply` the same as `!r`.
+- While a conversation is open on your screen, everything you type in chat goes to that player and to
+  nobody else. Close it, and your lines go to the chat again.
+- A message to you shows in its own colour, with the name of the player who wrote it. A long one ends
+  after a few lines, and `!dm` has the rest.
+- When you join a server, one line tells you how many messages you have not read. It does not show
+  the messages.
+- A message that only appeared in your game chat does not count as read. It does once you open the
+  conversation with `!dm` or answer.
+- A player who is muted in game chat cannot write private messages from the game.
+
+You can turn this off with **Show private messages in game** in <SiteLink href="/settings/privacy">Settings, Privacy</SiteLink>.
+It is on until you do. Then new messages and the unread line stay out of your game chat, and `!dm`
+still works.
 
 ## Unread messages
 
@@ -98,6 +130,7 @@ conversation, and each time a member of staff opens the report is written in the
 - **20 messages a minute**.
 - **10 new conversations an hour**. An answer in a conversation that exists does not count.
 - Banned players can read their messages but cannot send any.
+- The limits count what you write on the website and in game together.
 
 ## Your data
 

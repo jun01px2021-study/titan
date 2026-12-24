@@ -1,15 +1,17 @@
 // Feed routes that wake the game long-polls (services/game/long-poll): the
-// plugins of a game server hold `GET /rcon` and `POST /players:revs` open,
-// and the commit that concerns them answers the call. These routes publish no
+// plugins of a game server hold `GET /rcon`, `POST /players:revs` and
+// `GET /private-messages` open, and the commit that concerns them answers the call. These routes publish no
 // hint and no data: they name a server, a player or the build, and the held
 // call reads again itself.
 import {
 	GamePlayerRevModel,
 	GameVersionModel,
+	PrivateMessageModel,
 	RconCommandModel,
 } from "@hype/db";
 
 import {
+	MESSAGE_WAKE_KEY,
 	rconWakeKey,
 	revWakeKey,
 	VERSION_WAKE_KEY,
@@ -52,5 +54,14 @@ export const gameWakeRoutes = (): LiveRoute[] => [
 			wakeGamePolls(VERSION_WAKE_KEY);
 		},
 		operations: ANY_CHANGE,
+	},
+	{
+		// Written on the website or on a game server (#1967).
+		collection: PrivateMessageModel.collection.collectionName,
+		name: "wake:messages",
+		notify: () => {
+			wakeGamePolls(MESSAGE_WAKE_KEY);
+		},
+		operations: ["insert"],
 	},
 ];

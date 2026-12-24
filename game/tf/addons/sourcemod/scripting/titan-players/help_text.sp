@@ -352,6 +352,10 @@ void Help_ActionCommand(const char[] action, char[] out, int maxlen)
 #define HELP_FRIENDS_DISCORD_1 "Our Discord has news, event alerts and a"
 #define HELP_FRIENDS_DISCORD_2 "chat with other players and staff."
 
+/** Private messages (titan-chat/dm.sp), on servers that have them. */
+#define HELP_FRIENDS_DM_1 "Write in private: !dm <name> <message>."
+#define HELP_FRIENDS_DM_2 "Answer with !r. Only they can see it."
+
 /** All commands: above the lines of a part, and the page of the full list. */
 #define HELP_COMMANDS_SERVER "Linked to your Titan account."
 #define HELP_COMMANDS_PLUS "Extras for Titan+ members."

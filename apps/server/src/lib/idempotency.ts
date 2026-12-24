@@ -59,6 +59,11 @@ import { tagRoute } from "./route-meta";
 
 export interface IdempotentOptions {
 	/**
+	 * Where the key is when the client cannot send the header: a game plugin
+	 * puts it in the path (#1967). Replaces the header.
+	 */
+	key?: (c: Context<AppEnv>) => string | undefined;
+	/**
 	 * How long a pending record blocks retries before a retry may take it over.
 	 * Default 30 s. A takeover fences the previous worker's transactions.
 	 */
@@ -150,12 +155,12 @@ function subjectOf(c: Context<AppEnv>, options: IdempotentOptions): string {
 	return user ? `u:${user.id}` : "anon";
 }
 
-/** Read and validate the header; `null` = proceed without idempotency. */
+/** Read and validate the key; `null` = proceed without idempotency. */
 function readKey(
 	c: Context<AppEnv>,
 	options: IdempotentOptions
 ): string | null {
-	const key = c.req.header(IDEMPOTENCY_HEADER);
+	const key = options.key ? options.key(c) : c.req.header(IDEMPOTENCY_HEADER);
 	if (!key) {
 		if (options.required === false) {
 			return null;
@@ -475,5 +480,9 @@ export const idempotent = (
 			hook.closed = true;
 			await settle(c, claimed, hook, scope, options);
 		}),
-		{ kind: "idempotent", required: options.required !== false }
+		{
+			kind: "idempotent",
+			// What the API reference says about the header.
+			required: options.required !== false && !options.key,
+		}
 	);

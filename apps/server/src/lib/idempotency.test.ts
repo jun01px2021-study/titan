@@ -66,6 +66,17 @@ function buildApp() {
 	app.post("/optional", idempotent({ required: false }), (c) =>
 		c.json({ ok: true })
 	);
+	app.post(
+		"/lines/:id",
+		idempotent({
+			key: (c) => c.req.param("id"),
+			subject: (c) => `p:${c.req.header("x-test-user")}`,
+		}),
+		(c) => {
+			executions += 1;
+			return c.json({ execution: executions });
+		}
+	);
 	app.get("/things", idempotent(), (c) => c.json({ ok: true }));
 	app.onError((err, c) => {
 		if (isCommitOutcomeUnknown(err)) {
@@ -171,6 +182,16 @@ describe("idempotent()", () => {
 
 		const otherPath = await post("/things/b", { n: 1 }, { key });
 		expect(otherPath.status).toBe(409);
+	});
+
+	test("a route can take the key from its path", async () => {
+		const [key, other] = [crypto.randomUUID(), crypto.randomUUID()];
+		const first = await read(await post(`/lines/${key}`, { n: 1 }));
+		const retry = await read(await post(`/lines/${key}`, { n: 1 }));
+		const next = await read(await post(`/lines/${other}`, { n: 1 }));
+		expect(retry.execution).toBe(first.execution);
+		expect(next.execution).toBe(first.execution + 1);
+		expect((await post("/lines/1", {})).status).toBe(400);
 	});
 
 	test("keys are scoped per user", async () => {

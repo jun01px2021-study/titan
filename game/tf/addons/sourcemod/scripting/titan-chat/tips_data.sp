@@ -216,5 +216,6 @@ char g_sTips[][] =
 	"{{SF2}}{{cmd:sm_rtv}}{{cmd:sm_slpack}}Want other bosses? Type `/rtv`: you vote on the next boss pack first, then the map vote follows. `/slpack` shows the pack you have now.",
 	"{{SF2}}{{cmd:sm_slhelp}}New to Slender Fortress? Find every page before the boss finds you. Type `/slhelp` to see how it works.",
 	"{{SF2}}Type `mat_supportflashlight 1` in console for a realistic flashlight.",
+	"{{cmd:sm_dm}}Write to a player in private with `/dm (name) (message)` and answer with `/r (message)`. Nobody else sees it.",
 	"%ARCADE%"
 };

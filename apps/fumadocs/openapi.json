@@ -14173,6 +14173,7 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
 												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
+												"privateMessagesInGame": {"type":"boolean","description":"Show private messages in game. A private message shows in your own chat while you play on Titan. Off, only the website tells you. Used by: site."},
 												"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
@@ -14345,6 +14346,7 @@
 												"privateInventory",
 												"friendsList",
 												"privateMessages",
+												"privateMessagesInGame",
 												"readTicks",
 												"tradeOffersTitan",
 												"tradeOffersSteam",
@@ -14551,6 +14553,7 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
 												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
+												"privateMessagesInGame": {"type":"boolean","description":"Show private messages in game. A private message shows in your own chat while you play on Titan. Off, only the website tells you. Used by: site."},
 												"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
@@ -14723,6 +14726,7 @@
 												"privateInventory",
 												"friendsList",
 												"privateMessages",
+												"privateMessagesInGame",
 												"readTicks",
 												"tradeOffersTitan",
 												"tradeOffersSteam",
@@ -14918,6 +14922,7 @@
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 									"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
 									"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
+									"privateMessagesInGame": {"type":"boolean","description":"Show private messages in game. A private message shows in your own chat while you play on Titan. Off, only the website tells you. Used by: site."},
 									"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 									"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 									"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
@@ -22426,6 +22431,72 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/messages": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_messages",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"inGame":{"type":"boolean"},"items":{"type":"array","items":{"type":"object","properties":{"at":{"type":"integer","minimum":0,"maximum":4102444800},"mine":{"type":"boolean"},"name":{"type":"string"},"steamId":{"type":"string"},"text":{"type":"string"},"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["at","mine","name","steamId","text","unread"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]},"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["inGame","items","nextCursor","unread"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Private conversations of a player present on this server",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/messages/{partnerId}": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_messages_partnerId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"at":{"type":"integer","minimum":0,"maximum":4102444800},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","mine","seq","text"],"additionalProperties":false}},"name":{"type":"string"},"nextBefore":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},"steamId":{"type":"string"},"stop":{"type":"string"},"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["items","name","nextBefore","steamId","stop","unread"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_MESSAGE_SELF`","x-error-codes":["CANNOT_MESSAGE_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "A private conversation of a player present on this server",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"partnerId","required":true,"schema":{"type":"string"}},{"in":"query","name":"before","required":false,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/messages/{partnerId}/read": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_messages_partnerId_read",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["unread"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_MESSAGE_SELF`","x-error-codes":["CANNOT_MESSAGE_SELF"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Mark a private conversation of a present player read",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"partnerId","required":true,"schema":{"type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["seq"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/messages/{partnerId}/send/{id}": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_messages_partnerId_send_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string"},"name":{"type":"string"},"status":{"type":"string","enum":["sent","refused"]}},"required":["message","name","status"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Send a private message a present player typed in game",
+				"description": "`:id` is a UUID for the typed line and works as the Idempotency-Key: a retry with it never stores the line twice. A refusal (blocked, friends only, muted, too many) is a 200 with `status: refused` and its reason in words.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"partnerId","required":true,"schema":{"type":"string"}},{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"seen":{"default":0,"type":"integer","minimum":0,"maximum":9007199254740991},"text":{"type":"string","minLength":1,"maxLength":1000}},"required":["text"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/messages/find": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_messages_find",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}},"match":{"type":["string","null"]}},"required":["items","match"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Whom a name typed after !dm means",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"q","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/motd-link": {"get":{"operationId":"get_api_game_v1_players_steamId64_motd_link","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"parameters":[{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"redirect","required":false,"schema":{"type":"string","maxLength":256}}],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/players/{steamId64}/motd-token": {"post":{"operationId":"post_api_game_v1_players_steamId64_motd_token","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"summary":"One-time MOTD sign-in link for a present player","parameters":[{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"redirect":{"type":"string","maxLength":256}}}}},"required":true},"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/players/{steamId64}/networth": {"get":{"operationId":"get_api_game_v1_players_steamId64_networth","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"parameters":[{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
@@ -22770,6 +22841,21 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"off":{"type":"array","items":{"type":"string"}},"revision":{"type":"integer","minimum":0,"maximum":9007199254740991},"template":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"revision":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","revision"],"additionalProperties":false},{"type":"null"}]}},"required":["off","revision","template"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
 				"summary": "Plugins staff switched off on the calling server (ETag/304)",
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/private-messages": {
+			"get": {
+				"operationId": "get_api_game_v1_private_messages",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"cursor":{"type":"string","pattern":"^[A-Za-z0-9._-]{1,64}$"},"items":{"type":"array","items":{"type":"object","properties":{"at":{"type":"integer","minimum":0,"maximum":4102444800},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"more":{"type":"boolean"},"name":{"type":"string"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"steamId":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["at","id","more","name","seq","steamId","text","to"],"additionalProperties":false}},"wait":{"type":"integer","minimum":0,"maximum":20}},"required":["cursor","items","wait"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "New private messages of the players on this server (long-poll)",
+				"description": "With `?wait=<seconds>` the call is held until somebody writes to a player on this server, or for `wait` seconds. A message stays unread until the player opens or answers it, and can be in two answers: show each id once.",
+				"parameters": [{"in":"query","name":"after","required":false,"schema":{"type":"string","pattern":"^[A-Za-z0-9._-]{1,64}$"}},{"in":"query","name":"wait","required":false,"schema":{"default":0,"type":"integer","minimum":0,"maximum":20}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}

@@ -24,6 +24,14 @@ native bool TitanChat_CaptureInput(int client, TitanChatInputCallback cb, any da
 native void TitanChat_CancelCapture(int client);
 
 /**
+ * True when nobody else may see `text`, the chat line `client` types now: a private
+ * message (`!dm`, #1967) or an answer to a menu. A plugin that shows chat lines, sends
+ * them on or reacts to them in front of others asks this in OnClientSayCommand and in
+ * OnClientSayCommand_Post.
+ */
+native bool TitanChat_IsPrivate(int client, const char[] text);
+
+/**
  * The player's name as chat shows it: title, name tags, symbols and name
  * colour, ending in white. In a small buffer it has fewer colours, never half a
  * colour code or letter (#1644). False when the client is not in game.
@@ -54,6 +62,13 @@ stock void TitanChat_StyledName(int client, char[] buffer, int maxlen, const cha
 	strcopy(buffer, maxlen, styled);
 }
 
+/** The same without titan-chat: then nothing is private. */
+stock bool TitanChat_KeepsPrivate(int client, const char[] text)
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanChat_IsPrivate") == FeatureStatus_Available
+		&& TitanChat_IsPrivate(client, text);
+}
+
 public SharedPlugin __pl_titan_chat = { name = "titan-chat", file = "titan-chat.smx",
 #if defined REQUIRE_PLUGIN
 	required = 1,
@@ -68,5 +83,6 @@ public void __pl_titan_chat_SetNTVOptional()
 	MarkNativeAsOptional("TitanChat_CaptureInput");
 	MarkNativeAsOptional("TitanChat_CancelCapture");
 	MarkNativeAsOptional("TitanChat_FormatName");
+	MarkNativeAsOptional("TitanChat_IsPrivate");
 }
 #endif

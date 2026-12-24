@@ -61,6 +61,14 @@ describe("private messages docs quote the rules", () => {
 		expect(page).toContain("It is on until you do.");
 	});
 
+	test("private messages in game, on until the player turns them off", () => {
+		const list: readonly PlayerSetting[] = PLAYER_SETTINGS;
+		const setting = list.find(({ key }) => key === "privateMessagesInGame");
+		expect(setting?.default).toBe(true);
+		expect(page).toContain(`**${setting?.label}**`);
+		expect(page).toContain("`!dm <player> <message>`");
+	});
+
 	test("what staff see around a reported message", () => {
 		expect(page).toContain(
 			`up to **${PRIVATE_MESSAGE_REPORT_CONTEXT} messages** before and after`

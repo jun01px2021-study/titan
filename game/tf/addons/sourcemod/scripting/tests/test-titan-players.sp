@@ -385,7 +385,8 @@ void Test_HelpPages()
 			}
 			else if (page == HelpPage_Friends)
 			{
-				bytes += 2 + HelpText("Discord", HELP_FRIENDS_DISCORD_1) + HelpText("Discord", HELP_FRIENDS_DISCORD_2);
+				bytes += 4 + HelpText("Discord", HELP_FRIENDS_DISCORD_1) + HelpText("Discord", HELP_FRIENDS_DISCORD_2)
+					+ HelpText("private messages", HELP_FRIENDS_DM_1) + HelpText("private messages", HELP_FRIENDS_DM_2);
 			}
 			else if (page == HelpPage_Earn)
 			{

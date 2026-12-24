@@ -1,5 +1,5 @@
 // titan-chat: in-game bug reports (legacy titan/report.sp, rows 112–114).
-// !report → category menu → !reportmsg <text> → immediate `support.report`.
+// !report (also !r while no player wrote to them, dm.sp) → category menu → !reportmsg <text> → immediate `support.report`.
 // Text after !report (or !reportmsg before a category is picked) is kept and
 // sent when the category is picked. The server creates the ticket + report and
 // answers with the ticket URL.
@@ -22,7 +22,6 @@ static char g_sReportText[MAXPLAYERS + 1][REPORT_TEXT_LEN]; // typed before the 
 
 void Report_Init()
 {
-	RegConsoleCmd("sm_r", Command_Report, "Report a bug: sm_report [what is wrong]");
 	RegConsoleCmd("sm_rep", Command_Report, "Report a bug: sm_report [what is wrong]");
 	RegConsoleCmd("sm_report", Command_Report, "Report a bug: sm_report [what is wrong]");
 	RegConsoleCmd("sm_reports", Command_Report, "Report a bug: sm_report [what is wrong]");
@@ -49,7 +48,7 @@ public void Event_ReportAnnounce(Event event, const char[] name, bool dontBroadc
 		return;
 	}
 	last = now;
-	PrintToChatAll("%s If the map or wave is bugged, report it to us by typing %s/r%s into chat.", CHAT_TAG, C_BLUE, C_WHITE);
+	PrintToChatAll("%s If the map or wave is bugged, report it to us by typing %s/report%s into chat.", CHAT_TAG, C_BLUE, C_WHITE);
 	PrintToChatAll("%s %s/wave (number)%s votes to go to another wave: that ends a ranked run. %s/voterestart%s starts this wave over and only costs a lost try.",
 		CHAT_TAG, C_BLUE, C_WHITE, C_BLUE, C_WHITE);
 }

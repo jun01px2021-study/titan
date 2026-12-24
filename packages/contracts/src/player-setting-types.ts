@@ -436,6 +436,10 @@ export const PRIVACY_SETTINGS = [
 		] as readonly SettingOption<string>[],
 		type: "choice" as const,
 	},
+	flag("privateMessagesInGame", "Show private messages in game", true, {
+		description:
+			"A private message shows in your own chat while you play on Titan. Off, only the website tells you.",
+	}),
 	flag("readTicks", "Read ticks", true, {
 		description:
 			"Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you.",

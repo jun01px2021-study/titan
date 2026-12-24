@@ -8,6 +8,7 @@
 #include <clientprefs>
 #include <titan/common/tag>
 #undef REQUIRE_PLUGIN
+#include <titan/chat>
 #include <basecomm>
 #define REQUIRE_PLUGIN
 
@@ -38,7 +39,7 @@ public Plugin myinfo =
 	name = "Trade Chat",
 	author = "Luki",
 	description = "A chat for trade offers that players can hide",
-	version = "1.6.0",
+	version = "1.6.1",
 	url = "http://luki.net.pl"
 };
 
@@ -108,7 +109,8 @@ public void OnClientCookiesCached(int client)
 public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs)
 {
 	int words = g_cvCheck.IntValue;
-	if (client < 1 || words < 1 || sArgs[0] == '/' || sArgs[0] == '!')
+	// A private message (`!dm`, titantf/titan#1967) is never an offer.
+	if (client < 1 || words < 1 || sArgs[0] == '/' || sArgs[0] == '!' || TitanChat_KeepsPrivate(client, sArgs))
 	{
 		return Plugin_Continue;
 	}

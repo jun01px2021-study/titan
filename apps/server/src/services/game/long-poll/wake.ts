@@ -1,5 +1,5 @@
 // Wake-ups of the game long-polls (`GET /rcon`, `POST /players:revs`,
-// ARCHITECTURE.md §7.2, §8). A held call listens on keys; the live hint feed
+// `GET /private-messages`, ARCHITECTURE.md §7.2, §8). A held call listens on keys; the live hint feed
 // (services/live/game-wake.ts, one change stream per API process) wakes a key
 // when a matching change commits, whoever wrote it. Nothing here reads the
 // database: a woken call looks again itself.
@@ -36,6 +36,8 @@ const waiters = new Map<string, Set<Waiter>>();
 export const rconWakeKey = (serverId: string) => `rcon:${serverId}`;
 /** Key of one player's section revs. */
 export const revWakeKey = (steamId: string) => `rev:${steamId}`;
+/** Key of private messages (#1967): any of them, each call looks for its own. */
+export const MESSAGE_WAKE_KEY = "messages";
 /** Key of the published plugin build. */
 export const VERSION_WAKE_KEY = "version";
 

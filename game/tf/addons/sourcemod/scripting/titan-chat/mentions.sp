@@ -76,7 +76,7 @@ static void Mentions_PlainName(int client, char[] out, int maxlen)
  * handler's "AFK | " tag, the titan.tf display name and the titan.tf handle
  * (the website's mention picker, #770, searches the same two). "" when unset.
  */
-static void Mentions_Names(int client, char names[3][MAX_NAME_LENGTH])
+void Mentions_Names(int client, char names[3][MAX_NAME_LENGTH])
 {
 	Mentions_PlainName(client, names[0], sizeof(names[]));
 	strcopy(names[1], sizeof(names[]), g_Cache[client].siteName);

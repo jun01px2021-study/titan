@@ -39,3 +39,27 @@ export async function newMessages(
 			.map((row) => ({ at: row.lastAt, id: String(row._id) })),
 	};
 }
+
+/**
+ * Every private message the player has not read, for the line a game server
+ * shows when they join (#1967). A blocked conversation counts nothing, as in
+ * the inbox.
+ */
+export async function unreadMessages(
+	userId: mongoose.Types.ObjectId
+): Promise<number> {
+	const rows = await ConversationModel.find(
+		{ unread: { $gt: 0 }, userId },
+		{ partnerId: 1, unread: 1 }
+	)
+		.sort({ lastAt: -1, _id: -1 })
+		.limit(LIMIT)
+		.lean<{ partnerId: mongoose.Types.ObjectId; unread: number }[]>();
+	const blocked = await blockedEitherWay(
+		userId,
+		rows.map((row) => row.partnerId)
+	);
+	return rows
+		.filter((row) => !blocked.has(String(row.partnerId)))
+		.reduce((sum, row) => sum + row.unread, 0);
+}

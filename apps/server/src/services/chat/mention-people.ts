@@ -84,7 +84,8 @@ const PROFILE_NAMES = {
 export const withoutAfkTag = (name: string): string =>
 	name.startsWith(AFK_TAG) ? name.slice(AFK_TAG.length).trim() : name;
 
-const inGameName = (name: string): string =>
+/** A name for a game chat line or menu. */
+export const inGameName = (name: string): string =>
 	withoutAfkTag(stripGameMarkup(plainPlayerName(name), 64));
 
 /** A player's name as people read it: no idle tag, no colour codes. */
@@ -171,6 +172,13 @@ const onlinePeople = (): Promise<OnlinePeople> =>
 /** The players on every game server now, by SteamID64. */
 export const livePlayers = async (): Promise<ReadonlyMap<string, LivePlayer>> =>
 	(await onlinePeople()).live;
+
+/**
+ * Players anyone may find by name: on a public server or on the website now,
+ * and not hiding it.
+ */
+export const publicPeople = async (): Promise<readonly MentionPerson[]> =>
+	(await onlinePeople()).everyone;
 
 /** A new public chat line, before it is stored. */
 export interface MentionLine {
