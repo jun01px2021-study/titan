@@ -10,20 +10,37 @@ import {
 } from "@hype/ui/components/tabs";
 import { useMediaQuery } from "@hype/ui/hooks/use-media-query";
 import { ShuffleIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { type ReactNode, useState } from "react";
 
 import { useHydrated } from "@/hooks/use-hydrated";
 
-import { ColorsTab } from "./colors-tab";
-import { ExtrasTab } from "./extras-tab";
-import { MotionTab } from "./motion-tab";
 import { Preview } from "./preview";
 import type { PreviewPlayer } from "./preview-profile";
 import { SceneTab } from "./scene-tab";
 import { TopBar } from "./top-bar";
 import { type Designer, useDesigner, type Working } from "./use-designer";
 import { useSurprise } from "./use-surprise";
+
+const TabLoading = () => <Skeleton className="h-64 rounded-xl" />;
+
+/*
+ * The page opens on Scene. The other tabs open on a click, so they stay out of
+ * its first load (scripts/webperf/bundle-budget.ts).
+ */
+const ColorsTab = dynamic(
+	() => import("./colors-tab").then((m) => m.ColorsTab),
+	{ loading: TabLoading, ssr: false }
+);
+const ExtrasTab = dynamic(
+	() => import("./extras-tab").then((m) => m.ExtrasTab),
+	{ loading: TabLoading, ssr: false }
+);
+const MotionTab = dynamic(
+	() => import("./motion-tab").then((m) => m.MotionTab),
+	{ loading: TabLoading, ssr: false }
+);
 
 /** As tall as the window under the site's own bar; only the panel scrolls. */
 const WIDE_PAGE =
