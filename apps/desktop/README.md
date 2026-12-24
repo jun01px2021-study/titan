@@ -123,8 +123,9 @@ GitHub-hosted runners, which are free for a public repository.
    and the run says so in a warning. Until its Mac build is there,
    titan.tf/downloads keeps the last Mac disk image with its own version, and
    installed Macs stay on theirs. `desktop-mac-later.yml` starts the Mac build
-   of that run again every hour (after 12 tries every four hours) until it gets
-   a machine. The run then tests and signs it and adds the Mac files to the
+   of that run again 20 minutes after each try (after 24 tries every four hours)
+   until it gets a machine; pushes to main start it, because GitHub's timer runs
+   hours late. The run then tests and signs it and adds the Mac files to the
    release; the Windows files stay as they are. A Mac build that ran and failed, or a failed
    update test, still stops the release (`scripts/release/mac-gate.ts`).
 5. A manual run (Actions, Desktop release) builds both platforms and keeps the

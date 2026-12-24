@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Builds the Mac launcher of a release that went out for Windows only
- * (.github/workflows/desktop-mac-later.yml, every hour).
+ * (.github/workflows/desktop-mac-later.yml, on every push to main and a timer).
  *
  * GitHub had no free Mac machine for it, so its Mac build, or the test of that
  * build, never started. This runs that one job of the release's own run
@@ -32,8 +32,12 @@ import { liveVersions, missesMac } from "./mac-live";
 const SINCE = "0.2.32";
 /** GitHub runs a job again at most 50 times, and only for 30 days. */
 const MOST_TRIES = 48;
-/** Every hour at first, then every four hours. */
-const QUICK_TRIES = 12;
+/**
+ * GitHub gives up on a job without a machine after about 15 minutes. The next
+ * try waits 20 minutes, after 24 tries (about 14 hours) four hours.
+ */
+const QUICK_TRIES = 24;
+const QUICK_WAIT_MS = 20 * 60 * 1000;
 const SLOW_WAIT_MS = 4 * 60 * 60 * 1000;
 
 export interface ReleaseRun {
@@ -54,6 +58,9 @@ export function waitReason(run: ReleaseRun, now: number): string | undefined {
 	const waited = now - Date.parse(run.updated_at);
 	if (run.run_attempt >= QUICK_TRIES && waited < SLOW_WAIT_MS) {
 		return `it was tried ${run.run_attempt} times: next try four hours after the last`;
+	}
+	if (waited < QUICK_WAIT_MS) {
+		return "its last try ended less than 20 minutes ago";
 	}
 }
 

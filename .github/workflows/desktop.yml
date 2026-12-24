@@ -16,7 +16,7 @@ name: Desktop release
 # Free Mac machines are often short. When GitHub has none for the Mac build,
 # the release goes out for Windows alone; a Mac build that ran and failed still
 # stops it (scripts/release/mac-gate.ts). desktop-mac-later.yml then starts the
-# Mac build of this run again every hour until it gets a machine, and the run
+# Mac build of this run again and again until it gets a machine, and the run
 # adds the tested and signed Mac files to the release that is out ("late").
 # Installed Macs read https://downloads.titan.tf/launcher/latest-mac.json,
 # which only a release with a Mac build writes. Macs before 0.2.25 read

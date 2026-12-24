@@ -80,17 +80,19 @@ test("a Mac job that ran, or that somebody cancelled, is left alone", async () =
 	).toBeUndefined();
 });
 
-test("tries are an hour apart, then four, and end before GitHub's limit", () => {
+test("tries are 20 minutes apart, then four hours, and end before GitHub's limit", () => {
 	const now = Date.parse("2026-12-24T12:00:00Z");
 	const reason = (run_attempt: number, hours: number, status = "completed") => {
 		const updated_at = new Date(now - hours * HOUR_MS).toISOString();
 		const run: ReleaseRun = { id: 1, run_attempt, status, updated_at };
 		return waitReason(run, now);
 	};
+	expect(reason(1, 0.3)).toContain("20 minutes");
 	expect(reason(1, 0.5)).toBeUndefined();
 	expect(reason(1, 0.5, "in_progress")).toContain("still going");
-	expect(reason(12, 3)).toContain("four hours");
-	expect(reason(12, 4)).toBeUndefined();
+	expect(reason(23, 0.5)).toBeUndefined();
+	expect(reason(24, 3)).toContain("four hours");
+	expect(reason(24, 4)).toBeUndefined();
 	expect(reason(48, 9)).toContain("next release");
 });
 

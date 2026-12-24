@@ -6,8 +6,14 @@ name: Mac launcher, later
 # job of the release's run again. The run then tests, signs and adds the Mac
 # files to the release that is already out (scripts/release/mac-later.ts).
 #
+# GitHub starts the timed runs of this repository hours late (site-watch.yml),
+# so every push to main looks too. Most looks end at once: Macs have the newest
+# launcher, or the last try is under 20 minutes ago.
+#
 # Holds no secret and builds nothing: the release's own run does, on its tag.
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch:
