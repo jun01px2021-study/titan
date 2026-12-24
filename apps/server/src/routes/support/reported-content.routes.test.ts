@@ -11,6 +11,7 @@ import {
 	PostModel,
 	ReplyModel,
 	TICKET_STATUS,
+	type TicketRefType,
 	type TicketStatus,
 	TradeRatingModel,
 } from "@hype/db";
@@ -29,7 +30,7 @@ let nextNumber = 8900;
 
 /** A report by a new player about `type` `id`; returns its number. */
 async function report(
-	type: string,
+	type: TicketRefType,
 	id: string,
 	status: TicketStatus = TICKET_STATUS.open
 ) {

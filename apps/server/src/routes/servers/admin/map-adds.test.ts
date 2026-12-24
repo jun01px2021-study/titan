@@ -315,7 +315,7 @@ describe("staff limited to some servers", () => {
 				{ address: "10.9.1.1:27015", region: "SEA" },
 				{ address: "10.9.1.2:27015", region: "SEA" },
 			])
-		).map((server) => String(server._id));
+		).map((server) => String(server._id)) as [string, string];
 		const toOther = { ...WORKSHOP, map: "koth_other_b1", serverIds: [other] };
 		const { id } = await add(toOther);
 		await MapAddModel.updateOne(
