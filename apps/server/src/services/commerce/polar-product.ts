@@ -5,6 +5,7 @@ import { mongoose, PLUS_MONTH_MS } from "@hype/db";
 export interface PolarProductIds {
 	exchange?: string | undefined;
 	expPack?: string | undefined;
+	gems?: string | undefined;
 	giftcard?: string | undefined;
 	titanPlus?: string | undefined;
 }
@@ -13,6 +14,7 @@ export type PolarSlug =
 	| "titan-plus"
 	| "giftcard"
 	| "exp-pack"
+	| "gem-pack"
 	| "exchange"
 	| "unknown";
 
@@ -36,6 +38,9 @@ export function slugFor(
 	if (productId === ids.expPack) {
 		return "exp-pack";
 	}
+	if (productId === ids.gems) {
+		return "gem-pack";
+	}
 	if (productId === ids.exchange) {
 		return "exchange";
 	}
@@ -49,6 +54,14 @@ export const metaNumber = (
 	const raw = meta?.[key];
 	const n = typeof raw === "number" ? raw : Number(raw);
 	return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** Gems in a pack: `gems` in the product's metadata, a whole number. */
+export const gemsOf = (
+	meta: Record<string, unknown> | null | undefined
+): number | null => {
+	const gems = metaNumber(meta, "gems");
+	return gems && Number.isSafeInteger(gems) ? gems : null;
 };
 
 export const metaString = (

@@ -1,4 +1,5 @@
-// Polar order.refunded → take back what the order granted, once.
+// Polar order.refunded, or a chargeback the player won (./lost-disputes) →
+// take back what the order granted, once.
 //
 // Full refunds revert the grant where it still exists. Value that already
 // left the buyer's hands cannot simply be deleted, so it is recorded on the
@@ -6,6 +7,7 @@
 //   - a gift card code that was already redeemed: the redeemer's credits are
 //     debited when they still have them, otherwise the account is flagged;
 //   - EXP packs that were used, sold or traded (inventory rows gone);
+//   - gems that were already spent (./gem-pack);
 //   - TF2 items already delivered by staff.
 // Partial refunds are recorded as `partially_refunded` with the amount (no
 // automatic clawback) and staff are notified.
@@ -24,6 +26,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 import { endCopies, pruneLoadout } from "../inventory";
+import { revertGemPack } from "./gem-pack";
 import { shortenPlus } from "./plus";
 import { type Fulfilled, type PolarSlug, userIdOf } from "./polar";
 import type { ClientSession, ObjectId } from "./types";
@@ -226,6 +229,8 @@ async function revertGrant(
 			return revertGiftCard(payment, session);
 		case "exp-pack":
 			return revertExpPack(payment, session);
+		case "gem-pack":
+			return revertGemPack(payment, session);
 		case "exchange":
 			return revertExchange(payment, session);
 		default:
@@ -302,6 +307,46 @@ async function tombstoneUnfulfilled(
 	);
 }
 
+/**
+ * Mark a granted payment as refunded and take its grant back, once. False when
+ * there is no such payment (never granted, or already taken back).
+ */
+async function takeBack(
+	polarOrderId: string,
+	how: { refundedCents: number; text: string },
+	session: ClientSession
+): Promise<boolean> {
+	const payment = await PaymentOrderModel.findOneAndUpdate(
+		{ polarOrderId, status: { $in: ["fulfilled", "partially_refunded"] } },
+		{ $set: { refundedCents: how.refundedCents, status: "refunded" } },
+		{ session }
+	).lean<RefundedPayment>();
+	if (!payment) {
+		return false;
+	}
+	if (!payment.userId) {
+		return true;
+	}
+	const unrecovered = await revertGrant(
+		{ ...payment, userId: payment.userId },
+		session
+	);
+	await DonationModel.deleteOne({ paymentOrderId: payment._id }, { session });
+	if (unrecovered) {
+		await PaymentOrderModel.updateOne(
+			{ _id: payment._id },
+			{ $set: { unrecovered } },
+			{ session }
+		);
+		await notifyStaff(
+			payment,
+			`Polar order ${polarOrderId} (${payment.slug}) ${how.text} but not all value could be taken back (${String(unrecovered.type)}).`,
+			session
+		);
+	}
+	return true;
+}
+
 /** order.refunded → full refunds revert the grant once; partial ones are recorded. */
 export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
 	if (refundedTotal(order) < order.totalAmount) {
@@ -309,37 +354,63 @@ export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
 		return;
 	}
 	await withTransaction(async (session) => {
-		const payment = await PaymentOrderModel.findOneAndUpdate(
-			{
-				polarOrderId: order.id,
-				status: { $in: ["fulfilled", "partially_refunded"] },
-			},
-			{ $set: { refundedCents: refundedTotal(order), status: "refunded" } },
-			{ session }
-		).lean<RefundedPayment>();
-		if (!payment) {
-			await tombstoneUnfulfilled(order, session);
-			return;
-		}
-		if (!payment.userId) {
-			return;
-		}
-		const unrecovered = await revertGrant(
-			{ ...payment, userId: payment.userId },
+		const known = await takeBack(
+			order.id,
+			{ refundedCents: refundedTotal(order), text: "was refunded" },
 			session
 		);
-		await DonationModel.deleteOne({ paymentOrderId: payment._id }, { session });
-		if (unrecovered) {
-			await PaymentOrderModel.updateOne(
-				{ _id: payment._id },
-				{ $set: { unrecovered } },
-				{ session }
-			);
-			await notifyStaff(
-				payment,
-				`Polar order ${order.id} (${payment.slug}) was refunded but not all value could be taken back (${String(unrecovered.type)}).`,
-				session
-			);
+		if (!known) {
+			await tombstoneUnfulfilled(order, session);
 		}
 	});
 }
+
+/**
+ * A lost chargeback of an order that was never fulfilled: like
+ * `tombstoneUnfulfilled`, but the dispute names nothing except the order.
+ */
+async function tombstoneLost(
+	polarOrderId: string,
+	refundedCents: number,
+	session: ClientSession
+): Promise<void> {
+	await PaymentOrderModel.updateOne(
+		{ polarOrderId, status: "processing" },
+		{ $set: { refundedCents, status: "refunded" } },
+		{ session }
+	);
+	await PaymentOrderModel.updateOne(
+		{ polarOrderId },
+		{
+			$setOnInsert: {
+				fulfilment: { reason: "charged back before fulfilment" },
+				polarOrderId,
+				status: "refunded",
+			},
+		},
+		{ session, upsert: true }
+	);
+}
+
+/**
+ * The bank gave the money back (./lost-disputes): the same as a full refund.
+ * True when a grant was taken back in this call.
+ */
+export const revertLostOrder = (polarOrderId: string): Promise<boolean> =>
+	withTransaction(async (session) => {
+		const payment = await PaymentOrderModel.findOne(
+			{ polarOrderId },
+			{ amountCents: 1 },
+			{ session }
+		).lean<{ amountCents: number }>();
+		const refundedCents = payment?.amountCents ?? 0;
+		const known = await takeBack(
+			polarOrderId,
+			{ refundedCents, text: "was charged back" },
+			session
+		);
+		if (!known) {
+			await tombstoneLost(polarOrderId, refundedCents, session);
+		}
+		return known;
+	});

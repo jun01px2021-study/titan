@@ -401,7 +401,7 @@ const paymentOrderSchema = new Schema(
 		polarProductId: { default: "", type: String },
 		polarSubscriptionId: { type: String },
 		productName: { default: "", type: String },
-		/** "titan-plus" | "giftcard" | "exp-pack" | "exchange" | "unknown" */
+		/** "titan-plus" | "giftcard" | "exp-pack" | "gem-pack" | "exchange" | "unknown" */
 		slug: { default: "unknown", type: String },
 		/** Polar `refundedAmount` (cents) from the latest refund event. */
 		refundedCents: { default: 0, type: Number },
@@ -412,7 +412,7 @@ const paymentOrderSchema = new Schema(
 		},
 		/**
 		 * Value a refund could not take back (redeemed gift card, used EXP
-		 * packs, delivered TF2 items). Non-empty → staff review needed.
+		 * packs, spent gems, delivered TF2 items). Non-empty → staff review needed.
 		 */
 		unrecovered: { type: Mixed },
 		userId: { ref: "User", type: ObjectId },
@@ -444,7 +444,7 @@ const checkoutIntentSchema = new Schema(
 		/** Gift card recipient picked by the buyer (validated user id). */
 		recipientId: { ref: "User", type: ObjectId },
 		slug: {
-			enum: ["titan-plus", "giftcard", "exp-pack", "exchange"],
+			enum: ["titan-plus", "giftcard", "exp-pack", "gem-pack", "exchange"],
 			required: true,
 			type: String,
 		},

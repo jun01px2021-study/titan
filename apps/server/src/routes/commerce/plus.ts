@@ -1,5 +1,5 @@
 // Titan Plus page data + free trial, and real-money checkouts (Titan+, gift
-// cards, EXP packs). Cosmetic settings live in core (/api/core/settings).
+// cards, EXP packs, gems). Cosmetic settings live in core (/api/core/settings).
 import {
 	checkoutIdSchema,
 	checkoutRequestSchema,
@@ -123,7 +123,8 @@ export const plusRoutes = new Hono<AppEnv>()
 		"/checkout",
 		describe({
 			response: checkoutResponseSchema,
-			summary: "Start a card checkout for Titan+, a gift card or an EXP pack",
+			summary:
+				"Start a card checkout for Titan+, a gift card, an EXP pack or gems",
 			tags: ["commerce"],
 		}),
 		requireUser,

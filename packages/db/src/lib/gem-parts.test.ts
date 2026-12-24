@@ -112,7 +112,7 @@ afterAll(async () => {
 });
 
 describe("where gems come from", () => {
-	test("bought gems and gems earned by playing can be withdrawn", () => {
+	test("gems bought with TF2 items or earned by playing can be withdrawn", () => {
 		for (const reason of [
 			"exchange.bot-gems",
 			"exchange.buy",
@@ -125,8 +125,9 @@ describe("where gems come from", () => {
 		}
 	});
 
-	test("gems from players, chance games and unknown sources cannot", () => {
+	test("gems bought by card, from players, chance games and unknown sources cannot", () => {
 		for (const reason of [
+			"exchange.card-gems",
 			"market.buyorder.fill",
 			"market.listing.buy",
 			"market.listing.trade",
@@ -204,6 +205,15 @@ describe("spending and withdrawing", () => {
 		expect(await partsOf(userId)).toEqual([500, 100]);
 		await move(userId, -300, "exchange.bot-reversed");
 		expect(await partsOf(userId)).toEqual([200, 0]);
+	});
+
+	test("a refunded card payment leaves the gems that can be withdrawn", async () => {
+		const userId = await makePlayer(1000, 400);
+		await move(userId, 600, "exchange.card-gems");
+		expect(await partsOf(userId)).toEqual([1600, 400]);
+		await move(userId, -600, "exchange.card-refunded");
+		expect(await partsOf(userId)).toEqual([1000, 400]);
+		expect(await sharesOf(userId)).toEqual([0, 0]);
 	});
 });
 

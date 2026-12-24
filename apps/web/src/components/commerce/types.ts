@@ -106,6 +106,8 @@ export interface CommerceMeta {
 		giftcard: boolean;
 		titanPlus: boolean;
 	};
+	/** Gems sold by card; null (or missing, older server) when they are not. */
+	gemPack?: { amountCents: number; currency: string; gems: number } | null;
 	sellGemCreditCents: number;
 	steamGroupUrl: string;
 	/** The site's Steam trade link; null when it takes no manual Steam trade. */

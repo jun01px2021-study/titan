@@ -90,6 +90,15 @@ describe("copies bought with gems", () => {
 		);
 	});
 
+	test("gems bought by card count like gems bought with TF2 items", async () => {
+		const buyer = await makeUser();
+		const at = new Date();
+		await gemsIn(buyer, at, "exchange.card-gems");
+		expect(await gemHoldUntil(buyer, at)).toEqual(
+			new Date(at.getTime() + HOLD)
+		);
+	});
+
 	test("gems won or paid out are no gem purchase", async () => {
 		const buyer = await makeUser();
 		const at = new Date();

@@ -1,10 +1,11 @@
-// Fulfils a paid Polar order once: Titan+, gift cards and EXP packs.
+// Fulfils a paid Polar order once: Titan+, gift cards, EXP packs and gems.
 import type { PolarOrder } from "@hype/auth/lib/polar-hooks";
 import { CheckoutIntentModel } from "@hype/db";
 
 import { createCoupon, generateGiftCode } from "./coupons";
 import { CommerceError } from "./errors";
 import { markTf2OrderPaid } from "./exchange-tf2";
+import { fulfilGemPack } from "./gem-pack";
 import { giftCardRecipient } from "./gift-card-recipient";
 import { getStoreItem } from "./items";
 import { grantPaid } from "./paid-items";
@@ -229,6 +230,11 @@ export async function fulfilOrder(
 		case "exp-pack":
 			return {
 				fulfilment: await fulfilExpPack(order, profile, session),
+				status: "fulfilled",
+			};
+		case "gem-pack":
+			return {
+				fulfilment: await fulfilGemPack(order, profile, paymentId, session),
 				status: "fulfilled",
 			};
 		case "exchange": {

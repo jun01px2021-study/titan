@@ -42,6 +42,7 @@ export interface AuthConfig {
 	NODE_ENV?: string | undefined;
 	POLAR_ACCESS_TOKEN?: string | undefined;
 	POLAR_PRODUCT_EXP_PACK?: string | undefined;
+	POLAR_PRODUCT_GEMS?: string | undefined;
 	POLAR_PRODUCT_GIFTCARD?: string | undefined;
 	POLAR_PRODUCT_TITAN_PLUS?: string | undefined;
 	POLAR_SERVER?: string | undefined;
@@ -57,6 +58,7 @@ export const POLAR_PRODUCT_SLUGS = [
 	"titan-plus",
 	"giftcard",
 	"exp-pack",
+	"gem-pack",
 ] as const;
 export type PolarProductSlug = (typeof POLAR_PRODUCT_SLUGS)[number];
 

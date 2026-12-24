@@ -36,6 +36,7 @@ export type CreatePolarCheckout = (
 const PRODUCT_KEY: Record<IntentSlug, keyof PolarProductIds> = {
 	exchange: "exchange",
 	"exp-pack": "expPack",
+	"gem-pack": "gems",
 	giftcard: "giftcard",
 	"titan-plus": "titanPlus",
 };
@@ -92,7 +93,7 @@ async function createWithIntent(
 	return { url: checkout.url };
 }
 
-/** POST /checkout: Titan+, gift card (optionally for a friend) or EXP pack. */
+/** POST /checkout: Titan+, gift card (optionally for a friend), EXP or gem pack. */
 export async function startCheckout(
 	input: { recipientId?: string | null; slug: CheckoutSlug; userId: string },
 	ids: PolarProductIds,

@@ -26,7 +26,11 @@ import { assertMayLeave, type ItemMove } from "./tradable";
 const MINUTE_MS = 60_000;
 
 /** Ledger reasons of gems a player bought (not won, earned or given). */
-const GEM_PURCHASES = ["exchange.buy", "exchange.bot-gems"];
+const GEM_PURCHASES = [
+	"exchange.buy",
+	"exchange.bot-gems",
+	"exchange.card-gems",
+];
 
 const WHY: Record<ItemHoldReason, string> = {
 	account: "items of a new account cannot be sold, traded or given for 3 days.",

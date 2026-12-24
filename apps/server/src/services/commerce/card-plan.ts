@@ -1,11 +1,12 @@
-// The price of Titan+ by card for the /plus page, read from the Polar product,
-// so the page never shows another price than the checkout. Kept in memory: a
-// page view waits for Polar once at most, later ones get the last known price
-// while it is read again.
+// The card prices of Titan+ (/plus) and gems (the Bank), read from the Polar
+// product, so a page never shows another price than the checkout. Kept in
+// memory: a page view waits for Polar once at most, later ones get the last
+// known price while it is read again.
 import type { createPolarClient } from "@hype/auth/lib/payments";
 
 import { logEvent } from "../../lib/request-log";
 import { polarClient } from "./polar-client";
+import { gemsOf } from "./polar-product";
 
 export interface CardPlan {
 	/** Before any tax the checkout adds. */
@@ -15,6 +16,15 @@ export interface CardPlan {
 	/** "month", "year", … */
 	interval: string;
 	intervalCount: number;
+}
+
+/** Gems sold by card, once per checkout. */
+export interface GemPack {
+	/** Before any tax the checkout adds. */
+	amountCents: number;
+	/** ISO code in capitals. */
+	currency: string;
+	gems: number;
 }
 
 type PolarProduct = Awaited<
@@ -31,11 +41,8 @@ const FRESH_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
 const TIMEOUT_SECONDS = 3;
 
-/** The product's fixed recurring price (US dollars first), or null. */
-export function planOf(product: PricedProduct): CardPlan | null {
-	if (product.is_archived || !product.recurring_interval) {
-		return null;
-	}
+/** The product's fixed price (US dollars first), or null. */
+function fixedPriceOf(product: Pick<PricedProduct, "prices">) {
 	const fixed = product.prices.flatMap((entry) =>
 		entry.amount_type === "fixed" && !entry.is_archived
 			? [
@@ -46,7 +53,15 @@ export function planOf(product: PricedProduct): CardPlan | null {
 				]
 			: []
 	);
-	const chosen = fixed.find((p) => p.currency === "USD") ?? fixed[0];
+	return fixed.find((p) => p.currency === "USD") ?? fixed[0] ?? null;
+}
+
+/** The product's fixed recurring price, or null. */
+export function planOf(product: PricedProduct): CardPlan | null {
+	if (product.is_archived || !product.recurring_interval) {
+		return null;
+	}
+	const chosen = fixedPriceOf(product);
 	return chosen
 		? {
 				...chosen,
@@ -56,17 +71,30 @@ export function planOf(product: PricedProduct): CardPlan | null {
 		: null;
 }
 
-const readPlan = async (productId: string) =>
-	planOf(
-		await polarClient().products.get(productId, { timeout: TIMEOUT_SECONDS })
-	);
+/** The gems and price of a one-time gem pack, or null when it is not one. */
+export function gemPackOf(
+	product: Pick<
+		PolarProduct,
+		"is_archived" | "metadata" | "prices" | "recurring_interval"
+	>
+): GemPack | null {
+	if (product.is_archived || product.recurring_interval) {
+		return null;
+	}
+	const price = fixedPriceOf(product);
+	const gems = gemsOf(product.metadata);
+	return price && gems ? { ...price, gems } : null;
+}
 
-/** A reader with its own memory (one per process below; tests make theirs). */
-export function createCardPlanReader(
-	read: (productId: string) => Promise<CardPlan | null>,
+const readProduct = (productId: string) =>
+	polarClient().products.get(productId, { timeout: TIMEOUT_SECONDS });
+
+/** A reader with its own memory (one per product below; tests make theirs). */
+function createProductReader<T>(
+	read: (productId: string) => Promise<T | null>,
 	now: () => number = Date.now
 ) {
-	let known: CardPlan | null = null;
+	let known: T | null = null;
 	let readAgainAt = 0;
 	let reading: Promise<void> | null = null;
 
@@ -83,7 +111,7 @@ export function createCardPlanReader(
 		}
 	};
 
-	return async (productId: string | undefined): Promise<CardPlan | null> => {
+	return async (productId: string | undefined): Promise<T | null> => {
 		if (!productId) {
 			return null;
 		}
@@ -97,5 +125,14 @@ export function createCardPlanReader(
 	};
 }
 
+export const createCardPlanReader = createProductReader<CardPlan>;
+
 /** GET /commerce/plus `cardPlan`: null while card payments are off. */
-export const cardPlan = createCardPlanReader(readPlan);
+export const cardPlan = createCardPlanReader(async (id) =>
+	planOf(await readProduct(id))
+);
+
+/** GET /commerce/meta `gemPack`: null while gems are not sold by card. */
+export const gemPack = createProductReader<GemPack>(async (id) =>
+	gemPackOf(await readProduct(id))
+);

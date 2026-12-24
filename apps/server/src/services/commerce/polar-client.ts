@@ -23,6 +23,7 @@ export const polarClient = () => {
 export const polarProductIds: PolarProductIds = {
 	exchange: ENV.POLAR_PRODUCT_EXCHANGE || undefined,
 	expPack: ENV.POLAR_PRODUCT_EXP_PACK || undefined,
+	gems: ENV.POLAR_PRODUCT_GEMS || undefined,
 	giftcard: ENV.POLAR_PRODUCT_GIFTCARD || undefined,
 	titanPlus: ENV.POLAR_PRODUCT_TITAN_PLUS || undefined,
 };

@@ -116,6 +116,15 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Gems back from a cancelled withdrawal",
 	},
+	"exchange.card-gems": { group: "exchange", text: "Gems you bought by card" },
+	"exchange.card-refunded": {
+		group: "exchange",
+		text: "Taken back: your card payment for gems was refunded",
+	},
+	"exchange.card-refunded-owed": {
+		group: "exchange",
+		text: "Still owed after your card payment for gems was refunded",
+	},
 	"exchange.refund": { group: "exchange", text: "Exchange order refunded" },
 	"exchange.sell": {
 		group: "exchange",

@@ -17,6 +17,7 @@ import { closedNotice, isOpen } from "@/components/tradebot/panel/view";
 
 import { LastOrder, WaitingOrder } from "../exchange/metal-desk";
 import type { CommerceMeta, ExchangeOverview } from "../types";
+import { GemPackCard } from "./gem-pack-card";
 import { ItemsLink } from "./items-link";
 import { ASSET_NAMES, DEFAULT_PAIR } from "./pairs";
 import { SwapAction } from "./swap-action";
@@ -160,11 +161,14 @@ export function ExchangeTab({
 				gifts ? "lg:grid-cols-[minmax(0,36rem)_20rem]" : "max-w-xl"
 			)}
 		>
-			{orderPair && swap.pair.kind === "trade" ? (
-				<OpenTrade swap={swap} />
-			) : (
-				<Exchange data={data} swap={swap} />
-			)}
+			<div className="space-y-4">
+				{orderPair && swap.pair.kind === "trade" ? (
+					<OpenTrade swap={swap} />
+				) : (
+					<Exchange data={data} swap={swap} />
+				)}
+				<GemPackCard pack={meta.gemPack ?? null} />
+			</div>
 			{gifts ? (
 				<DonateCard
 					blocked={Boolean((shown && isOpen(shown)) || desk?.order)}

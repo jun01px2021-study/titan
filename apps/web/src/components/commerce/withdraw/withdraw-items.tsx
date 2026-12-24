@@ -90,8 +90,9 @@ function Heading({
 				you as a Steam trade offer.
 			</p>
 			<p className="text-muted-foreground text-sm">
-				Gems you bought or earned by playing on our servers can be withdrawn.
-				All others, like gems from another player, are for spending here.
+				Gems you bought with TF2 items or earned by playing on our servers can
+				be withdrawn. All others, like gems bought by card or from another
+				player, are for spending here.
 			</p>
 		</header>
 	);

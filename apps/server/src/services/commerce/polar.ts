@@ -4,6 +4,7 @@
 //   POLAR_PRODUCT_TITAN_PLUS  "titan-plus"  subscription (or one-time with metadata.months)
 //   POLAR_PRODUCT_GIFTCARD    "giftcard"    one-time; metadata.credits = site credits ($) per unit
 //   POLAR_PRODUCT_EXP_PACK    "exp-pack"    one-time; metadata.itemId = StoreItem id / legacy item_id
+//   POLAR_PRODUCT_GEMS        "gem-pack"    one-time; metadata.gems = gems in the pack (./gem-pack)
 //   POLAR_PRODUCT_EXCHANGE    (optional, pay-what-you-want) TF2 keys / refined orders
 // Every order is fulfilled exactly once: a PaymentOrder keyed by the Polar
 // order id is written in the same transaction as the grant.

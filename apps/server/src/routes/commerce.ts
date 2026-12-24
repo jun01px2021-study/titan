@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import { type AppEnv, cacheFor, currentUser, requireUser } from "../lib/http";
 import { withBannedChargeBackstop } from "../services/commerce/banned-charges";
 import { billingHistory } from "../services/commerce/billing";
+import { gemPack } from "../services/commerce/card-plan";
 import {
 	BUY_GEMS_PER_REFINED,
 	SELL_GEM_CREDIT_CENTS,
@@ -46,8 +47,8 @@ registerPolarFulfilment(
 );
 
 export const commerceRoutes = new Hono<AppEnv>()
-	/** GET /meta → static exchange rates / links used by the UI. */
-	.get("/meta", (c) => {
+	/** GET /meta → exchange rates, links and the gem pack used by the UI. */
+	.get("/meta", async (c) => {
 		cacheFor(c, 300);
 		return c.json({
 			buyGemsPerRefined: BUY_GEMS_PER_REFINED,
@@ -58,6 +59,8 @@ export const commerceRoutes = new Hono<AppEnv>()
 				giftcard: Boolean(polarProductIds.giftcard),
 				titanPlus: Boolean(polarProductIds.titanPlus),
 			},
+			/** Gems sold by card; null when they are not. */
+			gemPack: await gemPack(polarProductIds.gems),
 			sellGemCreditCents: SELL_GEM_CREDIT_CENTS,
 			steamGroupUrl: STEAM_GROUP_URL,
 			tradeUrl: SITE_TRADE_URL,

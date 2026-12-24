@@ -52,6 +52,7 @@ export const checkoutPath = (checkoutId: string): Route =>
 const CHECKOUT_NAME: Record<string, string | undefined> = {
 	exchange: "TF2 items",
 	"exp-pack": "EXP pack",
+	"gem-pack": "Gems",
 	giftcard: "Gift card",
 	"titan-plus": "Titan+",
 };

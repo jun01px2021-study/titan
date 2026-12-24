@@ -1,10 +1,11 @@
 // The two parts of a gem balance (titantf/titan#524). `Profile.gems` is all a
 // player has; `Profile.gemsWithdrawable` is the part that can leave the site
-// as TF2 items: gems that were bought or earned by playing. The rest is for
-// spending here: gems from other players, chance games, and every source this
-// file does not name. Spending takes the spend-only part first, a withdrawal
-// takes only the withdrawable part, and a refund goes back to the part that
-// paid. ./wallet.ts moves both in one write; each ledger row keeps its share.
+// as TF2 items: gems that were bought with TF2 items or earned by playing. The
+// rest is for spending here: gems bought by card (a chargeback can come weeks
+// later), gems from other players, chance games, and every source this file
+// does not name. Spending takes the spend-only part first, a withdrawal takes
+// only the withdrawable part, and a refund goes back to the part that paid.
+// ./wallet.ts moves both in one write; each ledger row keeps its share.
 import type { ClientSession, Types } from "mongoose";
 
 import { LedgerEntryModel, ProfileModel } from "../models/core";
@@ -31,7 +32,7 @@ const REFUNDS: ReadonlySet<string> = new Set([
 	...SUPPLY_REFUNDS,
 ]);
 
-/** Bought, or earned by playing. Anything that is not here is spend-only. */
+/** Bought with TF2 items, or earned by playing. Anything that is not here is spend-only. */
 const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	// Bought with TF2 items.
 	"exchange.bot-gems",

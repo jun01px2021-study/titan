@@ -85,7 +85,12 @@ export const tf2OrderRequestSchema = z.object({
 });
 
 /** Real-money products a client may start a checkout for. */
-export const CHECKOUT_SLUGS = ["titan-plus", "giftcard", "exp-pack"] as const;
+export const CHECKOUT_SLUGS = [
+	"titan-plus",
+	"giftcard",
+	"exp-pack",
+	"gem-pack",
+] as const;
 export type CheckoutSlug = (typeof CHECKOUT_SLUGS)[number];
 
 /** POST /api/commerce/checkout — the server picks product, price and URLs. */
