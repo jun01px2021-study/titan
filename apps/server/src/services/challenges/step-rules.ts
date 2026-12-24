@@ -6,6 +6,17 @@ import { isUnreadableFilter } from "@hype/game-contract";
 
 import { filterOf, type LawSource } from "../game/challenges-contracts/law";
 
+type MapRules = NonNullable<
+	NonNullable<ReturnType<typeof filterOf>["maps"]>["any"]
+>;
+
+const mapRules = (rules: MapRules | undefined): HubStepRules["maps"] =>
+	(rules ?? []).map((m) =>
+		m.wave === undefined
+			? { match: m.match, pattern: m.pattern }
+			: { match: m.match, pattern: m.pattern, wave: m.wave }
+	);
+
 /** The step's rules, or undefined when it has none to show. */
 export function stepRules(source: LawSource): HubStepRules | undefined {
 	const filter = filterOf(source);
@@ -20,14 +31,17 @@ export function stepRules(source: LawSource): HubStepRules | undefined {
 		0;
 	const rules: HubStepRules = {
 		classes: [...(filter.self?.classes ?? [])],
-		maps: (filter.maps?.any ?? []).map((m) =>
-			m.wave === undefined
-				? { match: m.match, pattern: m.pattern }
-				: { match: m.match, pattern: m.pattern, wave: m.wave }
-		),
+		maps: mapRules(filter.maps?.any),
 		modes: [...(filter.gamemodes?.any ?? [])],
 		timeLimit: seconds > 0 ? { fromStart, seconds } : null,
 	};
+	const not = {
+		maps: mapRules(filter.maps?.none),
+		modes: [...(filter.gamemodes?.none ?? [])],
+	};
+	if (not.maps.length + not.modes.length > 0) {
+		rules.not = not;
+	}
 	const shown =
 		rules.classes.length + rules.maps.length + rules.modes.length > 0 ||
 		rules.timeLimit !== null;

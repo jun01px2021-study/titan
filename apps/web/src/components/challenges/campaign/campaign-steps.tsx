@@ -9,6 +9,7 @@ import { type CSSProperties, useState } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { Num } from "@/components/core/num";
+import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
 import { StepLink, StepMarker } from "@/components/steps/step-marker";
 import {
 	foldWindow,
@@ -18,6 +19,7 @@ import {
 } from "@/components/steps/step-model";
 import { StepPreview } from "@/components/steps/step-preview";
 
+import { stepContract } from "../challenge-place";
 import { startsAt } from "../hub-search";
 import {
 	bonusEarned,
@@ -34,7 +36,7 @@ import { objectiveNotes, StepObjectives } from "./step-objectives";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
 
-/* A chunk of its own, loaded when a step's leaderboard first opens. */
+/* A chunk of its own, loaded when a step first opens. */
 const StepLeaderboard = dynamic(
 	() => import("./step-leaderboard").then((m) => m.StepLeaderboard),
 	{ loading: () => <Skeleton className="h-10" />, ssr: false }
@@ -329,6 +331,15 @@ export function CampaignSteps({
 			{hasBonus(campaign) ? <BonusRow campaign={campaign} /> : null}
 			<StepPreview
 				accent="var(--brand)"
+				action={(index) => {
+					const step = steps[index];
+					return step ? (
+						<ChallengeContractButton
+							contract={stepContract(set, step)}
+							title={step.challenge.name ?? set.name}
+						/>
+					) : null;
+				}}
 				heading={set.name}
 				index={openAt}
 				leaderboard={(index) => {

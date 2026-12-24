@@ -16,6 +16,7 @@ import {
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
 	CommunityRewardModel,
+	GameCommunityLawModel,
 	mongoose,
 	ProfileModel,
 	StoreItemModel,
@@ -133,6 +134,15 @@ describe("GET /community", () => {
 			name: "Deal damage",
 			points: 1000,
 		});
+		await GameCommunityLawModel.create({
+			challengeId: challenge._id,
+			filter: {
+				gamemodes: { any: ["mvm"] },
+				maps: { none: [{ match: "contains", pattern: "decoy" }] },
+				v: 1,
+			},
+			module: "damage",
+		});
 		const week = await CommunityChallengeWeekModel.create({
 			challengeId: challenge._id,
 			expiresAt: new Date(Date.now() + 48 * HOUR),
@@ -157,6 +167,14 @@ describe("GET /community", () => {
 
 		const out = await overview();
 		expect(out.current?.participants).toBe(12);
+		// Where it counts, for the Challenge now button (#1955).
+		expect(out.current?.rules).toEqual({
+			classes: [],
+			maps: [],
+			modes: ["mvm"],
+			not: { maps: [{ match: "contains", pattern: "decoy" }], modes: [] },
+			timeLimit: null,
+		});
 		expect(out.current?.topContributors).toHaveLength(10);
 		expect(out.current?.topContributors[0]?.points).toBe(120);
 		expect(out.you).toBeNull();

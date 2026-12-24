@@ -120,6 +120,8 @@ export interface CommunityWeek {
 	 * Missing or false: a week from before that, everyone gets the same chest.
 	 */
 	rewardsByPlace?: boolean;
+	/** The rules it counts under; missing: none, or an older server. */
+	rules?: HubStepRules;
 	startedAt: string;
 	status: "active" | "completed";
 	topContributors: { points: number; user: UserView | null }[];
@@ -242,6 +244,8 @@ export interface HubStepRules {
 	maps: LawMapRule[];
 	/** The game modes it counts in, as the rules name them ("payload"). */
 	modes: string[];
+	/** Where it does not count; absent when it has no such rule. */
+	not?: { maps: LawMapRule[]; modes: string[] };
 	/**
 	 * The events have to fall within `seconds`: from the round start when
 	 * `fromStart`, else of each other (a mission: from its first wave to the

@@ -24,10 +24,12 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
+import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";
 
+import { communityContract } from "./challenge-place";
 import { CommunityBonusLine } from "./community-bonus-line";
 import { partText } from "./community-part";
 import type { RewardArt } from "./community-reward-tiles";
@@ -269,6 +271,11 @@ function ThisWeek({
 				{week.bonus ? (
 					<CommunityBonusLine bonus={week.bonus} done={done} />
 				) : null}
+				<ChallengeContractButton
+					className="mt-4 flex w-full sm:w-fit"
+					contract={communityContract(week)}
+					title={week.challengeName}
+				/>
 			</section>
 
 			<div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

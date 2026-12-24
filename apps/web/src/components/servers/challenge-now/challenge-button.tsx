@@ -60,34 +60,19 @@ function PlayerButton({
 	);
 }
 
-/**
- * "Challenge now" on a mission's page (#1894): a server that has it on, or an
- * empty one that changes to it, then the site connects the player. Nothing
- * shows, and nothing takes up room, when none of our servers can run it.
- * Signed out it is the Steam sign-in link.
- */
-export function ChallengeNowButton({
+/** The player's button; signed out it is the Steam sign-in link. */
+function TargetButton({
 	className,
-	map,
-	mission,
+	target,
 	title,
 }: {
-	className?: string;
-	map: string;
-	/** Popfile name without ".pop"; a map's own mission has the map's name. */
-	mission: string;
-	/** What the mission is called on the page. */
+	className?: string | undefined;
+	target: PlaceTarget;
 	title: string;
 }) {
 	const pathname = usePathname();
 	const { data: me, isPending } = useMe();
-	const { data: targets } = useChallengeTargets();
-	const target = useMemo<PlaceTarget>(
-		() => ({ kind: "mission", map, mission }),
-		[map, mission]
-	);
-	const shown = useMemo(() => canChallenge(targets, target), [targets, target]);
-	if (!shown || isPending) {
+	if (isPending) {
 		return null;
 	}
 	if (!me) {
@@ -105,13 +90,44 @@ export function ChallengeNowButton({
 }
 
 /**
- * The same on a running contract whose next task only counts on certain maps,
- * missions or modes. The hub shows those to a signed-in player alone.
+ * "Challenge now" on a mission's page (#1894): a server that has it on, or an
+ * empty one that changes to it, then the site connects the player. Nothing
+ * shows, and nothing takes up room, when none of our servers can run it.
+ */
+export function ChallengeNowButton({
+	className,
+	map,
+	mission,
+	title,
+}: {
+	className?: string;
+	map: string;
+	/** Popfile name without ".pop"; a map's own mission has the map's name. */
+	mission: string;
+	/** What the mission is called on the page. */
+	title: string;
+}) {
+	const { data: targets } = useChallengeTargets();
+	const target = useMemo<PlaceTarget>(
+		() => ({ kind: "mission", map, mission }),
+		[map, mission]
+	);
+	const shown = useMemo(() => canChallenge(targets, target), [targets, target]);
+	return shown ? (
+		<TargetButton className={className} target={target} title={title} />
+	) : null;
+}
+
+/**
+ * The same on a running contract, a campaign's step or the community contract
+ * whose next task only counts on certain maps, missions or modes.
  */
 export function ChallengeContractButton({
+	className = "w-full",
 	contract,
 	title,
 }: {
+	className?: string;
 	contract: Parameters<typeof contractTarget>[0];
 	title: string;
 }) {
@@ -121,6 +137,6 @@ export function ChallengeContractButton({
 		[contract, targets]
 	);
 	return target ? (
-		<PlayerButton className="w-full" target={target} title={title} />
+		<TargetButton className={className} target={target} title={title} />
 	) : null;
 }

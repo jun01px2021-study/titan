@@ -15,6 +15,7 @@ import { stepsLeft } from "@/components/steps/step-model";
 import { startsAt } from "../hub-search";
 import { formatDateTime } from "../utils";
 import { artOf, CampaignArt } from "./campaign-art";
+import { CampaignChallenge } from "./campaign-challenge";
 import {
 	bonusEarned,
 	type Campaign,
@@ -112,8 +113,8 @@ function Glance({ campaign }: { campaign: Campaign }) {
 
 /**
  * The open campaign's head: its art with the group, name and line on it,
- * when it starts and ends, who hosts it, its leaderboard, what unlocks it, and
- * its progress at a glance.
+ * when it starts and ends, who hosts it, its leaderboard, what unlocks it, its
+ * progress at a glance and a server for its next step.
  */
 export function CampaignHeader({
 	campaign,
@@ -190,6 +191,7 @@ export function CampaignHeader({
 				</p>
 			) : null}
 			{campaign.steps.length > 0 ? <Glance campaign={campaign} /> : null}
+			<CampaignChallenge campaign={campaign} />
 		</header>
 	);
 }

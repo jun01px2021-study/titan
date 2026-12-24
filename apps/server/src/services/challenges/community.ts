@@ -42,6 +42,7 @@ import { rollCommunityMultiplier } from "./community-multiplier";
 import { chestRecipients } from "./community-recipients";
 import { announce } from "./discord";
 import { nextWednesday, percent } from "./rules";
+import { stepRules } from "./step-rules";
 import { userViews } from "./views";
 
 type Id = mongoose.Types.ObjectId;
@@ -113,6 +114,7 @@ async function toView(
 		progress: week.progress,
 		rewardMultiplier: communityMultiplier(week.rewardMultiplier),
 		rewardsByPlace: week.rewardsByPlace === true,
+		rules: stepRules({ filter: law?.filter }),
 		startedAt: week.startedAt.toISOString(),
 		status: week.status as "active" | "completed",
 		topContributors: top.map((t) => ({
