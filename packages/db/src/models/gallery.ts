@@ -1,10 +1,11 @@
-// Work package: gallery (the picture walls titan.tf/weare and /history).
+// Work package: gallery (the picture walls titan.tf/weare and /history, and
+// the players' screenshots on the pages of maps, set "maps").
 //
-// One row per picture of a wall. The files are on R2 under the row's `key`
+// One row per picture. The files are on R2 under the row's `key`
 // (`@hype/contracts/gallery`); rows come from the archive import of the old
 // mini-sites (source "archive") and from accepted screenshot submissions
 // ("submission"). Staff hide a picture instead of deleting it.
-import { GALLERY_SETS } from "@hype/contracts/gallery";
+import { GALLERY_STORED_SETS } from "@hype/contracts/gallery";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -38,7 +39,7 @@ const galleryImageSchema = new Schema(
 		map: { maxlength: 100, type: String },
 		/** Original file name. */
 		name: { maxlength: 200, required: true, type: String },
-		set: { enum: GALLERY_SETS, required: true, type: String },
+		set: { enum: GALLERY_STORED_SETS, required: true, type: String },
 		/** Original file size in bytes. */
 		size: { min: 0, type: Number },
 		source: {
@@ -51,6 +52,8 @@ const galleryImageSchema = new Schema(
 		 * file date on the old server, else the upload time.
 		 */
 		takenAt: { required: true, type: Date },
+		/** Set "maps": staff chose it as its map's thumbnail (one per map). */
+		thumbnail: { type: Boolean },
 		width: { min: 1, required: true, type: Number },
 		/** Only this year is known (its tag); `takenAt` is then the year's end. */
 		year: { type: Number },
@@ -64,6 +67,8 @@ const galleryImageSchema = new Schema(
 galleryImageSchema.index({ set: 1, key: 1 }, { unique: true });
 // The wall: newest first per set, hidden rows left out.
 galleryImageSchema.index({ set: 1, hidden: 1, takenAt: -1, _id: -1 });
+// One map's gallery, what was added last first.
+galleryImageSchema.index({ set: 1, map: 1, hidden: 1, _id: -1 });
 
 export const GalleryImageModel = defineModel(
 	"GalleryImage",

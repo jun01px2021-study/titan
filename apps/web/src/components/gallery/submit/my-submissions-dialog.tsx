@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryPictureHref } from "@hype/contracts/gallery-submissions";
 import type {
 	GalleryMySubmissions,
 	GallerySubmission,
@@ -14,8 +15,8 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageOffIcon, Trash2Icon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -26,6 +27,7 @@ import { useMe } from "@/hooks/use-me";
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { SubmissionThumb } from "./submission-thumb";
 import { deleteSubmission, leftToday, mySubmissionsQuery } from "./submissions";
 import { MINE_HASH, signInReturn } from "./use-page-hash";
 
@@ -38,42 +40,7 @@ const STATUS: Record<
 	rejected: { label: "Not accepted", tone: "bad" },
 };
 
-/** The picture, small. A turned down file is deleted, so that one has none. */
-export function SubmissionThumb({
-	className,
-	submission,
-}: {
-	className?: string;
-	submission: Pick<
-		GallerySubmission,
-		"height" | "imageUrl" | "status" | "width"
-	>;
-}) {
-	const [gone, setGone] = useState(submission.status === "rejected");
-	return (
-		<span
-			className={`flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-lg bg-tint-strong text-muted-foreground ${className ?? ""}`}
-		>
-			{gone ? (
-				<ImageOffIcon aria-hidden className="size-5" />
-			) : (
-				// biome-ignore lint/performance/noImgElement: a private file behind the API, for its sender and staff only
-				// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a failed load, not an interaction
-				<img
-					alt=""
-					className="size-full object-cover"
-					height={submission.height}
-					loading="lazy"
-					onError={() => setGone(true)}
-					src={submission.imageUrl}
-					width={submission.width}
-				/>
-			)}
-		</span>
-	);
-}
-
-/** Delete a pending or turned down one, after a yes. One on the wall stays. */
+/** Delete a pending or turned down one, after a yes. A public one stays. */
 function DeleteButton({
 	deleting,
 	onDelete,
@@ -119,6 +86,7 @@ function Row({
 	submission: GallerySubmission;
 }) {
 	const { label, tone } = STATUS[submission.status];
+	const forMap = submission.place === "map" ? submission.map : null;
 	return (
 		<li className="flex gap-3 rounded-lg bg-tint p-2.5">
 			<SubmissionThumb
@@ -132,7 +100,8 @@ function Row({
 							{submission.caption ?? submission.map ?? "No caption"}
 						</p>
 						<p className="text-muted-foreground text-xs">
-							From {submission.year}.{" "}
+							From {submission.year}
+							{forMap ? `, for the gallery of ${forMap}` : null}.{" "}
 							<RelativeTime
 								date={submission.createdAt}
 								prefix="Sent"
@@ -143,12 +112,12 @@ function Row({
 					<StatusPill tone={tone}>{label}</StatusPill>
 				</div>
 				{submission.status === "accepted" && submission.galleryKey ? (
-					// A full load: the wall opens the picture its address names.
+					// A full load: the page opens the picture its address names.
 					<a
 						className="inline-block rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-						href={`/weare?photo=${encodeURIComponent(submission.galleryKey)}`}
+						href={galleryPictureHref(submission, submission.galleryKey)}
 					>
-						View on the wall
+						{forMap ? "View on the map's page" : "View on the wall"}
 					</a>
 				) : null}
 				{submission.status === "rejected" ? (
@@ -198,11 +167,14 @@ export function MySubmissionsDialog({
 	onClose,
 	onSubmit,
 	open,
+	path,
 }: {
 	onClose: () => void;
 	/** Opens the form; missing while the feature is off. */
 	onSubmit?: () => void;
 	open: boolean;
+	/** The page to come back to after signing in. */
+	path?: string;
 }) {
 	const { data: me } = useMe();
 	const mine = useQuery({ ...mySubmissionsQuery, enabled: open && !!me });
@@ -245,7 +217,7 @@ export function MySubmissionsDialog({
 			</QueryState>
 		);
 	} else {
-		body = <SteamSignInButton callbackURL={signInReturn(MINE_HASH)} />;
+		body = <SteamSignInButton callbackURL={signInReturn(MINE_HASH, path)} />;
 	}
 	return (
 		<Dialog

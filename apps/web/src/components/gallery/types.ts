@@ -2,7 +2,11 @@
 // and history.titan.tf). A picture is what the API sends.
 import type { GalleryPicture, GallerySetId } from "@hype/contracts/gallery";
 
-export type { GallerySetId, GalleryWidth } from "@hype/contracts/gallery";
+export type {
+	GallerySetId,
+	GalleryStoredSetId,
+	GalleryWidth,
+} from "@hype/contracts/gallery";
 
 export type GalleryImage = GalleryPicture;
 

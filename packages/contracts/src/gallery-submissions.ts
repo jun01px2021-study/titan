@@ -4,6 +4,10 @@
  * accepted screenshot becomes a GalleryImage of the "weare" set
  * (`@hype/contracts/gallery`).
  *
+ * The page of a map takes them too (#426): the same form, limits and queue,
+ * with `place` "map" and the map. Accepted, it joins the "maps" set and shows
+ * in that map's gallery, and staff can make it the map's thumbnail.
+ *
  * Import-free (no zod) so the site's form can read the limits; the request
  * and response shapes are in ./gallery-submissions-schemas.
  *
@@ -11,16 +15,21 @@
  * `/api/gallery/submissions`:
  *   GET    /status                   open or closed, and the limits (public)
  *   GET    /mine                     the caller's submissions, limits, ban
- *   POST   /                         multipart: file, year, caption?, map?, own, showName?
+ *   POST   /                         multipart: file, year, caption?, map?, own, place?, showName?
  *   GET    /:id/image                the picture (uploader or staff)
  *   DELETE /:id                      take back your own, pending or turned down
  *   GET    /admin                    staff queue (mod)
- *   POST   /admin/:id/accept         put it on the wall (mod)
+ *   POST   /admin/:id/accept         put it on the wall or in its map's gallery (mod)
  *   POST   /admin/:id/reject         reject with a reason (mod)
  *   GET    /admin/bans               who may not submit (mod)
  *   PUT    /admin/bans/:userId       stop a player submitting (mod)
  *   DELETE /admin/bans/:userId       let them submit again (mod)
+ *   PUT    /admin/map-pictures/:key/thumbnail   the map's thumbnail (mod)
+ *   DELETE /admin/map-pictures/:key/thumbnail   the usual one again (mod)
  */
+
+/** The set of the players' screenshots of maps (./gallery holds zod). */
+export const GALLERY_MAP_SET = "maps";
 
 export const GALLERY_SUBMISSIONS_PATH = "/api/gallery/submissions";
 
@@ -28,6 +37,28 @@ export const GALLERY_SUBMISSIONS_PATH = "/api/gallery/submissions";
 export const GALLERY_SUBMIT_HREF = "/weare#submit";
 /** The player's list of what they sent in (notifications link here). */
 export const GALLERY_MY_SUBMISSIONS_HREF = "/weare#my-submissions";
+
+/** Where a screenshot goes: the We Are Titan wall or its map's gallery. */
+export const GALLERY_PLACES = ["wall", "map"] as const;
+export type GalleryPlace = (typeof GALLERY_PLACES)[number];
+
+/** The part of a map's page with its players' screenshots. */
+export const GALLERY_MAP_PANEL = "screenshots";
+/** The page of `map`; `hash` is a part of it or one of its dialogs. */
+export const galleryMapHref = (
+	map: string,
+	hash: string = GALLERY_MAP_PANEL
+): string => `/maps/${encodeURIComponent(map)}#${hash}`;
+
+/** An accepted picture, open where it hangs: the wall or its map's page. */
+export const galleryPictureHref = (
+	{ map, place }: { map: string | null; place: GalleryPlace },
+	key: string
+): string => {
+	const page =
+		place === "map" && map ? `/maps/${encodeURIComponent(map)}` : "/weare";
+	return `${page}?photo=${encodeURIComponent(key)}`;
+};
 
 const MIB = 1024 * 1024;
 
@@ -66,6 +97,8 @@ export const GALLERY_SUBMISSION_FIELDS = {
 	map: "map",
 	/** "true": the player says they took the screenshot themselves. */
 	own: "own",
+	/** "map": for the gallery of the map in `map`. Left out: the wall. */
+	place: "place",
 	/** "false": the wall does not name the player. Left out: it does. */
 	showName: "showName",
 	/** The year it was taken: exactly one per post (`galleryYears`). */
@@ -95,7 +128,7 @@ export type GallerySubmissionStatus =
 export const GALLERY_REJECT_REASONS = {
 	not_tf2: "Not a TF2 screenshot",
 	not_own: "Not your own screenshot",
-	duplicate: "Already on the wall",
+	duplicate: "Already in our gallery",
 	low_quality: "Blurry, dark or hard to make out",
 	menus: "Mostly menus, HUD or the scoreboard",
 	rules: "Breaks the site rules",
@@ -122,8 +155,10 @@ export const GALLERY_SUBMISSION_ERROR_CODES = {
 	notAPicture: "SCREENSHOT_NOT_A_PICTURE",
 	notFound: "SUBMISSION_NOT_FOUND",
 	notOwn: "SCREENSHOT_NOT_OWN",
+	pictureNotFound: "PICTURE_NOT_FOUND",
 	tooLarge: "SCREENSHOT_TOO_LARGE",
 	tooSmall: "SCREENSHOT_TOO_SMALL",
+	unknownMap: "SCREENSHOT_UNKNOWN_MAP",
 	unreadable: "SCREENSHOT_UNREADABLE",
 } as const;
 

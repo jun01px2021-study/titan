@@ -60,6 +60,11 @@ export type Decision =
 	| { accept: GalleryAcceptBody; id: string }
 	| { id: string; reject: GalleryRejectBody };
 
+const acceptedText = ({ submission }: GalleryDecision) =>
+	submission.place === "map"
+		? "Accepted. It is in the map's gallery now."
+		: "Accepted. It is on the wall now.";
+
 /** Accept or reject. The player is told by the server. */
 export function useDecide() {
 	const refresh = useRefresh();
@@ -81,12 +86,12 @@ export function useDecide() {
 				return refresh();
 			}
 		},
-		onSuccess: async (_, decision) => {
+		onSuccess: async (answer, decision) => {
 			// Waits for the list, so the next picture is there with the answer.
 			await refresh();
 			toast.success(
 				"accept" in decision
-					? "Accepted. It is on the wall now."
+					? acceptedText(answer)
 					: "Not accepted. The player is told why."
 			);
 		},

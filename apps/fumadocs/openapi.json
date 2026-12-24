@@ -27330,6 +27330,7 @@
 													"id": {"type":"string"},
 													"map": {"type":"string"},
 													"name": {"type":"string"},
+													"thumbnail": {"type":"boolean"},
 													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
@@ -27338,7 +27339,7 @@
 											}
 										},
 										"nextCursor": {"type":["string","null"]},
-										"set": {"type":"string","enum":["weare","history"]},
+										"set": {"type":"string","enum":["weare","history","maps"]},
 										"to": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
 										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"years": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
@@ -27353,11 +27354,12 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["gallery"],
-				"summary": "One page of a picture wall (weare or history), newest first (or last added first with order=added), with the totals per year",
+				"summary": "One page of a picture wall (weare or history) or of the players' screenshots of maps (maps, one map with map=), newest first (or last added first with order=added), with the totals per year",
 				"parameters": [
-					{"in":"path","name":"set","required":true,"schema":{"type":"string","enum":["weare","history"]}},
+					{"in":"path","name":"set","required":true,"schema":{"type":"string","enum":["weare","history","maps"]}},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":64,"pattern":"^[0-9A-Za-z_-]+$"}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":500,"type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"map","required":false,"schema":{"type":"string","maxLength":100,"pattern":"^\\w[\\w.-]{0,127}$"}},
 					{"in":"query","name":"order","required":false,"schema":{"type":"string","const":"added"}},
 					{"in":"query","name":"year","required":false,"schema":{"type":"integer","minimum":2000,"maximum":2100}}
 				]
@@ -27381,13 +27383,14 @@
 										"id": {"type":"string"},
 										"imageUrl": {"type":"string"},
 										"map": {"type":["string","null"]},
+										"place": {"type":"string","enum":["wall","map"]},
 										"rejectReason": {"type":["string","null"]},
 										"showName": {"type":"boolean"},
 										"status": {"type":"string","enum":["pending","accepted","rejected"]},
 										"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","rejectReason","showName","status","width","year"],
+									"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year"],
 									"additionalProperties": false
 								}
 							}
@@ -27401,18 +27404,18 @@
 					"415": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SCREENSHOT_NOT_A_PICTURE`","x-error-codes":["SCREENSHOT_NOT_A_PICTURE"]},
 					"422": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`SCREENSHOT_ANIMATED`; `SCREENSHOT_DIMENSIONS`; `SCREENSHOT_TOO_SMALL`; `SCREENSHOT_UNREADABLE`",
-						"x-error-codes": ["SCREENSHOT_ANIMATED","SCREENSHOT_DIMENSIONS","SCREENSHOT_TOO_SMALL","SCREENSHOT_UNREADABLE"]
+						"description": "`SCREENSHOT_ANIMATED`; `SCREENSHOT_DIMENSIONS`; `SCREENSHOT_TOO_SMALL`; `SCREENSHOT_UNKNOWN_MAP`; `SCREENSHOT_UNREADABLE`",
+						"x-error-codes": ["SCREENSHOT_ANIMATED","SCREENSHOT_DIMENSIONS","SCREENSHOT_TOO_SMALL","SCREENSHOT_UNKNOWN_MAP","SCREENSHOT_UNREADABLE"]
 					},
 					"429": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSIONS_DAILY_LIMIT`","x-error-codes":["SUBMISSIONS_DAILY_LIMIT"]},
 					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSIONS_CLOSED`","x-error-codes":["SUBMISSIONS_CLOSED"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["gallery"],
-				"summary": "Send a TF2 screenshot in for the We Are Titan wall",
-				"description": "Multipart: \"file\" (JPG, PNG or still WebP, read by its bytes, at most 8 MB, 1280×720 to 7680 pixels a side), \"year\" (the one year it was taken, 2007 to now), \"caption\" and \"map\" (optional), \"own\"=true, \"showName\"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. 5 a day (UTC).",
+				"summary": "Send a TF2 screenshot in for the We Are Titan wall or a map's gallery",
+				"description": "Multipart: \"file\" (JPG, PNG or still WebP, read by its bytes, at most 8 MB, 1280×720 to 7680 pixels a side), \"year\" (the one year it was taken, 2007 to now), \"caption\" and \"map\" (optional), \"place\"=map for the gallery of that map instead of the wall (then \"map\" is needed and has to be a map we know), \"own\"=true, \"showName\"=false to stay unnamed. Kept privately as WebP without metadata until staff decide. 5 a day (UTC).",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"caption":{"type":"string","maxLength":400},"file":{},"map":{"type":"string","maxLength":100},"own":{"type":"string","enum":["true","on"]},"showName":{"type":"string","enum":["true","false"]},"year":{"type":"string","pattern":"^\\d{4}$"}},"required":["file","own","year"]}}},"required":true},
+				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"caption":{"type":"string","maxLength":400},"file":{},"map":{"type":"string","maxLength":100},"own":{"type":"string","enum":["true","on"]},"place":{"default":"wall","type":"string","enum":["wall","map"]},"showName":{"type":"string","enum":["true","false"]},"year":{"type":"string","pattern":"^\\d{4}$"}},"required":["file","own","year"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -27474,6 +27477,7 @@
 													"id": {"type":"string"},
 													"imageUrl": {"type":"string"},
 													"map": {"type":["string","null"]},
+													"place": {"type":"string","enum":["wall","map"]},
 													"rejectReason": {"type":["string","null"]},
 													"showName": {"type":"boolean"},
 													"status": {"type":"string","enum":["pending","accepted","rejected"]},
@@ -27496,7 +27500,7 @@
 														"additionalProperties": false
 													}
 												},
-												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
+												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
 												"additionalProperties": false
 											}
 										},
@@ -27540,6 +27544,7 @@
 												"id": {"type":"string"},
 												"imageUrl": {"type":"string"},
 												"map": {"type":["string","null"]},
+												"place": {"type":"string","enum":["wall","map"]},
 												"rejectReason": {"type":["string","null"]},
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
@@ -27562,7 +27567,7 @@
 													"additionalProperties": false
 												}
 											},
-											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
+											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
 											"additionalProperties": false
 										}
 									},
@@ -27577,12 +27582,13 @@
 					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSION_NOT_FOUND`","x-error-codes":["SUBMISSION_NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSION_ALREADY_DECIDED`","x-error-codes":["SUBMISSION_ALREADY_DECIDED"]},
 					"410": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SCREENSHOT_FILE_GONE`","x-error-codes":["SCREENSHOT_FILE_GONE"]},
+					"422": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SCREENSHOT_UNKNOWN_MAP`","x-error-codes":["SCREENSHOT_UNKNOWN_MAP"]},
 					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSIONS_CLOSED`","x-error-codes":["SUBMISSIONS_CLOSED"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["gallery"],
-				"summary": "Accept a screenshot submission onto the We Are Titan wall",
-				"description": "Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
+				"summary": "Accept a screenshot submission onto the We Are Titan wall or into its map's gallery",
+				"description": "Writes the wall's widths and original to the public bucket and adds the picture to the weare wall, or to its map's gallery (place \"map\", which keeps a map we know). caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"caption":{"anyOf":[{"type":"string","maxLength":400},{"type":"null"}]},"map":{"anyOf":[{"type":"string","maxLength":100},{"type":"null"}]},"showName":{"type":"boolean"},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}}}},"required":true},
 				"security": [{"session":[]}],
@@ -27610,6 +27616,7 @@
 												"id": {"type":"string"},
 												"imageUrl": {"type":"string"},
 												"map": {"type":["string","null"]},
+												"place": {"type":"string","enum":["wall","map"]},
 												"rejectReason": {"type":["string","null"]},
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
@@ -27632,7 +27639,7 @@
 													"additionalProperties": false
 												}
 											},
-											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
+											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
 											"additionalProperties": false
 										}
 									},
@@ -27728,6 +27735,40 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/gallery/submissions/admin/map-pictures/{key}/thumbnail": {
+			"delete": {
+				"operationId": "delete_api_gallery_submissions_admin_map_pictures_key_thumbnail",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"map":{"type":"string"},"thumbnail":{"type":"boolean"}},"required":["id","map","thumbnail"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PICTURE_NOT_FOUND`","x-error-codes":["PICTURE_NOT_FOUND"]},
+					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSIONS_CLOSED`","x-error-codes":["SUBMISSIONS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["gallery"],
+				"summary": "Stop using a picture as its map's thumbnail",
+				"description": "The map gets its usual picture back. The screenshot stays in the gallery.",
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","pattern":"^[0-9a-f]{12}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_gallery_submissions_admin_map_pictures_key_thumbnail",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"map":{"type":"string"},"thumbnail":{"type":"boolean"}},"required":["id","map","thumbnail"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PICTURE_NOT_FOUND`","x-error-codes":["PICTURE_NOT_FOUND"]},
+					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`SUBMISSIONS_CLOSED`","x-error-codes":["SUBMISSIONS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["gallery"],
+				"summary": "Make a picture of a map's gallery the map's thumbnail",
+				"description": "The picture shows on the map's cards, in the server list and first on its page. The one chosen before stays in the gallery.",
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","pattern":"^[0-9a-f]{12}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/gallery/submissions/mine": {
 			"get": {
 				"operationId": "get_api_gallery_submissions_mine",
@@ -27752,13 +27793,14 @@
 													"id": {"type":"string"},
 													"imageUrl": {"type":"string"},
 													"map": {"type":["string","null"]},
+													"place": {"type":"string","enum":["wall","map"]},
 													"rejectReason": {"type":["string","null"]},
 													"showName": {"type":"boolean"},
 													"status": {"type":"string","enum":["pending","accepted","rejected"]},
 													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
-												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","rejectReason","showName","status","width","year"],
+												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year"],
 												"additionalProperties": false
 											}
 										},

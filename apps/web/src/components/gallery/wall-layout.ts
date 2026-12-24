@@ -5,7 +5,7 @@
 import type {
 	GalleryImage,
 	GalleryOrder,
-	GallerySetId,
+	GalleryStoredSetId,
 	GalleryWidth,
 } from "./types";
 
@@ -345,7 +345,7 @@ export function groupByMonth(
 /** Address of one stored version: `<base>/<set>/<width>/<id>.webp`. */
 export const imageSrc = (
 	base: string,
-	set: GallerySetId,
+	set: GalleryStoredSetId,
 	id: string,
 	width: GalleryWidth
 ): string => `${base}/${set}/${width}/${id}.webp`;

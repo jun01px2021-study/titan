@@ -13,7 +13,7 @@ import {
 } from "@/components/media-viewer/media-viewer";
 import { toast } from "@/lib/toast";
 
-import type { GalleryImage, GallerySetId } from "./types";
+import type { GalleryImage, GalleryStoredSetId } from "./types";
 import { captionOf, imageSrc, whenLabel } from "./wall-layout";
 
 async function copyLink() {
@@ -32,7 +32,7 @@ async function copyLink() {
 export function galleryItem(
 	image: GalleryImage,
 	base: string,
-	set: GallerySetId
+	set: GalleryStoredSetId
 ): ViewerItem {
 	const title = captionOf(image);
 	const by = image.credit ? `By ${image.credit.name}` : null;
@@ -68,7 +68,7 @@ export function Lightbox({
 	children,
 }: {
 	images: GalleryImage[];
-	set: GallerySetId;
+	set: GalleryStoredSetId;
 	base: string;
 	/** Pictures in this view, loaded or not ("12 of 1,574"). */
 	total: number;

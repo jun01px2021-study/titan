@@ -173,6 +173,21 @@ describe("listGallery", () => {
 		expect(page.total).toBe(2);
 	});
 
+	test("a map's gallery counts and lists that map alone (#426)", async () => {
+		const add = (n: number, map: string, set: "maps" | "weare" = "maps") =>
+			addGalleryImage({
+				...picture(n, "2021-01-01T00:00:00Z"),
+				map,
+				set,
+			});
+		await add(50, "pl_upward");
+		await add(51, "koth_harvest_final");
+		await add(52, "pl_upward", "weare");
+		const page = await listGallery("maps", { limit: 10, map: "PL_Upward" });
+		expect(page).toMatchObject({ set: "maps", total: 1 });
+		expect(page.images.map((i) => i.id)).toEqual([hex(50)]);
+	});
+
 	test("an empty wall", async () => {
 		const page = await listGallery("history", { limit: 10 });
 		expect(page).toMatchObject({

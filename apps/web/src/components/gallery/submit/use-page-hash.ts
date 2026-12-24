@@ -9,14 +9,14 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 const hashOf = (href: string) => href.slice(href.indexOf("#"));
 
-/** The two panels of the wall, by the hash that opens them. */
+/** The two panels of the wall and of a map, by the hash that opens them. */
 export const SUBMIT_HASH = hashOf(GALLERY_SUBMIT_HREF);
 export const MINE_HASH = hashOf(GALLERY_MY_SUBMISSIONS_HREF);
 
 /** Steam sign-in drops a hash, so it comes back with this in the query. */
 const AFTER_SIGN_IN = "panel";
-export const signInReturn = (hash: string) =>
-	`/weare?${AFTER_SIGN_IN}=${hash.slice(1)}`;
+export const signInReturn = (hash: string, path = "/weare") =>
+	`${path}?${AFTER_SIGN_IN}=${hash.slice(1)}`;
 
 const listeners = new Set<() => void>();
 

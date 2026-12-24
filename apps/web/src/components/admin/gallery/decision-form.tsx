@@ -52,9 +52,9 @@ export function useQueueKeys(keys: Record<string, (() => void) | undefined>) {
 }
 
 /**
- * The answer to one screenshot: its year, caption and map as the wall will
- * show them, then Accept, or a reason and Reject. Keys: A accepts, 1 to 7 pick a
- * reason, R rejects with it. Give it the submission's id as `key`.
+ * The answer to one screenshot: its year, caption and map as the wall or
+ * the map's gallery will show them, then Accept, or a reason and Reject.
+ * Keys: A accepts, 1 to 7 pick a reason, R rejects with it. Give it the submission's id as `key`.
  */
 export function DecisionForm({
 	onDecide,
@@ -73,21 +73,29 @@ export function DecisionForm({
 	const [year, setYear] = useState(submission.year);
 	const [reason, setReason] = useState<GalleryRejectReason | null>(null);
 	const [note, setNote] = useState("");
-	const [missing, setMissing] = useState<"note" | "reason" | null>(null);
+	const [missing, setMissing] = useState<"map" | "note" | "reason" | null>(
+		null
+	);
+	const forMap = submission.place === "map";
 
 	const accept = () => {
-		if (!pending) {
-			onDecide({
-				accept: {
-					caption: caption.trim() || null,
-					map,
-					// Left out keeps the player's choice.
-					...(showName ? {} : { showName: false }),
-					year,
-				},
-				id: submission.id,
-			});
+		if (pending) {
+			return;
 		}
+		if (forMap && !map) {
+			setMissing("map");
+			return;
+		}
+		onDecide({
+			accept: {
+				caption: caption.trim() || null,
+				map,
+				// Left out keeps the player's choice.
+				...(showName ? {} : { showName: false }),
+				year,
+			},
+			id: submission.id,
+		});
 	};
 	const reject = () => {
 		if (pending) {
@@ -136,11 +144,24 @@ export function DecisionForm({
 						value={caption}
 					/>
 				</Field>
-				<MapField onChange={setMap} optional={false} value={map} />
+				<MapField
+					onChange={(next) => {
+						setMap(next);
+						setMissing(null);
+					}}
+					optional={false}
+					value={map}
+				/>
+				{missing === "map" ? (
+					<p className="text-destructive text-sm" role="alert">
+						Pick the map first. The screenshot goes in its gallery.
+					</p>
+				) : null}
 				{submission.showName ? (
 					<Field className="justify-between" orientation="horizontal">
 						<FieldLabel htmlFor={`${id}-name`}>
-							Credit {submission.uploader.name} on the wall
+							Credit {submission.uploader.name}{" "}
+							{forMap ? "in the map's gallery" : "on the wall"}
 						</FieldLabel>
 						<Switch
 							checked={showName}
@@ -150,7 +171,7 @@ export function DecisionForm({
 					</Field>
 				) : (
 					<p className="text-muted-foreground text-sm">
-						The player asked not to be named on the wall.
+						The player asked not to be named.
 					</p>
 				)}
 				<Button
@@ -208,7 +229,7 @@ export function DecisionForm({
 						value={note}
 					/>
 				</Field>
-				{missing ? (
+				{missing === "reason" || missing === "note" ? (
 					<p className="text-destructive text-sm" role="alert">
 						{missing === "reason"
 							? "Choose a reason first. The player reads it."

@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { SubmissionThumb } from "@/components/gallery/submit/my-submissions-dialog";
+import { SubmissionThumb } from "@/components/gallery/submit/submission-thumb";
 import { MediaViewer } from "@/components/media-viewer/media-viewer";
 import { formatBytes } from "@/lib/format";
 
@@ -111,6 +111,11 @@ export function ReviewDesk({
 							{shot.caption ?? "No caption"}
 						</p>
 						<p className="text-sm tabular-nums">From {shot.year}</p>
+						<p className="break-words text-sm">
+							{shot.place === "map" && shot.map
+								? `For the gallery of ${shot.map}`
+								: "For the We Are Titan wall"}
+						</p>
 						<p className="truncate text-muted-foreground text-xs">
 							{shot.fileName}
 						</p>

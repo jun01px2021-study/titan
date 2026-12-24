@@ -25,7 +25,7 @@ const TABS: { label: string; value: View }[] = [
 ];
 const EMPTY: Record<ScreenshotTab, { hint: string; title: string }> = {
 	accepted: {
-		hint: "Screenshots you accept go on the We Are Titan wall and are listed here.",
+		hint: "Screenshots you accept go on the We Are Titan wall or in their map's gallery. They are listed here too.",
 		title: "Nothing accepted yet",
 	},
 	pending: {

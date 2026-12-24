@@ -72,6 +72,17 @@ describe("GET /api/gallery/:set", () => {
 		expect((await get("/api/gallery/weare?cursor=a/b")).status).toBe(400);
 	});
 
+	test("maps: one map with map=, which must look like a map's name", async () => {
+		const res = await get("/api/gallery/maps?map=pl_upward&order=added");
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			images: [],
+			set: "maps",
+			total: 0,
+		});
+		expect((await get("/api/gallery/maps?map=../x")).status).toBe(400);
+	});
+
 	test("the other wall is empty", async () => {
 		const body = await (await get("/api/gallery/weare")).json();
 		expect(body).toMatchObject({ images: [], total: 0 });

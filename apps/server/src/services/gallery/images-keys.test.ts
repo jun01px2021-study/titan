@@ -25,6 +25,12 @@ describe("galleryObjectKeys", () => {
 		);
 	});
 
+	test("screenshots of maps have a folder of their own (#426)", () => {
+		const keys = galleryObjectKeys("maps", "6198ffb0edf1", "webp");
+		expect(keys.widths[960]).toBe("gallery/maps/960/6198ffb0edf1.webp");
+		expect(keys.original).toBe("gallery/maps/orig/6198ffb0edf1.webp");
+	});
+
 	test("refuses keys and types that could leave the folder", () => {
 		expect(() => galleryObjectKeys("weare", "../../x", "jpg")).toThrow();
 		expect(() => galleryObjectKeys("weare", "6198FFB0EDF1", "jpg")).toThrow();

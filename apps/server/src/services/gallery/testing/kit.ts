@@ -140,6 +140,8 @@ export interface ShotOptions extends CallOptions {
 	name?: string;
 	/** null leaves out "I took this screenshot myself". */
 	own?: string | null;
+	/** Left out: the wall. */
+	place?: string;
 	showName?: boolean;
 	type?: string;
 	/** Every value is sent as its own field; none leaves the tag out. */
@@ -155,6 +157,7 @@ export function submit(
 		map,
 		name = "shot.png",
 		own = "true",
+		place,
 		showName,
 		type = "image/png",
 		years = [new Date().getUTCFullYear()],
@@ -171,6 +174,9 @@ export function submit(
 	}
 	if (own !== null) {
 		form.set(FIELDS.own, own);
+	}
+	if (place !== undefined) {
+		form.set(FIELDS.place, place);
 	}
 	if (showName !== undefined) {
 		form.set(FIELDS.showName, String(showName));

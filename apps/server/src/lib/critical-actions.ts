@@ -144,6 +144,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/support/admin/tickets/bulk",
 	// Gallery and workshop reviews.
 	"DELETE /api/gallery/submissions/admin/bans/:userId",
+	"DELETE /api/gallery/submissions/admin/map-pictures/:key/thumbnail",
 	"DELETE /api/workshop/filters/:id",
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
@@ -156,6 +157,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/workshop/submissions/:id/publish/retry",
 	"POST /api/workshop/votes/:id/accept",
 	"PUT /api/gallery/submissions/admin/bans/:userId",
+	"PUT /api/gallery/submissions/admin/map-pictures/:key/thumbnail",
 	"PUT /api/workshop/collections/:id/featured",
 	// Challenge drafts and event settings without prizes in them.
 	"PATCH /api/challenges/factory/sets/:id",

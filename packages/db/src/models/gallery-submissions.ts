@@ -1,5 +1,5 @@
 // Work package: gallery submissions (players send screenshots to the
-// titan.tf/weare wall; staff decide at /admin/gallery).
+// titan.tf/weare wall or to a map's gallery; staff decide at /admin/gallery).
 //
 // GallerySubmission: one screenshot sent in. The cleaned file (WebP, no
 // metadata) waits in the private pending bucket until staff decide:
@@ -9,6 +9,7 @@
 // pending, a stale one may be claimed again. A decision is final.
 //
 // GallerySubmitBan: players staff stopped from submitting.
+import { GALLERY_PLACES } from "@hype/contracts/gallery-submissions";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -34,10 +35,12 @@ const gallerySubmissionSchema = new Schema(
 		fileName: { default: "", maxlength: 200, type: String },
 		/** The GalleryImage made from it (accepted). */
 		galleryImageId: { ref: "GalleryImage", type: ObjectId },
-		/** Its key on the wall: the start of the MD5 of the stored file. */
+		/** Its key in the gallery: the start of the MD5 of the stored file. */
 		galleryKey: { match: /^[0-9a-f]{12}$/, required: true, type: String },
 		height: { min: 1, required: true, type: Number },
 		map: { maxlength: 128, type: String },
+		/** Where it goes; rows from before map galleries: the wall. */
+		place: { default: "wall", enum: GALLERY_PLACES, type: String },
 		rejectNote: { maxlength: 300, type: String },
 		rejectReason: { type: String },
 		/** The wall names the player under the picture. */

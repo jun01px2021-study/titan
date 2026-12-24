@@ -31,6 +31,12 @@ const MAPS_PREFIX = `${MEDIA_ORIGIN}/maps/`;
 const MAP_SOURCE = /\.(?:png|jpe?g|webp)$/i;
 /** Few widths, so the box makes few copies of each picture. */
 const MAP_WIDTHS = [128, 256, 512, 1024] as const satisfies readonly ArtWidth[];
+/**
+ * A player's screenshot staff made the map's thumbnail (#426). The gallery
+ * keeps WebP copies 480, 960 and 1600px wide, so /img makes none.
+ */
+const MAP_GALLERY =
+	/^(https:\/\/media\.titan\.tf\/gallery\/maps\/)1600(\/[0-9a-f]{12}\.webp)$/;
 const QUERY_OR_HASH = /[?#]/;
 /** Empty parts, dot parts (`.`, `..`, hidden files) and parts with a slash or NUL. */
 const BAD_PART = /^$|^\.|[/\\\0]/;
@@ -66,6 +72,9 @@ export function mapSrc(
 	url: string,
 	width: (typeof MAP_WIDTHS)[number]
 ): string {
+	if (MAP_GALLERY.test(url)) {
+		return url.replace(MAP_GALLERY, `$1${width <= 480 ? 480 : 960}$2`);
+	}
 	if (
 		QUERY_OR_HASH.test(url) ||
 		!(url.startsWith(MAPS_PREFIX) && MAP_SOURCE.test(url))

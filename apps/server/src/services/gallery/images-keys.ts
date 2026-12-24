@@ -8,6 +8,7 @@ import {
 	GALLERY_ORIGINAL_EXTS,
 	type GalleryOriginalExt,
 	type GallerySetId,
+	type GalleryStoredSetId,
 	type GalleryWidth,
 	GALLERY_WIDTHS as WIDTHS,
 } from "@hype/contracts/gallery";
@@ -59,7 +60,7 @@ export interface GalleryObjectKeys {
  * a caller can never write outside `gallery/<set>/`.
  */
 export function galleryObjectKeys(
-	set: GallerySetId,
+	set: GalleryStoredSetId,
 	key: string,
 	ext: string
 ): GalleryObjectKeys {

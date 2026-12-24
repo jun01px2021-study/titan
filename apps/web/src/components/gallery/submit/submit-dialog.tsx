@@ -27,6 +27,8 @@ import {
 	leftToday,
 	mySubmissionsQuery,
 	type ScreenshotLimits,
+	type ScreenshotMap,
+	type ScreenshotToSend,
 	screenshotRules,
 	sendErrorText,
 	sendScreenshot,
@@ -42,44 +44,89 @@ function Notice({ children }: { children: ReactNode }) {
 	);
 }
 
+/** Where the screenshot goes, for the server and in words. */
+function destination(map: ScreenshotMap | undefined): {
+	goesTo: Pick<ScreenshotToSend, "place"> & { map?: string };
+	words: { description: string; showName: string };
+} {
+	if (map) {
+		return {
+			goesTo: { map: map.name, place: "map" },
+			words: {
+				description: `It joins the gallery of ${map.title} after staff accept it.`,
+				showName: "Show my name with the picture",
+			},
+		};
+	}
+	return {
+		goesTo: {},
+		words: {
+			description: "It joins the We Are Titan wall after staff accept it.",
+			showName: "Show my name on the wall",
+		},
+	};
+}
+
+/** Nothing until the player's own count is read. */
+const leftText = (left: number | null, perDay: number) =>
+	left === null ? null : `You have ${left} of ${perDay} left today. `;
+
+function SendError({ error }: { error: Error | null }) {
+	return error ? (
+		<p className="text-destructive text-sm" role="alert">
+			{sendErrorText(error)}
+		</p>
+	) : null;
+}
+
+/** The form as it is sent, or what is still missing. */
+function complete(draft: ReturnType<typeof useScreenshotDraft>["draft"]) {
+	if (!draft.picture) {
+		throw new Error("Choose a screenshot first.");
+	}
+	if (draft.year === null) {
+		throw new Error("Pick the year it was taken first.");
+	}
+	return { ...draft, file: draft.picture.file, year: draft.year };
+}
+
 /**
  * "Send a screenshot": the picture on the left, year, caption, map and name
  * on the right. On a phone it is a drawer of half the screen: the picture first,
- * with the send button always in reach.
+ * with the send button always in reach. With `map` it goes in that map's
+ * gallery, and the form does not ask for one.
  */
 export function SubmitDialog({
 	form,
 	limits,
+	map,
 	onClose,
 	onSent,
 	open,
+	path,
 }: {
 	form: ReturnType<typeof useScreenshotDraft>;
 	/** From `GET /status`; `GET /mine` has the same once it is read. */
 	limits: ScreenshotLimits;
+	/** Sent from this map's page. */
+	map?: ScreenshotMap;
 	onClose: () => void;
 	/** The screenshot is with staff; the caller shows the player's list. */
 	onSent: () => void;
 	open: boolean;
+	/** The page to come back to after signing in. */
+	path?: string;
 }) {
 	const id = useId();
 	const queryClient = useQueryClient();
 	const { data: me } = useMe();
 	const mine = useQuery({ ...mySubmissionsQuery, enabled: open && !!me });
 	const { draft } = form;
+	const { goesTo, words } = destination(map);
 	const send = useMutation({
-		mutationFn: () => {
-			if (!draft.picture) {
-				throw new Error("Choose a screenshot first.");
-			}
-			if (draft.year === null) {
-				throw new Error("Pick the year it was taken first.");
-			}
-			return sendScreenshot(
-				{ ...draft, file: draft.picture.file, year: draft.year },
-				draft.key
-			);
-		},
+		// Async, so a form that isn't complete shows as the request's error.
+		mutationFn: async () =>
+			await sendScreenshot({ ...complete(draft), ...goesTo }, draft.key),
 		onSettled: () =>
 			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey }),
 		onSuccess: () => {
@@ -110,7 +157,7 @@ export function SubmitDialog({
 		body = (
 			<Notice>
 				<p>Sign in so we can tell you when staff have looked at it.</p>
-				<SteamSignInButton callbackURL={signInReturn(SUBMIT_HASH)} />
+				<SteamSignInButton callbackURL={signInReturn(SUBMIT_HASH, path)} />
 			</Notice>
 		);
 	} else if (mine.error) {
@@ -184,11 +231,14 @@ export function SubmitDialog({
 							value={draft.caption}
 						/>
 					</Field>
-					<MapField onChange={(map) => change({ map })} value={draft.map} />
+					{map ? null : (
+						<MapField
+							onChange={(next) => change({ map: next })}
+							value={draft.map}
+						/>
+					)}
 					<Field className="justify-between" orientation="horizontal">
-						<FieldLabel htmlFor={`${id}-name`}>
-							Show my name on the wall
-						</FieldLabel>
+						<FieldLabel htmlFor={`${id}-name`}>{words.showName}</FieldLabel>
 						<Switch
 							checked={draft.showName}
 							id={`${id}-name`}
@@ -196,17 +246,11 @@ export function SubmitDialog({
 						/>
 					</Field>
 					<p className="text-muted-foreground text-xs">
-						{left === null
-							? null
-							: `You have ${left} of ${perDay} left today. `}
+						{leftText(left, perDay)}
 						By sending it you say that you took it yourself. You get a
 						notification when staff accept it or not.
 					</p>
-					{send.error ? (
-						<p className="text-destructive text-sm" role="alert">
-							{sendErrorText(send.error)}
-						</p>
-					) : null}
+					<SendError error={send.error} />
 				</fieldset>
 			</form>
 		);
@@ -227,9 +271,7 @@ export function SubmitDialog({
 				    instead of right under the description. */}
 				<DialogHeader className="max-md:-mb-4 max-md:pb-4">
 					<DialogTitle>Send a screenshot</DialogTitle>
-					<DialogDescription>
-						It joins the We Are Titan wall after staff accept it.
-					</DialogDescription>
+					<DialogDescription>{words.description}</DialogDescription>
 				</DialogHeader>
 				{body}
 				{canSend ? (

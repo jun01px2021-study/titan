@@ -6,11 +6,22 @@
  * Files live in the public bucket behind https://media.titan.tf:
  * `gallery/<set>/<width>/<key>.webp` for every width of `GALLERY_WIDTHS`
  * and the untouched upload at `gallery/<set>/orig/<key>.<ext>`.
+ *
+ * The "maps" set holds the players' screenshots of maps (#426): not a wall,
+ * each map's page shows its own (`?map=`).
  */
 import { z } from "zod";
 
+import { GALLERY_MAP_SET } from "./gallery-submissions";
+import { MAP_NAME_RE } from "./maps-limits";
+
+/** The walls. */
 export const GALLERY_SETS = ["weare", "history"] as const;
 export type GallerySetId = (typeof GALLERY_SETS)[number];
+
+/** Every set pictures are stored under: the walls and the maps. */
+export const GALLERY_STORED_SETS = [...GALLERY_SETS, GALLERY_MAP_SET] as const;
+export type GalleryStoredSetId = (typeof GALLERY_STORED_SETS)[number];
 
 /** Stored widths of every picture (WebP), smallest first. */
 export const GALLERY_WIDTHS = [480, 960, 1600] as const;
@@ -38,7 +49,9 @@ export const GALLERY_CAPTION_MAX = 300;
 
 export const gallerySetSchema = z.enum(GALLERY_SETS);
 
-export const galleryParamSchema = z.object({ set: gallerySetSchema });
+export const galleryStoredSetSchema = z.enum(GALLERY_STORED_SETS);
+
+export const galleryParamSchema = z.object({ set: galleryStoredSetSchema });
 
 export const galleryQuerySchema = z.object({
 	/** `nextCursor` of the page before. */
@@ -53,6 +66,8 @@ export const galleryQuerySchema = z.object({
 		.min(1)
 		.max(GALLERY_PAGE_MAX)
 		.default(GALLERY_PAGE_DEFAULT),
+	/** Only pictures of this map (its BSP name); the totals count those. */
+	map: z.string().max(100).regex(MAP_NAME_RE).optional(),
 	/**
 	 * "added": the pictures put on the wall last, whatever year they are from.
 	 * One page (no cursor), never cached: a wall that is minutes old gets what
@@ -90,6 +105,8 @@ export const galleryPictureSchema = z.object({
 	map: z.string().optional(),
 	/** The original file name. */
 	name: z.string(),
+	/** True on the one picture staff chose as its map's thumbnail. */
+	thumbnail: z.boolean().optional(),
 	width: z.number().int(),
 	/** Set when only the year is known: the tag of a post from another year. */
 	year: z.number().int().optional(),
@@ -102,7 +119,7 @@ export const galleryPageSchema = z.object({
 	images: z.array(galleryPictureSchema),
 	/** Pass as `cursor` for the next page; null on the last one. */
 	nextCursor: z.string().nullable(),
-	set: gallerySetSchema,
+	set: galleryStoredSetSchema,
 	/** Date of the newest picture of the set (ISO), null when empty. */
 	to: iso.nullable(),
 	/** Every visible picture of the set (all years). */

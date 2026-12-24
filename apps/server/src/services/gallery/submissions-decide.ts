@@ -1,7 +1,7 @@
-// Screenshot submissions, the staff side: accept onto the weare wall,
-// reject with a reason. Every decision is final, written to the staff log
-// and sent to the player as a notification in the same transaction. After
-// it commits, the decision pays the staff member admin XP once (#1164).
+// Screenshot submissions, the staff side: accept onto the weare wall or into
+// the gallery of a map (./submissions-place.ts), reject with a reason. Every
+// decision is final, written to the staff log and sent to the player as a
+// notification in the same transaction. After it commits, the decision pays the staff member admin XP once (#1164).
 //
 // Accept: claim the row (pending → accepting, with a lease), write the
 // wall's files to the public bucket in the gallery layout
@@ -12,7 +12,6 @@
 // deleted.
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
-	GALLERY_MY_SUBMISSIONS_HREF,
 	GALLERY_REJECT_REASONS,
 	type GalleryRejectReason,
 } from "@hype/contracts/gallery-submissions";
@@ -31,6 +30,12 @@ import {
 	GallerySubmissionError,
 	wallWidths,
 } from "./submissions-picture";
+import {
+	mapForPlace,
+	placeOf,
+	setOfPlace,
+	wordsFor,
+} from "./submissions-place";
 import { pendingKey, submissionStores } from "./submissions-storage";
 import { wallDate, wallFileName, yearOfRow } from "./submissions-year";
 
@@ -95,7 +100,7 @@ export interface AcceptEdits {
 const pick = (edit: string | null | undefined, kept?: string | null) =>
 	(edit === undefined ? kept : edit) || undefined;
 
-/** Puts a pending screenshot on the weare wall. */
+/** Puts a pending screenshot on the weare wall or in its map's gallery. */
 export async function acceptSubmission(
 	staff: StaffActor,
 	id: string,
@@ -130,9 +135,12 @@ export async function acceptSubmission(
 		claimedAt: claimed.claimedAt,
 		status: "accepting" as const,
 	};
-	// The wall's row this run added, taken back if the accept fails after it.
+	const place = placeOf(claimed);
+	const set = setOfPlace(place);
+	// The gallery row this run added, taken back if the accept fails after it.
 	let added: string | null = null;
 	try {
+		const map = await mapForPlace(place, pick(edits.map, claimed.map));
 		const webp = await stores.pending.get(pendingKey(id));
 		if (!webp) {
 			throw new GallerySubmissionError(
@@ -141,7 +149,7 @@ export async function acceptSubmission(
 				"The file is gone (pending files are deleted after 7 days). Reject it instead."
 			);
 		}
-		const keys = galleryObjectKeys("weare", claimed.galleryKey, "webp");
+		const keys = galleryObjectKeys(set, claimed.galleryKey, "webp");
 		const widths = await wallWidths(webp);
 		await Promise.all([
 			...widths.map((w) =>
@@ -154,9 +162,9 @@ export async function acceptSubmission(
 		const userId = String(claimed.userId);
 		const card = (await loadProfileCards([userId])).get(userId);
 		const caption = pick(edits.caption, claimed.caption);
-		const map = pick(edits.map, claimed.map);
 		const showName = edits.showName ?? claimed.showName !== false;
 		const year = edits.year ?? yearOfRow(claimed);
+		const words = wordsFor({ map, place });
 		const image = await addGalleryImage({
 			caption,
 			color: await averageColor(webp),
@@ -172,7 +180,7 @@ export async function acceptSubmission(
 			key: claimed.galleryKey,
 			map,
 			name: wallFileName(claimed, year),
-			set: "weare",
+			set,
 			size: webp.length,
 			source: "submission",
 			width: claimed.width,
@@ -202,14 +210,13 @@ export async function acceptSubmission(
 			}
 			await logStaffAction(
 				staff,
-				`accepted screenshot submission ${id} by ${card?.name || userId} (${claimed.steamId ?? userId}) onto the weare wall as ${claimed.galleryKey}`,
+				`accepted screenshot submission ${id} by ${card?.name || userId} (${claimed.steamId ?? userId}) ${words.onto} as ${claimed.galleryKey}`,
 				{ session }
 			);
 			await notify(
 				{
 					category: "system",
-					href: GALLERY_MY_SUBMISSIONS_HREF,
-					message: "Your screenshot is on the We Are Titan wall now.",
+					...words.accepted,
 					payload: { submissionId: id },
 					recipientId: claimed.userId,
 					title: "Screenshot accepted",
@@ -218,7 +225,7 @@ export async function acceptSubmission(
 				session
 			);
 			// Only a picture that names its player on the wall (#1739).
-			if (showName) {
+			if (showName && place === "wall") {
 				await shareThings(
 					"screenshot_shared",
 					claimed.userId,
@@ -238,7 +245,7 @@ export async function acceptSubmission(
 			$unset: { claimedAt: 1 },
 		});
 		// Still ours, so nobody else accepted it: nothing undecided may stay on
-		// the public wall.
+		// a public page.
 		if (modifiedCount === 1 && added) {
 			await GalleryImageModel.deleteOne({ _id: added });
 		}
@@ -286,11 +293,12 @@ export async function rejectSubmission(
 			`rejected screenshot submission ${id} by ${done.steamId ?? String(done.userId)}. Reason: ${said}`,
 			{ session }
 		);
+		const { href, message } = wordsFor(done).rejected;
 		await notify(
 			{
 				category: "system",
-				href: GALLERY_MY_SUBMISSIONS_HREF,
-				message: `Your screenshot was not added to the wall. Reason: ${said}`,
+				href,
+				message: `${message} Reason: ${said}`,
 				payload: { submissionId: id },
 				recipientId: done.userId,
 				title: "Screenshot not accepted",

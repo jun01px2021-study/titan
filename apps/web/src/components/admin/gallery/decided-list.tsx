@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryPictureHref } from "@hype/contracts/gallery-submissions";
 import type {
 	GalleryAdminSubmission,
 	GalleryBan,
@@ -9,7 +10,7 @@ import { UsersIcon } from "lucide-react";
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
-import { SubmissionThumb } from "@/components/gallery/submit/my-submissions-dialog";
+import { SubmissionThumb } from "@/components/gallery/submit/submission-thumb";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
 import { useSubmitBans } from "./queries";
@@ -39,9 +40,11 @@ function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 					{shot.galleryKey ? (
 						<a
 							className="inline-block rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-							href={`/weare?photo=${encodeURIComponent(shot.galleryKey)}`}
+							href={galleryPictureHref(shot, shot.galleryKey)}
 						>
-							View on the wall
+							{shot.place === "map"
+								? "View on the map's page"
+								: "View on the wall"}
 						</a>
 					) : null}
 				</div>

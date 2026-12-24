@@ -11,6 +11,7 @@ import {
 	GALLERY_MINE_LIMIT,
 	GALLERY_REJECT_REASONS,
 	GALLERY_SUBMISSIONS_PATH,
+	type GalleryPlace,
 	type GalleryRejectReason,
 	type GallerySubmissionStatus,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
@@ -34,6 +35,7 @@ import {
 	prepareScreenshot,
 	steamShotTime,
 } from "./submissions-picture";
+import { mapForPlace, placeOf, setOfPlace } from "./submissions-place";
 import { pendingKey, submissionStores } from "./submissions-storage";
 import { yearOfRow } from "./submissions-year";
 
@@ -52,6 +54,7 @@ export interface SubmissionRow {
 	galleryKey: string;
 	height: number;
 	map?: string | null;
+	place?: GalleryPlace | null;
 	rejectNote?: string | null;
 	rejectReason?: string | null;
 	showName?: boolean | null;
@@ -113,6 +116,7 @@ export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 		id,
 		imageUrl: submissionImagePath(id),
 		map: row.map || null,
+		place: placeOf(row),
 		rejectReason: rejectText(row),
 		showName: row.showName !== false,
 		status: publicStatus(row.status),
@@ -139,11 +143,13 @@ function dailyLimit() {
 	);
 }
 
-const duplicate = () =>
+const duplicate = (place: GalleryPlace) =>
 	new GallerySubmissionError(
 		409,
 		CODES.duplicate,
-		"You already sent in this screenshot, or it is on the wall already."
+		place === "map"
+			? "You already sent in this screenshot, or it is in a map's gallery already."
+			: "You already sent in this screenshot, or it is on the wall already."
 	);
 
 export interface SubmitInput {
@@ -151,6 +157,8 @@ export interface SubmitInput {
 	caption?: string;
 	fileName: string;
 	map?: string;
+	/** "map": for the gallery of `map`. Left out: the wall. */
+	place?: GalleryPlace;
 	/** False leaves the player's name off the wall. */
 	showName?: boolean;
 	/** The year the player tagged it with. */
@@ -185,6 +193,8 @@ export async function submitScreenshot(
 	if ((await countToday(user.id, now)) >= LIMITS.perDay) {
 		throw dailyLimit();
 	}
+	const place = input.place ?? "wall";
+	const map = await mapForPlace(place, input.map);
 	const prepared = await prepareScreenshot(input.bytes);
 	const [sent, onWall] = await Promise.all([
 		GallerySubmissionModel.exists({
@@ -197,13 +207,18 @@ export async function submitScreenshot(
 					],
 				},
 			],
+			// Each place takes it once. Rows from before map galleries have none.
+			place: place === "map" ? "map" : { $ne: "map" },
 			status: { $ne: "rejected" },
 			userId: user.id,
 		}),
-		GalleryImageModel.exists({ key: prepared.galleryKey, set: "weare" }),
+		GalleryImageModel.exists({
+			key: prepared.galleryKey,
+			set: setOfPlace(place),
+		}),
 	]);
 	if (sent || onWall) {
-		throw duplicate();
+		throw duplicate(place);
 	}
 	const fileName = input.fileName.slice(0, 200);
 	const doc = await GallerySubmissionModel.create({
@@ -212,7 +227,8 @@ export async function submitScreenshot(
 		fileName,
 		galleryKey: prepared.galleryKey,
 		height: prepared.height,
-		map: input.map,
+		map,
+		place,
 		sha256: prepared.sha256,
 		showName: input.showName !== false,
 		status: "pending",
@@ -257,7 +273,7 @@ const limits = {
 	uploadBytes: LIMITS.uploadBytes,
 };
 
-/** GET /status: whether the wall takes screenshots, and their limits. */
+/** GET /status: whether screenshots can be sent in, and the limits. */
 export const submissionsOpen = (): GallerySubmissionsOpen => ({
 	limits,
 	open: submissionStores() !== null,
@@ -293,7 +309,7 @@ export type SubmissionImage =
 /**
  * The picture of a submission for its uploader or staff (anyone else gets
  * null, the same as a missing one). Pending: the kept file. Accepted: the
- * wall's largest width.
+ * public picture's largest width.
  */
 export async function submissionImage(
 	id: string,
@@ -309,7 +325,7 @@ export async function submissionImage(
 	}
 	if (row.status === "accepted") {
 		const { 1600: key } = galleryObjectKeys(
-			"weare",
+			setOfPlace(placeOf(row)),
 			row.galleryKey,
 			"webp"
 		).widths;

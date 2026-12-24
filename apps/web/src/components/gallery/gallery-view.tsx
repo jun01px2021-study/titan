@@ -21,6 +21,7 @@ import { GalleryToolbar } from "./gallery-toolbar";
 import { Lightbox } from "./lightbox";
 import { PhotoWall } from "./photo-wall";
 import type { GalleryImage, GalleryOrder, GallerySet } from "./types";
+import { writePhotoParam } from "./use-open-photo";
 import { groupByMonth, orderImages, putFirst, yearOf } from "./wall-layout";
 
 const ORDERS: readonly GalleryOrder[] = ["newest", "oldest", "shuffle"];
@@ -45,20 +46,6 @@ function emptyText(year: string | null, loading: boolean) {
 	return year
 		? `The pictures from ${year} did not load. Use "Load more" to try again.`
 		: "This wall is empty.";
-}
-
-/** Keeps `?photo=<id>` in the address in step with the open picture. */
-function writePhotoParam(id: string | null) {
-	const url = new URL(window.location.href);
-	if (url.searchParams.get("photo") === id) {
-		return;
-	}
-	if (id) {
-		url.searchParams.set("photo", id);
-	} else {
-		url.searchParams.delete("photo");
-	}
-	window.history.replaceState(null, "", url);
 }
 
 /** The wall's order; a shuffle starts with the linked picture `first`. */

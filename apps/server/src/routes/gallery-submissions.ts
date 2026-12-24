@@ -10,15 +10,19 @@
 //   DELETE /:id                   take back a pending or          uploader
 //                                 turned down one
 //   GET    /admin                 the staff queue                 mod
-//   POST   /admin/:id/accept      onto the weare wall             mod
+//   POST   /admin/:id/accept      onto the weare wall or into     mod
+//                                 its map's gallery
 //   POST   /admin/:id/reject      turn down with a reason         mod
 //   GET    /admin/bans            who may not submit              mod
 //   PUT    /admin/bans/:userId    stop a player submitting        mod
 //   DELETE /admin/bans/:userId    let them submit again           mod
+//   PUT    /admin/map-pictures/:key/thumbnail  the map's thumbnail  mod
+//   DELETE /admin/map-pictures/:key/thumbnail  the usual one again  mod
 import { hasRole } from "@hype/auth";
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
+	GALLERY_PLACES,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
 } from "@hype/contracts/gallery-submissions";
 import {
@@ -32,11 +36,13 @@ import {
 	galleryDecisionSchema,
 	galleryDeleteResultSchema,
 	galleryMySubmissionsSchema,
+	galleryPictureKeyParamSchema,
 	galleryRejectBodySchema,
 	gallerySubmissionIdParamSchema,
 	gallerySubmissionSchema,
 	gallerySubmissionsOpenSchema,
 	gallerySubmitFormSchema,
+	galleryThumbnailResultSchema,
 } from "@hype/contracts/gallery-submissions-schemas";
 import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
 import { Hono } from "hono";
@@ -53,6 +59,10 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
+import {
+	clearMapThumbnail,
+	setMapThumbnail,
+} from "../services/gallery/map-thumbnail";
 import {
 	mySubmissions,
 	submissionImage,
@@ -113,6 +123,12 @@ const decided = [
 	{ code: CODES.closed, status: 503 },
 ] as const;
 
+const thumbnailErrors = [
+	{ code: "VALIDATION_ERROR", status: 400 },
+	{ code: CODES.pictureNotFound, status: 404 },
+	{ code: CODES.closed, status: 503 },
+] as const;
+
 const playerRoutes = new Hono<AppEnv>()
 	.get(
 		"/status",
@@ -149,7 +165,7 @@ const playerRoutes = new Hono<AppEnv>()
 	.post(
 		"/",
 		describe({
-			description: `Multipart: "${FIELDS.file}" (JPG, PNG or still WebP, read by its bytes, at most ${LIMITS.uploadBytes / 1024 / 1024} MB, ${LIMITS.minWidth}×${LIMITS.minHeight} to ${LIMITS.maxEdge} pixels a side), "${FIELDS.year}" (the one year it was taken, 2007 to now), "${FIELDS.caption}" and "${FIELDS.map}" (optional), "${FIELDS.own}"=true, "${FIELDS.showName}"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. ${LIMITS.perDay} a day (UTC).`,
+			description: `Multipart: "${FIELDS.file}" (JPG, PNG or still WebP, read by its bytes, at most ${LIMITS.uploadBytes / 1024 / 1024} MB, ${LIMITS.minWidth}×${LIMITS.minHeight} to ${LIMITS.maxEdge} pixels a side), "${FIELDS.year}" (the one year it was taken, 2007 to now), "${FIELDS.caption}" and "${FIELDS.map}" (optional), "${FIELDS.place}"=map for the gallery of that map instead of the wall (then "${FIELDS.map}" is needed and has to be a map we know), "${FIELDS.own}"=true, "${FIELDS.showName}"=false to stay unnamed. Kept privately as WebP without metadata until staff decide. ${LIMITS.perDay} a day (UTC).`,
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: CODES.banned, status: 403 },
@@ -159,6 +175,7 @@ const playerRoutes = new Hono<AppEnv>()
 				{ code: CODES.animated, status: 422 },
 				{ code: CODES.dimensions, status: 422 },
 				{ code: CODES.tooSmall, status: 422 },
+				{ code: CODES.unknownMap, status: 422 },
 				{ code: CODES.unreadable, status: 422 },
 				{ code: CODES.dailyLimit, status: 429 },
 				{ code: CODES.closed, status: 503 },
@@ -170,12 +187,14 @@ const playerRoutes = new Hono<AppEnv>()
 					.describe("The screenshot file (multipart/form-data)"),
 				[FIELDS.map]: z.string().optional(),
 				[FIELDS.own]: z.literal("true"),
+				[FIELDS.place]: z.enum(GALLERY_PLACES).optional(),
 				[FIELDS.showName]: z.enum(["true", "false"]).optional(),
 				[FIELDS.year]: z.string(),
 			}),
 			response: gallerySubmissionSchema,
 			status: 201,
-			summary: "Send a TF2 screenshot in for the We Are Titan wall",
+			summary:
+				"Send a TF2 screenshot in for the We Are Titan wall or a map's gallery",
 			tags,
 		}),
 		requireUser,
@@ -194,6 +213,7 @@ const playerRoutes = new Hono<AppEnv>()
 					caption: form[FIELDS.caption],
 					fileName: file.name,
 					map: form[FIELDS.map],
+					place: form[FIELDS.place],
 					showName: form[FIELDS.showName],
 					year: form[FIELDS.year],
 				}
@@ -282,11 +302,16 @@ const staffRoutes = new Hono<AppEnv>()
 		"/:id/accept",
 		describe({
 			description:
-				"Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
-			errors: [...decided, { code: CODES.fileGone, status: 410 }],
+				"Writes the wall's widths and original to the public bucket and adds the picture to the weare wall, or to its map's gallery (place \"map\", which keeps a map we know). caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
+			errors: [
+				...decided,
+				{ code: CODES.fileGone, status: 410 },
+				{ code: CODES.unknownMap, status: 422 },
+			],
 			request: galleryAcceptBodySchema,
 			response: galleryDecisionSchema,
-			summary: "Accept a screenshot submission onto the We Are Titan wall",
+			summary:
+				"Accept a screenshot submission onto the We Are Titan wall or into its map's gallery",
 			tags,
 		}),
 		requireRole("mod"),
@@ -386,6 +411,40 @@ const staffRoutes = new Hono<AppEnv>()
 			await unbanSubmitter(staffActorOf(c), c.req.valid("param").userId);
 			return c.json({ banned: false });
 		}
+	)
+	.put(
+		"/map-pictures/:key/thumbnail",
+		describe({
+			description:
+				"The picture shows on the map's cards, in the server list and first on its page. The one chosen before stays in the gallery.",
+			errors: [...thumbnailErrors],
+			response: galleryThumbnailResultSchema,
+			summary: "Make a picture of a map's gallery the map's thumbnail",
+			tags,
+		}),
+		requireRole("mod"),
+		staffLimit,
+		idempotent(),
+		validate("param", galleryPictureKeyParamSchema),
+		async (c) =>
+			c.json(await setMapThumbnail(staffActorOf(c), c.req.valid("param").key))
+	)
+	.delete(
+		"/map-pictures/:key/thumbnail",
+		describe({
+			description:
+				"The map gets its usual picture back. The screenshot stays in the gallery.",
+			errors: [...thumbnailErrors],
+			response: galleryThumbnailResultSchema,
+			summary: "Stop using a picture as its map's thumbnail",
+			tags,
+		}),
+		requireRole("mod"),
+		staffLimit,
+		idempotent(),
+		validate("param", galleryPictureKeyParamSchema),
+		async (c) =>
+			c.json(await clearMapThumbnail(staffActorOf(c), c.req.valid("param").key))
 	);
 
 export const gallerySubmissionRoutes = new Hono<AppEnv>()

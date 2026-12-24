@@ -112,6 +112,19 @@ describe("map pictures (#1819)", () => {
 		}
 	});
 
+	test("a player's screenshot uses the copies the gallery has (#426)", () => {
+		const at = (width: number) =>
+			`https://media.titan.tf/gallery/maps/${width}/0a1b2c3d4e5f.webp`;
+		expect(mapSrc(at(1600), 256)).toBe(at(480));
+		expect(mapSources(at(1600), 200)).toEqual({
+			src: at(480),
+			srcSet: `${at(480)} 1x, ${at(960)} 2x`,
+		});
+		expect(mapSrc(at(1600), 1024)).toBe(at(960));
+		const wall = "https://media.titan.tf/gallery/weare/1600/0a1b2c3d4e5f.webp";
+		expect(mapSrc(wall, 256)).toBe(wall);
+	});
+
 	test("mode covers and pictures from other hosts stay as they are", () => {
 		for (const url of [
 			"/servers/covers/payload.webp",

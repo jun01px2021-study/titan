@@ -1,12 +1,13 @@
 // A player takes back their own screenshot submission: one that waits for
 // staff (it leaves the queue, and its kept file is deleted) or one staff
-// turned down (it leaves their list). One on the wall stays: staff take
-// those down.
+// turned down (it leaves their list). One on the wall or in a map's gallery
+// stays: staff take those down.
 import { GALLERY_SUBMISSION_ERROR_CODES as CODES } from "@hype/contracts/gallery-submissions";
 import { GallerySubmissionModel, mongoose } from "@hype/db";
 
 import { type SubmissionRow, submissionNotFound } from "./submissions";
 import { GallerySubmissionError } from "./submissions-picture";
+import { wordsFor } from "./submissions-place";
 import { pendingKey, submissionStores } from "./submissions-storage";
 
 /** What a player may delete. "accepting" (staff are adding it) may not. */
@@ -14,7 +15,7 @@ const DELETABLE: SubmissionRow["status"][] = ["pending", "rejected"];
 
 /**
  * Deletes submission `id` of `userId`. Throws 404 when it is not theirs (the
- * same as a missing one) and 409 when it is on the wall or on its way there.
+ * same as a missing one) and 409 when it is public or on its way there.
  */
 export async function deleteMySubmission(
 	userId: string,
@@ -31,17 +32,17 @@ export async function deleteMySubmission(
 	).lean();
 	if (!deleted) {
 		const row = await GallerySubmissionModel.findOne(theirs, {
+			map: 1,
+			place: 1,
 			status: 1,
-		}).lean<Pick<SubmissionRow, "status">>();
+		}).lean<Pick<SubmissionRow, "map" | "place" | "status">>();
 		if (!row) {
 			throw submissionNotFound();
 		}
 		throw new GallerySubmissionError(
 			409,
 			CODES.alreadyDecided,
-			row.status === "accepted"
-				? "This screenshot is on the wall. Ask staff if you want it taken down."
-				: "Staff are adding this screenshot to the wall right now."
+			wordsFor(row).stays[row.status === "accepted" ? "accepted" : "accepting"]
 		);
 	}
 	// A turned down file is gone already; deleting again is harmless. When

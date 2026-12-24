@@ -1,4 +1,5 @@
-// Work package: gallery (the picture walls titan.tf/weare and /history).
+// Work package: gallery (the picture walls titan.tf/weare and /history, and
+// the players' screenshots of a map: /maps?map=<name>).
 // Mounted at /api/gallery.
 //   GET /api/gallery/:set   one page of a wall, newest first (?cursor&year&limit),
 //                           or what was added last (?order=added&limit, not cached)
@@ -32,7 +33,7 @@ export const galleryRoutes = new Hono<AppEnv>().get(
 	describe({
 		response: galleryPageSchema,
 		summary:
-			"One page of a picture wall (weare or history), newest first (or last added first with order=added), with the totals per year",
+			"One page of a picture wall (weare or history) or of the players' screenshots of maps (maps, one map with map=), newest first (or last added first with order=added), with the totals per year",
 	}),
 	galleryReadLimit,
 	validate("param", galleryParamSchema),

@@ -17,6 +17,7 @@ import { MapHero } from "./map-hero";
 import { MapNumbers } from "./map-numbers";
 import { MapRecords, MapTopPlayers } from "./map-players";
 import { MapRatingPanel } from "./map-rating";
+import { MapScreenshots } from "./map-screenshots";
 import { MapRotation, MapServers } from "./map-servers";
 import { hasPlayStats, heroShots, pickJoinServer } from "./view-model";
 
@@ -117,6 +118,7 @@ export function MapPage({
 			) : (
 				<div className="grid items-start gap-4 md:grid-cols-2">{side}</div>
 			)}
+			<MapScreenshots map={{ name: detail.name, title: detail.title }} />
 			<MapActivity byHour={detail.byHour} daily={detail.daily} />
 			{quiet ? null : (
 				// Columns by the room beside the sidebar, not by the screen.

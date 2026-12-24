@@ -3,10 +3,12 @@
 // their types. Limits, paths and codes are in ./gallery-submissions.
 import { z } from "zod";
 
+import { GALLERY_KEY_RE } from "./gallery";
 import {
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
 	GALLERY_BAN_REASON_MAX,
 	GALLERY_FIRST_YEAR,
+	GALLERY_PLACES,
 	GALLERY_REJECT_NOTE_MAX,
 	GALLERY_REJECT_REASON_IDS,
 	GALLERY_SUBMISSION_STATUSES,
@@ -55,6 +57,7 @@ export const gallerySubmissionStatusSchema = z.enum(
 	GALLERY_SUBMISSION_STATUSES
 );
 export const galleryRejectReasonSchema = z.enum(GALLERY_REJECT_REASON_IDS);
+export const galleryPlaceSchema = z.enum(GALLERY_PLACES);
 
 /** POST body (multipart). */
 export const gallerySubmitFormSchema = z.object({
@@ -66,6 +69,7 @@ export const gallerySubmitFormSchema = z.object({
 	[FIELDS.own]: z.enum(["true", "on"], {
 		message: "Confirm that you took this screenshot yourself",
 	}),
+	[FIELDS.place]: galleryPlaceSchema.default("wall"),
 	[FIELDS.showName]: z
 		.enum(["true", "false"])
 		.optional()
@@ -78,13 +82,15 @@ export const gallerySubmissionSchema = z.object({
 	caption: z.string().nullable(),
 	createdAt: iso,
 	decidedAt: iso.nullable(),
-	/** The picture on the wall once accepted (`GET /api/gallery/weare` id). */
+	/** Its picture's id once accepted (`GET /api/gallery/weare` or `/maps`). */
 	galleryKey: z.string().nullable(),
 	height: z.number().int(),
 	id: z.string(),
 	/** Same-site address of the picture (uploader and staff only). */
 	imageUrl: z.string(),
 	map: z.string().nullable(),
+	/** Where it goes: the We Are Titan wall or the gallery of `map`. */
+	place: galleryPlaceSchema,
 	/** Why it was turned down: the preset's words, then the staff note. */
 	rejectReason: z.string().nullable(),
 	/** The wall names the player under the picture. */
@@ -223,3 +229,20 @@ export const galleryDeleteResultSchema = z.object({ deleted: z.literal(true) });
 
 export const gallerySubmissionIdParamSchema = z.object({ id: objectId });
 export const galleryBanParamSchema = z.object({ userId: objectId });
+
+/** A picture in a map's gallery: its id in `GET /api/gallery/maps`. */
+export const galleryPictureKeyParamSchema = z.object({
+	key: z.string().regex(GALLERY_KEY_RE, "Invalid picture"),
+});
+
+/** PUT and DELETE /admin/map-pictures/:key/thumbnail. */
+export const galleryThumbnailResultSchema = z.object({
+	/** The picture. */
+	id: z.string(),
+	map: z.string(),
+	/** It is its map's thumbnail now. */
+	thumbnail: z.boolean(),
+});
+export type GalleryThumbnailResult = z.infer<
+	typeof galleryThumbnailResultSchema
+>;

@@ -1,4 +1,5 @@
-// The picture walls' rows (GalleryImage): add, hide and the public read.
+// The rows of the picture walls and the maps' galleries (GalleryImage): add,
+// hide and the public read.
 // Files are on R2 (./images-keys.ts); this module only touches the database.
 //   addGalleryImage   one picture (archive import, accepted submission)
 //   hideGalleryImage  staff take a picture off the wall
@@ -8,8 +9,8 @@ import {
 	GALLERY_NAME_MAX,
 	type GalleryPage,
 	type GalleryQuery,
-	type GallerySetId,
-	gallerySetSchema,
+	type GalleryStoredSetId,
+	galleryStoredSetSchema,
 } from "@hype/contracts/gallery";
 import { GalleryImageModel, mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
@@ -17,6 +18,7 @@ import { z } from "zod";
 
 import { withdrawScreenshot } from "../social/moment-events-more";
 import { galleryExtOf, isGalleryKey } from "./images-keys";
+import { dropMapThumbnail } from "./map-thumbnail";
 
 export {
 	GALLERY_CACHE_CONTROL,
@@ -45,7 +47,7 @@ export const addGalleryImageSchema = z.object({
 	key: z.string().refine(isGalleryKey, "Bad key"),
 	map: z.string().trim().max(100).optional(),
 	name: z.string().trim().min(1).max(GALLERY_NAME_MAX),
-	set: gallerySetSchema,
+	set: galleryStoredSetSchema,
 	size: z.number().int().min(0).optional(),
 	source: z.enum(["archive", "submission"]),
 	takenAt: z.coerce.date(),
@@ -86,8 +88,9 @@ export async function addGalleryImage(
 }
 
 /**
- * Takes a picture off its wall (it stays in the database and on R2). False
- * when there is no such picture or it was hidden already.
+ * Takes a picture off its wall or out of its map's gallery (it stays in the
+ * database and on R2). False when there is no such picture or it was hidden
+ * already.
  */
 export async function hideGalleryImage(
 	id: string,
@@ -104,6 +107,9 @@ export async function hideGalleryImage(
 		.lean<{ key: string; set: string } | null>();
 	if (image?.set === "weare") {
 		await withdrawScreenshot(image.key);
+	}
+	if (image?.set === "maps") {
+		await dropMapThumbnail(image.key);
 	}
 	return image !== null;
 }
@@ -148,15 +154,15 @@ interface Summary {
 	years: Record<string, number>;
 }
 
-/** Count, first and last date and pictures per year of a set's wall. */
-async function summarize(set: GallerySetId): Promise<Summary> {
+/** Count, first and last date and pictures per year of what `shown` matches. */
+async function summarize(shown: Record<string, unknown>): Promise<Summary> {
 	const rows = await GalleryImageModel.aggregate<{
 		_id: number;
 		count: number;
 		from: Date;
 		to: Date;
 	}>([
-		{ $match: { hidden: false, set } },
+		{ $match: shown },
 		{
 			$group: {
 				_id: { $year: "$takenAt" },
@@ -183,17 +189,23 @@ const yearRange = (year: number) => ({
 });
 
 /**
- * One page of a wall, newest first, with the set's totals. Hidden pictures
- * are left out. `cursor` continues after the last row of the page before;
+ * One page of a set, newest first, with its totals (`map`: of that map
+ * alone). Hidden pictures are left out. `cursor` continues after the last
+ * row of the page before;
  * `order: "added"` is one page of what was put on the wall last.
  */
 export async function listGallery(
-	set: GallerySetId,
+	set: GalleryStoredSetId,
 	query: GalleryQuery
 ): Promise<GalleryPage> {
 	const byAdded = query.order === "added";
 	const after = byAdded ? null : decodeCursor(query.cursor);
-	const filter: Record<string, unknown> = { hidden: false, set };
+	const shown: Record<string, unknown> = {
+		hidden: false,
+		...(query.map ? { map: query.map.toLowerCase() } : {}),
+		set,
+	};
+	const filter = { ...shown };
 	const and: Record<string, unknown>[] = [];
 	if (query.year) {
 		and.push({ takenAt: yearRange(query.year) });
@@ -215,7 +227,7 @@ export async function listGallery(
 			.sort(byAdded ? { _id: -1 } : { takenAt: -1, _id: -1 })
 			.limit(query.limit + 1)
 			.lean(),
-		summarize(set),
+		summarize(shown),
 	]);
 	const page = rows.slice(0, query.limit);
 	const last = page.at(-1);
@@ -239,6 +251,7 @@ export async function listGallery(
 			id: row.key,
 			...(row.map ? { map: row.map } : {}),
 			name: row.name,
+			...(row.thumbnail ? { thumbnail: true } : {}),
 			width: row.width,
 			...(row.year ? { year: row.year } : {}),
 		})),

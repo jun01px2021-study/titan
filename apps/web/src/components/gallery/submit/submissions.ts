@@ -8,6 +8,7 @@ import {
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
 	GALLERY_SUBMISSION_TYPES,
 	GALLERY_SUBMISSIONS_PATH,
+	type GalleryPlace,
 	galleryYears,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
 } from "@hype/contracts/gallery-submissions";
@@ -41,6 +42,13 @@ export const SCREENSHOT_ACCEPT = GALLERY_SUBMISSION_TYPES.join(",");
 /** The limits the server gives (`GET /status` and `GET /mine`). */
 export type ScreenshotLimits = GallerySubmissionsOpen["limits"];
 
+/** The map whose page a screenshot is sent from: it goes in its gallery. */
+export interface ScreenshotMap {
+	/** BSP name. */
+	name: string;
+	title: string;
+}
+
 /** What a picture must be, as the form lists it. */
 export const screenshotRules = (limits: ScreenshotLimits) => [
 	`JPG, PNG or WebP, up to ${limits.uploadBytes / MB} MB and at least ${limits.minWidth} × ${limits.minHeight}`,
@@ -49,8 +57,8 @@ export const screenshotRules = (limits: ScreenshotLimits) => [
 ];
 
 /**
- * Whether the wall takes screenshots now. Closed while the server has no
- * storage for them: the page then links to Discord only.
+ * Whether the site takes screenshots now. Closed while the server has no
+ * storage for them: the wall then links to Discord only.
  */
 export const submissionsStatusQuery = {
 	queryFn: () =>
@@ -105,7 +113,7 @@ export function pixelProblem(
 		Math.max(width, height) > LIMITS.maxEdge ||
 		width * height > LIMITS.maxPixels
 	) {
-		return `This picture is ${width} × ${height}, which is too large for the wall.`;
+		return `This picture is ${width} × ${height}, which is too large.`;
 	}
 	return null;
 }
@@ -126,6 +134,8 @@ export interface ScreenshotToSend {
 	file: File;
 	/** BSP name, or null when the player named no map. */
 	map: string | null;
+	/** Left out: the wall. "map" is the gallery of `map`. */
+	place?: GalleryPlace;
 	showName: boolean;
 	/** The one year it is from (`galleryYears`). */
 	year: number;
@@ -136,7 +146,7 @@ export interface ScreenshotToSend {
  * is sent again after a failure, so a lost answer never makes two of it.
  */
 export async function sendScreenshot(
-	{ caption, file, map, showName, year }: ScreenshotToSend,
+	{ caption, file, map, place, showName, year }: ScreenshotToSend,
 	key: string = newIdempotencyKey()
 ): Promise<GallerySubmission> {
 	const body = new FormData();
@@ -149,6 +159,9 @@ export async function sendScreenshot(
 	}
 	if (map) {
 		body.set(FIELDS.map, map);
+	}
+	if (place) {
+		body.set(FIELDS.place, place);
 	}
 	const res = await fetchWithTimeout(
 		fetch,

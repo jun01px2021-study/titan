@@ -1,6 +1,6 @@
-// Tells staff that a post for the photo wall waits for them: a card in the
-// staff tickets channel on Discord (../support/discord.ts), the same place as
-// a new ticket. It links to the review page and never carries the picture:
+// Tells staff that a screenshot for the photo wall or a map's gallery waits
+// for them: a card in the staff tickets channel on Discord
+// (../support/discord.ts), the same place as a new ticket. It links to the review page and never carries the picture:
 // nothing a player sent in leaves the site before staff accept it.
 import type { GallerySubmission } from "@hype/contracts/gallery-submissions-schemas";
 
@@ -14,7 +14,8 @@ import {
 export const GALLERY_REVIEW_HREF = "/admin/gallery";
 
 export const submissionAlert = (
-	submission: Pick<GallerySubmission, "map" | "year">,
+	submission: Pick<GallerySubmission, "map" | "year"> &
+		Partial<Pick<GallerySubmission, "place">>,
 	playerName: string
 ): StaffAlert => ({
 	color: DISCORD_COLORS.created,
@@ -23,7 +24,7 @@ export const submissionAlert = (
 		...(submission.map ? [`Map ${submission.map}`] : []),
 	].join(". "),
 	path: GALLERY_REVIEW_HREF,
-	title: `New screenshot for the photo wall from ${playerName}`,
+	title: `New screenshot for ${submission.place === "map" ? "a map's gallery" : "the photo wall"} from ${playerName}`,
 });
 
 /** Call it once the file is kept. Never throws: the post is in either way. */

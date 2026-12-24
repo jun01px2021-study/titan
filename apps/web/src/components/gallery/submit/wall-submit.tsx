@@ -1,84 +1,32 @@
 "use client";
 
-import { GALLERY_SUBMISSION_LIMITS } from "@hype/contracts/gallery-submissions";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { ImageUpIcon } from "lucide-react";
-import dynamic from "next/dynamic";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
-import { type ScreenshotLimits, submissionsStatusQuery } from "./submissions";
-import { MINE_HASH, SUBMIT_HASH, usePageHash } from "./use-page-hash";
-import { useScreenshotDraft } from "./use-screenshot-draft";
+import { submissionsStatusQuery } from "./submissions";
+import { type OpenPanels, SubmitPanels } from "./submit-panels";
 
-/* Most visitors only look at the wall: the forms load when one opens. */
-const SubmitDialog = dynamic(
-	() => import("./submit-dialog").then((m) => m.SubmitDialog),
-	{ ssr: false }
-);
-const MySubmissionsDialog = dynamic(
-	() => import("./my-submissions-dialog").then((m) => m.MySubmissionsDialog),
-	{ ssr: false }
-);
-
-/** True from the first time `on` is, so a closed panel can slide away. */
-function useOnce(on: boolean): boolean {
-	const [seen, setSeen] = useState(on);
-	if (on && !seen) {
-		setSeen(true);
-	}
-	return on || seen;
-}
-
-function Panels({ limits }: { limits: ScreenshotLimits | null }) {
-	const { close, hash, open } = usePageHash();
+function Buttons({ canSubmit, openMine, openSubmit }: OpenPanels) {
 	const { data: me } = useMe();
-	const canSubmit = limits !== null;
-	// Closed: no form opens, the draft only waits with the contract's limits.
-	const rules = limits ?? GALLERY_SUBMISSION_LIMITS;
-	const form = useScreenshotDraft(rules);
-	const submitting = canSubmit && hash === SUBMIT_HASH;
-	const listing = hash === MINE_HASH && (canSubmit || !!me);
-	const submitSeen = useOnce(submitting);
-	const listSeen = useOnce(listing);
+	if (!canSubmit) {
+		return null;
+	}
 	return (
-		<>
-			{canSubmit ? (
-				<div className="flex flex-wrap gap-2 pt-2">
-					<Button onClick={() => open(SUBMIT_HASH)} type="button">
-						<ImageUpIcon aria-hidden />
-						Send a screenshot
-					</Button>
-					{me ? (
-						<Button
-							onClick={() => open(MINE_HASH)}
-							type="button"
-							variant="secondary"
-						>
-							My submissions
-						</Button>
-					) : null}
-				</div>
+		<div className="flex flex-wrap gap-2 pt-2">
+			<Button onClick={openSubmit} type="button">
+				<ImageUpIcon aria-hidden />
+				Send a screenshot
+			</Button>
+			{me ? (
+				<Button onClick={openMine} type="button" variant="secondary">
+					My submissions
+				</Button>
 			) : null}
-			{submitSeen ? (
-				<SubmitDialog
-					form={form}
-					limits={rules}
-					onClose={close}
-					onSent={() => open(MINE_HASH)}
-					open={submitting}
-				/>
-			) : null}
-			{listSeen ? (
-				<MySubmissionsDialog
-					onClose={close}
-					onSubmit={canSubmit ? () => open(SUBMIT_HASH) : undefined}
-					open={listing}
-				/>
-			) : null}
-		</>
+		</div>
 	);
 }
 
@@ -107,7 +55,9 @@ export function WallSubmit({ discordHref }: { discordHref: string }) {
 				</p>
 			)}
 			<Suspense fallback={null}>
-				<Panels limits={limits} />
+				<SubmitPanels limits={limits}>
+					{(panels) => <Buttons {...panels} />}
+				</SubmitPanels>
 			</Suspense>
 		</>
 	);

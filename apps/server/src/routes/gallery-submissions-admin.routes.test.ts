@@ -76,6 +76,8 @@ describe("who may review", () => {
 			["GET", "/admin/bans"],
 			["PUT", `/admin/bans/${stranger.id}`, { reason: "spam" }],
 			["DELETE", `/admin/bans/${stranger.id}`],
+			["PUT", "/admin/map-pictures/0a1b2c3d4e5f/thumbnail"],
+			["DELETE", "/admin/map-pictures/0a1b2c3d4e5f/thumbnail"],
 		];
 		for (const [method, path, json] of tries) {
 			for (const user of [owner, stranger]) {
