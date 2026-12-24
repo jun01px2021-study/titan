@@ -17,8 +17,9 @@ import { Flag } from "@/components/core/flag";
 import { OpenSection } from "@/components/core/open-section";
 import { AwayMark } from "@/components/core/presence-dot";
 import { PlayerMarks } from "@/components/social/player-marks";
+import { RoleMarks } from "@/components/social/role-mark";
 
-import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 import { countryCode, slotsLabel, slotsText } from "./channel-identity";
 
 /*
@@ -34,7 +35,7 @@ function MemberRow({ member }: { member: ChatAuthor }) {
 				<AuthorAvatar author={member} size="sm" />
 			</span>
 			<AuthorName author={member} className="min-w-0 truncate text-sm" />
-			<RoleBadge badge={member.badge} />
+			<RoleMarks player={member} />
 			<LevelPill author={member} />
 			<PlayerMarks player={member} />
 			{member.away ? <AwayMark /> : null}

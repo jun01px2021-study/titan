@@ -12,9 +12,9 @@ import type { TfClass } from "@hype/tf-stage";
 import { UserAvatar } from "@/components/core/user-chip";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
-import { RoleBadge } from "@/components/social/author";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { RoleMarks } from "@/components/social/role-mark";
 import { usePlayStreak } from "@/components/streaks/play-streaks";
 import { StreakChip } from "@/components/streaks/streak-fire";
 import { classTitle } from "@/components/tf2/classes";
@@ -138,7 +138,7 @@ export function GuestCard({
 					>
 						{name}
 					</PlayerName>
-					<RoleBadge badge={player?.badge ?? null} />
+					<RoleMarks player={player} />
 					{player ? <PlayerMarks player={player} /> : null}
 				</div>
 				<div className="thx-name-line thx-name-line--low">

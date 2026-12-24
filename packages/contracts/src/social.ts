@@ -266,8 +266,9 @@ export interface PlayStreaks {
 export interface LevelTags {
 	/**
 	 * Career level by SteamID64, with the rebirth count of players who have one,
-	 * and the staff or Titan+ badge (#1502), Contributor mark and guild tag of
-	 * those who have them (#766), and the flair of those who wear any (#1604).
+	 * and the staff or Titan+ badge (#1502; `plus` with a staff badge: both),
+	 * Contributor mark and guild tag of those who have them (#766), and the
+	 * flair of those who wear any (#1604).
 	 * A player without a profile is not in it.
 	 */
 	levels: Record<

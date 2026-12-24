@@ -119,13 +119,24 @@ declare module "@hype/site/components/social/profile-hover" {
 }
 
 declare module "@hype/site/components/social/role-mark" {
-	import type { RoleMarkKind } from "@hype/contracts/role-marks";
+	import type { RoleMarkKind, StaffBadge } from "@hype/contracts/role-marks";
 	import type { ComponentType } from "react";
+
+	type MarkBadge = StaffBadge | { kind: StaffBadge };
+
+	interface RoleMarkPlayer {
+		badge?: MarkBadge | null;
+		plus?: boolean;
+	}
 
 	export const RoleMark: ComponentType<{
 		className?: string;
 		kind: RoleMarkKind;
 		label?: string;
+	}>;
+	export const RoleMarks: ComponentType<{
+		className?: string;
+		player: RoleMarkPlayer | null | undefined;
 	}>;
 }
 

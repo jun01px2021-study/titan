@@ -5,9 +5,9 @@ import {
 	ROLE_MARKS,
 	type RoleMarkKind,
 	roleMarkChatColor,
-	roleMarkFor,
 	roleMarkOf,
 	roleMarksFor,
+	roleMarksOf,
 	staffBadgeLabel,
 } from "./role-marks";
 
@@ -36,19 +36,22 @@ describe("role marks", () => {
 		expect(staffBadgeLabel("plus")).toBe("Titan+");
 	});
 
-	test("an account shows its staff role before Titan+", () => {
-		expect(roleMarkFor("root", true)).toBe("admin");
-		expect(roleMarkFor("mod", true)).toBe("mod");
-		expect(roleMarkFor("user", true)).toBe("plus");
-		expect(roleMarkFor("user", false)).toBeNull();
-		expect(roleMarkFor(null, false)).toBeNull();
-	});
-
 	test("an account's own menu shows every mark: the star, then the heart", () => {
 		expect(roleMarksFor("root", true)).toEqual(["admin", "plus"]);
 		expect(roleMarksFor("mod", false)).toEqual(["mod"]);
 		expect(roleMarksFor("user", true)).toEqual(["plus"]);
 		expect(roleMarksFor("user", false)).toEqual([]);
+		expect(roleMarksFor(null, false)).toEqual([]);
+	});
+
+	test("another player's name shows the same set from its badge (#1502)", () => {
+		expect(roleMarksOf("root", true)).toEqual(["admin", "plus"]);
+		expect(roleMarksOf("mod", true)).toEqual(["mod", "plus"]);
+		expect(roleMarksOf("admin")).toEqual(["admin"]);
+		// One heart, also when the answer says both.
+		expect(roleMarksOf("plus", true)).toEqual(["plus"]);
+		expect(roleMarksOf(null, true)).toEqual([]);
+		expect(roleMarksOf(undefined)).toEqual([]);
 	});
 
 	test("no mark is called Chief Admin", () => {

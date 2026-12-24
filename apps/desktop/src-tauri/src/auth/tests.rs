@@ -145,6 +145,24 @@ fn the_account_carries_its_worn_flair() {
 }
 
 #[test]
+fn the_account_carries_its_marks() {
+    let me = |marks: &str| -> serde_json::Value {
+        let body = format!(r#"{{"user":{{"id":"u1","name":"Scout","image":null,"role":"admin","steamId":null}}{marks}}}"#);
+        let account: Account = serde_json::from_str(&body).expect("API body parses");
+        serde_json::to_value(&account).expect("serialize")
+    };
+    let marked = me(
+        r#","contributor":{"repos":[{"commits":3,"repo":"titantf/titan"}]},"profile":{"name":"Scout","plusUntil":"2099-01-01T00:00:00.000Z"}"#,
+    );
+    assert_eq!(marked["contributor"]["repos"][0]["commits"], 3);
+    assert_eq!(marked["profile"]["plusUntil"], "2099-01-01T00:00:00.000Z");
+
+    assert!(me(r#","contributor":null,"profile":{"plusUntil":null}"#)["profile"]["plusUntil"].is_null());
+    let older = me("");
+    assert!(older.get("contributor").is_none() && older.get("profile").is_none());
+}
+
+#[test]
 fn staff_keep_their_role_behind_the_second_step() {
     let me = |two_step: &str| -> Account {
         let body = format!(r#"{{"user":{{"id":"u1","name":"Scout","image":null,"role":"user","steamId":null}}{two_step}}}"#);

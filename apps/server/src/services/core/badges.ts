@@ -108,3 +108,14 @@ export function userBadge(
 			: isPlusActive(plus, opts.now ?? Date.now());
 	return active ? "plus" : null;
 }
+
+/**
+ * `plus` for a name that shows a staff badge (#1502): the badge says only the
+ * role, so Titan+ of their own goes beside it. Nothing for everyone else; the
+ * badge itself says it, and undercover staff look like any player.
+ */
+export const plusBeside = (
+	badge: UserBadge | null | undefined,
+	ownPlus: boolean
+): { plus?: true } =>
+	badge && badge !== "plus" && ownPlus ? { plus: true } : {};

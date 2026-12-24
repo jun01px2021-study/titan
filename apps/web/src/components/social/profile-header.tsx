@@ -30,7 +30,7 @@ import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-la
 import { DiscordIcon, GitHubIcon } from "@/components/site/brand-icons";
 import { Prose } from "@/components/site/prose";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
-import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import { AuthorAvatar } from "@/components/social/author";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import {
 	ContributorLevelChip,
@@ -47,6 +47,7 @@ import {
 	RoleLevelChips,
 	roleLevelsOf,
 } from "@/components/social/role-level-chip";
+import { RoleMarks } from "@/components/social/role-mark";
 import type {
 	PrivateProfile,
 	ProfileLinks,
@@ -304,7 +305,7 @@ export function ProfileHeader({
 							>
 								{user.name}
 							</PlayerName>
-							<RoleBadge badge={user.badge} />
+							<RoleMarks player={user} />
 							<ContributorBadge contributor={view?.contributor} />
 							<SeasonRankBadgesLazy steamId={user.steamId} />
 							<StreakChip author={user} days={streak} />

@@ -185,6 +185,15 @@ describe("the launcher's view of packages/site", () => {
 		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
 	});
 
+	test("a name's set of role marks is the one declared (#1502)", () => {
+		const mark = site("components/social/role-mark.tsx");
+		expect(mark).toContain(
+			"export function RoleMarks({\n\tclassName,\n\tplayer,\n}"
+		);
+		expect(membersOf(mark, "RoleMarkPlayer")).toEqual(["badge", "plus"]);
+		expect(membersOf(declared, "RoleMarkPlayer")).toEqual(["badge", "plus"]);
+	});
+
 	test("the HUD builder's parts are the ones declared (#584)", () => {
 		const builder = site("components/tf2/hud/hud-builder.tsx");
 		for (const name of [

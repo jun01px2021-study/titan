@@ -147,7 +147,7 @@ function Version({
 					<span className="font-semibold">Unknown player</span>
 				)}
 				{version.moderator ? (
-					<Badge variant="secondary">Moderator</Badge>
+					<Badge variant="secondary">Staff edit</Badge>
 				) : null}
 				{version.quick ? <Badge variant="outline">Quick fix</Badge> : null}
 				<span className="ml-auto text-muted-foreground text-xs">

@@ -8,6 +8,7 @@ import { GameServerModel, type mongoose, ProfileModel } from "@hype/db";
 
 import { hitMongo } from "../../lib/rate-limit";
 import { logEvent } from "../../lib/request-log";
+import { plusBeside } from "../core/badges";
 import { lookupMentions } from "../core/mention-links";
 import { webOnlineFilter } from "../core/presence";
 import {
@@ -421,6 +422,7 @@ function siteLook(card: UserCard | undefined): Partial<ChatMention> {
 	return {
 		...(badge ? { badge } : {}),
 		...(HEX_COLOR_RE.test(nameColor) ? { nameColor } : {}),
+		...plusBeside(badge, card.plus),
 		...(card.tags ? { tags: card.tags } : {}),
 	};
 }

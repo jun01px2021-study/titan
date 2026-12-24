@@ -1,6 +1,6 @@
 // Edit history (#908) on a desktop and a phone: "Edited" on a post, a comment,
 // a forum thread and a forum reply opens every version with the changed words
-// marked, a staff edit carries the "Moderator" badge and is in the staff log,
+// marked, a staff edit carries the "Staff edit" badge and is in the staff log,
 // a fix within two minutes shows nothing, and the history of a deleted post is
 // for staff only.
 import { expect, type Locator, test } from "@playwright/test";
@@ -195,7 +195,7 @@ test("edits of a post, a comment, a thread and a reply show their history (#908)
 				await expect(versions.last()).toContainText(
 					text(item.title, "eight", run)
 				);
-				await expect(dialog.getByText("Moderator")).toHaveCount(0);
+				await expect(dialog.getByText("Staff edit")).toHaveCount(0);
 				await expectPlace(dialog, width);
 				await screen.shoot(`history-${item.name}`);
 			});
@@ -240,10 +240,10 @@ test("edits of a post, a comment, a thread and a reply show their history (#908)
 				await expectChange(versions.first(), "nine", "ten", boss.user.name);
 				const badge = { exact: true };
 				await expect(
-					versions.first().getByText("Moderator", badge)
+					versions.first().getByText("Staff edit", badge)
 				).toBeVisible();
 				// Only on the staff edit, not on the author's own.
-				await expect(dialog.getByText("Moderator", badge)).toHaveCount(1);
+				await expect(dialog.getByText("Staff edit", badge)).toHaveCount(1);
 				await screen.shoot(`history-moderator-${item.name}`);
 			}
 			await page.context().close();

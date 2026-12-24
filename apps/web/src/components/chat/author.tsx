@@ -1,12 +1,10 @@
-import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
+import type { ChatAuthor } from "@hype/contracts/chat";
 import { isDiscordAuthor } from "@hype/contracts/chat-discord";
-import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { RoleMark } from "@/components/social/role-mark";
 
 /** Public profile URL of a player (social package route). */
 export const profileHref = (steamId: string) => `/u/${steamId}`;
@@ -26,11 +24,6 @@ export function AuthorAvatar({
 		? { ...author, flair: null, steamId: null }
 		: author;
 	return <PlayerPicture className={className} player={player} size={size} />;
-}
-
-/** Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. */
-export function RoleBadge({ badge }: { badge: ChatBadge }) {
-	return badge ? <RoleMark kind={roleMarkOf(badge)} /> : null;
 }
 
 /** The author's career level: our own badge with the number beside it. */

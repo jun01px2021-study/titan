@@ -14,9 +14,10 @@ import type { ComponentProps } from "react";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { RoleMarks } from "@/components/social/role-mark";
 import { formatDateTime } from "@/lib/format";
 
-import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 import {
 	type BubblePosition,
 	type BubbleSide,
@@ -83,7 +84,7 @@ function NameRow({
 					className="font-semibold max-sm:min-w-0 max-sm:truncate"
 				/>
 				{isDiscordAuthor(author.steamId) ? null : <LevelPill author={author} />}
-				<RoleBadge badge={author.badge} />
+				<RoleMarks player={author} />
 				<PlayerMarks player={author} />
 			</span>
 			{origin ? (

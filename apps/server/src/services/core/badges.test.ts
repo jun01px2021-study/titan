@@ -6,7 +6,13 @@ import { describe, expect, test } from "bun:test";
 import { badgeFor as chatBadge, emoteLimitFor } from "../chat/format";
 import { badgeFor as forumBadge } from "../forum/authors";
 import { toAuthorSummary } from "../social/authors";
-import { hasPlus, isPlusActive, MASTER_STEAM_ID, userBadge } from "./badges";
+import {
+	hasPlus,
+	isPlusActive,
+	MASTER_STEAM_ID,
+	plusBeside,
+	userBadge,
+} from "./badges";
 import { isPlus as accountPlus } from "./settings";
 import { userBadge as cardBadge } from "./user-cards";
 
@@ -50,6 +56,15 @@ const SURFACES: Record<string, Surface> = {
 		return [summary.plus, summary.badge?.kind ?? null];
 	},
 };
+
+test("Titan+ is told only beside a staff badge (#1502)", () => {
+	expect(plusBeside("root", true)).toEqual({ plus: true });
+	expect(plusBeside("mod", true)).toEqual({ plus: true });
+	expect(plusBeside("mod", false)).toEqual({});
+	expect(plusBeside("plus", true)).toEqual({});
+	// Chat hides the owner's badge: nothing may give them away.
+	expect(plusBeside(null, true)).toEqual({});
+});
 
 const EXPECTED: Record<string, Record<string, unknown>> = {
 	account: {

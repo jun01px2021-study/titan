@@ -27,14 +27,14 @@ export type Part =
 	| { emote: string; text: string }
 	| ({ steamId: string; text: string } & Pick<
 			ChatMention,
-			"badge" | "nameColor" | "tags"
+			"badge" | "nameColor" | "plus" | "tags"
 	  >)
 	| { text: string };
 
 /**
  * Splits a message into text, emote and player parts: a player it mentions
  * (`mentions`, from the API, titantf/titan#1568) is their name now with the
- * look it has (role mark, colour, name tags; only what they wear).
+ * look it has (role marks, colour, name tags; only what they wear).
  * The API's emote map is keyed by the lowercased name without colons
  * (`:Happy:` uses `happy`), as the website reads it. Unknown tokens, and
  * emotes whose image the launcher may not load (lib/images.ts), stay text.
@@ -54,6 +54,7 @@ const mentionPart = ({
 	badge,
 	name,
 	nameColor,
+	plus,
 	steamId,
 	tags,
 }: ChatMention): Part => ({
@@ -61,6 +62,7 @@ const mentionPart = ({
 	text: name,
 	...(badge ? { badge } : {}),
 	...(nameColor ? { nameColor } : {}),
+	...(plus ? { plus } : {}),
 	...(tags ? { tags } : {}),
 });
 

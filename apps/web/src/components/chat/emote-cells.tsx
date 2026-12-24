@@ -6,9 +6,10 @@ import { Num } from "@/components/core/num";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerMarks } from "@/components/social/player-marks";
+import { RoleMarks } from "@/components/social/role-mark";
 import { formatDateTime } from "@/lib/format";
 
-import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 import { EmoteImage } from "./emote-text";
 
 export function When({ iso }: { iso: string }) {
@@ -55,7 +56,7 @@ export function Submitter({ emote }: { emote: EmoteItem }) {
 		<span className="flex items-center gap-2">
 			<AuthorAvatar author={emote.creator} size="sm" />
 			<AuthorName author={emote.creator} className="truncate" />
-			<RoleBadge badge={emote.creator.badge} />
+			<RoleMarks player={emote.creator} />
 			<LevelPill author={emote.creator} />
 			<PlayerMarks player={emote.creator} />
 		</span>

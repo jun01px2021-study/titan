@@ -1,25 +1,11 @@
 "use client";
 
-import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerMarks } from "@/components/social/player-marks";
-import { RoleMark } from "@/components/social/role-mark";
+import { RoleMarks } from "@/components/social/role-mark";
 import { type LevelTag, usePlayerLevel } from "./player-levels";
-
-/** The staff or Titan+ symbol of what was read; nothing for other players. */
-function RoleSymbol({
-	className,
-	tag,
-}: {
-	className?: string;
-	tag: LevelTag | null | undefined;
-}) {
-	return tag?.badge ? (
-		<RoleMark className={className} kind={roleMarkOf(tag.badge)} />
-	) : null;
-}
 
 /**
  * Which marks stand beside the name (#766): true for the Contributor mark and
@@ -41,7 +27,7 @@ export function ReadMarks({ marks, tag }: { marks: Marks; tag: LevelTag }) {
 }
 
 /**
- * Only the staff or Titan+ symbol beside a name (#1502), for a row that shows
+ * Only the staff and Titan+ symbols beside a name (#1502), for a row that shows
  * the level elsewhere, and with `marks` the Contributor mark and the guild tag
  * after it. Read by `steamId` with the levels of the other rows.
  */
@@ -55,8 +41,11 @@ export function PlayerRole({
 	steamId?: string | null;
 }) {
 	const tag = usePlayerLevel(steamId);
-	if (!(marks && (tag?.contributor || tag?.guild))) {
-		return <RoleSymbol className={className} tag={tag} />;
+	if (!tag) {
+		return null;
+	}
+	if (!(tag.badge || (marks && (tag.contributor || tag.guild)))) {
+		return null;
 	}
 	return (
 		<span
@@ -65,8 +54,8 @@ export function PlayerRole({
 				className
 			)}
 		>
-			<RoleSymbol tag={tag} />
-			<ReadMarks marks={marks} tag={tag} />
+			<RoleMarks player={tag} />
+			{marks ? <ReadMarks marks={marks} tag={tag} /> : null}
 		</span>
 	);
 }
@@ -77,15 +66,15 @@ export function PlayerRole({
  * `steamId`, together with the levels of the other rows (player-levels.ts).
  * A player with no level to show gets nothing.
  *
- * The staff or Titan+ symbol comes before it (#1502), read with the levels;
- * `symbol` is false for a row that draws it from its own data.
+ * The staff and Titan+ symbols come before it (#1502), read with the levels;
+ * `symbol` is false for a row that draws them from its own data.
  *
  * The Contributor mark and the guild tag come after it (#766), read with the
  * levels, so a list never fetches them itself. `marks` picks which (see
  * `Marks`); false is for a row that draws them from its own data.
  *
  * `brief` is for a row about something else (a notification, #1662): only the
- * role symbol and the level, no other mark.
+ * role symbols and the level, no other mark.
  *
  * It never shrinks: the name beside it is what gets cut with "…" on a phone.
  */
@@ -133,13 +122,13 @@ export function PlayerLevel({
 		<span
 			className={cn("inline-flex shrink-0 items-center gap-1.5", className)}
 		>
-			{symbol ? <RoleSymbol tag={read} /> : null}
+			{symbol ? <RoleMarks player={read} /> : null}
 			{chip}
 			{read && !brief ? <ReadMarks marks={marks} tag={read} /> : null}
 		</span>
 	) : (
 		<>
-			{symbol ? <RoleSymbol tag={read} /> : null}
+			{symbol ? <RoleMarks player={read} /> : null}
 			{chip}
 		</>
 	);

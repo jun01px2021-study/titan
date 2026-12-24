@@ -11,17 +11,13 @@ import {
 } from "@hype/ui/components/table";
 import { HeartIcon } from "lucide-react";
 
-import {
-	AuthorAvatar,
-	AuthorName,
-	LevelPill,
-	RoleBadge,
-} from "@/components/chat/author";
+import { AuthorAvatar, AuthorName, LevelPill } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useEndless } from "@/components/site/use-endless";
 import { PlayerMarks } from "@/components/social/player-marks";
+import { RoleMarks } from "@/components/social/role-mark";
 import { togetherLabel } from "@/components/stats/format";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { listHref } from "@/lib/search-query";
@@ -67,12 +63,12 @@ function CouplesTable({ items }: { items: Couple[] }) {
 										</div>
 										<span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
 											<AuthorName author={a} />
-											<RoleBadge badge={a.badge} />
+											<RoleMarks player={a} />
 											<LevelPill author={a} />
 											<PlayerMarks player={a} />
 											<span className="text-muted-foreground">&</span>
 											<AuthorName author={b} />
-											<RoleBadge badge={b.badge} />
+											<RoleMarks player={b} />
 											<LevelPill author={b} />
 											<PlayerMarks player={b} />
 										</span>

@@ -33,6 +33,7 @@ export const levelRoutes = new Hono<AppEnv>().get(
 					flair: flairLoadoutSchema.optional(),
 					guild: guildTagRefSchema.optional(),
 					level: z.number(),
+					plus: z.boolean().optional(),
 					rebirths: z.number().optional(),
 				})
 			),

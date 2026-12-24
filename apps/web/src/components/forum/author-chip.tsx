@@ -1,4 +1,3 @@
-import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -8,19 +7,14 @@ import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { RoleMark } from "@/components/social/role-mark";
-import type { ForumAuthor, ForumBadge } from "./types";
+import { RoleMarks } from "@/components/social/role-mark";
+import type { ForumAuthor } from "./types";
 
 const HEX_RE = /^[0-9a-f]{3,8}$/i;
 
 /** Safe CSS colour from a legacy hex value (without '#'). */
 export const hexColor = (hex: string | null | undefined) =>
 	hex && HEX_RE.test(hex) ? `#${hex}` : undefined;
-
-/** Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. */
-export function RoleBadge({ badge }: { badge: ForumBadge | null }) {
-	return badge ? <RoleMark kind={roleMarkOf(badge)} /> : null;
-}
 
 export const profileHref = (author: Pick<ForumAuthor, "steamId" | "id">) =>
 	`/profiles/${author.steamId || author.id}` as Route;
@@ -88,7 +82,7 @@ export function AuthorChip({
 					{author.name}
 				</PlayerName>
 			</span>
-			<RoleBadge badge={author.badge} />
+			<RoleMarks player={author} />
 			<PlayerLevel marks={false} steamId={author.steamId} symbol={false} />
 		</AuthorLink>
 	);

@@ -5,6 +5,8 @@ import {
 	ROLE_MARKS,
 	type RoleMarkKind,
 	type RoleMarkShape,
+	roleMarksOf,
+	type StaffBadge,
 } from "@hype/contracts/role-marks";
 import {
 	Tooltip,
@@ -166,4 +168,32 @@ export function RoleMark({
 			<TooltipContent>{text}</TooltipContent>
 		</Tooltip>
 	);
+}
+
+/** The badge as the APIs send it: the role, or the role with its label. */
+type MarkBadge = StaffBadge | { kind: StaffBadge };
+
+interface RoleMarkPlayer {
+	badge?: MarkBadge | null;
+	/** Titan+ of their own: the heart beside a staff star. */
+	plus?: boolean;
+}
+
+/**
+ * Every role mark beside a player's name (#1502): the staff star, then the
+ * Titan+ heart. PlayerMarks draws the Contributor diamond and the guild tag
+ * after them. The one place a name takes its role marks from.
+ */
+export function RoleMarks({
+	className,
+	player,
+}: {
+	className?: string;
+	player: RoleMarkPlayer | null | undefined;
+}) {
+	const badge = player?.badge;
+	return roleMarksOf(
+		typeof badge === "object" ? badge?.kind : badge,
+		player?.plus
+	).map((kind) => <RoleMark className={className} key={kind} kind={kind} />);
 }

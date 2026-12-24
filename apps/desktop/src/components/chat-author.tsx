@@ -1,9 +1,7 @@
-import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
+import type { ChatAuthor } from "@hype/contracts/chat";
 import { isDiscordAuthor } from "@hype/contracts/chat-discord";
-import { roleMarkOf } from "@hype/contracts/role-marks";
 import { PlayerPicture } from "@hype/site/components/player/player-picture";
 import { PlayerLink } from "@hype/site/components/social/profile-hover";
-import { RoleMark } from "@hype/site/components/social/role-mark";
 import { AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "cn";
 import type { CSSProperties } from "react";
@@ -15,8 +13,8 @@ import { classLook } from "../lib/web-assets";
 
 // The author pieces of the website's chat (apps/web/src/components/chat/
 // author.tsx) for the launcher: the website's own player picture (hat, frame,
-// backdrop and streak fire, #1604), the name in the player's colour linking
-// to their profile on titan.tf, and the website's own role mark.
+// backdrop and streak fire, #1604) and the name in the player's colour linking
+// to their profile on titan.tf.
 
 /** Whose picture it is. No `flair` (an older server): read by `steamId`. */
 type PictureAuthor = Pick<ChatAuthor, "avatar" | "flair" | "name"> & {
@@ -67,14 +65,6 @@ export function AuthorAvatar({
 			}}
 		/>
 	);
-}
-
-/**
- * Staff / Titan+ mark (#767): the website's role symbol, with the role's name
- * in the tooltip. The owner wears Admin's mark and name.
- */
-export function RoleBadge({ badge }: { badge: ChatBadge }) {
-	return badge ? <RoleMark kind={roleMarkOf(badge)} /> : null;
 }
 
 /** Opens a player's titan.tf profile. */

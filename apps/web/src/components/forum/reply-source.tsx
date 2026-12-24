@@ -27,7 +27,7 @@ export function replyAuthor({ badge, ...author }: ForumAuthor): AuthorSummary {
 		badge: badge ? { kind: badge, label: BADGE_LABEL[badge] } : null,
 		legacyId: null,
 		level: 0,
-		plus: badge === "plus",
+		plus: badge === "plus" || Boolean(author.plus),
 		role: badge && badge !== "plus" ? badge : "user",
 		username: null,
 	};

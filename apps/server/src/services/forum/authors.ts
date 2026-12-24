@@ -1,5 +1,6 @@
 import type { ForumAuthor, ForumBadge } from "@hype/contracts/forum";
 import { ForumCommentModel, ForumThreadModel } from "@hype/db";
+import { plusBeside } from "../core/badges";
 import {
 	loadUserCards,
 	USER_BADGE_LABELS,
@@ -61,6 +62,7 @@ export async function loadAuthors(
 						id: key,
 						name: card.name,
 						nameColor: card.nameColor,
+						...plusBeside(card.badge, card.plus),
 						steamId: card.steamId,
 						tags: card.tags,
 						title: card.title,

@@ -71,6 +71,7 @@ export const createMockMe = (scenarios: ReadonlySet<string>): Account => ({
 		? { address: "203.0.113.10:27015", country: "SG", server: "Titan SEA #1" }
 		: null,
 	plus: true,
+	profile: { plusUntil: "2099-01-01T00:00:00.000Z" },
 	unreadNotifications: 3,
 	user: {
 		id: "u1",

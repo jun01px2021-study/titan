@@ -1,5 +1,3 @@
-import { roleMarkFor } from "@hype/contracts/role-marks";
-import { RoleMark } from "@hype/site/components/social/role-mark";
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import {
 	DropdownMenu,
@@ -18,7 +16,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { accountRole } from "../lib/account-role";
 import { formatNumber } from "../lib/format";
 import { setCustomising } from "../lib/nav-layout-store";
 import { keys, useCommand } from "../lib/queries";
@@ -29,6 +26,7 @@ import { useNavPlaces } from "../lib/use-nav-places";
 import { BalanceTiles } from "./balance-tiles";
 import { AuthorAvatar, authorOf } from "./chat-author";
 import { LevelChip } from "./level-chip";
+import { MyMarks } from "./my-marks";
 import { ThemeMenuPill, ThemePill } from "./theme-choice";
 
 // The website's account row and menu (apps/web/src/components/site/
@@ -57,12 +55,6 @@ interface MenuPage {
 	open: () => void;
 }
 
-/** Your role's symbol beside your name, its name in the tooltip (#1502). */
-function MyMark({ me }: { me: Account }) {
-	const kind = roleMarkFor(accountRole(me), me.plus);
-	return kind ? <RoleMark kind={kind} /> : null;
-}
-
 function Face({ me, rail = false }: { me: Account; rail?: boolean }) {
 	return (
 		<>
@@ -77,7 +69,7 @@ function Face({ me, rail = false }: { me: Account; rail?: boolean }) {
 						<span className="sr-only">Account menu for </span>
 						{me.user.name}
 					</span>
-					<MyMark me={me} />
+					<MyMarks me={me} />
 				</span>
 				<span className="block truncate text-muted-foreground text-xs leading-4">
 					Level {formatNumber(me.level)}
@@ -97,7 +89,7 @@ function Head({ me }: { me: Account }) {
 						<span className="truncate font-bold text-sm leading-5">
 							{me.user.name}
 						</span>
-						<MyMark me={me} />
+						<MyMarks me={me} />
 					</div>
 					<LevelChip className="mt-1" level={me.level} long />
 				</div>

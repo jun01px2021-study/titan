@@ -13,9 +13,10 @@ import type { ReactNode } from "react";
 import { MessageText } from "@/components/chat/message-text";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import { AuthorAvatar } from "@/components/social/author";
 import { AuthorLevel } from "@/components/social/author-level";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { RoleMarks } from "@/components/social/role-mark";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { AuthorSummary } from "@/components/social/types";
 
@@ -58,7 +59,7 @@ function SenderName({ sender }: { sender: AuthorSummary | null }) {
 							{sender.name}
 						</PlayerName>
 					</PlayerLink>
-					<RoleBadge badge={sender.badge} />
+					<RoleMarks player={sender} />
 					<AuthorLevel author={sender} show />
 				</>
 			) : (

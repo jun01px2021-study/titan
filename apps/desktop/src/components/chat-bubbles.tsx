@@ -8,6 +8,7 @@ import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { NameTagText } from "@hype/site/components/name-tags/tagged-name";
 import { PlayerMarks } from "@hype/site/components/social/player-marks";
 import { PlayerLink } from "@hype/site/components/social/profile-hover";
+import { RoleMarks } from "@hype/site/components/social/role-mark";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
 import { Trash2Icon } from "lucide-react";
@@ -24,12 +25,7 @@ import type { FailedMessage } from "../lib/chat-store";
 import { chatMenuItems } from "../lib/element-menus";
 import { copyText } from "../lib/menu-target";
 import { formatDateTime, relativeTime, useTimeZone } from "../lib/time";
-import {
-	AuthorAvatar,
-	AuthorName,
-	openProfile,
-	RoleBadge,
-} from "./chat-author";
+import { AuthorAvatar, AuthorName, openProfile } from "./chat-author";
 import { useContextMenu } from "./context-menu";
 import { LevelChip } from "./level-chip";
 
@@ -81,7 +77,7 @@ const CORNERS: Record<"own" | "other", Record<BubblePosition, string>> = {
 };
 
 /**
- * A mentioned player (titantf/titan#1568), as the website's pill: role mark,
+ * A mentioned player (titantf/titan#1568), as the website's pill: role marks,
  * name tags and the name in its colour. On the player's own bubble all of it
  * takes the colour of the text.
  */
@@ -109,7 +105,9 @@ function MentionPill({
 		>
 			{badge && !own ? (
 				<>
-					<RoleBadge badge={badge} />{" "}
+					<span className="inline-flex gap-0.5">
+						<RoleMarks player={part} />
+					</span>{" "}
 				</>
 			) : null}
 			{tags?.front ? <>{tag(tags.front)} </> : null}
@@ -179,7 +177,7 @@ function NameRow({
 			{isDiscordAuthor(author.steamId) ? null : (
 				<LevelChip level={author.level} />
 			)}
-			<RoleBadge badge={author.badge} />
+			<RoleMarks player={author} />
 			<PlayerMarks player={author} />
 			{origin ? (
 				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">

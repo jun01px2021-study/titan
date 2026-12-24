@@ -65,6 +65,20 @@ test.describe("role marks", () => {
 	}
 });
 
+test("your own row shows every mark you have (#1502)", async ({ page }) => {
+	await open(page, "home", ["signed-in", "staff", "no-auto-update"]);
+	const row = page.getByRole("button", { name: /^Account menu for /u });
+	await expect(row.locator("[data-role-mark]")).toHaveCount(2);
+	await expect(row.locator("[data-role-mark]").nth(0)).toHaveAttribute(
+		"data-role-mark",
+		"mod"
+	);
+	await expect(row.locator("[data-role-mark]").nth(1)).toHaveAttribute(
+		"data-role-mark",
+		"plus"
+	);
+});
+
 test.describe("on a touch screen", () => {
 	test.use({ hasTouch: true });
 

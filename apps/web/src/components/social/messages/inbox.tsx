@@ -11,7 +11,8 @@ import type { ReactNode, Ref } from "react";
 import { PlayerName } from "@/components/flair/player-name";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryView } from "@/components/site/query-state";
-import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import { AuthorAvatar } from "@/components/social/author";
+import { RoleMarks } from "@/components/social/role-mark";
 
 import { ChatRow, LastMessage } from "./chat-row";
 import { GroupChats } from "./groups/group-chats";
@@ -34,7 +35,7 @@ function PlayerRow({
 			at={last.at}
 			avatar={<AuthorAvatar author={player} className="size-11" size="lg" />}
 			href={`/messages/${player.steamId}`}
-			marks={<RoleBadge badge={player.badge} />}
+			marks={<RoleMarks player={player} />}
 			name={
 				<PlayerName
 					birthday={player.birthday}

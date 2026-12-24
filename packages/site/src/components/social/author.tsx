@@ -1,4 +1,3 @@
-import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
@@ -9,8 +8,8 @@ import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { AuthorLevel, type ShowLevel } from "./author-level";
 import { PlayerMarks } from "./player-marks";
-import { RoleMark } from "./role-mark";
-import type { AuthorSummary, Badge as BadgeT } from "./types";
+import { RoleMarks } from "./role-mark";
+import type { AuthorSummary } from "./types";
 
 /** Shared /u/<steamId> link; unknown authors (no SteamID) fall back to the directory. */
 export const profileHref = (steamId: string): Route =>
@@ -40,15 +39,7 @@ export function AuthorAvatar({
 }
 
 /**
- * Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. The
- * owner wears Admin's mark and name.
- */
-export function RoleBadge({ badge }: { badge: BadgeT | null }) {
-	return badge ? <RoleMark kind={roleMarkOf(badge.kind)} /> : null;
-}
-
-/**
- * Name (coloured), role badge, Contributor mark and guild tag (#766) and
+ * Name (coloured), role marks, Contributor mark and guild tag (#766) and
  * level — the legacy author line.
  */
 export function AuthorLine({
@@ -98,7 +89,7 @@ export function AuthorLine({
 			) : (
 				<span className="truncate font-medium text-sm">{author.name}</span>
 			)}
-			<RoleBadge badge={author.badge} />
+			<RoleMarks player={author} />
 			<PlayerMarks
 				guildClassName={stacked ? "max-sm:hidden" : undefined}
 				player={author}

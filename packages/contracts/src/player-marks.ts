@@ -15,4 +15,6 @@ export interface PlayerMarkFields {
 	contributor?: ContributorMark | null;
 	/** Their guild's tag, colour and emblem; null or absent outside a guild. */
 	guild?: GuildTagRef | null;
+	/** Titan+ of their own beside a staff badge (#1502); absent without. */
+	plus?: boolean;
 }

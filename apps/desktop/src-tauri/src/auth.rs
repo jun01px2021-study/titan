@@ -344,9 +344,23 @@ pub struct Account {
     /// out when there are none, so the window looks them up by SteamID64.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flair: Option<serde_json::Value>,
+    /// The Contributor mark (#766), as the API sends it; left out without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contributor: Option<serde_json::Value>,
+    /// For Titan+ of their own (#1502): `plus` is also true for staff without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<AccountProfile>,
     /// Staff only (#484): the role behind the second step; none for a player.
     #[serde(default)]
     pub two_step: Option<AccountTwoStep>,
+}
+
+/// The part of `Account.profile` the launcher shows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountProfile {
+    #[serde(default)]
+    pub plus_until: Option<String>,
 }
 
 /// The part of `Account.twoStep` the launcher shows.

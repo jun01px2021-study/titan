@@ -13,8 +13,9 @@ import { MicIcon } from "lucide-react";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerMarks } from "@/components/social/player-marks";
+import { RoleMarks } from "@/components/social/role-mark";
 
-import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 import { PartyJoin } from "./party-join";
 
 /** LFG party board rows (legacy lfg.php table); `words` are marked. */
@@ -69,7 +70,7 @@ export function LfgTable({
 								<span className="flex items-center gap-2">
 									<AuthorAvatar author={party.leader} size="sm" />
 									<AuthorName author={party.leader} />
-									<RoleBadge badge={party.leader.badge} />
+									<RoleMarks player={party.leader} />
 									<LevelPill author={party.leader} />
 									<PlayerMarks player={party.leader} />
 									<a

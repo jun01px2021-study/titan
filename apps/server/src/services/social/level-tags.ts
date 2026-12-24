@@ -8,13 +8,14 @@
 // The worn flair (#1604) is on every post of the player too: the picture of a
 // row whose own data has none is drawn with it.
 // The badge (#1502) is the one of the author cards: the staff role, unless they
-// went undercover (#1242), else an active Titan+.
+// went undercover (#1242), else an active Titan+; staff with Titan+ of their
+// own have `plus` beside it.
 // Nothing else of the profile is in the answer. An id without a profile is
 // left out, so the page draws nothing for it.
 import type { LevelTags } from "@hype/contracts/social";
 import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
-import { userBadge } from "../core/badges";
+import { isPlusActive, plusBeside, userBadge } from "../core/badges";
 import { loadPlayerMarks } from "../core/player-marks";
 import {
 	levelTag,
@@ -85,6 +86,7 @@ export async function readLevelTags(
 						...(contributor ? { contributor } : {}),
 						...(flair ? { flair } : {}),
 						...(guild ? { guild } : {}),
+						...plusBeside(badge, isPlusActive(profile.plusUntil)),
 					},
 				];
 			})

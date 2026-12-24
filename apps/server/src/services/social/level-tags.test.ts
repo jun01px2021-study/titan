@@ -131,11 +131,17 @@ test("the role badge comes with it; undercover staff have none (#1502)", async (
 	await player(6, { plusUntil: new Date(0), score: 90_000 });
 	await staff(7, { plusUntil });
 	await staff(8, { settings: { undercover: true } });
-	expect((await readLevelTags([id(5), id(6), id(7), id(8)])).levels).toEqual({
+	await staff(13, {});
+	await staff(14, { plusUntil, settings: { undercover: true } });
+	const read = await readLevelTags([5, 6, 7, 8, 13, 14].map(id));
+	expect(read.levels).toEqual({
 		[id(5)]: { ...LEVEL_1, badge: "plus" },
 		[id(6)]: LEVEL_1,
-		[id(7)]: { ...LEVEL_1, badge: "admin" },
+		// Titan+ of their own beside the role: the star and the heart.
+		[id(7)]: { ...LEVEL_1, badge: "admin", plus: true },
 		[id(8)]: LEVEL_1,
+		[id(13)]: { ...LEVEL_1, badge: "admin" },
+		[id(14)]: { ...LEVEL_1, badge: "plus" },
 	});
 });
 

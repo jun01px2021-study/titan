@@ -35,6 +35,7 @@ import { oneCopy } from "./web-shots-one-copy.mjs";
 import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
+import { roleMarks } from "./web-shots-role-marks.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { shiny } from "./web-shots-shiny.mjs";
@@ -398,6 +399,7 @@ export const FIXTURES = {
 	paint: paint(TEST_VIEWER, inventory),
 	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
+	"role-marks": roleMarks(TEST_VIEWER),
 	"round-music": roundMusic(TEST_VIEWER, inventory),
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),

@@ -1,5 +1,6 @@
 // Resolve display info (name, avatar, level, badge) for steamIds.
 import type { ChatAuthor } from "@hype/contracts/chat";
+import { plusBeside } from "../core/badges";
 import { loadUserCards } from "../core/user-cards";
 import { badgeFor, levelBucket } from "./format";
 
@@ -47,15 +48,16 @@ export async function loadAuthors(
 			continue;
 		}
 		const nameColor = card.nameColor.replace("#", "");
+		const badge = badgeFor({
+			now,
+			plusUntil: card.plusUntil,
+			// Undercover staff (#1242) show no staff badge.
+			role: card.undercover ? null : card.roleRaw,
+			steamId: card.steamId,
+		});
 		result.set(id, {
 			avatar: card.avatar,
-			badge: badgeFor({
-				now,
-				plusUntil: card.plusUntil,
-				// Undercover staff (#1242) show no staff badge.
-				role: card.undercover ? null : card.roleRaw,
-				steamId: card.steamId,
-			}),
+			badge,
 			birthday: card.birthday,
 			contributor: card.contributor ?? null,
 			flair: card.flair,
@@ -64,6 +66,7 @@ export async function loadAuthors(
 			levelBucket: levelBucket(card.level),
 			name: card.name,
 			nameColor: HEX_COLOR_RE.test(nameColor) ? nameColor : "",
+			...plusBeside(badge, card.plus),
 			rainbowName: card.rainbowName,
 			rebirths: card.rebirths,
 			steamId: card.steamId,

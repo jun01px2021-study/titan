@@ -8,8 +8,9 @@ import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { UsersIcon } from "lucide-react";
 
 import { PlayerMarks } from "@/components/social/player-marks";
+import { RoleMarks } from "@/components/social/role-mark";
 
-import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 
 /**
  * Header button of an open channel: how many players are in it, and who
@@ -23,7 +24,7 @@ export function ChannelPlayers({ players }: { players: ChatAuthor[] }) {
 				<li className="flex items-center gap-2.5 py-1" key={player.steamId}>
 					<AuthorAvatar author={player} size="sm" />
 					<AuthorName author={player} className="min-w-0 truncate" />
-					<RoleBadge badge={player.badge} />
+					<RoleMarks player={player} />
 					<LevelPill author={player} />
 					<PlayerMarks player={player} />
 				</li>

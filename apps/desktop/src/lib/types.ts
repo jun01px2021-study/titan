@@ -12,6 +12,7 @@ import type {
 import type { MeBan, SessionItem } from "@hype/contracts/core";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NavLayout } from "@hype/contracts/nav-layout";
+import type { ContributorMark } from "@hype/contracts/player-marks";
 
 import type { ContentCollection } from "./collection-types";
 import type { ConnectionCommands, ConnectionEvents } from "./connection";
@@ -259,6 +260,8 @@ export interface Account {
 	balances: Record<string, number>;
 	/** The ban that locks the account out (#835); null or absent without one. */
 	ban?: MeBan | null;
+	/** The Contributor mark (#766); absent without one. */
+	contributor?: ContributorMark | null;
 	/** Worn hat, frame, backdrop (#1604) and site theme (#1784); absent without any or from an older server. */
 	flair?: FlairLoadout | null;
 	level: number;
@@ -266,7 +269,9 @@ export interface Account {
 	levelProgress?: number | null;
 	/** The game server being played on (#758); null or absent when not in a game. */
 	playing?: { address: string; country: string; server: string } | null;
+	/** Titan+, and true for all staff: `hasOwnPlus` (account-role.ts) tells them apart. */
 	plus: boolean;
+	profile?: { plusUntil?: string | null } | null;
 	/** The titan.tf account's zone (#960); null, "" or absent: this computer's. */
 	timezone?: string | null;
 	/**

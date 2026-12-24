@@ -206,6 +206,8 @@ export interface ChatMention {
 	name: string;
 	/** Their name colour, hex without "#". Absent without one. */
 	nameColor?: string;
+	/** Titan+ of their own beside a staff badge (#1502); absent without. */
+	plus?: boolean;
 	/** Place of the "@" in `message`. */
 	start: number;
 	steamId: string;

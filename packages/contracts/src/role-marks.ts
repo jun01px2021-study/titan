@@ -73,20 +73,6 @@ export function roleMarkOf(
 }
 
 /**
- * The mark of an account from its role and its Titan+, for the account's own
- * menu; null for a player with neither. Staff show their role, not the heart.
- */
-export function roleMarkFor(
-	role: string | null | undefined,
-	plus: boolean
-): Exclude<RoleMarkKind, "contributor"> | null {
-	if (role === "root" || role === "admin" || role === "mod") {
-		return roleMarkOf(role);
-	}
-	return plus ? "plus" : null;
-}
-
-/**
  * Every role mark of an account, in the order the profile header has them:
  * the staff star, then the Titan+ heart (the Contributor diamond follows, it
  * needs the repositories). `plus` is Titan+ of its own: staff rights alone
@@ -96,8 +82,26 @@ export function roleMarksFor(
 	role: string | null | undefined,
 	plus: boolean
 ): Exclude<RoleMarkKind, "contributor">[] {
-	const staff = roleMarkFor(role, false);
+	const staff =
+		role === "root" || role === "admin" || role === "mod"
+			? roleMarkOf(role)
+			: null;
 	return [...(staff ? [staff] : []), ...(plus ? (["plus"] as const) : [])];
+}
+
+/**
+ * The same marks from what the server sends with a player's name: their badge,
+ * and `plus` for Titan+ of their own beside a staff badge. Without a badge
+ * there are none (chat hides the owner's).
+ */
+export function roleMarksOf(
+	badge: StaffBadge | null | undefined,
+	plus = false
+): Exclude<RoleMarkKind, "contributor">[] {
+	if (!badge) {
+		return [];
+	}
+	return badge === "plus" ? ["plus"] : roleMarksFor(badge, plus);
 }
 
 /** The player-facing name of a staff / Titan+ badge ("Admin" for the owner too). */

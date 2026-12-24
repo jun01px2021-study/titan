@@ -27,11 +27,8 @@ import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { AuthorChip } from "@/components/forum/author-chip";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import {
-	AuthorAvatar,
-	AuthorLine,
-	RoleBadge,
-} from "@/components/social/author";
+import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import { RoleMarks } from "@/components/social/role-mark";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { useLook } from "@/hooks/use-look";
 
@@ -371,7 +368,7 @@ function ProfileHeaderSample({
 							>
 								{owner.name}
 							</PlayerName>
-							<RoleBadge badge={author.badge} />
+							<RoleMarks player={author} />
 						</h1>
 						<p className="text-muted-foreground text-xs">
 							Level 57 · Enlisted on 3 Mar 2021 (2nd Gen)

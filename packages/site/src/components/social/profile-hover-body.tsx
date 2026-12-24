@@ -4,7 +4,6 @@
 // their levels, a few stats and the follow / view actions. Every field comes
 // from the profile API and is left out when the player has none.
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
-import { roleMarkOf } from "@hype/contracts/role-marks";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
@@ -32,7 +31,7 @@ import { useFollowCounts } from "./follow-queries";
 import { PlayerCard } from "./player-card";
 import { PlayerMarks } from "./player-marks";
 import { RoleLevelChips, roleLevelsOf } from "./role-level-chip";
-import { RoleMark } from "./role-mark";
+import { RoleMarks } from "./role-mark";
 import type {
 	AuthorSummary,
 	Presence,
@@ -105,7 +104,7 @@ function Identity({
 				>
 					{user.name}
 				</PlayerName>
-				{user.badge ? <RoleMark kind={roleMarkOf(user.badge.kind)} /> : null}
+				<RoleMarks player={user} />
 				{view ? <PlayerMarks player={view} /> : null}
 			</p>
 			{user.username ? (

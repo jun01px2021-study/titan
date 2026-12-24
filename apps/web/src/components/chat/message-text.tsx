@@ -5,16 +5,16 @@ import type { CSSProperties } from "react";
 
 import { NameTagText } from "@/components/name-tags/tagged-name";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { RoleMarks } from "@/components/social/role-mark";
 import { readableColor } from "@/lib/name-color";
 
-import { RoleBadge } from "./author";
 import { EmoteText } from "./emote-text";
 
 /** On the viewer's own bubble the pill takes the colour of its text. */
 const OWN_STYLE = { "--mention-color": "currentColor" } as CSSProperties;
 
 /**
- * A mentioned player as their name looks everywhere: role mark, name tags and
+ * A mentioned player as their name looks everywhere: role marks, name tags and
  * the name in its colour (titantf/titan#1568). On the viewer's own bubble all
  * of it takes the colour of the text, which the bubble's fill needs.
  */
@@ -35,7 +35,9 @@ function MentionPill({ mention, own }: { mention: ChatMention; own: boolean }) {
 		>
 			{badge && !own ? (
 				<>
-					<RoleBadge badge={badge} />{" "}
+					<span className="inline-flex gap-0.5">
+						<RoleMarks player={mention} />
+					</span>{" "}
 				</>
 			) : null}
 			{tags?.front ? <>{tag(tags.front)} </> : null}

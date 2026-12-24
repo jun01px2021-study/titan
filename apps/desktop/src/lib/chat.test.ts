@@ -196,8 +196,9 @@ describe("chat helpers", () => {
 		]);
 		// What the player wears comes with the name.
 		const look = {
-			badge: "plus" as const,
+			badge: "admin" as const,
 			nameColor: "ff66aa",
+			plus: true,
 			tags: { front: { color: "e7b53b", text: "Sir" } },
 		};
 		expect(messageParts("hi @kiwi", {}, [{ ...mention, ...look }])).toEqual([
