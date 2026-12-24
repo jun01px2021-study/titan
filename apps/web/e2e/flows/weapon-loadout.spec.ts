@@ -2,7 +2,8 @@
 // inventory shows how worn one is (#1599), and the loadout gives one to a
 // class slot, with the same wear, still there after a reload (#1349). On a
 // hand-started (workflow_dispatch) run it also attaches shots, as close proof,
-// with those of the player in 3D next to the slots (#1642).
+// with those of the player in 3D next to the slots (#1642). An Acrylic Sword
+// goes in the Demoman's melee slot the same way (#1650).
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -129,6 +130,63 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		await look(page, info, `1349-loadout-${at}`);
 
 		const cleared = await api.send("PUT", HEAVY_PRIMARY, { inventoryId: null });
+		expect(cleared.status).toBe(200);
+		await context.close();
+	}
+});
+
+const SWORD = "Acrylic Sword (Lvl 5)";
+/** Demoman (4), melee (2), preset A. */
+const DEMOMAN_MELEE = "/api/inventory/loadout/0/weapons/4/2";
+
+test("an Acrylic Sword goes in the Demoman's melee slot (#1650)", async ({
+	browser,
+}, info) => {
+	test.setTimeout(240_000);
+	giveWeapons(ROLE_USERS.user2);
+	for (const { size, theme } of VIEWS) {
+		const at = `${size.width}-${theme}`;
+		const touch = size.width < 768;
+		const { api, context, page } = await openSession(browser, "user2", {
+			touch,
+		});
+		const press = (target: Locator) => (touch ? target.tap() : target.click());
+		await page.setViewportSize(size);
+		await forceTheme(page, theme);
+		await routeModels(page);
+		await clearRewards(api);
+		await page.goto("/loadout");
+		const weapons = itemsPart(page);
+		const demoman = weapons.getByRole("button", {
+			exact: true,
+			name: "Demoman",
+		});
+		const slot = weapons.getByRole("button", { name: /^Melee: / });
+		await press(demoman);
+		await slot.scrollIntoViewIfNeeded();
+		await press(slot);
+		const picker = page.getByRole("dialog").filter({ hasText: ": Melee" });
+		await press(picker.getByRole("tab", { name: /^Kept from MvM/ }));
+		const kept = picker.getByRole("group", { name: "Kept melee weapons" });
+		await expect(kept.getByText(SWORD).first()).toBeVisible();
+		await look(page, info, `1650-picker-${at}`);
+		const saved = page.waitForResponse(
+			(r) => r.url().endsWith(DEMOMAN_MELEE) && r.request().method() === "PUT"
+		);
+		await press(kept.getByText(SWORD).first());
+		expect((await saved).status()).toBe(200);
+
+		// Still there after a reload.
+		await page.reload();
+		await press(demoman);
+		await expect(slot).toHaveAccessibleName(
+			/^Melee: Mythic Acrylic Sword \(Lvl 5\)/
+		);
+		await weapons.evaluate((card) => card.scrollIntoView());
+		await page.evaluate(() => window.scrollBy(0, -80));
+		await look(page, info, `1650-loadout-${at}`);
+
+		const cleared = await api.send("PUT", DEMOMAN_MELEE, { inventoryId: null });
 		expect(cleared.status).toBe(200);
 		await context.close();
 	}

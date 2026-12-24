@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * Dev/test only: two worn weapons kept from MvM for a demo user, for the e2e
- * flow of the weapon loadout (#1349, #1599).
+ * Dev/test only: two worn weapons kept from MvM and the biggest Acrylic Sword
+ * (#1650) for a demo user, for the e2e flow of the weapon loadout (#1349, #1599).
  *
  *   HYPE_TEST_SESSIONS=true bun src/scripts/test-weapon.ts --user u06
  *
@@ -27,6 +27,7 @@ try {
 const { createDb, InventoryItemModel, mongoose, StoreItemModel, UserModel } =
 	await import("@hype/db");
 const { grantItems } = await import("../services/inventory/items");
+const { TITAN_WEAPONS } = await import("../services/inventory/titan-weapons");
 const { DEMO_PEOPLE, demoSteamId } = await import("./seed-demo/data");
 
 const WEAPONS = [
@@ -96,6 +97,27 @@ try {
 			return { inventoryId: String(inventoryId), name: weapon.title };
 		})
 	);
+	// A Titan weapon: its copy gets the weapon from the definition's key.
+	const sword = TITAN_WEAPONS.at(-1);
+	if (!sword) {
+		throw new Error("No Titan weapon");
+	}
+	const { rarity, title } = sword.weapon;
+	const definition = await StoreItemModel.findOneAndUpdate(
+		{ weaponKey: sword.key },
+		{
+			$setOnInsert: { name: title, quality: rarity, type: "Custom Weapon" },
+		},
+		{ new: true, upsert: true }
+	);
+	const [inventoryId] = await grantItems(
+		{ steamId, userId },
+		String(definition._id),
+		1,
+		undefined,
+		{ cause: { origin: "unknown" } }
+	);
+	made.push({ inventoryId: String(inventoryId), name: title });
 	console.log(JSON.stringify(made));
 } catch (error) {
 	console.error((error as Error).message);
