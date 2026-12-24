@@ -94,6 +94,7 @@ public void Hook_TankSpawn(int entity)
 	ScaleX1000_OnTank(entity);
 	ScaleTank_OnTank(entity);
 	TankLine_OnTank(entity);
+	TankStuck_OnTank(entity);
 }
 
 public void Hook_WearableSpawn(int entity)

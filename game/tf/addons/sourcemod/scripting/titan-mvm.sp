@@ -57,7 +57,8 @@
 // server now and then, #1589; charge-gold: the gold body of an Australium one, #1711; special, special-raise, -command and -menu: staff bring such robots in on
 // MvM maps or turn living ones, for no reward, #1639), boss, boss-pure and boss-spawn (Halloween
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
-// (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), navfix (spots
+// (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), tank-stuck and
+// tank-stuck-pure (tanks that are stuck or off their path, #1853), navfix (spots
 // of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
 // !mvmmod), heads and heads-pure (robots leave their head, an item to keep), spells, spells-pure and
 // spells-cast (spell books robots drop, H or !spell), perks, perks-pure, perks-effects and perks-menu
@@ -173,6 +174,8 @@
 #include "titan-mvm/walls.sp"
 #include "titan-mvm/stuck-pure.sp"
 #include "titan-mvm/stuck.sp"
+#include "titan-mvm/tank-stuck-pure.sp"
+#include "titan-mvm/tank-stuck.sp"
 #include "titan-mvm/navfix.sp"
 #include "titan-mvm/mods-pure.sp"
 #include "titan-mvm/mods.sp"
@@ -259,6 +262,7 @@ public void OnPluginStart()
 	Last_Init();
 	Walls_Init();
 	Stuck_Init();
+	TankStuck_Init();
 	Mods_Init();
 	Heads_Init();
 	Spells_Init();
@@ -324,6 +328,7 @@ public void OnMapStart()
 	Last_OnMapStart();
 	Walls_OnMapStart();
 	Stuck_OnMapStart();
+	TankStuck_OnMapStart();
 	NavFix_OnMapStart();
 	Mods_OnMapStart();
 	Heads_OnMapStart();

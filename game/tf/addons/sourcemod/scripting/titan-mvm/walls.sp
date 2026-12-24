@@ -12,7 +12,7 @@
 // WALLS_REMOVE_AFTER seconds is removed so the wave can end. One log line each.
 // titan-legends moves its own legends (titan-legends/unstick.sp); they are left to it.
 //
-// A robot that stands free but gets nowhere is stuck.sp's (#1543).
+// A robot that stands free but gets nowhere is stuck.sp's (#1543), a tank tank-stuck.sp's (#1853).
 //
 // titan-mvm.sp calls Walls_Init, Walls_OnMapStart and Walls_OnDisconnect.
 
@@ -62,7 +62,13 @@ static void Walls_Forget(int client)
 /** A wave runs on a map where stuck robots are helped (stuck.sp asks too). */
 bool Walls_Watch()
 {
-	return g_cvWalls.BoolValue && Mvm_Playing() && Mvm_MapContains("mvm_") && !Mvm_IsSpecial()
+	return Walls_Running() && !Mvm_IsSpecial();
+}
+
+/** The same on every mvm_ map, Machine Attacks too (tank-stuck.sp). */
+bool Walls_Running()
+{
+	return g_cvWalls.BoolValue && Mvm_Playing() && Mvm_MapContains("mvm_")
 		&& GameRules_GetRoundState() == RoundState_RoundRunning && !Mission_BetweenWaves();
 }
 

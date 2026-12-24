@@ -1705,7 +1705,7 @@ population
                 {
                     Health 3000
                     Name Tank
-                    Speed 750
+                    Speed 150
                     OnKilledOutput
                     {
                         Target boss_dead_relay

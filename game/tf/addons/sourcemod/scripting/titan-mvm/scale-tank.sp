@@ -184,6 +184,21 @@ static void ScaleTank_Look(int slot, int tank)
 	s_iLeft[slot] = health;
 }
 
+/** tank-stuck.sp is about to bring the tank to `left` health: that is not the team's damage (#1853). */
+void ScaleTank_Drained(int tank, int left)
+{
+	int ref = EntIndexToEntRef(tank);
+	for (int slot = 0; slot < SCALE_LIMIT_TANKS; slot++)
+	{
+		if (s_iRef[slot] == ref)
+		{
+			ScaleTank_Look(slot, tank);
+			s_iLeft[slot] = left;
+			return;
+		}
+	}
+}
+
 public Action Timer_ScaleTank(Handle timer)
 {
 	for (int slot = 0; slot < SCALE_LIMIT_TANKS; slot++)
