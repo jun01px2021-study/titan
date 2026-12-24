@@ -32,7 +32,7 @@ function CountGroup({
 	const total = rows.reduce((sum, row) => sum + row.count, 0);
 	const more = rows.some((row) => row.capped) ? "+" : "";
 	return (
-		<details className="rounded-xl bg-muted px-3 py-2">
+		<details className="rounded-lg bg-tint px-3 py-2">
 			<summary className="cursor-pointer py-1 font-medium">
 				{title}: {formatNumberFull(total)}
 				{more} rows
@@ -71,7 +71,7 @@ function OtherSignIns({ preview }: { preview: AccountMovePreview }) {
 	}
 	const { apps, email, links, sites } = preview.signIns;
 	return (
-		<div className="rounded-xl bg-muted px-3 py-2">
+		<div className="rounded-lg bg-tint px-3 py-2">
 			<p className="font-medium">Also linked to the player's account</p>
 			<dl className="mt-1 space-y-1">
 				{email ? (
@@ -146,7 +146,7 @@ export function MovePreview({ preview }: { preview: AccountMovePreview }) {
 				New Steam account: <span className="font-semibold">{target.name}</span>
 			</p>
 			<Problems preview={preview} />
-			<div className="rounded-xl bg-muted px-3 py-2">
+			<div className="rounded-lg bg-tint px-3 py-2">
 				<p className="font-medium">Balances that stay with the player</p>
 				{held.length > 0 ? (
 					<dl className="mt-1 space-y-1">
