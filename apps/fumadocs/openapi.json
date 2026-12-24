@@ -8357,7 +8357,7 @@
 													"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 													"finishedAt": {"type":["string","null"]},
 													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+													"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 													"label": {"type":["string","null"]},
 													"play": {
 														"anyOf": [
@@ -8647,7 +8647,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {
 													"anyOf": [
@@ -8790,7 +8790,7 @@
 										"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 										"finishedAt": {"type":["string","null"]},
 										"id": {"type":"string"},
-										"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+										"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 										"label": {"type":["string","null"]},
 										"play": {
 											"anyOf": [
@@ -8876,7 +8876,7 @@
 										"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 										"finishedAt": {"type":["string","null"]},
 										"id": {"type":"string"},
-										"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+										"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 										"label": {"type":["string","null"]},
 										"play": {
 											"anyOf": [
@@ -32824,7 +32824,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {
 													"anyOf": [
@@ -33047,7 +33047,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {
 													"anyOf": [
@@ -33279,6 +33279,43 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/collection/{id}/take-out": {
+			"post": {
+				"operationId": "post_api_inventory_collection_id_take_out",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {"type":"string"},
+										"item": {
+											"type": "object",
+											"properties": {"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},
+											"required": ["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["id","item"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_IN_BOOK`: No such entry in the player's own book","x-error-codes":["NOT_IN_BOOK"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NO_COPY_KEPT`: An old entry, whose copy was used up","x-error-codes":["NO_COPY_KEPT"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Take an item out of the collection book",
+				"description": "`id` is the `slotId` of an entry of the player's own book. The same copy goes back to the inventory with its number, level, effect, paint, name and history, and the place in the book is empty. XP and section rewards stay. Slotting the item again pays no XP.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/collection/{user}": {
 			"get": {
 				"operationId": "get_api_inventory_collection_user",
@@ -33328,7 +33365,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {
 													"anyOf": [
@@ -33374,7 +33411,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Slot copies into the collection book as one saved job",
-				"description": "Slots the confirmed copies into the collection book for good, as one saved job. Every copy is checked again right before it is used: one that is gone, in a trade or against `rules` by then is skipped and named in the job's detail, never swapped for another. The same `key` again, or a press while another Auto slot runs, answers that job with `started: false`.",
+				"description": "Slots the confirmed copies into the collection book, as one saved job. Every copy is checked again right before it is slotted: one that is gone, in a trade or against `rules` by then is skipped and named in the job's detail, never swapped for another. The same `key` again, or a press while another Auto slot runs, answers that job with `started: false`.",
 				"requestBody": {
 					"content": {
 						"application/json": {
@@ -33525,7 +33562,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Preview an Auto slot",
-				"description": "The one copy of each item missing from the player's collection book that these choices would use up, with its level and marks and the XP it pays. `sections`, `qualities` and `never` are comma-separated; `never=none` switches the optional rules off. Copies in a trade, gift wrapped or broken are never offered.",
+				"description": "The one copy of each item missing from the player's collection book that these choices would slot, with its level and marks and the XP it pays (0 when the item or the copy paid before). Sections that need no slotting are left out. `sections`, `qualities` and `never` are comma-separated; `never=none` switches the optional rules off. Copies in a trade, gift wrapped or broken are never offered.",
 				"parameters": [
 					{"in":"query","name":"moreThan","required":false,"schema":{"default":1,"type":"integer","minimum":0,"maximum":999}},
 					{"in":"query","name":"never","required":false,"schema":{"anyOf":[{"type":"string","const":"none"},{"type":"string","maxLength":1000}]}},
@@ -33543,6 +33580,99 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["inventory"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/collection/take-out/jobs": {
+			"post": {
+				"operationId": "post_api_inventory_collection_take_out_jobs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"best": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"bonus": {"type":"boolean"},
+																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"item": {
+																	"type": "object",
+																	"properties": {"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},
+																	"required": ["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],
+																	"additionalProperties": false
+																},
+																"key": {"type":"string"},
+																"level": {"type":["number","null"]},
+																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
+															},
+															"required": ["bonus","count","item","key","level","unusual"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"createdAt": {"type":"string"},
+												"done": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
+												"finishedAt": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
+												"label": {"type":["string","null"]},
+												"play": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"action": {"type":"string"},
+																"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																"capped": {"type":"boolean"},
+																"dailyGems": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+																"levelUps": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+															},
+															"required": ["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"reel": {"type":"boolean"},
+												"retrying": {"type":"boolean"},
+												"seen": {"type":"boolean"},
+												"status": {"type":"string","enum":["running","done","stopped"]},
+												"stopping": {"type":"boolean"},
+												"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["best","createdAt","done","failed","finishedAt","id","kind","label","play","reel","retrying","seen","status","stopping","total"],
+											"additionalProperties": false
+										},
+										"started": {"type":"boolean"}
+									},
+									"required": ["job","started"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Take items out of the collection book as one saved job",
+				"description": "Takes the copies of these entries (`slotId` of the player's own book) out of the collection book, as one saved job. Each copy goes back to the inventory as it was. An entry that is gone, or that has no copy, is skipped with the reason. The same `key` again, or a press while another such job runs, answers that job with `started: false`.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":3000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"key":{"type":"string","minLength":8,"maxLength":100}},"required":["ids","key"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -51939,7 +52069,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {
 													"anyOf": [

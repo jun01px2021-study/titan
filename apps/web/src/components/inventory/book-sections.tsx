@@ -160,6 +160,7 @@ export function BookSections({
 	canSlot,
 	onAutoSlot,
 	onSlot,
+	onTakeOut,
 	sections,
 	view,
 	wanted,
@@ -169,6 +170,7 @@ export function BookSections({
 	/** Opens Auto slot (#1772) with this section chosen. */
 	onAutoSlot: (section: string) => void;
 	onSlot: (item: CollectionItem) => void;
+	onTakeOut: (item: CollectionItem) => void;
 	sections: CollectionSection[];
 	view: CollectionView;
 	/** The item a link opens the book at (`?item=`, #1619). */
@@ -236,6 +238,7 @@ export function BookSections({
 					key={`${section.key}-${open}`}
 					onAutoSlot={() => onAutoSlot(section.key)}
 					onSlot={onSlot}
+					onTakeOut={onTakeOut}
 					open={open}
 					section={section}
 					wanted={section === opened ? wanted : null}

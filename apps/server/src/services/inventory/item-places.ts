@@ -16,6 +16,7 @@ import { isCatalogItem } from "../item-catalog/list";
 import { type MoveFlags, marketBlockReason } from "../market/tradable";
 import { storeCatalog } from "./catalog-cache";
 import { COLLECTION_REWARDS } from "./collection-data";
+import { slottingPaid } from "./collection-paid";
 import { bookItemIds } from "./collection-sections";
 import { oid } from "./owned-counts";
 import { listedByItem } from "./staff-items/facts";
@@ -26,15 +27,15 @@ type ObjectId = mongoose.Types.ObjectId;
 const SERIAL_RE = /^\d{1,12}$/;
 
 /**
- * The asked copy's id, when it is the viewer's copy of this item. A present
- * is left out: its link would tell what is inside, and it must be unwrapped
- * before it can be used up.
+ * The asked copy, when it is the viewer's copy of this item. A present is left
+ * out: its link would tell what is inside, and it must be unwrapped before it
+ * can go in the book.
  */
 async function ownCopy(
 	userId: ObjectId,
 	itemId: ObjectId,
 	copy: string | undefined
-): Promise<string | null> {
+): Promise<{ _id: ObjectId; serial?: number | null } | null> {
 	if (!copy) {
 		return null;
 	}
@@ -43,9 +44,9 @@ async function ownCopy(
 		: { _id: oid(copy) };
 	const row = await InventoryItemModel.findOne(
 		{ ...key, itemId, userId },
-		{ _id: 1, wrap: 1 }
+		{ _id: 1, serial: 1, wrap: 1 }
 	).lean();
-	return row && !row.wrap ? String(row._id) : null;
+	return row && !row.wrap ? row : null;
 }
 
 /** The viewer's own part: their copies and their collection book. */
@@ -54,7 +55,7 @@ async function ownPlaces(
 	item: StoreItemLean,
 	copy: string | undefined
 ): Promise<Pick<ItemPlaces, "book" | "owned" | "unusual">> {
-	const [copies, slotted, catalog, copyId, unusual] = await Promise.all([
+	const [copies, slotted, catalog, own, unusual] = await Promise.all([
 		// A present someone else wrapped is not counted: it is still a secret.
 		InventoryItemModel.countDocuments({
 			itemId: item._id,
@@ -74,11 +75,13 @@ async function ownPlaces(
 	if (!(collected || bookItemIds(catalog).has(String(item._id)))) {
 		return { book: null, ...owned };
 	}
+	const asked = { itemId: item._id, serial: own?.serial };
+	const paid = await slottingPaid(userId, [asked]);
 	return {
 		book: {
 			collected,
-			copyId: collected ? null : copyId,
-			xp: COLLECTION_REWARDS[item.quality ?? ""] ?? 0,
+			copyId: own && !collected ? String(own._id) : null,
+			xp: paid(asked) ? 0 : (COLLECTION_REWARDS[item.quality ?? ""] ?? 0),
 		},
 		...owned,
 	};

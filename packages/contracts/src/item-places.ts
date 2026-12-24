@@ -26,10 +26,10 @@ export const itemPlacesSchema = z.object({
 			collected: z.boolean(),
 			/**
 			 * The copy asked for, when it is the viewer's and can go in the book
-			 * now: `POST /api/inventory/items/:id/slot` uses it up.
+			 * now: `POST /api/inventory/items/:id/slot`.
 			 */
 			copyId: z.string().nullable(),
-			/** XP for adding it, before any XP boost. */
+			/** XP for adding it, before any XP boost; 0 when it paid before (#1821). */
 			xp: z.number().int(),
 		})
 		.nullable(),

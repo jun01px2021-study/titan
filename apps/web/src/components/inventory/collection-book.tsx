@@ -14,10 +14,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	BookOpenIcon,
+	BookUpIcon,
 	CheckIcon,
+	InfoIcon,
 	LibraryBigIcon,
 	LockIcon,
-	TriangleAlertIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -36,6 +37,9 @@ import { BookSections } from "./book-sections";
 import { formatPercent, percentTone, visibleSections } from "./constants";
 import { INVENTORY_KEY } from "./hooks";
 import { SlotDialog } from "./slot-dialog";
+import { TakeOutDialog } from "./take-out-dialog";
+import { canTakeOut } from "./take-out-model";
+import { TakeOutWindow } from "./take-out-window";
 import type { CollectionItem, CollectionResponse } from "./types";
 
 /** Slotted of all, and why another player's copies are not told (#1666). */
@@ -55,17 +59,26 @@ function BookTotal({ data }: { data: CollectionResponse }) {
 function BookActions({
 	href,
 	onAutoSlot,
+	onTakeOut,
 	view,
 }: {
 	/** The other view of this book. */
 	href: Route;
 	/** Null when the viewer can't slot here. */
 	onAutoSlot: (() => void) | null;
+	/** Null when there is nothing the viewer can take out. */
+	onTakeOut: (() => void) | null;
 	view: CollectionView;
 }) {
 	return (
 		<div className="flex flex-wrap gap-2">
 			{onAutoSlot ? <AutoSlotButton onClick={onAutoSlot} /> : null}
+			{onTakeOut ? (
+				<Button onClick={onTakeOut} size="sm" variant="outline">
+					<BookUpIcon />
+					Take out
+				</Button>
+			) : null}
 			<Button
 				nativeButton={false}
 				render={<Link href={href} />}
@@ -89,6 +102,22 @@ function BookActions({
 	);
 }
 
+/** A private inventory, or nobody by that name. */
+function NoBook({ message, status }: { message: string; status: number }) {
+	const hidden = status === 403;
+	return (
+		<Empty className="border border-dashed">
+			<EmptyHeader>
+				<EmptyMedia variant="icon">
+					{hidden ? <LockIcon /> : <BookOpenIcon />}
+				</EmptyMedia>
+				<EmptyTitle>{hidden ? "Private inventory" : "Not found"}</EmptyTitle>
+				<EmptyDescription>{message}</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
+	);
+}
+
 const NO_WEAPONS: CollectionItem[] = [];
 
 /** collection.php + load_collection.php */
@@ -103,6 +132,8 @@ export function CollectionBook({
 	const wanted = useSearchParams().get("item");
 	const [slotting, setSlotting] = useState<CollectionItem | null>(null);
 	const [autoSlot, setAutoSlot] = useState<AutoSlotOpening | null>(null);
+	const [takingOut, setTakingOut] = useState<CollectionItem | null>(null);
+	const [takeOut, setTakeOut] = useState(false);
 	const query = useQuery({
 		queryFn: () =>
 			api.get<CollectionResponse>(
@@ -123,19 +154,7 @@ export function CollectionBook({
 		);
 	}
 	if (error) {
-		return (
-			<Empty className="border border-dashed">
-				<EmptyHeader>
-					<EmptyMedia variant="icon">
-						{error.status === 403 ? <LockIcon /> : <BookOpenIcon />}
-					</EmptyMedia>
-					<EmptyTitle>
-						{error.status === 403 ? "Private inventory" : "Not found"}
-					</EmptyTitle>
-					<EmptyDescription>{error.message}</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
+		return <NoBook message={error.message} status={error.status} />;
 	}
 	const { data } = query;
 	if (!data) {
@@ -162,12 +181,15 @@ export function CollectionBook({
 					<BookActions
 						href={other as Route}
 						onAutoSlot={canSlot ? () => setAutoSlot({ section: null }) : null}
+						onTakeOut={
+							canSlot && canTakeOut(sections) ? () => setTakeOut(true) : null
+						}
 						view={view}
 					/>
 				}
 				description={
 					view === "book"
-						? "Items permanently slotted into the collection book."
+						? "Items slotted into the collection book."
 						: "Items owned right now, whether slotted or not."
 				}
 				title={
@@ -182,12 +204,12 @@ export function CollectionBook({
 			/>
 			{canSlot ? (
 				<Alert>
-					<TriangleAlertIcon />
+					<InfoIcon />
 					<AlertDescription>
 						Click a missing item to slot it in from your inventory. Items marked
 						with ! are in your backpack, and Auto slot adds many of them at
-						once. Slotting permanently removes the item from your inventory and
-						awards XP.
+						once. Click a slotted item to take it out again. Each item pays its
+						XP once.
 					</AlertDescription>
 				</Alert>
 			) : null}
@@ -201,18 +223,27 @@ export function CollectionBook({
 				key={view}
 				onAutoSlot={(section) => setAutoSlot({ section })}
 				onSlot={setSlotting}
+				onTakeOut={setTakingOut}
 				sections={sections}
 				view={view}
 				wanted={wanted}
 				weapons={data.weapons ?? NO_WEAPONS}
 			/>
 			<SlotDialog item={slotting} onClose={() => setSlotting(null)} />
+			<TakeOutDialog item={takingOut} onClose={() => setTakingOut(null)} />
 			{canSlot ? (
-				<AutoSlotWindow
-					onClose={() => setAutoSlot(null)}
-					opening={autoSlot}
-					sections={sections}
-				/>
+				<>
+					<AutoSlotWindow
+						onClose={() => setAutoSlot(null)}
+						opening={autoSlot}
+						sections={sections}
+					/>
+					<TakeOutWindow
+						onClose={() => setTakeOut(false)}
+						open={takeOut}
+						sections={sections}
+					/>
+				</>
 			) : null}
 		</div>
 	);

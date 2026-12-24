@@ -19,7 +19,7 @@ import { askAddToBook, type BookCopy } from "./add-to-book";
 import { type PlacedItem, placeTiles, tileSpan } from "./place-tiles";
 import { useItemPlaces } from "./use-item-places";
 
-/* The question before a copy is used up: a chunk of its own. */
+/* The question before a copy goes in the book: a chunk of its own. */
 const AddToBookDialog = dynamic(
 	() => import("./add-to-book-dialog").then((m) => m.AddToBookDialog),
 	{ ssr: false }
@@ -79,7 +79,7 @@ export function ItemPlaceLinks({
 	quality,
 	...item
 }: PlacedItem & {
-	/** Id or serial of the copy shown: what "Add to book" would use up. */
+	/** Id or serial of the copy shown: what "Add to book" would slot. */
 	copy?: number | string | null;
 	/** Closes the window after a link or after the copy went in the book. */
 	onDone?: () => void;

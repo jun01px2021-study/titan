@@ -115,6 +115,20 @@ describe("the words of a bulk job (#1721)", () => {
 		).toEqual(["1 item was not slotted because you pressed Stop."]);
 	});
 
+	test("items taken out of the collection book (#1821)", () => {
+		const failed = [
+			{ code: "NOT_IN_BOOK", count: 1, message: "It is not in your book." },
+		];
+		const out = job({ done: 2, failed, kind: "takeout", total: 3 });
+		expect(bulkTitle(out)).toBe("Taking items out, 2 of 3");
+		expect(bulkTitle({ ...out, status: "done" })).toBe(
+			"Taken out 2 of 3 items"
+		);
+		expect(missedLines({ ...out, status: "done" })).toEqual([
+			"1 item could not be taken out: It is not in your book.",
+		]);
+	});
+
 	test("the highest level a job reached", () => {
 		expect(levelLine({ levelUps: [41, 42] })).toBe("You reached level 42.");
 		expect(levelLine({ levelUps: [] })).toBeNull();

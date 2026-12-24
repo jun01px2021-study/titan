@@ -65,6 +65,13 @@ const WORDS: Record<BulkKind, KindWords> = {
 		one: "code",
 		other: "codes",
 	},
+	takeout: {
+		doing: "Taking items out",
+		done: "taken out",
+		note: "They are back in your backpack.",
+		one: "item",
+		other: "items",
+	},
 };
 
 /** "1 chest", "7,000 chests". Exact, so a counter moves with every chest. */

@@ -1,13 +1,11 @@
 // The item gateway for held copies (see ./item-gateway.ts). A copy that a
-// game, a giveaway, the lottery or a mystery box holds is not in anybody's
-// inventory: it is a BankItem row, locked for its holder, until it goes to
-// the winner's inventory or back to its owner's. Every function writes the
-// ItemHistory entry in the same transaction, and no other file may write
-// BankItem rows (the ratchet test).
+// game, a giveaway, the lottery, a mystery box or a collection book
+// (./item-gateway-book.ts) holds is in nobody's inventory: it is a BankItem
+// row, locked for its holder, until it goes to an inventory. Every function
+// writes the ItemHistory entry in the same transaction (the ratchet test).
 //
-// Players have no bank any more (retired 3 Dec 2026). The collection keeps
-// its name `bank`: finished rounds of every game point at its rows, and the
-// legacy import fills it.
+// The players' bank was retired on 3 Dec 2026. The collection keeps the name
+// `bank`: finished rounds and the legacy import point at its rows.
 //   holdFromInventory   locked     (inventory row -> held row)
 //   reholdItems         locked     (another holder: lottery rollover)
 //   returnHeld          unlocked   (held row -> the owner's inventory)
@@ -43,9 +41,12 @@ export interface HoldRef {
 	refType: string;
 }
 
-interface HeldRowLean {
+export interface HeldRowLean {
 	_id: ObjectId;
 	depositedAt?: Date;
+	/** Only a copy in a collection book brings these two (#1821). */
+	favourite?: boolean | null;
+	heldUntil?: Date | null;
 	itemId: ObjectId;
 	level?: number | null;
 	origin?: StoredItemOrigin | null;
@@ -71,7 +72,7 @@ const viaOf = (ref: HoldRef): string => ref.refType.toLowerCase();
 
 const refOf = (ref: HoldRef) => ({ id: ref.refId, type: ref.refType });
 
-const holdFilter = (ref: HoldRef) => ({
+export const holdFilter = (ref: HoldRef) => ({
 	deleted: false,
 	locked: true,
 	"lockRef.refId": oid(ref.refId),
@@ -291,7 +292,7 @@ export interface ReleasedCopy {
  * a copy is never made twice. `origin` marks a copy given on this move (a
  * giveaway prize, #1053); otherwise the copy keeps the origin it had.
  */
-async function leaveHold(
+export async function leaveHold(
 	filter: Record<string, unknown>,
 	to: Receiver | null,
 	entry: (
@@ -362,7 +363,8 @@ async function leaveHold(
 		}
 		return {
 			_id: reuse ? source : new mongoose.Types.ObjectId(),
-			favourite: false,
+			favourite: Boolean(sameOwner && row.favourite),
+			...(row.heldUntil ? { heldUntil: row.heldUntil } : {}),
 			itemId: row.itemId,
 			loadoutSlot: null,
 			...pickCopyData(row, BANK_COPY_FIELDS),

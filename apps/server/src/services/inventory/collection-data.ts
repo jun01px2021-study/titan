@@ -37,6 +37,8 @@ export const COLLECTION_CATEGORY_EXCLUDE: [number, number] = [2080, 2294];
 export interface CollectionEventSection {
 	key: string;
 	note?: string;
+	/** Needs no slotting: an Auto slot leaves it out (#1821). */
+	optional?: boolean;
 	set: LegacyIdSet;
 	subtitle: string;
 	title: string;
@@ -146,7 +148,8 @@ export const COLLECTION_EVENTS: CollectionEventSection[] = [
 	},
 	{
 		key: "killing-camp-2018",
-		note: "Items from this event do not have to be slot in as they are limited from the way they are distributed",
+		note: "You don't have to slot these items: they were limited by the way they were handed out. Auto slot leaves them alone.",
+		optional: true,
 		set: { ranges: [[2525, 2784]] },
 		subtitle: "2018",
 		title: "Killing Camp",

@@ -38,6 +38,7 @@ import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
 import { cmpId, compareDefs, idDirection } from "./grid-order";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails } from "./item-details";
+import { BOOK_REF } from "./item-gateway-book";
 import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
 import { hiddenPresents, hidesItem, presentView } from "./present-view";
@@ -386,8 +387,14 @@ export async function listInventory(
 export async function inventorySummary(userId: Id) {
 	const [total, held] = await Promise.all([
 		InventoryItemModel.countDocuments({ userId }),
-		// Copies a game, a giveaway, the lottery or a mystery box holds.
-		BankItemModel.countDocuments({ deleted: false, locked: true, userId }),
+		// Copies a game, a giveaway, the lottery or a mystery box holds. The ones
+		// in the player's own collection book are not among them (#1821).
+		BankItemModel.countDocuments({
+			deleted: false,
+			locked: true,
+			"lockRef.refType": { $ne: BOOK_REF },
+			userId,
+		}),
 	]);
 	return { held, total };
 }

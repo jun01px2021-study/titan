@@ -27,6 +27,8 @@ type Id = string | mongoose.Types.ObjectId;
 export interface CollectionSectionDef {
 	key: string;
 	note?: string;
+	/** Needs no slotting: an Auto slot leaves it out (#1821). */
+	optional?: boolean;
 	pick: (d: ItemDefView) => boolean;
 	subtitle?: string;
 	title: string;
@@ -35,7 +37,7 @@ export interface CollectionSectionDef {
 /**
  * Whether the book can hold the definition. Never Dust, and never a title the
  * site hands out for a role, rank, level, region, race or season (#1427): it
- * is held for a time, so it is no part of a permanent record. Never a medal
+ * is held for a time, so it can't complete a collection. Never a medal
  * (#1478), a bounty head (#52) or a look the player earned (#438): those stay
  * with their owner and count for nothing here.
  */
@@ -71,6 +73,7 @@ export const COLLECTION_SECTIONS: readonly CollectionSectionDef[] = [
 	...COLLECTION_EVENTS.map((ev) => ({
 		key: ev.key,
 		note: ev.note,
+		optional: ev.optional,
 		pick: (d: ItemDefView) => inLegacySet(d.legacyId, ev.set),
 		subtitle: ev.subtitle,
 		title: ev.title,

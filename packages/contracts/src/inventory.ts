@@ -264,6 +264,8 @@ export interface OwnedWearablesResponse {
 
 export interface CollectionItem {
 	available: boolean;
+	/** What the copy in this place has (#1821); not on a private inventory. */
+	copy?: ItemCopyView;
 	image: string;
 	itemId: string;
 	name: string;
@@ -271,6 +273,12 @@ export interface CollectionItem {
 	/** Left out when it was never theirs, and on a private inventory. */
 	ownership?: ItemOwnership;
 	quality: string;
+	/**
+	 * The entry with that copy, in your own book: `POST
+	 * /api/inventory/collection/:id/take-out`. An entry from before #1821 used
+	 * its copy up and has none.
+	 */
+	slotId?: string;
 }
 
 export interface CollectionSection {
@@ -278,6 +286,8 @@ export interface CollectionSection {
 	items: CollectionItem[];
 	key: string;
 	note?: string;
+	/** Needs no slotting: an Auto slot leaves the section out (#1821). */
+	optional?: boolean;
 	subtitle?: string;
 	title: string;
 	total: number;
@@ -459,7 +469,15 @@ export interface UseResult {
 
 export interface SlotResult {
 	item: ItemDef;
+	/** The XP it paid; 0 when this item or this copy paid before (#1821). */
 	reward: number;
+}
+
+/** `POST /api/inventory/collection/:id/take-out`. */
+export interface TakeOutResult {
+	/** Inventory id of the copy that is back. */
+	id: string;
+	item: ItemDef;
 }
 
 /** `POST /api/inventory/fragments/open`: what one Supply Drop / Chest Fragment gave. */

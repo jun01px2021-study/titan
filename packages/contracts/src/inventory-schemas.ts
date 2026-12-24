@@ -40,6 +40,12 @@ export const chestReelSchema = z.object({
 	upgradeChancePct: z.number(),
 });
 
+/** `POST /api/inventory/collection/:id/take-out`. */
+export const takeOutResultSchema = z.object({
+	id: z.string(),
+	item: itemDefSchema,
+});
+
 /** `POST /api/inventory/fragments/open`. */
 export const fragmentOpenSchema = z.object({
 	items: z.array(

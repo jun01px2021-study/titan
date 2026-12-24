@@ -15,7 +15,7 @@ const TEXT: Record<
 	{ about: string; signIn: string; title: string }
 > = {
 	book: {
-		about: "Your collection book: every item you slotted in for good.",
+		about: "Your collection book: every item you slotted into it.",
 		signIn: "Sign in to fill your own collection book.",
 		title: "Collection",
 	},

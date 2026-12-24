@@ -23,6 +23,7 @@ import {
 	startCardsJob,
 	startChestJob,
 	startCollectionJob,
+	startTakeOutJob,
 } from "../../services/bulk-jobs/start";
 import { me } from "./shared";
 
@@ -101,7 +102,7 @@ export const inventoryBulkRoutes = new Hono<AppEnv>()
 		"/collection/auto-slot/jobs",
 		describe({
 			description:
-				"Slots the confirmed copies into the collection book for good, as one saved job. Every copy is checked again right before it is used: one that is gone, in a trade or against `rules` by then is skipped and named in the job's detail, never swapped for another. The same `key` again, or a press while another Auto slot runs, answers that job with `started: false`.",
+				"Slots the confirmed copies into the collection book, as one saved job. Every copy is checked again right before it is slotted: one that is gone, in a trade or against `rules` by then is skipped and named in the job's detail, never swapped for another. The same `key` again, or a press while another Auto slot runs, answers that job with `started: false`.",
 			response: bulkJobStartSchema,
 			summary: "Slot copies into the collection book as one saved job",
 		}),
@@ -119,4 +120,23 @@ export const inventoryBulkRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => c.json(await startCollectionJob(me(c), c.req.valid("json")))
+	)
+	.post(
+		"/collection/take-out/jobs",
+		describe({
+			description:
+				"Takes the copies of these entries (`slotId` of the player's own book) out of the collection book, as one saved job. Each copy goes back to the inventory as it was. An entry that is gone, or that has no copy, is skipped with the reason. The same `key` again, or a press while another such job runs, answers that job with `started: false`.",
+			response: bulkJobStartSchema,
+			summary: "Take items out of the collection book as one saved job",
+		}),
+		requireUser,
+		rateLimit({ key: "inventory.take-out-run", max: 20, windowMs: 60_000 }),
+		validate(
+			"json",
+			z.object({
+				ids: z.array(objectId).min(1).max(AUTO_SLOT_MAX),
+				key: pressKey,
+			})
+		),
+		async (c) => c.json(await startTakeOutJob(me(c), c.req.valid("json")))
 	);

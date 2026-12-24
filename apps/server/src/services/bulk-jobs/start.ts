@@ -10,6 +10,7 @@ import {
 	type ChestJobRequest,
 	type ChestJobStart,
 	type ContractsJobRequest,
+	type TakeOutJobRequest,
 } from "@hype/contracts/bulk-jobs";
 import type { CollectionJobRequest } from "@hype/contracts/collection-auto-slot";
 import type { ChestResult } from "@hype/contracts/inventory";
@@ -206,6 +207,19 @@ export async function startCollectionJob(
 			},
 			total: chosen.length,
 		})
+	);
+	return { job: toBulkJob(job), started };
+}
+
+/** `POST /api/inventory/collection/take-out/jobs`. */
+export async function startTakeOutJob(
+	owner: Owner,
+	{ ids, key }: TakeOutJobRequest
+): Promise<BulkJobStart> {
+	const press: Press = { key, kind: "takeout", userId: objectId(owner.userId) };
+	const entries = uniqueIds(ids);
+	const { job, started } = await startJob(press, () =>
+		Promise.resolve({ pick: { ids: entries }, total: entries.length })
 	);
 	return { job: toBulkJob(job), started };
 }

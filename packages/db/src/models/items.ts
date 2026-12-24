@@ -371,9 +371,9 @@ export const InventoryItemModel = defineModel(
 );
 export type InventoryItem = InferSchemaType<typeof inventoryItemSchema>;
 
-/* bank → BankItem: a copy a coinflip, the jackpot, the lottery, a giveaway  */
-/* or a mystery box holds. The players' bank was retired (3 Dec 2026): a row  */
-/* is made when a game takes an inventory item (`locked`, `lockRef`) and is   */
+/* bank → BankItem: a copy a game, a giveaway, a mystery box or its owner's   */
+/* collection book (#1821) holds. The players' bank was retired (3 Dec 2026): */
+/* a row is made when an inventory item is taken (`locked`, `lockRef`) and is */
 /* closed (`deleted`) when the copy goes to an inventory. Names are kept      */
 /* because finished rounds and the legacy import point at this collection.    */
 const bankItemSchema = new Schema(
@@ -382,10 +382,12 @@ const bankItemSchema = new Schema(
 		...itemTagFields, // InventoryItem's, carried while the copy is held (#1358)
 		deleted: { default: false, type: Boolean }, // deleted (the copy left this row)
 		depositedAt: { default: () => new Date(), type: Date }, // date (unix ts)
+		favourite: { type: Boolean }, // InventoryItem.favourite, carried while the copy is in the book (#1821)
+		heldUntil: { type: Date }, // InventoryItem.heldUntil (#483), carried while the copy is in the book
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
 		/** InventoryItem.level, carried while the copy is held. */
 		level: { max: 100, min: 1, type: Number },
-		/** Set while a game, a giveaway, the lottery or a mystery box holds the copy. */
+		/** Set while a game, a giveaway, a mystery box or the book holds the copy. */
 		locked: { default: false, type: Boolean }, // locked
 		/** What holds the copy, e.g. { refType: 'Coinflip', refId }. */
 		lockRef: {

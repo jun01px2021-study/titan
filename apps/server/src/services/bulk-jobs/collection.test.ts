@@ -145,7 +145,7 @@ describe("what it slots", () => {
 		expect(paid).toBe(await xpByHand(itemIds));
 		expect(detail.xp).toBe(paid);
 		expect(await bookOf(owner)).toBe(3);
-		// Exactly the confirmed copies are used up.
+		// Exactly the confirmed copies went into the book.
 		expect(await stillThere(copies.map(({ id }) => id))).toEqual([]);
 		expect(await stillThere(spare)).toEqual(spare.toSorted());
 	});

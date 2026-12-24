@@ -51,6 +51,7 @@ const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 	"chests",
 	"collection",
 	"contracts",
+	"takeout",
 ]);
 
 const tileItem = ({ item, level, unusual }: BulkDrop) => ({

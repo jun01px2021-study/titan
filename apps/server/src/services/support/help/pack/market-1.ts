@@ -191,15 +191,21 @@ Related: [Chests docs](https://titan.tf/docs/economy/chests), [Chemistry Sets](/
 	},
 	{
 		category: "market",
-		content: `The [collection book](/collection) is a permanent record of the items you have collected. You slot one copy of an item into the book and earn XP for it.
+		content: `The [collection book](/collection) holds the items you have collected, one copy of each. You slot a copy of an item into the book, earn XP for it, and can take it out again whenever you like.
 
 ## Slotting an item
 
 1. Open your [collection book](/collection).
 2. Click a missing item. A **!** badge marks missing items you already have in your inventory.
-3. Confirm. One copy leaves your backpack for good and fills that entry.
+3. Confirm. The copy moves from your backpack into the book.
 
-Each item can be slotted once. Slotting cannot be undone, so make sure you do not want to trade or sell that copy first.
+The copy keeps its number, level, Unusual effect, paint, name and history. While it is in the book it can't be equipped, used, traded, sold, gifted, crafted or deleted.
+
+## Taking an item out
+
+Click a slotted item in your own book and press **Take out**. The same copy goes back to your backpack and you keep the XP. The **Take out** button at the top of the page takes out many items at once.
+
+Items slotted before December 24, 2026 were used up by slotting. Most of them have no copy to take out, and they stay in your book.
 
 Titles you hold for a role, a rank, a level, a region or a race cannot be slotted and do not count toward the book, because you can lose them again.
 
@@ -214,7 +220,7 @@ Titles you hold for a role, a rank, a level, a region or a race cannot be slotte
 | Legendary | 1,000 |
 | Mythic | 5,000 |
 
-Items of other rarities give no XP.
+Items of other rarities give no XP. You get the XP once per item, so taking an item out and slotting it again gives none.
 
 ## Sections and completion
 
@@ -234,7 +240,7 @@ Related: [Collection docs](https://titan.tf/docs/economy/collection). Still stuc
 		featured: false,
 		legacy: false,
 		number: 152,
-		revised: "2026-12-22T11:00:00.000Z",
+		revised: "2026-12-24T05:00:00.000Z",
 		slug: "market-collection-book",
 		title: "What is the collection book?",
 	},

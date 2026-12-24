@@ -1,4 +1,4 @@
-// Which copy an Auto slot (#1772) may use up. The preview asks for the best
+// Which copy an Auto slot (#1772) may take. The preview asks for the best
 // copy of every item, and the job asks again for each confirmed copy inside
 // the transaction that slots it, so what changed in between is respected.
 import type {
@@ -36,6 +36,7 @@ export interface RuleCopy extends WornCandidate {
 	itemId: ObjectId;
 	level?: number | null;
 	loadoutSlot?: number | null;
+	serial?: number | null;
 	/** It counts kills (#316). */
 	strange?: object | null;
 	weapon?: object | null;
@@ -50,6 +51,7 @@ const COPY_FIELDS = {
 	level: 1,
 	loadoutSlot: 1,
 	paint: 1,
+	serial: 1,
 	strange: 1,
 	styles: 1,
 	titleSize: 1,

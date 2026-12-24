@@ -21,7 +21,7 @@ export {
 	logCollectableRefused,
 	usableClauses,
 } from "./collectables";
-export { slotIntoCollection } from "./collection";
+export { slotIntoCollection, takeOutOfCollection } from "./collection";
 export * from "./collection-book";
 export * from "./collection-data";
 export {

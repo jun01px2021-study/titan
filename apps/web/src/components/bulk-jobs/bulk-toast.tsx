@@ -9,6 +9,7 @@ import {
 } from "@hype/ui/components/toast-card";
 import {
 	BookCheckIcon,
+	BookUpIcon,
 	DicesIcon,
 	LayersIcon,
 	type LucideIcon,
@@ -30,6 +31,7 @@ const ICONS: Record<BulkKind, LucideIcon> = {
 	contracts: ScrollTextIcon,
 	lottery: TicketIcon,
 	safe: DicesIcon,
+	takeout: BookUpIcon,
 };
 
 /** More would cover a phone; the next result shows once one was looked at. */

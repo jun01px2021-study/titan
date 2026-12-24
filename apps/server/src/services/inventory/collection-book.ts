@@ -1,6 +1,7 @@
 // load_collection.php / load_available_items_for_collection.php: the
 // collection book (slotted items) and checklist (owned items) views.
 import type { ItemOwnership } from "@hype/contracts/inventory";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import {
 	CollectionSlotModel,
 	InventoryItemModel,
@@ -17,15 +18,16 @@ import {
 	inCollectionBook,
 	sectionMembers,
 } from "./collection-sections";
-import { copyViews, withCopy } from "./item-copies";
+import { copyViews, heldCopies, withCopy } from "./item-copies";
 import { ownershipCounts } from "./ownership-counts";
-import { ownedCounts } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
 
 export interface CollectionItemView {
 	available: boolean;
+	/** What the slotted copy has (#1821). */
+	copy?: ItemCopyView;
 	image: string;
 	itemId: string;
 	name: string;
@@ -33,6 +35,8 @@ export interface CollectionItemView {
 	/** Left out when it was never theirs and when the counts are private. */
 	ownership?: ItemOwnership;
 	quality: string;
+	/** The entry to take that copy out of: the owner's own view only. */
+	slotId?: string;
 }
 
 export interface CollectionSection {
@@ -40,6 +44,7 @@ export interface CollectionSection {
 	items: CollectionItemView[];
 	key: string;
 	note?: string;
+	optional?: boolean;
 	subtitle?: string;
 	title: string;
 	total: number;
@@ -63,6 +68,33 @@ const keptWeapons = (
 		.map((item) => toItemDefView(item as CatalogItem))
 		.sort((a, b) => a.name.localeCompare(b.name));
 
+interface BookEntry {
+	copy?: ItemCopyView;
+	slotId: string;
+}
+
+/** The entries of the book by item, each with what its copy has (#1821). */
+async function bookEntries(
+	userId: Id,
+	viewerId: Id | null,
+	withCopies: boolean
+): Promise<Map<string, BookEntry>> {
+	const slots = await CollectionSlotModel.find(
+		{ userId },
+		{ heldItemId: 1, itemId: 1 }
+	).lean();
+	const held = slots.flatMap(({ heldItemId }) =>
+		heldItemId ? [heldItemId] : []
+	);
+	const copies = await heldCopies(withCopies ? held : [], viewerId);
+	return new Map(
+		slots.map((slot) => [
+			String(slot.itemId),
+			{ copy: copies.get(String(slot.heldItemId)), slotId: String(slot._id) },
+		])
+	);
+}
+
 /**
  * load_collection.php. `view` = "book" counts slotted items (collection),
  * "checklist" counts owned items (store_inventory). `available` (owner only)
@@ -77,26 +109,31 @@ export async function collectionBook(
 	isOwner: boolean,
 	{ counts = true, viewerId = null }: BookOptions = {}
 ) {
+	const viewer = isOwner ? userId : viewerId;
 	const [catalog, slotted, ownership] = await Promise.all([
 		storeCatalog(),
-		ownedCounts(CollectionSlotModel, userId),
+		view === "book"
+			? bookEntries(userId, viewer, counts || isOwner)
+			: new Map<string, BookEntry>(),
 		counts || isOwner
-			? ownershipCounts(userId, { viewerId: isOwner ? userId : viewerId })
+			? ownershipCounts(userId, { viewerId: viewer })
 			: Promise.resolve(new Map<string, ItemOwnership>()),
 	]);
 	const hasNow = (itemId: string) => (ownership.get(itemId)?.now ?? 0) > 0;
 	const toView = (d: BookDef): CollectionItemView => {
-		const isOwned =
-			view === "book" ? (slotted.get(d.itemId) ?? 0) > 0 : hasNow(d.itemId);
+		const entry = slotted.get(d.itemId);
+		const isOwned = view === "book" ? Boolean(entry) : hasNow(d.itemId);
 		const had = ownership.get(d.itemId);
 		return {
 			available: isOwner && view === "book" && !isOwned && hasNow(d.itemId),
+			...(entry?.copy ? { copy: entry.copy } : {}),
 			image: d.image,
 			itemId: d.itemId,
 			name: d.name,
 			owned: isOwned,
 			...(had ? { ownership: had } : {}),
 			quality: d.quality,
+			...(isOwner && entry?.copy ? { slotId: entry.slotId } : {}),
 		};
 	};
 	const members = sectionMembers(catalog);

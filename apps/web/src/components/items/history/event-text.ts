@@ -133,6 +133,9 @@ const ended = (
 
 export const EVENT_KINDS: Record<string, EventKind> = {
 	banked: quiet(LandmarkIcon, "Banked", () => ["Moved to the bank"]),
+	"banked:collection": quiet(BookOpenIcon, "Collected", () => [
+		"Placed in the collection book",
+	]),
 	// #1599: a kept weapon wore out; it stays in the inventory for good.
 	broken: {
 		icon: HammerIcon,
@@ -273,6 +276,9 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	},
 	used: ended(WandIcon, "Used", "Used"),
 	"used:applied": ended(WandIcon, "Used", "Used"),
+	"unbanked:collection": quiet(BookOpenIcon, "Taken out", () => [
+		"Taken out of the collection book",
+	]),
 	"used:collection": ended(
 		BookOpenIcon,
 		"Collected",

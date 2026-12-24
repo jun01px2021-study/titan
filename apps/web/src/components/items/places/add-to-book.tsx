@@ -11,12 +11,12 @@ const AddToBookDialog = dynamic(
 	{ ssr: false }
 );
 
-/** The copy that would be used up. */
+/** The copy that would go in the book. */
 export interface BookCopy {
 	id: string;
 	/** Its name as text, with its rarity. */
 	name: string;
-	/** XP for it, before any XP boost. */
+	/** XP for it, before any XP boost; 0 when it paid before. */
 	xp: number;
 }
 

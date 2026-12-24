@@ -45,7 +45,7 @@ const stateOf = (last: Entry): ItemState => {
 		return "listed";
 	}
 	if (last.location === "bank") {
-		return "staked";
+		return last.via === "collection" ? "collected" : "staked";
 	}
 	if (last.location === "gone") {
 		return last.event === "used" ? "used" : "destroyed";

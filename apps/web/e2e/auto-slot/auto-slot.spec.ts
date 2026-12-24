@@ -1,7 +1,7 @@
 // Auto slot of the collection book (#1772): a demo player with spare copies
 // slots them all at once, on a desktop and on a phone, with a picture of each
-// step. Slotting uses the copies up, so it runs alone and is no part of a full
-// run. The e2e servers run no jobs: the walk works the saved job off itself.
+// step, then takes them out again (#1821). It gives and moves copies, so it
+// runs alone and is no part of a full run. The e2e servers run no jobs: the walk works the saved job off itself.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -290,19 +290,19 @@ for (const { name, role, size } of WALKS) {
 		await expect(counts(inSection)).toBeVisible();
 		await shoot("03-preview", heading);
 
-		// 4. One copy stays with the player; the rest is for good.
+		// 4. One copy stays with the player; the rest can come out again.
 		await press(tileOf(dialog, kept));
 		await expect(tileOf(dialog, kept)).toHaveAccessibleName(TILE_OFF);
 		const used = offer.copies.filter(({ id }) => id !== kept.id);
 		await expect(heading).toHaveAccessibleName(xpText(used));
 		await expect(counts(inSection - 1)).toBeVisible();
-		const warning = dialog.getByText("Slotting is permanent.");
+		const warning = dialog.getByText("You can take them out again later.");
 		await expect(warning).toBeVisible();
 		const confirm = dialog.getByRole("button", {
-			name: `Slot ${itemsText(used.length)} for good`,
+			name: `Slot ${itemsText(used.length)}`,
 		});
 		await expect(confirm).toBeEnabled();
-		await shoot("04-permanent-warning", warning);
+		await shoot("04-confirm", warning);
 
 		// 5. A saved job with exactly the copies that were on, then its result.
 		const answer = page.waitForResponse(
@@ -378,6 +378,53 @@ for (const { name, role, size } of WALKS) {
 			dialog.getByRole("button", { name: "will be slotted" })
 		).toHaveCount(1);
 		await shoot("07-run-again");
+
+		// 8. A slotted item is taken out by hand: the same copy is back.
+		const [first] = used;
+		if (!first) {
+			throw new Error("nothing was slotted");
+		}
+		await page.goto(`/collection?item=${itemOf(first)}`);
+		await press(
+			page
+				.getByRole("button", {
+					name: `${first.item.quality} ${first.item.name}`,
+				})
+				.first()
+		);
+		await expect(
+			dialog.getByRole("heading", { name: "Take it out of your book?" })
+		).toBeVisible();
+		await shoot("08-take-out");
+		await press(dialog.getByRole("button", { exact: true, name: "Take out" }));
+		await expect(dialog).toBeHidden();
+		await expect(total).toHaveText(
+			`${bookBefore.count + used.length - 1} / ${bookBefore.total} items`
+		);
+		expect([...copiesOf(key).keys()]).toContain(first.id);
+
+		// 9. The rest at once, as a saved job. Older entries kept no copy.
+		await press(page.getByRole("button", { exact: true, name: "Take out" }));
+		await press(dialog.getByRole("button", { name: "Choose everything" }));
+		await shoot("09-take-out-many");
+		await press(
+			dialog.getByRole("button", {
+				name: `Take out ${itemsText(used.length - 1)}`,
+			})
+		);
+		await expect(dialog).toBeHidden();
+		ask("work the job off", WORK_JOBS, { KEY: key });
+		await expect(
+			page.getByText(`Taken out ${itemsText(used.length - 1)}`)
+		).toBeVisible({ timeout: 30_000 });
+		await page.reload();
+		await expect(total).toHaveText(
+			`${bookBefore.count} / ${bookBefore.total} items`
+		);
+		await shoot("09-after-reload");
+		expect([...copiesOf(key).keys()].sort()).toEqual(
+			[...copiesBefore.keys()].sort()
+		);
 		await context.close();
 	});
 }

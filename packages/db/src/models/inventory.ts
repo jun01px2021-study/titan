@@ -19,13 +19,20 @@ import { defineModel } from "../lib/model";
 const { ObjectId } = Schema.Types;
 
 /* -------------------------------------------------------------------------- */
-/* Collection — legacy `collection` (items permanently slotted into the book). */
+/* Collection — legacy `collection` (items slotted into the book).             */
 /* -------------------------------------------------------------------------- */
 const collectionSlotSchema = new Schema(
 	{
 		...legacyField, // (legacy table has no PK; unused)
 		createdAt: { default: () => new Date(), type: Date }, // date (unix ts)
+		/**
+		 * The BankItem row of the copy in this place (#1821): Take out gives it
+		 * back. Absent on an old entry, whose copy was used up.
+		 */
+		heldItemId: { ref: "BankItem", type: ObjectId },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
+		/** The number of that copy, absent with `heldItemId`. */
+		serial: { min: 1, type: Number },
 		steamId: { required: true, type: String }, // steamid (Steam3 → SteamID64)
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → owner
 	},

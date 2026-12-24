@@ -63,9 +63,9 @@ export function SlotDialog({
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>Select item to slot</DialogTitle>
-					<DialogDescription className="text-destructive">
-						The selected item will be permanently removed from your backpack and
-						added to your collection book.
+					<DialogDescription>
+						The copy you pick moves from your backpack into your collection
+						book. You can take it out again whenever you want.
 					</DialogDescription>
 				</DialogHeader>
 				<QueryState

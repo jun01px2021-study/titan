@@ -8,7 +8,7 @@
 //      began, so they have no entry yet);
 //   2. every serial of the history that was theirs and is not in the
 //      inventory: one serial counts once, however often it comes back;
-//   3. copies a game holds or the market lists since before the history;
+//   3. copies held or listed on the market since before the history;
 //   4. items slotted into the book before the history (one copy each).
 //
 // Moving a copy that has no serial gives it one with a first entry naming its
@@ -42,7 +42,7 @@ interface HistoryCount {
 	broken: number;
 	/** Serials that were theirs and are not in the inventory. */
 	gone: number;
-	/** An entry says the item was slotted into the book. */
+	/** An entry says a copy of theirs went into the book. */
 	slotted: boolean;
 }
 
@@ -93,12 +93,17 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 						],
 					},
 				},
+				// `used` was written while slotting still used the copy up (#1821).
 				slotted: {
 					$max: {
 						$and: [
-							is("event", "used"),
 							is("via", "collection"),
-							is("fromUserId", userId),
+							{
+								$or: [
+									{ $and: [is("event", "banked"), is("holderId", userId)] },
+									{ $and: [is("event", "used"), is("fromUserId", userId)] },
+								],
+							},
 						],
 					},
 				},

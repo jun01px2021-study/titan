@@ -6,15 +6,17 @@
  * Two shapes, one record:
  * - `chests`, `cards` (auto craft), `contracts` (Claim all) and `collection`
  *   (Auto slot, ./collection-auto-slot) are worked off in groups by the
- *   server; what they gave, or slotted, is in the drops list.
+ *   server; what they gave, or slotted, is in the drops list. So is `takeout`
+ *   (copies back from the collection book, #1821).
  * - `lottery` (auto buy) and `safe` (random tries) are one transaction; the
  *   answer of their own route is kept as the job's `detail`.
  *
  * - A kind's own route starts it: `POST /api/inventory/chests/jobs` (answer
  *   `ChestJobStart`), `POST /api/inventory/cards/jobs` (`CardsJobRequest`),
- *   `POST /api/inventory/collection/auto-slot/jobs` (`CollectionJobRequest`) and
+ *   `POST /api/inventory/collection/auto-slot/jobs` (`CollectionJobRequest`),
+ *   `POST /api/inventory/collection/take-out/jobs` (`TakeOutJobRequest`) and
  *   `POST /api/progression/hub/contracts/claim-jobs` (`ContractsJobRequest`),
- *   all three `BulkJobStart`. Lottery and safe keep their routes and answers.
+ *   all four `BulkJobStart`. Lottery and safe keep their routes and answers.
  * - `GET /api/bulk-jobs`: the viewer's running jobs and finished ones they
  *   have not seen, newest first (`BulkJobList`). Live topic `bulk-jobs`.
  * - `GET /api/bulk-jobs/:id`: one job with its `detail` (`BulkJobView`).
@@ -42,6 +44,7 @@ export const BULK_KINDS = [
 	"contracts",
 	"lottery",
 	"safe",
+	"takeout",
 ] as const;
 export type BulkKind = (typeof BULK_KINDS)[number];
 
@@ -110,7 +113,7 @@ export interface BulkJobList {
  * What the drops list cannot say: the kept answer of a one-transaction kind,
  * the cards an auto craft used up, the XP of an Auto slot and the copies it
  * skipped, all rewards of the claimed contracts (their items are in the drops
- * list as well). Null for chests.
+ * list as well). Null for chests and for items taken out of the book.
  */
 export type BulkDetail =
 	| { kind: "cards"; used: CraftBatchItem[] }
@@ -147,6 +150,15 @@ export interface CardsJobRequest {
 
 /** `POST /api/progression/hub/contracts/claim-jobs`: finished runs to claim. */
 export interface ContractsJobRequest {
+	ids: string[];
+	key: string;
+}
+
+/**
+ * `POST /api/inventory/collection/take-out/jobs`: entries of the player's own
+ * collection book (`slotId`) whose copies go back to the inventory (#1821).
+ */
+export interface TakeOutJobRequest {
 	ids: string[];
 	key: string;
 }

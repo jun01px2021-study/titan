@@ -1,7 +1,7 @@
 "use client";
 
 // Auto slot (#1772): puts everything the book misses from the backpack into it
-// at once. First the choices, then the copies they would use up; only those
+// at once. First the choices, then the copies they would slot; only those
 // are sent, and the server slots them as a bulk job (#1721), so the page can
 // be left.
 import type { BulkJobStart } from "@hype/contracts/bulk-jobs";
@@ -21,7 +21,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, InfoIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
@@ -203,7 +203,7 @@ function PreviewStep({
 					<CurrencyAmount amount={xpOfCopies(used)} currency="xp" sign="+" />
 				</DialogTitle>
 				<DialogDescription>
-					These exact copies are used. Press one to keep it.
+					These exact copies go into your book. Press one to keep it.
 				</DialogDescription>
 			</DialogHeader>
 			<AutoSlotCopies
@@ -212,11 +212,11 @@ function PreviewStep({
 				onToggle={toggle}
 				preview={preview}
 			/>
-			<Alert variant="destructive">
-				<TriangleAlertIcon />
+			<Alert>
+				<InfoIcon />
 				<AlertDescription>
-					Slotting is permanent. These copies leave your backpack for good and
-					can't be traded, sold or taken back out of the book.
+					You can take them out again later. While a copy is in the book it
+					can't be equipped, traded or sold.
 				</AlertDescription>
 			</Alert>
 			<DialogFooter>
@@ -228,9 +228,8 @@ function PreviewStep({
 					busy={slot.isPending}
 					disabled={used.length === 0}
 					onClick={() => slot.mutate()}
-					variant="destructive"
 				>
-					Slot {itemsText(used.length)} for good
+					Slot {itemsText(used.length)}
 				</Button>
 			</DialogFooter>
 		</>

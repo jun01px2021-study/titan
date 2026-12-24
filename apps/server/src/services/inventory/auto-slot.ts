@@ -1,5 +1,5 @@
 // The preview of an Auto slot (#1772): the one copy per missing item the
-// player's choices would use up, with its real level and marks (#1621) and the
+// player's choices would slot, with its real level and marks (#1621) and the
 // XP it pays. Reads only; the job is services/bulk-jobs/collection.ts.
 import type {
 	AutoSlotChoices,
@@ -22,12 +22,16 @@ import {
 import { toItemDefView } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
 import { COLLECTION_REWARDS } from "./collection-data";
+import { slottingPaid } from "./collection-paid";
 import { COLLECTION_SECTIONS, sectionMembers } from "./collection-sections";
 import { inventoryCopies, withCopy } from "./item-copies";
 import type { Id, Owner } from "./items";
 import { ownedCounts } from "./owned-counts";
 
-/** What the chosen sections miss: the sections, and each item with its own. */
+/**
+ * What the chosen sections miss: the sections, and each item with its own. A
+ * section that needs no slotting is never one of them (#1821).
+ */
 function missingOf(
 	catalog: Map<string, CatalogItem>,
 	slotted: ReadonlyMap<string, number>,
@@ -36,11 +40,14 @@ function missingOf(
 	const heads: AutoSlotSection[] = [];
 	const items = new Map<string, string[]>();
 	const members = sectionMembers(catalog);
-	for (const [i, { key, title }] of COLLECTION_SECTIONS.entries()) {
+	for (const [i, { key, optional, title }] of COLLECTION_SECTIONS.entries()) {
+		if (optional || (sections && !sections.includes(key))) {
+			continue;
+		}
 		const missing = (members[i] ?? []).filter(
 			({ itemId }) => !slotted.has(itemId)
 		);
-		if (missing.length === 0 || (sections && !sections.includes(key))) {
+		if (missing.length === 0) {
 			continue;
 		}
 		heads.push({ key, missing: missing.length, title });
@@ -90,10 +97,16 @@ export async function autoSlotPreview(
 			}
 		}
 	}
-	const views = await inventoryCopies(
-		picked.map(({ copy }) => copy._id),
-		userId
-	);
+	const [views, paid] = await Promise.all([
+		inventoryCopies(
+			picked.map(({ copy }) => copy._id),
+			userId
+		),
+		slottingPaid(
+			userId,
+			picked.map(({ copy }) => copy)
+		),
+	]);
 	return {
 		copies: picked.flatMap(({ copy, itemId, owned }): AutoSlotCopy[] => {
 			const item = catalog.get(itemId);
@@ -105,7 +118,7 @@ export async function autoSlotPreview(
 							item: withCopy(toItemDefView(item), views.get(id)),
 							owned,
 							sections: items.get(itemId) ?? [],
-							xp: xp(item.quality),
+							xp: paid(copy) ? 0 : xp(item.quality),
 						},
 					]
 				: [];

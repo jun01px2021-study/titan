@@ -266,6 +266,7 @@ const HELD_REASONS: Record<string, string> = {
 	Challenge: "A reward of your event campaign.",
 	ChallengeSet: "A reward of your event campaign.",
 	Coinflip: "Staked in a coinflip. It comes back when the flip ends.",
+	CollectionSlot: "In your collection book. Take it out to give it.",
 	Giveaway: "In a giveaway you started.",
 	Jackpot: "In a jackpot round.",
 	Lottery: "In the lottery.",

@@ -1,6 +1,6 @@
 "use client";
 
-// The first step of an Auto slot (#1772): what may be used up.
+// The first step of an Auto slot (#1772): what may be slotted.
 import {
 	AUTO_SLOT_KEEP_MAX,
 	AUTO_SLOT_NEVER,
@@ -16,7 +16,7 @@ import { type ReactNode, useId } from "react";
 import { FilterPill } from "@/components/items/picker/facet-select";
 import { formatNumber } from "@/lib/format";
 
-import { keepOf, NEVER_WORDS, ORDER_WORDS } from "./auto-slot-model";
+import { keepOf, NEVER_WORDS, ORDER_WORDS, readyOf } from "./auto-slot-model";
 import type { CollectionSection } from "./types";
 
 const ORDERS = AUTO_SLOT_ORDERS.map((value) => ({
@@ -76,10 +76,6 @@ function PickSome<T extends string>({
 		</div>
 	);
 }
-
-/** Missing items the player has a copy of. */
-const readyOf = ({ items }: CollectionSection) =>
-	items.filter((item) => item.available && !item.owned);
 
 /** The sections and rarities with something in the backpack for the book. */
 export function readyOptions(sections: readonly CollectionSection[]) {

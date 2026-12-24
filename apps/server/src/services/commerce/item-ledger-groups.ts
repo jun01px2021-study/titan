@@ -28,6 +28,8 @@ const GONE_EVENTS = ["used", "destroyed"];
 const SHOP_GONE_VIAS = ["shop-sell", "refund"];
 const PLAYER_GONE_VIAS = [...SHOP_GONE_VIAS, "collection"];
 const HOLD_VIAS = ["mysterybox", "giveaway", "secretsanta"];
+/** Into a collection book and out of it (#1821); the old bank used them too. */
+const BOOK_EVENTS = ["banked", "unbanked"];
 const GROUPED_EVENTS = [
 	"created",
 	...MARKET_EVENTS,
@@ -89,7 +91,9 @@ export function itemLedgerGroup(entry: GroupedEntry): ItemLedgerGroup {
 	if (GONE_EVENTS.includes(event)) {
 		return goneGroup(entry);
 	}
-	return "other";
+	return BOOK_EVENTS.includes(event) && via === "collection"
+		? "rewards"
+		: "other";
 }
 
 const created = (origin: unknown) => ({ event: "created", origin });
@@ -120,7 +124,8 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 		$or: [
 			created({ $nin: KNOWN_ORIGINS }),
 			gone({ $nin: PLAYER_GONE_VIAS }, null),
-			{ event: { $nin: GROUPED_EVENTS } },
+			{ event: { $nin: [...GROUPED_EVENTS, ...BOOK_EVENTS] } },
+			{ event: { $in: BOOK_EVENTS }, via: { $ne: "collection" } },
 		],
 	},
 	rewards: {
@@ -128,6 +133,7 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 			created({ $in: REWARD_ORIGINS }),
 			held("giveaway"),
 			gone("collection"),
+			{ event: { $in: BOOK_EVENTS }, via: "collection" },
 		],
 	},
 	shop: {

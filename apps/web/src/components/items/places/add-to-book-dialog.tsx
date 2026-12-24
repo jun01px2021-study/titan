@@ -1,7 +1,7 @@
 "use client";
 
-// The question before a copy goes in the collection book: it is used up for
-// good, so nothing happens without a clear yes (#1619).
+// The question before a copy goes in the collection book (#1619): it leaves
+// the inventory until it is taken out again (#1821).
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -60,8 +60,8 @@ export function AddToBookDialog({
 				<AlertDialogHeader>
 					<AlertDialogTitle>Add to your collection book?</AlertDialogTitle>
 					<AlertDialogDescription>
-						This uses up your {copy.name} for good: the copy leaves your
-						inventory and never comes back. It fills its place in the book
+						Your {copy.name} moves from your inventory into the book. You can
+						take it out again whenever you want. It fills its place in the book
 						{copy.xp > 0
 							? withCurrency(
 									` and gives you at least ${formatNumber(copy.xp)} XP`
@@ -75,9 +75,8 @@ export function AddToBookDialog({
 					<AlertDialogAction
 						disabled={add.isPending}
 						onClick={() => add.mutate()}
-						variant="destructive"
 					>
-						Use it up and add
+						Add to book
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

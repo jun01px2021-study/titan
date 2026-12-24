@@ -1,7 +1,8 @@
 /**
  * Auto slot (#1772): put everything the collection book misses from the
- * backpack into it at once. Slotting uses a copy up for good, so there are two
- * steps, and only the second one changes anything:
+ * backpack into it at once. A slotted copy leaves the backpack until it is
+ * taken out again (#1821), so there are two steps, and only the second one
+ * changes anything. A section that needs no slotting (`optional`) stays out.
  *
  * - `GET /api/inventory/collection/auto-slot/preview` (`AutoSlotPreview`): the
  *   one copy per missing item that the choices would use.
@@ -71,14 +72,14 @@ export const AUTO_SLOT_LEFT = [
 export type AutoSlotLeft = (typeof AUTO_SLOT_LEFT)[number];
 
 export interface AutoSlotCopy {
-	/** Inventory id of the copy that would be used up. */
+	/** Inventory id of the copy that would be slotted. */
 	id: string;
 	item: ItemCopyDef;
 	/** Copies the player has of it, this one counted. */
 	owned: number;
 	/** The chosen sections it fills a place in. */
 	sections: string[];
-	/** XP it pays, the rebirth boost included. */
+	/** XP it pays, the rebirth boost included; 0 when it paid before (#1821). */
 	xp: number;
 }
 

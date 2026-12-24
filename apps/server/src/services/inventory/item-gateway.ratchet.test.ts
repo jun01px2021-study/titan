@@ -103,6 +103,15 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"one-time backfill (#1053): sets the gift origin, read off the item history, on rows that have none; no owner change, create or delete",
 		writes: ["InventoryItemModel.bulkWrite", "BankItemModel.bulkWrite"],
 	},
+	"services/inventory/item-gateway-book.ts": {
+		reason:
+			"the gateway for copies in a collection book: an inventory row becomes a held row and back (#1821)",
+		writes: [
+			"InventoryItemModel.deleteOne",
+			"InventoryItemModel.updateOne",
+			"BankItemModel.insertMany",
+		],
+	},
 	"services/inventory/item-gateway-hold.ts": {
 		reason: "the gateway for copies a game holds",
 		writes: [

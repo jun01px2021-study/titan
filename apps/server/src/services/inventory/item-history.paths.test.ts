@@ -285,7 +285,8 @@ describe("use and destruction", () => {
 		const slotted = await give(hat._id);
 		await slotIntoCollection(owner(player), slotted.id);
 		expect((await entriesOf(slotted.serial))[1]).toMatchObject({
-			event: "used",
+			event: "banked",
+			location: "bank",
 			via: "collection",
 		});
 		for (const copy of [used, sold, deleted, slotted]) {

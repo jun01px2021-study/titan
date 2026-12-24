@@ -204,6 +204,9 @@ export type ContractConformance = [
 		>
 	>,
 	Expect<
+		Check<Json<"/inventory/collection/take-out/jobs", "$post">, BulkJobStart>
+	>,
+	Expect<
 		Check<Json<"/progression/hub/contracts/claim-jobs", "$post">, BulkJobStart>
 	>,
 	// casino

@@ -12,6 +12,10 @@ import {
 	type AutoSlotPreview,
 	type AutoSlotSection,
 } from "@hype/contracts/collection-auto-slot";
+import type {
+	CollectionItem,
+	CollectionSection,
+} from "@hype/contracts/inventory";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 
 import { formatNumber } from "@/lib/format";
@@ -146,6 +150,13 @@ export const groupCopies = ({
 		const own = copies.filter((copy) => copy.sections[0] === section.key);
 		return own.length > 0 ? [{ ...section, copies: own }] : [];
 	});
+
+/** Missing items the player has a copy of; none where a section needs none. */
+export const readyOf = ({
+	items,
+	optional,
+}: Pick<CollectionSection, "items" | "optional">): CollectionItem[] =>
+	optional ? [] : items.filter((item) => item.available && !item.owned);
 
 export const xpOfCopies = (copies: readonly AutoSlotCopy[]): number =>
 	copies.reduce((sum, { xp }) => sum + xp, 0);

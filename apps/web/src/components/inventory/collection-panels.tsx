@@ -23,6 +23,7 @@ import {
 import { formatNumber } from "@/lib/format";
 
 import { AutoSlotButton } from "./auto-slot-button";
+import { readyOf } from "./auto-slot-model";
 import { completionPercent, formatPercent, percentTone } from "./constants";
 import type { CollectionItem, CollectionSection } from "./types";
 
@@ -32,21 +33,26 @@ const showTile = (node: HTMLElement | null) =>
 
 /**
  * One item of the book. In colour: slotted (owned, on the checklist). Dimmed
- * in its frame: had, but not slotted. Dashed and grey: never had.
+ * in its frame: had, but not slotted. Dashed and grey: never had. A slotted
+ * one shows what its own copy has: level, effect, paint, name (#1821).
  */
 export function BookTile({
 	item,
 	onSlot,
+	onTakeOut,
 	wanted = false,
 }: {
 	item: CollectionItem;
 	/** Set when the tile can be slotted. */
 	onSlot?: (item: CollectionItem) => void;
+	/** Set in the player's own book: a slotted item can come out again. */
+	onTakeOut?: (item: CollectionItem) => void;
 	/** A link opens the book at this item (#1619). */
 	wanted?: boolean;
 }) {
 	const { ownership } = item;
 	const past = !item.owned && Boolean(ownership);
+	const press = item.owned ? onTakeOut : onSlot;
 	return (
 		<div className="w-20" ref={wanted ? showTile : undefined}>
 			<ItemTile
@@ -57,10 +63,10 @@ export function BookTile({
 						</span>
 					) : null
 				}
-				item={item}
+				item={{ ...item, ...item.copy }}
 				missing={!(item.owned || past)}
 				note={ownership ? ownershipText(ownership) : undefined}
-				onClick={onSlot && !item.owned ? () => onSlot(item) : undefined}
+				onClick={press ? () => press(item) : undefined}
 				past={past}
 				selected={wanted}
 			/>
@@ -140,6 +146,7 @@ export function SectionPanel({
 	items,
 	onAutoSlot,
 	onSlot,
+	onTakeOut,
 	open = false,
 	wanted,
 }: {
@@ -152,13 +159,13 @@ export function SectionPanel({
 	/** Opens Auto slot (#1772) with this section chosen. */
 	onAutoSlot: () => void;
 	onSlot: (item: CollectionItem) => void;
+	onTakeOut: (item: CollectionItem) => void;
 	open?: boolean;
 	/** The item a link opens this section at. */
 	wanted: string | null;
 }) {
 	const percent = completionPercent(section.count, section.total);
-	const ready =
-		canSlot && section.items.some((item) => item.available && !item.owned);
+	const ready = canSlot && readyOf(section).length > 0;
 	return (
 		<BookPanel
 			action={
@@ -205,6 +212,7 @@ export function SectionPanel({
 					item={item}
 					key={item.itemId}
 					onSlot={canSlot ? onSlot : undefined}
+					onTakeOut={canSlot ? onTakeOut : undefined}
 					wanted={item.itemId === wanted}
 				/>
 			))}

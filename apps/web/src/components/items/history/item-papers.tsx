@@ -30,6 +30,12 @@ const STATES: Record<
 	ItemState,
 	{ chip: string; gone: boolean; label: string; lead: string }
 > = {
+	collected: {
+		chip: "bg-brand/20 text-brand-text",
+		gone: false,
+		label: "In a collection book",
+		lead: "In the book of",
+	},
 	destroyed: {
 		chip: "bg-destructive/10 text-destructive",
 		gone: true,

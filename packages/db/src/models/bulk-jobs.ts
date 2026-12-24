@@ -48,8 +48,8 @@ const bulkJobSchema = new Schema(
 		/** Not before this time: the wait after a group that failed. */
 		nextAt: { default: () => new Date(), type: Date },
 		/**
-		 * What was chosen: `ids` (chests, contract runs), the next `total` chests
-		 * of `itemId` or of any kind, or a card `series`. An Auto slot (#1772)
+		 * What was chosen: `ids` (chests, contract runs, entries of the collection
+		 * book to take out), the next `total` chests of `itemId` or of any kind, or a card `series`. An Auto slot (#1772)
 		 * keeps its `ids` with the item of each (`itemIds`) and its `rules`
 		 * (contracts AutoSlotRules).
 		 */

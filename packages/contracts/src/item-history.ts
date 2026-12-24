@@ -108,8 +108,8 @@ export type ItemOrigin = (typeof ITEM_ORIGINS)[number];
 
 /**
  * Where a copy is after an event. `bank` is the stored name of "held by a
- * game, a giveaway, the lottery or a mystery box" (entries are never
- * rewritten, and the old bank used the same rows).
+ * game, a giveaway, the lottery, a mystery box or its owner's collection book"
+ * (entries are never rewritten, and the old bank used the same rows).
  */
 export const ITEM_LOCATIONS = ["inventory", "bank", "market", "gone"] as const;
 export type ItemLocation = (typeof ITEM_LOCATIONS)[number];
@@ -187,11 +187,13 @@ export type HistoryEvent = z.infer<typeof historyEventSchema>;
 /**
  * Where a copy is now. `held`: in a player's inventory. `staked`: a game, a
  * giveaway, the lottery or a mystery box holds it (location `bank`).
+ * `collected`: it is in its owner's collection book (`bank` too, #1821).
  */
 export const ITEM_STATES = [
 	"held",
 	"listed",
 	"staked",
+	"collected",
 	"used",
 	"destroyed",
 ] as const;

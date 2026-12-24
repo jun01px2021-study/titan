@@ -1,6 +1,6 @@
 "use client";
 
-// The second step of an Auto slot (#1772): every copy that would be used up,
+// The second step of an Auto slot (#1772): every copy that would be slotted,
 // with its own level and marks. A press on a tile leaves it out.
 import type {
 	AutoSlotCopy,
@@ -14,6 +14,15 @@ import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { formatNumber } from "@/lib/format";
 
 import { type CopyGroup, copyLines, groupCopies } from "./auto-slot-model";
+
+/** The check on a tile that is chosen. */
+export function ChosenMark() {
+	return (
+		<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-success text-background">
+			<CheckIcon aria-hidden className="size-3" />
+		</span>
+	);
+}
 
 function CopyTile({
 	copy,
@@ -30,13 +39,7 @@ function CopyTile({
 	return (
 		<div className="w-20">
 			<ItemTile
-				badge={
-					on ? (
-						<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-success text-background">
-							<CheckIcon aria-hidden className="size-3" />
-						</span>
-					) : null
-				}
+				badge={on ? <ChosenMark /> : null}
 				className={on ? undefined : "opacity-40"}
 				disabled={disabled}
 				item={copy.item}
