@@ -28,6 +28,7 @@ import { UPDATE_SLUG } from "@/components/legends/legends-data";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api-client";
+import { mapSrc } from "@/lib/art-src";
 import { countLabel } from "@/lib/format";
 import { livePoll } from "@/lib/query-policy";
 
@@ -264,7 +265,7 @@ function RaidCard({
 				<WidgetThumb
 					className="size-14 rounded-2xl"
 					icon={SwordsIcon}
-					src={thumb}
+					src={thumb ? mapSrc(thumb, 256) : null}
 				/>
 				<div className="min-w-0 flex-1">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">

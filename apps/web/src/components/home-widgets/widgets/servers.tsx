@@ -19,6 +19,7 @@ import {
 	noLiveText,
 } from "@/components/social/live-servers";
 import { api } from "@/lib/api-client";
+import { mapSrc } from "@/lib/art-src";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -61,7 +62,7 @@ function ServerLine({ server }: { server: ServerView }) {
 	const name = server.state?.hostname || server.address;
 	return (
 		<li className="flex items-center gap-3 py-2">
-			<WidgetThumb shape="wide" src={coverOf(server)} />
+			<WidgetThumb shape="wide" src={mapSrc(coverOf(server), 256)} />
 			<span className="min-w-0 flex-1">
 				<span className="block truncate font-semibold text-sm">{name}</span>
 				<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">

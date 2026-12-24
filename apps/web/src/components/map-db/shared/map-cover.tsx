@@ -4,6 +4,8 @@ import type { MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
+import { mapSources } from "@/lib/art-src";
+
 import { ModeChip } from "./mode-chip";
 
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
@@ -70,7 +72,7 @@ export function MapCover({
 						img.addEventListener("error", fail);
 						return () => img.removeEventListener("error", fail);
 					}}
-					src={picture.url}
+					{...mapSources(picture.url, 400, !eager)}
 					width={picture.width || 960}
 				/>
 			) : null}

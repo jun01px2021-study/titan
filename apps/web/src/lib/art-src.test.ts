@@ -6,6 +6,8 @@ import {
 	artSrc,
 	artWidthFor,
 	itemThumbSrc,
+	mapSources,
+	mapSrc,
 	originalUrl,
 	parseArtPath,
 } from "./art-src";
@@ -82,6 +84,45 @@ describe("art URLs", () => {
 	});
 });
 
+describe("map pictures (#1819)", () => {
+	const shot = "https://media.titan.tf/maps/pl_upward/0a1b/spectator-9f.webp";
+
+	test("a tile gets a copy of its own size, not the 2560px picture", () => {
+		const { sizes, src, srcSet } = mapSources(shot, 200);
+		expect(sizes).toBe("auto, 200px");
+		expect(src).toBe(
+			"/img/v1/512/media/maps/pl_upward/0a1b/spectator-9f.webp.webp"
+		);
+		expect(srcSet?.split(", ").map((x) => x.split(" ")[1])).toEqual([
+			"128w",
+			"256w",
+			"512w",
+			"1024w",
+		]);
+		expect(mapSources(shot, 400, false).sizes).toBe("400px");
+	});
+
+	test("/img makes every copy it names", () => {
+		for (const width of [128, 256, 512, 1024] as const) {
+			expect(parseArtPath(mapSrc(shot, width).split("/").slice(2))).toEqual({
+				path: ["media", "maps", "pl_upward", "0a1b", "spectator-9f.webp"],
+				width,
+			});
+		}
+	});
+
+	test("mode covers and pictures from other hosts stay as they are", () => {
+		for (const url of [
+			"/servers/covers/payload.webp",
+			"https://example.com/maps/a.webp",
+			"https://media.titan.tf/maps/a.gif",
+			`${shot}?v=2`,
+		]) {
+			expect(mapSources(url, 200)).toEqual({ src: url });
+		}
+	});
+});
+
 describe("parseArtPath", () => {
 	test("reads what artSrc writes", () => {
 		const url = artSrc("/assets/images/items/a.png", 128) ?? "";
@@ -100,6 +141,8 @@ describe("parseArtPath", () => {
 			["v1", "100", "images", "a.png.webp"],
 			["v1", "128", "skins", "a.png.webp"],
 			["v1", "128", "media", "uploads", "a.png.webp"],
+			["v1", "128", "media", "legacy", "a.webp.webp"],
+			["v1", "128", "media", "maps", "..", "a.webp.webp"],
 			["v1", "128", "images", "a.svg.webp"],
 			["v1", "128", "images", "a.png"],
 			["v1", "128", "images", "..", "a.png.webp"],

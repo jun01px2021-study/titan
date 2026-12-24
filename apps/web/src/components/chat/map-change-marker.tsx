@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { MapIcon } from "lucide-react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { mapSrc } from "@/lib/art-src";
 
 import type { BubbleSize } from "./message-bubbles";
 
@@ -33,7 +34,7 @@ function MapThumb({
 			decoding="async"
 			height={20}
 			loading="lazy"
-			src={thumbnail.url}
+			src={mapSrc(thumbnail.url, 128)}
 			style={tint ? { backgroundColor: tint } : undefined}
 			width={20}
 		/>

@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api-client";
+import { mapSources } from "@/lib/art-src";
 import { countLabel } from "@/lib/format";
 
 import type { Row } from "../browser-model";
@@ -116,7 +117,7 @@ function Art({ src }: { src: string }) {
 			decoding="async"
 			height={360}
 			loading="lazy"
-			src={src}
+			{...mapSources(src, 640)}
 			width={640}
 		/>
 	);

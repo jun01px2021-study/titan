@@ -7,6 +7,7 @@ import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse } from "@/components/servers/types";
 import { useMapThumbnails } from "@/components/servers/use-map-thumbnails";
 import { api } from "@/lib/api-client";
+import { mapSrc } from "@/lib/art-src";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 
 import { EventBanner } from "./event-banner";
@@ -44,7 +45,10 @@ function MapCover({ children, event, scrim, ...props }: CoverProps) {
 	const server = data?.servers.find((s) => s.address === event.serverIp);
 	const picture = server?.state?.map ? coverOf(server, thumbnails) : null;
 	return (
-		<EventBanner {...props} event={{ banner: picture ?? "", id: event.id }}>
+		<EventBanner
+			{...props}
+			event={{ banner: picture ? mapSrc(picture, 1024) : "", id: event.id }}
+		>
 			{scrim && picture ? (
 				<div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
 			) : null}

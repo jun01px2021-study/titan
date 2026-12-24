@@ -3,6 +3,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
+import { mapSources } from "@/lib/art-src";
+
 import { type ModeKey, mapPictureUrl } from "./modes";
 import { useMapCovers } from "./use-map-thumbnails";
 
@@ -67,7 +69,7 @@ export function MapPicture({
 				img.addEventListener("error", fail);
 				return () => img.removeEventListener("error", fail);
 			}}
-			src={src}
+			{...mapSources(src, 400)}
 			width={width}
 		/>
 	);

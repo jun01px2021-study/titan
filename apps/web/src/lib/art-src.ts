@@ -23,6 +23,14 @@ export const MEDIA_ORIGIN = "https://media.titan.tf";
 const MEDIA_PREFIX = `${MEDIA_ORIGIN}/legacy/`;
 /** The source types /img converts (SVG and WebP are already small). */
 export const ART_SOURCE = /\.(?:png|jpe?g|gif)$/i;
+/**
+ * Map pictures (#1819): WebP already, but 2560px wide, so each one held 14 MB
+ * of memory in a tile of 200px.
+ */
+const MAPS_PREFIX = `${MEDIA_ORIGIN}/maps/`;
+const MAP_SOURCE = /\.(?:png|jpe?g|webp)$/i;
+/** Few widths, so the box makes few copies of each picture. */
+const MAP_WIDTHS = [128, 256, 512, 1024] as const satisfies readonly ArtWidth[];
 const QUERY_OR_HASH = /[?#]/;
 /** Empty parts, dot parts (`.`, `..`, hidden files) and parts with a slash or NUL. */
 const BAD_PART = /^$|^\.|[/\\\0]/;
@@ -51,6 +59,39 @@ export function artSrc(
 ): string | null {
 	const path = artPath(url);
 	return path ? `/img/${ART_VERSION}/${width}/${path}.webp` : null;
+}
+
+/** A map's picture `width` wide; pictures from other places as they are. */
+export function mapSrc(
+	url: string,
+	width: (typeof MAP_WIDTHS)[number]
+): string {
+	if (
+		QUERY_OR_HASH.test(url) ||
+		!(url.startsWith(MAPS_PREFIX) && MAP_SOURCE.test(url))
+	) {
+		return url;
+	}
+	return `/img/${ART_VERSION}/${width}/media/${url.slice(MEDIA_ORIGIN.length + 1)}.webp`;
+}
+
+/**
+ * What an <img> needs to draw a map's picture at about `px` CSS pixels. A lazy
+ * one is measured by the browser where it can (`sizes="auto"`).
+ */
+export function mapSources(
+	url: string,
+	px: number,
+	lazy = true
+): { sizes?: string; src: string; srcSet?: string } {
+	const src = mapSrc(url, 512);
+	return src === url
+		? { src }
+		: {
+				sizes: lazy ? `auto, ${px}px` : `${px}px`,
+				src,
+				srcSet: MAP_WIDTHS.map((w) => `${mapSrc(url, w)} ${w}w`).join(", "),
+			};
 }
 
 /**
@@ -133,19 +174,21 @@ export interface ArtRequest {
 }
 
 /**
- * The art an /img path names (`v1/<width>/images/.../<file>.png.webp`, or
- * `v1/<width>/media/legacy/...`), or null when it is not one: other versions
- * and widths, other folders, other types, and empty, dot or slash parts all
- * refuse.
+ * The art an /img path names (`v1/<width>/images/.../<file>.png.webp`,
+ * `v1/<width>/media/legacy/...` or `v1/<width>/media/maps/...`), or null when
+ * it is not one: other versions and widths, other folders, other types, and
+ * empty, dot or slash parts all refuse.
  */
 export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	const [version, w, ...path] = parts;
 	const width = ART_WIDTHS.find((x) => String(x) === w);
 	const last = path.at(-1);
+	const maps = path[0] === "media" && path[1] === "maps";
+	const legacy = path[0] === "media" && path[1] === "legacy";
 	if (
 		version !== ART_VERSION ||
 		!width ||
-		!(path[0] === "images" || (path[0] === "media" && path[1] === "legacy")) ||
+		!(path[0] === "images" || legacy || maps) ||
 		path.length < (path[0] === "media" ? 3 : 2) ||
 		!last?.endsWith(".webp") ||
 		path.some((p) => BAD_PART.test(p))
@@ -153,7 +196,7 @@ export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 		return null;
 	}
 	const file = last.slice(0, -".webp".length);
-	if (!ART_SOURCE.test(file) || BAD_PART.test(file)) {
+	if (!(maps ? MAP_SOURCE : ART_SOURCE).test(file) || BAD_PART.test(file)) {
 		return null;
 	}
 	return { path: [...path.slice(0, -1), file], width };
