@@ -17,6 +17,9 @@ const VERBS: readonly [RegExp, ConsoleKind][] = [
 ];
 const LINES: readonly [RegExp, ConsoleKind][] = [
 	[/^(?:rcon from |> )/i, "commands"],
+	// Chat from the other servers and the website, in titan-chat's own words. It
+	// comes before the plugins, which start with a name in brackets too.
+	[/^\[(?:global|broadcast)\] /, "chat"],
 	[/^(?:Console: |"Console<0><Console>)/, "chat"],
 	[
 		/\b(?:error|exception|segmentation fault|failed|unable to|couldn't|could not|can't|crash(?:ed)?)\b/i,

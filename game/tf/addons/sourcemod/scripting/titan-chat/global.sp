@@ -199,7 +199,9 @@ static void Global_Deliver(int author, const char[] server, const char[] styled)
 		}
 		Chat_SendRaw(i, author, line);
 	}
-	PrintToServer("[global] (%s) %s", server, styled);
+	char plain[CHAT_MAX_FORMATTED];
+	Chat_PlainStyled(styled, plain, sizeof(plain));
+	PrintToServer("[global] (%s) %s", server, plain);
 }
 
 /**

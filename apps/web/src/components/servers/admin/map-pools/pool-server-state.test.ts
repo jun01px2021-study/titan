@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import type { PoolServer } from "@hype/contracts/staff-map-pools";
+import type {
+	MapPoolSummary,
+	PoolServer,
+} from "@hype/contracts/staff-map-pools";
 
 import {
 	assignText,
 	playedPoolId,
+	playedPools,
 	poolFromTemplate,
 	serverState,
 } from "./pool-server-state";
@@ -56,6 +60,32 @@ describe("a server on a template", () => {
 		const on = server({ template: { ...template, poolId: null } });
 		expect(playedPoolId(on)).toBe("p1");
 		expect(poolFromTemplate(on)).toBe(false);
+	});
+});
+
+describe("playedPools", () => {
+	const summary = (id: string): MapPoolSummary => ({
+		description: "",
+		id,
+		mapCount: 1,
+		name: id,
+		revision: 1,
+		serverIds: [],
+		updatedAt: null,
+	});
+
+	test("counts the servers of a template too", () => {
+		const template = { id: "t1", name: "MvM", poolId: "p2" };
+		const pools = playedPools({
+			items: [summary("p1"), summary("p2"), summary("p3")],
+			servers: [
+				server({}),
+				server({ id: "s2", template }),
+				server({ id: "s3", poolId: null, template }),
+				server({ id: "s4", poolId: null }),
+			],
+		});
+		expect(pools.map(({ servers }) => servers)).toEqual([1, 2, 0]);
 	});
 });
 

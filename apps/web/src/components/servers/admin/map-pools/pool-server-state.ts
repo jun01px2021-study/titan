@@ -1,4 +1,5 @@
 import {
+	type MapPoolList,
 	type MapPoolSummary,
 	POOL_READ_MINUTES,
 	type PoolServer,
@@ -13,6 +14,23 @@ import type { Tone } from "@/components/admin/kit/status-pill";
 export const playedPoolId = (
 	server: Pick<PoolServer, "poolId" | "template">
 ): string | null => server.template?.poolId ?? server.poolId;
+
+export type PlayedPool = MapPoolSummary & { servers: number };
+
+/** Every pool with how many servers play it, through their template or not. */
+export function playedPools({
+	items,
+	servers,
+}: Pick<MapPoolList, "items" | "servers">): PlayedPool[] {
+	const playing = new Map<string, number>();
+	for (const server of servers) {
+		const id = playedPoolId(server);
+		if (id) {
+			playing.set(id, (playing.get(id) ?? 0) + 1);
+		}
+	}
+	return items.map((pool) => ({ ...pool, servers: playing.get(pool.id) ?? 0 }));
+}
 
 /** Its server template sets the pool: no pool can be given to it here. */
 export const poolFromTemplate = (server: Pick<PoolServer, "template">) =>

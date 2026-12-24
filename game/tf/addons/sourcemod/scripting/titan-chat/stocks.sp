@@ -133,6 +133,29 @@ stock void Chat_CleanStyled(char[] text)
 }
 
 /**
+ * A line that went through Chat_CleanStyled, without its colours: the server
+ * console prints no control bytes, so their hex digits would stay in the text.
+ */
+stock void Chat_PlainStyled(const char[] styled, char[] out, int maxlen)
+{
+	int w = 0;
+	for (int r = 0; styled[r] != '\0' && w < maxlen - 1; r++)
+	{
+		int c = styled[r] & 0xFF;
+		int digits = c == 7 ? 6 : c == 8 ? 8 : 0;
+		if (digits > 0 && Chat_IsHexRun(styled, r + 1, digits))
+		{
+			r += digits;
+		}
+		else if (c >= 0x20)
+		{
+			out[w++] = styled[r];
+		}
+	}
+	out[w] = '\0';
+}
+
+/**
  * Legacy colour escapes typed in chat: "\#RRGGBB" → \x07RRGGBB and
  * "\##RRGGBBAA" → \x08RRGGBBAA, only when followed by valid hex digits.
  */

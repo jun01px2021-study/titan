@@ -39,6 +39,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	KeyRoundIcon,
@@ -209,9 +210,10 @@ export function RegistryPanel({ role }: { role: string }) {
 				{shown.length === 0 ? (
 					<NoListMatch noun="servers" tools={tools} />
 				) : null}
+				{/* No columns below lg: each server's parts wrap, so nothing hides at the side. */}
 				<div className="rounded-lg bg-tint">
 					<Table>
-						<TableHeader>
+						<TableHeader className="max-lg:hidden">
 							<TableRow>
 								<TableHead className="pl-4">#</TableHead>
 								<TableHead>Server</TableHead>
@@ -225,14 +227,17 @@ export function RegistryPanel({ role }: { role: string }) {
 						<TableBody>
 							{shown.map((s) => (
 								<TableRow
-									className={s.enabled ? "" : "opacity-50"}
+									className={cn(
+										"max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:px-2 max-lg:py-1",
+										!s.enabled && "opacity-50"
+									)}
 									id={adminServerAnchor(s.id)}
 									key={s.id}
 								>
-									<TableCell className="pl-4 font-mono text-xs">
+									<TableCell className="font-mono text-xs lg:pl-4">
 										{s.label}
 									</TableCell>
-									<TableCell className="max-w-72 text-sm">
+									<TableCell className="max-w-72 text-sm max-lg:min-w-0 max-lg:flex-1">
 										<Link
 											className="block rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 											href={serverHref(s.id)}
@@ -256,7 +261,7 @@ export function RegistryPanel({ role }: { role: string }) {
 											)}
 										</div>
 									</TableCell>
-									<TableCell>
+									<TableCell className={s.sponsor ? "" : "max-lg:hidden"}>
 										<SponsorCell sponsor={s.sponsor} />
 									</TableCell>
 									<TableCell className="text-muted-foreground text-xs">
@@ -266,7 +271,7 @@ export function RegistryPanel({ role }: { role: string }) {
 											"Never"
 										)}
 									</TableCell>
-									<TableCell className="pr-4">
+									<TableCell className="max-lg:ml-auto lg:pr-4">
 										<div className="flex justify-end gap-1">
 											<Button
 												aria-label="Live console"

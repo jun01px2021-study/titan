@@ -39,21 +39,22 @@ import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { CreatePoolDialog } from "./create-pool-dialog";
 import { poolHref, poolListQuery } from "./pool-queries";
-import { playedPoolId, serverState } from "./pool-server-state";
+import {
+	type PlayedPool,
+	playedPoolId,
+	playedPools,
+	serverState,
+} from "./pool-server-state";
 
 const LINK =
 	"text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline";
 
-const POOL_FILTERS: readonly ListFilter<MapPoolSummary>[] = [
-	{ label: "In use", match: (p) => p.serverIds.length > 0, value: "used" },
-	{
-		label: "Not in use",
-		match: (p) => p.serverIds.length === 0,
-		value: "unused",
-	},
+const POOL_FILTERS: readonly ListFilter<PlayedPool>[] = [
+	{ label: "In use", match: (p) => p.servers > 0, value: "used" },
+	{ label: "Not in use", match: (p) => p.servers === 0, value: "unused" },
 ];
 
-const POOL_SORTS: readonly ListSort<MapPoolSummary>[] = [
+const POOL_SORTS: readonly ListSort<PlayedPool>[] = [
 	{ compare: byText((row) => row.name), label: "Name", value: "name" },
 	{
 		compare: (a, b) => byNewest(a.updatedAt, b.updatedAt),
@@ -74,8 +75,8 @@ const SERVER_FILTERS: readonly ListFilter<PoolServer>[] = [
 	{ label: "No pool", match: (s) => playedPoolId(s) === null, value: "off" },
 ];
 
-function PoolCard({ pool }: { pool: MapPoolSummary }) {
-	const servers = pool.serverIds.length;
+function PoolCard({ pool }: { pool: PlayedPool }) {
+	const { servers } = pool;
 	return (
 		<li>
 			<Link
@@ -214,7 +215,7 @@ export function MapPoolsView({ canEdit }: { canEdit: boolean }) {
 	const { data } = pools;
 	const { shown, tools } = useListTools({
 		filters: POOL_FILTERS,
-		rows: data?.items,
+		rows: data && playedPools(data),
 		sorts: POOL_SORTS,
 		textOf: poolText,
 	});

@@ -17,6 +17,8 @@ describe("kinds of console lines (titantf/titan#1748)", () => {
 		["[SM] Blaming: x.smx", "errors"],
 		["Unable to load map", "errors"],
 		["[titan-api.smx] ready", "plugins"],
+		["[global] (HK - MvM) Some Name : error, what failed?", "chat"],
+		["[broadcast] to 4 players: a plugin update", "chat"],
 		["[META] Loaded 12 plugins.", "plugins"],
 		['rcon from "192.0.x.x": command "status"', "commands"],
 		['World triggered "Round_Start"', "other"],
