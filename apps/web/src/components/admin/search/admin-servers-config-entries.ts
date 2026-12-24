@@ -78,6 +78,15 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		title: "Auto seed",
 	},
 	{
+		anchor: "cfg-playerAlertAbove",
+		icon: ServerCogIcon,
+		keywords: "discord staff full busy threshold notify",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · tells staff when a server has more players than this",
+		title: "Player count alert",
+	},
+	{
 		anchor: "cfg-welcomeBoost-enabled",
 		icon: ServerCogIcon,
 		keywords: "xp boost new returning players percent days break credits start",

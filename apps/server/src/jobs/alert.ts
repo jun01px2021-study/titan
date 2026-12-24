@@ -19,6 +19,13 @@ export const FAILURE_ALERT = "failure";
 
 const ALERT_KIND = /^[a-z][a-z0-9-]{0,39}$/;
 
+const alertPath = (kind: string): string => {
+	if (!ALERT_KIND.test(kind)) {
+		throw new Error(`invalid alert kind: ${kind}`);
+	}
+	return `alerts.${kind}`;
+};
+
 /**
  * Claim the alert window of (job, kind) on its JobRun document: true when
  * this caller may send (no alert in the last `windowMs`), false otherwise —
@@ -30,10 +37,7 @@ export async function claimJobAlert(
 	now: number,
 	windowMs = JOB_ALERT_WINDOW_MS
 ): Promise<boolean> {
-	if (!ALERT_KIND.test(kind)) {
-		throw new Error(`invalid alert kind: ${kind}`);
-	}
-	const path = `alerts.${kind}`;
+	const path = alertPath(kind);
 	const res = await JobRunModel.updateOne(
 		{
 			$or: [
@@ -46,6 +50,20 @@ export async function claimJobAlert(
 		{ upsert: false }
 	);
 	return res.modifiedCount === 1;
+}
+
+/** Forget the windows of `kinds`: what they alert about is over, so the next one is news at once. */
+export async function rearmJobAlerts(
+	job: string,
+	kinds: string[]
+): Promise<void> {
+	if (kinds.length === 0) {
+		return;
+	}
+	await JobRunModel.updateOne(
+		{ name: job },
+		{ $unset: Object.fromEntries(kinds.map((kind) => [alertPath(kind), 1])) }
+	);
 }
 
 export interface JobAlert {

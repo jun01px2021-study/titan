@@ -64,6 +64,7 @@ export async function getServersConfig() {
 		fastDlBaseUrl: doc?.fastDlBaseUrl ?? "",
 		mapRequestWebhookUrl: doc?.mapRequestWebhookUrl ?? "",
 		patchWebhookUrl: doc?.patchWebhookUrl ?? "",
+		playerAlertAbove: doc?.playerAlertAbove ?? 0,
 		seedRoleId: doc?.seedRoleId ?? "",
 		seedWebhookUrl: doc?.seedWebhookUrl ?? "",
 		siteUrl: (doc?.siteUrl ?? "").replace(TRAILING_SLASH_RE, ""),

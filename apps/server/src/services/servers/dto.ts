@@ -184,6 +184,7 @@ export interface GameServerDoc {
 	locked?: boolean | null;
 	nodeId?: string | null;
 	pingUrl?: string | null;
+	playerAlertAbove?: number | null;
 	region?: string | null;
 	suspendedAt?: Date | null;
 	suspendReason?: string | null;
@@ -212,6 +213,8 @@ export const toGameServerDto = (s: GameServerDoc) => ({
 	locked: Boolean(s.locked),
 	nodeId: s.nodeId ?? "",
 	pingUrl: s.pingUrl ?? "",
+	/** Null: the server uses the number of the servers config. */
+	playerAlertAbove: s.playerAlertAbove ?? null,
 	region: s.region ?? "",
 	suspendedAt: isoOrNull(s.suspendedAt),
 	suspendReason: s.suspendReason ?? "",

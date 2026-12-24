@@ -1,7 +1,8 @@
-// Game server watch (#410, #412), every minute from the live documents: a
-// server that stopped sending heartbeats, one that restarted without a
-// planned stop, and one close to the engine's entity limit (it crashes with
-// "ED_Alloc: no free edicts" there). docs/game/SERVER-STATUS.md "Alerts".
+// Game server watch (#409, #410, #412), every minute from the live documents:
+// a server that stopped sending heartbeats, one that restarted without a
+// planned stop, one close to the engine's entity limit (it crashes with
+// "ED_Alloc: no free edicts" there), and one with more players than the
+// number staff set. docs/game/SERVER-STATUS.md "Alerts".
 import {
 	type GameAlertKind,
 	GameAlertModel,
@@ -11,6 +12,7 @@ import {
 } from "@hype/db";
 
 import { ENV } from "../../../env.server";
+import { getServersConfig } from "../../servers/discord";
 import { staffPlace } from "../../servers/format";
 import { isLive } from "../../servers/live-state/state";
 import { loadLive } from "../../servers/live-state/store";
@@ -35,6 +37,7 @@ const RESTART_OPEN_MS = 60 * MINUTE_MS;
 
 const WATCH_KINDS: GameAlertKind[] = [
 	"entitiesHigh",
+	"playersHigh",
 	"serverCrashed",
 	"serverSilent",
 ];
@@ -54,6 +57,8 @@ const settingsFromEnv = (): WatchSettings => ({
 interface WatchedServer {
 	id: Id;
 	name: string;
+	/** Staff are told above this many players; 0 = never. */
+	playerAlertAbove: number;
 }
 
 const clock = (at: Date) => `${at.toISOString().slice(11, 16)} UTC`;
@@ -125,6 +130,34 @@ function entityCheck(
 	};
 }
 
+/**
+ * More players than the set number (#409). Its alert closes, and the next one
+ * may be posted, only below the number. At the number, while players are still
+ * connecting (a map change) and while the server does not answer, the alert
+ * stays as it is.
+ */
+function playersCheck(
+	live: LiveState,
+	above: number,
+	now: Date
+): Omit<ServerCheck, "serverId" | "serverName"> | null {
+	const { connecting, map, players } = live;
+	const active = above > 0 && players > above;
+	if (above > 0) {
+		const between = !active && players + connecting >= above;
+		if (between || !isLive(live, now)) {
+			return null;
+		}
+	}
+	return {
+		active,
+		data: { above, map, players },
+		kind: "playersHigh",
+		message: `${players} players on ${map || "an unknown map"}, more than the ${above} set for this alert.`,
+		rearms: true,
+	};
+}
+
 /** Every check of one server, from its live document. Pure. */
 export function checksOf(
 	server: WatchedServer,
@@ -138,6 +171,7 @@ export function checksOf(
 		silentCheck(live, settings, now, upMs),
 		crashedCheck(live, now),
 		entityCheck(live, settings),
+		playersCheck(live, server.playerAlertAbove, now),
 	].flatMap((check) =>
 		check ? [{ ...check, serverId: server.id, serverName: server.name }] : []
 	);
@@ -168,8 +202,16 @@ export async function watchServers({
 			suspendedAt: null,
 			trust: { $ne: "dev" },
 		},
-		{ address: 1, alias: 1 }
-	).lean<{ _id: Id; address: string; alias?: string | null }[]>();
+		{ address: 1, alias: 1, playerAlertAbove: 1 }
+	).lean<
+		{
+			_id: Id;
+			address: string;
+			alias?: string | null;
+			playerAlertAbove?: number | null;
+		}[]
+	>();
+	const config = await getServersConfig();
 	const lives = await loadLive(rows.map((row) => row._id));
 	let entities: WatchSummary["entities"] = null;
 	let highest = -1;
@@ -177,12 +219,16 @@ export async function watchServers({
 	const checks: ServerCheck[] = [];
 	for (const row of rows) {
 		const live = lives.get(String(row._id));
-		if (!live?.plugin.snapshotAt) {
+		if (!live) {
 			continue;
 		}
-		servers += 1;
+		if (live.plugin.snapshotAt) {
+			servers += 1;
+		}
 		const { name } = staffPlace(row, live.hostname);
-		checks.push(...checksOf({ id: row._id, name }, live, settings, now, upMs));
+		const playerAlertAbove = row.playerAlertAbove ?? config.playerAlertAbove;
+		const watched = { id: row._id, name, playerAlertAbove };
+		checks.push(...checksOf(watched, live, settings, now, upMs));
 		const used = live.plugin.entities;
 		if (used && used.peak > highest) {
 			highest = used.peak;

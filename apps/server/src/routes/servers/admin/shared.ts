@@ -1,7 +1,7 @@
 // Request schemas and helpers shared by the /api/servers/admin/* modules.
 import { autoSeedRulesSchema } from "@hype/contracts/auto-seed";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
-import { pingUrlSchema } from "@hype/contracts/servers";
+import { pingUrlSchema, playerAlertAboveSchema } from "@hype/contracts/servers";
 import { welcomeBoostRulesSchema } from "@hype/contracts/welcome-boost";
 import { GAME_SERVER_REGIONS, SERVER_NEWS_MAX_LENGTH } from "@hype/db";
 import { z } from "zod";
@@ -60,6 +60,8 @@ export const serverSchema = z.object({
 	nodeId: z.string().trim().max(32).default(""),
 	/** https ping point on the same machine; empty = no ping in the browser. */
 	pingUrl: pingUrlSchema.default(""),
+	/** Staff alert above this many players (#409); null = the config's number. */
+	playerAlertAbove: playerAlertAboveSchema.nullable().default(null),
 	region: z.enum(GAME_SERVER_REGIONS),
 	tags: z
 		.array(z.string().trim().toLowerCase().min(1).max(32))
@@ -106,6 +108,8 @@ export const configSchema = z.object({
 		.optional(),
 	mapRequestWebhookUrl: z.string().trim().max(300).optional(),
 	patchWebhookUrl: z.string().trim().max(300).optional(),
+	/** Staff alert above this many players (#409); 0 = off. */
+	playerAlertAbove: playerAlertAboveSchema.optional(),
 	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),
 	seedWebhookUrl: z.string().trim().max(300).optional(),
 	siteUrl: z.url({ protocol: /^https?$/ }).optional(),

@@ -120,6 +120,7 @@ minute and checks each enabled server with a game API key that is not `dev` or s
 | `serverSilent` | `SERVER_ALERT_MISSED_HEARTBEATS` heartbeats in a row are missing (default 3, plus a minute: 16 min) | At the next heartbeat |
 | `serverCrashed` | The server process started again and the one before it did not stop as planned: it crashed, or the machine died | An hour later |
 | `entitiesHigh` | The most entity slots in use since the last heartbeat reached `SERVER_ALERT_ENTITY_PERCENT` of the engine's limit (default 90) | At the first heartbeat below it |
+| `playersHigh` | More players are on the server than the number staff set | When fewer than that number are on it |
 
 - **Restarts.** A heartbeat carries `uptimeS`, so a process that started after the previous
   heartbeat is a restart; a map change or a plugin update keeps the process. `lastExit` says how
@@ -128,9 +129,15 @@ minute and checks each enabled server with a game API key that is not `dev` or s
   update are clean and never alert. On a host that does not write the file nothing alerts.
 - **Our own outages.** A heartbeat only counts when it arrives live, so missing ones are not
   judged until the API has run for 6 minutes.
+- **Player count** (#409). The number for every server is in Admin → Servers → Config ("Player
+  count alert", 0 = off, the default); Edit server has a number of its own for one server (empty =
+  the number for every server, 0 = never). Each time the count goes over it is one post, also
+  within the hour: dropping below the number re-arms it. At exactly the number, while players are
+  still connecting after a map change and while the server does not answer, nothing changes.
 - **Posts** (`server-alerts.ts`, for any check of a server) go to the staff tickets channel, the
   one ticket alerts use: one post per alert, at most one an hour per server and kind (the same
-  claim as job alerts), and what one run finds is one message.
+  claim as job alerts; `playersHigh` starts again when it closes), and what one run finds is one
+  message. The post is noted before it is sent, so a restart never sends it twice.
 - **The host's own alerts.** `game/server/staff-alert.py` sends what only the server's machine can
   see (StAC is off: `stac-watch.py`; the gamedata check failed after a TF2 update:
   `tf2-update.sh`) to `POST /server/staff-alert` with the server's API key, and the API posts it in

@@ -16,7 +16,9 @@ const DB_URL =
 process.env.DATABASE_URL = DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { GameServerModel, mongoose } = await import("@hype/db");
+const { GameServerModel, mongoose, ServersConfigModel } = await import(
+	"@hype/db"
+);
 const { Hono } = await import("hono");
 const { onError } = await import("../../../lib/http");
 const { adminRoutes } = await import("../admin");
@@ -277,6 +279,45 @@ describe("PATCH /admin/registry/:id pingUrl", () => {
 		const cleared = await send(app, "PATCH", path, { pingUrl: "" });
 		expect(cleared.status).toBe(200);
 		expect((await GameServerModel.findById(doc._id).lean())?.pingUrl).toBe("");
+	});
+});
+
+describe("player count alert (#409)", () => {
+	test("a server's own number: saved, 0 is never, null is the number for all, others refused", async () => {
+		const doc = await GameServerModel.create({
+			address: "203.0.113.22:27015",
+			alias: "Count",
+			region: "SEA",
+		});
+		const save = async (playerAlertAbove: unknown) => {
+			const path = `/admin/registry/${String(doc._id)}`;
+			const res = await send(buildApp("admin"), "PATCH", path, {
+				playerAlertAbove,
+			});
+			const body = (await res.json()) as { playerAlertAbove?: number | null };
+			return [res.status, body.playerAlertAbove];
+		};
+		expect(await save(24)).toEqual([200, 24]);
+		expect(await save(101)).toEqual([400, undefined]);
+		expect(await save(2.5)).toEqual([400, undefined]);
+		expect(await save(0)).toEqual([200, 0]);
+		expect(await save(null)).toEqual([200, null]);
+	});
+
+	test("the number for all servers: off until set, null refused", async () => {
+		await ServersConfigModel.deleteMany({});
+		const app = buildApp("root");
+		const read = async () => {
+			const res = await send(app, "GET", "/admin/config");
+			return ((await res.json()) as { playerAlertAbove: number })
+				.playerAlertAbove;
+		};
+		const save = async (playerAlertAbove: unknown) =>
+			(await send(app, "PUT", "/admin/config", { playerAlertAbove })).status;
+		expect(await read()).toBe(0);
+		expect(await save(30)).toBe(200);
+		expect(await save(null)).toBe(400);
+		expect(await read()).toBe(30);
 	});
 });
 

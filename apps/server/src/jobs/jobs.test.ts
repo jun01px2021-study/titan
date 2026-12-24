@@ -25,7 +25,9 @@ const {
 	stopJobs,
 	summarizeResult,
 } = await import("./index");
-const { claimJobAlert, FAILURE_ALERT } = await import("./alert");
+const { claimJobAlert, FAILURE_ALERT, rearmJobAlerts } = await import(
+	"./alert"
+);
 const { defineJob } = await import("./types");
 
 beforeAll(async () => {
@@ -145,6 +147,14 @@ describe("run telemetry, overdue detection and alerts", () => {
 		expect(
 			await claimJobAlert(job.name, "stuck-orders", Date.now() + 60_000)
 		).toBe(false);
+		await rearmJobAlerts(job.name, ["stuck-orders"]);
+		expect(await claimJobAlert(job.name, "stuck-orders", Date.now())).toBe(
+			true
+		);
+		// Only the named kind.
+		expect(await claimJobAlert(job.name, FAILURE_ALERT, Date.now())).toBe(
+			false
+		);
 	});
 
 	test("summarizeResult keeps small results and truncates big ones", () => {

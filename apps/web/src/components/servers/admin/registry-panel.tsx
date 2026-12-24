@@ -2,7 +2,12 @@
 
 import { hasRole } from "@hype/auth/role-rank";
 import { adminServerAnchor } from "@hype/contracts/admin-search";
-import { PING_URL_HINT, pingTarget } from "@hype/contracts/servers-limits";
+import {
+	PING_URL_HINT,
+	PLAYER_ALERT_HINT,
+	pingTarget,
+	playerAlertNumber,
+} from "@hype/contracts/servers-limits";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -60,6 +65,7 @@ import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
 import { consoleHref } from "./console/console-queries";
+import { PlayerAlertField } from "./player-alert-field";
 import { REGIONS } from "./regions";
 import {
 	REGISTRY_FILTERS,
@@ -83,6 +89,7 @@ const EMPTY = {
 	locked: false,
 	nodeId: "",
 	pingUrl: "",
+	playerAlertAbove: "",
 	region: "SEA",
 	tags: "",
 };
@@ -158,6 +165,7 @@ export function RegistryPanel({ role }: { role: string }) {
 		mutationFn: () => {
 			const body = {
 				...form,
+				playerAlertAbove: playerAlertNumber(form.playerAlertAbove),
 				tags: form.tags
 					.split(",")
 					.map((t) => t.trim())
@@ -323,6 +331,7 @@ export function RegistryPanel({ role }: { role: string }) {
 														locked: s.locked,
 														nodeId: s.nodeId,
 														pingUrl: s.pingUrl,
+														playerAlertAbove: `${s.playerAlertAbove ?? ""}`,
 														region: s.region,
 														tags: s.tags.join(", "),
 													});
@@ -405,6 +414,10 @@ export function RegistryPanel({ role }: { role: string }) {
 									form.pingUrl.trim() && !pingTarget(form.pingUrl)
 										? PING_URL_HINT
 										: null,
+								"reg-playerAlertAbove":
+									form.playerAlertAbove.trim() !== "" &&
+									playerAlertNumber(form.playerAlertAbove) === null &&
+									PLAYER_ALERT_HINT,
 							})
 						)}
 					>
@@ -458,6 +471,13 @@ export function RegistryPanel({ role }: { role: string }) {
 									no ping.
 								</FieldDescription>
 							</Field>
+							<PlayerAlertField
+								errors={formErrors}
+								onChange={(playerAlertAbove) =>
+									setForm((f) => ({ ...f, playerAlertAbove }))
+								}
+								value={form.playerAlertAbove}
+							/>
 							<div className="flex flex-wrap gap-4">
 								{toggle("enabled", "Enabled")}
 								{toggle("featured", "Featured")}

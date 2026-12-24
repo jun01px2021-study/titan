@@ -462,6 +462,7 @@ export const GAME_ALERT_KINDS = [
 	"serverSilent",
 	"serverCrashed",
 	"entitiesHigh",
+	"playersHigh",
 ] as const;
 export type GameAlertKind = (typeof GAME_ALERT_KINDS)[number];
 

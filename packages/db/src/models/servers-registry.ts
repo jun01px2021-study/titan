@@ -130,6 +130,11 @@ const gameServerSchema = new Schema(
 		 * Empty: no ping shown. Checked with `pingUrlSchema` (@hype/contracts).
 		 */
 		pingUrl: { default: "", maxlength: 200, trim: true, type: String },
+		/**
+		 * Staff are told when more players than this are on the server (#409).
+		 * Null: the number of the servers config; 0: never for this server.
+		 */
+		playerAlertAbove: { default: null, max: 100, min: 0, type: Number },
 		/** Previous token hash, accepted until `previousKeyExpiresAt` (rotation grace, §9.1). */
 		previousApiKeyHash: { select: false, type: String },
 		previousKeyExpiresAt: { type: Date },

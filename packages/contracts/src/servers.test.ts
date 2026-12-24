@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { PING_URL_MAX_LENGTH, pingTarget, pingUrlSchema } from "./servers";
+import {
+	PING_URL_MAX_LENGTH,
+	pingTarget,
+	pingUrlSchema,
+	playerAlertAboveSchema,
+	playerAlertNumber,
+} from "./servers";
 
 describe("pingTarget", () => {
 	test("accepts https titan.tf subdomains and drops the fragment", () => {
@@ -50,4 +56,21 @@ describe("pingUrlSchema", () => {
 		);
 		expect(pingUrlSchema.safeParse("https://example.com/").success).toBe(false);
 	});
+});
+
+test("the player count alert takes 0 to 100, the same typed and sent (#409)", () => {
+	for (const [typed, saved] of [
+		["0", 0],
+		[" 24 ", 24],
+		["100", 100],
+	] as const) {
+		expect(playerAlertNumber(typed)).toBe(saved);
+		expect(playerAlertAboveSchema.parse(saved)).toBe(saved);
+	}
+	for (const typed of ["", "  ", "101", "-1", "2.5", "1e1", "many"]) {
+		expect(playerAlertNumber(typed)).toBeNull();
+	}
+	for (const sent of [101, -1, 2.5, "24", Number.NaN]) {
+		expect(playerAlertAboveSchema.safeParse(sent).success).toBe(false);
+	}
 });

@@ -5,6 +5,8 @@ import { z } from "zod";
 import {
 	PING_URL_HINT,
 	PING_URL_MAX_LENGTH,
+	PLAYER_ALERT_HINT,
+	PLAYER_ALERT_MAX,
 	pingTarget,
 } from "./servers-limits";
 
@@ -130,7 +132,10 @@ export {
 	PING_HOST_SUFFIX,
 	PING_URL_HINT,
 	PING_URL_MAX_LENGTH,
+	PLAYER_ALERT_HINT,
+	PLAYER_ALERT_MAX,
 	pingTarget,
+	playerAlertNumber,
 	seedingTarget,
 } from "./servers-limits";
 
@@ -146,3 +151,10 @@ export const pingUrlSchema = z
 		message: PING_URL_HINT,
 	})
 	.transform((v) => (v === "" ? "" : (pingTarget(v) ?? "")));
+
+/** Staff are told when a server has more players than this (#409); 0 = never. */
+export const playerAlertAboveSchema = z
+	.number(PLAYER_ALERT_HINT)
+	.int(PLAYER_ALERT_HINT)
+	.min(0, PLAYER_ALERT_HINT)
+	.max(PLAYER_ALERT_MAX, PLAYER_ALERT_HINT);

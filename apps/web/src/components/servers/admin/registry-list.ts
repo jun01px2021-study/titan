@@ -27,6 +27,8 @@ export interface RegistryServer {
 	pingUrl: string;
 	/** Name, country and listed region, as every staff list shows them. */
 	place: StaffServerPlace;
+	/** Staff alert above this many players; null = the config's number. */
+	playerAlertAbove: number | null;
 	region: string;
 	/** The active sponsor (owner, plan, paid until), or null. */
 	sponsor: RegistrySponsor | null;

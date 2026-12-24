@@ -1,5 +1,6 @@
 // Game server rules without zod, for client bundles (`@hype/contracts/servers`
-// re-exports them next to its schemas): ping points and the seeding target.
+// re-exports them next to its schemas): ping points, the seeding target and the
+// player count that alerts staff.
 
 /**
  * Ping points are titan.tf subdomains. The site's security policy lets pages
@@ -49,3 +50,19 @@ export function pingTarget(raw: string | null | undefined): string | null {
  */
 export const seedingTarget = (map: string): number =>
 	map.startsWith("mvm_") ? 3 : 5;
+
+/** Highest player count an alert can be set to: a full TF2 server. */
+export const PLAYER_ALERT_MAX = 100;
+
+/** Why a number was refused (admin forms and API, one wording). */
+export const PLAYER_ALERT_HINT = `Use a whole number from 0 to ${PLAYER_ALERT_MAX}`;
+
+const DIGITS = /^\d{1,3}$/;
+
+/** The typed player count of an alert (#409); null when empty or refused. */
+export function playerAlertNumber(raw: string): number | null {
+	const value = raw.trim();
+	return DIGITS.test(value) && Number(value) <= PLAYER_ALERT_MAX
+		? Number(value)
+		: null;
+}

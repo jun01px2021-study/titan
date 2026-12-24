@@ -18,6 +18,7 @@ import { QueryError } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { AutoSeedForm } from "./auto-seed-form";
+import { PlayerAlertForm } from "./player-alert-form";
 import { WelcomeBoostForm } from "./welcome-boost-form";
 
 interface Config {
@@ -29,9 +30,10 @@ interface Config {
 	siteUrl: string;
 }
 
-/** The whole answer: the texts of this form, the Auto seed and the welcome boost numbers. */
+/** The whole answer: the texts of this form, the Auto seed, player alert and welcome boost numbers. */
 type ConfigResponse = Config & {
 	autoSeed: AutoSeedRules;
+	playerAlertAbove: number;
 	welcomeBoost: WelcomeBoostRules;
 };
 
@@ -127,6 +129,7 @@ export function ConfigPanel() {
 				</CardContent>
 			</Card>
 			<AutoSeedForm queryKey={KEY} rules={data.autoSeed} />
+			<PlayerAlertForm above={data.playerAlertAbove} queryKey={KEY} />
 			<WelcomeBoostForm queryKey={KEY} rules={data.welcomeBoost} />
 		</div>
 	);

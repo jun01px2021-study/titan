@@ -55015,6 +55015,7 @@
 									"fastDlBaseUrl": {"anyOf":[{"type":"string","format":"uri"},{"type":"string","const":""}]},
 									"mapRequestWebhookUrl": {"type":"string","maxLength":300},
 									"patchWebhookUrl": {"type":"string","maxLength":300},
+									"playerAlertAbove": {"type":"integer","minimum":0,"maximum":100},
 									"seedRoleId": {"type":"string","maxLength":32,"pattern":"^\\d*$"},
 									"seedWebhookUrl": {"type":"string","maxLength":300},
 									"siteUrl": {"type":"string","format":"uri"},
@@ -58658,6 +58659,7 @@
 									"locked": {"default":false,"type":"boolean"},
 									"nodeId": {"default":"","type":"string","maxLength":32},
 									"pingUrl": {"type":"string","maxLength":200},
+									"playerAlertAbove": {"default":null,"anyOf":[{"type":"integer","minimum":0,"maximum":100},{"type":"null"}]},
 									"region": {"type":"string","enum":["SEA","HK","EU","US","BR","UK","AU","RU"]},
 									"tags": {"default":[],"maxItems":16,"type":"array","items":{"type":"string","minLength":1,"maxLength":32}}
 								},
@@ -58701,6 +58703,7 @@
 									"locked": {"type":"boolean"},
 									"nodeId": {"type":"string","maxLength":32},
 									"pingUrl": {"type":"string","maxLength":200},
+									"playerAlertAbove": {"anyOf":[{"type":"integer","minimum":0,"maximum":100},{"type":"null"}]},
 									"region": {"type":"string","enum":["SEA","HK","EU","US","BR","UK","AU","RU"]},
 									"tags": {"maxItems":16,"type":"array","items":{"type":"string","minLength":1,"maxLength":32}}
 								}

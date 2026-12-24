@@ -275,6 +275,7 @@ const serversConfigSchema = new Schema(
 		nextMapUpdateNote: { default: "", maxlength: 140, type: String },
 		// No monthly goal here: it is the real Azure cost now (titantf/titan#954).
 		patchWebhookUrl: { default: "", select: false, type: String },
+		playerAlertAbove: { default: 0, max: 100, min: 0, type: Number }, // staff alert above this many players (#409); 0 = off
 		seedRoleId: { default: "970646713448665128", type: String },
 		seedWebhookUrl: { default: "", select: false, type: String },
 		siteUrl: { default: "https://titan.tf", type: String },

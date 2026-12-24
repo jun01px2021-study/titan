@@ -4,10 +4,10 @@
 // one that is not closes it. A new check only builds a `ServerCheck` and
 // passes it here. Posts are limited like job alerts: at most one an hour per
 // server and kind, claimed on the job's `JobRun`, so replicas and restarts
-// share the limit.
+// share the limit. A check with `rearms` is news again as soon as it was over.
 import { type GameAlertKind, GameAlertModel, type mongoose } from "@hype/db";
 
-import { claimJobAlert } from "../../../jobs/alert";
+import { claimJobAlert, rearmJobAlerts } from "../../../jobs/alert";
 import { logEvent } from "../../../lib/request-log";
 import { cardMessage } from "../../discord-feeds/card";
 import { type PostResult, postToFeed } from "../../discord-feeds/post";
@@ -32,6 +32,8 @@ export interface ServerCheck {
 	kind: GameAlertKind;
 	/** What staff read, after the server's name. */
 	message: string;
+	/** Not active ends the hour's limit: each new alert of it is posted (#409). */
+	rearms?: boolean;
 	serverId: Id;
 	/** The server as staff know it. */
 	serverName: string;
@@ -68,15 +70,17 @@ const postToStaff =
 			{ now }
 		);
 
+/** The open alert of a check. */
+const openAlertOf = ({ kind, serverId }: ServerCheck) => ({
+	kind,
+	resolvedAt: null,
+	serverId,
+});
+
 /** Opens or refreshes the alert of an active check. */
 async function openAlert(
 	check: ServerCheck
-): Promise<{ id: Id; opened: boolean; postedAt: Date | null }> {
-	const filter = {
-		kind: check.kind,
-		resolvedAt: null,
-		serverId: check.serverId,
-	};
+): Promise<{ opened: boolean; postedAt: Date | null }> {
 	const data = Object.fromEntries(
 		Object.entries(check.data ?? {}).map(([key, value]) => [
 			`data.${key}`,
@@ -84,25 +88,31 @@ async function openAlert(
 		])
 	);
 	const row = await GameAlertModel.findOneAndUpdate(
-		filter,
+		openAlertOf(check),
 		{
 			$set: { ...data, message: check.message },
 			$setOnInsert: { "data.postedAt": null },
 		},
 		{ returnDocument: "before", upsert: true }
 	).lean<{ data?: { postedAt?: Date | null } }>();
-	const open = await GameAlertModel.findOne(filter, { _id: 1 }).lean<{
-		_id: Id;
-	}>();
-	if (!open) {
-		throw new Error(`The ${check.kind} alert closed while it was opened`);
-	}
-	return {
-		id: open._id,
-		opened: row === null,
-		postedAt: row?.data?.postedAt ?? null,
-	};
+	return { opened: row === null, postedAt: row?.data?.postedAt ?? null };
 }
+
+interface DueAlert {
+	check: ServerCheck;
+	/** When the open alert was last posted, before this run. */
+	postedAt: Date | null;
+}
+
+/** Notes on the open alerts when they were posted. */
+const setPostedAt = (due: DueAlert[], at: (alert: DueAlert) => Date | null) =>
+	Promise.all(
+		due.map((alert) =>
+			GameAlertModel.updateMany(openAlertOf(alert.check), {
+				$set: { "data.postedAt": at(alert) },
+			})
+		)
+	);
 
 /** Posts the due alerts as one message; false when Discord did not get it. */
 async function postAlerts(
@@ -146,18 +156,24 @@ export async function applyServerChecks(
 		opened: 0,
 		posted: 0,
 	};
-	const due: { check: ServerCheck; id: Id }[] = [];
+	const due: DueAlert[] = [];
+	// Before the alerts close: a run that stops in between does it again.
+	await rearmJobAlerts(
+		job,
+		checks
+			.filter((check) => check.rearms && !check.active)
+			.map((check) => claimKey(check.kind, check.serverId))
+	);
 	for (const check of checks) {
 		if (!check.active) {
 			// biome-ignore lint/performance/noAwaitInLoops: a handful of servers
-			const closed = await GameAlertModel.updateMany(
-				{ kind: check.kind, resolvedAt: null, serverId: check.serverId },
-				{ $set: { resolvedAt: now } }
-			);
+			const closed = await GameAlertModel.updateMany(openAlertOf(check), {
+				$set: { resolvedAt: now },
+			});
 			summary.closed += closed.modifiedCount;
 			continue;
 		}
-		const { id, opened, postedAt } = await openAlert(check);
+		const { opened, postedAt } = await openAlert(check);
 		summary.open += 1;
 		if (opened) {
 			summary.opened += 1;
@@ -174,23 +190,24 @@ export async function applyServerChecks(
 			news &&
 			(await claim(job, claimKey(check.kind, check.serverId), now.getTime()))
 		) {
-			due.push({ check, id });
+			due.push({ check, postedAt });
 		}
 	}
-	const sent =
-		due.length > 0 &&
-		(await postAlerts(
-			job,
-			due.map(({ check }) => check),
-			now,
-			post
-		));
+	if (due.length === 0) {
+		return summary;
+	}
+	// Noted before the post: a restart in between costs a post, never doubles it.
+	await setPostedAt(due, () => now);
+	const sent = await postAlerts(
+		job,
+		due.map(({ check }) => check),
+		now,
+		post
+	);
 	if (sent) {
-		await GameAlertModel.updateMany(
-			{ _id: { $in: due.map(({ id }) => id) } },
-			{ $set: { "data.postedAt": now } }
-		);
 		summary.posted = due.length;
+	} else {
+		await setPostedAt(due, ({ postedAt }) => postedAt);
 	}
 	return summary;
 }
