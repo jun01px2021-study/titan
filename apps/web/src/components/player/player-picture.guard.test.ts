@@ -87,6 +87,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"the phone bar's own account button: the level is inside the drawer it opens",
 	"apps/web/src/components/stats/bounty-tables.tsx":
 		"stands in for a wanted player's head; the name beside it has the level",
+	"apps/web/src/components/theme-designer/preview-popover.tsx":
+		"the made-up player a signed-out visitor tries a design on has no level",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };

@@ -22,7 +22,7 @@ import { SponsoredPrices } from "@/components/sponsored-prices";
 function Callout({ className, ...props }: ComponentProps<typeof BaseCallout>) {
 	return (
 		<BaseCallout
-			className={`border-0 [--tw-prose-links:var(--color-fd-foreground)] bg-[color-mix(in_oklab,var(--callout-color)_12%,var(--color-fd-card))] ps-3 [&>[role=none]]:hidden ${className ?? ""}`}
+			className={`border-0 bg-[color-mix(in_oklab,var(--callout-color)_12%,var(--color-fd-card))] ps-3 [--tw-prose-links:var(--color-fd-foreground)] [&>[role=none]]:hidden ${className ?? ""}`}
 			{...props}
 		/>
 	);

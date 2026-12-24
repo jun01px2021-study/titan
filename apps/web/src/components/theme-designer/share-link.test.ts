@@ -30,7 +30,7 @@ test("your own picture is not in the link", async () => {
 			kind: "picture",
 			phone: CROP,
 			upload: UPLOAD,
-			url: `https://titan.tf/uploads/${UPLOAD}.webp`,
+			url: `https://media.example/${UPLOAD}.webp`,
 		},
 	} as ThemeLook;
 	const back = await designOfHash(await designHash({ look, name: "Mine" }));
