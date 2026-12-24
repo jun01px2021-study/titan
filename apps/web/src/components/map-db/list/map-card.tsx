@@ -1,4 +1,4 @@
-import type { MapListItem } from "@hype/contracts/maps";
+import type { MapListItem, MapSummary } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, RepeatIcon } from "lucide-react";
 import type { Route } from "next";
@@ -65,11 +65,14 @@ export function InRotationChip({
 	);
 }
 
+/** The map of the week comes without its versions. */
+type CardMap = MapSummary & Partial<Pick<MapListItem, "versions">>;
+
 /** Old versions named on a card; the map's page has them all. */
 const OLD_SHOWN = 3;
 
 /** "Old versions: rc1, b4": each opens its own page, over the card's link. */
-function OldVersions({ map }: { map: MapListItem }) {
+function OldVersions({ map }: { map: CardMap }) {
 	const old = (map.versions ?? []).filter(({ state }) => state === "old");
 	if (old.length === 0) {
 		return null;
@@ -102,7 +105,7 @@ export function MapCard({
 	map,
 	eager = false,
 }: {
-	map: MapListItem;
+	map: CardMap;
 	eager?: boolean;
 }) {
 	const creators = creatorsLine(map.creators.map((c) => c.name));

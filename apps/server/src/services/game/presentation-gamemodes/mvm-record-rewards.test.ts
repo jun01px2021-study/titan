@@ -9,6 +9,7 @@ import {
 	test,
 } from "bun:test";
 import {
+	GameRateWindowModel,
 	NotificationModel,
 	NovusMissionCompletionModel,
 	NovusStarRewardModel,
@@ -107,7 +108,8 @@ interface Finished {
 
 /**
  * A and B play a mission to its end. The credits are too few for a bonus, so
- * the XP is that of these rewards alone while the mission has no star times.
+ * the XP is that of these rewards alone while the mission has no star times. A
+ * run starts with a fresh minute: a real one is never over within the same one.
  */
 async function finish(
 	sim: SimServer,
@@ -115,6 +117,7 @@ async function finish(
 	extra: Record<string, unknown> = {},
 	ofB = WAVES
 ) {
+	await GameRateWindowModel.deleteMany({});
 	const before = await xpOf(A);
 	await playWaves(sim, sessionKey, ofB);
 	return await end(sim, sessionKey, extra, before);
@@ -287,6 +290,7 @@ describe("players passed on the board", () => {
 describe("wave records", () => {
 	const wave = (n: number, sessionKey: string, durationSec: number) => ({
 		...RUN,
+		durationMs: durationSec * 1000,
 		durationSec,
 		players: [A, B].map((steamId) => ({ class: 1, steamId })),
 		sessionKey,

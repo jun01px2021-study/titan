@@ -33,6 +33,7 @@ const REASON_RULES: readonly [RegExp, Origin, ItemSourceKind][] = [
 	[/^teamcontracts\./, "reward", "team-contract"],
 	[/^quests?\./, "reward", "quest"],
 	[/^missions?\./, "reward", "mission"],
+	[/^mvmRecord$/, "reward", "mission"],
 	[/^battlepass\./, "reward", "battlepass"],
 	[/^challenges\./, "reward", "challenge"],
 	[/^levelUp$/, "reward", "level-up"],
