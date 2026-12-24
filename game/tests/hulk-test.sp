@@ -286,7 +286,9 @@ public Action Command_State(int args)
 	}
 	for (int i = 0; i < sizeof(powers); i++)
 	{
-		Address found = TF2Attrib_GetByName(client, powers[i]);
+		char name[32]; // the native wants a text it may change
+		strcopy(name, sizeof(name), powers[i]);
+		Address found = TF2Attrib_GetByName(client, name);
 		strcopy(one, sizeof(one), " -");
 		if (found != Address_Null)
 		{
