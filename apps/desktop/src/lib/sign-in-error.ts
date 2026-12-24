@@ -2,6 +2,10 @@
 const TEXT = new Map([
 	["access_denied", "Sign-in was cancelled."],
 	[
+		"account_moved",
+		"This account was moved to another Steam account. Sign in with that one.",
+	],
+	[
 		"banned_user",
 		"This account is banned. Your browser shows the ban and how to appeal it.",
 	],

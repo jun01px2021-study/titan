@@ -11,6 +11,7 @@ import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { MoveAccountDialog } from "./move-account-dialog";
 import { plusState } from "./people-format";
 import type { PlayerAction } from "./player-actions";
 import { PlusGrantDialog } from "./plus-grant-dialog";
@@ -203,6 +204,15 @@ export function PlayerDialogs({
 			{action === "grant-plus" ? (
 				<PlusGrantDialog
 					currentEnd={plus?.kind === "active" ? plus.until : null}
+					name={name}
+					onDone={onDone}
+					onOpenChange={onClose}
+					open
+					userId={id}
+				/>
+			) : null}
+			{action === "move" ? (
+				<MoveAccountDialog
 					name={name}
 					onDone={onDone}
 					onOpenChange={onClose}

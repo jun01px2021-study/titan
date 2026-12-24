@@ -3977,6 +3977,96 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/admin/users/{id}/move": {
+			"post": {
+				"operationId": "post_api_admin_users_id_move",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"move":{"type":"object","properties":{"clashes":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},"createdAt":{"type":"string"},"finishedAt":{"type":["string","null"]},"fromSteamId":{"type":"string"},"id":{"type":"string"},"lastError":{"type":["string","null"]},"locked":{"type":"boolean"},"reason":{"type":"string"},"shellUserId":{"type":"string"},"status":{"type":"string","enum":["switched","done","failed"]},"toSteamId":{"type":"string"},"userId":{"type":"string"}},"required":["clashes","createdAt","finishedAt","fromSteamId","id","lastError","locked","reason","shellUserId","status","toSteamId","userId"],"additionalProperties":false},"repeated":{"type":"boolean"}},
+									"required": ["move","repeated"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Move a player to another Steam account and lock the old one",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"confirm":{"type":"string"},"reason":{"type":"string","minLength":3,"maxLength":500},"removeSignIns":{"default":false,"type":"boolean"},"toSteamId":{"type":"string"}},"required":["confirm","reason","toSteamId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/admin/users/{id}/move/preview": {
+			"get": {
+				"operationId": "get_api_admin_users_id_move_preview",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"balances": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","giveaways","hire-jobs","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
+										"clashes": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
+										"kept": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
+										"leftBehind": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
+										"moves": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
+										"player": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["id","image","name","steamId"],"additionalProperties":false},
+										"ready": {"type":"boolean"},
+										"signIns": {"type":"object","properties":{"apps":{"type":"array","items":{"type":"string"}},"email":{"type":["string","null"]},"links":{"type":"array","items":{"type":"object","properties":{"provider":{"type":"string"},"username":{"type":["string","null"]}},"required":["provider","username"],"additionalProperties":false}},"sites":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["apps","email","links","sites"],"additionalProperties":false},
+										"target": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["id","image","name","steamId"],"additionalProperties":false}
+									},
+									"required": ["balances","blockers","clashes","kept","leftBehind","moves","player","ready","signIns","target"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Preview a move to another Steam account",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"to","required":true,"schema":{"type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/admin/users/{id}/move/resume": {
+			"post": {
+				"operationId": "post_api_admin_users_id_move_resume",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"move":{"type":"object","properties":{"clashes":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},"createdAt":{"type":"string"},"finishedAt":{"type":["string","null"]},"fromSteamId":{"type":"string"},"id":{"type":"string"},"lastError":{"type":["string","null"]},"locked":{"type":"boolean"},"reason":{"type":"string"},"shellUserId":{"type":"string"},"status":{"type":"string","enum":["switched","done","failed"]},"toSteamId":{"type":"string"},"userId":{"type":"string"}},"required":["clashes","createdAt","finishedAt","fromSteamId","id","lastError","locked","reason","shellUserId","status","toSteamId","userId"],"additionalProperties":false},"repeated":{"type":"boolean"}},
+									"required": ["move","repeated"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Go on with a move that stopped",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/admin/users/{id}/revoke-sessions": {
 			"post": {
 				"operationId": "post_api_admin_users_id_revoke_sessions",

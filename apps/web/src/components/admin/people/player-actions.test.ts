@@ -9,6 +9,7 @@ const until = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 type Player = Parameters<typeof playerActions>[0];
 
 function player({
+	accountMove = null as AdminUserDetail["accountMove"],
 	banned = false,
 	plusLifetime = false,
 	plusUntil = null as string | null,
@@ -16,6 +17,7 @@ function player({
 	serverBan = undefined as AdminUserDetail["serverBan"],
 } = {}): Player {
 	return {
+		accountMove,
 		profile: { plusLifetime, plusUntil },
 		serverBan,
 		staff: null,
@@ -82,5 +84,28 @@ describe("actions on a player's staff page (#1702)", () => {
 			"unban",
 			"ban",
 		]);
+	});
+
+	test("only an owner moves a player to another Steam account (#246)", () => {
+		expect(playerActions(player(), as("root")).at(-1)).toBe("move");
+		expect(playerActions(player(), as("admin"))).not.toContain("move");
+		expect(playerActions(player(), as("root", "player"))).not.toContain("move");
+	});
+
+	test("staff and banned players cannot be moved", () => {
+		const serverBan = { expiresAt: null, reason: "", servers: ["tf2-1"] };
+		for (const stays of [
+			player({ role: "mod" }),
+			player({ banned: true }),
+			player({ serverBan }),
+		]) {
+			expect(playerActions(stays, as("root"))).not.toContain("move");
+		}
+	});
+
+	test("nothing is left to do on the account a move locked", () => {
+		const accountMove = { locked: true } as AdminUserDetail["accountMove"];
+		const locked = player({ accountMove, banned: true });
+		expect(playerActions(locked, as("root"))).toEqual([]);
 	});
 });

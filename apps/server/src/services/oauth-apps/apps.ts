@@ -203,6 +203,40 @@ export async function rotateSecret(
 	return { app: await withPlayers(doc), clientSecret };
 }
 
+/**
+ * Close an owner's apps to whoever knows their secrets, for an account that
+ * somebody else got into: no secret, sign-in address or token works any more.
+ * The owner opens each again with a new secret and its addresses.
+ */
+export async function closeAppsOf(
+	userId: mongoose.Types.ObjectId,
+	now: Date,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const apps = await OauthClientModel.find({ userId }, { clientId: 1 })
+		.session(session)
+		.lean<{ clientId: string }[]>();
+	if (apps.length === 0) {
+		return;
+	}
+	await OauthClientModel.updateMany(
+		{ userId },
+		{
+			$set: {
+				// The hash of a value that nobody has seen.
+				clientSecret: newSecret().hash,
+				redirectUris: [],
+				updatedAt: now,
+			},
+		},
+		{ session }
+	);
+	await OauthAccessTokenModel.deleteMany(
+		{ clientId: { $in: apps.map((app) => app.clientId) } },
+		{ session }
+	);
+}
+
 /** The app, its tokens and every player's consent, together. */
 export async function deleteApp(
 	userId: string,

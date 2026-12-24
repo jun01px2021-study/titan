@@ -33,7 +33,8 @@ const fakeSteam = (async () =>
 		"ns:http://specs.openid.net/auth/2.0\nis_valid:true\n"
 	)) as unknown as typeof fetch;
 
-function createTestAuth() {
+/** `beforeSession` runs right before a session is written. */
+function createTestAuth(beforeSession?: () => Promise<void>) {
 	return betterAuth({
 		baseURL: BASE,
 		database: memoryAdapter({
@@ -42,6 +43,13 @@ function createTestAuth() {
 			user: [],
 			verification: [],
 		}),
+		databaseHooks: {
+			session: {
+				create: {
+					before: async () => await beforeSession?.(),
+				},
+			},
+		},
 		plugins: [steam({ fetch: fakeSteam }), nativeRedirectGuard()],
 		secret: "test-secret-test-secret-test-secret",
 		trustedOrigins: ["titan-desktop://auth", "hype://"],
@@ -230,6 +238,49 @@ async function appCode(auth: Auth): Promise<string> {
 	expect(res.headers.getSetCookie().join(";")).not.toContain("session_token");
 	return new URL(location).searchParams.get("code") ?? "";
 }
+
+/** What an account move does (#246): the user gets another Steam account. */
+async function moveUser(auth: Auth): Promise<void> {
+	const { adapter, internalAdapter } = await auth.$context;
+	const [user] = await adapter.findMany<{ id: string }>({ model: "user" });
+	await internalAdapter.updateUser(user?.id ?? "", {
+		steamId: "76561198000000002",
+	});
+}
+
+async function sessionCount(auth: Auth): Promise<number> {
+	const { adapter } = await auth.$context;
+	return (await adapter.findMany({ model: "session" })).length;
+}
+
+describe("the user gets another Steam account during the sign-in", () => {
+	test("the website sign-in leaves no session", async () => {
+		const auth: Auth = createTestAuth(() => moveUser(auth));
+		const res = await signIn(auth, { callbackURL: "/after" });
+		expect(res.status).toBe(302);
+		expect(res.headers.get("location")).toContain("error=");
+		expect(cookiesOf(res)).not.toContain("session_token");
+		expect(await sessionCount(auth)).toBe(0);
+	});
+
+	test("a code from before is void", async () => {
+		const auth = createTestAuth();
+		const code = await appCode(auth);
+		await moveUser(auth);
+		const res = await exchange(auth, code, VERIFIER, "/steam/exchange");
+		expect(res.status).toBe(401);
+		expect(((await res.json()) as { code?: string }).code).toBe("INVALID_CODE");
+		expect(await sessionCount(auth)).toBe(0);
+	});
+
+	test("a code that is redeemed at that moment leaves no session", async () => {
+		const auth: Auth = createTestAuth(() => moveUser(auth));
+		const code = await appCode(auth);
+		const res = await exchange(auth, code, VERIFIER, "/steam/exchange");
+		expect(res.status).toBe(401);
+		expect(await sessionCount(auth)).toBe(0);
+	});
+});
 
 describe("mobile code exchange (hype://auth)", () => {
 	afterEach(() => {

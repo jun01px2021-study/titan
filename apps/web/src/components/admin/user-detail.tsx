@@ -24,6 +24,7 @@ import { api } from "@/lib/api-client";
 
 import { CreatorTagCard } from "./creator-tag-card";
 import { EmptyState, StatTile } from "./kit/surface";
+import { AccountMoveNotice } from "./people/account-move-notice";
 import { LinkedAccountsPanel } from "./people/linked-accounts-panel";
 import {
 	canModerate,
@@ -183,6 +184,13 @@ export function UserDetail({
 				data={data}
 				name={name}
 				onAction={setAction}
+			/>
+			<AccountMoveNotice
+				data={data}
+				isRoot={hasRole(viewerRole, "root")}
+				onDone={() => {
+					refetch();
+				}}
 			/>
 			<BanNotice data={data} />
 			<SeasonExcludedNotice user={user} />

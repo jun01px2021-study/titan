@@ -13,6 +13,8 @@ export type ActionClass = "always" | "critical" | "routine";
 export const ALWAYS_ASK: ReadonlySet<string> = new Set([
 	"DELETE /api/admin/staff/:id",
 	"POST /api/admin/staff/:id/two-step/reset",
+	// Everything a player owns, to another Steam account (#246).
+	"POST /api/admin/users/:id/move",
 	"PUT /api/admin/staff/:id",
 ]);
 
@@ -213,6 +215,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"* /api/inventory/admin/*",
 		"DELETE /api/admin/users/:id/levels/:role",
 		"POST /api/admin/users/:id/balance",
+		"POST /api/admin/users/:id/move",
+		"POST /api/admin/users/:id/move/resume",
 		"POST /api/chemistry/admin/grants",
 		"POST /api/titles/admin/:id/revoke",
 		"PUT /api/admin/users/:id/levels/:role",

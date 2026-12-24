@@ -6,6 +6,8 @@ import { EmailLinkForm } from "@/components/site/email-link-form";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 const ERRORS: Record<string, string> = {
+	account_moved:
+		"This account was moved to another Steam account. Sign in with that one.",
 	banned_user: "This account is banned.",
 	steam_state_expired: "Your sign-in session expired. Please try again.",
 	steam_state_mismatch: "Your sign-in session expired. Please try again.",

@@ -10,6 +10,7 @@ export type PlayerAction =
 	| "ban"
 	| "end-plus"
 	| "grant-plus"
+	| "move"
 	| "role"
 	| "season"
 	| "sign-out"
@@ -20,7 +21,10 @@ export interface Viewer {
 	role: string;
 }
 
-type Player = Pick<AdminUserDetail, "profile" | "serverBan" | "staff" | "user">;
+type Player = Pick<
+	AdminUserDetail,
+	"accountMove" | "profile" | "serverBan" | "staff" | "user"
+>;
 
 /** Same rule as the API: never yourself, only below your own role (an owner: anyone). */
 export const canModerate = ({ user }: Pick<Player, "user">, viewer: Viewer) =>
@@ -47,6 +51,10 @@ function plusActions(player: Player): PlayerAction[] {
 /** Everything this viewer may do to this player, in the order of the menu. */
 export function playerActions(player: Player, viewer: Viewer): PlayerAction[] {
 	const { user } = player;
+	// Left behind by a move (#246): the player is on the other account.
+	if (player.accountMove?.locked) {
+		return [];
+	}
 	const admin = hasRole(viewer.role, "admin");
 	const root = hasRole(viewer.role, "root");
 	const moderate = canModerate(player, viewer);
@@ -74,6 +82,11 @@ export function playerActions(player: Player, viewer: Viewer): PlayerAction[] {
 	}
 	if (moderate && !user.banned) {
 		allowed.push("ban");
+	}
+	// Staff have to lose their role first, a banned player their ban.
+	const clear = user.role === "user" && !(user.banned || player.serverBan);
+	if (root && moderate && clear) {
+		allowed.push("move");
 	}
 	return allowed;
 }

@@ -10,6 +10,10 @@ import {
 import { numberMembers } from "@hype/db/lib/member-numbers-sweep";
 
 import { ENV } from "../env.server";
+import {
+	ACCOUNT_MOVES_JOB,
+	resumeAccountMoves,
+} from "../services/admin/account-moves/sweep";
 import { fillItemGaps } from "../services/commerce/item-gaps";
 import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncAllAvatarLooks } from "../services/core/avatar-look";
@@ -191,6 +195,25 @@ export const runAccountDeletions = defineJob({
 });
 
 /**
+ * What is left of a player's move to another Steam account (#246,
+ * services/admin/account-moves/sweep.ts): the history rows that still name the
+ * old SteamID64. A move asks for a run at once; every 5 minutes this picks up
+ * one that stopped part-way. Repeating it changes nothing.
+ */
+export const runAccountMoves = defineJob({
+	name: ACCOUNT_MOVES_JOB,
+	run: (ctx) =>
+		resumeAccountMoves({
+			alert: ctx.alert,
+			log: ctx.log,
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		}),
+	schedule: "*/5 * * * *",
+	timeoutMs: 30 * 60_000,
+});
+
+/**
  * The Contributor badge (services/github/contributors.ts): every 6 hours,
  * reads the public repositories of the titantf GitHub organisation and their
  * contributors, and gives or takes the badge of every linked GitHub account.
@@ -351,6 +374,7 @@ export const coreJobs: Job[] = [
 	pruneDeviceSessions,
 	awardTitles,
 	runAccountDeletions,
+	runAccountMoves,
 	syncGithubContributors,
 	numberMembersJob,
 	syncRoleTitles,

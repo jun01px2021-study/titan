@@ -48,17 +48,25 @@ export async function getActiveBan(
 		};
 	}
 	const user = await UserModel.findOne({ steamId })
-		.select({ banExpires: 1, banned: 1, banReason: 1, updatedAt: 1 })
+		.select({
+			banExpires: 1,
+			banned: 1,
+			banReason: 1,
+			movedAt: 1,
+			updatedAt: 1,
+		})
 		.lean();
 	if (!(user && userMirrorBanned(user, now))) {
 		return null;
 	}
+	// An account a player was moved away from (#246) never opens again.
+	const expiresAt = user.movedAt ? null : (user.banExpires ?? null);
 	return {
 		createdAt: user.updatedAt,
-		expiresAt: user.banExpires ?? null,
+		expiresAt,
 		id: String(user._id),
 		legacyId: null,
-		permanent: !user.banExpires,
+		permanent: !expiresAt,
 		reason: user.banReason ?? "",
 		servers: [ALL_SERVERS],
 	};
@@ -108,13 +116,14 @@ export async function bannedAmong(
 	const opts = session ? { session } : {};
 	const users = await UserModel.find(
 		{ _id: { $in: parties.map((p) => p.userId) } },
-		{ banExpires: 1, banned: 1, steamId: 1 },
+		{ banExpires: 1, banned: 1, movedAt: 1, steamId: 1 },
 		opts
 	).lean<
 		{
 			_id: mongoose.Types.ObjectId;
 			banExpires?: Date | null;
 			banned?: boolean | null;
+			movedAt?: Date | null;
 			steamId?: string | null;
 		}[]
 	>();

@@ -72,6 +72,8 @@ export const PAYMENT_COLLECTIONS = [
 export const KEEP_COLLECTIONS = new Set<string>([
 	...PAYMENT_COLLECTIONS,
 	"account_deletions",
+	// Which account a player was moved to (#246): what keeps the old one locked.
+	"account_moves",
 	// Charges Polar took from a banned account, for staff to refund.
 	"banned_charges",
 	// The append-only currency ledger: other players' balances and the
@@ -165,6 +167,8 @@ export const CORE_COLLECTIONS = new Set<string>([
 export const EXPORT_SKIP = new Set<string>([
 	"account_deletions",
 	"account_exports",
+	// Names the staff member and a second Steam account.
+	"account_moves",
 	// Live updates of chats, gone after a minute (#1964).
 	"group_chat_signals",
 	"idempotency_records",

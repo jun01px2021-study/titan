@@ -75,6 +75,36 @@ async function checkLink(
 	return await checkMotdAccount(link.userId, link.steamId);
 }
 
+/** The scoped session of a claimed link, or null when the account just moved. */
+async function openMotdSession(claimed: MotdLink): Promise<string | null> {
+	const { internalAdapter } = await auth.$context;
+	const session = await internalAdapter.createSession(
+		String(claimed.userId),
+		true,
+		{
+			expiresAt: new Date(Date.now() + MOTD_SESSION_SECONDS * 1000),
+			scope: MOTD_SCOPE,
+		},
+		true
+	);
+	if (!session) {
+		throw new HttpError(500, "SESSION_FAILED", "Could not sign in");
+	}
+	// Read again now that the session exists: the account may have moved to
+	// another Steam account since the check of the link (#246), which ends only
+	// the sessions it sees. The cookie has not left yet.
+	const { refusal } = await checkMotdAccount(claimed.userId, claimed.steamId);
+	if (refusal) {
+		await internalAdapter.deleteSession(session.token);
+		logMotdRefusal(refusal, {
+			serverId: claimed.serverId,
+			steamId: claimed.steamId,
+		});
+		return null;
+	}
+	return session.token;
+}
+
 /** Public: GET /public/motd/:token → scoped session cookie → redirect. */
 export const motdPublicRoutes = new Hono<AppEnv>().get(
 	"/motd/:token",
@@ -146,17 +176,9 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 				);
 			}
 		}
-		const session = await ctx.internalAdapter.createSession(
-			String(claimed.userId),
-			true,
-			{
-				expiresAt: new Date(Date.now() + MOTD_SESSION_SECONDS * 1000),
-				scope: MOTD_SCOPE,
-			},
-			true
-		);
-		if (!session) {
-			throw new HttpError(500, "SESSION_FAILED", "Could not sign in");
+		const sessionToken = await openMotdSession(claimed);
+		if (!sessionToken) {
+			return c.redirect(expired, 302);
 		}
 		logMotdSignIn({
 			serverId: claimed.serverId,
@@ -165,7 +187,7 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 		});
 		const cookie = ctx.authCookies.sessionToken;
 		const attrs = cookie.attributes;
-		setCookie(c, cookie.name, signCookieValue(session.token, ctx.secret), {
+		setCookie(c, cookie.name, signCookieValue(sessionToken, ctx.secret), {
 			httpOnly: true,
 			maxAge: MOTD_SESSION_SECONDS,
 			path: attrs.path ?? "/",

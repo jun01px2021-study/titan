@@ -41,6 +41,7 @@
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
+//   /users/:id/move/*                    root    move a player to another Steam account (#246), see ./admin/account-moves.ts
 //   GET    /users/:id/creator            mod     creator tag (YouTuber / Twitch Streamer chat prefix)
 //   PATCH  /users/:id/creator            admin   set handles; DELETE /users/:id/creator/:platform clears one (staff log)
 //   GET    /staff, PUT|DELETE /staff/:id root    staff roles (manage.php → core RoleGrant)
@@ -65,6 +66,7 @@ import { Hono } from "hono";
 
 import { type AppEnv, currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { accountMoveRoutes } from "./admin/account-moves";
 import { activityRoutes } from "./admin/activity";
 import { adEarningsAdminRoutes } from "./admin/ad-earnings";
 import { adminXpRoutes } from "./admin/admin-xp";
@@ -150,6 +152,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", seasonalEventsAdminRoutes)
 	.route("/", stormsAdminRoutes)
 	.route("/", sponsorLinesAdminRoutes)
+	.route("/", accountMoveRoutes)
 	.route("/", adEarningsAdminRoutes)
 	.route("/", dailyQuotesAdminRoutes)
 	.route("/", activityRoutes)

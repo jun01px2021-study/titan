@@ -39,6 +39,7 @@ import { banCleanupNote, closeTradingOnBan } from "../../market/ban-cleanup";
 import type { EventCtx } from "../core/registry";
 import { registerEvent, storePayloadAs } from "../core/registry";
 import { banStaffJoinIp, hideIps, hidePayloadIps } from "./ip-bans";
+import { refuseMovedAccount } from "./moved-account";
 import { notifyActor, postAdminDiscord } from "./notify";
 import { canTarget, staffRights } from "./roles";
 import { toUnix } from "./util";
@@ -295,7 +296,7 @@ async function clearUserBan(
 	session: mongoose.ClientSession
 ): Promise<boolean> {
 	const user = await UserModel.findOneAndUpdate(
-		{ banned: true, steamId: targetSteamId },
+		{ banned: true, movedAt: null, steamId: targetSteamId },
 		{
 			$set: {
 				banExpires: null,
@@ -454,6 +455,7 @@ export function registerBanEvents(): void {
 		if (!rights.unban) {
 			ctx.reject("FORBIDDEN", "The actor has no unban right");
 		}
+		await refuseMovedAccount(ctx, p.targetSteamId, session);
 		const lifted = await liftOwnBans(ctx, p.targetSteamId, actor.id, session);
 		gameUnbanXp(ctx, actor.id, lifted.own);
 		if (lifted.siteBanStays) {

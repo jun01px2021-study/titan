@@ -17,7 +17,8 @@ type Id = string | mongoose.Types.ObjectId;
 
 /**
  * Mirror the longest active Ban row onto the user (or clear the mirror when
- * none is left), so the sign-in check and getActiveBan agree.
+ * none is left), so the sign-in check and getActiveBan agree. An account a
+ * player was moved away from (#246) stays locked whatever its bans say.
  */
 export async function mirrorActiveBan(
 	userId: Id,
@@ -27,7 +28,7 @@ export async function mirrorActiveBan(
 ): Promise<void> {
 	const row = steamId ? await longestActiveBan(steamId, now, session) : null;
 	await UserModel.updateOne(
-		{ _id: userId },
+		{ _id: userId, movedAt: null },
 		{
 			$set: row
 				? {

@@ -78,13 +78,22 @@ export async function longestActiveBan(
 	return row ?? null;
 }
 
-/** True while the Better Auth mirror on a user says "banned". */
+/**
+ * True while the Better Auth mirror on a user says "banned", and always for an
+ * account a player was moved away from (`movedAt`, #246): that lock does not
+ * depend on the mirror, so nothing that clears a ban opens the account.
+ */
 export const userMirrorBanned = (
-	user: { banExpires?: Date | null; banned?: boolean | null },
+	user: {
+		banExpires?: Date | null;
+		banned?: boolean | null;
+		movedAt?: Date | null;
+	},
 	now: Date
 ): boolean =>
-	user.banned === true &&
-	!(user.banExpires && user.banExpires.getTime() <= now.getTime());
+	Boolean(user.movedAt) ||
+	(user.banned === true &&
+		!(user.banExpires && user.banExpires.getTime() <= now.getTime()));
 
 /**
  * Raise the Better Auth mirror (`User.banned/banReason/banExpires`, what the

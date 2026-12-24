@@ -7,6 +7,7 @@
 // - Anyone else opens a staff vote (./ban-reviews.ts, ./ban-review-cases.ts) instead, or is pointed
 //   at the vote already open on the player.
 import { hasRole } from "@hype/auth/lib/roles";
+import { UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import {
 	activeBanRows,
@@ -17,6 +18,7 @@ import {
 import { activeStaff, notifyEach } from "./ban-review-notify";
 import { runAfterDecision, settleByRootUnban } from "./ban-reviews";
 import { unbanFromWebsite } from "./bans";
+import { AdminError } from "./errors";
 import { logStaffAction, type StaffActor } from "./logs";
 
 export type UnbanResult =
@@ -35,6 +37,13 @@ export async function requestUnban(
 ): Promise<UnbanResult> {
 	const { reason, target } = input;
 	const root = hasRole(actor.role, "root");
+	if (await UserModel.exists({ _id: target.id, movedAt: { $type: "date" } })) {
+		throw new AdminError(
+			409,
+			"ACCOUNT_MOVED",
+			"This account was moved to another Steam account and stays locked"
+		);
+	}
 	const plan = await withTransaction<Plan>(async (session) => {
 		const rows = target.steamId
 			? await activeBanRows(target.steamId, now, session)

@@ -22,6 +22,10 @@ function BanBox({ reason, title }: { reason?: string | null; title: string }) {
 export function BanNotice({ data }: { data: AdminUserDetail }) {
 	const { serverBan, user } = data;
 	const choices = useServerChoices(!user.banned && !!serverBan);
+	// The lock of a move (#246) is stored as a ban; its own notice explains it.
+	if (data.accountMove?.locked) {
+		return null;
+	}
 	if (user.banned) {
 		return (
 			<BanBox

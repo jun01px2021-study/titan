@@ -72,6 +72,7 @@ import {
 	STEAM_OPENID_ENDPOINT,
 } from "./steam-openid";
 import { readOpenIdFields } from "./steam-openid-fields";
+import { createSteamSession, signInHere } from "./steam-session";
 import {
 	assertTrusted,
 	type Ctx,
@@ -275,12 +276,12 @@ export const steam = (options: SteamPluginOptions = {}) => {
 			if (stored.codeChallenge) {
 				return await handOffCode(ctx, {
 					codeChallenge: stored.codeChallenge,
+					steamId,
 					stored,
 					user,
 				});
 			}
-			const session = await ctx.context.internalAdapter.createSession(user.id);
-			await setSessionCookie(ctx, { session, user }, false);
+			await signInHere(ctx, user.id, steamId);
 		} catch (error) {
 			ctx.context.logger.error("Steam sign-in failed", error);
 			return signInFailedRedirect(ctx, stored.errorCallbackURL, steamId, error);
@@ -316,12 +317,17 @@ export const steam = (options: SteamPluginOptions = {}) => {
 			// Wrong verifier: the code is burnt (consumed above); no session exists.
 			throw invalid();
 		}
-		const user = await ctx.context.internalAdapter.findUserById(stored.userId);
-		if (!user) {
+		const user = (await ctx.context.internalAdapter.findUserById(
+			stored.userId
+		)) as SteamUser | null;
+		if (user?.steamId !== stored.steamId) {
 			throw invalid();
 		}
-		const session = await ctx.context.internalAdapter.createSession(user.id);
-		return { session, user };
+		const signedIn = await createSteamSession(ctx, user.id, stored.steamId);
+		if (!signedIn) {
+			throw invalid();
+		}
+		return signedIn;
 	};
 
 	return {

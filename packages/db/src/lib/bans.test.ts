@@ -100,6 +100,13 @@ describe("active ban rows", () => {
 			false
 		);
 	});
+
+	test("an account a player was moved away from always counts", () => {
+		expect(userMirrorBanned({ banned: false, movedAt: at(-1) }, NOW)).toBe(
+			true
+		);
+		expect(userMirrorBanned({ banned: false, movedAt: null }, NOW)).toBe(false);
+	});
 });
 
 describe("the sign-in mirror", () => {

@@ -33,6 +33,13 @@ const userSchema = new Schema(
 		email: { required: true, type: String, unique: true },
 		emailVerified: { default: false, required: true, type: Boolean },
 		image: { type: String },
+		/**
+		 * Set on an account a move left behind (#246, models/account-moves.ts):
+		 * the player went on under another Steam account and this one is locked
+		 * for good. Never signs in again; `movedToId` is the player's account.
+		 */
+		movedAt: { type: Date },
+		movedToId: { ref: "User", type: ObjectId },
 		name: { required: true, type: String },
 		role: { default: "user", type: String },
 		/**

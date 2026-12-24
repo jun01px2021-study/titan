@@ -126,7 +126,7 @@ async function issueLink(
 	await adapter.createVerificationValue({
 		expiresAt: new Date(now + LINK_TTL_MINUTES * 60_000),
 		identifier: tokenIdentifier(token),
-		value: JSON.stringify({ userId }),
+		value: JSON.stringify({ email, userId }),
 	});
 	await options.sendLink({
 		expiresInMinutes: LINK_TTL_MINUTES,
@@ -142,11 +142,11 @@ const invalidLink = () =>
 			"This sign-in link expired or was already used. Ask for a new one.",
 	});
 
-function readUserId(value: string): string | null {
+function readLink(value: string): { email: string; userId: string } | null {
 	try {
-		const parsed = JSON.parse(value) as { userId?: unknown };
-		return typeof parsed.userId === "string" && parsed.userId
-			? parsed.userId
+		const { email, userId } = JSON.parse(value) as Record<string, unknown>;
+		return typeof email === "string" && typeof userId === "string" && userId
+			? { email, userId }
 			: null;
 	} catch {
 		return null;
@@ -164,17 +164,23 @@ async function signInWithToken(
 	}
 	const adapter = ctx.context.internalAdapter;
 	const row = await adapter.consumeVerificationValue(tokenIdentifier(token));
-	const userId = row ? readUserId(row.value) : null;
-	const user = userId
-		? ((await adapter.findUserById(userId)) as LinkUser | null)
+	const link = row ? readLink(row.value) : null;
+	const user = link
+		? ((await adapter.findUserById(link.userId)) as LinkUser | null)
 		: null;
 	// A player made staff after the link was sent still needs Steam.
-	if (!user || isStaff(user)) {
+	if (!(link && user) || isStaff(user)) {
 		throw invalidLink();
 	}
 	try {
 		await options.beforeSignIn?.(user);
 		const session = await adapter.createSession(user.id);
+		// Looked at after the session is there, so an address taken off the
+		// account a moment ago (settings, an account move) never signs in to it.
+		if ((await options.findAccount(link.email)) !== user.id) {
+			await adapter.deleteSession(session.token);
+			throw invalidLink();
+		}
 		await setSessionCookie(ctx, { session, user });
 	} catch (error) {
 		if (error instanceof APIError && error.body?.code === "BANNED_USER") {

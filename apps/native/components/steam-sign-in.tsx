@@ -6,6 +6,8 @@ import { signInWithSteam } from "@/lib/auth-client";
 
 const MESSAGES: Record<string, string> = {
 	access_denied: "Sign-in cancelled.",
+	account_moved:
+		"This account was moved to another Steam account. Sign in with that one.",
 	code_challenge_required:
 		"This version of the app can no longer sign in. Update it.",
 	invalid_code: "The sign-in expired before it finished. Try again.",

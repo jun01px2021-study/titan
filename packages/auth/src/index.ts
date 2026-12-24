@@ -7,6 +7,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { isBlockedAuthPath } from "./lib/blocked-paths";
+import { refuseMovedSession } from "./lib/moved-account";
 import { withoutOAuthTokens } from "./lib/oauth-tokens";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
 import { createPolarCoreClient } from "./lib/payments";
@@ -382,6 +383,7 @@ export function createAuth(
 							logError("recordTitan3Activity failed", error);
 						}
 					},
+					before: refuseMovedSession,
 				},
 				update: {
 					/**

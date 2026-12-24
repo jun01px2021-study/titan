@@ -18,6 +18,8 @@ const CODE_TTL_SECONDS = 60;
 /** A one-time code: the session is created only when it is redeemed. */
 interface StoredCode {
 	codeChallenge: string;
+	/** Who signed in: the code is void once the account is another SteamID64's. */
+	steamId: string;
 	userId: string;
 }
 
@@ -37,8 +39,13 @@ export function parseStoredCode(value: string): StoredCode | null {
 	try {
 		const parsed = JSON.parse(value) as Partial<StoredCode>;
 		return typeof parsed.codeChallenge === "string" &&
+			typeof parsed.steamId === "string" &&
 			typeof parsed.userId === "string"
-			? { codeChallenge: parsed.codeChallenge, userId: parsed.userId }
+			? {
+					codeChallenge: parsed.codeChallenge,
+					steamId: parsed.steamId,
+					userId: parsed.userId,
+				}
 			: null;
 	} catch {
 		return null;
@@ -47,14 +54,16 @@ export function parseStoredCode(value: string): StoredCode | null {
 
 /**
  * Native code exchange: no cookie and no session at the callback, a one-time
- * code bound to the challenge and the user instead (the session is created
- * when it is redeemed). A claimed https callback (App Link / Universal Link)
- * gets it by redirect; a custom scheme only after the user confirms.
+ * code bound to the challenge, the user and their SteamID64 instead (the
+ * session is created when it is redeemed). A claimed https callback (App Link /
+ * Universal Link) gets it by redirect; a custom scheme only after the user
+ * confirms.
  */
 export async function handOffCode(
 	ctx: Ctx,
 	input: {
 		codeChallenge: string;
+		steamId: string;
 		stored: StoredState;
 		user: SteamUser;
 	}
@@ -63,6 +72,7 @@ export async function handOffCode(
 	const code = generateRandomString(48, "a-z", "A-Z", "0-9");
 	const value: StoredCode = {
 		codeChallenge: input.codeChallenge,
+		steamId: input.steamId,
 		userId: user.id,
 	};
 	await ctx.context.internalAdapter.createVerificationValue({

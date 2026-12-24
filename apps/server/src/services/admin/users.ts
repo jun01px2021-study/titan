@@ -20,6 +20,7 @@ import { isLifetime } from "../commerce/plus";
 import { staffPerkUserIds } from "../commerce/staff-perk";
 import { isPlusActive } from "../core/badges";
 import { joinDateOrNull } from "../core/join-date";
+import { latestMoveOf } from "./account-moves/record";
 import { banHistory } from "./bans";
 import { toServerLogDto } from "./logs";
 import { formatFlags } from "./staff";
@@ -305,7 +306,7 @@ export async function getUserDetail(
 	});
 	const staffWithPlus =
 		hasRole(user.role, "mod") && isPlusActive(profile?.plusUntil, now);
-	const [grant, accounts, sessions, ledger, logs, bans, perk] =
+	const [grant, accounts, sessions, ledger, logs, bans, perk, accountMove] =
 		await Promise.all([
 			steamId ? RoleGrantModel.findOne({ steamId }).lean() : null,
 			linkedAccounts(user._id, sessionDetails),
@@ -323,6 +324,7 @@ export async function getUserDetail(
 				.lean(),
 			banHistory(steamId),
 			staffWithPlus ? staffPerkUserIds(now, [user._id]) : new Set<string>(),
+			latestMoveOf(user._id),
 		]);
 	// The shown wallets: retired daily tokens (#1000) stay stored, unlisted.
 	const balances = Object.fromEntries(
@@ -335,6 +337,7 @@ export async function getUserDetail(
 			(b.permanent || (b.expiresAt !== null && b.expiresAt > now))
 	);
 	return {
+		accountMove,
 		accounts,
 		balances,
 		bans,

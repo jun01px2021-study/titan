@@ -12,6 +12,7 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	ArrowRightLeftIcon,
 	BanIcon,
 	ChevronDownIcon,
 	CircleOffIcon,
@@ -43,6 +44,11 @@ function itemsOf(data: AdminUserDetail): Record<MenuAction, MenuItem> {
 			destructive: true,
 			icon: <CircleOffIcon />,
 			label: "End Titan+",
+		},
+		move: {
+			destructive: true,
+			icon: <ArrowRightLeftIcon />,
+			label: "Move to another account",
 		},
 		role: {
 			icon: <ShieldIcon />,

@@ -2,6 +2,7 @@ import { mongoose, ProfileModel, UserModel } from "@hype/db";
 import { mirrorSteamBan } from "@hype/db/lib/bans";
 
 import type { SteamSignInEvent } from "../plugins/steam";
+import { refuseMovedAccount } from "./moved-account";
 
 /**
  * Ensure the Profile for a Steam user exists and mirrors the Steam persona.
@@ -62,9 +63,11 @@ export async function ensureProfile({
  * exists, then copy an active ban of this SteamID64 onto the user. A ban can
  * be older than the account (an in-game ban of a player who never signed in,
  * an imported legacy ban); without the copy the Better Auth ban check would
- * not see it and the first sign-in would go through.
+ * not see it and the first sign-in would go through. An account a player was
+ * moved away from (#246) is refused before any of it.
  */
 export async function onSteamSignIn(event: SteamSignInEvent): Promise<void> {
+	await refuseMovedAccount(event.user.id);
 	await ensureProfile(event);
 	await mirrorSteamBan(event.user.id, event.steamId);
 }

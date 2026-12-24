@@ -2,6 +2,7 @@
 // validates with and the response types web clients render.
 
 import { z } from "zod";
+import type { AccountMoveView } from "./account-moves";
 import { isoDateTimeSchema } from "./dates";
 import type { LinkedAccountProvider } from "./linked-accounts";
 
@@ -384,6 +385,8 @@ export interface AdminLinkedAccount {
 }
 
 export interface AdminUserDetail {
+	/** The latest move to another Steam account this account was part of (#246). */
+	accountMove?: AccountMoveView | null;
 	/** Linked Discord and GitHub accounts (older API builds omit it). */
 	accounts?: AdminLinkedAccount[];
 	balances: Record<string, number>;
