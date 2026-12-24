@@ -18,6 +18,9 @@
 #include <titan/common/tag>
 
 #define VERSION_CHECK_SECONDS 60.0
+// A server installs a release before the API has read it. The API reads it at a server's report, else
+// within 5 minutes (published-build-sync), so only a build that is still ahead after that is told (#1072).
+#define VERSION_AHEAD_SECONDS 330.0
 
 int g_iVersionGlobal[4];
 char g_sVersionGlobal[32];
@@ -30,6 +33,10 @@ static bool s_bVersionRequired;
 static bool s_bVersionSettled;
 static Handle s_hVersionCheck;
 static Handle s_hVersionRestart;
+// Runs while this build is newer than the published one and the API may still have to read the release.
+static Handle s_hVersionAhead;
+// The published build this server is ahead of, also after that wait.
+static char s_sVersionAheadOf[32];
 // The published build this plugin already reloaded the map for. Plugin globals survive a map change
 // (a reload that installed new plugin files starts fresh), so a reload that changed nothing is not
 // repeated: without this an empty server reloads its map every minute or two forever.
@@ -51,6 +58,7 @@ void Version_OnMapStart()
 	// Timers with TIMER_FLAG_NO_MAPCHANGE died with the last map.
 	s_bVersionSettled = false;
 	s_hVersionRestart = null;
+	s_hVersionAhead = null;
 	s_hVersionCheck = CreateTimer(VERSION_CHECK_SECONDS, Timer_CheckVersion, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	Version_ReadSection();
 }
@@ -227,6 +235,10 @@ static void Version_Text(char[] text, int maxlen)
 	{
 		Format(text, maxlen, "Server version %s, development build. Newest is %s.", own, newest);
 	}
+	else if (compare < 0 && !StrEqual(s_sVersionAheadOf, g_sVersionGlobal))
+	{
+		Format(text, maxlen, "Server version %s, checking for updates.", own);
+	}
 	else if (compare < 0)
 	{
 		Format(text, maxlen, "Server version %s, newer than the released %s.", own, newest);
@@ -330,6 +342,18 @@ static void Version_Evaluate()
 		return;
 	}
 	int compare = Version_Compare();
+	if (compare >= 0)
+	{
+		delete s_hVersionAhead;
+	}
+	else if (!StrEqual(s_sVersionAheadOf, g_sVersionGlobal))
+	{
+		if (s_hVersionAhead == null)
+		{
+			s_hVersionAhead = CreateTimer(VERSION_AHEAD_SECONDS, Timer_VersionAhead, _, TIMER_FLAG_NO_MAPCHANGE);
+		}
+		return;
+	}
 	if (compare < 0)
 	{
 		LogMessage("Server build %s is newer than the published build %s.", TITAN_VERSION, g_sVersionGlobal);
@@ -371,6 +395,22 @@ static void Version_Evaluate()
 	{
 		LogMessage("An optional server patch has been released (%s -> %s). It is applied at the next map change.", TITAN_VERSION, g_sVersionGlobal);
 	}
+}
+
+/** The API had its time to read the release: a build that is still ahead is told now. */
+public Action Timer_VersionAhead(Handle timer)
+{
+	s_hVersionAhead = null;
+	if (Version_IsLive())
+	{
+		Version_ReadSection();
+	}
+	if (Version_Compare() < 0)
+	{
+		strcopy(s_sVersionAheadOf, sizeof(s_sVersionAheadOf), g_sVersionGlobal);
+	}
+	Version_Evaluate();
+	return Plugin_Stop;
 }
 
 public Action Timer_VersionRestartMap(Handle timer, any ignorePlayers)
