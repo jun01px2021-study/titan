@@ -50,8 +50,9 @@ import { seasonExcludedIds } from "../progression/seasons/excluded";
 import { type Place, skipsOf } from "../progression/seasons/rewards";
 import { shareCommunityPlace } from "../social/moment-events-more";
 
-import { accountsOf, completeCommunityWeek } from "./community";
+import { completeCommunityWeek } from "./community";
 import { type ChestItems, chestItems } from "./community-chests";
+import { accountsOf } from "./community-recipients";
 
 type Id = mongoose.Types.ObjectId;
 

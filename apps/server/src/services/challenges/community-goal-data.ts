@@ -25,8 +25,9 @@ import {
 
 type Id = mongoose.Types.ObjectId;
 
-/** What a contract must be read with to plan its goal and name it. */
+/** What a contract must be read with to start its week and name it. */
 export const GOAL_FIELDS = {
+	bonus: 1,
 	fixedGoal: 1,
 	name: 1,
 	points: 1,

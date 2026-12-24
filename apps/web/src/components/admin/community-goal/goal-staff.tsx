@@ -2,6 +2,10 @@
 
 // The numbers behind the weekly community goal, for admins (#1284): this
 // week's, and what every contract of the pool would get if a week began now.
+import {
+	communityBonusHours,
+	communityBonusText,
+} from "@hype/contracts/community-bonus";
 import type {
 	CommunityGoalAdmin,
 	CommunityGoalNumbers,
@@ -23,6 +27,7 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatDateTime, formatNumberFull } from "@/lib/format";
 
+import { PoolBonusForm } from "./bonus-form";
 import { GOAL_KEY, GOAL_PATH, PoolGoalForm, WeekGoalForm } from "./goal-forms";
 import { limitText, numbersText, SHARE_TEXT, SOURCE_TEXT } from "./goal-model";
 
@@ -96,6 +101,9 @@ function ThisWeek({ week }: { week: Week }) {
 					<StatusPill tone={week.completed ? "good" : "neutral"}>
 						{week.source ? SOURCE_TEXT[week.source] : "From before the formula"}
 					</StatusPill>
+					{week.bonus ? (
+						<StatusPill>{`Bonus: ${bonusLine(week.bonus)}`}</StatusPill>
+					) : null}
 				</div>
 				{isOpen ? (
 					<WeekGoalForm
@@ -112,8 +120,12 @@ function ThisWeek({ week }: { week: Week }) {
 	);
 }
 
+const bonusLine = (bonus: NonNullable<CommunityGoalPoolRow["bonus"]>) =>
+	`${communityBonusText(bonus)} for ${communityBonusHours(bonus)}`;
+
 function PoolRow({ row }: { row: CommunityGoalPoolRow }) {
-	const [isOpen, setOpen] = useState(false);
+	const [open, setOpen] = useState<"bonus" | "goal" | null>(null);
+	const close = () => setOpen(null);
 	const { goal, numbers, source } = row.next;
 	return (
 		<li>
@@ -129,27 +141,40 @@ function PoolRow({ row }: { row: CommunityGoalPoolRow }) {
 								? numbersText(numbers)
 								: "No past week of this contract tells what a helper adds."}
 						</p>
+						<p className="text-muted-foreground text-xs">
+							Bonus when the goal is met:{" "}
+							{row.bonus ? bonusLine(row.bonus) : "none"}
+						</p>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						{row.enabled ? null : <StatusPill>Off</StatusPill>}
 						<StatusPill tone={source === "formula" ? "good" : "wait"}>
 							{SOURCE_TEXT[source]}
 						</StatusPill>
-						{isOpen ? null : (
-							<Button
-								aria-label={`Change ${row.name}`}
-								onClick={() => setOpen(true)}
-								size="sm"
-								variant="secondary"
-							>
-								Change
-							</Button>
+						{open ? null : (
+							<>
+								<Button
+									aria-label={`Change the bonus of ${row.name}`}
+									onClick={() => setOpen("bonus")}
+									size="sm"
+									variant="secondary"
+								>
+									Bonus
+								</Button>
+								<Button
+									aria-label={`Change the goal of ${row.name}`}
+									onClick={() => setOpen("goal")}
+									size="sm"
+									variant="secondary"
+								>
+									Goal
+								</Button>
+							</>
 						)}
 					</div>
 				</div>
-				{isOpen ? (
-					<PoolGoalForm onDone={() => setOpen(false)} row={row} />
-				) : null}
+				{open === "goal" ? <PoolGoalForm onDone={close} row={row} /> : null}
+				{open === "bonus" ? <PoolBonusForm onDone={close} row={row} /> : null}
 			</Panel>
 		</li>
 	);

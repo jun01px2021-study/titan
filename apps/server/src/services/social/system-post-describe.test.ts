@@ -253,6 +253,15 @@ describe("describeSystemPost on legacy posts", () => {
 		).toBe(
 			"Win. Everyone who contributed has been rewarded. Places 1 to 100 get more when the week ends."
 		);
+		// A week whose goal unlocked a bonus (#335).
+		expect(
+			card("community_challenge_completed", "327", {
+				bonus: "Every server now gets +100% XP for 24 hours.",
+				name: "Win",
+			}).subtitle
+		).toBe(
+			"Win. Everyone who contributed has been rewarded. Every server now gets +100% XP for 24 hours."
+		);
 	});
 
 	test("every kind reads whole with an empty or a zero payload", () => {

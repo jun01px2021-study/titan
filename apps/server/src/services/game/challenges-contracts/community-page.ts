@@ -3,6 +3,11 @@
 // helpers. Names come from the list the website shows, with the same accounts
 // left out.
 import {
+	type CommunityBonus,
+	communityBonusHours,
+	communityBonusText,
+} from "@hype/contracts/community-bonus";
+import {
 	COMMUNITY_GOAL,
 	COMMUNITY_GOAL_REWARD,
 	COMMUNITY_REWARD_TOP,
@@ -22,11 +27,16 @@ const BY_PLACE_LINE = `More for places 1 to ${COMMUNITY_REWARD_TOP}`;
 
 /** The part of a community week the page is made of. */
 export interface CommunityPageWeek {
+	bonus?: CommunityBonus | null;
 	id: string;
 	rewardMultiplier?: number;
 	rewardsByPlace?: boolean;
 	topContributors: { points: number; user: { name: string } | null }[];
 }
+
+/** "+100% XP, 24 hours": what every server gets too (#335). */
+const bonusLine = (bonus: CommunityBonus) =>
+	`${communityBonusText(bonus)}, ${communityBonusHours(bonus)}`;
 
 /**
  * One short line per reward: the menu fits 32 characters, the plugin reads
@@ -35,13 +45,17 @@ export interface CommunityPageWeek {
 function rewardLines(week: CommunityPageWeek): string[] {
 	const multiplier = communityMultiplier(week.rewardMultiplier);
 	const more = week.rewardsByPlace ? [BY_PLACE_LINE] : [];
+	const boost = week.bonus ? [bonusLine(week.bonus)] : [];
 	if (multiplier === 1) {
-		return [COMMUNITY_GOAL_REWARD, ...more];
+		return [COMMUNITY_GOAL_REWARD, ...more, ...boost];
 	}
 	const { chests } = multiplyCommunityReward(COMMUNITY_GOAL, multiplier);
+	const lines = chests.map(chestText);
 	return [
-		...chests.map(chestText),
+		// The boost takes a line, so the chests share one.
+		...(week.bonus ? [lines.join(", ")] : lines),
 		...more.map((line) => `${line} (x${multiplier})`),
+		...boost,
 	];
 }
 

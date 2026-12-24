@@ -1,7 +1,13 @@
 // Staff side of the weekly community goal (#1284): the numbers behind it, a
-// number for this week only, and a fixed goal or share for a contract.
+// number for this week only, a fixed goal or share for a contract, and the
+// bonus its goal unlocks (#335).
+import {
+	communityBonusHours,
+	communityBonusText,
+} from "@hype/contracts/community-bonus";
 import type {
 	CommunityGoalAdmin,
+	CommunityPoolBonusInput,
 	CommunityPoolGoalInput,
 	CommunityWeekGoalInput,
 	PlannedCommunityGoal,
@@ -12,6 +18,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 
 import { completeCommunityWeek } from "./community";
+import { bonusOf } from "./community-bonus";
 import { type GoalData, planGoal, weekName } from "./community-goal";
 import {
 	GOAL_FIELDS,
@@ -50,6 +57,7 @@ export async function communityGoalAdmin(
 	return {
 		current: week
 			? {
+					bonus: bonusOf(week.bonus),
 					completed: week.status === "completed",
 					endsAt: week.expiresAt.toISOString(),
 					goal: week.goal,
@@ -63,6 +71,7 @@ export async function communityGoalAdmin(
 		pool: contracts.map((c) => {
 			const next = planGoal(c, data.get(String(c._id)) as GoalData);
 			return {
+				bonus: bonusOf(c.bonus),
 				enabled: !c.disabled,
 				fixedGoal: c.fixedGoal ?? null,
 				id: String(c._id),
@@ -147,6 +156,41 @@ export async function setPoolGoal(
 		await logStaffAction(
 			actor,
 			`set the community contract "${contract.name}" to ${fixedGoal === null ? "an automatic goal" : `a goal of ${words(fixedGoal)}`} and ${sharePercent === null ? "a measured share of players" : `${sharePercent}% of the players`}: ${reason}`,
+			{ session }
+		);
+	});
+	return await communityGoalAdmin(now);
+}
+
+/**
+ * The boost a contract's goal unlocks, or null for none. It counts for its
+ * next weeks, and for the one that runs while that goal is not met.
+ */
+export async function setPoolBonus(
+	id: string,
+	{ bonus, reason }: CommunityPoolBonusInput,
+	actor: StaffActor,
+	now = new Date()
+): Promise<CommunityGoalAdmin> {
+	await withTransaction(async (session) => {
+		const contract = await CommunityChallengeModel.findOneAndUpdate(
+			{ _id: id },
+			{ $set: { bonus } },
+			{ projection: { name: 1 }, returnDocument: "after", session }
+		).lean();
+		if (!contract) {
+			throw new ChallengeError("NOT_FOUND", {
+				message: "This community contract does not exist.",
+			});
+		}
+		await CommunityChallengeWeekModel.updateOne(
+			{ challengeId: contract._id, expiresAt: { $gt: now }, status: "active" },
+			{ $set: { bonus } },
+			{ session }
+		);
+		await logStaffAction(
+			actor,
+			`set the bonus of the community contract "${contract.name}" to ${bonus ? `${communityBonusText(bonus)} for ${communityBonusHours(bonus)}` : "none"}: ${reason}`,
 			{ session }
 		);
 	});

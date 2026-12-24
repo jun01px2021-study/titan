@@ -23,7 +23,7 @@ import { GOAL_RANGE, SHARE_RANGE, typedNumber } from "./goal-model";
 export const GOAL_PATH = "/api/challenges/community/admin";
 export const GOAL_KEY = ["admin", "community-goal"] as const;
 
-function useSave<T extends object>(path: string, onSaved: () => void) {
+export function useSave<T extends object>(path: string, onSaved: () => void) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
 	return useMutation({
@@ -77,7 +77,7 @@ function NumberField({
 	);
 }
 
-function ReasonField({
+export function ReasonField({
 	onChange,
 	value,
 }: {
@@ -201,7 +201,7 @@ export function PoolGoalForm({
 	);
 }
 
-function FormButtons({
+export function FormButtons({
 	busy,
 	disabled,
 	onCancel,

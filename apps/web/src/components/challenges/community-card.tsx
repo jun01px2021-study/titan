@@ -28,6 +28,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";
 
+import { CommunityBonusLine } from "./community-bonus-line";
 import { partText } from "./community-part";
 import type { RewardArt } from "./community-reward-tiles";
 import { CommunityTiers } from "./community-tiers";
@@ -265,6 +266,9 @@ function ThisWeek({
 					<Num value={week.participants} />{" "}
 					{week.participants === 1 ? "player helped" : "players helped"}
 				</p>
+				{week.bonus ? (
+					<CommunityBonusLine bonus={week.bonus} done={done} />
+				) : null}
 			</section>
 
 			<div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

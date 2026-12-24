@@ -4,8 +4,10 @@
 //   GET  /          the numbers behind this week's goal and every next one
 //   PUT  /week      { goal, reason }                      this week only
 //   PUT  /pool/:id  { fixedGoal, sharePercent, reason }   from its next week on
+//   PUT  /pool/:id/bonus  { bonus, reason }   the boost its goal unlocks (#335)
 import {
 	communityGoalAdminSchema,
+	communityPoolBonusInputSchema,
 	communityPoolGoalInputSchema,
 	communityWeekGoalInputSchema,
 } from "@hype/contracts/community-goals";
@@ -24,6 +26,7 @@ import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import {
 	communityGoalAdmin,
+	setPoolBonus,
 	setPoolGoal,
 	setWeekGoal,
 } from "../../services/challenges/community-goal-admin";
@@ -74,6 +77,26 @@ export const communityAdminRoutes = new Hono<AppEnv>()
 		async (c) =>
 			c.json(
 				await setPoolGoal(
+					c.req.valid("param").id,
+					c.req.valid("json"),
+					staffActorOf(c)
+				)
+			)
+	)
+	.put(
+		"/pool/:id/bonus",
+		describe({
+			response: communityGoalAdminSchema,
+			summary: "Set the boost a community contract unlocks (audited)",
+			tags: TAGS,
+		}),
+		actionLimit,
+		idempotent(),
+		validate("param", idParam),
+		validate("json", communityPoolBonusInputSchema),
+		async (c) =>
+			c.json(
+				await setPoolBonus(
 					c.req.valid("param").id,
 					c.req.valid("json"),
 					staffActorOf(c)

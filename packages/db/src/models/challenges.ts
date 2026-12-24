@@ -384,6 +384,8 @@ export type LawModule = InferSchemaType<typeof lawModuleSchema>;
 const communityChallengeSchema = new Schema(
 	{
 		...legacyField, // challenge_id
+		/** The boost its goal unlocks (`CommunityBonus`, #335); null = none. */
+		bonus: { default: null, type: Mixed },
 		disabled: { default: false, type: Boolean }, // challenge_disabled
 		/** The goal staff fixed for it (#1284); null = by last week's players. */
 		fixedGoal: { default: null, type: Number },
@@ -415,6 +417,8 @@ export const COMMUNITY_WEEK_STATUSES = ["active", "completed"] as const;
 const communityChallengeWeekSchema = new Schema(
 	{
 		...legacyField, // id (= week + 1)
+		/** Its contract's bonus; the met goal starts it as an event (#335). */
+		bonus: { default: null, type: Mixed },
 		challengeId: {
 			ref: "CommunityChallenge",
 			required: true,

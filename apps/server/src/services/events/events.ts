@@ -430,12 +430,18 @@ export async function updateEvent(
 		}
 
 		if (staff) {
+			// A strength set by the system stays with its text (#335).
+			const before = await EventBoostModel.find({ eventId: root._id })
+				.session(session)
+				.lean();
+			const strengths = new Map(before.map((b) => [b.text, b.strength]));
 			await EventBoostModel.deleteMany({ eventId: root._id }, { session });
 			if (input.boosts.length > 0) {
 				await EventBoostModel.insertMany(
 					sanitizeBoosts(input.boosts).map((b) => ({
 						...b,
 						eventId: root._id,
+						strength: strengths.get(b.text) ?? null,
 					})),
 					{ session }
 				);

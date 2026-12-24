@@ -87,6 +87,33 @@ describe("/api/challenges/community/admin", () => {
 		});
 	});
 
+	test("a bonus outside the limits is refused (#335)", async () => {
+		const contract = await CommunityChallengeModel.create({
+			name: "Win waves",
+			points: 1000,
+		});
+		const path = `/pool/${contract._id}/bonus`;
+		const put = (role: string, bonus: object | null) =>
+			send("PUT", path, role, { bonus, reason: "Testing" });
+		const good = { hours: 24, kind: "xp", strength: 100 };
+		expect((await put("mod", good)).status).toBe(403);
+		for (const bad of [
+			{ ...good, strength: 201 },
+			{ ...good, strength: 0 },
+			{ ...good, hours: 73 },
+			{ ...good, hours: 0.5 },
+			{ ...good, kind: "drops", strength: 4 },
+			{ ...good, kind: "credits" },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one bonus after the other
+			expect((await put("admin", bad)).status).toBe(400);
+		}
+		expect((await put("admin", good)).status).toBe(200);
+		const saved = await CommunityChallengeModel.findById(contract._id).lean();
+		expect(saved?.bonus).toEqual(good);
+		expect((await put("admin", null)).status).toBe(200);
+	});
+
 	test("refuses a goal without a reason or below 1", async () => {
 		const put = (body: object) => send("PUT", "/week", "admin", body);
 		expect((await put({ goal: 5 })).status).toBe(400);

@@ -4,6 +4,29 @@
 import { z } from "zod";
 
 import { staffReasonSchema } from "./admin";
+import {
+	COMMUNITY_BONUS_KINDS,
+	COMMUNITY_BONUS_LIMITS,
+	type CommunityBonus,
+} from "./community-bonus";
+
+/** The bonus a goal unlocks, within its limits (#335). */
+export const communityBonusSchema: z.ZodType<CommunityBonus> = z
+	.object({
+		hours: z
+			.number()
+			.int()
+			.min(COMMUNITY_BONUS_LIMITS.hours.min)
+			.max(COMMUNITY_BONUS_LIMITS.hours.max),
+		kind: z.enum(COMMUNITY_BONUS_KINDS),
+		strength: z.number().int(),
+	})
+	.refine(
+		({ kind, strength }) =>
+			strength >= COMMUNITY_BONUS_LIMITS[kind].min &&
+			strength <= COMMUNITY_BONUS_LIMITS[kind].max,
+		{ message: "The bonus is outside its limits.", path: ["strength"] }
+	);
 
 /** A game server holds the goal in 32 bits. */
 export const COMMUNITY_GOAL_MAX = 2_000_000_000;
@@ -57,6 +80,8 @@ export const communityGoalAdminSchema = z.object({
 	/** The week that runs; `source` is null for one from before the formula. */
 	current: z
 		.object({
+			/** The boost its goal unlocks; null when staff set none (#335). */
+			bonus: communityBonusSchema.nullable(),
 			completed: z.boolean(),
 			endsAt: z.string(),
 			goal: z.number(),
@@ -69,6 +94,8 @@ export const communityGoalAdminSchema = z.object({
 		.nullable(),
 	pool: z.array(
 		z.object({
+			/** The boost its goal unlocks; null when staff set none (#335). */
+			bonus: communityBonusSchema.nullable(),
 			enabled: z.boolean(),
 			fixedGoal: z.number().int().nullable(),
 			id: z.string(),
@@ -99,4 +126,12 @@ export const communityPoolGoalInputSchema = staffReasonSchema.extend({
 });
 export type CommunityPoolGoalInput = z.infer<
 	typeof communityPoolGoalInputSchema
+>;
+
+/** PUT /api/challenges/community/admin/pool/:id/bonus: null = no bonus. */
+export const communityPoolBonusInputSchema = staffReasonSchema.extend({
+	bonus: communityBonusSchema.nullable(),
+});
+export type CommunityPoolBonusInput = z.infer<
+	typeof communityPoolBonusInputSchema
 >;

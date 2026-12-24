@@ -2,6 +2,7 @@
  * Challenges API contracts (`/api/challenges/*`), shared by the server, web
  * and native. The server's challenges services return exactly these shapes.
  */
+import type { CommunityWeekBonus } from "./community-bonus";
 import type { CommunityReward } from "./community-rewards";
 import type { LawMapRule, TfClassName } from "./contracts-hub";
 import type { SeasonChestTier } from "./season-rewards";
@@ -94,6 +95,11 @@ export interface SetLeaderboard extends LeaderboardBase {
 export type Leaderboard = ChallengeLeaderboard | SetLeaderboard;
 
 export interface CommunityWeek {
+	/**
+	 * What every server gets for some hours once the goal is met (#335); null
+	 * when staff set none. Missing from older servers.
+	 */
+	bonus?: CommunityWeekBonus | null;
 	challengeName: string;
 	completedAt: string | null;
 	expiresAt: string;

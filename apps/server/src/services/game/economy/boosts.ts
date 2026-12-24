@@ -6,9 +6,8 @@
 // the per-award multiplier registered with the reward kernel
 // (`registerXpBoostProvider`). Legacy boosts are ADDITIVE: total = base × (1 +
 // Σ bonuses).
+import { COMMUNITY_BONUS_LIMITS } from "@hype/contracts/community-bonus";
 import {
-	EventBoostModel,
-	EventModel,
 	GamePresenceModel,
 	PartyPackModel,
 	ProfileModel,
@@ -34,6 +33,7 @@ import {
 	type LocalTime,
 	localTime,
 } from "./clock";
+import { activeEventBoosts } from "./event-boosts";
 import {
 	loadMvmFill,
 	type MvmFill,
@@ -45,7 +45,7 @@ import {
 /** Additive XP bonuses (×100), legacy values. */
 export const XP_BONUS_PCT = {
 	dailyRaid: 200,
-	event: 200,
+	event: COMMUNITY_BONUS_LIMITS.xp.max,
 	friday: 200,
 	fridayNameTag: 200,
 	lowPlayers: 50,
@@ -87,6 +87,8 @@ export interface ServerBoostState {
 	at: number;
 	/** Name of the event with a gem boost in force ("" = none). */
 	gemsEvent: string;
+	/** Its extra gems a drop; absent = 1. */
+	gemsEventExtra?: number;
 	/** Open sessions on the server (legacy `GetPlayerCount()`, humans). */
 	humans: number;
 	isMvM: boolean;
@@ -98,6 +100,8 @@ export interface ServerBoostState {
 	sponsor: { steamId: string; userId: string } | null;
 	/** Name of the event with an XP boost in force ("" = none). */
 	xpEvent: string;
+	/** Its bonus (×100); absent = `XP_BONUS_PCT.event`, which is also the most. */
+	xpEventPct?: number;
 }
 
 const CACHE_MS = 10_000;
@@ -114,8 +118,6 @@ export function forgetServerBoosts(serverId: ObjectId | string): void {
 }
 
 const REGION_PREFIX_RE = /^\s*(\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[|-])\s*/;
-const XP_BOOST_RE = /\b(xp|exp|experience)\b/i;
-const GEM_BOOST_RE = /\bgems?\b/i;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -135,47 +137,6 @@ export function raidMatches(gamemode: string, hostname: string): boolean {
 export const isMvmServer = (map: string, tags: readonly string[]): boolean =>
 	map.toLowerCase().startsWith("mvm_") || tags.includes("mvm");
 
-async function activeEventBoosts(server: GameServerCtx, now: Date) {
-	const events = await EventModel.find({
-		deleted: false,
-		endAt: { $gte: now },
-		pending: false,
-		startAt: { $lte: now },
-	})
-		.select("_id parentId serverIp title")
-		.limit(50)
-		.lean();
-	const relevant = events.filter(
-		(e) => !e.serverIp || e.serverIp === server.address
-	);
-	if (relevant.length === 0) {
-		return { gems: "", xp: "" };
-	}
-	const ids = relevant.flatMap((e) =>
-		e.parentId ? [e._id, e.parentId] : [e._id]
-	);
-	const boosts = await EventBoostModel.find({ eventId: { $in: ids } })
-		.select("eventId text")
-		.lean();
-	const titleOf = (eventId: ObjectId) =>
-		relevant.find(
-			(e) =>
-				String(e._id) === String(eventId) ||
-				String(e.parentId) === String(eventId)
-		)?.title ?? "";
-	let xp = "";
-	let gems = "";
-	for (const b of boosts) {
-		if (!xp && XP_BOOST_RE.test(b.text)) {
-			xp = titleOf(b.eventId as ObjectId);
-		}
-		if (!gems && GEM_BOOST_RE.test(b.text)) {
-			gems = titleOf(b.eventId as ObjectId);
-		}
-	}
-	return { gems, xp };
-}
-
 async function loadServerState(
 	server: GameServerCtx,
 	now: Date
@@ -190,7 +151,7 @@ async function loadServerState(
 		serverId: server._id,
 	});
 	const raid = await currentRaid();
-	const events = await activeEventBoosts(server, now);
+	const { gems, xp } = await activeEventBoosts(server.address, now);
 	// By GameServer id (sponsored_servers); the old IP match only while the
 	// server has no row (services/servers/sponsored/lookup.ts).
 	const sponsor = await findServerSponsor(server);
@@ -209,7 +170,8 @@ async function loadServerState(
 	const mvm = isMvM ? await loadMvmFill(server._id, ping) : null;
 	return {
 		at: now.getTime(),
-		gemsEvent: events.gems,
+		gemsEvent: gems.title,
+		gemsEventExtra: gems.strength,
 		humans,
 		isMvM,
 		mvm,
@@ -222,7 +184,8 @@ async function loadServerState(
 			: null,
 		raid: { active: raidMatches(gamemode, hostname), gamemode },
 		sponsor,
-		xpEvent: events.xp,
+		xpEvent: xp.title,
+		xpEventPct: xp.strength,
 	};
 }
 
@@ -240,6 +203,9 @@ export async function serverBoostState(
 	cache.set(key, state);
 	return state;
 }
+
+/** The XP bonus (×100) of the event in force; one event counts, never a sum. */
+const xpEventPct = (s: ServerBoostState) => s.xpEventPct ?? XP_BONUS_PCT.event;
 
 export const lowPlayers = (s: ServerBoostState) =>
 	s.isMvM ? s.humans < 3 : s.humans < 5;
@@ -277,7 +243,7 @@ export function xpBonusPct(input: {
 		pct += XP_BONUS_PCT.sponsor;
 	}
 	if (state.xpEvent) {
-		pct += XP_BONUS_PCT.event;
+		pct += xpEventPct(state);
 	}
 	if (state.partyPack) {
 		pct += XP_BONUS_PCT.partyPack;
@@ -386,7 +352,7 @@ export interface GemDropContext {
 export function gemsPerDrop(c: GemDropContext): number {
 	let gems = 1;
 	if (c.state.gemsEvent) {
-		gems += 1;
+		gems += c.state.gemsEventExtra ?? 1;
 	}
 	if (c.state.raid.active) {
 		gems += 1;
@@ -455,7 +421,7 @@ export async function buildBoostsSection(
 			dailyRaid: flag(state.raid.active, XP_BONUS_PCT.dailyRaid, "Daily Raids"),
 			event: flag(
 				Boolean(state.xpEvent),
-				XP_BONUS_PCT.event,
+				xpEventPct(state),
 				state.xpEvent ? `Event: ${state.xpEvent}` : "Event"
 			),
 			friday: flag(

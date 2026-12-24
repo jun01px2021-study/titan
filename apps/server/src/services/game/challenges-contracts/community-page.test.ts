@@ -77,4 +77,24 @@ describe("communityPageOf", () => {
 			"More for places 1 to 100 (x1.5)",
 		]);
 	});
+
+	test("the boost of a goal is the last line, and three lines are enough", () => {
+		for (const rewardMultiplier of [1, 1.5, 2, 2.5, 3]) {
+			const page = communityPageOf({
+				bonus: { hours: 72, kind: "drops", strength: 3 },
+				id: "week",
+				rewardMultiplier,
+				rewardsByPlace: true,
+				topContributors: [],
+			});
+			expect(CommunityPageSchema.parse(page)).toEqual(page);
+			const rewards = page.week?.rewards ?? [];
+			expect(rewards.at(-1)).toBe("+3 gems a drop, 72 hours");
+			// The plugin reads three lines.
+			expect(rewards.length).toBeLessThanOrEqual(3);
+			for (const line of rewards) {
+				expect(line.length).toBeLessThanOrEqual(32);
+			}
+		}
+	});
 });

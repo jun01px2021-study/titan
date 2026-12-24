@@ -2,6 +2,10 @@
 // communitychallenge_complete.php) + read models for the hub and the feed.
 import type { CommunityPart, CommunityWeek } from "@hype/contracts/challenges";
 import {
+	communityBonusPromise,
+	communityBonusStarted,
+} from "@hype/contracts/community-bonus";
+import {
 	communityGoalText,
 	communityMultiplier,
 	communityMultiplierText,
@@ -15,7 +19,6 @@ import {
 	CommunityChallengeWeekModel,
 	GameCommunityLawModel,
 	type mongoose,
-	ProfileModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -26,12 +29,17 @@ import {
 	seasonExcludedIds,
 	withoutExcluded,
 } from "../progression/seasons/excluded";
-import { skipsOf } from "../progression/seasons/rewards";
 
+import {
+	bonusOf,
+	communityBonusView,
+	startCommunityBonus,
+} from "./community-bonus";
 import { goalChestItems, grantGoalReward } from "./community-chests";
 import { weekName } from "./community-goal";
 import { GOAL_FIELDS, planWeekGoal } from "./community-goal-data";
 import { rollCommunityMultiplier } from "./community-multiplier";
+import { chestRecipients } from "./community-recipients";
 import { announce } from "./discord";
 import { nextWednesday, percent } from "./rules";
 import { userViews } from "./views";
@@ -52,6 +60,7 @@ async function toView(
 	week: Pick<
 		WeekDoc,
 		| "_id"
+		| "bonus"
 		| "challengeId"
 		| "completedAt"
 		| "expiresAt"
@@ -66,7 +75,7 @@ async function toView(
 ): Promise<CommunityWeekView> {
 	// Accounts staff left out of the seasons hold no place here either.
 	const ranked = withoutExcluded(await seasonExcludedIds());
-	const [challenge, law, participants, top] = await Promise.all([
+	const [challenge, law, participants, top, bonus] = await Promise.all([
 		CommunityChallengeModel.findById(week.challengeId, {
 			name: 1,
 			points: 1,
@@ -83,6 +92,7 @@ async function toView(
 			.sort({ points: -1, _id: 1 })
 			.limit(TOP_CONTRIBUTORS)
 			.lean(),
+		communityBonusView(week),
 	]);
 	const users = await userViews(top.map((t) => t.userId));
 	// The name says who counts, as the game shows it (#1607).
@@ -92,6 +102,7 @@ async function toView(
 		text: weekName(challenge, week.goal),
 	});
 	return {
+		bonus,
 		challengeName,
 		completedAt: week.completedAt ? week.completedAt.toISOString() : null,
 		expiresAt: week.expiresAt.toISOString(),
@@ -209,6 +220,7 @@ export async function refreshCommunityChallenge(
 	const expiresAt = nextWednesday(now);
 	const { goal, numbers, source } = await planWeekGoal(picked, now, expiresAt);
 	const name = weekName(picked, goal);
+	const bonus = bonusOf(picked.bonus);
 	const rewardMultiplier = rollCommunityMultiplier(await contractsConfig());
 	let weekId: Id;
 	try {
@@ -216,6 +228,7 @@ export async function refreshCommunityChallenge(
 			const [doc] = await CommunityChallengeWeekModel.create(
 				[
 					{
+						bonus,
 						challengeId: picked._id,
 						expiresAt,
 						goal,
@@ -262,7 +275,7 @@ export async function refreshCommunityChallenge(
 	}
 	const extra = communityMultiplierText(rewardMultiplier);
 	announce({
-		description: `**${name} (${goal.toLocaleString("en-US")})**\nA new community goal has started. ${extra ? `**${extra} this week!** ` : ""}Everyone who helps gets ${communityGoalText(rewardMultiplier)} when the goal is met. ${communityTopText(rewardMultiplier)}`,
+		description: `**${name} (${goal.toLocaleString("en-US")})**\nA new community goal has started. ${extra ? `**${extra} this week!** ` : ""}Everyone who helps gets ${communityGoalText(rewardMultiplier)} when the goal is met. ${communityTopText(rewardMultiplier)}${bonus ? `\n${communityBonusPromise(bonus)}` : ""}`,
 		thumbnail: "https://media2.giphy.com/media/26DNj3iQi58mrvTDW/giphy.gif",
 		title: `Community goal: week ${weekNumber}`,
 	});
@@ -274,76 +287,12 @@ export type CompleteResult =
 	| { completed: true; rewarded: number; week: number };
 
 /**
- * The accounts of these helpers by steamid; one recorded by steamid only is
- * looked up in the profiles. Without an account they are left out.
- */
-export async function accountsOf(
-	helpers: readonly { steamId: string; userId?: unknown }[],
-	session: mongoose.ClientSession
-): Promise<Map<string, Id>> {
-	const missing = helpers.filter((c) => !c.userId).map((c) => c.steamId);
-	const profiles = missing.length
-		? await ProfileModel.find(
-				{ steamId: { $in: missing } },
-				{ steamId: 1, userId: 1 }
-			)
-				.session(session)
-				.lean()
-		: [];
-	const bySteam = new Map(profiles.map((p) => [p.steamId, p.userId]));
-	const out = new Map<string, Id>();
-	for (const c of helpers) {
-		const userId = (c.userId ?? bySteam.get(c.steamId)) as Id | undefined;
-		if (userId) {
-			out.set(c.steamId, userId);
-		}
-	}
-	return out;
-}
-
-/**
- * Who gets the chest of the goal now, of the helpers without it. A week that
- * pays by place follows the season payout: no points, a ban or a deleted or
- * left out account gets nothing.
- */
-async function chestRecipients(
-	week: Pick<WeekDoc, "_id" | "rewardsByPlace">,
-	session: mongoose.ClientSession,
-	now: Date
-): Promise<{ steamId: string; userId: Id }[]> {
-	const byPlace = week.rewardsByPlace === true;
-	const helpers = await CommunityChallengeContributionModel.find(
-		{
-			rewardedAt: null,
-			weekId: week._id,
-			...(byPlace ? { points: { $gt: 0 } } : {}),
-		},
-		{ steamId: 1, userId: 1 }
-	)
-		.session(session)
-		.lean();
-	const accounts = await accountsOf(helpers, session);
-	const recipients = new Map<string, { steamId: string; userId: Id }>();
-	for (const [steamId, userId] of accounts) {
-		recipients.set(String(userId), { steamId, userId });
-	}
-	const list = [...recipients.values()];
-	if (!byPlace) {
-		return list;
-	}
-	const skips = await skipsOf(
-		list.map((r) => ({ ...r, rank: 0 })),
-		now
-	);
-	return list.filter((r) => !skips.has(String(r.userId)));
-}
-
-/**
  * Complete the current week when its progress reached the goal: every
  * participant gets one Legendary chest (store item 2518), times the multiplier
  * stored on the week, and a notification,
  * the week is marked completed and announced. One transaction; the week is
  * claimed with a conditional update so running twice rewards nobody twice.
+ * The bonus staff set for it starts with the same claim (./community-bonus.ts).
  * What the better places get on top is paid when the week ends
  * (./community-payout.ts).
  */
@@ -436,12 +385,14 @@ async function completeWeek(
 			{ $set: { rewardedAt: now } },
 			{ session }
 		);
+		const bonus = await startCommunityBonus(claimed, now, session);
 		// Legacy activity post type 17 (community challenge completed).
 		await ActivityModel.create(
 			[
 				{
 					createdAt: now,
 					payload: {
+						...(bonus ? { bonus: communityBonusStarted(bonus) } : {}),
 						...(byPlace ? { byPlace: true } : {}),
 						goal: current.goal,
 						name,
@@ -455,15 +406,19 @@ async function completeWeek(
 			],
 			{ session }
 		);
-		return list.length;
+		return { bonus, rewarded: list.length };
 	});
 	if (result === null) {
 		return { completed: false, reason: "already" };
 	}
 	announce({
-		description: `**${name} (${current.goal.toLocaleString("en-US")})**\nThe community goal for this week has been completed. ${multiplier > 1 ? `Everyone who contributed to the goal got ${communityGoalText(multiplier)} (x${multiplier} this week).` : "Everyone who contributed to the goal has been rewarded."}${byPlace ? ` ${communityTopText(multiplier)}` : ""}`,
+		description: `**${name} (${current.goal.toLocaleString("en-US")})**\nThe community goal for this week has been completed. ${multiplier > 1 ? `Everyone who contributed to the goal got ${communityGoalText(multiplier)} (x${multiplier} this week).` : "Everyone who contributed to the goal has been rewarded."}${byPlace ? ` ${communityTopText(multiplier)}` : ""}${result.bonus ? `\n${communityBonusStarted(result.bonus)}` : ""}`,
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
 		title: `Community goal complete: week ${current.week}`,
 	});
-	return { completed: true, rewarded: result, week: current.week };
+	return {
+		completed: true,
+		rewarded: result.rewarded,
+		week: current.week,
+	};
 }

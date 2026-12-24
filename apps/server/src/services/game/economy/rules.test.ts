@@ -84,6 +84,30 @@ describe("XP boosts (legacy Client_AddXP, additive)", () => {
 		).toBe(220);
 	});
 
+	test("an event with a strength of its own adds that much (#335)", () => {
+		const pctOf = (over: Partial<ServerBoostState>) =>
+			xpBonusPct({
+				local: at("Tuesday", 14),
+				name: "x",
+				sessionSeconds: 0,
+				state: state(over),
+				userId: "u",
+			});
+		expect(pctOf({ xpEvent: "Bonus", xpEventPct: 50 })).toBe(50);
+		expect(pctOf({ xpEvent: "Summer" })).toBe(200);
+		// The strength of no event counts for nothing.
+		expect(pctOf({ xpEventPct: 50 })).toBe(0);
+		const gems = (over: Partial<ServerBoostState>) =>
+			gemsPerDrop({
+				local: at("Tuesday", 14),
+				name: "",
+				plus: false,
+				state: state(over),
+			});
+		expect(gems({ gemsEvent: "Bonus", gemsEventExtra: 3 })).toBe(4);
+		expect(gems({ gemsEvent: "Party" })).toBe(2);
+	});
+
 	test("the Friday name tag needs titan.tf and not 'suck'", () => {
 		expect(hasNameTag("[titan.tf] Bob")).toBe(true);
 		expect(hasNameTag("titan.tf sucks")).toBe(false);

@@ -115,6 +115,8 @@ const eventBoostSchema = new Schema(
 		eventId: { ref: "Event", required: true, type: ObjectId }, // event_id
 		icon: { default: "", type: String }, // icon (font-awesome class, e.g. "fas fa-star")
 		iconBg: { default: "", type: String }, // icon_bg (css class, e.g. "bg-purple")
+		/** (new) XP in percent, or gems a drop (#335); null = the usual event boost. */
+		strength: { default: null, type: Number },
 		text: { required: true, type: String }, // boost (e.g. "2X Experience Points")
 	},
 	{ collection: "event_boosts", timestamps: true }

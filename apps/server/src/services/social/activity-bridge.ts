@@ -110,6 +110,7 @@ export function mapActivity(
 						? "community_challenge_started"
 						: "community_challenge_completed",
 				payload: {
+					...(str(p.bonus) ? { bonus: str(p.bonus) } : {}),
 					...(p.byPlace === true ? { byPlace: true } : {}),
 					challengeId: refId,
 					name: str(p.name),

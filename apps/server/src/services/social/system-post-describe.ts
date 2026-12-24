@@ -245,7 +245,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 	community_challenge_completed: (r) => ({
 		href: "/contracts/community",
 		icon: "check",
-		subtitle: `${r.s("name") ? `${challengeLine(r)}. ` : ""}Everyone who contributed has been rewarded.${r.p.byPlace === true ? " Places 1 to 100 get more when the week ends." : ""}`,
+		subtitle: `${r.s("name") ? `${challengeLine(r)}. ` : ""}Everyone who contributed has been rewarded.${r.p.byPlace === true ? " Places 1 to 100 get more when the week ends." : ""}${r.s("bonus") ? ` ${r.s("bonus")}` : ""}`,
 		title: "The community goal has been completed.",
 	}),
 	community_challenge_started: (r) => ({
