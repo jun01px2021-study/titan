@@ -24,13 +24,11 @@
 !supply|!supplies|Open the Supply Store.|Profile, settings and stats
 !bank|!key, !keys|Open the bank: gems, credits, keys and withdrawals.|Profile, settings and stats
 !market|!bm, !ls, !listings|Open the market.|Profile, settings and stats
-!posts|!tradeposts|Open the trade posts of other players.|Profile, settings and stats
 !cards|!card|Open your trading cards.|Profile, settings and stats
 !collection|!collections|Open your collection.|Profile, settings and stats
 !promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
 !crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
-!donate|!don, !dono|Open the Titan+ page: get it, or see yours.|Profile, settings and stats
 !dailies|!daily|Open your daily tasks and collect their gems.|Profile, settings and stats
 !lottery|!luck, !lucky, !lot|Open the lottery (18+).|Profile, settings and stats
 !giveaways|!give, !giveaway|Open the giveaways (18+).|Profile, settings and stats
@@ -104,6 +102,7 @@
 !store||The store hub|Backpack and loadout
 !to [player]|!trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server: sm_to [player]|Backpack and loadout
 !outpost [item/titan/tf2/mine/here]||Browse the trade listings of the Outpost: sm_outpost [item/titan/tf2/mine/here]|Backpack and loadout
+!posts|!tradeposts|Browse the trade posts of other players.|Backpack and loadout
 !trade [name]||Open the latest trade ad of this server, or a player's latest trade listing: sm_trade [name]|Backpack and loadout
 em [1-8]||Use or pick an equipped emote: em [1-8]|Effects
 emote [1-8]||Use or pick an equipped emote: emote [1-8]|Effects
@@ -174,7 +173,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !ctc <hex or reset>||Set your Titan+ custom trail colour: sm_ctc <hex or reset>|Titan+
 !losttrails [effect name]|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]|Titan+
 !propgun||Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop|Titan+
-!plus|!tplus|Your Titan+ and its perks, or what Titan+ gives.|Titan+
+!plus|!tplus, !donate, !don, !dono|Your Titan+ and its perks, or what Titan+ gives.|Titan+
 !eff|!effects|Hide or show particle effects|Cosmetics
 !skins [name]|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer, or pick a skin: sm_skin [name]|Cosmetics
 !bodycolor <red 0-255> <green 0-255> <blue 0-255>|!colorme, !bodyc, !colorb, !colorbody|Set your body colour: <red 0-255> <green 0-255> <blue 0-255>|Cosmetics

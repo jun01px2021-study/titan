@@ -180,12 +180,6 @@
 		"description": "Open the market."
 	},
 	{
-		"alias": "!tradeposts",
-		"category": "Profile, settings and stats",
-		"command": "!posts",
-		"description": "Open the trade posts of other players."
-	},
-	{
 		"alias": "!card",
 		"category": "Profile, settings and stats",
 		"command": "!cards",
@@ -214,12 +208,6 @@
 		"category": "Profile, settings and stats",
 		"command": "!crafting",
 		"description": "Craft new items out of items you own."
-	},
-	{
-		"alias": "!don, !dono",
-		"category": "Profile, settings and stats",
-		"command": "!donate",
-		"description": "Open the Titan+ page: get it, or see yours."
 	},
 	{
 		"alias": "!daily",
@@ -772,6 +760,12 @@
 		"category": "Backpack and loadout",
 		"command": "!outpost [item/titan/tf2/mine/here]",
 		"description": "Browse the trade listings of the Outpost: sm_outpost [item/titan/tf2/mine/here]"
+	},
+	{
+		"alias": "!tradeposts",
+		"category": "Backpack and loadout",
+		"command": "!posts",
+		"description": "Browse the trade posts of other players."
 	},
 	{
 		"alias": "",
@@ -1332,7 +1326,7 @@
 		"description": "Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop"
 	},
 	{
-		"alias": "!tplus",
+		"alias": "!tplus, !donate, !don, !dono",
 		"category": "Titan+",
 		"command": "!plus",
 		"description": "Your Titan+ and its perks, or what Titan+ gives."

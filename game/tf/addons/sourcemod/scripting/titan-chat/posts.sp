@@ -8,7 +8,7 @@
 // created or moved). Rules: only with an open post, never while gagged, and
 // at most once per POSTS_COOLDOWN seconds per player on this server. The
 // cooldown is kept per SteamID, so reconnecting or a map change does not
-// reset it. `!posts` (titan-store, web.sp) opens the board itself.
+// reset it. `!posts` (titan-items, outpost.sp) lists the posts of everyone.
 
 #define POSTS_COOLDOWN 600
 
@@ -83,7 +83,7 @@ public void Posts_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	JSONObject root = view_as<JSONObject>(body);
 	if (!root.HasKey("post") || root.IsNull("post"))
 	{
-		Chat_Reply(client, "You have no open trade post. Type !posts to make one on the website.");
+		Chat_Reply(client, "You have no open trade post. Make one at titan.tf/market/posts.");
 		return;
 	}
 	char selling[64], wants[44], link[48];

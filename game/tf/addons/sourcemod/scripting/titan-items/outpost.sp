@@ -68,6 +68,8 @@ static ArrayList g_hOutpostCursors[MAXPLAYERS + 1];
 void Outpost_Init()
 {
 	RegConsoleCmd("sm_outpost", Command_Outpost, "Browse the trade listings of the Outpost: sm_outpost [item|titan|tf2|mine|here]");
+	RegConsoleCmd("sm_posts", Command_Posts, "Browse the trade posts of other players.");
+	RegConsoleCmd("sm_tradeposts", Command_Posts, "Browse the trade posts of other players.");
 }
 
 void Outpost_OnClientDisconnect(int client)
@@ -88,6 +90,16 @@ public Action Command_Outpost(int client, int args)
 			typed[0] = '\0'; // a filter word is no item
 		}
 		Outpost_Browse(client, view_as<OutpostFilter>(filter), typed);
+	}
+	return Plugin_Handled;
+}
+
+/** The Outpost with titan.tf items only: what the website calls trade posts. */
+public Action Command_Posts(int client, int args)
+{
+	if (Items_IsHuman(client))
+	{
+		Outpost_Browse(client, Outpost_Titan);
 	}
 	return Plugin_Handled;
 }

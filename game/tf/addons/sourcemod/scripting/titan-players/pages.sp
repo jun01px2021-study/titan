@@ -47,7 +47,7 @@ static SitePage g_SitePages[] =
 	{ "sm_bank sm_key sm_keys", "/bank", "Bank", "Open the bank: gems, credits, keys and withdrawals.", PageGroup_Shop, 0, 0 },
 	{ "", "/cart", "Shopping cart", "", PageGroup_Shop, 0, 0 },
 	{ "sm_market sm_bm sm_ls sm_listings", "/market", "Market", "Open the market.", PageGroup_Shop, 0, 0 },
-	{ "sm_posts sm_tradeposts", "/outpost?kind=titan", "Trade posts", "Open the trade posts of other players.", PageGroup_Shop, 0, 0 },
+	{ "", "/outpost?kind=titan", "Trade posts", "", PageGroup_Shop, 0, 0 },
 	{ "", "/inventory", "Inventory", "", PageGroup_Shop, 0, 0 },
 	{ "", "/loadout", "Loadout", "", PageGroup_Shop, 0, 0 },
 	{ "sm_cards sm_card", "/inventory/cards", "Trading cards", "Open your trading cards.", PageGroup_Shop, 0, 0 },
@@ -56,7 +56,7 @@ static SitePage g_SitePages[] =
 	{ "sm_promotions sm_prom sm_promo sm_promotion", "/promotions", "Promo codes", "Use a promo code.", PageGroup_Shop, 0, 0 },
 	{ "sm_drops", "/drops", "Recent drops", "See what players found on our servers.", PageGroup_Shop, 0, 0 },
 	{ "sm_crafting sm_craft sm_blueprint sm_blueprints", "/blueprints", "Crafting", "Craft new items out of items you own.", PageGroup_Shop, 0, 0 },
-	{ "sm_donate sm_don sm_dono", "/plus", "Titan+", "Open the Titan+ page: get it, or see yours.", PageGroup_Shop, 0, 0 },
+	{ "", "/plus", "Titan+", "", PageGroup_Shop, 0, 0 },
 
 	{ "sm_dailies sm_daily", "/dailies", "Daily tasks", "Open your daily tasks and collect their gems.", PageGroup_Play, 0, 0 },
 	{ "", "/battlepass", "Battle pass", "", PageGroup_Play, 0, 0 },

@@ -30,6 +30,9 @@ void PlusMenu_Init()
 {
 	RegConsoleCmd("sm_plus", Command_PlusMenu, "Your Titan+ and its perks, or what Titan+ gives.");
 	RegConsoleCmd("sm_tplus", Command_PlusMenu, "Your Titan+ and its perks, or what Titan+ gives.");
+	RegConsoleCmd("sm_donate", Command_PlusMenu, "Your Titan+ and its perks, or what Titan+ gives.");
+	RegConsoleCmd("sm_don", Command_PlusMenu, "Your Titan+ and its perks, or what Titan+ gives.");
+	RegConsoleCmd("sm_dono", Command_PlusMenu, "Your Titan+ and its perks, or what Titan+ gives.");
 }
 
 public Action Command_PlusMenu(int client, int args)

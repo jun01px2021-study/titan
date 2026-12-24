@@ -1,5 +1,5 @@
 // The Titan+ menu (!plus, titan-plus/menu.sp, #104): titan-plus owns the
-// command, the page of the website keeps !donate, every row does something and
+// commands, !donate too (#1954), every row does something and
 // every line fits a menu.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -29,10 +29,10 @@ const all = (re: RegExp, group: string) =>
 	[...source.matchAll(re)].map((m) => m.groups?.[group] ?? "");
 
 describe("the Titan+ menu", () => {
-	test("titan-plus answers !plus, and !donate opens the page", () => {
+	test("titan-plus answers !plus and !donate", () => {
 		expect(owners("sm_plus")).toEqual(["titan-plus"]);
 		expect(owners("sm_tplus")).toEqual(["titan-plus"]);
-		expect(owners("sm_donate")).toEqual(["titan-players"]);
+		expect(owners("sm_donate")).toEqual(["titan-plus"]);
 	});
 
 	test("has a row for each setting and the page, and each row is handled", () => {
