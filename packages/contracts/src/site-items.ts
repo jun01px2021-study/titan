@@ -12,7 +12,10 @@
 // shape of that id is known here (./flair-piece-id). The same goes for a TF2
 // effect, taunt or stance of the Wardrobe (./wardrobe-tf2).
 import { isMadePieceId, madePrefix, PIECE_KINDS } from "./flair-piece-id";
+import { SITE_WARDROBE_IDS } from "./site-wardrobe-ids";
 import { tf2Wardrobe } from "./wardrobe-tf2";
+
+export { SITE_WARDROBE_IDS } from "./site-wardrobe-ids";
 
 /** The stored item type, a shop category of its own. */
 export const SITE_ITEM_TYPE = "Site Look";
@@ -338,23 +341,6 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...themePieces("badwater-sundown"),
 	"theme-egypt-sandstorm",
 	...themePieces("egypt-sandstorm"),
-];
-
-/** Every Wardrobe cosmetic, under the same rule. */
-export const SITE_WARDROBE_IDS: readonly string[] = [
-	"stance-1",
-	"stance-2",
-	"stance-3",
-	"stance-4",
-	"stance-5",
-	"stance-6",
-	"stance-7",
-	"stance-8",
-	"taunt-kazotsky",
-	"avatar-laugh",
-	"unusual-burning-flames",
-	"unusual-circling-heart",
-	"unusual-blizzardy-storm",
 ];
 
 interface LegacyIdBlock {
