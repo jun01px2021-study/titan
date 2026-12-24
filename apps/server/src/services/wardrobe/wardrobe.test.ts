@@ -57,7 +57,9 @@ describe("unlock", () => {
 	});
 
 	test("every catalogue price is hours times the credit rate", async () => {
-		const userId = await makeUser({ credits: 1_000_000 });
+		const userId = await makeUser({
+			credits: WARDROBE.reduce((sum, item) => sum + priceCents(item), 0),
+		});
 		for (const item of WARDROBE) {
 			// biome-ignore lint/performance/noAwaitInLoops: one balance, checked after each unlock
 			const before = (await profileOf(userId))?.credits ?? 0;

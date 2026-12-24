@@ -61,7 +61,7 @@ describe("Titan Farm in 3D", () => {
 	});
 
 	test("every soil tier has its colour, and one more sack than the last", () => {
-		expect(FARM_SOIL_TINTS.length).toBe(FARM_SOILS.length);
+		expect(FARM_SOILS.length).toBe(FARM_SOIL_TINTS.length);
 		expect(new Set(FARM_SOIL_TINTS).size).toBe(FARM_SOILS.length);
 		expect(FARM_SOIL_SACKS.length).toBe(FARM_SOILS.length - 1);
 	});

@@ -122,6 +122,11 @@
 	opacity: 1;
 }
 
+/* Farm defence: no flying shots, the robots still take their hits. */
+:root[data-lite] .fd-shot {
+	display: none;
+}
+
 /* An item just wrapped: only the present, no item under it. */
 :root[data-lite] .present-tuck {
 	display: none;
