@@ -12,6 +12,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HeartIcon } from "lucide-react";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
@@ -88,7 +89,10 @@ export function FavouriteButton({
 	withLabel?: boolean;
 }) {
 	const { data: me } = useMe();
-	const { data } = useShopFavourites();
+	const favourites = useShopFavourites();
+	// The shop's grid hydrates after the category chips have the answer; React
+	// would then keep the server's grey heart, which cannot be pressed (#1931).
+	const data = useHydrated() ? favourites.data : undefined;
 	const toggle = useToggleShopFavourite();
 	if (!me) {
 		return null;

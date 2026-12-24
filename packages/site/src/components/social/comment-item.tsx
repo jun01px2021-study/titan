@@ -75,7 +75,15 @@ function CommentActions({
 	source: CommentSource;
 }) {
 	// The author's own like shows on their photo at once, not after a reload.
-	const [authorLiked, setAuthorLiked] = useState(comment.likedByPostAuthor);
+	const said = comment.likedByPostAuthor;
+	const [loaded] = useState(said);
+	const [sent, setSent] = useState(said);
+	const [authorLiked, setAuthorLiked] = useState(said);
+	if (sent !== said) {
+		setSent(said);
+		setAuthorLiked(said);
+	}
+	const asPostAuthor = viewerIsPostAuthor && !comment.byPostAuthor;
 	const name = plainPlayerName(comment.author.name);
 	return (
 		<div data-comment-actions="">
@@ -88,13 +96,12 @@ function CommentActions({
 						: `Reply to ${name}`
 				}
 				like={{
+					asPostAuthor,
 					count: comment.likeCount,
 					endpoint: `${source.address(comment.id)}/like`,
+					id: comment.id,
 					liked: comment.liked,
-					onLikedChange:
-						viewerIsPostAuthor && !comment.byPostAuthor
-							? setAuthorLiked
-							: undefined,
+					onLikedChange: asPostAuthor ? setAuthorLiked : undefined,
 				}}
 				// A forum reply keeps the numbers it was loaded with.
 				live={
@@ -106,11 +113,7 @@ function CommentActions({
 			>
 				{actions}
 				{postAuthor && authorLiked ? (
-					<AuthorLiked
-						author={postAuthor}
-						className="ml-1"
-						fresh={!comment.likedByPostAuthor}
-					/>
+					<AuthorLiked author={postAuthor} className="ml-1" fresh={!loaded} />
 				) : null}
 			</ActionRow>
 			{footer}

@@ -75,9 +75,7 @@ function ParentHeading({ post }: { post: FeedPost }) {
  * down to the reply's.
  */
 function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
-	const { counts, liked, row } = useLiveCounts<HTMLDivElement>(
-		postCounts(post)
-	);
+	const { counts, row } = useLiveCounts<HTMLDivElement>(postCounts(post));
 	const replies = counts?.commentCount ?? post.commentCount;
 	return (
 		<div className="flex gap-3 px-4 pt-3">
@@ -109,9 +107,9 @@ function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
 				>
 					<LikeButton
 						endpoint={`/api/social/posts/${post.id}/like`}
+						id={post.id}
 						initialCount={counts?.likeCount ?? post.likeCount}
 						initialLiked={post.liked}
-						onSaved={liked}
 					/>
 					<Link
 						aria-label={replies === 1 ? "1 reply" : `${replies} replies`}
@@ -172,7 +170,6 @@ export function ProfileReplyItem({
 				<CommentItem
 					canReply={false}
 					comment={reply}
-					key={`${reply.liked}:${reply.likeCount}`}
 					layout="page"
 					onDeleted={onDeleted}
 					onReply={noop}

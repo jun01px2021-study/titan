@@ -20,6 +20,7 @@ import {
 import { NewMark } from "@/components/site/new-mark";
 import { useNewIds } from "@/components/site/section-visit";
 import { errorToast } from "@/components/social/feedback";
+import { useOwnLikes } from "@/components/social/like-cache";
 import { PostCard } from "@/components/social/post-card";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -73,11 +74,12 @@ function withPin(
 /** The guild's posts: first page from the server, changes made in place. */
 function useGuildPosts(tag: string, initial: GuildPostsPage) {
 	const queryClient = useQueryClient();
+	const first = useOwnLikes(initial);
 	const path = `/api/guilds/${encodeURIComponent(tag)}/posts`;
 	const key = ["guilds", tag, "posts"] as const;
 	const query = useInfiniteQuery({
 		getNextPageParam: nextPageParam,
-		initialData: { pageParams: [undefined], pages: [initial] },
+		initialData: { pageParams: [undefined], pages: [first] },
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.get<GuildPostsPage>(path, {

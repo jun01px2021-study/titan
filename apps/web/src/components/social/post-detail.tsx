@@ -11,6 +11,7 @@ import {
 	ReplyBar,
 	useReplyOrder,
 } from "@/components/social/insights/reply-bar";
+import { useOwnLikes } from "@/components/social/like-cache";
 import { PostCard, postHref } from "@/components/social/post-card";
 import { useShownEdit } from "@/components/social/post-edits";
 import { POST_BLEED } from "@/components/social/post-inset";
@@ -85,7 +86,7 @@ export function PostDetail({
 	data: PostDetailResponse;
 	mode: "view" | "edit" | "source";
 }) {
-	const { onEdited, post } = useShownEdit(data.post);
+	const { onEdited, post } = useShownEdit(useOwnLikes(data.post));
 	// An edit is a dialog over the post (#1574). It closes here and only the
 	// address changes: a navigation to the post would open it again, in a window
 	// over its own page, with the edit still open under it.

@@ -3,6 +3,7 @@
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LOADOUTS_KEY } from "@/components/tf2/loadouts/loadout-keys";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -40,11 +41,14 @@ const byItem = ({ activePreset, items }: OwnedWearablesResponse) => ({
 
 /**
  * The player's items that can be equipped, by item id, and where each is
- * worn (#1498). Undefined until known, and when signed out.
+ * worn (#1498). Undefined until known, when signed out, and until the caller
+ * has hydrated: a part that hydrates after another has the answer would draw a
+ * button the server did not (#1931).
  */
 export function useOwnedWearables() {
 	const { data: me } = useMe();
-	return useQuery({
+	const hydrated = useHydrated();
+	const { data } = useQuery({
 		enabled: Boolean(me),
 		queryFn: () =>
 			api.get<OwnedWearablesResponse>("/api/inventory/loadout/owned"),
@@ -52,7 +56,8 @@ export function useOwnedWearables() {
 		select: byItem,
 		// One read serves every tile of the shop's pages.
 		staleTime: 30_000,
-	}).data;
+	});
+	return hydrated ? data : undefined;
 }
 
 /** One slot after the other: they change the same loadout. */

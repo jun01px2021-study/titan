@@ -18,6 +18,7 @@ import {
 	ReplyBar,
 	useReplyOrder,
 } from "@/components/social/insights/reply-bar";
+import { useOwnLikes } from "@/components/social/like-cache";
 import { goToPageComments } from "@/components/social/page-comments";
 import { PostCard } from "@/components/social/post-card";
 import {
@@ -45,7 +46,8 @@ const PageSubject = ({ href, title }: { href: Route; title: string }) => (
  * A comment or reply on its own page (#1416): it is the main post, what it
  * answers is above it and its replies are below.
  */
-export function ReplyDetail({ data }: { data: ReplyThread }) {
+export function ReplyDetail({ data: sent }: { data: ReplyThread }) {
+	const data = useOwnLikes(sent);
 	const { ancestors, following, post, replies, rules } = data;
 	const router = useRouter();
 	const me = useMe();

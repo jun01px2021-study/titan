@@ -29,6 +29,7 @@ import { FeedSkeleton } from "./feed-skeleton";
 import { feedKey, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
 import { HideKindProvider } from "./hide-kind";
+import { useOwnLikes } from "./like-cache";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
 import type { FeedScope, NewsPost } from "./news/types";
@@ -195,6 +196,7 @@ export function ActivityFeed({
 	showScope?: boolean;
 }) {
 	const queryClient = useQueryClient();
+	const first = useOwnLikes(initial);
 	const home = useFeedTab();
 	const scope = showScope ? TAB_SCOPE[home.tab] : "all";
 	const ranked = scope === "foryou" || scope === "trending";
@@ -208,7 +210,7 @@ export function ActivityFeed({
 		enabled: (home.ready && filter.ready) || !showScope,
 		getNextPageParam: (last: FeedPage) => last.nextCursor ?? undefined,
 		initialData: firstRead(
-			initial,
+			first,
 			scope === initialScope && filter.queryKey === initialFilter
 		),
 		initialPageParam: undefined as string | undefined,

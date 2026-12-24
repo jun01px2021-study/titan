@@ -21,9 +21,13 @@ export const REPLY_FILTER_LABEL: Record<ReplyFilter, string> = {
 	following: "Following",
 };
 
+/** Without the viewer's own like: a row must not move under the finger. */
+const likes = ({ likeCount, liked }: FeedComment) =>
+	likeCount - (liked ? 1 : 0);
+
 /** Likes of the comment and its replies, and each reply counts twice. */
 const score = ({ comment, replies }: CommentThread) =>
-	comment.likeCount + replies.reduce((sum, r) => sum + 2 + r.likeCount, 0);
+	likes(comment) + replies.reduce((sum, r) => sum + 2 + likes(r), 0);
 
 const time = (c: FeedComment) => Date.parse(c.createdAt);
 

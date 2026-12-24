@@ -2,7 +2,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Ref, useImperativeHandle, useState } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
@@ -12,8 +12,10 @@ import { formatCompact, formatNumberFull } from "@/lib/format";
 
 import { ROW_BUTTON, ROW_ICON, ROW_TEXT } from "./action-row";
 import { errorToast, rewardToast } from "./feedback";
+import { countAfter, type Likes, saveLike, showLike } from "./like-cache";
 import { LikeHeart } from "./like-heart";
 import type { DailyReward } from "./types";
+import { readCountsAgain } from "./use-live-counts";
 
 /** A small count shows nothing at zero. */
 export const compactOrNothing = (n: number) => (n > 0 ? formatCompact(n) : "");
@@ -93,11 +95,6 @@ export function RowLike({
 	);
 }
 
-interface Likes {
-	count: number;
-	liked: boolean;
-}
-
 function sameLikes(a: Likes, b: Likes): boolean {
 	return a.count === b.count && a.liked === b.liked;
 }
@@ -114,21 +111,30 @@ function afterServer(shown: Likes, before: Likes, said: Likes): Likes {
 	};
 }
 
-/** Optimistic like toggle backed by an idempotent PUT { liked }. */
+/**
+ * Optimistic like toggle backed by an idempotent PUT { liked }. Every cached
+ * list that shows the same post or comment follows it, also when the player has
+ * left the page before the answer (like-cache.ts).
+ */
 export function LikeButton({
 	endpoint,
+	id,
+	asPostAuthor,
 	initialLiked,
 	initialCount,
 	disabled,
 	size = "sm",
 	onLikedChange,
-	onSaved,
 	onCountClick,
 	control,
 }: {
 	control?: Ref<LikeControl>;
 	/** e.g. /api/social/posts/<id>/like */
 	endpoint: string;
+	/** The post or comment that is liked. */
+	id: string;
+	/** The viewer wrote the post this comment is under. */
+	asPostAuthor?: boolean;
 	initialLiked: boolean;
 	initialCount: number;
 	disabled?: boolean;
@@ -136,17 +142,17 @@ export function LikeButton({
 	size?: "sm" | "lg" | "row";
 	/** Told at once (and again if the save fails) whether it is liked now. */
 	onLikedChange?: (liked: boolean) => void;
-	/** The like is saved; `count` is the server's, this like included. */
-	onSaved?: (count: number) => void;
 	/** "row" only: the count opens the Likes list. */
 	onCountClick?: () => void;
 }) {
-	const [state, setState] = useState({
+	const [state, setState] = useState<Likes>({
 		count: initialCount,
 		liked: initialLiked,
 	});
 	const [sent, setSent] = useState(state);
+	const client = useQueryClient();
 	const invalidateMe = useInvalidateMe();
+	const of = { asPostAuthor, id };
 	const mutation = useMutation({
 		mutationFn: (liked: boolean) =>
 			api.put<{
@@ -158,21 +164,27 @@ export function LikeButton({
 			}>(endpoint, { liked }),
 		onError: (error, _liked, previous) => {
 			if (previous) {
-				setState(previous as typeof state);
-				onLikedChange?.((previous as typeof state).liked);
+				const before = previous as Likes;
+				setState(before);
+				onLikedChange?.(before.liked);
+				showLike(client, of, before);
+				readCountsAgain(client, [id]);
 			}
 			errorToast(error);
 		},
 		onMutate: (liked) => {
 			const previous = state;
-			setState({ count: Math.max(0, state.count + (liked ? 1 : -1)), liked });
+			const next = { count: countAfter(state.count, liked), liked };
+			setState(next);
 			onLikedChange?.(liked);
+			showLike(client, of, next);
 			return previous;
 		},
 		onSuccess: (data) => {
 			const count = data.likeCount ?? data.likes ?? state.count;
-			setState({ count, liked: data.liked });
-			onSaved?.(count);
+			const saved = { count, liked: data.liked };
+			setState(saved);
+			saveLike(client, of, saved);
 			if (data.reward) {
 				rewardToast(data.reward);
 				invalidateMe();

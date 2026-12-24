@@ -70,10 +70,13 @@ export function ActionRow({
 	/** The reply button's name to a screen reader. */
 	label: (count: number) => string;
 	like: {
+		/** The viewer wrote the post this comment is under. */
+		asPostAuthor?: boolean;
 		control?: RefObject<LikeControl | null>;
 		count: number;
 		disabled?: boolean;
 		endpoint: string;
+		id: string;
 		liked: boolean;
 		onCountClick?: () => void;
 		onLikedChange?: (liked: boolean) => void;
@@ -84,7 +87,7 @@ export function ActionRow({
 	onComment?: () => void;
 	onCommentPointerDown?: () => void;
 }) {
-	const { counts, liked, row } = useLiveCounts<HTMLDivElement>(live);
+	const { counts, row } = useLiveCounts<HTMLDivElement>(live);
 	const replies = counts?.commentCount ?? count;
 	return (
 		<div
@@ -93,14 +96,15 @@ export function ActionRow({
 			ref={row}
 		>
 			<LikeButton
+				asPostAuthor={like.asPostAuthor}
 				control={like.control}
 				disabled={like.disabled}
 				endpoint={like.endpoint}
+				id={like.id}
 				initialCount={counts?.likeCount ?? like.count}
 				initialLiked={like.liked}
 				onCountClick={like.onCountClick}
 				onLikedChange={like.onLikedChange}
-				onSaved={liked}
 				size="row"
 			/>
 			{onComment ? (
@@ -173,6 +177,7 @@ export function PostActionRow({
 				control: likeControl,
 				count: post.likeCount,
 				endpoint: `/api/social/posts/${post.id}/like`,
+				id: post.id,
 				liked: post.liked,
 				onCountClick: () => setLikesOpen(true),
 			}}

@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 
 import { useIsSample } from "@/components/site/skullet";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -15,17 +16,21 @@ import { OWNED_KEY } from "./hooks";
  * How many copies of an item the signed-in player owns; 0 signed out and
  * while the answer is on its way. Every card of a page shares one read of all
  * the player's counts (#1425).
+ * Also 0 until the caller has hydrated: the shop's grid hydrates after the
+ * shelves above it have the answer, and would draw a chip the server did not
+ * (#1931).
  */
 export function useOwnedCount(itemId: string | null | undefined): number {
 	const sample = useIsSample();
 	const { data: me } = useMe();
 	const signedIn = Boolean(me) && !sample;
+	const hydrated = useHydrated();
 	const { data } = useQuery({
 		enabled: signedIn,
 		queryFn: () => api.get<OwnedItems>("/api/commerce/owned"),
 		queryKey: OWNED_KEY,
 	});
-	return signedIn && itemId ? (data?.counts[itemId] ?? 0) : 0;
+	return signedIn && hydrated && itemId ? (data?.counts[itemId] ?? 0) : 0;
 }
 
 /** "You own 3"; nothing at 0 or signed out. */

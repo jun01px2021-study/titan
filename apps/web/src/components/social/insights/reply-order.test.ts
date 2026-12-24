@@ -58,6 +58,19 @@ describe("reply order", () => {
 		expect(top[0]?.replies.map((r) => r.id)).toEqual(["a1", "a2", "a3"]);
 	});
 
+	test("top: your own like does not move a row", () => {
+		// b: 6 likes of others (6) stays under a (7); with yours it would tie.
+		const liked = rows.map((row) =>
+			row.id === "b" ? { ...row, likeCount: 7, liked: true } : row
+		);
+		const top = arrangeThreads(liked, {
+			filter: "all",
+			following: none,
+			sort: "top",
+		});
+		expect(ids(top)).toEqual(["a", "b", "c"]);
+	});
+
 	test("following: threads with a followed player or your own comment", () => {
 		const following = new Set(["bob"]);
 		const pick = (viewerId?: string) =>
