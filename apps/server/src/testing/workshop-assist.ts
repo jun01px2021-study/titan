@@ -24,7 +24,7 @@ const provider = serve({
 	fetch: async (request) => {
 		asked.push({
 			authorization: request.headers.get("authorization"),
-			body: await request.json(),
+			body: (await request.json()) as (typeof asked)[number]["body"],
 		});
 		return respond();
 	},

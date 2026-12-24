@@ -98,7 +98,7 @@ export async function saveRewardLimits(
 
 /** The rewards of `userId` in the day and week of `at`. null: no limit is set. */
 export async function rewardAllowance(
-	userId: Id,
+	userId: Id | string,
 	at: Date,
 	session?: Session
 ): Promise<RewardAllowance | null> {
