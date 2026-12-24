@@ -115,7 +115,7 @@ function ModelStage({
 			{offered ? (
 				<ShowIn3dButton
 					className={cn(
-						"top-auto right-1.5 bottom-1.5 left-auto m-0",
+						"top-1.5 right-1.5 bottom-auto left-auto m-0",
 						TOUCH_ICON
 					)}
 					compact
