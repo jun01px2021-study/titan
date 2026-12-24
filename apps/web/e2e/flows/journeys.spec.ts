@@ -1,8 +1,10 @@
 // Key user journeys on the seeded demo data, driven through the UI with
 // API-level checks of the effects (balances, idempotent replays, state).
 // Each test signs in as a seeded account (storage states from global-setup).
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
+import { BASE_URL } from "../env";
+import { routeDemoCdn } from "../fixtures";
 import { me, openSession, runId } from "./helpers";
 
 // In order, one worker (journeys share accounts and assert balance deltas),
@@ -261,11 +263,46 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 	).toBeVisible();
 	expect(await coinsOf(host)).toBe(before[0] - 3);
 
+	// A visitor without an account has the open lobby on a phone.
+	const visitor = await browser.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+		viewport: { height: 844, width: 390 },
+	});
+	const phone = await visitor.newPage();
+	await routeDemoCdn(phone);
+	await phone.goto(host.page.url());
+	await expect(phone.getByText("Sign in to join")).toBeVisible();
+
 	await joiner.page.goto(host.page.url());
 	await joiner.page.getByRole("button", { name: /Join as Blue/ }).click();
 	const join = joiner.page.getByRole("dialog", { name: /Join coinflip/ });
-	await join.getByRole("button", { name: /Put in/ }).click();
+
+	// Everybody who watches sees the coin in the air, then the same result (#1761).
+	const flying = (page: Page) =>
+		expect(
+			page.getByRole("status").filter({ hasText: "Flipping…" })
+		).toBeVisible({ timeout: 20_000 });
+	const result = (page: Page) =>
+		page.getByRole("status").filter({ hasText: /(?:Red|Blue) wins\./u });
+	const pages = [host.page, joiner.page, phone];
+	await Promise.all([
+		...pages.map(flying),
+		join.getByRole("button", { name: /Put in/ }).click(),
+	]);
 	await expect(join).toBeHidden();
+	const results: (string | null)[] = [];
+	for (const page of pages) {
+		await expect(result(page)).toBeVisible();
+		results.push(await result(page).textContent());
+	}
+	expect(new Set(results).size).toBe(1);
+	await Promise.all([
+		flying(phone),
+		phone.getByRole("button", { name: "Replay" }).click(),
+	]);
+	await expect(result(phone)).toHaveText(results[0] ?? "");
+	await visitor.close();
 	await expect(joiner.page.getByText("Winner", { exact: true })).toBeVisible({
 		timeout: 20_000,
 	});
