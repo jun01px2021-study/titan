@@ -212,6 +212,7 @@ export function DesignsMenu({
 							<span
 								aria-live="polite"
 								className="block truncate font-normal text-muted-foreground text-xs"
+								role="status"
 							>
 								{draftLine(working, designer.state)}
 							</span>

@@ -153,6 +153,7 @@ export function useDesigner() {
 
 	const keep = (next: Working) => {
 		if (plus) {
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: save sets it while it runs
 			if (!saving.current) {
 				keeper.current?.change({ look: next.look, name: next.name });
 			}

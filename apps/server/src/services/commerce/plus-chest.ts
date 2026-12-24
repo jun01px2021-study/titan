@@ -12,7 +12,6 @@
 //   still runs, the chest comes then.
 import {
 	type mongoose,
-	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
 	ProfileModel,
 	StoreItemModel,
@@ -23,6 +22,7 @@ import { CHEST_ITEM_IDS } from "../game/economy/levelup";
 import { itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
 import { skipsOf } from "../progression/seasons/rewards";
+import { isLifetime } from "./plus";
 import { type LoyaltyRecords, loadLoyaltyRecords } from "./plus-loyalty";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -58,9 +58,7 @@ const dueFilter = (now: Date) => ({
 
 /** Titan+ that is more than the free trial: time of their own, a role, for life. */
 export const isPlusMember = (r: LoyaltyRecords): boolean =>
-	r.perkUntil !== null ||
-	r.grantedMs > r.removedMs ||
-	(r.plusUntil !== null && r.plusUntil.getTime() >= PLUS_LIFETIME.getTime());
+	r.perkUntil !== null || r.grantedMs > r.removedMs || isLifetime(r.plusUntil);
 
 /** Give one member the chest. False when another run gave it first. */
 const payMember = (

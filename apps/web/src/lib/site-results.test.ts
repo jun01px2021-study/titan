@@ -115,13 +115,14 @@ describe("groups", () => {
 			key: "items",
 			title: "Items",
 		};
-		const [first] = foundGroups(
+		// The Theme designer page may come first: a page wins from a setting.
+		const groups = foundGroups(
 			localGroups("theme", PLAYER, FLAGS),
 			[items],
 			[]
-		);
-		expect(first?.key).toBe("settings");
-		expect(first?.items[0]?.href).toStartWith("/settings/customization");
+		).filter(({ key }) => key !== "pages");
+		expect(groups[0]?.key).toBe("settings");
+		expect(groups[0]?.items[0]?.href).toStartWith("/settings/customization");
 	});
 
 	test("signed out: no settings, achievements or pages of your own", () => {

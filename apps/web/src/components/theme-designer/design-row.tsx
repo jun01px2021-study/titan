@@ -13,6 +13,7 @@ import { CopyIcon, EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { DesignThumb } from "@/components/flair/theme-scene";
+import { isSubmitEnter } from "@/lib/keys";
 
 import { DESIGN_NAME_MAX } from "./design-model";
 import type { Working } from "./use-designer";
@@ -28,6 +29,7 @@ function NameField({
 }) {
 	const done = useRef(false);
 	const finish = (next: string | null) => {
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: the first call sets it, a later one reads it
 		if (!done.current) {
 			done.current = true;
 			onDone(next);
@@ -41,7 +43,7 @@ function NameField({
 			maxLength={DESIGN_NAME_MAX}
 			onBlur={(event) => finish(event.target.value)}
 			onKeyDown={(event) => {
-				if (event.key === "Enter") {
+				if (isSubmitEnter(event)) {
 					finish(event.currentTarget.value);
 				} else if (event.key === "Escape") {
 					// Only the field closes, not the list around it.

@@ -22,7 +22,7 @@ export function PickTile({
 	return (
 		<button
 			aria-pressed={selected}
-			className="group/pick min-w-0 rounded-xl text-left outline-none"
+			className="group/pick min-w-0 rounded-xl text-left focus-visible:outline-none"
 			onClick={onPick}
 			type="button"
 		>
