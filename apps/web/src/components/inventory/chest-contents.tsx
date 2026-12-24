@@ -7,7 +7,6 @@ import type {
 	ChestContents,
 	ChestContentsPool,
 } from "@hype/contracts/chest-contents";
-import { shownName } from "@hype/contracts/colour-codes";
 import type { ChestKind } from "@hype/contracts/inventory";
 import { unusualTypeWords } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
@@ -26,6 +25,7 @@ import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
+import { chestLabel } from "./chest-kinds";
 import { qualityColor } from "./constants";
 
 /** Chests whose contents the server can list ("Chest", "Chest_<season>"). */
@@ -160,7 +160,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 				>
 					<PackageSearchIcon />
 					<span style={{ color: qualityColor(chest.quality) }}>
-						<ColouredText text={shownName(chest)} />
+						<ColouredText text={chestLabel(chest)} />
 					</span>
 				</Button>
 			))}
@@ -173,7 +173,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 						<>
 							<DialogHeader>
 								<DialogTitle style={{ color: qualityColor(open.quality) }}>
-									{open.quality} <ColouredText text={shownName(open)} />
+									<ColouredText text={chestLabel(open)} />
 								</DialogTitle>
 								<DialogDescription>
 									What this chest can give, before you open it.

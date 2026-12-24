@@ -109,7 +109,13 @@ export interface DailiesState {
 	streak: {
 		day: number;
 		maxDay: number;
-		pearls: { day: number; done: boolean; gems: number }[];
+		pearls: {
+			/** The last day of the streak also gives this chest (#152). */
+			chest?: { name: string; quality: string };
+			day: number;
+			done: boolean;
+			gems: number;
+		}[];
 	};
 	tasks: DailyTask[];
 	weekly: WeeklyPlaytimeTier[];

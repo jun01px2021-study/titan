@@ -1,5 +1,6 @@
 "use client";
 
+import { qualityColor } from "@hype/contracts/items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -10,6 +11,7 @@ import Link from "next/link";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { GemsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
+import { ItemPicture } from "@/components/items/item-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 import { AuthorAvatar } from "@/components/social/author";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
@@ -32,6 +34,9 @@ import type {
 } from "./types";
 import { WeeklyPlaytime } from "./weekly-playtime";
 
+/** The site's own chest picture; the frame takes the colour of its quality. */
+const CHEST_IMAGE = "images/items/miscellaneous/chest.png";
+
 const QUERY_KEY = ["progression", "dailies"] as const;
 
 function StreakPearls({ state }: { state: DailiesState }) {
@@ -50,6 +55,20 @@ function StreakPearls({ state }: { state: DailiesState }) {
 						{p.done ? <CheckIcon className="size-4" /> : p.gems}
 					</span>
 					<span className="text-muted-foreground text-xs">Day {p.day}</span>
+					{p.chest ? (
+						<span
+							className="flex flex-col items-center gap-1 text-center font-medium text-xs"
+							style={{ color: qualityColor(p.chest.quality) }}
+						>
+							<ItemPicture
+								alt=""
+								className="size-10"
+								item={{ image: CHEST_IMAGE, itemId: null, ...p.chest }}
+								preview={false}
+							/>
+							+ {p.chest.name}
+						</span>
+					) : null}
 				</div>
 			))}
 		</div>
@@ -280,7 +299,7 @@ export function Dailies({
 					</Section>
 				) : null}
 				<Section
-					description={`Post once a day to climb the ${data.streak.maxDay}-day streak (Day N pays N×10 gems).`}
+					description={`Post once a day to climb the ${data.streak.maxDay}-day streak. Day N pays N×10 gems, and day ${data.streak.maxDay} also gives an Uncommon Chest.`}
 					title="Posting streak"
 				>
 					<StreakPearls state={data} />

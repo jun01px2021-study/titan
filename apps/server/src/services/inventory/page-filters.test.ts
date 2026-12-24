@@ -47,6 +47,24 @@ describe("a weapon kept from MvM", () => {
 	});
 });
 
+test("a chest is listed and counted under Chest, not Miscellaneous (#1077)", () => {
+	const misc = (name: string, fn: string) =>
+		({ ...item(name, "Miscellaneous"), function: fn }) as CatalogItem;
+	const things = [
+		{ count: 5, item: misc("Chest", "Chest") },
+		{ count: 1, item: misc("Mystery Box", "Chest_Mystery2018") },
+		{ count: 2, item: misc("Chest Fragment", "Chest_Fragment") },
+	];
+	expect(pageFacets(things, filters).types).toEqual([
+		{ count: 6, value: "Chest" },
+		{ count: 2, value: "Miscellaneous" },
+	]);
+	const found = (category: string) =>
+		pageDefs(things, { ...filters, category }).map((def) => def.item.name);
+	expect(found("Chest")).toEqual(["Chest", "Mystery Box"]);
+	expect(found("Miscellaneous")).toEqual(["Chest Fragment"]);
+});
+
 test("site looks are one category, with a filter for each kind (#1781)", () => {
 	const look = (type: string, legacyId: number | null) =>
 		({ ...item("Look", type), legacyId }) as CatalogItem;

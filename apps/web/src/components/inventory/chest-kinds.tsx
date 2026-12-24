@@ -19,6 +19,17 @@ import { qualityColor } from "./constants";
 import { kindAmount } from "./open-chests";
 import { useChestList } from "./use-chest-list";
 
+/**
+ * The chests of each rarity are all called "Chest", so their rarity goes
+ * before the name.
+ */
+export const chestLabel = (
+	chest: Pick<ChestKind, "function" | "name" | "quality">
+): string => {
+	const name = shownName(chest);
+	return plainText(name) === "Chest" ? `${chest.quality} ${name}` : name;
+};
+
 /** How many of one kind to open: a number (one when left empty), or all. */
 function KindAmount({
 	kind,
@@ -26,7 +37,7 @@ function KindAmount({
 	className,
 	onOpen,
 }: {
-	kind: Pick<ChestKind, "count" | "name">;
+	kind: ChestKind;
 	busy: boolean;
 	className?: string;
 	onOpen: (count: number) => void;
@@ -52,7 +63,7 @@ function KindAmount({
 			{kind.count > 1 ? (
 				<>
 					<Input
-						aria-label={`How many ${plainText(kind.name)} to open`}
+						aria-label={`How many ${plainText(chestLabel(kind))} to open`}
 						className="w-20 flex-1 sm:flex-none"
 						inputMode="numeric"
 						onChange={(e) => setAmount(e.target.value)}
@@ -100,7 +111,7 @@ export function ChestKinds({
 					>
 						<div className="size-10 shrink-0">
 							<ItemPicture
-								alt={plainText(kind.name)}
+								alt={plainText(chestLabel(kind))}
 								count={kind.count}
 								item={kind}
 							/>
@@ -110,7 +121,7 @@ export function ChestKinds({
 								className="truncate font-medium text-sm"
 								style={{ color: qualityColor(kind.quality) }}
 							>
-								<ColouredText text={shownName(kind)} />
+								<ColouredText text={chestLabel(kind)} />
 							</p>
 							<p className="text-muted-foreground text-xs">
 								<Num value={kind.count} /> owned

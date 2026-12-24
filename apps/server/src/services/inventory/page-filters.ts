@@ -16,7 +16,7 @@ import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
 import { moveBlockReason } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
-import type { InventoryMode } from "./catalog";
+import { type InventoryMode, isChestFunction } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
 import { isPresentFilter } from "./present-view";
 import { fitsUnusual } from "./unusual-stacks";
@@ -73,6 +73,13 @@ const qualityOf = (quality: string): string =>
 const isItem = (item: CatalogItem, ref: string): boolean =>
 	item.id === ref.toLowerCase() || String(item.legacyId ?? "") === ref;
 
+/**
+ * The item as the type filter sees it. The chests are stored as
+ * "Miscellaneous", and players look for them under Chest (#1077).
+ */
+const asListed = (item: CatalogItem): CatalogItem =>
+	isChestFunction(item.function ?? "") ? { ...item, type: "Chest" } : item;
+
 /** Which half of the book filter an item is in; null for neither. */
 function bookSide(
 	item: CatalogItem,
@@ -110,7 +117,7 @@ function filterTests(filters: PageFilters) {
 			quality === null || qualityOf(item.quality) === quality,
 		tradable: (item: CatalogItem) => !filters.tradable || isTradable(item),
 		type: ({ item, wrapped }: Owned) =>
-			presents ? Boolean(wrapped) : fitsType(item),
+			presents ? Boolean(wrapped) : fitsType(asListed(item)),
 		unusual: ({ effect }: Owned) => fitsUnusual(effect, filters.unusual),
 	};
 }
@@ -174,7 +181,7 @@ function tallyDef(
 	fits: (filter: string) => boolean
 ): void {
 	if (fits("type")) {
-		for (const key of itemFilterKeys(item)) {
+		for (const key of itemFilterKeys(asListed(item))) {
 			add(tally.types, key, rows);
 		}
 		// A present is listed under its own filter as well (#1778).

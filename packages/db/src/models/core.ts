@@ -137,6 +137,8 @@ const profileSchema = new Schema(
 		notificationPrefs: { default: () => ({}), type: notificationPrefsSchema },
 
 		// Membership
+		/** (new) When the last monthly Titan+ chest was given (#371, services/commerce/plus-chest). */
+		plusChestAt: { required: false, type: Date },
 		plusUntil: { type: Date }, // role.flags 'r' + role.expire (Titan+)
 		/** Last write per Titan+ customisation key (customTitle, trailType, …) for game LWW (§9.3). */
 		plusUpdatedAt: { default: () => new Map(), of: Date, type: Map },

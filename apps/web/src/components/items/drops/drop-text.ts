@@ -26,6 +26,7 @@ const REWARD_OF: Record<string, string> = {
 	challenge: "campaign reward",
 	"community-challenge": "community goal reward",
 	contract: "contract reward",
+	"daily-streak": "posting streak reward",
 	game: "reward",
 	"level-up": "level up reward",
 	mission: "mission reward",

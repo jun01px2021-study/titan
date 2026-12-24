@@ -16,7 +16,9 @@ import {
 	ContractOfferModel,
 	ContractRunModel,
 	ContractTaskModel,
+	FoundEntryModel,
 	GameQuestDefModel,
+	InventoryItemModel,
 	LedgerEntryModel,
 	mongoose,
 	PlayerQuestModel,
@@ -102,6 +104,12 @@ describe("streak helpers (legacy collect_dailypost.php)", () => {
 		]);
 		expect(streakPearls(4).map((p) => p.day)).toEqual([3, 4, 5]);
 		expect(streakPearls(7).map((p) => p.day)).toEqual([6, 7, 1]);
+		// Only day 7 shows the chest (#152).
+		expect(streakPearls(7).map((p) => p.chest?.name ?? null)).toEqual([
+			null,
+			"Uncommon Chest",
+			null,
+		]);
 	});
 });
 
@@ -157,6 +165,37 @@ describe("daily rewards", () => {
 		const zero = await awardDailyTask(fresh, "post");
 		expect(zero).toMatchObject({ gems: 0, streak: 1 });
 		expect(await gemsOf(fresh)).toBe(0);
+	});
+
+	test("post streak: day 7 also gives one Uncommon chest (#152)", async () => {
+		const chest = await StoreItemModel.create({
+			legacyId: 2515,
+			name: "Uncommon Chest",
+			quality: "Uncommon",
+			type: "Chest",
+		});
+		const chestsOf = (userId: mongoose.Types.ObjectId) =>
+			InventoryItemModel.countDocuments({ itemId: chest._id, userId });
+		const day7 = await makeProfile({ activityStreak: 7 });
+		const now = new Date("2026-01-01T12:00:00Z");
+		const results = await Promise.allSettled(
+			Array.from({ length: 5 }, () => awardDailyTask(day7, "post", { now }))
+		);
+		expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+		expect(await chestsOf(day7)).toBe(1);
+		expect(await gemsOf(day7)).toBe(70);
+		expect(await FoundEntryModel.countDocuments({ userId: day7 })).toBe(1);
+
+		// The next post is day 1 again: gems, no chest.
+		await awardDailyTask(day7, "post", {
+			now: new Date(now.getTime() + DAILY_COOLDOWN_MS + 1000),
+		});
+		expect(await chestsOf(day7)).toBe(1);
+
+		// Day 6 gives none either.
+		const day6 = await makeProfile({ activityStreak: 6 });
+		await awardDailyTask(day6, "post", { now });
+		expect(await chestsOf(day6)).toBe(0);
 	});
 
 	test("REST claim of action tasks requires proof of the action", async () => {

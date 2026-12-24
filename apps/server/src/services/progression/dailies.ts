@@ -10,7 +10,8 @@
 //   paid server-side by services/arcade/play-reward.ts);
 // - post (activity streak): gems = activityStreak * 10 computed BEFORE the
 //   increment, then streak = streak + 1, wrapping 7 → 1. A streak of 0 yields 0
-//   gems (legacy quirk, kept); missed days do not reset the streak.
+//   gems (legacy quirk, kept); missed days do not reset the streak. The post
+//   that pays day 7 also gives an Uncommon chest (#152, ./streak-chest.ts).
 //
 // Security fixes vs legacy:
 // - the claim is one atomic conditional update (no check-then-update race);
@@ -22,6 +23,8 @@ import { DomainError } from "@hype/contracts/errors";
 import { ActivityModel, type mongoose, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
+
+import { grantStreakChest, STREAK_CHEST } from "./streak-chest";
 
 export const DAILY_COOLDOWN_MS = 86_400 * 1000;
 export const STREAK_MAX_DAY = 7;
@@ -146,14 +149,21 @@ export const streakGems = (streakBefore: number): number =>
 export const nextStreak = (streakBefore: number): number =>
 	streakBefore + 1 > STREAK_MAX_DAY ? 1 : streakBefore + 1;
 
+/** One day of the streak as the page shows it; the last one has the chest too. */
+export interface StreakPearl {
+	chest?: { name: string; quality: string };
+	day: number;
+	done: boolean;
+	gems: number;
+}
+
 /** The 3 "pearls" the legacy widget shows for a given (post-claim) streak. */
-export function streakPearls(
-	streak: number
-): { day: number; done: boolean; gems: number }[] {
-	const day = (d: number) => ({
+export function streakPearls(streak: number): StreakPearl[] {
+	const day = (d: number): StreakPearl => ({
 		day: d,
 		done: false,
 		gems: d * STREAK_GEMS_PER_DAY,
+		...(d === STREAK_MAX_DAY ? { chest: { ...STREAK_CHEST } } : {}),
 	});
 	if (streak <= 1) {
 		return [{ ...day(1), done: streak === 1 }, day(2), day(3)];
@@ -284,18 +294,25 @@ export function awardDailyTask(
 						},
 					],
 					{
-						projection: { activityStreak: 1 },
+						projection: { activityStreak: 1, steamId: 1, userId: 1 },
 						returnDocument: "before",
 						session,
 						updatePipeline: true,
 					}
-				).lean<{ activityStreak?: number }>();
+				).lean<{
+					activityStreak?: number;
+					steamId: string;
+					userId: mongoose.Types.ObjectId;
+				}>();
 				if (!before) {
 					throw await cooldownError(userId, task, session);
 				}
 				const old = before.activityStreak ?? 0;
 				gems = streakGems(old);
 				streak = nextStreak(old);
+				if (old === STREAK_MAX_DAY) {
+					await grantStreakChest(before, now, session);
+				}
 			} else {
 				const updated = await ProfileModel.findOneAndUpdate(
 					gate,

@@ -164,6 +164,13 @@ export const WEBSITE_PERKS: Perk[] = [
 		title: "Custom URL",
 	},
 	{
+		art: "/assets/images/items/miscellaneous/chest.png",
+		description:
+			"A Legendary chest is put in your inventory every month, for as long as your Titan+ is active. The free trial does not include it, and you must be 18 or older to open chests.",
+		rarity: "legendary",
+		title: "Monthly chest",
+	},
+	{
 		art: "/art/tf2/service-medal.webp",
 		description:
 			"Show off your shiny and exclusive Titan+ badge across the entire website.",

@@ -31,6 +31,9 @@ export const SAMPLE_DAILIES: DailiesState = {
 			day,
 			done: false,
 			gems: day * 10,
+			...(day === 7
+				? { chest: { name: "Uncommon Chest", quality: "Uncommon" } }
+				: {}),
 		})),
 	},
 	tasks: [

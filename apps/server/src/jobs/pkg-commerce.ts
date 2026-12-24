@@ -8,6 +8,7 @@ import { takeEconomySnapshot } from "../services/commerce/economy";
 import { expireUnpaidOrders } from "../services/commerce/exchange-tf2";
 import { runLedgerCheck } from "../services/commerce/ledger-check";
 import { expireMetalOrders } from "../services/commerce/metal-orders";
+import { payPlusChests } from "../services/commerce/plus-chest";
 import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
@@ -161,6 +162,33 @@ export const ensureGiftWrap = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/**
+ * The Legendary chest every Titan+ member gets once per 31 days (#371,
+ * services/commerce/plus-chest.ts). Safe to run again: the chest and its date
+ * are one transaction.
+ */
+export const plusChests = defineJob({
+	name: "commerce-plus-chests",
+	async run(ctx) {
+		const { errors, ...run } = await payPlusChests(new Date(), ctx.signal);
+		ctx.log("gave the monthly Titan+ chests", { ...run });
+		if (run.missing) {
+			await ctx.alert(
+				"plus-chest-missing",
+				`${run.due} Titan+ member(s) wait for their monthly chest, but the shop has no Legendary Chest item. Add it back and the next run pays them.`
+			);
+		}
+		if (errors.length > 0) {
+			await ctx.alert(
+				"plus-chest-failing",
+				`${errors.length} monthly Titan+ chest(s) could not be given (${errors[0]}). The next run tries again.`
+			);
+		}
+		return { ...run, failed: errors.length };
+	},
+	schedule: "11 * * * *", // hourly
+});
+
 export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
@@ -173,4 +201,5 @@ export const commerceJobs: Job[] = [
 	economySnapshot,
 	ensureGiftWrap,
 	itemSalesCount,
+	plusChests,
 ];
