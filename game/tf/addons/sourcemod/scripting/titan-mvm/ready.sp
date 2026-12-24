@@ -25,6 +25,7 @@ static float g_fReadySetupAt;                // game time the setup was first se
 static bool g_bReadyFastDone;                // Fast mode readied this setup
 static bool g_bReadyAllAfkSaid;              // chat said this setup that everyone is AFK
 static bool g_bReadySetting;                 // the ready command running now is ours
+static bool g_bReadyHandLogged;              // logged this setup: a player readied up themselves
 
 void Ready_Init()
 {
@@ -52,6 +53,7 @@ void Ready_OnMapStart()
 	g_fReadySetupAt = 0.0;
 	g_bReadyFastDone = false;
 	g_bReadyAllAfkSaid = false;
+	g_bReadyHandLogged = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Ready_ResetClient(client);
@@ -123,6 +125,12 @@ public Action Command_ReadyState(int client, const char[] command, int argc)
 	if (!g_bReadySetting && client > 0 && argc > 0 && GetCmdArgInt(1) == 0 && g_bReadyAuto[client])
 	{
 		TitanAfk_Touch(client);
+	}
+	// The first ready of a setup that did not come from here: F4, or a passed /ready vote, which logs its own line (#522).
+	if (!g_bReadySetting && !g_bReadyHandLogged && client > 0 && argc > 0 && GetCmdArgInt(1) == 1 && Ready_Phase() && Ready_IsDefender(client))
+	{
+		g_bReadyHandLogged = true;
+		LogMessage("%N readied up first for wave %d.", client, Mvm_CurrentWave());
 	}
 	return Plugin_Continue;
 }
