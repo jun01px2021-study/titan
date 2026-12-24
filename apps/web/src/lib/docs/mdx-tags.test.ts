@@ -10,7 +10,7 @@ const CONTENT = path.join(import.meta.dir, "../../../../fumadocs/content/docs");
 const COMPONENTS = path.join(import.meta.dir, "../../components/docs/mdx.tsx");
 const DOCKERFILE = path.join(import.meta.dir, "../../../Dockerfile");
 const CODE = /^(\s*)(`{3,})[\s\S]*?^\s*\2|`[^`\n]+`/gm;
-const TAG = /<([A-Z]\w*)/g;
+const TAG = /(?<!\\)<([A-Z]\w*)/g;
 const MAP = /export const docsMdxComponents = \{([\s\S]*?)\n\}/;
 const ENTRY = /^\t(\w+)[,:]/gm;
 
