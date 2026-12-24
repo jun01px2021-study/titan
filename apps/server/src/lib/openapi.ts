@@ -70,6 +70,9 @@ const ERROR_SCHEMA: JsonSchema = {
 	type: "object",
 };
 
+/** Every route has this answer, so the document holds the schema once. */
+const ERROR_REF: JsonSchema = { $ref: "#/components/schemas/Error" };
+
 function toJsonSchema(
 	schema: ZodType,
 	io: "input" | "output" = "input"
@@ -173,7 +176,7 @@ function buildResponses(description: RouteDescription) {
 	);
 	for (const [status, errors = []] of Object.entries(byStatus)) {
 		responses[status] = {
-			content: { "application/json": { schema: ERROR_SCHEMA } },
+			content: { "application/json": { schema: ERROR_REF } },
 			description: errors
 				.map((e) =>
 					e.description ? `\`${e.code}\`: ${e.description}` : `\`${e.code}\``
@@ -183,7 +186,7 @@ function buildResponses(description: RouteDescription) {
 		};
 	}
 	responses.default = {
-		content: { "application/json": { schema: ERROR_SCHEMA } },
+		content: { "application/json": { schema: ERROR_REF } },
 		description: "Error (`{ error: { code, message, details? } }`)",
 	};
 	return responses;
