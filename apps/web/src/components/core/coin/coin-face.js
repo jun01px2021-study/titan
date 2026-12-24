@@ -53,14 +53,20 @@ function canvas2d(size) {
 	return [c, c.getContext("2d", { willReadFrequently: true })];
 }
 
+/** The fine ring just inside a coin's field edge (a path to stroke). */
+function traceRing(ctx, size) {
+	ctx.arc(size / 2, size / 2, size * 0.455, 0, Math.PI * 2);
+}
+
 /**
  * The face maps: a height map of the mark (blurred so the emboss has
  * shoulders) turned into a normal map, a roughness map with a polished
  * mark on a satin field, and a colour map: a dark mark on gold, or with
  * `enamel` (ENAMEL, or a team's) a gold mark on that enamel, which also
- * gets a metalness map (enamel is not metal). Drawn once per stage and face.
+ * gets a metalness map (enamel is not metal). `traceLine` traces the fine line
+ * that runs inside the edge. Drawn once per stage and face.
  */
-function faceMaps(size, drawMark, enamel = null) {
+function faceMaps(size, drawMark, enamel = null, traceLine = traceRing) {
 	const [, h] = canvas2d(size);
 	h.fillStyle = "#000";
 	h.fillRect(0, 0, size, size);
@@ -72,11 +78,11 @@ function faceMaps(size, drawMark, enamel = null) {
 	h.globalAlpha = 1;
 	drawMark(h, size, 0);
 	h.filter = "none";
-	// A fine ring just inside the field edge, as struck coins have.
+	// A fine line just inside the field edge, as struck coins have.
 	h.strokeStyle = "rgba(255,255,255,0.5)";
 	h.lineWidth = size / 260;
 	h.beginPath();
-	h.arc(size / 2, size / 2, size * 0.455, 0, Math.PI * 2);
+	traceLine(h, size);
 	h.stroke();
 	const src = h.getImageData(0, 0, size, size).data;
 
@@ -90,7 +96,7 @@ function faceMaps(size, drawMark, enamel = null) {
 		mk.strokeStyle = "#fff";
 		mk.lineWidth = size / 200;
 		mk.beginPath();
-		mk.arc(size / 2, size / 2, size * 0.455, 0, Math.PI * 2);
+		traceLine(mk, size);
 		mk.stroke();
 	}
 	const mask = mk.getImageData(0, 0, size, size).data;
@@ -182,8 +188,11 @@ export function goldLook(studio) {
 	};
 }
 
-/** One face: the mark struck in gold, plain or on `enamel`. */
-export function faceMaterial(mapSize, drawMark, enamel, gold) {
+/**
+ * One face: the mark struck in gold, plain or on `enamel`, with a fine line
+ * inside its edge (a ring, unless `traceLine` traces another path).
+ */
+export function faceMaterial(mapSize, drawMark, enamel, gold, traceLine) {
 	return new MeshPhysicalMaterial({
 		...gold,
 		...(enamel
@@ -194,7 +203,7 @@ export function faceMaterial(mapSize, drawMark, enamel, gold) {
 					specularIntensity: enamel.gloss,
 				}
 			: {}),
-		...faceMaps(mapSize, drawMark, enamel),
+		...faceMaps(mapSize, drawMark, enamel, traceLine),
 		normalScale: new Vector2(1, 1),
 		roughness: 1,
 	});

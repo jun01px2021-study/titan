@@ -14,6 +14,7 @@ const ROWS: { currency: Coin3DCurrency; label: string }[] = [
 	{ currency: "credits", label: "Credits" },
 	{ currency: "luckycoins", label: "Lucky coins" },
 	{ currency: "gems", label: "Gems" },
+	{ currency: "tickets", label: "Reward tickets" },
 ];
 
 const SIDES: Side[] = [1, 2];
@@ -94,7 +95,7 @@ export function CurrencyPreviewBoard() {
 				description="Live 3D, spinning icon and still, for each currency, and the coinflip coin."
 				title="Currency preview"
 			/>
-			<ul className="grid gap-4 sm:grid-cols-3">
+			<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{ROWS.map(({ currency, label }) => (
 					<li
 						className="flex flex-col items-center gap-4 rounded-xl bg-card p-6"

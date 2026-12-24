@@ -7,7 +7,13 @@ export function CurrencyFigure({
 	currency,
 	value,
 }: {
-	currency: "battlepass-xp" | "credits" | "gems" | "luckycoins" | "xp";
+	currency:
+		| "battlepass-xp"
+		| "credits"
+		| "gems"
+		| "luckycoins"
+		| "tickets"
+		| "xp";
 	/** The amount as text; the label beside the figure names the currency. */
 	value: string;
 }) {

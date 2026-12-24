@@ -1,7 +1,7 @@
 /*
  * The titan.tf currencies in 3D (components/core/coin). Small icons spin
- * from a pre-rendered strip of the 3D model (36 frames): the coins make one
- * full turn per loop, the gem turns two facets (it looks the same, and its
+ * from a pre-rendered strip of the 3D model (36 frames): the coins and the
+ * reward ticket make one full turn per loop, the gem turns two facets (it looks the same, and its
  * facets flash as the light sweeps over). They spin round and round without
  * a rest. No spin with reduced motion or the Quiet look; the first frame is
  * the still.
@@ -22,6 +22,10 @@
 .coin-spin--gems {
 	background-image: url("/art/currency/gems-spin-64.webp");
 	animation-duration: 2.4s;
+}
+
+.coin-spin--tickets {
+	background-image: url("/art/currency/tickets-spin-64.webp");
 }
 
 @keyframes coin-spin {

@@ -7,7 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
  * used to be. The art carries its own colours, so a text colour class has no
  * effect on it.
  *
- * Credits, lucky coins and gems are rendered from their 3D models
+ * Credits, lucky coins, gems and reward tickets are rendered from their 3D models
  * (components/core/coin, scripts/coin/render-coin.ts). `spin` keeps them
  * spinning from a 36-frame sprite of the same model (coin.css): one small
  * image, no WebGL, still with reduced motion or the Quiet look. Use it for an
@@ -17,17 +17,24 @@ export type Currency =
 	| "credits"
 	| "gems"
 	| "luckycoins"
+	| "tickets"
 	| "xp"
 	| "battlepass-xp";
 
 /** The currencies with a 3D model, so a spin sprite. */
-const SPINS: ReadonlySet<Currency> = new Set(["credits", "gems", "luckycoins"]);
+const SPINS: ReadonlySet<Currency> = new Set([
+	"credits",
+	"gems",
+	"luckycoins",
+	"tickets",
+]);
 
 export const CURRENCY_ART: Record<Currency, string> = {
 	"battlepass-xp": "/art/currency/battlepass-xp-96.webp",
 	credits: "/art/currency/credits-96.webp",
 	gems: "/art/currency/gems-96.webp",
 	luckycoins: "/art/currency/luckycoins-96.webp",
+	tickets: "/art/currency/tickets-96.webp",
 	xp: "/art/currency/xp-96.webp",
 };
 
@@ -39,7 +46,7 @@ export function CurrencyIcon({
 	currency: Currency;
 	className?: string;
 	"aria-hidden"?: boolean | "true" | "false";
-	/** Credits, gems and lucky coins: keeps spinning (coin.css). */
+	/** Credits, gems, lucky coins and tickets: keeps spinning (coin.css). */
 	spin?: boolean;
 }) {
 	if (spin && SPINS.has(currency)) {
@@ -87,6 +94,9 @@ export const SpinningGemsIcon = (props: IconProps) => (
 export const SpinningLuckyCoinsIcon = (props: IconProps) => (
 	<CurrencyIcon currency="luckycoins" spin {...props} />
 );
+export const SpinningTicketsIcon = (props: IconProps) => (
+	<CurrencyIcon currency="tickets" spin {...props} />
+);
 
 export const CreditsIcon = (props: IconProps) => (
 	<CurrencyIcon currency="credits" {...props} />
@@ -96,4 +106,7 @@ export const GemsIcon = (props: IconProps) => (
 );
 export const LuckyCoinsIcon = (props: IconProps) => (
 	<CurrencyIcon currency="luckycoins" {...props} />
+);
+export const TicketsIcon = (props: IconProps) => (
+	<CurrencyIcon currency="tickets" {...props} />
 );

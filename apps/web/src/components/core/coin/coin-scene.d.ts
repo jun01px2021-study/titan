@@ -3,9 +3,10 @@ import type { Group, Texture, WebGLRenderer } from "three";
 import type { CoinTeam } from "./coin-teams";
 
 export { ENAMEL, GOLD, TEAM_ENAMEL } from "./coin-face";
+export { buildTicket, TICKET_ENAMEL } from "./coin-ticket";
 
 /** The currencies the stage can draw. */
-export type CoinKind = "credits" | "luckycoins" | "gems";
+export type CoinKind = "credits" | "luckycoins" | "gems" | "tickets";
 export const KINDS: CoinKind[];
 /** The coinflip coin, which the stage draws too (it is not a currency). */
 export const FLIP: "flip";

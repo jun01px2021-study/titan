@@ -8,7 +8,7 @@ import { prefersReducedMotion } from "@/lib/a11y";
 import { addLiveCoin } from "./coin-runtime";
 
 /** The currencies that come in 3D. */
-export type Coin3DCurrency = "credits" | "luckycoins" | "gems";
+export type Coin3DCurrency = "credits" | "luckycoins" | "gems" | "tickets";
 
 /** The still: the 512 master for big coins, the 96 file for small. */
 function stillFor(currency: Coin3DCurrency, size: number): string {
@@ -39,8 +39,8 @@ export function canTurn(): boolean {
 
 /**
  * A currency in 3D: the gold credits coin (default), the green-enamel lucky
- * coin or the cut gem, spinning round and round, with a light sweeping
- * across it now and then. All live coins on a page share one
+ * coin, the cut gem or the wine-red reward ticket, spinning round and round,
+ * with a light sweeping across it now and then. All live coins on a page share one
  * WebGL context (coin-runtime.ts), and three.js loads only after the page
  * is idle, so the coin never slows a page's first load. Until then, and with
  * reduced motion, low performance mode, the Quiet look, data saver or no WebGL, the coin is the

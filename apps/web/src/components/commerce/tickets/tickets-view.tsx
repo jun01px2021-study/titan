@@ -23,9 +23,11 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { toastError } from "@/components/commerce/use-api-error";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { SpinningTicketsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
@@ -54,11 +56,20 @@ function Header() {
 	);
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({
+	icon,
+	label,
+	value,
+}: {
+	icon?: ReactNode;
+	label: string;
+	value: number;
+}) {
 	return (
 		<div className="rounded-xl bg-card p-4">
 			<p className="text-muted-foreground text-sm">{label}</p>
-			<p className="mt-1 font-display font-extrabold text-3xl tabular-nums leading-none">
+			<p className="mt-1 flex items-center gap-2 font-display font-extrabold text-3xl tabular-nums leading-none">
+				{icon}
 				<Num value={value} />
 			</p>
 		</div>
@@ -225,7 +236,11 @@ export function TicketsView() {
 		<PageContainer>
 			<Header />
 			<div className="grid grid-cols-3 gap-3">
-				<Stat label="Balance" value={data.balance} />
+				<Stat
+					icon={<SpinningTicketsIcon className="size-7" />}
+					label="Balance"
+					value={data.balance}
+				/>
 				<Stat label="Earned" value={data.earned} />
 				<Stat label="Redeemed" value={data.spent} />
 			</div>

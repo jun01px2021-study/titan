@@ -4,6 +4,8 @@
 //   luckycoins  the same gold coin with green enamel in the field and a
 //               raised gold four-leaf clover
 //   gems        a round brilliant cut gem, cyan, polished facets
+//   tickets     a gold ticket with wine-red enamel, a bite out of each short
+//               end and the raised titan mark (coin-ticket.js)
 //
 // and the coinflip coin: the same gold coin with RED's bomb in red enamel
 // on one face and BLU's wrench in blue enamel on the other.
@@ -45,13 +47,15 @@ import {
 import { buildGem, GEM_FACETS } from "./coin-gem.js";
 import { drawLogo } from "./coin-logo.js";
 import { drawTeamMark } from "./coin-teams.js";
+import { buildTicket } from "./coin-ticket.js";
 
 export { drawClover } from "./coin-clover.js";
 export { ENAMEL, GOLD, TEAM_ENAMEL } from "./coin-face.js";
 export { buildGem, GEM, GEM_FACETS } from "./coin-gem.js";
+export { buildTicket, TICKET_ENAMEL } from "./coin-ticket.js";
 
 /** The currencies the stage can draw. */
-export const KINDS = ["credits", "luckycoins", "gems"];
+export const KINDS = ["credits", "luckycoins", "gems", "tickets"];
 
 /** The coinflip coin, which the stage draws too (it is not a currency). */
 export const FLIP = "flip";
@@ -69,6 +73,7 @@ export const POSES = {
 	flip: { span: Math.PI * 2, tilt: REST_TILT, yaw: REST_YAW },
 	gems: { span: (Math.PI * 2 * 2) / GEM_FACETS, tilt: GEM_TILT, yaw: 0.12 },
 	luckycoins: { span: Math.PI * 2, tilt: REST_TILT, yaw: REST_YAW },
+	tickets: { span: Math.PI * 2, tilt: REST_TILT, yaw: REST_YAW },
 };
 
 /**
@@ -164,6 +169,9 @@ export function buildFlipCoin(mapSize = 512, studio = null) {
 function buildKind(kind, mapSize, studio) {
 	if (kind === "gems") {
 		return buildGem();
+	}
+	if (kind === "tickets") {
+		return buildTicket(mapSize, studio);
 	}
 	if (kind === FLIP) {
 		return buildFlipCoin(mapSize, studio);

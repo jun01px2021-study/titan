@@ -8,6 +8,8 @@ const NAMES: Record<Currency, readonly [string, string]> = {
 	credits: ["credits", "credits"],
 	gems: ["gem", "gems"],
 	luckycoins: ["lucky coin", "lucky coins"],
+	// "ticket" alone is a support, voting or lottery ticket.
+	tickets: ["reward ticket", "reward tickets"],
 	xp: ["XP", "XP"],
 };
 
@@ -38,12 +40,14 @@ const BY_WORD: Record<string, Currency> = {
 	gems: "gems",
 	"lucky coin": "luckycoins",
 	"lucky coins": "luckycoins",
+	"reward ticket": "tickets",
+	"reward tickets": "tickets",
 	xp: "xp",
 };
 
 /** "+3,000 gems", "$4.50 credits", "12.3K XP". */
 const AMOUNT =
-	/([+-]?\$?\d[\d,]*(?:\.\d+)?[KMBT]?) (battle pass XP|lucky coins?|credits?|gems?|XP)(?![\w-])/gi;
+	/([+-]?\$?\d[\d,]*(?:\.\d+)?[KMBT]?) (battle pass XP|lucky coins?|reward tickets?|credits?|gems?|XP)(?![\w-])/gi;
 /** The number goes on to the left ("N×10 gems"), so it is no amount. */
 const GOES_ON = /[\w×.,$#/-]$/;
 

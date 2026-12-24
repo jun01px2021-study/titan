@@ -1,6 +1,6 @@
 // Draws every live currency on a page with one WebGL context (CoinStage).
 // Each one is a 2D canvas; the stage renders the turning credits coin, lucky
-// coin or gem once per frame size and copies it in. The coinflip coin is
+// coin, gem or ticket once per frame size and copies it in. The coinflip coin is
 // drawn the same way, in poses of its own. three.js loads with the first
 // live one only.
 import type { CoinStage, StageKind } from "./coin-scene";

@@ -37,10 +37,17 @@ export function goldLook(studio?: Texture | null): {
 	metalness: number;
 };
 
-/** One face: the mark struck in gold, plain or on `enamel`. */
+/** Traces the fine line inside a face's edge in a `size` square (to stroke). */
+export type TraceLine = (ctx: CanvasRenderingContext2D, size: number) => void;
+
+/**
+ * One face: the mark struck in gold, plain or on `enamel`, with a fine line
+ * inside its edge (a ring, unless `traceLine` traces another path).
+ */
 export function faceMaterial(
 	mapSize: number,
 	drawMark: DrawMark,
 	enamel: typeof ENAMEL | null,
-	gold: ReturnType<typeof goldLook>
+	gold: ReturnType<typeof goldLook>,
+	traceLine?: TraceLine
 ): MeshPhysicalMaterial;

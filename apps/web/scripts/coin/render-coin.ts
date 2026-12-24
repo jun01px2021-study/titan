@@ -1,4 +1,4 @@
-// Renders the currency pictures (credits, luckycoins, gems) from the 3D
+// Renders the currency pictures (credits, luckycoins, gems, tickets) from the 3D
 // scene (src/components/core/coin/coin-scene.js) into public/art/currency:
 //
 //   <kind>.webp          512px still (the master; items use it too)
@@ -12,7 +12,9 @@
 //   bun apps/web/scripts/coin/render-coin.ts [--out dir]
 //
 // Run it after changing a look (GOLD, an enamel, GEM, a mark, the lighting)
-// so the pictures match the live coins. It bundles render-coin-page.ts, opens
+// so the pictures match the live coins, and copy the 96px stills that ship
+// with the extension (apps/extension/public/currency, <kind>.webp) and the
+// Discord bot (apps/discord-bot/assets/currency, <kind>.png). It bundles render-coin-page.ts, opens
 // it in headless Chromium (Playwright's, `bunx playwright install chromium`
 // once) and writes the files it hands back. If the frame count changes,
 // change coin.css to match (coin.test.ts checks it).

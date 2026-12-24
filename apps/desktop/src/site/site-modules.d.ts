@@ -5,7 +5,13 @@
 
 declare module "@hype/site/components/core/currency-words" {
 	export interface CurrencyPart {
-		currency: "battlepass-xp" | "credits" | "gems" | "luckycoins" | "xp";
+		currency:
+			| "battlepass-xp"
+			| "credits"
+			| "gems"
+			| "luckycoins"
+			| "tickets"
+			| "xp";
 		figure: string;
 		words: string;
 	}

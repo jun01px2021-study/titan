@@ -17,6 +17,7 @@ describe("currencyWords", () => {
 		expect(currencyWords("gems", 3000)).toBe("3,000 gems");
 		expect(currencyWords("gems", 1)).toBe("1 gem");
 		expect(currencyWords("luckycoins", 1)).toBe("1 lucky coin");
+		expect(currencyWords("tickets", 20)).toBe("20 reward tickets");
 		expect(currencyWords("credits", 450)).toBe("$4.50 credits");
 	});
 
@@ -26,6 +27,7 @@ describe("currencyWords", () => {
 			"credits",
 			"gems",
 			"luckycoins",
+			"tickets",
 			"xp",
 		] as const) {
 			for (const amount of [0, 1, 99, 1500, 2_500_000]) {
@@ -57,6 +59,7 @@ describe("splitCurrency", () => {
 		for (const text of [
 			"",
 			"Earn gems every day",
+			"Bought 5 tickets",
 			"600 credits to spend on upgrades",
 			"5 gem-cut stones",
 			"Pays N×10 gems",

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { coinPose, TURN_SECONDS } from "./coin-runtime";
+import { TICKET, ticketOutline } from "./coin-ticket";
 
 const WEB = join(import.meta.dir, "../../../..");
 
@@ -35,7 +36,7 @@ function webpSize(file: string): { height: number; width: number } {
 	};
 }
 
-const KINDS = ["credits", "luckycoins", "gems"] as const;
+const KINDS = ["credits", "luckycoins", "gems", "tickets"] as const;
 /** The spin starts on the first frame... */
 const FIRST_FRAME = /0%\s*\{\s*background-position: 0% 0;/;
 /** ...and holds no frame across two stops (a rest, like "0%, 72%"). */
@@ -70,6 +71,26 @@ describe("3D coin", () => {
 		const lit = sweeps.filter((s) => s !== -1);
 		expect(lit.length).toBeGreaterThan(0);
 		expect(lit.every((s) => s >= 0 && s <= 1)).toBe(true);
+	});
+
+	test("the ticket keeps its shape and point count at every inset", () => {
+		const edge = ticketOutline(0);
+		const xs = edge.map(([x]) => x);
+		const ys = edge.map(([, y]) => y);
+		expect(Math.max(...xs)).toBeCloseTo(TICKET.hw, 6);
+		expect(Math.min(...xs)).toBeCloseTo(-TICKET.hw, 6);
+		expect(Math.max(...ys)).toBeCloseTo(TICKET.hh, 6);
+		for (const inset of [TICKET.rim, TICKET.bead, TICKET.face, TICKET.trim]) {
+			const inner = ticketOutline(inset);
+			expect(inner).toHaveLength(edge.length);
+			for (const [x, y] of inner) {
+				expect(Math.abs(x)).toBeLessThanOrEqual(TICKET.hw - inset + 1e-9);
+				expect(Math.abs(y)).toBeLessThanOrEqual(TICKET.hh - inset + 1e-9);
+				// Clear of the bite out of each short end.
+				const bite = Math.hypot(TICKET.hw - Math.abs(x), y);
+				expect(bite).toBeGreaterThanOrEqual(TICKET.notch + inset - 1e-9);
+			}
+		}
 	});
 
 	test.each(KINDS)("the %s stills are square", (kind) => {
