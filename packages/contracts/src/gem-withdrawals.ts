@@ -12,7 +12,7 @@ export const GEM_WITHDRAWAL_TEXT = {
 	rules:
 		"The page shows what your account needs before you can withdraw, and how much you can withdraw in 24 hours.",
 	steps:
-		"The gems leave your balance when you order, and the items are held for you. Staff check every order, then our trade bot sends the items to your Steam trade URL. If they can't be handed over, your gems come back.",
+		"The gems leave your balance when you order, and the items are held for you. Staff check every order, then our trade bot sends the items to your Steam trade URL. If the offer is declined, expires or is cancelled, your gems come back. If anything else goes wrong, staff look at your order.",
 } as const;
 
 /** The page that takes the orders, and its name in a link. */

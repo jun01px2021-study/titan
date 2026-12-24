@@ -80,7 +80,7 @@ export function ConfirmOrder({
 				</div>
 			}
 			confirmLabel="Place order"
-			description="The gems leave your balance now and the items are held for you. Staff check the order, then Titan Bot sends the items to your Steam trade URL. If they can't be handed over, your gems come back."
+			description="The gems leave your balance now and the items are held for you. Staff check the order, then Titan Bot sends the items to your Steam trade URL. If the offer is declined, expires or is cancelled, your gems come back. If anything else goes wrong, staff look at your order."
 			onConfirm={onConfirm}
 			onOpenChange={onOpenChange}
 			open={open}
