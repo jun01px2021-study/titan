@@ -238,7 +238,11 @@ export function DesignsMenu({
 				}
 			>
 				{(sheet) =>
-					sheet ? <SheetBody className="px-3 pb-4">{list}</SheetBody> : list
+					sheet ? (
+						<SheetBody className="flex-auto px-3 pb-4">{list}</SheetBody>
+					) : (
+						list
+					)
 				}
 			</PopoverSheet>
 			<ConfirmDialog
