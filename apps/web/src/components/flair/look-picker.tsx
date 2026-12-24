@@ -32,7 +32,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CircleSlashIcon, PaletteIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import {
 	lookItemId,
@@ -335,6 +335,11 @@ export function LookPicker({
 	}>();
 	const [note, setNote] = useState<LockedNote | null>(null);
 	const shopItem = useItemView();
+	const popup = useRef<HTMLDivElement>(null);
+	/** The worn tile: focus tries an item on, so "Empty slot" took it off. */
+	const startAt = () =>
+		popup.current?.querySelector<HTMLElement>("button[aria-pressed=true]") ??
+		true;
 	const close = () => {
 		shopItem.close();
 		setTrying(undefined);
@@ -412,7 +417,11 @@ export function LookPicker({
 			onOpenChange={(open) => (open ? null : close())}
 			open={Boolean(slot)}
 		>
-			<DialogContent className={cn("sm:max-w-2xl", shopItem.contentClass)}>
+			<DialogContent
+				className={cn("sm:max-w-2xl", shopItem.contentClass)}
+				initialFocus={startAt}
+				ref={popup}
+			>
 				{shopItem.opened ? null : (
 					<DialogHeader>
 						<DialogTitle>Select item to wear</DialogTitle>

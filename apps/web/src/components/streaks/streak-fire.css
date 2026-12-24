@@ -81,6 +81,18 @@
 	overflow: hidden;
 	pointer-events: none;
 }
+/*
+ * A Titan 3D avatar is see-through: without a hole the fire filled the circle
+ * and hid the backdrop its player wears (#1833). The hole is that circle: half
+ * the avatar wide, and its centre 130% down a box 160% of the avatar high.
+ */
+.flair-wall ~ [data-slot="avatar"] > .avatar-fire {
+	mask-image: radial-gradient(
+		31.25% 31.25% at 50% 81.25%,
+		transparent 97%,
+		#000 100%
+	);
+}
 .avatar-fire .streak-fire {
 	top: -18.75%;
 	left: -9.375%;

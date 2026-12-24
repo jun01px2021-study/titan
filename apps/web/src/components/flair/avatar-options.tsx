@@ -55,7 +55,7 @@ export function AvatarTile({
 		<button
 			aria-pressed={picked}
 			className={cn(
-				"relative flex min-w-0 items-center gap-4 rounded-2xl p-4 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:py-6 sm:text-center",
+				"relative flex min-w-0 items-center gap-4 rounded-2xl p-4 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:gap-7 sm:py-7 sm:text-center",
 				picked ? "bg-foreground/15" : "bg-foreground/5 hover:bg-foreground/10"
 			)}
 			onClick={onPick}
