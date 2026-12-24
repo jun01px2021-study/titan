@@ -72,7 +72,7 @@ export function MapCover({
 						img.addEventListener("error", fail);
 						return () => img.removeEventListener("error", fail);
 					}}
-					{...mapSources(picture.url, 400, !eager)}
+					{...mapSources(picture.url, 400)}
 					width={picture.width || 960}
 				/>
 			) : null}

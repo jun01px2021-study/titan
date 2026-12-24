@@ -1,6 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { type ComponentProps, type ReactNode, useId } from "react";
 
+import { Settled } from "@/components/site/settled";
+
 import "./launcher-stage.css";
 import { LAUNCHER_COPY } from "./launcher-copy";
 import { LAUNCHER_SHOT, launcherShotSrc } from "./launcher-shot";
@@ -14,20 +16,22 @@ function StageWindow() {
 	return (
 		<div aria-hidden="true" className="launcher-stage-scene">
 			<div className="launcher-stage-window">
-				{/* biome-ignore lint/performance/noImgElement: a static picture with its own srcset; next/image adds nothing here. */}
-				<img
-					alt=""
-					decoding="async"
-					draggable={false}
-					height={LAUNCHER_SHOT.height}
-					loading="lazy"
-					sizes={LAUNCHER_SHOT.sizes}
-					src={launcherShotSrc(900)}
-					srcSet={LAUNCHER_SHOT.widths
-						.map((width) => `${launcherShotSrc(width)} ${width}w`)
-						.join(", ")}
-					width={LAUNCHER_SHOT.width}
-				/>
+				<Settled>
+					{/* biome-ignore lint/performance/noImgElement: a static picture with its own srcset; next/image adds nothing here. */}
+					<img
+						alt=""
+						decoding="async"
+						draggable={false}
+						height={LAUNCHER_SHOT.height}
+						loading="lazy"
+						sizes={LAUNCHER_SHOT.sizes}
+						src={launcherShotSrc(900)}
+						srcSet={LAUNCHER_SHOT.widths
+							.map((width) => `${launcherShotSrc(width)} ${width}w`)
+							.join(", ")}
+						width={LAUNCHER_SHOT.width}
+					/>
+				</Settled>
 			</div>
 		</div>
 	);

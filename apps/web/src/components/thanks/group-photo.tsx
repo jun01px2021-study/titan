@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { prefersDataSaver } from "@/components/core/coin/coin-3d";
+import { Settled } from "@/components/site/settled";
 
 import type { GroupSceneProps, SceneProblem } from "./group-scene";
 import { type GatheringGuest, GUESTS, guestKey } from "./guests";
@@ -165,36 +166,38 @@ export function GroupPhoto({
 				}}
 				onPointerUp={(event) => onFocus(under(event))}
 			>
-				<picture>
-					<source
-						media={WIDE}
-						sizes={WIDE_SIZES}
-						srcSet={`${src("desktop-small.avif")} 1280w, ${src("desktop.avif")} 2560w`}
-						type="image/avif"
-					/>
-					<source
-						media={WIDE}
-						sizes={WIDE_SIZES}
-						srcSet={`${src("desktop-small.webp")} 1280w, ${src("desktop.webp")} 2560w`}
-						type="image/webp"
-					/>
-					<source
-						sizes="92vw"
-						srcSet={`${src("phone-small.avif")} 780w, ${src("phone.avif")} 1200w`}
-						type="image/avif"
-					/>
-					<img
-						alt={`The 2026 Gathering group photo: ${GUESTS.length} guests as TF2 mercs on a snowy night. Every name is in the list below.`}
-						decoding="async"
-						draggable={false}
-						fetchPriority="high"
-						height={1500}
-						sizes="92vw"
-						src={src("phone-small.webp")}
-						srcSet={`${src("phone-small.webp")} 780w, ${src("phone.webp")} 1200w`}
-						width={1200}
-					/>
-				</picture>
+				<Settled>
+					<picture>
+						<source
+							media={WIDE}
+							sizes={WIDE_SIZES}
+							srcSet={`${src("desktop-small.avif")} 1280w, ${src("desktop.avif")} 2560w`}
+							type="image/avif"
+						/>
+						<source
+							media={WIDE}
+							sizes={WIDE_SIZES}
+							srcSet={`${src("desktop-small.webp")} 1280w, ${src("desktop.webp")} 2560w`}
+							type="image/webp"
+						/>
+						<source
+							sizes="92vw"
+							srcSet={`${src("phone-small.avif")} 780w, ${src("phone.avif")} 1200w`}
+							type="image/avif"
+						/>
+						<img
+							alt={`The 2026 Gathering group photo: ${GUESTS.length} guests as TF2 mercs on a snowy night. Every name is in the list below.`}
+							decoding="async"
+							draggable={false}
+							fetchPriority="high"
+							height={1500}
+							sizes="92vw"
+							src={src("phone-small.webp")}
+							srcSet={`${src("phone-small.webp")} 780w, ${src("phone.webp")} 1200w`}
+							width={1200}
+						/>
+					</picture>
+				</Settled>
 			</div>
 			{live ? null : (
 				<div aria-hidden="true" className="thx-tags">

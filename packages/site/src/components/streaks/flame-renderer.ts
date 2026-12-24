@@ -360,23 +360,32 @@ function repaint() {
 	schedule();
 }
 
+// The two listeners stay for the life of the tab, so they are functions of the
+// module: written inside watch(), which the build folds into mountFlame(), they
+// held the first flame's canvas, and with it the whole page it was on (#1819).
+function onTheme() {
+	light = !document.documentElement.classList.contains("dark");
+	repaint();
+}
+
+function onMotion() {
+	still = prefersReducedMotion();
+	repaint();
+}
+
 /** Follow the page theme and the reduced motion setting, once. */
 function watch() {
 	if (watching) {
 		return;
 	}
 	watching = true;
-	const root = document.documentElement;
-	light = !root.classList.contains("dark");
-	new MutationObserver(() => {
-		light = !root.classList.contains("dark");
-		repaint();
-	}).observe(root, { attributeFilter: ["class"], attributes: true });
-	still = prefersReducedMotion();
-	subscribeReducedMotion(() => {
-		still = prefersReducedMotion();
-		repaint();
+	onTheme();
+	new MutationObserver(onTheme).observe(document.documentElement, {
+		attributeFilter: ["class"],
+		attributes: true,
 	});
+	onMotion();
+	subscribeReducedMotion(onMotion);
 }
 
 /**

@@ -8,6 +8,8 @@
  */
 import { cn } from "@hype/ui/lib/utils";
 
+import { Settled } from "@/components/site/settled";
+
 const BASE = "/arcade/farm/tf2";
 
 /** Each farm tool and the TF2 item whose backpack icon stands in for it. */
@@ -69,20 +71,21 @@ export function FarmLand() {
 	return (
 		<div aria-hidden="true" className="tf-land">
 			{(["day", "night"] as const).map((time) => (
-				// biome-ignore lint/performance/noImgElement: a fixed backdrop with its own srcset; next/image adds nothing here.
-				<img
-					alt=""
-					className="tf-land-plate"
-					data-time={time}
-					decoding="async"
-					draggable={false}
-					height={1080}
-					key={time}
-					sizes="(max-width: 767px) 100vw, 90vw"
-					src={`${BASE}/harvest-${time}-1920.webp`}
-					srcSet={`${BASE}/harvest-${time}-1280.webp 1280w, ${BASE}/harvest-${time}-1920.webp 1920w`}
-					width={1920}
-				/>
+				<Settled key={time}>
+					{/* biome-ignore lint/performance/noImgElement: a fixed backdrop with its own srcset; next/image adds nothing here. */}
+					<img
+						alt=""
+						className="tf-land-plate"
+						data-time={time}
+						decoding="async"
+						draggable={false}
+						height={1080}
+						sizes="(max-width: 767px) 100vw, 90vw"
+						src={`${BASE}/harvest-${time}-1920.webp`}
+						srcSet={`${BASE}/harvest-${time}-1280.webp 1280w, ${BASE}/harvest-${time}-1920.webp 1920w`}
+						width={1920}
+					/>
+				</Settled>
 			))}
 			<div className="tf-clouds">
 				{CLOUDS.map((cloud) => (

@@ -9,6 +9,7 @@ import {
 	type ViewerItem,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
+import { Settled } from "@/components/site/settled";
 
 /**
  * Real in-game screenshots from the We Are Titan pool, cropped so no player
@@ -87,20 +88,22 @@ export function LandingPhoto({
 					itemId={id}
 				>
 					{(imageRef) => (
-						// biome-ignore lint/performance/noImgElement: static files in public/ with their own srcSet; the viewer needs the <img> ref
-						<img
-							alt={photo.alt}
-							className={cn("block h-auto w-full object-cover", VIEWER_THUMB)}
-							decoding="async"
-							draggable={false}
-							height={photo.height}
-							loading="lazy"
-							ref={imageRef}
-							sizes={sizes}
-							src={path(photo.file, 1200)}
-							srcSet={srcSet}
-							width={photo.width}
-						/>
+						<Settled>
+							{/* biome-ignore lint/performance/noImgElement: static files in public/ with their own srcSet; the viewer needs the <img> ref */}
+							<img
+								alt={photo.alt}
+								className={cn("block h-auto w-full object-cover", VIEWER_THUMB)}
+								decoding="async"
+								draggable={false}
+								height={photo.height}
+								loading="lazy"
+								ref={imageRef}
+								sizes={sizes}
+								src={path(photo.file, 1200)}
+								srcSet={srcSet}
+								width={photo.width}
+							/>
+						</Settled>
 					)}
 				</ViewerTrigger>
 			</MediaViewer>

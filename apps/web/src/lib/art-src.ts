@@ -76,22 +76,19 @@ export function mapSrc(
 }
 
 /**
- * What an <img> needs to draw a map's picture at about `px` CSS pixels. A lazy
- * one is measured by the browser where it can (`sizes="auto"`).
+ * What an <img> needs to draw a map's picture at about `px` CSS pixels.
+ * `1x`/`2x` and not `sizes` with widths, here and in artSources: Chrome holds
+ * an <img> that has widths, and the whole page it was made for, for ever when
+ * React made that page and then never put it in (#1819).
  */
 export function mapSources(
 	url: string,
-	px: number,
-	lazy = true
-): { sizes?: string; src: string; srcSet?: string } {
-	const src = mapSrc(url, 512);
-	return src === url
-		? { src }
-		: {
-				sizes: lazy ? `auto, ${px}px` : `${px}px`,
-				src,
-				srcSet: MAP_WIDTHS.map((w) => `${mapSrc(url, w)} ${w}w`).join(", "),
-			};
+	px: number
+): { src: string; srcSet?: string } {
+	const at = (want: number) =>
+		mapSrc(url, MAP_WIDTHS.find((w) => w >= want) ?? 1024);
+	const src = at(px);
+	return src === url ? { src } : { src, srcSet: `${src} 1x, ${at(px * 2)} 2x` };
 }
 
 /**
@@ -135,8 +132,22 @@ export function artWidthFor(px: number, max: ArtWidth = ITEM_MAX): ArtWidth {
 	return ART_WIDTHS.find((w) => w >= px && w <= max) ?? max;
 }
 
+/** The conditions of a `sizes` ("(min-width: 640px)"), and its fixed lengths. */
+const SIZES_WHEN = /\([^)]*\)/g;
+const SIZES_LENGTH = /([\d.]+)(px|rem)/g;
+/** For a `sizes` that names only shares of the screen. */
+const TILE_PX = 256;
+
+/** The widest fixed length `sizes` names, in CSS pixels. */
+export function widestOf(sizes: string): number {
+	const lengths = [...sizes.replace(SIZES_WHEN, "").matchAll(SIZES_LENGTH)].map(
+		([, n, unit]) => Number(n) * (unit === "rem" ? 16 : 1)
+	);
+	return lengths.length > 0 ? Math.max(...lengths) : TILE_PX;
+}
+
 /**
- * `src`, `srcSet` and `sizes` for drawing `url` at `size` CSS pixels, or as
+ * `src` and `srcSet` for drawing `url` at `size` CSS pixels, or as wide as
  * `sizes` says. Without `sizes` it allows twice `size`: `size` was only ever
  * the <img> width and height, and many tiles stretch the art past it. The
  * browser picks the width for the screen's pixel ratio. Null when `url` is
@@ -146,7 +157,7 @@ export function artSources(
 	url: string | null | undefined,
 	size: number,
 	sizes?: string
-): { src: string; srcSet?: string; sizes?: string } | null {
+): { src: string; srcSet?: string } | null {
 	const thumb = itemThumbSrc(url);
 	if (thumb) {
 		// Tiles get the thumb; bigger views (dialogs, item pages) the original.
@@ -156,15 +167,10 @@ export function artSources(
 	if (!path) {
 		return null;
 	}
-	const at = (w: ArtWidth) => `/img/${ART_VERSION}/${w}/${path}.webp`;
-	const from = sizes ? ART_WIDTHS[0] : artWidthFor(size);
-	return {
-		sizes: sizes ?? `${size * 2}px`,
-		src: at(artWidthFor(size * 2)),
-		srcSet: ART_WIDTHS.filter((w) => w >= from && w <= ITEM_MAX)
-			.map((w) => `${at(w)} ${w}w`)
-			.join(", "),
-	};
+	const at = (want: number) =>
+		`/img/${ART_VERSION}/${artWidthFor(want)}/${path}.webp`;
+	const px = sizes ? widestOf(sizes) : size * 2;
+	return { src: at(px), srcSet: `${at(px)} 1x, ${at(px * 2)} 2x` };
 }
 
 export interface ArtRequest {

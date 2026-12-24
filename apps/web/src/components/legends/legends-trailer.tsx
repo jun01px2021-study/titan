@@ -1,3 +1,5 @@
+import { TrailerVideo } from "./trailer-video";
+
 /**
  * The Return of the Legends trailer, right under the opening like the
  * trailer on a TF2 update page. The film lives on media.titan.tf; phones get
@@ -29,24 +31,13 @@ export function LegendsTrailer() {
 				</h2>
 			</div>
 			<div className="rotl-trailer-frame">
-				{/* biome-ignore lint/a11y/useMediaCaption: no one speaks in the trailer; every word in it is a title on screen, over music */}
-				<video
-					aria-labelledby="rotl-trailer-title"
+				<TrailerVideo
 					className="rotl-trailer-video"
-					controls
-					height={1080}
-					playsInline
+					labelledBy="rotl-trailer-title"
+					large={TRAILER.src1080}
 					poster={TRAILER.poster}
-					preload="none"
-					width={1920}
-				>
-					<source
-						media="(max-width: 760px)"
-						src={TRAILER.src720}
-						type="video/mp4"
-					/>
-					<source src={TRAILER.src1080} type="video/mp4" />
-				</video>
+					small={TRAILER.src720}
+				/>
 			</div>
 		</section>
 	);

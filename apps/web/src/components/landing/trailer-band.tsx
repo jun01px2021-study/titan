@@ -2,6 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { UPDATE_NAME } from "@/components/legends/legends-data";
 import { TRAILER } from "@/components/legends/legends-trailer";
+import { TrailerVideo } from "@/components/legends/trailer-video";
 import { DISPLAY, KICKER, LANDING_BAND, TextLink } from "./parts";
 
 /**
@@ -39,24 +40,13 @@ export function TrailerBand() {
 				<TextLink href="/return-of-the-legends">Read the update</TextLink>
 			</div>
 			<div className="overflow-hidden rounded-[14px] bg-black">
-				{/* biome-ignore lint/a11y/useMediaCaption: no one speaks in the trailer; every word in it is a title on screen, over music */}
-				<video
-					aria-labelledby="landing-trailer-title"
+				<TrailerVideo
 					className="block aspect-video h-auto w-full bg-black"
-					controls
-					height={1080}
-					playsInline
+					labelledBy="landing-trailer-title"
+					large={TRAILER.src1080}
 					poster={TRAILER.poster}
-					preload="none"
-					width={1920}
-				>
-					<source
-						media="(max-width: 760px)"
-						src={TRAILER.src720}
-						type="video/mp4"
-					/>
-					<source src={TRAILER.src1080} type="video/mp4" />
-				</video>
+					small={TRAILER.src720}
+				/>
 			</div>
 		</section>
 	);

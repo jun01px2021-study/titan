@@ -10,6 +10,7 @@ import {
 	mapSrc,
 	originalUrl,
 	parseArtPath,
+	widestOf,
 } from "./art-src";
 
 describe("art URLs", () => {
@@ -70,17 +71,26 @@ describe("art URLs", () => {
 		expect(itemThumbSrc("/art/currency/credits.webp")).toBeNull();
 	});
 
-	test("other legacy art: srcset runs from the 1x width to 512", () => {
-		const s = artSources("https://media.titan.tf/legacy/d/a.png", 96);
-		expect(s?.sizes).toBe("192px");
-		expect(s?.src).toBe("/img/v1/192/media/legacy/d/a.png.webp");
-		expect(s?.srcSet?.split(", ").map((x) => x.split(" ")[1])).toEqual([
-			"128w",
-			"192w",
-			"256w",
-			"384w",
-			"512w",
-		]);
+	test("other legacy art: one width per pixel ratio, up to 512", () => {
+		const at = (width: number) => `/img/v1/${width}/media/legacy/d/a.png.webp`;
+		const url = "https://media.titan.tf/legacy/d/a.png";
+		expect(artSources(url, 96)).toEqual({
+			src: at(192),
+			srcSet: `${at(192)} 1x, ${at(384)} 2x`,
+		});
+		expect(artSources(url, 300, "(min-width: 1280px) 180px, 45vw")).toEqual({
+			src: at(192),
+			srcSet: `${at(192)} 1x, ${at(384)} 2x`,
+		});
+		expect(artSources(url, 300)?.srcSet).toBe(`${at(512)} 1x, ${at(512)} 2x`);
+	});
+
+	test("a sizes gives its widest fixed length, not its conditions", () => {
+		expect(widestOf("(min-width: 1024px) 15rem, (min-width: 640px) 30vw")).toBe(
+			240
+		);
+		expect(widestOf("(min-width: 640px) 320px, 100vw")).toBe(320);
+		expect(widestOf("(min-width: 640px) 30vw, 45vw")).toBe(256);
 	});
 });
 
@@ -88,18 +98,13 @@ describe("map pictures (#1819)", () => {
 	const shot = "https://media.titan.tf/maps/pl_upward/0a1b/spectator-9f.webp";
 
 	test("a tile gets a copy of its own size, not the 2560px picture", () => {
-		const { sizes, src, srcSet } = mapSources(shot, 200);
-		expect(sizes).toBe("auto, 200px");
-		expect(src).toBe(
-			"/img/v1/512/media/maps/pl_upward/0a1b/spectator-9f.webp.webp"
-		);
-		expect(srcSet?.split(", ").map((x) => x.split(" ")[1])).toEqual([
-			"128w",
-			"256w",
-			"512w",
-			"1024w",
-		]);
-		expect(mapSources(shot, 400, false).sizes).toBe("400px");
+		const at = (width: number) =>
+			`/img/v1/${width}/media/maps/pl_upward/0a1b/spectator-9f.webp.webp`;
+		expect(mapSources(shot, 200)).toEqual({
+			src: at(256),
+			srcSet: `${at(256)} 1x, ${at(512)} 2x`,
+		});
+		expect(mapSources(shot, 640).srcSet).toBe(`${at(1024)} 1x, ${at(1024)} 2x`);
 	});
 
 	test("/img makes every copy it names", () => {

@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 
+import { Settled } from "@/components/site/settled";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
 
@@ -113,7 +114,11 @@ function HeroPicture({ map }: { map: MapBackdrop | null }) {
 		return <MapImage key={map.src} src={map.src} />;
 	}
 	const backdrop = map?.backdrop ?? drawn;
-	return backdrop ? <MenuImage backdrop={backdrop} key={backdrop.key} /> : null;
+	return backdrop ? (
+		<Settled key={backdrop.key}>
+			<MenuImage backdrop={backdrop} />
+		</Settled>
+	) : null;
 }
 
 /**

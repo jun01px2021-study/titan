@@ -8,6 +8,7 @@ import {
 	VIEWER_THUMB,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
+import { Settled } from "@/components/site/settled";
 
 import type { GalleryImage, GallerySetId } from "./types";
 import {
@@ -57,32 +58,34 @@ function Tile({
 			>
 				{(imageRef) => (
 					<>
-						{/* biome-ignore lint/performance/noImgElement: stored WebP versions from the media host; no next/image loader */}
-						{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad is a load event (fade-in), not a user interaction */}
-						<img
-							alt=""
-							className={cn(
-								"size-full object-cover",
-								VIEWER_THUMB,
-								"transition-[opacity,transform] duration-500",
-								loaded ? "opacity-100" : "opacity-0"
-							)}
-							decoding="async"
-							height={image.height}
-							loading={eager ? "eager" : "lazy"}
-							onLoad={() => setLoaded(true)}
-							ref={(node) => {
-								imageRef(node);
-								// Already in the cache: the load event fired before hydration.
-								if (node?.complete) {
-									setLoaded(true);
-								}
-							}}
-							sizes={shape.cols === 2 ? WIDE_SIZES : SIZES}
-							src={imageSrc(base, set, image.id, 480)}
-							srcSet={`${imageSrc(base, set, image.id, 480)} 480w, ${imageSrc(base, set, image.id, 960)} 960w`}
-							width={image.width}
-						/>
+						<Settled>
+							{/* biome-ignore lint/performance/noImgElement: stored WebP versions from the media host; no next/image loader */}
+							{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad is a load event (fade-in), not a user interaction */}
+							<img
+								alt=""
+								className={cn(
+									"size-full object-cover",
+									VIEWER_THUMB,
+									"transition-[opacity,transform] duration-500",
+									loaded ? "opacity-100" : "opacity-0"
+								)}
+								decoding="async"
+								height={image.height}
+								loading={eager ? "eager" : "lazy"}
+								onLoad={() => setLoaded(true)}
+								ref={(node) => {
+									imageRef(node);
+									// Already in the cache: the load event fired before hydration.
+									if (node?.complete) {
+										setLoaded(true);
+									}
+								}}
+								sizes={shape.cols === 2 ? WIDE_SIZES : SIZES}
+								src={imageSrc(base, set, image.id, 480)}
+								srcSet={`${imageSrc(base, set, image.id, 480)} 480w, ${imageSrc(base, set, image.id, 960)} 960w`}
+								width={image.width}
+							/>
+						</Settled>
 						<span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-2 bg-linear-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-left text-white opacity-0 transition-opacity duration-200 group-hover/viewer:opacity-100 group-focus-visible/viewer:opacity-100">
 							<span className="min-w-0 flex-1">
 								{title ? (
