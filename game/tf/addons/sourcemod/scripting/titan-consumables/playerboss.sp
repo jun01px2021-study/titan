@@ -1,10 +1,13 @@
-// titan-consumables: the "Be the X" items (#1229). The user turns into a boss
-// until they die or the round ends: the boss's model, its health for the number
-// of enemies here, its weapons, and one power on the action key
-// (playerboss_powers.sp). One table drives all nine: Be the Horsemann, Be the
-// Merasmus and Be Legend I to VII. Who a legend is, and its weapons and
-// cosmetics, come from titan-legends (playerlook.sp there). The look, the weapons
-// and the damage it takes: playerboss_body.sp.
+// titan-consumables: the "Be the X" items (#1229, #1904). The user turns into a
+// boss until they die or the round ends: the boss's model, its health for the
+// number of players here, its weapons and its powers. One table drives all nine:
+// Be the Horsemann, Be the Merasmus and Be Legend I to VII. Who a legend is, and
+// its weapons and cosmetics, come from titan-legends (playerlook.sp there), and so
+// does being neutral (neutral-player.sp there): both teams fight the boss, it
+// fights both, and it has the boss health bar. The player's real team never
+// changes. The shared state: playerboss_state.sp. The buttons and the screen:
+// playerboss_controls.sp. The look, the weapons and the damage it takes:
+// playerboss_body.sp.
 //
 // One boss per server at a time. The consume waits for the server's answer
 // (Results_WaitsForResult); a refusal before it keeps the item, a refusal after
@@ -14,10 +17,9 @@
 // Titan_IsPlayerBoss (<titan/playerboss>).
 
 #define PLAYERBOSS_COUNT 9
-#define PLAYERBOSS_LEGEND 2       // the row of Legend I
 #define PLAYERBOSS_COOLDOWN 300   // seconds from the end of one boss to the next
 #define PLAYERBOSS_TICK 0.25
-#define PLAYERBOSS_MERASMUS "models/bots/merasmus/merasmus.mdl"
+#define PLAYERBOSS_PER_PLAYER 300 // health for every other player: both teams fight it
 
 static const char s_sBossFn[PLAYERBOSS_COUNT][] =
 {
@@ -29,26 +31,13 @@ static const char s_sBossFn[PLAYERBOSS_COUNT][] =
 static const char s_sRowName[][] = { "the Horseless Headless Horsemann", "Merasmus", "" };
 static const TFClassType s_RowClass[] = { TFClass_DemoMan, TFClass_Soldier, TFClass_Unknown };
 static const int s_iRowHealth[] = { 1000, 1200, 1000 };
-static const int s_iRowPerEnemy[] = { 400, 450, 400 };
 stock const float g_flPBossScale[] = { 1.0, 1.0, 1.35 };
-stock const float g_flPBossSpeed[] = { 1.1, 1.3, 1.0 };  // attribute 107, on top of the class's own speed
+stock const float g_flPBossSpeed[] = { 1.35, 1.3, 1.0 }; // attribute 107, on top of the class's own speed
 stock const int g_iPBossMelee[] = { 266, 6, 0 };         // Headtaker, Shovel (not shown); 0 = the legend's weapons
 
-// The one player boss of the server (g_: playerboss_body.sp reads it too).
-int g_iPBossUser;     // userid, 0 = none
-int g_iPBossClient;
-int g_iPBossTeam;
-int g_iPBossRow;
-int g_iPBossSlot;     // legend slot 1 to 7, 0 = not a legend
-int g_iPBossMax;
-int g_iPBossHealth;   // the lowest health so far: nothing heals a boss
 static int s_iBossSerial;   // a timer of an older boss stops itself
-int g_iPBossDress;    // only the newest dress timer applies
 static int s_iBossEndedAt;  // GetTime(), 0 = none on this map
-TFClassType g_PBossClass;
 static TFClassType s_BossOwnClass;
-static PlayerBossPower s_BossPower;
-char g_sPBossModel[PLATFORM_MAX_PATH];
 static char s_sBossName[128];
 
 /* ---------------------------------- item ---------------------------------- */
@@ -62,12 +51,13 @@ void PlayerBoss_Init()
 	HookEvent("teamplay_round_win", PlayerBoss_OnRoundEdge, EventHookMode_PostNoCopy);
 	HookEventEx("teamplay_round_stalemate", PlayerBoss_OnRoundEdge, EventHookMode_PostNoCopy);
 	HookEventEx("arena_win_panel", PlayerBoss_OnRoundEdge, EventHookMode_PostNoCopy);
+	PlayerBossKeys_Init();
 }
 
 /** Map start (the Horsemann's own model and sounds: Horsemann_Precache). */
 void PlayerBoss_Precache()
 {
-	PrecacheModel(PLAYERBOSS_MERASMUS);
+	Merasmus_Precache();
 	PlayerBossPower_Precache();
 	s_iBossEndedAt = 0;
 }
@@ -105,6 +95,7 @@ bool PlayerBoss_ModeAllows()
 {
 	return Gamemode_SharedCheatRules() && !Gamemode_IsJailbreak()
 		&& GetFeatureStatus(FeatureType_Native, "TitanLegends_NormalModeHere") == FeatureStatus_Available
+		&& GetFeatureStatus(FeatureType_Native, "TitanLegends_SetNeutralPlayer") == FeatureStatus_Available
 		&& TitanLegends_NormalModeHere();
 }
 
@@ -138,6 +129,10 @@ bool PlayerBoss_CheckUsable(int client, const char[] fn)
 	{
 		strcopy(why, sizeof(why), "Finish what you are doing first (a taunt, a carried building or the Intelligence).");
 	}
+	else if (PlayerBoss_OnPoint(client))
+	{
+		strcopy(why, sizeof(why), "Step off the capture point first.");
+	}
 	else if (!Giant_Fits(client, g_flPBossScale[PlayerBoss_Row(index)]))
 	{
 		strcopy(why, sizeof(why), "There is no room here. Move to an open space.");
@@ -168,6 +163,25 @@ static bool PlayerBoss_Busy(int client)
 		|| GetEntPropEnt(client, Prop_Send, "m_hItem") != -1;
 }
 
+/** Inside a capture area: a neutral boss captures nothing, and TF2 already counts a player who stands in it. */
+static bool PlayerBoss_OnPoint(int client)
+{
+	float pos[3], mins[3], maxs[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	int area = -1;
+	while ((area = FindEntityByClassname(area, "trigger_capture_area")) != -1)
+	{
+		TR_ClipRayHullToEntity(pos, pos, mins, maxs, MASK_ALL, area);
+		if (TR_StartSolid() || TR_DidHit())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 static bool PlayerBoss_LegendAwake(int index)
 {
 	char title[128], model[PLATFORM_MAX_PATH];
@@ -187,7 +201,7 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 	int row = PlayerBoss_Row(index);
 	strcopy(s_sBossName, sizeof(s_sBossName), s_sRowName[row]);
 	g_PBossClass = s_RowClass[row];
-	s_BossPower = index == 0 ? PlayerBossPower_Boo : PlayerBossPower_FireRing;
+	g_PBossOwnPower = PlayerBossPower_None;
 	g_iPBossSlot = 0;
 	if (row == PLAYERBOSS_LEGEND)
 	{
@@ -199,11 +213,11 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 			return false;
 		}
 		g_PBossClass = view_as<TFClassType>(class);
-		s_BossPower = PlayerBossPower_Of(power);
+		g_PBossOwnPower = PlayerBossPower_Of(power);
 	}
 	else
 	{
-		strcopy(g_sPBossModel, sizeof(g_sPBossModel), index == 0 ? HORSEMANN_MODEL : PLAYERBOSS_MERASMUS);
+		strcopy(g_sPBossModel, sizeof(g_sPBossModel), row == PLAYERBOSS_HORSEMANN ? HORSEMANN_MODEL : PLAYERBOSS_MERASMUS_MODEL);
 	}
 	PrecacheModel(g_sPBossModel);
 
@@ -212,11 +226,17 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 	g_iPBossUser = GetClientUserId(client);
 	g_iPBossTeam = GetClientTeam(client);
 	s_BossOwnClass = TF2_GetPlayerClass(client);
-	int enemies = Titan_CountPlayers(g_iPBossTeam == 2 ? 3 : 2, false, true);
-	g_iPBossMax = s_iRowHealth[row] + enemies * s_iRowPerEnemy[row];
+	int others = Titan_CountPlayers(2, false, true) + Titan_CountPlayers(3, false, true) - 1;
+	g_iPBossMax = s_iRowHealth[row] + others * PLAYERBOSS_PER_PLAYER;
 	g_iPBossMax += RoundFloat(float(g_iPBossMax) * World_HealthMultiplierBonus());
 	g_iPBossHealth = g_iPBossMax;
 	PlayerBossPower_Reset();
+	if (!TitanLegends_SetNeutralPlayer(client, g_iPBossMax))
+	{
+		g_iPBossUser = 0; // nothing of the player has changed yet
+		LogError("Player boss: titan-legends could not make %L neutral", client);
+		return false;
+	}
 
 	SDKHook(client, SDKHook_GetMaxHealth, PlayerBoss_OnMaxHealth);
 	SDKHook(client, SDKHook_OnTakeDamageAlive, PlayerBoss_OnHurt);
@@ -230,6 +250,7 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 	PlayerBoss_SetAttributes(client, true);
 	PlayerBoss_KeepLook(client);
 	PlayerBoss_DressSoon();
+	PlayerBossKeys_Begin(client);
 	CreateTimer(PLAYERBOSS_TICK, Timer_PlayerBossTick, ++s_iBossSerial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	PlayerBoss_Announce(client);
 	return true;
@@ -237,32 +258,27 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 
 static void PlayerBoss_Announce(int client)
 {
-	float pos[3];
-	GetClientAbsOrigin(client, pos);
-	Cons_Particle(pos, "halloween_boss_summon", 5.0);
-	EmitGameSoundToAll("Halloween.HeadlessBossSpawn");
+	switch (g_iPBossRow)
+	{
+		case PLAYERBOSS_HORSEMANN: PlayerHorse_Begin(client);
+		case PLAYERBOSS_MERASMUS: Merasmus_Begin(client);
+		default:
+		{
+			float pos[3];
+			GetClientAbsOrigin(client, pos);
+			Cons_Particle(pos, "halloween_boss_summon", 5.0);
+			EmitGameSoundToAll("Halloween.HeadlessBossSpawn");
+		}
+	}
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s turned into \x07FF8000%s\x01 with %d health!", name, s_sBossName, g_iPBossMax);
+	Titan_PrintPlainAll("%s turned into \x07FF8000%s\x01 with %d health! It fights both teams, and both teams can fight it.",
+		name, s_sBossName, g_iPBossMax);
 	PrintCenterTextAll("%N turned into %s!", client, s_sBossName);
-	char power[32];
-	PlayerBossPower_Name(s_BossPower, power, sizeof(power));
-	Titan_PrintPlain(client, "You are \x07FF8000%s\x01 until you die or the round ends. Your action key (H) uses \x07FF8000%s\x01. A boss earns nothing for kills and damage.",
-		s_sBossName, power);
-	LogMessage("Player boss: %L turned into %s (row %d, slot %d) with %d health", client, s_sBossName, g_iPBossRow, g_iPBossSlot, g_iPBossMax);
-}
-
-/** TF2's action key uses the boss's power. */
-bool PlayerBoss_OnKey(int client, KeyValues kv)
-{
-	char section[64];
-	if (!PlayerBoss_IsOn(client) || !IsPlayerAlive(client) || !kv.GetSectionName(section, sizeof(section))
-		|| !StrEqual(section, "+use_action_slot_item_server", false))
-	{
-		return false;
-	}
-	PlayerBossPower_Use(client, s_BossPower);
-	return true;
+	Titan_PrintPlain(client, "You are \x07FF8000%s\x01 until you die or the round ends. Your buttons are on the left of the screen. A boss earns nothing for kills and damage.",
+		s_sBossName);
+	LogMessage("Player boss: %L turned into %s (row %d, slot %d) with %d health, neutral", client, s_sBossName, g_iPBossRow,
+		g_iPBossSlot, g_iPBossMax);
 }
 
 /* ---------------------------------- run ----------------------------------- */
@@ -291,14 +307,23 @@ public Action Timer_PlayerBossTick(Handle timer, int serial)
 		g_iPBossHealth = health;
 	}
 	PlayerBoss_KeepLook(client);
-	PlayerBossPower_Tick(client, s_BossPower);
+	if (g_iPBossRow == PLAYERBOSS_HORSEMANN)
+	{
+		PlayerHorse_Tick(client);
+	}
+	PlayerBossKeys_Show(client, s_sBossName);
+	PlayerBossPower_Tick(client); // last: a kill may end the round and with it the boss
 	return Plugin_Continue;
 }
 
 /* -------------------------------- way back -------------------------------- */
 
-/** The one way back. `restore`: the player lives on and gets the own class, weapons and health again. */
-static void PlayerBoss_End(bool restore)
+/**
+ * The one way back. `restore`: the player lives on and gets the own class,
+ * weapons and health again. `died`: in the death event, where the other plugins
+ * still have to see a neutral boss.
+ */
+static void PlayerBoss_End(bool restore, bool died = false)
 {
 	if (g_iPBossUser == 0)
 	{
@@ -310,9 +335,22 @@ static void PlayerBoss_End(bool restore)
 	g_iPBossDress++;
 	s_iBossEndedAt = GetTime();
 	PlayerBossPower_Reset();
+	PlayerBossKeys_End(client);
+	if (g_iPBossRow == PLAYERBOSS_MERASMUS)
+	{
+		Merasmus_End(client, restore && client != 0 && IsPlayerAlive(client));
+	}
 	if (client == 0)
 	{
-		return;
+		return; // titan-legends forgets a player who leaves
+	}
+	if (died)
+	{
+		RequestFrame(Frame_PlayerBossTeam, GetClientUserId(client));
+	}
+	else
+	{
+		PlayerBoss_Unneutral(client);
 	}
 	SDKUnhook(client, SDKHook_GetMaxHealth, PlayerBoss_OnMaxHealth);
 	SDKUnhook(client, SDKHook_OnTakeDamageAlive, PlayerBoss_OnHurt);
@@ -321,8 +359,11 @@ static void PlayerBoss_End(bool restore)
 	int melee = GetPlayerWeaponSlot(client, 2);
 	if (g_bAttrib && g_iPBossSlot == 0 && melee > MaxClients)
 	{
-		TF2Attrib_RemoveByDefIndex(melee, 2); // not in a weapon someone could pick up
-		TF2Attrib_RemoveByDefIndex(melee, 264);
+		PlayerBoss_WeaponPlain(melee); // not in a weapon someone could pick up
+	}
+	if (g_iPBossRow == PLAYERBOSS_HORSEMANN)
+	{
+		SetEntProp(client, Prop_Send, "m_iDecapitations", 0);
 	}
 	PlayerBoss_SetModel(client, "");
 	Giant_SetScale(client, 1.0);
@@ -342,6 +383,24 @@ static void PlayerBoss_End(bool restore)
 	Titan_PrintPlain(client, "You are yourself again.");
 }
 
+/** The player counts for the own team again. */
+static void PlayerBoss_Unneutral(int client)
+{
+	if (GetFeatureStatus(FeatureType_Native, "TitanLegends_SetNeutralPlayer") == FeatureStatus_Available)
+	{
+		TitanLegends_SetNeutralPlayer(client, 0);
+	}
+}
+
+public void Frame_PlayerBossTeam(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client != 0 && !PlayerBoss_IsOn(client))
+	{
+		PlayerBoss_Unneutral(client);
+	}
+}
+
 public void PlayerBoss_OnDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
@@ -350,8 +409,15 @@ public void PlayerBoss_OnDeath(Event event, const char[] name, bool dontBroadcas
 		return;
 	}
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	PlayerBoss_End(false);
-	EmitGameSoundToAll("Halloween.HeadlessBossDeath");
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	PlayerBoss_End(false, true);
+	switch (g_iPBossRow)
+	{
+		case PLAYERBOSS_HORSEMANN: PlayerHorse_Died(pos);
+		case PLAYERBOSS_MERASMUS: Merasmus_Died(pos);
+		default: EmitGameSoundToAll("Halloween.HeadlessBossDeath");
+	}
 	if (attacker != 0 && attacker != client)
 	{
 		char killer[TITAN_CHAT_NAME_BYTES];
@@ -388,7 +454,7 @@ public void PlayerBoss_OnRoundEdge(Event event, const char[] name, bool dontBroa
 	PlayerBoss_End(true);
 }
 
-/** Plugin unload. */
+/** Plugin unload, of this plugin or of titan-legends. */
 void PlayerBoss_RemoveAll()
 {
 	PlayerBoss_End(true);

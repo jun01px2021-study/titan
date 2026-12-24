@@ -9,7 +9,7 @@ static char s_sNeutralQuotaMode[16];
 /** Another plugin holds the quota for bots of its own (TitanLegends_HoldBotQuota). */
 static bool s_bNeutralQuotaLent;
 
-/** A neutral legend or a guest robot (guest.sp) is out on this server now. */
+/** A neutral legend, a guest robot (guest.sp) or a player boss (neutral-player.sp) is out on this server now. */
 bool Neutral_IsActive()
 {
 	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
@@ -19,14 +19,14 @@ bool Neutral_IsActive()
 			return true;
 		}
 	}
-	return Guest_AnyOut();
+	return Guest_AnyOut() || NeutralPlayer_Client() != 0;
 }
 
-/** `client` is a neutral legend or a guest robot now. */
+/** `client` is a neutral legend, a guest robot or a player boss now. */
 bool Neutral_IsNeutral(int client)
 {
 	int slot = Legends_SlotOf(client);
-	return (slot != -1 && g_bBossNeutral[slot]) || Guest_IsOut(client);
+	return (slot != -1 && g_bBossNeutral[slot]) || Guest_IsOut(client) || NeutralPlayer_Is(client);
 }
 
 /** A fill or match quota would kick the extra bot: hold the bots as they are while legend bots are in. */

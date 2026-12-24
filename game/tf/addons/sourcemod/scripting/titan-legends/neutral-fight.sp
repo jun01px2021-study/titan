@@ -90,7 +90,7 @@ public Action Neutral_OnBlockedTouch(int entity, int other)
  */
 public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
-	if (!s_bNeutralFF)
+	if (!s_bNeutralFF && NeutralPlayer_Client() == 0)
 	{
 		return Plugin_Continue;
 	}
@@ -106,6 +106,15 @@ public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, fl
 	{
 		return Plugin_Continue;
 	}
+	if (NeutralPlayer_Blocks(victim, by, inflictor, damage))
+	{
+		damage = 0.0;
+		return Plugin_Handled;
+	}
+	if (!s_bNeutralFF)
+	{
+		return Plugin_Continue; // friendly fire is the server's own setting
+	}
 	bool legend = Neutral_IsSpecial(by) != Neutral_IsSpecial(victim);
 	int victimTeam = GetEntProp(victim, Prop_Send, "m_iTeamNum");
 	if ((by != victim && Guest_IsOut(by) && Guest_IsOut(victim))
@@ -117,10 +126,10 @@ public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, fl
 	return Plugin_Continue;
 }
 
-/** A legend or a guest robot: both teams may hurt it and it hurts both. */
+/** A legend, a guest robot or a player boss (neutral-player.sp): both teams may hurt it and it hurts both. */
 static bool Neutral_IsSpecial(int entity)
 {
-	return Legends_IsLegend(entity) || Guest_IsOut(entity);
+	return Legends_IsLegend(entity) || Guest_IsOut(entity) || NeutralPlayer_Is(entity);
 }
 
 /** Friendly fire on, without the chat notice, unless it already was. */

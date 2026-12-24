@@ -1,6 +1,6 @@
 // titan-consumables: the body of a player boss (#1229): the model and size, the
-// attributes, the weapons, and the damage it takes. playerboss.sp owns the
-// state (g_PBoss...) and calls everything here only for the boss.
+// attributes, the weapons, and the damage it takes. The state is in
+// playerboss_state.sp; playerboss.sp calls everything here only for the boss.
 
 #define PLAYERBOSS_DRESS 0.3      // after TF2 and the loadout plugins gave their weapons
 #define PLAYERBOSS_HIT_CAP 150.0  // one hit, the limit of the eggs' bosses
@@ -9,6 +9,9 @@
 /** Attributes of a boss: 252 and 329 less knockback and airblast, 69 and 109 no healing from Medics and packs, 400 no Intelligence. */
 static const int s_iBossAttribs[] = { 252, 329, 69, 109, 400 };
 static const float s_flBossAttribs[] = { 0.4, 0.4, 0.0, 0.0, 1.0 };
+/** The melee weapon by row (Headtaker, Merasmus's staff): 2 damage, 264 reach, 263 width of the swing, 5 time between swings. */
+static const int s_iMeleeAttribs[] = { 2, 264, 263, 5 };
+static const float s_flMeleeAttribs[][] = { { 8.0, 2.0, 1.5, 1.25 }, { 2.0, 1.4, 1.2, 1.0 } };
 
 /* ---------------------------------- look ---------------------------------- */
 
@@ -69,6 +72,25 @@ void PlayerBoss_KeepLook(int client)
 	}
 }
 
+static void PlayerBoss_WeaponPower(int weapon)
+{
+	for (int i = 0; i < sizeof(s_iMeleeAttribs); i++)
+	{
+		// On top of what the new weapon has: a x1000 server gave it more damage a moment ago.
+		Address own = TF2Attrib_GetByDefIndex(weapon, s_iMeleeAttribs[i]);
+		float value = own == Address_Null ? 1.0 : TF2Attrib_GetValue(own);
+		TF2Attrib_SetByDefIndex(weapon, s_iMeleeAttribs[i], value * s_flMeleeAttribs[g_iPBossRow][i]);
+	}
+}
+
+void PlayerBoss_WeaponPlain(int weapon)
+{
+	for (int i = 0; i < sizeof(s_iMeleeAttribs); i++)
+	{
+		TF2Attrib_RemoveByDefIndex(weapon, s_iMeleeAttribs[i]);
+	}
+}
+
 void PlayerBoss_DressSoon()
 {
 	CreateTimer(PLAYERBOSS_DRESS, Timer_PlayerBossDress, ++g_iPBossDress, TIMER_FLAG_NO_MAPCHANGE);
@@ -91,10 +113,9 @@ public Action Timer_PlayerBossDress(Handle timer, int serial)
 		int melee = GetPlayerWeaponSlot(client, 2);
 		if (melee > MaxClients && g_bAttrib)
 		{
-			TF2Attrib_SetByDefIndex(melee, 2, 2.0);   // damage
-			TF2Attrib_SetByDefIndex(melee, 264, 1.4); // reach
+			PlayerBoss_WeaponPower(melee);
 		}
-		if (melee > MaxClients && g_iPBossRow == 1)
+		if (melee > MaxClients && g_iPBossRow == PLAYERBOSS_MERASMUS)
 		{
 			SetEntityRenderMode(melee, RENDER_NONE); // Merasmus holds his own staff
 		}
@@ -129,6 +150,10 @@ public Action PlayerBoss_OnHurt(int victim, int &attacker, int &inflictor, float
 	if (attacker < 1 || attacker > MaxClients || attacker == victim || (damagetype & DMG_CRUSH))
 	{
 		return Plugin_Continue; // the map, the boss itself, and a telefrag keep their damage
+	}
+	if (g_iPBossRow == PLAYERBOSS_HORSEMANN)
+	{
+		PlayerHorse_OnHurt(victim);
 	}
 	float cap = PLAYERBOSS_HIT_CAP;
 	if (damagecustom == TF_CUSTOM_BACKSTAB && float(g_iPBossMax) * PLAYERBOSS_BACKSTAB > cap)

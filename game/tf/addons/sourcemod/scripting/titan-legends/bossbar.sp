@@ -18,11 +18,15 @@ static int s_iResource = INVALID_ENT_REFERENCE;
 static int s_iShownUserId;
 static Handle s_hBarTimer;
 
-/** Robot health (the bar's 100%) of the legend `client`. */
+/** Robot health (the bar's 100%) of the legend `client`, or the boss health of a player boss. */
 static int BossBar_MaxHealth(int client)
 {
 	int slot = Legends_SlotOf(client);
-	return slot != -1 ? g_iBossRobotHealth[slot] : 0;
+	if (slot == -1)
+	{
+		return NeutralPlayer_Is(client) ? NeutralPlayer_MaxHealth() : 0;
+	}
+	return g_iBossRobotHealth[slot];
 }
 
 /** The living legend with the lowest share of its robot health, not `except`; 0 when none. */
@@ -44,6 +48,12 @@ static int BossBar_Lowest(int except)
 			best = client;
 			bestShare = share;
 		}
+	}
+	int player = NeutralPlayer_Client(); // the "Be the X" items (#1904)
+	if (player != 0 && player != except && IsPlayerAlive(player)
+		&& (best == 0 || float(GetClientHealth(player)) / float(NeutralPlayer_MaxHealth()) < bestShare))
+	{
+		best = player;
 	}
 	return best;
 }
@@ -141,7 +151,7 @@ static void BossBar_Write(int resource, int percent)
 /** The legend `client` spawned or was hit: the bar shows the legend with the lowest share now. */
 void BossBar_Update(int client)
 {
-	if (!Legends_IsLegend(client) || !IsClientInGame(client) || !IsPlayerAlive(client))
+	if ((!Legends_IsLegend(client) && !NeutralPlayer_Is(client)) || !IsClientInGame(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}

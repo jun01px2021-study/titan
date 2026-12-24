@@ -32,7 +32,8 @@ bool NeutralLog_IsLegendBot(int client)
 
 public any Native_IsNeutral(Handle plugin, int numParams)
 {
-	return NeutralLog_IsLegendBot(GetNativeCell(1));
+	int client = GetNativeCell(1);
+	return NeutralLog_IsLegendBot(client) || NeutralPlayer_Is(client);
 }
 
 public Action NeutralLog_OnGameLog(const char[] message)

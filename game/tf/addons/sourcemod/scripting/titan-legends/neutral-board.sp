@@ -97,6 +97,11 @@ public void NeutralBoard_OnResource(int resource)
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		if (NeutralPlayer_Is(client))
+		{
+			SetEntProp(resource, Prop_Send, "m_iTeam", NEUTRAL_BOARD_TEAM, _, client); // shown only: it stays on its team's list
+			continue;
+		}
 		if (!NeutralLog_IsLegendBot(client))
 		{
 			continue;

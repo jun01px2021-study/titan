@@ -158,6 +158,17 @@ native bool TitanLegends_DressPlayer(int client, int slot);
  */
 native bool TitanLegends_ArmPlayer(int client, int defindex);
 
+/**
+ * Make a living player neutral, like the neutral legend (#1904): both teams
+ * hurt them and they hurt both teams' players and buildings, but nobody in a
+ * spawn room or from inside one. They capture nothing, stand on no team's side
+ * of the scoreboard and have the boss health bar, full at `maxHealth`. Their
+ * real team stays. `maxHealth` 0 ends it. One player at a time; false when
+ * another player is neutral, the player is dead or this is a robot server. The
+ * caller ends it on death, round end and unload; a disconnect ends it too.
+ */
+native bool TitanLegends_SetNeutralPlayer(int client, int maxHealth);
+
 public SharedPlugin __pl_titan_legends =
 {
 	name = TITAN_LEGENDS_LIBRARY,
@@ -184,5 +195,6 @@ public void __pl_titan_legends_SetNTVOptional()
 	MarkNativeAsOptional("TitanLegends_GetLegend");
 	MarkNativeAsOptional("TitanLegends_DressPlayer");
 	MarkNativeAsOptional("TitanLegends_ArmPlayer");
+	MarkNativeAsOptional("TitanLegends_SetNeutralPlayer");
 }
 #endif

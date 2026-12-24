@@ -60,7 +60,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
 // robot-loot, target-pure, target, scale,
-// neutral-place, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg, playerlook,
+// neutral-place, neutral-player, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg, playerlook,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, mvm-support, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
@@ -132,6 +132,7 @@
 #include "titan-legends/target.sp"
 #include "titan-legends/scale.sp"
 #include "titan-legends/neutral-place.sp"
+#include "titan-legends/neutral-player.sp"
 #include "titan-legends/neutral-bots.sp"
 #include "titan-legends/neutral.sp"
 #include "titan-legends/neutral-fight.sp"
@@ -170,6 +171,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	NeutralLog_RegisterNatives();
 	Guest_RegisterNatives();
 	PlayerLook_RegisterNatives(); // the "Be Legend" items (#1229)
+	NeutralPlayer_RegisterNatives(); // both teams against a player boss (#1904)
 	return APLRes_Success;
 }
 
@@ -305,6 +307,7 @@ public void OnMapEnd()
 	SpawnOpts_Reset();
 	BossBar_Reset();
 	WeaponDrop_Reset();
+	NeutralPlayer_Shutdown();
 	Neutral_Shutdown();
 }
 
@@ -330,6 +333,7 @@ public void OnClientDisconnect(int client)
 {
 	Fight_OnDisconnect(client);
 	Neutral_OnDisconnect(client);
+	NeutralPlayer_Clear(client);
 	Guest_OnDisconnect(client);
 	WeaponHold_OnDisconnect(client);
 }
@@ -350,6 +354,7 @@ public void OnPluginEnd()
 			ForcePlayerSuicide(clients[slot]);
 		}
 	}
+	NeutralPlayer_Shutdown();
 	Neutral_Shutdown();
 	TitanSpots_Cleanup();
 }

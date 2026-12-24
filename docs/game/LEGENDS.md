@@ -333,9 +333,12 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> map <map> gamemode <titan-modes id or -> result <code>`, and
   the loot `Legend egg loot: legend.loot ...`.
 - "Be Legend I" to "Be Legend VII" (#1229): a player becomes the legend of that slot until they die or
-  the round ends. titan-consumables owns the item, health, power and way back (`playerboss.sp`,
-  `playerboss_body.sp`, `playerboss_powers.sp`); `titan-legends/playerlook.sp` only says who the legend is
+  the round ends. titan-consumables owns the item, health, powers, buttons and way back (`playerboss.sp`
+  and `playerboss_*.sp`); `titan-legends/playerlook.sp` only says who the legend is
   and gives the weapons and cosmetics. No fight starts and the pool, loot and counters are not touched.
+  The player is neutral (#1904, `titan-legends/neutral-player.sp`): both teams fight them and they fight
+  both, with the boss health bar, and they capture nothing. Their real team number never changes; nobody
+  is hurt by them in a spawn room or from inside one. Sentries and bots of the real team do not aim at them.
   Be the Horsemann and Be the Merasmus run on the same table. Normal servers only, one at a time, 5
   minutes between two. Plugins that pay for kills or damage ask `Titan_IsPlayerBoss`
   (`include/titan/playerboss.inc`) and pay such a player nothing.

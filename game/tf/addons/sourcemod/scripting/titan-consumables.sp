@@ -71,7 +71,7 @@
 // showdown (#274): Showdown, a 1v1 the other player has to accept: the ask, the
 // limits and the start (showdown), the fight and its winner (showdown_fight),
 // who can hurt, heal or push whom (showdown_guard). Not the casino's duels.
-// playerboss, playerboss_body, playerboss_powers (#1229): the "Be the X" items.
+// playerboss and playerboss_* (#1229, #1904): the "Be the X" items, a boss both teams fight.
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
 #pragma semicolon 1
 #pragma newdecls required
@@ -165,7 +165,11 @@
 #include "titan-consumables/botspawner.sp"
 #include "titan-consumables/spells.sp"
 #include "titan-consumables/spells_paint.sp"
+#include "titan-consumables/playerboss_state.sp"
 #include "titan-consumables/playerboss_powers.sp"
+#include "titan-consumables/playerboss_merasmus.sp"
+#include "titan-consumables/playerboss_horsemann.sp"
+#include "titan-consumables/playerboss_controls.sp"
 #include "titan-consumables/playerboss.sp"
 #include "titan-consumables/playerboss_body.sp"
 #include "titan-consumables/results.sp"
@@ -298,6 +302,10 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bHud = false;
 	}
+	else if (StrEqual(name, TITAN_LEGENDS_LIBRARY))
+	{
+		PlayerBoss_RemoveAll(); // nobody keeps the rules of a neutral boss any more
+	}
 }
 
 public void OnMapStart()
@@ -354,6 +362,17 @@ public void OnEntityDestroyed(int entity)
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
 	return PlayerBoss_OnKey(client, kv) || Conjure_OnKey(client, kv) ? Plugin_Handled : Plugin_Continue;
+}
+
+public void OnPlayerRunCmdPost(int client, int buttons)
+{
+	PlayerBoss_OnButtons(client, buttons);
+}
+
+public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)
+{
+	PlayerBoss_OnSwing(client);
+	return Plugin_Continue;
 }
 
 public void OnGameFrame()
