@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
+import { CONSUMABLE_KINDS, CONSUMABLE_TYPE } from "./consumable-kinds";
 import {
 	compareTypeFilters,
 	filterBaseType,
 	itemFilterKeys,
 	kindFilter,
+	kindOfFilter,
+	kindsOfType,
 	typeFilterName,
 	typeFilterOf,
 	typeFilterTest,
@@ -18,6 +21,8 @@ import {
 
 const HATS = kindFilter("hat");
 const THEMES = kindFilter("theme");
+const TOOLS = kindFilter("tool", CONSUMABLE_TYPE);
+const PAINT = kindFilter("paint", CONSUMABLE_TYPE);
 const hat = { image: siteFlairImage("hat-party"), type: SITE_ITEM_TYPE };
 const theme = { type: SITE_THEME_TYPE };
 
@@ -68,5 +73,56 @@ describe("the one type filter (#1781)", () => {
 			HATS,
 			"Trail",
 		]);
+	});
+});
+
+describe("tools and Paint Cans under Consumable (#1829)", () => {
+	test("each is under Consumable and under its sub-category, never its own type", () => {
+		for (const { id, types } of CONSUMABLE_KINDS) {
+			for (const type of types) {
+				expect(itemFilterKeys({ type })).toEqual([
+					CONSUMABLE_TYPE,
+					kindFilter(id, CONSUMABLE_TYPE),
+				]);
+			}
+		}
+		expect(itemFilterKeys({ type: CONSUMABLE_TYPE })).toEqual([
+			CONSUMABLE_TYPE,
+		]);
+		expect(itemFilterKeys({ type: "Name Tag" })).toEqual(["Name Tag"]);
+	});
+
+	test("Consumable lists all of them, a sub-category only its own", () => {
+		for (const type of [CONSUMABLE_TYPE, "Strangifier", "Paint Can"]) {
+			expect(typeFilterTest(CONSUMABLE_TYPE)({ type })).toBe(true);
+		}
+		expect(typeFilterTest(TOOLS)({ type: "Strangifier" })).toBe(true);
+		expect(typeFilterTest(TOOLS)({ type: "Paint Can" })).toBe(false);
+		expect(typeFilterTest(TOOLS)({ type: CONSUMABLE_TYPE })).toBe(false);
+		expect(typeFilterTest(PAINT)({ type: "Paint Can" })).toBe(true);
+	});
+
+	test("an old link opens the sub-category its type is in now", () => {
+		expect(typeFilterOf("Strangifier")).toBe(TOOLS);
+		expect(typeFilterOf("naming tag")).toBe(TOOLS);
+		expect(typeFilterOf("Paint Can")).toBe(PAINT);
+		expect(typeFilterOf("consumable.PAINT")).toBe(PAINT);
+		expect(typeFilterOf("Name Tag")).toBe("Name Tag");
+	});
+
+	test("the names, the type behind them and the order of the chips", () => {
+		expect(typeFilterName(TOOLS)).toBe("Consumable: Tools");
+		expect(typeFilterName(PAINT)).toBe("Consumable: Paint Cans");
+		expect(filterBaseType(PAINT)).toBe(CONSUMABLE_TYPE);
+		expect(kindOfFilter(TOOLS)?.id).toBe("tool");
+		expect(kindOfFilter("Consumable.hat")).toBeNull();
+		expect(kindsOfType(CONSUMABLE_TYPE).map(({ id }) => id)).toEqual([
+			"tool",
+			"paint",
+		]);
+		expect(kindsOfType("Trail")).toEqual([]);
+		expect(
+			[PAINT, "Death Cry", TOOLS, CONSUMABLE_TYPE].sort(compareTypeFilters)
+		).toEqual([CONSUMABLE_TYPE, TOOLS, PAINT, "Death Cry"]);
 	});
 });

@@ -75,6 +75,17 @@ describe("the inventory's category in the address", () => {
 		);
 	});
 
+	test("tools and Paint Cans are under Consumable (#1829)", () => {
+		expect(categoryFromParam("Strangifier", true)).toBe("Consumable.tool");
+		expect(categoryFromParam("paint can", false)).toBe("Consumable.paint");
+		const chips = inventoryCategories(true, ["Consumable", "Consumable.tool"]);
+		expect(chips).toEqual(inventoryCategories(true));
+		expect(chips).toContain("Consumable");
+		for (const type of ["Naming Tag", "Paint Can", "Strangifier"]) {
+			expect(chips).not.toContain(type);
+		}
+	});
+
 	test("every category is listed once", () => {
 		for (const mine of [true, false]) {
 			const all = inventoryCategories(mine);

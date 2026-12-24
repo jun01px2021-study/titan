@@ -4,8 +4,8 @@ import {
 	filterBaseType,
 	kindFilter,
 	kindOfFilter,
+	kindsOfType,
 } from "@hype/contracts/item-type-filter";
-import { SITE_LOOK_KINDS } from "@hype/contracts/site-look-kinds";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
@@ -21,7 +21,7 @@ import { sortList } from "@/components/items/picker/list-sort";
 import { CategoryChips } from "@/components/site/category-chips";
 import { RememberedReset } from "@/components/site/remembered-list";
 
-import { ANY, type GridFilters, SITE_LOOK } from "./category-url";
+import { ANY, type GridFilters } from "./category-url";
 import { INVENTORY_ORDERS } from "./constants";
 import { useGroupItems, writeGroupItems } from "./group-items";
 import { countedCategories } from "./type-counts";
@@ -131,8 +131,8 @@ function GroupSwitch({ inDrawer }: { inDrawer: boolean }) {
 	);
 }
 
-/** The kinds of site look there are items of, and the chosen one. */
-function LookKinds({
+/** The kinds of the chosen type there are items of, and the chosen one. */
+function TypeKinds({
 	category,
 	facets,
 	onCategory,
@@ -141,16 +141,17 @@ function LookKinds({
 	facets: InventoryFacets | undefined;
 	onCategory: (category: string) => void;
 }) {
+	const type = filterBaseType(category);
 	const chosen = kindOfFilter(category)?.id ?? null;
 	const found = new Set(facets?.types.map(({ value }) => value));
-	const groups = SITE_LOOK_KINDS.filter(
-		({ id }) => id === chosen || found.has(kindFilter(id))
-	).map(({ id, plural }) => ({ id, label: plural }));
-	return filterBaseType(category) === SITE_LOOK && groups.length > 0 ? (
+	const groups = kindsOfType(type)
+		.filter(({ id }) => id === chosen || found.has(kindFilter(id, type)))
+		.map(({ id, plural }) => ({ id, label: plural }));
+	return groups.length > 0 ? (
 		<SiteKindChips
 			group={chosen}
 			groups={groups}
-			onGroup={(kind) => onCategory(kind ? kindFilter(kind) : SITE_LOOK)}
+			onGroup={(kind) => onCategory(kind ? kindFilter(kind, type) : type)}
 			wrap
 		/>
 	) : null;
@@ -158,8 +159,9 @@ function LookKinds({
 
 /**
  * Everything that narrows the inventory's grid: the shared bar (#1771) and
- * under it the item types with how many of each there are, for site looks
- * their kinds too. On a phone the types are in the bar's drawer.
+ * under it the item types with how many of each there are, and the kinds of
+ * the chosen type (site looks, consumables). On a phone the types are in the
+ * bar's drawer.
  */
 export function InventoryFilters({
 	categories,
@@ -189,7 +191,7 @@ export function InventoryFilters({
 		category: filterBaseType(category),
 	};
 	const kinds = (
-		<LookKinds category={category} facets={facets} onCategory={onCategory} />
+		<TypeKinds category={category} facets={facets} onCategory={onCategory} />
 	);
 	const item = { facets, filters, onChange };
 	return (

@@ -52,7 +52,7 @@ const OLD_NAMES: Readonly<Record<string, string>> = {
 
 /**
  * The category an address asks for ("Any" for none or one it cannot show):
- * a type, or one kind of site look ("Site Look.hat").
+ * a type, or one kind of it ("Site Look.hat", "Consumable.tool").
  */
 export function categoryFromParam(
 	param: string | null | undefined,

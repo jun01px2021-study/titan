@@ -22,7 +22,7 @@ export function countedCategories(
 	for (const name of categories) {
 		counts[name] = found.get(name) ?? 0;
 	}
-	// A kind of site look is counted under its type already, and so is a present
+	// A kind of a type is counted under the type already, and so is a present
 	// you wrapped yourself: under what is inside (#1778).
 	counts[ANY] = facets.types.reduce(
 		(sum, { count, value }) => (kindOfFilter(value) ? sum : sum + count),

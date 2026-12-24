@@ -3,6 +3,7 @@
 // URL params, plugin keys) keeps the old one so existing items, loadouts and
 // links keep working. Everything players read goes through `itemTypeName`,
 // and searches and filters accept both names.
+import { CONSUMABLE_KIND_TYPES, CONSUMABLE_TYPE } from "./consumable-kinds";
 
 /** Stored type -> the name players see. Types not listed keep their name. */
 export const ITEM_TYPE_NAMES: Readonly<Record<string, string>> = {
@@ -62,12 +63,16 @@ export function storedItemType(value: string): string {
  * Stored types without a filter of their own -> the filter they are listed
  * under. A weapon kept from MvM is stored as "Custom Weapon" (game-contract
  * KEPT_WEAPON_ITEM_TYPE) and is a weapon like any other to its owner (#1598).
- * A profile theme is worn on the site like every other site look (#1781); the
- * kinds among those are filters of ./item-type-filter.
+ * A profile theme is worn on the site like every other site look (#1781), and
+ * tools and Paint Cans are consumables (#1829); the kinds among those are
+ * filters of ./item-type-filter.
  */
 const FILTER_OF_TYPE: Readonly<Record<string, string>> = {
 	"Custom Weapon": "Weapon",
 	"Profile Theme": "Site Look",
+	...Object.fromEntries(
+		CONSUMABLE_KIND_TYPES.map((type) => [type, CONSUMABLE_TYPE])
+	),
 };
 
 /**
