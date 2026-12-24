@@ -58,6 +58,15 @@ export const THEME_LAYERS: Readonly<
 		"cloud",
 		"cloud-lit"
 	),
+	"egypt-sandstorm": same(
+		"sky",
+		"far",
+		"storm",
+		"hill",
+		"lamp-a",
+		"snow-0",
+		"snow-1"
+	),
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
 	hydro: same(
 		"sky",

@@ -128,6 +128,13 @@ export const COMING_THEMES: readonly FlairItem[] = [
 	),
 	flairItem(
 		"theme",
+		"theme-egypt-sandstorm",
+		"Egypt Sandstorm",
+		"A wall of sand waits behind the pyramids. When it comes there is nothing left but two eyes in the dust, and then it gives everything back.",
+		{ animated: true, event: COMING, quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
 		"theme-sawmill",
 		"Sawmill in the Rain",
 		"Rain you can almost hear, and a crow on the roof that has had enough of it. Now and then the big saw starts, and a log goes through.",

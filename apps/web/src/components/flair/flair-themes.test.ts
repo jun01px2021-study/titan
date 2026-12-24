@@ -7,6 +7,7 @@ import { COMING_THEMES, DRAWN_THEMES } from "@hype/contracts/flair-catalog";
 
 import { flairSlug } from "@/components/flair/flair-model";
 import { carrierArt } from "@/components/flair/living-carrier";
+import { egyptArt } from "@/components/flair/living-egypt";
 import { hydroArt } from "@/components/flair/living-hydro";
 import { launchArt } from "@/components/flair/living-launch";
 import { sawmillArt } from "@/components/flair/living-sawmill";
@@ -159,6 +160,7 @@ describe("profile themes", () => {
 				smissmasArt("east")(night),
 				smissmasArt("west")(night),
 				hydroArt(night),
+				egyptArt(night),
 				sawmillArt(night),
 				spaceBaseArt(true)(night),
 				spaceBaseArt(false)(night),

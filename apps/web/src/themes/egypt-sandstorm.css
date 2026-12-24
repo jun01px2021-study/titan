@@ -1,0 +1,228 @@
+/* Egypt Sandstorm: its colours, its art, the sand that flies past the camera
+ * and its small pictures. What the numbers are for is in flair-themes.css, how a
+ * small picture moves in flair-theme-living.css. */
+[data-profile-theme="egypt-sandstorm"] {
+	--pt-h: 78;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.45 0.09 62);
+	--pt-brand: oklch(0.78 0.12 80);
+}
+.flair-name--theme-egypt-sandstorm {
+	--pt-name-1: oklch(0.29 0.055 50);
+	--pt-name-2: oklch(0.42 0.085 58);
+}
+.flair-plate--theme-egypt-sandstorm {
+	--pt-paper: oklch(0.86 0.065 80);
+	--day: url("/themes/egypt-sandstorm/plate-day.webp");
+	--night: url("/themes/egypt-sandstorm/plate-night.webp");
+}
+.dark [data-profile-theme="egypt-sandstorm"] {
+	--pt-h: 205;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.84 0.085 192);
+	--pt-brand: oklch(0.8 0.12 78);
+}
+.dark .flair-name--theme-egypt-sandstorm {
+	--pt-name-1: oklch(0.94 0.045 88);
+	--pt-name-2: oklch(0.8 0.1 192);
+}
+.dark .flair-plate--theme-egypt-sandstorm {
+	--pt-paper: oklch(0.22 0.035 205);
+}
+.flair-frame--theme-egypt-sandstorm {
+	--day: url("/themes/egypt-sandstorm/frame.webp");
+}
+.flair-backdrop--theme-egypt-sandstorm {
+	--day: url("/themes/egypt-sandstorm/backdrop-day.webp");
+	--night: url("/themes/egypt-sandstorm/backdrop-night.webp");
+}
+.flair-banner--theme-egypt-sandstorm {
+	--day: url("/themes/egypt-sandstorm/banner-day.webp");
+	--night: url("/themes/egypt-sandstorm/banner-night.webp");
+}
+.theme-thumb--egypt-sandstorm {
+	--day: url("/themes/egypt-sandstorm/thumb-day.webp");
+	--night: url("/themes/egypt-sandstorm/thumb-night.webp");
+}
+
+/* The wall of sand is 1.8 views wide. The act moves it: on the page the whole
+ * layer, on the banner its picture, so only an eighth of it, set by a mask that
+ * stays where it is, ever goes over the name. The sand before the columns, on
+ * the canvas, hides as much again: a quarter together. */
+.living-stage--egypt-sandstorm .theme-layer--storm {
+	opacity: 0;
+	will-change: opacity, transform;
+}
+.theme-scene .living-stage--egypt-sandstorm .theme-layer--storm {
+	right: auto;
+	width: 180%;
+	transform: translate3d(-100%, 0, 0);
+}
+.theme-layers .living-stage--egypt-sandstorm .theme-layer.theme-layer--storm {
+	background-size: 180% 100%;
+	mask-image:
+		linear-gradient(to right, transparent 46%, #000 60%),
+		linear-gradient(to bottom, #000 22%, rgb(0 0 0 / 0.13) 58%);
+}
+/* Sand flies past from the left, in two sizes. The act makes it thicker in a
+ * gust and in the storm. */
+.living-stage--egypt-sandstorm > .theme-layer--snow {
+	--tile: 512px;
+	inset: 0 0 0 calc(-1 * var(--tile));
+	width: auto;
+	height: 100%;
+	opacity: 0.4;
+	animation: egypt-blow 0.95s linear infinite;
+	will-change: opacity, transform;
+}
+.living-stage--egypt-sandstorm > .theme-layer--snow-1 {
+	--tile: 760px;
+	animation-duration: 0.72s;
+}
+.living-stage--egypt-sandstorm .theme-layer--lamp-a {
+	will-change: opacity;
+}
+
+.flair-frame--theme-egypt-sandstorm::before,
+.flair-frame--theme-egypt-sandstorm::after,
+.flair-plate--theme-egypt-sandstorm::before,
+:is(
+	.theme-thumb--egypt-sandstorm,
+	.flair-banner--theme-egypt-sandstorm
+)::before,
+:is(
+	.theme-thumb--egypt-sandstorm,
+	.flair-banner--theme-egypt-sandstorm
+)::after {
+	content: "";
+}
+/* A thread of sand runs down the ring onto the heap in its corner. */
+.flair-frame--theme-egypt-sandstorm::before {
+	inset: 47% 3.6% auto auto;
+	width: 2.6%;
+	height: 24%;
+	background:
+		linear-gradient(
+			transparent 20%,
+			oklch(0.86 0.09 82) 45% 65%,
+			transparent 90%
+		)
+		0 0 / 100% 25%;
+	border-radius: 50%;
+	mask-image: linear-gradient(transparent, #000 30% 70%, transparent);
+	transform: rotate(9deg);
+}
+/* The sun goes over the back of the beetle. */
+.flair-frame--theme-egypt-sandstorm::after {
+	inset: 1.5% auto auto 44%;
+	width: 12%;
+	height: 15%;
+	background: radial-gradient(
+		closest-side,
+		oklch(0.98 0.05 190 / 0.85),
+		transparent
+	);
+	mix-blend-mode: screen;
+	opacity: 0;
+}
+/* The torches. */
+:is(
+	.theme-thumb--egypt-sandstorm,
+	.flair-banner--theme-egypt-sandstorm
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--egypt-sandstorm {
+	--glow: url("/themes/egypt-sandstorm/card-glow-day.webp");
+}
+.dark .theme-thumb--egypt-sandstorm {
+	--glow: url("/themes/egypt-sandstorm/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-egypt-sandstorm {
+	--glow: url("/themes/egypt-sandstorm/banner-lamp-a-day.webp");
+}
+.dark .flair-banner--theme-egypt-sandstorm {
+	--glow: url("/themes/egypt-sandstorm/banner-lamp-a-night.webp");
+}
+.flair-banner--theme-egypt-sandstorm::before {
+	inset: -4%;
+}
+/* One tile wider than its box: it goes on by a tile and starts again unseen. */
+:is(
+	.theme-thumb--egypt-sandstorm,
+	.flair-banner--theme-egypt-sandstorm
+)::after {
+	--tile: 256px;
+	position: absolute;
+	inset: 0 0 0 calc(-1 * var(--tile));
+	background:
+		url("/themes/egypt-sandstorm/snow-1.webp") 0 0 / var(--tile) var(--tile);
+	opacity: 0.5;
+}
+/* The name stands on the left of a plate: sand runs off its right end. */
+.flair-plate--theme-egypt-sandstorm::before {
+	--tile: 128px;
+	position: absolute;
+	inset: 0 0 0 60%;
+	background:
+		url("/themes/egypt-sandstorm/snow-0.webp") 0 0 / var(--tile) var(--tile);
+	opacity: 0.8;
+	mask-image: linear-gradient(to right, transparent, #000 60%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-egypt-sandstorm::before {
+		animation: egypt-trickle 0.7s linear infinite;
+	}
+	.flair-frame--theme-egypt-sandstorm::after {
+		animation: egypt-gleam 6.5s ease-in-out infinite;
+	}
+	.flair-plate--theme-egypt-sandstorm::before {
+		animation: egypt-drift 1.5s linear infinite;
+	}
+	:is(
+		.theme-thumb--egypt-sandstorm,
+		.flair-banner--theme-egypt-sandstorm
+	)::before {
+		animation: living-lights 2.8s ease-in-out infinite;
+	}
+	:is(
+		.theme-thumb--egypt-sandstorm,
+		.flair-banner--theme-egypt-sandstorm
+	)::after {
+		animation: egypt-blow 0.9s linear infinite;
+	}
+}
+@keyframes egypt-blow {
+	to {
+		transform: translate3d(var(--tile), 0, 0);
+	}
+}
+@keyframes egypt-drift {
+	to {
+		background-position-x: var(--tile);
+	}
+}
+@keyframes egypt-trickle {
+	to {
+		background-position-y: 33.333%;
+	}
+}
+@keyframes egypt-gleam {
+	0%,
+	58% {
+		opacity: 0;
+		transform: translate(-45%, 30%);
+	}
+	72% {
+		opacity: 1;
+	}
+	86%,
+	to {
+		opacity: 0;
+		transform: translate(45%, -10%);
+	}
+}
