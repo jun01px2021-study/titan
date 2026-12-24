@@ -15,6 +15,7 @@
 #include "../titan-players/look_pure.sp"
 #include "../titan-players/help_pure.sp"
 #include "../titan-players/help_text.sp"
+#include "players-pages.sp"
 #include "../titan-players/name_pure.sp"
 #include "../titan-players/idle_pure.sp"
 
@@ -39,6 +40,7 @@ public void OnPluginStart()
 	Tests_Run("Help_Mode", Test_HelpMode);
 	Tests_Run("Start here, every mode", Test_HelpStart);
 	Tests_Run("help pages, every mode", Test_HelpPages);
+	Pages_RunTests();
 	Tests_Run("AFK tag, 31 byte name", Test_AfkLongName);
 	Tests_Run("AFK tag, cut inside a character", Test_AfkSymbols);
 	Tests_Run("AFK tag, real rename while AFK", Test_AfkRename);

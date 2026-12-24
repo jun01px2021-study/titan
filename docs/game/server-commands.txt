@@ -17,6 +17,18 @@
 !today|!td|Open the today menu|Profile, settings and stats
 !help|!h, !helpmenu|Open the help menu|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
+!advent||Open today's door of the advent calendar.|Profile, settings and stats
+!santa|!secretsanta|Give a gift and get one: Secret Santa.|Profile, settings and stats
+!calendar|!cal|Open the calendar of events and announcements.|Profile, settings and stats
+!supply|!supplies|Open the Supply Store.|Profile, settings and stats
+!bank||Open the bank: gems, credits and withdrawals.|Profile, settings and stats
+!drops||See what players found on our servers.|Profile, settings and stats
+!dailies|!daily|Open your daily tasks and collect their gems.|Profile, settings and stats
+!worldmap||See where our players come from.|Profile, settings and stats
+!guild|!guilds|Open the guilds: find one or see yours.|Profile, settings and stats
+!workshop||Open the workshop: items made by players.|Profile, settings and stats
+!referral|!referrals|Invite friends to Titan with your own link.|Profile, settings and stats
+!pages||Open the list of website pages.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
 !chatprefix|!prefix|Cycle your chat prefix ("short" toggles short numbers)|Chat
@@ -78,13 +90,13 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !shop|!buy|Open the item shop|Shop and website
 !searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
 !cart|!shoppingcart|Open the website's Shopping Cart page (/cart) in the MOTD|Shop and website
-!card|!cards|Open the website's Trading Cards page (/cards) in the MOTD|Shop and website
+!card|!cards|Open the website's Trading Cards page (/inventory/cards) in the MOTD|Shop and website
 !collection|!collections|Open the website's Collection page (/collection) in the MOTD|Shop and website
-!luck|!lucky, !lot, !lottery|Open the website's Lottery page (/lottery) in the MOTD|Shop and website
+!luck|!lucky, !lot, !lottery|Open the website's Lottery page (/arcade/lottery) in the MOTD|Shop and website
 !gift|!gifts, !send, !transfer|Open the website's Gifts page (/gifts) in the MOTD|Shop and website
-!give|!giveaway, !giveaways|Open the website's Giveaways page (/giveaways) in the MOTD|Shop and website
+!give|!giveaway, !giveaways|Open the website's Giveaways page (/arcade/giveaways) in the MOTD|Shop and website
 !bm|!dm, !market, !ls, !listings|Open the website's Marketplace page (/market) in the MOTD|Shop and website
-!posts|!tradeposts|Open the website's Trade Posts page (/market/posts) in the MOTD|Shop and website
+!posts|!tradeposts|Open the website's Trade Posts page (/outpost?kind=titan) in the MOTD|Shop and website
 !prom|!promo, !promotion, !promotions|Open the website's Promotions page (/promotions) in the MOTD|Shop and website
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
 !light||Remove your glowing dust|Consumables

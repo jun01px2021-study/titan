@@ -35,13 +35,13 @@ void Web_Init()
 	{
 		return;
 	}
-	Web_Register("/cards", "Trading Cards", "sm_card,sm_cards");
+	Web_Register("/inventory/cards", "Trading Cards", "sm_card,sm_cards");
 	Web_Register("/collection", "Collection", "sm_collection,sm_collections");
-	Web_Register("/lottery", "Lottery", "sm_luck,sm_lucky,sm_lot,sm_lottery");
+	Web_Register("/arcade/lottery", "Lottery", "sm_luck,sm_lucky,sm_lot,sm_lottery");
 	Web_Register("/gifts", "Gifts", "sm_gift,sm_gifts,sm_send,sm_transfer");
-	Web_Register("/giveaways", "Giveaways", "sm_give,sm_giveaway,sm_giveaways");
+	Web_Register("/arcade/giveaways", "Giveaways", "sm_give,sm_giveaway,sm_giveaways");
 	Web_Register("/market", "Marketplace", "sm_bm,sm_dm,sm_market,sm_ls,sm_listings");
-	Web_Register("/market/posts", "Trade Posts", "sm_posts,sm_tradeposts");
+	Web_Register("/outpost?kind=titan", "Trade Posts", "sm_posts,sm_tradeposts");
 	Web_Register("/promotions", "Promotions", "sm_prom,sm_promo,sm_promotion,sm_promotions");
 }
 
@@ -56,7 +56,7 @@ public Action Command_Web(int client, int args)
 	WebCommand cmd;
 	if (s_WebCommands.GetArray(command, cmd, sizeof(cmd)))
 	{
-		if (StrEqual(cmd.path, "/lottery") || StrEqual(cmd.path, "/giveaways"))
+		if (StrContains(cmd.path, "/arcade/") == 0)
 		{
 			Action gate;
 			if (!TitanArcade_Command(client, gate))

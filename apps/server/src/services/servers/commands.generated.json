@@ -140,6 +140,78 @@
 	{
 		"alias": "",
 		"category": "Profile, settings and stats",
+		"command": "!advent",
+		"description": "Open today's door of the advent calendar."
+	},
+	{
+		"alias": "!secretsanta",
+		"category": "Profile, settings and stats",
+		"command": "!santa",
+		"description": "Give a gift and get one: Secret Santa."
+	},
+	{
+		"alias": "!cal",
+		"category": "Profile, settings and stats",
+		"command": "!calendar",
+		"description": "Open the calendar of events and announcements."
+	},
+	{
+		"alias": "!supplies",
+		"category": "Profile, settings and stats",
+		"command": "!supply",
+		"description": "Open the Supply Store."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!bank",
+		"description": "Open the bank: gems, credits and withdrawals."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!drops",
+		"description": "See what players found on our servers."
+	},
+	{
+		"alias": "!daily",
+		"category": "Profile, settings and stats",
+		"command": "!dailies",
+		"description": "Open your daily tasks and collect their gems."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!worldmap",
+		"description": "See where our players come from."
+	},
+	{
+		"alias": "!guilds",
+		"category": "Profile, settings and stats",
+		"command": "!guild",
+		"description": "Open the guilds: find one or see yours."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!workshop",
+		"description": "Open the workshop: items made by players."
+	},
+	{
+		"alias": "!referrals",
+		"category": "Profile, settings and stats",
+		"command": "!referral",
+		"description": "Invite friends to Titan with your own link."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!pages",
+		"description": "Open the list of website pages."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
 		"command": "!account",
 		"description": "See whether your account data (level, items, progress) loaded, and retry it"
 	},
@@ -609,7 +681,7 @@
 		"alias": "!cards",
 		"category": "Shop and website",
 		"command": "!card",
-		"description": "Open the website's Trading Cards page (/cards) in the MOTD"
+		"description": "Open the website's Trading Cards page (/inventory/cards) in the MOTD"
 	},
 	{
 		"alias": "!collections",
@@ -621,7 +693,7 @@
 		"alias": "!lucky, !lot, !lottery",
 		"category": "Shop and website",
 		"command": "!luck",
-		"description": "Open the website's Lottery page (/lottery) in the MOTD"
+		"description": "Open the website's Lottery page (/arcade/lottery) in the MOTD"
 	},
 	{
 		"alias": "!gifts, !send, !transfer",
@@ -633,7 +705,7 @@
 		"alias": "!giveaway, !giveaways",
 		"category": "Shop and website",
 		"command": "!give",
-		"description": "Open the website's Giveaways page (/giveaways) in the MOTD"
+		"description": "Open the website's Giveaways page (/arcade/giveaways) in the MOTD"
 	},
 	{
 		"alias": "!dm, !market, !ls, !listings",
@@ -645,7 +717,7 @@
 		"alias": "!tradeposts",
 		"category": "Shop and website",
 		"command": "!posts",
-		"description": "Open the website's Trade Posts page (/market/posts) in the MOTD"
+		"description": "Open the website's Trade Posts page (/outpost?kind=titan) in the MOTD"
 	},
 	{
 		"alias": "!promo, !promotion, !promotions",

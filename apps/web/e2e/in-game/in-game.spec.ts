@@ -41,6 +41,13 @@ const NAV_FILES = [
 	"nav-groups-site",
 ];
 const HREF = /href: "(\/[^"]*)"/g;
+/** The pages with a chat command or a row in the "Website pages" menu (#1852). */
+const SCRIPTING = join(WEB_DIR, "../../game/tf/addons/sourcemod/scripting");
+const GAME_TABLES: [string, RegExp][] = [
+	["titan-players/pages.sp", /\{ "[a-z_ ]*", "(\/[^"]*)", "/g],
+	["titan-server/links.sp", /\{ "(\/[^"]*)", "sm_/g],
+	["titan-store/web.sp", /Web_Register\("(\/[^"]*)", "/g],
+];
 const LINK = /link=(\S+)/;
 const PARAM = /:[A-Za-z0-9]+/g;
 const SOME_ID = "0".repeat(24);
@@ -92,13 +99,21 @@ const SIGN_IN = `
 	console.log("link=" + url);
 `;
 
-/** Every page of the site's own menus, as their files name them. */
+const gamePages = (): string[] =>
+	GAME_TABLES.flatMap(([file, row]) =>
+		[...readFileSync(join(SCRIPTING, file), "utf8").matchAll(row)].flatMap(
+			// The guides are another app, which does not run in this suite.
+			([, path]) => (path && !path.startsWith("/docs/") ? path : [])
+		)
+	);
+
+/** Every page of the site's own menus and of the game's, as their files name them. */
 function menuPages(): string[] {
 	const found = NAV_FILES.flatMap((name) => {
 		const file = join(WEB_DIR, "src", "config", `${name}.ts`);
 		return [...readFileSync(file, "utf8").matchAll(HREF)].map((m) => m[1]);
 	});
-	return [...new Set(found)]
+	return [...new Set([...found, ...gamePages()])]
 		.filter((href): href is string => !!href && !href.startsWith("/admin"))
 		.sort();
 }
@@ -186,6 +201,8 @@ test("the game's link signs the player in, as a player", async () => {
 test("every menu page loads in game", async () => {
 	test.setTimeout(20 * 60_000);
 	const queue = menuPages();
+	const fromGame = new Set(gamePages());
+	expect(fromGame.size).toBeGreaterThan(28);
 	expect(queue.length).toBeGreaterThan(80);
 	const wrong: string[] = [];
 	const limited: string[] = [];
@@ -210,6 +227,10 @@ test("every menu page loads in game", async () => {
 			}
 			if (text.includes(OLD_LINE) || BROKEN.test(text)) {
 				wrong.push(`${href}: shows an error box`);
+			}
+			const { pathname } = new URL(page.url());
+			if (fromGame.has(href) && pathname !== href.split("?")[0]) {
+				wrong.push(`${href}: goes on to ${pathname}`);
 			}
 			const asks = text.includes(LINE);
 			if (asks || refused.length > 0) {
@@ -242,12 +263,22 @@ test("screenshots at the size of the game's browser", async () => {
 	test.setTimeout(240_000);
 	const page = await newPage();
 	const pages = {
+		advent: "/advent",
+		bank: "/bank",
+		calendar: "/calendar",
 		contracts: "/contracts",
+		dailies: "/dailies",
+		drops: "/drops",
 		guilds: "/guilds",
 		inventory: "/inventory",
 		"needs-steam": "/settings/sessions",
+		referrals: "/referrals",
+		"secret-santa": "/secret-santa",
 		shop: "/shop",
+		supply: "/supply",
 		"titan-plus": "/plus",
+		workshop: "/workshop",
+		worldmap: "/worldmap",
 	};
 	for (const [name, href] of Object.entries(pages)) {
 		for (const [panel, size] of Object.entries(PANELS)) {

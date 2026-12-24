@@ -25,7 +25,7 @@ static LinkCommand g_Links[] =
 	{ "/servers", "sm_server", "Open the server list." },
 	{ "/support", "sm_sup sm_support", "Open support." },
 	{ "/", "sm_web sm_website", "Open the website." },
-	{ "/exchange/keys", "sm_key sm_keys", "Key exchange." },
+	{ "/bank", "sm_key sm_keys", "Key exchange." },
 	{ "/docs/servers/game-modes", "sm_slpacks", "Slender Fortress boss packs." }
 };
 

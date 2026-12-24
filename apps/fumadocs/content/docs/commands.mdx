@@ -130,7 +130,7 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 199 commands, 494 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 211 commands, 512 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -155,6 +155,18 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!today` | `!td` | Open the today menu |
 | `!help` | `!h`, `!helpmenu` | Open the help menu |
 | `!exchange` | `!ex`, `!exc`, `!free`, `!freehat`, `!freehats`, `!freeitem`, `!freeitems`, `!freeunu`, `!freeunusual`, `!freeunusuals`, `!ge`, `!gem`, `!gems`, `!gemsexchange`, `!givemeall` | Gems and exchange information |
+| `!advent` |  | Open today's door of the advent calendar. |
+| `!santa` | `!secretsanta` | Give a gift and get one: Secret Santa. |
+| `!calendar` | `!cal` | Open the calendar of events and announcements. |
+| `!supply` | `!supplies` | Open the Supply Store. |
+| `!bank` |  | Open the bank: gems, credits and withdrawals. |
+| `!drops` |  | See what players found on our servers. |
+| `!dailies` | `!daily` | Open your daily tasks and collect their gems. |
+| `!worldmap` |  | See where our players come from. |
+| `!guild` | `!guilds` | Open the guilds: find one or see yours. |
+| `!workshop` |  | Open the workshop: items made by players. |
+| `!referral` | `!referrals` | Invite friends to Titan with your own link. |
+| `!pages` |  | Open the list of website pages. |
 | `!account` |  | See whether your account data (level, items, progress) loaded, and retry it |
 
 ### Chat
@@ -241,13 +253,13 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!shop` | `!buy` | Open the item shop |
 | `!searchshop <text>` | `!ss`, `!searchsh` | Search the item shop: sm_ss \<text\> |
 | `!cart` | `!shoppingcart` | Open the website's Shopping Cart page (/cart) in the MOTD |
-| `!card` | `!cards` | Open the website's Trading Cards page (/cards) in the MOTD |
+| `!card` | `!cards` | Open the website's Trading Cards page (/inventory/cards) in the MOTD |
 | `!collection` | `!collections` | Open the website's Collection page (/collection) in the MOTD |
-| `!luck` | `!lucky`, `!lot`, `!lottery` | Open the website's Lottery page (/lottery) in the MOTD |
+| `!luck` | `!lucky`, `!lot`, `!lottery` | Open the website's Lottery page (/arcade/lottery) in the MOTD |
 | `!gift` | `!gifts`, `!send`, `!transfer` | Open the website's Gifts page (/gifts) in the MOTD |
-| `!give` | `!giveaway`, `!giveaways` | Open the website's Giveaways page (/giveaways) in the MOTD |
+| `!give` | `!giveaway`, `!giveaways` | Open the website's Giveaways page (/arcade/giveaways) in the MOTD |
 | `!bm` | `!dm`, `!market`, `!ls`, `!listings` | Open the website's Marketplace page (/market) in the MOTD |
-| `!posts` | `!tradeposts` | Open the website's Trade Posts page (/market/posts) in the MOTD |
+| `!posts` | `!tradeposts` | Open the website's Trade Posts page (/outpost?kind=titan) in the MOTD |
 | `!prom` | `!promo`, `!promotion`, `!promotions` | Open the website's Promotions page (/promotions) in the MOTD |
 
 ### Consumables
@@ -257,12 +269,6 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!consumable [1-8]` | `!c`, `!con`, `!cons`, `!consum`, `!consume` | Use a consumable: sm_c [1-8] |
 | `!light` |  | Remove your glowing dust |
 
-### Cheat codes
-
-| Command | Aliases | Description |
-| --- | --- | --- |
-| `!cheats` |  | List your active cheat codes and the server's shared cheat code |
-
 ### Your contracts (pool)
 
 | Command | Aliases | Description |
@@ -270,24 +276,6 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!rq <message>` |  | Report the contract chosen in the !mycontracts menu: !rq \<message\> |
 | `!cqr` |  | Cancel a contract report. |
 | `!mycontracts` | `!q`, `!quest`, `!quests` | Open your daily contracts. |
-
-### Battle pass
-
-| Command | Aliases | Description |
-| --- | --- | --- |
-| `!battlepass` | `!battlepasses` | Show your battle pass. |
-
-### Challenges
-
-| Command | Aliases | Description |
-| --- | --- | --- |
-| `!challenges` | `!cha`, `!challenge` | Open your campaign contracts. |
-
-### Contracts
-
-| Command | Aliases | Description |
-| --- | --- | --- |
-| `!contracker` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu. |
 
 ### In-game casino
 
@@ -412,12 +400,6 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!hint` |  | Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints) |
 | `!mvmc` | `!machallenges` | This map's bonus goals and how far the team is |
 
-### Dodgeball
-
-| Command | Aliases | Description |
-| --- | --- | --- |
-| `!dtop` |  | Dodgeball top players |
-
 ### Seasonal events
 
 | Command | Aliases | Description |
@@ -425,12 +407,6 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!snow` | `!hidesnow`, `!togglesnow`, `!fog`, `!hidefog`, `!togglefog` | Toggle snow and fog |
 | `!adminmenu` |  | Admin menu |
 | `!kickadmins` |  | Kick every admin |
-
-### Titan Farm
-
-| Command | Aliases | Description |
-| --- | --- | --- |
-| `!farm` |  | Open your Titan Farm: water, harvest and plant |
 
 ### Maps
 
@@ -447,28 +423,19 @@ Every command the titan.tf server plugins register for players: 199 commands, 49
 | `!dropweapon` |  | Drop the robot or Legend weapon in your hands and get your own weapon back |
 | `!raids` |  | List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect |
 
-### Say sounds
+### Other features
 
 | Command | Aliases | Description |
 | --- | --- | --- |
+| `!cheats` |  | List your active cheat codes and the server's shared cheat code |
+| `!battlepass` | `!battlepasses` | Show your battle pass. |
+| `!challenges` | `!cha`, `!challenge` | Open your campaign contracts. |
+| `!contracker` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu. |
+| `!dtop` |  | Dodgeball top players |
+| `!farm` |  | Open your Titan Farm: water, harvest and plant |
 | `!sounds` | `!sound_menu`, `!sound_list` | Open the list of say sounds. |
-
-### titan-robotweapons
-
-| Command | Aliases | Description |
-| --- | --- | --- |
 | `!dropweapon` |  | Drop the robot or Legend weapon in your hands and get your own weapon back |
-
-### TF2 loadouts
-
-| Command | Aliases | Description |
-| --- | --- | --- |
 | `!tf2loadout` | `!tf2loadouts` | Pick your TF2 loadout from titan.tf for the class you play |
-
-### Farm market
-
-| Command | Aliases | Description |
-| --- | --- | --- |
 | `!farmmarket` |  | Hire a player as a target, or stand as one, for gems by the minute (Idle server) |
 
 {/* generated:commands:end */}

@@ -37,6 +37,7 @@ import {
 } from "./commands-site";
 import { devPages } from "./docs-gen-dev-commands";
 import { idPages } from "./docs-gen-ids";
+import { resolveNames } from "./docs-gen-names";
 import { nativePages } from "./docs-gen-natives";
 import { liveOnlyCommands } from "./live-commands";
 import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
@@ -182,52 +183,9 @@ export function literal(arg: string | undefined): string | null {
 		.join("");
 }
 
-const literalsOf = (block: string) =>
+/** Every string literal of a block, unescaped. */
+export const literalsOf = (block: string) =>
 	[...block.matchAll(LITERAL_RE)].map((m) => unescapeLiteral(m[1] ?? ""));
-
-/** Top-level `{ … }` groups of an initializer body (without the outer braces). */
-function braceGroups(body: string): string[] {
-	const groups: string[] = [];
-	let depth = 0;
-	let start = -1;
-	let i = 0;
-	while (i < body.length) {
-		const c = body[i];
-		if (c === '"') {
-			let j = i + 1;
-			while (j < body.length && body[j] !== '"') {
-				j += body[j] === "\\" ? 2 : 1;
-			}
-			i = j + 1;
-			continue;
-		}
-		if (c === "{") {
-			if (depth === 0) {
-				start = i + 1;
-			}
-			depth += 1;
-		} else if (c === "}") {
-			depth -= 1;
-			if (depth === 0) {
-				groups.push(body.slice(start, i));
-			}
-		}
-		i += 1;
-	}
-	return groups;
-}
-
-/** Initializer body of `ident[]…[] = { … }` declared in the file. */
-function arrayInitializer(code: string, ident: string): string | null {
-	const decl = new RegExp(`\\b${ident}\\s*(?:\\[[^\\]]*\\]\\s*)+=\\s*\\{`, "u");
-	const m = decl.exec(code);
-	if (!m) {
-		return null;
-	}
-	const open = m.index + m[0].length;
-	const { args, end } = readArgs(code, open);
-	return args.length > 0 ? code.slice(open, end - 1) : null;
-}
 
 const lineOf = (code: string, index: number) =>
 	code.slice(0, index).split("\n").length;
@@ -281,79 +239,7 @@ function adminFlags(expr: string, where: string): string {
 	return letters.join("");
 }
 
-interface Registration {
-	help: string;
-	names: string[];
-	/** Distinguishes commands that share a callback and help text. */
-	subkey: string;
-}
-
 const REG_RE = /\b(?<fn>RegConsoleCmd|RegAdminCmd)\s*\(/gu;
-const INDEXED_RE =
-	/^(?<name>\w+)\s*\[\s*\w+\s*\](?<zeroSubscript>\s*\[\s*0\s*\])?$/u;
-const WEB_REGISTER_RE = /\bWeb_Register\s*\(/gu;
-
-/**
- * Names behind a non-literal first argument. Handles `arr[i]` / `arr[i][0]`
- * over a string-array initializer of the same file, and the two table-driven
- * registrations (titan-server/links.sp, titan-store/web.sp).
- */
-function resolveNames(
-	file: SourceFile,
-	nameArg: string,
-	helpArg: string | undefined,
-	where: string
-): Registration[] {
-	const name = literal(nameArg);
-	if (name !== null) {
-		return [{ help: literal(helpArg) ?? "", names: [name], subkey: "" }];
-	}
-	const m = INDEXED_RE.exec(nameArg);
-	if (m?.[1] === "names" && file.rel === "titan-server/links.sp") {
-		const body = arrayInitializer(file.code, "g_Links");
-		return braceGroups(body ?? "").map((group) => {
-			const [, commands = "", help = ""] = literalsOf(group);
-			return { help, names: commands.split(" ").filter(Boolean), subkey: help };
-		});
-	}
-	if (m?.[1] === "names" && file.rel === "titan-store/web.sp") {
-		const regs: Registration[] = [];
-		for (const call of file.code.matchAll(WEB_REGISTER_RE)) {
-			const { args } = readArgs(file.code, (call.index ?? 0) + call[0].length);
-			const [path, title, commands] = args.map(literal);
-			if (path && title && commands) {
-				regs.push({
-					help: `Open the website's ${title} page (${path}) in the MOTD`,
-					names: commands.split(",").filter(Boolean),
-					subkey: path,
-				});
-			}
-		}
-		return regs;
-	}
-	if (m?.[1]) {
-		const body = arrayInitializer(file.code, m[1]);
-		if (body !== null) {
-			const help = literal(helpArg) ?? "";
-			if (m[2]) {
-				// `arr[i][0]`: one command per row, the row's second string names it.
-				return braceGroups(body).map((group) => {
-					const [cmd = "", label = ""] = literalsOf(group);
-					return {
-						help: label ? `${help}: ${label}` : help,
-						names: [cmd],
-						subkey: label,
-					};
-				});
-			}
-			return [{ help, names: literalsOf(body), subkey: "" }];
-		}
-	}
-	throw new Error(
-		`${where}: cannot resolve the command name "${nameArg}" (teach scripts/game/docs-gen.ts this pattern)`
-	);
-}
-
 const CALLBACK_PREFIX_RE = /^Command_/u;
 const SM_PREFIX_RE = /^sm_/u;
 
@@ -557,7 +443,14 @@ export function renderPlayerCommands(commands: Command[]): string {
 		`Every command the titan.tf server plugins register for players: ${player.length} commands, ${player.reduce((n, c) => n + c.names.length, 0)} names including aliases, grouped by feature. A \`!name\` command also works as \`/name\` (silent) or \`sm_name\` in the console; names without \`!\` are console commands. \`<argument>\` is required, \`[argument]\` optional.`,
 		"",
 	];
-	for (const [title, rows] of Map.groupBy(player, (c) => sectionOf(c.plugin))) {
+	// A feature with one command gets no table of its own.
+	const sections = [...Map.groupBy(player, (c) => sectionOf(c.plugin))];
+	const single = sections.filter(([, rows]) => rows.length === 1);
+	const shown: [string, Command[]][] = [
+		...sections.filter(([, rows]) => rows.length > 1),
+		["Other features", single.flatMap(([, rows]) => rows)],
+	];
+	for (const [title, rows] of shown.filter(([, r]) => r.length > 0)) {
 		lines.push(`### ${title}`, "");
 		lines.push("| Command | Aliases | Description |", "| --- | --- | --- |");
 		for (const c of rows) {

@@ -87,6 +87,8 @@
 #include "titan-players/help_guide.sp"
 #include "titan-players/help_actions.sp"
 #include "titan-players/help.sp"
+#include "titan-players/pages_pure.sp"
+#include "titan-players/pages.sp"
 #include "titan-players/ads.sp"
 #include "titan-players/plus.sp"
 #include "titan-players/connect.sp"
@@ -133,6 +135,7 @@ public void OnPluginStart()
 	Today_Init();
 	Help_Init();
 	HelpGuide_Init();
+	Pages_Init();
 	Ads_Init();
 	Connect_Init();
 	Plus_Init();

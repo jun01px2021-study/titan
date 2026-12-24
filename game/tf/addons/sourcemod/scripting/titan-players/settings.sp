@@ -47,6 +47,7 @@ public Action Command_Settings(int client, int args)
 		menu.AddItem(info, g_TitanSettingSections[page].title);
 	}
 	menu.AddItem("web", "Web");
+	menu.AddItem("pages", "Website pages");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 	return Plugin_Handled;
@@ -73,6 +74,10 @@ public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
 			{
 				Motd_OpenSite(client, "/settings");
 				Command_Settings(client, 0);
+			}
+			else if (StrEqual(info, "pages"))
+			{
+				Pages_Show(client);
 			}
 			else
 			{

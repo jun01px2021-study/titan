@@ -253,6 +253,7 @@ static void Today_Render(int client, JSONObject feed)
 	}
 
 	menu.AddItem("help", "Help");
+	menu.AddItem("pages", "Website pages");
 
 	// Contracts pool (formerly quests; quests-law snapshot: nextDropAt, items)
 	int nextDrop;
@@ -370,6 +371,7 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 				Today_Show(client);
 			}
 			else if (StrEqual(info, "help")) Help_Show(client);
+			else if (StrEqual(info, "pages")) Pages_Show(client);
 			else if (StrEqual(info, "quests")) FakeClientCommand(client, "sm_quests");
 			else if (StrEqual(info, "challenges")) FakeClientCommand(client, "sm_challenges");
 			else if (StrEqual(info, "contracts")) FakeClientCommand(client, "sm_contracts");
