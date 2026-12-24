@@ -122,6 +122,9 @@ for (const { size, theme } of VIEWS) {
 		await press(mine);
 		await expect(title).toBeVisible();
 		await expect(inspect.getByText("You wrapped this.")).toBeVisible();
+		await expect(
+			inspect.getByRole("button", { name: "Send gift" })
+		).toBeInViewport({ ratio: 1 });
 		await look(page, info, `2-reloaded-${at}`);
 
 		// "Show in inventory": the presents only, with this one marked.

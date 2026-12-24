@@ -137,7 +137,11 @@ function PresentActions({
 }) {
 	const opening = present.phase === "opening";
 	return (
-		<div className="flex flex-wrap gap-2">
+		// On a phone the sheet scrolls, and the next steps stay in view.
+		<div
+			className="flex flex-wrap gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:bg-popover max-md:px-4 max-md:pt-2 max-md:pb-4"
+			data-drawer-footer=""
+		>
 			{self ? (
 				<>
 					<SendPresent id={id} onDone={onDone} />
