@@ -15,6 +15,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
+import { heldElements, takeSnapshot } from "./web-memory-held.mjs";
 import { countWork, lookAtPage } from "./web-memory-page.mjs";
 
 const SITE = process.env.MEMORY_SITE || "https://titan.tf";
@@ -303,6 +304,11 @@ if (plan === "changes") {
 	say(
 		`\nScripts after round 1 to the last round: ${grown.toFixed(1)} MB; nodes ${seen.at(-1).nodes - seen[1].nodes}; listeners ${seen.at(-1).listeners - seen[1].listeners}.`
 	);
+	const held = heldElements(await takeSnapshot(tab.cdp));
+	say(`\nParts of pages that are gone, still held: ${held.total}`);
+	for (const { names, size, way } of held.groups) {
+		say(`- ${size} (${names.join(", ")}): \`${way.replaceAll("`", "'")}\``);
+	}
 	if (maxGrowth > 0 && grown > maxGrowth) {
 		failed += 1;
 		console.error(`grew ${grown.toFixed(1)} MB, more than ${maxGrowth} MB`);
