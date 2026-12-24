@@ -1,10 +1,10 @@
 // Pure rules for the trade offer the bot sends for an order (unit-tested in
 // bot-offer-view.test.ts). Without one the player sends the items with the
 // order code. An open order can switch between the two.
-import type { BotBackpack } from "@hype/contracts/bot-exchange";
+import type { BotBackpack, BotOffersOff } from "@hype/contracts/bot-exchange";
 import type { BotItem } from "@hype/contracts/bot-exchange-limits";
 
-import type { KeyOrder } from "../types";
+import type { KeyOrder, TradebotConfig } from "../types";
 import { itemsLabel, ORDER_STEPS, orderGives, steamItemsLabel } from "./view";
 
 export interface OfferView {
@@ -20,6 +20,43 @@ export interface OfferView {
 
 /** Switches an open order from the code to the bot. */
 export const LET_BOT_SEND = "Let the bot send an offer";
+
+/** What the page knows of the bot's offers. */
+type OfferConfig = Pick<
+	TradebotConfig,
+	"botOffersOff" | "botOnline" | "botSendsOffers" | "mode"
+>;
+
+/** Why the bot can't send an offer now; null = it can. */
+export const whyNoOffer = (
+	config: OfferConfig | undefined
+): BotOffersOff | null =>
+	config?.botSendsOffers ? null : (config?.botOffersOff ?? "off");
+
+/** Said under the bot's choice when it can't be picked. */
+export const NO_OFFER_TEXT: Record<BotOffersOff, string> = {
+	busy: "The bot is busy with another trade. Try again in a few minutes, or send it yourself now.",
+	off: "The bot doesn't send offers at the moment. You can still send it yourself.",
+	offline: "The bot is offline, so it can't send offers right now.",
+};
+
+/** The offer of these is still under way and takes one of the bot's places. */
+const HOLDS_PLACE = new Set(["wanted", "sending", "sent", "cancelling"]);
+
+/** Whether it can for this order, whose own offer never makes the bot "busy". */
+export function sendsFor(
+	order: KeyOrder,
+	config: OfferConfig | undefined
+): boolean {
+	if (!(config?.mode === "bot" && config.botOnline)) {
+		return false;
+	}
+	const why = whyNoOffer(config);
+	return (
+		why === null ||
+		(why === "busy" && HOLDS_PLACE.has(order.botOffer?.state ?? ""))
+	);
+}
 
 /** Reasons after which the saved trade link may be the wrong one. */
 const LINK_REASONS = new Set(["NO_TRADE_LINK", "SEND_FAILED"]);
@@ -53,7 +90,7 @@ export function offerView(
 				...view,
 				description: sends
 					? `The bot makes a Steam trade offer for ${items}. This takes a moment.`
-					: "The bot is offline. It sends your trade offer as soon as it is back.",
+					: "The bot can't send offers right now. Wait until it can, or send the items yourself.",
 				title: "Sending your trade offer",
 			};
 		case "sent":

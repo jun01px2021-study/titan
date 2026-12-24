@@ -13,9 +13,11 @@ import type {
 	PaidOrder,
 	SentOfferClaim,
 } from "./order-offer-backend";
-import { asksForOrder, isOurs } from "./order-offer-rules";
+import { asksForOrder, isAccepted, isOurs } from "./order-offer-rules";
 import type { AlertFn } from "./processor";
 import type { OrderOfferSteam, SentOrderOffer } from "./steam-order-offers";
+import { FAILED_STATES } from "./trade-wait";
+import { extractOrderCodes } from "./validator";
 
 export interface OrderOfferSenderOptions {
 	alert: AlertFn;
@@ -39,7 +41,7 @@ export class OrderOfferLedger {
 	private readonly log: Logger;
 	private readonly steam: OrderOfferSteam;
 	private readonly backend: OrderOfferBackend;
-	/** Offers for orders that Steam showed to give nothing. */
+	/** Offers that give nothing and whose number the backend has, or is told next. */
 	readonly known = new Set<string>();
 	/** Offer id → order, while the backend has not answered for it. */
 	readonly unrecorded = new Map<string, OrderOfferOrder>();
@@ -123,7 +125,6 @@ export class OrderOfferLedger {
 				return false;
 			}
 			if (this.isOpen(offer)) {
-				this.known.add(offerId);
 				return true;
 			}
 			await running(); // it may be the offer that is being sent right now
@@ -133,19 +134,86 @@ export class OrderOfferLedger {
 			const orderId = await this.withRetry(() =>
 				this.backend.orderOfferKnown(offerId)
 			);
-			// Sent right before a crash, so never recorded: the text says which order.
-			if (orderId === null) {
-				await this.withRetry(() => this.refresh());
-			}
-			const ours = orderId !== null || this.isOpen(offer);
-			if (ours) {
+			if (orderId !== null) {
 				this.known.add(offerId);
+				return true;
 			}
-			return ours;
+			// Sent right before a crash, so never recorded: the text says which order.
+			await this.withRetry(() => this.refresh());
+			return this.isOpen(offer) || (await this.adoptLate(offer));
 		} catch (error) {
 			this.log.error({ err: error, offerId }, "sent offer not verified");
 			return false;
 		}
+	}
+
+	/**
+	 * An offer the bot had given up on: Steam did not answer the send and showed
+	 * the offer later. The code in its text says which order of this player it is
+	 * for. With the number written down it is an offer like any other: the next
+	 * look pays the order with it, keeps it or takes it back. false = not ours;
+	 * throws when the backend does not answer.
+	 */
+	async adoptLate(offer: SentOrderOffer): Promise<boolean> {
+		const [code, ...more] = extractOrderCodes(offer.message);
+		if (offer.itemsToGive.length > 0 || !code || more.length > 0) {
+			return false;
+		}
+		const { id: tradeOfferId, partner } = offer;
+		try {
+			const orderId = await this.withRetry(() =>
+				this.backend.orderOfferMatch({ code, partner })
+			);
+			if (orderId === null) {
+				return false;
+			}
+			const ref = { orderId, tradeOfferId };
+			const keep = await this.withRetry(() => this.backend.orderOfferSent(ref));
+			this.known.add(tradeOfferId);
+			audit(this.log, "order_offer.found_late", ref);
+			if (!keep) {
+				await this.settleLate(offer, orderId);
+			}
+			return true;
+		} catch (error) {
+			if (isRetryable(error)) {
+				throw error;
+			}
+			// The bot never had this order, or the number is another order's.
+			this.log.warn({ err: error, tradeOfferId }, "late offer refused");
+			return false;
+		}
+	}
+
+	/** Its order goes on with another offer, or is over. Never throws. */
+	private async settleLate(
+		offer: SentOrderOffer,
+		orderId: string
+	): Promise<void> {
+		const ref = { orderId, tradeOfferId: offer.id };
+		if (FAILED_STATES.has(offer.state)) {
+			return;
+		}
+		try {
+			if (!isAccepted(offer.state)) {
+				await this.steam.cancelSentOffer(offer.id);
+				return;
+			}
+			const open = await this.withRetry(() => this.refresh());
+			if (open.some((o) => o.orderId === orderId)) {
+				return; // the next look asks what this payment is for
+			}
+			const result = await this.withRetry(() =>
+				this.backend.orderOfferAccepted(ref)
+			);
+			if (result === "claimed" || result === "released") {
+				return; // paid as an accepted order, or undone by Steam
+			}
+		} catch (error) {
+			// Accepted in the same moment, still open, or no answer.
+			this.log.error({ err: error, ...ref }, "late offer not settled");
+		}
+		this.alarm("order_offer.extra_payment", ref);
 	}
 
 	/**
@@ -230,6 +298,10 @@ export class OrderOfferLedger {
 				...(tradeOfferId ? { tradeOfferId } : {}),
 			})
 		);
+		if (!tradeOfferId) {
+			// Given up: one that shows up later must be written down first.
+			this.opened = this.opened.filter((o) => o.orderId !== orderId);
+		}
 		audit(this.log, "order_offer.released", { orderId, reason, tradeOfferId });
 	}
 }

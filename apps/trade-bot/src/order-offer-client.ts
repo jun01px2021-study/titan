@@ -1,5 +1,5 @@
-// The backend's side of the offers for orders: /api/tradebot/bot/order-offers/*,
-// over the signed requests of ./backend.
+// The backend's side of the offers for orders: /api/tradebot/bot/order-offers/*
+// and the look-up of an order by its code, over the signed requests of ./backend.
 import type {
 	OpenOrderOffer,
 	OrderOfferBackend,
@@ -37,6 +37,19 @@ export class OrderOfferClient implements OrderOfferBackend {
 			`/order-offers/known/${encodeURIComponent(tradeOfferId)}`
 		);
 		return res.orderId;
+	}
+
+	async orderOfferMatch({
+		code,
+		partner,
+	}: Parameters<OrderOfferBackend["orderOfferMatch"]>[0]): Promise<
+		string | null
+	> {
+		const qs = new URLSearchParams({ code, partner }).toString();
+		const res = await this.request<
+			{ ok: true; order: { id: string } } | { ok: false; orderId?: string }
+		>("GET", `/orders/match?${qs}`);
+		return res.ok ? res.order.id : (res.orderId ?? null);
 	}
 
 	async claimOrderOffer(): Promise<OrderOfferJob | null> {

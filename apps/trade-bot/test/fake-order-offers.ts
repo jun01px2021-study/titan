@@ -123,6 +123,17 @@ export class FakeOrderBackend implements OrderOfferBackend {
 		);
 	}
 
+	async orderOfferMatch(input: {
+		code: string;
+		partner: string;
+	}): Promise<string | null> {
+		await this.call("match");
+		const row = this.rows.find(
+			(r) => r.steamId === input.partner && r.message.includes(input.code)
+		);
+		return row?.orderId ?? null;
+	}
+
 	async orderOfferSent(input: {
 		orderId: string;
 		tradeOfferId: string;

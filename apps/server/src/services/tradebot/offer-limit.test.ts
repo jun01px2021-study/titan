@@ -7,6 +7,7 @@ import {
 	mongoose,
 	ProfileModel,
 	StockModel,
+	TradeBotHeartbeatModel,
 } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
 import {
@@ -15,8 +16,12 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { claimOrder } from "./bot-orders";
-import { botStatus } from "./bot-status";
-import { type TradebotConfig, tradebotConfigFromEnv } from "./config";
+import { botStatus, recordHeartbeat } from "./bot-status";
+import {
+	publicConfig,
+	type TradebotConfig,
+	tradebotConfigFromEnv,
+} from "./config";
 import { fulfilOrder } from "./fulfil";
 import {
 	claimOrderOffer,
@@ -162,6 +167,39 @@ test("while one is open, the next order uses the code; then the bot sends again"
 	expect((await botStatus(one)).sendsOffers).toBe(true);
 	await requestBotOffer(second.userId, second.orderId, one);
 	expect((await claimOrderOffer(one))?.orderId).toBe(second.orderId);
+});
+
+test("the page is told why the bot sends no offer", async () => {
+	const why = async (config: TradebotConfig, orderId?: string) =>
+		(await botStatus(config, new Date(), orderId)).offersOff;
+	expect(await why(one)).toBeNull();
+	expect(await why(off)).toBe("off");
+
+	const waiting = await sent("7401");
+	expect(await why(one)).toBe("busy");
+	expect(await why(one, waiting.orderId)).toBeNull();
+
+	const checked = { ...one, heartbeatMaxAgeMs: 60_000 };
+	const beat = { healthy: true, instanceId: "why", orderOffers: true };
+	await recordHeartbeat({ ...beat, paused: true });
+	expect(await why(checked)).toBe("offline");
+	await recordHeartbeat({ ...beat, orderOffers: false, paused: false });
+	expect(await why(checked)).toBe("off");
+	await TradeBotHeartbeatModel.deleteMany({});
+
+	expect(publicConfig(one, true, "busy")).toMatchObject({
+		botOffersOff: "busy",
+		botSendsOffers: false,
+	});
+	expect(publicConfig(one, true, null)).toMatchObject({
+		botOffersOff: null,
+		botSendsOffers: true,
+	});
+	// The site's switch wins, whatever the bot says.
+	expect(publicConfig(off, true, null)).toMatchObject({
+		botOffersOff: "off",
+		botSendsOffers: false,
+	});
 });
 
 test("two orders placed in the same second: only one offer leaves", async () => {

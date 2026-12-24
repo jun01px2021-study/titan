@@ -344,10 +344,19 @@ export function adminFulfil(
 	);
 }
 
+/** The player accepted the offer the bot sent, and Steam has not settled it. */
+const waitsForBotOffer = (order: OrderLean): boolean =>
+	order.status === "accepted" &&
+	Boolean(
+		order.tradeOfferId && order.botOffer?.offerIds?.includes(order.tradeOfferId)
+	);
+
 /**
  * Close an order whose items never arrived (stuck accepted, held, pending):
  * frees the user's open-order slot. A still-active offer is then declined by
- * the bot (its offer record becomes "released").
+ * the bot (its offer record becomes "released"). Refused while the player has
+ * accepted the bot's own offer: closed, the bot would no longer look at that
+ * trade, and items that arrive later would pay nothing.
  */
 export async function adminFailOrder(
 	orderId: string,
@@ -357,6 +366,16 @@ export async function adminFailOrder(
 	now = new Date()
 ): Promise<SerializedKeyOrder> {
 	const order = await withTransaction(async (session) => {
+		const current = await KeyPaymentOrderModel.findById(orderId, null, {
+			session,
+		}).lean<OrderLean>();
+		if (current && waitsForBotOffer(current)) {
+			throw new TradebotError(
+				409,
+				"BOT_OFFER_ACCEPTED",
+				"The player accepted the bot's trade offer for this order, so it cannot be closed yet. The bot pays it when Steam completes the trade, or opens it again when the trade fails."
+			);
+		}
 		const updated = await KeyPaymentOrderModel.findOneAndUpdate(
 			{ _id: orderId, status: { $in: ["pending", "accepted", "held"] } },
 			{

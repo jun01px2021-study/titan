@@ -69,10 +69,10 @@ stays open.
 - **Cancelled, expired or paid the other way**: the bot takes its offer back. An
   offer accepted in that moment still pays the order, up to a day after the
   order ran out. Later it is a staff case (`PAID_LATE`).
-- Every 10 minutes the bot looks for accepted offers that no order knows and
-  tells staff (`order_offer.unknown_accepted`): items came in and pay nothing.
-- An offer sent from the account that gives nothing **and** belongs to an order
-  is ours. Any other one is still a compromise signal (see the runbook).
+- **Shown later than that**: the code in its text finds the order. Accepted, it
+  pays (looked for every 10 minutes), or `order_offer.unknown_accepted` if no
+  order fits; open, it is kept or taken back. A sent offer that gives an item,
+  fits no order or cannot be checked is a compromise signal (see the runbook).
 
 ## Withdrawals
 
@@ -412,7 +412,7 @@ instead of flapping.
   **Complete** in the bot's Steam trade history but fulfilment was rejected,
   use **Manual fulfil** (requires a note; it records the bot's claimed offer
   id, never a different one). If the keys never arrived, **Close** the order
-  (marks it failed, frees the user's order slot, no Titan+).
+  (failed, slot free, no Titan+); refused while the bot's own offer is accepted.
 - **Chargebacks / reversed trades**: Steam rollbacks of a fulfilled trade are
   detected by the daily verification and reversed automatically
   (`payment.reversed`). For anything else, "Flag refund" on the payment: it
@@ -452,9 +452,9 @@ instead of flapping.
   changing the password alone leaves them valid; change the password; sweep
   remaining items from a trusted device; rotate `BOT_API_TOKEN` /
   `BOT_HMAC_SECRET`; run `bun run login`; review `key_trade_offers` and
-  `/admin/commerce/key-payments`. A bot that sees an offer *sent* from its
-  account (it sends none but its own withdrawals and offers for orders) cancels it, alerts `security.sent_offer` and
-  stops.
+  `/admin/commerce/key-payments`. A bot that sees a *sent* offer that is not its own cancels
+  it, alerts `security.sent_offer` and stops, also when its check got no answer. So look on Steam
+  first: one that gives nothing and has that player's order code can be its own; if unsure, do it all.
 
 ## Security notes
 

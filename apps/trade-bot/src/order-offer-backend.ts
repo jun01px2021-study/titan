@@ -62,6 +62,11 @@ export interface OrderOfferBackend {
 	orderOfferAccepted: (input: OfferRef) => Promise<SentOfferClaim>;
 	/** The order this offer was sent for, or null. */
 	orderOfferKnown: (tradeOfferId: string) => Promise<string | null>;
+	/** The order with this code when it is this player's, also a closed one; or null. */
+	orderOfferMatch: (input: {
+		code: string;
+		partner: string;
+	}) => Promise<string | null>;
 	/** Still wanted? Asked right before the send; `claimedAt` starts again here. */
 	orderOfferReady: (orderId: string) => Promise<boolean>;
 	/** The offer is on Steam. false = the order has another one: take it back. */

@@ -9,6 +9,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 
+import { sendsFor } from "@/components/tradebot/panel/bot-offer-view";
 import { DonateCard } from "@/components/tradebot/panel/donate-card";
 import { OrderCard } from "@/components/tradebot/panel/order-card";
 import { TradeHoldNotice } from "@/components/tradebot/panel/trade-hold";
@@ -33,7 +34,7 @@ function OpenTrade({ swap: { setPair, trades } }: { swap: Swap }) {
 			{shown ? (
 				<OrderCard
 					asking={bot.askOffer.isPending}
-					botSendsOffers={Boolean(online && config?.botSendsOffers)}
+					botSendsOffers={sendsFor(shown, config)}
 					cancelling={bot.cancel.isPending}
 					onAskOffer={() => bot.askOffer.mutate(shown.id)}
 					onCancel={() => bot.cancel.mutate(shown.id)}

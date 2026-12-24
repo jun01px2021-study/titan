@@ -1,5 +1,6 @@
 // Trade bot configuration (pure: built from the typed server ENV in the
 // router, or from literals in tests).
+import type { BotOffersOff } from "@hype/contracts/bot-exchange";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
 export interface TradebotConfig {
@@ -198,7 +199,8 @@ export type TradebotMode = "bot" | "paused" | "manual";
 export function publicConfig(
 	config: TradebotConfig,
 	botOnline = true,
-	sendsOffers = false
+	/** Why the bot sends no offers (./bot-status); null = it does. */
+	offersOff: BotOffersOff | null = "off"
 ) {
 	let mode: TradebotMode = "manual";
 	if (config.enabled) {
@@ -206,10 +208,13 @@ export function publicConfig(
 	} else if (config.configured) {
 		mode = "paused";
 	}
+	const whyNot = orderOffersOpen(config) ? offersOff : "off";
 	return {
+		/** Said next to the choice; null while the bot sends offers. */
+		botOffersOff: whyNot,
 		botOnline: config.enabled && botOnline,
 		/** The bot sends the trade offer for an order; else the player does, with the code. */
-		botSendsOffers: orderOffersOpen(config) && sendsOffers,
+		botSendsOffers: whyNot === null,
 		botSteamId: config.enabled ? config.botSteamId : "",
 		enabled: config.enabled,
 		keysPerMonth: config.keysPerMonth,

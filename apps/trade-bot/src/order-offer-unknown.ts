@@ -1,6 +1,7 @@
 // Accepted offers that no order knows. One way to get there: Steam did not
 // answer a send, showed the offer only after the bot had given up on it, and
-// the player accepted. The items came in and pay nothing, so staff are told.
+// the player accepted. The code in its text finds the order, which is then paid
+// (or held for staff). Without an order the items pay nothing: staff are told.
 import type {
 	OrderOfferLedger,
 	OrderOfferSenderOptions,
@@ -57,6 +58,9 @@ export class UnknownPayments {
 		);
 		if (orderId !== null) {
 			this.ledger.known.add(id);
+			return;
+		}
+		if (await this.ledger.adoptLate(offer)) {
 			return;
 		}
 		this.told.add(id);

@@ -50,7 +50,7 @@ export const DECLINE_MESSAGES: Record<string, string> = {
 		"Your order was already being processed with another offer.",
 	PARTNER_MISMATCH: "The order code belongs to a different Steam account.",
 	PAID_LATE:
-		"You accepted the bot's offer long after this order ended, so it was not paid by itself. Staff will check it; contact support if you hear nothing.",
+		"You accepted the bot's offer after this order was over, so it was not paid by itself. Staff will check it; contact support if you hear nothing.",
 	PRIVATE_BACKPACK:
 		"Your Steam inventory is private, so the bot cannot see your items. Set it to public on Steam, then ask for a new offer.",
 	REAL_TIME_TRADE: "Real-time trades are not accepted. Send a trade offer.",

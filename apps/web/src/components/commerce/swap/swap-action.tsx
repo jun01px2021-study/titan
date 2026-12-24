@@ -11,6 +11,7 @@ import { type ReactNode, useState } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { BackpackNotice } from "@/components/tradebot/panel/bot-offer";
+import { whyNoOffer } from "@/components/tradebot/panel/bot-offer-view";
 import { OrderWayChoice } from "@/components/tradebot/panel/order-way-choice";
 import { writeOrderWay } from "@/components/tradebot/panel/saved-order-way";
 import { quote as botQuote } from "@/components/tradebot/panel/view";
@@ -140,9 +141,9 @@ function BotAction(props: PlaceProps) {
 		<div className="space-y-3">
 			{quote.closed ? null : (
 				<OrderWayChoice
-					botSends={trades.config?.botSendsOffers ?? false}
 					onWay={writeOrderWay}
 					way={way}
+					whyNot={whyNoOffer(trades.config)}
 				/>
 			)}
 			{way === "bot" &&

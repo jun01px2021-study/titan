@@ -116,9 +116,9 @@ export const tradebotRoutes = new Hono<AppEnv>();
 tradebotRoutes.get("/config", async (c) => {
 	const bot = config.enabled
 		? await botStatus(config)
-		: { online: false, sendsOffers: false };
+		: { offersOff: "off" as const, online: false };
 	return c.json({
-		...publicConfig(config, bot.online, bot.sendsOffers),
+		...publicConfig(config, bot.online, bot.offersOff),
 		exchange: await botRates(),
 	});
 });

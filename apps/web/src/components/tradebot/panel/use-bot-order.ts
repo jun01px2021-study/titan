@@ -59,6 +59,20 @@ export function useBotOrder() {
 		invalidateMe();
 	}, [order, queryClient, invalidateMe]);
 
+	// An offer that left or is gone took or freed a place: ask again whether the
+	// bot can send one, not only at the next poll.
+	const offerState = current.data
+		? `${order?.id}:${order?.botOffer?.state}`
+		: null;
+	const lastOffer = useRef<string | null>(null);
+	useEffect(() => {
+		const before = lastOffer.current;
+		lastOffer.current = offerState;
+		if (before && offerState && before !== offerState) {
+			queryClient.invalidateQueries({ queryKey: ["tradebot", "config"] });
+		}
+	}, [offerState, queryClient]);
+
 	const create = useMutation({
 		mutationFn: (request: BotOrderRequest) =>
 			api.post<{ created: boolean; order: KeyOrder }>(

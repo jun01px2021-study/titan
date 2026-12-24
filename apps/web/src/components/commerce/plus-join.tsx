@@ -152,8 +152,10 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 			<CardHeader>
 				<CardTitle>Pay with TF2 keys</CardTitle>
 				<CardDescription>
-					Trade Mann Co. Supply Crate Keys for Titan+ in the Bank. The bot can
-					send you the Steam offer, or you send it yourself.
+					Trade Mann Co. Supply Crate Keys for Titan+ in the Bank.{" "}
+					{config?.botOffersOff === "off"
+						? "You send the keys in a Steam trade offer."
+						: "The bot can send you the Steam offer, or you send it yourself."}
 				</CardDescription>
 			</CardHeader>
 			<CardContent>

@@ -1,5 +1,6 @@
 // The bot's heartbeat and its single-instance lease.
 
+import type { BotOffersOff } from "@hype/contracts/bot-exchange";
 import { TradeBotHeartbeatModel } from "@hype/db";
 
 import { isDuplicateKey } from "../commerce/errors";
@@ -104,6 +105,8 @@ export const botWorks = (
 	heartbeatPasses(config, now, (hb) => !hb.paused && hb.healthy === true);
 
 export interface BotStatus {
+	/** Why it sends no offer for an order now; null = it does. */
+	offersOff: BotOffersOff | null;
 	/** A bot is alive (recent heartbeat) and not paused. */
 	online: boolean;
 	/** It also sends the trade offers for orders, the site wants that, and one more may be open. */
@@ -122,9 +125,13 @@ export async function botStatus(
 		sends = hb.orderOffers === true;
 		return !hb.paused;
 	});
-	const can = online && wanted && sends;
-	return {
-		online,
-		sendsOffers: can && (await offerRoom(config, now, orderId)),
-	};
+	let offersOff: BotOffersOff | null = null;
+	if (!(wanted && sends)) {
+		offersOff = "off";
+	} else if (!online) {
+		offersOff = "offline";
+	} else if (!(await offerRoom(config, now, orderId))) {
+		offersOff = "busy";
+	}
+	return { offersOff, online, sendsOffers: offersOff === null };
 }

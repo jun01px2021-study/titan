@@ -2,6 +2,7 @@
 import type {
 	BotDonation,
 	BotItem,
+	BotOffersOff,
 	BotOrderOffer,
 	BotProduct,
 	BotRates,
@@ -17,6 +18,8 @@ export type KeyOrderStatus =
 	| "failed";
 
 export interface TradebotConfig {
+	/** Why the bot sends no offers now; null while it does. */
+	botOffersOff: BotOffersOff | null;
 	/** A live, unpaused bot is taking new orders. */
 	botOnline: boolean;
 	/** The bot can send the trade offer for an order; the player can always do it, with the code. */

@@ -2,9 +2,32 @@
 // for one order, one that no order knows, a restart while the server is away.
 import { describe, expect, test } from "bun:test";
 
+import { BackendError } from "../src/backend";
 import { OfferState } from "../src/validator";
-import { MINUTE, setup } from "./fake-order-offers";
+import { MINUTE, type Row, setup } from "./fake-order-offers";
 import { keys } from "./fixtures";
+
+/** Steam did not answer the send and the bot gave up on it. */
+async function gaveUp(over: Partial<Row> = {}) {
+	const made = setup();
+	const { backend, clock, sender, steam } = made;
+	steam.sendMode = "failed";
+	const row = backend.add();
+	await sender.tick();
+	clock.now += 11 * MINUTE;
+	await sender.tick();
+	expect(row.state).toBe("failed");
+	Object.assign(row, over);
+	/** The bot looks for accepted offers every ten minutes. */
+	const looks = async (times: number) => {
+		for (let look = 0; look < times; look += 1) {
+			clock.now += 11 * MINUTE;
+			// biome-ignore lint/performance/noAwaitInLoops: one look after the other
+			await sender.tick();
+		}
+	};
+	return { ...made, looks, row };
+}
 
 describe("a send Steam did not answer", () => {
 	test("the ten minutes start at the send, however long it took to get there", async () => {
@@ -22,23 +45,108 @@ describe("a send Steam did not answer", () => {
 		await sender.tick();
 		expect(row).toMatchObject({ reason: "STEAM_UNAVAILABLE", state: "failed" });
 	});
+});
 
-	test("Steam shows it after that and it is accepted: staff are told, once", async () => {
-		const { alerts, backend, clock, paid, sender, steam } = setup();
-		steam.sendMode = "failed";
-		const row = backend.add();
-		await sender.tick();
-		clock.now += 11 * MINUTE;
-		await sender.tick();
-		expect(row.state).toBe("failed");
-		steam.put({ message: row.message, state: OfferState.Accepted });
-		for (let look = 0; look < 3; look += 1) {
-			clock.now += 11 * MINUTE;
-			// biome-ignore lint/performance/noAwaitInLoops: one look after the other
-			await sender.tick();
+describe("an offer Steam shows after the bot gave up on it", () => {
+	test("still open: it is ours, and taken back when the order needs it no more", async () => {
+		const { alerts, looks, open, row, sender, steam } = await gaveUp();
+		const late = steam.put({ message: row.message });
+		expect(await sender.owns(late.id)).toBe(true);
+		expect(row).toMatchObject({ state: "sent", tradeOfferId: late.id });
+		await looks(1);
+		expect(open().map((o) => o.id)).toEqual([late.id]);
+		row.cancel = true;
+		await looks(1);
+		expect(row).toMatchObject({ reason: "NOT_NEEDED", state: "closed" });
+		expect(open()).toHaveLength(0);
+		expect(alerts).toEqual([]);
+	});
+
+	test("still open, and the order has another offer: taken back at once", async () => {
+		const { alerts, open, row, sender, steam } = await gaveUp({
+			offerIds: ["1"],
+			state: "sent",
+			tradeOfferId: "1",
+		});
+		const late = steam.put({ message: row.message });
+		expect(await sender.owns(late.id)).toBe(true);
+		expect(row.tradeOfferId).toBe("1");
+		expect(open()).toHaveLength(0);
+		expect(alerts).toEqual([]);
+	});
+
+	test("accepted: it pays the order, once", async () => {
+		const { alerts, looks, paid, row, steam } = await gaveUp();
+		const late = steam.put({
+			message: row.message,
+			state: OfferState.Accepted,
+		});
+		await looks(3);
+		expect(paid.map((p) => p.tradeOfferId)).toEqual([late.id]);
+		expect(row).toMatchObject({ paidWith: late.id, state: "closed" });
+		expect(alerts).toEqual([]);
+	});
+
+	test.each(["failed", "extra"] as const)(
+		"accepted, but the order is paid already (%s): held for staff, told once",
+		async (state) => {
+			const { alerts, looks, paid, row, steam } = await gaveUp({
+				paidWith: "1",
+				state,
+			});
+			steam.put({ message: row.message, state: OfferState.Accepted });
+			await looks(3);
+			expect(paid).toHaveLength(0);
+			expect(row).toMatchObject({ paidWith: "1", state: "extra" });
+			expect(alerts).toEqual(["order_offer.extra_payment"]);
 		}
-		expect(alerts).toEqual(["order_offer.unknown_accepted"]);
+	);
+
+	test("the same text, but it gives an item: not ours", async () => {
+		const { backend, row, sender, steam } = await gaveUp();
+		const theft = steam.put({ itemsToGive: keys(1), message: row.message });
+		expect(await sender.owns(theft.id)).toBe(false);
+		expect(backend.calls).not.toContain("match");
+		expect(row).toMatchObject({ offerIds: [], state: "failed" });
+	});
+
+	test("the same text for another account: not ours", async () => {
+		const { row, sender, steam } = await gaveUp();
+		const other = steam.put({
+			message: row.message,
+			partner: "76561198000000099",
+		});
+		expect(await sender.owns(other.id)).toBe(false);
+		expect(row.offerIds).toEqual([]);
+	});
+
+	test.each(["match", "sent"])(
+		"no answer from the server (%s): not ours, an accepted one is asked for again",
+		async (call) => {
+			const { alerts, backend, looks, paid, row, sender, steam } =
+				await gaveUp();
+			backend.down.add(call);
+			const late = steam.put({ message: row.message });
+			expect(await sender.owns(late.id)).toBe(false);
+			steam.set(late.id, OfferState.Accepted);
+			await looks(1);
+			expect(paid).toHaveLength(0);
+			backend.down.clear();
+			await looks(2);
+			expect(paid.map((p) => p.tradeOfferId)).toEqual([late.id]);
+			expect(alerts).toEqual([]);
+		}
+	);
+
+	test("the server refuses it for the order: not ours, staff are told once", async () => {
+		const { alerts, backend, looks, paid, row, sender, steam } = await gaveUp();
+		backend.refusal = new BackendError(404, "ORDER_NOT_FOUND", "no");
+		const late = steam.put({ message: row.message });
+		expect(await sender.owns(late.id)).toBe(false);
+		steam.set(late.id, OfferState.Accepted);
+		await looks(3);
 		expect(paid).toHaveLength(0);
+		expect(alerts).toEqual(["order_offer.unknown_accepted"]);
 	});
 });
 

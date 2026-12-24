@@ -300,7 +300,9 @@ export function claimSentOffer(
 			return { result: "wait" };
 		}
 		if (!PAYABLE.includes(order.status)) {
-			await markExtra(order, tradeOfferId, "EXTRA_PAYMENT", session);
+			// "failed" = staff closed it, so this need not be a second payment.
+			const reason = order.status === "failed" ? "PAID_LATE" : "EXTRA_PAYMENT";
+			await markExtra(order, tradeOfferId, reason, session);
 			return { result: "extra" };
 		}
 		if (now.getTime() > order.expiresAt.getTime() + LATE_PAYMENT_MS) {

@@ -1,27 +1,29 @@
 "use client";
 
-import type { BotOrderWay } from "@hype/contracts/bot-exchange";
+import type { BotOffersOff, BotOrderWay } from "@hype/contracts/bot-exchange";
 import { Label } from "@hype/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
 
+import { NO_OFFER_TEXT } from "./bot-offer-view";
+
 /** Asked before an order paid with keys or metal: who makes the Steam offer. */
 export function OrderWayChoice({
-	botSends,
 	onWay,
 	way,
+	whyNot,
 }: {
-	/** The bot can send offers right now. */
-	botSends: boolean;
 	onWay: (way: BotOrderWay) => void;
 	way: BotOrderWay;
+	/** Why the bot can't send offers right now; null = it can. */
+	whyNot: BotOffersOff | null;
 }) {
 	const options = [
 		{
-			hint: botSends
-				? "You only accept it on Steam. It asks for exactly these items."
-				: "The bot can't send offers right now. You can still send it yourself.",
+			hint: whyNot
+				? NO_OFFER_TEXT[whyNot]
+				: "You only accept it on Steam. It asks for exactly these items.",
 			label: "Let the bot send an offer (recommended)",
-			off: !botSends,
+			off: whyNot !== null,
 			value: "bot",
 		},
 		{

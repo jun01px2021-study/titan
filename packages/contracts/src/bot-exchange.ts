@@ -22,6 +22,8 @@ export const BOT_ORDER_MAX_KEYS = 100;
 /** Who makes the Steam offer: the bot sends one to accept, or the player sends the items with the code. */
 export const BOT_ORDER_WAYS = ["bot", "self"] as const;
 export type BotOrderWay = (typeof BOT_ORDER_WAYS)[number];
+/** Why the bot sends no offer now: switched off, not there, or as many are open as may be. */
+export type BotOffersOff = "busy" | "off" | "offline";
 /** Without a choice the bot sends one whenever it can. */
 const way = z.enum(BOT_ORDER_WAYS).optional();
 

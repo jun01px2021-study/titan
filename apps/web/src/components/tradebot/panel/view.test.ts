@@ -28,6 +28,7 @@ import {
 } from "./view";
 
 const config: TradebotConfig = {
+	botOffersOff: "off",
 	botOnline: true,
 	botSendsOffers: false,
 	botSteamId: "76561198000000001",

@@ -24,7 +24,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { claimOrder } from "./bot-orders";
+import { claimOrder, listUnfulfilled, releaseOrder } from "./bot-orders";
 import { type TradebotConfig, tradebotConfigFromEnv } from "./config";
 import { fulfilOrder } from "./fulfil";
 import {
@@ -37,6 +37,7 @@ import {
 } from "./order-offers";
 import { requestBotOffer, sendItMyself } from "./order-way";
 import { cancelOrder, createOrder, getCurrentOrder } from "./orders";
+import { adminFailOrder } from "./refunds";
 
 const off: TradebotConfig = {
 	...tradebotConfigFromEnv({}),
@@ -49,6 +50,9 @@ const config: TradebotConfig = {
 	...off,
 	orderOffers: { enabled: true, maxOpen: 200 },
 };
+
+/** With the yearly price of the Titan+ page. */
+const yearly: TradebotConfig = { ...config, keysPerYear: 10 };
 
 /** SteamID64 of the account number 0. */
 const FIRST_STEAM_ID = 76_561_197_960_265_728n;
@@ -161,6 +165,50 @@ describe("picked with the order", () => {
 			expect((await claimOrderOffer(config))?.orderId).toBe(orderId);
 		}
 		expect((await ordered("bot", off)).order.botOffer).toBeNull();
+	});
+
+	test.each([
+		["keys for Titan+", { months: 12 }, "keys", 10],
+		["keys for gems", TWO_KEYS, "keys", 2],
+		[
+			"metal for gems",
+			{ amount: 5, give: "refined", want: "gems" },
+			"refined",
+			5,
+		],
+		[
+			"metal for credits",
+			{ amount: 8, give: "refined", want: "credits" },
+			"refined",
+			8,
+		],
+	] as const)("%s: both ways", async (_, request, give, count) => {
+		const bySelf = await makeUser();
+		const mine = await createOrder(
+			bySelf.userId,
+			{ ...request, way: "self" },
+			yearly
+		);
+		expect(mine.order).toMatchObject({
+			botOffer: null,
+			give,
+			itemCount: count,
+		});
+		expect(await claimOrderOffer(yearly)).toBeNull();
+
+		const byBot = await makeUser();
+		const { order } = await createOrder(
+			byBot.userId,
+			{ ...request, way: "bot" },
+			yearly
+		);
+		expect(order.botOffer?.state).toBe("wanted");
+		expect(await claimOrderOffer(yearly)).toMatchObject({
+			count,
+			give,
+			orderId: order.id,
+			steamId: byBot.steamId,
+		});
 	});
 });
 
@@ -290,6 +338,55 @@ describe("never paid twice", () => {
 		}
 		expect(await gemsOf(userId)).toBe(PAYS);
 		expect(await KeyPaymentModel.countDocuments({ orderId })).toBe(1);
+	});
+
+	test("accepted after staff closed the order: staff check it, not called a second payment", async () => {
+		const { orderId, tradeOfferId, userId } = await sent();
+		const staff = new mongoose.Types.ObjectId();
+		await adminFailOrder(orderId, staff, "Closed by staff", config);
+		expect(await claimSentOffer({ orderId, tradeOfferId })).toEqual({
+			result: "extra",
+		});
+		expect(await offerOf(userId)).toMatchObject({
+			reason: "PAID_LATE",
+			state: "extra",
+		});
+		expect(await KeyPaymentModel.countDocuments({ orderId })).toBe(0);
+	});
+
+	test("staff cannot close it while the accepted offer is not settled", async () => {
+		const { orderId, tradeOfferId, userId } = await sent();
+		await claimSentOffer({ orderId, tradeOfferId });
+		const close = () =>
+			adminFailOrder(
+				orderId,
+				new mongoose.Types.ObjectId(),
+				"Closed by staff",
+				config
+			);
+		await expect(close()).rejects.toMatchObject({
+			code: "BOT_OFFER_ACCEPTED",
+			status: 409,
+		});
+		// The bot still looks at the trade, and the items pay the order.
+		expect(await listUnfulfilled()).toMatchObject([
+			{ id: orderId, status: "accepted", tradeOfferId },
+		]);
+		await pay(orderId, tradeOfferId);
+		expect(await gemsOf(userId)).toBe(PAYS);
+	});
+
+	test("after the trade failed on Steam staff can close it", async () => {
+		const { orderId, tradeOfferId } = await sent();
+		await claimSentOffer({ orderId, tradeOfferId });
+		await releaseOrder({ orderId, reason: "TRADE_FAILED", tradeOfferId });
+		const closed = await adminFailOrder(
+			orderId,
+			new mongoose.Types.ObjectId(),
+			"Closed by staff",
+			config
+		);
+		expect(closed.status).toBe("failed");
 	});
 
 	test("an order of my own way is paid with the code", async () => {

@@ -185,6 +185,7 @@ describe("the switch", () => {
 		const beat = { healthy: true, instanceId: "one", paused: false };
 		await recordHeartbeat(beat);
 		expect(await botStatus(checked)).toEqual({
+			offersOff: "off",
 			online: true,
 			sendsOffers: false,
 		});

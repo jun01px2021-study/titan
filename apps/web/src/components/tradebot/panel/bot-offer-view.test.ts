@@ -3,14 +3,17 @@
 import { describe, expect, test } from "bun:test";
 import type { BotOrderOffer } from "@hype/contracts/bot-exchange";
 
-import type { KeyOrder } from "../types";
+import type { KeyOrder, TradebotConfig } from "../types";
 import {
 	backpackNotice,
 	extraNotice,
 	LET_BOT_SEND,
 	linkInDoubt,
+	NO_OFFER_TEXT,
 	offerView,
 	orderSteps,
+	sendsFor,
+	whyNoOffer,
 } from "./bot-offer-view";
 import { ORDER_STEPS } from "./view";
 
@@ -66,7 +69,9 @@ describe("the bot's offer in the order window", () => {
 				title: "Sending your trade offer",
 			});
 		}
-		expect(offerView(order({}), false)?.description).toContain("offline");
+		expect(offerView(order({}), false)?.description).toContain(
+			"send the items yourself"
+		);
 	});
 
 	test("waiting on Steam: its number, what it asks for, and no second one", () => {
@@ -138,6 +143,43 @@ describe("the bot's offer in the order window", () => {
 			"Staff will check your payment"
 		);
 		expect(extraNotice(order({ message: "Why.", state: "closed" }))).toBeNull();
+	});
+});
+
+describe("whether the bot can send an offer", () => {
+	const config = (
+		o: Partial<TradebotConfig>
+	): NonNullable<Parameters<typeof sendsFor>[1]> => ({
+		botOffersOff: null,
+		botOnline: true,
+		botSendsOffers: true,
+		mode: "bot",
+		...o,
+	});
+	const off = (botOffersOff: TradebotConfig["botOffersOff"]) =>
+		config({ botOffersOff, botSendsOffers: false });
+
+	test("each reason has its own words, and none while it sends them", () => {
+		expect(whyNoOffer(config({}))).toBeNull();
+		for (const why of ["busy", "off", "offline"] as const) {
+			expect(whyNoOffer(off(why))).toBe(why);
+		}
+		expect(whyNoOffer(undefined)).toBe("off");
+		expect(new Set(Object.values(NO_OFFER_TEXT)).size).toBe(3);
+	});
+
+	test("an order's own offer does not make the bot busy for it", () => {
+		for (const state of ["wanted", "sending", "sent", "cancelling"] as const) {
+			expect(sendsFor(order({ state }), off("busy"))).toBe(true);
+			expect(sendsFor(order({ state }), off("off"))).toBe(false);
+		}
+		const gone = [null, { state: "closed" }, { state: "failed" }] as const;
+		for (const other of gone) {
+			expect(sendsFor(order(other), off("busy"))).toBe(false);
+			expect(sendsFor(order(other), config({}))).toBe(true);
+		}
+		expect(sendsFor(order({}), config({ botOnline: false }))).toBe(false);
+		expect(sendsFor(order({}), undefined)).toBe(false);
 	});
 });
 
