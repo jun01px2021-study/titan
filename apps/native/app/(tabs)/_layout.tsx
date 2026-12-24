@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { router, Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import type { ComponentProps } from "react";
-import type { ColorValue } from "react-native";
+import { type ColorValue, Pressable, View } from "react-native";
+import { withUniwind } from "uniwind";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -18,6 +19,27 @@ const tabIcon =
 	);
 
 const renderThemeToggle = () => <ThemeToggle />;
+
+const StyledIonicons = withUniwind(Ionicons);
+
+const renderForumActions = () => (
+	<View className="flex-row items-center">
+		<Pressable
+			accessibilityLabel="New thread"
+			accessibilityRole="button"
+			className="min-h-11 min-w-11 items-center justify-center px-2.5 active:opacity-60"
+			hitSlop={8}
+			onPress={() => router.push("/forum/new")}
+		>
+			<StyledIonicons
+				className="text-foreground"
+				name="create-outline"
+				size={22}
+			/>
+		</Pressable>
+		<ThemeToggle />
+	</View>
+);
 
 export default function TabLayout() {
 	const foreground = useThemeColor("foreground");
@@ -54,6 +76,7 @@ export default function TabLayout() {
 			<Tabs.Screen
 				name="forum"
 				options={{
+					headerRight: renderForumActions,
 					tabBarIcon: tabIcon("chatbubbles-outline"),
 					title: "Forum",
 				}}

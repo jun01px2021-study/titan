@@ -11,6 +11,7 @@ export function controlNames() {
 		for (const path of [
 			"/",
 			"/forum",
+			"/forum/new",
 			"/servers",
 			"/me",
 			"/settings/notifications",

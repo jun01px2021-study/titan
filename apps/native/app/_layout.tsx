@@ -66,6 +66,10 @@ function StackLayout() {
 				options={{ animation: "none", headerShown: false }}
 			/>
 			<Stack.Screen name="forum/[id]" options={{ title: "Thread" }} />
+			<Stack.Screen
+				name="forum/new"
+				options={{ presentation: "modal", title: "New thread" }}
+			/>
 			<Stack.Screen name="inventory/index" options={{ title: "Inventory" }} />
 			<Stack.Screen name="inventory/[id]" options={{ title: "Item" }} />
 			<Stack.Screen name="trades/index" options={{ title: "Trades" }} />

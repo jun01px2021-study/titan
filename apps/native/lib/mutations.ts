@@ -73,6 +73,8 @@ const ACTION_NAMES: [RegExp, string][] = [
 	[/^\/api\/market\/trades\/[^/]+\/(accept|decline|cancel)$/, "trade $1"],
 	[/^\/api\/market\/trades/, "trade offer"],
 	[/^\/api\/commerce\//, "shop purchase"],
+	[/^\/api\/forum\/threads$/, "forum thread"],
+	[/^\/api\/forum\/threads\/[^/]+\/comments$/, "forum reply"],
 	[/^\/api\/forum\//, "forum action"],
 	[/^\/api\/social\//, "post"],
 	[/^\/api\/chat\//, "chat message"],

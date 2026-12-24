@@ -133,6 +133,9 @@ describe("replayed mutations report their outcome", () => {
 		expect(
 			describeReplay({ method: "POST", path: "/api/commerce/cart/checkout" })
 		).toBe("shop purchase");
+		expect(
+			describeReplay({ method: "POST", path: "/api/forum/threads/t1/comments" })
+		).toBe("forum reply");
 		expect(describeReplay(undefined)).toBe("saved action");
 	});
 });

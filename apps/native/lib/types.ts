@@ -49,7 +49,10 @@ export interface MarketGroup {
 
 // Forum shapes are shared with the server and web.
 export type {
+	CreateCommentResponse,
+	CreateThreadResponse,
 	ForumAuthor,
+	ForumCategoryDto,
 	ForumComment,
 	ForumCommentList,
 	ThreadDetail,

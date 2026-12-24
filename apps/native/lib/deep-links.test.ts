@@ -14,6 +14,7 @@ import {
 
 const SITE = "https://titan.tf";
 const ID = "65f0c0ffee0000000000abcd";
+const CID = "65f0c0ffee0000000000beef";
 const app = (path: string): LinkTarget => ({ path, type: "app" });
 
 describe("resolveLink — push urls from the server", () => {
@@ -35,6 +36,16 @@ describe("resolveLink — push urls from the server", () => {
 		["/inventory", "/inventory"],
 		["/market", "/market"],
 		[`/forum/thread/${ID}`, `/forum/${ID}`],
+		["/forum/thread/4512", "/forum/4512"],
+		["/forum/new", "/forum/new"],
+		// forum notifications (services/forum/notify.ts threadHref)
+		[`/forum/thread/${ID}#comment-${CID}`, `/forum/${ID}?comment=${CID}`],
+		[`/forum/thread/${ID}#comment-nope`, `/forum/${ID}`],
+		[
+			`${SITE}/forum/thread/${ID}#comment-${CID}`,
+			`/forum/${ID}?comment=${CID}`,
+		],
+		[`hype://forum/${ID}?comment=${CID}`, `/forum/${ID}?comment=${CID}`],
 		["/", "/"],
 	])("%s → %s", (url, path) => {
 		expect(resolveLink(url, SITE)).toEqual(app(path));

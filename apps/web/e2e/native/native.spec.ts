@@ -12,6 +12,7 @@ import { test } from "@playwright/test";
 import { controlNames } from "./suites/a11y";
 import { accountSwitch } from "./suites/account-switch";
 import { appShellFindings } from "./suites/app-shell";
+import { forumSignedOut, forumWriting } from "./suites/forum";
 import { idempotentMutations } from "./suites/mutations";
 import { offlineFeedback } from "./suites/offline";
 import { pagedLists } from "./suites/pagination";
@@ -23,7 +24,10 @@ import {
 } from "./suites/screens";
 import { signedInAs } from "./support/session";
 
-test.describe("signed out", signedOutTabs);
+test.describe("signed out", () => {
+	signedOutTabs();
+	forumSignedOut();
+});
 
 test.describe("signed in (u06)", () => {
 	signedInAs("u06");
@@ -51,4 +55,10 @@ test.describe("r5 native findings", () => {
 	controlNames();
 	pagedLists();
 	appShellFindings();
+});
+
+// Last: its new thread moves to the top of the forum the others read.
+test.describe("forum", () => {
+	signedInAs("u06");
+	forumWriting();
 });

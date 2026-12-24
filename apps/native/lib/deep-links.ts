@@ -14,18 +14,33 @@ const OBJECT_ID = "[a-f0-9]{24}";
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 const NUMBER = "\\d{1,9}";
 
-type Rule = [
-	RegExp,
-	(match: RegExpMatchArray, query: URLSearchParams) => string,
-];
+type To = (
+	match: RegExpMatchArray,
+	query: URLSearchParams,
+	hash: string
+) => string;
+type Rule = [RegExp, To];
 
-const rule = (
-	pattern: string,
-	to: (match: RegExpMatchArray, query: URLSearchParams) => string
-): Rule => [new RegExp(`^${pattern}/?$`, "i"), to];
+const rule = (pattern: string, to: To): Rule => [
+	new RegExp(`^${pattern}/?$`, "i"),
+	to,
+];
 const fixed = (pattern: string, to: string): Rule => rule(pattern, () => to);
 
-/** Ordered: first match wins. Paths are matched without query/hash. */
+const COMMENT_HASH_RE = /^comment-([a-f0-9]{24})$/i;
+
+/**
+ * Thread screen, opened at a comment when the link names one (forum
+ * notifications link `/forum/thread/<id>#comment-<commentId>`).
+ */
+const threadPath: To = (match, query, hash) => {
+	const comment = COMMENT_HASH_RE.exec(hash)?.[1] ?? query.get("comment");
+	return comment && OBJECT_ID_RE.test(comment)
+		? `/forum/${match[1]}?comment=${comment}`
+		: `/forum/${match[1]}`;
+};
+
+/** Ordered: first match wins. Paths match without query/hash (rules get both). */
 const RULES: Rule[] = [
 	fixed("", "/"),
 	fixed("/home", "/"),
@@ -63,7 +78,8 @@ const RULES: Rule[] = [
 	fixed("/lottery", "/lottery"),
 	// forum
 	fixed("/forum", "/forum"),
-	rule(`/forum/(?:thread/)?(${OBJECT_ID})`, (m) => `/forum/${m[1]}`),
+	fixed("/forum/new", "/forum/new"),
+	rule(`/forum/(?:thread/)?(${OBJECT_ID}|${NUMBER})`, threadPath),
 	// account
 	fixed("/notifications", "/notifications"),
 	fixed("/settings/notifications", "/settings/notifications"),
@@ -76,6 +92,8 @@ const LEADING_SLASHES_RE = /^\/+/;
 const TRAILING_SLASHES_RE = /\/+$/;
 
 interface SplitUrl {
+	/** Fragment without `#` (empty when none). */
+	hash: string;
 	path: string;
 	query: URLSearchParams;
 }
@@ -102,7 +120,7 @@ export function splitLink(raw: string, siteOrigin?: string): SplitUrl | null {
 		if (!siteOrigin || url.origin !== new URL(siteOrigin).origin) {
 			return null;
 		}
-		rest = `${url.pathname}${url.search}`;
+		rest = `${url.pathname}${url.search}${url.hash}`;
 	} else if (scheme === "exp" || scheme === "exps") {
 		// Expo Go: exp://192.168.1.2:8081/--/trading
 		const marker = value.indexOf("/--/");
@@ -111,7 +129,7 @@ export function splitLink(raw: string, siteOrigin?: string): SplitUrl | null {
 		// App scheme: hype://trading/… → /trading/…
 		rest = `/${value.slice(scheme.length + 1).replace(LEADING_SLASHES_RE, "")}`;
 	}
-	const hashless = rest.split("#")[0] ?? "";
+	const [hashless = "", hash = ""] = rest.split("#", 2) as [string?, string?];
 	const [pathPart = "", queryPart = ""] = hashless.split("?", 2) as [
 		string?,
 		string?,
@@ -121,6 +139,7 @@ export function splitLink(raw: string, siteOrigin?: string): SplitUrl | null {
 		return null;
 	}
 	return {
+		hash,
 		path: path.replace(TRAILING_SLASHES_RE, ""),
 		query: new URLSearchParams(queryPart),
 	};
@@ -135,7 +154,7 @@ export function resolveLink(raw: string, siteOrigin?: string): LinkTarget {
 	for (const [pattern, to] of RULES) {
 		const match = split.path.match(pattern);
 		if (match) {
-			return { path: to(match, split.query), type: "app" };
+			return { path: to(match, split.query, split.hash), type: "app" };
 		}
 	}
 	const search = split.query.toString();

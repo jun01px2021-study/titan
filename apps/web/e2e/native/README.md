@@ -5,7 +5,8 @@ with seeded demo data, signed in with `test:session` cookies (on web the app
 uses the browser's cookie jar where native uses SecureStore). Covers: every
 tab and stack screen renders seeded data without runtime errors or failed API
 calls, the key mutations (claim daily, RSVP, favourite server, list item,
-accept trade) send an `Idempotency-Key` and a retried attempt reuses it, the
+accept trade) send an `Idempotency-Key` and a retried attempt reuses it, a new
+forum thread, a comment, an answer and a notification's link to it work, the
 persisted offline cache and paused mutations are cleared when another account
 signs in, sign-out clears the cache and its owner, and one regression check
 per r3 finding (`native findings`: pull-to-refresh lists mount, item images
