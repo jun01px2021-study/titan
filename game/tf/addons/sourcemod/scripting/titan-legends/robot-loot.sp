@@ -9,8 +9,7 @@
 // pays nothing. The floors, odds and caps are the API's (docs/game/LEGENDS.md).
 // The loot for beating the whole legend is paid by the API after the final
 // blow and needs nothing from here.
-// A Legend Egg's robot (#1075) drops its loot like any other, under the same
-// per-life and daily limits; the API's answer is logged for the egg.
+// A Legend Egg's robot drops nothing (#1974): eggs are for fun and on sale.
 // Several legends may die in one frame (#1080, a nuke): each death is queued
 // and sent on its own, up to ROBOTLOOT_QUEUE_MAX deaths per frame.
 
@@ -26,7 +25,6 @@ static char s_sLootLife[ROBOTLOOT_QUEUE_MAX][64];
 static int s_iLootUserId[ROBOTLOOT_QUEUE_MAX][ROBOTLOOT_HITTERS_MAX];
 static int s_iLootDamage[ROBOTLOOT_QUEUE_MAX][ROBOTLOOT_HITTERS_MAX];
 static int s_iLootCount[ROBOTLOOT_QUEUE_MAX];
-static bool s_bLootEgg[ROBOTLOOT_QUEUE_MAX];
 
 void RobotLoot_Start()
 {
@@ -63,7 +61,6 @@ public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontB
 	}
 	s_iLootCount[q] = count;
 	strcopy(s_sLootLegend[q], sizeof(s_sLootLegend[]), g_Boss[slot].id);
-	s_bLootEgg[q] = Legends_IsEggBoss(slot);
 	FormatEx(s_sLootLife[q], sizeof(s_sLootLife[]), "%d-%d", GetTime(), userId);
 	s_iLootQueued++;
 	if (!s_bLootPending)
@@ -113,17 +110,12 @@ static void RobotLoot_SendOne(int q)
 		delete hitters;
 		return;
 	}
-	int count = hitters.Length;
 	JSONObject payload = new JSONObject();
 	payload.Set("hitters", hitters);
 	delete hitters;
 	payload.SetString("legendId", s_sLootLegend[q]);
 	payload.SetString("life", s_sLootLife[q]);
-	if (s_bLootEgg[q])
-	{
-		LogMessage("Legend egg loot: legend.loot sent for legend %s life %s, %d hitters", s_sLootLegend[q], s_sLootLife[q], count);
-	}
-	TitanAPI_EmitWithCallback(0, TITAN_EV_LEGEND_LOOT, payload, TITAN_EV_LEGEND_LOOT_FLAGS, RobotLoot_OnResult, s_bLootEgg[q]);
+	TitanAPI_EmitWithCallback(0, TITAN_EV_LEGEND_LOOT, payload, TITAN_EV_LEGEND_LOOT_FLAGS, RobotLoot_OnResult);
 	TitanAPI_RequestFlush(); // players wait to see their drops: not with the next 5 s batch (#1516)
 	delete payload;
 }
@@ -131,11 +123,6 @@ static void RobotLoot_SendOne(int q)
 /** Each player's drops, in their own chat: the API's plain line, sanitized, each item in its rarity colour (#1854). */
 public void RobotLoot_OnResult(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
 {
-	if (data)
-	{
-		// The egg's loot path: what the API answered (drops, or a limit such as the daily cap).
-		LogMessage("Legend egg loot: legend.loot %s status %d code %s", eventId, status, code[0] != '\0' ? code : "-");
-	}
 	if (status != TitanEvent_Applied || result == null || !result.HasKey("players") || result.IsNull("players"))
 	{
 		return;

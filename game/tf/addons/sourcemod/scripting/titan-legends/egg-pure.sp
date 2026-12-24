@@ -7,7 +7,7 @@
 /** Where a legend came from (g_iBossOrigin of its slot, set at every promote, #1080). */
 #define LEGENDS_ORIGIN_POOL 0 /* the wave or the neutral cadence: the fight hits the shared pool */
 #define LEGENDS_ORIGIN_TEST 1 /* sm_spawnlegend test: nothing is reported */
-#define LEGENDS_ORIGIN_EGG  2 /* a Legend Egg, any time (#1974): no pool, but the robot loot and its limits; its contract counts */
+#define LEGENDS_ORIGIN_EGG  2 /* a Legend Egg, any time (#1974): for fun, so no pool and no loot; its contract counts */
 #define LEGENDS_ORIGIN_STAFF 3 /* sm_spawnlegend: the fight hits the shared pool, its contract does not count (#1715) */
 
 /** Legend slots of the roster (Legend I … VII). */
@@ -19,10 +19,13 @@ bool Legends_OriginReportsPool(int origin)
 	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_STAFF;
 }
 
-/** A legend from `origin` drops robot loot (`legend.loot`, under the API's per-life and daily limits). */
+/**
+ * A legend from `origin` drops robot loot (`legend.loot`, under the API's per-life and daily limits). One
+ * from an egg never does (#1974): eggs are sold, and nothing sold gives a random item (#1770).
+ */
 bool Legends_OriginReportsLoot(int origin)
 {
-	return origin != LEGENDS_ORIGIN_TEST;
+	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_STAFF;
 }
 
 /** A legend from `origin` takes the place of the wave's legend: one of them at a time. */

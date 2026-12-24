@@ -343,10 +343,8 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   with the seconds left; two players' eggs, or two legends of different eggs, never wait for
   each other), a legend this server never heard of, no room at the aim point. A hatched
   legend has the origin `egg`: no counters, kill or lost wave reach the pool and its law
-  codes score nothing, but robot loot (`legend.loot`, with the API's per-life and daily
-  limits) still applies. Chat to all: "<player> hatched Legend I · <name>!". Each check
-  logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> map <map> gamemode <titan-modes id or -> result <code>`, and
-  the loot `Legend egg loot: legend.loot ...`.
+  codes score nothing. It drops no loot either (#1974): eggs are for fun. Chat to all: "<player> hatched Legend I · <name>!". Each check
+  logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> map <map> gamemode <titan-modes id or -> result <code>`.
 - "Be Legend I" to "Be Legend VII" (#1229): a player becomes the legend of that slot until they die or
   the round ends. titan-consumables owns the item, health, powers, buttons and way back (`playerboss.sp`
   and `playerboss_*.sp`); `titan-legends/playerlook.sp` only says who the legend is

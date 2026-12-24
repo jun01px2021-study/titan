@@ -45,7 +45,7 @@ void Test_OriginReports()
 	AssertFalse("egg legend does not", Legends_OriginReportsPool(LEGENDS_ORIGIN_EGG));
 	AssertTrue("pool legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_POOL));
 	AssertFalse("test legend drops none", Legends_OriginReportsLoot(LEGENDS_ORIGIN_TEST));
-	AssertTrue("egg legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_EGG));
+	AssertFalse("egg legend drops none (#1974)", Legends_OriginReportsLoot(LEGENDS_ORIGIN_EGG));
 	AssertTrue("staff's legend hits the pool", Legends_OriginReportsPool(LEGENDS_ORIGIN_STAFF));
 	AssertFalse("an egg legend is not", Legends_OriginIsWave(LEGENDS_ORIGIN_EGG));
 }

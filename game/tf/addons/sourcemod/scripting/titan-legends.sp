@@ -220,6 +220,7 @@ public void OnPluginStart()
 	Egg_Init();
 	EggRoster_Init(); // all seven for the eggs, from disk until the API answers (#1974)
 	LogMessage("legends: a beaten Legend stays beaten: no wave or timed spawn brings one back, only a Legend Egg or staff (#1975)");
+	LogMessage("legends: a Legend from an egg drops no items (#1974)");
 	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
 	Raids_Init(); // !raids: the scheduled raids of every server (#383)
 
