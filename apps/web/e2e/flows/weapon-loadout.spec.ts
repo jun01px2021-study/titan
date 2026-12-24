@@ -111,7 +111,14 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 
 		// The loadout: the slot takes the weapon at once and keeps it.
 		await page.goto("/loadout");
+		// The page opens on the first class with a kept weapon, and the player can
+		// have one of another class too.
+		const heavy = itemsPart(page).getByRole("button", {
+			exact: true,
+			name: "Heavy",
+		});
 		const slot = itemsPart(page).getByRole("button", { name: /^Primary: / });
+		await press(heavy);
 		await slot.scrollIntoViewIfNeeded();
 		await press(slot);
 		const picker = await keptPrimaries(page, press);
@@ -123,6 +130,7 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		await press(picker.getByText(MINIGUN).first());
 		expect((await saved).status()).toBe(200);
 		await page.reload();
+		await press(heavy);
 		await slot.scrollIntoViewIfNeeded();
 		await expect(slot).toHaveAccessibleName(
 			`Primary: Epic ${MINIGUN}, ${WEAR}, in hand`
