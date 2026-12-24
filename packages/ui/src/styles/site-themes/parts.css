@@ -1,0 +1,161 @@
+/*
+ * Where a site theme's art goes (titantf/titan#1784). A theme file sets
+ * `--site-*` properties; this file is the only one that puts them on the page.
+ * Every property left out falls back to the site's own look, so a theme that
+ * has only colours changes no shape, type or background.
+ *
+ * All of it is still: nothing here moves, so low performance mode and reduced
+ * motion need no other version. The quiet look (`data-quiet`) takes a theme's
+ * colours and none of its art.
+ *
+ * Rules that fill something sit in the components layer, so a `bg-*` utility
+ * on the same element still wins. The others are outside the layers, because
+ * they replace what a utility says.
+ */
+
+/* The paper: on the page itself, so it scrolls with what is printed on it. */
+:root[data-site-theme]:not([data-staff-console], [data-quiet]) body {
+	background-image: var(--site-paper, none);
+	background-size: var(--site-paper-size, auto);
+}
+
+/* The plate: one line drawing in the corner behind the page, on a window wide
+   enough to have a corner to spare. A player's own page background lies over
+   it. The drawing is a mask, so its lines are always this theme's ink. */
+@media (min-width: 64rem) {
+	:root[data-site-theme]:not([data-staff-console], [data-quiet]) body::before {
+		position: fixed;
+		right: 1.5rem;
+		bottom: 1.5rem;
+		z-index: -10;
+		width: min(40rem, 44vw);
+		aspect-ratio: 640 / 440;
+		pointer-events: none;
+		content: "";
+		background: var(--site-scene-ink, transparent);
+		-webkit-mask: var(--site-scene, none) 50% 50% / contain no-repeat;
+		mask: var(--site-scene, none) 50% 50% / contain no-repeat;
+	}
+}
+
+/* Headings. Two attributes outrank `.font-display` in globals.css, no more, so
+   a feature's own lettering keeps its own rules. */
+[data-site-theme]:where(:not([data-staff-console], [data-quiet]))
+.font-display {
+	font-stretch: var(--site-display-stretch, 120%);
+}
+[data-site-theme]:where(:not([data-staff-console], [data-quiet]))
+	[data-slot="page-title"] {
+	font-weight: var(--site-title-weight, 800);
+}
+/* The mark under a page's title, as wide as the title block. */
+[data-site-theme]:where(:not([data-staff-console], [data-quiet]))
+[data-slot="page-title"]::after {
+	display: block;
+	height: var(--site-title-mark-height, 0);
+	margin-top: var(--site-title-mark-gap, 0);
+	content: "";
+	background: var(--site-title-mark-ink, transparent);
+	-webkit-mask: var(--site-title-mark, none);
+	mask: var(--site-title-mark, none);
+}
+:is([data-site-theme="mann-co"], [data-site-theme="drawing-board"]):where(
+		:not([data-staff-console], [data-quiet])
+	)
+	[data-slot="card-title"] {
+	font-family: var(--font-mona-sans, inherit), var(--font-hanken), sans-serif;
+	font-weight: var(--site-card-title-weight, 500);
+	font-stretch: var(--site-card-title-stretch, 100%);
+}
+
+/* The menu: a sheet of its own, one shade off the page. The current row's pill
+   is `--muted` in the rail and `--background` in the phone's bar. Colours a
+   theme always sets, so the quiet look has its pills too. */
+[data-site-theme]:not([data-staff-console]) [data-navbar-surface="rail"] {
+	--background: var(--sidebar);
+	--muted: var(--sidebar-accent);
+	background: var(--site-rail-art, none), var(--sidebar);
+}
+[data-site-theme]:not([data-staff-console]) [data-navbar-surface="bar"] {
+	--background: var(--sidebar-accent);
+	--muted: var(--sidebar);
+	background: var(--sidebar);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+/* The quiet look's rail has no fill: it stands on the page. */
+[data-site-theme][data-quiet]:where(:not([data-staff-console]))
+[data-navbar-surface="rail"] {
+	background: none;
+}
+
+/* Badges: every one of them, a rarity's too, in that badge's own colour. */
+[data-site-theme]:where(:not([data-staff-console], [data-quiet]))
+[data-slot="badge"] {
+	border-radius: var(--site-badge-radius, calc(var(--radius) + 16px));
+}
+
+@layer components {
+	/* Cards, and the panels built like one. A card with a picture or a colour
+	   of its own in `style` keeps it. */
+	[data-site-theme]:not([data-staff-console], [data-quiet])
+	:is(
+		[data-slot="card"],
+		[class~="bg-card"]:is([class*="rounded-xl"], [class*="rounded-2xl"])
+	):not([style*="background"]) {
+		background: var(--site-card-art, none), var(--card);
+	}
+
+	/* Loading: the site's own bars and Skullet's, which sets `no-repeat` in its
+	   `style`, hence the `!important`. */
+	[data-site-theme]:not([data-staff-console], [data-quiet])
+	:is([data-slot="skeleton"], [skullet-rect]) {
+		background-image: var(--site-skeleton-art, none);
+		background-repeat: repeat !important;
+		background-size: var(--site-skeleton-size, auto);
+	}
+	[data-site-theme]:not([data-staff-console], [data-quiet])
+		[data-slot="progress-track"] {
+		background-image: var(--site-track-art, none);
+		background-size: var(--site-track-size, auto);
+	}
+
+	[data-site-theme]:not([data-staff-console], [data-quiet])
+		[data-slot="badge"] {
+		box-shadow: var(--site-badge-line, none);
+	}
+
+	/* Buttons: a line inside a filled one, a line around a pale one. */
+	[data-site-theme]:not([data-staff-console], [data-quiet])
+	[class~="group/button"]:is([class~="bg-primary"], [class~="bg-brand"]) {
+		background: var(--site-button-line, none);
+	}
+	[data-site-theme]:not([data-staff-console], [data-quiet])
+		[class~="group/button"]:is([class~="bg-tint"], [class~="bg-secondary"]) {
+		background: var(--site-plain-button-line, none);
+	}
+}
+
+/* Another player's profile keeps its own theme, and a printed page its white
+   sheet: inside them the art and the corners are the site's again. `:where`,
+   so whatever a profile theme sets itself wins. */
+:where([data-site-theme]) :where([data-profile-theme], .light:not(:root)) {
+	--radius: 0.75rem;
+	--site-badge-line: initial;
+	--site-badge-radius: initial;
+	--site-button-line: initial;
+	--site-card-art: initial;
+	--site-card-title-stretch: initial;
+	--site-card-title-weight: initial;
+	--site-display-stretch: initial;
+	--site-plain-button-line: initial;
+	--site-skeleton-art: initial;
+	--site-skeleton-size: initial;
+	--site-title-mark: initial;
+	--site-title-mark-gap: initial;
+	--site-title-mark-height: initial;
+	--site-title-mark-ink: initial;
+	--site-title-weight: initial;
+	--site-track-art: initial;
+	--site-track-size: initial;
+}

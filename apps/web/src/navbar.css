@@ -10,12 +10,18 @@
  * pill and focus ring in them follows without a class of its own. Menus that
  * open from them render outside them and keep the page's colours.
  * With no choice nothing here applies: the nav is exactly as without it.
+ * Under a site theme (`data-site-theme`) nothing here applies either: its menu
+ * is part of the theme. The choice is kept for when the theme goes, and for
+ * the staff console, which has no site theme.
  * Outside the layers, so these rules win over the utilities they replace
  * (and come after src/site-looks.css, so the quiet bar takes the colour too).
  */
 
 /* A coloured nav: the colour is the fill, its text and icons light or dark. */
-[data-navbar]:not([data-navbar-inverse]) [data-navbar-surface] {
+[data-navbar]:not([data-navbar-inverse]):where(
+	:not([data-site-theme]),
+	[data-staff-console]
+) [data-navbar-surface] {
 	--foreground: var(--navbar-fg);
 	--muted-foreground: var(--navbar-fg-muted);
 	--brand-text: var(--navbar-fg);
@@ -28,14 +34,20 @@
 
 /* The rail: the colour is its fill, open or closed, the pill one step off it.
    The page gives way to the open rail (src/rail.css), so it casts no shadow. */
-[data-navbar]:not([data-navbar-inverse]) [data-navbar-surface="rail"] {
+[data-navbar]:not([data-navbar-inverse]):where(
+	:not([data-site-theme]),
+	[data-staff-console]
+) [data-navbar-surface="rail"] {
 	--background: var(--navbar-bg);
 	--muted: var(--navbar-pill);
 }
 
 /* The phone bar: solid (no see-through blur under the words), the current
    tab's pill one step off the fill. */
-[data-navbar]:not([data-navbar-inverse]) [data-navbar-surface="bar"] {
+[data-navbar]:not([data-navbar-inverse]):where(
+	:not([data-site-theme]),
+	[data-staff-console]
+) [data-navbar-surface="bar"] {
 	--background: var(--navbar-pill);
 	--muted: var(--navbar-bg);
 	-webkit-backdrop-filter: none;
@@ -43,7 +55,10 @@
 }
 
 /* Inverse: the page-coloured bar, its words and icons in the colour. */
-[data-navbar][data-navbar-inverse] [data-navbar-surface] {
+[data-navbar][data-navbar-inverse]:where(
+	:not([data-site-theme]),
+	[data-staff-console]
+) [data-navbar-surface] {
 	--foreground: var(--navbar-ink);
 	--ring: var(--navbar-ink);
 }

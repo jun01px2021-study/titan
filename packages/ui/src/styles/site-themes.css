@@ -1,0 +1,30 @@
+/*
+ * Site themes (titantf/titan#1784): a theme changes the whole website for the
+ * player who wears it. `data-site-theme` on <html> names it. The server writes
+ * the attribute from the look cookie (lookAttributes in packages/site
+ * lib/accent.ts), so the first paint already has it and nothing flashes. The
+ * themes are listed in packages/contracts/src/site-themes.ts; one that is not
+ * launched never gets the attribute.
+ *
+ * One file per theme: its colours for light and dark, then its art. The art is
+ * a set of `--site-*` properties that parts.css puts on the page, the menu,
+ * cards, headings and loading states, so a theme file has no selectors of its
+ * own beyond its two blocks. A theme that sets only colours keeps the site's
+ * own shapes.
+ *
+ * What a theme leaves alone: rarity colours, currency icons, the team colours
+ * of the charts and every profile theme. Success, warning and destructive keep
+ * their hue and only move in lightness, for contrast. The staff console
+ * (`data-staff-console` on <html>) and a `.light` document keep the site's
+ * normal look. Contrast: site-themes.contrast.test.ts.
+ *
+ * Every block is as specific as the most specific one in classic.css and
+ * navy.css and comes after them, so a theme wins over the player's own accent
+ * and dark depth without touching them: they are back when the theme goes.
+ */
+@import "./site-themes/mann-co.css";
+@import "./site-themes/drawing-board.css";
+@import "./site-themes/scream-fortress.css";
+@import "./site-themes/australium.css";
+@import "./site-themes/saturnrise.css";
+@import "./site-themes/parts.css";

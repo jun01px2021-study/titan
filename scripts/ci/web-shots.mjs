@@ -24,6 +24,7 @@
 //   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
+//   theme:<id>           a site theme on, launched or not (mann-co)
 //   wide                 log what sticks out past the screen's right edge
 //   refetch              ask the API again for what the server rendered (its
 //                        data goes stale after 30 s, then a reconnect), so
@@ -49,6 +50,7 @@ import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
 import { drag, picture } from "./web-shots-hands.mjs";
+import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
 
@@ -353,6 +355,7 @@ const STEPS = {
 		page.screenshot({
 			path: join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
 		}),
+	theme: wearSiteTheme,
 	tune: (page, _name, target) =>
 		page
 			.locator(target)
@@ -371,7 +374,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|drag|hold|hover|measure|net|picture|refetch|reload|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|drag|hold|hover|measure|net|picture|refetch|reload|scroll|shot|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);

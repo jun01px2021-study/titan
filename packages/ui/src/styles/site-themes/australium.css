@@ -1,0 +1,83 @@
+/*
+ * Australium (Legendary): the case an Australium weapon comes in. By night dark
+ * gunmetal, by day brushed steel, and in both the gold is the only colour.
+ *
+ * Colours only so far. The gold that catches the light and the metal's own
+ * edges are still to be drawn, so it is not launched
+ * (packages/contracts/src/site-themes.ts).
+ */
+:root[data-site-theme="australium"]:not([data-staff-console]) {
+	--background: oklch(0.895 0.004 110);
+	--foreground: oklch(0.225 0.008 100);
+	--card: oklch(0.945 0.004 106);
+	--card-foreground: oklch(0.225 0.008 100);
+	--tint: oklch(0.225 0.008 100 / 6%);
+	--tint-strong: oklch(0.225 0.008 100 / 11%);
+	--popover: oklch(0.965 0.004 106);
+	--popover-foreground: oklch(0.225 0.008 100);
+	--primary: oklch(0.225 0.008 100);
+	--primary-foreground: oklch(0.89 0.13 95);
+	--secondary: oklch(0.865 0.007 106);
+	--secondary-foreground: oklch(0.225 0.008 100);
+	--muted: oklch(0.875 0.006 106);
+	--muted-foreground: oklch(0.415 0.01 100);
+	--accent: oklch(0.85 0.022 98);
+	--accent-foreground: oklch(0.225 0.008 100);
+	--brand: oklch(0.83 0.158 92);
+	--brand-foreground: oklch(0.225 0.02 95);
+	--brand-text: oklch(0.455 0.093 88);
+	--destructive: oklch(0.415 0.18 27.3);
+	--success: oklch(0.395 0.11 150);
+	--warning: oklch(0.425 0.115 60);
+	--border: oklch(0.225 0.008 100 / 20%);
+	--input: oklch(0.225 0.008 100 / 8%);
+	--ring: oklch(0.455 0.093 88);
+	--chart-1: oklch(0.455 0.093 88);
+	--chart-5: oklch(0.415 0.01 100);
+	--sidebar: oklch(0.845 0.007 106);
+	--sidebar-foreground: oklch(0.225 0.008 100);
+	--sidebar-primary: oklch(0.225 0.008 100);
+	--sidebar-primary-foreground: oklch(0.89 0.13 95);
+	--sidebar-accent: oklch(0.91 0.01 104);
+	--sidebar-accent-foreground: oklch(0.225 0.008 100);
+	--sidebar-border: oklch(0.225 0.008 100 / 20%);
+	--sidebar-ring: oklch(0.455 0.093 88);
+}
+
+.dark[data-site-theme="australium"]:not([data-staff-console]) {
+	--background: oklch(0.165 0.005 110);
+	--foreground: oklch(0.945 0.012 98);
+	--card: oklch(0.218 0.006 108);
+	--card-foreground: oklch(0.945 0.012 98);
+	--tint: oklch(0.945 0.012 98 / 6%);
+	--tint-strong: oklch(0.945 0.012 98 / 12%);
+	--popover: oklch(0.248 0.007 106);
+	--popover-foreground: oklch(0.945 0.012 98);
+	--primary: oklch(0.845 0.155 93);
+	--primary-foreground: oklch(0.2 0.02 95);
+	--secondary: oklch(0.282 0.008 104);
+	--secondary-foreground: oklch(0.945 0.012 98);
+	--muted: oklch(0.258 0.007 106);
+	--muted-foreground: oklch(0.745 0.018 98);
+	--accent: oklch(0.305 0.022 98);
+	--accent-foreground: oklch(0.945 0.012 98);
+	--brand: oklch(0.845 0.155 93);
+	--brand-foreground: oklch(0.2 0.02 95);
+	--brand-text: oklch(0.845 0.155 93);
+	--destructive: oklch(0.77 0.145 22);
+	--success: oklch(0.77 0.165 150);
+	--warning: oklch(0.81 0.145 65);
+	--border: oklch(0.945 0.012 98 / 16%);
+	--input: oklch(0.945 0.012 98 / 9%);
+	--ring: oklch(0.845 0.155 93);
+	--chart-1: oklch(0.845 0.155 93);
+	--chart-5: oklch(0.745 0.018 98);
+	--sidebar: oklch(0.195 0.006 108);
+	--sidebar-foreground: oklch(0.945 0.012 98);
+	--sidebar-primary: oklch(0.845 0.155 93);
+	--sidebar-primary-foreground: oklch(0.2 0.02 95);
+	--sidebar-accent: oklch(0.275 0.016 100);
+	--sidebar-accent-foreground: oklch(0.945 0.012 98);
+	--sidebar-border: oklch(0.945 0.012 98 / 16%);
+	--sidebar-ring: oklch(0.845 0.155 93);
+}

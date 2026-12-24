@@ -11,8 +11,10 @@ const TITLE =
 /**
  * Standard page title row (title, optional description and actions). The
  * title is set in the display face; status chips go in `badge`: next to the
- * <h1>, not inside the heading text. A page of the Trade Outpost, Inventory,
- * Bank or Shop gets that section's tabs over it (`SectionTabs`).
+ * <h1>, not inside the heading text. `data-slot="page-title"` is where a site
+ * theme draws its mark (@hype/ui styles/site-themes/parts.css). A page of the
+ * Trade Outpost, Inventory, Bank or Shop gets that section's tabs over it
+ * (`SectionTabs`).
  */
 export function PageHeader({
 	title,
@@ -40,11 +42,15 @@ export function PageHeader({
 					<div className="min-w-0 space-y-1.5">
 						{badge ? (
 							<div className="flex flex-wrap items-center gap-2">
-								<h1 className={TITLE}>{title}</h1>
+								<h1 className={TITLE} data-slot="page-title">
+									{title}
+								</h1>
 								{badge}
 							</div>
 						) : (
-							<h1 className={TITLE}>{title}</h1>
+							<h1 className={TITLE} data-slot="page-title">
+								{title}
+							</h1>
 						)}
 						{description ? (
 							<p className="max-w-prose text-[15px] text-muted-foreground">

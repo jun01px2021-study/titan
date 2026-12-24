@@ -1,0 +1,83 @@
+/*
+ * Saturnrise (Mythic): the view from Titan. By day the moon's peach haze with
+ * petrol blue ink; by night its methane sea, with the sand colour of the rings.
+ *
+ * Colours only so far. The living scene (Saturn moving slowly behind the page)
+ * is still to be drawn, so it is not launched
+ * (packages/contracts/src/site-themes.ts).
+ */
+:root[data-site-theme="saturnrise"]:not([data-staff-console]) {
+	--background: oklch(0.905 0.047 58);
+	--foreground: oklch(0.275 0.052 215);
+	--card: oklch(0.95 0.026 62);
+	--card-foreground: oklch(0.275 0.052 215);
+	--tint: oklch(0.275 0.052 215 / 6%);
+	--tint-strong: oklch(0.275 0.052 215 / 11%);
+	--popover: oklch(0.967 0.018 64);
+	--popover-foreground: oklch(0.275 0.052 215);
+	--primary: oklch(0.275 0.052 215);
+	--primary-foreground: oklch(0.967 0.018 64);
+	--secondary: oklch(0.875 0.055 56);
+	--secondary-foreground: oklch(0.275 0.052 215);
+	--muted: oklch(0.885 0.05 57);
+	--muted-foreground: oklch(0.425 0.05 215);
+	--accent: oklch(0.86 0.06 55);
+	--accent-foreground: oklch(0.275 0.052 215);
+	--brand: oklch(0.43 0.077 210);
+	--brand-foreground: oklch(0.967 0.018 64);
+	--brand-text: oklch(0.43 0.077 210);
+	--destructive: oklch(0.42 0.18 22);
+	--success: oklch(0.395 0.11 152);
+	--warning: oklch(0.425 0.1 75);
+	--border: oklch(0.275 0.052 215 / 20%);
+	--input: oklch(0.275 0.052 215 / 8%);
+	--ring: oklch(0.43 0.077 210);
+	--chart-1: oklch(0.43 0.077 210);
+	--chart-5: oklch(0.425 0.05 215);
+	--sidebar: oklch(0.862 0.062 52);
+	--sidebar-foreground: oklch(0.275 0.052 215);
+	--sidebar-primary: oklch(0.275 0.052 215);
+	--sidebar-primary-foreground: oklch(0.967 0.018 64);
+	--sidebar-accent: oklch(0.925 0.038 60);
+	--sidebar-accent-foreground: oklch(0.275 0.052 215);
+	--sidebar-border: oklch(0.275 0.052 215 / 20%);
+	--sidebar-ring: oklch(0.43 0.077 210);
+}
+
+.dark[data-site-theme="saturnrise"]:not([data-staff-console]) {
+	--background: oklch(0.19 0.04 212);
+	--foreground: oklch(0.94 0.026 76);
+	--card: oklch(0.24 0.046 212);
+	--card-foreground: oklch(0.94 0.026 76);
+	--tint: oklch(0.94 0.026 76 / 7%);
+	--tint-strong: oklch(0.94 0.026 76 / 13%);
+	--popover: oklch(0.27 0.05 212);
+	--popover-foreground: oklch(0.94 0.026 76);
+	--primary: oklch(0.94 0.026 76);
+	--primary-foreground: oklch(0.22 0.045 212);
+	--secondary: oklch(0.31 0.052 212);
+	--secondary-foreground: oklch(0.94 0.026 76);
+	--muted: oklch(0.285 0.05 212);
+	--muted-foreground: oklch(0.765 0.04 200);
+	--accent: oklch(0.335 0.056 212);
+	--accent-foreground: oklch(0.94 0.026 76);
+	--brand: oklch(0.83 0.088 72);
+	--brand-foreground: oklch(0.22 0.045 212);
+	--brand-text: oklch(0.83 0.088 72);
+	--destructive: oklch(0.79 0.13 20);
+	--success: oklch(0.8 0.16 152);
+	--warning: oklch(0.86 0.15 95);
+	--border: oklch(0.94 0.026 76 / 18%);
+	--input: oklch(0.94 0.026 76 / 10%);
+	--ring: oklch(0.83 0.088 72);
+	--chart-1: oklch(0.83 0.088 72);
+	--chart-5: oklch(0.765 0.04 200);
+	--sidebar: oklch(0.222 0.05 214);
+	--sidebar-foreground: oklch(0.94 0.026 76);
+	--sidebar-primary: oklch(0.94 0.026 76);
+	--sidebar-primary-foreground: oklch(0.22 0.045 212);
+	--sidebar-accent: oklch(0.31 0.056 212);
+	--sidebar-accent-foreground: oklch(0.94 0.026 76);
+	--sidebar-border: oklch(0.94 0.026 76 / 18%);
+	--sidebar-ring: oklch(0.83 0.088 72);
+}

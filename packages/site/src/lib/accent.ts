@@ -1,5 +1,5 @@
 /**
- * The player's look: accent colour, dark depth, full width and the
+ * The player's look: accent colour, dark depth, site theme, full width and the
  * navigation bar colour (lib/navbar.ts).
  *
  * Accents are the twelve themes of the old titan.tf site (same names, so the
@@ -14,6 +14,8 @@
  * also saved to their account and follows them to every device
  * (components/site/look-sync.tsx).
  */
+import { parseSiteTheme, type SiteThemeId } from "@hype/contracts/site-themes";
+
 import { type NavbarChoice, navbarValue, parseNavbarValue } from "./navbar";
 
 export const ACCENTS = [
@@ -129,6 +131,13 @@ export interface Look {
 	 * src/site-looks.css). Kept in this browser only until the account has a field.
 	 */
 	quiet: boolean;
+	/**
+	 * The site theme the player wears (titantf/titan#1784): the whole site in
+	 * its colours and art (`[data-site-theme]`, @hype/ui styles/site-themes).
+	 * It lies over the accent, the dark depth and the nav colour, which stay as
+	 * they were picked for when it goes. Null: none, or one not launched.
+	 */
+	siteTheme: SiteThemeId | null;
 }
 
 export const DEFAULT_LOOK: Look = {
@@ -141,6 +150,7 @@ export const DEFAULT_LOOK: Look = {
 	navDock: false,
 	navbar: null,
 	quiet: false,
+	siteTheme: null,
 };
 
 export const LOOK_COOKIE = "titan-look";
@@ -210,6 +220,7 @@ export function parseLook(
 		navDock: params.get("dock") === "1",
 		navbar: parseNavbarValue(params.get("nav"), params.get("navinv") === "1"),
 		quiet: params.get("quiet") === "1",
+		siteTheme: parseSiteTheme(params.get("site")),
 	};
 }
 
@@ -226,6 +237,9 @@ export function serializeLook(look: Look): string {
 	}
 	if (look.quiet) {
 		params.set("quiet", "1");
+	}
+	if (look.siteTheme) {
+		params.set("site", look.siteTheme);
 	}
 	if (!look.flairOthers) {
 		params.set("noflair", "1");
@@ -265,5 +279,6 @@ export function lookAttributes(look: Look) {
 		"data-navbar": look.navbar ? navbarValue(look.navbar) : undefined,
 		"data-navbar-inverse": look.navbar?.inverse ? "" : undefined,
 		"data-quiet": look.quiet ? "" : undefined,
+		"data-site-theme": look.siteTheme ?? undefined,
 	};
 }

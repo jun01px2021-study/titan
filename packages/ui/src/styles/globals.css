@@ -12,6 +12,7 @@
 @import "./scroll-fade.css";
 @import "./classic.css";
 @import "./navy.css";
+@import "./site-themes.css";
 @import "./titan-accent.css";
 @import "./lite.css";
 @plugin "@tailwindcss/typography";

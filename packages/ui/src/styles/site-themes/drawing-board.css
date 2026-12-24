@@ -1,0 +1,161 @@
+/*
+ * Drawing Board (Rare): the Engineer's sheet. By night it is the blueprint
+ * itself, white ink on Prussian blue, with cards cut deeper into the blue. By
+ * day it is the blue line print of the same sheet: blue ink on pale paper.
+ *
+ * Art: squared paper on the page; the Sentry Gun in side and front view with
+ * its dimensions and a title block, drawn as one line plate behind the page;
+ * corner marks on cards; a dimension line under the page title; a ruler down
+ * the menu; section hatching while a page loads; a scale for progress. Corners
+ * are square and display type is light, as if lettered with a guide.
+ */
+:root[data-site-theme="drawing-board"]:not([data-staff-console]) {
+	--background: oklch(0.952 0.016 240);
+	--foreground: oklch(0.31 0.115 260);
+	--card: oklch(0.985 0.006 240);
+	--card-foreground: oklch(0.31 0.115 260);
+	--tint: oklch(0.31 0.115 260 / 5%);
+	--tint-strong: oklch(0.31 0.115 260 / 10%);
+	--popover: oklch(0.99 0.004 240);
+	--popover-foreground: oklch(0.31 0.115 260);
+	--primary: oklch(0.36 0.13 260);
+	--primary-foreground: oklch(0.985 0.006 240);
+	--secondary: oklch(0.915 0.026 243);
+	--secondary-foreground: oklch(0.31 0.115 260);
+	--muted: oklch(0.925 0.022 242);
+	--muted-foreground: oklch(0.46 0.085 256);
+	--accent: oklch(0.9 0.034 244);
+	--accent-foreground: oklch(0.31 0.115 260);
+	--brand: oklch(0.46 0.15 258);
+	--brand-foreground: oklch(0.985 0.006 240);
+	--brand-text: oklch(0.46 0.15 258);
+	--destructive: oklch(0.455 0.19 27.3);
+	--success: oklch(0.445 0.125 150);
+	--warning: oklch(0.465 0.12 70);
+	--border: oklch(0.31 0.115 260 / 24%);
+	--input: oklch(0.31 0.115 260 / 7%);
+	--ring: oklch(0.46 0.15 258);
+	--chart-1: oklch(0.46 0.15 258);
+	--chart-5: oklch(0.46 0.085 256);
+	--sidebar: oklch(0.905 0.034 244);
+	--sidebar-foreground: oklch(0.31 0.115 260);
+	--sidebar-primary: oklch(0.36 0.13 260);
+	--sidebar-primary-foreground: oklch(0.985 0.006 240);
+	--sidebar-accent: oklch(0.955 0.016 240);
+	--sidebar-accent-foreground: oklch(0.31 0.115 260);
+	--sidebar-border: oklch(0.31 0.115 260 / 24%);
+	--sidebar-ring: oklch(0.46 0.15 258);
+
+	/* The art, all in this theme's ink. A card is 4px rounder than --radius, so
+	   this makes cards and everything smaller square. */
+	--radius: -0.25rem;
+	/* Squared paper: a thin line every 24px, a stronger one every 120px. */
+	--site-grid-ink: oklch(0.31 0.115 260 / 6%);
+	--site-grid-ink-strong: oklch(0.31 0.115 260 / 12%);
+	--site-paper:
+		linear-gradient(var(--site-grid-ink-strong) 1px, transparent 1px),
+		linear-gradient(90deg, var(--site-grid-ink-strong) 1px, transparent 1px),
+		linear-gradient(var(--site-grid-ink) 1px, transparent 1px),
+		linear-gradient(90deg, var(--site-grid-ink) 1px, transparent 1px);
+	--site-paper-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+	/* The Sentry Gun: side view, front view, dimensions and title block. */
+	--site-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M276 120h80l16 18v58l-16 16h-80l-16-16v-58zM300 120v-14h32v14M70 150h190v24H70zM56 144h16v36H56zM100 150v24M130 150v24M160 150v24M190 150v24M220 150v24M372 148h34v44h-34M384 148v44'/%3E%3Ccircle cx='316' cy='166' r='30'/%3E%3Ccircle cx='316' cy='166' r='10'/%3E%3Cpath d='M304 212v27M328 212v27'/%3E%3Ccircle cx='316' cy='250' r='12'/%3E%3Cpath d='M304 250 226 372h16l70-111M328 250l78 122h-16l-70-111M311 262v110h10V262M261 318h50M321 318h50'/%3E%3Cpath d='M528 132h64l14 16v36l-14 16h-64l-14-16v-36z'/%3E%3Ccircle cx='560' cy='166' r='20'/%3E%3Ccircle cx='560' cy='166' r='7'/%3E%3Cpath d='M500 330h124v84H500zM500 352h124M500 392h124M562 392v22'/%3E%3Cpath d='M536 368h30a10 10 0 1 1 0 8h-30a4 4 0 0 1 0-8z'/%3E%3Ccircle cx='575' cy='372' r='4'/%3E%3C/g%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M196 373h252M56 138V64M406 142V64M56 72h350M364 120h114M452 372h26M470 120v252M508 341h60M508 403h36M570 403h40'/%3E%3Cpath stroke-dasharray='14 4 3 4' d='M40 162h400M316 92v304M496 166h128M560 112v108'/%3E%3C/g%3E%3Cpath d='M56 72l11-3.5v7zM406 72l-11-3.5v7zM470 120l-3.5 11h7zM470 372l-3.5-11h7z'/%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.31 0.115 260 / 15%);
+	/* Light, wide lettering. */
+	--site-display-stretch: 112%;
+	--site-title-weight: 560;
+	--site-card-title-stretch: 108%;
+	--site-card-title-weight: 560;
+	/* A dimension line as wide as the title it measures. */
+	--site-arrow-start: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='13'%3E%3Cpath d='M0 0h1v13H0zM1 6.5l12-3.5v7z'/%3E%3C/svg%3E");
+	--site-arrow-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='13'%3E%3Cpath d='M13 0h1v13h-1zM13 6.5 1 3v7z'/%3E%3C/svg%3E");
+	--site-title-mark:
+		var(--site-arrow-start) 0 50% / 14px 13px no-repeat,
+		var(--site-arrow-end) 100% 50% / 14px 13px no-repeat,
+		linear-gradient(#000 0 0) 50% 50% / calc(100% - 16px) 1px no-repeat;
+	--site-title-mark-ink: var(--site-mark-ink);
+	--site-title-mark-height: 13px;
+	--site-title-mark-gap: 0.375rem;
+	/* Corner marks on a card, a ruler down the menu. */
+	--site-mark-ink: color-mix(in oklab, var(--foreground) 60%, transparent);
+	--site-mark: linear-gradient(var(--site-mark-ink) 0 0);
+	--site-card-art:
+		var(--site-mark) 6px 6px / 10px 1px no-repeat,
+		var(--site-mark) 6px 6px / 1px 10px no-repeat,
+		var(--site-mark) calc(100% - 6px) 6px / 10px 1px no-repeat,
+		var(--site-mark) calc(100% - 6px) 6px / 1px 10px no-repeat,
+		var(--site-mark) 6px calc(100% - 6px) / 10px 1px no-repeat,
+		var(--site-mark) 6px calc(100% - 6px) / 1px 10px no-repeat,
+		var(--site-mark) calc(100% - 6px) calc(100% - 6px) / 10px 1px no-repeat,
+		var(--site-mark) calc(100% - 6px) calc(100% - 6px) / 1px 10px no-repeat;
+	--site-tick: linear-gradient(var(--site-mark-ink) 1px, transparent 1px);
+	--site-rail-art:
+		var(--site-tick) 100% 0 / 10px 40px repeat-y,
+		var(--site-tick) 100% 0 / 5px 8px repeat-y;
+	/* Section hatching while loading, a scale for progress. */
+	--site-skeleton-art: repeating-linear-gradient(
+		-45deg,
+		var(--site-grid-ink-strong) 0 1px,
+		transparent 1px 7px
+	);
+	--site-skeleton-size: auto;
+	--site-track-art: linear-gradient(
+		90deg,
+		var(--site-mark-ink) 1px,
+		transparent 1px
+	);
+	--site-track-size: 12px 100%;
+	/* A badge is a note on a leader line; the second button is an outline. */
+	--site-badge-radius: 0;
+	--site-badge-ink: color-mix(in oklab, currentcolor 70%, transparent);
+	--site-badge-line: inset 0 -1px 0 var(--site-badge-ink);
+	--site-button-ink: color-mix(in oklab, currentcolor 34%, transparent);
+	--site-button-rule: linear-gradient(var(--site-button-ink) 0 0);
+	--site-plain-button-line:
+		var(--site-button-rule) 0 0 / 100% 1px no-repeat,
+		var(--site-button-rule) 0 100% / 100% 1px no-repeat,
+		var(--site-button-rule) 0 0 / 1px 100% no-repeat,
+		var(--site-button-rule) 100% 0 / 1px 100% no-repeat;
+}
+
+.dark[data-site-theme="drawing-board"]:not([data-staff-console]) {
+	--background: oklch(0.315 0.098 258);
+	--foreground: oklch(0.972 0.01 235);
+	--card: oklch(0.245 0.078 260);
+	--card-foreground: oklch(0.972 0.01 235);
+	--tint: oklch(0.972 0.01 235 / 8%);
+	--tint-strong: oklch(0.972 0.01 235 / 14%);
+	--popover: oklch(0.275 0.084 260);
+	--popover-foreground: oklch(0.972 0.01 235);
+	--primary: oklch(0.972 0.01 235);
+	--primary-foreground: oklch(0.27 0.09 260);
+	--secondary: oklch(0.335 0.092 258);
+	--secondary-foreground: oklch(0.972 0.01 235);
+	--muted: oklch(0.3 0.086 259);
+	--muted-foreground: oklch(0.81 0.045 240);
+	--accent: oklch(0.355 0.098 257);
+	--accent-foreground: oklch(0.972 0.01 235);
+	--brand: oklch(0.86 0.075 225);
+	--brand-foreground: oklch(0.23 0.075 260);
+	--brand-text: oklch(0.86 0.075 225);
+	--destructive: oklch(0.82 0.11 22);
+	--success: oklch(0.83 0.15 150);
+	--warning: oklch(0.87 0.13 88);
+	--border: oklch(0.972 0.01 235 / 26%);
+	--input: oklch(0.972 0.01 235 / 11%);
+	--ring: oklch(0.86 0.075 225);
+	--chart-1: oklch(0.86 0.075 225);
+	--chart-5: oklch(0.81 0.045 240);
+	--sidebar: oklch(0.225 0.072 260);
+	--sidebar-foreground: oklch(0.972 0.01 235);
+	--sidebar-primary: oklch(0.972 0.01 235);
+	--sidebar-primary-foreground: oklch(0.27 0.09 260);
+	--sidebar-accent: oklch(0.32 0.09 258);
+	--sidebar-accent-foreground: oklch(0.972 0.01 235);
+	--sidebar-border: oklch(0.972 0.01 235 / 26%);
+	--sidebar-ring: oklch(0.86 0.075 225);
+
+	--site-grid-ink: oklch(0.972 0.01 235 / 5%);
+	--site-grid-ink-strong: oklch(0.972 0.01 235 / 10%);
+	--site-scene-ink: oklch(0.972 0.01 235 / 14%);
+}

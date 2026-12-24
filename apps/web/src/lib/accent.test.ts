@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
+import { SITE_THEMES } from "@hype/contracts/site-themes";
 
 import {
 	DEFAULT_LOOK,
@@ -26,6 +27,29 @@ describe("low performance mode (#1646)", () => {
 			expect(parseLook(serializeLook(look))).toEqual(look);
 			expect(lookAttributes(look)["data-lite"]).toBe(on ? "" : undefined);
 		}
+	});
+});
+
+describe("site theme (#1784)", () => {
+	test("is none by default and sets no attribute", () => {
+		expect(DEFAULT_LOOK.siteTheme).toBeNull();
+		expect(lookAttributes(DEFAULT_LOOK)["data-site-theme"]).toBeUndefined();
+		expect(serializeLook(DEFAULT_LOOK)).not.toContain("site");
+	});
+
+	test("is on <html> and in the cookie while it is worn", () => {
+		const look = { ...DEFAULT_LOOK, siteTheme: "mann-co" } as const;
+		expect(lookAttributes(look)["data-site-theme"]).toBe("mann-co");
+		expect(serializeLook(look)).toContain("site=mann-co");
+	});
+
+	test("a cookie wears a launched theme and no other", () => {
+		for (const { id, launched } of SITE_THEMES) {
+			expect(parseLook(`accent=red&site=${id}`).siteTheme).toBe(
+				launched ? id : null
+			);
+		}
+		expect(parseLook("accent=red&site=nonsense").siteTheme).toBeNull();
 	});
 });
 

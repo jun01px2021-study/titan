@@ -9,6 +9,7 @@ import { IngameLinks } from "@/components/ingame/ingame-links";
 import Providers from "@/components/providers";
 import { ListMemoryScript } from "@/components/site/list-memory-script";
 import { SeenBadgesScript } from "@/components/site/seen-badges-script";
+import { StaffConsoleMark } from "@/components/site/staff-console-mark";
 import { ENV } from "@/env";
 import {
 	LEGACY_TEAM_COOKIE,
@@ -22,6 +23,7 @@ import { seasonAt } from "@/lib/seasonal-theme";
 import { DEFAULT_OG_IMAGE, SITE_NAME, TITLE_SUFFIX } from "@/lib/seo";
 import { HOME_DESCRIPTION } from "@/lib/seo-site";
 import { getMe } from "@/lib/session";
+import { isStaffPath } from "@/lib/staff-path";
 import type { Me } from "@/lib/types";
 
 /** The signed-in user for `useMe()`'s first render; undefined if the API failed. */
@@ -55,6 +57,7 @@ async function SiteShell({
 	return (
 		<>
 			{ingame ? <IngameLinks /> : null}
+			<StaffConsoleMark />
 			<Providers
 				initialMe={initialMe}
 				initialSwitches={initialSwitches}
@@ -109,10 +112,11 @@ export default async function RootLayout({
 	const nonce = headerStore.get("x-nonce") ?? undefined;
 	// The game's MOTD panel, as src/proxy.ts saw it (@hype/contracts/ingame).
 	const ingame = headerStore.get(INGAME_HEADER) === "1";
-	const bare = BARE_PATH.test(headerStore.get("x-request-path") ?? "");
-	// The look (accent, dark depth, full width, nav colour) is on <html> from the
-	// first byte: no flash of Titan blue, of the wrong page width or of the
-	// default nav.
+	const path = headerStore.get("x-request-path") ?? "";
+	const bare = BARE_PATH.test(path);
+	// The look (accent, dark depth, site theme, full width, nav colour) is on
+	// <html> from the first byte: no flash of Titan blue, of the wrong page
+	// width or of the default nav.
 	const look = parseLook(
 		cookieStore.get(LOOK_COOKIE)?.value,
 		cookieStore.get(LEGACY_TEAM_COOKIE)?.value
@@ -128,6 +132,8 @@ export default async function RootLayout({
 			// The seasonal theme hook (lib/seasonal-theme.ts); a ?season= preview
 			// changes it on the client.
 			data-season={seasonAt() ?? undefined}
+			// The staff console has no site theme (StaffConsoleMark).
+			data-staff-console={isStaffPath(path) ? "" : undefined}
 			lang="en"
 			// The nav colour's custom properties; next-themes adds color-scheme.
 			style={bare ? { ...navbar, colorScheme: "dark" } : navbar}

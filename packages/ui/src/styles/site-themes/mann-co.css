@@ -1,0 +1,148 @@
+/*
+ * Mann Co. Catalog (Rare): the mail-order book. By day the page is old cream
+ * stock, the cards are whiter order slips and the ink is brown. By night it is
+ * the book's back cover: dark kraft board with cream print. The one bright
+ * colour is the red of the rubber stamp.
+ *
+ * Art: paper fibres on the page; a crate, a jar and a cartoon bomb with their
+ * figure numbers and a postmark, drawn as one line plate behind the page; a
+ * thick and a thin printer's rule on cards and under the page title; the
+ * binding holes down the menu; halftone dots while a page loads; a dot leader
+ * for progress. Display type is set narrow, like the headlines of the time.
+ */
+:root[data-site-theme="mann-co"]:not([data-staff-console]) {
+	--background: oklch(0.925 0.031 86);
+	--foreground: oklch(0.29 0.045 52);
+	--card: oklch(0.968 0.018 90);
+	--card-foreground: oklch(0.29 0.045 52);
+	--tint: oklch(0.29 0.045 52 / 6%);
+	--tint-strong: oklch(0.29 0.045 52 / 12%);
+	--popover: oklch(0.978 0.014 90);
+	--popover-foreground: oklch(0.29 0.045 52);
+	--primary: oklch(0.29 0.045 52);
+	--primary-foreground: oklch(0.968 0.018 90);
+	--secondary: oklch(0.895 0.035 84);
+	--secondary-foreground: oklch(0.29 0.045 52);
+	--muted: oklch(0.9 0.032 84);
+	--muted-foreground: oklch(0.45 0.045 55);
+	--accent: oklch(0.88 0.04 82);
+	--accent-foreground: oklch(0.29 0.045 52);
+	--brand: oklch(0.51 0.165 30);
+	--brand-foreground: oklch(0.978 0.014 90);
+	--brand-text: oklch(0.47 0.15 30);
+	--destructive: oklch(0.435 0.19 27.3);
+	--success: oklch(0.425 0.12 150);
+	--warning: oklch(0.445 0.11 70);
+	--border: oklch(0.29 0.045 52 / 24%);
+	--input: oklch(0.29 0.045 52 / 8%);
+	--ring: oklch(0.47 0.15 30);
+	--chart-1: oklch(0.47 0.15 30);
+	--chart-5: oklch(0.45 0.045 55);
+	--sidebar: oklch(0.868 0.045 80);
+	--sidebar-foreground: oklch(0.29 0.045 52);
+	--sidebar-primary: oklch(0.29 0.045 52);
+	--sidebar-primary-foreground: oklch(0.968 0.018 90);
+	--sidebar-accent: oklch(0.915 0.036 84);
+	--sidebar-accent-foreground: oklch(0.29 0.045 52);
+	--sidebar-border: oklch(0.29 0.045 52 / 24%);
+	--sidebar-ring: oklch(0.47 0.15 30);
+
+	/* The art. Everything below but the paper is drawn in this theme's ink. */
+	--radius: 0.125rem;
+	--site-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke-linecap='round'%3E%3Cpath stroke='%235a3a1e' stroke-opacity='.2' d='M154.2 17.6q2 1.9 -5.7 -0.6M150.3 62.4q3.3 -2.2 5.8 3.2M76.8 84.5q2.5 0.3 4.2 1.2M60.7 156.1q-0.4 3.8 -2.6 0.6M129.6 79.5q2.8 -1.8 -1.1 2.1M195 43.6q-2.5 -2.5 3.6 0.1M104.2 97.3q-3.1 3.8 -4.1 -1M166 79.5q-0.6 2.9 -4.4 0.3M110 22.5q0.8 -2.2 -5.4 0.8M27.5 10.5q-2.3 3.6 -0.5 -0.3M32.7 36.5q-2.7 3 -3.8 -0.2M112.2 165.2q-2.8 -0.8 -0.1 -4M44 120.6q-1.2 2.4 0.3 -2.1M166 170.3q2.3 1.2 2 1.3M59.1 56.3q-2.9 3.6 -3.1 -3.6M8.6 43.9q2.4 3.5 0.7 2.3M11.3 22.1q0.3 0.7 0.8 3.4'/%3E%3Cpath stroke='%23fffaf0' stroke-opacity='.7' d='M16.2 150.4q2.7 -0.7 3.8 1.1M122.6 96.7q1.6 3.6 -5.6 -3.4M95.4 208.5q-1.4 -2.8 4.3 -3.7M198.1 91.7q-0.3 -1.8 4.8 3.8M204.7 133.9q0.3 -1 1.8 4M70.7 210.6q-2.8 0.3 1.5 2M95.3 99.1q2.6 0.2 5.3 -3.9M58.7 114.7q3.5 -3.4 1.1 -2.5M37.3 77.2q-1.9 -0.4 5.8 3.2'/%3E%3C/svg%3E");
+	--site-paper-size: 220px 220px;
+	/* Crates, a jar and a bomb with their figure numbers, and a postmark. */
+	--site-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 411H606'/%3E%3Cpath d='M40 230h250v180H40zM62 252h206v136H62zM62 370 240 252M90 388 268 270M62 297h110M227 297h41M62 342h42M159 342h109'/%3E%3Cpath d='M80 110h160v120H80zM80 132h160M80 208h160M120 132v76M160 132v76M200 132v76'/%3E%3Cpath d='M350 268h90v22h-90zM362 268v22M374 268v22M386 268v22M398 268v22M410 268v22M422 268v22M356 290q-14 8-14 24v82q0 14 14 14h78q14 0 14-14v-82q0-16-14-24M342 328h106M342 384h106'/%3E%3Ccircle cx='510' cy='370' r='40'/%3E%3Cpath d='M498 331v-12h24v12M510 319c0-20 22-14 22-34M484 358q5-13 18-17'/%3E%3Cpath d='M532 276v-12M541 279l8-8M523 279l-8-8M544 287h11'/%3E%3Ccircle cx='430' cy='120' r='74'/%3E%3Ccircle cx='430' cy='120' r='50'/%3E%3Ccircle cx='430' cy='120' r='62' stroke-width='9' stroke-dasharray='3 6.74' stroke-linecap='butt'/%3E%3Cpath d='M508 88q10-9 20 0t20 0 20 0 20 0 20 0 20 0M508 104q10-9 20 0t20 0 20 0 20 0 20 0 20 0M508 120q10-9 20 0t20 0 20 0 20 0 20 0 20 0M508 136q10-9 20 0t20 0 20 0 20 0 20 0 20 0M508 152q10-9 20 0t20 0 20 0 20 0 20 0 20 0'/%3E%3Cpath d='M290 236l12-24M470 262l-22 16M572 337l-22 14'/%3E%3Ccircle cx='308' cy='201' r='12'/%3E%3Ccircle cx='480' cy='255' r='12'/%3E%3Ccircle cx='583' cy='331' r='12'/%3E%3Cpath stroke-width='2' d='M305 198l4-3v13M476 252c0-5 8-5 8 0 0 4-8 5-8 9h8M580 327c1-4 7-3 7 1 0 2-2 3-4 3 2 0 5 1 5 4 0 4-7 5-9 1'/%3E%3C/g%3E%3Cpath d='M135 200v-22h-8l14-18 14 18h-8v22zM173 200v-22h-8l14-18 14 18h-8v22z'/%3E%3Cpath d='M430 91L437.1 111.3L458.5 111.7L441.4 124.7L447.6 145.3L430 133L412.4 145.3L418.6 124.7L401.5 111.7L422.9 111.3z'/%3E%3Cpath d='M395 339L399.1 351.3L412.1 351.4L401.7 359.2L405.6 371.6L395 364L384.4 371.6L388.3 359.2L377.9 351.4L390.9 351.3z'/%3E%3Cg%3E%3Ccircle cx='51' cy='241' r='2.5'/%3E%3Ccircle cx='279' cy='241' r='2.5'/%3E%3Ccircle cx='51' cy='399' r='2.5'/%3E%3Ccircle cx='279' cy='399' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.29 0.045 52 / 13%);
+	/* Narrow, heavy display type. */
+	--site-display-stretch: 80%;
+	--site-title-weight: 850;
+	--site-card-title-stretch: 84%;
+	--site-card-title-weight: 750;
+	/* The thick and thin rule: under the page title, along the top of a card. */
+	--site-title-mark:
+		linear-gradient(#000 0 0) 0 0 / 100% 3px no-repeat,
+		linear-gradient(#000 0 0) 0 100% / 100% 1px no-repeat;
+	--site-title-mark-ink: var(--foreground);
+	--site-title-mark-height: 6px;
+	--site-title-mark-gap: 0.625rem;
+	--site-rule-ink: color-mix(in oklab, var(--foreground) 62%, transparent);
+	--site-card-art:
+		linear-gradient(var(--site-rule-ink) 0 0) 0 0 / 100% 3px no-repeat,
+		linear-gradient(var(--site-rule-ink) 0 0) 0 5px / 100% 1px no-repeat;
+	/* The binding holes: the page shows through the menu's edge. */
+	--site-hole: radial-gradient(
+		circle,
+		var(--background) 3px,
+		transparent 3.5px
+	);
+	--site-rail-art: var(--site-hole) calc(100% - 3px) 0 / 10px 32px repeat-y;
+	/* Halftone while loading, a dot leader for progress. */
+	--site-dot-ink: color-mix(in oklab, var(--foreground) 26%, transparent);
+	--site-skeleton-art: radial-gradient(
+		circle,
+		var(--site-dot-ink) 1.2px,
+		transparent 1.7px
+	);
+	--site-skeleton-size: 6px 6px;
+	--site-track-art: radial-gradient(
+		circle,
+		var(--site-rule-ink) 1px,
+		transparent 1.4px
+	);
+	--site-track-size: 6px 100%;
+	/* Rubber stamps, and an order coupon's double edge on the main button. */
+	--site-badge-radius: 2px;
+	--site-badge-ink: color-mix(in oklab, currentcolor 48%, transparent);
+	--site-badge-line: inset 0 0 0 1px var(--site-badge-ink);
+	--site-button-ink: color-mix(in oklab, currentcolor 42%, transparent);
+	--site-button-rule: linear-gradient(var(--site-button-ink) 0 0);
+	--site-button-line:
+		var(--site-button-rule) 50% 2px / calc(100% - 4px) 1px no-repeat,
+		var(--site-button-rule) 50% calc(100% - 2px) / calc(100% - 4px) 1px
+		no-repeat,
+		var(--site-button-rule) 2px 50% / 1px calc(100% - 4px) no-repeat,
+		var(--site-button-rule) calc(100% - 2px) 50% / 1px calc(100% - 4px)
+		no-repeat;
+}
+
+.dark[data-site-theme="mann-co"]:not([data-staff-console]) {
+	--background: oklch(0.205 0.02 58);
+	--foreground: oklch(0.925 0.032 86);
+	--card: oklch(0.25 0.024 60);
+	--card-foreground: oklch(0.925 0.032 86);
+	--tint: oklch(0.925 0.032 86 / 7%);
+	--tint-strong: oklch(0.925 0.032 86 / 13%);
+	--popover: oklch(0.275 0.026 60);
+	--popover-foreground: oklch(0.925 0.032 86);
+	--primary: oklch(0.925 0.032 86);
+	--primary-foreground: oklch(0.23 0.03 55);
+	--secondary: oklch(0.31 0.028 62);
+	--secondary-foreground: oklch(0.925 0.032 86);
+	--muted: oklch(0.285 0.026 60);
+	--muted-foreground: oklch(0.77 0.035 80);
+	--accent: oklch(0.33 0.032 62);
+	--accent-foreground: oklch(0.925 0.032 86);
+	--brand: oklch(0.68 0.16 36);
+	--brand-foreground: oklch(0.17 0.02 50);
+	--brand-text: oklch(0.76 0.125 40);
+	--destructive: oklch(0.8 0.125 23);
+	--success: oklch(0.77 0.16 150);
+	--warning: oklch(0.84 0.14 85);
+	--border: oklch(0.925 0.032 86 / 18%);
+	--input: oklch(0.925 0.032 86 / 10%);
+	--ring: oklch(0.76 0.125 40);
+	--chart-1: oklch(0.76 0.125 40);
+	--chart-5: oklch(0.77 0.035 80);
+	--sidebar: oklch(0.265 0.034 62);
+	--sidebar-foreground: oklch(0.925 0.032 86);
+	--sidebar-primary: oklch(0.925 0.032 86);
+	--sidebar-primary-foreground: oklch(0.23 0.03 55);
+	--sidebar-accent: oklch(0.33 0.036 64);
+	--sidebar-accent-foreground: oklch(0.925 0.032 86);
+	--sidebar-border: oklch(0.925 0.032 86 / 18%);
+	--sidebar-ring: oklch(0.76 0.125 40);
+
+	--site-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23f0dcb4' stroke-opacity='.1' d='M154.2 17.6q2 1.9 -5.7 -0.6M150.3 62.4q3.3 -2.2 5.8 3.2M76.8 84.5q2.5 0.3 4.2 1.2M60.7 156.1q-0.4 3.8 -2.6 0.6M129.6 79.5q2.8 -1.8 -1.1 2.1M195 43.6q-2.5 -2.5 3.6 0.1M104.2 97.3q-3.1 3.8 -4.1 -1M166 79.5q-0.6 2.9 -4.4 0.3M110 22.5q0.8 -2.2 -5.4 0.8M27.5 10.5q-2.3 3.6 -0.5 -0.3M32.7 36.5q-2.7 3 -3.8 -0.2M112.2 165.2q-2.8 -0.8 -0.1 -4M44 120.6q-1.2 2.4 0.3 -2.1M166 170.3q2.3 1.2 2 1.3M59.1 56.3q-2.9 3.6 -3.1 -3.6M8.6 43.9q2.4 3.5 0.7 2.3M11.3 22.1q0.3 0.7 0.8 3.4'/%3E%3Cpath stroke='%23000' stroke-opacity='.28' d='M16.2 150.4q2.7 -0.7 3.8 1.1M122.6 96.7q1.6 3.6 -5.6 -3.4M95.4 208.5q-1.4 -2.8 4.3 -3.7M198.1 91.7q-0.3 -1.8 4.8 3.8M204.7 133.9q0.3 -1 1.8 4M70.7 210.6q-2.8 0.3 1.5 2M95.3 99.1q2.6 0.2 5.3 -3.9M58.7 114.7q3.5 -3.4 1.1 -2.5M37.3 77.2q-1.9 -0.4 5.8 3.2'/%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.925 0.032 86 / 10%);
+}
