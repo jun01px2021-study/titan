@@ -1,8 +1,8 @@
 "use client";
 
 // Insights of a post, for its author (#790) and staff (#1528): Views,
-// Viewers, Profile visits and Follows against the author's typical post, and
-// views over time.
+// Viewers, Profile visits and Follows against the author's typical post, its
+// reposts and quotes (#789), and views over time.
 import type {
 	InsightAudience,
 	InsightMetric,
@@ -34,12 +34,23 @@ import {
 	ViewsChart,
 } from "./views-chart";
 
-const METRICS: { key: keyof PostInsights["metrics"]; label: string }[] = [
+const METRICS: MetricItem<
+	keyof PostInsights["metrics"] | "quotes" | "reposts"
+>[] = [
 	{ key: "views", label: "Views" },
 	{ key: "viewers", label: "Viewers" },
 	{ key: "profileVisits", label: "Profile visits" },
 	{ key: "follows", label: "Follows" },
+	{ hint: "By others, in all", key: "reposts", label: "Reposts" },
+	{ hint: "By others, in all", key: "quotes", label: "Quotes" },
 ];
+
+/** A count on its own, with no typical post to hold it against. */
+const plain = (value: number): InsightMetric => ({
+	compare: null,
+	typical: null,
+	value,
+});
 
 const COMPARE_LABEL = {
 	higher: "Higher",
@@ -103,7 +114,7 @@ export function MetricList<K extends string>({
 	typicalLabel?: string;
 }) {
 	return (
-		<dl className={cn(tiles ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "")}>
+		<dl className={cn(tiles ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "")}>
 			{items.map(({ hint, key, label }) => (
 				<div
 					className={cn(
@@ -132,7 +143,7 @@ export function MetricList<K extends string>({
 	);
 }
 
-/** The four numbers, as rows (the card) or tiles (the insights page). */
+/** The post's numbers, as rows (the card) or tiles (the insights page). */
 export function InsightNumbers({
 	data,
 	own,
@@ -146,7 +157,11 @@ export function InsightNumbers({
 	return (
 		<MetricList
 			items={METRICS}
-			metrics={data.metrics}
+			metrics={{
+				...data.metrics,
+				quotes: plain(data.quotes),
+				reposts: plain(data.reposts),
+			}}
 			tiles={tiles}
 			typicalLabel={postLabels(own).typical}
 		/>

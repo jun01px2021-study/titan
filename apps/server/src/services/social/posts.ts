@@ -1,14 +1,16 @@
 // Activity feed posts: reading and writing them. Edits are in ./post-edit,
-// likes and follows in ./post-reactions, comments in ./comments.
+// options in ./post-options, likes and follows in ./post-reactions, reposts in
+// ./reposts, comments in ./comments.
 
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { cardLinkOf } from "@hype/contracts/link-cards";
 import type { NewsItem } from "@hype/contracts/news";
 import {
 	POST_MAX_LENGTH,
-	type PostOptionsBody,
+	type PostShares,
 	type ReplyAudience,
 	type ReplyOptions,
+	type RepostedBy,
 } from "@hype/contracts/social";
 import {
 	DELETED,
@@ -24,7 +26,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { asShown } from "../../lib/staff-buttons";
-import { guildPostAccess, guildPostAudience } from "../guilds/post-access";
+import { guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
@@ -34,20 +36,28 @@ import {
 	renderContentHtml,
 } from "./content-text";
 import { claimDaily, type DailyReward } from "./daily";
-import { emptyContent, SocialError, socialForbidden } from "./errors";
+import { emptyContent, SocialError } from "./errors";
 import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
 import { loadPageLinks, type PageLink } from "./page-threads";
+import type { PostLean } from "./post-fields";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
 import { loadPostPictures } from "./post-pictures";
 import { loadRefs, type Refs, refKey } from "./post-refs";
+import {
+	isShareable,
+	loadShares,
+	notifyShare,
+	type ShareCounts,
+	shareablePost,
+} from "./post-shares";
 import { loadPostTrades, type PostTrade } from "./post-trades";
+import { loadQuotedPosts } from "./quoted-posts";
 import { assertCanPick, replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
-import { getVisiblePost } from "./visible-post";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -55,41 +65,7 @@ type ObjectIdT = mongoose.Types.ObjectId;
 /** Posting rule "no duplicate content within a day", enforced server-side. */
 export const DUPLICATE_WINDOW_MS = 86_400_000;
 
-export interface PostLean {
-	_id: ObjectIdT;
-	approveReplies?: boolean | null;
-	authorId?: ObjectIdT | null;
-	/** News bot of a kind "news" post (never set with `authorId`). */
-	botId?: ObjectIdT | null;
-	commentCount?: number;
-	createdAt: Date;
-	deleted?: number;
-	editedAt?: Date | null;
-	/** The player whose guestbook it is written in (#1552). */
-	guestbookOfId?: ObjectIdT | null;
-	guildId?: ObjectIdT | null;
-	guildOnly?: boolean | null;
-	guildPinnedAt?: Date | null;
-	homePinnedAt?: Date | null;
-	kind: PostKind;
-	/** Imported from the legacy site (its text may still be raw). */
-	legacyId?: unknown;
-	legacyTextFixedAt?: Date | null;
-	/** The same for a guestbook entry from before it was a post (#1552). */
-	legacyWallId?: unknown;
-	likeCount?: number;
-	/** The author removed the link preview before posting (#237). */
-	linkCardOff?: boolean | null;
-	message?: string;
-	/** Kind "page": the page whose comments the row holds (#1636). */
-	pageId?: string | null;
-	pageType?: string | null;
-	payload?: unknown;
-	refId?: string | null;
-	replyAudience?: string | null;
-}
-
-export interface FeedPost {
+export interface FeedPost extends PostShares<FeedPost> {
 	/** Replies wait for the author's approval (#788). */
 	approveReplies: boolean;
 	author: AuthorSummary | null;
@@ -130,6 +106,8 @@ export interface FeedPost {
 	page: PageLink | null;
 	/** Who may reply to and quote it (#788). */
 	replyAudience: ReplyAudience;
+	/** In a feed: it shows because this player reposted it (#789). */
+	repost?: RepostedBy<AuthorSummary>;
 	subscribed: boolean;
 }
 
@@ -147,7 +125,10 @@ interface SerializeContext {
 	pages: Map<string, PageLink>;
 	/** Pictures behind a banner, by post id. */
 	pictures: Map<string, string>;
+	/** Quoted posts the viewer may open, by id; null: these are the quoted posts themselves. */
+	quoted: Map<string, FeedPost> | null;
 	refs: Refs;
+	shares: ShareCounts;
 	subscribed: Set<string>;
 	text: ContentRenderContext;
 	/** The trades of "posted a trade" posts, by post id (#1369). */
@@ -197,6 +178,25 @@ function authorOf(p: PostLean, ctx: SerializeContext) {
 	return ctx.authors.get(id) ?? unknownAuthor(id);
 }
 
+/** Reposts and quotes of the post, and the post it quotes (#789). */
+function sharesOf(
+	p: PostLean,
+	ctx: SerializeContext,
+	visible: boolean
+): PostShares<FeedPost> {
+	const id = String(p._id);
+	return {
+		canShare: visible && ctx.canReply.has(id) && isShareable(p),
+		quote:
+			visible && p.quotedPostId && ctx.quoted
+				? { post: ctx.quoted.get(String(p.quotedPostId)) ?? null }
+				: null,
+		quoteCount: ctx.shares.quotes.get(id) ?? 0,
+		repostCount: ctx.shares.reposts.get(id) ?? 0,
+		reposted: ctx.shares.reposted.has(id),
+	};
+}
+
 function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const id = String(p._id);
 	const author = authorOf(p, ctx);
@@ -206,6 +206,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const html = body ? renderContentHtml(p, ctx.text) : "";
 	return {
 		...permissionsFor(p, ctx, visible),
+		...sharesOf(p, ctx, visible),
 		approveReplies: Boolean(p.approveReplies),
 		author,
 		canReply: visible && ctx.canReply.has(id),
@@ -242,10 +243,15 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	};
 }
 
-/** Serialise posts for a viewer (batch author/like/subscription lookups). */
+/**
+ * Serialise posts for a viewer (batch author/like/subscription lookups).
+ * `inCard`: they are the quoted posts themselves, whose own quotes are not
+ * opened up again.
+ */
 export async function serializePosts(
 	posts: PostLean[],
-	viewer: Viewer | null
+	viewer: Viewer | null,
+	inCard = false
 ): Promise<FeedPost[]> {
 	if (posts.length === 0) {
 		return [];
@@ -265,6 +271,8 @@ export async function serializePosts(
 		pages,
 		pictures,
 		trades,
+		shares,
+		quoted,
 	] = await Promise.all([
 		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
@@ -290,6 +298,12 @@ export async function serializePosts(
 		loadPageLinks(posts),
 		loadPostPictures(posts),
 		loadPostTrades(posts),
+		loadShares(posts, viewer?.id ?? null),
+		inCard
+			? null
+			: loadQuotedPosts(posts, viewer, (docs) =>
+					serializePosts(docs, viewer, true)
+				),
 	]);
 	const ctx: SerializeContext = {
 		authors,
@@ -301,7 +315,9 @@ export async function serializePosts(
 		news,
 		pages,
 		pictures,
+		quoted,
 		refs,
+		shares,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),
 		text,
 		trades,
@@ -309,9 +325,6 @@ export async function serializePosts(
 	};
 	return posts.map((p) => serializePost(p, ctx));
 }
-
-export const POST_FIELDS =
-	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff pageId pageType";
 
 /* ---------------------------------- posts --------------------------------- */
 
@@ -337,9 +350,13 @@ export interface PostInGuestbook {
 
 /**
  * Who may reply and whether replies wait for approval (#788); `linkCard`
- * false: the author removed the link preview (#237).
+ * false: the author removed the link preview (#237); `quotedPostId`: the post
+ * it quotes (#789).
  */
-export type NewPostOptions = ReplyOptions & { linkCard?: boolean };
+export type NewPostOptions = ReplyOptions & {
+	linkCard?: boolean;
+	quotedPostId?: string;
+};
 
 /** The fields of the row that say where it was written. */
 function placeOf(on: PostOnGuild | PostInGuestbook | undefined) {
@@ -356,7 +373,8 @@ function placeOf(on: PostOnGuild | PostInGuestbook | undefined) {
  * mentions. A guild-only post is announced nowhere, tells only members who
  * are mentioned, and pays no daily task; the same goes for the guestbook of a
  * private profile. A guestbook post is never announced, its owner is told by
- * ./wall.
+ * ./wall. The author of a quoted post is told once, as quoted, also when the
+ * text mentions them.
  */
 export async function createPost(
 	viewer: Viewer & { steamId: string },
@@ -370,6 +388,9 @@ export async function createPost(
 	}
 	await assertItemsShareable(viewer.id, content);
 	await assertCanPick(viewer.id, options.replyAudience);
+	const quoted = options.quotedPostId
+		? await shareablePost(options.quotedPostId, viewer)
+		: null;
 	const authorId = new ObjectId(viewer.id);
 	const guestbookOfId =
 		on && "guestbookOfId" in on ? on.guestbookOfId : undefined;
@@ -381,6 +402,8 @@ export async function createPost(
 		guestbookOfId: guestbookOfId ?? null,
 		kind: "user",
 		message: content,
+		// The same few words may go with two quoted posts.
+		quotedPostId: quoted?._id ?? null,
 	}).setOptions({ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK });
 	if (duplicate) {
 		throw new SocialError(
@@ -403,6 +426,7 @@ export async function createPost(
 						: {}),
 					...(options.approveReplies ? { approveReplies: true } : {}),
 					...(options.linkCard === false ? { linkCardOff: true } : {}),
+					...(quoted ? { quotedPostId: quoted._id } : {}),
 				},
 			],
 			{ session }
@@ -423,76 +447,25 @@ export async function createPost(
 	if (!(on?.only || guestbookOfId)) {
 		announcePost(createdId);
 	}
+	const audience = await guildPostAudience(placeOf(on));
+	const toldQuoted = quoted
+		? await notifyShare("quote", quoted, viewer, createdId, audience)
+		: null;
 	await notifyMentions({
-		audience: await guildPostAudience(placeOf(on)),
+		audience,
 		authorId,
 		authorName: viewer.name,
 		context: "post",
-		except: guestbookOfId,
+		except: guestbookOfId ?? toldQuoted ?? undefined,
 		postId: result.postId,
 		text: content,
 	});
 	return result;
 }
 
-/**
- * The author changes a post's options from its menu (#788): who may reply
- * and quote, whether replies wait for approval, and, for a post on a guild
- * page, whether only the guild's members read it. A setting back at its
- * default is left out of the row, as on a new post.
- */
-export async function setPostOptions(
-	viewer: Viewer,
-	postId: string,
-	options: PostOptionsBody
-): Promise<void> {
-	const post = await getVisiblePost(postId, viewer, "write");
-	if (post.kind !== "user" || String(post.authorId) !== viewer.id) {
-		throw socialForbidden("Only the author can change this post's options");
-	}
-	if (options.guildOnly !== undefined) {
-		const member =
-			post.guildId &&
-			(await guildPostAccess(
-				{ guildId: post.guildId, guildOnly: true },
-				viewer
-			)) === "write";
-		if (!member) {
-			throw new SocialError(
-				400,
-				"NOT_GUILD_POST",
-				"Only a member's post on a guild page can be kept to the guild"
-			);
-		}
-	}
-	await assertCanPick(viewer.id, options.replyAudience, post.replyAudience);
-	const set: Record<string, unknown> = { updatedAt: new Date() };
-	const unset: Record<string, ""> = {};
-	const put = (key: string, value: unknown) => {
-		if (value) {
-			set[key] = value;
-		} else {
-			unset[key] = "";
-		}
-	};
-	if (options.replyAudience !== undefined) {
-		put(
-			"replyAudience",
-			options.replyAudience === "anyone" ? null : options.replyAudience
-		);
-	}
-	if (options.approveReplies !== undefined) {
-		put("approveReplies", options.approveReplies);
-	}
-	if (options.guildOnly !== undefined) {
-		put("guildOnly", options.guildOnly);
-	}
-	await PostModel.updateOne(
-		{ _id: post._id },
-		Object.keys(unset).length > 0 ? { $set: set, $unset: unset } : { $set: set }
-	);
-}
-
+export { POST_FIELDS, type PostLean } from "./post-fields";
+/** The author's menu options live in ./post-options. */
+export { setPostOptions } from "./post-options";
 /** Deleting a post (author or staff) lives in ./removal. */
 export { deletePost } from "./removal";
 /** The visible post, or 404 (./visible-post). */

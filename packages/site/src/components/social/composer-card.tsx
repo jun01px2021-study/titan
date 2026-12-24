@@ -97,6 +97,7 @@ export function ComposerCard({
 	keepOpen,
 	locked,
 	placeholder = "What's happening? Type @ to mention a player or a page",
+	quoted,
 	stage,
 }: {
 	actions: ReactNode;
@@ -113,6 +114,8 @@ export function ComposerCard({
 	/** The post is on its way: its pictures stay as they are. */
 	locked: boolean;
 	placeholder?: string;
+	/** The post it quotes, under the text (#789). */
+	quoted?: ReactNode;
 	/**
 	 * The whole of a window (#1552) instead of a card: `above` stands over the
 	 * text, `options` over the bottom row.
@@ -148,7 +151,7 @@ export function ComposerCard({
 			onChange={draft.setText}
 			onPictures={pictures.add}
 			pictures={
-				pictures.has || linkCard.preview ? (
+				pictures.has || linkCard.preview || quoted ? (
 					<>
 						{pictures.has ? (
 							<PictureStrip
@@ -158,6 +161,7 @@ export function ComposerCard({
 							/>
 						) : null}
 						{linkCard.preview}
+						{quoted}
 					</>
 				) : null
 			}

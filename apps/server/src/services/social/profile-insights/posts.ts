@@ -19,6 +19,7 @@ import type { LegacyTextDoc } from "@hype/db/lib/legacy-content";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import { contentPreview, loadContentRenderContext } from "../content-text";
+import { shareCounts } from "../post-shares";
 import type { Viewer } from "../viewer";
 import { insightSubject } from "./subject";
 
@@ -63,25 +64,6 @@ async function insightCounts(
 	return new Map(rows.map((row) => [String(row._id), row.n]));
 }
 
-/** Reposts or quotes of these posts by others. */
-async function repeats(
-	field: "quotedPostId" | "repostOfId",
-	authorId: ObjectIdT,
-	postIds: ObjectIdT[]
-): Promise<Counts> {
-	const rows = await PostModel.aggregate<{ _id: ObjectIdT; n: number }>([
-		{
-			$match: {
-				authorId: { $ne: authorId },
-				deleted: DELETED.visible,
-				[field]: { $in: postIds },
-			},
-		},
-		{ $group: { _id: `$${field}`, n: { $sum: 1 } } },
-	]);
-	return new Map(rows.map((row) => [String(row._id), row.n]));
-}
-
 async function withNumbers(
 	authorId: ObjectIdT,
 	posts: OwnPost[]
@@ -90,8 +72,8 @@ async function withNumbers(
 	const [views, shares, reposts, quotes, context] = await Promise.all([
 		insightCounts(authorId, "view", ids),
 		insightCounts(authorId, "share", ids),
-		repeats("repostOfId", authorId, ids),
-		repeats("quotedPostId", authorId, ids),
+		shareCounts("repostOfId", ids, authorId),
+		shareCounts("quotedPostId", ids, authorId),
 		loadContentRenderContext(posts),
 	]);
 	return posts.map((post) => {
@@ -136,8 +118,6 @@ export async function insightPosts(
 		authorId,
 		deleted: DELETED.visible,
 		kind: "user" as const,
-		// A repost has no text or numbers of its own.
-		repostOfId: { $exists: false },
 	};
 	if (query.id) {
 		const posts = await PostModel.find(

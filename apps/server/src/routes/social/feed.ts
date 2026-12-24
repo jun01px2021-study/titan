@@ -18,6 +18,7 @@ import {
 	pageCommentsResponseSchema,
 	postOptionsBodySchema,
 	postOptionsResponseSchema,
+	quoteChoiceSchema,
 	replyOptionsSchema,
 	replyThreadResponseSchema,
 	subscriptionBodySchema,
@@ -105,7 +106,7 @@ const HOME_TTL_MS = 60_000;
 
 export const feedRoutes = new Hono<AppEnv>()
 	.route("/", feedListRoutes)
-	/** POST /posts { content } (add_post.php). */
+	/** POST /posts { content, quotedPostId? } (add_post.php; a quote: #789). */
 	.post(
 		"/posts",
 		describe({ status: 201 }),
@@ -117,16 +118,12 @@ export const feedRoutes = new Hono<AppEnv>()
 			contentBody(POST_MAX_LENGTH)
 				.extend(replyOptionsSchema.shape)
 				.extend(linkCardChoiceSchema.shape)
+				.extend(quoteChoiceSchema.shape)
 		),
 		async (c) => {
 			const viewer = actorOf(c);
-			const { approveReplies, content, linkCard, replyAudience } =
-				c.req.valid("json");
-			const result = await createPost(viewer, content, undefined, {
-				approveReplies,
-				linkCard,
-				replyAudience,
-			});
+			const { content, ...options } = c.req.valid("json");
+			const result = await createPost(viewer, content, undefined, options);
 			const [post] = await serializePosts(
 				[await getVisiblePost(result.postId, viewer)],
 				viewer

@@ -14,6 +14,7 @@ import {
 import dynamic from "next/dynamic";
 import type { ComponentType, ReactNode } from "react";
 import { QueryState } from "@/components/site/query-state";
+import { useMe } from "@/hooks/use-me";
 import { isLite } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
@@ -23,6 +24,7 @@ import { HomeFeedBar, RefreshButton } from "./feed-bar";
 import { narrowedChoice } from "./feed-choice";
 import { FeedEnd } from "./feed-end";
 import { useHideInFeed } from "./feed-hide";
+import { newestOf, newsTo, postsOf, shownAt } from "./feed-posts";
 import { FeedSkeleton } from "./feed-skeleton";
 import { feedKey, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
@@ -94,7 +96,7 @@ function mergeEntries(
 ): Entry[] {
 	const seen = new Set<string>();
 	const list: Entry[] = posts.map((post) => ({
-		at: post.createdAt,
+		at: shownAt(post),
 		kind: "post",
 		post,
 	}));
@@ -161,17 +163,6 @@ const firstRead = (
 	same: boolean
 ): InfiniteData<FeedPage, string | undefined> | undefined =>
 	page && same ? { pageParams: [undefined], pages: [page] } : undefined;
-
-/** Every page's posts, less the pinned ones (they are on top). */
-function postsOf(
-	data: InfiniteData<FeedPage> | undefined,
-	pinned: FeedPost[]
-): FeedPost[] {
-	const ids = new Set(pinned.map((p) => p.id));
-	return (
-		data?.pages.flatMap((p) => p.items.filter((x) => !ids.has(x.id))) ?? []
-	);
-}
 
 /**
  * Activity feed with cursor pagination and `?after=` reads for new posts. The
@@ -241,7 +232,7 @@ export function ActivityFeed({
 	// `initialData` is only set for its own scope, so data can be undefined.
 	const data = feed.data as InfiniteData<FeedPage> | undefined;
 	const [firstPage] = data?.pages ?? [];
-	const newest = firstPage?.items[0]?.id;
+	const newest = newestOf(firstPage);
 	const fresh = useQuery({
 		enabled: Boolean(newest) && !ranked && settled,
 		queryFn: () =>
@@ -255,7 +246,8 @@ export function ActivityFeed({
 		refetchInterval: livePoll(POLL_MS),
 		refetchIntervalInBackground: false,
 	});
-	const pending = fresh.data?.items ?? [];
+	const viewerId = useMe().data?.user.id;
+	const pending = newsTo(viewerId, fresh.data?.items);
 
 	const update = (fn: (items: FeedPost[], pageIndex: number) => FeedPost[]) =>
 		queryClient.setQueryData<InfiniteData<FeedPage>>(key, (old) =>

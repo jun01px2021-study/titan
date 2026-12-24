@@ -8,23 +8,23 @@ import {
 	PostModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_REPOSTS,
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
-import { withFeedGuildRights } from "../guilds/posts";
-import { feedFilter } from "./feed-filter";
+import { type FeedFilter, feedFilter } from "./feed-filter";
 import { isRanked, listRankedFeed } from "./feed-ranked";
+import { resolveReposts, type ShownRow, serializeRows } from "./feed-reposts";
 import { listHomePins, showsHomePins } from "./home-pins";
+import { POST_FIELDS, type PostLean } from "./post-fields";
 import { displayablePostFilter } from "./post-visibility";
-import {
-	type FeedPost,
-	POST_FIELDS,
-	type PostLean,
-	serializePosts,
-} from "./posts";
+import type { FeedPost } from "./posts";
 import { type ThreadCard, threadsInWindow } from "./profile-extras";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
+
+/** Pages read in a row while every one of them shows nothing. */
+const EMPTY_PAGES_MAX = 5;
 
 export interface FeedQuery {
 	/** Only posts by this user (profile timeline). */
@@ -65,6 +65,54 @@ export async function listFeed(
 	return { ...page, pinned };
 }
 
+interface PageOfRows {
+	/** When the oldest row read was made; undefined: there was none. */
+	from: Date | undefined;
+	nextCursor: string | null;
+	rows: ShownRow[];
+	/** The same for the newest. */
+	to: Date | undefined;
+}
+
+/**
+ * One page of rows as posts. A page of nothing but reposts the reader can't
+ * see the posts of reads on, so the feed does not end there.
+ */
+async function readRows(
+	{ filter, options, originals }: FeedFilter,
+	{ cursor, limit }: Pick<FeedQuery, "cursor" | "limit">
+): Promise<PageOfRows> {
+	const read: PageOfRows = {
+		from: undefined,
+		nextCursor: cursor ?? null,
+		rows: [],
+		to: undefined,
+	};
+	for (let pages = 0; pages < EMPTY_PAGES_MAX; pages += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: keyset pages, one after the other
+		const docs = await PostModel.find(
+			{ ...filter, ...cursorFilter(read.nextCursor, "createdAt", -1) },
+			POST_FIELDS,
+			options
+		)
+			.sort("-createdAt -_id")
+			.limit(limit + 1)
+			.lean<PostLean[]>();
+		const page = cursorPage(docs, limit, (d) => ({
+			id: d._id,
+			v: d.createdAt,
+		}));
+		read.to ??= page.items[0]?.createdAt;
+		read.from = page.items.at(-1)?.createdAt ?? read.from;
+		read.nextCursor = page.nextCursor;
+		read.rows = await resolveReposts(page.items, originals);
+		if (read.rows.length > 0 || !read.nextCursor) {
+			break;
+		}
+	}
+	return read;
+}
+
 /**
  * Newest-first page with an opaque (createdAt, _id) cursor. Trending and For
  * You come in their own order (./feed-ranked); a profile timeline never does.
@@ -80,23 +128,11 @@ async function listFeedPage(
 			viewer
 		);
 	}
-	const { filter, options } = await feedFilter(q, viewer);
-	const docs = await PostModel.find(
-		{ ...filter, ...cursorFilter(q.cursor, "createdAt", -1) },
-		POST_FIELDS,
-		options
-	)
-		.sort("-createdAt -_id")
-		.limit(q.limit + 1)
-		.lean<PostLean[]>();
-	const page = cursorPage(docs, q.limit, (d) => ({
-		id: d._id,
-		v: d.createdAt,
-	}));
+	const read = await readRows(await feedFilter(q, viewer), q);
 	// load_posts.php: interleave forum threads created in this page's time window
 	// (main feed only). The client merges both lists by date.
-	const oldest = page.items.at(-1)?.createdAt;
-	const newest = q.cursor ? (page.items[0]?.createdAt ?? null) : null;
+	const oldest = read.from;
+	const newest = q.cursor ? (read.to ?? null) : null;
 	const { from, off } = q.choice ?? NO_FILTER;
 	const withThreads =
 		!q.authorId &&
@@ -105,18 +141,17 @@ async function listFeedPage(
 		!off.includes("thread_new") &&
 		oldest;
 	const [items, threads] = await Promise.all([
-		serializePosts(page.items, viewer).then((posts) =>
-			withFeedGuildRights(page.items, posts, viewer)
-		),
+		serializeRows(read.rows, viewer),
 		withThreads ? threadsInWindow(oldest, newest, viewer) : Promise.resolve([]),
 	]);
-	return { items, nextCursor: page.nextCursor, threads };
+	return { items, nextCursor: read.nextCursor, threads };
 }
 
 /**
- * Polling (`?after=<postId>`): posts created after the given post, newest
- * first (max 50). Replaces get_latest_postid + load_new_posts. Nothing for a
- * ranked scope: a new post has no place in it until it is opened again.
+ * Polling (`?after=<postId>`): posts created after the given post, or after
+ * the repost a post shows for (`repost.id`), newest first (max 50). Replaces
+ * get_latest_postid + load_new_posts. Nothing for a ranked scope: a new post
+ * has no place in it until it is opened again.
  */
 export async function listFeedAfter(
 	afterId: string,
@@ -127,15 +162,17 @@ export async function listFeedAfter(
 	if (ranked || !ObjectId.isValid(afterId)) {
 		return [];
 	}
-	// Only its date is read, so any post the reader has may be the anchor.
+	// Only its date is read, so any post the reader has may be the anchor. A
+	// repost that was taken back since still has its row.
 	const anchor = await PostModel.findById(afterId, "createdAt", {
 		...WITH_GUILD_ONLY,
 		...WITH_GUESTBOOK,
+		...WITH_REPOSTS,
 	}).lean();
 	if (!anchor) {
 		return [];
 	}
-	const { filter, options } = await feedFilter(q, viewer);
+	const { filter, options, originals } = await feedFilter(q, viewer);
 	const docs = await PostModel.find(
 		{
 			...filter,
@@ -150,7 +187,7 @@ export async function listFeedAfter(
 		.sort("-createdAt -_id")
 		.limit(50)
 		.lean<PostLean[]>();
-	return withFeedGuildRights(docs, await serializePosts(docs, viewer), viewer);
+	return serializeRows(await resolveReposts(docs, originals), viewer);
 }
 
 /** get_latest_postid.php equivalent. */

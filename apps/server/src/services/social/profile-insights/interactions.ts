@@ -11,6 +11,7 @@ import {
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 	WITH_REPLIES,
+	WITH_REPOSTS,
 } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -72,7 +73,7 @@ export async function interactionDays(
 		PostModel.aggregate<DayCount>([
 			{ $match: { ...byOthers, repostOfId: { $in: all } } },
 			PER_DAY,
-		]),
+		]).option(WITH_REPOSTS),
 		PostModel.aggregate<DayCount>([
 			{ $match: { ...byOthers, quotedPostId: { $in: all } } },
 			PER_DAY,

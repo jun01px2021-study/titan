@@ -31,17 +31,26 @@ export const WITH_GUESTBOOK = { withGuestbook: true } as const;
  */
 export const WITH_PAGE_THREADS = { withPageThreads: true } as const;
 
+/**
+ * Query option of a read that may return reposts (#789): rows with a
+ * `repostOfId` and no text of their own. Whoever passes it shows the post
+ * behind the row, after checking that the reader may open that post.
+ */
+export const WITH_REPOSTS = { withReposts: true } as const;
+
 const NOT_GUILD_ONLY = { guildOnly: { $ne: true } };
 /** `null` also matches a row without the field. */
 const NOT_A_REPLY = { postId: null };
 const NOT_IN_A_GUESTBOOK = { guestbookOfId: null };
 const NOT_A_PAGE_THREAD = { pageType: null };
+const NOT_A_REPOST = { repostOfId: null };
 
 interface ReadOptions {
 	withGuestbook?: boolean;
 	withGuildOnly?: boolean;
 	withPageThreads?: boolean;
 	withReplies?: boolean;
+	withReposts?: boolean;
 }
 
 /** What a read with these options leaves out. */
@@ -50,6 +59,7 @@ const hiddenBy = (options: ReadOptions): Record<string, unknown>[] => [
 	...(options.withReplies === true ? [] : [NOT_A_REPLY]),
 	...(options.withGuestbook === true ? [] : [NOT_IN_A_GUESTBOOK]),
 	...(options.withPageThreads === true ? [] : [NOT_A_PAGE_THREAD]),
+	...(options.withReposts === true ? [] : [NOT_A_REPOST]),
 ];
 
 /** Puts the clauses in front of a pipeline's own stages. */
@@ -74,12 +84,13 @@ function hideRows(this: Query<unknown, unknown>) {
 }
 
 /**
- * Guild-only posts, replies, guestbook posts and page threads are left out of
- * every read of the model by default: feeds, profiles, search, RSS, counts,
- * populated refs and pipelines. A new read is safe without knowing about them.
- * Writes are not filtered, so counters, staff removals and account deletion
- * reach every row; pipelines of other models that `$lookup` this collection
- * match on `guildOnly`, `postId`, `guestbookOfId` and `pageType` themselves.
+ * Guild-only posts, replies, guestbook posts, page threads and reposts are
+ * left out of every read of the model by default: feeds, profiles, search,
+ * RSS, counts, populated refs and pipelines. A new read is safe without
+ * knowing about them. Writes are not filtered, so counters, staff removals and
+ * account deletion reach every row; pipelines of other models that `$lookup`
+ * this collection match on `guildOnly`, `postId`, `guestbookOfId`, `pageType`
+ * and `repostOfId` themselves.
  */
 export function hideRestrictedPosts(schema: Schema): void {
 	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {

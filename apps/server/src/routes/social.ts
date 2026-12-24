@@ -21,6 +21,7 @@ import { playerCardRoutes } from "./social/players";
 import { profileBanRoutes } from "./social/profile-bans";
 import { profileInsightRoutes } from "./social/profile-insights";
 import { profileRoutes } from "./social/profiles";
+import { repostRoutes } from "./social/reposts";
 import { rssRoutes } from "./social/rss";
 import { socialStaffRoutes } from "./social/staff";
 import { staffNewsRoutes } from "./social/staff-news";
@@ -30,6 +31,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", feedRoutes)
 	// Edit history and comment edits (#908).
 	.route("/", editRoutes)
+	// Reposting a post and undoing it (#789); a quote is a post of ./feed.
+	.route("/", repostRoutes)
 	.route("/", insightRoutes)
 	// A player's own Insights page (#924).
 	.route("/insights", profileInsightRoutes)

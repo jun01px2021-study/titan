@@ -20,6 +20,7 @@ import {
 	contentBodySchema,
 	POST_MAX_LENGTH,
 	pinPostSchema,
+	quoteChoiceSchema,
 	replyOptionsSchema,
 } from "./social";
 
@@ -211,6 +212,7 @@ export const createGuildPostSchema = contentBodySchema(POST_MAX_LENGTH).extend({
 	guildOnly: z.boolean(),
 	...replyOptionsSchema.shape,
 	...linkCardChoiceSchema.shape,
+	...quoteChoiceSchema.shape,
 });
 export type CreateGuildPostInput = z.infer<typeof createGuildPostSchema>;
 

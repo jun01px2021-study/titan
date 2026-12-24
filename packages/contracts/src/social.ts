@@ -28,6 +28,49 @@ export type ContentBody = z.infer<ReturnType<typeof contentBodySchema>>;
 export const likeBodySchema = z.object({ liked: z.boolean() });
 export type LikeBody = z.infer<typeof likeBodySchema>;
 
+/** Idempotent binary state: `PUT /api/social/posts/:id/repost { reposted }` (#789). */
+export const repostBodySchema = z.object({ reposted: z.boolean() });
+export type RepostBody = z.infer<typeof repostBodySchema>;
+
+/** Its answer: the viewer's repost, and how many reposts the post has now. */
+export const repostResultSchema = z.object({
+	repostCount: z.number().int(),
+	reposted: z.boolean(),
+});
+export type RepostResult = z.infer<typeof repostResultSchema>;
+
+/** The post a new post quotes (#789). Left out: none. */
+export const quoteChoiceSchema = z.object({
+	quotedPostId: z
+		.string()
+		.regex(/^[a-f\d]{24}$/iu, "Not a post")
+		.optional(),
+});
+
+/** How a feed post was passed on, and what it quotes (#789). */
+export interface PostShares<Post> {
+	/** The viewer may repost and quote it. */
+	canShare: boolean;
+	/**
+	 * The post it quotes. `post` is null when the reader may not open that one
+	 * any more: removed, kept to a guild, or by a player they blocked.
+	 */
+	quote: { post: Post | null } | null;
+	quoteCount: number;
+	repostCount: number;
+	/** The viewer reposted it. */
+	reposted: boolean;
+}
+
+/** A post in a list because somebody reposted it (#789). */
+export interface RepostedBy<Author> {
+	/** When they reposted it. */
+	at: string;
+	by: Author;
+	/** The id of the repost itself: where polling for newer posts goes on. */
+	id: string;
+}
+
 /** Idempotent binary state: `PUT …/subscription { subscribed }`. */
 export const subscriptionBodySchema = z.object({ subscribed: z.boolean() });
 export type SubscriptionBody = z.infer<typeof subscriptionBodySchema>;

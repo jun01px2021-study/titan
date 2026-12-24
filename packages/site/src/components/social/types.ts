@@ -8,7 +8,12 @@ import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerMarkFields } from "@hype/contracts/player-marks";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
-import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
+import type {
+	PostShares,
+	ReplyAudience,
+	ReplyRules,
+	RepostedBy,
+} from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
@@ -107,13 +112,10 @@ export interface SystemEvent {
 	trades?: PostTrade[];
 }
 
-export interface FeedPost {
+export interface FeedPost extends Partial<PostShares<FeedPost>> {
 	/** Replies wait for the author's approval (#788). */
 	approveReplies?: boolean;
-	/**
-	 * Photos attached to the post, in the author's order. Not sent by the
-	 * server yet (no upload route): absent means none.
-	 */
+	/** Attached photos in the author's order; absent: none (no upload yet). */
 	attachments?: PostAttachment[];
 	author: AuthorSummary | null;
 	canDelete: boolean;
@@ -140,21 +142,17 @@ export interface FeedPost {
 	kind: string;
 	likeCount: number;
 	liked: boolean;
-	/**
-	 * The link that gets a preview card under the text (#237), null without
-	 * one. Absent from older answers.
-	 */
+	/** The link with a preview card under the text (#237), null without one. */
 	linkCard?: string | null;
 	message: string;
 	/** A news bot's item (kind "news"), else null. */
 	news: NewsItem | null;
-	/**
-	 * The page whose comments it holds (#1636): an event, a map, a coinflip.
-	 * Null or absent for a post.
-	 */
+	/** The page whose comments it holds (#1636), such as a map's. */
 	page?: { href: string; title: string } | null;
 	/** Who may reply to and quote it (#788). */
 	replyAudience?: ReplyAudience;
+	/** It is in the list because this player reposted it (#789). */
+	repost?: RepostedBy<AuthorSummary>;
 	subscribed: boolean;
 }
 

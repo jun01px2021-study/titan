@@ -43,13 +43,14 @@ export function useEditGuard(
 }
 
 /**
- * The dialog a post or a comment is edited in, over the page it is on
- * (#1574; a bottom drawer on a phone). Each time it opens its form starts
- * anew. Closing it with changes asks first.
+ * The dialog a post or a comment is edited in, or a quote written (#789),
+ * over the page it is on (#1574; a bottom drawer on a phone). Each time it
+ * opens its form starts anew. Closing it with changes asks first.
  */
 export function EditDialog({
 	children,
 	description,
+	discard,
 	kept,
 	onOpenChange,
 	open,
@@ -57,8 +58,10 @@ export function EditDialog({
 }: {
 	children: (form: EditDialogForm) => ReactNode;
 	description?: string;
+	/** The question before closing, when no changes to something are lost. */
+	discard?: { description: string; title: string };
 	/** What stays as it was when the changes are dropped ("The post"). */
-	kept: string;
+	kept?: string;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	title: string;
@@ -100,12 +103,15 @@ export function EditDialog({
 				</Fragment>
 				<ConfirmDialog
 					confirmLabel="Discard"
-					description={`${kept} stays as it was before you opened it.`}
+					description={
+						discard?.description ??
+						`${kept} stays as it was before you opened it.`
+					}
 					destructive
 					onConfirm={() => onOpenChange(false)}
 					onOpenChange={setAsking}
 					open={asking}
-					title="Discard your changes?"
+					title={discard?.title ?? "Discard your changes?"}
 				/>
 			</DialogContent>
 		</Dialog>

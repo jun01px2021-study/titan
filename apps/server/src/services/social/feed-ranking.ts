@@ -41,7 +41,7 @@ const PLAYS_HOURS = 4;
 const POPULAR_HOURS_MAX = 8;
 
 const POOL_FIELDS =
-	"authorId authorSteamId commentCount createdAt guildId kind likeCount payload.gamemode refId";
+	"authorId authorSteamId commentCount createdAt guildId kind likeCount payload.gamemode refId repostOfId";
 
 interface PoolPost {
 	_id: ObjectIdT;
@@ -54,6 +54,7 @@ interface PoolPost {
 	likeCount?: number;
 	payload?: { gamemode?: unknown } | null;
 	refId?: string | null;
+	repostOfId?: ObjectIdT | null;
 }
 
 /** Likes and comments as one number. */
@@ -87,6 +88,17 @@ const pool = (
 		.limit(limit)
 		.lean<PoolPost[]>();
 
+/** Only the first row that shows a post: the post itself or a repost of it. */
+function oncePerPost(posts: PoolPost[]): PoolPost[] {
+	const seen = new Set<string>();
+	return posts.filter((post) => {
+		const id = String(post.repostOfId ?? post._id);
+		const first = !seen.has(id);
+		seen.add(id);
+		return first;
+	});
+}
+
 /** Best first; equal ranks newest first, so the order is always the same. */
 function ranked(
 	posts: PoolPost[],
@@ -98,7 +110,7 @@ function ranked(
 		WINDOW_DAYS.find(
 			(d) => ages.filter((age) => age <= d * DAY_MS).length >= ENOUGH
 		) ?? WINDOW_DAYS[2];
-	return posts
+	const best = posts
 		.filter((_, i) => (ages[i] ?? 0) <= days * DAY_MS)
 		.map((post) => ({ post, rank: rank(post) }))
 		.sort(
@@ -107,8 +119,10 @@ function ranked(
 				b.post.createdAt.getTime() - a.post.createdAt.getTime() ||
 				String(b.post._id).localeCompare(String(a.post._id))
 		)
+		.map(({ post }) => post);
+	return oncePerPost(best)
 		.slice(0, RANKED_MAX)
-		.map(({ post }) => post._id);
+		.map((post) => post._id);
 }
 
 /**

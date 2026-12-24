@@ -42,6 +42,7 @@ const LIKE_TYPES: ReadonlySet<string> = new Set([
 	"forum.reaction",
 	"social.comment_like",
 	"social.like",
+	"social.repost",
 ]);
 /** Invites: with the Team switch, next to guild and faction invites. */
 const PARTY_INVITE = "lfg.invite";

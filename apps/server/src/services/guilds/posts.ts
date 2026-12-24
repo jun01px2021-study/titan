@@ -206,6 +206,7 @@ export async function createGuildPost(
 		content: string;
 		guildOnly: boolean;
 		linkCard?: boolean;
+		quotedPostId?: string;
 	} & ReplyOptions
 ): Promise<{ post: GuildFeedPost; reward: CreatePostResult["reward"] }> {
 	const guild = await loadGuildByTag(tag);
@@ -217,6 +218,7 @@ export async function createGuildPost(
 		{
 			approveReplies: input.approveReplies,
 			linkCard: input.linkCard,
+			quotedPostId: input.quotedPostId,
 			replyAudience: input.replyAudience,
 		}
 	);

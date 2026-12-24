@@ -28,6 +28,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { loadAuthors, unknownAuthor } from "./authors";
 import { socialForbidden } from "./errors";
 import { isObjectIdString } from "./ids";
+import { shareCounts } from "./post-shares";
 import { insightsRole, type Viewer } from "./viewer";
 import { getVisiblePost, getVisibleThread } from "./visible-post";
 
@@ -286,7 +287,8 @@ export async function postInsights(
 	const ids = [post._id, ...earlier.map((p) => p._id)];
 	// Earlier posts are measured at this post's age, or the chart's span.
 	const maxAge = Math.max(age, span);
-	const [rows, viewers, sameAgeViewers] = await Promise.all([
+	const author = post.authorId ?? undefined;
+	const [rows, viewers, sameAgeViewers, reposts, quotes] = await Promise.all([
 		hourRows(ids, query.audience, maxAge),
 		viewerCounts([post._id], query.audience, maxAge),
 		viewerCounts(
@@ -294,6 +296,8 @@ export async function postInsights(
 			query.audience,
 			age
 		),
+		shareCounts("repostOfId", [post._id], author),
+		shareCounts("quotedPostId", [post._id], author),
 	]);
 	const sameAge = rows.filter((r) => r._id.h <= age);
 	const totals = totalsOf(rows, viewers);
@@ -317,7 +321,9 @@ export async function postInsights(
 			views: metric("view"),
 		},
 		postedAt: post.createdAt.toISOString(),
+		quotes: quotes.get(String(post._id)) ?? 0,
 		range: query.range,
+		reposts: reposts.get(String(post._id)) ?? 0,
 		series,
 		typicalOf: enough ? earlier.length : 0,
 	};

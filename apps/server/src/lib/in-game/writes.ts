@@ -239,6 +239,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/social/posts/:id/like",
 	"PATCH /api/social/posts/:id/options",
 	"POST /api/social/posts/:id/profile-visit",
+	"PUT /api/social/posts/:id/repost",
 	"POST /api/social/posts/:id/share",
 	"PUT /api/social/posts/:id/subscription",
 	"POST /api/social/posts/views",

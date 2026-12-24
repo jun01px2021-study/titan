@@ -1,0 +1,41 @@
+// The posts of a loaded feed (#789): in what order, each of them once, and
+// where asking for newer ones goes on. No React.
+import type { InfiniteData } from "@tanstack/react-query";
+import type { FeedPage, FeedPost } from "./types";
+
+/** When the post came up: a reposted one with its repost. */
+export const shownAt = (post: FeedPost): string =>
+	post.repost?.at ?? post.createdAt;
+
+/** The newest row of the list: newer posts are asked for after this id. */
+export const newestOf = (page: FeedPage | undefined): string | undefined => {
+	const post = page?.items[0];
+	return post?.repost?.id ?? post?.id;
+};
+
+/**
+ * Every page's posts, less the pinned ones (they are on top). A post that
+ * several players reposted, or that was reposted while the list was read, is
+ * in more than one page: its first place counts.
+ */
+export function postsOf(
+	data: InfiniteData<FeedPage> | undefined,
+	pinned: FeedPost[]
+): FeedPost[] {
+	const seen = new Set(pinned.map((post) => post.id));
+	const posts: FeedPost[] = [];
+	for (const post of data?.pages.flatMap((page) => page.items) ?? []) {
+		if (!seen.has(post.id)) {
+			seen.add(post.id);
+			posts.push(post);
+		}
+	}
+	return posts;
+}
+
+/** New posts to tell the viewer of: their own repost is no news to them. */
+export const newsTo = (
+	viewerId: string | undefined,
+	posts: FeedPost[] = []
+): FeedPost[] =>
+	posts.filter(({ repost }) => !(repost && repost.by.id === viewerId));

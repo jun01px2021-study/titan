@@ -69,7 +69,11 @@ export const postInsightsSchema = z.object({
 		views: insightMetricSchema,
 	}),
 	postedAt: z.string(),
+	/** Quote posts of it by others, all of them so far (#789). */
+	quotes: z.number().int(),
 	range: z.enum(INSIGHT_RANGES),
+	/** Reposts of it by others, all of them so far (#789). */
+	reposts: z.number().int(),
 	/** Views so far at the end of each bucket, this post and the typical one. */
 	series: insightSeriesSchema,
 	/** How many earlier posts "Your typical post" is made of (up to 20). */

@@ -198,7 +198,11 @@ const postSchema = new Schema(
 		},
 		/** (new, #1416) A reply below a comment: the top-level comment above it. */
 		replyToId: { ref: "Post", type: ObjectId },
-		/** (new, #789) A repost: no text of its own, the feeds show this post. */
+		/**
+		 * (new, #789) A repost: no text of its own, the feeds show this post.
+		 * One row per player and post (services/social/reposts). Every read
+		 * leaves these out unless it passes WITH_REPOSTS.
+		 */
 		repostOfId: { ref: "Post", type: ObjectId },
 		updatedAt: { default: Date.now, type: Date },
 	},

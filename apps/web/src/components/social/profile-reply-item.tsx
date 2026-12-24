@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
-import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { CommentItem } from "@/components/social/comment-item";
 import { HeadlineText } from "@/components/social/headline-text";
@@ -18,6 +17,7 @@ import {
 } from "@/components/social/like-button";
 import { BotAvatar, BotLine } from "@/components/social/news/bot-mark";
 import { commentHref } from "@/components/social/post-href";
+import { PreviewText, PreviewThumb } from "@/components/social/post-preview";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { isRowTap } from "@/components/social/row-tap";
 import { SystemIcon } from "@/components/social/system-icon";
@@ -29,28 +29,6 @@ import { postCounts, useLiveCounts } from "@/components/social/use-live-counts";
 export interface ProfileReply {
 	post: FeedPost;
 	reply: FeedComment;
-}
-
-const IMG_RE = /<img\b[^>]*>/gi;
-const SRC_RE = /\bsrc="([^"]+)"/i;
-const EMOTE_RE = /\bclass="[^"]*\bemote\b/i;
-
-/** The post's first picture for the thumbnail: an attachment, the news picture or one in its text. */
-function thumbOf(post: FeedPost): string | null {
-	const attached = post.attachments?.[0];
-	if (attached) {
-		return attached.thumbUrl ?? attached.url;
-	}
-	if (post.news?.picture) {
-		return post.news.picture;
-	}
-	for (const tag of post.html.match(IMG_RE) ?? []) {
-		const src = SRC_RE.exec(tag)?.[1];
-		if (src && !EMOTE_RE.test(tag)) {
-			return src.replaceAll("&amp;", "&");
-		}
-	}
-	return null;
 }
 
 /** The parent post's picture: the player, the news bot or the system mark. */
@@ -91,38 +69,12 @@ function ParentHeading({ post }: { post: FeedPost }) {
 	);
 }
 
-/** The post's words, cut to three lines (pictures go to the thumbnail). */
-function ParentText({ post }: { post: FeedPost }) {
-	if (post.news) {
-		return (
-			<p className="line-clamp-3 text-sm">
-				<span className="font-medium">{post.news.title}</span>
-				{post.news.excerpt ? ` ${post.news.excerpt}` : null}
-			</p>
-		);
-	}
-	if (post.event && !post.html) {
-		return (
-			<p className="line-clamp-3 text-muted-foreground text-sm">
-				<HeadlineText kind={post.kind}>{post.event.subtitle}</HeadlineText>
-			</p>
-		);
-	}
-	return (
-		<Prose
-			className="line-clamp-3 [&_.embed]:hidden [&_iframe]:hidden [&_img:not(.emote)]:hidden"
-			html={post.html}
-		/>
-	);
-}
-
 /**
  * The post replied to, in short form: who wrote it, its first lines and a
  * thumbnail, with its likes and replies. A thread line runs from its picture
  * down to the reply's.
  */
 function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
-	const thumb = thumbOf(post);
 	const { counts, liked, row } = useLiveCounts<HTMLDivElement>(
 		postCounts(post)
 	);
@@ -147,20 +99,9 @@ function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
 				</div>
 				<Link className="mt-0.5 flex gap-3" href={href}>
 					<div className="min-w-0 flex-1">
-						<ParentText post={post} />
+						<PreviewText post={post} />
 					</div>
-					{thumb ? (
-						// biome-ignore lint/performance/noImgElement: a small thumbnail of a picture the post already shows
-						<img
-							alt=""
-							className="size-16 shrink-0 rounded-lg bg-muted object-cover"
-							decoding="async"
-							height={64}
-							loading="lazy"
-							src={thumb}
-							width={64}
-						/>
-					) : null}
+					<PreviewThumb post={post} />
 				</Link>
 				<div
 					className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground"

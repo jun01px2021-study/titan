@@ -16,15 +16,15 @@ import {
 	InvalidCursorError,
 } from "@hype/db/lib/pagination";
 
-import { withFeedGuildRights } from "../guilds/posts";
 import { feedFilter } from "./feed-filter";
 import { rankForYou, rankTrending } from "./feed-ranking";
 import {
-	type FeedPost,
-	POST_FIELDS,
-	type PostLean,
-	serializePosts,
-} from "./posts";
+	readableOriginals,
+	resolveReposts,
+	serializeRows,
+} from "./feed-reposts";
+import { POST_FIELDS, type PostLean } from "./post-fields";
+import type { FeedPost } from "./posts";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -151,13 +151,25 @@ export async function listRankedFeed(
 			? await store(order, await rankForYou(forYou, choice))
 			: await trending(order, choice, own);
 	}
-	const { filter, options } = await feedFilter({ choice, scope }, viewer);
+	const { filter, options, originals } = await feedFilter(
+		{ choice, scope },
+		viewer
+	);
 	const readable = await PostModel.find(
 		{ ...filter, _id: { $in: ranking.postIds.slice(from) } },
-		"_id",
+		"_id repostOfId",
 		options
-	).lean<{ _id: ObjectIdT }[]>();
-	const shown = new Set(readable.map((doc) => String(doc._id)));
+	).lean<Pick<PostLean, "_id" | "repostOfId">[]>();
+	// A repost has a place on the page only with the post behind it.
+	const behind = await readableOriginals(
+		originals,
+		readable.flatMap((doc) => doc.repostOfId ?? [])
+	);
+	const shown = new Set(
+		readable
+			.filter((doc) => !doc.repostOfId || behind.has(String(doc.repostOfId)))
+			.map((doc) => String(doc._id))
+	);
 	const page = ranking.postIds
 		.map((id, at) => ({ at, id: String(id) }))
 		.filter(({ at, id }) => at >= from && shown.has(id))
@@ -173,11 +185,7 @@ export async function listRankedFeed(
 		(a, b) => (place.get(String(a._id)) ?? 0) - (place.get(String(b._id)) ?? 0)
 	);
 	return {
-		items: await withFeedGuildRights(
-			docs,
-			await serializePosts(docs, viewer),
-			viewer
-		),
+		items: await serializeRows(await resolveReposts(docs, originals), viewer),
 		nextCursor: rest ? encodeCursor(rest.at, ranking.id) : null,
 		threads: [],
 	};

@@ -35,7 +35,11 @@ import { PostActionRow } from "./post-action-row";
 import { useShownEdit } from "./post-edits";
 import { PostAvatar, PostHeading, PostWhen } from "./post-head";
 import { FeedPostBody } from "./post-photos";
+import { PostQuote } from "./post-quote";
 import { PostRow } from "./post-row";
+import { RepostButton } from "./repost-button";
+import { RepostLine } from "./repost-line";
+import { offersRepost } from "./repost-shares";
 import type { FeedPost } from "./types";
 import { postCounts, useKnownCounts } from "./use-live-counts";
 
@@ -117,7 +121,9 @@ function PostActions({
 			onComment={onToggleComments}
 			onCommentPointerDown={pageComments ? undefined : preloadSheet}
 			post={post}
-		/>
+		>
+			{offersRepost(post) ? <RepostButton post={post} /> : null}
+		</PostActionRow>
 	);
 }
 
@@ -340,7 +346,8 @@ function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
  * The lines over a card: "Pinned" for a staff pin, then the list's own strip.
  * On the post's own page and in its dialog no list brings one, so a post
  * pinned in its guild gets the guild's line here (#1575). A guestbook post
- * says whose guestbook it is in (#1552), but not in that guestbook.
+ * says whose guestbook it is in (#1552), but not in that guestbook. A reposted
+ * post says who reposted it (#789).
  */
 function CardLines({
 	inGuestbook,
@@ -357,6 +364,9 @@ function CardLines({
 	return (
 		<>
 			{visible && post.homePinned ? <HomePinnedLine /> : null}
+			{visible && post.repost ? (
+				<RepostLine post={post} repost={post.repost} />
+			) : null}
 			{strip}
 			{visible && onPage && post.guild?.pinned ? (
 				<GuildPostStrip post={post} />
@@ -443,6 +453,7 @@ function PlainPostCard(props: CardProps) {
 				{visible && post.linkCard ? (
 					<LinkCard className="mt-2" url={post.linkCard} />
 				) : null}
+				{visible ? <PostQuote quote={post.quote} /> : null}
 				{post.news && visible ? (
 					<NewsClipping
 						className="mt-2"

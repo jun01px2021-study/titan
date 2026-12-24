@@ -43,18 +43,17 @@ export function useShownEdit(sentPost: FeedPost) {
 	};
 }
 
-/** A loaded feed with `post` in its new version, wherever it is listed. */
-export function withEditedPost(
+/** A loaded feed with one post changed, wherever it is listed. */
+export function withChangedPost(
 	data: InfiniteData<FeedPage> | undefined,
-	post: FeedPost
+	id: string,
+	change: (post: FeedPost) => FeedPost
 ): InfiniteData<FeedPage> | undefined {
 	if (!data?.pages) {
 		return data;
 	}
 	const swap = (items: FeedPost[]) =>
-		items.map((item) =>
-			item.id === post.id ? { ...item, ...editedPart(post) } : item
-		);
+		items.map((item) => (item.id === id ? change(item) : item));
 	return {
 		...data,
 		pages: data.pages.map((page) => ({
@@ -64,6 +63,13 @@ export function withEditedPost(
 		})),
 	};
 }
+
+/** A loaded feed with `post` in its new version, wherever it is listed. */
+export const withEditedPost = (
+	data: InfiniteData<FeedPage> | undefined,
+	post: FeedPost
+): InfiniteData<FeedPage> | undefined =>
+	withChangedPost(data, post.id, (item) => ({ ...item, ...editedPart(post) }));
 
 /** The post after its reply settings, or who reads it, were saved. */
 export const withPostOptions = (

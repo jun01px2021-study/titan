@@ -51,6 +51,16 @@ export type GuestbookTarget = NonNullable<FeedPost["guestbook"]>;
 const anchorOf = (initialText: string, elsewhere: boolean) =>
 	initialText || elsewhere ? undefined : COMPOSER_ID;
 
+const placeholderOf = (
+	guestbook: GuestbookTarget | null | undefined,
+	quoting: boolean
+) => {
+	if (quoting) {
+		return "Say something about this post";
+	}
+	return guestbook ? `Write in ${guestbook.name}'s guestbook` : undefined;
+};
+
 const guestbookPath = (guestbook: GuestbookTarget) =>
 	`/api/social/profiles/${guestbook.steamId}/comments`;
 
@@ -120,7 +130,8 @@ function guildMissing(guild: unknown, onLeft: () => void) {
  * (#1429); nothing goes out before the player presses Post. With `session` it
  * goes on with that draft (#240). As a `stage` it is the whole of the plus
  * button's window (#1552, new-post-dialog.tsx). With `guestbook` the post goes
- * into that player's guestbook, for everyone to read.
+ * into that player's guestbook, for everyone to read. With `quote` it quotes
+ * that post, whose card stands under the text (#789).
  */
 export function Composer({
 	autoFocus,
@@ -131,6 +142,8 @@ export function Composer({
 	onCancel,
 	onPosted,
 	onRefused,
+	onWriting,
+	quote,
 	session,
 	stage = false,
 }: {
@@ -145,6 +158,10 @@ export function Composer({
 	onPosted: (post: FeedPost) => void;
 	/** The post did not go out. */
 	onRefused?: () => void;
+	/** Told what closing would cost: it is on its way, or something is written. */
+	onWriting?: (writing: { busy: boolean; dirty: boolean }) => void;
+	/** The post this one quotes, and its card. */
+	quote?: { card: ReactNode; postId: string };
 	/** The draft it writes in: its words, pictures and options. */
 	session?: DraftSession;
 	stage?: boolean;
@@ -190,6 +207,8 @@ export function Composer({
 		...(audience === "public" ? {} : { guildOnly: audience === "guild" }),
 		...replyOptions,
 		...linkCard.choice,
+		// Left out of what is sent without a quote.
+		quotedPostId: quote?.postId,
 	};
 	const audienceChoice: AudienceChoice<PostAudience> | null = guild
 		? {
@@ -211,6 +230,7 @@ export function Composer({
 					audience,
 					content,
 					guestbook: guestbook?.steamId,
+					quote: quote?.postId,
 					...replyOptions,
 					...linkCard.choice,
 				}),
@@ -250,6 +270,12 @@ export function Composer({
 			}
 		},
 	});
+
+	const busy = create.isPending;
+	const dirty = Boolean(text) || pictures.has;
+	useEffect(() => {
+		onWriting?.({ busy, dirty });
+	}, [busy, dirty, onWriting]);
 
 	if (me.isPending) {
 		return null;
@@ -326,12 +352,11 @@ export function Composer({
 			className={className}
 			draft={draft}
 			footer={footer?.(create.isPending)}
-			id={anchorOf(initialText, stage || Boolean(guestbook))}
+			id={anchorOf(initialText, stage || Boolean(guestbook || quote))}
 			keepOpen={optionsOpen}
 			locked={create.isPending}
-			placeholder={
-				guestbook ? `Write in ${guestbook.name}'s guestbook` : undefined
-			}
+			placeholder={placeholderOf(guestbook, Boolean(quote))}
+			quoted={quote?.card}
 			stage={
 				stage ? { above: <InGuestbook of={guestbook} />, options } : undefined
 			}
