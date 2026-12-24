@@ -253,6 +253,14 @@ export default async function ArcadePage() {
 							title="Poker"
 						/>
 					) : null}
+					{flags.crash ? (
+						<GameCard
+							art="/art/site/crash.svg"
+							description="Watch the multiplier climb and cash out before the rocket crashes."
+							href="/arcade/crash"
+							title="Crash"
+						/>
+					) : null}
 					<OpenGameCards />
 					<GameCard
 						art="/arcade/fortune/crate.webp"

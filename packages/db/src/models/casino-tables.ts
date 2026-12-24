@@ -1,7 +1,7 @@
 // The casino tables (#848): a round of a table game and the seats in it. Made
 // for roulette and shared by the games that follow; the rules of each game are
 // in @hype/contracts (roulette-rules.ts, blackjack-rules.ts, poker-rules.ts,
-// bingo-rules.ts).
+// bingo-rules.ts and crash-rules.ts).
 //
 // A table is a stake level, not a row. An open round holds exactly the coins
 // of its open seats: they left each balance with the bet and are paid, lost or
@@ -10,6 +10,10 @@
 // A round with turns (blackjack) stays open until its last turn. `closesAt` is
 // always the moment it goes on by itself: the end of betting, then of the turn
 // that is running. `step` counts the decisions, so one is never made twice.
+//
+// A crash round (#155) closes just after its crash. `closesAt` gives the crash
+// point away there, so it stays on the server while the round is open: pages get
+// `startsAt`, the takeoff.
 //
 // A poker player keeps coins on the table between the rounds: a row of
 // CasinoTableStack. Its `coins` and the `coins` of the player's open seat are
@@ -29,6 +33,7 @@ export const CASINO_TABLE_GAMES = [
 	"blackjack",
 	"poker",
 	"bingo",
+	"crash",
 ] as const;
 export type CasinoTableGame = (typeof CASINO_TABLE_GAMES)[number];
 
@@ -77,7 +82,10 @@ const casinoTableRoundSchema = new Schema(
 		bingo: { default: undefined, type: casinoBingoEndSchema },
 		/** Cards that lie open for everybody at a poker table. */
 		board: { default: undefined, type: [String] },
-		/** Goes up when a poker player sits down, leaves or changes a stack. */
+		/**
+		 * Goes up when a poker player sits down, leaves or changes a stack, and
+		 * when a crash player cashes out.
+		 */
 		changes: { min: 0, type: Number },
 		/** When betting ends; set by the first bet. With turns: when one ends. */
 		closesAt: { type: Date },
@@ -110,6 +118,7 @@ const casinoTableRoundSchema = new Schema(
 		serverSeed: { required: true, select: false, type: String },
 		settledAt: { type: Date },
 		/** When the numbers of a bingo draw begin to come out. */
+		/** Crash: the takeoff, when betting ends; set by the first bet. */
 		startsAt: { type: Date },
 		status: {
 			default: "open",
@@ -203,11 +212,15 @@ const casinoPokerSeatSchema = new Schema(
 
 const casinoTableSeatSchema = new Schema(
 	{
+		/** Crash: cashes out by itself at this multiplier, in hundredths. */
+		auto: { min: 101, type: Number },
 		bets: { default: [], type: [casinoTableBetSchema] },
 		/** The cards of a bingo player. */
 		bingo: { default: undefined, type: [casinoBingoCardSchema] },
 		/** A poker hand that was shown at the end; hidden cards are in `hole`. */
 		cards: { default: undefined, type: [String] },
+		/** Crash: the multiplier the player got out at, in hundredths. */
+		cashout: { min: 100, type: Number },
 		/** The sum of the bets. */
 		coins: { default: 0, min: 0, required: true, type: Number },
 		createdAt: { required: true, type: Date },

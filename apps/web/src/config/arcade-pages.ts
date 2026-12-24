@@ -6,6 +6,7 @@ import {
 	Grid3x3Icon,
 	LoaderPinwheelIcon,
 	MountainIcon,
+	RocketIcon,
 	SpadeIcon,
 	SproutIcon,
 	TicketsIcon,
@@ -93,5 +94,13 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		icon: ClubIcon,
 		keywords: ["texas holdem", "cards", "table games"],
 		title: "Poker",
+	},
+	{
+		adultOnly: true,
+		flag: "crash",
+		href: "/arcade/crash",
+		icon: RocketIcon,
+		keywords: ["rocket", "multiplier", "table games"],
+		title: "Crash",
 	},
 ];

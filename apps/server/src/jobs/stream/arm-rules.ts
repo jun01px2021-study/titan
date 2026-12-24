@@ -45,6 +45,7 @@ import {
 } from "../../services/updates/discord";
 import { drawBingoJob } from "../bingo-draw";
 import { playBlackjackJob } from "../blackjack-play";
+import { endCrashJob } from "../crash-end";
 import { job as drawGiveaways } from "../draw-giveaways";
 import { job as drawJackpot } from "../draw-jackpot";
 import { job as eventReport } from "../event-report";
@@ -87,13 +88,20 @@ const auctions: ArmRule = {
 };
 
 /** The games of the casino tables, in the order of their jobs. */
-const TABLE_GAMES = ["roulette", "blackjack", "poker", "bingo"] as const;
+const TABLE_GAMES = [
+	"roulette",
+	"blackjack",
+	"poker",
+	"bingo",
+	"crash",
+] as const;
 
 /**
  * Casino tables: closesAt is set by the first bet of a round, in poker by the
  * second player. A roulette round is spun then. A round of cards is dealt then,
  * and gets the end of the next turn as its new closesAt, so its row is armed
  * again. A bingo draw always has one: the last call, the start, then the end.
+ * A crash round ends then: its closesAt is just after the crash.
  */
 const casinoTables: ArmRule = {
 	collection: collectionOf(CasinoTableRoundModel),
@@ -102,7 +110,13 @@ const casinoTables: ArmRule = {
 		return TABLE_GAMES.map((game) => (doc.game === game ? at : null));
 	}),
 	fields: ["closesAt", "status"],
-	jobs: [spinRouletteJob, playBlackjackJob, playPokerJob, drawBingoJob],
+	jobs: [
+		spinRouletteJob,
+		playBlackjackJob,
+		playPokerJob,
+		drawBingoJob,
+		endCrashJob,
+	],
 	open: () => ({ closesAt: { $type: "date" }, status: "open" }),
 	projection: { closesAt: 1, game: 1, status: 1 },
 };

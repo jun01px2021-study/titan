@@ -138,6 +138,16 @@ describe("zod-free contract entry points", () => {
 		}
 	});
 
+	test("crash-rules.ts imports only ./roulette-rules (itself import free)", () => {
+		const source = readFileSync(
+			new URL("crash-rules.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./roulette-rules",
+		]);
+	});
+
 	test("poker-pots.ts imports only ./poker-ranks and ./poker-rules (both import free)", () => {
 		const source = readFileSync(
 			new URL("poker-pots.ts", import.meta.url),

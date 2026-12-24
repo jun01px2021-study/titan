@@ -30,6 +30,7 @@ import {
 	COINFLIP_DETAIL_KEY,
 	COINFLIP_LOBBY_KEY,
 	CONTRACTS_HUB_KEY,
+	CRASH_KEY,
 	coinflipDetailKey,
 	EVENTS_LIVE_KEY,
 	EVENTS_RANGE_KEY,
@@ -127,6 +128,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 		{ key: CONTRACTS_HUB_KEY },
 		{ key: NEWS_KEY },
 	],
+	crash: [{ key: CRASH_KEY }],
 	events: [{ key: EVENTS_LIVE_KEY }, { key: EVENTS_RANGE_KEY }],
 	forum: [{ key: FORUM_NEW_THREADS_KEY }],
 	giveaways: [

@@ -1,0 +1,66 @@
+---
+title: Crash
+description: A multiplier climbs until it crashes, one shared round for everybody at the table. How to cash out, the three tables, the house edge and the provably fair crash point.
+---
+
+**Crash** is one multiplier that starts at 1.00x and climbs until it crashes. Everybody at the table
+plays the same round. Cash out before the crash and your bet is paid times the multiplier. Stay in
+too long and the bet is lost. Play on the <SiteLink href="/arcade/crash">Crash</SiteLink> page with
+[lucky coins](/docs/economy#lucky-coins).
+
+## How to play
+
+1. Pick a table by its stakes.
+2. Choose how many lucky coins you bet. You can also fill in **Cash out at**, for example `2.5`.
+   Then you get out by yourself at that multiplier.
+3. Press **Place bet**. A bet that is placed stays placed, and you can bet once in a round.
+4. The first bet of a round starts a clock of **15 seconds**. Other players can join until it runs
+   out, then the multiplier takes off.
+5. Press **Cash out** while it climbs. The coins are yours at once.
+
+The multiplier grows by 8% each second: 2x takes about 9 seconds and 10x about 30. A round that
+reaches **100x** ends there, and pays everybody who is still in it.
+
+| Table | Smallest bet | Largest bet |
+| --- | --- | --- |
+| Scrap | 1 | 50 |
+| Reclaimed | 10 | 500 |
+| Refined | 100 | 5,000 |
+
+Up to 100 players fit in one round. Everybody in the list is a real player, there are no bots.
+
+## When a cash-out counts
+
+- **The server's clock decides**, not your screen. The multiplier you get is the one at the moment
+  your request reaches the server.
+- Your screen can run on for a moment after the crash, until it hears about it. A cash-out in that
+  moment is too late.
+- An automatic cash-out does not depend on your connection. It also counts when the round crashes at
+  exactly your number. If you do not press the button yourself, its coins are paid when the round
+  ends.
+
+## House edge
+
+A round reaches a multiplier with a chance of 36/37 divided by that multiplier. For 2x that is 48.6%.
+So over many rounds the table keeps 1 of every 37 coins, about **2.7%**, whatever multiplier you
+aim for. It is the same as at [roulette](/docs/casino/roulette). Payouts are whole coins, rounded down.
+With very small bets that costs you a little more.
+
+## If something goes wrong
+
+The server runs the round, so it goes on when you close the page. An automatic cash-out is still paid.
+A bet without one is lost at the crash, because nobody presses the button.
+
+When the servers restart during a round, automatic cash-outs are paid as soon as they are back. If the
+restart took away your chance to cash out by hand, your bet is given back in full.
+
+A round that is still open at the weekly lucky coin reset is given back in full.
+
+## Fairness
+
+The crash point of a round is worked out of its seeds before the first bet, and its
+[provably fair](/docs/casino/provably-fair#crash) hash is on the page straight away. After the crash
+the server seed comes out, so anyone can check on the
+<SiteLink href="/arcade/crash/fair">fairness page</SiteLink> that the crash point was not changed. The
+<SiteLink href="/arcade/crash/history">history</SiteLink> lists your own bets and every past round of
+each table.

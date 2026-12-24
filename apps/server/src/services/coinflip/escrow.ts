@@ -22,6 +22,7 @@ export interface GameRef {
 		| "Bingo"
 		| "Blackjack"
 		| "Coinflip"
+		| "Crash"
 		| "Jackpot"
 		| "Poker"
 		| "Roulette";
@@ -43,6 +44,11 @@ const REASONS = {
 		returned: "casino.coinflip.returned",
 		stake: "casino.coinflip.stake",
 		won: "casino.coinflip.won",
+	},
+	Crash: {
+		returned: "casino.crash.returned",
+		stake: "casino.crash.stake",
+		won: "casino.crash.won",
 	},
 	Jackpot: {
 		returned: "casino.jackpot.returned",

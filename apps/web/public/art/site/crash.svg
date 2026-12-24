@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 28 202 202" width="256" height="256">
+  <defs>
+    <linearGradient id="cr-goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8e"/>
+      <stop offset="1" stop-color="#9a6a1f"/>
+    </linearGradient>
+    <linearGradient id="cr-wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4f2d"/>
+      <stop offset="1" stop-color="#43281a"/>
+    </linearGradient>
+    <linearGradient id="cr-night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a4a"/>
+      <stop offset="1" stop-color="#4a5b63"/>
+    </linearGradient>
+    <linearGradient id="cr-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d8c9ae"/>
+      <stop offset="0.4" stop-color="#fbf3df"/>
+      <stop offset="1" stop-color="#a89878"/>
+    </linearGradient>
+    <linearGradient id="cr-red" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b8383b"/>
+      <stop offset="0.4" stop-color="#d85a52"/>
+      <stop offset="1" stop-color="#7c2324"/>
+    </linearGradient>
+    <linearGradient id="cr-fire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0b0"/>
+      <stop offset="0.45" stop-color="#f3a72f"/>
+      <stop offset="1" stop-color="#c8481e"/>
+    </linearGradient>
+  </defs>
+  <!-- the wooden board with its gold rim -->
+  <rect x="34" y="42" width="188" height="184" rx="24" fill="#36210f"/>
+  <rect x="34" y="37" width="188" height="184" rx="24" fill="url(#cr-wood)"/>
+  <rect x="44" y="47" width="168" height="164" rx="17" fill="url(#cr-goldv)"/>
+  <rect x="50" y="53" width="156" height="152" rx="12" fill="url(#cr-night)"/>
+  <!-- the lines of the chart -->
+  <path d="M50 91 H206 M50 129 H206 M50 167 H206 M89 53 V205 M128 53 V205 M167 53 V205" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2"/>
+  <!-- the climb -->
+  <path d="M50 193 C98 191 130 174 151 135 L151 193 Q151 205 139 205 H62 Q50 205 50 193z" fill="#f3a72f" fill-opacity="0.22"/>
+  <path d="M54 193 C98 191 130 174 151 135" fill="none" stroke="#7d5317" stroke-width="11" stroke-linecap="round"/>
+  <path d="M54 192 C98 190 130 173 151 134" fill="none" stroke="#f6d47c" stroke-width="7" stroke-linecap="round"/>
+  <!-- the rocket -->
+  <g transform="translate(168 98) rotate(28)">
+    <path d="M-9 34 Q-14 52 0 68 Q14 52 9 34z" fill="url(#cr-fire)"/>
+    <path d="M-4 34 Q-6 44 0 53 Q6 44 4 34z" fill="#fff6d2"/>
+    <path d="M-15 10 L-28 30 Q-29 36 -23 35 L-12 30z" fill="#8d2a2b"/>
+    <path d="M15 10 L28 30 Q29 36 23 35 L12 30z" fill="#6b1e1f"/>
+    <path d="M-16 -8 Q-17 18 -10 34 H10 Q17 18 16 -8z" fill="url(#cr-body)"/>
+    <path d="M0 -48 Q-15 -30 -16 -8 H16 Q15 -30 0 -48z" fill="url(#cr-red)"/>
+    <path d="M-10 28 H10 V36 Q0 39 -10 36z" fill="#5b4a33"/>
+    <circle cx="0" cy="7" r="8.5" fill="#9a6a1f"/>
+    <circle cx="0" cy="7" r="5.8" fill="#4d7f96"/>
+    <circle cx="-1.8" cy="5.2" r="1.9" fill="#d6ecf2"/>
+  </g>
+</svg>

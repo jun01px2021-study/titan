@@ -32,6 +32,8 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	challenges: 10 * SECOND,
 	coinflips: SECOND / 2,
 	contracts: 5 * SECOND,
+	// The end of a flight is seen at once.
+	crash: SECOND / 2,
 	events: 2 * SECOND,
 	forum: 2 * SECOND,
 	giveaways: SECOND,

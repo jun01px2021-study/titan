@@ -44,6 +44,7 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"blackjack",
 	"poker",
 	"bingo",
+	"crash",
 	"giveaways",
 	"hire-jobs",
 ] as const;
@@ -57,6 +58,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	blackjack: "Wait for the blackjack round you bet on to end.",
 	"buy-orders": "Cancel your open buy orders on the market.",
 	coinflips: "Wait for your open coinflips to finish or cancel them.",
+	crash: "Wait for the crash round you bet on to end.",
 	"faction-owner": "Hand your faction to another member or disband it.",
 	giveaways: "Wait for the giveaways you host to end.",
 	"guild-owner": "Hand your guild to another member or disband it.",

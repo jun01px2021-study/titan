@@ -8,6 +8,7 @@ Hand-written SVG illustrations made for titan.tf (December 2026), in the palette
 - `climb.svg`
 - `clipboard.svg`
 - `coinflip.svg`
+- `crash.svg`
 - `gavel.svg`
 - `jackpot.svg`
 - `lottery.svg`

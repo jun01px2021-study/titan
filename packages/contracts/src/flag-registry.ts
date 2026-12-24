@@ -65,6 +65,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Poker on /arcade/poker (18+): No Limit Texas Hold'em at three tables with six seats each, played between players with Lucky Coins. The house takes nothing. Off hides the pages and gives every coin on the tables back; a player can also still leave a table.",
 	},
+	crash: {
+		default: false,
+		description:
+			"Crash on /arcade/crash (18+): three tables with one shared round each, played with Lucky Coins. Off hides the pages and refuses new bets; a round that runs can still be cashed out and ends as always.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

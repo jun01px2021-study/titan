@@ -23,6 +23,12 @@ export const COIN_GAME_LEDGER_REASONS = {
 		text: "Lucky Coins put into a coinflip",
 	},
 	"casino.coinflip.won": { group: "casino", text: "Won a coinflip" },
+	"casino.crash.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a crash round",
+	},
+	"casino.crash.stake": { group: "casino", text: "Bet on crash" },
+	"casino.crash.won": { group: "casino", text: "Cashed out at crash" },
 	"casino.jackpot.returned": {
 		group: "casino",
 		text: "Lucky Coins back from the Super Jackpot",

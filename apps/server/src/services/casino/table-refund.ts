@@ -28,40 +28,31 @@ interface HeldRound<Table extends string> {
 	table: Table;
 }
 
-interface HeldSeat {
+export interface HeldSeat {
+	_id: ObjectId;
 	coins: number;
 	userId: ObjectId;
 }
 
-async function refund<Table extends string>(
-	{ game, name, open, ref }: RefundGame<Table>,
-	roundId: ObjectId,
+/** Give the coins of open seats of a round back and tell their players. */
+export async function refundSeats(
+	{ game, name, ref }: Pick<RefundGame<string>, "game" | "name" | "ref">,
+	round: { _id: ObjectId; number: number },
+	seats: readonly HeldSeat[],
 	now: Date,
 	message: string,
 	session: Session
-): Promise<boolean> {
-	const end = { settledAt: now, status: "refunded" as const };
-	const round = await CasinoTableRoundModel.findOneAndUpdate(
-		{ _id: roundId, status: "open" },
-		{ $set: end },
-		{ session }
-	).lean<HeldRound<Table>>();
-	if (!round) {
-		return false;
-	}
-	const seats = await CasinoTableSeatModel.find({ roundId, status: "open" })
-		.session(session)
-		.lean<HeldSeat[]>();
+): Promise<void> {
 	for (const seat of seats) {
 		// A free bingo card cost nothing, so there is nothing to give back.
 		if (seat.coins > 0) {
 			// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
-			await returnCoins(ref(roundId), seat.userId, seat.coins, session);
+			await returnCoins(ref(round._id), seat.userId, seat.coins, session);
 		}
 	}
 	await CasinoTableSeatModel.updateMany(
-		{ roundId, status: "open" },
-		{ $set: end },
+		{ _id: { $in: seats.map((seat) => seat._id) }, status: "open" },
+		{ $set: { settledAt: now, status: "refunded" } },
 		{ session }
 	);
 	await NotificationModel.insertMany(
@@ -76,7 +67,35 @@ async function refund<Table extends string>(
 		})),
 		{ session }
 	);
-	await open(round.table, session, now);
+}
+
+async function refund<Table extends string>(
+	game: RefundGame<Table>,
+	roundId: ObjectId,
+	now: Date,
+	message: string,
+	session: Session
+): Promise<boolean> {
+	const round = await CasinoTableRoundModel.findOneAndUpdate(
+		{ _id: roundId, status: "open" },
+		{ $set: { settledAt: now, status: "refunded" } },
+		{ session }
+	).lean<HeldRound<Table>>();
+	if (!round) {
+		return false;
+	}
+	const seats = await CasinoTableSeatModel.find({ roundId, status: "open" })
+		.session(session)
+		.lean<HeldSeat[]>();
+	await refundSeats(
+		game,
+		{ _id: roundId, number: round.number },
+		seats,
+		now,
+		message,
+		session
+	);
+	await game.open(round.table, session, now);
 	return true;
 }
 

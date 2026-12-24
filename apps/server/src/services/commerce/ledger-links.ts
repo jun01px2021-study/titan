@@ -61,6 +61,7 @@ const OWN_PAGES: Record<string, string> = {
 	Bingo: "/arcade/bingo/history",
 	Blackjack: "/arcade/blackjack/history",
 	ContractRun: "/contracts",
+	Crash: "/arcade/crash/history",
 	FarmDefenceRun: "/arcade/farm/defence",
 	FarmHarvest: "/arcade/farm",
 	FarmIdlePay: "/arcade/farm",

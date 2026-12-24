@@ -23,6 +23,7 @@ const CONVERTED = [
 	"components/bulk-jobs/use-bulk-jobs.ts",
 	"components/casino/bingo/use-bingo.ts",
 	"components/casino/blackjack/use-blackjack.ts",
+	"components/casino/crash/use-crash.ts",
 	"components/casino/giveaway-detail.tsx",
 	"components/casino/giveaways-lobby.tsx",
 	"components/casino/lottery-game.tsx",

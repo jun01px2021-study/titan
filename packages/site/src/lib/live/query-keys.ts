@@ -43,6 +43,8 @@ export const LOTTERY_KEY = ["casino", "lottery"] as const;
 export const BINGO_KEY = ["casino", "bingo"] as const;
 /** Every blackjack table, its history and the fairness of its rounds (#848). */
 export const BLACKJACK_KEY = ["casino", "blackjack"] as const;
+/** Every crash table, its history and the fairness of its rounds (#155). */
+export const CRASH_KEY = ["casino", "crash"] as const;
 /** Every poker table, its history and the fairness of its hands (#848). */
 export const POKER_KEY = ["casino", "poker"] as const;
 /** Every roulette table, its history and the fairness of its rounds (#848). */

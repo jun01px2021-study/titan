@@ -37,6 +37,7 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	challenges: null,
 	coinflips: null,
 	contracts: { targets: () => [exact(paths.contractsMine)] },
+	crash: null,
 	events: {
 		targets: (id) =>
 			id

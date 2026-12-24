@@ -22,6 +22,7 @@ describe("feature flag registry", () => {
 			"roulette",
 			"blackjack",
 			"poker",
+			"crash",
 		]);
 		expect(FEATURE_FLAGS.botWithdrawals.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
@@ -30,6 +31,7 @@ describe("feature flag registry", () => {
 			blackjack: false,
 			botWithdrawals: true,
 			challengeNow: true,
+			crash: false,
 			crossServerChat: true,
 			poker: false,
 			roulette: false,

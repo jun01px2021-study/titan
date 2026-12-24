@@ -3,6 +3,7 @@ import { lotteryReport } from "../services/casino/lottery";
 import { safeReport, tickSafe } from "../services/casino/safe";
 import { drawBingoJob } from "./bingo-draw";
 import { playBlackjackJob } from "./blackjack-play";
+import { endCrashJob } from "./crash-end";
 import { playPokerJob } from "./poker-play";
 import { spinRouletteJob } from "./roulette-spin";
 import { defineJob, type Job } from "./types";
@@ -46,4 +47,5 @@ export const casinoJobs: Job[] = [
 	playBlackjackJob,
 	playPokerJob,
 	drawBingoJob,
+	endCrashJob,
 ];

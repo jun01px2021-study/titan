@@ -68,6 +68,7 @@ const REPLY_DOC: LiveDoc = { ...FULL_DOC, postId: oid(0xd1) };
 const BINGO_DOC: LiveDoc = { ...FULL_DOC, game: "bingo" };
 const BLACKJACK_DOC: LiveDoc = { ...FULL_DOC, game: "blackjack" };
 const POKER_DOC: LiveDoc = { ...FULL_DOC, game: "poker" };
+const CRASH_DOC: LiveDoc = { ...FULL_DOC, game: "crash" };
 const TYPING_DOC: LiveDoc = { ...FULL_DOC, kind: "typing" };
 
 const changeOf = (route: LiveRoute, operationType: string): ChangeEvent => ({
@@ -111,6 +112,7 @@ describe("the table", () => {
 					BINGO_DOC,
 					BLACKJACK_DOC,
 					POKER_DOC,
+					CRASH_DOC,
 					TYPING_DOC,
 				]) {
 					for (const spec of route.hints?.(doc, changeOf(route, operation)) ??

@@ -4,7 +4,7 @@ description: How every random casino result is committed in advance, which schem
 ---
 
 Every random result in the website casino (coinflips, the Super Jackpot, roulette,
-blackjack, poker, bingo, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
+blackjack, poker, bingo, crash, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
 hash that commits to its outcome; after it ends we reveal the inputs, so you can recompute
 the hash and the result yourself. If a result were changed after the hash was published,
 the hash would no longer match.
@@ -19,6 +19,7 @@ The games use **two schemes**:
 | Blackjack | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The order of the cards in the deck | <SiteLink href="/arcade/blackjack/fair">Blackjack fairness</SiteLink> |
 | Poker | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe), one hash for each card | The order of the cards in the deck | <SiteLink href="/arcade/poker/fair">Poker fairness</SiteLink> |
 | Bingo | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The order of all 75 numbers | <SiteLink href="/arcade/bingo/fair">Bingo fairness</SiteLink> |
+| Crash | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The crash point | <SiteLink href="/arcade/crash/fair">Crash fairness</SiteLink> |
 | Break the Safe | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The safe's code | <SiteLink href="/arcade/breakthesafe/fair">Break the Safe fairness</SiteLink> |
 | Lottery | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning ticket) | <SiteLink href="/arcade/lottery/fair">Lottery fairness</SiteLink> |
 | Giveaways | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning entry) | The giveaway's own page |
@@ -51,7 +52,7 @@ To check it without us, run the code on the fairness page or the examples below 
 
 ## Commit-reveal: coinflips, jackpot, Break the Safe
 
-For these games, and for roulette, blackjack, poker and bingo, the **result is chosen when the round is created**. The server publishes
+For these games, and for roulette, blackjack, poker, bingo and crash, the **result is chosen when the round is created**. The server publishes
 
 ```text
 hash = SHA-256( fields joined with "-" )
@@ -75,6 +76,7 @@ verification page (as text, no padding added or removed):
 | Blackjack | `serverSeed-publicSeed-round-deck` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `deck` is all 312 cards in their order, two letters each: the rank (`A`, `2` to `9`, `T`, `J`, `Q`, `K`) and the suit (`s`, `h`, `d`, `c`), for example `AhTc`. |
 | Poker | `publicSeed-hand-cardHashes` | `publicSeed` is 10 digits (five pairs 01 to 99). `hand` is the number of the hand at the table. `cardHashes` are the hashes of all 52 cards in the order of the deck, joined with `-`. The hash of a card is made of `hand-position-salt-card`. |
 | Bingo | `serverSeed-publicSeed-draw-order` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `draw` is the number of the draw. `order` is all 75 numbers in the order they are called, joined with commas, for example `17,3,62`. |
+| Crash | `serverSeed-publicSeed-round-crash` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `crash` is the crash point in hundredths, `100` to `10000`, for example `231` for 2.31x. |
 | Break the Safe | `serverSeed-publicSeed-round-code` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99, shown during the round). `round` is the safe number. `code` is the code **without leading zeros**, so code `0042` is hashed as `42`. |
 
 ### Coinflip
@@ -232,6 +234,30 @@ function bingoCard(serverSeed, draw, card) {
     }
   });
   return cells;
+}
+```
+
+### Crash
+
+The crash point comes out of the seeds, so you can work out both the point and the hash. It is a whole
+number of hundredths: `231` is 2.31x, and it lies from `100` to `10000`.
+
+```js
+import { createHash, createHmac } from "node:crypto";
+
+// crash: the crash point in hundredths, e.g. 231 for 2.31x
+function verifyCrash(serverSeed, publicSeed, round, crash, hash) {
+  const hmac = createHmac("sha256", serverSeed)
+    .update(`${publicSeed}:${round}`)
+    .digest("hex");
+  const roll = Number.parseInt(hmac.slice(0, 13), 16) / 2 ** 52;
+  const point = Math.floor(3600 / (37 * (1 - roll)));
+  const pointOk = Math.min(10000, Math.max(100, point)) === crash;
+  const hashOk =
+    createHash("sha256")
+      .update(`${serverSeed}-${publicSeed}-${round}-${crash}`)
+      .digest("hex") === hash;
+  return pointOk && hashOk;
 }
 ```
 
