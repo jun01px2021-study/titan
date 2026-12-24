@@ -13,6 +13,7 @@ OUT=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting
 FIFO=/run/hunt-console LOG=/var/log/srcds.log
+FIRST=koth_viaduct # TF2 has a nav mesh for it; koth_harvest_final has none, so no robot comes there
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
 keep() { smlog >"$OUT/sourcemod.log"; cp $LOG "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
@@ -64,8 +65,17 @@ fail() { echo "FAIL: $1" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); }
 used() { awk '{ print $14 + $15 }' "/proc/$(pgrep -x srcds_linux)/stat"; } # processor time, in 1/100 s
 NEAR=0 STILL=0 RED=0 BLU=0 CPU=0 FULL=0
 visit() { # name, seconds, classes: brings the robots and adds up what they did
-	mark; send "ht_visit $2 $3"
-	wait_new 60 'HT out' || die "$1: no robot came"
+	local try
+	for try in {1..12}; do # no robot comes while the round is not running
+		mark; send "ht_visit $2 $3"
+		wait_new 30 'HT (out|refused)' || die "$1: no robot came and no reason is in the log"
+		new | grep 'HT out' >/dev/null && break
+		echo "$1, try $try: $(new | grep -m 1 -oE 'HT refused.*')"
+		new | grep 'no nav mesh' >/dev/null && die "$1: a map without a nav mesh"
+		sleep 10
+		new | grep 'HT out' >/dev/null && break # another robot of the same visit
+	done
+	new | grep 'HT out' >/dev/null || die "$1: no robot came"
 	sleep 10
 	local cpu=$(used) at=$SECONDS
 	sleep $(($2 - 25))
@@ -80,11 +90,16 @@ visit() { # name, seconds, classes: brings the robots and adds up what they did
 hunt() { send "titan_legends_hunt $1"; sleep 1; } # 1 on, 0 TF2's own brain
 bots() { send 'tf_bot_add 10 red noquota'; send 'tf_bot_add 10 blue noquota'; sleep 25; }
 
+running() { # bots start the first round some seconds after they come
+	for _ in {1..90}; do grep -q 'World triggered "Round_Start"' $LOG && return 0; sleep 1; done
+	die "no round started"
+}
+
 cd $SRV
-setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map koth_harvest_final" /dev/null <$FIFO >>$LOG 2>&1 &
+setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $FIRST" /dev/null <$FIFO >>$LOG 2>&1 &
 for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done
 wait_new 300 'HT loaded' || die "the test plugin did not load"
-sleep 15; bots; hunt 1
+sleep 15; bots; running; hunt 1
 
 say "one robot, a full visit, on a capture point map"
 visit one-hunt 150 6

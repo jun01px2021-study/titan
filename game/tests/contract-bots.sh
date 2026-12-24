@@ -12,6 +12,7 @@ OUT=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting
 FIFO=/run/bots-console LOG=/var/log/srcds.log
+FIRST=koth_viaduct # TF2 has a nav mesh for it, and bots cannot walk without one
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
 keep() { smlog >"$OUT/sourcemod.log"; cp $LOG "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
@@ -88,12 +89,17 @@ helped() { # name
 	grep -E 'Team contract escort won' "$OUT/$1.txt" >/dev/null && fail "$1: bots won it alone" || ok "$1: bots alone win nothing"
 }
 
+running() { # bots start the first round some seconds after they come
+	for _ in {1..90}; do grep -q 'World triggered "Round_Start"' $LOG && return 0; sleep 1; done
+	die "no round started"
+}
+
 cd $SRV
-setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map koth_harvest_final" /dev/null <$FIFO >>$LOG 2>&1 &
+setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $FIRST" /dev/null <$FIFO >>$LOG 2>&1 &
 for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done
 wait_new 300 'CB loaded' || die "the test plugin did not load"
 smlog | grep -E 'bots can help' || die "titan-missions did not load"
-sleep 15; send 'tf_bot_add 10 red noquota'; send 'tf_bot_add 10 blue noquota'; sleep 25
+sleep 15; send 'tf_bot_add 10 red noquota'; send 'tf_bot_add 10 blue noquota'; sleep 25; running
 
 say "half of the bots help"
 escort red-half red 50; helped red-half; AFTER=$CPU
