@@ -8,9 +8,9 @@ import {
 	STRANGE_TOOLS,
 	type StrangeToolKind,
 } from "@hype/contracts/strange-tools";
-import { InventoryItemModel } from "@hype/db";
 
 import { InventoryError } from "./errors";
+import { clearStrangeKills } from "./item-gateway-strange";
 import { type Id, loadOwned, type StoreItemDoc } from "./items";
 import {
 	applyTool,
@@ -102,11 +102,7 @@ const TRANSFER: ToolItem<"strange", { fromId: Id }> = {
 		}
 		// Kills counted meanwhile change this row too: then one of the two
 		// transactions starts again and reads the new count.
-		await InventoryItemModel.updateOne(
-			{ _id: from._id, userId: owner.userId },
-			{ $set: { "strange.kills": 0 } },
-			{ session }
-		);
+		await clearStrangeKills(from._id, owner.userId, session);
 		return {
 			mark: { at: target.strange.at, kills: target.strange.kills + kills },
 			message: "The kills are on the other copy now.",

@@ -11,6 +11,7 @@ import {
 } from "@hype/db";
 import type { MapKillRow } from "@hype/game-contract";
 
+import { addStrangeKills } from "../../inventory/item-gateway-strange";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
 import { activePreset } from "../items/common";
 
@@ -157,18 +158,13 @@ export async function countStrangeKills(
 	if (counted.size === 0) {
 		return 0;
 	}
-	await InventoryItemModel.bulkWrite(
+	await addStrangeKills(
 		[...counted.values()].map((copy) => ({
-			updateOne: {
-				filter: { _id: copy._id, userId: copy.userId },
-				update: {
-					$inc: {
-						"strange.kills": players.get(String(copy.userId))?.kills ?? 0,
-					},
-				},
-			},
+			kills: players.get(String(copy.userId))?.kills ?? 0,
+			rowId: copy._id,
+			userId: copy.userId,
 		})),
-		{ session }
+		session
 	);
 	return counted.size;
 }

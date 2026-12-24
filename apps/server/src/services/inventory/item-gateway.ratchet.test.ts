@@ -118,6 +118,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 		reason: "the gateway for copies held in a gift parcel (Secret Santa)",
 		writes: ["InventoryItemModel.deleteMany", "InventoryItemModel.insertMany"],
 	},
+	"services/inventory/item-gateway-strange.ts": {
+		reason:
+			"the gateway for the kill count of a Strange copy: adds kills, or sets the count to 0 when they move to another copy, in place (#316, #1358); no owner change, create or delete",
+		writes: ["InventoryItemModel.bulkWrite", "InventoryItemModel.updateOne"],
+	},
 	"services/inventory/item-gateway-wear.ts": {
 		reason:
 			"the gateway for the wear of a kept weapon: lowers its durability and marks it broken in place (#1599)",
