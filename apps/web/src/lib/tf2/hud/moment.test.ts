@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { findScreen, type ScreenId } from "@hype/tf-hud";
 
-import { staysUnder } from "./moment";
+import { staysUnder } from "@/lib/tf2/hud/moment";
 
 const game = findScreen("game").elements.map(({ id }) => id);
 const under = (screen: ScreenId) => game.filter((id) => staysUnder(screen, id));

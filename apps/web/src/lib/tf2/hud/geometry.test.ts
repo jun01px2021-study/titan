@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { findElement, findScreen } from "@hype/tf-hud";
 import type { PanelDefaults } from "@hype/tf-hud/server";
 
-import { elementFrame } from "./geometry";
+import { elementFrame } from "@/lib/tf2/hud/geometry";
 
 const WIDE = 16 / 9;
 

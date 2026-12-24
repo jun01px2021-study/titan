@@ -7,13 +7,13 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { NEW_THREAD_BOX } from "@/components/forum/use-new-thread";
+import { BoxComposer } from "@/components/social/box-composer";
+import { POST_MAX_LENGTH } from "@/components/social/composer-card";
+import type { FeedPost } from "@/components/social/types";
+import { useBoxDraft } from "@/components/social/use-box-draft";
 import { useMe } from "@/hooks/use-me";
 import { useStoredValue } from "@/hooks/use-stored-value";
-import { BoxComposer } from "./box-composer";
 import { carryDraft } from "./carry-draft";
-import { POST_MAX_LENGTH } from "./composer-card";
-import type { FeedPost } from "./types";
-import { useBoxDraft } from "./use-box-draft";
 
 /* The forum's editor, a chunk of its own: loaded on "Forum thread". */
 const NewThreadBox = dynamic(
