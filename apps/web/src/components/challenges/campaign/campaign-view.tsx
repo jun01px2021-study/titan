@@ -1,31 +1,38 @@
 "use client";
 
 import type { Route } from "next";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches } from "@/components/site/list-search-states";
 
-import { CampaignHeader } from "./campaign-header";
 import { CampaignList, CampaignStrip } from "./campaign-list";
-import type { Campaign, CampaignGroup, ShowChoice } from "./campaign-model";
-import { CampaignSteps } from "./campaign-steps";
+import {
+	type Campaign,
+	type CampaignGroup,
+	laneOf,
+	type ShowChoice,
+} from "./campaign-model";
+import { CampaignSlot } from "./campaign-slot";
+import { type Asked, useCampaignScroll } from "./use-campaign-scroll";
 
 const EMPTY: Record<ShowChoice, string> = {
 	all: "There are no campaigns to show right now.",
 	completed: "You have not finished a campaign yet.",
 	expired: "None of the campaigns you played have ended.",
-	live: "No campaigns are live right now.",
+	live: "No campaigns are in progress right now.",
 };
 
 /**
  * The Campaign tab's two columns: the campaign list on the left (300 px and
- * sticky; a snap strip on phones) and the open campaign on the right, its
- * head, every step with its reward, and the bonus (titan#1329).
+ * sticky; a snap strip on phones) and on the right every listed campaign, one
+ * under the other in the same order (titan#1860): its head, every step with
+ * its reward, and the bonus (titan#1329). The list marks the one in view.
  */
 export function CampaignView({
+	asked,
+	campaigns,
 	groups,
-	campaign,
 	filtered,
 	flat,
 	newIds,
@@ -33,12 +40,14 @@ export function CampaignView({
 	query,
 	words,
 	nowMs,
-	onSelect,
 	onLeaderboard,
 	faq,
 }: {
+	/** The campaign that the address names. */
+	asked: Asked;
+	/** The campaigns of `groups`, in order. */
+	campaigns: readonly Campaign[];
 	groups: readonly CampaignGroup[];
-	campaign: Campaign | null;
 	/** A search or a filter is on, so an empty list is their doing. */
 	filtered: boolean;
 	/** One list in the player's order instead of groups. */
@@ -49,80 +58,90 @@ export function CampaignView({
 	query: string;
 	words: readonly string[];
 	nowMs: number;
-	onSelect: (id: string) => void;
 	/** Opens the leaderboard of a whole campaign. */
 	onLeaderboard: (id: string) => void;
 	/** The questions, under both columns. */
 	faq: ReactNode;
 }) {
-	const selected = campaign?.set.id ?? null;
+	const { drawn, pick, stack, viewed } = useCampaignScroll(campaigns, asked);
+	const questions = useRef<HTMLHeadingElement>(null);
 	const list = {
 		flat,
 		groups,
 		newIds,
 		nowMs,
-		onSelect,
-		selected,
+		onSelect: pick,
+		selected: viewed,
 		show,
 		words,
 	};
+	/** Past every campaign at once, with no step in the history. */
+	const toQuestions = () => {
+		questions.current?.scrollIntoView({ behavior: "instant" });
+		questions.current?.focus({ preventScroll: true });
+	};
+	const empty = campaigns.length === 0;
 	return (
 		<div className="space-y-8">
 			<div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
-				<aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
+				<aside className="space-y-4 lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col">
 					<ListSearch
 						label="Search campaigns"
 						placeholder="Search steps, maps or rewards"
 					/>
-					<div className="hidden lg:block">
+					<div
+						className="hidden min-h-0 overflow-y-auto lg:block lg:pr-1"
+						data-campaign-list
+					>
 						<CampaignList {...list} />
 					</div>
 					<div className="lg:hidden">
 						<CampaignStrip {...list} />
 					</div>
-					<a
-						className="hidden px-2 text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline lg:inline-block"
-						href="#campaign-faq"
+					<button
+						className="shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline lg:px-2"
+						onClick={toQuestions}
+						type="button"
 					>
 						Questions about campaigns
-					</a>
+					</button>
 				</aside>
-				<section
-					aria-label={campaign?.set.name ?? "Campaign"}
-					className="space-y-6 rounded-2xl bg-card p-4 lg:p-6"
-				>
-					{campaign ? (
-						<>
-							<CampaignHeader
+				<div className="min-w-0">
+					<div className="space-y-4 lg:space-y-6" ref={stack}>
+						{campaigns.map((campaign) => (
+							<CampaignSlot
 								campaign={campaign}
-								nowMs={nowMs}
-								onLeaderboard={() => onLeaderboard(campaign.set.id)}
-							/>
-							<CampaignSteps
-								campaign={campaign}
+								drawn={drawn.has(campaign.set.id)}
 								key={campaign.set.id}
+								lane={laneOf(campaign.set, show)}
 								nowMs={nowMs}
+								onLeaderboard={onLeaderboard}
 							/>
-						</>
+						))}
+					</div>
+					{empty ? (
+						<div className="rounded-2xl bg-card p-4 lg:p-6">
+							{filtered ? (
+								<NoMatches
+									clearHref={"/contracts/campaign" as Route}
+									query={query}
+									what="campaigns"
+								/>
+							) : (
+								<p className="py-10 text-center text-muted-foreground text-sm">
+									{EMPTY[show]}
+								</p>
+							)}
+						</div>
 					) : null}
-					{!campaign && filtered ? (
-						<NoMatches
-							clearHref={"/contracts/campaign" as Route}
-							query={query}
-							what="campaigns"
-						/>
-					) : null}
-					{campaign || filtered ? null : (
-						<p className="py-10 text-center text-muted-foreground text-sm">
-							{EMPTY[show]}
-						</p>
-					)}
-				</section>
+				</div>
 			</div>
 			<section aria-labelledby="campaign-faq" className="space-y-3">
 				<h2
-					className="scroll-mt-24 font-display font-semibold text-lg"
+					className="scroll-mt-4 font-display font-semibold text-lg outline-none"
 					id="campaign-faq"
+					ref={questions}
+					tabIndex={-1}
 				>
 					Questions
 				</h2>

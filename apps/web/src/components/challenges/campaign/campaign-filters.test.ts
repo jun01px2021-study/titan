@@ -114,6 +114,7 @@ describe("the address", () => {
 		expect(read("show=completed").show).toBe("completed");
 		expect(read("show=expired").show).toBe("expired");
 		expect(read("show=live").show).toBe("live");
+		expect(read("show=all").show).toBe("all");
 		expect(read("sort=ending").sort).toBe("ending");
 	});
 
@@ -162,8 +163,14 @@ describe("quick filters", () => {
 	});
 
 	test("count what each would show with the other filters kept", () => {
-		expect(run().shows).toEqual({ completed: 1, expired: 1, live: 3 });
+		expect(run().shows).toEqual({
+			all: 5,
+			completed: 1,
+			expired: 1,
+			live: 3,
+		});
 		expect(run({ map: "pl_upward" }).shows).toEqual({
+			all: 2,
 			completed: 0,
 			expired: 0,
 			live: 2,
@@ -244,7 +251,12 @@ describe("an empty result", () => {
 		const result = run({ q: "nothing has this" });
 		expect(result.groups).toEqual([]);
 		expect(result.total).toBe(0);
-		expect(result.shows).toEqual({ completed: 0, expired: 0, live: 0 });
+		expect(result.shows).toEqual({
+			all: 0,
+			completed: 0,
+			expired: 0,
+			live: 0,
+		});
 	});
 
 	test("keeps the filters, so they can be taken off", () => {

@@ -4,12 +4,17 @@ import { describe, expect, test } from "bun:test";
 
 import type { HubCategory, HubChallenge, HubSet } from "../types";
 import {
+	type CampaignGroup,
 	campaignOf,
+	campaignsOf,
+	hidesLinked,
 	inShow,
 	isWaiting,
 	laneOf,
-	pickCampaign,
+	playableFirst,
 	priceWords,
+	SHOW_CHOICES,
+	SHOW_LABELS,
 	segmentsOf,
 	showOf,
 	startWords,
@@ -79,6 +84,10 @@ const eventSet = (patch: Partial<HubSet> = {}) =>
 		...patch,
 	});
 
+/** The campaigns of the page, top to bottom. */
+const opened = (groups: CampaignGroup[]) =>
+	campaignsOf(playableFirst(groups), "live").map((c) => c.set.id);
+
 const statesOf = (s: HubSet) =>
 	campaignOf(category([s]), s, "live").steps.map((step) => step.state);
 
@@ -116,9 +125,10 @@ describe("the campaign of an event", () => {
 	test("does not open before a campaign the player can play", () => {
 		const open = set("open", { challenges: [challenge("Kills")] });
 		const all = category([eventSet(), open]);
-		const groups = [{ category: all, sets: all.sets }];
-		expect(pickCampaign(groups, null, "live")?.set.id).toBe("open");
-		expect(pickCampaign(groups, "gathering", "live")?.set.id).toBe("gathering");
+		expect(opened([{ category: all, sets: all.sets }])).toEqual([
+			"open",
+			"gathering",
+		]);
 	});
 });
 
@@ -153,9 +163,70 @@ describe("a campaign with a start date (#1684)", () => {
 	test("does not open before a campaign the player can play", () => {
 		const open = set("open", { challenges: [challenge("Kills")] });
 		const all = category([soon, open]);
-		const groups = [{ category: all, sets: all.sets }];
-		expect(pickCampaign(groups, null, "live")?.set.id).toBe("open");
+		expect(opened([{ category: all, sets: all.sets }])).toEqual([
+			"open",
+			"new-year",
+		]);
 	});
+});
+
+describe("the campaigns follow each other (#1860)", () => {
+	const steps = { challenges: [challenge("Kills")] };
+	const done = { challenges: [challenge("Kills", 10)] };
+	const group = (id: string, sets: HubSet[]) => ({
+		category: { ...category(sets), id },
+		sets,
+	});
+
+	test("in the order of the list, one group after the other", () => {
+		const groups = [
+			group("one", [set("a", steps), set("b", steps)]),
+			group("two", [set("c", steps)]),
+		];
+		expect(opened(groups)).toEqual(["a", "b", "c"]);
+	});
+
+	test("the first group to play in leads, the others keep their order", () => {
+		const groups = [
+			group("waits", [set("a", { ...steps, lockedBy: ["c"] })]),
+			group("done", [set("b", done)]),
+			group("play", [set("c", done), set("d", steps), set("e", steps)]),
+		];
+		expect(opened(groups)).toEqual(["d", "e", "c", "a", "b"]);
+	});
+
+	test("nothing to play keeps the order", () => {
+		const groups = [group("one", [set("a", done)]), group("two", [set("b")])];
+		expect(opened(groups)).toEqual(["a", "b"]);
+	});
+
+	test("each is drawn as its own kind", () => {
+		const ended = set("ended", { buckets: ["expired"], ...steps });
+		const waits = set("waits", { ...steps, lockedBy: ["a"] });
+		const all = campaignsOf([group("one", [ended, waits])], "all");
+		expect(all.map((c) => c.locked)).toEqual([false, true]);
+	});
+});
+
+test("a link to a campaign that its quick filter hides", () => {
+	const hub = {
+		activeCount: 0,
+		activeLimit: 10,
+		activeWarning: 8,
+		categories: [
+			category([
+				set("ended", { buckets: ["expired"], expired: true }),
+				set("other", { buckets: [] }),
+			]),
+		],
+		now: "2026-12-24T12:00:00.000Z",
+	};
+	expect(hidesLinked(hub, "ended", "live")).toBe(true);
+	expect(hidesLinked(hub, "ended", "expired")).toBe(false);
+	expect(hidesLinked(hub, "ended", "all")).toBe(false);
+	// Not theirs to see, or gone: the page opens as always.
+	expect(hidesLinked(hub, "other", "live")).toBe(false);
+	expect(hidesLinked(hub, "gone", "live")).toBe(false);
 });
 
 test("a campaign that waits for another one names it", () => {
@@ -164,14 +235,25 @@ test("a campaign that waits for another one names it", () => {
 	expect(waitWords(later)).toBe("Opens when you finish Act I");
 });
 
-test("the quick filter of an address: Live unless it names another", () => {
+test("the quick filters: All first, and open campaigns are In Progress", () => {
+	expect(SHOW_CHOICES.map((choice) => SHOW_LABELS[choice])).toEqual([
+		"All",
+		"In Progress",
+		"Completed",
+		"Expired",
+	]);
+});
+
+test("the quick filter of an address: In Progress unless it names another", () => {
+	expect(showOf("live")).toBe("live");
+	expect(showOf("expired")).toBe("expired");
 	expect(showOf(null)).toBe("live");
 	expect(showOf("nonsense")).toBe("live");
 	expect(showOf("completed")).toBe("completed");
 	expect(showOf("all")).toBe("all");
 });
 
-test("no quick filter: every campaign, each drawn as its own kind", () => {
+test("All: every campaign, each drawn as its own kind", () => {
 	const ended = set("ended", { buckets: ["expired"], expired: true });
 	const live = set("live");
 	const notTheirs = set("other", { buckets: [] });

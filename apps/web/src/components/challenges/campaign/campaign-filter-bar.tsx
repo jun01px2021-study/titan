@@ -24,7 +24,7 @@ import {
 	NO_FILTERS,
 	withoutFilters,
 } from "./campaign-filters";
-import { SHOW_LABELS, SHOWS } from "./campaign-model";
+import { SHOW_CHOICES, SHOW_LABELS } from "./campaign-model";
 import type { CampaignSort } from "./campaign-sort";
 
 interface BarProps {
@@ -37,7 +37,7 @@ interface BarProps {
 	result: CampaignResult;
 }
 
-/** Live, Completed and Expired; the one that is on goes off with a click. */
+/** All, In Progress, Completed and Expired: always exactly one is on. */
 function QuickFilters({
 	filters,
 	onChange,
@@ -45,14 +45,16 @@ function QuickFilters({
 }: Pick<BarProps, "filters" | "onChange" | "result">) {
 	return (
 		<fieldset aria-label="Which campaigns" className="flex flex-wrap gap-1.5">
-			{SHOWS.map((show) => {
+			{SHOW_CHOICES.map((show) => {
 				const pressed = filters.show === show;
 				return (
 					<FilterChip
 						key={show}
-						onClick={() =>
-							onChange({ ...filters, show: pressed ? "all" : show })
-						}
+						onClick={() => {
+							if (!pressed) {
+								onChange({ ...filters, show });
+							}
+						}}
 						pressed={pressed}
 					>
 						{SHOW_LABELS[show]} ({result.shows[show]})

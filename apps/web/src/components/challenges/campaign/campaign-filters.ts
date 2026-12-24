@@ -16,8 +16,7 @@ import {
 	endsSoon,
 	groupsOf,
 	inShow,
-	SHOWS,
-	type Show,
+	SHOW_CHOICES,
 	type ShowChoice,
 	showOf,
 } from "./campaign-model";
@@ -306,7 +305,7 @@ export interface CampaignResult {
 	/** One group per category, or one per campaign when a sort is chosen. */
 	groups: CampaignGroup[];
 	/** What each quick filter would show, every other filter kept. */
-	shows: Record<Show, number>;
+	shows: Record<ShowChoice, number>;
 	/** What "Ending soon" would show; null when it has nothing to filter. */
 	soon: number | null;
 	sorts: CampaignSort[];
@@ -346,8 +345,8 @@ export function applyFilters(
 				? groups
 				: sortGroups(groups, filters.sort, nowMs),
 		shows: Object.fromEntries(
-			SHOWS.map((show) => [show, countIn(show)])
-		) as Record<Show, number>,
+			SHOW_CHOICES.map((show) => [show, countIn(show)])
+		) as Record<ShowChoice, number>,
 		soon:
 			filters.soon || (ending > 0 && ending < listed.length)
 				? listed.filter((row) => row.soon && fits(row, filters, "soon")).length

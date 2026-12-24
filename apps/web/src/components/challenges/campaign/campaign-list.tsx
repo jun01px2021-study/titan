@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { ClockIcon } from "lucide-react";
+import { CheckIcon, ClockIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Highlight } from "@/components/site/highlight";
 import { NewMark } from "@/components/site/new-mark";
 import { scrollBehavior } from "@/lib/a11y";
+import { scrollArea } from "@/lib/scroll-area";
 
 import { startsAt, waitsForEvent } from "../hub-search";
 import type { HubCategory, HubSet } from "../types";
@@ -19,6 +20,7 @@ import {
 	isWaiting,
 	laneOf,
 	priceWords,
+	SHOW_LABELS,
 	type Show,
 	type ShowChoice,
 	segmentsOf,
@@ -63,13 +65,14 @@ function arrowKeys(onSelect: (id: string) => void) {
 			return;
 		}
 		event.preventDefault();
-		next.focus();
+		// The pick does the scrolling.
+		next.focus({ preventScroll: true });
 		onSelect(next.dataset.set ?? "");
 	};
 }
 
 /** What a locked campaign waits for, in a few words. */
-function lockWords(set: HubSet, nowMs: number): string {
+export function lockWords(set: HubSet, nowMs: number): string {
 	const start = startsAt(set);
 	if (start) {
 		return startWords(start, nowMs);
@@ -83,14 +86,36 @@ function lockWords(set: HubSet, nowMs: number): string {
 		: `After ${set.lockedBy.join(" and ")}`;
 }
 
+/** Says that a campaign is over, where every kind is shown (#1859). */
+export function LaneMark({ lane }: { lane: Show }) {
+	if (lane === "live") {
+		return null;
+	}
+	const completed = lane === "completed";
+	return (
+		<span
+			className={cn(
+				"inline-flex shrink-0 items-center gap-1 text-xs",
+				completed ? "text-success" : "text-muted-foreground"
+			)}
+		>
+			{completed ? <CheckIcon aria-hidden="true" className="size-3" /> : null}
+			{SHOW_LABELS[lane]}
+		</span>
+	);
+}
+
 /** What a row says under the name: what it waits for, else its time. */
 function RowLine({
 	category,
+	mixed,
 	set,
 	show,
 	nowMs,
 }: {
 	category: HubCategory;
+	/** The list has every kind of campaign, so a row says which it is. */
+	mixed: boolean;
 	set: HubSet;
 	show: Show;
 	nowMs: number;
@@ -118,6 +143,7 @@ function RowLine({
 					{timeLeft(set.expiresAt, nowMs)} left
 				</span>
 			) : null}
+			{mixed ? <LaneMark lane={show} /> : null}
 		</span>
 	);
 }
@@ -146,7 +172,9 @@ function CampaignRow({
 }: EntryProps) {
 	const active = set.id === selected;
 	const lane = laneOf(set, show);
+	const mixed = show === "all";
 	const locked = lane === "live" && isWaiting(set);
+	const faded = mixed && lane === "expired" && "opacity-60 grayscale";
 	return (
 		<li>
 			<button
@@ -163,7 +191,7 @@ function CampaignRow({
 				type="button"
 			>
 				<CampaignThumb
-					className="size-12"
+					className={cn("size-12", faded)}
 					locked={locked}
 					src={artOf(category, set)}
 				/>
@@ -182,7 +210,13 @@ function CampaignRow({
 							{count(category, set, lane)}
 						</span>
 					</span>
-					<RowLine category={category} nowMs={nowMs} set={set} show={lane} />
+					<RowLine
+						category={category}
+						mixed={mixed}
+						nowMs={nowMs}
+						set={set}
+						show={lane}
+					/>
 				</span>
 			</button>
 		</li>
@@ -191,15 +225,34 @@ function CampaignRow({
 
 /**
  * The campaign list of wide screens: groups of rows, or one plain list when
- * the player chose an order (`flat`).
+ * the player chose an order (`flat`). Its own box scrolls to the open row.
  */
 export function CampaignList({ flat, groups, ...entry }: ListProps) {
+	const { selected } = entry;
+	const list = useRef<HTMLElement>(null);
+	useEffect(() => {
+		const row = list.current?.querySelector<HTMLElement>(
+			'[aria-current="true"]'
+		);
+		const box = row ? scrollArea(row) : null;
+		if (!(selected && row && box?.hasAttribute("data-campaign-list"))) {
+			return;
+		}
+		const view = box.getBoundingClientRect();
+		const { bottom, height, top } = row.getBoundingClientRect();
+		if (top < view.top || bottom > view.bottom) {
+			box.scrollTo({
+				behavior: scrollBehavior(),
+				top: box.scrollTop + top - view.top - (view.height - height) / 2,
+			});
+		}
+	}, [selected]);
 	const rows = ({ category, sets }: CampaignGroup) =>
 		sets.map((set) => (
 			<CampaignRow {...entry} category={category} key={set.id} set={set} />
 		));
 	return (
-		<nav aria-label="Campaigns" className="space-y-4">
+		<nav aria-label="Campaigns" className="space-y-4" ref={list}>
 			{flat ? (
 				<ul className="space-y-0.5">{groups.flatMap(rows)}</ul>
 			) : (
@@ -229,7 +282,9 @@ function CampaignCard({
 }: EntryProps) {
 	const active = set.id === selected;
 	const lane = laneOf(set, show);
+	const mixed = show === "all";
 	const locked = lane === "live" && isWaiting(set);
+	const faded = mixed && lane === "expired" && "opacity-60 grayscale";
 	return (
 		<li className="snap-start">
 			<button
@@ -247,7 +302,7 @@ function CampaignCard({
 			>
 				<span className="relative block">
 					<CampaignArt
-						className="aspect-video w-full rounded-md"
+						className={cn("aspect-video w-full rounded-md", faded)}
 						src={artOf(category, set)}
 					/>
 					{locked ? (
@@ -266,7 +321,13 @@ function CampaignCard({
 					</span>
 				</span>
 				<span className="block px-0.5 pb-0.5">
-					<RowLine category={category} nowMs={nowMs} set={set} show={lane} />
+					<RowLine
+						category={category}
+						mixed={mixed}
+						nowMs={nowMs}
+						set={set}
+						show={lane}
+					/>
 				</span>
 			</button>
 		</li>

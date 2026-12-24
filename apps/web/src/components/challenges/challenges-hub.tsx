@@ -27,7 +27,7 @@ import {
 	REMEMBERED_PARAMS,
 	readFilters,
 } from "./campaign/campaign-filters";
-import { pickCampaign } from "./campaign/campaign-model";
+import { campaignsOf, playableFirst } from "./campaign/campaign-model";
 import { CampaignView } from "./campaign/campaign-view";
 import { ChallengesFaq } from "./faq";
 import type { ActivationResult, Hub } from "./types";
@@ -71,10 +71,10 @@ function pushParams(changes: Params) {
 }
 
 /**
- * The Campaign tab (titan#1329): the campaign list and the open campaign
+ * The Campaign tab (titan#1329): the campaign list and the campaigns
  * side by side. Live campaigns start on their own (event ones once their
  * code is redeemed), so there is nothing to accept here. The search, the
- * filters and the sort (#1686) and the open campaign (`?set=`) live in the
+ * filters and the sort (#1686) and the campaign in view (`?set=`) live in the
  * URL, so a reload, Back and a shared link keep them.
  */
 export function ChallengesHub({
@@ -99,6 +99,11 @@ export function ChallengesHub({
 	const filters = useMemo(() => readFilters(params), [params]);
 	const { q: query, show, sort } = filters;
 	const setId = params.get("set");
+	const address = params.toString();
+	const asked = useMemo(
+		() => ({ id: setId, query: address }),
+		[address, setId]
+	);
 	/** The campaign whose leaderboard is open. */
 	const [leaderboard, setLeaderboard] = useState<string | null>(null);
 	const [codeOpen, setCodeOpen] = useState(false);
@@ -142,8 +147,8 @@ export function ChallengesHub({
 		[data, filters, nowMs]
 	);
 	const flat = sort !== NO_FILTERS.sort;
-	// New campaigns first, and the groups that hold them (#1559), unless the
-	// player chose an order.
+	// New campaigns first, and the groups that hold them (#1559), but one to
+	// play leads. An order that the player chose stays as it is.
 	const groups = useMemo(() => {
 		if (flat) {
 			return filtered.groups;
@@ -152,14 +157,11 @@ export function ChallengesHub({
 			...group,
 			sets: newFirst(group.sets, (set) => newIds.has(set.id)),
 		}));
-		return newFirst(sorted, ({ sets }) =>
-			sets.some((set) => newIds.has(set.id))
+		return playableFirst(
+			newFirst(sorted, ({ sets }) => sets.some((set) => newIds.has(set.id)))
 		);
 	}, [flat, newIds, filtered.groups]);
-	const campaign = useMemo(
-		() => pickCampaign(groups, setId, show),
-		[groups, setId, show]
-	);
+	const campaigns = useMemo(() => campaignsOf(groups, show), [groups, show]);
 	const changeFilters = (next: CampaignFilters) =>
 		pushParams({
 			...filterParams(next),
@@ -193,7 +195,8 @@ export function ChallengesHub({
 						result={filtered}
 					/>
 					<CampaignView
-						campaign={campaign}
+						asked={asked}
+						campaigns={campaigns}
 						faq={<ChallengesFaq />}
 						filtered={words.length > 0 || activeFilterCount(filters) > 0}
 						flat={flat}
@@ -201,7 +204,6 @@ export function ChallengesHub({
 						newIds={newIds}
 						nowMs={nowMs}
 						onLeaderboard={setLeaderboard}
-						onSelect={(id) => replaceParams({ set: id })}
 						query={query}
 						show={show}
 						words={words}

@@ -16,27 +16,29 @@ import type {
 	RewardView,
 } from "../types";
 
-/** The quick filters above the campaign list (`?show=`). */
+/** The three kinds of campaign a player sees. "live" has the unstarted too. */
 export const SHOWS = ["live", "completed", "expired"] as const;
 export type Show = (typeof SHOWS)[number];
 
-export const SHOW_LABELS: Record<Show, string> = {
+/** The quick filters above the campaign list, in order (`?show=`, #1859). */
+export const SHOW_CHOICES = ["all", ...SHOWS] as const;
+export type ShowChoice = (typeof SHOW_CHOICES)[number];
+
+export const SHOW_LABELS: Record<ShowChoice, string> = {
+	all: "All",
 	completed: "Completed",
 	expired: "Expired",
-	live: "Live",
+	live: "In Progress",
 };
 
-/** One quick filter, or none of them: every campaign the three would show. */
-export type ShowChoice = Show | "all";
-
 export const showOf = (value: string | null): ShowChoice =>
-	value === "all" ? "all" : (SHOWS.find((s) => s === value) ?? "live");
+	SHOW_CHOICES.find((choice) => choice === value) ?? "live";
 
 /** Whether the choice lists the campaign. */
 export const inShow = (set: HubSet, choice: ShowChoice): boolean =>
 	choice === "all" ? SHOWS.some((show) => isIn(set, show)) : isIn(set, choice);
 
-/** The quick filter a listed campaign is drawn under. */
+/** The kind a listed campaign is drawn as. */
 export const laneOf = (set: HubSet, choice: ShowChoice): Show =>
 	choice === "all" ? (SHOWS.find((show) => isIn(set, show)) ?? "live") : choice;
 
@@ -242,32 +244,46 @@ export const groupsOf = (hub: Hub, show: ShowChoice): CampaignGroup[] =>
 		}))
 		.filter((g) => g.sets.length > 0);
 
-/**
- * The open campaign: `?set=` when the list has it, else the first live
- * campaign that still has steps left and is not waiting, else the first.
- */
-export function pickCampaign(
+/** Every listed campaign in one row, in the order they follow each other (#1860). */
+export const campaignsOf = (
 	groups: readonly CampaignGroup[],
-	id: string | null,
 	show: ShowChoice
-): Campaign | null {
-	const all = groups.flatMap((g) =>
-		g.sets.map((set) => ({ category: g.category, set }))
+): Campaign[] =>
+	groups.flatMap(({ category, sets }) =>
+		sets.map((set) => campaignOf(category, set, laneOf(set, show)))
 	);
-	const chosen = id ? all.find((e) => e.set.id === id) : undefined;
-	const open = chosen ?? all.find((e) => ready(e.set)) ?? all[0];
-	return open
-		? campaignOf(open.category, open.set, laneOf(open.set, show))
-		: null;
-}
 
 /** Open to play and still has steps to do. */
-function ready(set: HubSet): boolean {
-	if (isWaiting(set)) {
-		return false;
+const isPlayable = (set: HubSet): boolean =>
+	isIn(set, "live") &&
+	!isWaiting(set) &&
+	set.challenges.some((c) => !(c.locked || isStepDone(c)));
+
+/**
+ * The page opens on its first campaign, so that is one the player can play:
+ * the first group that has one leads, and in it they come first.
+ */
+export function playableFirst(
+	groups: readonly CampaignGroup[]
+): CampaignGroup[] {
+	const first = groups.find((g) => g.sets.some(isPlayable));
+	if (!first) {
+		return [...groups];
 	}
-	return set.challenges.some((c) => !(c.locked || isStepDone(c)));
+	const sets = [
+		...first.sets.filter(isPlayable),
+		...first.sets.filter((set) => !isPlayable(set)),
+	];
+	return [{ ...first, sets }, ...groups.filter((g) => g !== first)];
 }
+
+/** A link names a campaign the player has, but its quick filter hides it. */
+export const hidesLinked = (hub: Hub, id: string, show: ShowChoice): boolean =>
+	hub.categories.some(({ sets }) =>
+		sets.some(
+			(set) => set.id === id && inShow(set, "all") && !inShow(set, show)
+		)
+	);
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
