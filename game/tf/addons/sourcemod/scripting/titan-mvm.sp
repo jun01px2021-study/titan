@@ -49,11 +49,10 @@
 // drop, H or !spell), perks, -pure, -effects and -menu (a perk after every won wave, !perk), extras (what these share).
 // times, -answer, -cheats and -pure: the time of each wave and mission, records in chat, !times, and what makes a run
 // unranked (#1443) or invalid (#1831, titan/cheat-commands.inc); times-ask: a command that ends a ranked run asks first,
-// and !validrun (#1982). versions, -pure: what it was played with (#1845).
-// timer, -pure: the run timer on the screen: the clock, the best times and the stars (#1653). guide, -file, -show and
-// -pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603). rating, -pure: 1 to 5 stars for the
-// mission's time, a grade for the credits and the bonus XP of both. rating-rewards: what a record or first stars paid
-// (#1980). rating-load, -pure: what the mission file holds. rating-times: the star times from it, the best times (#1483).
+// and !validrun (#1982). wave-afk, -pure: how long each player was AFK (#1985). versions, -pure: what it was played with
+// (#1845). timer, -pure: the clock, best times and stars on the screen (#1653). guide, -file, -show, -pure: help on Machine
+// Attacks maps when the team is stuck, and !hint (#1603). rating, -pure: stars, a credit grade and their bonus XP (#1483);
+// rating-rewards: what records paid (#1980); rating-load, -pure, rating-times: the star times from the mission file.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -63,6 +62,7 @@
 #include <titan/economy>
 #define TITAN_AFK_WATCH
 #include <titan/afk>
+#include <titan/autoplay>
 #include <titan/legends>
 #include <titan/hud>
 #include <titan/law>
@@ -445,7 +445,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 	}
 	if (strncmp(section, "MVM_", 4, false) == 0)
 	{
-		TitanAfk_Touch(client);
+		WaveAfk_Touch(client);
 	}
 	InspectCash_OnCommand(client, section);
 	UpLists_BeforeCommand(client, section, kv); // first: the others read the place TF2 gets

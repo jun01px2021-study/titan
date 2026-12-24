@@ -44,6 +44,7 @@ void Novus_Init()
 	HookEvent("player_healed", Event_NovusHealed);
 	HookEvent("player_spawn", Event_NovusSpawn);
 	HookEvent("player_used_powerup_bottle", Event_NovusCanteen);
+	WaveAfk_Init();
 }
 
 void Novus_OnMapStart()
@@ -57,6 +58,7 @@ void Novus_OnDisconnect(int client)
 {
 	WaveStats empty;
 	g_Stats[client] = empty;
+	WaveAfk_Forget(client);
 }
 
 void Novus_NewSessionKey()
@@ -92,6 +94,7 @@ void Novus_OnWaveStart()
 	Episode_OnWaveStart();
 	g_iWaveNumber = wave;
 	g_iWaveStartTick = GetGameTickCount();
+	WaveAfk_OnWaveStart();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		WaveStats fresh;
@@ -351,6 +354,7 @@ void Novus_EndWave(bool success)
 		row.SetInt("canteens", g_Stats[client].canteens);
 		int score = Novus_Score(client) - g_Stats[client].scoreStart;
 		row.SetInt("score", score < 0 ? 0 : score);
+		WaveAfk_AddTo(row, client, steamId, wave);
 		players.Push(row);
 		delete row;
 	}

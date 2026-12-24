@@ -1,6 +1,8 @@
 // titan-mvm: the website's answer to a wave or mission time (#1443): the best ranked time before it, or
 // a new record, in chat and in the log. The times themselves are in times.sp.
 
+#include "wave-afk.sp"
+
 #define TIMES_ANSWER_MAX 60.0 // an answer that comes later than this is only logged
 
 static float s_flTimesSent; // when the last time was sent
@@ -45,7 +47,9 @@ public void Times_OnAnswer(TitanEventStatus status, const char[] eventId, const 
 	}
 	LogMessage("time: %s %s stored: %s", what, clock, line);
 	RatingTimes_OnStored();
-	if (GetEngineTime() - s_flTimesSent > TIMES_ANSWER_MAX)
+	bool late = GetEngineTime() - s_flTimesSent > TIMES_ANSWER_MAX;
+	WaveAfk_Tell(result, wave, late);
+	if (late)
 	{
 		return;
 	}
