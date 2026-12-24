@@ -8,5 +8,8 @@ export const balanceHref = (list: BalanceListId) =>
 	`/admin/servers/balance/${list}` as Route;
 export const balanceHistoryHref = (list: BalanceListId) =>
 	`/admin/servers/balance/${list}/history` as Route;
+/** How MvM runs went on each version. */
+export const balanceRunsHref = (list: BalanceListId) =>
+	`/admin/servers/balance/${list}/runs` as Route;
 export const balanceSuggestionsHref = (list: BalanceListId) =>
 	`/admin/servers/balance/${list}/suggestions` as Route;

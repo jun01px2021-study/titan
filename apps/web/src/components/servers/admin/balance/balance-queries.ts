@@ -7,6 +7,7 @@ import type {
 	BalanceListId,
 	BalanceVersionPage,
 } from "@hype/contracts/balance/lists";
+import type { BalanceResults } from "@hype/contracts/balance/results";
 import type { BalanceSuggestion } from "@hype/contracts/balance/suggestions";
 import {
 	infiniteQueryOptions,
@@ -43,6 +44,13 @@ export const balanceVersionsQuery = (list: BalanceListId) =>
 				pageParam ? { before: pageParam } : undefined
 			),
 		queryKey: [...balanceKey(list), "versions"],
+	});
+
+/** The MvM runs on each version of the list. */
+export const balanceResultsQuery = (list: BalanceListId) =>
+	queryOptions({
+		queryFn: () => api.get<BalanceResults>(`${balanceApi(list)}/results`),
+		queryKey: [...balanceKey(list), "results"],
 	});
 
 /** After a save: the list as the answer has it, the versions from the server. */

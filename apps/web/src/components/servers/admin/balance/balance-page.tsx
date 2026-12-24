@@ -13,6 +13,7 @@ import { SubNav } from "@/components/site/sub-nav";
 import {
 	balanceHistoryHref,
 	balanceHref,
+	balanceRunsHref,
 	balanceSuggestionsHref,
 } from "./balance-links";
 import { BalanceListSwitch } from "./balance-list-switch";
@@ -52,6 +53,7 @@ export function BalancePage({
 					},
 					{ href: balanceSuggestionsHref(list), title: "Votes" },
 					{ href: balanceHistoryHref(list), title: "Versions" },
+					{ href: balanceRunsHref(list), title: "MvM runs" },
 				]}
 				label={`${listTitle(list)} pages`}
 			/>

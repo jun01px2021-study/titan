@@ -17,6 +17,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { balanceResults } from "../../../services/balance/results";
 import { proposeBalance } from "../../../services/balance/staff-changes";
 import {
 	BALANCE_CHANGED,
@@ -60,6 +61,26 @@ const versionsResponse = z.object({
 		})
 	),
 	next: versionNumber.nullable(),
+});
+
+const resultsResponse = z.object({
+	items: z.array(
+		z.object({
+			extended: z.boolean(),
+			id: z.string(),
+			map: z.string(),
+			name: z.string(),
+			versions: z.array(
+				z.object({
+					lostTries: z.number().int(),
+					runs: z.number().int(),
+					seconds: z.number().nullable(),
+					tries: z.number().int(),
+					version: versionNumber,
+				})
+			),
+		})
+	),
 });
 
 const saveBody = z.object({
@@ -107,6 +128,16 @@ export const balanceRoutes = new Hono<AppEnv>()
 					c.req.valid("query").before
 				)
 			)
+	)
+	.get(
+		"/balance/:list/results",
+		describe({
+			response: resultsResponse,
+			summary: "MvM runs, middle time and lost tries on each version of a list",
+		}),
+		requireRole("mod"),
+		validate("param", listParam),
+		async (c) => c.json(await balanceResults(c.req.valid("param").list))
 	)
 	.post(
 		"/balance/:list",
