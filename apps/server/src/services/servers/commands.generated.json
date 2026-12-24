@@ -894,10 +894,16 @@
 		"description": "Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag i)."
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titansays",
+		"description": "Start a game of Titan.TF says now, for everyone alive, with its normal reward. sm_forcecontract stop ends it. Staff only (admin flag b)."
+	},
+	{
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
-		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/target/quiz/typeword/math/mathlong/class/taunt/build/killtype/pack/memory/seen/unseen/sentence/reverse/goal/random/stop/menu> [red/blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu. Staff only (admin flag b)."
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/target/quiz/typeword/math/mathlong/class/taunt/build/killtype/pack/memory/seen/unseen/sentence/reverse/simon/goal/random/stop/menu> [red/blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu. Staff only (admin flag b)."
 	},
 	{
 		"alias": "",

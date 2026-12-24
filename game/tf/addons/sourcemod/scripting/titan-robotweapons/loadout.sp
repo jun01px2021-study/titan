@@ -184,7 +184,7 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 	Loadout_Sign(client);
 	if (s_bLoaded[client] && before != s_iSignature[client] && IsPlayerAlive(client) && Pvp_Off() == PvpOff_None)
 	{
-		Titan_PrintPlain(client, "\x05Your Titan loadout weapons changed:\x01 your next resupply brings the change.");
+		Titan_PrintPlain(client, "\x05Your Game loadout weapons changed:\x01 your next resupply brings the change.");
 	}
 	if (before != s_iSignature[client] && IsPlayerAlive(client))
 	{

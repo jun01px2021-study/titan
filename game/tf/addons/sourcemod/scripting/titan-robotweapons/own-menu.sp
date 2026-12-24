@@ -278,7 +278,7 @@ void Own_OnInventory(int client)
 		{
 			s_iOwnToldHeld[client] |= 1 << classType;
 			TitanRarity_Paint(item.rarity, item.title, name, sizeof(name));
-			Titan_PrintPlain(client, "You use your own TF2 weapon, not %s from your Titan loadout. To change that: " ... OWN_WHERE ... ".", name);
+			Titan_PrintPlain(client, "You use your own TF2 weapon, not %s from your Game loadout. To change that: " ... OWN_WHERE ... ".", name);
 		}
 	}
 }
@@ -291,7 +291,7 @@ void Own_TellDropped(int client)
 	{
 		if (!Own_Has(client, slot) && Loadout_Active() && Loadout_Find(client, slot, item) && Drop_HasCopy(item.copy))
 		{
-			Titan_PrintPlain(client, "It is in your Titan loadout too, so a later resupply brings it back. To use your own TF2 weapon: " ... OWN_WHERE ... ".");
+			Titan_PrintPlain(client, "It is in your Game loadout too, so a later resupply brings it back. To use your own TF2 weapon: " ... OWN_WHERE ... ".");
 			return;
 		}
 	}

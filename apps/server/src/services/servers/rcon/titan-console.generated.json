@@ -163,8 +163,14 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]",
-			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.",
+			"args": "",
+			"description": "Start a game of Titan.TF says now, for everyone alive, with its normal reward. sm_forcecontract stop ends it.",
+			"name": "sm_titansays",
+			"plugin": "titan-missions"
+		},
+		{
+			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]",
+			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.",
 			"name": "sm_forcecontract",
 			"plugin": "titan-missions"
 		},
@@ -810,6 +816,14 @@
 		},
 		{
 			"default": "300",
+			"description": "Seconds after a Simon Says starts before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_simon_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
 			"description": "Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).",
 			"max": null,
 			"min": "0",
@@ -1294,6 +1308,14 @@
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_quick_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "50",
+			"description": "Seconds on the clock of Titan.TF says; its six calls need up to 47 (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_simon_seconds",
 			"plugin": "titan-missions"
 		},
 		{
@@ -2846,6 +2868,38 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_christmas",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "halloween",
+			"description": "Seasons with the server XP meter that brings the Wheel of Fate, with spaces between: lunar, valentines, aprilFools, rickMay, birthday, halloween, christmas, or all (empty = off)",
+			"max": null,
+			"min": null,
+			"name": "titan_xpmeter_seasons",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "10000",
+			"description": "Fewest XP that fill the server XP meter",
+			"max": null,
+			"min": "1",
+			"name": "titan_xpmeter_goal",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "20",
+			"description": "The goal of the server XP meter follows the XP rate: about this many minutes of play fill it (0 = always titan_xpmeter_goal)",
+			"max": "240",
+			"min": "0",
+			"name": "titan_xpmeter_minutes",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "15",
+			"description": "Fewest minutes between two wheels of the server XP meter",
+			"max": "1440",
+			"min": "15",
+			"name": "titan_xpmeter_wait",
 			"plugin": "titan-seasonal"
 		},
 		{

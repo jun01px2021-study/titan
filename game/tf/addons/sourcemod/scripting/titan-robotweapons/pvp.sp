@@ -56,7 +56,7 @@ void Pvp_TellRefused(int client)
 		{
 			char reason[64];
 			Pvp_Reason(off, reason, sizeof(reason));
-			Titan_PrintPlain(client, "Your Titan loadout weapons are off here: %s.", reason);
+			Titan_PrintPlain(client, "Your Game loadout weapons are off here: %s.", reason);
 			Pvp_SetTold(client, classType, off);
 			return;
 		}
@@ -64,7 +64,7 @@ void Pvp_TellRefused(int client)
 		{
 			char painted[TITAN_PAINTED_BYTES];
 			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
-			Titan_PrintPlain(client, "%s has x1000 stats, so your Titan loadout gives it on x1000 servers only.", painted);
+			Titan_PrintPlain(client, "%s has x1000 stats, so your Game loadout gives it on x1000 servers only.", painted);
 			Pvp_SetTold(client, classType, off);
 		}
 	}
