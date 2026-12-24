@@ -3,7 +3,8 @@
 import { describe, expect, test } from "bun:test";
 import { playerContractCreateSchema } from "@hype/contracts/player-contracts";
 
-import { draftProblems, fitTargets, receipt, toInput } from "./draft";
+import { receipt } from "./cost";
+import { draftProblems, fitTargets, toInput } from "./draft";
 import { CONTRACT_TEMPLATES, openTemplates } from "./templates";
 
 const module = (code: string) => ({

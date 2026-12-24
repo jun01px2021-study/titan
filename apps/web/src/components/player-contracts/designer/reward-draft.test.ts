@@ -5,7 +5,8 @@ import type { RewardItemChoice } from "@hype/contracts/item-rewards";
 import { playerContractCreateSchema } from "@hype/contracts/player-contracts";
 
 import { contrackerText, heldText, rewardText } from "../format";
-import { type Draft, receipt, toInput } from "./draft";
+import { receipt } from "./cost";
+import { type Draft, toInput } from "./draft";
 import {
 	itemsProblem,
 	picksOf,

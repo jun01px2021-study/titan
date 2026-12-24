@@ -7,10 +7,10 @@
 // tabs have none: each contract says its own part on its card (#1667). On a
 // phone it sits over the list, so "Claim all" stays above the fold.
 import { formatSpan } from "@hype/contracts/contract-time";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ClaimButton } from "./claim-button";
 import {
 	displayState,
 	endingSoonest,
@@ -72,13 +72,14 @@ function ReadyRow({
 		<Row
 			action={
 				has ? (
-					<Button
+					<ClaimButton
 						className="shrink-0"
+						contracts={hub.contracts.filter((c) => ready.includes(c.id))}
 						disabled={claiming}
-						onClick={() => actions.onClaim(ready)}
+						onClaim={actions.onClaim}
 					>
 						{ready.length > 1 ? `Claim all ${ready.length}` : "Claim"}
-					</Button>
+					</ClaimButton>
 				) : null
 			}
 			label="Ready to claim"

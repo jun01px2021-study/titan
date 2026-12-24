@@ -25,6 +25,7 @@ import {
 } from "@hype/db";
 
 import { rewardViews } from "../challenges/views";
+import { bonusCentsOf } from "../game/challenges-contracts/steps";
 import { copiesOf, linesOf } from "./items";
 
 export type PlayerContractDoc = PlayerContract & {
@@ -57,9 +58,11 @@ function toTask(t: {
 	const data = (t.data ?? {}) as Record<string, unknown>;
 	const code = typeof data.code === "string" ? data.code : "";
 	const pace = paceOf(data.pace);
+	const bonusCents = bonusCentsOf(t);
 	return {
 		...(data.after === true ? { after: true } : {}),
 		...(data.bonus === true ? { bonus: true } : {}),
+		...(bonusCents > 0 ? { bonusCents } : {}),
 		classes: strings(data.classes).filter((c): c is PlayerContractClass =>
 			(PLAYER_CONTRACT_CLASSES as readonly string[]).includes(c)
 		),

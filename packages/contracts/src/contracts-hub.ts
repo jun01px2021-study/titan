@@ -173,6 +173,11 @@ export const ContractStatusSchema = z.enum([
 export type ContractStatus = z.infer<typeof ContractStatusSchema>;
 
 export const HubTaskSchema = z.object({
+	/**
+	 * Cents a bonus task pays on top of the reward when it is done before the
+	 * contract is claimed (#1795). Absent on every other task.
+	 */
+	bonusCents: z.number().int().min(1).optional(),
 	/** Tasks mode: points to reach. Score mode: CP per counted hit. */
 	goal: z.number().int().min(0),
 	id: z.string(),

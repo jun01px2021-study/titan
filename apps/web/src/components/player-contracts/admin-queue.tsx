@@ -5,6 +5,7 @@
 import {
 	PLAYER_CONTRACT_QUEUES,
 	type PlayerContractQueue,
+	playerContractBonusCents,
 } from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractQueueItem,
@@ -36,13 +37,9 @@ import { ApiError, api } from "@/lib/api-client";
 import { listHref } from "@/lib/search-query";
 import { toast } from "@/lib/toast";
 
-import {
-	rewardText,
-	runLimitLabel,
-	STATUS_LABEL,
-	taskSentence,
-} from "./format";
+import { rewardText, runLimitLabel, STATUS_LABEL } from "./format";
 import { RewardChips } from "./reward-chips";
+import { TaskText } from "./task-text";
 
 /** The query cache name of the queue, whatever its tab and filters. */
 const QUEUE_KEY = ["player-contracts", "admin-queue"] as const;
@@ -113,6 +110,7 @@ function actionsOf(item: PlayerContractQueueItem): Action[] {
 
 function Item({ item }: { item: PlayerContractQueueItem }) {
 	const actions = actionsOf(item);
+	const bonusCents = playerContractBonusCents(item.tasks);
 	return (
 		<li className="space-y-2 rounded-xl bg-card p-4">
 			<div className="flex flex-wrap items-start justify-between gap-2">
@@ -153,15 +151,22 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 						className="rounded-md bg-muted/50 px-2.5 py-1.5 text-sm"
 						key={t.name}
 					>
-						{taskSentence(t)}
+						<TaskText task={t} />
 					</li>
 				))}
 			</ul>
 			<RewardChips rewards={item.itemRewards} />
 			<p className="text-muted-foreground text-xs">
-				<CurrencyText>{rewardText(item)}</CurrencyText> x {item.slots},{" "}
-				{runLimitLabel(item.runLimitHours)} per run, {item.completions} paid.
-				Escrow <Credits cents={item.ledger.escrowCents} />, fee{" "}
+				<CurrencyText>{rewardText(item)}</CurrencyText>
+				{bonusCents > 0 ? (
+					<>
+						{" "}
+						and up to <Credits cents={bonusCents} /> in bonuses
+					</>
+				) : null}{" "}
+				x {item.slots}, {runLimitLabel(item.runLimitHours)} per run,{" "}
+				{item.completions} paid. Escrow{" "}
+				<Credits cents={item.ledger.escrowCents} />, fee{" "}
 				<Credits cents={item.ledger.feeCents} />, refunded{" "}
 				<Credits cents={item.ledger.refundedCents} />
 				{item.ledger.itemsHeld + item.ledger.itemsReturned > 0

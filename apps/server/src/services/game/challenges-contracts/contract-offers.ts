@@ -15,6 +15,7 @@ import type {
 import type { z } from "zod";
 
 import { SPECIAL_ROBOT_MODULES } from "../../challenges/special-robots";
+import { bonusRewardViews } from "../../player-contracts/rewards";
 import type { EventCtx } from "../core/registry";
 import { taskLaw } from "./bot-tasks";
 import { moduleCodes, unix } from "./caps";
@@ -215,6 +216,7 @@ export async function contractOfferDetail(
 		rewardViewsOf(info),
 		ranked ? rankRules() : null,
 	]);
+	const bonuses = info.player ? await bonusRewardViews(templates, "offer") : [];
 	const modules = await moduleCodes(templates.map((t) => t.lawModuleId));
 	const goal = templates.reduce((n, t) => n + Math.max(0, t.goal ?? 0), 0);
 	return {
@@ -223,7 +225,7 @@ export async function contractOfferDetail(
 			ranked && rules
 				? rankRequirement(ranked, rules[ranked], info.minLevel)
 				: null,
-		rewards,
+		rewards: [...rewards, ...bonuses],
 		tasks: templates.map((t) => ({
 			goal: Math.max(0, Math.floor(t.goal ?? 0)),
 			name: taskLaw(t, modules.get(String(t.lawModuleId)) ?? "").text,

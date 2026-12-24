@@ -6,6 +6,7 @@ import {
 	DEFAULT_CONTRACT_PLACES,
 } from "@hype/game-contract";
 
+import { bonusRewardViews } from "../../player-contracts/rewards";
 import { taskWaits } from "../../player-contracts/targets";
 import type { SectionLoadCtx } from "../core/registry";
 import { moduleCodes, unix } from "./caps";
@@ -34,10 +35,11 @@ async function viewOf(
 	modules: Map<string, string>
 ): Promise<ContractView> {
 	const kind = info.scoreGoal > 0 ? "score" : "tasks";
-	const [author, names, rewards] = await Promise.all([
+	const [author, names, rewards, bonuses] = await Promise.all([
 		authorFor(info.author, ctx.userId),
 		taskObjectives(tasks, modules, kind),
 		rewardViewsOf(info),
+		info.player ? bonusRewardViews(tasks, "run") : [],
 	]);
 	return {
 		acceptedAt: unix(run.acceptedAt),
@@ -53,7 +55,7 @@ async function viewOf(
 		kind,
 		level: info.level,
 		name: info.name,
-		rewards,
+		rewards: [...rewards, ...bonuses],
 		runId: String(run._id),
 		score: Math.max(0, Math.floor(run.score ?? 0)),
 		status: run.status === "complete" ? "complete" : "active",

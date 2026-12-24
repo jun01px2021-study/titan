@@ -7,6 +7,7 @@ import type { HubTask } from "@hype/contracts/contracts-hub";
 import { taskLaw } from "../../game/challenges-contracts/bot-tasks";
 import { moduleCodes } from "../../game/challenges-contracts/caps";
 import type { TaskRow } from "../../game/challenges-contracts/contract-info";
+import { bonusCentsOf } from "../../game/challenges-contracts/steps";
 import { moduleDescriptions, ruleOf } from "./hub-parts";
 
 /** What the rules of some tasks need: module codes and their descriptions. */
@@ -26,7 +27,9 @@ export async function taskRules(tasks: readonly TaskRow[]): Promise<TaskRules> {
 export function hubTaskOf(t: TaskRow, rules: TaskRules): HubTask {
 	const module = rules.modules.get(String(t.lawModuleId)) ?? "";
 	const { filter, text } = taskLaw(t, module);
+	const bonusCents = bonusCentsOf(t);
 	return {
+		...(bonusCents > 0 ? { bonusCents } : {}),
 		goal: Math.max(0, Math.floor(t.goal ?? 0)),
 		id: String(t._id),
 		label: text.trim() ? text : null,

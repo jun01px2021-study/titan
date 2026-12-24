@@ -1,12 +1,12 @@
-// The designer's receipt: reward x completions = pool, + fee, = total and the
-// balance after. A line that breaks a rule turns to the warning tone and
-// says why in plain words.
+// The designer's receipt: the reward and the bonuses x completions = pool,
+// + fee, = total and the balance after. A line that breaks a rule turns to the
+// warning tone and says why in plain words.
 import { cn } from "@hype/ui/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { CurrencyText, withCurrency } from "@/components/core/currency-amount";
 
-import type { ReceiptLine } from "./draft";
+import type { ReceiptLine } from "./cost";
 
 const STRONG = new Set(["Pool (escrow)", "Total"]);
 
@@ -54,8 +54,8 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 			</dl>
 			<p className="mt-3 text-muted-foreground text-xs">
 				The pool and the items from your inventory are held and pay each
-				completion. What is left when the contract ends comes back to you. The
-				listing fee is not refunded.
+				completion. What is left when the contract ends, also of bonuses nobody
+				finished, comes back to you. The listing fee is not refunded.
 			</p>
 		</section>
 	);

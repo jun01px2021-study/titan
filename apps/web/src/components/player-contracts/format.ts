@@ -73,6 +73,12 @@ export function creditsLabel(rewardCents: number): string {
 	return n > 1 ? `${formatNumber(n)} Credits` : "Credits";
 }
 
+/** A bonus on a fresh run as the ConTracker lists it, once it pays credits. */
+function bonusLabel(bonusCents: number): string {
+	const pays = bonusCents === 100 ? "1 Credit" : creditsLabel(bonusCents);
+	return `Bonus not done: ${pays}`;
+}
+
 interface Reward {
 	itemRewards: readonly RewardView[];
 	rewardCents: number;
@@ -113,13 +119,16 @@ export function contrackerText(input: {
 	name: string;
 	rewardCents: number;
 	runLimitHours: number;
-	tasks: TaskLike[];
+	tasks: (TaskLike & { bonusCents?: number })[];
 }): string {
 	const rewards = [
 		...(input.rewardCents > 0 || input.itemRewards.length === 0
 			? [creditsLabel(input.rewardCents)]
 			: []),
 		...input.itemRewards.map((r) => plainText(r.label)),
+		...input.tasks.flatMap((t) =>
+			t.bonusCents ? [bonusLabel(t.bonusCents)] : []
+		),
 	];
 	return [
 		input.name || "Untitled contract",

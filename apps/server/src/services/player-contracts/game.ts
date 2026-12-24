@@ -4,11 +4,13 @@
 //   at most 3 payouts from one author per completer per rolling 7 days;
 // - turn-in: pay the per-completion reward from the author's escrow (never
 //   through the reward kernel, which mints), once per run and per player,
-//   counted against the server's p2p budget and the p2p pair meter, and hand
-//   over the reward items (./items.ts) in the same transaction.
+//   plus the credits of the bonus steps the run finished (#1795), counted
+//   against the server's p2p budget and the p2p pair meter, and hand over the
+//   reward items (./items.ts) in the same transaction.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import {
 	ContractRunModel,
+	ContractTaskModel,
 	type mongoose,
 	PlayerContractModel,
 	PlayerContractPayoutModel,
@@ -20,6 +22,7 @@ import type { RewardView } from "@hype/game-contract";
 import { logEvent } from "../../lib/request-log";
 import { meterP2pPair, requireMayTrade } from "../game/casino/common";
 import type { ContractInfo } from "../game/challenges-contracts/contract-info";
+import { earnedBonusCents } from "../game/challenges-contracts/steps";
 import type { EventCtx } from "../game/core/registry";
 import { transferBlocked } from "../market/transfer-guard";
 import { completerReasons, standingOf } from "./gates";
@@ -142,6 +145,28 @@ async function unpaid(ctx: EventCtx, pcId: Id, reason: string) {
 	return { rewards: [] as RewardView[], skipped: [reason] };
 }
 
+/**
+ * What the finished bonus steps of a run pay. Read in the transaction that
+ * flipped the run: a counter that would still finish one writes the run too, so
+ * it conflicts and comes before the turn-in or not at all. Never more than the
+ * author paid in for one completion.
+ */
+async function bonusOf(
+	runId: Id,
+	paidInCents: number,
+	session: mongoose.ClientSession
+): Promise<number> {
+	if (paidInCents === 0) {
+		return 0;
+	}
+	const tasks = await ContractTaskModel.find(
+		{ runId },
+		{ data: 1, goal: 1, progress: 1 },
+		{ session }
+	).lean();
+	return Math.min(earnedBonusCents(tasks), paidInCents);
+}
+
 /** `contracts.turnIn` of a player contract (the run is already flipped to rewarded). */
 export async function payPlayerTurnIn(
 	ctx: EventCtx,
@@ -178,10 +203,13 @@ export async function payPlayerTurnIn(
 		// Read and written in this transaction, so two late runs cannot both pass.
 		return await unpaid(ctx, pc._id, "Every slot is paid out: not paid.");
 	}
+	// Contracts from before #1795 have no `bonusCents`.
+	const bonusCents = await bonusOf(run._id, pc.bonusCents ?? 0, ctx.session);
+	const cents = pc.rewardCents + bonusCents;
 	const paid = await payFromEscrow(
 		pc._id,
 		run.userId,
-		pc.rewardCents,
+		cents,
 		{ eventId: ctx.eventId, runId: String(run._id) },
 		ctx.session
 	);
@@ -199,7 +227,8 @@ export async function payPlayerTurnIn(
 			[
 				{
 					authorId: pc.authorId,
-					cents: pc.rewardCents,
+					bonusCents,
+					cents,
 					completerId: run.userId,
 					completerSteamId: steamId,
 					itemRewards: linesOf(pc),
@@ -220,7 +249,7 @@ export async function payPlayerTurnIn(
 		throw error;
 	}
 	if (paid.credits !== null) {
-		ctx.budget("p2pTransfersCents", pc.rewardCents);
+		ctx.budget("p2pTransfersCents", cents);
 		ctx.hot(steamId, "wallet.credits", paid.credits);
 	}
 	await meterP2pPair(ctx, pc.authorSteamId, steamId);
@@ -234,7 +263,7 @@ export async function payPlayerTurnIn(
 		pc.authorId,
 		pc,
 		{
-			cents: pc.rewardCents,
+			cents,
 			completer: completer?.name || "A player",
 			items: items.rewards.map((r) => r.label),
 			kind: "completed",
@@ -243,7 +272,8 @@ export async function payPlayerTurnIn(
 	);
 	const copies = copiesOf(linesOf(pc));
 	ctx.audit({
-		playerContractPaidCents: pc.rewardCents,
+		...(bonusCents > 0 ? { playerContractBonusCents: bonusCents } : {}),
+		playerContractPaidCents: cents,
 		...(copies > 0 ? { playerContractPaidItems: copies } : {}),
 	});
 	if (copies > 0) {
@@ -257,9 +287,7 @@ export async function payPlayerTurnIn(
 	}
 	return {
 		rewards: [
-			...(pc.rewardCents > 0
-				? [await creditsRewardView(pc.rewardCents, ctx.session)]
-				: []),
+			...(cents > 0 ? [await creditsRewardView(cents, ctx.session)] : []),
 			...items.rewards,
 		],
 		skipped: items.skipped,

@@ -18,6 +18,7 @@ import {
 	PLAYER_CONTRACT_LAW_CODES,
 	PLAYER_CONTRACT_PACE_IDS,
 	PLAYER_CONTRACT_PACES,
+	playerContractBonusCents,
 	playerContractCost,
 	playerContractGoalRange,
 	playerContractPaceRange,
@@ -94,6 +95,23 @@ describe("player contract rules", () => {
 		for (const code of PLAYER_CONTRACT_LAW_CODES) {
 			expect(PLAYER_CONTRACT_LAW[code].class).toBe(lawModuleClass(code));
 		}
+	});
+
+	test("the pool and its fee hold every bonus of every slot", () => {
+		const bonusCents = playerContractBonusCents([
+			{},
+			{ bonus: true },
+			{ bonus: true, bonusCents: 500 },
+			{ bonus: true, bonusCents: 300 },
+			{ bonusCents: 900 },
+		]);
+		expect(bonusCents).toBe(800);
+		expect(playerContractCost(2000, 3, bonusCents)).toEqual({
+			feeCents: 840,
+			poolCents: 8400,
+			totalCents: 9240,
+		});
+		expect(playerContractCost(2000, 3, 0)).toEqual(playerContractCost(2000, 3));
 	});
 
 	test("fee is 10% of the pool, at least $1; goal ranges follow the run limit", () => {

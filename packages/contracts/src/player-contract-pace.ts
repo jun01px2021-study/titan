@@ -118,7 +118,9 @@ export function playerContractPaceProblem({
 
 /**
  * Why these steps do not work together (null: they do). A contract is done
- * when every task that is no bonus is done, and then nothing counts anymore.
+ * when every task that is no bonus is done. Only a bonus with credits of its
+ * own still counts then (#1795). A bonus that waits for the last needed task
+ * is refused: the contract is done before it starts.
  */
 export function playerContractStepsProblem(
 	tasks: readonly { after?: boolean; bonus?: boolean }[]

@@ -17,7 +17,6 @@ import {
 	type PlayerContractPaceDuring,
 	type PlayerContractPaceId,
 	type PlayerContractTeam,
-	playerContractCost,
 	playerContractGoalRange,
 	playerContractPaceRange,
 } from "@hype/contracts/player-contract-rules";
@@ -35,17 +34,9 @@ import type {
 	PlayerContractTaskInput,
 } from "@hype/contracts/player-contracts";
 
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 
-import {
-	copiesPerPlayer,
-	isHeld,
-	itemsLabel,
-	itemsProblem,
-	picksOf,
-	type RewardPick,
-	type RewardStock,
-} from "./reward-draft";
+import { picksOf, type RewardPick } from "./reward-draft";
 
 /** How many in one life, one round or a time, or (`during`) in both. */
 export interface PaceDraft {
@@ -59,6 +50,8 @@ export interface TaskDraft {
 	after: boolean;
 	/** The contract is done without it (Workshop contracts only). */
 	bonus: boolean;
+	/** Whole dollars a bonus pays on top, as typed; empty: nothing extra. */
+	bonusReward: string;
 	classes: PlayerContractClass[];
 	code: PlayerContractLawCode;
 	gamemodes: string[];
@@ -92,6 +85,7 @@ export interface Draft {
 export const newTask = (code: PlayerContractLawCode = "kill"): TaskDraft => ({
 	after: false,
 	bonus: false,
+	bonusReward: "",
 	classes: [],
 	code,
 	gamemodes: [],
@@ -142,8 +136,13 @@ export const EMPTY_DRAFT: Draft = {
 
 const WHOLE = /^\d{1,9}$/;
 
-const int = (s: string): number | null =>
+/** A whole number as typed; null when it is not one. */
+export const wholeNumber = (s: string): number | null =>
 	WHOLE.test(s.trim()) ? Number(s.trim()) : null;
+
+/** The credits a task pays as a bonus: 0 for a needed one, or nothing typed. */
+export const bonusCentsOf = ({ bonus, bonusReward }: TaskDraft): number =>
+	bonus ? (wholeNumber(bonusReward) ?? 0) * 100 : 0;
 
 /**
  * What limits a goal: the hours a player gets, or a rule of its own for a
@@ -156,7 +155,7 @@ export type GoalLimit =
 /** A pace as the API has it; 0 stands for a number that is not one. */
 const paceInput = ({ count, ...pace }: PaceDraft) => ({
 	...pace,
-	count: int(count) ?? 0,
+	count: wholeNumber(count) ?? 0,
 });
 
 /** The problem with a task's pace in plain words (null: fine). */
@@ -189,7 +188,7 @@ export function goalProblem(task: TaskDraft, limit: GoalLimit): string | null {
 	if (pace) {
 		return pace;
 	}
-	const goal = int(task.goal);
+	const goal = wholeNumber(task.goal);
 	const { max, min } = goalLimits(task, limit);
 	if (goal === null) {
 		return "Enter a whole number";
@@ -204,113 +203,6 @@ export function goalProblem(task: TaskDraft, limit: GoalLimit): string | null {
 			: `${most} with a ${formatNumber(Math.round(limit))} hour limit`;
 	}
 	return null;
-}
-
-export interface ReceiptLine {
-	label: string;
-	problem: string | null;
-	value: string;
-}
-
-/** The item lines of the receipt: what each player gets, what is held now. */
-function itemLines(
-	items: RewardPick[],
-	slots: number,
-	stock: RewardStock
-): ReceiptLine[] {
-	if (items.length === 0) {
-		return [];
-	}
-	const each = copiesPerPlayer(items);
-	return [
-		{
-			label: "Items per completion",
-			problem: itemsProblem(items, slots, stock),
-			value: itemsLabel(each),
-		},
-		...(isHeld(stock)
-			? [
-					{
-						label: "Taken from your inventory",
-						problem: null,
-						value: itemsLabel(each * slots),
-					},
-				]
-			: []),
-	];
-}
-
-const creditsText = (cents: number): string =>
-	formatCredits(cents, { unit: true });
-
-/** Receipt of the draft: reward x completions = pool, + fee, = total, balance after. */
-export function receipt(
-	draft: Draft,
-	balanceCents: number | null,
-	todayFundedCents: number,
-	stock: RewardStock = null
-) {
-	const typed = int(draft.reward);
-	const dollars = typed ?? (draft.reward.trim() === "" ? 0 : null);
-	const onlyItems = dollars === 0 && draft.items.length > 0;
-	const slots = int(draft.slots);
-	const rewardCents = (dollars ?? 0) * 100;
-	const cost = playerContractCost(rewardCents, slots ?? 0);
-	let rewardProblem: string | null = null;
-	if (!onlyItems && (dollars === null || rewardCents < L.rewardMinCents)) {
-		rewardProblem = `Whole dollars from ${creditsText(L.rewardMinCents)}, or add items`;
-	} else if (rewardCents > L.rewardMaxCents) {
-		rewardProblem = `Over the ${creditsText(L.rewardMaxCents)} limit per completion`;
-	}
-	let slotsProblem: string | null = null;
-	if (slots === null || slots < L.slotsMin || slots > L.slotsMax) {
-		slotsProblem = `${L.slotsMin} to ${L.slotsMax} completions`;
-	}
-	let poolProblem: string | null = null;
-	if (cost.poolCents > L.poolMaxCents) {
-		poolProblem = `Over the ${creditsText(L.poolMaxCents)} limit per contract`;
-	} else if (todayFundedCents + cost.poolCents > L.dailyFundedMaxCents) {
-		poolProblem = `Over your ${creditsText(L.dailyFundedMaxCents)} a day limit (${creditsText(Math.max(0, L.dailyFundedMaxCents - todayFundedCents))} left today)`;
-	}
-	const after = balanceCents === null ? null : balanceCents - cost.totalCents;
-	const lines: ReceiptLine[] = [
-		{
-			label: "Reward per completion",
-			problem: rewardProblem,
-			value: creditsText(rewardCents),
-		},
-		{
-			label: "Completions",
-			problem: slotsProblem,
-			value: `x ${slots ?? 0}`,
-		},
-		...itemLines(draft.items, slots ?? 0, stock),
-		{
-			label: "Pool (escrow)",
-			problem: poolProblem,
-			value: creditsText(cost.poolCents),
-		},
-		{
-			label: `Listing fee (${L.feePercent}%, at least ${creditsText(L.feeMinCents)})`,
-			problem: null,
-			value: `+ ${creditsText(cost.feeCents)}`,
-		},
-		{ label: "Total", problem: null, value: creditsText(cost.totalCents) },
-		{
-			label: "Balance after",
-			problem:
-				after !== null && after < 0
-					? `Not enough credits: you have ${creditsText(balanceCents ?? 0)}`
-					: null,
-			value: after === null ? "Sign in" : creditsText(after),
-		},
-	];
-	return {
-		cost,
-		lines,
-		ok: lines.every((l) => l.problem === null),
-		rewardCents,
-	};
 }
 
 /** Problems that block sending, in plain words (empty: ready). */
@@ -342,6 +234,15 @@ const whenInput = ({ after, pace }: TaskDraft) => ({
 	...(pace ? { pace: paceInput(pace) } : {}),
 });
 
+/** The bonus of a task as the API has it: nothing on a needed one. */
+const bonusInput = (t: TaskDraft) => {
+	const bonusCents = bonusCentsOf(t);
+	return {
+		...(t.bonus ? { bonus: true } : {}),
+		...(bonusCents > 0 ? { bonusCents } : {}),
+	};
+};
+
 /** The tasks without task `i`; the first one has none to wait for. */
 export const withoutTask = (tasks: readonly TaskDraft[], i: number) =>
 	tasks
@@ -354,11 +255,11 @@ function previewTask(
 	serverName: (id: string) => string
 ): Omit<PlayerContractTask, "label" | "name"> {
 	return {
-		...(t.bonus ? { bonus: true } : {}),
+		...bonusInput(t),
 		classes: t.classes,
 		code: t.code,
 		gamemodes: t.gamemodes,
-		goal: int(t.goal) ?? 0,
+		goal: wholeNumber(t.goal) ?? 0,
 		killTypes: t.killTypes,
 		maps: t.maps,
 		mapTypes: t.mapTypes,
@@ -385,7 +286,7 @@ export const taskInput = (t: TaskDraft): PlayerContractTaskInput => ({
 	classes: t.classes,
 	code: t.code,
 	gamemodes: t.gamemodes,
-	goal: int(t.goal) ?? 0,
+	goal: wholeNumber(t.goal) ?? 0,
 	killTypes: t.killTypes,
 	maps: t.maps,
 	mapTypes: t.mapTypes,
@@ -406,12 +307,12 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
 			quantity,
 		})),
 		name: draft.name.trim(),
-		rewardCents: (int(draft.reward) ?? 0) * 100,
+		rewardCents: (wholeNumber(draft.reward) ?? 0) * 100,
 		runLimitHours: draft.runLimitHours,
-		slots: int(draft.slots) ?? 0,
+		slots: wholeNumber(draft.slots) ?? 0,
 		tasks: draft.tasks.map((t) => ({
 			...taskInput(t),
-			...(t.bonus ? { bonus: true } : {}),
+			...bonusInput(t),
 		})),
 	};
 }
@@ -419,6 +320,7 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
 /** A saved task: one of a Workshop contract, or of an event campaign. */
 type SavedTask = Omit<PlayerContractTaskInput, "code" | "servers"> & {
 	bonus?: boolean;
+	bonusCents?: number;
 	code: string;
 	servers?: string[];
 };
@@ -432,6 +334,7 @@ export function taskDraft(t: SavedTask): TaskDraft | null {
 	return fitTargets({
 		after: t.after === true,
 		bonus: t.bonus === true,
+		bonusReward: t.bonusCents ? String(Math.round(t.bonusCents / 100)) : "",
 		classes: t.classes,
 		code,
 		gamemodes: t.gamemodes,

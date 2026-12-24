@@ -7,10 +7,28 @@
 interface StepTask {
 	data?: unknown;
 	goal?: number | null;
+	progress?: number | null;
 }
 
 export const isBonus = (task: StepTask): boolean =>
 	(task.data as { bonus?: unknown } | null | undefined)?.bonus === true;
+
+/** Cents a bonus step pays on top of the reward (#1795), 0 for any other step. */
+export const bonusCentsOf = (task: StepTask): number => {
+	const cents = (task.data as { bonusCents?: unknown } | null | undefined)
+		?.bonusCents;
+	return isBonus(task) && Number.isSafeInteger(cents)
+		? Math.max(0, cents as number)
+		: 0;
+};
+
+/** Is the saved progress of a step at its goal? */
+export const stepDone = ({ goal, progress }: StepTask): boolean =>
+	(progress ?? 0) >= Math.max(1, goal ?? 0);
+
+/** Cents the finished bonus steps of a run pay at its turn-in. */
+export const earnedBonusCents = (tasks: readonly StepTask[]): number =>
+	tasks.reduce((sum, t) => sum + (stepDone(t) ? bonusCentsOf(t) : 0), 0);
 
 /** Is every task that is no bonus at its goal? */
 export const stepsComplete = (

@@ -1,5 +1,6 @@
 // One workshop contract: tasks, slots, completions, whether the viewer can take it;
 // the author also sees the escrow and can cancel. Anyone signed in can report it.
+import { playerContractBonusCents } from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractDetail,
 	PlayerContractLedger,
@@ -26,6 +27,7 @@ import {
 	taskSentence,
 } from "@/components/player-contracts/format";
 import { RewardChips } from "@/components/player-contracts/reward-chips";
+import { TaskText } from "@/components/player-contracts/task-text";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -215,10 +217,16 @@ export default async function PlayerJobPage({ params }: Props) {
 									className="rounded-md bg-muted/50 px-3 py-2 text-sm"
 									key={t.name}
 								>
-									{taskSentence(t)}
+									<TaskText task={t} />
 								</li>
 							))}
 						</ol>
+						{playerContractBonusCents(job.tasks) > 0 ? (
+							<p className="text-muted-foreground text-xs">
+								A bonus pays on top of the reward when it is finished before the
+								contract is turned in.
+							</p>
+						) : null}
 						<p className="text-muted-foreground text-xs">
 							Posted by {job.author.name}.{" "}
 							{job.endsAt ? (

@@ -470,7 +470,8 @@ export function TaskLine({
 				<BonusSwitch
 					bonus={task.bonus}
 					index={index}
-					onChange={(bonus) => set({ bonus })}
+					onChange={set}
+					reward={task.bonusReward}
 				/>
 			) : null}
 		</div>

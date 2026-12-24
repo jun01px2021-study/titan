@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { NewMark } from "@/components/site/new-mark";
 import { DropAction, ReportAction } from "./card-actions";
+import { ClaimButton } from "./claim-button";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
@@ -153,14 +154,15 @@ export function MainAction({
 	}
 	if (state === "ready") {
 		return (
-			<Button
+			<ClaimButton
 				busy={pending}
 				className="w-full bg-success text-white hover:bg-success/90"
-				onClick={() => actions.onClaim([contract.id])}
+				contracts={[contract]}
+				onClaim={actions.onClaim}
 				size="lg"
 			>
 				{pending ? "Claiming…" : "Claim Reward"}
-			</Button>
+			</ClaimButton>
 		);
 	}
 	// Daily contracts and campaigns run on their own: nothing to give up.

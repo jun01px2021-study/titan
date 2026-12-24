@@ -25,6 +25,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
+import { receipt } from "./cost";
 import {
 	type Draft,
 	draftProblems,
@@ -32,7 +33,6 @@ import {
 	fromContract,
 	newTask,
 	previewTasks,
-	receipt,
 	toInput,
 } from "./draft";
 import { DesignerFields } from "./fields";

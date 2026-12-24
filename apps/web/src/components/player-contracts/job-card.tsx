@@ -1,5 +1,6 @@
 // One contract as the Player bounties board shows it; the designer's preview renders
 // the same card from the draft, so the author sees exactly what players see.
+import { playerContractBonusCents } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractSummary } from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
@@ -7,13 +8,15 @@ import { ClockIcon, TimerIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
+import { dollars, runLimitLabel, STATUS_LABEL } from "./format";
 import { RewardChips } from "./reward-chips";
+import { TaskText } from "./task-text";
 
 export type JobCardData = Pick<
 	PlayerContractSummary,
@@ -49,6 +52,7 @@ export function JobCard({
 	endsLabel?: string;
 	job: JobCardData;
 }) {
+	const bonusCents = playerContractBonusCents(job.tasks);
 	const body = (
 		<div
 			className={cn(
@@ -81,6 +85,13 @@ export function JobCard({
 						</p>
 					)}
 					<p className="text-muted-foreground text-xs">per completion</p>
+					{bonusCents > 0 ? (
+						<p className="text-muted-foreground text-xs">
+							up to{" "}
+							<CurrencyAmount amount={bonusCents} currency="credits" sign="+" />{" "}
+							in bonuses
+						</p>
+					) : null}
 				</div>
 			</div>
 			<RewardChips rewards={job.itemRewards} />
@@ -96,7 +107,7 @@ export function JobCard({
 						// biome-ignore lint/suspicious/noArrayIndexKey: tasks have no id and keep their order
 						key={i}
 					>
-						{taskSentence(t)}
+						<TaskText task={t} />
 					</li>
 				))}
 			</ul>

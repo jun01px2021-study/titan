@@ -256,15 +256,22 @@ export function playerContractPaceRange(
 /** Pool, listing fee and total an author pays for `slots` completions of `rewardCents`. */
 export function playerContractCost(
 	rewardCents: number,
-	slots: number
+	slots: number,
+	bonusCents = 0
 ): { feeCents: number; poolCents: number; totalCents: number } {
-	const poolCents = rewardCents * slots;
+	const poolCents = (rewardCents + bonusCents) * slots;
 	const feeCents = Math.max(
 		PLAYER_CONTRACT_LIMITS.feeMinCents,
 		Math.round((poolCents * PLAYER_CONTRACT_LIMITS.feePercent) / 100)
 	);
 	return { feeCents, poolCents, totalCents: poolCents + feeCents };
 }
+
+/** Credits (cents) one completion pays on top of the reward with every bonus done. */
+export const playerContractBonusCents = (
+	tasks: readonly { bonus?: boolean; bonusCents?: number }[]
+): number =>
+	tasks.reduce((sum, t) => sum + (t.bonus ? (t.bonusCents ?? 0) : 0), 0);
 
 /** The parts of a task its generated name is built from. */
 export interface PlayerContractTaskShape extends PlayerContractTargets {

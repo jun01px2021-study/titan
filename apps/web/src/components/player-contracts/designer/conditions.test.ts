@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { contrackerText, taskSentence } from "../format";
+import { receipt } from "./cost";
 import {
 	draftProblems,
 	EMPTY_DRAFT,
@@ -69,5 +70,63 @@ describe("task conditions", () => {
 		expect(
 			problems(kills, { ...spree, pace: { count: "40", within: "life" } })
 		).toContain("2 to 25 in one life");
+	});
+});
+
+describe("a bonus with credits of its own", () => {
+	const paid: TaskDraft = { ...spree, bonusReward: "5" };
+	const lineOf = (money: ReturnType<typeof receipt>, label: string) =>
+		money.lines.find((l) => l.label === label);
+
+	test("is paid up front for every slot, with the fee on the total", () => {
+		const money = receipt(
+			{ ...draft(kills, paid), reward: "20", slots: "5" },
+			100_000,
+			0
+		);
+		expect(money.cost).toMatchObject({
+			feeCents: 1250,
+			poolCents: 12_500,
+			totalCents: 13_750,
+		});
+		expect(lineOf(money, "Bonus, task 2")?.value).toContain("5");
+		expect(money.ok).toBe(true);
+	});
+
+	test("counts for the limit per completion", () => {
+		const money = receipt(
+			{ ...draft(kills, paid), reward: "996", slots: "1" },
+			100_000_000,
+			0
+		);
+		expect(money.ok).toBe(false);
+		expect(lineOf(money, "Reward per completion")?.problem).toContain(
+			"With the bonuses over the"
+		);
+	});
+
+	test("is posted only on a bonus, and opens again as it was", () => {
+		const [first, second] = toInput(
+			draft({ ...kills, bonusReward: "9" }, paid)
+		).tasks;
+		expect(first && "bonusCents" in first).toBe(false);
+		expect(second?.bonusCents).toBe(500);
+		expect(second && taskDraft(second)).toEqual(paid);
+	});
+
+	test("the ConTracker preview says what is not earned yet", () => {
+		const text = (bonusReward: string) =>
+			contrackerText({
+				author: "A Mercenary",
+				description: "",
+				itemRewards: [],
+				name: "Hot Streak",
+				rewardCents: 1000,
+				runLimitHours: 24,
+				tasks: previewTasks(draft(kills, { ...spree, bonusReward }), []),
+			});
+		expect(text("5")).toContain("∟ Bonus not done: 5 Credits");
+		expect(text("1")).toContain("∟ Bonus not done: 1 Credit");
+		expect(text("")).not.toContain("Bonus not done");
 	});
 });

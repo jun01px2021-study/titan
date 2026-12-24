@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
@@ -8,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { NewMark } from "@/components/site/new-mark";
 
+import { ClaimButton } from "./claim-button";
 import { contractTitle, PinButton } from "./contract-card";
 import { displayState, isOpen } from "./hub-model";
 import { clockLine, nextReward } from "./hub-sections";
@@ -97,15 +97,16 @@ export function ContractRow({
 		action = <PlusLink compact />;
 	} else if (state === "ready" && signedIn) {
 		action = (
-			<Button
+			<ClaimButton
 				aria-label={`Claim ${title}`}
 				busy={pending}
 				className="bg-success text-white hover:bg-success/90"
-				onClick={() => actions.onClaim([contract.id])}
+				contracts={[contract]}
+				onClaim={actions.onClaim}
 				size="sm"
 			>
 				{pending ? "Claiming…" : "Claim"}
-			</Button>
+			</ClaimButton>
 		);
 	}
 	return (

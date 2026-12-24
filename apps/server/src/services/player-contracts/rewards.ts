@@ -3,7 +3,8 @@
 // the reward kernel, which mints): the view is built from the escrowed
 // per-completion reward, in the same shape as the legacy credits display item
 // (2301), so titan-contracts prints it like any other credits reward. The
-// reward items (#1496) follow it, in the shape of a staff contract's items.
+// reward items (#1496) follow it, in the shape of a staff contract's items, and
+// then the bonus steps with credits of their own (#1795), one line each.
 import { type mongoose, PlayerContractModel, StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
@@ -12,6 +13,7 @@ import {
 	LEGACY_REWARD_IDS,
 	resolveRewards,
 } from "../game/challenges-contracts/rewards";
+import { bonusCentsOf, stepDone } from "../game/challenges-contracts/steps";
 
 type Session = mongoose.ClientSession | undefined;
 
@@ -41,6 +43,32 @@ export async function creditsRewardView(
 		quality: item?.quality ?? "",
 		quantity,
 	};
+}
+
+type StepRow = Parameters<typeof stepDone>[0];
+
+/**
+ * A line for every bonus step that pays credits. On an offer "Bonus: 5
+ * Credits"; on a run a player holds it says whether the bonus is done, so the
+ * ConTracker shows what a turn-in now would miss, right above its button.
+ */
+export async function bonusRewardViews(
+	tasks: readonly StepRow[],
+	of: "offer" | "run"
+): Promise<RewardView[]> {
+	const paying = tasks.filter((t) => bonusCentsOf(t) > 0);
+	return await Promise.all(
+		paying.map(async (t) => {
+			const view = await creditsRewardView(bonusCentsOf(t));
+			let word = "Bonus";
+			if (of === "run") {
+				word = stepDone(t) ? "Bonus done" : "Bonus not done";
+			}
+			// The display item has no number for a single one.
+			const pays = view.quantity === 1 ? "1 Credit" : view.label;
+			return { ...view, label: `${word}: ${pays}` };
+		})
+	);
 }
 
 /** Reward views of the player contract behind `contractId` (empty: not one). */

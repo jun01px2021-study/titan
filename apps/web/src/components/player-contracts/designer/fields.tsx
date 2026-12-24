@@ -195,10 +195,10 @@ export function DesignerFields({
 				/>
 				<p className="text-muted-foreground text-xs">
 					<Credits cents={L.rewardMinCents} /> to{" "}
-					<Credits cents={L.rewardMaxCents} /> per completion (0 when you give
-					items), {L.slotsMin} to {L.slotsMax} completions, at most{" "}
-					<Credits cents={L.poolMaxCents} /> per contract. A run finished after
-					its time limit is not paid.
+					<Credits cents={L.rewardMaxCents} /> per completion with its bonuses
+					(0 when you give items), {L.slotsMin} to {L.slotsMax} completions, at
+					most <Credits cents={L.poolMaxCents} /> per contract. A run finished
+					after its time limit is not paid.
 				</p>
 			</Block>
 		</div>

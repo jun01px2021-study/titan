@@ -37,6 +37,11 @@ const playerContractSchema = new Schema(
 		/** Display name at creation (sanitized); also GameContractMeta.author. */
 		authorName: { default: "", type: String },
 		authorSteamId: { required: true, type: String },
+		/**
+		 * Credits of all bonus steps together, per completion (#1795). The pool
+		 * holds them for every slot; the steps say what each one pays.
+		 */
+		bonusCents: { default: 0, min: 0, type: Number },
 		/** Set when the contract left `live` (end, cancel, takedown). */
 		closedAt: { type: Date },
 		/** One player contract per Contract row. */
@@ -108,6 +113,8 @@ export type PlayerContract = InferSchemaType<typeof playerContractSchema>;
 const playerContractPayoutSchema = new Schema(
 	{
 		authorId: { ref: "User", required: true, type: ObjectId },
+		/** The part of `cents` paid for bonus steps (#1795). */
+		bonusCents: { default: 0, min: 0, type: Number },
 		cents: { min: 0, required: true, type: Number },
 		completerId: { ref: "User", required: true, type: ObjectId },
 		completerSteamId: { required: true, type: String },

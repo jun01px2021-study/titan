@@ -2,7 +2,8 @@
 // from the server's own data: author gates, text, tasks, money limits. One
 // transaction per create, serialised per author by a write to the author's
 // PlayerContractAuthor row, so the open-contract and daily limits cannot be
-// raced: it debits the pool (escrow) and the fee (burned), writes the
+// raced: it debits the pool (escrow: the reward and every bonus, for every
+// slot) and the fee (burned), writes the
 // Contract, its game meta and task templates, and the PlayerContract, then
 // publishes it at once for a trusted author or queues it for review. Reward
 // items (#1496) the author offers are held in the same transaction.
@@ -10,6 +11,7 @@ import {
 	PLAYER_CONTRACT_LIMITS as L,
 	type PlayerContractCreateInput,
 	type PlayerContractCreateResult,
+	playerContractBonusCents,
 	playerContractCost,
 } from "@hype/contracts/player-contracts";
 import {
@@ -85,7 +87,14 @@ export async function createPlayerContract(
 	}
 	const text = cleanContractText(input);
 	const tasks = await buildSteps(input.tasks, input.runLimitHours);
-	const cost = playerContractCost(input.rewardCents, input.slots);
+	const bonusCents = playerContractBonusCents(input.tasks);
+	if (input.rewardCents + bonusCents > L.rewardMaxCents) {
+		throw contractInvalid(
+			`The reward and the bonuses are over the ${usd(L.rewardMaxCents)} limit per completion.`,
+			"rewardCents"
+		);
+	}
+	const cost = playerContractCost(input.rewardCents, input.slots, bonusCents);
 	if (cost.poolCents > L.poolMaxCents) {
 		throw contractInvalid(
 			`The pool is over the ${usd(L.poolMaxCents)} limit per contract.`,
@@ -187,6 +196,7 @@ export async function createPlayerContract(
 					authorId,
 					authorName,
 					authorSteamId: standing.steamId,
+					bonusCents,
 					contractId: contract._id,
 					createdAt: now,
 					description: text.description,
@@ -219,6 +229,7 @@ export async function createPlayerContract(
 	logEvent("info", {
 		action: "workshop_contracts.created",
 		workshopContract: {
+			bonusCents,
 			id: String(created.pcId),
 			itemsHeld: items.held ? copiesOf(items.lines) * input.slots : 0,
 			itemsPerPlayer: copiesOf(items.lines),

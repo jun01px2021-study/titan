@@ -1,6 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 
 import { describeRule } from "./law-words";
@@ -110,7 +111,20 @@ export function TaskBar({
 						{words.classes.map((c) => (
 							<ClassMark key={c} tfClass={c} />
 						))}
-						<span className="min-w-0">{sentence}</span>
+						<span className="min-w-0">
+							{sentence}
+							{task.bonusCents ? (
+								<>
+									{" "}
+									<CurrencyAmount
+										amount={task.bonusCents}
+										className="font-semibold"
+										currency="credits"
+										sign="+"
+									/>
+								</>
+							) : null}
+						</span>
 					</p>
 					{plain && task.goal <= 0 ? null : (
 						<Count max={task.goal} value={task.progress} />

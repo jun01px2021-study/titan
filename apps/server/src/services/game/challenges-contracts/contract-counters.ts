@@ -1,7 +1,9 @@
 // `contract:<runId>:<taskId>` counters: task progress or score CP of the
 // contracts a player is on (x2 under a Contract Booster). Several contracts
 // count at the same time (#1858): one batch may name the tasks of many runs,
-// and each run moves on its own, once per event.
+// and each run moves on its own, once per event. A run whose needed steps are
+// done still counts the bonus steps that pay credits (#1795), until it is
+// turned in or its time runs out.
 import type { mongoose } from "@hype/db";
 import { ContractRunModel } from "@hype/db";
 import { CONTRACT_FEES, scoreHitCap } from "@hype/game-contract";
@@ -31,7 +33,7 @@ import {
 } from "./contract-info";
 import { refuseTasks } from "./place-refusals";
 import { playerJobsAllowed } from "./player-jobs";
-import { stepsComplete } from "./steps";
+import { bonusCentsOf, stepDone, stepsComplete } from "./steps";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -134,6 +136,48 @@ function reportCompletion(
 	ctx.touch(ctx.steamId as string, "contracts");
 }
 
+/** Did these numbers finish a bonus that pays credits? */
+const bonusEarned = (
+	tasks: readonly TaskRow[],
+	changed: ReadonlySet<number>,
+	progress: readonly number[]
+): boolean =>
+	tasks.some(
+		(t, i) =>
+			changed.has(i) &&
+			bonusCentsOf(t) > 0 &&
+			!stepDone(t) &&
+			stepDone({ goal: t.goal, progress: progress[i] })
+	);
+
+/**
+ * Can this run still count something? A finished one only for the bonus steps
+ * of a player contract, and only until its deadline: the same clock that
+ * decides whether it is paid.
+ */
+const stillCounts = (ctx: EventCtx, { info, run }: HeldRun): boolean =>
+	run.status === "active" ||
+	(info.player && ctx.occurredAt <= runClock(run.acceptedAt, info).deadline);
+
+/** Split the entries of a run: once it is finished, only a bonus that pays is open. */
+function openEntries(
+	run: HeldRun["run"],
+	tasks: readonly TaskRow[],
+	entries: CounterEntryInput[]
+): { closed: string[]; open: CounterEntryInput[] } {
+	if (run.status === "active") {
+		return { closed: [], open: entries };
+	}
+	const paying = new Set(
+		tasks.filter((t) => bonusCentsOf(t) > 0).map((t) => String(t._id))
+	);
+	const isOpen = (e: CounterEntryInput) => paying.has(e.parts[1] ?? "");
+	return {
+		closed: entries.filter((e) => !isOpen(e)).map((e) => e.key),
+		open: entries.filter(isOpen),
+	};
+}
+
 /** Count the entries of one run. `paths`: where the game shows its progress. */
 async function countRun(
 	ctx: EventCtx,
@@ -149,12 +193,16 @@ async function countRun(
 	}
 	const steamId = ctx.steamId as string;
 	const tasks = await tasksOf({ runId: run._id }, ctx.session);
+	const { closed, open } = openEntries(run, tasks, entries);
+	if (open.length === 0) {
+		return closed;
+	}
 	const modules = await moduleCodes(
 		tasks.map((t) => t.lawModuleId),
 		ctx.session
 	);
 	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
-	const may = await refuseTasks(ctx, entries, tasks, modules, window);
+	const may = await refuseTasks(ctx, open, tasks, modules, window);
 	const { changed, ignored, progress, score } = accumulate(
 		ctx,
 		run,
@@ -165,16 +213,18 @@ async function countRun(
 		window,
 		boost
 	);
-	ignored.push(...may.refused);
+	ignored.push(...closed, ...may.refused);
 	await saveTaskProgress(tasks, changed, progress, ctx.session);
+	// A finished run stays as it is: `completedAt` decides whether it is paid.
 	const complete =
-		info.scoreGoal > 0
+		run.status === "active" &&
+		(info.scoreGoal > 0
 			? score >= info.scoreGoal
-			: stepsComplete(tasks, progress);
+			: stepsComplete(tasks, progress));
 	const counted = ignored.length < entries.length;
 	// Always written: concurrent counter batches of one run conflict on this document.
 	await ContractRunModel.updateOne(
-		{ _id: run._id, status: "active" },
+		{ _id: run._id, status: run.status },
 		{
 			$set: {
 				score,
@@ -194,7 +244,11 @@ async function countRun(
 		return ignored;
 	}
 	// The next task starts now: the game needs its rule, not only new numbers.
-	if (nextTaskStarts(tasks, progress)) {
+	// So does a bonus that is done: its reward line changes (contract-section.ts).
+	if (
+		nextTaskStarts(tasks, progress) ||
+		bonusEarned(tasks, changed, progress)
+	) {
 		ctx.touch(steamId, "contracts");
 		return ignored;
 	}
@@ -220,7 +274,7 @@ export async function applyContractCounters(
 	for (const [index, one] of held.entries()) {
 		const runId = String(one.run._id);
 		const own = byRun.get(runId);
-		if (!own || one.run.status !== "active") {
+		if (!(own && stillCounts(ctx, one))) {
 			continue;
 		}
 		byRun.delete(runId);

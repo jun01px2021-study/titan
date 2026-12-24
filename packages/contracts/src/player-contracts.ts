@@ -108,13 +108,25 @@ export type PlayerContractTaskInput = z.infer<
 /** A task of a Workshop contract: it can also be an optional step (#1003). */
 export const playerContractStepInputSchema =
 	playerContractTaskInputSchema.extend({
-		/** The contract is done without it, and it pays nothing extra. */
+		/** The contract is done without it. */
 		bonus: z.boolean().optional(),
+		/**
+		 * A bonus only: credits it pays on top of the reward when it is done
+		 * before the contract is turned in (#1795). Left out: nothing extra.
+		 */
+		bonusCents: z
+			.number()
+			.int()
+			.min(L.rewardMinCents)
+			.max(L.rewardMaxCents)
+			.multipleOf(100, "A bonus is whole dollars")
+			.optional(),
 	});
 
 /**
  * POST /api/player-contracts. Money in cents; the reward is whole dollars,
- * items, or both (0 cents needs at least one item).
+ * items, or both (0 cents needs at least one item). The author pays for the
+ * reward and every bonus of every slot up front.
  */
 export const playerContractCreateSchema = z.object({
 	description: z
@@ -178,6 +190,8 @@ export const playerContractTaskSchema = z.object({
 	after: z.boolean().optional(),
 	/** The contract is done without it. Left out: it is needed. */
 	bonus: z.boolean().optional(),
+	/** Credits a bonus pays on top of the reward. Left out: nothing extra. */
+	bonusCents: z.number().int().optional(),
 	classes: z.array(z.enum(PLAYER_CONTRACT_CLASSES)),
 	code: z.string(),
 	gamemodes: z.array(z.string()),

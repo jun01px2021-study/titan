@@ -22541,6 +22541,7 @@
 																		"properties": {
 																			"after": {"type":"boolean"},
 																			"bonus": {"type":"boolean"},
+																			"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																			"code": {"type":"string"},
 																			"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -31306,6 +31307,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -31412,6 +31414,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -31522,6 +31525,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -31630,6 +31634,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -49891,6 +49896,7 @@
 															"properties": {
 																"after": {"type":"boolean"},
 																"bonus": {"type":"boolean"},
+																"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50039,6 +50045,7 @@
 														"properties": {
 															"after": {"type":"boolean"},
 															"bonus": {"type":"boolean"},
+															"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50224,7 +50231,8 @@
 														]
 													}
 												},
-												"bonus": {"type":"boolean"}
+												"bonus": {"type":"boolean"},
+												"bonusCents": {"type":"integer","minimum":100,"maximum":100000,"multipleOf":100}
 											},
 											"required": ["code","goal"]
 										}
@@ -50278,6 +50286,7 @@
 												"properties": {
 													"after": {"type":"boolean"},
 													"bonus": {"type":"boolean"},
+													"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 													"code": {"type":"string"},
 													"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50403,6 +50412,7 @@
 														"properties": {
 															"after": {"type":"boolean"},
 															"bonus": {"type":"boolean"},
+															"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50490,6 +50500,7 @@
 														"properties": {
 															"after": {"type":"boolean"},
 															"bonus": {"type":"boolean"},
+															"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50577,6 +50588,7 @@
 														"properties": {
 															"after": {"type":"boolean"},
 															"bonus": {"type":"boolean"},
+															"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50664,6 +50676,7 @@
 														"properties": {
 															"after": {"type":"boolean"},
 															"bonus": {"type":"boolean"},
+															"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50754,6 +50767,7 @@
 															"properties": {
 																"after": {"type":"boolean"},
 																"bonus": {"type":"boolean"},
+																"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -50870,6 +50884,7 @@
 															"properties": {
 																"after": {"type":"boolean"},
 																"bonus": {"type":"boolean"},
+																"bonusCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -52630,6 +52645,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																"id": {"type":"string"},
 																"label": {"type":["string","null"]},
@@ -52836,6 +52852,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -53055,6 +53072,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -53280,6 +53298,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -53505,6 +53524,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -53724,6 +53744,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -53940,6 +53961,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -54254,6 +54276,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
@@ -54468,6 +54491,7 @@
 																"items": {
 																	"type": "object",
 																	"properties": {
+																		"bonusCents": {"type":"integer","minimum":1,"maximum":9007199254740991},
 																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"id": {"type":"string"},
 																		"label": {"type":["string","null"]},
