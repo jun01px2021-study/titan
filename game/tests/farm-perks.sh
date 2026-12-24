@@ -35,6 +35,7 @@ swap() { # file, how many lines, sed script: the test's copies must still fit th
 for f in "$SCRIPTING/titan-api.sp" "$PLUGINS/achievement_strange.sp"; do swap "$f" 1 '/^#include <sourcemod>/a #include <test-player>'; done
 swap "$SCRIPTING/titan-api/sessions.sp" 3 's/GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true)/Test_AuthId(client, steamid, sizeof(steamid))/; s/GetClientIP(client, ip, sizeof(ip), true)/strcopy(ip, sizeof(ip), "203.0.113.7")/'
 swap "$PLUGINS/achievement_strange/farm_menu.sp" 6 's/new Menu(/Test_Menu(/; s/menu\.Display(client, MENU_TIME_FOREVER)/Test_Show(menu, client)/'
+swap "$PLUGINS/achievement_strange/farm_spot.sp" 7 's/Titan_PrintToChat(client, /Test_Chat(client, /'
 swap "$PLUGINS/achievement_strange/farm_shop.sp" 1 '/RegConsoleCmd("sm_farmshop"/a Test_Commands();'
 cat "$PARTS/menu.inc" >>"$PLUGINS/achievement_strange/farm_menu.sp"
 SPCOMP=$S/spcomp64 SM_INCLUDE=$S/include bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins titan-api.sp >/tmp/compile.log 2>&1 \
@@ -125,7 +126,6 @@ setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD
 for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done # it takes a moment to start
 wait_for 300 new "FP loaded $MAP" || die "the test plugin did not load"
 check "the plugin starts the farm perks" 'Farm perks: on, 6 perks, 100 gems a minute'
-send 'tf_bot_add 1 scout blue noquota "Farm Target"'
 join; playing 0
 site "&gems=5000" | tee "$OUT/start.json"; echo
 
@@ -168,7 +168,10 @@ judge "it is paid once: $(field gems) gems left, $(field payments) payments in a
 judge "it gives 10 minutes once: $A seconds before, $B after" "$((B > A + 480 && B <= A + 600))"
 
 say "our own target" # titantf/titan#1950
-MARK=0; check "it stands on the target spot of the other team" 'Farm target: .*Farm Target stands on the target spot \(BLU\)'
+# it comes in now: the practice shots above would kill it
+mark; send 'tf_bot_add 1 scout blue noquota "Farm Target"'
+check "it stands on the target spot of the other team" 'Farm target: .*Farm Target stands on the target spot \(BLU\)' new 60
+for i in 1 2 3; do shots bat 1 2 4 "target-$i"; faster bat "target-$i" 3; done # each time from another spawn place
 shop; check "!farmshop says that strange weapons count it" 'Target now: our own account / Strange weapons count it / Target kills: 0 \(0 this visit\)'
 mark; send fp_kill
 check "a kill of it is counted" 'Farm target: a player killed .*Farm Target, counted \(1 this visit, 1 in total\)'
@@ -202,13 +205,14 @@ sleep 18; DB=$(site ""); judge "the website has $(field seconds) seconds left" "
 say "!farmspot, and no target"
 shop; pick 6 '\[buy10\] 10 minutes: 1,000 gems'; pick buy10 'Buy 10 minutes for 1,000 gems'; mark; send 'farm_pick 10'
 check "Teleport is bought" 'Farm perks: 10 minutes of teleport bought for 1,000 gems'
-sleep 2; mark; send 'fp_say sm_farmspot'
+sleep 2; send fp_look; mark; send 'fp_say sm_farmspot'
 check "!farmspot goes to our target when nobody is AFK" 'Farm target: !farmspot took a player to .*Farm Target'
+new | grep 'FP chat' || true; send fp_look
 send fp_away; send 'tf_bot_add 1 scout blue noquota "Plain Bot"'; sleep 5
 shop; check "without it, a bot is no target" 'No target right now / Strange weapons ignore bots'
 
 if cat $SM/logs/errors_*.log 2>/dev/null | grep -E 'Exception reported|Blaming' | cut -c1-200; then fail "a plugin made errors"; fi
-smlog | grep -E 'Farm (perks|target): |FP (shots|reload|menu)' | sed 's/^L [^ ]* - \([0-9:]*\): */\1 /' >"$OUT/lines.txt" || true
+smlog | grep -E 'Farm (perks|target): |FP (shots|reload|menu|chat|look|held)' | sed 's/^L [^ ]* - \([0-9:]*\): */\1 /' >"$OUT/lines.txt" || true
 grep '^purchase\|lost' "$SITELOG" >>"$OUT/lines.txt" || true
 cat "$OUT/lines.txt"; keep
 {

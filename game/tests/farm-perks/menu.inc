@@ -27,6 +27,15 @@ void Test_Show(Menu menu, int client)
 	LogMessage("FP menu for %N: %s:%s", client, title, items);
 }
 
+/** What `!farmspot` says in chat goes to the log too. */
+void Test_Chat(int client, const char[] format, any ...)
+{
+	char text[192];
+	VFormat(text, sizeof(text), format, 3);
+	LogMessage("FP chat for %N: %s", client, text);
+	Titan_PrintToChat(client, "%s", text);
+}
+
 void Test_Commands()
 {
 	RegServerCmd("farm_pick", Command_TestPick);

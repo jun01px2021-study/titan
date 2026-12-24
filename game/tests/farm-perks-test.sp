@@ -43,6 +43,18 @@ public void OnPluginStart()
 	RegServerCmd("fp_leave", Command_Leave);
 	RegServerCmd("fp_kill", Command_Kill);     // the player kills the target
 	RegServerCmd("fp_away", Command_Away);     // the target leaves
+	RegServerCmd("fp_look", Command_Look);     // where the player and the target are, and the room around the target
+}
+
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_WeaponCanSwitchTo, Hook_Switch);
+}
+
+/** A bot that sees an enemy takes out its first weapon, over and over, and then a bat never swings. */
+public Action Hook_Switch(int client, int weapon)
+{
+	return g_flFrom != 0.0 && client == Player() && weapon != GetPlayerWeaponSlot(client, g_iSlot) ? Plugin_Handled : Plugin_Continue;
 }
 
 public void OnMapStart()
@@ -85,6 +97,42 @@ public Action Command_Kill(int args)
 		SDKHooks_TakeDamage(target, client, client, 5000.0, DMG_BULLET);
 	}
 	return Plugin_Handled;
+}
+
+public Action Command_Look(int args)
+{
+	int client = Player(), target = Named("Farm Target");
+	if (client == 0 || target == 0)
+	{
+		return Plugin_Handled;
+	}
+	float mins[3] = { -25.0, -25.0, 0.0 };
+	float maxs[3] = { 25.0, 25.0, 83.0 };
+	float at[3], spot[3], end[3];
+	char free[128], class[64];
+	GetClientAbsOrigin(client, at);
+	GetClientAbsOrigin(target, spot);
+	spot[2] += 10.0;
+	for (int turn = 0; turn < 12; turn++)
+	{
+		end = spot;
+		end[0] += Cosine(DegToRad(turn * 30.0)) * 120.0;
+		end[1] += Sine(DegToRad(turn * 30.0)) * 120.0;
+		TR_TraceHullFilter(spot, end, mins, maxs, MASK_PLAYERSOLID, Filter_Map);
+		Format(free, sizeof(free), "%s %.2f%s", free, TR_GetFraction(), TR_StartSolid() ? "!" : "");
+		if (TR_DidHit() && class[0] == '\0')
+		{
+			GetEntityClassname(TR_GetEntityIndex(), class, sizeof(class));
+		}
+	}
+	LogMessage("FP look: player %d alive %d at %.0f %.0f %.0f, target alive %d at %.0f %.0f %.0f, free%s, first hit %s", client,
+		IsPlayerAlive(client), at[0], at[1], at[2], IsPlayerAlive(target), spot[0], spot[1], spot[2] - 10.0, free, class);
+	return Plugin_Handled;
+}
+
+public bool Filter_Map(int entity, int mask)
+{
+	return entity == 0 || entity > MaxClients;
 }
 
 public Action Command_Away(int args)
@@ -226,10 +274,27 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		if (GetGameTime() >= g_flUntil)
 		{
 			LogMessage("FP shots %s: %d shots, %.4f s apart", g_sLabel, g_iShots, g_iShots > 1 ? (g_flLast - g_flFirst) / float(g_iShots - 1) : 0.0);
+			if (g_iShots == 0)
+			{
+				LogHeld(client, held);
+			}
 			g_flFrom = 0.0;
 		}
 	}
 	return Plugin_Changed;
+}
+
+/** Why there was no shot at all. */
+void LogHeld(int client, int held)
+{
+	char class[64];
+	float at[3], now = GetGameTime();
+	GetEntityClassname(held, class, sizeof(class));
+	GetClientAbsOrigin(client, at);
+	LogMessage("FP held %s at %.0f %.0f %.0f: the player may attack in %.2f s, the weapon in %.2f s, taunting %d, round %d", class,
+		at[0], at[1], at[2], GetEntPropFloat(client, Prop_Send, "m_flNextAttack") - now,
+		GetEntPropFloat(held, Prop_Send, "m_flNextPrimaryAttack") - now, TF2_IsPlayerInCondition(client, TFCond_Taunting),
+		GameRules_GetRoundState());
 }
 
 /** An empty weapon until it is full again. */
