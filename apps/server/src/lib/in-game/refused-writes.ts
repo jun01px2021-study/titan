@@ -9,6 +9,7 @@
 export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/birthday-gifts",
 	"POST /api/commerce/checkout",
+	"PUT /api/commerce/exchange/auto",
 	"POST /api/commerce/exchange/metal",
 	"POST /api/commerce/exchange/metal/:id/cancel",
 	"POST /api/commerce/exchange/orders/:id/cancel",

@@ -15,6 +15,7 @@ import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
 import { moveAllOldTickets } from "../services/reward-tickets/history";
 import { settlePosePrices } from "../services/wardrobe/poses-price";
+import { autoExchange } from "./auto-exchange";
 import { itemSalesCount } from "./item-sales";
 import { recoverCardOrders } from "./recover-card-orders";
 import { shopDailySales } from "./shop-daily-sales";
@@ -265,4 +266,5 @@ export const commerceJobs: Job[] = [
 	plusChests,
 	creatorCredits,
 	posePrices,
+	autoExchange,
 ];

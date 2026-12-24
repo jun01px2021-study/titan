@@ -14,6 +14,8 @@ export * from "./art-contests";
 // Finished art piece jigsaws (#301).
 export * from "./art-finishes";
 export * from "./auth.model";
+// Automatic exchange of gems for credits (#243).
+export * from "./auto-exchange";
 // Auto seed (#1691).
 export * from "./auto-seed";
 // Awards on activity posts and forum threads (#172).

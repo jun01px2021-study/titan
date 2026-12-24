@@ -162,6 +162,7 @@ const NEED_STEAM: Record<string, string[]> = {
 		"POST /api/market/orders/sell",
 		"POST /api/market/mysteryboxes",
 		"POST /api/commerce/exchange/sell",
+		"PUT /api/commerce/exchange/auto",
 		"POST /api/inventory/items/:id/sell",
 		"POST /api/tf2/trading/listings",
 	],

@@ -40,7 +40,7 @@ import {
 import { orderWordsFilter } from "./order-search";
 import { sortBy } from "./sort";
 import { assertTradeUrl, hasOwnTradeUrl } from "./trade-url";
-import type { ObjectId } from "./types";
+import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 import { assertMayWithdraw, readSteamBans } from "./withdrawal-rules";
 
@@ -204,8 +204,17 @@ export async function orderOnce<T>(
 
 /* ---------------------------------- sell ---------------------------------- */
 
-/** sell.php / gems.php "Convert Gems": 1 gem → $0.30 credits, instant. */
-export function sellGems(userId: Id, gems: number, idempotencyKey: string) {
+/**
+ * sell.php / gems.php "Convert Gems": 1 gem → $0.30 credits, instant. The one
+ * way gems become credits: the button calls it, and so does the automatic
+ * exchange (./auto-exchange-run), inside its own transaction (`session`).
+ */
+export function sellGems(
+	userId: Id,
+	gems: number,
+	idempotencyKey: string,
+	session?: ClientSession
+) {
 	return orderOnce(
 		userId,
 		{
@@ -213,41 +222,44 @@ export function sellGems(userId: Id, gems: number, idempotencyKey: string) {
 			matches: (o) => o.type === "Sell Gems" && o.amount === gems,
 		},
 		() =>
-			withTransaction(async (session) => {
-				const profile = await getProfileByUserId(userId, session);
-				const [order] = await ExchangeOrderModel.create(
-					[
-						{
-							amount: gems,
-							gemsSpent: gems,
-							idempotencyKey,
-							status: "delivered",
-							steamId: profile.steamId,
-							type: "Sell Gems",
-							userId,
-						},
-					],
-					{ session }
-				);
-				if (!order) {
-					throw new Error("order insert failed");
-				}
-				const balances = await applyDeltas(
-					userId,
-					{ credits: gems * SELL_GEM_CREDIT_CENTS, gems: -gems },
-					{
-						reason: "exchange.sell",
-						ref: { id: order._id, type: "ExchangeOrder" },
-						session,
+			withTransaction(
+				async (tx) => {
+					const profile = await getProfileByUserId(userId, tx);
+					const [order] = await ExchangeOrderModel.create(
+						[
+							{
+								amount: gems,
+								gemsSpent: gems,
+								idempotencyKey,
+								status: "delivered",
+								steamId: profile.steamId,
+								type: "Sell Gems",
+								userId,
+							},
+						],
+						{ session: tx }
+					);
+					if (!order) {
+						throw new Error("order insert failed");
 					}
-				);
-				return {
-					balances: balances as Balances | null,
-					creditsCents: gems * SELL_GEM_CREDIT_CENTS,
-					order: serializeOrder(order.toObject()),
-					replayed: false,
-				};
-			}),
+					const balances = await applyDeltas(
+						userId,
+						{ credits: gems * SELL_GEM_CREDIT_CENTS, gems: -gems },
+						{
+							reason: "exchange.sell",
+							ref: { id: order._id, type: "ExchangeOrder" },
+							session: tx,
+						}
+					);
+					return {
+						balances: balances as Balances | null,
+						creditsCents: gems * SELL_GEM_CREDIT_CENTS,
+						order: serializeOrder(order.toObject()),
+						replayed: false,
+					};
+				},
+				session ? { session } : {}
+			),
 		(o) => ({
 			balances: null,
 			creditsCents: o.amount * SELL_GEM_CREDIT_CENTS,

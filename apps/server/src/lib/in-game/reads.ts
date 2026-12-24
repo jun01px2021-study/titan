@@ -5,9 +5,7 @@
 // (lib/session-reads.ts) answer everyone the same and are not listed.
 import { CASINO_READS } from "./reads-casino";
 
-/**
- * Loads in game, with the player's own data.
- */
+/** Loads in game, with the player's own data. */
 export const READS_ALLOWED: readonly string[] = [
 	"GET /api/advent",
 	"GET /api/balance/:list",
@@ -64,6 +62,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/commerce/coloured-gems",
 	"GET /api/commerce/creator-code",
 	"GET /api/commerce/exchange",
+	"GET /api/commerce/exchange/auto",
 	"GET /api/commerce/exchange/items",
 	"GET /api/commerce/exchange/metal",
 	"GET /api/commerce/exchange/orders",

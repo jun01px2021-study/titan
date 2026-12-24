@@ -1,6 +1,6 @@
 // Test data of the Bank's pages for the Web shots workflow: the sets "bank"
-// (the trade bot is on, so the gift card shows), "bank-no-bot" and
-// "bank-trade" (a started trade) of web-shots-fixtures.mjs. "refetch" first.
+// (the trade bot is on, so the gift card shows), "bank-auto" (the automatic
+// exchange is on), "bank-no-bot" and "bank-trade" (a started trade) of web-shots-fixtures.mjs. "refetch" first.
 // No balance here is a real player's, and no write reaches titan.tf.
 
 const GEMS = 640;
@@ -33,9 +33,51 @@ const startedTrade = (config) => ({
 	tradeUrl: "https://steamcommunity.com/tradeoffer/new/",
 });
 
+/** The automatic exchange: never turned on, or on every Sunday with a history. */
+const autoExchange = (on) => ({
+	history: on
+		? [
+				{
+					at: "2026-12-20T12:00:03.000Z",
+					creditsCents: 16_200,
+					gems: 540,
+					id: "test-run-3",
+					message: null,
+					state: "done",
+				},
+				{
+					at: "2026-12-13T12:00:02.000Z",
+					creditsCents: 0,
+					gems: 0,
+					id: "test-run-2",
+					message: "You had no gems above the 100 you keep.",
+					state: "skipped",
+				},
+				{
+					at: "2026-12-06T12:00:04.000Z",
+					creditsCents: 7200,
+					gems: 240,
+					id: "test-run-1",
+					message: null,
+					state: "done",
+				},
+			]
+		: [],
+	rateCents: 30,
+	setting: on
+		? {
+				keep: 100,
+				nextRunAt: "2027-01-03T12:00:00.000Z",
+				pausedReason: null,
+				rule: { hour: 12, kind: "weekly", weekday: 0 },
+				status: "on",
+			}
+		: null,
+});
+
 /** The Bank of a test player: /bank/exchange and /bank/withdraw. */
 export const bank =
-	(viewer, { mode = "bot", trade = false } = {}) =>
+	(viewer, { auto = false, mode = "bot", trade = false } = {}) =>
 	() => {
 		let config = null;
 		return {
@@ -58,6 +100,7 @@ export const bank =
 						xp: 0,
 					},
 				}),
+				"/api/commerce/exchange/auto": () => autoExchange(auto),
 				"/api/commerce/exchange/metal": () => ({
 					creditPackages: [],
 					gemsPerRefined: 900,

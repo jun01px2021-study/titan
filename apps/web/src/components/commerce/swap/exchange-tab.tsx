@@ -15,6 +15,7 @@ import { OrderCard } from "@/components/tradebot/panel/order-card";
 import { TradeHoldNotice } from "@/components/tradebot/panel/trade-hold";
 import { closedNotice, isOpen } from "@/components/tradebot/panel/view";
 
+import { AutoExchangeCard } from "../auto-exchange/auto-exchange-card";
 import { LastOrder, WaitingOrder } from "../exchange/metal-desk";
 import type { CommerceMeta, ExchangeOverview } from "../types";
 import { GemPackCard } from "./gem-pack-card";
@@ -167,6 +168,7 @@ export function ExchangeTab({
 				) : (
 					<Exchange data={data} swap={swap} />
 				)}
+				<AutoExchangeCard gems={data.wallets.gems} />
 				<GemPackCard pack={meta.gemPack ?? null} />
 			</div>
 			{gifts ? (

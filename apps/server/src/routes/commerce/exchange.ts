@@ -2,6 +2,10 @@
 // Idempotency-Key header) and TF2 items paid by card (server-created Polar
 // checkout).
 import {
+	autoExchangeRequestSchema,
+	autoExchangeViewSchema,
+} from "@hype/contracts/auto-exchange-schemas";
+import {
 	checkoutResponseSchema,
 	exchangeSellRequestSchema,
 	exchangeWithdrawRequestSchema,
@@ -33,6 +37,10 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { listSearchQ } from "../../lib/list-search-query";
 import { describe } from "../../lib/route-meta";
+import {
+	autoExchangeOf,
+	saveAutoExchange,
+} from "../../services/commerce/auto-exchange";
 import { startExchangeCheckout } from "../../services/commerce/checkout";
 import {
 	exchangeOverview,
@@ -66,6 +74,19 @@ const itemsLimit = rateLimit({
 	key: "commerce.items.read",
 	max: 60,
 	store: "memory",
+	windowMs: 60_000,
+});
+
+/** Reading and saving the automatic exchange. */
+const autoReadLimit = rateLimit({
+	key: "commerce.auto-exchange.read",
+	max: 60,
+	store: "memory",
+	windowMs: 60_000,
+});
+const autoWriteLimit = rateLimit({
+	key: "commerce.auto-exchange.write",
+	max: 20,
 	windowMs: 60_000,
 });
 
@@ -142,6 +163,40 @@ export const exchangeRoutes = new Hono<AppEnv>()
 					requestKey(c)
 				)
 			)
+	)
+	/** GET /exchange/auto: my automatic exchange, its next run and history (#243). */
+	.get(
+		"/exchange/auto",
+		describe({
+			response: autoExchangeViewSchema,
+			summary: "The player's automatic exchange of gems for credits",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		autoReadLimit,
+		async (c) => c.json(await autoExchangeOf(currentUser(c).id))
+	)
+	/**
+	 * PUT /exchange/auto { on: true, rule, keep, rateCents } or { on: false }.
+	 * Off until the player turns it on, at the rate the page showed them.
+	 */
+	.put(
+		"/exchange/auto",
+		describe({
+			errors: [
+				{ code: "BANNED", status: 403 },
+				{ code: "PRICE_CHANGED", status: 409 },
+			],
+			response: autoExchangeViewSchema,
+			summary: "Turn the automatic exchange of gems for credits on or off",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		autoWriteLimit,
+		idempotent({ required: false }),
+		validate("json", autoExchangeRequestSchema),
+		async (c) =>
+			c.json(await saveAutoExchange(currentUser(c).id, c.req.valid("json")))
 	)
 	/**
 	 * POST /exchange/withdraw { refined } (withdraw.php / gems.php buy_items).

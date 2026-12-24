@@ -403,6 +403,7 @@ export const FIXTURES = {
 	"age-none": age(TEST_VIEWER, "16plus"),
 	"age-under18": age(TEST_VIEWER, "under18"),
 	bank: bank(TEST_VIEWER),
+	"bank-auto": bank(TEST_VIEWER, { auto: true }),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
 	"bank-trade": bank(TEST_VIEWER, { trade: true }),
 	chat: chat(TEST_VIEWER),
