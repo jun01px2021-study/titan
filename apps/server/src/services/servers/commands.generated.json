@@ -150,12 +150,6 @@
 		"description": "Open today's door of the advent calendar."
 	},
 	{
-		"alias": "!secretsanta",
-		"category": "Profile, settings and stats",
-		"command": "!santa",
-		"description": "Give a gift and get one: Secret Santa."
-	},
-	{
 		"alias": "!cal",
 		"category": "Profile, settings and stats",
 		"command": "!calendar",
@@ -210,30 +204,6 @@
 		"description": "Craft new items out of items you own."
 	},
 	{
-		"alias": "!daily",
-		"category": "Profile, settings and stats",
-		"command": "!dailies",
-		"description": "Open your daily tasks and collect their gems."
-	},
-	{
-		"alias": "!luck, !lucky, !lot",
-		"category": "Profile, settings and stats",
-		"command": "!lottery",
-		"description": "Open the lottery (18+)."
-	},
-	{
-		"alias": "!give, !giveaway",
-		"category": "Profile, settings and stats",
-		"command": "!giveaways",
-		"description": "Open the giveaways (18+)."
-	},
-	{
-		"alias": "",
-		"category": "Profile, settings and stats",
-		"command": "!server",
-		"description": "Open the server list."
-	},
-	{
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!maps",
@@ -282,18 +252,6 @@
 		"description": "See your achievements and what comes next."
 	},
 	{
-		"alias": "!rule, !tos",
-		"category": "Profile, settings and stats",
-		"command": "!rules",
-		"description": "Open the rules."
-	},
-	{
-		"alias": "!sup",
-		"category": "Profile, settings and stats",
-		"command": "!support",
-		"description": "Contact staff, or see your tickets."
-	},
-	{
 		"alias": "!dl, !download, !launcher, !pu, !premium",
 		"category": "Profile, settings and stats",
 		"command": "!downloads",
@@ -310,6 +268,42 @@
 		"category": "Profile, settings and stats",
 		"command": "!pages",
 		"description": "Open the list of website pages."
+	},
+	{
+		"alias": "!daily",
+		"category": "Profile, settings and stats",
+		"command": "!dailies",
+		"description": "See your daily tasks and collect rewards."
+	},
+	{
+		"alias": "!secretsanta",
+		"category": "Profile, settings and stats",
+		"command": "!santa",
+		"description": "Give a gift and get one: Secret Santa."
+	},
+	{
+		"alias": "!give, !giveaway",
+		"category": "Profile, settings and stats",
+		"command": "!giveaways",
+		"description": "See the running giveaways and join them (18+)."
+	},
+	{
+		"alias": "!luck, !lucky, !lot",
+		"category": "Profile, settings and stats",
+		"command": "!lottery",
+		"description": "See the lottery and buy tickets (18+)."
+	},
+	{
+		"alias": "!sup",
+		"category": "Profile, settings and stats",
+		"command": "!support",
+		"description": "See your tickets, answer staff or open a new one."
+	},
+	{
+		"alias": "!rule, !tos",
+		"category": "Profile, settings and stats",
+		"command": "!rules",
+		"description": "Read the rules."
 	},
 	{
 		"alias": "",
@@ -1164,7 +1158,7 @@
 		"description": "Edicts in use, recently freed and free, and this map's peak. Staff only (admin flag b)."
 	},
 	{
-		"alias": "!servers, !serverhop",
+		"alias": "!servers, !server, !serverhop",
 		"category": "Server hop",
 		"command": "!hop [name]",
 		"description": "Join another Titan server, or find one by name, map, mode or region: sm_hop [name]"

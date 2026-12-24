@@ -46,9 +46,10 @@ export interface IssueTicket {
 /** `type:bug`, `needs-repro`, plus where the bug lives when that is known. */
 export function issueLabels(t: Pick<IssueTicket, "category" | "source">) {
 	const labels: string[] = [...BASE_LABELS];
-	if (t.source === "game" || GAME_CATEGORIES.has(t.category)) {
+	const web = WEB_CATEGORIES.has(t.category);
+	if (GAME_CATEGORIES.has(t.category) || (t.source === "game" && !web)) {
 		labels.push("area:game-server");
-	} else if (WEB_CATEGORIES.has(t.category) || !t.source) {
+	} else if (web || !t.source) {
 		labels.push("area:web");
 	}
 	return labels;

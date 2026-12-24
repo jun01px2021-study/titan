@@ -19,7 +19,6 @@
 !help [words]|!h, !helpmenu|Open the help menu, or look up a command: sm_help [words]|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
 !advent||Open today's door of the advent calendar.|Profile, settings and stats
-!santa|!secretsanta|Give a gift and get one: Secret Santa.|Profile, settings and stats
 !calendar|!cal|Open the calendar of events and announcements.|Profile, settings and stats
 !supply|!supplies|Open the Supply Store.|Profile, settings and stats
 !bank|!key, !keys|Open the bank: gems, credits, keys and withdrawals.|Profile, settings and stats
@@ -29,10 +28,6 @@
 !promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
 !crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
-!dailies|!daily|Open your daily tasks and collect their gems.|Profile, settings and stats
-!lottery|!luck, !lucky, !lot|Open the lottery (18+).|Profile, settings and stats
-!giveaways|!give, !giveaway|Open the giveaways (18+).|Profile, settings and stats
-!server||Open the server list.|Profile, settings and stats
 !maps||Open the maps: ratings, records and pictures.|Profile, settings and stats
 !worldmap||See where our players come from.|Profile, settings and stats
 !guild|!guilds|Open the guilds: find one or see yours.|Profile, settings and stats
@@ -41,11 +36,15 @@
 !weaponvote|!weaponvotes|Vote on weapon changes, or suggest one.|Profile, settings and stats
 !referral|!referrals|Invite friends to Titan with your own link.|Profile, settings and stats
 !achievements|!achievement|See your achievements and what comes next.|Profile, settings and stats
-!rules|!rule, !tos|Open the rules.|Profile, settings and stats
-!support|!sup|Contact staff, or see your tickets.|Profile, settings and stats
 !downloads|!dl, !download, !launcher, !pu, !premium|Open the downloads: Titan Launcher and more.|Profile, settings and stats
 !website|!web|Open the website.|Profile, settings and stats
 !pages||Open the list of website pages.|Profile, settings and stats
+!dailies|!daily|See your daily tasks and collect rewards.|Profile, settings and stats
+!santa|!secretsanta|Give a gift and get one: Secret Santa.|Profile, settings and stats
+!giveaways|!give, !giveaway|See the running giveaways and join them (18+).|Profile, settings and stats
+!lottery|!luck, !lucky, !lot|See the lottery and buy tickets (18+).|Profile, settings and stats
+!support|!sup|See your tickets, answer staff or open a new one.|Profile, settings and stats
+!rules|!rule, !tos|Read the rules.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !dm <player> <message>|!pm, !msg, !w, !whisper, !tell|Write to a player in private: sm_dm <player> <message>|Chat
 !r <message>|!reply|Answer the last player who wrote to you in private: sm_r <message>|Chat
@@ -162,7 +161,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !civilian|!civ|Strip all your weapons.|Server, links and fun
 !changename <name>|!name, !myname|Change your name in the game: sm_name <name>|Server, links and fun
 !fix|!stats|Restore your weapon stats (before the round starts).|Server, links and fun
-!hop [name]|!servers, !serverhop|Join another Titan server, or find one by name, map, mode or region: sm_hop [name]|Server hop
+!hop [name]|!servers, !server, !serverhop|Join another Titan server, or find one by name, map, mode or region: sm_hop [name]|Server hop
 !autoseed [on/off]||Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on/off]|Server hop
 !t|!tag|Set your Titan+ chat tag|Titan+
 !tcolor <hex or reset>||Set your Titan+ chat tag colour: sm_tcolor <hex or reset>|Titan+

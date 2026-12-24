@@ -40,6 +40,7 @@ export * from "./domains/items-weapons";
 export * from "./domains/maps";
 export * from "./domains/mvm-missions";
 export * from "./domains/outpost";
+export * from "./domains/player-menus";
 export * from "./domains/players-chat";
 export * from "./domains/players-chat-couples";
 export * from "./domains/players-chat-news";

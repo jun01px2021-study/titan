@@ -37,6 +37,7 @@ void Menu_Init()
 {
 	RegConsoleCmd("sm_hop", Command_Hop, "Join another Titan server, or find one by name, map, mode or region: sm_hop [name]");
 	RegConsoleCmd("sm_servers", Command_Hop, "Join another Titan server, or find one by name, map, mode or region: sm_hop [name]");
+	RegConsoleCmd("sm_server", Command_Hop, "Join another Titan server, or find one by name, map, mode or region: sm_hop [name]");
 	RegConsoleCmd("sm_serverhop", Command_Hop, "Join another Titan server, or find one by name, map, mode or region: sm_hop [name]");
 }
 

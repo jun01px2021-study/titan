@@ -86,7 +86,7 @@ const INDEXED_RE =
 /**
  * Names behind a non-literal first argument. Handles `arr[i]` / `arr[i][0]`
  * over a string-array initializer of the same file, and the table-driven
- * registrations (titan-server/links.sp, titan-players/pages.sp).
+ * registrations (titan-server/links.sp, titan-players/pages.sp and player_menus.sp).
  */
 export function resolveNames(
 	file: SourceFile,
@@ -118,6 +118,16 @@ export function resolveNames(
 				help,
 				names: commands.split(" "),
 				subkey: path,
+			}));
+	}
+	if (m?.[1] === "names" && file.rel === "titan-players/player_menus.sp") {
+		const body = arrayInitializer(file.code, "g_PlayerMenus");
+		return braceGroups(body ?? "")
+			.map((group) => literalsOf(group))
+			.map(([commands = "", menu = "", , help = ""]) => ({
+				help,
+				names: commands.split(" "),
+				subkey: menu,
 			}));
 	}
 	if (m?.[1]) {

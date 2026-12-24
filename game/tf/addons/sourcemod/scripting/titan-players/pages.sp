@@ -2,7 +2,8 @@
 // chat commands, address, name and group, in one table. The commands and the
 // "Website pages" menu (!pages, and rows of !today and !settings) come from it.
 // A new page is one row of g_SitePages. A row without commands is a page whose
-// commands open an in-game menu of their own: it is in this menu only.
+// commands open an in-game menu: of player_menus.sp, which this menu opens too,
+// or of another plugin. The rows that open the website say so (#1954).
 //
 // Pages open signed in (motd.sp, which also says the address in chat to a
 // player who turned web pages off in TF2).
@@ -39,7 +40,7 @@ enum struct SitePage
 static SitePage g_SitePages[] =
 {
 	{ "sm_advent", "/advent", "Advent calendar", "Open today's door of the advent calendar.", PageGroup_Season, 1201, 1225 },
-	{ "sm_santa sm_secretsanta", "/secret-santa", "Secret Santa", "Give a gift and get one: Secret Santa.", PageGroup_Season, 1201, 123 },
+	{ "", "/secret-santa", "Secret Santa", "", PageGroup_Season, 1201, 123 },
 	{ "sm_calendar sm_cal", "/calendar", "Calendar", "Open the calendar of events and announcements.", PageGroup_Season, 0, 0 },
 
 	{ "", "/shop", "Item shop", "", PageGroup_Shop, 0, 0 },
@@ -58,11 +59,11 @@ static SitePage g_SitePages[] =
 	{ "sm_crafting sm_craft sm_blueprint sm_blueprints", "/blueprints", "Crafting", "Craft new items out of items you own.", PageGroup_Shop, 0, 0 },
 	{ "", "/plus", "Titan+", "", PageGroup_Shop, 0, 0 },
 
-	{ "sm_dailies sm_daily", "/dailies", "Daily tasks", "Open your daily tasks and collect their gems.", PageGroup_Play, 0, 0 },
+	{ "", "/dailies", "Daily tasks", "", PageGroup_Play, 0, 0 },
 	{ "", "/battlepass", "Battle pass", "", PageGroup_Play, 0, 0 },
-	{ "sm_lottery sm_luck sm_lucky sm_lot", "/arcade/lottery", "Lottery", "Open the lottery (18+).", PageGroup_Play, 0, 0 },
-	{ "sm_giveaways sm_give sm_giveaway", "/arcade/giveaways", "Giveaways", "Open the giveaways (18+).", PageGroup_Play, 0, 0 },
-	{ "sm_server", "/servers", "Servers", "Open the server list.", PageGroup_Play, 0, 0 },
+	{ "", "/arcade/lottery", "Lottery", "", PageGroup_Play, 0, 0 },
+	{ "", "/arcade/giveaways", "Giveaways", "", PageGroup_Play, 0, 0 },
+	{ "", "/servers", "Servers", "", PageGroup_Play, 0, 0 },
 	{ "sm_maps", "/maps", "Maps", "Open the maps: ratings, records and pictures.", PageGroup_Play, 0, 0 },
 	{ "sm_worldmap", "/worldmap", "World map", "See where our players come from.", PageGroup_Play, 0, 0 },
 	{ "", "/leaderboards", "Leaderboards", "", PageGroup_Play, 0, 0 },
@@ -76,9 +77,9 @@ static SitePage g_SitePages[] =
 	{ "sm_achievements sm_achievement", "/u/<you>/achievements", "Achievements", "See your achievements and what comes next.", PageGroup_People, 0, 0 },
 	{ "", "/notifications", "Your inbox", "", PageGroup_People, 0, 0 },
 
-	{ "sm_rules sm_rule sm_tos", "/rules", "Rules", "Open the rules.", PageGroup_Help, 0, 0 },
+	{ "", "/rules", "Rules", "", PageGroup_Help, 0, 0 },
 	{ "", "/commands", "All commands", "", PageGroup_Help, 0, 0 },
-	{ "sm_support sm_sup", "/support", "Contact staff", "Contact staff, or see your tickets.", PageGroup_Help, 0, 0 },
+	{ "", "/support", "Contact staff", "", PageGroup_Help, 0, 0 },
 	{ "sm_downloads sm_dl sm_download sm_launcher sm_pu sm_premium", "/downloads", "Downloads", "Open the downloads: Titan Launcher and more.", PageGroup_Help, 0, 0 },
 	{ "sm_website sm_web", "/", "Home page", "Open the website.", PageGroup_Help, 0, 0 }
 };
@@ -150,11 +151,17 @@ public Action Command_Pages(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Opens a page of the table. "<you>" in its address is the player's own SteamID64. */
+/** Opens a page of the table. */
 static void Pages_Open(int client, int page)
 {
+	Pages_OpenPath(client, g_SitePages[page].path);
+}
+
+/** Opens an address of the website. "<you>" in it is the player's own SteamID64. */
+void Pages_OpenPath(int client, const char[] address)
+{
 	char path[64];
-	strcopy(path, sizeof(path), g_SitePages[page].path);
+	strcopy(path, sizeof(path), address);
 	if (StrContains(path, "<you>") != -1)
 	{
 		char steamId[32];
@@ -168,26 +175,42 @@ static void Pages_Open(int client, int page)
 	Motd_OpenSite(client, path);
 }
 
-/** Opens the in-game menu of a page; false when it has none, or its plugin is not loaded. */
-static bool Pages_OpenMenu(int client, int page, int position)
+/** The row of g_sPageMenus of a page; -1 when it has none, or its plugin is not loaded. */
+static int Pages_FindMenu(int page)
 {
 	for (int i = 0; i < sizeof(g_sPageMenus); i++)
 	{
 		if (StrEqual(g_sPageMenus[i][0], g_SitePages[page].path) && CommandExists(g_sPageMenus[i][1]))
 		{
-			g_iPagesGroup[client] = g_SitePages[page].group;
-			g_iPagesRow[client] = position;
-			FakeClientCommand(client, "%s from:sm_pages", g_sPageMenus[i][1]);
-			return true;
+			return i;
 		}
 	}
-	return false;
+	return -1;
+}
+
+/** Opens the in-game menu of a page; false when it has none. */
+static bool Pages_OpenMenu(int client, int page, int position)
+{
+	int row = Pages_FindMenu(page);
+	if (row == -1)
+	{
+		return false;
+	}
+	g_iPagesGroup[client] = g_SitePages[page].group;
+	g_iPagesRow[client] = position;
+	FakeClientCommand(client, "%s from:sm_pages", g_sPageMenus[row][1]);
+	return true;
 }
 
 /** Pages for players of 18 and older (include/titan/arcade.inc). */
 static bool Pages_IsArcade(int page)
 {
-	return StrContains(g_SitePages[page].path, "/arcade/") == 0;
+	return Pages_IsArcadePath(g_SitePages[page].path);
+}
+
+bool Pages_IsArcadePath(const char[] path)
+{
+	return StrContains(path, "/arcade/") == 0;
 }
 
 /* ---------------------------------- menu ----------------------------------- */
@@ -226,8 +249,13 @@ static void Pages_Show(int client)
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
-static void Pages_ShowGroup(int client, int group, int position)
+void Pages_ShowGroup(int client, int group, int position)
 {
+	if (group == PageGroup_Season)
+	{
+		Pages_Show(client);
+		return;
+	}
 	Menu menu = new Menu(Menu_Pages, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	char title[64];
 	Format(title, sizeof(title), "Website pages -> %s", g_sPageGroups[group]);
@@ -239,13 +267,15 @@ static void Pages_ShowGroup(int client, int group, int position)
 
 static void Pages_AddRows(Menu menu, int group)
 {
-	char info[8];
+	char info[8], row[48];
 	for (int i = 0; i < sizeof(g_SitePages); i++)
 	{
 		if (g_SitePages[i].group == group && Pages_Offered(i))
 		{
 			IntToString(i, info, sizeof(info));
-			menu.AddItem(info, g_SitePages[i].title);
+			bool inGame = PlayerMenus_Find(g_SitePages[i].path) != -1 || Pages_FindMenu(i) != -1;
+			FormatEx(row, sizeof(row), "%s%s", g_SitePages[i].title, inGame ? "" : " (website)");
+			menu.AddItem(info, row);
 		}
 	}
 }
@@ -266,6 +296,12 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 			}
 			int page = StringToInt(info);
 			int group = g_SitePages[page].group;
+			int own = PlayerMenus_Find(g_SitePages[page].path);
+			if (own != -1 && (!Pages_IsArcade(page) || TitanArcade_State(client) == TitanArcade_Allowed))
+			{
+				PlayerMenus_Open(client, own, group);
+				return 0;
+			}
 			if (Pages_IsArcade(page))
 			{
 				// "/arcade/lottery" is !lottery: it asks for 18+ first, perhaps with a
@@ -278,14 +314,7 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 				return 0;
 			}
 			Pages_Open(client, page);
-			if (group == PageGroup_Season)
-			{
-				Pages_Show(client);
-			}
-			else
-			{
-				Pages_ShowGroup(client, group, menu.Selection);
-			}
+			Pages_ShowGroup(client, group, menu.Selection);
 		}
 		case MenuAction_Cancel:
 		{

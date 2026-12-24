@@ -4,14 +4,16 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-
 import { PROFILE_PAGES } from "../../apps/web/src/config/profile-pages";
 import { LEGACY_REDIRECTS } from "../../apps/web/src/lib/legacy-redirects";
+import { PLAYER_MENUS } from "../../packages/game-contract/src/domains/player-menus";
 import { toPosix } from "../lib/posix-path";
 import { ROOT, SCRIPTING } from "./plugin-deps";
 
 /** Visible characters of a menu line (TITAN_MENU_WIDTH) and SourceMod's title. */
 const MENU_WIDTH = 32;
+/** What a row that opens the website ends with (#1954). */
+const WEBSITE = " (website)";
 const ROW =
 	/\{ "(?<commands>[a-z_ ]*)", "(?<path>[^"]*)", "(?<title>[^"]*)", "(?<help>[^"]*)", PageGroup_\w+, (?<from>\d+), (?<to>\d+) \}/gu;
 const GROUP_RE = /\/?\([^/]+\)/gu;
@@ -39,6 +41,47 @@ for (const { id } of PROFILE_PAGES.filter((tab) => tab.id !== "activity")) {
 	pages.add(`/u/<you>/${id}`);
 }
 
+/** `g_PlayerMenus`: commands, menu, address, help. */
+const MENU_ROW =
+	/\{ "(?<commands>[a-z_ ]+)", "(?<menu>[a-z]+)", "(?<path>[^"]+)", "(?<help>[^"]+)" \}/gu;
+const menuSource = readFileSync(
+	join(SCRIPTING, "titan-players/player_menus.sp"),
+	"utf8"
+);
+const menuTable = menuSource.slice(
+	menuSource.indexOf("g_PlayerMenus[] ="),
+	menuSource.indexOf("\n};")
+);
+const menus = [...menuTable.matchAll(MENU_ROW)].map((m) => m.groups ?? {});
+
+describe("in-game menus of website pages (#1954)", () => {
+	test("every row is a menu the API knows, of a page in the table", () => {
+		expect(menus.length).toBe(menuTable.split('", "/').length - 1);
+		const names: readonly string[] = PLAYER_MENUS;
+		expect(menus.filter(({ menu = "" }) => !names.includes(menu))).toEqual([]);
+		const paths = new Set(rows.map((row) => row.path));
+		expect(menus.filter(({ path }) => !paths.has(path))).toEqual([]);
+	});
+
+	test("a command opens the menu or the website, not both", () => {
+		const site = new Set(
+			rows.flatMap(({ commands = "" }) => commands.split(" ").filter(Boolean))
+		);
+		const both = menus
+			.flatMap(({ commands = "" }) => commands.split(" "))
+			.filter((command) => site.has(command));
+		expect(both).toEqual([]);
+	});
+
+	test("its help and commands fit their fields", () => {
+		for (const { commands = "", help = "" } of menus) {
+			expect(help.length).toBeLessThan(80);
+			expect(commands.length).toBeLessThan(80);
+			expect(commands.split(" ").length).toBeLessThanOrEqual(8);
+		}
+	});
+});
+
 describe("website pages opened from the game (#1852)", () => {
 	test("every row of the table is read", () => {
 		expect(rows.length).toBeGreaterThan(30);
@@ -58,7 +101,9 @@ describe("website pages opened from the game (#1852)", () => {
 		expect(new Set(paths).size).toBe(paths.length);
 		for (const row of rows) {
 			expect(row.title?.length).toBeGreaterThan(0);
-			expect(row.title?.length).toBeLessThanOrEqual(MENU_WIDTH - 1);
+			expect(row.title?.length).toBeLessThanOrEqual(
+				MENU_WIDTH - WEBSITE.length
+			);
 		}
 	});
 

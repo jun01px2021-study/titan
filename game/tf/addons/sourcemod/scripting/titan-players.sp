@@ -111,6 +111,8 @@
 #include "titan-players/help.sp"
 #include "titan-players/pages_pure.sp"
 #include "titan-players/pages.sp"
+#include "titan-players/player_menus.sp"
+#include "titan-players/player_menus_act.sp"
 #include "titan-players/ads.sp"
 #include "titan-players/plus.sp"
 #include "titan-players/connect.sp"
@@ -162,6 +164,7 @@ public void OnPluginStart()
 	Help_Init();
 	HelpGuide_Init();
 	Pages_Init();
+	PlayerMenus_Init();
 	Ads_Init();
 	Connect_Init();
 	Plus_Init();
@@ -258,6 +261,7 @@ public void OnClientDisconnect(int client)
 	Events_OnDisconnect(client);
 	Today_OnDisconnect(client);
 	VotesMenu_OnDisconnect(client);
+	PlayerMenus_OnDisconnect(client);
 	Board_OnDisconnect(client);
 	Ads_OnDisconnect(client);
 	Idle_OnDisconnect(client);
