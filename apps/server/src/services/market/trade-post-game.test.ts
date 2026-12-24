@@ -8,6 +8,7 @@ import {
 	ProfileModel,
 	StoreItemModel,
 	TradePostModel,
+	UserModel,
 } from "@hype/db";
 import { TradePostBroadcastResponse } from "@hype/game-contract";
 
@@ -18,6 +19,7 @@ import { invalidateStoreCatalog } from "../inventory/catalog-cache";
 import { createPost } from "./trade-post-write";
 
 const PLAYER = "76561198000000401";
+const OLD_ACCOUNT_MS = 30 * 24 * 3_600_000;
 
 let app: App;
 
@@ -44,6 +46,11 @@ describe("GET /players/:steamId64/trade-post", () => {
 		if (!profile) {
 			throw new Error("the sim did not create the player's profile");
 		}
+		// The items of a new account are on hold (#483).
+		await UserModel.updateOne(
+			{ _id: profile.userId },
+			{ $set: { createdAt: new Date(Date.now() - OLD_ACCOUNT_MS) } }
+		);
 		const hat = await StoreItemModel.create({
 			name: "Team Captain",
 			price: 1000,
