@@ -14,6 +14,7 @@ import { markButtons, SiteAlertCard } from "@/components/admin/site-alert-deck";
 import { MessageList, messageEntry } from "@/components/chat/message-list";
 import { coinResultText } from "@/components/coinflip/versus";
 import { ItemTile } from "@/components/items/item-tile";
+import { countWords } from "@/components/site/nav-row";
 import { bellLabel } from "@/components/site/notifications-bell";
 import {
 	AreaChart,
@@ -33,6 +34,16 @@ describe("notifications bell", () => {
 		expect(bellLabel(0)).toBe("Notifications");
 		expect(bellLabel(3)).toBe("Notifications, 3 unread");
 		expect(bellLabel(250)).toBe("Notifications, 99+ unread");
+	});
+});
+
+describe("menu counter", () => {
+	test("the words say the number as the badge draws it", () => {
+		expect(countWords(0)).toBe("");
+		expect(countWords(1)).toBe("1 new item");
+		expect(countWords(99)).toBe("99 new items");
+		expect(countWords(115)).toBe("99+ new items");
+		expect(countWords(115, true)).toBe("something to claim");
 	});
 });
 

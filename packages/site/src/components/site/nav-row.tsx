@@ -138,12 +138,17 @@ const countText = (count: number, claim: boolean): string => {
 	return count > 99 ? "99+" : String(count);
 };
 
-/** The same for screen readers, after the row's name; "" without a counter. */
+/**
+ * The same for screen readers, after the row's name; "" without a counter. It
+ * says the number as it is drawn ("99+"), so the name holds the visible text.
+ */
 export const countWords = (count: number, claim = false): string => {
 	if (claim) {
 		return "something to claim";
 	}
-	return count > 0 ? `${count} new ${count === 1 ? "item" : "items"}` : "";
+	return count > 0
+		? `${countText(count, false)} new ${count === 1 ? "item" : "items"}`
+		: "";
 };
 
 export function RowIcon({
