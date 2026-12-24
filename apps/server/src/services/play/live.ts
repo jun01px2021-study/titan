@@ -103,15 +103,15 @@ export function raidPart(
 }
 
 /**
- * The goal while it runs: active and not past its end, with its reward as
- * the catalog item when there is one (#1113).
+ * The goal while it runs: active, or met and in Overtime (#1970), and not past
+ * its end, with its reward as the catalog item when there is one (#1113).
  */
 export function goalPart(
 	week: CommunityWeek | null,
 	now: Date,
 	rewardItem: PlayLiveRewardItem | null = null
 ): PlayLive["goal"] {
-	if (week?.status !== "active") {
+	if (!week || (week.status !== "active" && !week.overtime)) {
 		return null;
 	}
 	const ends = Date.parse(week.expiresAt);
@@ -222,7 +222,11 @@ export function playLive(now = new Date()): Promise<PlayLive> {
 export function mePart(
 	feed: Pick<PlayLive, "goal" | "legend">,
 	legends: LegendsMe | null,
-	goal: { points: number; rank: number | null } | null
+	goal: {
+		overtimePoints?: number;
+		points: number;
+		rank: number | null;
+	} | null
 ): PlayLiveMe {
 	const slot = feed.legend?.slot;
 	const mine =
@@ -237,6 +241,9 @@ export function mePart(
 			)
 		: null;
 	return {
+		...(feed.goal?.overtime
+			? { goalOvertimePoints: goal?.overtimePoints ?? 0 }
+			: {}),
 		goalPoints: feed.goal ? Math.max(0, goal?.points ?? 0) : 0,
 		goalRank,
 		...(goalReward ? { goalReward } : {}),

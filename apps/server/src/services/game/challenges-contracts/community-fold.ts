@@ -22,6 +22,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { completeCommunityChallenge } from "../../challenges/community";
+import { syncOvertime } from "../../challenges/community-overtime";
+import { hasNewStage } from "../../challenges/community-overtime-view";
 import { logGameError } from "../core/log";
 
 type Id = mongoose.Types.ObjectId;
@@ -57,7 +59,7 @@ export async function foldCommunityWeek(
 			{ _id: id },
 			{ $inc: { progress: points } },
 			{
-				projection: { goal: 1, progress: 1, status: 1 },
+				projection: { goal: 1, overtime: 1, progress: 1, status: 1 },
 				returnDocument: "after",
 				session,
 			}
@@ -79,6 +81,14 @@ export async function foldCommunityWeek(
 			({ completed } = await completeCommunityChallenge());
 		} catch (error) {
 			logGameError("[game] community completion after fold failed", error);
+		}
+	}
+	// The points can go past the goal and a stage at once, so look again.
+	if (completed || (out.after && hasNewStage(out.after))) {
+		try {
+			await syncOvertime(id);
+		} catch (error) {
+			logGameError("[game] community Overtime after fold failed", error);
 		}
 	}
 	return { completed, folded: out.folded, points: out.points };

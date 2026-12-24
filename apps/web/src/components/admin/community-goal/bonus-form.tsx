@@ -61,7 +61,7 @@ export function typedBonus(
 	return strength && hours ? { hours, kind, strength } : undefined;
 }
 
-function LimitField({
+export function LimitField({
 	label,
 	limits,
 	onChange,

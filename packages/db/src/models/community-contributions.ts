@@ -12,6 +12,11 @@ const { ObjectId } = Schema.Types;
 const communityChallengeContributionSchema = new Schema(
 	{
 		...legacyField, // (no legacy PK)
+		/**
+		 * `points` when Overtime started (#1970): the points above it were earned
+		 * in Overtime. Null for a player who first helped after that.
+		 */
+		overtimeBase: { default: null, min: 0, type: Number },
 		/** Points contributed (legacy `points`, added by the game per participant). */
 		points: { default: 0, min: 0, type: Number },
 		/** Set when the week's completion reward was delivered to this participant. */

@@ -14,6 +14,9 @@
 // Legendary chest that came when the goal was met is not paid again. Weeks
 // from before this (no `rewardsByPlace`) are never touched.
 //
+// The last chests of Overtime (#1970, ./community-overtime.ts) are paid in the
+// same run, and the week is settled only once both are paid.
+//
 // Everything is times the multiplier stored on the week (#148), never the
 // setting: a week without one pays x1.
 import {
@@ -53,6 +56,7 @@ import { shareCommunityPlace } from "../social/moment-events-more";
 
 import { completeCommunityWeek } from "./community";
 import { type ChestItems, chestItems } from "./community-chests";
+import { closeOvertime } from "./community-overtime";
 import { accountsOf } from "./community-recipients";
 
 type Id = mongoose.Types.ObjectId;
@@ -80,6 +84,8 @@ interface RewardRow {
 }
 
 export interface CommunityPayoutResult {
+	/** Overtime rewards paid by this run (#1970); missing when there were none. */
+	overtimePaid?: number;
 	/** Players paid by this run. */
 	paid: number;
 	/** What the week came to: paid by place, its goal missed, or still waiting. */
@@ -361,6 +367,13 @@ async function settleWeek(
 		await fixPlaces(id, multiplier, now);
 	}
 	const { errors, paid } = await payRows(week, items, now, signal);
+	// A place that fails does not hold back Overtime, and the other way round.
+	let overtime = { done: false, paid: 0 };
+	try {
+		overtime = await closeOvertime(id, now, signal);
+	} catch (error) {
+		errors.push(error);
+	}
 	if (errors.length > 0) {
 		throw new AggregateError(
 			errors,
@@ -371,11 +384,16 @@ async function settleWeek(
 		status: "pending",
 		weekId: id,
 	});
-	if (left) {
-		return { paid, state: "waiting", week: number };
+	const result = {
+		...(overtime.paid > 0 ? { overtimePaid: overtime.paid } : {}),
+		paid,
+		week: number,
+	};
+	if (left || !overtime.done) {
+		return { ...result, state: "waiting" };
 	}
 	await settled(id, now);
-	return { paid, state: "paid", week: number };
+	return { ...result, state: "paid" };
 }
 
 /**

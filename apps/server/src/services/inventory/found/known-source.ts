@@ -26,6 +26,7 @@ const KIND_BY_REF: Readonly<Record<string, ItemSourceKind>> = {
 	AdventClaim: "advent",
 	ArtContest: "contest",
 	CommunityChallengeWeek: "community-challenge",
+	CommunityOvertimeReward: "community-overtime",
 	CommunityReward: "community-rank",
 	PlusChest: "titan-plus",
 	SeasonReward: "season",

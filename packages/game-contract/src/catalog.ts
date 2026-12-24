@@ -39,7 +39,7 @@ export const SNAPSHOT_SECTIONS = {
 	/** Active personal cheat codes of the player (store). */
 	cheats: { hotPaths: [], owner: "store", visibility: "private" },
 	community: {
-		hotPaths: ["community.contribution"],
+		hotPaths: ["community.contribution", "community.overtimePoints"],
 		owner: "challenges-contracts",
 		visibility: "public",
 	},

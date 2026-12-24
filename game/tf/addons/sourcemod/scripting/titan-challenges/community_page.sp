@@ -125,8 +125,11 @@ static void CommunityPage_AddLoaded(char[] text, int maxlen)
 {
 	bool loaded = StrEqual(g_sPageWeek, g_sCommunityWeek);
 	char line[96], name[64], points[16];
-	FormatEx(line, sizeof(line), "Reward: %s", loaded && g_iPageRewards > 0 ? g_sPageReward[0] : "Legendary chest");
-	CommunityPage_AddLine(text, maxlen, line);
+	if (!g_bOvertime) // the goal's own reward is paid by then
+	{
+		FormatEx(line, sizeof(line), "Reward: %s", loaded && g_iPageRewards > 0 ? g_sPageReward[0] : "Legendary chest");
+		CommunityPage_AddLine(text, maxlen, line);
+	}
 	for (int i = 1; loaded && i < g_iPageRewards; i++)
 	{
 		CommunityPage_AddLine(text, maxlen, g_sPageReward[i]);

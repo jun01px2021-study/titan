@@ -7,6 +7,8 @@
 //   into the week after commit (./community-fold.ts), which also runs the
 //   challenges package's `completeCommunityChallenge` when the goal is reached
 //   (it rewards every contributor once; the `pkg-challenges` job is the backstop).
+
+import { overtimeStageText } from "@hype/contracts/community-overtime";
 import { toldTask } from "@hype/contracts/law-bots";
 import {
 	CommunityChallengeContributionModel,
@@ -19,6 +21,10 @@ import {
 import type { CommunityServerSection } from "@hype/game-contract";
 
 import { weekName } from "../../challenges/community-goal";
+import {
+	overtimeView,
+	ownOvertimePoints,
+} from "../../challenges/community-overtime-view";
 import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
@@ -37,7 +43,15 @@ type Id = mongoose.Types.ObjectId;
 async function currentWeek(now: Date) {
 	return await CommunityChallengeWeekModel.findOne(
 		{ expiresAt: { $gte: now } },
-		{ challengeId: 1, expiresAt: 1, goal: 1, progress: 1, week: 1 }
+		{
+			challengeId: 1,
+			expiresAt: 1,
+			goal: 1,
+			overtime: 1,
+			progress: 1,
+			rewardMultiplier: 1,
+			week: 1,
+		}
 	)
 		.sort({ week: -1 })
 		.lean();
@@ -72,6 +86,7 @@ export async function loadCommunityServerSection(): Promise<CommunityServerSecti
 		module,
 		text: weekName(challenge, week.goal),
 	});
+	const overtime = overtimeView(week);
 	return {
 		week: {
 			expiresAt: unix(week.expiresAt),
@@ -81,6 +96,17 @@ export async function loadCommunityServerSection(): Promise<CommunityServerSecti
 			module,
 			name,
 			number: week.week,
+			...(week.overtime && overtime
+				? {
+						overtime: {
+							from: Math.floor(week.overtime.from),
+							stages: overtime.stages.map((stage) => ({
+								points: stage.points,
+								reward: overtimeStageText(stage),
+							})),
+						},
+					}
+				: {}),
 			progress: Math.floor(week.progress + pending),
 		},
 	};
@@ -93,10 +119,13 @@ export async function loadCommunitySection(ctx: SectionLoadCtx) {
 	}
 	const row = await CommunityChallengeContributionModel.findOne(
 		{ steamId: ctx.steamId, weekId: week._id },
-		{ points: 1 }
+		{ overtimeBase: 1, points: 1 }
 	).lean();
 	return {
 		contribution: Math.floor(row?.points ?? 0),
+		...(week.overtime
+			? { overtimePoints: row ? ownOvertimePoints(row) : 0 }
+			: {}),
 		weekId: String(week._id),
 	};
 }
@@ -116,7 +145,14 @@ export async function applyCommunityCounters(
 				? // biome-ignore lint/performance/noAwaitInLoops: one entry per week in practice
 					await CommunityChallengeWeekModel.findById(
 						weekId,
-						{ challengeId: 1, expiresAt: 1, goal: 1, progress: 1, status: 1 },
+						{
+							challengeId: 1,
+							expiresAt: 1,
+							goal: 1,
+							overtime: 1,
+							progress: 1,
+							status: 1,
+						},
 						{ session: ctx.session }
 					).lean()
 				: null;
@@ -158,7 +194,7 @@ export async function applyCommunityCounters(
 				{ steamId, weekId: week._id },
 				{ $inc: { points: delta }, $set: { userId: ctx.userId } },
 				{
-					projection: { points: 1 },
+					projection: { overtimeBase: 1, points: 1 },
 					returnDocument: "after",
 					session: ctx.session,
 					upsert: true,
@@ -169,6 +205,13 @@ export async function applyCommunityCounters(
 			"community.contribution",
 			Math.floor(contribution?.points ?? 0)
 		);
+		if (week.overtime && contribution) {
+			ctx.hot(
+				steamId,
+				"community.overtimePoints",
+				ownOvertimePoints(contribution)
+			);
+		}
 		const weekKey = String(week._id);
 		ctx.afterCommit(async () => {
 			await foldSoon(weekKey);

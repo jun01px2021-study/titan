@@ -121,6 +121,10 @@ describe("the community contract", () => {
 		});
 		const done = { ...week, status: "completed" as const };
 		expect(contractTarget(communityContract(done), targets)).toBeNull();
+		const overtime = { points: 0, stages: [], startedAt: "" };
+		expect(
+			contractTarget(communityContract({ ...done, overtime }), targets)
+		).toMatchObject({ kind: "rule" });
 	});
 
 	test("has no button when it counts anywhere", () => {

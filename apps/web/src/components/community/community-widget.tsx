@@ -27,6 +27,7 @@ import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
 import { GoalMeter } from "./goal-meter";
 import { percentOf, shownPercent } from "./logic";
+import { OvertimeBar } from "./overtime-bar";
 import { useNow } from "./use-now";
 
 /** The page that shows the community contract in full. */
@@ -115,7 +116,11 @@ function WeekBody({
 	week: Week;
 }) {
 	const now = useNow();
-	const percent = percentOf(week.progress, week.goal);
+	// In Overtime (#1970) the goal stays full: the rest fills the bar below.
+	const progress = week.overtime
+		? Math.min(week.progress, week.goal)
+		: week.progress;
+	const percent = percentOf(progress, week.goal);
 	const done = week.status === "completed";
 	const left = timeLeft(week.expiresAt, now);
 	const extra = communityMultiplierText(
@@ -136,7 +141,7 @@ function WeekBody({
 				</p>
 				<p className="truncate text-muted-foreground text-xs">
 					<b className="text-foreground">
-						<Num value={week.progress} />
+						<Num value={progress} />
 					</b>{" "}
 					/ <Num value={week.goal} />
 				</p>
@@ -154,14 +159,24 @@ function WeekBody({
 						Goal reached
 					</span>
 				) : null}
-				<span className="inline-flex items-center gap-1">
-					<ClockIcon aria-hidden="true" className="size-3.5" />
-					{left ? `Week ends in ${left}` : "Week over"}
-				</span>
+				{week.overtime ? null : (
+					<span className="inline-flex items-center gap-1">
+						<ClockIcon aria-hidden="true" className="size-3.5" />
+						{left ? `Week ends in ${left}` : "Week over"}
+					</span>
+				)}
 				{extra ? (
 					<span className="font-semibold text-brand-text">{extra}</span>
 				) : null}
 			</p>
+			{week.overtime ? (
+				<OvertimeBar
+					className="mb-3"
+					left={left}
+					overtime={week.overtime}
+					yours={data.you ? (data.you.overtimePoints ?? 0) : undefined}
+				/>
+			) : null}
 			<Part data={data} signedIn={signedIn} week={week} />
 		</div>
 	);

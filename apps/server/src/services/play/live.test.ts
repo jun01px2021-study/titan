@@ -175,6 +175,23 @@ describe("goalPart", () => {
 		).toBeNull();
 		expect(goalPart(null, NOW)).toBeNull();
 	});
+
+	test("a met goal stays while its week is in Overtime (#1970)", () => {
+		const overtime = {
+			points: 10,
+			stages: [],
+			startedAt: "2026-12-18T09:00:00.000Z",
+		};
+		const goal = goalPart(week({ overtime, status: "completed" }), NOW);
+		expect(goal?.overtime).toEqual(overtime);
+		expect(
+			mePart({ goal, legend: null }, null, {
+				overtimePoints: 4,
+				points: 77,
+				rank: 5,
+			})
+		).toMatchObject({ goalOvertimePoints: 4, goalPoints: 77 });
+	});
 });
 
 describe("mePart", () => {

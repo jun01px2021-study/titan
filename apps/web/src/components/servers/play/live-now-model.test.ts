@@ -84,6 +84,9 @@ describe("live now hide rules", () => {
 
 	test("a completed week or none hides the goal card", () => {
 		expect(liveNowCards(feed({ goal: goal("completed") })).goal).toBeNull();
+		const overtime = { points: 0, stages: [], startedAt: "" };
+		const met = { ...goal("completed"), overtime };
+		expect(liveNowCards(feed({ goal: met })).goal).toEqual(met);
 		expect(liveNowCards(feed({})).goal).toBeNull();
 	});
 

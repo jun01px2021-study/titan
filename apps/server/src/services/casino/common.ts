@@ -384,11 +384,17 @@ export const rconSafe = (text: string) => rconStrip(text).trim();
  * inserted sm_ga_chat / sm_ga_center rows into `rcon` per heartbeat node). Runs
  * inside the caller's transaction so a rolled-back win announces nothing.
  * `chat` may contain colour tags (callers pass user text through `rconSafe`).
- * Without `center` only the chat line is sent. `notOn` is a server to leave
+ * Without `center` only the chat line is sent. `command` is one more server
+ * command to run with it, such as a sound. `notOn` is a server to leave
  * out, one that said it in its own chat already.
  */
 export async function queueInGameBroadcast(
-	message: { chat: string; center?: string; notOn?: ObjectId | null },
+	message: {
+		center?: string;
+		chat: string;
+		command?: string;
+		notOn?: ObjectId | null;
+	},
 	session?: Session
 ): Promise<number> {
 	const { notOn } = message;
@@ -412,6 +418,16 @@ export async function queueInGameBroadcast(
 			? [
 					{
 						command: `sm_ga_center ${rconSafe(message.center)}`,
+						createdAt: now,
+						issuerJob: "website_job",
+						serverId: server._id,
+					},
+				]
+			: []),
+		...(message.command
+			? [
+					{
+						command: message.command,
 						createdAt: now,
 						issuerJob: "website_job",
 						serverId: server._id,

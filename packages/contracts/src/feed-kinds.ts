@@ -91,6 +91,10 @@ export const FEED_GROUPS = [
 				kind: "community_challenge_completed",
 				label: "Reached Community Goals",
 			},
+			{
+				kind: "community_challenge_overtime",
+				label: "Community Goals In Overtime",
+			},
 			{ kind: "giveaway", label: "Giveaways" },
 			{ kind: "mystery_box", label: "Bundles" },
 			{ kind: "secret_santa", label: "Secret Santa" },

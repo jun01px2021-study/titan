@@ -88,6 +88,7 @@ export const SAMPLE_COMMUNITY: CommunityOverview = {
 		epic: chest("Epic"),
 		legendary: chest("Legendary"),
 		rare: chest("Rare"),
+		uncommon: chest("Uncommon"),
 	},
 	current: {
 		challengeName: "Community goal",

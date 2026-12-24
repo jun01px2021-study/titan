@@ -40,6 +40,7 @@ void Community_Load()
 	TitanAPI_GetServerInt("community.week.progress", g_iCommunityProgress);
 	TitanAPI_GetServerInt("community.week.expiresAt", g_iCommunityExpires);
 	g_iCommunityAdded = 0;
+	Overtime_Load();
 
 	JSONObject filter = view_as<JSONObject>(TitanAPI_GetServerJSON("community.week.filter"));
 	if (filter != null)
@@ -72,6 +73,7 @@ void Community_OnPlayerUpdated(int client)
 	{
 		TitanAPI_GetInt(client, "community.contribution", g_iCommunityContribution[client]);
 	}
+	Overtime_OnPlayerUpdated(client);
 }
 
 bool Community_Active()
@@ -87,10 +89,16 @@ int Community_Total()
 
 int Community_Contribution(int client)
 {
-	return g_iCommunityContribution[client] + TitanAPI_GetPendingCounter(client, g_sCommunityKey);
+	return g_iCommunityContribution[client] + Community_Pending(client);
 }
 
-/** The Campaign page's one line: "Community goal 1,200/5,000" (#1269). */
+/** The player's points of this week the site has not answered yet. */
+int Community_Pending(int client)
+{
+	return TitanAPI_GetPendingCounter(client, g_sCommunityKey);
+}
+
+/** The Campaign page's one line: "Community goal 1,200/5,000" (#1269), in Overtime "✔ Community Overtime 23/275". */
 void Community_FormatLine(char[] out, int maxlen)
 {
 	if (!Community_Active())
@@ -99,6 +107,13 @@ void Community_FormatLine(char[] out, int maxlen)
 		return;
 	}
 	char total[16], goal[16];
+	if (g_bOvertime)
+	{
+		Objective_Number(Overtime_Total(), total, sizeof(total));
+		Objective_Number(Overtime_Target(), goal, sizeof(goal));
+		Format(out, maxlen, "✔ Community Overtime %s/%s", total, goal);
+		return;
+	}
 	Objective_Number(Community_Total(), total, sizeof(total));
 	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
 	Format(out, maxlen, "%sCommunity goal %s/%s", Community_Total() >= g_iCommunityGoal ? "✔ " : "", total, goal);
@@ -114,10 +129,15 @@ void Community_FormatAbout(int client, char[] out, int maxlen)
 	}
 	char name[192], total[16], goal[16], mine[16], left[32], extra[160];
 	Titan_WrapText(g_sCommunityName, name, sizeof(name), TITAN_MENU_WIDTH);
+	Objective_TimeToString(g_iCommunityExpires - TitanAPI_Now(), left, sizeof(left));
+	if (g_bOvertime)
+	{
+		Overtime_FormatAbout(client, name, left, out, maxlen);
+		return;
+	}
 	Objective_Number(Community_Total(), total, sizeof(total));
 	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
 	Objective_Number(Community_Contribution(client), mine, sizeof(mine));
-	Objective_TimeToString(g_iCommunityExpires - TitanAPI_Now(), left, sizeof(left));
 	FormatEx(extra, sizeof(extra), "\nEveryone: %s/%s\nYou: +%s\nEnds in %s", total, goal, mine, left);
 	strcopy(out, maxlen, name);
 	StrCat(out, maxlen, extra);
@@ -143,16 +163,17 @@ bool Community_OnLaw(int client, const char[] code, int amount, int client2, int
 	}
 	TitanAPI_AddCounter(client, g_sCommunityKey, amount);
 	g_iCommunityAdded += amount;
-	int reached = Community_Total();
-	if (!Progress_HintDue(client, "#community", reached - amount, reached, g_iCommunityGoal))
+	int reached = g_bOvertime ? Overtime_Total() : Community_Total();
+	int target = g_bOvertime ? Overtime_Target() : g_iCommunityGoal;
+	if (!Progress_HintDue(client, "#community", reached - amount, reached, target))
 	{
 		return true;
 	}
 	char points[16], total[16], goal[16];
 	Objective_Number(amount, points, sizeof(points));
-	Objective_Number(Community_Total(), total, sizeof(total));
-	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
-	Titan_ContractLine(hint, hintLen, "Community goal", g_sCommunityName, points, total, goal);
+	Objective_Number(reached, total, sizeof(total));
+	Objective_Number(target, goal, sizeof(goal));
+	Titan_ContractLine(hint, hintLen, g_bOvertime ? "Community Overtime" : "Community goal", g_sCommunityName, points, total, goal);
 	return true;
 }
 

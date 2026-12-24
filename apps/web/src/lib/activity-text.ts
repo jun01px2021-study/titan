@@ -85,6 +85,12 @@ const DESCRIBE: Record<string, Describe> = {
 			? `Community goal reached: ${str(p.name)}`
 			: "Community goal reached",
 	}),
+	"challenges.community.overtime": (p) => ({
+		href: "/contracts/community",
+		text: str(p.name)
+			? `Overtime for the community goal: ${str(p.name)}`
+			: "The community goal is in Overtime",
+	}),
 	"challenges.community.started": (p) => ({
 		href: "/contracts/community",
 		text: str(p.name)

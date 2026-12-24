@@ -8,6 +8,7 @@ import type {
 	RewardSpan,
 } from "./challenge-reward-limit";
 import type { CommunityWeekBonus } from "./community-bonus";
+import type { CommunityOvertime } from "./community-overtime";
 import type { CommunityReward } from "./community-rewards";
 import type { LawMapRule, TfClassName } from "./contracts-hub";
 import type { SeasonChestTier } from "./season-rewards";
@@ -110,6 +111,11 @@ export interface CommunityWeek {
 	expiresAt: string;
 	goal: number;
 	id: string;
+	/**
+	 * Overtime (#1970): the goal is met and the week still runs, so more points
+	 * fill the stages. Null before the goal; missing from older servers.
+	 */
+	overtime?: CommunityOvertime | null;
 	participants: number;
 	percent: number;
 	progress: number;
@@ -183,6 +189,8 @@ export interface CommunityOverview {
  * for an account staff left out of the seasons).
  */
 export interface CommunityPart {
+	/** The points of those earned in Overtime (#1970); only in Overtime. */
+	overtimePoints?: number;
 	points: number;
 	rank: number | null;
 }

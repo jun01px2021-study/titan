@@ -7242,6 +7242,7 @@
 												{"type":"null"}
 											]
 										},
+										"overtime": {"type":"object","properties":{"current":{"anyOf":[{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}},{"type":"null"}]},"next":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}}},"required":["current","next"],"additionalProperties":false},
 										"pool": {
 											"type": "array",
 											"items": {
@@ -7284,6 +7285,82 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/challenges/community/admin/overtime": {
+			"put": {
+				"operationId": "put_api_challenges_community_admin_overtime",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
+														"completed": {"type":"boolean"},
+														"endsAt": {"type":"string"},
+														"goal": {"type":"number"},
+														"name": {"type":"string"},
+														"numbers": {"anyOf":[{"type":"object","properties":{"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"limited":{"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},"pointsPerHelper":{"type":"number"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"playersSeen":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sharePercent":{"type":"number"},"shareSource":{"type":"string","enum":["default","measured","staff"]},"weeks":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],"additionalProperties":false},{"type":"null"}]},
+														"progress": {"type":"number"},
+														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
+														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["bonus","completed","endsAt","goal","name","numbers","progress","source","week"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"overtime": {"type":"object","properties":{"current":{"anyOf":[{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}},{"type":"null"}]},"next":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}}},"required":["current","next"],"additionalProperties":false},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
+													"enabled": {"type":"boolean"},
+													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"next": {
+														"type": "object",
+														"properties": {
+															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"numbers": {"anyOf":[{"type":"object","properties":{"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"limited":{"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},"pointsPerHelper":{"type":"number"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"playersSeen":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sharePercent":{"type":"number"},"shareSource":{"type":"string","enum":["default","measured","staff"]},"weeks":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],"additionalProperties":false},{"type":"null"}]},
+															"source": {"type":"string","enum":["fixed","formula","pool","staff","start"]}
+														},
+														"required": ["goal","numbers","source"],
+														"additionalProperties": false
+													},
+													"sharePercent": {"type":["number","null"]}
+												},
+												"required": ["bonus","enabled","fixedGoal","id","name","next","sharePercent"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["current","pool"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["challenges"],
+				"summary": "Set the Overtime stages of the next community contracts (audited)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"stages":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"]}}},"required":["reason","stages"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/challenges/community/admin/pool/{id}": {
 			"put": {
 				"operationId": "put_api_challenges_community_admin_pool_id",
@@ -7315,6 +7392,7 @@
 												{"type":"null"}
 											]
 										},
+										"overtime": {"type":"object","properties":{"current":{"anyOf":[{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}},{"type":"null"}]},"next":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}}},"required":["current","next"],"additionalProperties":false},
 										"pool": {
 											"type": "array",
 											"items": {
@@ -7390,6 +7468,7 @@
 												{"type":"null"}
 											]
 										},
+										"overtime": {"type":"object","properties":{"current":{"anyOf":[{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}},{"type":"null"}]},"next":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}}},"required":["current","next"],"additionalProperties":false},
 										"pool": {
 											"type": "array",
 											"items": {
@@ -7465,6 +7544,7 @@
 												{"type":"null"}
 											]
 										},
+										"overtime": {"type":"object","properties":{"current":{"anyOf":[{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}},{"type":"null"}]},"next":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":5},"share":{"type":"integer","minimum":1,"maximum":1000},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","share","tier"],"additionalProperties":false}}},"required":["current","next"],"additionalProperties":false},
 										"pool": {
 											"type": "array",
 											"items": {
@@ -26518,7 +26598,7 @@
 														"anyOf": [
 															{
 																"type": "object",
-																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
 																"required": ["kind"],
 																"additionalProperties": false
 															},
@@ -27737,7 +27817,7 @@
 														"anyOf": [
 															{
 																"type": "object",
-																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
 																"required": ["kind"],
 																"additionalProperties": false
 															},
@@ -27866,7 +27946,7 @@
 														"anyOf": [
 															{
 																"type": "object",
-																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
 																"required": ["kind"],
 																"additionalProperties": false
 															},
@@ -27999,7 +28079,7 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
 																	"required": ["kind"],
 																	"additionalProperties": false
 																},
@@ -28205,7 +28285,7 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
 																	"required": ["kind"],
 																	"additionalProperties": false
 																},
@@ -37805,6 +37885,7 @@
 														"expiresAt": {"type":"string"},
 														"goal": {"type":"number"},
 														"id": {"type":"string"},
+														"overtime": {"anyOf":[{"type":"object","properties":{"points":{"type":"number"},"stages":{"type":"array","items":{"type":"object","properties":{"chests":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"tier":{"type":"string","enum":["legendary","epic","rare","uncommon"]}},"required":["count","tier"],"additionalProperties":false}},"points":{"type":"number"},"share":{"type":"number"},"stage":{"type":"number"}},"required":["chests","points","share","stage"],"additionalProperties":false}},"startedAt":{"type":"string"}},"required":["points","stages","startedAt"],"additionalProperties":false},{"type":"null"}]},
 														"participants": {"type":"number"},
 														"percent": {"type":"number"},
 														"progress": {"type":"number"},
@@ -37890,7 +37971,7 @@
 		"/api/play/live/me": {
 			"get": {
 				"operationId": "get_api_play_live_me",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"goalPoints":{"type":"number"},"goalRank":{"type":["number","null"]},"goalReward":{"type":["string","null"]},"legendDamage":{"type":"number"},"legendRank":{"type":["number","null"]}},"required":["goalPoints","goalRank","legendDamage","legendRank"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"goalOvertimePoints":{"type":"number"},"goalPoints":{"type":"number"},"goalRank":{"type":["number","null"]},"goalReward":{"type":["string","null"]},"legendDamage":{"type":"number"},"legendRank":{"type":["number","null"]}},"required":["goalPoints","goalRank","legendDamage","legendRank"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["play"],
 				"summary": "Your part in what runs now: damage on the awake legend, points in the goal",
 				"security": [{"session":[]}],

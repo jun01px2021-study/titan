@@ -1,18 +1,25 @@
 // Staff side of the weekly community goal (#1284): the numbers behind it, a
-// number for this week only, a fixed goal or share for a contract, and the
-// bonus its goal unlocks (#335).
+// number for this week only, a fixed goal or share for a contract, the bonus
+// its goal unlocks (#335), and the stages of Overtime (#1970).
 import {
 	communityBonusHours,
 	communityBonusText,
 } from "@hype/contracts/community-bonus";
 import type {
 	CommunityGoalAdmin,
+	CommunityOvertimeInput,
 	CommunityPoolBonusInput,
 	CommunityPoolGoalInput,
 	CommunityWeekGoalInput,
 	PlannedCommunityGoal,
 } from "@hype/contracts/community-goals";
-import { CommunityChallengeModel, CommunityChallengeWeekModel } from "@hype/db";
+import type { CommunityOvertimeStage } from "@hype/contracts/community-overtime";
+import {
+	CONTRACTS_CONFIG_KEY,
+	CommunityChallengeModel,
+	CommunityChallengeWeekModel,
+	ContractsConfigModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
@@ -26,6 +33,10 @@ import {
 	planWeekGoal,
 	readGoalData,
 } from "./community-goal-data";
+import {
+	nextOvertimeStages,
+	overtimeStagesOf,
+} from "./community-overtime-view";
 import { ChallengeError } from "./errors";
 
 const WEEK_MS = 7 * 86_400_000;
@@ -40,8 +51,9 @@ const words = (value: number) => value.toLocaleString("en-US");
 export async function communityGoalAdmin(
 	now = new Date()
 ): Promise<CommunityGoalAdmin> {
-	const [week, contracts] = await Promise.all([
+	const [week, stages, contracts] = await Promise.all([
 		runningWeek(now),
+		nextOvertimeStages(),
 		CommunityChallengeModel.find({}, { ...GOAL_FIELDS, disabled: 1 })
 			.sort({ disabled: 1, name: 1 })
 			.lean(),
@@ -68,6 +80,12 @@ export async function communityGoalAdmin(
 					week: week.week,
 				}
 			: null,
+		overtime: {
+			current: week
+				? [...overtimeStagesOf(week.overtime?.stages ?? week.overtimeStages)]
+				: null,
+			next: [...stages],
+		},
 		pool: contracts.map((c) => {
 			const next = planGoal(c, data.get(String(c._id)) as GoalData);
 			return {
@@ -131,6 +149,32 @@ export async function setWeekGoal(
 		);
 	});
 	await completeCommunityWeek(week._id, now);
+	return await communityGoalAdmin(now);
+}
+
+/** "50%: 1 uncommon, 100%: 1 rare", for the staff log. */
+const stageWords = (stages: readonly CommunityOvertimeStage[]) =>
+	stages.map((s) => `${s.share}%: ${s.count} ${s.tier}`).join(", ");
+
+/** The stages of Overtime for every week that starts from now on (#1970). */
+export async function setOvertimeStages(
+	{ reason, stages }: CommunityOvertimeInput,
+	actor: StaffActor,
+	now = new Date()
+): Promise<CommunityGoalAdmin> {
+	const before = await nextOvertimeStages();
+	await withTransaction(async (session) => {
+		await ContractsConfigModel.updateOne(
+			{ key: CONTRACTS_CONFIG_KEY },
+			{ $set: { communityOvertimeStages: stages } },
+			{ session, upsert: true }
+		);
+		await logStaffAction(
+			actor,
+			`changed the Overtime stages of the next community goals from ${stageWords(before)} to ${stageWords(stages)}: ${reason}`,
+			{ session }
+		);
+	});
 	return await communityGoalAdmin(now);
 }
 

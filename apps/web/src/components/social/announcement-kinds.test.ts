@@ -29,6 +29,7 @@ const KINDS = [
 	"lottery_contribution",
 	"community_challenge_started",
 	"community_challenge_completed",
+	"community_challenge_overtime",
 	"season_top",
 	"guild_contract",
 	"guild_founded",

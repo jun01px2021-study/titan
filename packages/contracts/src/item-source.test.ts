@@ -51,6 +51,11 @@ describe("the wording of every kind", () => {
 		expect(sourceLine({ kind: "loot", server: "Dodgeball 1" })).toBe(
 			"Found while playing on Dodgeball 1"
 		);
+		const overtime = { kind: "community-overtime" as const, numbers: [3, 2] };
+		expect(sourceLine(overtime)).toBe(
+			"Reached Overtime stage 2 of the community contract of week 3"
+		);
+		expect(sourceGroup(overtime)).toBe("Community contract, Overtime stage 2");
 		// A contract is not about where it was handed in.
 		expect(sourceLine({ kind: "contract", server: "Dodgeball 1" })).toBe(
 			"Finished a contract"

@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 
 import { GoalMeter } from "@/components/community/goal-meter";
 import { percentOf } from "@/components/community/logic";
+import { OvertimeBar } from "@/components/community/overtime-bar";
 import { TopContributors } from "@/components/community/top-contributors";
 import type {
 	CommunityContributor,
@@ -34,6 +35,7 @@ import { CommunityBonusLine } from "./community-bonus-line";
 import { partText } from "./community-part";
 import type { RewardArt } from "./community-reward-tiles";
 import { CommunityTiers } from "./community-tiers";
+import { OvertimeStages } from "./overtime-stages";
 import { PastWeeks } from "./past-weeks";
 import { pastWeeks } from "./past-weeks-model";
 import type { CommunityOverview, CommunityPart } from "./types";
@@ -74,7 +76,7 @@ function topOf(week: Week): CommunityContributor[] {
 
 function WeekPill({ week }: { week: Week }) {
 	const now = useNow();
-	if (week.status === "completed") {
+	if (week.status === "completed" && !week.overtime) {
 		return (
 			<p className="cg-pill" suppressHydrationWarning>
 				<RelativeTime
@@ -90,6 +92,26 @@ function WeekPill({ week }: { week: Week }) {
 			<ClockIcon aria-hidden="true" className="size-4" />
 			{left ? `Resets in ${left}` : "Week over"}
 		</p>
+	);
+}
+
+/** The Overtime bar under the finished goal, with the time left (#1970). */
+function WeekOvertime({
+	overtime,
+	week,
+	you,
+}: {
+	overtime: NonNullable<Week["overtime"]>;
+	week: Week;
+	you: CommunityPart | null;
+}) {
+	return (
+		<OvertimeBar
+			className="mt-4"
+			left={timeLeft(week.expiresAt, useNow())}
+			overtime={overtime}
+			yours={you ? (you.overtimePoints ?? 0) : undefined}
+		/>
 	);
 }
 
@@ -213,6 +235,10 @@ function ThisWeek({
 	const byPlace = week.rewardsByPlace === true;
 	const multiplier = communityMultiplier(week.rewardMultiplier);
 	const extra = communityMultiplierText(multiplier);
+	// In Overtime the goal stays full: what is over it fills the bar below.
+	const progress = week.overtime
+		? Math.min(week.progress, week.goal)
+		: week.progress;
 	return (
 		<div className="cg-parts">
 			<section
@@ -246,7 +272,7 @@ function ThisWeek({
 					caption={
 						<p className="cg-total">
 							<b>
-								<Num value={week.progress} />
+								<Num value={progress} />
 							</b>
 							<span className="text-muted-foreground">
 								{" "}
@@ -257,8 +283,16 @@ function ThisWeek({
 					className="mt-6"
 					label={`${week.challengeName}: community progress`}
 					milestones={[chestMilestone(week, multiplier)]}
-					percent={percentOf(week.progress, week.goal)}
+					percent={percentOf(progress, week.goal)}
 				/>
+
+				{week.overtime ? (
+					<WeekOvertime
+						overtime={week.overtime}
+						week={week}
+						you={data.you ?? null}
+					/>
+				) : null}
 
 				<p className="mt-4 inline-flex items-center gap-2 font-semibold text-sm">
 					<UsersIcon
@@ -287,6 +321,10 @@ function ThisWeek({
 				/>
 				<TopContributors note="" top={topOf(week)} unit="points" />
 			</div>
+
+			{week.overtime ? (
+				<OvertimeStages art={art} overtime={week.overtime} />
+			) : null}
 
 			<CommunityTiers
 				art={art}

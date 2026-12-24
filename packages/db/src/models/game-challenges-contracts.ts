@@ -94,6 +94,8 @@ const contractsConfigSchema = new Schema(
 		/** Range of the weekly community reward multiplier (#148). */
 		communityMultiplierMax: { max: 3, min: 1, type: Number },
 		communityMultiplierMin: { max: 3, min: 1, type: Number },
+		/** Overtime stages of the next weeks (#1970). Absent: the usual ones. */
+		communityOvertimeStages: { default: undefined, type: Schema.Types.Mixed },
 		key: { default: CONTRACTS_CONFIG_KEY, type: String },
 		/** Contracts a player may run at once, and with Titan+ (#1858). */
 		places: { max: 8, min: 1, type: Number },

@@ -15,16 +15,17 @@ use crate::error::AppResult;
 use crate::state::AppState;
 
 mod campaign;
+mod goal;
 
 pub use campaign::LiveCampaign;
 use campaign::{campaign_of, CampaignWire};
+pub use goal::LiveGoal;
+use goal::{goal_of, GoalWire};
 
 /// The feed, relative to /api.
 const FEED: &str = "/play/live";
 /// The feed is a few KB (a legend with its orders, the goal's top ten).
 const MAX_BYTES: u64 = 1024 * 1024;
-/// How many top contributors' pictures the goal card shows.
-const TOP_CONTRIBUTORS: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,36 +62,6 @@ pub struct LiveRaid {
     pub multiplier: Option<f64>,
     /// Its servers that are up now.
     pub servers: u64,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LiveGoal {
-    pub name: String,
-    pub progress: f64,
-    pub goal: f64,
-    pub percent: f64,
-    pub participants: u64,
-    pub expires_at: Option<String>,
-    /// What everyone who helps gets once the goal is met.
-    pub reward: Option<String>,
-    /// That reward as the catalog item, for the item tile (#1113).
-    pub reward_item: Option<LiveRewardItem>,
-    /// What the better places get on top when the week ends (#1406).
-    pub reward_top: Option<String>,
-    /// The top contributors' Steam pictures (https only), at most three.
-    pub avatars: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LiveRewardItem {
-    pub name: String,
-    /// Its picture as an https URL (a site path is read on the site).
-    pub image: Option<String>,
-    /// Its quality ("Legendary"), for the tile's colour.
-    pub quality: Option<String>,
-    pub description: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -152,43 +123,6 @@ struct RaidWire {
     servers: Option<u64>,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-struct GoalWire {
-    challenge_name: Option<String>,
-    progress: Option<f64>,
-    goal: Option<f64>,
-    percent: Option<f64>,
-    participants: Option<u64>,
-    expires_at: Option<String>,
-    reward: Option<String>,
-    reward_item: Option<Value>,
-    reward_top: Option<String>,
-    status: Option<String>,
-    top_contributors: Vec<ContributorWire>,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct RewardItemWire {
-    name: Option<String>,
-    image: Option<String>,
-    quality: Option<String>,
-    description: Option<String>,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct ContributorWire {
-    user: Option<UserWire>,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct UserWire {
-    avatar: Option<String>,
-}
-
 fn filled(text: Option<String>) -> Option<String> {
     text.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty())
 }
@@ -204,16 +138,6 @@ fn site_url(url: Option<String>, origin: &str) -> Option<String> {
         return https(Some(format!("{}{url}", origin.trim_end_matches('/'))));
     }
     https(Some(url))
-}
-
-/// The goal's reward item; nameless or unreadable is none.
-fn reward_item_of(item: RewardItemWire, origin: &str) -> Option<LiveRewardItem> {
-    Some(LiveRewardItem {
-        name: filled(item.name)?,
-        image: site_url(item.image, origin),
-        quality: filled(item.quality),
-        description: filled(item.description),
-    })
 }
 
 /// One part of the feed in its wire shape; null or unreadable is none.
@@ -262,33 +186,6 @@ fn raid_of(raid: RaidWire) -> Option<LiveRaid> {
         ends_at: filled(raid.ends_at),
         multiplier: raid.multiplier.filter(|m| m.is_finite() && *m > 0.0),
         servers: raid.servers.unwrap_or(0),
-    })
-}
-
-/// The community goal while it runs; a finished or expired one is left out.
-fn goal_of(goal: GoalWire, origin: &str) -> Option<LiveGoal> {
-    if goal.status.as_deref() != Some("active") {
-        return None;
-    }
-    let total = goal.goal.unwrap_or(0.0).max(0.0);
-    let avatars = goal
-        .top_contributors
-        .into_iter()
-        .filter_map(|c| https(c.user?.avatar))
-        .take(TOP_CONTRIBUTORS)
-        .collect();
-    Some(LiveGoal {
-        name: filled(goal.challenge_name)?,
-        progress: goal.progress.unwrap_or(0.0).clamp(0.0, total),
-        goal: total,
-        percent: goal.percent.unwrap_or(0.0).clamp(0.0, 100.0),
-        participants: goal.participants.unwrap_or(0),
-        expires_at: filled(goal.expires_at),
-        reward: filled(goal.reward),
-        reward_item: part("reward item", goal.reward_item)
-            .and_then(|item| reward_item_of(item, origin)),
-        reward_top: filled(goal.reward_top),
-        avatars,
     })
 }
 
@@ -388,6 +285,7 @@ mod tests {
                 reward: Some("Legendary chest".into()),
                 reward_item: None,
                 reward_top: None,
+                overtime: None,
                 avatars: vec![
                     "https://avatars.steamstatic.com/a.jpg".into(),
                     "https://avatars.steamstatic.com/d.jpg".into(),
@@ -443,33 +341,6 @@ mod tests {
         assert_eq!(legend.class_name.as_deref(), Some("medic"));
         assert_eq!(live.next, None);
         assert_eq!(live.goal.and_then(|g| g.reward), None);
-    }
-
-    #[test]
-    fn reads_the_reward_item() {
-        let with_item = |item: &str| {
-            let json = format!(
-                r#"{{"goal":{{"challengeName":"X","status":"active","rewardItem":{item}}}}}"#
-            );
-            events(&json).goal.and_then(|g| g.reward_item)
-        };
-        assert_eq!(
-            with_item(
-                r#"{"name":"Legendary chest","image":"/art/items/chest.webp",
-                    "quality":"Legendary","description":" ","itemId":"i","type":"Crate"}"#
-            ),
-            Some(LiveRewardItem {
-                name: "Legendary chest".into(),
-                image: Some("https://titan.tf/art/items/chest.webp".into()),
-                quality: Some("Legendary".into()),
-                description: None,
-            })
-        );
-        let odd = with_item(r#"{"name":"Chest","image":"//evil.example/x.png"}"#);
-        assert_eq!(odd.and_then(|i| i.image), None);
-        assert_eq!(with_item(r#"{"image":"/x.png"}"#), None);
-        assert_eq!(with_item(r#""chest""#), None);
-        assert_eq!(with_item("null"), None);
     }
 
     #[test]

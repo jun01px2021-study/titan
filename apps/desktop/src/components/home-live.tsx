@@ -35,6 +35,7 @@ import { useTimeZone } from "../lib/time";
 import type { FavoriteServer, Server } from "../lib/types";
 import { useNow } from "../lib/use-now";
 import { CurrencyText } from "./currency-figure";
+import { LiveOvertime } from "./live-overtime";
 import { LiveReward } from "./live-reward";
 import { Picture } from "./picture";
 import "./home-live.css";
@@ -439,7 +440,8 @@ function GoalCard({
 				</span>
 				<b className="text-foreground">{shown}%</b>
 			</p>
-			{reward ? (
+			{goal.overtime ? <LiveOvertime overtime={goal.overtime} /> : null}
+			{reward && !goal.overtime ? (
 				<LiveReward className="mt-3" item={goal.rewardItem} name={reward} />
 			) : null}
 			{goal.rewardTop ? (

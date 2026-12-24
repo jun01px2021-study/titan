@@ -19,6 +19,7 @@ export const ITEM_SOURCE_KINDS = [
 	"challenge-set",
 	"chemistry",
 	"community-challenge",
+	"community-overtime",
 	"community-rank",
 	"contest",
 	"contract",
@@ -178,6 +179,17 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 			numbers?.[0]
 				? `Reached the community goal of week ${numbers[0]}`
 				: "Reached a community goal",
+	},
+	"community-overtime": {
+		group: ({ numbers }) =>
+			numbers?.[1]
+				? `Community contract, Overtime stage ${numbers[1]}`
+				: "Community contract, Overtime",
+		href: always("/contracts/community"),
+		line: ({ numbers }) =>
+			numbers?.[1]
+				? `Reached Overtime stage ${numbers[1]} of the community contract of week ${numbers[0]}`
+				: "Helped in Overtime of a community contract",
 	},
 	"community-rank": {
 		href: always("/contracts/community"),

@@ -9,6 +9,8 @@ import {
 	COMMUNITY_BONUS_LIMITS,
 	type CommunityBonus,
 } from "./community-bonus";
+import { COMMUNITY_OVERTIME_LIMITS } from "./community-overtime";
+import { SEASON_CHEST_TIERS } from "./season-rewards";
 
 /** The bonus a goal unlocks, within its limits (#335). */
 export const communityBonusSchema: z.ZodType<CommunityBonus> = z
@@ -26,6 +28,31 @@ export const communityBonusSchema: z.ZodType<CommunityBonus> = z
 			strength >= COMMUNITY_BONUS_LIMITS[kind].min &&
 			strength <= COMMUNITY_BONUS_LIMITS[kind].max,
 		{ message: "The bonus is outside its limits.", path: ["strength"] }
+	);
+
+/** The stages of Overtime, the first one first; every share is higher (#1970). */
+export const communityOvertimeStagesSchema = z
+	.array(
+		z.object({
+			count: z
+				.number()
+				.int()
+				.min(COMMUNITY_OVERTIME_LIMITS.count.min)
+				.max(COMMUNITY_OVERTIME_LIMITS.count.max),
+			share: z
+				.number()
+				.int()
+				.min(COMMUNITY_OVERTIME_LIMITS.share.min)
+				.max(COMMUNITY_OVERTIME_LIMITS.share.max),
+			tier: z.enum(SEASON_CHEST_TIERS),
+		})
+	)
+	.min(COMMUNITY_OVERTIME_LIMITS.stages.min)
+	.max(COMMUNITY_OVERTIME_LIMITS.stages.max)
+	.refine(
+		(stages) =>
+			stages.every((s, i) => i === 0 || s.share > (stages[i - 1]?.share ?? 0)),
+		{ message: "Every stage needs a higher share than the one before." }
 	);
 
 /** A game server holds the goal in 32 bits. */
@@ -92,6 +119,15 @@ export const communityGoalAdminSchema = z.object({
 			week: z.number().int(),
 		})
 		.nullable(),
+	/** The stages of Overtime (#1970); missing from an older server. */
+	overtime: z
+		.object({
+			/** The week that runs; null when none does. */
+			current: communityOvertimeStagesSchema.nullable(),
+			/** Every week that starts from now on. */
+			next: communityOvertimeStagesSchema,
+		})
+		.optional(),
 	pool: z.array(
 		z.object({
 			/** The boost its goal unlocks; null when staff set none (#335). */
@@ -117,6 +153,14 @@ export const communityWeekGoalInputSchema = staffReasonSchema.extend({
 });
 export type CommunityWeekGoalInput = z.infer<
 	typeof communityWeekGoalInputSchema
+>;
+
+/** PUT /api/challenges/community/admin/overtime: from the next week on. */
+export const communityOvertimeInputSchema = staffReasonSchema.extend({
+	stages: communityOvertimeStagesSchema,
+});
+export type CommunityOvertimeInput = z.infer<
+	typeof communityOvertimeInputSchema
 >;
 
 /** PUT /api/challenges/community/admin/pool/:id: null = by the formula. */

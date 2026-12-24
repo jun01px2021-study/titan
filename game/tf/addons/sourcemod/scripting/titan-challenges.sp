@@ -16,7 +16,7 @@
 // Modules (titan-challenges/*.sp): globals, objectives (contracts that ask for
 // several things, #248), cache (snapshot → contracts),
 // community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
-// (menu of the community goal), rewards (reward lines), reward_limit (rewards per day and week,
+// (menu of the community goal), community_overtime (its stages after the goal, #1970), rewards (reward lines), reward_limit (rewards per day and week,
 // #219), notices, cards (challenge cards players
 // make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, search
 // (!challenges <text>), panel (titan-hud lines).
@@ -60,6 +60,7 @@
 #include "titan-challenges/globals.sp"
 #include "titan-challenges/objectives.sp"
 #include "titan-challenges/cache.sp"
+#include "titan-challenges/community_overtime.sp"
 #include "titan-challenges/community.sp"
 #include "titan-challenges/community_page.sp"
 #include "titan-challenges/summary-pure.sp"
@@ -99,6 +100,7 @@ public void OnPluginStart()
 	Progress_Init();
 	Summary_Init();
 	Menus_Init();
+	Overtime_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bHud = LibraryExists("titan-hud");
@@ -156,6 +158,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Globals_OnMapStart();
+	Overtime_OnMapStart();
 	Summary_ResetMap();
 }
 

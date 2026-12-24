@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { CommunityWeek } from "./challenges";
 import type { RaidItem } from "./events";
 import { type Legend, legendSchema } from "./legends-hunt";
+import { SEASON_CHEST_TIERS } from "./season-rewards";
 
 export { PLAY_LIVE_ME_PATH, PLAY_LIVE_PATH } from "./play-live-paths";
 
@@ -80,6 +81,8 @@ export interface PlayLive {
 
 /** `GET /api/play/live/me`: the signed-in viewer's own part. */
 export interface PlayLiveMe {
+	/** The part of `goalPoints` earned in Overtime (#1970); only in Overtime. */
+	goalOvertimePoints?: number;
 	/** Points in this week's community goal (0 without any). */
 	goalPoints: number;
 	/** Place among the goal's contributors, null at 0 points. */
@@ -124,6 +127,23 @@ const playLiveGoalSchema = z.object({
 	expiresAt: z.string(),
 	goal: z.number(),
 	id: z.string(),
+	overtime: z
+		.object({
+			points: z.number(),
+			stages: z.array(
+				z.object({
+					chests: z.array(
+						z.object({ count: z.number(), tier: z.enum(SEASON_CHEST_TIERS) })
+					),
+					points: z.number(),
+					share: z.number(),
+					stage: z.number(),
+				})
+			),
+			startedAt: z.string(),
+		})
+		.nullable()
+		.optional(),
 	participants: z.number(),
 	percent: z.number(),
 	progress: z.number(),
@@ -168,6 +188,7 @@ export const playLiveSchema: z.ZodType<PlayLive> = z.object({
 
 /** `GET /api/play/live/me`. */
 export const playLiveMeSchema: z.ZodType<PlayLiveMe> = z.object({
+	goalOvertimePoints: z.number().optional(),
 	goalPoints: z.number(),
 	goalRank: z.number().nullable(),
 	goalReward: z.string().nullable().optional(),

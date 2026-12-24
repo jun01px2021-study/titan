@@ -15,7 +15,7 @@ import { isOnline } from "../server-status";
 
 /** What each card shows; null hides that card. */
 export interface LiveNowCards {
-	/** The community week, only while it is active. */
+	/** The community week, while it is active or in Overtime (#1970). */
 	goal: PlayLiveGoal | null;
 	/** The awake legend at the front of the hunt. */
 	legend: Legend | null;
@@ -25,12 +25,15 @@ export interface LiveNowCards {
 
 /**
  * The hide rules (the feed applies them too): no awake legend, no legend
- * card; no raid today, no raid card; no community week or one that is not
- * active, no goal card.
+ * card; no raid today, no raid card; no community week or one that is
+ * neither active nor in Overtime, no goal card.
  */
 export function liveNowCards(feed: PlayLive | null): LiveNowCards {
 	return {
-		goal: feed?.goal?.status === "active" ? feed.goal : null,
+		goal:
+			feed?.goal && (feed.goal.status === "active" || feed.goal.overtime)
+				? feed.goal
+				: null,
 		legend: feed?.legend?.status === "awake" ? feed.legend : null,
 		raid: feed?.raid ?? null,
 	};

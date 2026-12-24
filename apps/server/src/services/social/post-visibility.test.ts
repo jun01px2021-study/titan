@@ -184,6 +184,7 @@ describe("DISPLAY_FIELDS", () => {
 	test("a kind's first listed field puts its value in the headline", () => {
 		const samples: Partial<Record<PostKind, string>> = {
 			community_challenge_completed: "Tank Buster",
+			community_challenge_overtime: "Tank Buster",
 			community_challenge_started: "Tank Buster",
 			daily_raid: "Payload",
 			giveaway: "Free hats",
@@ -198,6 +199,7 @@ describe("DISPLAY_FIELDS", () => {
 		};
 		const text: Partial<Record<PostKind, string>> = {
 			community_challenge_completed: "name",
+			community_challenge_overtime: "name",
 			community_challenge_started: "name",
 			giveaway: "title",
 			marriage: "accepterName",

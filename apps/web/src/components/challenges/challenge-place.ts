@@ -58,13 +58,28 @@ export const challengeStep = (
 	steps.find((step) => contractTarget(stepContract(set, step), targets)) ??
 	null;
 
-/** The community contract of the week; no task once its goal is met. */
+/**
+ * The community contract of the week; no task once its goal is met, unless it
+ * goes on in Overtime (#1970): then there is always one more point to earn.
+ */
 export const communityContract = (
-	week: Pick<CommunityWeek, "goal" | "progress" | "rules" | "status">
-): Contract => ({
-	mode: "all",
-	tasks:
-		week.status === "active"
-			? [task(week.goal, week.progress, week.rules)]
-			: [],
-});
+	week: Pick<
+		CommunityWeek,
+		"goal" | "overtime" | "progress" | "rules" | "status"
+	>
+): Contract => {
+	if (week.overtime) {
+		// Points still count for the places after the last stage.
+		return {
+			mode: "all",
+			tasks: [task(week.overtime.points + 1, week.overtime.points, week.rules)],
+		};
+	}
+	return {
+		mode: "all",
+		tasks:
+			week.status === "active"
+				? [task(week.goal, week.progress, week.rules)]
+				: [],
+	};
+};

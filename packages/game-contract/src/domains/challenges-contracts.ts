@@ -24,6 +24,7 @@ import {
 } from "../registry";
 import { ChallengeObjectivesShape } from "./challenge-objectives";
 import { ChallengeRewardLimitShape } from "./challenge-reward-limit";
+import { CommunityServerSectionSchema } from "./challenges-contracts-community";
 
 /** Domain key. */
 export const challengesContractsDomain = "challenges-contracts" as const;
@@ -396,6 +397,8 @@ export const contractsSection = defineSection({
 
 export const CommunitySectionSchema = z.object({
 	contribution: z.number().int().min(0),
+	/** Their points of Overtime; only while the goal is in Overtime (#1970). */
+	overtimePoints: z.number().int().min(0).optional(),
 	weekId: z.string().nullable(),
 });
 
@@ -407,24 +410,6 @@ export const communitySection = defineSection({
 	schema: CommunitySectionSchema,
 	visibility: "public",
 });
-
-export const CommunityServerSectionSchema = z.object({
-	week: z
-		.object({
-			expiresAt: UnixSeconds,
-			filter: LawFilterSchema,
-			goal: z.number().int().min(1),
-			id: z.string(),
-			module: z.string(),
-			name: z.string(),
-			number: z.number().int(),
-			progress: z.number().int().min(0),
-		})
-		.nullable(),
-});
-export type CommunityServerSection = z.infer<
-	typeof CommunityServerSectionSchema
->;
 
 export const communityServerSection = defineServerSection({
 	description:

@@ -120,6 +120,16 @@ export function mapActivity(
 						: {}),
 				},
 			};
+		case "challenges.community.overtime":
+			return {
+				authored: false,
+				kind: "community_challenge_overtime",
+				payload: {
+					challengeId: refId,
+					name: str(p.name),
+					points: num(p.goal),
+				},
+			};
 		case "market.mysterybox":
 			return {
 				authored: true,
@@ -222,6 +232,7 @@ export const BRIDGED_ACTIVITY_TYPES = [
 	"plus.purchase",
 	"challenges.community.started",
 	"challenges.community.completed",
+	"challenges.community.overtime",
 	"market.mysterybox",
 	"casino.safe.spawned",
 	"casino.safe.unlocked",

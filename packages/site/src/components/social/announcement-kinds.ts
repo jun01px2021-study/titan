@@ -119,6 +119,12 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		"See the goal",
 		NAMED_WITH_LEAD
 	),
+	community_challenge_overtime: banner(
+		"challenge",
+		"Overtime",
+		"Join in",
+		NAMED_WITH_LEAD
+	),
 	community_challenge_started: banner(
 		"challenge",
 		"Community goal",

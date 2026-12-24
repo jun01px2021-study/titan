@@ -3409,13 +3409,18 @@ Hot paths: `challenges.items.*.progress`, `challenges.items.*.objectives.*.progr
 
 The player's contribution to the current weekly community challenge.
 
-Hot paths: `community.contribution`
+Hot paths: `community.contribution`, `community.overtimePoints`
 
 ```json
 {
   "type": "object",
   "properties": {
     "contribution": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "overtimePoints": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
@@ -6484,6 +6489,40 @@ The current weekly community challenge (name, goal, progress at load time, law m
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
+            },
+            "overtime": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "stages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "points": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "reward": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "points",
+                      "reward"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "from",
+                "stages"
+              ]
             },
             "progress": {
               "type": "integer",

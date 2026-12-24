@@ -91,6 +91,13 @@ export interface SystemPayloads {
 		points?: number;
 		progress?: number;
 	};
+	/** The goal is met and the week goes on in Overtime (#1970). */
+	community_challenge_overtime: {
+		challengeId?: string;
+		name?: string;
+		/** The goal that was met. */
+		points?: number;
+	};
 	community_challenge_started: {
 		/** The week pays by place when it ends (#1406). */
 		byPlace?: boolean;

@@ -30,6 +30,7 @@ import { formatDateTime, formatNumberFull } from "@/lib/format";
 import { PoolBonusForm } from "./bonus-form";
 import { GOAL_KEY, GOAL_PATH, PoolGoalForm, WeekGoalForm } from "./goal-forms";
 import { limitText, numbersText, SHARE_TEXT, SOURCE_TEXT } from "./goal-model";
+import { OvertimeStaff } from "./overtime-form";
 
 type Week = NonNullable<CommunityGoalAdmin["current"]>;
 
@@ -199,6 +200,9 @@ export function CommunityGoalStaff() {
 			{query.data ? (
 				<div className="space-y-8">
 					{query.data.current ? <ThisWeek week={query.data.current} /> : null}
+					{query.data.overtime ? (
+						<OvertimeStaff overtime={query.data.overtime} />
+					) : null}
 					<section className="space-y-3">
 						<h2 className="font-semibold text-lg">
 							Every contract, if its week began now

@@ -38,7 +38,8 @@ const goalLines = (week: CommunityWeek): ContractRewardLine[] =>
  * top places get on top is on the page it opens.
  */
 export function fromCommunityWeek(week: CommunityWeek): UnifiedContract {
-	const done = week.status === "completed";
+	// In Overtime (#1970) it still runs, for the next stage.
+	const done = week.status === "completed" && !week.overtime;
 	return contract({
 		action: { kind: "open", label: "Details" },
 		completedAt: done ? week.completedAt : null,

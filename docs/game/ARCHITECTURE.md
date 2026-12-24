@@ -1680,7 +1680,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 Hot paths (§7.2) that handlers may patch without a rev bump: `profile.score`, `profile.level`,
 `profile.levelProgress`, `wallet.*`, `stats.*`, `quests.items.<i>.progress`,
 `challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`,
-`community.contribution`, `social.weeklyHours`, `bounty.openCents`.
+`community.contribution`, `community.overtimePoints`, `social.weeklyHours`, `bounty.openCents`.
 
 Server sections (bootstrap):
 

@@ -248,6 +248,12 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		subtitle: `${r.s("name") ? `${challengeLine(r)}. ` : ""}Everyone who contributed has been rewarded.${r.p.byPlace === true ? " Places 1 to 100 get more when the week ends." : ""}${r.s("bonus") ? ` ${r.s("bonus")}` : ""}`,
 		title: "The community goal has been completed.",
 	}),
+	community_challenge_overtime: ({ s }) => ({
+		href: "/contracts/community",
+		icon: "fist",
+		subtitle: `${s("name") ? `${s("name")}. ` : ""}Every point until the week ends fills the next stage, with chests for everyone who helps.`,
+		title: "Overtime! The community goal goes on.",
+	}),
 	community_challenge_started: (r) => ({
 		href: "/contracts/community",
 		icon: "fist",

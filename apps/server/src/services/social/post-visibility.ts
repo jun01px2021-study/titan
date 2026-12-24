@@ -41,6 +41,7 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	coinflip_win: ["payload.coins", "payload.valueCents"],
 	collection_done: ["payload.things"],
 	community_challenge_completed: ["payload.challengeId", "payload.name"],
+	community_challenge_overtime: ["payload.challengeId", "payload.name"],
 	community_challenge_started: ["payload.challengeId", "payload.name"],
 	community_place: ["payload.rank"],
 	contract_done: ["payload.things"],

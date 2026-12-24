@@ -44,6 +44,7 @@ const SYSTEM_KINDS: PostKind[] = [
 	"lottery_contribution",
 	"community_challenge_started",
 	"community_challenge_completed",
+	"community_challenge_overtime",
 ];
 
 /** Text a card must never show: "0th", "$0", "#" without a number, a missing value, loose spaces. */

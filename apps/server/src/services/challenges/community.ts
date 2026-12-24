@@ -39,6 +39,13 @@ import { goalChestItems, grantGoalReward } from "./community-chests";
 import { weekName } from "./community-goal";
 import { GOAL_FIELDS, planWeekGoal } from "./community-goal-data";
 import { rollCommunityMultiplier } from "./community-multiplier";
+import { announceOvertime, openOvertime } from "./community-overtime-start";
+import {
+	nextOvertimeStages,
+	overtimeView,
+	ownOvertimePoints,
+	type StoredOvertime,
+} from "./community-overtime-view";
 import { chestRecipients } from "./community-recipients";
 import { announce } from "./discord";
 import { nextWednesday, percent } from "./rules";
@@ -72,7 +79,7 @@ async function toView(
 		| "startedAt"
 		| "status"
 		| "week"
-	>
+	> & { overtime?: StoredOvertime | null }
 ): Promise<CommunityWeekView> {
 	// Accounts staff left out of the seasons hold no place here either.
 	const ranked = withoutExcluded(await seasonExcludedIds());
@@ -109,6 +116,7 @@ async function toView(
 		expiresAt: week.expiresAt.toISOString(),
 		goal: week.goal,
 		id: String(week._id),
+		overtime: overtimeView(week),
 		participants,
 		percent: percent(week.progress, week.goal),
 		progress: week.progress,
@@ -144,24 +152,33 @@ export async function communityPartOf(
 	weekId: string,
 	steamId: string
 ): Promise<CommunityPart> {
-	const row = await CommunityChallengeContributionModel.findOne(
-		{ steamId, weekId },
-		{ points: 1, userId: 1 }
-	).lean();
+	const [row, inOvertime] = await Promise.all([
+		CommunityChallengeContributionModel.findOne(
+			{ steamId, weekId },
+			{ overtimeBase: 1, points: 1, userId: 1 }
+		).lean(),
+		CommunityChallengeWeekModel.exists({
+			_id: weekId,
+			overtime: { $ne: null },
+		}),
+	]);
 	const points = Math.max(0, Math.floor(row?.points ?? 0));
+	const overtime = inOvertime
+		? { overtimePoints: row ? ownOvertimePoints(row) : 0 }
+		: {};
 	if (points <= 0) {
-		return { points: 0, rank: null };
+		return { ...overtime, points: 0, rank: null };
 	}
 	const excluded = await seasonExcludedIds();
 	if (excluded.some((id) => String(id) === String(row?.userId))) {
-		return { points, rank: null };
+		return { ...overtime, points, rank: null };
 	}
 	const ahead = await CommunityChallengeContributionModel.countDocuments({
 		...withoutExcluded(excluded),
 		points: { $gt: row?.points ?? 0 },
 		weekId,
 	});
-	return { points, rank: ahead + 1 };
+	return { ...overtime, points, rank: ahead + 1 };
 }
 
 export async function communityWeekByNumber(weekNumber: number) {
@@ -224,6 +241,7 @@ export async function refreshCommunityChallenge(
 	const name = weekName(picked, goal);
 	const bonus = bonusOf(picked.bonus);
 	const rewardMultiplier = rollCommunityMultiplier(await contractsConfig());
+	const overtimeStages = await nextOvertimeStages();
 	let weekId: Id;
 	try {
 		weekId = await withTransaction(async (session) => {
@@ -236,6 +254,7 @@ export async function refreshCommunityChallenge(
 						goal,
 						goalNumbers: numbers,
 						goalSource: source,
+						overtimeStages,
 						progress: 0,
 						rewardMultiplier,
 						rewardsByPlace: true,
@@ -296,7 +315,8 @@ export type CompleteResult =
  * claimed with a conditional update so running twice rewards nobody twice.
  * The bonus staff set for it starts with the same claim (./community-bonus.ts).
  * What the better places get on top is paid when the week ends
- * (./community-payout.ts).
+ * (./community-payout.ts). A week that still runs goes into Overtime with the
+ * same claim (#1970, ./community-overtime.ts).
  */
 export async function completeCommunityChallenge(
 	now = new Date()
@@ -307,17 +327,22 @@ export async function completeCommunityChallenge(
 		})
 			.sort({ week: -1 })
 			.lean(),
+		"goal",
 		now
 	);
 }
 
-/** The same for one week, also after its end: late points can meet the goal. */
+/**
+ * The same for one week, also after its end: late points can meet the goal.
+ * While it runs this is a goal staff lowered, so Overtime counts from now.
+ */
 export async function completeCommunityWeek(
 	weekId: Id,
 	now = new Date()
 ): Promise<CompleteResult> {
 	return await completeWeek(
 		await CommunityChallengeWeekModel.findById(weekId).lean(),
+		"now",
 		now
 	);
 }
@@ -334,6 +359,7 @@ async function completeWeek(
 		| "status"
 		| "week"
 	> | null,
+	countFrom: "goal" | "now",
 	now: Date
 ): Promise<CompleteResult> {
 	if (!current) {
@@ -408,7 +434,17 @@ async function completeWeek(
 			],
 			{ session }
 		);
-		return { bonus, rewarded: list.length };
+		const overtime = await openOvertime(
+			claimed,
+			{ countFrom, name },
+			now,
+			session
+		);
+		return {
+			bonus,
+			overtime: overtime ? claimed : null,
+			rewarded: list.length,
+		};
 	});
 	if (result === null) {
 		return { completed: false, reason: "already" };
@@ -418,6 +454,9 @@ async function completeWeek(
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
 		title: `Community goal complete: week ${current.week}`,
 	});
+	if (result.overtime) {
+		announceOvertime(result.overtime, name);
+	}
 	return {
 		completed: true,
 		rewarded: result.rewarded,

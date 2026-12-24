@@ -5,8 +5,10 @@
 //   PUT  /week      { goal, reason }                      this week only
 //   PUT  /pool/:id  { fixedGoal, sharePercent, reason }   from its next week on
 //   PUT  /pool/:id/bonus  { bonus, reason }   the boost its goal unlocks (#335)
+//   PUT  /overtime  { stages, reason }   the stages of Overtime, from the next week on (#1970)
 import {
 	communityGoalAdminSchema,
+	communityOvertimeInputSchema,
 	communityPoolBonusInputSchema,
 	communityPoolGoalInputSchema,
 	communityWeekGoalInputSchema,
@@ -26,6 +28,7 @@ import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import {
 	communityGoalAdmin,
+	setOvertimeStages,
 	setPoolBonus,
 	setPoolGoal,
 	setWeekGoal,
@@ -62,6 +65,20 @@ export const communityAdminRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", communityWeekGoalInputSchema),
 		async (c) => c.json(await setWeekGoal(c.req.valid("json"), staffActorOf(c)))
+	)
+	.put(
+		"/overtime",
+		describe({
+			response: communityGoalAdminSchema,
+			summary:
+				"Set the Overtime stages of the next community contracts (audited)",
+			tags: TAGS,
+		}),
+		actionLimit,
+		idempotent(),
+		validate("json", communityOvertimeInputSchema),
+		async (c) =>
+			c.json(await setOvertimeStages(c.req.valid("json"), staffActorOf(c)))
 	)
 	.put(
 		"/pool/:id",

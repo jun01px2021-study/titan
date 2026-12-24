@@ -4,6 +4,8 @@
 // running, so its card hides; the row hides when all three are null. Pure, so
 // the cards and the tests share the rules, which follow the site's
 // (apps/web/src/components/servers/play/live-now-model.ts).
+import type { CommunityOvertime } from "@hype/contracts/community-overtime";
+
 import { formatNumber } from "./format";
 import { bestServer } from "./home";
 import { formatDateTime, timeLeft } from "./time";
@@ -46,6 +48,8 @@ export interface LiveGoal {
 	expiresAt: string | null;
 	goal: number;
 	name: string;
+	/** The stages after the goal, while the week is in Overtime (#1970). */
+	overtime?: CommunityOvertime | null;
 	participants: number;
 	percent: number;
 	progress: number;

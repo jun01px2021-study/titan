@@ -8,6 +8,7 @@ import {
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
 import { planRunningWeek } from "../services/challenges/community-goal-admin";
+import { runOvertime } from "../services/challenges/community-overtime";
 import { settleCommunityWeeks } from "../services/challenges/community-payout";
 import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
@@ -50,7 +51,8 @@ export const communityChallengeRefresh = defineJob({
 /**
  * communitychallenge_complete.php: rewards every participant with a
  * Legendary chest once the current week reaches its goal (once per week).
- * Contributions complete the week inline; this is the backstop sweep.
+ * Contributions complete the week inline; this is the backstop sweep. The same
+ * for Overtime and its stages (#1970).
  */
 const communityChallengeComplete = defineJob({
 	name: "community-challenge-complete",
@@ -59,7 +61,11 @@ const communityChallengeComplete = defineJob({
 		if (result.completed) {
 			ctx.log("completed", result);
 		}
-		return result;
+		const overtime = await runOvertime({ signal: ctx.signal });
+		if (overtime.started || overtime.paid > 0 || overtime.reached > 0) {
+			ctx.log("overtime", { ...overtime });
+		}
+		return { ...result, overtime };
 	},
 	schedule: "*/10 * * * *",
 });

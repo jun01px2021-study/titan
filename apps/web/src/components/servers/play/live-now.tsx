@@ -20,6 +20,7 @@ import { SwordsIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import { OvertimeBar } from "@/components/community/overtime-bar";
 import { Num } from "@/components/core/num";
 import { WidgetThumb } from "@/components/home-widgets/widget-card";
 import { LegendHealthBar } from "@/components/legends/legend-health-bar";
@@ -320,7 +321,7 @@ function GoalCard({
 	// The viewer's place and what it earns, or what the top places get.
 	const place =
 		mine?.goalRank && mine.goalReward
-			? `You are #${fullNumber(mine.goalRank)}. If the goal is met, that place earns ${mine.goalReward}.`
+			? `You are #${fullNumber(mine.goalRank)}. ${week.overtime ? "When the week ends" : "If the goal is met"}, that place earns ${mine.goalReward}.`
 			: week.rewardTop;
 	return (
 		<article
@@ -349,10 +350,25 @@ function GoalCard({
 			</div>
 			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
 				<span className="truncate">
-					<Num value={week.progress} /> of <Num value={week.goal} />
+					<Num
+						value={
+							week.overtime ? Math.min(week.progress, week.goal) : week.progress
+						}
+					/>{" "}
+					of <Num value={week.goal} />
 				</span>
 				<b className="text-foreground">{shown}%</b>
 			</p>
+			{week.overtime ? (
+				<OvertimeBar
+					className="mt-3"
+					left={
+						now === null ? null : timeLeft(Date.parse(week.expiresAt) - now)
+					}
+					overtime={week.overtime}
+					yours={mine ? (mine.goalOvertimePoints ?? 0) : undefined}
+				/>
+			) : null}
 			<LiveReward
 				className="mt-3"
 				item={week.rewardItem}

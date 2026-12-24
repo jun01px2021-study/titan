@@ -44,6 +44,7 @@ export const POST_KINDS = [
 	"lottery_contribution", // 15 'itemCount,valueSGD'
 	"community_challenge_started", // 16 message = challenge_community_inventory.id
 	"community_challenge_completed", // 17 same
+	"community_challenge_overtime", // (new, #1970) the goal is met, the week goes on: `payload` name, points
 	"news", // (new) a news bot's post: `botId` set, no author, item in `payload` (./news.ts)
 	"guild_founded", // (new) a player founded a guild: refId = the guild, name and tag in `payload`
 	"season_top", // (new) a season was paid: refId = the season number, its top 3 in `payload`

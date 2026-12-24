@@ -3,7 +3,13 @@
 // from outside: the mock makes no requests to titan.tf or Steam, so the
 // legend shows its bundled class picture and the goal no faces. The
 // `live-none` scenario is a quiet day with nothing running, so the row hides;
-// `live-campaign` adds a limited campaign that opens in six days (#1684).
+// `live-campaign` adds a limited campaign that opens in six days (#1684),
+// `live-overtime` has the goal met and its week in Overtime (#1970).
+import {
+	COMMUNITY_OVERTIME_STAGES,
+	communityOvertimeTargets,
+} from "@hype/contracts/community-overtime";
+
 import type { LiveEvents } from "./live-events";
 
 const HOUR = 3_600_000;
@@ -53,10 +59,31 @@ export const noLiveEvents: LiveEvents = {
 	raid: null,
 };
 
+/** A goal met early: its week goes on in Overtime. */
+const overtimeGoal: LiveEvents["goal"] = {
+	avatars: [],
+	expiresAt: inHours(86.1),
+	goal: 550,
+	name: "Win Waves",
+	overtime: {
+		points: 310,
+		stages: communityOvertimeTargets(550, COMMUNITY_OVERTIME_STAGES),
+		startedAt: inHours(-20),
+	},
+	participants: 57,
+	percent: 100,
+	progress: 550,
+	reward: "Legendary chest",
+	rewardTop: null,
+};
+
 /** What `live_events` answers in this mock scenario. */
 export function mockLive(scenarios: ReadonlySet<string>): LiveEvents {
 	if (scenarios.has("live-none")) {
 		return noLiveEvents;
+	}
+	if (scenarios.has("live-overtime")) {
+		return { ...mockLiveEvents, goal: overtimeGoal };
 	}
 	if (!scenarios.has("live-campaign")) {
 		return mockLiveEvents;
