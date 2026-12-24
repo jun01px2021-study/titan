@@ -112,6 +112,13 @@ describe("itemPreviewKind", () => {
 		expect(itemPreviewKind(trail)).toBe("trail");
 		expect(itemPreviewKind(emote)).toBe("emote");
 		expect(
+			spritePicture({
+				...emote,
+				function: "buffering",
+				image: "/art/items/emotes/buffering.webp",
+			})
+		).toBe(true);
+		expect(
 			spritePicture({ ...emote, image: "images/items/emotes/1864.gif" })
 		).toBe(false);
 		expect(

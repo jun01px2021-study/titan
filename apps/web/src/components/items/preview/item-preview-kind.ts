@@ -79,15 +79,15 @@ const FILE_NAME = /([^/\\]+?)(?:\.[a-z0-9]+)?$/i;
 const fileName = (path: string): string =>
 	(FILE_NAME.exec(path.trim())?.[1] ?? "").toLowerCase();
 
-/** Where the legacy store kept each sprite's base texture as a picture. */
-const SPRITE_PICTURES: Readonly<Record<string, string>> = {
-	Emote: "images/items/emotes/",
-	Trail: "images/items/trails/",
+/** Where each sprite's base texture is as a picture: the legacy store's folder, and our own art's. */
+const SPRITE_PICTURES: Readonly<Record<string, readonly string[]>> = {
+	Emote: ["images/items/emotes/", "art/items/emotes/"],
+	Trail: ["images/items/trails/"],
 };
 
 /**
  * The picture is the sprite the game draws only when it is the sprite's
- * base texture: in the legacy sprite folder and with the material's name
+ * base texture: in a sprite picture folder and with the material's name
  * (Trail: materials/.../trail/icloud.vmt and images/items/trails/icloud.png;
  * Emote: 1857 and images/items/emotes/1857.png). Any other picture is art,
  * not the sprite, and gets no preview.
@@ -96,10 +96,10 @@ export function spritePicture(item: PreviewSubject): boolean {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
 	const image = (item.image ?? "").trim();
-	const folder = Object.hasOwn(SPRITE_PICTURES, type)
+	const folders = Object.hasOwn(SPRITE_PICTURES, type)
 		? SPRITE_PICTURES[type]
 		: undefined;
-	if (!(folder && fn && image.includes(folder))) {
+	if (!(fn && folders?.some((folder) => image.includes(folder)))) {
 		return false;
 	}
 	if (type === "Trail" && !fn.toLowerCase().endsWith(".vmt")) {
