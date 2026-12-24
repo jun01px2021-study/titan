@@ -3,6 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon, RefreshCwIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { CopyButton } from "@/components/core/copy-button";
 import {
@@ -42,11 +43,18 @@ import {
 
 import { AgeCard } from "./age-card";
 import { BirthdayCard } from "./birthday-card";
-import { EmailCard } from "./email-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
-import { NewsCard } from "./news-card";
 import { NotificationsCard } from "./notifications-card";
+
+// These two show nothing until their own data is here, so their code comes
+// after the page too (#966).
+const EmailCard = dynamic(() =>
+	import("./email-card").then((module) => module.EmailCard)
+);
+const NewsCard = dynamic(() =>
+	import("./news-card").then((module) => module.NewsCard)
+);
 
 export function GeneralSettings() {
 	const { data, error, isPending, refetch } = useSettings();
