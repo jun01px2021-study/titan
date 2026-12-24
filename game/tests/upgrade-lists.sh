@@ -116,7 +116,9 @@ if [[ $WHAT == maps ]]; then
 	done
 elif [[ $WHAT == extended ]]; then
 	ON="upgrade lists: extended upgrades on $WHICH: 63 of TF2's and [0-9]+ more"
-	wait_for 300 "upgrade lists: .* on $WHICH[:,]" 1 || die "titan-mvm did not say which list it uses"
+	KEEPS="upgrade lists: $WHICH keeps its own list: mission ${WHICH}_ownlist"
+	# the map starts with any of its missions, also with the one that has its own list
+	wait_for 300 "upgrade lists: .* on $WHICH[:,]|$KEEPS" 1 || die "titan-mvm did not say which list it uses"
 	sleep 5; send "tf_mvm_popfile ${WHICH}_advanced"; sleep 15
 	check "TF2's own upgrades and more on this map" "$ON"
 	check "the nine files are in the download list" "upgrade lists: 9 files of scripts/titan_upgrades in the download list"
@@ -136,14 +138,17 @@ elif [[ $WHAT == extended ]]; then
 	never "the combined list stays in place" "TF2 had another list|TF2 lost the combined list"
 
 	say "a mission with its own list"
+	kept=$(smlog | grep -cE "$KEEPS" || true)
 	send "tf_mvm_popfile ${WHICH}_ownlist"
-	wait_for 60 "upgrade lists: $WHICH keeps its own list: mission ${WHICH}_ownlist" 1 || true
-	check "it keeps that list" "upgrade lists: $WHICH keeps its own list: mission ${WHICH}_ownlist"
+	if wait_for 60 "$KEEPS" $((kept + 1)); then echo "ok: it keeps that list" | tee -a "$OUT/checks.txt"; else
+		echo "FAIL: it keeps that list" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); fi
+	on=$(smlog | grep -cE "$ON" || true)
 	send "tf_mvm_popfile ${WHICH}_advanced"
-	wait_for 60 "$ON" 2 || { echo "FAIL: the extended ones do not come back after it" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); }
+	wait_for 60 "$ON" $((on + 1)) || { echo "FAIL: the extended ones do not come back after it" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); }
 
 	say "the off switch"
 	sed -i 's/^titan_mvm_extended_upgrades 1/titan_mvm_extended_upgrades 0/' $TF/cfg/server.cfg
+	rm -f $TF/scripts/population/${WHICH}_ownlist.pop # or the map can start with it again
 	send "titan_mvm_extended_upgrades 0"; send "changelevel $WHICH"
 	wait_for 240 "upgrade lists: TF2's own list on $WHICH: titan_mvm_extended_upgrades is 0" 1 || die "the switch does not turn it off"
 	check "off: TF2's own list, and the log says why" "upgrade lists: TF2's own list on $WHICH: titan_mvm_extended_upgrades is 0"
