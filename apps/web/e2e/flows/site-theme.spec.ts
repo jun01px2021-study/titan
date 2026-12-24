@@ -81,10 +81,11 @@ const menuAtRest = (item: Locator) =>
 		.poll(() =>
 			item.evaluate((element) => {
 				const menu = element.closest("[role=menu]");
+				// Its scroll fade follows the scroll and so never ends.
 				return (
 					menu !== null &&
 					!menu.hasAttribute("data-starting-style") &&
-					menu.getAnimations().every((a) => a.playState === "finished")
+					!menu.getAnimations().some((a) => a instanceof CSSTransition)
 				);
 			})
 		)
