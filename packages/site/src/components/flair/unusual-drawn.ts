@@ -13,12 +13,16 @@ import {
 import { unusualCanvas } from "./unusual-canvas";
 
 const { left, size, top } = AVATAR_IN_BOX;
-/** .flair-unusual of flair-avatar.css, in the units of the drawings. */
+/** The drawings are made for a large box and reach past the one of an avatar,
+ * whose edges fade: they are drawn this many times smaller, round the crown. */
+const ROOM = 1.3;
+/** .flair-unusual of flair-avatar.css (140% by 80% of the avatar, the top of
+ * the avatar 37% of its size down), in the units of the drawings. */
 const CROP = {
-	height: size * 0.8,
-	left: left - size * 0.2,
-	top: top + size * (1 - 0.57 - 0.8),
-	width: size * 1.4,
+	height: size * 0.8 * ROOM,
+	left: left + size * (0.5 - 0.7 * ROOM),
+	top: top - size * 0.37 * ROOM,
+	width: size * 1.4 * ROOM,
 };
 
 /** The second of the still, when the effect shows best. It plays on from there. */
@@ -29,7 +33,7 @@ const START: Record<DrawnEffect, number> = {
 	"circling-sandvich": 1,
 	"contested-points": 1,
 	"falling-paperwork": 1.5,
-	"foul-balls": 1,
+	"foul-balls": 1.64,
 	"ghost-conga": 1,
 	"hats-on-hats": 0.2,
 	"open-jar": 1.2,
