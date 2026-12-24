@@ -37,11 +37,12 @@ export async function changePage(route, pages) {
 		await route.abort().catch(() => undefined);
 		return;
 	}
-	const html = await response.text();
-	await route.fulfill({
-		body: pages.reduce((text, change) => change(text), html),
-		response,
-	});
+	let body = await response.text();
+	for (const change of pages) {
+		// biome-ignore lint/performance/noAwaitInLoops: each change works on the page the one before it left
+		body = await change(body);
+	}
+	await route.fulfill({ body, response });
 }
 
 /** The JSON a write sent; null for a file. */

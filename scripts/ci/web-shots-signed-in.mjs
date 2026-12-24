@@ -1,0 +1,42 @@
+// A page of the live site that the server gates, for the Web shots workflow.
+// The server sends a visitor the "Sign in required" card instead of the part a
+// player sees. That part is in the page's own scripts all the same, so the
+// test browser can show it: with test data only, nobody is signed in.
+
+const SITE = "https://titan.tf";
+const SCRIPT = /\/_next\/static\/chunks\/[\w.~-]+\.js/g;
+/** The page's line that names the sign-in card: its module and its scripts. */
+const CARD = /I\[\d+,(\[[^\]]*\]),\\"SignInRequired\\"\]/;
+/** Where a module starts in a script: `559385,a=>{`. */
+const MODULE = /(\d+),\(?\w+(?:,\w+)*\)?=>\{/g;
+
+/** The number of the module that exports this component; new in each build. */
+async function moduleOf(html, component) {
+	const scripts = await Promise.all(
+		[...new Set(html.match(SCRIPT))].map(async (path) => {
+			const answer = await fetch(`${SITE}${path}`);
+			return answer.ok ? answer.text() : "";
+		})
+	);
+	for (const script of scripts) {
+		const at = script.indexOf(`.s(["${component}",`);
+		if (at >= 0) {
+			return [...script.slice(0, at).matchAll(MODULE)].at(-1)?.[1];
+		}
+	}
+}
+
+/** Shows `component` where the page at `path` asks a visitor to sign in. */
+export const signedInPage = (path, component) => async (html) => {
+	if (!html.includes(`\\"callbackURL\\":\\"${path}\\"`)) {
+		return html;
+	}
+	const id = await moduleOf(html, component);
+	if (!(id && CARD.test(html))) {
+		throw new Error(`${path} has no ${component} to show`);
+	}
+	return html.replace(
+		CARD,
+		(_line, scripts) => `I[${id},${scripts},\\"${component}\\"]`
+	);
+};

@@ -3,6 +3,8 @@
 // Music and Round Start Music item. "refetch" first, on /inventory/me or
 // /loadout. The items, pictures too, are what the live catalog says right now.
 
+import { signedInPage } from "./web-shots-signed-in.mjs";
+
 const SITE = "https://titan.tf";
 const TYPES = ["Round Start Music", "Round Music"];
 /** The first slot of the loadout for each type, as in the game. */
@@ -64,6 +66,7 @@ export const roundMusic = (viewer, inventory) => () => {
 		slot: SLOTS[type],
 	});
 	return {
+		pages: [signedInPage("/loadout", "LoadoutManager")],
 		reads: {
 			...Object.fromEntries(
 				LEGACY_IDS.map((id) => `${ITEM_PATH}test-round-${id}`).map((path) => [
