@@ -102,6 +102,9 @@ jobs:
           GREP: ${{ inputs.grep }}
           NATIVE_PROBE_OUT: ${{ runner.temp }}/native-probe
           SUITE: ${{ inputs.suite }}
+          # The launcher's walks save their pictures here, as in desktop-check.yml.
+          LIVE_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
+          PLAY_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
           WORN_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
         run: |
           args=()
