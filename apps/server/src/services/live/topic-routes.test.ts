@@ -38,6 +38,8 @@ const routesOf = (collection: string): LiveRoute[] =>
 const FULL_DOC: LiveDoc = {
 	challengeId: oid(0xc1),
 	eventId: oid(0xe1),
+	/** Which casino table a round is of (BLACKJACK_DOC is the other game). */
+	game: "roulette",
 	giveawayId: oid(0x91),
 	/** Only a guestbook post has one, and those give no hints. */
 	guestbookOfId: null,
@@ -58,6 +60,7 @@ const FULL_DOC: LiveDoc = {
 };
 
 const REPLY_DOC: LiveDoc = { ...FULL_DOC, postId: oid(0xd1) };
+const BLACKJACK_DOC: LiveDoc = { ...FULL_DOC, game: "blackjack" };
 
 const changeOf = (route: LiveRoute, operationType: string): ChangeEvent => ({
 	_id: 1,
@@ -94,7 +97,7 @@ describe("the table", () => {
 		const fed = new Set<LiveTopic>();
 		for (const route of routes) {
 			for (const operation of route.operations) {
-				for (const doc of [FULL_DOC, REPLY_DOC]) {
+				for (const doc of [FULL_DOC, REPLY_DOC, BLACKJACK_DOC]) {
 					for (const spec of route.hints?.(doc, changeOf(route, operation)) ??
 						[]) {
 						fed.add(spec.topic);
