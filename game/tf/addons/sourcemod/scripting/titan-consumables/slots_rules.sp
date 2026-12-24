@@ -52,6 +52,15 @@ bool Slots_BridgeMissing(const char[] fn)
 /** The refusals of the #930 and #935 batches (each prints why; the item is not spent). */
 bool Slots_CheckBatch(int client, const char[] fn)
 {
+	if (PlayerBoss_Index(fn) != -1)
+	{
+		return PlayerBoss_CheckUsable(client, fn);
+	}
+	if (PlayerBoss_IsOn(client))
+	{
+		Cons_Refuse(client, fn, false, "playerboss", "You cannot use other items while you are a boss. The item was not consumed.");
+		return false;
+	}
 	if (Luck_Is(fn))
 	{
 		return Luck_CheckUsable(client, fn);
@@ -225,6 +234,10 @@ bool Slots_ModeAllows(const char[] fn)
 	if (LegendEgg_Slot(fn) != 0)
 	{
 		return true; // #1075, #1125: LegendEgg_CheckUsable refuses other modes with the mode's name in chat
+	}
+	if (PlayerBoss_Index(fn) != -1)
+	{
+		return PlayerBoss_ModeAllows(); // #1229
 	}
 	if (Field_Is(fn))
 	{

@@ -332,6 +332,13 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   limits) still applies. Chat to all: "<player> hatched Legend I · <name>!". Each check
   logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> map <map> gamemode <titan-modes id or -> result <code>`, and
   the loot `Legend egg loot: legend.loot ...`.
+- "Be Legend I" to "Be Legend VII" (#1229): a player becomes the legend of that slot until they die or
+  the round ends. titan-consumables owns the item, health, power and way back (`playerboss.sp`,
+  `playerboss_body.sp`, `playerboss_powers.sp`); `titan-legends/playerlook.sp` only says who the legend is
+  and gives the weapons and cosmetics. No fight starts and the pool, loot and counters are not touched.
+  Be the Horsemann and Be the Merasmus run on the same table. Normal servers only, one at a time, 5
+  minutes between two. Plugins that pay for kills or damage ask `Titan_IsPlayerBoss`
+  (`include/titan/playerboss.inc`) and pay such a player nothing.
 - Reports damage, kills and lost waves as above, and credits law `boss_damage` per hit.
 - Powers (all scripted, `titan-legends/powers.sp`):
   - `sentryNest`: two level 3 sentries beside the legend, repaired while it is near.

@@ -23,6 +23,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TF2Econ_GetItemDefinitionString"); // paint spells (spells_paint.sp)
 	CreateNative("TitanConsumables_LaunchNuke", Native_LaunchNuke);
 	CreateNative("TitanConsumables_TakeEncore", Native_TakeEncore); // titan-effects at round end (encore.sp)
+	CreateNative("TitanConsumables_IsPlayerBoss", Native_IsPlayerBoss); // <titan/playerboss>, playerboss.sp
 	return APLRes_Success;
 }
 

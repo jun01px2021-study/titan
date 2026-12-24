@@ -137,6 +137,7 @@ void Globals_OnMapStart()
 	Spectacle_Precache();
 	Giant_Precache();
 	Finale_Precache();
+	PlayerBoss_Precache();
 }
 
 bool Cons_IsHuman(int client)

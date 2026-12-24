@@ -10,9 +10,9 @@
 /** Every consumable function this plugin can deliver (contract CONSUMABLE_FUNCTIONS). */
 bool Results_IsKnownFunction(const char[] fn)
 {
-	if (TitanSpell_Index(fn) != -1)
+	if (TitanSpell_Index(fn) != -1 || PlayerBoss_Index(fn) != -1)
 	{
-		return true; // #1681, <titan/spells>
+		return true; // #1681, <titan/spells>; #1229, playerboss.sp
 	}
 	static const char known[][] = {
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
@@ -134,6 +134,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Party_Apply(client);
 	}
+	if (PlayerBoss_Index(fn) != -1)
+	{
+		return PlayerBoss_Apply(client, fn);
+	}
 	if (Field_Is(fn))
 	{
 		return Field_Apply(client, fn, pending.choice);
@@ -208,7 +212,7 @@ bool Results_IsServerSide(const char[] fn)
 /** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Luck_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn);
+	return Luck_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || PlayerBoss_Index(fn) != -1;
 }
 
 /**

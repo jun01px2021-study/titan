@@ -61,6 +61,7 @@
 // consumed at the user's next real death in a running round.
 // conjure (#290, #270, #279, #266): Spell Caller, Chain Lightning, Meteor Shower
 // and Air Dive, called by fieldgear's gate, apply and clean-up.
+// playerboss, playerboss_body, playerboss_powers (#1229): the "Be the X" items.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -140,6 +141,9 @@
 #include "titan-consumables/spinwheel.sp"
 #include "titan-consumables/spells.sp"
 #include "titan-consumables/spells_paint.sp"
+#include "titan-consumables/playerboss_powers.sp"
+#include "titan-consumables/playerboss.sp"
+#include "titan-consumables/playerboss_body.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/results_refund.sp"
 #include "titan-consumables/events.sp"
@@ -176,6 +180,7 @@ public void OnPluginStart()
 	Giant_Init();
 	Field_Init();
 	Spells_Init();
+	PlayerBoss_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -207,6 +212,7 @@ public void OnPluginEnd()
 	Giant_RemoveAll();
 	Field_RemoveAll();
 	Spells_RemoveAll();
+	PlayerBoss_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -282,6 +288,7 @@ public void OnMapEnd()
 	Spectacle_OnMapEnd();
 	Giant_OnMapEnd();
 	Field_OnMapEnd();
+	PlayerBoss_OnMapEnd();
 }
 
 public void OnConfigsExecuted()
@@ -300,6 +307,7 @@ public void OnClientDisconnect(int client)
 	Spectacle_ResetClient(client);
 	Giant_ResetClient(client);
 	Field_ResetClient(client);
+	PlayerBoss_ResetClient(client);
 	Spells_ResetClient(client);
 	Slots_ResetClient(client);
 }
@@ -309,10 +317,10 @@ public void OnEntityDestroyed(int entity)
 	Player_OnEntityDestroyed(entity);
 }
 
-/** TF2's action key casts the spell of a Spell Caller; without one it does what it always did. */
+/** TF2's action key uses the power of a player boss or casts the spell of a Spell Caller; else it does what it always did. */
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
-	return Conjure_OnKey(client, kv) ? Plugin_Handled : Plugin_Continue;
+	return PlayerBoss_OnKey(client, kv) || Conjure_OnKey(client, kv) ? Plugin_Handled : Plugin_Continue;
 }
 
 public void OnGameFrame()

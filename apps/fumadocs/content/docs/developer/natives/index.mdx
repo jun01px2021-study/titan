@@ -24,11 +24,12 @@ Natives and forwards that the Titan plugins share with other SourceMod plugins, 
 | [`titan/idle_farm`](/docs/developer/natives/idle_farm) | `titan-idle-farm` | 2 | 0 | 0 | The target spot of the Idle server (titantf/titan#1754): where AFK players stand so others can level strange weapons on them. |
 | [`titan/items`](/docs/developer/natives/items) | `titan-items` | 4 | 1 | 2 | Natives, forward and stocks of titan-items (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2). |
 | [`titan/law`](/docs/developer/natives/law) | `titan-law` | 4 | 1 | 0 | titan-law interface (docs/game/ARCHITECTURE.md §10.3). |
-| [`titan/legends`](/docs/developer/natives/legends) | `titan-legends` | 6 | 2 | 0 | Natives of titan-legends (Defeat the 7 Legends, docs/game/LEGENDS.md). |
+| [`titan/legends`](/docs/developer/natives/legends) | `titan-legends` | 10 | 2 | 0 | Natives of titan-legends (Defeat the 7 Legends, docs/game/LEGENDS.md). |
 | [`titan/letgo`](/docs/developer/natives/letgo) |  | 1 | 0 | 16 | Letting go of a weapon found in the fight (titantf/titan#1468): the parts titan-robotweapons (letgo.sp) and titan-legends (weapon-letgo.sp) share. |
 | [`titan/modes`](/docs/developer/natives/modes) | `titan-modes` | 5 | 1 | 1 | titan-modes interface (titantf/titan#669): which game mode runs on this map, and a way for a mode's plugin to report a contract objective itself. |
 | [`titan/mvm-upgrades`](/docs/developer/natives/mvm-upgrades) | `titan-mvm` | 1 | 1 | 1 | MvM upgrades on a weapon that takes the place of a player's own (titantf/titan#1647): a robot's, a giant's, a Legend's or one from their Titan loadout. |
 | [`titan/own-weapon`](/docs/developer/natives/own-weapon) |  | 3 | 0 | 3 | "Use my own TF2 weapon" (titantf/titan#1851): per class and weapon slot a player switches off every weapon Titan puts there. |
+| [`titan/playerboss`](/docs/developer/natives/playerboss) | `titan-playerboss` | 1 | 0 | 1 | A player who used a "Be the …" item (#1229) is a boss until they die or the round ends. |
 | [`titan/revives`](/docs/developer/natives/revives) | `titan-revives` | 3 | 0 | 0 | titan-revives interface (titantf/titan#901, #1184): revive markers for players another plugin owns, such as the downed Medic of the "revive the Medic" side quest. |
 | [`titan/robot-kind`](/docs/developer/natives/robot-kind) | `titan-mvm-robotkind` | 1 | 0 | 1 | Which kind of charged robot a robot is (titantf/titan#883, #1461): Overclocked, Australium or Cursed. |
 | [`titan/round-summary`](/docs/developer/natives/round-summary) | `titan-challenges` | 1 | 0 | 1 | What a contract gained this round, for the one summary at round end (titantf/titan#347). |

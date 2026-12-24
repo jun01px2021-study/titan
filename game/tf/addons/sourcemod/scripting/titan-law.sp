@@ -41,6 +41,7 @@
 #include <titan/modes>
 #include <titan/seasonal>
 #include <titan/slender>
+#include <titan/playerboss>
 #include <titan/stafftest>
 
 #include "titan-quests-law/shared.sp"

@@ -148,6 +148,7 @@ public void Hook_StatsTakeDamagePost(int victim, int attacker, int inflictor, fl
 	if (!g_bApi || before <= 0 || attacker == victim || attacker < 1 || attacker > MaxClients
 		|| !IsClientInGame(attacker) || g_bInSpawn[victim]
 		|| Titan_IsForcedRobot(victim) || Titan_IsForcedRobot(attacker) // staff's robots (#1639)
+		|| Titan_IsPlayerBoss(attacker) // a "Be the …" item (#1229)
 		|| (GetClientTeam(attacker) == GetClientTeam(victim) && !Progression_NeutralFight(victim, attacker)))
 	{
 		return;

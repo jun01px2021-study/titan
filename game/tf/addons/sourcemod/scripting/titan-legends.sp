@@ -60,7 +60,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
 // robot-loot, target-pure, target, scale,
-// neutral-place, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg,
+// neutral-place, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg, playerlook,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, mvm-support, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
@@ -140,6 +140,7 @@
 #include "titan-legends/neutral-log.sp"
 #include "titan-legends/admin.sp"
 #include "titan-legends/egg.sp"
+#include "titan-legends/playerlook.sp"
 #include "titan-legends/stats.sp"
 #include "titan-legends/spawn-options.sp"
 #include "titan-legends/bossbar.sp"
@@ -168,6 +169,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Egg_RegisterNatives();
 	NeutralLog_RegisterNatives();
 	Guest_RegisterNatives();
+	PlayerLook_RegisterNatives(); // the "Be Legend" items (#1229)
 	return APLRes_Success;
 }
 

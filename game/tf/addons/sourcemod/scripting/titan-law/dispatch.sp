@@ -79,6 +79,10 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	{
 		return false; // an idle server: only time played and what a player hands in counts (#1728)
 	}
+	if (!internal && Titan_IsPlayerBoss(client) && !TitanNoPay_CodeCounts(code))
+	{
+		return false; // a boss through a "Be the …" item: the same rule (#1229)
+	}
 	LawSide side = Round_EventSide(client, code);
 	if (side == LawSide_Out)
 	{

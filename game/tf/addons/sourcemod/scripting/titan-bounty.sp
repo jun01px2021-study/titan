@@ -35,6 +35,7 @@
 #include <titan/events/casino>
 #undef REQUIRE_PLUGIN
 #include <titan/law>
+#include <titan/playerboss>
 #define REQUIRE_PLUGIN
 
 #include "titan-bounty/globals.sp"

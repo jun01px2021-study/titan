@@ -29,7 +29,7 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	{
 		return;
 	}
-	if (event.GetInt("death_flags") & DEATH_FLAG_FEIGN)
+	if ((event.GetInt("death_flags") & DEATH_FLAG_FEIGN) || Titan_IsPlayerBoss(killer)) // #1229: a boss claims nothing, the bounty stays open
 	{
 		return;
 	}

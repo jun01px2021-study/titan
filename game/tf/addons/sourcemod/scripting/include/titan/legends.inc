@@ -98,6 +98,50 @@ native int TitanLegends_GuestCount();
  */
 forward void TitanLegends_OnGuestSpawned(int client, int tag);
 
+/** Powers of a legend (TitanLegends_GetLegend), in the order of titan-legends' LegendPower_*. */
+enum TitanLegendsPower
+{
+	TitanLegendsPower_None = 0,
+	TitanLegendsPower_SentryNest,
+	TitanLegendsPower_RocketJump,
+	TitanLegendsPower_Larper,
+	TitanLegendsPower_ArrowVolley,
+	TitanLegendsPower_RevengeCrits,
+	TitanLegendsPower_Cloak,
+	TitanLegendsPower_Kritzkrieg,
+	TitanLegendsPower_Brawl,
+	TitanLegendsPower_Mimic
+};
+
+/**
+ * This is a normal server whose map and game mode have legends, by the rules
+ * of the Legend Eggs (#1125, #1155). False on robot servers, story maps, boss
+ * modes, minigames, and while no mode is detected. For the items that turn a
+ * player into a boss (#1229).
+ */
+native bool TitanLegends_NormalModeHere();
+
+/**
+ * The awake legend of `slot` (1-7) that can fight now: its title
+ * ("Legend I · Name"), class (1-9), power and robot model. False while that
+ * legend sleeps or is beaten, or the legends are not loaded.
+ */
+native bool TitanLegends_GetLegend(int slot, char[] title, int maxlen, int &classType, TitanLegendsPower &power, char[] model, int modelLen);
+
+/**
+ * Give a living player the weapons and cosmetics of legend `slot` (1-7) in
+ * place of their own (#1229). The player must already be the legend's class.
+ * They stay a player: no legend fight starts and no pool or loot is touched.
+ * TF2_RegeneratePlayer gives them their own items back.
+ */
+native bool TitanLegends_DressPlayer(int client, int slot);
+
+/**
+ * Leave a living player with a melee weapon only, without cosmetics (#1229):
+ * the weapon `defindex`, or their own melee weapon for 0.
+ */
+native bool TitanLegends_ArmPlayer(int client, int defindex);
+
 public SharedPlugin __pl_titan_legends =
 {
 	name = TITAN_LEGENDS_LIBRARY,
@@ -118,5 +162,9 @@ public void __pl_titan_legends_SetNTVOptional()
 	MarkNativeAsOptional("TitanLegends_AddGuest");
 	MarkNativeAsOptional("TitanLegends_RemoveGuest");
 	MarkNativeAsOptional("TitanLegends_GuestCount");
+	MarkNativeAsOptional("TitanLegends_NormalModeHere");
+	MarkNativeAsOptional("TitanLegends_GetLegend");
+	MarkNativeAsOptional("TitanLegends_DressPlayer");
+	MarkNativeAsOptional("TitanLegends_ArmPlayer");
 }
 #endif

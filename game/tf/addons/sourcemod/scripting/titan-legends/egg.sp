@@ -98,8 +98,8 @@ static void Egg_ModeName(char[] out, int maxlen)
 	}
 }
 
-/** A normal server's map and game mode let an egg hatch (#1125); else `reason` says why. */
-static bool Egg_ModeAllows(char[] reason, int maxlen)
+/** A normal server's map and game mode let an egg hatch (#1125, playerlook.sp too); else `reason` says why. */
+bool Egg_ModeAllows(char[] reason, int maxlen)
 {
 	char path[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH], blocked[512];
 	GetCurrentMap(path, sizeof(path));
@@ -128,7 +128,7 @@ static bool Egg_ModeAllows(char[] reason, int maxlen)
 }
 
 /** Index in the poll of the awake legend of `slot` that can fight; -1 when none. */
-static int Egg_FindSlot(int slot)
+int Egg_FindSlot(int slot)
 {
 	for (int i = 0; i < g_iLegendCount; i++)
 	{

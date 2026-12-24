@@ -5,7 +5,8 @@
 // spent) while dead, off RED/BLU, when already resized (body size, Beast
 // Soul, a giant robot) and where there is no room to grow. The size goes back
 // when the time is up, on death or respawn, on disconnect and on a plugin
-// unload. Normal servers and MvM only (Slots_ModeAllows).
+// unload. Normal servers and MvM only (Slots_ModeAllows). playerboss.sp (#1229)
+// uses the size helpers too.
 
 #define GIANT_SCALE 2.0
 #define GIANT_SECONDS 60.0
@@ -26,7 +27,7 @@ void Giant_Precache()
 }
 
 /** TF2's own SetModelScale input: the model, hitboxes and collision box grow together. */
-static void Giant_SetScale(int client, float scale)
+void Giant_SetScale(int client, float scale)
 {
 	char value[16];
 	FormatEx(value, sizeof(value), "%.2f 0", scale);
@@ -41,7 +42,7 @@ public bool Giant_TraceWorld(int entity, int contentsMask, any data)
 }
 
 /** The player's hull at `scale` fits where they stand. */
-static bool Giant_Fits(int client, float scale)
+bool Giant_Fits(int client, float scale)
 {
 	float pos[3], mins[3], maxs[3];
 	GetClientAbsOrigin(client, pos);
@@ -56,7 +57,7 @@ static bool Giant_Fits(int client, float scale)
 }
 
 /** Already another size: body size, Beast Soul's giant form, a giant robot. */
-static bool Giant_Resized(int client)
+bool Giant_Resized(int client)
 {
 	return GetEntPropFloat(client, Prop_Send, "m_flModelScale") != 1.0 || TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant);
 }

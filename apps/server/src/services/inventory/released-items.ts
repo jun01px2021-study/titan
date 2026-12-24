@@ -13,6 +13,7 @@ import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
 import { CONJURE_ITEMS } from "./conjure-items";
 import { FIELD_ITEMS } from "./field-items";
 import { LUCK_ITEMS } from "./luck-items";
+import { PLAYER_BOSS_ITEMS } from "./player-boss-items";
 import {
 	CHAOS_RTD,
 	GRAND_FINALE,
@@ -426,6 +427,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	GRAND_FINALE,
 	GIFTAPULT,
 	...BIG_CASH_PACKS,
+	...PLAYER_BOSS_ITEMS,
 ];
 
 /** Items whose function the game already handles. */
