@@ -8,20 +8,19 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, BotIcon, LockIcon } from "lucide-react";
+import { ArrowRightIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
-import { PlayerLink } from "@/components/social/profile-hover";
 
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
 import { MapPicture } from "./map-picture";
 import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
-import { PlayerFace } from "./player-faces";
+import { PlayerIcons } from "./player-icons";
 import { mapHref } from "./rotation-model";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
@@ -34,12 +33,11 @@ import {
 } from "./server-rotation";
 import { plusSeats } from "./server-status";
 import { SponsorChip } from "./sponsor-chip";
-import type { LivePlayer } from "./types";
 import type { ListFavorites } from "./use-favorites";
 import { serverHref, serverName } from "./utils";
 
-/** Faces shown before the rest fold into "+N". */
-const MAX_FACES = 9;
+/** Players shown before the rest fold into "+N": one line of the column. */
+const MAX_FACES = 5;
 
 /**
  * Column template shared by the rows and the list header. It follows the
@@ -56,66 +54,6 @@ function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 			</TooltipTrigger>
 			<TooltipContent>{tip}</TooltipContent>
 		</Tooltip>
-	);
-}
-
-/**
- * A person on the server: their Steam picture in their team's ring. Hovering
- * (or a long press) opens their hover card with the name (#943).
- */
-function Face({ player }: { player: LivePlayer }) {
-	return (
-		<PlayerLink
-			aria-label={player.name}
-			className="list-face"
-			steamId={player.steamId}
-		>
-			<PlayerFace player={player} size="sm" />
-		</PlayerLink>
-	);
-}
-
-/** A bot: the bot mark, never a person's picture. */
-function BotFace() {
-	return (
-		<span className="list-face list-face-bot" title="Bot">
-			<BotIcon aria-hidden="true" className="m-auto size-3.5" />
-		</span>
-	);
-}
-
-/** People first, then a mark per bot, up to MAX_FACES; the rest fold into "+N". */
-function Faces({ bots, players }: { bots: number; players: LivePlayer[] }) {
-	const total = players.length + bots;
-	if (total === 0) {
-		return null;
-	}
-	const shown = players.slice(0, MAX_FACES);
-	const botsShown = Math.min(bots, MAX_FACES - shown.length);
-	const more = total - shown.length - botsShown;
-	return (
-		<div className="hidden items-center md:flex">
-			{shown.map((p) => (
-				<Face key={p.steamId} player={p} />
-			))}
-			{botsShown > 0 ? (
-				<span
-					aria-label={`${bots} ${bots === 1 ? "bot" : "bots"}`}
-					className="flex items-center"
-					role="img"
-				>
-					{Array.from({ length: botsShown }, (_, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: identical marks, never reordered
-						<BotFace key={i} />
-					))}
-				</span>
-			) : null}
-			{more > 0 ? (
-				<span className="ml-1.5 text-muted-foreground text-xs tabular-nums">
-					+{more}
-				</span>
-			) : null}
-		</div>
 	);
 }
 
@@ -152,7 +90,15 @@ function Seats({ row }: { row: Row }) {
 				) : null}
 			</div>
 			<SeatMeter row={row} tone="mode" />
-			<Faces bots={bots} players={row.server.players} />
+			{/* A phone shows the count alone. */}
+			<div className="hidden md:block">
+				<PlayerIcons
+					bots={bots}
+					className="gap-2"
+					max={MAX_FACES}
+					players={row.server.players}
+				/>
+			</div>
 		</div>
 	);
 }

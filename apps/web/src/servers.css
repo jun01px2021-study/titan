@@ -154,22 +154,18 @@
 		background: var(--muted);
 	}
 
-	/* Faces of the people (Steam pictures) and the bots on a server (the list). */
-	.list-face {
+	/* A bot on a server, after the people (player-icons.tsx). */
+	.bot-face {
 		display: inline-flex;
 		flex: none;
-		border-radius: 9999px;
-	}
-	.list-face-bot {
 		width: 1.5rem;
 		height: 1.5rem;
 		color: var(--muted-foreground);
 		background: var(--muted);
+		border-radius: 9999px;
 		box-shadow: 0 0 0 2px var(--card);
 	}
-	.list-face + .list-face,
-	.list-face + span > .list-face:first-child,
-	.list-face-bot + .list-face-bot {
+	.bot-face + .bot-face {
 		margin-left: -0.375rem;
 	}
 	.team-class-mark {

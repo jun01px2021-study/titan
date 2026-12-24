@@ -31,7 +31,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
 	BotIcon,
 	CircleDashedIcon,
-	EyeIcon,
 	FlameIcon,
 	LockIcon,
 	type LucideIcon,
@@ -43,30 +42,26 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
 
-import { ClassIcon } from "@/components/core/class-icon";
 import { Flag } from "@/components/core/flag";
 import { LiveStatus } from "@/components/live/live-status";
 import { RelativeTime } from "@/components/site/relative-time";
-import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
-import { isTfClass } from "@/lib/class-avatar";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { steamConnectUrl } from "@/lib/steam-connect";
-import { PlayerFace } from "./player-faces";
+import { PlayerIcons } from "./player-icons";
 import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
 import type {
 	BrowserResponse,
 	BrowserSection,
-	LivePlayer,
 	RegionAggregate,
 	ServerView,
 } from "./types";
-import { REGIONS, titleCase } from "./utils";
+import { REGIONS } from "./utils";
 
 const SECTION_ICONS: Record<string, LucideIcon> = {
 	dailyraid: ZapIcon,
@@ -385,64 +380,5 @@ function ServerRow({ server }: { server: ServerView }) {
 				</div>
 			</TableCell>
 		</TableRow>
-	);
-}
-
-/** What a player is doing on the server: watching or a class; null while they pick one. */
-function doing(player: LivePlayer): { icon: ReactNode; says: string } | null {
-	if (player.team === "spectator") {
-		return { icon: <EyeIcon className="size-2.5" />, says: "spectating" };
-	}
-	return isTfClass(player.className)
-		? {
-				icon: <ClassIcon className="size-3.5" tfClass={player.className} />,
-				says: titleCase(player.className),
-			}
-		: null;
-}
-
-/**
- * The people on a server, on one line: their pictures in their team's ring,
- * each with a small mark of their class, the rest folded into "+N".
- */
-function PlayerIcons({
-	className,
-	max,
-	players,
-}: {
-	className?: string;
-	max: number;
-	players: LivePlayer[];
-}) {
-	if (players.length === 0) {
-		return null;
-	}
-	const more = players.length - max;
-	return (
-		<div className={cn("flex items-center gap-2.5 pr-1.5 pb-1", className)}>
-			{players.slice(0, max).map((p) => {
-				const mark = doing(p);
-				return (
-					<PlayerLink
-						aria-label={mark ? `${p.name}, ${mark.says}` : p.name}
-						className="relative inline-flex shrink-0 rounded-full"
-						key={p.steamId}
-						steamId={p.steamId}
-					>
-						<PlayerFace player={p} size="sm" />
-						{mark ? (
-							<span className="absolute -right-1.5 -bottom-1.5 grid size-4 place-items-center rounded-full bg-card text-muted-foreground">
-								{mark.icon}
-							</span>
-						) : null}
-					</PlayerLink>
-				);
-			})}
-			{more > 0 ? (
-				<span className="text-muted-foreground text-xs tabular-nums">
-					+{more}
-				</span>
-			) : null}
-		</div>
 	);
 }
