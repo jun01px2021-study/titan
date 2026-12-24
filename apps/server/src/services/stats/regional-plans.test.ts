@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mongoose, ProfileModel } from "@hype/db";
 
 import { testDatabaseUrl } from "../../testing/db";
+import { profileOps } from "../../testing/profiler";
 import { clearCache } from "./cache";
 import { casinoLeaderboard } from "./casino-leaderboard";
 import { dodgeballLeaderboard, overallLeaderboard } from "./leaderboards";
@@ -68,27 +69,8 @@ afterAll(async () => {
 }, 60_000);
 
 async function profiled(fn: () => Promise<unknown>): Promise<Op[]> {
-	const { db } = mongoose.connection;
-	if (!db) {
-		throw new Error("no db");
-	}
-	await db.command({ profile: 0 });
-	await db
-		.collection("system.profile")
-		.drop()
-		.catch(() => undefined);
-	await db.command({ profile: 2 });
-	try {
-		await fn();
-	} finally {
-		await db.command({ profile: 0 });
-	}
-	const ops = (await db
-		.collection("system.profile")
-		.find({ op: { $in: ["query", "command"] } })
-		.toArray()) as Op[];
-	await db.collection("system.profile").drop();
-	return ops.filter(
+	const { ops } = await profileOps(fn, { op: { $in: ["query", "command"] } });
+	return (ops as Op[]).filter(
 		(op) =>
 			String(op.ns).endsWith(".profiles") &&
 			(op.command?.find || op.command?.aggregate || op.command?.count)
