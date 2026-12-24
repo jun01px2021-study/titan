@@ -104,7 +104,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Keeping Titan for people aged 16 or older, and games of chance, chests and card payments for people aged 18 or older",
 						],
 						[
-							"Discord: account id, username, sign-in tokens Discord gives us, whether the Discord bot may show your stats, and whether your profile shows your username",
+							"Discord: account id, username, sign-in tokens Discord gives us, whether the Discord bot may show your stats or message you, and whether your profile shows your username",
 							"Discord, when you link your account",
 							"Linked Discord features",
 						],
@@ -185,7 +185,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Legitimate interest: keeping Titan fair and safe for everyone on it",
 						],
 						[
-							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile and browser push notifications, the optional contact email and the emails we send to it, and staff applications",
+							"Linking Discord or GitHub, letting the Discord bot show your stats or message you, mobile and browser push notifications, the optional contact email and the emails we send to it, and staff applications",
 							"Consent: these happen only when you choose them",
 						],
 					]}

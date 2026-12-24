@@ -2,15 +2,19 @@
 // same as the button on the guild's page (joinGuild). Only ever an invite: a
 // guild that is open or takes requests is joined on the website, where the
 // player sees what they agree to.
+//
+// Also the Accept and Decline buttons of an invite sent as a DM (#717,
+// ./guild-invite-dm.ts).
 import { guildTagSchema } from "@hype/contracts/guilds";
-import { GuildPendingModel } from "@hype/db";
+import { GuildModel, GuildPendingModel, type mongoose } from "@hype/db";
 
 import { getActiveBan } from "../core/bans";
+import { answerGuildInvite } from "../game/players-chat/guild-invites";
 import { GuildError } from "../guilds/errors";
 import { loadGuildByTag, oid, openPending } from "../guilds/guards";
 import { joinGuild } from "../guilds/membership";
 import { findAsker } from "./asker";
-import type { GuildInviteAnswer } from "./world-schemas";
+import type { GuildInviteAnswer, InviteDmAnswer } from "./world-schemas";
 
 async function guildOf(rawTag: string) {
 	const tag = guildTagSchema.safeParse(rawTag);
@@ -66,4 +70,49 @@ export async function acceptGuildInvite(
 		throw error;
 	}
 	return { name: guild.name, status: "joined", tag: guild.tag };
+}
+
+/** The invite is no longer stored, so what became of it is not known. */
+const INVITE_GONE: InviteDmAnswer = {
+	message:
+		"This guild invite is no longer open: it was answered, withdrawn or has lapsed.",
+	status: "gone",
+};
+
+/**
+ * A button of an invite's DM: the player linked to the Discord account that
+ * pressed it answers the invite, only if it is theirs. The rest is the answer
+ * the game's `!invites` menu gives, which goes through the website's code: a
+ * ban, an invite that is no longer open, a full guild.
+ */
+export async function answerInviteDm(
+	discordId: string,
+	inviteId: string,
+	accept: boolean
+): Promise<InviteDmAnswer> {
+	const asker = await findAsker(discordId);
+	if (!asker) {
+		return {
+			message: "Your Discord is not linked to an account on the site.",
+			status: "not_linked",
+		};
+	}
+	const invite = await GuildPendingModel.findOne(
+		{ _id: inviteId, kind: "invite", userId: oid(asker.userId) },
+		"guildId"
+	).lean<{ guildId: mongoose.Types.ObjectId } | null>();
+	const guild = invite
+		? await GuildModel.findById(invite.guildId, "tag").lean<{
+				tag: string;
+			} | null>()
+		: null;
+	if (!guild) {
+		return INVITE_GONE;
+	}
+	const { message, status } = await answerGuildInvite(
+		asker.steamId,
+		guild.tag,
+		accept
+	);
+	return { message, status };
 }

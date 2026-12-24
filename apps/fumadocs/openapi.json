@@ -13821,15 +13821,15 @@
 			"patch": {
 				"operationId": "patch_api_core_settings_connections_provider",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"contributorTitle":{"type":"string","enum":["auto","always","off"]},"showOnProfile":{"type":"boolean"}},"required":["showOnProfile"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"contributorTitle":{"type":"string","enum":["auto","always","off"]},"messageMe":{"type":"boolean"},"showOnProfile":{"type":"boolean"}},"required":["showOnProfile"],"additionalProperties":false}}},"description":"Success"},
 					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_LINKED`","x-error-codes":["NOT_LINKED"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["core"],
 				"summary": "Change how a linked account shows",
-				"description": "Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
+				"description": "Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. On Discord, messageMe lets the bot send you a direct message about a guild invite (off until you turn it on). Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
 				"parameters": [{"in":"path","name":"provider","required":true,"schema":{"type":"string","enum":["discord","github"]}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"contributorTitle":{"type":"string","enum":["auto","always","off"]},"showOnProfile":{"type":"boolean"}},"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"contributorTitle":{"type":"string","enum":["auto","always","off"]},"messageMe":{"type":"boolean"},"showOnProfile":{"type":"boolean"}},"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14818,6 +14818,17 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/guild/invites/{id}/answer": {
+			"operationId": "post_api_discord_bot_guild_invites_id_answer",
+			"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string"},"status":{"type":"string","enum":["banned","declined","gone","joined","not_linked","refused","requested"]}},"required":["message","status"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+			"tags": ["discord"],
+			"summary": "Accept or decline a guild invite from its Discord message",
+			"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The Accept and Decline buttons of a guild invite sent as a direct message: the player linked to the Discord account in the header answers this invite, by the website's rules. status \"gone\": the invite is not theirs, or was answered, withdrawn or has lapsed. \"refused\" keeps it open, with the reason in message (the guild is full, or the player is in one). \"requested\": it was withdrawn at that moment, so the player asked to join instead.",
+			"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"header","name":"x-discord-user-id","required":true,"schema":{"type":"string","pattern":"^\\d{15,22}$"}}],
+			"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"}},"required":["accept"]}}},"required":true},
+			"security": [{"bearer":[]}],
+			"x-required-role": "discord-bot"
+		},
 		"/api/discord/bot/inventory": {
 			"get": {
 				"operationId": "get_api_discord_bot_inventory",
@@ -15116,10 +15127,10 @@
 		"/api/discord/bot/relays/claim": {
 			"post": {
 				"operationId": "post_api_discord_bot_relays_claim",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"relays":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"target":{"type":"string"},"text":{"type":"string"},"ticket":{"type":"number"}},"required":["id","target","text","ticket"],"additionalProperties":false}}},"required":["relays"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"relays":{"type":"array","items":{"type":"object","properties":{"guildInvite":{"type":"string"},"id":{"type":"string"},"target":{"type":"string"},"text":{"type":"string"},"ticket":{"type":"number"}},"required":["id","target","text","ticket"],"additionalProperties":false}}},"required":["relays"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["discord"],
 				"summary": "Fetch the staff messages to pass on",
-				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Staff replies and closes waiting for their players, oldest first. Each one is held for this caller for a minute, twice as long after every further attempt; one that is not reported by then is handed out again, up to eight times.",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Staff replies and closes waiting for their players, oldest first. On Discord also guild invites for players who let the bot message them: guildInvite is the invite to answer with buttons. Each one is held for this caller for a minute, twice as long after every further attempt; one that is not reported by then is handed out again, up to eight times. An unreported guild invite comes back at most twice, and only within a minute after its claim ran out, so that nobody gets it twice.",
 				"security": [{"bearer":[]}],
 				"x-required-role": "discord-bot"
 			}
@@ -51977,10 +51988,10 @@
 		"/api/tradebot/chat/relays/claim": {
 			"post": {
 				"operationId": "post_api_tradebot_chat_relays_claim",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"relays":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"target":{"type":"string"},"text":{"type":"string"},"ticket":{"type":"number"}},"required":["id","target","text","ticket"],"additionalProperties":false}}},"required":["relays"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"relays":{"type":"array","items":{"type":"object","properties":{"guildInvite":{"type":"string"},"id":{"type":"string"},"target":{"type":"string"},"text":{"type":"string"},"ticket":{"type":"number"}},"required":["id","target","text","ticket"],"additionalProperties":false}}},"required":["relays"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["tradebot"],
 				"summary": "Fetch the staff messages to pass on",
-				"description": "Server-to-server (the Steam bot): the same bearer token and signed request as the trade bot's payment routes. Staff replies and closes waiting for their players, oldest first. Each one is held for this caller for a minute, twice as long after every further attempt; one that is not reported by then is handed out again, up to eight times.",
+				"description": "Server-to-server (the Steam bot): the same bearer token and signed request as the trade bot's payment routes. Staff replies and closes waiting for their players, oldest first. On Discord also guild invites for players who let the bot message them: guildInvite is the invite to answer with buttons. Each one is held for this caller for a minute, twice as long after every further attempt; one that is not reported by then is handed out again, up to eight times. An unreported guild invite comes back at most twice, and only within a minute after its claim ran out, so that nobody gets it twice.",
 				"security": [{"bearer":[]}],
 				"x-required-role": "steam-chat"
 			}

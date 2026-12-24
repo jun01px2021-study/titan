@@ -35,6 +35,8 @@ import { formatDate } from "@/lib/format";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
+import { DiscordMessagesRow } from "./discord-messages-row";
+
 const KEY = ["core", "connections"] as const;
 
 const ICONS: Record<LinkedAccountProvider, ReactNode> = {
@@ -53,7 +55,7 @@ const HINTS: Record<LinkedAccountProvider, string> = {
 /** What disconnecting takes away, in the confirm dialog. */
 const UNLINK_NOTES: Record<LinkedAccountProvider, string> = {
 	discord:
-		"The Discord bot stops knowing your titan.tf account, your /sharing choice is removed and the Titan+ role goes. You can connect again at any time.",
+		"The Discord bot stops knowing your titan.tf account, stops messaging you, your /sharing choice is removed and the Titan+ role goes. You can connect again at any time.",
 	github:
 		"Your GitHub login leaves your profile and the Contributor badge is removed. You can connect again at any time.",
 };
@@ -63,6 +65,7 @@ const SAMPLE_CONNECTIONS: Connections = {
 	discord: {
 		accountId: "123456789012345678",
 		linkedAt: "2024-03-02T12:00:00.000Z",
+		messageMe: false,
 		showOnProfile: false,
 		username: "player",
 	},
@@ -70,6 +73,7 @@ const SAMPLE_CONNECTIONS: Connections = {
 	github: {
 		accountId: "1234567",
 		contributions: [],
+		contributor: false,
 		contributorTitle: "auto",
 		linkedAt: "2024-03-02T12:00:00.000Z",
 		showOnProfile: true,
@@ -166,15 +170,15 @@ function ContributorTitleRow({
 		scope: KEY,
 		views: TITLE_VIEWS,
 	});
-	if (github.contributions.length === 0) {
+	if (!github.contributor) {
 		return null;
 	}
 	return (
 		<SettingRow
 			description={
 				github.showOnProfile
-					? "The Contributor tag in game chat and the badge on your profile."
-					: "The Contributor tag in game chat. The badge on your profile needs GitHub shown on your profile."
+					? "Your Contributor badge on your profile and beside your name in game chat."
+					: "Your Contributor badge is hidden with your GitHub account."
 			}
 			label="Contributor title"
 		>
@@ -347,6 +351,9 @@ export function ConnectionsSettings() {
 							enabled={value.discordEnabled}
 							provider="discord"
 						/>
+						{value.discord ? (
+							<DiscordMessagesRow discord={value.discord} queryKey={KEY} />
+						) : null}
 						<LinkedAccountRow
 							account={value.github}
 							enabled={value.githubEnabled}

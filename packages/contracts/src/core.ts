@@ -345,13 +345,20 @@ export interface LinkedAccount {
 }
 
 export interface Connections {
-	discord: LinkedAccount | null;
+	discord:
+		| (LinkedAccount & {
+				/** The bot may send direct messages about guild invites. */
+				messageMe: boolean;
+		  })
+		| null;
 	/** Discord linking is set up on this server (else the row is hidden). */
 	discordEnabled: boolean;
 	github:
 		| (LinkedAccount & {
-				/** Commits per public titantf repository; empty = not a Contributor. */
+				/** Commits per public titantf repository. */
 				contributions: { commits: number; repo: string }[];
+				/** Has the badge to wear: from commits, or a contributor level alone. */
+				contributor: boolean;
 				/** Where a Contributor wears the title (Settings > Connections). */
 				contributorTitle: ContributorTitleMode;
 				/** Last Contributor check, null before the first one. */

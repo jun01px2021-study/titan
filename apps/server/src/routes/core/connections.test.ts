@@ -17,6 +17,7 @@ process.env.JOBS_ENABLED = "false";
 const {
 	AccountModel,
 	DeviceSessionModel,
+	GamePlayerRevModel,
 	mongoose,
 	ProfileModel,
 	SessionModel,
@@ -90,6 +91,14 @@ const call = (
 		},
 		method,
 	});
+
+/** The profile revision game servers compare, undefined before the first. */
+const gameProfileRev = async (steamId: string) =>
+	(
+		await GamePlayerRevModel.findOne({ steamId }).lean<{
+			revs?: Record<string, string>;
+		}>()
+	)?.revs?.profile;
 
 beforeAll(async () => {
 	await resetTestDatabase();
@@ -183,6 +192,7 @@ describe("/api/core/settings/connections", () => {
 		expect(body.github).toEqual({
 			accountId: "gh-a",
 			contributions: [{ commits: 4, repo: "titantf/hype" }],
+			contributor: true,
 			contributorTitle: "auto",
 			linkedAt: now.toISOString(),
 			showOnProfile: true,
@@ -191,12 +201,49 @@ describe("/api/core/settings/connections", () => {
 		});
 		// Discord is hidden from the profile until the player turns it on.
 		expect(body.discord).toMatchObject({
+			messageMe: false,
 			showOnProfile: false,
 			username: null,
 		});
 		expect(typeof body.githubEnabled).toBe("boolean");
 		expect(typeof body.discordEnabled).toBe("boolean");
 		expect(body.steam.steamId).toBe(a.steamId);
+	});
+
+	test("a contributor by merged pull requests alone has the title choice, and game servers follow each change", async () => {
+		const byLevel = await makeUser();
+		const nothing = await makeUser();
+		const now = new Date();
+		const row = (owner: TestUser, accountId: string) => ({
+			accountId,
+			contributions: [],
+			createdAt: now,
+			providerId: "github",
+			updatedAt: now,
+			userId: new mongoose.Types.ObjectId(owner.id),
+			username: accountId,
+		});
+		await AccountModel.collection.insertMany([
+			{ ...row(byLevel, "gh-level"), githubMergedPrs: 2 },
+			row(nothing, "gh-nothing"),
+		]);
+		const contributor = async (as: TestUser) => {
+			const res = await call("GET", "/api/core/settings/connections", as);
+			return ((await res.json()) as Connections).github?.contributor;
+		};
+		expect(await contributor(byLevel)).toBe(true);
+		expect(await contributor(nothing)).toBe(false);
+
+		// The icon in game chat hides with the link and goes with it.
+		const path = "/api/core/settings/connections/github";
+		const forget = () =>
+			GamePlayerRevModel.deleteMany({ steamId: byLevel.steamId });
+		await forget();
+		await call("PATCH", path, byLevel, { showOnProfile: false });
+		expect(await gameProfileRev(byLevel.steamId)).toBeString();
+		await forget();
+		await call("DELETE", path, byLevel);
+		expect(await gameProfileRev(byLevel.steamId)).toBeString();
 	});
 
 	test("PATCH /connections/:provider shows or hides only my linked account", async () => {
@@ -264,6 +311,47 @@ describe("/api/core/settings/connections", () => {
 			{ accountId: "x", showOnProfile: true }
 		);
 		expect(extra.status).toBe(400);
+	});
+
+	test("PATCH /connections/discord lets the bot message only me, until I unlink", async () => {
+		const a = await makeUser();
+		const b = await makeUser();
+		const now = new Date();
+		const row = (owner: TestUser, accountId: string, providerId: string) => ({
+			accountId,
+			createdAt: now,
+			providerId,
+			updatedAt: now,
+			userId: new mongoose.Types.ObjectId(owner.id),
+		});
+		await AccountModel.collection.insertMany([
+			row(a, "d-msg-a", "discord"),
+			row(a, "gh-msg-a", "github"),
+			row(b, "d-msg-b", "discord"),
+		]);
+		const path = "/api/core/settings/connections/discord";
+		const on = await call("PATCH", path, a, { messageMe: true });
+		expect(on.status).toBe(200);
+		expect(await on.json()).toEqual({ messageMe: true, showOnProfile: false });
+		const listed = async (who: TestUser) =>
+			(
+				(await (
+					await call("GET", "/api/core/settings/connections", who)
+				).json()) as Connections
+			).discord?.messageMe;
+		expect(await listed(a)).toBe(true);
+		expect(await listed(b)).toBe(false);
+		const github = await call(
+			"PATCH",
+			"/api/core/settings/connections/github",
+			a,
+			{ messageMe: true }
+		);
+		expect(github.status).toBe(400);
+		// The choice goes with the link.
+		await call("DELETE", path, a);
+		await AccountModel.collection.insertOne(row(a, "d-msg-a", "discord"));
+		expect(await listed(a)).toBe(false);
 	});
 
 	test("PATCH /connections/github stores where I wear the Contributor title", async () => {

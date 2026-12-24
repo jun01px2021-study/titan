@@ -1,7 +1,8 @@
 // GET /api/medals/players/:steamId (#769): anyone's medals for the profile's
 // Medals card. Signed out works and is cached publicly; the donor total is
 // its tier only and the join date its day; nothing of the account (ids,
-// email, amounts) is in the answer; a private profile answers only its owner.
+// email, amounts) is in the answer; a private profile answers only its owner;
+// commits count only while the player shows their GitHub account (#489).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import {
@@ -19,6 +20,7 @@ process.env.CLIENT_IP_HEADER = "x-real-ip";
 const { LEGACY_BADGE_TITAN2 } = await import("@hype/contracts/flair-catalog");
 const { playerMedalsSchema } = await import("@hype/contracts/medal-progress");
 const {
+	AccountModel,
 	DonationModel,
 	LegacyVeteranModel,
 	mongoose,
@@ -48,10 +50,18 @@ function get(path: string, cookie?: string) {
 	});
 }
 
+const changeGitHub = (method: string, cookie: string, body?: unknown) =>
+	app.request("/api/core/settings/connections/github", {
+		...(body === undefined ? {} : { body: JSON.stringify(body) }),
+		headers: { "content-type": "application/json", cookie, origin: ORIGIN },
+		method,
+	});
+
 beforeAll(async () => {
 	await resetTestDatabase();
 	await Promise.all(
 		[
+			AccountModel,
 			UserModel,
 			SessionModel,
 			ProfileModel,
@@ -121,6 +131,47 @@ describe("GET /api/medals/players/:steamId", () => {
 		const body = playerMedalsSchema.parse(await own.json());
 		expect(body.progress.donatedCents).toBe(0);
 		expect(body.flair).toEqual({ badgeYear: null, owned: [] });
+	});
+
+	test("hiding or unlinking GitHub takes the commits off at once, not from my own progress", async () => {
+		const player = await makeUser(env, "user", "medals-github");
+		const now = new Date();
+		await AccountModel.collection.insertOne({
+			accountId: "gh-medals",
+			contributions: [
+				{ commits: 12, repo: "titantf/titan" },
+				{ commits: 3, repo: "titantf/hype" },
+			],
+			createdAt: now,
+			providerId: "github",
+			updatedAt: now,
+			userId: new mongoose.Types.ObjectId(player.id),
+			username: "octo-medals",
+		});
+		const cookie = sessionCookie(await mintSession(env, player.id), env.secret);
+		const commits = async (url: string, as?: string) => {
+			const res = await get(url, as);
+			expect(res.status).toBe(200);
+			return ((await res.json()) as { progress: { commits: number } }).progress
+				.commits;
+		};
+		const path = `/api/medals/players/${player.steamId}`;
+		// A visitor's read each time, so the server's copy has to be dropped.
+		expect(await commits(path)).toBe(15);
+
+		const hide = await changeGitHub("PATCH", cookie, { showOnProfile: false });
+		expect(hide.status).toBe(200);
+		expect(await commits(path)).toBe(0);
+		const mine = await get("/api/medals/progress", cookie);
+		expect(await mine.text()).toContain('"commits":15');
+
+		const show = await changeGitHub("PATCH", cookie, { showOnProfile: true });
+		expect(show.status).toBe(200);
+		expect(await commits(path)).toBe(15);
+
+		const unlink = await changeGitHub("DELETE", cookie);
+		expect(await unlink.json()).toEqual({ removed: true });
+		expect(await commits(path)).toBe(0);
 	});
 
 	test("an unknown player is 404, a malformed id 400", async () => {

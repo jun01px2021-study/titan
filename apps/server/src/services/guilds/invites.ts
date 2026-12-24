@@ -25,6 +25,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { queueInviteDm } from "../discord-bot/guild-invite-dm";
 import type { GuildLean } from "./dto";
 import { GuildError } from "./errors";
 import {
@@ -234,7 +235,7 @@ export async function invitePlayer(
 			await requireInviteAllowed(guild, actor, target.userId, now, session);
 		}
 		// Upsert: a lapsed row the TTL monitor has not removed yet is reused.
-		await GuildPendingModel.updateOne(
+		const invite = await GuildPendingModel.findOneAndUpdate(
 			{ guildId: guild._id, userId: target.userId },
 			{
 				$set: {
@@ -244,8 +245,8 @@ export async function invitePlayer(
 					steamId: target.steamId,
 				},
 			},
-			{ session, upsert: true }
-		);
+			{ projection: { _id: 1 }, returnDocument: "after", session, upsert: true }
+		).lean<{ _id: ObjectId }>();
 		if (repeat) {
 			return { guild, status: "invited" as const };
 		}
@@ -274,6 +275,12 @@ export async function invitePlayer(
 			],
 			session
 		);
+		if (invite) {
+			await queueInviteDm(
+				{ guild, id: invite._id, sender: actor.name, userId: target.userId },
+				session
+			);
+		}
 		return { guild, status: "invited" as const };
 	});
 	if (result.status === "joined") {

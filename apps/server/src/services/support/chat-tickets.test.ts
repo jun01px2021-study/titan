@@ -35,6 +35,7 @@ const { call, steamIds, userIds } = await bootBotApi();
 const {
 	BugReportModel,
 	RateLimitModel,
+	SUPPORT_RELAY_MAX_ATTEMPTS,
 	SupportRelayModel,
 	SupportTicketModel,
 	UserModel,
@@ -322,6 +323,39 @@ describe("staff answers on their way back", () => {
 		expect(
 			(await fromSteam(`/relays/${first[1]?.id}`, { sent: true })).body.recorded
 		).toBe(false);
+	});
+
+	test("a refused answer, and one tried too often, are given up", async () => {
+		const { body } = await fromDiscord(ID.alpha, {
+			kind: "ticket",
+			message: "Hello?",
+			subject: "Given up",
+		});
+		const number = numberOf(body);
+		const stateOf = async (id: string) =>
+			(await SupportRelayModel.findById(id).lean())?.state;
+		const mine = async () =>
+			((await relay("/claim")).body.relays ?? []).find(
+				(r) => r.ticket === number
+			)?.id ?? "";
+
+		await replyToTicket(number, staff, "One", { asStaff: true });
+		const refused = await mine();
+		expect((await relay(`/${refused}`, { sent: false })).body).toEqual({
+			recorded: true,
+		});
+		expect(await stateOf(refused)).toBe("failed");
+
+		await replyToTicket(number, staff, "Two", { asStaff: true });
+		const spent = await mine();
+		const $set = {
+			attempts: SUPPORT_RELAY_MAX_ATTEMPTS,
+			claimedUntil: new Date(0),
+		};
+		await SupportRelayModel.updateOne({ _id: spent }, { $set });
+		const next = await claimRelays("discord");
+		expect(next.map((r) => r.id)).not.toContain(spent);
+		expect(await stateOf(spent)).toBe("failed");
 	});
 
 	test("a ticket from the website sends nothing", async () => {

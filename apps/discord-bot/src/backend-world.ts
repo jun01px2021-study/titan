@@ -62,6 +62,21 @@ const guildInviteSchema = z.discriminatedUnion("status", [
 ]);
 export type GuildInviteAnswer = z.infer<typeof guildInviteSchema>;
 
+const inviteDmAnswerSchema = z.object({
+	/** One sentence for the player. */
+	message: z.string(),
+	status: z.enum([
+		"banned",
+		"declined",
+		"gone",
+		"joined",
+		"not_linked",
+		"refused",
+		"requested",
+	]),
+});
+export type InviteDmAnswer = z.infer<typeof inviteDmAnswerSchema>;
+
 /* ---------------------------------- item ---------------------------------- */
 
 /** Money in cents; null: none. */
@@ -179,6 +194,12 @@ export interface WorldBackend {
 		discordId: string,
 		tag: string
 	) => Promise<GuildInviteAnswer>;
+	/** The asker accepts or declines the invite of a DM (its buttons). */
+	answerGuildInvite: (
+		discordId: string,
+		inviteId: string,
+		accept: boolean
+	) => Promise<InviteDmAnswer>;
 	/** Upcoming and live events. */
 	events: () => Promise<EventsView>;
 	/** A guild by tag. */
@@ -195,6 +216,11 @@ export const worldBackend = (call: Call): WorldBackend => ({
 	acceptGuildInvite: (discordId, tag) =>
 		call("POST", "/guild/accept", guildInviteSchema, {
 			body: { tag },
+			discordId,
+		}),
+	answerGuildInvite: (discordId, inviteId, accept) =>
+		call("POST", `/guild/invites/${inviteId}/answer`, inviteDmAnswerSchema, {
+			body: { accept },
 			discordId,
 		}),
 	events: () => call("GET", "/events", eventsSchema),

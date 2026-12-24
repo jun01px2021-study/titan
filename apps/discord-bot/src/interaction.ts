@@ -9,13 +9,21 @@ import { cleanName, cleanText, countryCode } from "./text";
 
 /* ------------------------------ Discord types ----------------------------- */
 
-export const InteractionType = { Command: 2, ModalSubmit: 5, Ping: 1 } as const;
+export const InteractionType = {
+	Command: 2,
+	/** A pressed button (game/invite-answer.ts). */
+	MessageComponent: 3,
+	ModalSubmit: 5,
+	Ping: 1,
+} as const;
 export const ResponseType = {
 	ChannelMessage: 4,
 	DeferredChannelMessage: 5,
 	/** A form the caller fills in (tickets/modal.ts). */
 	Modal: 9,
 	Pong: 1,
+	/** Replaces the message the pressed button is on. */
+	UpdateMessage: 7,
 } as const;
 const EPHEMERAL = 64;
 /** A Discord user id (snowflake). */
@@ -49,6 +57,8 @@ export const interactionSchema = z.object({
 	id: z.string().regex(SNOWFLAKE),
 	/** Only in a server. */
 	member: z.object({ user: discordUser }).nullish(),
+	/** A pressed button only: the message it is on. */
+	message: z.object({ content: z.string().default("") }).nullish(),
 	/**
 	 * The interaction's webhook token: a credential for 15 minutes. Checked
 	 * where it is used (cards/deliver.ts) and never logged.

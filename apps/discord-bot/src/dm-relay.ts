@@ -1,7 +1,9 @@
 // Sends staff answers on tickets as DMs. A ticket opened with /bug or /ticket
 // gets its answers back in Discord: the backend keeps them in a queue, and
 // this part of the presence service (the only one that holds the Discord bot
-// token) fetches the queue, sends each one and reports how it went.
+// token) fetches the queue, sends each one and reports how it went. A guild
+// invite of a player who allows it comes the same way and gets Accept and
+// Decline buttons (invite-buttons.ts); the command bot answers those.
 //
 //   BACKEND_URL          the website's origin, as for the command bot
 //   BOT_API_TOKEN_FILE   file with the token of /api/discord/bot/*, or
@@ -9,6 +11,7 @@
 //
 // Off when neither is set. A wrong setting turns only this part off: the bot
 // stays online. No text, user id or token is ever logged.
+import { INVITE_ID, inviteButtons } from "./invite-buttons";
 import { isSafeOrigin } from "./origin";
 
 const DISCORD_API = "https://discord.com/api/v10";
@@ -26,8 +29,21 @@ const SUPPRESS_EMBEDS = 4;
 const MAX_FAILURES = 3;
 /** The player cannot be reached: DMs closed, bot blocked, account gone. */
 const UNREACHABLE = new Set([400, 403, 404]);
+/** Discord's own code for "this player takes no DMs from the bot". */
+const DMS_CLOSED = 50_007;
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+/** Discord refused the DM for good. The message holds its status and code only. */
+class Unreachable extends Error {
+	constructor(status: number, code: number) {
+		super(
+			code === DMS_CLOSED
+				? "DMs closed"
+				: `discord answered ${status}, code ${code}`
+		);
+	}
+}
 
 export interface RelayConfig {
 	baseUrl: string;
@@ -65,6 +81,8 @@ export function relayConfig(
 }
 
 interface Relay {
+	/** The guild invite it is about, answered with buttons. */
+	guildInvite?: string;
 	id: string;
 	target: string;
 	text: string;
@@ -77,7 +95,9 @@ const isRelay = (value: unknown): value is Relay => {
 		RELAY_ID.test(row.id) &&
 		typeof row.target === "string" &&
 		SNOWFLAKE.test(row.target) &&
-		typeof row.text === "string"
+		typeof row.text === "string" &&
+		(row.guildInvite === undefined ||
+			(typeof row.guildInvite === "string" && INVITE_ID.test(row.guildInvite)))
 	);
 };
 
@@ -130,29 +150,38 @@ export function createDmRelay(deps: DmRelayDeps): DmRelay {
 		return res.json();
 	}
 
-	/** Discord's answer, or null when the player cannot be reached. */
+	/** Discord's answer; throws Unreachable when the player cannot be reached. */
 	async function discord(path: string, body: unknown): Promise<unknown> {
 		const res = await post(`${apiBase}${path}`, `Bot ${deps.botToken}`, body);
 		if (res.ok) {
 			return res.json();
 		}
-		await res.body?.cancel();
 		if (UNREACHABLE.has(res.status)) {
-			return null;
+			const answer = (await res.json().catch(() => null)) as {
+				code?: unknown;
+			} | null;
+			throw new Unreachable(res.status, Number(answer?.code) || 0);
 		}
+		await res.body?.cancel();
 		throw new Error(`discord answered ${res.status}`);
 	}
 
-	/** True when the DM is out, false when it can never arrive. */
-	async function send({ id, target, text }: Relay): Promise<boolean> {
+	/** Null when the DM is out, else why it can never arrive. */
+	async function send({
+		guildInvite,
+		id,
+		target,
+		text,
+	}: Relay): Promise<string | null> {
 		const channel = (await discord("/users/@me/channels", {
 			recipient_id: target,
 		})) as { id?: unknown } | null;
 		if (!(typeof channel?.id === "string" && SNOWFLAKE.test(channel.id))) {
-			return false;
+			return "no DM channel";
 		}
-		const message = await discord(`/channels/${channel.id}/messages`, {
+		await discord(`/channels/${channel.id}/messages`, {
 			allowed_mentions: { parse: [] },
+			...(guildInvite ? { components: [inviteButtons(guildInvite)] } : {}),
 			content: text.slice(0, MAX_TEXT),
 			// The same nonce again within minutes is the same message: a lost
 			// report cannot send a DM twice.
@@ -160,7 +189,19 @@ export function createDmRelay(deps: DmRelayDeps): DmRelay {
 			flags: SUPPRESS_EMBEDS,
 			nonce: id,
 		});
-		return message !== null;
+		return null;
+	}
+
+	/** The same, with Discord's refusal as the reason. */
+	async function reasonNotSent(relay: Relay): Promise<string | null> {
+		try {
+			return await send(relay);
+		} catch (err) {
+			if (err instanceof Unreachable) {
+				return err.message;
+			}
+			throw err;
+		}
 	}
 
 	/** One line per new problem. The message only: an error object can hold the token. */
@@ -174,12 +215,13 @@ export function createDmRelay(deps: DmRelayDeps): DmRelay {
 
 	async function deliver(relay: Relay): Promise<boolean> {
 		try {
-			const sent = await send(relay);
-			await backend(`/${relay.id}`, { sent });
+			const reason = await reasonNotSent(relay);
+			await backend(`/${relay.id}`, { sent: reason === null });
+			const what = relay.guildInvite ? "guild invite" : "staff answer";
 			deps.log(
-				sent
-					? "presence: sent a staff answer as a DM"
-					: "presence: a staff answer could not be delivered (DMs closed)"
+				reason === null
+					? `presence: sent a ${what} as a DM`
+					: `presence: a ${what} could not be delivered (${reason})`
 			);
 			return true;
 		} catch (err) {

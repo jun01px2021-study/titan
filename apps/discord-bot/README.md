@@ -84,6 +84,10 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
   the ticket's number and link. The API fetches the files itself, only from Discord's file
   hosts, and keeps pictures, short videos and text logs up to 10 MB each; what it leaves
   out is named in the reply. At most 20 forms are handled at a time.
+- **Guild invites.** A guild invite sent as a DM has Accept and Decline buttons
+  (`src/invite-buttons.ts`). A press comes here as an interaction (`src/game/invite-answer.ts`)
+  and goes to `POST /api/discord/bot/guild/invites/{id}/answer` for the Discord account that
+  pressed it. A settled or closed invite loses its buttons.
 - **No database access.** The bot reads everything from the hype API
   (`/api/discord/bot/*`) with `BOT_API_TOKEN`. The API stores only the token's sha256
   (`DISCORD_BOT_API_TOKEN_SHA256`).
@@ -122,6 +126,7 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 | API database, support tickets | A ticket from `/bug` or `/ticket`: what the member wrote, the files, and that it came from Discord. Kept and deleted like every other ticket |
 | API database, `account` row of the link (written by the website's Discord sign-in) | The Discord id, the website user it belongs to, the Discord OAuth tokens and scope, creation and update time |
 | Same row, written by `/sharing` | `shareRank`, true or false. Absent means off |
+| Same row, written by Settings > Connections | `messageMe`, true or false: the bot may send guild invites as DMs. Absent means off |
 
 ### What is logged
 
@@ -215,7 +220,11 @@ connection and does nothing else. It is the same client as Renown's presence ser
 **Staff answers as DMs** (`src/dm-relay.ts`): every 15 s the service asks the API for staff
 replies and closes on tickets that came from Discord, sends each as a DM and reports whether
 it arrived. Off when neither setting is there. A wrong setting turns only this part off and
-logs a warning; the bot stays online.
+logs a warning; the bot stays online. Guild invites for players who turned on "Titan may
+message me on Discord" come through the same queue, one DM per invite, with Accept and
+Decline buttons. The API hands one out only while the invite is open and the player allows it.
+An invite the service fetched but never reported (it stopped in between) is tried again for
+a few minutes, while Discord still drops a repeat by its nonce, and then left out.
 
 **Global chat** (`src/chat-bridge.ts`, off until `DISCORD_CHAT_CHANNEL` is set; needs the
 backend settings, `GUILD_MESSAGES` and the privileged `MESSAGE_CONTENT` intent, View Channel

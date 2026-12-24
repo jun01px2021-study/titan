@@ -63,6 +63,22 @@ export const guildInviteAnswerSchema = z.discriminatedUnion("status", [
 ]);
 export type GuildInviteAnswer = z.infer<typeof guildInviteAnswerSchema>;
 
+/** What became of an invite answered with the buttons of its DM. */
+export const inviteDmAnswerSchema = z.object({
+	/** One sentence for the player. */
+	message: z.string(),
+	status: z.enum([
+		"banned",
+		"declined",
+		"gone",
+		"joined",
+		"not_linked",
+		"refused",
+		"requested",
+	]),
+});
+export type InviteDmAnswer = z.infer<typeof inviteDmAnswerSchema>;
+
 /* ------------------------------ item, market ------------------------------ */
 
 /** A price in cents of credits; null: no data yet. */

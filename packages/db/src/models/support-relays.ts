@@ -8,7 +8,8 @@
 // week after they were made (TTL), sent or not.
 //
 // The Discord DM "your account was deleted" (account deletion runs, #205)
-// goes the same way, without a ticket.
+// goes the same way, without a ticket, and so does a guild invite for a player
+// who lets the bot message them (#717).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -29,6 +30,11 @@ const supportRelaySchema = new Schema(
 		channel: { enum: SUPPORT_RELAY_CHANNELS, required: true, type: String },
 		/** A poller has it until then; after that it may be fetched again. */
 		claimedUntil: { default: null, type: Date },
+		/**
+		 * The guild invite (guild_pending) this DM is about: the bot adds Accept
+		 * and Decline, and it only goes out while the invite is open.
+		 */
+		guildInviteId: { default: null, ref: "GuildPending", type: ObjectId },
 		/** "pending" until a bot says it was sent, or gave up ("failed"). */
 		state: {
 			default: "pending",

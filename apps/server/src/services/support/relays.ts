@@ -15,6 +15,8 @@ import {
 	SupportRelayModel,
 } from "@hype/db";
 
+import { logEvent } from "../../lib/request-log";
+import { inviteDmDue } from "../discord-bot/guild-invite-dm";
 import { SITE_URL } from "./constants";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import { ticketHref } from "./ticket-replies";
@@ -43,6 +45,8 @@ export type RelayEvent =
 	| { kind: "closed" };
 
 export interface RelayItem {
+	/** The guild invite the message is about: add Accept and Decline. */
+	guildInvite?: string;
 	id: string;
 	/** Discord user id or SteamID64. */
 	target: string;
@@ -95,6 +99,25 @@ async function relayTarget(
 }
 
 /**
+ * A staff answer or guild invite that never reached the player leaves a line in
+ * the log: the ticket and why, never the player or the text.
+ */
+const logUndelivered = (
+	reason: "attempts-ran-out" | "no-discord-link" | "refused",
+	channel: SupportRelayChannel,
+	about: { guildInviteId?: unknown; ticketNumber?: number | null }
+): void =>
+	logEvent("warn", {
+		action: "support-relay.undelivered",
+		relay: {
+			channel,
+			...(about.guildInviteId ? { guildInvite: true } : {}),
+			reason,
+			ticket: about.ticketNumber ?? null,
+		},
+	});
+
+/**
  * Queue the message for a staff reply or close when the ticket came from
  * Discord or Steam chat (no-op otherwise, or when the Discord link was removed
  * since). Runs inside the reply's transaction.
@@ -108,6 +131,11 @@ export async function queueTicketRelay(
 ): Promise<void> {
 	const to = await relayTarget(ticket, session);
 	if (!to) {
+		if (ticket.source === "discord") {
+			logUndelivered("no-discord-link", "discord", {
+				ticketNumber: ticket.number,
+			});
+		}
 		return;
 	}
 	await SupportRelayModel.create(
@@ -149,15 +177,23 @@ export async function claimRelays(
 	channel: SupportRelayChannel,
 	now = new Date()
 ): Promise<RelayItem[]> {
-	await SupportRelayModel.updateMany(
-		{
-			attempts: { $gte: SUPPORT_RELAY_MAX_ATTEMPTS },
-			channel,
-			claimedUntil: { $lt: now },
-			state: "pending",
-		},
-		{ $set: { state: "failed" } }
-	);
+	const spent = await SupportRelayModel.find({
+		attempts: { $gte: SUPPORT_RELAY_MAX_ATTEMPTS },
+		channel,
+		claimedUntil: { $lt: now },
+		state: "pending",
+	})
+		.select({ guildInviteId: 1, ticketNumber: 1 })
+		.lean();
+	if (spent.length > 0) {
+		await SupportRelayModel.updateMany(
+			{ _id: { $in: spent.map((r) => r._id) }, state: "pending" },
+			{ $set: { state: "failed" } }
+		);
+		for (const row of spent) {
+			logUndelivered("attempts-ran-out", channel, row);
+		}
+	}
 	const free = {
 		$or: [{ claimedUntil: null }, { claimedUntil: { $lt: now } }],
 		channel,
@@ -166,13 +202,28 @@ export async function claimRelays(
 	const candidates = await SupportRelayModel.find(free)
 		.sort({ createdAt: 1 })
 		.limit(RELAY_BATCH)
-		.select({ attempts: 1, ticketId: 1 })
+		.select({
+			attempts: 1,
+			claimedUntil: 1,
+			guildInviteId: 1,
+			target: 1,
+			ticketId: 1,
+		})
 		.lean();
 	const items: RelayItem[] = [];
-	for (const { _id, attempts, ticketId } of candidates) {
+	for (const candidate of candidates) {
+		const { _id, attempts, guildInviteId, ticketId } = candidate;
+		// biome-ignore lint/performance/noAwaitInLoops: one row at a time, see below
+		if (guildInviteId && !(await inviteDmDue(candidate, guildInviteId, now))) {
+			// Answered, withdrawn or lapsed, not allowed any more, or maybe sent.
+			await SupportRelayModel.updateOne(
+				{ _id, ...free },
+				{ $set: { state: "failed" } }
+			);
+			continue;
+		}
 		const until = new Date(now.getTime() + RELAY_CLAIM_MS * 2 ** attempts);
 		// One row at a time so two pollers never claim the same row.
-		// biome-ignore lint/performance/noAwaitInLoops: see above
 		const row = await SupportRelayModel.findOneAndUpdate(
 			{ _id, ...free },
 			{ $inc: { attempts: 1 }, $set: { claimedUntil: until } },
@@ -187,6 +238,9 @@ export async function claimRelays(
 		// without a ticket (account deleted) goes out with ticket 0.
 		if (row && (row.ticketNumber || row.ticketId || !ticketId)) {
 			items.push({
+				...(row.guildInviteId
+					? { guildInvite: String(row.guildInviteId) }
+					: {}),
 				id: String(row._id),
 				target: row.target,
 				text: row.text,
@@ -207,9 +261,13 @@ export async function finishRelay(
 	id: string,
 	sent: boolean
 ): Promise<boolean> {
-	const res = await SupportRelayModel.updateOne(
+	const row = await SupportRelayModel.findOneAndUpdate(
 		{ _id: id, channel, state: "pending" },
-		{ $set: { claimedUntil: null, state: sent ? "sent" : "failed" } }
-	);
-	return res.matchedCount === 1;
+		{ $set: { claimedUntil: null, state: sent ? "sent" : "failed" } },
+		{ projection: { guildInviteId: 1, ticketNumber: 1 } }
+	).lean();
+	if (row && !sent) {
+		logUndelivered("refused", channel, row);
+	}
+	return row !== null;
 }

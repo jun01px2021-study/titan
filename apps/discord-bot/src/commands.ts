@@ -36,6 +36,7 @@ import { eventsCommand } from "./game/events";
 import { guildCommand } from "./game/guild";
 import { helpCommand } from "./game/help";
 import { inventoryCommand, walletCommand } from "./game/inventory";
+import { inviteAnswer } from "./game/invite-answer";
 import { itemCommand } from "./game/item";
 import { nobodyNamed, notShown, wantedPlayer } from "./game/player-option";
 import { profileCommand } from "./game/profile";
@@ -234,6 +235,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return sharingNotice(await backend.setSharing(me.id, raw === "on"));
 	}
 
+	const inviteButton = inviteAnswer(context);
 	const handlers: Record<string, Command> = {
 		bug: ticketCommand(context, "bug"),
 		challenge: challengeCommand(context),
@@ -260,6 +262,9 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 	return async (i, onError) => {
 		if (i.type === InteractionType.Ping) {
 			return { type: ResponseType.Pong };
+		}
+		if (i.type === InteractionType.MessageComponent) {
+			return await inviteButton(i, onError);
 		}
 		if (i.type !== InteractionType.Command || !i.data) {
 			return notice("This action is not supported.");

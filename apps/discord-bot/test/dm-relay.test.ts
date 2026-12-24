@@ -30,7 +30,9 @@ interface Sent {
 function setup(
 	relays: unknown[],
 	discord: (path: string) => number = () => 200,
-	claimStatus = 200
+	claimStatus = 200,
+	/** Discord's error code when it refuses. */
+	code?: number
 ) {
 	const sent: Sent[] = [];
 	const logs: string[] = [];
@@ -57,7 +59,10 @@ function setup(
 				return Promise.resolve(Response.json({ recorded: true }));
 			}
 			return Promise.resolve(
-				Response.json({ id: "500000000000000001" }, { status: discord(path) })
+				Response.json(
+					{ code, id: "500000000000000001" },
+					{ status: discord(path) }
+				)
 			);
 		},
 		log: (line) => logs.push(line),
@@ -129,6 +134,36 @@ describe("the DM relay", () => {
 		}
 	});
 
+	test("a guild invite carries Accept and Decline", async () => {
+		const invite = "65f0000000000000000000b1";
+		const { job, logs, reports, sent } = setup([
+			{ ...relay(1, "Bravo invited you"), guildInvite: invite },
+			{ ...relay(2), guildInvite: "../x" },
+		]);
+		await job.pass();
+		expect(sent[2]?.body.components).toEqual([
+			{
+				components: [
+					{
+						custom_id: `guild-invite:accept:${invite}`,
+						label: "Accept",
+						style: 3,
+						type: 2,
+					},
+					{
+						custom_id: `guild-invite:decline:${invite}`,
+						label: "Decline",
+						style: 2,
+						type: 2,
+					},
+				],
+				type: 1,
+			},
+		]);
+		expect(reports()).toEqual([["1", true]]);
+		expect(logs).toEqual(["presence: sent a guild invite as a DM"]);
+	});
+
 	test("closed DMs are reported as not sent, and the next one still goes out", async () => {
 		let messages = 0;
 		const { job, reports } = setup([relay(1), relay(2)], (path) => {
@@ -142,6 +177,20 @@ describe("the DM relay", () => {
 		expect(reports()).toEqual([
 			["1", false],
 			["2", true],
+		]);
+	});
+
+	test("the log tells closed DMs from another refusal, and never the player", async () => {
+		const line = async (code: number) => {
+			const { job, logs } = setup([relay(1)], () => 403, 200, code);
+			await job.pass();
+			return logs;
+		};
+		expect(await line(50_007)).toEqual([
+			"presence: a staff answer could not be delivered (DMs closed)",
+		]);
+		expect(await line(20_026)).toEqual([
+			"presence: a staff answer could not be delivered (discord answered 403, code 20026)",
 		]);
 	});
 

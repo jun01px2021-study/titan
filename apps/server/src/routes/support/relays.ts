@@ -23,7 +23,7 @@ export const relayRoutes = (
 		.post(
 			"/claim",
 			describe({
-				description: `${docs.auth} Staff replies and closes waiting for their players, oldest first. Each one is held for this caller for a minute, twice as long after every further attempt; one that is not reported by then is handed out again, up to eight times.`,
+				description: `${docs.auth} Staff replies and closes waiting for their players, oldest first. On Discord also guild invites for players who let the bot message them: guildInvite is the invite to answer with buttons. Each one is held for this caller for a minute, twice as long after every further attempt; one that is not reported by then is handed out again, up to eight times. An unreported guild invite comes back at most twice, and only within a minute after its claim ran out, so that nobody gets it twice.`,
 				response: relayListSchema,
 				summary: "Fetch the staff messages to pass on",
 				tags: [docs.tag],

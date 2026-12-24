@@ -1,8 +1,10 @@
 // Settings > Connections (legacy settings_connections): Steam, the account
 // itself, and the Discord and GitHub accounts linked to it. Linking happens
 // through Better Auth's /link-social; showing, the Contributor title choice
-// and unlinking happen here, so they also refresh the in-game Contributor tag.
+// and unlinking happen here, so they also refresh the Contributor icon in game
+// and the public medals.
 import { linkedProvidersEnabled } from "@hype/auth";
+import { contributorLevelFor } from "@hype/contracts/contributor-levels";
 import {
 	CONTRIBUTOR_TITLE_MODES,
 	contributorTitleMode,
@@ -10,7 +12,7 @@ import {
 	LINKED_ACCOUNT_SHOWN_BY_DEFAULT,
 	type LinkedAccountProvider,
 } from "@hype/contracts/linked-accounts";
-import { AccountModel } from "@hype/db";
+import { AccountModel, mongoose } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -26,7 +28,9 @@ import {
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { checkRolesOfDiscord } from "../../services/discord-bot/role-nudge";
+import { forgetPlayerMedals } from "../../services/medals/player";
 import { refreshGameTitles } from "../../services/titles/game-tag";
+import { handSetLevelOf } from "../../services/titles/role-level-rows";
 import { syncRoleTitlesSoon } from "../../services/titles/role-sync-soon";
 
 /** Discord or GitHub; Steam is the account itself and never unlinks. */
@@ -40,6 +44,15 @@ const connectionsLimit = rateLimit({
 	max: 30,
 	windowMs: 10 * 60_000,
 });
+
+/** What others see of a GitHub link follows a change of it at once. */
+async function refreshContributor(user: {
+	id: string;
+	steamId?: unknown;
+}): Promise<void> {
+	forgetPlayerMedals(user.id);
+	await refreshGameTitles([user.steamId as string | undefined]);
+}
 
 export const connectionsRoutes = new Hono<AppEnv>()
 	/**
@@ -56,6 +69,9 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				contributionsSyncedAt: 1,
 				contributorTitle: 1,
 				createdAt: 1,
+				githubCompletedIssues: 1,
+				githubMergedPrs: 1,
+				messageMe: 1,
 				providerId: 1,
 				showOnProfile: 1,
 				username: 1,
@@ -80,8 +96,22 @@ export const connectionsRoutes = new Hono<AppEnv>()
 		const discord = linked("discord");
 		const github = linked("github");
 		const steam = accounts.find((a) => a.providerId === "steam");
+		// A badge comes from commits, or from a level alone (#676, #1431).
+		const contributor =
+			github !== null &&
+			((github.row.contributions ?? []).length > 0 ||
+				contributorLevelFor({
+					completedIssues: github.row.githubCompletedIssues ?? 0,
+					mergedPrs: github.row.githubMergedPrs ?? 0,
+				}) !== null ||
+				(await handSetLevelOf(
+					"contributor",
+					new mongoose.Types.ObjectId(user.id)
+				)) > 0);
 		return c.json({
-			discord: discord?.view ?? null,
+			discord: discord
+				? { ...discord.view, messageMe: discord.row.messageMe === true }
+				: null,
 			discordEnabled: enabled.discord,
 			github: github
 				? {
@@ -90,6 +120,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 							commits: r.commits,
 							repo: r.repo,
 						})),
+						contributor,
 						contributorTitle: contributorTitleMode(github.row.contributorTitle),
 						syncedAt: github.row.contributionsSyncedAt?.toISOString() ?? null,
 					}
@@ -104,17 +135,19 @@ export const connectionsRoutes = new Hono<AppEnv>()
 	})
 	/**
 	 * PATCH /api/core/settings/connections/:provider { showOnProfile?,
-	 * contributorTitle? } → show or hide a linked Discord or GitHub account on
-	 * the public profile; on GitHub also where a Contributor wears the title.
+	 * contributorTitle?, messageMe? } → show or hide a linked Discord or GitHub
+	 * account on the public profile; on GitHub also where a Contributor wears
+	 * the title, on Discord also whether the bot may message the player.
 	 */
 	.patch(
 		"/connections/:provider",
 		describe({
 			description:
-				"Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
+				"Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. On Discord, messageMe lets the bot send you a direct message about a guild invite (off until you turn it on). Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
 			errors: [{ code: "NOT_LINKED", status: 404 }],
 			response: z.object({
 				contributorTitle: z.enum(CONTRIBUTOR_TITLE_MODES).optional(),
+				messageMe: z.boolean().optional(),
 				showOnProfile: z.boolean(),
 			}),
 			summary: "Change how a linked account shows",
@@ -128,6 +161,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 			z
 				.object({
 					contributorTitle: z.enum(CONTRIBUTOR_TITLE_MODES).optional(),
+					messageMe: z.boolean().optional(),
 					showOnProfile: z.boolean().optional(),
 				})
 				.strict()
@@ -135,36 +169,44 @@ export const connectionsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const { provider } = c.req.valid("param");
-			const { contributorTitle, showOnProfile } = c.req.valid("json");
-			if (contributorTitle === undefined && showOnProfile === undefined) {
+			const { contributorTitle, messageMe, showOnProfile } =
+				c.req.valid("json");
+			if (
+				contributorTitle === undefined &&
+				messageMe === undefined &&
+				showOnProfile === undefined
+			) {
 				throw badRequest("Nothing to change");
 			}
 			if (contributorTitle !== undefined && provider !== "github") {
 				throw badRequest("Only a GitHub link has a Contributor title");
+			}
+			if (messageMe !== undefined && provider !== "discord") {
+				throw badRequest("Only a Discord link has a message setting");
 			}
 			const row = await AccountModel.findOneAndUpdate(
 				{ providerId: provider, userId: user.id },
 				{
 					$set: {
 						...(contributorTitle === undefined ? {} : { contributorTitle }),
+						...(messageMe === undefined ? {} : { messageMe }),
 						...(showOnProfile === undefined ? {} : { showOnProfile }),
 					},
 				},
 				{ returnDocument: "after" }
 			)
-				.select({ contributorTitle: 1, showOnProfile: 1 })
+				.select({ contributorTitle: 1, messageMe: 1, showOnProfile: 1 })
 				.lean();
 			if (!row) {
 				throw new HttpError(404, "NOT_LINKED", "This account is not linked");
 			}
-			if (contributorTitle !== undefined) {
-				// The chat tag in game follows the choice at once.
-				await refreshGameTitles([user.steamId as string | undefined]);
+			if (provider === "github") {
+				await refreshContributor(user);
 			}
 			return c.json({
 				...(provider === "github"
 					? { contributorTitle: contributorTitleMode(row.contributorTitle) }
-					: {}),
+					: { messageMe: row.messageMe === true }),
 				showOnProfile:
 					row.showOnProfile ?? LINKED_ACCOUNT_SHOWN_BY_DEFAULT[provider],
 			});
@@ -173,7 +215,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 	/**
 	 * DELETE /api/core/settings/connections/:provider → unlink Discord or
 	 * GitHub. Steam is the account and can never be unlinked (400). Unlinking
-	 * GitHub removes the Contributor badge and its chat tag at once.
+	 * GitHub removes the Contributor badge and its icon in game at once.
 	 */
 	.delete(
 		"/connections/:provider",
@@ -194,10 +236,10 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				providerId: provider,
 				userId: user.id,
 			})
-				.select({ accountId: 1, contributions: 1 })
+				.select({ accountId: 1 })
 				.lean();
-			if (provider === "github" && (result?.contributions?.length ?? 0) > 0) {
-				await refreshGameTitles([user.steamId as string | undefined]);
+			if (provider === "github" && result) {
+				await refreshContributor(user);
 				// The Contributor title (#945) goes with the link.
 				syncRoleTitlesSoon(user.id);
 			}

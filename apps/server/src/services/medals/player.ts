@@ -3,8 +3,10 @@
 // not. The family medals' progress (./progress.ts) and the legacy medals
 // (../flair/legacy.ts), cut to what a medal shows: the
 // donor total becomes the start of its tier and the join date its day.
-// Nothing else of the account leaves here (no ids, emails or amounts). A medal
-// whose item its owner set to "Show level" (#1678) brings that level.
+// Commits count only while the profile shows the GitHub link, as the
+// Contributor badge does (#489). Nothing else of the account leaves here (no
+// ids, emails or amounts). A medal whose item its owner set to "Show level"
+// (#1678) brings that level.
 //
 // Privacy follows the profile: a private one answers only its owner and
 // staff (`canViewProfile`), and only a public one may be cached publicly.
@@ -29,6 +31,7 @@ import { heldLegacyBadges } from "../flair/legacy";
 import { copyStyles } from "../inventory/style-view";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { socialForbidden, socialNotFound } from "../social/errors";
+import { profileLinksOf } from "../social/profile-links";
 import { canViewProfile } from "../social/profiles";
 import type { Viewer } from "../social/viewer";
 import { cached, clearCache } from "../stats/cache";
@@ -36,6 +39,13 @@ import { medalProgress } from "./progress";
 
 /** Server copy of a player's medals: they change with a level or a season. */
 export const PLAYER_MEDALS_TTL_MS = 5 * 60_000;
+
+const cacheKeyOf = (userId: string): string => `medals:player:${userId}`;
+
+/** The next read of this player's medals is fresh (GitHub shown or hidden). */
+export function forgetPlayerMedals(userId: string): void {
+	clearCache(cacheKeyOf(userId));
+}
 
 interface MedalsProfile {
 	settings?: { privateProfile?: boolean } | null;
@@ -84,7 +94,7 @@ async function readMedals(
 	const user = await UserModel.findById(userId, { createdAt: 1 }).lean<{
 		createdAt?: Date | null;
 	}>();
-	const [progress, legacy, styleLevels] = await Promise.all([
+	const [progress, legacy, styleLevels, { links }] = await Promise.all([
 		medalProgress({
 			createdAt: user?.createdAt ? new Date(user.createdAt) : null,
 			steamId,
@@ -92,6 +102,7 @@ async function readMedals(
 		}),
 		heldLegacyBadges(steamId),
 		shownLevels(userId),
+		profileLinksOf(userId),
 	]);
 	return {
 		flair: {
@@ -100,6 +111,7 @@ async function readMedals(
 		},
 		progress: {
 			...progress,
+			commits: links.github ? progress.commits : 0,
 			donatedCents: donorTierCents(progress.donatedCents),
 			memberSince: dayOf(progress.memberSince),
 		},
@@ -126,13 +138,13 @@ export async function playerMedalsFor(
 	if (!canViewProfile(profile, viewer)) {
 		throw socialForbidden("This profile is private.");
 	}
-	const key = `medals:player:${String(profile.userId)}`;
+	const userId = String(profile.userId);
 	// The owner reads fresh (a new medal shows at once) and refreshes the
 	// copy everyone else gets.
-	if (viewer?.id === String(profile.userId)) {
-		clearCache(key);
+	if (viewer?.id === userId) {
+		forgetPlayerMedals(userId);
 	}
-	const body = await cached(key, PLAYER_MEDALS_TTL_MS, () =>
+	const body = await cached(cacheKeyOf(userId), PLAYER_MEDALS_TTL_MS, () =>
 		readMedals(steamId, profile.userId)
 	);
 	return { body, shared: canViewProfile(profile, null) };

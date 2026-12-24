@@ -121,6 +121,12 @@ const accountSchema = new Schema(
 		 */
 		shareRank: { type: Boolean },
 		/**
+		 * Discord rows only: the owner lets the bot send them direct messages
+		 * about guild invites (Settings > Connections, #717). Absent = off.
+		 * Removed with the link.
+		 */
+		messageMe: { type: Boolean },
+		/**
 		 * Discord and GitHub rows: show this link on the public profile. Absent
 		 * = the provider's default (GitHub shown, Discord hidden, see
 		 * @hype/contracts/linked-accounts). Removed with the link.

@@ -47,6 +47,8 @@ export type ChatTicketAnswer = z.infer<typeof chatTicketAnswer>;
 export const relayListSchema = z.object({
 	relays: z.array(
 		z.object({
+			/** Discord only: the guild invite it is about, answered with buttons. */
+			guildInvite: z.string().optional(),
 			id: z.string(),
 			/** Discord user id or SteamID64. */
 			target: z.string(),

@@ -148,6 +148,17 @@ export const fakeWorldBackend = (calls: string[]): WorldBackend => ({
 			tag: "FIX",
 		});
 	},
+	answerGuildInvite(discordId, inviteId, accept) {
+		calls.push(`answer:${discordId}:${inviteId}:${accept}`);
+		return Promise.resolve(
+			accept
+				? { message: "You joined [FIX] Fixture Guild.", status: "joined" }
+				: {
+						message: "You declined the invite from [FIX] Fixture Guild.",
+						status: "declined",
+					}
+		);
+	},
 	events() {
 		calls.push("events");
 		return Promise.resolve(events());
