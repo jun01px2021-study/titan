@@ -144,6 +144,12 @@ export const missionRunResponse = z.object({
 				finished: z
 					.boolean()
 					.describe("false: they left before the last wave was won"),
+				rewards: z
+					.array(z.string())
+					.optional()
+					.describe(
+						'What the run gave them for new best times, players passed and first stars, and for what: "New PR, 12.4 s faster: +500 XP". Absent for nothing'
+					),
 				stats: runStats,
 			})
 		)

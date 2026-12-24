@@ -12,6 +12,7 @@ import {
 import type { MissionTimePlayer } from "@hype/contracts/mission-times";
 import { bareMap } from "@hype/contracts/server-rotation";
 import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
+import type { MvmRunReward } from "@hype/game-contract";
 
 import { cached } from "./cache";
 import {
@@ -33,6 +34,7 @@ export interface SavedRunRow extends RunRow {
 	extendedUpgrades?: unknown;
 	map: string;
 	popfile?: string;
+	rewards?: MvmRunReward[];
 	serverId?: Id;
 	sessionId: Id;
 	unranked?: unknown;

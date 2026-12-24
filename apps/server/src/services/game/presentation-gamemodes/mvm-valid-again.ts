@@ -1,7 +1,7 @@
 // MvM runs that count again (#1982). Staff call an invalid run valid with
 // services/admin/mission-runs.ts; what it missed through the mark is then paid
-// by the rules of any ranked run: the stars, the bonus XP and the roll for a
-// blueprint. Once: a run that was paid keeps its XP and gets no second.
+// by the rules of any ranked run: the stars, the bonus XP, the roll for a
+// blueprint and the new best times (#1980). The hourly job pays its first stars. Once: a run that was paid keeps its XP and gets no second.
 // Staff can also do it in the game while the run is played (`sm_validrun`).
 import {
 	type mongoose,
@@ -12,6 +12,7 @@ import {
 import {
 	MVM_RATING,
 	type MvmCreditGrade,
+	type MvmRunReward,
 	type MvmStars,
 	type MvmStarTimes,
 } from "@hype/game-contract";
@@ -20,6 +21,8 @@ import type { EventCtx } from "../core/registry";
 import { siteCtxIn } from "../core/site-ctx";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
+import { type PaidPlayer, payRecords } from "./mvm-record-rewards";
+import type { TimeField } from "./mvm-times";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -61,11 +64,14 @@ export async function countEarlierWaves(
 	);
 }
 
-interface Run {
+interface Run extends TimeField {
 	_id: Id;
 	bonusXp?: number;
 	completedAt: Date;
 	creditGrade?: MvmCreditGrade;
+	/** Left out for runs from before #1980, which get no XP for a record. */
+	rewards?: MvmRunReward[];
+	sessionId: Id;
 	stars?: MvmStars;
 	starTimes?: number[];
 	steamId: string;
@@ -89,26 +95,22 @@ const starsNow = (run: Run): MvmStars | null =>
 			) as MvmStars)
 		: (run.stars ?? null);
 
-/** False when the player got the bonus already, or never could. */
-async function isOwed(run: Run, session: mongoose.ClientSession) {
+/** Whether a row says its player was paid, or never could be (a dev server's). */
+const wasPaid = ({ bonusXp, rewards = [] }: Run): boolean =>
+	bonusXp !== 0 || rewards.some(({ xp }) => xp !== undefined);
+
+/** The player of a run that can be paid; null when they got the most of the day. */
+async function owed(
+	run: Run,
+	session: mongoose.ClientSession
+): Promise<{ ctx: EventCtx; player: PaidPlayer } | null> {
 	const share =
 		(run.wavesPlayed ?? 0) / (run.waves || Number.POSITIVE_INFINITY);
-	return (
-		run.bonusXp === 0 && // none at all: a dev server's run
-		share >= MVM_RATING.minWaveShare &&
-		!(await dayIsPaid(run.steamId, run.completedAt, session))
-	);
-}
-
-/** Pays one player's bonus and gives the roll that comes with it. */
-async function payBonus(
-	run: Run,
-	stars: MvmStars | null,
-	session: mongoose.ClientSession
-): Promise<void> {
-	const baseMilliXp = ratingMilliXp(stars, run.creditGrade ?? null);
-	if (baseMilliXp <= 0 || !(await isOwed(run, session))) {
-		return;
+	if (
+		share < MVM_RATING.minWaveShare ||
+		(await dayIsPaid(run.steamId, run.completedAt, session))
+	) {
+		return null;
 	}
 	const profile = await ProfileModel.findOne(
 		{ steamId: run.steamId },
@@ -126,19 +128,69 @@ async function payBonus(
 			)
 		: null;
 	if (!(ctx && profile?.userId)) {
-		return; // the run still counts for the others
+		return null; // the run still counts for the others
 	}
-	const { xp } = await ctx.rewards.grant(
-		profile.userId,
+	const { steamId } = run;
+	const { rewards } = ctx;
+	return {
+		ctx,
+		player: { dayPaid: false, rewards, steamId, userId: profile.userId },
+	};
+}
+
+/** Pays one player's bonus and gives the roll that comes with it. */
+async function payBonus(
+	run: Run,
+	stars: MvmStars | null,
+	{ ctx, player }: { ctx: EventCtx; player: PaidPlayer }
+): Promise<void> {
+	const baseMilliXp = ratingMilliXp(stars, run.creditGrade ?? null);
+	if (baseMilliXp <= 0) {
+		return;
+	}
+	const { xp } = await player.rewards.grant(
+		player.userId,
 		[{ baseMilliXp, kind: "xp", reason: "mvmRating" }],
 		{ reason: "mvmRating" }
 	);
 	await NovusMissionCompletionModel.updateOne(
 		{ _id: run._id },
 		{ $set: { bonusXp: xp } },
-		{ session }
+		{ session: ctx.session }
 	);
 	await dropMissionBlueprints(ctx, [run.steamId]);
+}
+
+/** Pays the new best times of a run, by the board as it was at its end. */
+async function payRunRecords(
+	runs: readonly Run[],
+	players: readonly PaidPlayer[],
+	session: mongoose.ClientSession
+): Promise<void> {
+	const [run] = runs;
+	if (!run || players.length === 0) {
+		return;
+	}
+	const { extendedUpgrades, map, popfile, teamSize, x1000 } = run;
+	const paid = await payRecords(
+		{
+			at: run.completedAt,
+			field: { extendedUpgrades, map, popfile, teamSize, x1000 },
+			seconds: run.time,
+			sessionId: run.sessionId,
+			team: [...new Set(runs.map(({ steamId }) => steamId))],
+		},
+		players,
+		session
+	);
+	for (const [steamId, { passed, rewards }] of paid) {
+		// biome-ignore lint/performance/noAwaitInLoops: a transaction runs one operation at a time
+		await NovusMissionCompletionModel.updateOne(
+			{ rewards: { $exists: true }, sessionId: run.sessionId, steamId },
+			{ $push: { rewards: { $each: rewards } }, $set: { passed } },
+			{ session }
+		);
+	}
 }
 
 /** Gives the players of a run what it missed while it was invalid. */
@@ -152,6 +204,9 @@ export async function payMissed(
 		null,
 		{ session }
 	).lean<Run[]>();
+	// By player: a run whose end was sent twice has two rows of each.
+	const paid = new Set(runs.filter(wasPaid).map(({ steamId }) => steamId));
+	const players: PaidPlayer[] = [];
 	for (const run of runs) {
 		const stars = starsNow(run);
 		if (stars !== null && stars !== run.stars) {
@@ -162,6 +217,14 @@ export async function payMissed(
 				{ session }
 			);
 		}
-		await payBonus(run, stars, session);
+		const due = paid.has(run.steamId) ? null : await owed(run, session);
+		paid.add(run.steamId);
+		if (due) {
+			await payBonus(run, stars, due);
+			if (run.rewards) {
+				players.push(due.player);
+			}
+		}
 	}
+	await payRunRecords(runs, players, session);
 }

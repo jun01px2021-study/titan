@@ -189,6 +189,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	},
 	"game:mvmChallenge": { group: "rewards", text: "MvM challenge completed" },
 	"game:mvmRating": { group: "rewards", text: "MvM mission rating bonus" },
+	"game:mvmRecord": { group: "rewards", text: "MvM record bonus" },
 	"game:playtime": { group: "rewards", text: "Play time reward" },
 	"game:quests.completed": {
 		group: "rewards",

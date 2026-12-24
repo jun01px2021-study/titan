@@ -5,7 +5,8 @@
 // mission is resolved from the stats catalogue (`NovusMap` by name,
 // `NovusMission` by popfile suffix); unknown missions are stored without one.
 // A won wave also gets its stars, a completion its rating: stars, credit grade
-// and bonus XP (#1483, ./mvm-star-times.ts and ./mvm-rating.ts).
+// and bonus XP (#1483, ./mvm-star-times.ts and ./mvm-rating.ts), and what new best
+// times and first stars pay (#1980, ./mvm-record-rewards.ts, ./mvm-star-rewards.ts).
 // Times are in milliseconds from newer plugins (#1832), and a run with cheats or
 // staff commands is saved as invalid (#1831, ./mvm-invalid.ts). Each row keeps the
 // versions it was played on (#1845, ./mvm-versions.ts) and the server (#1893).
@@ -18,7 +19,11 @@ import {
 	NovusSessionModel,
 	NovusWaveModel,
 } from "@hype/db";
-import type { mvmMissionComplete, mvmWave } from "@hype/game-contract";
+import {
+	type mvmMissionComplete,
+	mvmRewardLines,
+	type mvmWave,
+} from "@hype/game-contract";
 import type { z } from "zod";
 
 import { loadProfileCards } from "../../core/user-cards";
@@ -28,7 +33,11 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
 import { judged } from "./mvm-invalid";
-import { payRating, rateMission } from "./mvm-rating";
+import { paidPlayers, payRating, rateMission } from "./mvm-rating";
+import { payRecords } from "./mvm-record-rewards";
+import { tellRecord } from "./mvm-record-told";
+import { waveRecords } from "./mvm-standing";
+import { payStars } from "./mvm-star-rewards";
 import { rateWave } from "./mvm-star-times";
 import {
 	bestMission,
@@ -135,6 +144,15 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		...p,
 		durationSec: seconds,
 	});
+	// A wave of a run that is marked by mistake keeps it for when the run counts.
+	const records =
+		p.success && (counts.validUnranked ?? counts.unranked) === ""
+			? await waveRecords(
+					field,
+					{ seconds, team: [...seen], wave: p.wave },
+					ctx.session
+				)
+			: null;
 	const rows = players.map((pl) => ({
 		...field,
 		...counts,
@@ -155,6 +173,7 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		missionId,
 		mods: modsOf(p),
 		playedAt: ctx.occurredAt,
+		record: records?.get(pl.steamId),
 		score: pl.score,
 		serverId: ctx.server._id,
 		sessionId,
@@ -246,13 +265,27 @@ export async function applyMvmMissionComplete(
 	const best = await bestMission(ctx, field);
 	const rating = await rateMission(ctx, field, p);
 	// Before the rows: a player who has one for this run was paid already.
-	const paid = await payRating(ctx, {
+	const due = await paidPlayers(ctx, {
 		p,
 		players,
-		rating,
 		sessionId,
 		waves: share.waves,
 	});
+	const paid = await payRating(rating, due);
+	const records = await payRecords(
+		{ at: ctx.occurredAt, field, seconds, sessionId, team: players },
+		due,
+		ctx.session
+	);
+	const firstStars = await payStars(
+		{ ...field, sessionId, stars: rating.stars },
+		due,
+		ctx.session
+	);
+	const rewardsOf = (steamId: string) => [
+		...(records.get(steamId)?.rewards ?? []),
+		...(firstStars.get(steamId) ?? []),
+	];
 	const blueprints = await dropMissionBlueprints(ctx, paid.keys());
 	const firstTimers = await newToMission(ctx, p, players);
 	await NovusMissionCompletionModel.insertMany(
@@ -270,6 +303,8 @@ export async function applyMvmMissionComplete(
 			exact: isExact(p),
 			fightTime: p.fightMs ? seconds : p.fightSec,
 			mods: modsOf(p),
+			passed: records.get(steamId)?.passed,
+			rewards: ctx.server.trust === "dev" ? undefined : rewardsOf(steamId),
 			serverId: ctx.server._id,
 			sessionId,
 			stars: rating.stars ?? undefined,
@@ -282,12 +317,20 @@ export async function applyMvmMissionComplete(
 		{ session: ctx.session }
 	);
 	await shareFirstFinish(ctx, p, firstTimers);
+	const record = isRecord({ seconds, unranked: p.unranked }, best);
+	if (record && best && due.length > 0) {
+		await tellRecord(ctx, { field, players, seconds, was: best.time });
+	}
+	const rewards = players
+		.map((steamId) => ({ lines: mvmRewardLines(rewardsOf(steamId)), steamId }))
+		.filter(({ lines }) => lines.length > 0);
 	ctx.audit({
 		...(blueprints.length > 0 ? { blueprints } : {}),
 		creditGrade: rating.grade,
 		invalid: counts.invalid,
 		map: p.map,
 		paid: paid.size,
+		...(rewards.length > 0 ? { rewards } : {}),
 		sessionKey: p.sessionKey,
 		stars: rating.stars,
 		waves: p.waves,
@@ -297,7 +340,8 @@ export async function applyMvmMissionComplete(
 		blueprints,
 		bonus: [...paid].map(([steamId, xp]) => ({ steamId, xp })),
 		creditGrade: rating.grade,
-		record: isRecord({ seconds, unranked: p.unranked }, best),
+		record,
+		rewards,
 		rows: players.length,
 		sessionId: String(sessionId),
 		stars: rating.stars,

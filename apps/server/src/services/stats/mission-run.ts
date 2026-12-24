@@ -12,6 +12,7 @@ import {
 } from "@hype/contracts/mission-runs";
 import type { PlayerRef } from "@hype/contracts/stats";
 import { mongoose, NovusWaveModel } from "@hype/db";
+import { mvmRewardLines } from "@hype/game-contract";
 
 import { notFound } from "../../lib/http";
 import { cached } from "./cache";
@@ -149,6 +150,14 @@ function triesOf(
 	});
 }
 
+/** What each player got for the run on top of its rating, in words (#1980). */
+const rewardsOf = (rows: readonly SavedRunRow[]): Map<string, string[]> =>
+	new Map(
+		rows.flatMap(({ rewards, steamId }) =>
+			rewards?.length ? [[steamId, mvmRewardLines(rewards)] as const] : []
+		)
+	);
+
 /** The waves of the run's own mission, as they were played. */
 async function readTries(sessionId: Id, run: SavedRunRow): Promise<TryRow[]> {
 	const rows = await NovusWaveModel.find({ sessionId }, TRY_FIELDS)
@@ -196,15 +205,18 @@ async function readRun(
 	await decorate([...cards.values()]);
 	const stats = recordedStats(rows);
 	const tries = triesOf(rows, stats, run.status !== "invalid");
+	const earned = rewardsOf(run.status === "ranked" ? saved : []);
 	const playerOf = (steamId: string): MissionRunPlayer => {
 		const own = played.get(steamId) ?? [];
 		const won = new Set(own.filter((r) => r.success).map((r) => r.wave));
+		const rewards = earned.get(steamId);
 		return {
 			...(own.length > 0 ? { wavesPlayed: won.size } : {}),
 			...finished.get(steamId),
 			...classesOf(own),
 			finished: finished.has(steamId),
 			player: cards.get(steamId) ?? null,
+			...(rewards ? { rewards } : {}),
 			stats: statsOf(own, stats),
 			steamId,
 		};

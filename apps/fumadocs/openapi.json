@@ -51440,6 +51440,7 @@
 													"steamId": {"type":"string"},
 													"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"},
 													"finished": {"type":"boolean","description":"false: they left before the last wave was won"},
+													"rewards": {"description":"What the run gave them for new best times, players passed and first stars, and for what: \"New PR, 12.4 s faster: +500 XP\". Absent for nothing","type":"array","items":{"type":"string"}},
 													"stats": {"type":"object","properties":{"damage":{"type":"number"},"kills":{"type":"number"},"assists":{"type":"number"},"tankDamage":{"type":"number"},"healing":{"type":"number"},"cash":{"type":"number"},"deaths":{"type":"number"}},"additionalProperties":false,"description":"Only what was saved; the others are absent, never a zero"}
 												},
 												"required": ["player","steamId","finished","stats"],

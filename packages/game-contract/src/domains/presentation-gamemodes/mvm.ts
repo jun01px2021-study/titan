@@ -270,6 +270,13 @@ export const mvmMissionComplete = defineEvent({
 		bonus: z.array(z.object({ steamId: SteamId64, xp: z.number() })),
 		/** Null without credit totals (older plugins) or when nothing dropped. */
 		creditGrade: z.enum(MVM_CREDIT_GRADES).nullable(),
+		/**
+		 * What each player got on top of the rating and for what, ready to show:
+		 * "New PR, 12.4 s faster: +500 XP" (#1980). Players without one are left out.
+		 */
+		rewards: z.array(
+			z.object({ lines: z.array(z.string()), steamId: SteamId64 })
+		),
 		rows: z.number().int(),
 		sessionId: z.string(),
 		/** 1 to 5; null without star times, or for a plugin from before the ranked rules. */

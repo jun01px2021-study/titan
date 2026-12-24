@@ -53,6 +53,7 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	"game:missions.complete",
 	"game:mvmChallenge",
 	"game:mvmRating",
+	"game:mvmRecord",
 	"game:playtime",
 	"game:quests.completed",
 	"game:roundWon",

@@ -23,6 +23,7 @@ import type { z } from "zod";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { utcDay } from "./common";
+import type { PaidPlayer } from "./mvm-record-rewards";
 import { starPlanOf } from "./mvm-star-times";
 import { missionSeconds, type TimeField } from "./mvm-times";
 
@@ -81,7 +82,10 @@ export async function rateMission(
 	};
 }
 
-/** Whether the player got the last bonus of the UTC day `at` is in. */
+/**
+ * Whether the player got the last bonus of the UTC day `at` is in. The XP of
+ * records (#1980) is inside the same limit.
+ */
 export async function dayIsPaid(
 	steamId: string,
 	at: Date,
@@ -90,7 +94,7 @@ export async function dayIsPaid(
 	const from = new Date(utcDay(at));
 	const paid = await NovusMissionCompletionModel.countDocuments(
 		{
-			bonusXp: { $gt: 0 },
+			$or: [{ bonusXp: { $gt: 0 } }, { "rewards.xp": { $gt: 0 } }],
 			completedAt: { $gte: from, $lt: new Date(from.getTime() + DAY_MS) },
 			steamId,
 		},
@@ -99,65 +103,74 @@ export async function dayIsPaid(
 	return paid >= MVM_RATING.paidPerDay;
 }
 
-/** False when the player was paid for this run, or got the day's last bonus. */
-async function mayBePaid(
-	ctx: EventCtx,
-	sessionId: ObjectId,
-	steamId: string
-): Promise<boolean> {
-	const inRun = await NovusMissionCompletionModel.exists({
-		sessionId,
-		steamId,
-	}).session(ctx.session);
-	return !(inRun || (await dayIsPaid(steamId, ctx.occurredAt, ctx.session)));
-}
-
 /**
- * Pays the bonus of a rating and returns the XP each player got. Call it before
- * the run's completion rows are written: a player who has one was paid already,
- * so a run pays once even when its end is sent twice as two events (the same
- * event sent again never gets here). Only ranked runs, only players who were in
- * at least half of the waves, and no XP from dev servers.
+ * The players a finished run can pay: only ranked runs, only players who were
+ * in at least half of the waves, and none on dev servers. Call it before the
+ * run's completion rows are written: a player who has one was paid already, so a
+ * run pays once even when its end is sent twice as two events (the same event
+ * sent again never gets here).
  */
-export async function payRating(
+export async function paidPlayers(
 	ctx: EventCtx,
 	input: {
 		p: MissionPayload;
 		players: readonly string[];
-		rating: Rating;
 		sessionId: ObjectId;
 		/** Won waves of the run each player was in. */
 		waves: ReadonlyMap<string, number>;
 	}
-): Promise<Map<string, number>> {
-	const { p, rating, sessionId, waves } = input;
-	const paid = new Map<string, number>();
+): Promise<PaidPlayer[]> {
+	const { p, sessionId, waves } = input;
 	if (p.unranked !== "" || ctx.server.trust === "dev") {
-		return paid;
+		return [];
 	}
+	const { session } = ctx;
+	const inRun = await NovusMissionCompletionModel.distinct("steamId", {
+		sessionId,
+	}).session(session);
+	const steamIds = input.players.filter(
+		(steamId) =>
+			(waves.get(steamId) ?? 0) / p.waves >= MVM_RATING.minWaveShare &&
+			!inRun.includes(steamId)
+	);
+	const profiles = await ProfileModel.find(
+		{ steamId: { $in: steamIds } },
+		{ steamId: 1, userId: 1 },
+		{ session }
+	).lean<{ steamId: string; userId?: ObjectId }[]>();
+	const users = new Map(profiles.map((row) => [row.steamId, row.userId]));
+	const out: PaidPlayer[] = [];
+	for (const steamId of steamIds) {
+		const userId = users.get(steamId);
+		if (userId) {
+			out.push({
+				// biome-ignore lint/performance/noAwaitInLoops: a transaction runs one operation at a time
+				dayPaid: await dayIsPaid(steamId, ctx.occurredAt, session),
+				rewards: ctx.rewards,
+				steamId,
+				userId,
+			});
+		}
+	}
+	return out;
+}
+
+/** Pays the bonus of a rating and returns the XP each player got. */
+export async function payRating(
+	rating: Rating,
+	players: readonly PaidPlayer[]
+): Promise<Map<string, number>> {
+	const paid = new Map<string, number>();
 	const baseMilliXp = ratingMilliXp(rating.stars, rating.grade);
 	if (baseMilliXp <= 0) {
 		return paid;
 	}
-	const share = (steamId: string) => (waves.get(steamId) ?? 0) / p.waves;
-	for (const steamId of input.players) {
-		if (share(steamId) < MVM_RATING.minWaveShare) {
-			continue;
-		}
+	for (const { rewards, steamId, userId } of players.filter(
+		({ dayPaid }) => !dayPaid
+	)) {
 		// biome-ignore lint/performance/noAwaitInLoops: grants are ordered inside one transaction
-		if (!(await mayBePaid(ctx, sessionId, steamId))) {
-			continue;
-		}
-		const profile = await ProfileModel.findOne(
-			{ steamId },
-			{ userId: 1 },
-			{ session: ctx.session }
-		).lean<{ userId?: ObjectId }>();
-		if (!profile?.userId) {
-			continue; // the run still counts for the others
-		}
-		const { xp } = await ctx.rewards.grant(
-			profile.userId,
+		const { xp } = await rewards.grant(
+			userId,
 			[{ baseMilliXp, kind: "xp", reason: "mvmRating" }],
 			{ reason: "mvmRating" }
 		);

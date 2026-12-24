@@ -148,6 +148,8 @@ export interface MissionRunList {
 export interface MissionRunPlayer extends MissionTimePlayer {
 	/** They were there at the finish; else they left before it. */
 	finished: boolean;
+	/** What the run gave them on top of its rating, "New PR, 12.4 s faster: +500 XP". */
+	rewards?: string[];
 	/** Won waves and lost tries together. */
 	stats: MissionStats;
 }

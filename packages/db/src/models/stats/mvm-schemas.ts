@@ -159,6 +159,7 @@ export function waveSchema(collection: string, refs: PlayRefs) {
 			kills: { default: 0, type: Number },
 			missionId: { ref: refs.mission, type: ObjectId }, // mission
 			playedAt: { required: true, type: Date }, // date (unix → Date)
+			record: { type: String }, // "pr" or "wr": the player's own new best, or everyone's (novus only, #1980)
 			score: { default: 0, type: Number },
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic: its game-session table is not in the dump)
@@ -199,6 +200,11 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 			creditsDropped: { type: Number }, // credits the robots dropped (novus only)
 			fightTime: { type: Number }, // the time as the server sent it (novus only)
 			missionId: { ref: refs.mission, type: ObjectId }, // mission (classic only)
+			// Players this one passed on the board with the run (#1980, novus only).
+			passed: { default: undefined, type: [String] },
+			// What the run gave this player on top (MvmRunReward, #1980, novus only);
+			// none: from before those rewards, or a dev server's run.
+			rewards: { default: undefined, type: [Schema.Types.Mixed] },
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic)
 			stars: { max: 5, min: 1, type: Number }, // stars for the time (novus only, #1483)

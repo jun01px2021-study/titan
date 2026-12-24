@@ -29,6 +29,9 @@ import {
 } from "../testing/mvm";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 
+/** The first time of a player on a mission pays too (./mvm-record-rewards). */
+const FIRST_TIME = 500;
+
 let app: App;
 
 setDefaultTimeout(30_000);
@@ -66,7 +69,7 @@ describe("mvm mission rating", () => {
 		expect(rated).toMatchObject({ creditGrade: "A+", stars: 5, times: TIMES });
 		expect(rated.bonus).toHaveLength(2);
 		expect(rated.bonus).toContainEqual({ steamId: A, xp: 1500 });
-		expect((await xpOf(A)) - before).toBe(1500);
+		expect((await xpOf(A)) - before).toBe(1500 + FIRST_TIME);
 		const rows = await NovusMissionCompletionModel.find({}).lean();
 		expect(rows).toHaveLength(2);
 		for (const row of rows) {
@@ -116,11 +119,11 @@ describe("mvm mission rating", () => {
 		await sim.flush({ dropResponse: true });
 		const again = await sim.flush();
 		expect(again.results.get(sim.eventId(row.seq))?.status).toBe("duplicate");
-		expect((await xpOf(A)) - before).toBe(1500);
+		expect((await xpOf(A)) - before).toBe(1500 + FIRST_TIME);
 		expect(
 			await run(sim, "mvm.mission.complete", complete("session-one"))
 		).toMatchObject({ bonus: [] });
-		expect((await xpOf(A)) - before).toBe(1500);
+		expect((await xpOf(A)) - before).toBe(1500 + FIRST_TIME);
 	});
 
 	test("only players who were in at least half of the waves get it", async () => {

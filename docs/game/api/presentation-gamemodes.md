@@ -972,6 +972,27 @@ Result:
         }
       ]
     },
+    "rewards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "steamId"
+        ]
+      }
+    },
     "rows": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -1009,6 +1030,7 @@ Result:
     "blueprints",
     "bonus",
     "creditGrade",
+    "rewards",
     "rows",
     "sessionId",
     "stars",

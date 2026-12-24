@@ -229,6 +229,22 @@ describe("one run", () => {
 		expect(run).not.toHaveProperty("server");
 	});
 
+	test("it says what a player got for it, unless the run does not count", async () => {
+		const rewards = [
+			{ kind: "pr", seconds: 12.4, xp: 500 },
+			{ kind: "passed", passed: 3, place: 5, xp: 300 },
+		];
+		const ranked = await detail(await saveRun({ rewards }));
+		expect(ranked.players[0]?.rewards).toEqual([
+			"New PR, 12.4 s faster: +500 XP",
+			"Passed 3 players, now 5th: +300 XP",
+		]);
+		const invalid = await detail(
+			await saveRun({ invalid: "staff", rewards, unranked: "admin" })
+		);
+		expect(invalid.players[0]).not.toHaveProperty("rewards");
+	});
+
 	test("one nobody finished is not found", async () => {
 		await expect(detail(new ObjectId())).rejects.toMatchObject({ status: 404 });
 	});

@@ -82,20 +82,22 @@ describe("a run that counts again", () => {
 		const sim = await mvmServer(app);
 		await known();
 		const ranked = await finish(sim, "session-one");
-		expect(ranked.paid).toBeGreaterThan(0);
+		// The first time on the mission pays 500 more, once a day.
+		const bonus = ranked.paid - 500;
+		expect(bonus).toBeGreaterThan(0);
 		const { id, paid } = await finish(sim, "session-two", INVALID);
 		expect(paid).toBe(0);
 		const before = await xpOf(A);
 		await setValid(id, true);
-		expect((await xpOf(A)) - before).toBe(ranked.paid);
+		expect((await xpOf(A)) - before).toBe(bonus);
 		expect(await rowOfA(id)).toMatchObject({
-			bonusXp: ranked.paid,
+			bonusXp: bonus,
 			stars: 5,
 			unranked: "",
 		});
 		await setValid(id, false);
 		await setValid(id, true);
-		expect((await xpOf(A)) - before).toBe(ranked.paid);
+		expect((await xpOf(A)) - before).toBe(bonus);
 	});
 
 	test("pays nothing when it is unranked for another reason", async () => {

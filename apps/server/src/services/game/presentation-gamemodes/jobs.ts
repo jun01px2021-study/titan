@@ -11,6 +11,7 @@ import { payLegendTiers } from "../../legends/tiers";
 import { nameOldRuns } from "../../stats/old-runs";
 import { nameInvalidRuns } from "./mvm-invalid";
 import { rateAgain } from "./mvm-rate-again";
+import { payOwedStars } from "./mvm-star-rewards";
 import { updateStarTimes } from "./mvm-star-times";
 import { retimeRuns } from "./mvm-won-times";
 import { restoreRuns } from "./mvm-wronged-runs";
@@ -111,6 +112,7 @@ export const legendsBadgesJob = defineJob({
  * ranked rules (services/stats/old-runs.ts, #1443), and names the reason of
  * runs with cheats from before the reasons (./mvm-invalid.ts, #1831). Runs that
  * are invalid through us count again when they are over (./mvm-wronged-runs.ts).
+ * Then the first stars nobody was rewarded for yet are paid (./mvm-star-rewards.ts).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
@@ -122,6 +124,7 @@ export const mvmStarTimesJob = defineJob({
 			...(await nameOldRuns()),
 			...(await nameInvalidRuns()),
 			...(await restoreRuns()),
+			...(await payOwedStars()),
 		};
 		if (
 			Object.entries(result).some(([key, n]) => key !== "missions" && n > 0)
