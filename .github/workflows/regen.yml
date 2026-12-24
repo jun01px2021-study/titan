@@ -14,11 +14,18 @@ name: Regenerate
 # `root` is the root package.json (dev tools). A new Biome also gets its settings
 # files migrated, so the safe fixes below run with the new version (#656):
 #   gh workflow run regen.yml --ref main -f add="root=@biomejs/biome@2.6.10 apps/fumadocs=@biomejs/biome@2.6.10 root=ultracite@8.3.2"
+# `settings` tries Biome settings without a push: JSON merged over biome.json
+# before the safe fixes. The patch carries it, the log counts what is left per rule:
+#   -f settings='{"linter":{"rules":{"style":{"useUnicodeRegex":"off"}}}}'
 on:
   workflow_dispatch:
     inputs:
       add:
         description: Packages to add as workspace=package@exact version (or root=...), space separated
+        default: ""
+        type: string
+      settings:
+        description: Biome settings to try, as JSON merged over biome.json
         default: ""
         type: string
 
@@ -92,6 +99,13 @@ jobs:
         run: |
           (cd apps/native && bunx expo export --platform android --source-maps --output-dir "$RUNNER_TEMP/native-export")
           bun scripts/supply/notices.ts native "$RUNNER_TEMP/native-export"
+      - name: Biome settings to try
+        if: ${{ !cancelled() && inputs.settings != '' }}
+        env:
+          SETTINGS: ${{ inputs.settings }}
+        run: |
+          jq --tab --argjson try "$SETTINGS" '. * $try' biome.json > "$RUNNER_TEMP/biome.json"
+          mv "$RUNNER_TEMP/biome.json" biome.json
       - name: Biome safe fixes
         if: ${{ !cancelled() }}
         run: bun x ultracite fix || true
@@ -99,6 +113,9 @@ jobs:
       - name: Biome problems left
         if: ${{ !cancelled() }}
         run: bun x biome check --diagnostic-level=error --max-diagnostics=500 || true
+      - name: Biome problems left, per rule
+        if: ${{ !cancelled() && inputs.settings != '' }}
+        run: bun x biome check --diagnostic-level=error --max-diagnostics=none --reporter=summary || true
       - name: Patch
         if: ${{ !cancelled() }}
         run: |
