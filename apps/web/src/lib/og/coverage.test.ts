@@ -39,6 +39,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"u/[steamId]/staff": "for staff and the player themselves",
 	"votes/[id]/edit": EDITOR,
 	"workshop/[id]/edit": EDITOR,
+	"workshop/balance/[id]/edit": EDITOR,
 	"workshop/collections/[id]/edit": EDITOR,
 };
 
