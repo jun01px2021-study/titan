@@ -10,6 +10,7 @@
 import { compactNumber, fullNumber, isCompact } from "./number-format";
 import { siteKindWords } from "./site-look-kinds";
 import { wardrobeArt } from "./wardrobe-art";
+import { tf2Wardrobe } from "./wardrobe-tf2";
 
 /** Base earn rate: 1 gem per 3 active minutes at $0.30 a gem. Credits are cents. */
 export const CREDIT_CENTS_PER_HOUR = 600;
@@ -108,6 +109,10 @@ export const priceCents = (item: Pick<WardrobeItem, "kind">): number =>
 export const findWardrobeItem = (id: string): WardrobeItem | undefined =>
 	WARDROBE.find((item) => item.id === id);
 
+/** The kind of any Wardrobe item, listed here or TF2's own (./wardrobe-tf2). */
+export const wardrobeKindOf = (id: string): WardrobeKind | undefined =>
+	findWardrobeItem(id)?.kind ?? tf2Wardrobe(id)?.kind;
+
 /** What a player wears: one item id per kind, or none. */
 export type WardrobeLoadout = Partial<Record<WardrobeKind, string>>;
 
@@ -136,7 +141,7 @@ export function cleanWardrobe(raw: unknown): WardrobeLoadout {
 	const record = raw as Record<string, unknown>;
 	for (const kind of WARDROBE_KINDS) {
 		const id = record[kind];
-		if (typeof id === "string" && findWardrobeItem(id)?.kind === kind) {
+		if (typeof id === "string" && wardrobeKindOf(id) === kind) {
 			out[kind] = id;
 		}
 	}

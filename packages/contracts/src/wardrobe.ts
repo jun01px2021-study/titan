@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { WARDROBE_ITEM_ID_MAX, WARDROBE_KINDS } from "./wardrobe-catalog";
+import { EFFECT_GROUPS } from "./wardrobe-tf2";
 
 export {
 	CREDIT_CENTS_PER_HOUR,
@@ -23,6 +24,7 @@ export {
 	type WardrobeItem,
 	type WardrobeKind,
 	type WardrobeLoadout,
+	wardrobeKindOf,
 	wardrobeKindsOff,
 } from "./wardrobe-catalog";
 
@@ -31,7 +33,11 @@ export const wardrobeItemIdSchema = z.string().min(1).max(WARDROBE_ITEM_ID_MAX);
 /** One catalogue entry as the API serves it (price in credit cents). */
 export const wardrobeItemSchema = z.object({
 	blurb: z.string(),
+	/** The classes that can do it; missing for all of them. */
+	classes: z.array(z.string()).optional(),
 	clip: z.string().nullable(),
+	/** What TF2 puts the effect on, for an Unusual effect of its own. */
+	group: z.enum(EFFECT_GROUPS).optional(),
 	hours: z.number(),
 	id: z.string(),
 	image: z.string(),
@@ -40,6 +46,24 @@ export const wardrobeItemSchema = z.object({
 	priceCents: z.number().int(),
 });
 export type WardrobeItemDto = z.infer<typeof wardrobeItemSchema>;
+
+/** One entry of the full list, short: there are about a thousand. */
+export const wardrobeCatalogItemSchema = wardrobeItemSchema.pick({
+	classes: true,
+	group: true,
+	id: true,
+	image: true,
+	kind: true,
+	name: true,
+});
+export type WardrobeCatalogItem = z.infer<typeof wardrobeCatalogItemSchema>;
+
+/** `GET /api/wardrobe/catalog`: every item, TF2's own effects, taunts and
+ * stances too. */
+export const wardrobeCatalogSchema = z.object({
+	items: z.array(wardrobeCatalogItemSchema),
+});
+export type WardrobeCatalog = z.infer<typeof wardrobeCatalogSchema>;
 
 /** What a player wears: one item id per kind, or none. */
 export const wardrobeLoadoutSchema = z.object({
@@ -50,8 +74,9 @@ export const wardrobeLoadoutSchema = z.object({
 });
 
 /**
- * `GET /api/wardrobe`: the catalogue, plus the player's owned item ids, what
- * they wear and their goal when signed in (`owned` is null when signed out).
+ * `GET /api/wardrobe`: the Wardrobe's own items, plus the player's owned item
+ * ids, what they wear and their goal when signed in (`owned` is null when
+ * signed out). `items` also has each TF2 look among those.
  */
 export const wardrobeResponseSchema = z.object({
 	creditCentsPerHour: z.number().int(),

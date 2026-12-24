@@ -9,8 +9,10 @@
 //
 // A look a player designed (#1630) is an item too once staff accept it. It is in
 // no list and has no legacy id: its Flair id says the whole look, and only the
-// shape of that id is known here (./flair-piece-id).
+// shape of that id is known here (./flair-piece-id). The same goes for a TF2
+// effect, taunt or stance of the Wardrobe (./wardrobe-tf2).
 import { isMadePieceId, madePrefix, PIECE_KINDS } from "./flair-piece-id";
+import { tf2Wardrobe } from "./wardrobe-tf2";
 
 /** The stored item type, a shop category of its own. */
 export const SITE_ITEM_TYPE = "Site Look";
@@ -445,6 +447,10 @@ export function siteItemOfLegacyId(
 export const siteItemFunction = ({ id, source }: SiteItemRef): string =>
 	`${FUNCTION_PREFIX[source]}${id}`;
 
+/** The function of a TF2 look (./wardrobe-tf2), and of no item sold before. */
+export const TF2_WARDROBE_FUNCTION =
+	/^Site_Wardrobe:(?:unusual-\d|taunt-\d|stance-[a-z])/;
+
 /** What the function of every accepted Workshop look of `kind` starts with. */
 export function madeFunctionPrefix(kind: SiteItemKind): string | null {
 	const made = PIECE_KINDS.find((one) => one === kind);
@@ -479,10 +485,10 @@ export function siteItemOfFunction(
 		const prefix = FUNCTION_PREFIX[source];
 		if (fn?.startsWith(prefix)) {
 			const id = fn.slice(prefix.length);
-			return siteItemIds(source).includes(id) ||
-				(source === "flair" && isMadePieceId(id))
-				? { id, source }
-				: null;
+			const known =
+				siteItemIds(source).includes(id) ||
+				(source === "flair" ? isMadePieceId(id) : tf2Wardrobe(id) !== null);
+			return known ? { id, source } : null;
 		}
 	}
 	return null;

@@ -15,6 +15,7 @@ import {
 	siteItemOfLegacyId,
 	WEBSITE_THEME_TYPE,
 } from "./site-items";
+import { tf2WardrobeOfImage } from "./wardrobe-tf2";
 
 export interface SiteLookKind {
 	id: SiteItemKind;
@@ -183,6 +184,9 @@ export function siteKindOf(item: SiteLookFields): SiteItemKind | null {
 		(legacyId ? siteItemOfLegacyId(Number(legacyId)) : null) ??
 		siteItemOfFunction(item.function ?? item.effect);
 	return siteKindOfId(
-		look?.id ?? siteFlairOfImage(item.image) ?? wardrobeOfImage(item.image)
+		look?.id ??
+			siteFlairOfImage(item.image) ??
+			wardrobeOfImage(item.image) ??
+			tf2WardrobeOfImage(item.image)
 	);
 }
