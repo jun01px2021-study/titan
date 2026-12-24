@@ -12,6 +12,12 @@ const WORN = {
 	taunt: "taunt-1118",
 	unusual: "unusual-33",
 };
+/** On the figures of a page: the three the shots of the picker buy. */
+const BOUGHT = {
+	stance: "stance-stand_primary",
+	taunt: "taunt-1115",
+	unusual: "unusual-99",
+};
 const ICONS = "https://media.titan.tf/tf2/icons/backpack/player/items";
 
 /** The three looks the player starts with, as the full list has them. */
@@ -162,13 +168,13 @@ export const wornLooks =
 				seen.push(player);
 			}
 			const kind = kinds[seen.indexOf(player) % kinds.length];
-			return { [kind]: WORN[kind] };
+			return { [kind]: BOUGHT[kind] };
 		};
 		return {
 			pages: [
 				(html) => {
 					const [kind] = kinds;
-					const wardrobe = `\\"wardrobe\\":{\\"${kind}\\":\\"${WORN[kind]}\\"}`;
+					const wardrobe = `\\"wardrobe\\":{\\"${kind}\\":\\"${BOUGHT[kind]}\\"}`;
 					return html.replaceAll(LOOKS, `${wardrobe},${LOOKS}`);
 				},
 			],
