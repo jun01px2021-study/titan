@@ -391,6 +391,129 @@ Result:
 }
 ```
 
+### `items.pet.feed`
+
+Feed one owned pet with one owned food, which is used up. The food fills it by its own value, half as much again when it is the favourite of the species, up to 100. A full pet is refused (`PET_FULL`) and the food is kept.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 30/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "copy": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "food": {
+      "type": "string",
+      "enum": [
+        "banana",
+        "bread",
+        "dalokohs",
+        "fishcake",
+        "robo_sandvich",
+        "sandvich",
+        "steak"
+      ]
+    }
+  },
+  "required": [
+    "copy",
+    "food"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "favourite": {
+      "type": "boolean"
+    },
+    "food": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "hunger": {
+      "type": "string",
+      "enum": [
+        "fed",
+        "hungry",
+        "starving"
+      ]
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "favourite",
+    "food",
+    "hunger",
+    "left"
+  ]
+}
+```
+
+### `items.pet.rename`
+
+Name one owned pet, or take its name off with an empty one. At most 32 letters and 63 bytes; a name that does not fit is refused (`INVALID_NAME`), a word that is not allowed too (`NAME_NOT_ALLOWED`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `settings` | no | – | player | 1 | 10/min per player | 30 d, payload 24 h | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "copy": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "copy",
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
+```
+
 ### `items.preset.set`
 
 Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). Random slots of the new preset without a valid roll are rolled.
@@ -1220,6 +1343,116 @@ Hot paths: none
           },
           "gradient": {
             "type": "string"
+          },
+          "pet": {
+            "type": "object",
+            "properties": {
+              "colour": {
+                "type": "string"
+              },
+              "copy": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "effect": {
+                "type": "string"
+              },
+              "hunger": {
+                "type": "string",
+                "enum": [
+                  "fed",
+                  "hungry",
+                  "starving"
+                ]
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "mood": {
+                "type": "string",
+                "enum": [
+                  "calm",
+                  "playful",
+                  "shy",
+                  "brave",
+                  "lazy",
+                  "curious"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "perks": {
+                "type": "object",
+                "properties": {
+                  "cash": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "contracts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "credits": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "luck": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "present": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "wear": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "xp": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                }
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "skin": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "species": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "colour",
+              "copy",
+              "effect",
+              "hunger",
+              "level",
+              "mood",
+              "name",
+              "perks",
+              "size",
+              "skin",
+              "species"
+            ]
           },
           "random": {
             "type": "boolean"

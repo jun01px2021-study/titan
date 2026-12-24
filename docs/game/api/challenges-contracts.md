@@ -1572,6 +1572,49 @@ Hot paths: `challenges.items.*.progress`, `challenges.items.*.objectives.*.progr
 {
   "type": "object",
   "properties": {
+    "rewardLimit": {
+      "type": "object",
+      "properties": {
+        "dayLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dayResetsAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        "dayUsed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "weekLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "weekResetsAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        "weekUsed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "dayLimit",
+        "dayResetsAt",
+        "dayUsed",
+        "weekLimit",
+        "weekResetsAt",
+        "weekUsed"
+      ]
+    },
     "items": {
       "maxItems": 96,
       "type": "array",
