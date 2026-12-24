@@ -9,6 +9,7 @@
 
 static const char s_sBridges[][][] = {
 	{ "Item_PocketRTD", "sm_forcertd" },
+	{ LUCKYRTD_FUNCTION, "sm_forcertd" }, // rolled by luck.sp
 	{ "Item_EscapeTicket", "sm_sf2_force_escape" },
 	{ "Item_EntryTicket", "sm_sf2_setplaystate" },
 	{ "Item_JuggernautDisc", "sm_juggernaut" },

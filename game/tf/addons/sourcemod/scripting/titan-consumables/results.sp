@@ -17,6 +17,7 @@ bool Results_IsKnownFunction(const char[] fn)
 	static const char known[][] = {
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
+		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
@@ -108,6 +109,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return World_SkeletonHordeEgg(client);
 	}
+	if (Luck_Is(fn))
+	{
+		return Luck_Apply(client, fn);
+	}
 	if (StrEqual(fn, "Item_EncoreTicket"))
 	{
 		return Encore_Apply(client);
@@ -191,10 +196,10 @@ bool Results_IsServerSide(const char[] fn)
 		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || StrEqual(fn, GIFTAPULT_FUNCTION) || Results_IsApiOnly(fn);
 }
 
-/** Consumes that wait for the server's result: server-side ones, and the Cash Packs and spells (refundable). */
+/** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1;
+	return Luck_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1;
 }
 
 /**

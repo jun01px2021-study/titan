@@ -46,12 +46,16 @@ bool Slots_BridgeMissing(const char[] fn)
 	{
 		return Gamemode_IsDodgeball();
 	}
-	return StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD");
+	return StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD") || StrEqual(fn, LUCKYRTD_FUNCTION);
 }
 
 /** The refusals of the #930 and #935 batches (each prints why; the item is not spent). */
 bool Slots_CheckBatch(int client, const char[] fn)
 {
+	if (Luck_Is(fn))
+	{
+		return Luck_CheckUsable(client, fn);
+	}
 	if (StrEqual(fn, "Item_EncoreTicket"))
 	{
 		return Encore_CheckUsable(client);
@@ -193,6 +197,10 @@ bool Slots_ModeAllows(const char[] fn)
 		|| StrEqual(fn, "Item_SkeletonHordeEgg"))
 	{
 		return Gamemode_IsNormalMode() || Gamemode_IsMvM();
+	}
+	if (Luck_Is(fn))
+	{
+		return Luck_ModeAllows(fn); // #292, #293, #278, #269
 	}
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{

@@ -2,7 +2,8 @@
 // Consumables batch 3 of titan-consumables (titantf/titan#935): the Medal
 // Shower drops ordinary floor XP badges, each an ordinary `economy.loot` under
 // the normal hourly caps, and the Piñata spills a fixed total the server
-// counts. Optional dependency: include with REQUIRE_PLUGIN undefined and guard
+// counts. The Cash Magnet (titantf/titan#269) pulls floor loot to its user.
+// Optional dependency: include with REQUIRE_PLUGIN undefined and guard
 // calls with
 // GetFeatureStatus(FeatureType_Native, "TitanSupply_DropXpBadges").
 #if defined _titan_supply_included
@@ -26,6 +27,15 @@ native bool TitanSupply_DropXpBadges(const float pos[3], int count);
  */
 native bool TitanSupply_SpillChestLoot(const float pos[3]);
 
+/**
+ * Move the floor loot a player can see within `radius` up to `step` units
+ * toward them (call it on a short repeating timer). Only pickups they could
+ * grab by walking over them: gems, XP badges, XP vials, gold and crumpkins.
+ * Each one is still collected by its own touch and reported once as
+ * `economy.loot`. Returns how many moved.
+ */
+native int TitanSupply_PullLoot(int client, float radius, float step);
+
 public SharedPlugin __pl_titan_supply =
 {
 	name = TITAN_SUPPLY_LIBRARY,
@@ -40,6 +50,7 @@ public SharedPlugin __pl_titan_supply =
 #if !defined REQUIRE_PLUGIN
 public void __pl_titan_supply_SetNTVOptional()
 {
+	MarkNativeAsOptional("TitanSupply_PullLoot");
 	MarkNativeAsOptional("TitanSupply_DropXpBadges");
 	MarkNativeAsOptional("TitanSupply_SpillChestLoot");
 }

@@ -57,6 +57,9 @@ import {
 
 setupInventoryDatabase();
 
+/** The items before id 4960; later ones have their own test file. */
+const FIRST_RELEASES = RELEASED_ITEMS.filter((i) => i.legacyId < 4960);
+
 describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #1382)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
@@ -72,7 +75,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 		expect(ENCORE_TICKET.legacyId).toBe(ENCORE_TICKET_ID);
 		expect(ENCORE_TICKET.price).toBe(2999);
 		expect(ENCORE_TICKET.description).toContain("takes over");
-		expect(RELEASED_ITEMS.map((i) => i.function)).toEqual([
+		expect(FIRST_RELEASES.map((i) => i.function)).toEqual([
 			"Item_EncoreTicket",
 			"Item_MapBallot",
 			"Item_HorsemannEgg",
@@ -109,7 +112,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			"Item_MvMCashPackJackpot",
 		]);
 		expect(
-			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
+			FIRST_RELEASES.slice(5).map((i) => [i.legacyId, i.quality, i.price])
 		).toEqual([
 			[DEFLATOR_ID, "Rare", 3999],
 			[DUD_NUKE_ID, "Epic", 9999],
@@ -141,7 +144,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			[4022, "Epic", 14_999],
 			[4023, "Legendary", 34_999],
 		]);
-		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
+		expect(FIRST_RELEASES.slice(5).map((i) => i.legacyId)).toEqual([
 			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
 			4011, 4012, 4013, 4014, 4015, 4016, 4006, 4007, 4008, 4017, 4018, 4019,
 			4020, 4009, 4021, 4022, 4023,
@@ -149,7 +152,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 	});
 
 	test("the #930 and #935 batches are on sale once the game contract knows them", () => {
-		expect(deliverableItems().map((i) => i.legacyId)).toEqual([
+		expect(deliverableItems(FIRST_RELEASES).map((i) => i.legacyId)).toEqual([
 			ENCORE_TICKET_ID,
 			MAP_BALLOT_ID,
 			HORSEMANN_EGG_ID,
@@ -192,10 +195,10 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 
 	test("the #935 items are in-game effects, never server-side consumables", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
-		for (const item of RELEASED_ITEMS.slice(10, 14)) {
+		for (const item of FIRST_RELEASES.slice(10, 14)) {
 			expect(serverSide).not.toContain(item.function);
 		}
-		expect(RELEASED_ITEMS.slice(10, 14).map((i) => i.name)).toEqual([
+		expect(FIRST_RELEASES.slice(10, 14).map((i) => i.name)).toEqual([
 			"Medal Shower",
 			"Piñata",
 			"Chat Megaphone",
@@ -227,7 +230,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 
 	test("the Legend Eggs (#1075) hatch legends I-VII in game, priced with the Horsemann Egg", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
-		expect(RELEASED_ITEMS.slice(16, 23)).toEqual(LEGEND_EGG_ITEMS);
+		expect(FIRST_RELEASES.slice(16, 23)).toEqual(LEGEND_EGG_ITEMS);
 		expect(LEGEND_EGG_ITEMS.map((i) => i.name)).toEqual([
 			"Legend Egg I",
 			"Legend Egg II",
@@ -258,7 +261,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			NECRO_SMASH_ALL,
 			GIANT_YOURSELF,
 		];
-		expect(RELEASED_ITEMS.slice(23, 29)).toEqual(batch);
+		expect(FIRST_RELEASES.slice(23, 29)).toEqual(batch);
 		expect(batch.map((i) => i.name)).toEqual([
 			"Change Class",
 			"Random Teleport",
@@ -291,7 +294,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 	test("the Giftapult (#276) is a server-side gift, priced with the Medal Shower", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
 		expect(serverSide).toContain(GIFTAPULT.function);
-		expect(RELEASED_ITEMS[30]).toBe(GIFTAPULT);
+		expect(FIRST_RELEASES[30]).toBe(GIFTAPULT);
 		expect(GIFTAPULT.image).toBe("art/items/giftapult.webp");
 		expect(GIFTAPULT.description).toContain("Refused and not spent");
 		expect(RELEASED_ITEMS.filter((i) => i.legacyId === GIFTAPULT_ID)).toEqual([

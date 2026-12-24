@@ -7,6 +7,7 @@
 #define FLOOR_PICKUP_GRACE 1.3
 
 float g_flSpawnedAt[TITAN_ENTITY_SLOTS];
+int g_iFloorLoot[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // reference of a pickup made here (magnet.sp)
 
 void Floor_Precache()
 {
@@ -44,6 +45,7 @@ static int Floor_CreatePickup(const char[] model, const char[] scale, const char
 	DispatchKeyValue(entity, "pickup_sound", sound);
 	DispatchKeyValue(entity, "pickup_particle", particle);
 	g_flSpawnedAt[entity] = GetEngineTime();
+	g_iFloorLoot[entity] = EntIndexToEntRef(entity);
 	return entity;
 }
 
@@ -55,7 +57,7 @@ static int Floor_CreatePickup(const char[] model, const char[] scale, const char
 #define FLOOR_EFL_KILLME (1 << 0)
 
 /** True once the engine has queued the entity for deletion; touch it no more. */
-static bool Floor_Doomed(int entity)
+bool Floor_Doomed(int entity)
 {
 	return (GetEntProp(entity, Prop_Data, "m_iEFlags") & FLOOR_EFL_KILLME) != 0;
 }
@@ -110,7 +112,7 @@ static void Floor_KillOnPickup(int entity, float lifetime)
  * Valid human toucher, alive and visible, after the spawn grace time. A player
  * the server plays for leaves loot on the floor for the others (#1417).
  */
-static bool Floor_CanPickup(int entity, int client, bool humansOnly = true)
+bool Floor_CanPickup(int entity, int client, bool humansOnly = true)
 {
 	if (!Titan_IsValidClient(client, !humansOnly) || !IsPlayerAlive(client) || Titan_IsInvisible(client)
 		|| (humansOnly && TitanAutoplay_Is(client)))
@@ -349,6 +351,7 @@ void Floor_SpawnGold(const float origin[3], int count, float offset = 20.0)
 			return;
 		}
 		g_flSpawnedAt[entity] = GetEngineTime();
+		g_iFloorLoot[entity] = EntIndexToEntRef(entity);
 		DispatchKeyValueVector(entity, "origin", pos);
 		DispatchKeyValue(entity, "pickup_sound", "vo/null.mp3");
 		DispatchSpawn(entity);

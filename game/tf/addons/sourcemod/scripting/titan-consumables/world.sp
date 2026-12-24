@@ -108,7 +108,8 @@ public Action Timer_ThanosSnap(Handle timer, int userid)
 	return Plugin_Stop;
 }
 
-static void World_Lightning(int client)
+/** A bolt and thunder on `client` that everyone sees and hears (Thanos Snap, Struck by Lightning). */
+void World_Lightning(int client)
 {
 	float ground[3], sky[3];
 	GetClientAbsOrigin(client, ground);

@@ -14,7 +14,8 @@
 // Modules (titan-supply/*.sp): globals, util, loot (emit + results), floor
 // (gems/badges/vials/crumpkins/gold + death drops), fragments (fragments and
 // item drops), outline (the coloured glow of loot), shotbox (the solid part of
-// a prop, in the shape of its model), physics, supplydrop, supplychest,
+// a prop, in the shape of its model), magnet (moves floor loot to a player for
+// the Cash Magnet of titan-consumables, #269), physics, supplydrop, supplychest,
 // faucet, vault, oddity, runes, looting ([RELOAD] looting, loot panel, M2+M3
 // camera), commands, panel (titan-hud side panel: April Fools bomb, supply
 // faucets).
@@ -62,6 +63,7 @@
 #include "titan-supply/physics.sp"
 #include "titan-supply/loot.sp"
 #include "titan-supply/floor.sp"
+#include "titan-supply/magnet.sp"
 #include "titan-supply/fragments.sp"
 #include "titan-supply/supplydrop.sp"
 #include "titan-supply/supplychest.sp"
@@ -86,6 +88,7 @@ public Plugin myinfo =
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
+	CreateNative("TitanSupply_PullLoot", Native_PullLoot); // Cash Magnet of titan-consumables (#269)
 	CreateNative("TitanSupply_DropXpBadges", Native_DropXpBadges); // Medal Shower of titan-consumables (#935)
 	CreateNative("TitanSupply_SpillChestLoot", Native_SpillChestLoot); // Piñata of titan-consumables (#935)
 	RegPluginLibrary(TITAN_SUPPLY_LIBRARY);

@@ -241,7 +241,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		Cons_Refuse(client, fn, false, "team_cap", "The team has reached the reanimator limit this round.");
 	}
-	else if (boss && StrEqual(fn, "Item_PocketRTD"))
+	else if (boss && (StrEqual(fn, "Item_PocketRTD") || StrEqual(fn, LUCKYRTD_FUNCTION)))
 	{
 		Cons_Refuse(client, fn, false, "mode", "You cannot use this item here.");
 	}

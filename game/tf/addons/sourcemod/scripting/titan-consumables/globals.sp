@@ -27,6 +27,10 @@
 #define RTDALL_SAME "Item_SameRTD"
 #define RTDALL_NECRO "Item_NecroSmashAll"
 #define GIANT_FUNCTION "Item_GiantYourself"
+#define LIGHTNING_FUNCTION "Item_StruckByLightning" // #292, luck.sp with the next three
+#define TEAMCRITS_FUNCTION "Item_TeamCriticals" // #293
+#define LUCKYRTD_FUNCTION "Item_LuckyRTD" // #278
+#define CASHMAGNET_FUNCTION "Item_CashMagnet" // #269
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
 #define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another
 
@@ -116,6 +120,7 @@ void Globals_OnMapStart()
 	Potato_Precache();
 	CashPack_Precache();
 	RtdAll_Precache();
+	Luck_Precache();
 	Giant_Precache();
 	Finale_Precache();
 }

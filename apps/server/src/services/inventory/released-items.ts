@@ -10,6 +10,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
 import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
+import { LUCK_ITEMS } from "./luck-items";
 import {
 	CHAOS_RTD,
 	GRAND_FINALE,
@@ -392,6 +393,7 @@ export const GIANT_YOURSELF: ReleasedItemDef = {
 };
 
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
+	...LUCK_ITEMS,
 	ENCORE_TICKET,
 	MAP_BALLOT,
 	HORSEMANN_EGG,

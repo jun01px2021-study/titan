@@ -45,6 +45,8 @@
 // rooms), rtdall (Chaos RTD, Same RTD and Necro Smash Everyone, server-wide
 // RTD rolls through sm_forcertd with a shared cooldown) and giant (Giant
 // Yourself, twice the size for a minute).
+// luck (#292, #293, #278, #269): Struck by Lightning, Team Criticals, Lucky RTD
+// and Cash Magnet (floor loot through titan-supply), after the server confirms.
 // finale (#1382): the Grand Finale, RTD's Firework perk on every living
 // player at once, once per map, on the rtdall path and cooldown.
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
@@ -117,6 +119,7 @@
 #include "titan-consumables/rtdall.sp"
 #include "titan-consumables/finale.sp"
 #include "titan-consumables/giant.sp"
+#include "titan-consumables/luck.sp"
 #include "titan-consumables/spells.sp"
 #include "titan-consumables/spells_paint.sp"
 #include "titan-consumables/results.sp"
@@ -150,6 +153,7 @@ public void OnPluginStart()
 	Potato_Init();
 	CashPack_Init();
 	TourTicket_Init();
+	Luck_Init();
 	Giant_Init();
 	Spells_Init();
 
@@ -178,6 +182,7 @@ public void OnPluginEnd()
 {
 	Aoe_RemoveAll();
 	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
+	Luck_RemoveAll();
 	Giant_RemoveAll();
 	Spells_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
@@ -251,6 +256,7 @@ public void OnMapStart()
 public void OnMapEnd()
 {
 	TourTicket_OnMapEnd();
+	Luck_OnMapEnd();
 	Giant_OnMapEnd();
 }
 
@@ -266,6 +272,7 @@ public void OnClientDisconnect(int client)
 	Player_ResetClient(client);
 	Reanimate_ResetClient(client);
 	TourTicket_ResetClient(client);
+	Luck_ResetClient(client);
 	Giant_ResetClient(client);
 	Spells_ResetClient(client);
 	Slots_ResetClient(client);

@@ -20,6 +20,7 @@ enum struct RtdPerk
 {
 	char token[32];
 	char name[48];
+	bool good; // RTD counts it as a good perk
 	char classes[48]; // "0" = every class, else TFClassType numbers ("1, 2, 3")
 }
 
@@ -73,6 +74,7 @@ static ArrayList RtdAll_Perks()
 	{
 		kv.GetString("token", perk.token, sizeof(perk.token));
 		kv.GetString("name", perk.name, sizeof(perk.name));
+		perk.good = kv.GetNum("good") == 1;
 		kv.GetString("class", perk.classes, sizeof(perk.classes), "0");
 		kv.GetString("weapons", weapons, sizeof(weapons), "0");
 		TrimString(perk.classes);
@@ -169,6 +171,21 @@ static ArrayList RtdAll_Shuffled(bool everyClass)
 		out.SwapAt(i, GetRandomInt(0, i));
 	}
 	return out;
+}
+
+/** A random good perk that suits the player's class (Lucky RTD, luck.sp). False when there is none. */
+bool RtdAll_LuckyPerk(int client, RtdPerk perk)
+{
+	ArrayList pool = RtdAll_Shuffled(false);
+	int cls = view_as<int>(TF2_GetPlayerClass(client));
+	bool found = false;
+	for (int i = 0; i < pool.Length && !found; i++)
+	{
+		pool.GetArray(i, perk);
+		found = perk.good && RtdAll_SuitsClass(perk, cls);
+	}
+	delete pool;
+	return found;
 }
 
 /** Living players on RED and BLU (bots included): RTD can only force perks on them. */
