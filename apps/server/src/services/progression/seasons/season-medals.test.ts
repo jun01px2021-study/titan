@@ -90,9 +90,9 @@ async function seasonMedals(p: Player): Promise<string[]> {
 
 /** Copies of season medals in the player's inventory. */
 async function seasonCopies(p: Player): Promise<number> {
-	const items = await StoreItemModel.distinct("_id", {
+	const items = (await StoreItemModel.distinct("_id", {
 		medalKey: SEASON_MEDAL,
-	});
+	})) as mongoose.Types.ObjectId[];
 	return await InventoryItemModel.countDocuments({
 		itemId: { $in: items },
 		userId: p.userId,

@@ -28,9 +28,9 @@ const targets: ChallengeTargets = {
 	on: true,
 	places: [{ maps: ["mvm_decoy"], modes: ["MvM"] }],
 	servers: [
-		{ id: "a", pingUrl: "https://a.example/ping", region: "" },
-		{ id: "b", pingUrl: "https://b.example/ping", region: "" },
-		{ id: "c", pingUrl: "https://a.example/ping", region: "" },
+		{ id: "a", pingUrl: "https://ping-a.titan.tf/", region: "" },
+		{ id: "b", pingUrl: "https://ping-b.titan.tf/", region: "" },
+		{ id: "c", pingUrl: "https://ping-a.titan.tf/", region: "" },
 	],
 };
 
