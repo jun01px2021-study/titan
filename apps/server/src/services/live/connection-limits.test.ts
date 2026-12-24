@@ -65,7 +65,9 @@ describe("a client that does not read", () => {
 					return stuck ? never : Promise.resolve();
 				},
 			},
-			stallMs: 150,
+			// Far longer than the 5000 changes and the wait below take, also on a
+			// slow runner: ended before the checks, the stream has nothing pending.
+			stallMs: 1000,
 			viewer: ANONYMOUS_VIEWER,
 		});
 		trackLiveConnection(connection);
