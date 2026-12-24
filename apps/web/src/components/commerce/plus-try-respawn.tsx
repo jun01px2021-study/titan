@@ -55,7 +55,10 @@ export function RespawnStage({
 	const models = lobbyModels({ class: look.tfClass, items: [], team });
 	const label = `Respawn effect on the ${classTitle(look.tfClass)}`;
 	return (
-		<figure aria-label={label} className="tf2-skin-stage group">
+		<figure
+			aria-label={label}
+			className="tf2-skin-stage tf2-effect-stage group"
+		>
 			{models ? (
 				<WornStageScene
 					bar={

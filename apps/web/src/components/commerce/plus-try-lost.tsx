@@ -65,7 +65,7 @@ export function LostStage({
 	const models = lobbyModels({ class: tfClass, items: [], team });
 	const label = `Lost trails on the ${classTitle(tfClass)}`;
 	return (
-		<figure aria-label={label} className="tf2-skin-stage">
+		<figure aria-label={label} className="tf2-skin-stage tf2-effect-stage">
 			{models ? (
 				<WornStageScene
 					fill

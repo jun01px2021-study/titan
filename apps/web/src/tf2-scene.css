@@ -70,6 +70,10 @@
 .tf2-skin-stage .worn-stage-hint {
 	right: 0.75rem;
 }
+/* An effect can be larger than the picture: it fades out at the lower edge. */
+.tf2-effect-stage .worn-look-canvas {
+	mask-image: linear-gradient(to top, transparent, #000 10%);
+}
 /* The still picture stands where the figure will. */
 .tf2-skin-stage .worn-look-fallback {
 	inset: 6% 0 12%;

@@ -220,7 +220,8 @@ async function loadWornEffect(
  * The game adds glowing particles up in linear light. A plain canvas adds
  * them up in sRGB, which turns dense effects white. So with an effect the
  * scene is drawn into an sRGB target (the GPU then blends in linear light)
- * and copied to the canvas.
+ * and copied to the canvas. Glow is light with no opacity, and a browser may
+ * leave out a fully transparent pixel: it gets the smallest opacity there is.
  */
 function linearDraw(
 	renderer: WebGLRenderer,
@@ -238,7 +239,7 @@ function linearDraw(
 		depthTest: false,
 		depthWrite: false,
 		fragmentShader:
-			"uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = texture2D(t, vUv);\n#include <colorspace_fragment>\n}",
+			"uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = texture2D(t, vUv);\n#include <colorspace_fragment>\nvec3 c = gl_FragColor.rgb; gl_FragColor.a = max(gl_FragColor.a, step(0.002, max(c.r, max(c.g, c.b))) / 255.0);\n}",
 		uniforms: { t: { value: target.texture } },
 		vertexShader:
 			"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
