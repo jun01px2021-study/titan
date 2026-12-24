@@ -222,6 +222,7 @@ void Random_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxle
 		item.slot = Rand_SlotKind(slot);
 		item.defindex = defindex;
 		item.style = -1;
+		item.quality = -1;
 		if (Weapons_Put(client, slot, cls, item))
 		{
 			Give_AddName(list, maxlen, defindex);

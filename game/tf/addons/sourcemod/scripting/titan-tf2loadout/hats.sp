@@ -53,7 +53,7 @@ void Hats_Give(int client, TFClassType cls, char[] list, int maxlen)
 		Items_SetLook(hat, hats[i]);
 		SDKCall(g_hSDKEquipWearable, client, hat);
 		s_iHatRef[client * TF2L_HATS + i] = EntIndexToEntRef(hat);
-		Give_AddName(list, maxlen, hats[i].defindex);
+		Give_AddName(list, maxlen, hats[i].defindex, hat);
 	}
 }
 

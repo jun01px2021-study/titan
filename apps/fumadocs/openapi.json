@@ -2638,7 +2638,12 @@
 					"200": {
 						"content": {
 							"application/json": {
-								"schema": {"type":"object","properties":{"groups":{"type":"array","items":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string","description":"Staff page it opens, with #anchor where it has one"},"id":{"type":"string"},"image":{"type":"string"},"sub":{"type":"string"},"title":{"type":"string"}},"required":["href","id","title"],"additionalProperties":false}},"kind":{"type":"string","enum":["players","orders","items","servers","tickets","reports","issues","applications","sponsorships","appeals","reviews","invoices"]},"title":{"type":"string"}},"required":["items","kind","title"],"additionalProperties":false},"description":"Groups with results, only those the viewer's role may open"},"q":{"type":"string"}},"required":["groups","q"],"additionalProperties":false}
+								"schema": {
+									"type": "object",
+									"properties": {"groups":{"type":"array","items":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string","description":"Staff page it opens, with #anchor where it has one"},"id":{"type":"string"},"image":{"type":"string"},"sub":{"type":"string"},"title":{"type":"string"}},"required":["href","id","title"],"additionalProperties":false}},"kind":{"type":"string","enum":["players","orders","items","servers","tickets","reports","issues","applications","sponsorships","appeals","reviews","invoices"]},"title":{"type":"string"}},"required":["items","kind","title"],"additionalProperties":false},"description":"Groups with results, only those the viewer's role may open"},"q":{"type":"string"}},
+									"required": ["groups","q"],
+									"additionalProperties": false
+								}
 							}
 						},
 						"description": "Success"
@@ -20502,10 +20507,12 @@
 																"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"festive": {"type":"boolean"},
 																"keptWeapon": {"type":"boolean"},
+																"kills": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"killstreak": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"quality": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -20514,7 +20521,7 @@
 																"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 															},
-															"required": ["australium","defindex","festive","keptWeapon","killstreak","killstreaker","paint","paint2","sheen","skin","slot","spells","style","unusual","wear"],
+															"required": ["australium","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","quality","sheen","skin","slot","spells","style","unusual","wear"],
 															"additionalProperties": false
 														}
 													},
@@ -20537,7 +20544,7 @@
 				},
 				"tags": ["game"],
 				"summary": "TF2 loadouts the player wears",
-				"description": "The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, `style` -1. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"description": "The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `kills` is a Strange weapon's count. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -20870,10 +20877,12 @@
 																"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"festive": {"type":"boolean"},
 																"keptWeapon": {"type":"boolean"},
+																"kills": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"killstreak": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"quality": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -20882,7 +20891,7 @@
 																"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 															},
-															"required": ["australium","defindex","festive","keptWeapon","killstreak","killstreaker","paint","paint2","sheen","skin","slot","spells","style","unusual","wear"],
+															"required": ["australium","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","quality","sheen","skin","slot","spells","style","unusual","wear"],
 															"additionalProperties": false
 														}
 													},
@@ -48122,6 +48131,7 @@
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48195,6 +48205,7 @@
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48253,6 +48264,7 @@
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 														"sheen": {"type":"integer","minimum":1,"maximum":7},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48334,6 +48346,7 @@
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48403,6 +48416,7 @@
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48462,6 +48476,7 @@
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 														"sheen": {"type":"integer","minimum":1,"maximum":7},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48528,6 +48543,7 @@
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48675,6 +48691,7 @@
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48748,6 +48765,7 @@
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48807,6 +48825,7 @@
 												"killstreak": {"type":"integer","minimum":1,"maximum":3},
 												"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 												"paint": {"type":"integer","minimum":0,"maximum":16777215},
+												"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 												"sheen": {"type":"integer","minimum":1,"maximum":7},
 												"skin": {"type":"integer","minimum":0,"maximum":1000000},
 												"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48874,6 +48893,7 @@
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -48956,6 +48976,7 @@
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},

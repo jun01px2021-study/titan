@@ -201,6 +201,23 @@ describe("loadout contract", () => {
 		).toEqual(payload);
 	});
 
+	test("any item has any of TF2's qualities, a made-up one is refused", () => {
+		const read = (item: object) => loadoutItemSchema.safeParse(item).data;
+		for (const item of [
+			{ defindex: 18, quality: "strange", slot: "primary", unusual: 701 },
+			{ defindex: 30, quality: "collectors", slot: "pda2" },
+			{ defindex: 378, quality: "vintage", slot: "cosmetic" },
+			{ defindex: 167, quality: "normal", slot: "taunt" },
+		] as const) {
+			expect(read(item)).toEqual(item);
+			expect(findLoadoutItemProblems([item])).toEqual([]);
+		}
+		expect(read({ defindex: 18, slot: "primary" })?.quality).toBeUndefined();
+		expect(
+			read({ defindex: 18, quality: "golden", slot: "primary" })
+		).toBeUndefined();
+	});
+
 	test("an update must change something", () => {
 		expect(loadoutContract.updateInput.safeParse({}).success).toBe(false);
 		expect(

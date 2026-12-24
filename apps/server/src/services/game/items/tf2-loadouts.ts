@@ -6,12 +6,20 @@ import {
 	type Loadout,
 	loadoutContract,
 } from "@hype/contracts/tf2-creations/loadout";
-import { LOADOUT_SLOTS } from "@hype/contracts/tf2-creations/loadout-item";
+import {
+	LOADOUT_SLOTS,
+	WEAPON_SLOTS,
+} from "@hype/contracts/tf2-creations/loadout-item";
 import { spellById } from "@hype/contracts/tf2-creations/spells";
 import { GOLDEN_PAN, goldWeapon } from "@hype/contracts/tf2-items/gold";
+import { QUALITY_IDS } from "@hype/contracts/tf2-trading/item-spec";
 import { paintById } from "@hype/contracts/tf2-trading/paints";
 import { WEAPON_CLASSES, weaponClassOf } from "@hype/contracts/weapon-loadout";
-import { type mongoose, Tf2CreationModel } from "@hype/db";
+import {
+	type mongoose,
+	Tf2CreationModel,
+	Tf2LoadoutKillsModel,
+} from "@hype/db";
 import {
 	TF2_LOADOUT_LIST_MAX,
 	type Tf2LoadoutItem,
@@ -26,6 +34,7 @@ import { wornLoadouts } from "../../tf2/creations/active";
 type Id = string | mongoose.Types.ObjectId;
 type Item = Loadout["Payload"]["items"][number];
 
+const NO_QUALITY = -1;
 const NO_STYLE = -1;
 const GOLD_STYLE = 1;
 
@@ -44,15 +53,46 @@ function gameLook(
 	return { australium: false, defindex, style: style ?? unset };
 }
 
-function gameItem(item: Item, keptWeapon: boolean): Tf2LoadoutItem {
+/** A Strange weapon: one that counts its kills. */
+const countsKills = ({ quality, slot }: Item) =>
+	quality === "strange" && WEAPON_SLOTS.includes(slot);
+
+/** The player's kills with each of their Strange loadout weapons, by the
+ * game's item number (#1886). */
+async function loadoutKills(
+	userId: Id,
+	items: readonly Item[]
+): Promise<Map<number, number>> {
+	const strange = items.filter(countsKills);
+	if (strange.length === 0) {
+		return new Map();
+	}
+	const rows = await Tf2LoadoutKillsModel.find(
+		{
+			defindex: { $in: strange.map((item) => gameLook(item).defindex) },
+			userId,
+		},
+		{ defindex: 1, kills: 1 }
+	).lean();
+	return new Map(rows.map(({ defindex, kills }) => [defindex, kills]));
+}
+
+function gameItem(
+	item: Item,
+	keptWeapon: boolean,
+	kills: ReadonlyMap<number, number>
+): Tf2LoadoutItem {
+	const look = gameLook(item);
 	return {
-		...gameLook(item),
+		...look,
 		festive: item.festive ?? false,
 		keptWeapon,
+		kills: countsKills(item) ? (kills.get(look.defindex) ?? 0) : 0,
 		killstreak: item.killstreak ?? 0,
 		killstreaker: item.killstreaker ?? 0,
 		paint: item.paint ?? 0,
 		paint2: item.paint === undefined ? 0 : (paintById(item.paint)?.blu ?? 0),
+		quality: item.quality ? QUALITY_IDS[item.quality] : NO_QUALITY,
 		sheen: item.sheen ?? 0,
 		skin: item.skin ?? 0,
 		slot: item.slot,
@@ -82,7 +122,7 @@ export async function gameTf2Loadouts(
 			({ classType, slot }) => `${classType}:${LOADOUT_SLOTS[slot]}`
 		)
 	);
-	const loadouts = worn.flatMap(({ class: tfClass, record }) => {
+	const picked = worn.flatMap(({ class: tfClass, record }) => {
 		const classType = WEAPON_CLASSES.find(
 			({ id }) => id === tfClass
 		)?.classType;
@@ -92,17 +132,19 @@ export async function gameTf2Loadouts(
 			return [];
 		}
 		const { items } = payload.data as Loadout["Payload"];
-		return [
-			{
-				classType,
-				items: items.map((item) =>
-					gameItem(item, kept.has(`${classType}:${item.slot}`))
-				),
-				name: record.name,
-				slug: record.slug,
-			},
-		];
+		return [{ classType, items, name: record.name, slug: record.slug }];
 	});
+	const kills = await loadoutKills(
+		userId,
+		picked.flatMap(({ items }) => items)
+	);
+	const loadouts = picked.map(({ classType, items, ...loadout }) => ({
+		...loadout,
+		classType,
+		items: items.map((item) =>
+			gameItem(item, kept.has(`${classType}:${item.slot}`), kills)
+		),
+	}));
 	return { enabled: true, loadouts };
 }
 

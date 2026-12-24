@@ -89,6 +89,9 @@ export type MapTeam = z.infer<typeof MapTeam>;
 /** `TFClassType` index, 1 (scout) to 9 (engineer). */
 export const MapClassIndex = z.number().int().min(1).max(9);
 
+/** TF2 item numbers stay far below this. */
+const MAX_DEFINDEX = 1_000_000;
+
 const Coord = z.number().int().min(-MAP_COORD_MAX).max(MAP_COORD_MAX);
 
 /** One player at the moment of a kill: who, which class and team, where (x, y). */
@@ -105,6 +108,8 @@ export const MapKillRow = z.object({
 	assister: SteamId64.nullable().default(null),
 	/** Null for a suicide or a world death (fall, hazard); else a human. */
 	killer: MapKillSide.nullable(),
+	/** Item number of the killer's weapon when it is a Strange one of their TF2 loadout (#1886). */
+	strangeWeapon: z.number().int().min(0).max(MAX_DEFINDEX).optional(),
 	victim: MapKillSide,
 });
 export type MapKillRow = z.infer<typeof MapKillRow>;

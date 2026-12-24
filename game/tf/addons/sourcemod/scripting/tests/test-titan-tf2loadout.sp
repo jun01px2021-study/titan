@@ -24,6 +24,7 @@ public void OnPluginStart()
 	Tests_Run("slots", Test_Slots);
 	Tests_Run("use my own TF2 weapon", Test_OwnSlots);
 	Tests_Run("looks", Test_Looks);
+	Tests_Run("qualities", Test_Qualities);
 	Tests_Run("hats", Test_Hats);
 	Tests_Run("drops", Test_Drops);
 	Tests_Run("off", Test_Off);
@@ -87,8 +88,6 @@ public void Test_Looks()
 	AssertEq("australium is style 1", Tf2L_Style(-1, true), 1);
 	AssertEq("own style", Tf2L_Style(2, false), 2);
 	AssertEq("first style", Tf2L_Style(0, false), 0);
-	AssertEq("unusual", Tf2L_Quality(701), 5);
-	AssertEq("unique", Tf2L_Quality(0), 6);
 
 	char effect[64];
 	strcopy(effect, sizeof(effect), "utaunt_test_teamcolor_red");
@@ -99,6 +98,37 @@ public void Test_Looks()
 	strcopy(effect, sizeof(effect), "utaunt_test");
 	Tf2L_TeamEffect(effect, sizeof(effect), 3);
 	AssertStrEq("one effect for both", effect, "utaunt_test");
+}
+
+/** #1886: any quality on any item; a Strange weapon counts kills. */
+public void Test_Qualities()
+{
+	AssertEq("none chosen, with an effect", Tf2L_Quality(-1, 701), 5);
+	AssertEq("none chosen", Tf2L_Quality(-1, 0), 6);
+	AssertEq("normal", Tf2L_Quality(0, 0), 0);
+	AssertEq("strange", Tf2L_Quality(11, 0), 11);
+	AssertEq("strange with an effect", Tf2L_Quality(11, 701), 11);
+	AssertEq("unusual without an effect", Tf2L_Quality(5, 0), 5);
+
+	AssertTrue("a strange weapon counts", Tf2L_CountsKills(11, Tf2Slot_Primary) && Tf2L_CountsKills(11, Tf2Slot_Secondary)
+		&& Tf2L_CountsKills(11, Tf2Slot_Melee));
+	AssertTrue("a strange watch, hat or taunt does not", !Tf2L_CountsKills(11, Tf2Slot_Pda2)
+		&& !Tf2L_CountsKills(11, Tf2Slot_Cosmetic) && !Tf2L_CountsKills(11, Tf2Slot_Taunt));
+	AssertTrue("another weapon does not", !Tf2L_CountsKills(6, Tf2Slot_Primary) && !Tf2L_CountsKills(-1, Tf2Slot_Primary));
+
+	char name[24];
+	Tf2L_QualityName(0, name, sizeof(name));
+	AssertStrEq("first name", name, "Normal");
+	Tf2L_QualityName(11, name, sizeof(name));
+	AssertStrEq("strange name", name, "Strange");
+	Tf2L_QualityName(14, name, sizeof(name));
+	AssertStrEq("collector's name", name, "Collector's");
+	Tf2L_QualityName(15, name, sizeof(name));
+	AssertStrEq("last name", name, "Decorated");
+	Tf2L_QualityName(2, name, sizeof(name));
+	AssertStrEq("a number TF2 does not use", name, "quality 2");
+	Tf2L_QualityName(16, name, sizeof(name));
+	AssertStrEq("past the last", name, "quality 16");
 }
 
 public void Test_Hats()
@@ -122,11 +152,14 @@ public void Test_Drops()
 	AssertTrue("backpack item", Tf2L_IsRealItem(1234, 5));
 	AssertTrue("no number", !Tf2L_IsRealItem(0, 0));
 	AssertTrue("invalid number", !Tf2L_IsRealItem(-1, -1));
-	AssertTrue("ours", Tf2L_IsOurDrop(6, 42, 0, 0));
-	AssertTrue("ours, unusual", Tf2L_IsOurDrop(5, 42, -1, -1));
-	AssertTrue("player's own", !Tf2L_IsOurDrop(6, 42, 1234, 0));
-	AssertTrue("stock weapon", !Tf2L_IsOurDrop(0, 42, 0, 0));
-	AssertTrue("a robot's", !Tf2L_IsOurDrop(6, 0, 0, 0));
+	AssertTrue("ours", Tf2L_IsOurDrop(6, Tf2L_Level(6), 42, 0, 0));
+	AssertTrue("ours, unusual", Tf2L_IsOurDrop(5, Tf2L_Level(5), 42, -1, -1));
+	AssertTrue("ours, strange", Tf2L_IsOurDrop(11, Tf2L_Level(11), 42, 0, 0));
+	AssertTrue("ours, normal", Tf2L_IsOurDrop(0, Tf2L_Level(0), 42, 0, 0));
+	AssertTrue("player's own", !Tf2L_IsOurDrop(6, 1, 42, 1234, 0));
+	AssertTrue("player's own of that level", !Tf2L_IsOurDrop(11, 99, 42, 1234, 0));
+	AssertTrue("stock weapon", !Tf2L_IsOurDrop(0, 1, 42, 0, 0));
+	AssertTrue("a robot's", !Tf2L_IsOurDrop(6, 1, 0, 0, 0));
 }
 
 public void Test_Off()
@@ -151,11 +184,17 @@ public void Test_Changes()
 	item.slot = Tf2Slot_Primary;
 	item.defindex = 205;
 	item.style = -1;
+	item.quality = -1;
 	int before = Tf2L_Sign(item);
 	AssertEq("same", Tf2L_Sign(item), before);
 	item.killstreak = 3;
 	AssertTrue("killstreak", Tf2L_Sign(item) != before);
 	item.killstreak = 0;
+	item.quality = 11;
+	AssertTrue("quality", Tf2L_Sign(item) != before);
+	item.quality = -1;
+	item.kills = 12;
+	AssertEq("a kill is no change", Tf2L_Sign(item), before);
 	item.paint2 = 255;
 	AssertTrue("BLU paint", Tf2L_Sign(item) != before);
 	item.paint2 = 0;

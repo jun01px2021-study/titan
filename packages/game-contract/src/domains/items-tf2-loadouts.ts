@@ -2,7 +2,7 @@
 // The player builds one on /loadout/tf2 and picks it per class; the game
 // puts the items on at spawn and resupply. They are looks only and never
 // Titan items. Every item carries every field, so the plugin reads no
-// optional ones: 0 or false is none, and `style` -1.
+// optional ones: 0 or false is none, for `quality` and `style` -1.
 import { z } from "zod";
 
 import { SteamId64 } from "../common";
@@ -19,6 +19,8 @@ export const Tf2LoadoutItem = z.object({
 	festive: z.boolean(),
 	/** A kept MvM weapon is picked for this slot: it wins, leave this item off. */
 	keptWeapon: z.boolean(),
+	/** Kills with it so far: a Strange weapon's only (#1886). */
+	kills: z.number().int(),
 	/** 1 Killstreak, 2 Specialized, 3 Professional. */
 	killstreak: z.number().int(),
 	/** 2002 Fire Horns to 2008 Hypno-Beam. */
@@ -26,6 +28,8 @@ export const Tf2LoadoutItem = z.object({
 	/** The paint on RED, and on BLU when it has a team colour of its own. */
 	paint: z.number().int(),
 	paint2: z.number().int(),
+	/** TF2's number of the chosen quality; none: Unusual with an effect, else Unique. */
+	quality: z.number().int(),
 	sheen: z.number().int(),
 	/** Paint kit id. */
 	skin: z.number().int(),

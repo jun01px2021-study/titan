@@ -33,8 +33,10 @@
 #include <titan/common/chat>
 #include <titan/common/tf2>
 #include <titan/events/maps>
+#include <titan/nopay>
 #undef REQUIRE_PLUGIN
 #include <titan/autoplay>
+#include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
 
 #include "titan-maps/globals.sp"

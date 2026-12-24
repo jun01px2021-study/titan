@@ -12,6 +12,12 @@
 #define TF2L_SPELLS 6
 #define TF2L_SPELL_FIRST 1004
 #define TF2L_SPELL_LAST  1009
+/** TF2's numbers of three of its qualities. */
+#define TF2L_UNUSUAL 5
+#define TF2L_UNIQUE  6
+#define TF2L_STRANGE 11
+/** Level of an item in any other quality than Unique and Unusual: how a dropped one is known as ours (#1886). */
+#define TF2L_LEVEL 99
 
 /** `slot` of an item in the site's answer. */
 enum Tf2Slot
@@ -27,7 +33,7 @@ enum Tf2Slot
 	Tf2Slot_Taunt
 };
 
-/** One item of a player's loadout. 0 or false is "none", for `style` it is -1. */
+/** One item of a player's loadout. 0 or false is "none", for `quality` and `style` it is -1. */
 enum struct Tf2Item
 {
 	int classType;
@@ -46,6 +52,10 @@ enum struct Tf2Item
 	/** The BLU colour of a paint with two. */
 	int paint2;
 	int style;
+	/** TF2's number of the quality chosen on titan.tf (#1886). */
+	int quality;
+	/** Kills with it so far, of a Strange weapon. */
+	int kills;
 	int spellCount;
 	int spellAttrs[TF2L_SPELLS];
 	float spellValues[TF2L_SPELLS];
@@ -134,10 +144,41 @@ int Tf2L_Style(int style, bool australium)
 	return style == -1 && australium ? 1 : style;
 }
 
-/** Quality of the made item: Unusual or Unique. */
-int Tf2L_Quality(int unusual)
+/** Quality of the made item: the one chosen (#1886), else Unusual with an effect and Unique without. */
+int Tf2L_Quality(int quality, int unusual)
 {
-	return unusual > 0 ? 5 : 6;
+	if (quality >= 0)
+	{
+		return quality;
+	}
+	return unusual > 0 ? TF2L_UNUSUAL : TF2L_UNIQUE;
+}
+
+/** Level of the made item. */
+int Tf2L_Level(int quality)
+{
+	return quality == TF2L_UNUSUAL || quality == TF2L_UNIQUE ? 1 : TF2L_LEVEL;
+}
+
+/** A Strange weapon counts the kills made with it; a watch, a hat and a taunt make none. */
+bool Tf2L_CountsKills(int quality, Tf2Slot slot)
+{
+	return quality == TF2L_STRANGE && (slot == Tf2Slot_Primary || slot == Tf2Slot_Secondary || slot == Tf2Slot_Melee);
+}
+
+/** The quality's name as TF2 says it, for the log. */
+void Tf2L_QualityName(int quality, char[] name, int maxlen)
+{
+	static const char names[][] = {
+		"Normal", "Genuine", "", "Vintage", "", "Unusual", "Unique", "Community", "Valve", "Self-Made", "", "Strange", "",
+		"Haunted", "Collector's", "Decorated"
+	};
+	if (quality < 0 || quality >= sizeof(names) || names[quality][0] == '\0')
+	{
+		FormatEx(name, maxlen, "quality %d", quality);
+		return;
+	}
+	strcopy(name, maxlen, names[quality]);
 }
 
 /** Two hats share a place on the body: one's region is in a group the other rules out. */
@@ -176,10 +217,14 @@ bool Tf2L_IsRealItem(int idLow, int idHigh)
 	return !(idLow == 0 && idHigh == 0) && !(idLow == -1 && idHigh == -1);
 }
 
-/** What lies on the ground came from this plugin: a Unique or Unusual weapon of an account, but of no backpack. */
-bool Tf2L_IsOurDrop(int quality, int account, int idLow, int idHigh)
+/**
+ * What lies on the ground came from this plugin: a weapon of an account, but of no backpack, that is Unique, Unusual or
+ * of our level. A player's stock weapon is Normal and level 1.
+ */
+bool Tf2L_IsOurDrop(int quality, int level, int account, int idLow, int idHigh)
 {
-	return account != 0 && (quality == 5 || quality == 6) && !Tf2L_IsRealItem(idLow, idHigh);
+	return account != 0 && (quality == TF2L_UNUSUAL || quality == TF2L_UNIQUE || level == TF2L_LEVEL)
+		&& !Tf2L_IsRealItem(idLow, idHigh);
 }
 
 /**
@@ -201,7 +246,7 @@ void Tf2L_TeamEffect(char[] effect, int maxlen, int team)
 	ReplaceString(effect, maxlen, team == 3 ? "teamcolor_red" : "teamcolor_blue", team == 3 ? "teamcolor_blue" : "teamcolor_red");
 }
 
-/** The item as one number, to tell a changed loadout from any other loadout edit. */
+/** The item as one number, to tell a changed loadout from any other loadout edit. Its kills are no change. */
 int Tf2L_Sign(const Tf2Item item)
 {
 	int sum = item.classType * 9 + view_as<int>(item.slot);
@@ -216,6 +261,7 @@ int Tf2L_Sign(const Tf2Item item)
 	sum = sum * 31 + item.paint;
 	sum = sum * 31 + item.paint2;
 	sum = sum * 31 + item.style;
+	sum = sum * 31 + item.quality;
 	for (int i = 0; i < item.spellCount; i++)
 	{
 		sum = sum * 31 + item.spellAttrs[i] * 8 + RoundToNearest(item.spellValues[i]);

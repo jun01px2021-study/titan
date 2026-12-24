@@ -10,7 +10,7 @@
 static Handle s_hTimer[MAXPLAYERS + 1];
 /* TF2 gave the player their own items (else: upgrades refunded, weapons only). */
 static bool s_bOwn[MAXPLAYERS + 1];
-/* What the log said this life, so a resupply does not say it again. */
+/* What the log said this life, so a resupply says it again only after kills with a Strange weapon. */
 static char s_sLogged[MAXPLAYERS + 1][512];
 /* The log said on this map that tf_econ_data is missing. */
 static bool s_bToldEcon;
@@ -214,14 +214,14 @@ bool Give_Fits(int client, PvpOff off)
 	return off == PvpOff_Mode ? StrContains(model, "models/player/", false) == 0 : StrContains(model, "models/bots/", false) != 0;
 }
 
-/** "Rocket Launcher (205, Australium, style 1), Team Captain (378)" for the log. `entity`: the weapon, to say its gold. */
+/** "Rocket Launcher (205, Strange, Australium, style 1, 12 kills), Team Captain (378, Unique)" for the log. `entity`: the item itself, to say how it looks. */
 void Give_AddName(char[] list, int maxlen, int defindex, int entity = -1)
 {
-	char name[64], gold[32];
+	char name[64], extras[80];
 	Items_Name(defindex, name, sizeof(name));
-	Items_Gold(entity, gold, sizeof(gold));
+	Items_Extras(entity, extras, sizeof(extras));
 	int length = strlen(list);
-	FormatEx(list[length], maxlen - length, "%s%s (%d%s)", length > 0 ? ", " : "", name, defindex, gold);
+	FormatEx(list[length], maxlen - length, "%s%s (%d%s)", length > 0 ? ", " : "", name, defindex, extras);
 }
 
 /** The taunt of the player's loadout for the class they play, -1 for none. `effect`: its particles, "" for none. */

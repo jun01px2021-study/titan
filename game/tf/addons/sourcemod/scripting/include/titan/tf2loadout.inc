@@ -28,6 +28,12 @@ native int TitanTf2Loadout_WeaponSlots(int client);
 /** The random loadout event runs (#212): everybody of a class has the same random weapons, so give none of your own. */
 native bool TitanTf2Loadout_IsRandom();
 
+/**
+ * The player killed somebody with the weapon of this item number. True when it is a Strange one of their TF2 loadout
+ * (#1886): its counter went up by one in the game. Whoever asks sends the kill to the site, which keeps the count.
+ */
+native bool TitanTf2Loadout_StrangeKill(int client, int defindex);
+
 /** The player just got weapons or hats of their TF2 loadout or the random event (about 0.2 s after a spawn or resupply). */
 forward void TitanTf2Loadout_OnGiven(int client);
 
@@ -52,6 +58,13 @@ stock bool TitanTf2Loadout_RandomRuns()
 		&& TitanTf2Loadout_IsRandom();
 }
 
+/** TitanTf2Loadout_StrangeKill, false without titan-tf2loadout. */
+stock bool TitanTf2Loadout_CountKill(int client, int defindex)
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_StrangeKill") == FeatureStatus_Available
+		&& TitanTf2Loadout_StrangeKill(client, defindex);
+}
+
 /** TitanTf2Loadout_GetTaunt, false without titan-tf2loadout. */
 stock bool TitanTf2Loadout_FindTaunt(int client, int &defindex, char[] effect, int maxlen)
 {
@@ -72,4 +85,5 @@ public void __pl_titan_tf2loadout_SetNTVOptional()
 	MarkNativeAsOptional("TitanTf2Loadout_GetTaunt");
 	MarkNativeAsOptional("TitanTf2Loadout_WeaponSlots");
 	MarkNativeAsOptional("TitanTf2Loadout_IsRandom");
+	MarkNativeAsOptional("TitanTf2Loadout_StrangeKill");
 }

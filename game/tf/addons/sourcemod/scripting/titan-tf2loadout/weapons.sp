@@ -13,6 +13,8 @@ static int s_iOwnRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
 static int s_iGivenRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
 /* It has a killstreak of its own. */
 static bool s_bStreak[(MAXPLAYERS + 1) * TF2L_SLOTS];
+/* Its item number when it is Strange and counts kills (#1886), else -1. */
+static int s_iStrange[(MAXPLAYERS + 1) * TF2L_SLOTS];
 
 void Weapons_Forget(int client)
 {
@@ -22,6 +24,7 @@ void Weapons_Forget(int client)
 		s_iOwnRef[i] = INVALID_ENT_REFERENCE;
 		s_iGivenRef[i] = INVALID_ENT_REFERENCE;
 		s_bStreak[i] = false;
+		s_iStrange[i] = -1;
 	}
 }
 
@@ -44,6 +47,7 @@ void Weapons_Remember(int client, bool own)
 		{
 			s_iGivenRef[i] = INVALID_ENT_REFERENCE;
 			s_bStreak[i] = false;
+			s_iStrange[i] = -1;
 		}
 	}
 }
@@ -78,6 +82,34 @@ bool Weapons_HasKillstreak(int client, int weapon)
 	return false;
 }
 
+/**
+ * A kill with the weapon of this item number (#1886): when it is a Strange one of the player's loadout, its counter goes
+ * up. A rocket can still hit after their death, when TF2 took the weapon already.
+ */
+bool Weapons_StrangeKill(int client, int defindex)
+{
+	if (!Tf2L_IsHuman(client) || defindex < 0)
+	{
+		return false;
+	}
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		int i = client * TF2L_SLOTS + slot;
+		int weapon = EntRefToEntIndex(s_iGivenRef[i]);
+		if (s_iStrange[i] != defindex || (weapon <= MaxClients && IsPlayerAlive(client)))
+		{
+			continue;
+		}
+		int kills = Fetch_AddKill(client, defindex);
+		if (weapon > MaxClients && g_bAttrib)
+		{
+			Items_SetKills(weapon, kills);
+		}
+		return true;
+	}
+	return false;
+}
+
 /** The loadout's weapons for this class; what was given goes on `list`. */
 void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxlen)
 {
@@ -101,7 +133,7 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 		}
 		if (Weapons_Put(client, slot, cls, item))
 		{
-			Give_AddName(list, maxlen, item.defindex, GetPlayerWeaponSlot(client, slot));
+			Give_AddName(list, maxlen, item.defindex, EntRefToEntIndex(s_iGivenRef[client * TF2L_SLOTS + slot]));
 		}
 	}
 	Weapons_BackInHands(client, active, out);
@@ -170,6 +202,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	int i = client * TF2L_SLOTS + slot;
 	s_iGivenRef[i] = EntIndexToEntRef(weapon);
 	s_bStreak[i] = item.killstreak > 0;
+	s_iStrange[i] = Tf2L_CountsKills(item.quality, item.slot) ? item.defindex : -1;
 	if (worn)
 	{
 		SDKCall(g_hSDKEquipWearable, client, weapon);
@@ -274,7 +307,8 @@ public void Weapons_OnDropSpawned(int entity)
 public void Weapons_CheckDrop(any ref)
 {
 	int entity = EntRefToEntIndex(ref);
-	if (entity > MaxClients && Tf2L_IsOurDrop(GetEntProp(entity, Prop_Send, "m_iEntityQuality"), GetEntProp(entity, Prop_Send, "m_iAccountID"),
+	if (entity > MaxClients && Tf2L_IsOurDrop(GetEntProp(entity, Prop_Send, "m_iEntityQuality"),
+		GetEntProp(entity, Prop_Send, "m_iEntityLevel"), GetEntProp(entity, Prop_Send, "m_iAccountID"),
 		GetEntProp(entity, Prop_Send, "m_iItemIDLow"), GetEntProp(entity, Prop_Send, "m_iItemIDHigh")))
 	{
 		RemoveEntity(entity);

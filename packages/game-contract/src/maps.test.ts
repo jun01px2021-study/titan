@@ -91,6 +91,7 @@ describe("maps domain", () => {
 		const kills = Array.from({ length: MAP_KILLS_PER_EVENT }, () => ({
 			assister: C,
 			killer: side(A, 2),
+			strangeWeapon: 999_999,
 			victim: side(B, 3),
 		}));
 		const parsed = mapsKills.payload.parse({
@@ -116,6 +117,19 @@ describe("maps domain", () => {
 		});
 		expect(p.kills[0]?.assister).toBeNull();
 		expect(mapsKills.referencedPlayers?.(p).sort()).toEqual([A, A, B, C]);
+	});
+
+	test("kills: a Strange loadout weapon is an item number, or left out", () => {
+		const parse = (strangeWeapon?: unknown) =>
+			mapsKills.payload.safeParse({
+				kills: [{ killer: side(B, 3), strangeWeapon, victim: side(A, 2) }],
+				map: "koth_viaduct",
+			});
+		expect(parse(205).data?.kills[0]?.strangeWeapon).toBe(205);
+		expect(parse(0).success).toBe(true);
+		expect(parse().success).toBe(true);
+		expect(parse(-1).success).toBe(false);
+		expect(parse("205").success).toBe(false);
 	});
 
 	test("coordinates and teams are bounded", () => {

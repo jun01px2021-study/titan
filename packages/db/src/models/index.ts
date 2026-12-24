@@ -202,6 +202,7 @@ export * from "./tf2-creations";
 // The item data read out of the game (/api/tf2-data).
 export * from "./tf2-data";
 export * from "./tf2-item-prices";
+export * from "./tf2-loadout-kills";
 export * from "./tf2-trading";
 // The profile themes Titan+ members designed (#1783).
 export * from "./theme-designs";

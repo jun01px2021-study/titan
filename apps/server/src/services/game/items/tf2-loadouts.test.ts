@@ -10,6 +10,7 @@ import {
 	ProfileModel,
 	Tf2ActiveLoadoutModel,
 	Tf2CreationModel,
+	Tf2LoadoutKillsModel,
 } from "@hype/db";
 import type {
 	Tf2LoadoutsResponse,
@@ -35,6 +36,7 @@ beforeAll(async () => {
 		"StoreItem",
 		"Tf2ActiveLoadout",
 		"Tf2Creation",
+		"Tf2LoadoutKills",
 	]);
 }, 120_000);
 
@@ -43,6 +45,7 @@ beforeEach(async () => {
 	await Promise.all([
 		Tf2ActiveLoadoutModel.deleteMany({}),
 		Tf2CreationModel.deleteMany({}),
+		Tf2LoadoutKillsModel.deleteMany({}),
 	]);
 	clearFlagsCache();
 	sim = await createSimServer(app);
@@ -85,10 +88,12 @@ const NOTHING = {
 	australium: false,
 	festive: false,
 	keptWeapon: false,
+	kills: 0,
 	killstreak: 0,
 	killstreaker: 0,
 	paint: 0,
 	paint2: 0,
+	quality: -1,
 	sheen: 0,
 	skin: 0,
 	spells: [],
@@ -187,6 +192,59 @@ describe("the TF2 loadout in game", () => {
 			},
 			{ ...NOTHING, defindex: 10, slot: "secondary" },
 			{ ...NOTHING, defindex: 1071, slot: "melee", style: 0 },
+		]);
+	});
+
+	test("any quality on any item, as TF2's number", async () => {
+		const slug = await saved([
+			{ defindex: 18, quality: "collectors", slot: "primary" },
+			{ defindex: 10, quality: "normal", slot: "secondary" },
+			{ defindex: 378, quality: "strange", slot: "cosmetic", unusual: 13 },
+			{ defindex: 167, quality: "vintage", slot: "taunt" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		expect((await worn()).loadouts[0]?.items).toEqual([
+			{ ...NOTHING, defindex: 18, quality: 14, slot: "primary" },
+			{ ...NOTHING, defindex: 10, quality: 0, slot: "secondary" },
+			{ ...NOTHING, defindex: 378, quality: 11, slot: "cosmetic", unusual: 13 },
+			{ ...NOTHING, defindex: 167, quality: 3, slot: "taunt" },
+		]);
+	});
+
+	test("a Strange weapon counts the kills made with it, by its number in the game", async () => {
+		const slug = await saved([
+			{ australium: true, defindex: 18, quality: "strange", slot: "primary" },
+			{ defindex: 10, slot: "secondary" },
+			{ defindex: 6, quality: "strange", slot: "melee" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		const kill = (strangeWeapon?: number) => ({
+			assister: null,
+			killer: { class: SOLDIER, steamId: A, team: 2, x: 0, y: 0 },
+			...(strangeWeapon !== undefined && { strangeWeapon }),
+			victim: { class: 1, steamId: B, team: 3, x: 0, y: 0 },
+		});
+		sim.connect(B);
+		sim.emit("maps.kills", null, {
+			kills: [kill(205), kill(205), kill()],
+			map: "koth_viaduct",
+		});
+		await sim.flush();
+		// Another player's count is theirs.
+		await Tf2LoadoutKillsModel.create({
+			defindex: 6,
+			kills: 50,
+			userId: "a".repeat(24),
+		});
+		expect(
+			(await worn()).loadouts[0]?.items.map(({ defindex, kills }) => [
+				defindex,
+				kills,
+			])
+		).toEqual([
+			[205, 2],
+			[10, 0],
+			[6, 0],
 		]);
 	});
 

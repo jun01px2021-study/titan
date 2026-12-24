@@ -12,6 +12,7 @@
 142	set item tint RGB
 150	turn to gold
 201	gesture speed increase
+214	kill eater
 252	damage force reduction
 261	set item tint RGB 2
 264	melee range multiplier

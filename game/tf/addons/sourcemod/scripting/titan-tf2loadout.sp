@@ -1,8 +1,10 @@
 // titan-tf2loadout — TF2 loadouts made on titan.tf (titantf/titan#1726).
 // On titan.tf a player builds a loadout per class from every item in TF2:
 // weapons with skins, Australium, killstreaks and Festivizers, hats with paint,
-// styles and unusual effects, and a taunt. In the game they get it at each
-// spawn and resupply, whatever is in their Steam backpack.
+// styles and unusual effects, and a taunt, each in any quality. In the game they
+// get it at each spawn and resupply, whatever is in their Steam backpack. A
+// Strange weapon counts its kills on players (#1886): titan-maps asks here at each
+// kill and sends it, the site keeps the count.
 //
 // The order in a weapon slot: a Legend's weapon (titan-legends), a weapon kept
 // from MvM (titan-robotweapons), the TF2 loadout, the player's own item. A slot
@@ -113,6 +115,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanTf2Loadout_GetTaunt", Native_GetTaunt);
 	CreateNative("TitanTf2Loadout_WeaponSlots", Native_WeaponSlots);
 	CreateNative("TitanTf2Loadout_IsRandom", Native_IsRandom);
+	CreateNative("TitanTf2Loadout_StrangeKill", Native_StrangeKill);
 	Random_MarkOptional();
 	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary("titan-tf2loadout");
@@ -242,6 +245,11 @@ bool Tf2L_IsOn(const char[] convar)
 public any Native_HasKillstreak(Handle plugin, int params)
 {
 	return Weapons_HasKillstreak(GetNativeCell(1), GetNativeCell(2));
+}
+
+public any Native_StrangeKill(Handle plugin, int params)
+{
+	return Weapons_StrangeKill(GetNativeCell(1), GetNativeCell(2));
 }
 
 public any Native_WeaponSlots(Handle plugin, int params)

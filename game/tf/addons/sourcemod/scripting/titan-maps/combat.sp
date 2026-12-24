@@ -6,6 +6,8 @@
 // players, MvM). Rows wait in a buffer and go out at MAP_KILLS_PER_EVENT rows,
 // every COMBAT_FLUSH seconds, at round end and before any player unloads (so
 // every listed player is still on the server when the event is written).
+// A kill with a Strange weapon of a TF2 loadout names the weapon (#1886): the site
+// keeps its count. Not on idle servers, where the site counts none (titan/nopay).
 // Also keeps each player's most kills in one life this round for the round's
 // record (`maps.round.end` players[].bestLife).
 
@@ -80,11 +82,12 @@ public void Event_CombatDeath(Event event, const char[] name, bool dontBroadcast
 		// A killer who left in the same frame cannot be named.
 		return;
 	}
-	Combat_AddRow(victim, killer == victim ? 0 : killer, GetClientOfUserId(event.GetInt("assister")));
+	Combat_AddRow(victim, killer == victim ? 0 : killer, GetClientOfUserId(event.GetInt("assister")),
+		event.GetInt("weapon_def_index"));
 }
 
-/** Buffers one row; killer 0 = suicide or world. */
-void Combat_AddRow(int victim, int killer, int assister)
+/** Buffers one row; killer 0 = suicide or world. `weapon`: item number of what killed. */
+void Combat_AddRow(int victim, int killer, int assister, int weapon)
 {
 	JSONObject victimSide = Combat_Side(victim);
 	if (victimSide == null)
@@ -110,6 +113,10 @@ void Combat_AddRow(int victim, int killer, int assister)
 	JSONObject row = Payload_KillRow(victimSide, killerSide, assisterId);
 	delete victimSide;
 	delete killerSide;
+	if (killer > 0 && !TitanNoPay_Is() && TitanTf2Loadout_CountKill(killer, weapon))
+	{
+		row.SetInt("strangeWeapon", weapon);
+	}
 	g_hKillRows.Push(row);
 	delete row;
 	if (g_hKillRows.Length >= MAP_KILLS_PER_EVENT)

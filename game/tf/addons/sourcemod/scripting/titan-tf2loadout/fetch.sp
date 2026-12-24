@@ -12,6 +12,9 @@
 /* The items of each player, every class (Tf2Item), and the loadouts they are of (Tf2Loadout). */
 static ArrayList s_hItems[MAXPLAYERS + 1];
 static ArrayList s_hLoadouts[MAXPLAYERS + 1];
+/* Kills with their Strange weapons (#1886): item number and count. The site hears of a kill up to half a minute
+   later, so its count only raises this one while the player is here. */
+static ArrayList s_hKills[MAXPLAYERS + 1];
 static bool s_bLoaded[MAXPLAYERS + 1];
 /* The site's own switch, as of the last answer. */
 static bool s_bSiteOn[MAXPLAYERS + 1];
@@ -31,6 +34,7 @@ void Fetch_Start()
 	{
 		s_hItems[client] = new ArrayList(sizeof(Tf2Item));
 		s_hLoadouts[client] = new ArrayList(sizeof(Tf2Loadout));
+		s_hKills[client] = new ArrayList(2);
 		Fetch_Forget(client);
 	}
 	g_cvEnabled.AddChangeHook(Fetch_OnSwitch);
@@ -41,6 +45,7 @@ void Fetch_Forget(int client)
 {
 	s_hItems[client].Clear();
 	s_hLoadouts[client].Clear();
+	s_hKills[client].Clear();
 	s_bLoaded[client] = false;
 	s_bSiteOn[client] = false;
 	s_bFetching[client] = false;
@@ -215,6 +220,10 @@ static int Fetch_AddLoadout(int client, JSONObject from)
 		item.classType = loadout.classType;
 		if (Fetch_Item(one, item))
 		{
+			if (Tf2L_CountsKills(item.quality, item.slot))
+			{
+				Fetch_SeeKills(client, item.defindex, item.kills);
+			}
 			s_hItems[client].PushArray(item, sizeof(item));
 			sum += Tf2L_Sign(item);
 		}
@@ -246,6 +255,9 @@ static bool Fetch_Item(JSONObject from, Tf2Item item)
 	item.paint = from.GetInt("paint");
 	item.paint2 = from.GetInt("paint2");
 	item.style = from.GetInt("style");
+	// Not in the answer of a site from before #1886.
+	item.quality = from.HasKey("quality") ? from.GetInt("quality") : -1;
+	item.kills = from.HasKey("kills") ? from.GetInt("kills") : 0;
 	item.spellCount = 0;
 	JSONArray spells = view_as<JSONArray>(from.Get("spells"));
 	for (int i = 0; i < spells.Length && item.spellCount < TF2L_SPELLS; i++)
@@ -263,6 +275,30 @@ static bool Fetch_Item(JSONObject from, Tf2Item item)
 	}
 	delete spells;
 	return true;
+}
+
+/** The site's count of a Strange weapon; ours stays when it is ahead. */
+static void Fetch_SeeKills(int client, int defindex, int kills)
+{
+	int i = s_hKills[client].FindValue(defindex, 0);
+	if (i == -1)
+	{
+		i = s_hKills[client].Push(defindex);
+		s_hKills[client].Set(i, kills, 1);
+	}
+	else if (kills > s_hKills[client].Get(i, 1))
+	{
+		s_hKills[client].Set(i, kills, 1);
+	}
+}
+
+/** One more kill with this Strange weapon. Returns the new count. */
+int Fetch_AddKill(int client, int defindex)
+{
+	int i = s_hKills[client].FindValue(defindex, 0);
+	int kills = i == -1 ? 1 : s_hKills[client].Get(i, 1) + 1;
+	Fetch_SeeKills(client, defindex, kills);
+	return kills;
 }
 
 /* ---------------------------------- reads --------------------------------- */
@@ -296,6 +332,11 @@ int Fetch_Count(int client)
 void Fetch_Get(int client, int i, Tf2Item item)
 {
 	s_hItems[client].GetArray(i, item, sizeof(item));
+	int known = Tf2L_CountsKills(item.quality, item.slot) ? s_hKills[client].FindValue(item.defindex, 0) : -1;
+	if (known != -1)
+	{
+		item.kills = s_hKills[client].Get(known, 1);
+	}
 }
 
 bool Fetch_IsPicking(int client)

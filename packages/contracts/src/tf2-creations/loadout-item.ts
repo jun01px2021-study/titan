@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { KILLSTREAK_EFFECTS, KILLSTREAK_SHEENS } from "../player-setting-types";
 import { skinSchema, wearSchema } from "../tf2-items/skin";
+import { qualitySchema } from "../tf2-trading/item-spec";
 import { MAX_ITEM_SPELLS, SPELL_IDS, spellProblem } from "./spells";
 
 /** Item slots as the item catalog names them, and the taunt (taunts.json). A
@@ -75,6 +76,9 @@ export const loadoutItemSchema = z
 			.optional(),
 		/** Paint as a 24 bit RGB colour, the way TF2 stores it. */
 		paint: z.number().int().min(0).max(MAX_PAINT).optional(),
+		/** Any TF2 quality on any item (#1886). None: Unusual with an effect, else
+		 * Unique. A Strange weapon counts its kills on Titan's servers. */
+		quality: qualitySchema.optional(),
 		/** Killstreak sheen by its id in KILLSTREAK_SHEENS. */
 		sheen: z.number().int().min(1).max(MAX_SHEEN).optional(),
 		/** Weapon skin: its paint kit id (tf2-items/skin.ts). */
