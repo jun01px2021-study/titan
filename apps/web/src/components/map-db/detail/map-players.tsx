@@ -47,7 +47,7 @@ export function MapTopPlayers({
 							className="flex items-center gap-3 rounded-lg px-2 py-1.5 odd:bg-muted/40"
 							key={p.steamId}
 						>
-							<span className="w-5 shrink-0 text-right font-display font-extrabold text-muted-foreground tabular-nums">
+							<span className="min-w-7 shrink-0 whitespace-nowrap text-right font-display font-extrabold text-muted-foreground tabular-nums">
 								{i + 1}
 							</span>
 							<div className="min-w-0 flex-1">
