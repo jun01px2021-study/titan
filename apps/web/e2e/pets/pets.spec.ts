@@ -34,6 +34,7 @@ import {
 	petSlot,
 	petsOf,
 	refusal,
+	searchShop,
 	sendAgain,
 	shoot,
 } from "./kit";
@@ -99,12 +100,7 @@ test("nobody without staff rights sees pets while they are off", async () => {
 
 	const { api, page } = player;
 	await clearRewards(api);
-	await page.goto("/shop");
-	await page
-		.getByRole("searchbox", { name: "Search items" })
-		.first()
-		.fill("Pet Egg");
-	await expect(page).toHaveURL(/Pet/);
+	await searchShop(page, "Pet Egg");
 	await expect(page.getByRole("button", { name: /Pet Egg/ })).toHaveCount(0);
 	await shoot(page, "01-player-shop-no-pets");
 	await page.goto("/loadout");
@@ -345,11 +341,7 @@ test("a player buys an egg in the shop and hatches it", async () => {
 	expect(await petSlot(api)).toMatchObject({ item: null });
 	const before = await credits(player);
 	await clearRewards(api);
-	await page.goto("/shop");
-	await page
-		.getByRole("searchbox", { name: "Search items" })
-		.first()
-		.fill("Pet Egg");
+	await searchShop(page, "Pet Egg");
 	const dialog = page.getByRole("dialog");
 	await clickUntil(
 		page.getByRole("button", { name: /Pet Egg/ }).first(),

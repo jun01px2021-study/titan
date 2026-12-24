@@ -9,6 +9,7 @@ import {
 	type Api,
 	type ApiResult,
 	clearRewards,
+	clickUntil,
 	type Session,
 } from "../flows/helpers";
 import {
@@ -108,6 +109,21 @@ export async function petSlot(api: Api): Promise<Slot | undefined> {
 		?.slots.find(({ slot }) => slot === PET_SLOT_ID);
 }
 
+/** Searches the shop: again while the page has only just loaded and is deaf. */
+export async function searchShop(page: Page, name: string) {
+	await page.goto("/shop");
+	const box = page.getByRole("searchbox", { name: "Search items" }).first();
+	await expect(async () => {
+		await box.fill("");
+		await box.fill(name);
+		await expect
+			.poll(() => new URL(page.url()).searchParams.get("q"), {
+				timeout: 3000,
+			})
+			.toBe(name);
+	}).toPass({ timeout: 30_000 });
+}
+
 /** Opens the window of one of the player's own items. */
 export async function openItem({ api, page }: Session, id: string) {
 	await clearRewards(api);
@@ -152,11 +168,13 @@ export async function connectApp(page: Page) {
 	const started = page.waitForResponse((res) =>
 		res.url().endsWith("/two-step/app/start")
 	);
-	await page.getByRole("button", { name: "Use an authenticator app" }).click();
+	const code = page.getByLabel("6-digit code for titan.tf");
+	await clickUntil(
+		page.getByRole("button", { name: "Use an authenticator app" }),
+		code
+	);
 	const { key } = (await (await started).json()) as { key: string };
-	await page
-		.getByLabel("6-digit code for titan.tf")
-		.fill(await new AuthenticatorApp(key).code());
+	await code.fill(await new AuthenticatorApp(key).code());
 	await page.getByRole("checkbox", { name: "I saved these codes" }).click();
 	await page.getByRole("button", { exact: true, name: "Continue" }).click();
 	await expectState(page, "ok");
