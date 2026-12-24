@@ -9,6 +9,7 @@ import type {
 	ReportedContent,
 	ReportedItem,
 } from "@hype/contracts/admin-reports";
+import { pieceOfId, uploadOfPiece } from "@hype/contracts/flair-piece";
 import type {
 	StaffContentKind,
 	StaffRemovalFields,
@@ -23,6 +24,7 @@ import {
 	ForumCommentModel,
 	ForumThreadModel,
 	GuestbookPostModel,
+	LookPieceModel,
 	PlayerContractModel,
 	PlayerReportModel,
 	PostModel,
@@ -33,12 +35,14 @@ import {
 	TradeOfferModel,
 	TradePostModel,
 	TradeRatingModel,
+	UserModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { reportedTheme } from "../flair/own-theme/reported";
+import { reportedLook } from "../flair/pieces/pictures";
 import { ForumError } from "../forum/errors";
 import { getStaffReplyRow, getStaffThread } from "../forum/staff-lists";
 import { getStaffContentRow } from "../social/staff-content";
@@ -298,6 +302,40 @@ async function themeItem(id: string): Promise<ReportedItem | null> {
 }
 
 /**
+ * The player's own designs with a picture, by their SteamID (#1630): the one
+ * they wore last. The report's own text links the pictures.
+ */
+async function lookItem(steamId: string): Promise<ReportedItem | null> {
+	const user = await UserModel.findOne({ steamId }, { _id: 1 }).lean<{
+		_id: ObjectIdType;
+	}>();
+	if (!user) {
+		return null;
+	}
+	const [designs, people, worn] = await Promise.all([
+		LookPieceModel.find({ userId: user._id })
+			.sort({ wornAt: -1 })
+			.lean<(Dated & { name: string; piece: string })[]>(),
+		loadPeople([user._id]),
+		reportedLook(steamId),
+	]);
+	const design = designs.find(({ piece }) => uploadOfPiece(pieceOfId(piece)));
+	return design
+		? {
+				...UP,
+				author: toAuthor(people, user._id),
+				createdAt: createdIsoOf(design),
+				href: `/u/${steamId}`,
+				id: steamId,
+				staffKind: null,
+				status: worn ? "Worn now" : "Not worn now",
+				text: null,
+				title: design.name,
+			}
+		: null;
+}
+
+/**
  * One private message and nothing around it (#249). It has no page staff can
  * open: the report's own text holds the few messages beside it.
  */
@@ -343,6 +381,7 @@ const READ: Record<ContentReportType, Read> = {
 		(await socialItem("wall", id, actor)),
 	private_message: messageItem,
 	profile_comment: (id, actor) => socialItem("wall", id, actor),
+	profile_look: lookItem,
 	profile_theme: themeItem,
 	trade_offer: tradeItem,
 	trade_post: tradePostItem,
@@ -375,7 +414,8 @@ async function currentId(
 	type: ContentReportType,
 	id: string
 ): Promise<string | null> {
-	if (isObjectIdString(id)) {
+	// A design is reported by its owner's SteamID.
+	if (type === "profile_look" || isObjectIdString(id)) {
 		return id;
 	}
 	const old = Number(id);

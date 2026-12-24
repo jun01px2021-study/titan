@@ -46490,7 +46490,7 @@
 				"tags": ["support"],
 				"summary": "Player and content reports, newest first, with status, category and reporter filters",
 				"parameters": [
-					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Message"]}},
+					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message"]}},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":25,"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
@@ -46511,7 +46511,7 @@
 				"tags": ["support"],
 				"summary": "Log a report for a player (staff log)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"default":"Player Report","type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"player":{"default":"","type":"string","maxLength":64},"reporterId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"subject":{"type":"string","minLength":1,"maxLength":150}},"required":["message","reporterId","subject"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"default":"Player Report","type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"player":{"default":"","type":"string","maxLength":64},"reporterId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"subject":{"type":"string","minLength":1,"maxLength":150}},"required":["message","reporterId","subject"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -46682,7 +46682,7 @@
 				"tags": ["support"],
 				"summary": "Edit a report: subject, text, category, status (staff log)",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}

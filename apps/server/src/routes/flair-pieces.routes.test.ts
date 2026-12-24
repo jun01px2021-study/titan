@@ -2,6 +2,7 @@
 // in a nameplate or avatar frame, and a visitor's report of one.
 import { describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import { reportDetailSchema } from "@hype/contracts/admin-reports";
 import { idOfPiece } from "@hype/contracts/flair-piece";
 import { PIECE_START } from "@hype/contracts/flair-piece-options";
 import {
@@ -235,6 +236,13 @@ describe("reports", () => {
 			"ref.type": "profile_look",
 		}).lean<Record<string, unknown>>();
 		expect(JSON.stringify(filed)).toContain(url);
+		const opened = await request(
+			staff,
+			"GET",
+			`/support/admin/reports/${String(filed?.number)}`
+		);
+		const { content } = reportDetailSchema.parse(await opened.json());
+		expect(content?.item).toMatchObject({ status: "Worn now", title: NAME });
 
 		expect((await remove(staff, upload)).status).toBe(200);
 		// The design stays on; it draws nothing in place of the picture.

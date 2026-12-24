@@ -201,6 +201,8 @@ describe("ownership", () => {
 				"flair_unlocks.find",
 				"legacy_veterans.findOne",
 				"profiles.findOne",
+				// The catalogue's looks, then those made in the Workshop.
+				"store_items.find",
 				"store_items.find",
 				"user.findOne",
 			].sort()

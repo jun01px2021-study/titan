@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { OauthAppSecret } from "@hype/contracts/oauth-apps";
 
 import { routeHarness, type TestUser } from "./route-harness";
+import { idempotencyKeyFor } from "./test-client";
 
 export const REDIRECT = "https://frags.example/callback";
 
@@ -35,24 +36,27 @@ export async function oauthHarness() {
 	const harness = await routeHarness();
 	const { app, origin } = harness;
 
-	/** One of our own routes, as a signed-in player. */
+	/** One of our own routes, as a signed-in player; a change sends a fresh key. */
 	const call = (
 		user: TestUser | null,
 		method: string,
 		path: string,
 		body?: unknown,
 		headers: Record<string, string> = {}
-	) =>
-		app.request(path, {
+	) => {
+		const key = idempotencyKeyFor(method, undefined);
+		return app.request(path, {
 			...(body === undefined ? {} : { body: JSON.stringify(body) }),
 			headers: {
 				"content-type": "application/json",
 				origin,
 				...(user ? { cookie: user.cookie } : {}),
+				...(key ? { "idempotency-key": key } : {}),
 				...headers,
 			},
 			method,
 		});
+	};
 
 	async function registerApp(
 		owner: TestUser,

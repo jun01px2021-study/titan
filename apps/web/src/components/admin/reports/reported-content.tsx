@@ -53,6 +53,7 @@ const TITLE: Record<ContentReportType, string> = {
 	post: "Reported post",
 	private_message: "Reported private message",
 	profile_comment: "Reported profile comment",
+	profile_look: "Reported profile design",
 	profile_theme: "Reported profile theme",
 	trade_offer: "Reported trade",
 	trade_post: "Reported trade post",
