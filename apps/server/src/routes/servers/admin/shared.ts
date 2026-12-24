@@ -1,6 +1,10 @@
 // Request schemas and helpers shared by the /api/servers/admin/* modules.
 import { autoSeedRulesSchema } from "@hype/contracts/auto-seed";
-import { pingUrlSchema, playerAlertAboveSchema } from "@hype/contracts/servers";
+import {
+	pingUrlSchema,
+	playerAlertAboveSchema,
+	weeklyDropsGoalSchema,
+} from "@hype/contracts/servers";
 import { welcomeBoostRulesSchema } from "@hype/contracts/welcome-boost";
 import { GAME_SERVER_REGIONS } from "@hype/db";
 import { z } from "zod";
@@ -97,6 +101,8 @@ export const configSchema = z.object({
 	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),
 	seedWebhookUrl: z.string().trim().max(300).optional(),
 	siteUrl: z.url({ protocol: /^https?$/ }).optional(),
+	/** Sure item drops a week for a player who plays (#157); 0 = off. */
+	weeklyDrops: weeklyDropsGoalSchema.optional(),
 	/** Welcome boost numbers (#1716), always sent whole. */
 	welcomeBoost: welcomeBoostRulesSchema.optional(),
 });

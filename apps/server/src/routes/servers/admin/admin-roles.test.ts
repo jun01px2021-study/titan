@@ -331,6 +331,24 @@ describe("player count alert (#409)", () => {
 		expect(await save(null)).toBe(400);
 		expect(await read()).toBe(30);
 	});
+
+	test("the weekly drops: 7 until set, 0 turns them off", async () => {
+		await ServersConfigModel.deleteMany({});
+		const app = buildApp("root");
+		const read = async () => {
+			const res = await send(app, "GET", "/admin/config");
+			return ((await res.json()) as { weeklyDrops: number }).weeklyDrops;
+		};
+		const save = async (weeklyDrops: unknown, as = app) =>
+			(await send(as, "PUT", "/admin/config", { weeklyDrops })).status;
+		expect(await read()).toBe(7);
+		expect(await save(0)).toBe(200);
+		expect(await read()).toBe(0);
+		expect(await save(22)).toBe(400);
+		expect(await save(null)).toBe(400);
+		expect(await save(3, buildApp("admin"))).toBe(403);
+		expect(await read()).toBe(0);
+	});
 });
 
 describe("PATCH /admin/registry/:id partial edits", () => {

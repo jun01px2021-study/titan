@@ -87,6 +87,15 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		title: "Player count alert",
 	},
 	{
+		anchor: "cfg-weeklyDrops",
+		icon: ServerCogIcon,
+		keywords: "item drop allowance guarantee loot timer week",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server settings · item drops a player who plays gets for sure each week",
+		title: "Weekly drops",
+	},
+	{
 		anchor: "cfg-welcomeBoost-enabled",
 		icon: ServerCogIcon,
 		keywords: "xp boost new returning players percent days break credits start",

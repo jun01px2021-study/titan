@@ -1,6 +1,7 @@
 // Minimal Discord webhook client (legacy DiscordClient). Webhook URLs live in
 // ServersConfig (admin-editable, never sent to browsers).
 import type { AutoSeedRules } from "@hype/contracts/auto-seed";
+import { WEEKLY_DROPS_DEFAULT } from "@hype/contracts/weekly-drops";
 import { SERVERS_CONFIG_KEY, ServersConfigModel } from "@hype/db";
 
 import { postJsonWebhook } from "../../lib/webhook";
@@ -68,6 +69,7 @@ export async function getServersConfig() {
 		seedRoleId: doc?.seedRoleId ?? "",
 		seedWebhookUrl: doc?.seedWebhookUrl ?? "",
 		siteUrl: (doc?.siteUrl ?? "").replace(TRAILING_SLASH_RE, ""),
+		weeklyDrops: doc?.weeklyDrops ?? WEEKLY_DROPS_DEFAULT,
 		welcomeBoost: parseWelcomeBoostRules(doc?.welcomeBoost),
 	};
 }

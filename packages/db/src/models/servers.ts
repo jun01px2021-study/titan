@@ -279,6 +279,7 @@ const serversConfigSchema = new Schema(
 		seedRoleId: { default: "970646713448665128", type: String },
 		seedWebhookUrl: { default: "", select: false, type: String },
 		siteUrl: { default: "https://titan.tf", type: String },
+		weeklyDrops: { default: 7, max: 21, min: 0, type: Number }, // sure item drops a week for a player who plays (#157); 0 = off
 		welcomeBoost: { default: null, type: Schema.Types.Mixed }, // WelcomeBoostRules (#1716); null = the defaults
 	},
 	{ collection: "servers_config", timestamps: true }

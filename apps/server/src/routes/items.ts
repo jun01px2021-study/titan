@@ -19,6 +19,7 @@ import {
 	itemHistorySchema,
 	recentHistorySchema,
 	SERIAL_MAX,
+	weeklyDropsSchema,
 } from "@hype/contracts/item-history";
 import { itemNumbersSchema } from "@hype/contracts/item-sales";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
@@ -35,6 +36,7 @@ import {
 	validate,
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { weeklyDropsOf } from "../services/game/economy/weekly-drops";
 import { dropsSummary, listDrops } from "../services/inventory/drops-views";
 import {
 	getItemHistory,
@@ -113,6 +115,18 @@ export const itemsRoutes = new Hono<AppEnv>()
 			cacheFor(c, DROPS_CACHE_SECONDS);
 			return c.json(await listDrops(query, { cursor, limit }));
 		}
+	)
+
+	/** The signed-in player's drops of this week, and how many are sure (#157). */
+	.get(
+		"/drops/weekly",
+		describe({
+			response: weeklyDropsSchema,
+			summary: "The signed-in player's item drops of this week",
+		}),
+		requireUser,
+		readLimit,
+		async (c) => c.json(await weeklyDropsOf(c.get("profile")?.steamId))
 	)
 
 	/** Every item definition: search, filters, sort and the filters' values. */

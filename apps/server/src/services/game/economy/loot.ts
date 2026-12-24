@@ -33,6 +33,11 @@ import {
 } from "./loot-rolls";
 import { luckyTimerRoll } from "./pet-luck";
 import { claimPinataPiece } from "./pinata";
+import {
+	countWeeklyDrops,
+	sureTimerRoll,
+	weeklyDropIsDue,
+} from "./weekly-drops";
 
 export {
 	rollRandomItem,
@@ -250,11 +255,16 @@ async function itemLoot(
 	const skipped = await timerLoot(ctx, roll, rewards, granted);
 	// On top of that, a roll of its own (#1895).
 	const blueprint = await rollTimerBlueprint(ctx, weekend);
-	if (!blueprint) {
+	if (blueprint) {
+		ctx.audit({ blueprint: blueprint.name });
+		return giveItem(blueprint, rewards, granted);
+	}
+	// Nothing at all: a player behind on their weekly drops gets one (#157).
+	if (!(skipped && (await weeklyDropIsDue(ctx)))) {
 		return skipped;
 	}
-	ctx.audit({ blueprint: blueprint.name });
-	return giveItem(blueprint, rewards, granted);
+	ctx.audit({ weeklyDrop: true });
+	return await timerLoot(ctx, sureTimerRoll(weekend), rewards, granted);
 }
 
 /** Supply drop / supply chest fragments: a catalog item plus a little (boosted) XP. */
@@ -362,6 +372,9 @@ export async function applyLoot(
 		if (granted.gems > 0 && summary.wallet.gems === undefined) {
 			granted.gems = 0;
 		}
+	}
+	if (payload.kind === "item") {
+		await countWeeklyDrops(ctx, granted.items.length);
 	}
 	return { granted, kind: payload.kind, ...(skipped ? { skipped } : {}) };
 }

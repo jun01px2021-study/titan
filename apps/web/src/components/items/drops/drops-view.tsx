@@ -22,6 +22,7 @@ import {
 import { DropsFilters } from "./drops-filters";
 import { DropsRiver } from "./drops-river";
 import { DropsSummaryPanel } from "./drops-summary";
+import { WeeklyDropsLine } from "./weekly-drops-line";
 
 /** The summary changes slowly (the API caches it for 15 seconds). */
 const SUMMARY_POLL_MS = 60_000;
@@ -68,6 +69,7 @@ export function DropsView({
 				description={`Items players found by luck or play, and what they were given: drops on the servers, unboxes, crafts, rewards, gifts, giveaway prizes and staff grants. Rows stay for ${DROP_FEED_DAYS} days.`}
 				title="Recent drops"
 			/>
+			<WeeklyDropsLine className="rounded-3xl bg-card p-4 sm:px-6" />
 			<DropsSummaryPanel summary={summary} />
 			<section aria-labelledby="drops-latest-title" className="space-y-3">
 				<h2

@@ -1,12 +1,13 @@
 // The drops feed through the real app: GET /api/items/drops and
 // /drops/summary answer 200 with the rows players found (the /drops page reads
-// exactly these two), filters and the player filter work, a private player
+// exactly these two and the own weekly drops), filters and the player filter work, a private player
 // stays masked and a banned player's rows stay out.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
 	type DropsPage,
 	type DropsSummary,
 	PRIVATE_PLAYER_NAME,
+	type WeeklyDrops,
 } from "@hype/contracts/item-history";
 
 import {
@@ -18,7 +19,15 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, ProfileModel, UserModel } = await import("@hype/db");
+const {
+	GamePlayerStateModel,
+	mongoose,
+	ProfileModel,
+	SERVERS_CONFIG_KEY,
+	ServersConfigModel,
+	UserModel,
+} = await import("@hype/db");
+const { utcWeek } = await import("@hype/contracts/utc-day");
 const { routeHarness } = await import("../testing/route-harness");
 const { clearDropsCache } = await import("../services/inventory/drops-views");
 const { makeStoreItem } = await import(
@@ -130,5 +139,39 @@ describe("the drops feed", () => {
 		expect(body.today).toBeGreaterThanOrEqual(3);
 		expect(JSON.stringify(body)).not.toContain(banned.steamId);
 		expect(JSON.stringify(body)).not.toContain(shy.name);
+	});
+});
+
+describe("the own weekly drops", () => {
+	const PATH = "/api/items/drops/weekly";
+
+	test("are the signed-in player's, and a visitor is refused", async () => {
+		await GamePlayerStateModel.updateOne(
+			{ steamId: finder.steamId },
+			{
+				$set: {
+					"accrual.weeklyDrops": { count: 3, week: utcWeek(new Date()) },
+				},
+			},
+			{ upsert: true }
+		);
+		const own = await get<WeeklyDrops>(PATH, finder);
+		expect(own.status).toBe(200);
+		expect(own.body).toEqual({ count: 3, goal: 7 });
+		expect((await get<WeeklyDrops>(PATH, shy)).body).toEqual({
+			count: 0,
+			goal: 7,
+		});
+		expect((await get(PATH)).status).toBe(401);
+	});
+
+	test("have a goal of 0 while staff have them off", async () => {
+		await ServersConfigModel.updateOne(
+			{ key: SERVERS_CONFIG_KEY },
+			{ $set: { weeklyDrops: 0 } },
+			{ upsert: true }
+		);
+		const { body } = await get<WeeklyDrops>(PATH, finder);
+		expect(body).toEqual({ count: 0, goal: 0 });
 	});
 });

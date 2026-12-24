@@ -117,6 +117,8 @@ export function dropStory(row: DropRow): Part[] {
 /** The feed's two API reads (the server page and the browser ask alike). */
 export const DROPS_PATH = "/api/items/drops";
 export const DROPS_SUMMARY_PATH = "/api/items/drops/summary";
+/** The signed-in player's own drops of this week (#157). */
+export const WEEKLY_DROPS_PATH = "/api/items/drops/weekly";
 
 export interface DropFilters {
 	how: DropHow | null;

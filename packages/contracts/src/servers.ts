@@ -9,6 +9,7 @@ import {
 	PLAYER_ALERT_MAX,
 	pingTarget,
 } from "./servers-limits";
+import { WEEKLY_DROPS_HINT, WEEKLY_DROPS_MAX } from "./weekly-drops";
 
 /** Today's daily raid (2X gems / EXP on servers running `gamemode`). */
 export const dailyRaidSchema = z.object({
@@ -158,3 +159,10 @@ export const playerAlertAboveSchema = z
 	.int(PLAYER_ALERT_HINT)
 	.min(0, PLAYER_ALERT_HINT)
 	.max(PLAYER_ALERT_MAX, PLAYER_ALERT_HINT);
+
+/** Item drops a week a player who plays gets for sure (#157); 0 = off. */
+export const weeklyDropsGoalSchema = z
+	.number(WEEKLY_DROPS_HINT)
+	.int(WEEKLY_DROPS_HINT)
+	.min(0, WEEKLY_DROPS_HINT)
+	.max(WEEKLY_DROPS_MAX, WEEKLY_DROPS_HINT);

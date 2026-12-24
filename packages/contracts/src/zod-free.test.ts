@@ -79,6 +79,7 @@ describe("zod-free contract entry points", () => {
 		"umc-file.ts",
 		"umc-options.ts",
 		"voucher-discount.ts",
+		"weekly-drops.ts",
 		"welcome-boost-time.ts",
 	]) {
 		test(`${file} has no imports`, () => {

@@ -398,3 +398,13 @@ export const dropsSummarySchema = z.object({
 	today: z.number(),
 });
 export type DropsSummary = z.infer<typeof dropsSummarySchema>;
+
+/**
+ * The signed-in player's item drops of this week (#157): how many they had, and
+ * how many they get for sure when they play. A goal of 0 = nothing to show.
+ */
+export const weeklyDropsSchema = z.object({
+	count: z.number().int().min(0),
+	goal: z.number().int().min(0),
+});
+export type WeeklyDrops = z.infer<typeof weeklyDropsSchema>;

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { DROPS_PATH } from "@/components/items/drops/drop-text";
+import { WeeklyDropsLine } from "@/components/items/drops/weekly-drops-line";
 import { ItemTile } from "@/components/items/item-tile";
 import { ITEMS_KEY } from "@/components/items/query-keys";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -133,7 +134,7 @@ function ScopeSwitch({
  * Recent drops: the latest items players found by luck or play (drops,
  * unboxes, crafts and rewards) or were given (gifts, giveaway prizes and
  * staff grants), from the /drops feed. Signed in, a switch
- * shows only your own. Every row opens /drops.
+ * shows only your own, with your weekly drops above them. Every row opens /drops.
  */
 export function DropsWidget() {
 	const { data: me } = useMe();
@@ -170,6 +171,7 @@ export function DropsWidget() {
 			{steamId ? (
 				<ScopeSwitch onChange={setScope} scope={mine ? "mine" : "everyone"} />
 			) : null}
+			{mine ? <WeeklyDropsLine className="mb-2" /> : null}
 			{body}
 		</WidgetCard>
 	);
