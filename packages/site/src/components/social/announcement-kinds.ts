@@ -150,6 +150,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	lottery_status: strip("lottery", "Lottery", "Get a ticket"),
 	lottery_winner: banner("lottery", "Lottery draw", "See the lottery"),
 	marriage: banner("marriage", "Just married", "See the couples"),
+	medal_earned: strip("achievement", "Medal", "See the medals"),
 	mission_done: banner("challenge-done", "Mission finished", "See the mission"),
 	mystery_box: strip("box", "Bundle", "Take a look"),
 	pack_done: strip("contract", "Challenge pack", "See the packs"),

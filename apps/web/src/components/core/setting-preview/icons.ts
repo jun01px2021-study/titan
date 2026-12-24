@@ -80,6 +80,7 @@ export const ICONS: Readonly<Record<string, LucideIcon>> = {
 	feedJackpots: DicesIcon,
 	feedLevels: TrendingUpIcon,
 	feedLoadouts: ShirtIcon,
+	feedMedals: MedalIcon,
 	feedMissions: BotIcon,
 	feedPacks: PackageIcon,
 	feedPlaytime: ClockIcon,

@@ -14,7 +14,7 @@ feedAchievements feedAdvent feedAnniversaries feedBattlepass feedBirthday
 feedBounties feedCards feedClimb feedCoinflips feedCollection feedCommunity
 feedContracts feedCrafting feedDrops feedFlair feedGuildFounded
 feedGuildJoins feedGuildOwner feedJackpots feedLevels feedLoadouts
-feedMissions feedPacks feedPlaytime feedPurchases feedRebirths
+feedMedals feedMissions feedPacks feedPlaytime feedPurchases feedRebirths
 feedReputation feedSanta feedScreenshots feedSeasons feedThreads feedTitles
 feedTrades feedUnusuals feedWeapons feedWeddings feedWorkshop globalChat
 gravestones helpMenu itemNotifications jobProgress jobStats levelHudTitle

@@ -1,5 +1,6 @@
 // New medals and titles (#226): a medal arrives the moment it is earned,
-// marked new, without the owner opening the inventory; the daily catch-up
+// marked new and told once (./announce.test.ts has the rest of the news),
+// without the owner opening the inventory; the daily catch-up
 // covers the rest; and the one-time marking of what players already held runs
 // once, so it never brings back a mark its owner has cleared.
 import {
@@ -28,6 +29,7 @@ const {
 	MedalGrantModel,
 	mongoose,
 	NotificationModel,
+	PostModel,
 	StoreItemModel,
 	UserModel,
 } = await import("@hype/db");
@@ -96,7 +98,7 @@ describe("a medal the moment it is earned", () => {
 		expect(await medalRoutes()).toEqual([]);
 	});
 
-	test("a level that reaches a medal gives it, marked new, without a note", async () => {
+	test("a level that reaches a medal gives it, marked new and told once", async () => {
 		const player = await makePlayer({ score: xpForLevel(25) });
 		await syncMedalItems(player.userId);
 		await markCopiesSeen(player.userId);
@@ -112,9 +114,16 @@ describe("a medal the moment it is earned", () => {
 		await medalSyncsSettled();
 		expect(await medalsOf(player)).toContain(SECOND);
 		expect(await newCopyCount(player.userId)).toBe(1);
+		const notes = await NotificationModel.find({
+			recipientId: player.userId,
+		}).lean<{ type: string }[]>();
+		expect(notes.map((note) => note.type)).toEqual(["medal.earned"]);
 		expect(
-			await NotificationModel.countDocuments({ recipientId: player.userId })
-		).toBe(0);
+			await PostModel.countDocuments({
+				authorId: player.userId,
+				kind: "medal_earned",
+			})
+		).toBe(1);
 	});
 
 	test("XP that is rolled back gives nothing", async () => {

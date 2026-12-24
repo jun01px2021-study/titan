@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useMemo, useRef } from "react";
 
 import { ListBar, ListLine } from "@/components/items/picker/list-bar";
 import { sortList } from "@/components/items/picker/list-sort";
@@ -66,19 +66,32 @@ const TILE = 96;
  * the order and the open medal live in the address, so Back and a reload keep
  * them.
  */
-export function MedalCollection({ sources }: { sources: MedalSources }) {
+export function MedalCollection({
+	actions,
+	sources,
+}: {
+	/** Beside the title: the button that pins medals to your profile. */
+	actions?: ReactNode;
+	sources: MedalSources;
+}) {
 	return (
 		<RememberedList
 			choices="show rarity sort"
 			linkedBy="medal"
 			name="medal-collection"
 		>
-			<Medals sources={sources} />
+			<Medals actions={actions} sources={sources} />
 		</RememberedList>
 	);
 }
 
-function Medals({ sources }: { sources: MedalSources }) {
+function Medals({
+	actions,
+	sources,
+}: {
+	actions?: ReactNode;
+	sources: MedalSources;
+}) {
 	const families = useMemo(() => medalCollection(sources), [sources]);
 	const params = useSearchParams();
 	const router = useRouter();
@@ -132,6 +145,7 @@ function Medals({ sources }: { sources: MedalSources }) {
 	return (
 		<PageContainer>
 			<PageHeader
+				actions={actions}
 				description={`${formatNumber(earned)} of ${formatNumber(all.length)} earned. Every badge and medal Titan gives, in 3D.`}
 				title="Medals"
 			/>

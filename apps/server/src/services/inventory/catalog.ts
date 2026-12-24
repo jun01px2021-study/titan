@@ -49,6 +49,7 @@ export {
 	fitsSlot,
 	isEquippableType,
 	isPreviewableType,
+	itemFitsSlot,
 	LOADOUT_PRESETS,
 	LOADOUT_SLOT_BY_ID,
 	LOADOUT_SLOTS,

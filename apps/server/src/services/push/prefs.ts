@@ -58,6 +58,7 @@ const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"boost.start",
 	"boost.welcome",
 	"flair.season-reward",
+	"medal.earned",
 	"season.reward",
 	"title.awarded",
 	"title.granted",

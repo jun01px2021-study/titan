@@ -91,6 +91,7 @@ export const siteSettingsSchema = new Schema(
 		feedJackpots: { default: undefined, type: Boolean },
 		feedLevels: { default: undefined, type: Boolean },
 		feedLoadouts: { default: undefined, type: Boolean },
+		feedMedals: { default: undefined, type: Boolean },
 		feedMissions: { default: undefined, type: Boolean },
 		feedPacks: { default: undefined, type: Boolean },
 		feedPlaytime: { default: undefined, type: Boolean },

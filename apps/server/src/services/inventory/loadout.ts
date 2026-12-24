@@ -22,8 +22,8 @@ import { forgetEquippedTitle } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
 	canRandomizeSlot,
-	fitsSlot,
 	type ItemDefView,
+	itemFitsSlot,
 	LOADOUT_PRESETS,
 	LOADOUT_SLOT_BY_ID,
 	type LoadoutSlotDef,
@@ -195,7 +195,7 @@ export function equipItem(
 		if (!item) {
 			throw itemNotFound();
 		}
-		if (!fitsSlot(item.type ?? "", def.category)) {
+		if (!itemFitsSlot(item, def)) {
 			throw new InventoryError(
 				400,
 				"WRONG_SLOT",

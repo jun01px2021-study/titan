@@ -46,6 +46,7 @@ export const MOMENT_KINDS = [
 	"collection_done",
 	"birthday",
 	"anniversary",
+	"medal_earned",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -234,6 +235,11 @@ export const FEED_SETTINGS = [
 		"Wedding Anniversaries",
 		"Post on the day you got married, every year."
 	),
+	post(
+		"feedMedals",
+		"Medals",
+		"Post when you earn a medal. A private inventory never posts these."
+	),
 ];
 
 export type FeedSettingKey = (typeof FEED_SETTINGS)[number]["key"];
@@ -266,6 +272,7 @@ export const FEED_SWITCH: Readonly<Record<FeedKind, FeedSettingKey>> = {
 	level_up: "feedLevels",
 	loadout_shared: "feedLoadouts",
 	marriage: "feedWeddings",
+	medal_earned: "feedMedals",
 	mission_done: "feedMissions",
 	pack_done: "feedPacks",
 	playtime: "feedPlaytime",

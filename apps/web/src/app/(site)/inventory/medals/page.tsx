@@ -11,10 +11,12 @@ import type {
 import type { Metadata } from "next";
 import type { MedalSources } from "@/components/inventory/medals/medal-catalog";
 import { MedalCollection } from "@/components/inventory/medals/medal-collection";
+import { MedalPins } from "@/components/inventory/medals/medal-pins";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
+import { isFullProfile, type ProfileRead } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -50,25 +52,30 @@ export default async function MedalsPage() {
 	}
 	// An account without a Steam id has no levels or seasons to read.
 	const steamId = me.user.steamId ? encodeURIComponent(me.user.steamId) : null;
-	const [levels, seasons, overview, flair, progress] = await Promise.all([
-		steamId
-			? soft(
-					apiGetOrNull<PlayerLevelsResponse>(
-						`/api/social/profiles/${steamId}/levels`
+	const [levels, seasons, overview, flair, progress, profile] =
+		await Promise.all([
+			steamId
+				? soft(
+						apiGetOrNull<PlayerLevelsResponse>(
+							`/api/social/profiles/${steamId}/levels`
+						)
 					)
-				)
-			: null,
-		steamId
-			? soft(
-					apiGetOrNull<PlayerSeasonsResponse>(
-						`/api/progression/seasons/players/${steamId}`
+				: null,
+			steamId
+				? soft(
+						apiGetOrNull<PlayerSeasonsResponse>(
+							`/api/progression/seasons/players/${steamId}`
+						)
 					)
-				)
-			: null,
-		soft(apiGetPublicOrNull<SeasonsResponse>("/api/progression/seasons")),
-		soft(apiGetOrNull<FlairMine>("/api/flair/mine")),
-		soft(apiGetOrNull<MedalProgress>("/api/medals/progress")),
-	]);
+				: null,
+			soft(apiGetPublicOrNull<SeasonsResponse>("/api/progression/seasons")),
+			soft(apiGetOrNull<FlairMine>("/api/flair/mine")),
+			soft(apiGetOrNull<MedalProgress>("/api/medals/progress")),
+			// What your profile's badge row shows now, for its picker.
+			steamId
+				? soft(apiGetOrNull<ProfileRead>(`/api/social/profiles/${steamId}`))
+				: null,
+		]);
 	// Worked out here, once, so the page and its hydration agree.
 	const since = progress?.memberSince ? new Date(progress.memberSince) : null;
 	const sources: MedalSources = {
@@ -79,5 +86,14 @@ export default async function MedalsPage() {
 		seasons,
 		years: since ? yearsBetween(since, new Date()) : null,
 	};
-	return <MedalCollection sources={sources} />;
+	return (
+		<MedalCollection
+			actions={
+				profile && isFullProfile(profile) ? (
+					<MedalPins profile={profile} />
+				) : null
+			}
+			sources={sources}
+		/>
+	);
 }

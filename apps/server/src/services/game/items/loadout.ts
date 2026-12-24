@@ -51,7 +51,9 @@ import { dropRoll, rerollPartnerOnClash, rollRandomSlots } from "./rolls";
 
 /**
  * Default slot of an item: its own `loadoutSlot` when that fits, else the
- * first empty fitting slot of the preset, else the first fitting slot.
+ * first empty fitting slot of the preset, else the first fitting slot. A level
+ * medal goes into the Medal slot, also when another one is worn there: the
+ * Badge slot (#769) is for the medal the player puts in it.
  */
 async function defaultSlotKey(
 	userId: ObjectId,
@@ -72,6 +74,9 @@ async function defaultSlotKey(
 	const own = item.loadoutSlot ? slotKeyOfId(item.loadoutSlot) : null;
 	if (own && fitting.includes(own)) {
 		return own;
+	}
+	if (fitting.includes(WORN_MEDAL_SLOT_KEY)) {
+		return WORN_MEDAL_SLOT_KEY;
 	}
 	const used = new Set(
 		(

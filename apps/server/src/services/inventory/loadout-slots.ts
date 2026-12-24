@@ -46,6 +46,7 @@ import {
 	ROUND_START_MUSIC_SLOT_ID,
 } from "@hype/contracts/round-music";
 import {
+	BADGE_SLOT_ID,
 	isWornMedal,
 	WORN_MEDAL_SLOT_ID,
 	WORN_MEDAL_SLOT_LABEL,
@@ -95,7 +96,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		"Consumable",
 		[1, 17, 25, 26, 27, 28, 29, 30]
 	),
-	{ category: "Badge", group: "Cosmetics", label: "Badge", slot: 10 },
+	// Takes every medal too (`itemFitsSlot`), but never a random one (#769).
+	{
+		category: "Badge",
+		group: "Cosmetics",
+		label: "Badge",
+		slot: BADGE_SLOT_ID,
+	},
 	{ category: "Trail", group: "Cosmetics", label: "Trail", slot: 16 },
 	{
 		category: "Dispenser Theme",
@@ -319,16 +326,33 @@ export const slotsForType = (type: string): LoadoutSlotDef[] =>
 		: [];
 
 /**
- * Slots this item may be equipped into. Of the medals only a level medal can
- * be worn (#204): the others have no model.
+ * Whether this item may be put in the slot `def`: by its type, and every medal
+ * in the Badge slot (#769). `equipItem` checks the rest of each slot's rules.
+ */
+export const itemFitsSlot = (
+	item: { type?: string | null },
+	def: LoadoutSlotDef
+): boolean =>
+	fitsSlot(item.type ?? "", def.category) ||
+	(def.slot === BADGE_SLOT_ID && item.type === MEDAL_ITEM_TYPE);
+
+/**
+ * Slots this item may be equipped into, the usual one first. Every medal fits
+ * the Badge slot (#769); only a level medal is worn on the character too
+ * (#204), the others have no model.
  */
 export const slotsForItem = (item: {
 	function?: string | null;
 	type?: string | null;
-}): LoadoutSlotDef[] =>
-	slotsForType(item.type ?? "").filter(
-		(s) => s.slot !== WORN_MEDAL_SLOT_ID || isWornMedal(item.function)
-	);
+}): LoadoutSlotDef[] => {
+	if (item.type !== MEDAL_ITEM_TYPE) {
+		return slotsForType(item.type ?? "");
+	}
+	const ids = isWornMedal(item.function)
+		? [WORN_MEDAL_SLOT_ID, BADGE_SLOT_ID]
+		: [BADGE_SLOT_ID];
+	return ids.flatMap((id) => LOADOUT_SLOT_BY_ID.get(id) ?? []);
+};
 
 /** Item types with an in-game `/preview <id>` (load_inventory_item.php). */
 const PREVIEW_TYPES = new Set([

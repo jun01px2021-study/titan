@@ -5,9 +5,10 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { placeText } from "@hype/contracts/season-rewards";
 
 import { things } from "./moment-describe-site";
-import { who } from "./moment-words";
+import { rowsOf, someOf, who } from "./moment-words";
 import { count, fmt } from "./post-words";
 import type { Describe } from "./system-post-describe";
+import type { NamedThing } from "./system-posts";
 
 /** The profile a post links to; `fallback` for a post without one. */
 const profileOf = (steamId: string, fallback: string) =>
@@ -85,6 +86,18 @@ export const DESCRIBE_MORE_MOMENT = {
 		many: (times) => `crafted ${times} items in the lab`,
 		one: "crafted an item in the lab",
 	}),
+	// Medals are counted one by one: a season end gives several at once.
+	medal_earned: (r, ctx) => {
+		const rows = rowsOf<NamedThing>(r, "things");
+		const names = rows.flatMap(({ name }) => plainText(name) || []);
+		const total = Math.max(r.n("total"), names.length);
+		return {
+			href: "/inventory/medals",
+			icon: "trophy",
+			subtitle: names.length > 0 ? `${someOf(names, total)}.` : "",
+			title: `${who(ctx)} earned ${total > 1 ? `${fmt(total)} medals` : "a medal"}`,
+		};
+	},
 	mission_done: things({
 		href: (id) => `/leaderboards/missions/${id}`,
 		icon: "check",

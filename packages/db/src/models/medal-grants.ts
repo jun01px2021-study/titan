@@ -19,7 +19,7 @@ const medalGrantSchema = new Schema(
 		medal: { required: true, type: String },
 		/** The serial of the copy the grant made (null until it is made). */
 		serial: { default: null, min: 1, type: Number },
-		/** What gave it: "sync" (the player's inventory read) or "backfill". */
+		/** What gave it: "sync" (as it was earned, or caught up) or "backfill". */
 		source: { required: true, type: String },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

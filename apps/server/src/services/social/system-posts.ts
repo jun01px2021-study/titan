@@ -166,6 +166,8 @@ export interface SystemPayloads {
 		proposerName?: string;
 		proposerSteamId?: string;
 	};
+	/** `total` medals, each with its copy. */
+	medal_earned: NamedThings;
 	mission_done: NamedThings;
 	mystery_box: {
 		boxId?: string;

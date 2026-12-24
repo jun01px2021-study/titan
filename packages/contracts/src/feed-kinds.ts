@@ -42,6 +42,7 @@ export const FEED_GROUPS = [
 			{ kind: "rebirth", label: "Rebirths" },
 			{ kind: "achievement", label: "Achievements" },
 			{ kind: "title_won", label: "Titles Won" },
+			{ kind: "medal_earned", label: "Medals" },
 			{ kind: "battlepass_done", label: "Finished Battle Passes" },
 			{ kind: "contract_done", label: "Class Contracts" },
 			{ kind: "pack_done", label: "Challenge Packs" },

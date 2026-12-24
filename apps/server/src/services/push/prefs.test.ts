@@ -34,6 +34,7 @@ describe("notification switches", () => {
 		expect(allowed("forum", "forum.reaction")).toBe(false);
 		expect(allowed("activity", "social.follow")).toBe(false);
 		expect(allowed("activity", "lfg.invite")).toBe(true);
+		expect(allowed("activity", "medal.earned")).toBe(true);
 		expect(allowed("activity", "season.reward")).toBe(true);
 		expect(allowed("activity", "title.awarded")).toBe(true);
 	});

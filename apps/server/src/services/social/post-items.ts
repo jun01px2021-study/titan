@@ -105,6 +105,7 @@ const ITEM_THINGS: ReadonlySet<unknown> = new Set([
 	"card_set_done",
 	"collection_done",
 	"item_crafted",
+	"medal_earned",
 	"santa_opened",
 	"trade_posted",
 	"trade_sold",

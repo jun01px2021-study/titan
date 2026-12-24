@@ -229,6 +229,10 @@ bool Actions_Equip(int client, const char[] chosen = "", bool last = true)
 	{
 		Slots_SingleSlotOf(g_Selected[client].type, slot, sizeof(slot));
 	}
+	if (StrEqual(slot, "medal") && !Slots_IsLevelMedal(g_Selected[client].itemFn))
+	{
+		strcopy(slot, sizeof(slot), "badge"); // the only slot it fits (#769)
+	}
 	PendingAction act;
 	Actions_Remember(client, act, slot);
 	JSONObject p = new JSONObject();

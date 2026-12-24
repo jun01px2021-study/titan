@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { petLines } from "@hype/contracts/pets/words";
 import { WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
@@ -102,10 +103,11 @@ export function SlotPicker({
 		queryKey: [...INVENTORY_KEY, "loadout-options", category],
 	});
 
+	// A medal in the Badge slot's list is worn as itself, never at random.
 	const favourites = options.data
 		? new Set(
 				options.data.items
-					.filter((row) => row.favourite)
+					.filter((row) => row.favourite && row.type !== MEDAL_ITEM_TYPE)
 					.map((row) => row.itemId)
 			).size
 		: null;

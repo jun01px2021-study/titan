@@ -13,7 +13,13 @@
 // The daily catch-up (./catch-up.ts) and the player's own inventory read
 // (`refreshMedalItems`, at most every few minutes per player) cover the rest,
 // and scripts/backfill-medal-items.ts syncs every player once. A copy arrives
-// marked new, like any other (item-gateway.ts), without a notification.
+// marked new, like any other (item-gateway.ts).
+//
+// News (./announce.ts): a medal earned from now on sends one notification and
+// one feed entry, in the same transaction. Medals a player had earned before
+// send none: those of a backfill, and those of the first sync of a player,
+// which hands out everything they hold already. So after a new medal is added
+// that many players hold already, run the backfill: it gives it quietly.
 // The rules are the collection's (@hype/contracts/medal-items).
 import {
 	earnedMedalIds,
@@ -45,6 +51,7 @@ import { invalidateItemCaches } from "../inventory/staff-items/audit";
 import { playerSeasons } from "../progression/seasons/standing";
 import { playerLevelsFor } from "../social/player-levels";
 import { clearCache } from "../stats/cache";
+import { announceMedals } from "./announce";
 import { medalProgress } from "./progress";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -168,8 +175,8 @@ export interface MedalSyncOptions {
 	/** Count only: make no definitions and grant nothing (the backfill's dry run). */
 	dryRun?: boolean;
 	now?: Date;
-	/** What gave it, kept on the grant: "sync" or "backfill". */
-	source?: string;
+	/** What gave it, kept on the grant. A backfill tells nobody. */
+	source?: "backfill" | "sync";
 }
 
 /** The medal ids `userId` has been given. */
@@ -186,12 +193,19 @@ interface Pending {
 	medal: string;
 }
 
-/** Grant rows and copies for `pending`, all in one transaction. */
+/** Whom the medals go to, and how. */
+interface Grantee {
+	/** Tell the player and the activity feed. */
+	announce: boolean;
+	source: "backfill" | "sync";
+	steamId: string;
+	userId: ObjectId;
+}
+
+/** Grant rows, copies and news for `pending`, all in one transaction. */
 function grantAll(
-	userId: ObjectId,
-	steamId: string,
-	pending: readonly Pending[],
-	source: string
+	{ announce, source, steamId, userId }: Grantee,
+	pending: readonly Pending[]
 ): Promise<number> {
 	return withTransaction(async (session) => {
 		const at = new Date();
@@ -237,22 +251,30 @@ function grantAll(
 			})),
 			{ session }
 		);
+		if (announce) {
+			await announceMedals(
+				userId,
+				pending.map((p) => ({
+					...p,
+					serial: serialOf.get(String(p.itemId)) ?? null,
+				})),
+				session
+			);
+		}
 		return grants.length;
 	});
 }
 
 /** One by one, after a racing sync won some of them: the rest still go. */
 async function grantEach(
-	userId: ObjectId,
-	steamId: string,
-	pending: readonly Pending[],
-	source: string
+	to: Grantee,
+	pending: readonly Pending[]
 ): Promise<number> {
 	let granted = 0;
 	for (const p of pending) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction per medal, so one clash skips only that medal
-			granted += await grantAll(userId, steamId, [p], source);
+			granted += await grantAll(to, [p]);
 		} catch (error) {
 			if (!isDuplicateKeyError(error)) {
 				throw error;
@@ -300,13 +322,19 @@ export async function syncMedalItems(
 		result.created += item.created ? 1 : 0;
 		pending.push({ itemId: item._id, medal: def.id });
 	}
+	const to: Grantee = {
+		announce: source !== "backfill" && have.size > 0,
+		source,
+		steamId,
+		userId: id,
+	};
 	try {
-		result.granted = await grantAll(id, steamId, pending, source);
+		result.granted = await grantAll(to, pending);
 	} catch (error) {
 		if (!isDuplicateKeyError(error)) {
 			throw error;
 		}
-		result.granted = await grantEach(id, steamId, pending, source);
+		result.granted = await grantEach(to, pending);
 	}
 	result.held += pending.length - result.granted;
 	return result;

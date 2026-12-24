@@ -1,7 +1,7 @@
 "use client";
 
-// The button beside your profile header's badge row that opens its picker
-// (#1430).
+// The button that opens the picker of your profile header's badge row (#1430):
+// beside the row, and on the medals page (#769).
 import { Button } from "@hype/ui/components/button";
 import { PencilIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -18,12 +18,16 @@ const FeaturedBadgesPicker = dynamic(
 
 export function FeaturedBadgesEdit({
 	bare,
+	label = "Feature your badges",
 	...picker
 }: {
-	/** No row yet: the button says what it is for. */
+	/** No row beside it: the button says what it is for. */
 	bare: boolean;
 	coins: PickerCoin[];
+	/** The words of a bare button. */
+	label?: string;
 	levels: StaffLevels;
+	medalsFirst?: boolean;
 	saved: readonly string[];
 	steamId: string;
 }) {
@@ -42,7 +46,7 @@ export function FeaturedBadgesEdit({
 				variant={bare ? "outline" : "ghost"}
 			>
 				<PencilIcon />
-				{bare ? "Feature your badges" : null}
+				{bare ? label : null}
 			</Button>
 			{opened ? (
 				<FeaturedBadgesPicker {...picker} onOpenChange={setOpen} open={open} />

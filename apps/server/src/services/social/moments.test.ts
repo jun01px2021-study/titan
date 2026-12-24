@@ -79,6 +79,7 @@ describe("who is posted about", () => {
 			"card_set_done",
 			"collection_done",
 			"item_crafted",
+			"medal_earned",
 			"rare_drop",
 			"santa_opened",
 			"trade_posted",
@@ -368,6 +369,18 @@ describe("headlines", () => {
 			"The Nine.",
 			"/inventory/cards",
 		]);
+		expect(read("medal_earned", thing("donor-1", "Donor I"))).toEqual([
+			"Ana earned a medal",
+			"Donor I.",
+			"/inventory/medals",
+		]);
+		expect(
+			read("medal_earned", {
+				count: 1,
+				things: [{ name: "Season Top 10" }, { name: "Silver Top 10" }],
+				total: 2,
+			}).slice(0, 2)
+		).toEqual(["Ana earned 2 medals", "Season Top 10 and Silver Top 10."]);
 		expect(read("screenshot_shared", thing("a1b2", "Sunset"))).toEqual([
 			"Ana has a new screenshot on the wall",
 			"Sunset.",

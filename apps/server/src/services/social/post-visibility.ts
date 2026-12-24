@@ -62,6 +62,7 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	lottery_status: ["payload.lotteryId"],
 	lottery_winner: ["payload.lotteryId"],
 	marriage: ["payload.accepterSteamId", "payload.accepterName"],
+	medal_earned: ["payload.things"],
 	mission_done: ["payload.things"],
 	mystery_box: ["payload.boxId", "payload.name"],
 	news: [],

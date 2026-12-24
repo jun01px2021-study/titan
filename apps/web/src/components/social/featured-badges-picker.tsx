@@ -106,6 +106,7 @@ const medalOptions = (
 export function FeaturedBadgesPicker({
 	coins,
 	levels,
+	medalsFirst = false,
 	onOpenChange,
 	open,
 	saved,
@@ -114,6 +115,8 @@ export function FeaturedBadgesPicker({
 	/** The achievements with a coin struck. */
 	coins: readonly PickerCoin[];
 	levels: StaffLevels;
+	/** The medals stand over the achievements and levels (the medals page). */
+	medalsFirst?: boolean;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	/** The saved choice; empty: automatic. */
@@ -122,17 +125,14 @@ export function FeaturedBadgesPicker({
 }) {
 	const router = useRouter();
 	const { failed, refetch, sources } = useProfileMedals(steamId, open);
-	const options = useMemo(
-		() =>
-			sources
-				? [
-						...coinOptions(coins),
-						...levelOptions(levels),
-						...medalOptions(sources, Boolean(levels.donorLevel), saved),
-					]
-				: null,
-		[coins, levels, saved, sources]
-	);
+	const options = useMemo(() => {
+		if (!sources) {
+			return null;
+		}
+		const others = [...coinOptions(coins), ...levelOptions(levels)];
+		const medals = medalOptions(sources, Boolean(levels.donorLevel), saved);
+		return medalsFirst ? [...medals, ...others] : [...others, ...medals];
+	}, [coins, levels, medalsFirst, saved, sources]);
 	const save = useMutation({
 		mutationFn: (badges: string[]) =>
 			api.put<FeaturedBadgesSettings>(FEATURED_BADGES_PATH, { badges }),

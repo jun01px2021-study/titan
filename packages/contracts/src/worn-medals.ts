@@ -5,8 +5,9 @@
 // puts one of TF2's own all-class medals on the player in game, a different
 // one for each tier (titan-cosmetics/medal_data.sp).
 //
-// Other medals (seasons, collection, rebirth) are for the profile only: they
-// have no model, so they do not fit the slot.
+// Other medals (seasons, collection, rebirth) have no model, so they do not fit
+// that slot. Every medal fits the Badge slot instead (#769), which shows its
+// name where a badge's name shows.
 //
 // Pure data and functions: web, native and the server import this file.
 
@@ -15,6 +16,9 @@ export const WORN_MEDAL_SLOT_ID = 86;
 
 /** The slot's key in the game's loadout (game-contract LOADOUT_SLOTS). */
 export const WORN_MEDAL_SLOT_KEY = "medal";
+
+/** The Badge slot, which takes every medal beside the badges (#769). */
+export const BADGE_SLOT_ID = 10;
 
 /** The slot's name, on the site and in game. */
 export const WORN_MEDAL_SLOT_LABEL = "Medal";

@@ -116,6 +116,18 @@ export const SAMPLE_MOMENTS: FeedPost[] = [
 		"Card Carl"
 	),
 	post(
+		63,
+		"medal_earned",
+		{
+			href: "/inventory/medals",
+			icon: "trophy",
+			items: items(2),
+			subtitle: "Season Top 10 and Silver Top 10.",
+			title: "Medal Mel earned 2 medals",
+		},
+		"Medal Mel"
+	),
+	post(
 		52,
 		"item_crafted",
 		{

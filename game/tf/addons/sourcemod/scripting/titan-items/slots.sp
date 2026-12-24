@@ -224,8 +224,14 @@ void Slots_SingleSlotOf(const char[] type, char[] slot, int maxlen)
 	}
 }
 
+/** A level medal is worn on your chest (#204). Every other medal only fits the Badge slot (#769). */
+bool Slots_IsLevelMedal(const char[] itemFn)
+{
+	return StrContains(itemFn, "medal:career-") == 0 || StrContains(itemFn, "medal:prestige-") == 0;
+}
+
 /** Some loadout slot takes this item type. */
-static bool Slots_TypeFits(const char[] type)
+bool Slots_TypeFits(const char[] type)
 {
 	char key[SLOT_KEY_LEN], label[SLOT_LABEL_LEN], filter[ITEM_TYPE_LEN];
 	for (int row = 0; row < Slots_MenuCount(); row++)
@@ -236,16 +242,6 @@ static bool Slots_TypeFits(const char[] type)
 		}
 	}
 	return false;
-}
-
-/** Some loadout slot takes this item. Of the medals only a level medal can be worn (#204). */
-bool Slots_ItemFits(const char[] type, const char[] itemFn)
-{
-	if (StrEqual(type, "Medal") && StrContains(itemFn, "medal:career-") != 0 && StrContains(itemFn, "medal:prestige-") != 0)
-	{
-		return false;
-	}
-	return Slots_TypeFits(type);
 }
 
 /** The slot the player chose this item for (not a random roll), or "" when none. */

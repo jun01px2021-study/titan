@@ -24,6 +24,7 @@ export type ThingKind = Extract<
 	| "flair_unlocked"
 	| "item_crafted"
 	| "loadout_shared"
+	| "medal_earned"
 	| "mission_done"
 	| "pack_done"
 	| "santa_opened"

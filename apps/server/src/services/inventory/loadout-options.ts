@@ -7,12 +7,16 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
-import { WORN_MEDAL_FUNCTION } from "@hype/contracts/worn-medals";
+import {
+	BADGE_SLOT_ID,
+	WORN_MEDAL_FUNCTION,
+} from "@hype/contracts/worn-medals";
 import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
 import {
 	escapeRegex,
 	type ItemDefView,
+	LOADOUT_SLOT_BY_ID,
 	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
@@ -69,6 +73,20 @@ const byWorth = (a: LoadoutOption, b: LoadoutOption): number =>
 	a.name.localeCompare(b.name) ||
 	(b.level ?? 0) - (a.level ?? 0);
 
+/** The item types the slots of `category` take, as `itemFitsSlot` has it. */
+const typesOf = (category: string) => {
+	// The title slot takes "Player Title" only, nothing that merely contains
+	// the words; the pet slot no food and no eggs (#1608).
+	if (category === TITLE_ITEM_TYPE || category === PET_ITEM_TYPE) {
+		return category;
+	}
+	const type = escapeRegex(category);
+	// Every medal fits the Badge slot too (#769).
+	return category === LOADOUT_SLOT_BY_ID.get(BADGE_SLOT_ID)?.category
+		? { $regex: `${type}|^${MEDAL_ITEM_TYPE}$` }
+		: { $regex: type };
+};
+
 /** The player's unwrapped copies of the items of `category`, as tiles. */
 export async function loadoutOptions(
 	userId: string | ObjectId,
@@ -77,16 +95,11 @@ export async function loadoutOptions(
 	const own = { userId: oid(userId), ...NOT_WRAPPED };
 	const defs = await StoreItemModel.find({
 		_id: { $in: await InventoryItemModel.distinct("itemId", own) },
-		// Of the medals only the level medals can be worn (#204).
+		// Only the level medals are worn on the character (#204).
 		...(category === MEDAL_ITEM_TYPE
 			? { function: { $regex: WORN_MEDAL_FUNCTION.source } }
 			: {}),
-		// The title slot takes "Player Title" only (`fitsSlot`), nothing that
-		// merely contains the words; the pet slot no food and no eggs (#1608).
-		type:
-			category === TITLE_ITEM_TYPE || category === PET_ITEM_TYPE
-				? category
-				: { $regex: escapeRegex(category) },
+		type: typesOf(category),
 	}).lean();
 	const itemOf = new Map(
 		defs.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
