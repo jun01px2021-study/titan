@@ -36,7 +36,8 @@ export function ThemeTryBar({ id, steamId }: { id: string; steamId: string }) {
 				className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-2xl bg-popover p-3 text-popover-foreground shadow-2xl md:bottom-6"
 			>
 				<ThemeThumb className="h-12 w-19 shrink-0 rounded-lg" id={id} />
-				<div className="min-w-0 flex-1">
+				{/* The buttons go under the words where both do not fit. */}
+				<div className="min-w-40 flex-1">
 					<p className="truncate font-semibold text-sm">
 						{plainText(item.name)}
 					</p>
@@ -44,7 +45,7 @@ export function ThemeTryBar({ id, steamId }: { id: string; steamId: string }) {
 						Only you see this until you wear it.
 					</p>
 				</div>
-				<div className="flex shrink-0 gap-2">
+				<div className="ml-auto flex shrink-0 gap-2">
 					<Button
 						nativeButton={false}
 						render={<Link href={`/u/${steamId}` as Route} scroll={false} />}
