@@ -48,6 +48,7 @@ import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
 import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar, wornUnusuals } from "./web-shots-worn-avatar.mjs";
+import { wornPose } from "./web-shots-worn-pose.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
 
@@ -458,7 +459,11 @@ export const FIXTURES = {
 	"worn-avatar": wornAvatar(TEST_VIEWER),
 	"worn-each": wornLooks("unusual", "taunt", "stance"),
 	"worn-effect": wornLooks("unusual"),
+	"worn-pose": wornPose(TEST_VIEWER),
+	"worn-pose-crowd": wornPose(TEST_VIEWER, { crowd: "moving" }),
+	"worn-pose-steam": wornPose(TEST_VIEWER, { steam: true }),
 	"worn-stance": wornLooks("stance"),
+	"worn-still-crowd": wornPose(TEST_VIEWER, { crowd: "still" }),
 	"worn-taunt": wornLooks("taunt"),
 	"worn-unusuals": wornUnusuals(TEST_VIEWER),
 };
@@ -474,6 +479,7 @@ export function fixturesFor(names) {
 		return FIXTURES[name]();
 	});
 	return {
+		keepsPictures: sets.some((set) => set.keepsPictures),
 		pages: sets.flatMap((set) => set.pages ?? []),
 		reads: Object.assign({}, ...sets.map((set) => set.reads)),
 		writes: sets.flatMap((set) => set.writes),

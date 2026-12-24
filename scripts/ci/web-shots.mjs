@@ -54,6 +54,7 @@ import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
 import { double, drag, picture } from "./web-shots-hands.mjs";
+import { keepPictures } from "./web-shots-kept-pictures.mjs";
 import {
 	changePage,
 	liveJson,
@@ -164,7 +165,7 @@ const VIEWER = "/api/core/viewer";
 
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
-	const { pages, reads, writes } = fixturesFor(fixtureNames);
+	const { keepsPictures, pages, reads, writes } = fixturesFor(fixtureNames);
 	const signedIn = Object.hasOwn(reads, VIEWER);
 	await context.routeWebSocket(ANY_SOCKET, () => {
 		// Never connected: the page sees an open socket with nothing on it.
@@ -216,6 +217,9 @@ async function answerInBrowser(context, name) {
 		console.log(`${name}: ${method} ${hostname}${pathname} blocked`);
 		await route.abort("blockedbyclient");
 	});
+	if (keepsPictures) {
+		await keepPictures(context, name);
+	}
 }
 
 const THREE_JS = /THREE\.WebGLRenderer/;
