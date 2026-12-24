@@ -29,8 +29,8 @@ Why an egg hatched or not. Every refusal leaves the egg unspent.
 | `TitanLegendsEgg_AlreadyAlive` | `1` | The server's cap of legends out at once is reached, bots coming included (titan\_legends\_max\_active, #1080). |
 | `TitanLegendsEgg_Cooldown` | `2` | This player's egg cooldown runs (titan\_legends\_egg\_cooldown, per player since #1080). |
 | `TitanLegendsEgg_BadPlace` | `3` | Nowhere to hatch: no aim point, no room for a giant, or a map without a nav mesh. |
-| `TitanLegendsEgg_NotLoaded` | `4` | The legends are not ready here: no fresh poll, no tf2attributes, the player is dead. |
-| `TitanLegendsEgg_UnknownLegend` | `5` | No awake legend of that slot can fight (asleep, beaten or not on the roster). |
+| `TitanLegendsEgg_NotLoaded` | `4` | The legends are not ready here: no tf2attributes, or the player is dead. |
+| `TitanLegendsEgg_UnknownLegend` | `5` | This server does not know the legend of that slot yet: the API never sent it and there is no saved copy (#1974). |
 | `TitanLegendsEgg_ModeOff` | `6` | Eggs are off on this server (titan\_legends\_eggs 0). |
 | `TitanLegendsEgg_NoWave` | `7` | MvM or Attack on Teufort outside a wave: no robot to become the legend. |
 | `TitanLegendsEgg_WrongMode` | `8` | This map's game mode has no legends (#1125): Gun Game, minigames, Deathrun, FF2, VSH, TF2Ware and every mode not in titan\_legends\_normal\_modes, or a map in titan\_legends\_egg\_blocked\_maps. Added last, so the values above stay. |
