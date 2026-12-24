@@ -34,6 +34,8 @@ export default defineConfig({
 	// (#1434, rerunnable, dry run by default);
 	// backfill-weapon-rarity gives the custom weapons kept before #1656 the
 	// rarity of their stats (rerunnable, dry run by default);
+	// backfill-mission-runs gives MvM runs saved before #1893 their server and
+	// classes, from their waves (rerunnable, dry run by default);
 	// backfill-kept-trade-flags opens trading, gifts and the market for the robot
 	// heads and custom weapons made before #1718, and backfill-robot-head-pictures
 	// gives those heads their own picture (both rerunnable, dry run by default);
@@ -71,6 +73,7 @@ export default defineConfig({
 		"backfill-robot-head-pictures":
 			"./src/scripts/backfill-robot-head-pictures.ts",
 		"backfill-title-history": "./src/scripts/backfill-title-history.ts",
+		"backfill-mission-runs": "./src/scripts/backfill-mission-runs.ts",
 		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
