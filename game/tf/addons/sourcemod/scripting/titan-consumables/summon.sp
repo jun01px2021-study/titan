@@ -11,6 +11,8 @@ void Summon_Init()
 	HookEventEx("teamplay_round_stalemate", Summon_OnRoundEdge, EventHookMode_PostNoCopy);
 	HookEventEx("arena_win_panel", Summon_OnRoundEdge, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", Summon_OnRoundEdge, EventHookMode_PostNoCopy); // a restarted round
+	HookEventEx("mvm_wave_failed", Summon_OnRoundEdge, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_wave_complete", Summon_OnRoundEdge, EventHookMode_PostNoCopy);
 	Saxton_Init();
 }
 
@@ -113,6 +115,7 @@ void Summon_ResetClient(int client)
 
 void Summon_OnMapEnd()
 {
+	SaxtonMvm_Forget();
 	Saxton_End("the map ended");
 	BotSpawner_Shutdown("the map ended");
 }

@@ -6,6 +6,7 @@
 // fists, fast, hard to push, with the health of the Horsemann Egg and the damage
 // cap and rewards of every boss egg (World_OnBossDamage). TF2 ships no Saxton
 // Hale player model: Valve's is packed into the vsh_ maps.
+// In MvM he takes the place of a robot of the wave instead: saxton_mvm.sp.
 //
 // One at a time, then a cooldown. Refunded when he never comes or is gone in his
 // first SAXTON_SETTLE seconds without a player having beaten him.
@@ -76,25 +77,32 @@ bool Saxton_CheckUsable(int client)
 		Cons_PrintCooldown(client, "Saxton Hale Egg", Spectacle_WaitLeft(s_iSaxtonAt, SAXTON_COOLDOWN));
 		return false;
 	}
-	return Summon_HasRoom(client, 1);
+	return SaxtonMvm_Here() ? SaxtonMvm_CheckUsable(client) : Summon_HasRoom(client, 1);
 }
 
 static bool Saxton_IsReady()
 {
-	return g_bAttrib && Summon_HasNative("TitanLegends_CanAddGuest") && Summon_HasNative("TitanLegends_AddGuest")
-		&& Summon_HasNative("TitanLegends_RemoveGuest");
+	return g_bAttrib && (SaxtonMvm_Here() || (Summon_HasNative("TitanLegends_CanAddGuest") && Summon_HasNative("TitanLegends_AddGuest")
+		&& Summon_HasNative("TitanLegends_RemoveGuest")));
 }
 
 /** Confirmed consume: his bot is asked for. False = refund. */
 bool Saxton_Start(int client, const char[] eventId)
 {
 	char reason[96];
+	bool mvm = SaxtonMvm_Here();
 	if (s_bSaxtonOn || !Saxton_IsReady() || Spectacle_WaitLeft(s_iSaxtonAt, SAXTON_COOLDOWN) > 0
-		|| Summon_FreeSlots() < 1 + SUMMON_FREE_SLOTS)
+		|| (!mvm && Summon_FreeSlots() < 1 + SUMMON_FREE_SLOTS))
 	{
 		return false; // someone else was faster, or the server filled up
 	}
-	if (!TitanLegends_AddGuest(view_as<int>(TFClass_Heavy), SAXTON_TAG, reason, sizeof(reason)))
+	int robot = mvm ? SaxtonMvm_Pick(client) : 0;
+	if (mvm && robot == 0)
+	{
+		LogMessage("Saxton Hale Egg: %L refunded (no robot he can take the place of)", client);
+		return false;
+	}
+	if (!mvm && !TitanLegends_AddGuest(view_as<int>(TFClass_Heavy), SAXTON_TAG, reason, sizeof(reason)))
 	{
 		LogMessage("Saxton Hale Egg: %L refunded (%s)", client, reason);
 		return false;
@@ -111,6 +119,11 @@ bool Saxton_Start(int client, const char[] eventId)
 	TitanChat_StyledName(client, name, sizeof(name));
 	Titan_PrintPlainAll("%s hatched a \x07FF8000Saxton Hale Egg\x01: Saxton Hale is on his way!", name);
 	LogMessage("Saxton Hale Egg: %L called Saxton Hale", client);
+	if (mvm)
+	{
+		SaxtonMvm_Take(robot);
+		Saxton_Become(robot);
+	}
 	return true;
 }
 
@@ -126,6 +139,12 @@ public void TitanLegends_OnGuestSpawned(int client, int tag)
 		TitanLegends_RemoveGuest(client, "nobody waits for Saxton Hale any more");
 		return;
 	}
+	Saxton_Become(client);
+}
+
+/** The Heavy `client`, a guest bot or a robot of the wave, is Saxton Hale from now on. */
+static void Saxton_Become(int client)
+{
 	s_iSaxton = GetClientUserId(client);
 	s_flSaxtonCame = GetEngineTime();
 	int health = SAXTON_BASEHEALTH + Titan_CountPlayers() * SAXTON_HEALTH_PER_PLAYER;
@@ -150,7 +169,8 @@ public void TitanLegends_OnGuestSpawned(int client, int tag)
 	GetClientAbsOrigin(client, pos);
 	Cons_Particle(pos, "halloween_boss_summon", 5.0);
 	EmitGameSoundToAll("Halloween.HeadlessBossSpawnRumble"); // precached by horsemann.sp
-	Titan_PrintPlainAll("\x07FF8000Saxton Hale\x01 is here with %d health! Both teams can fight him.", health);
+	Titan_PrintPlainAll("\x07FF8000Saxton Hale\x01 is here with %d health! %s", health,
+		SaxtonMvm_Is(client) ? "He fights for the robots." : "Both teams can fight him.");
 	PrintCenterTextAll("Saxton Hale is here!");
 	LogMessage("Saxton Hale Egg: he came at %.0f %.0f %.0f with %d health", pos[0], pos[1], pos[2], health);
 }
@@ -171,6 +191,17 @@ static void Saxton_Strip(int client)
 		TF2_RemoveWeaponSlot(client, 0);
 		TF2_RemoveWeaponSlot(client, 1);
 		Titan_SwitchToSlot(client, 2);
+	}
+}
+
+/** TF2 uses a robot of the wave again, a guest bot leaves with its mask. */
+static void Saxton_RemoveMask()
+{
+	int mask = EntRefToEntIndex(s_iSaxtonMask);
+	s_iSaxtonMask = INVALID_ENT_REFERENCE;
+	if (mask > MaxClients)
+	{
+		RemoveEntity(mask);
 	}
 }
 
@@ -210,6 +241,14 @@ public Action Timer_Saxton(Handle timer)
 		Saxton_End("he could not join the server");
 		return Plugin_Stop;
 	}
+	if (SaxtonMvm_Is(boss) && IsClientInGame(boss) && !SaxtonMvm_Still(boss))
+	{
+		s_iSaxton = 0;
+		s_hSaxtonTimer = null;
+		Saxton_RemoveMask();
+		Saxton_End("the wave took its robot back");
+		return Plugin_Stop;
+	}
 	if (now - s_flSaxtonCame < SAXTON_LIFETIME)
 	{
 		if (boss != 0 && IsClientInGame(boss) && IsPlayerAlive(boss))
@@ -238,8 +277,14 @@ public void Saxton_OnDeath(Event event, const char[] eventName, bool dontBroadca
 		return;
 	}
 	s_iSaxton = 0; // titan-legends sends the dead bot away
+	int boss = GetClientOfUserId(userid);
+	if (SaxtonMvm_Is(boss))
+	{
+		SaxtonMvm_Release(boss, false);
+		Saxton_RemoveMask();
+	}
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if (attacker == 0 || attacker == GetClientOfUserId(userid))
+	if (attacker == 0 || attacker == boss)
 	{
 		Titan_PrintPlainAll("\x07FF8000Saxton Hale\x01 is gone.");
 		Saxton_End("the map killed him");
@@ -262,7 +307,12 @@ void Saxton_End(const char[] why, bool beaten = false)
 	delete s_hSaxtonTimer;
 	int boss = GetClientOfUserId(s_iSaxton);
 	s_iSaxton = 0;
-	if (boss != 0 && Summon_HasNative("TitanLegends_RemoveGuest"))
+	if (SaxtonMvm_Is(boss))
+	{
+		SaxtonMvm_Release(boss, true);
+		Saxton_RemoveMask();
+	}
+	else if (boss != 0 && Summon_HasNative("TitanLegends_RemoveGuest"))
 	{
 		TitanLegends_RemoveGuest(boss, why);
 	}
@@ -281,6 +331,7 @@ void Saxton_ResetClient(int client)
 	if (s_iSaxton != 0 && GetClientOfUserId(s_iSaxton) == client)
 	{
 		s_iSaxton = 0;
+		SaxtonMvm_Forget();
 		Saxton_End("he had to leave the server");
 	}
 }

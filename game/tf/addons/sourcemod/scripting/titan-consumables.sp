@@ -61,7 +61,8 @@
 // fireworks (#1979): the Fireworks Show, a minute of fireworks over the whole map,
 // played by titan-seasonal.
 // summon (#288, #283): the shared gate and clean-up of saxton (the Saxton Hale
-// Egg, a guest bot of titan-legends) and botspawner (bots for the user's team).
+// Egg, a guest bot of titan-legends; in MvM a robot of the wave, saxton_mvm) and
+// botspawner (bots for the user's team).
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
 // player has left our servers for ten minutes (player section `spells`).
 // fieldgear (#289): the Shield (TF2's projectile shield in front of the user), plus
@@ -105,6 +106,7 @@
 #include <titan/seasonal>
 #include <titan/supply>
 #include <titan/legends>
+#include <titan/robot-kind>
 #include <titan/items>
 #include <basecomm>
 #include <tf2attributes>
@@ -169,6 +171,7 @@
 #include "titan-consumables/showdown_fight.sp"
 #include "titan-consumables/summon.sp"
 #include "titan-consumables/saxton.sp"
+#include "titan-consumables/saxton_mvm.sp"
 #include "titan-consumables/botspawner.sp"
 #include "titan-consumables/spells.sp"
 #include "titan-consumables/spells_paint.sp"
