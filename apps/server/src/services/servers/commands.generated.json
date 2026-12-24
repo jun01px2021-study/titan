@@ -195,7 +195,7 @@
 		"alias": "!gift, !send, !transfer",
 		"category": "Profile, settings and stats",
 		"command": "!gifts",
-		"description": "Send a gift, or open the ones you got."
+		"description": "Open the gifts waiting for you, or send one."
 	},
 	{
 		"alias": "!prom, !promo, !promotion",

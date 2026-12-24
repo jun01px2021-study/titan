@@ -52,7 +52,7 @@ static SitePage g_SitePages[] =
 	{ "", "/loadout", "Loadout", "", PageGroup_Shop, 0, 0 },
 	{ "sm_cards sm_card", "/inventory/cards", "Trading cards", "Open your trading cards.", PageGroup_Shop, 0, 0 },
 	{ "sm_collection sm_collections", "/collection", "Collection", "Open your collection.", PageGroup_Shop, 0, 0 },
-	{ "sm_gifts sm_gift sm_send sm_transfer", "/gifts", "Gifts", "Send a gift, or open the ones you got.", PageGroup_Shop, 0, 0 },
+	{ "", "/gifts", "Gifts", "", PageGroup_Shop, 0, 0 },
 	{ "sm_promotions sm_prom sm_promo sm_promotion", "/promotions", "Promo codes", "Use a promo code.", PageGroup_Shop, 0, 0 },
 	{ "sm_drops", "/drops", "Recent drops", "See what players found on our servers.", PageGroup_Shop, 0, 0 },
 	{ "sm_crafting sm_craft sm_blueprint sm_blueprints", "/blueprints", "Crafting", "Craft new items out of items you own.", PageGroup_Shop, 0, 0 },

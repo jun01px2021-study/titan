@@ -213,7 +213,7 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 | `sm_card` | `sm_cards` | player |  | Open website: Trading Cards |
 | `sm_collection` | `sm_collections` | player |  | Open website: Collection |
 | `sm_luck` | `sm_lucky`, `sm_lot`, `sm_lottery` | player |  | Open website: Lottery |
-| `sm_gift` | `sm_gifts`, `sm_send`, `sm_transfer` | player |  | Open website: Gifts |
+| `sm_gift` | `sm_gifts`, `sm_send`, `sm_transfer` | player |  | Open the gifts waiting for you, or send one. |
 | `sm_give` | `sm_giveaway`, `sm_giveaways` | player |  | Open website: Giveaways |
 | `sm_bm` | `sm_dm`, `sm_market`, `sm_ls`, `sm_listings` | player |  | Open website: Marketplace |
 | `sm_posts` | `sm_tradeposts` | player |  | Open website: Trade Posts |

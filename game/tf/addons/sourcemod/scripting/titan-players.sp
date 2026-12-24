@@ -5,7 +5,7 @@
 // (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
 // guild invites with an accept / decline menu (invites.sp), the website
-// notifications as a menu (inbox.sp),
+// notifications as a menu (inbox.sp), the gifts waiting for a player (gifts.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
 // the ad window between rounds (ads.sp) and the join messages of core.sp
 // ("is joining." / "joined from", setting `connectNotifications`),
@@ -79,6 +79,7 @@
 #include "titan-players/invites_pure.sp"
 #include "titan-players/invites.sp"
 #include "titan-players/inbox.sp"
+#include "titan-players/gifts.sp"
 #include "titan-players/settings.sp"
 #include "titan-players/settings_search.sp"
 #include "titan-players/settings-plus.sp"
@@ -144,6 +145,7 @@ public void OnPluginStart()
 	Discord_Init();
 	Invites_Init();
 	Inbox_Init();
+	Gifts_Init();
 	Settings_Init();
 	Fov_Init();
 	Bhop_Init();
@@ -246,6 +248,7 @@ public void OnClientDisconnect(int client)
 	Look_OnDisconnect(client);
 	Discord_OnDisconnect(client);
 	Inbox_OnDisconnect(client);
+	Gifts_OnDisconnect(client);
 	Settings_OnDisconnect(client);
 	Profile_OnDisconnect(client);
 	Rank_OnDisconnect(client);

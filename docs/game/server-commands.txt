@@ -26,7 +26,7 @@
 !posts|!tradeposts|Open the trade posts of other players.|Profile, settings and stats
 !cards|!card|Open your trading cards.|Profile, settings and stats
 !collection|!collections|Open your collection.|Profile, settings and stats
-!gifts|!gift, !send, !transfer|Send a gift, or open the ones you got.|Profile, settings and stats
+!gifts|!gift, !send, !transfer|Open the gifts waiting for you, or send one.|Profile, settings and stats
 !promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
 !crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
