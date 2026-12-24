@@ -20,7 +20,9 @@ const toggleVariants = cva(
 			},
 			variant: {
 				default: "bg-transparent",
-				outline: "border border-transparent bg-tint hover:bg-tint-strong",
+				// The chosen one stands out from its tinted neighbours (#468).
+				outline:
+					"border border-transparent bg-tint hover:bg-tint-strong aria-pressed:bg-brand aria-pressed:text-brand-foreground",
 			},
 		},
 	}
