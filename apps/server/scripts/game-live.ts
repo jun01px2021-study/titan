@@ -28,6 +28,7 @@ import {
 	mongoose,
 	ProfileModel,
 } from "@hype/db";
+import { applyDeltas } from "@hype/db/lib/wallet";
 
 import { rotateServerToken } from "../src/services/servers/game";
 
@@ -84,7 +85,17 @@ async function inspect(serverId: string) {
 
 async function farm(steamId: string, gems: string, seconds: string) {
 	if (gems !== "" && gems !== "-") {
-		await ProfileModel.updateOne({ steamId }, { $set: { gems: Number(gems) } });
+		const before = await ProfileModel.findOne(
+			{ steamId },
+			{ gems: 1, userId: 1 }
+		).lean<{ gems?: number; userId: mongoose.Types.ObjectId }>();
+		if (before) {
+			await applyDeltas(
+				before.userId,
+				{ gems: Number(gems) - (before.gems ?? 0) },
+				{ reason: "test.gems" }
+			);
+		}
 	}
 	if (seconds !== "") {
 		await FarmPerkTimeModel.updateOne(

@@ -96,7 +96,7 @@ async function patches() {
 		visible: false,
 	});
 	const post = {
-		kind: "patch",
+		kind: "patch" as const,
 		payload: { legacyPatchId: 42 },
 	};
 	await PostModel.create({ ...post, likeCount: 0 });

@@ -190,11 +190,11 @@ function patchFields(
 		major: hypeMajor(title),
 		movedAt: now,
 		patchNumber: patch.number,
-		ref: { id, kind: "patch", path, title },
-		source: { id, kind: "hype-patches", url: path },
+		ref: { id, kind: "patch" as const, path, title },
+		source: { id, kind: "hype-patches" as const, url: path },
 		summary: markdownSummary(patch.content, title),
 		title,
-		type: "patch",
+		type: "patch" as const,
 		viewCount: Math.max(patch.viewCount ?? 0, row?.viewCount ?? 0),
 	};
 }
@@ -268,10 +268,14 @@ function newsFields(item: NewsItems[number], now: Date) {
 		},
 		link,
 		movedAt: now,
-		source: { id: String(item._id), kind: "in-game", url: link ?? "/updates" },
+		source: {
+			id: String(item._id),
+			kind: "in-game" as const,
+			url: link ?? "/updates",
+		},
 		summary: clip(body.replace(SPACES_RE, " ").trim() || title),
 		title,
-		type: "update",
+		type: "update" as const,
 	};
 }
 
