@@ -9,14 +9,24 @@
 //                                      database: the server row, its
 //                                      GameEvents by type and status, and its
 //                                      heartbeat pings (count and latest)
+//   bun scripts/game-live.ts idle <port>
+//                                      like prepare, but an official server
+//                                      with the tag of an Idle server
+//   bun scripts/game-live.ts farm <steamId> [gems | -] [seconds]
+//                                      sets the gems and the seconds of rate of
+//                                      fire that are named, then prints them with
+//                                      the purchases paid (game/tests/farm-perks.sh)
 //
 // LIVE_DATABASE_URL names the database; it must contain "test".
 import {
 	createDb,
+	FarmPerkTimeModel,
 	GameEventModel,
 	GameServerModel,
 	HeartbeatPingModel,
+	LedgerEntryModel,
 	mongoose,
+	ProfileModel,
 } from "@hype/db";
 
 import { rotateServerToken } from "../src/services/servers/game";
@@ -29,14 +39,15 @@ if (!/test/i.test(new URL(DB_URL).pathname)) {
 	throw new Error("LIVE_DATABASE_URL must name a *test* database");
 }
 
-async function prepare(port: string) {
+async function prepare(port: string, idle: boolean) {
 	await mongoose.connection.db?.dropDatabase();
 	await mongoose.syncIndexes();
 	const server = await GameServerModel.create({
 		address: `127.0.0.1:${port}`,
 		alias: "Live test",
 		enabled: true,
-		trust: "dev",
+		tags: idle ? ["idle"] : [],
+		trust: idle ? "official" : "dev",
 	});
 	const token = await rotateServerToken(server._id);
 	if (!token) {
@@ -71,18 +82,49 @@ async function inspect(serverId: string) {
 	};
 }
 
+async function farm(steamId: string, gems: string, seconds: string) {
+	if (gems !== "" && gems !== "-") {
+		await ProfileModel.updateOne({ steamId }, { $set: { gems: Number(gems) } });
+	}
+	if (seconds !== "") {
+		await FarmPerkTimeModel.updateOne(
+			{ steamId },
+			{ $set: { "seconds.fire_rate": Number(seconds) } }
+		);
+	}
+	const profile = await ProfileModel.findOne({ steamId }, { gems: 1 }).lean<{
+		gems?: number;
+	}>();
+	const time = await FarmPerkTimeModel.findOne({ steamId }).lean<{
+		mask?: number;
+		rate?: number;
+		seconds?: { fire_rate?: number };
+	}>();
+	return {
+		gems: profile?.gems ?? null,
+		mask: time?.mask ?? null,
+		payments: await LedgerEntryModel.countDocuments({ reason: "farm.perks" }),
+		rate: time?.rate ?? null,
+		seconds: time?.seconds?.fire_rate ?? null,
+	};
+}
+
 async function main() {
-	const [command, value = ""] = process.argv.slice(2);
+	const [command, value = "", gems = "", seconds = ""] = process.argv.slice(2);
 	await createDb({ DATABASE_URL: DB_URL, NODE_ENV: "development" });
 	try {
 		let out: unknown;
 		if (command === "prepare") {
-			out = await prepare(value || "27400");
+			out = await prepare(value || "27400", false);
+		} else if (command === "idle") {
+			out = await prepare(value || "27400", true);
+		} else if (command === "farm") {
+			out = await farm(value, gems, seconds);
 		} else if (command === "inspect") {
 			out = await inspect(value);
 		} else {
 			throw new Error(
-				"usage: game-live.ts prepare [port] | inspect <serverId>"
+				"usage: game-live.ts prepare [port] | idle [port] | inspect <serverId> | farm <steamId> [gems] [seconds]"
 			);
 		}
 		process.stdout.write(`${JSON.stringify(out)}\n`);

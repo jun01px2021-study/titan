@@ -34,7 +34,7 @@ export interface Inspection {
 	server: Record<string, unknown> | null;
 }
 
-function dbScript<T>(cfg: LiveConfig, args: string[]): T {
+export function dbScript<T>(cfg: LiveConfig, args: string[]): T {
 	const r = spawnSync(process.execPath, ["scripts/game-live.ts", ...args], {
 		cwd: SERVER_DIR,
 		encoding: "utf8",
