@@ -122,6 +122,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `store.consume` | [store](./api/store.md) | `value` | yes |
 | `store.consume.undelivered` | [store](./api/store.md) | `value` | no |
 | `store.purchase` | [store](./api/store.md) | `value` | yes |
+| `store.showdown.win` | [store](./api/store.md) | `value` | no |
 | `store.use` | [store](./api/store.md) | `value` | yes |
 | `support.report` | [players-chat](./api/players-chat.md) | `social` | yes |
 | `teamcontracts.complete` | [quests-law](./api/quests-law.md) | `value` | no |

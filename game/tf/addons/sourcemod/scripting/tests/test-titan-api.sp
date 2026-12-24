@@ -325,6 +325,7 @@ void Test_AutoplayEarned()
 {
 	AssertTrue("loot pays", Autoplay_IsEarnedType("economy.loot"));
 	AssertTrue("dodgeball kill pays", Autoplay_IsEarnedType("dodgeball.kill"));
+	AssertTrue("a won Showdown pays", Autoplay_IsEarnedType("store.showdown.win"));
 	AssertFalse("chat goes out", Autoplay_IsEarnedType("chat.message"));
 	AssertFalse("own play time before the takeover goes out", Autoplay_IsEarnedType("maps.playtime"));
 	AssertFalse("counters queued before the takeover go out", Autoplay_IsEarnedType("counters.delta"));

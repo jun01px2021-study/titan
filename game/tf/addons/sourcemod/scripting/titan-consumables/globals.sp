@@ -49,6 +49,7 @@
 #define ROYALDELIVERY_FUNCTION "Item_RoyalDelivery" // #285, spectacle.sp with the next two
 #define LOOTRADAR_FUNCTION "Item_LootRadar" // #281
 #define EMOTEENLARGER_FUNCTION "Item_EmoteEnlarger" // #275
+#define SHOWDOWN_FUNCTION "Item_Showdown" // #274, showdown.sp
 #define ROYALEEMOTE_FUNCTION "Item_RoyaleEmote" // #287
 #define ROYALEEMOTE_MYTHIC_FUNCTION "Item_RoyaleEmoteMythic" // #287
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp

@@ -17,6 +17,7 @@
 // - cheat codes (`store.use` kind `cheatCode`): the player section `cheats`
 //   (active personal codes) and the server section `cheats` (the server's
 //   shared code and its cooldown); titan-cheats applies every effect;
+// - `store.showdown.win` (#274, ./store/showdown.ts): the XP of a won Showdown;
 // - Halloween spells (#1681, `store.consume` of an `Item_Spell…` function): the
 //   player section `spells` lists the ones that are on until the player's
 //   session ends; titan-consumables shows every effect.
@@ -37,6 +38,7 @@ import { SPELL_KINDS } from "./store/spells";
 
 export * from "./store/cheat-codes";
 export * from "./store/consumables";
+export * from "./store/showdown";
 export * from "./store/spells";
 
 /** Domain key. */

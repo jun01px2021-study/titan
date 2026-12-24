@@ -52,6 +52,11 @@ bool Slots_BridgeMissing(const char[] fn)
 /** The refusals of the #930 and #935 batches (each prints why; the item is not spent). */
 bool Slots_CheckBatch(int client, const char[] fn)
 {
+	if (Showdown_Fighting(client))
+	{
+		Titan_PrintPlain(client, "\x07FF4040You cannot use items during a Showdown. The item was not consumed.");
+		return false;
+	}
 	if (PlayerBoss_Index(fn) != -1)
 	{
 		return PlayerBoss_CheckUsable(client, fn);
@@ -60,6 +65,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		Cons_Refuse(client, fn, false, "playerboss", "You cannot use other items while you are a boss. The item was not consumed.");
 		return false;
+	}
+	if (StrEqual(fn, SHOWDOWN_FUNCTION))
+	{
+		return Showdown_CheckUsable(client);
 	}
 	if (Luck_Is(fn))
 	{
@@ -194,6 +203,10 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	else if (StrEqual(fn, CLASSSWAP_FUNCTION))
 	{
 		ClassSwap_Choose(client, slot); // #271: the class first, then the consume
+	}
+	else if (StrEqual(fn, SHOWDOWN_FUNCTION))
+	{
+		Showdown_Choose(client, slot); // #274: the opponent has to accept first
 	}
 	else if (StrEqual(fn, "Item_WeatherMachine"))
 	{

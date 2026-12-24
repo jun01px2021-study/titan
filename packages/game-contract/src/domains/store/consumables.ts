@@ -87,6 +87,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_RoyalDelivery",
 	"Item_LootRadar",
 	"Item_EmoteEnlarger",
+	"Item_Showdown",
 	"Item_RoyaleEmote",
 	"Item_RoyaleEmoteMythic",
 	"Item_BotSpawner",

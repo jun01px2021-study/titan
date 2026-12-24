@@ -68,6 +68,9 @@
 // consumed at the user's next real death in a running round.
 // conjure (#290, #270, #279, #266): Spell Caller, Chain Lightning, Meteor Shower
 // and Air Dive, called by fieldgear's gate, apply and clean-up.
+// showdown (#274): Showdown, a 1v1 the other player has to accept: the ask, the
+// limits and the start (showdown), the fight and its winner (showdown_fight),
+// who can hurt, heal or push whom (showdown_guard). Not the casino's duels.
 // playerboss, playerboss_body, playerboss_powers (#1229): the "Be the X" items.
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
 #pragma semicolon 1
@@ -153,6 +156,9 @@
 #include "titan-consumables/royaleemote.sp"
 #include "titan-consumables/spectacle.sp"
 #include "titan-consumables/spinwheel.sp"
+#include "titan-consumables/showdown_guard.sp"
+#include "titan-consumables/showdown.sp"
+#include "titan-consumables/showdown_fight.sp"
 #include "titan-consumables/summon.sp"
 #include "titan-consumables/saxton.sp"
 #include "titan-consumables/botspawner.sp"
@@ -194,6 +200,7 @@ public void OnPluginStart()
 	TourTicket_Init();
 	Luck_Init();
 	Spectacle_Init();
+	Showdown_Init();
 	Giant_Init();
 	Field_Init();
 	Summon_Init();
@@ -228,6 +235,7 @@ public void OnPluginEnd()
 	Luck_RemoveAll();
 	RoyaleEmote_RemoveAll();
 	Spectacle_RemoveAll();
+	Showdown_RemoveAll();
 	Giant_RemoveAll();
 	Field_RemoveAll();
 	Summon_RemoveAll();
@@ -306,6 +314,7 @@ public void OnMapEnd()
 	TourTicket_OnMapEnd();
 	Luck_OnMapEnd();
 	Spectacle_OnMapEnd();
+	Showdown_OnMapEnd();
 	Giant_OnMapEnd();
 	Field_OnMapEnd();
 	PlayerBoss_OnMapEnd();
@@ -326,6 +335,7 @@ public void OnClientDisconnect(int client)
 	TourTicket_ResetClient(client);
 	Luck_ResetClient(client);
 	Spectacle_ResetClient(client);
+	Showdown_ResetClient(client);
 	Giant_ResetClient(client);
 	Field_ResetClient(client);
 	PlayerBoss_ResetClient(client);
@@ -358,6 +368,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	}
 	Titan_DisguiseOnCondition(client, condition, true);
 	Player_OnConditionAdded(client, condition);
+	Showdown_OnConditionAdded(client, condition);
 }
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
@@ -406,6 +417,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		// titan-store's cheat code results: a Big Heads code blocks the Deflator.
 		Deflator_OnUseResult(status, result);
+	}
+	else if (StrEqual(type, TITAN_EV_STORE_SHOWDOWN_WIN))
+	{
+		Showdown_OnResult(steamId64, status, code, result);
 	}
 }
 

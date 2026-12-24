@@ -30,6 +30,11 @@
 #define TITAN_EV_STORE_PURCHASE_CLASS "value"
 #define TITAN_EV_STORE_PURCHASE_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// store.showdown.win [value], v1
+#define TITAN_EV_STORE_SHOWDOWN_WIN "store.showdown.win"
+#define TITAN_EV_STORE_SHOWDOWN_WIN_CLASS "value"
+#define TITAN_EV_STORE_SHOWDOWN_WIN_FLAGS TitanEmit_Default
+
 // store.use [value] immediate, v1
 #define TITAN_EV_STORE_USE "store.use"
 #define TITAN_EV_STORE_USE_CLASS "value"

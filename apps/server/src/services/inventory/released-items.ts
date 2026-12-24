@@ -21,6 +21,7 @@ import {
 	NECRO_SMASH_ALL,
 	SAME_RTD,
 } from "./rtd-items";
+import { SHOWDOWN } from "./showdown-item";
 import { SUMMON_ITEMS } from "./summon-items";
 import { TITAN_ITEMS } from "./titan-items";
 import { TRICK_ITEMS } from "./trick-items";
@@ -404,6 +405,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	...LUCK_ITEMS,
 	...WORLD_ITEMS,
 	...ROYALE_ITEMS,
+	SHOWDOWN,
 	...SUMMON_ITEMS,
 	...TITAN_ITEMS,
 	ENCORE_TICKET,

@@ -2,9 +2,10 @@
 //
 // Registers (called once by ../index.ts):
 // - events `store.purchase`, `store.cart.add`, `store.use`, `store.consume`,
-//   `store.consume.undelivered` (all class value);
+//   `store.consume.undelivered`, `store.showdown.win` (all class value);
 // - the `chest` reward kind of the kernel (one chest item of a rarity);
-// - a plausibility hook binding `store.consume.undelivered` to its install;
+// - a plausibility hook binding `store.consume.undelivered` and
+//   `store.showdown.win` to the install of the consume;
 // - the server section `catalog` (rev + count; `GET /catalog` serves pages);
 // - cheat codes: the player section `cheats` (active personal codes) and the
 //   server section `cheats` (the shared code and its cooldown);
@@ -22,6 +23,7 @@ import {
 	storeConsume,
 	storeConsumeUndelivered,
 	storePurchase,
+	storeShowdownWin,
 	storeUse,
 } from "@hype/game-contract";
 
@@ -41,6 +43,7 @@ import {
 } from "./consume";
 import { chestRewardHandler } from "./grants";
 import { applyCartAdd, applyPurchase } from "./purchase";
+import { applyShowdownWin } from "./showdown";
 import { spellsSection } from "./spells";
 import { applyUse } from "./use";
 
@@ -64,6 +67,10 @@ export function register(): void {
 		storeConsumeUndelivered.type,
 		undeliveredPlausibility
 	);
+	registerEvent(storeShowdownWin, (ctx, payload) =>
+		applyShowdownWin(ctx, payload)
+	);
+	registerPlausibilityHook(storeShowdownWin.type, undeliveredPlausibility);
 
 	registerRewardHandler("chest", chestRewardHandler);
 

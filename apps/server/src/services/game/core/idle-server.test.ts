@@ -72,6 +72,7 @@ describe("rules", () => {
 		expect(loot("timer")).toBe(false);
 		expect(loot("drop")).toBe(true);
 		expect(paysForPlay("sidequests.complete", {})).toBe(true);
+		expect(paysForPlay("store.showdown.win", {})).toBe(true);
 		expect(paysForPlay("session.start", {})).toBe(false);
 	});
 });

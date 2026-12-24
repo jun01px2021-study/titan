@@ -116,6 +116,7 @@ const PLAY_EVENTS = new Set([
 	"mvm.mission.complete",
 	"seasonal.boss.defeated",
 	"sidequests.complete",
+	"store.showdown.win",
 	"teamcontracts.complete",
 ]);
 

@@ -45,8 +45,8 @@ void Potato_Precache()
 	Titan_PrecacheParticle(POTATO_MARKER);
 }
 
-/** AFK (`!afk` or the idle detector), or POTATO_AFK_SECONDS without input. */
-static bool Potato_IsAfk(int client)
+/** AFK (`!afk` or the idle detector), or POTATO_AFK_SECONDS without input (also showdown.sp). */
+bool Potato_IsAfk(int client)
 {
 	if (TitanAfk_Is(client))
 	{

@@ -3,9 +3,8 @@
 // result only settles the local count, or gives the unit back on a refusal.
 // Server-side consumables still run from TitanAPI_OnEventResult (`applied`, or
 // a `duplicate` this plugin was still waiting for). When an effect cannot be
-// delivered the plugin emits `store.consume.undelivered` (refunded once by the
-// server, within 120 s); it chains after the consume, so the server sees the
-// consume first.
+// delivered the plugin emits `store.consume.undelivered` after the consume
+// (refunded once by the server, within 120 s).
 
 /** Every consumable function this plugin can deliver (contract CONSUMABLE_FUNCTIONS). */
 bool Results_IsKnownFunction(const char[] fn)
@@ -18,14 +17,12 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
-		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION,
-		ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
+		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION, SHOWDOWN_FUNCTION, ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
-		"Item_MagicCircle", "Item_MapBallot",
-		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
+		"Item_MagicCircle", "Item_MapBallot", "Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
 		CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", ARMAGEDDON_FUNCTION, "Item_PandorasCamp", "Item_PartyPack",
 		"Item_PartyPopper", SHIELD_FUNCTION, LAUNCHPAD_FUNCTION, SENTRYCALL_FUNCTION, RISE_FUNCTION, SPELLCALLER_FUNCTION, CHAINLIGHTNING_FUNCTION, METEORSHOWER_FUNCTION, MIRROR_FUNCTION, BLACKHOLE_FUNCTION, TIMECONTROLLER_FUNCTION, AIRDIVE_FUNCTION, "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
 		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
@@ -203,6 +200,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Giant_Apply(client, Giant_Kind(fn));
 	}
+	if (StrEqual(fn, SHOWDOWN_FUNCTION))
+	{
+		return Showdown_Apply(client, pending.target, eventId);
+	}
 	if (!Bridge_Apply(client, fn))
 	{
 		return false;
@@ -221,7 +222,7 @@ bool Results_IsServerSide(const char[] fn)
 /** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Luck_Is(fn) || RoyaleEmote_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || StrEqual(fn, ARMAGEDDON_FUNCTION) || Giant_Waits(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || Summon_Is(fn) || PlayerBoss_Index(fn) != -1;
+	return Luck_Is(fn) || RoyaleEmote_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || StrEqual(fn, ARMAGEDDON_FUNCTION) || Giant_Waits(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || Summon_Is(fn) || PlayerBoss_Index(fn) != -1 || StrEqual(fn, SHOWDOWN_FUNCTION);
 }
 
 /**

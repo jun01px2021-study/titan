@@ -5,7 +5,8 @@
 
 /** The player's own events that pay out, so they are not sent while the server plays. */
 static const char s_sEarnedTypes[][] = {
-	"economy.loot", "dodgeball.kill", "dodgeball.speed", "challenges.quick.win", "casino.bounty.claim"
+	"economy.loot", "dodgeball.kill", "dodgeball.speed", "challenges.quick.win", "casino.bounty.claim",
+	"store.showdown.win"
 };
 
 /** Lists of players inside a server event: SteamID64s, or rows with a `steamId`. */

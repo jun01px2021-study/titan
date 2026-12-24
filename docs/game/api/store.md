@@ -412,6 +412,67 @@ Result:
 }
 ```
 
+### `store.showdown.win`
+
+The player won a Showdown (#274). `consumeEventId` must be an applied `store.consume` of `Item_Showdown` by one of the two, from the same install, not refunded and at most 300 s old (SHOWDOWN_NOT_FOUND, SHOWDOWN_EXPIRED); it pays once (SHOWDOWN_CLAIMED). The winner gets 5,000 XP without boosts. `rewarded` is false, with the reason in `message`, when in the last 24 hours the winner already got XP for 5 Showdowns, the same two players already had a rewarded one, or the loser lost 3 rewarded ones, and when the loser is below level 10 or on the same titan.tf account.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 5/min per player, 10/min per server | 400 d | titan-consumables |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "consumeEventId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}:[1-9]\\d{0,15}$"
+    },
+    "loserSteamId": {
+      "type": "string"
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 300
+    }
+  },
+  "required": [
+    "consumeEventId",
+    "loserSteamId",
+    "seconds"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string"
+    },
+    "rewarded": {
+      "type": "boolean"
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "message",
+    "rewarded",
+    "xp"
+  ]
+}
+```
+
 ### `store.use`
 
 Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`, market shelves), EXP packs (reward kernel, level-ups), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).
