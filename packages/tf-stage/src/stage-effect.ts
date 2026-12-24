@@ -1,0 +1,196 @@
+// The unusual effect on a stage's merc (merc-stage.ts). An effect by TF2's own
+// id is played by the page (`playEffect`), which brings the game's particle
+// data; one drawn here (unusual-sprite.ts) stands on two sprites. Also how the
+// stage draws while TF2's particles play: they add up in linear light.
+
+import type * as Three from "three";
+
+import type { StageCore } from "./stage-core";
+import { type UnusualEffectId, unusualId } from "./unusual-ids";
+import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
+
+/** What an effect plays on. */
+export interface EffectStand {
+	/** Asks for a new frame: a stage that holds still draws only then. */
+	changed: () => void;
+	/** The stage shows the head alone. */
+	head: boolean;
+	/** The class model, on its turntable. */
+	root: Three.Object3D;
+	/** How large he is drawn (1, the game's own size). */
+	scale: number;
+	scene: Three.Scene;
+	/** Shows one moment of the effect. */
+	still: boolean;
+}
+
+export interface PlayingEffect {
+	dispose: () => void;
+	/** Settles once the effect is loaded, or could not be. */
+	ready?: Promise<unknown>;
+	/** The height the view must hold for it, for a merc of normal size. */
+	room?: number;
+	/** Moves it on; seconds since the stage started. */
+	update: (seconds: number) => void;
+}
+
+/** Plays TF2's effect with this id on the merc; null when it has no place in
+ * this view. */
+export type PlayEffect = (
+	effect: number,
+	on: EffectStand
+) => PlayingEffect | null;
+
+/** The merc an effect goes on. */
+interface Wearer {
+	/** The stage shows the head alone. */
+	alone: boolean;
+	head: Three.Object3D | null;
+	/** How tall he stands in the scene. */
+	height: number;
+	root: Three.Object3D;
+	scale: number;
+}
+
+export interface StageEffect {
+	/** Takes the effect off. */
+	clear: () => void;
+	/** Draws the scene onto the canvas. */
+	draw: () => void;
+	/** Puts an effect on; null when there is none to show. */
+	put: (
+		asked: UnusualEffectId | number | undefined,
+		on: Wearer
+	) => { room?: number } | null;
+	/** Settles once the effect that is on can be drawn. */
+	ready: () => Promise<unknown>;
+	update: (seconds: number) => void;
+}
+
+const COPY_VERTEX =
+	"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+
+/**
+ * Glow is light with no opacity, which the light mood's tone mapping must
+ * leave alone, and a browser may leave out a fully transparent pixel: it gets
+ * the smallest opacity there is.
+ */
+const COPY_FRAGMENT = `uniform sampler2D t;
+varying vec2 vUv;
+void main() {
+	vec4 c = texture2D(t, vUv);
+	#ifdef TONE_MAPPING
+		c.rgb = mix(c.rgb, toneMapping(c.rgb), c.a);
+	#endif
+	gl_FragColor = c;
+	#include <colorspace_fragment>
+	vec3 lit = gl_FragColor.rgb;
+	gl_FragColor.a = max(gl_FragColor.a, step(0.002, max(lit.r, max(lit.g, lit.b))) / 255.0);
+}`;
+
+/**
+ * The game adds glowing particles up in linear light; a plain canvas adds them
+ * up in sRGB, which turns dense effects white. So the scene is drawn into an
+ * sRGB target, where the GPU blends in linear light, and copied to the canvas.
+ */
+function linearDraw({ camera, kit, renderer, scene }: StageCore) {
+	const { THREE } = kit;
+	const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+	const target = new THREE.WebGLRenderTarget(size.x, size.y, {
+		colorSpace: THREE.SRGBColorSpace,
+		samples: 4,
+	});
+	const material = new THREE.ShaderMaterial({
+		blending: THREE.NoBlending,
+		depthTest: false,
+		depthWrite: false,
+		fragmentShader: COPY_FRAGMENT,
+		uniforms: { t: { value: target.texture } },
+		vertexShader: COPY_VERTEX,
+	});
+	const copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+	copy.frustumCulled = false;
+	const copyScene = new THREE.Scene().add(copy);
+	const copyCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+	return {
+		dispose() {
+			target.dispose();
+			material.dispose();
+			copy.geometry.dispose();
+		},
+		draw() {
+			renderer.getDrawingBufferSize(size);
+			if (target.width !== size.x || target.height !== size.y) {
+				target.setSize(size.x, size.y);
+			}
+			renderer.setRenderTarget(target);
+			renderer.render(scene, camera);
+			renderer.setRenderTarget(null);
+			renderer.render(copyScene, copyCamera);
+		},
+	};
+}
+
+export function createStageEffect(
+	core: StageCore,
+	options: {
+		changed: () => void;
+		playEffect?: PlayEffect;
+		still: boolean;
+	}
+): StageEffect {
+	const { changed, playEffect, still } = options;
+	const { camera, kit, renderer, scene } = core;
+	let halo: UnusualHalo | null = null;
+	let playing: PlayingEffect | null = null;
+	let linear: ReturnType<typeof linearDraw> | null = null;
+
+	function clear() {
+		halo?.dispose();
+		playing?.dispose();
+		linear?.dispose();
+		halo = null;
+		playing = null;
+		linear = null;
+	}
+
+	return {
+		clear,
+		draw() {
+			if (linear) {
+				linear.draw();
+			} else {
+				renderer.render(scene, camera);
+			}
+		},
+		put(asked, { alone, head, height, root, scale }) {
+			clear();
+			if (typeof asked === "number" && playEffect) {
+				playing = playEffect(asked, {
+					changed,
+					head: alone,
+					root,
+					scale,
+					scene,
+					still,
+				});
+				if (!playing) {
+					return null;
+				}
+				linear = linearDraw(core);
+				return { room: playing.room };
+			}
+			const drawn = unusualId(asked);
+			if (!(drawn && head)) {
+				return null;
+			}
+			halo = unusualHalo(kit.THREE, drawn, head, height, scene);
+			return {};
+		},
+		ready: () => playing?.ready ?? Promise.resolve(),
+		update(seconds) {
+			halo?.update(still ? 0 : seconds, camera);
+			playing?.update(seconds);
+		},
+	};
+}

@@ -11,6 +11,8 @@ import {
 	type MercStage,
 } from "@hype/tf-stage";
 
+import { playMercEffect } from "@/components/worn-look/merc-effect";
+
 /** The still, in CSS pixels; the stage draws it at the screen's density. */
 export const PORTRAIT_WIDTH = 300;
 export const PORTRAIT_HEIGHT = 400;
@@ -42,6 +44,7 @@ function openBooth(): Promise<Booth | null> {
 	document.body.append(canvas);
 	booth = createMercStage(canvas, {
 		interactive: false,
+		playEffect: playMercEffect,
 		preserveDrawingBuffer: true,
 		reducedMotion: true,
 	})

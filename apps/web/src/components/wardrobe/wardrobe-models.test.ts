@@ -1,12 +1,35 @@
 import { describe, expect, test } from "bun:test";
-import { WARDROBE } from "@hype/contracts/wardrobe-catalog";
-import { UNUSUAL_EFFECT_IDS } from "@hype/tf-stage";
+import { WARDROBE, wardrobeKindOf } from "@hype/contracts/wardrobe-catalog";
+import {
+	type ClassCatalog,
+	UNUSUAL_EFFECT_IDS,
+	unusualId,
+} from "@hype/tf-stage";
 
 import { TF_CLASSES } from "@/lib/class-avatar";
 import { wardrobeWorn } from "./wardrobe-acts";
-import { wardrobeMerc } from "./wardrobe-models";
+import {
+	wardrobeArmed,
+	wardrobeClasses,
+	wardrobeMerc,
+} from "./wardrobe-models";
 
-const dto = (id: string) => ({ id });
+const dto = (id: string) => ({
+	id,
+	kind: wardrobeKindOf(id) ?? ("unusual" as const),
+});
+
+/** A Soldier's stock and nothing else. */
+const SOLDIER: ClassCatalog = {
+	class: "soldier",
+	items: {
+		"6": { m: "weapons/shovel", n: "Shovel", s: "melee" },
+		"10": { m: "weapons/shotgun", n: "Shotgun", s: "secondary" },
+		"18": { m: "weapons/launcher", n: "Rocket Launcher", s: "primary" },
+	},
+	stock: { melee: 6, primary: 18, secondary: 10 },
+	v: 1,
+};
 
 describe("wardrobe 3D models", () => {
 	test("every catalogue item has a live figure on all nine classes", () => {
@@ -21,7 +44,7 @@ describe("wardrobe 3D models", () => {
 
 	test("every unusual is an effect the stage can draw", () => {
 		const effects = WARDROBE.filter((item) => item.kind === "unusual").map(
-			(item) => wardrobeMerc(item, "soldier", "red")?.unusual
+			(item) => unusualId(wardrobeMerc(item, "soldier", "red")?.unusual)
 		);
 		expect(UNUSUAL_EFFECT_IDS).toEqual(expect.arrayContaining(effects));
 		expect(wardrobeMerc(dto("unusual-pocket-sentry"), "spy", "blu")).toEqual({
@@ -76,10 +99,64 @@ describe("wardrobe 3D models", () => {
 				{ stance: "stance-2", unusual: "unusual-burning-flames" },
 				"soldier"
 			)
-		).toEqual({ act: { clip: "crouch_melee" }, unusual: "burning-flames" });
+		).toEqual({ act: { clip: "crouch_melee" }, unusual: 13 });
 		// The laughing avatar plays.
 		expect(wardrobeWorn({ avatar: "avatar-laugh" }, "medic")).toEqual({
 			act: { clip: "schadenfreude" },
 		});
+	});
+
+	test("TF2's own effects, taunts and poses need no row of their own", () => {
+		expect(wardrobeMerc(dto("unusual-34"), "medic", "red")).toEqual({
+			cls: "medic",
+			pose: "proud",
+			team: "red",
+			unusual: 34,
+		});
+		expect(wardrobeWorn({ taunt: "taunt-1118" }, "scout")).toEqual({
+			act: { clip: ["conga"], first: true, taunt: true },
+		});
+		expect(wardrobeWorn({ stance: "stance-taunt-1118" }, "scout")).toEqual({});
+		expect(wardrobeWorn({ stance: "stance-winner" }, "spy")).toEqual({
+			act: { clip: "winner" },
+			armed: "winner",
+		});
+	});
+
+	test("a pose of one class does nothing on another", () => {
+		const worn = { stance: "stance-stand_item1-spy" };
+		expect(wardrobeWorn(worn, "spy").act).toEqual({ clip: "stand_item1" });
+		expect(wardrobeWorn(worn, "medic")).toEqual({});
+	});
+
+	test("he holds the weapon a TF2 pose is made for", () => {
+		const item = dto("stance-stand_secondary");
+		expect(wardrobeArmed(item, "soldier")).toBe(true);
+		const merc = wardrobeMerc(item, "soldier", "red", SOLDIER);
+		expect(merc?.items).toHaveLength(1);
+		expect(merc?.items?.[0]).toMatchObject({
+			held: true,
+			model: "weapons/shotgun",
+		});
+		expect(wardrobeMerc(item, "soldier", "red")?.items).toBeUndefined();
+		expect(wardrobeArmed(dto("stance-2"), "soldier")).toBe(false);
+	});
+
+	test("a weapon's effect burns only on a weapon in his hands", () => {
+		const unusual = "unusual-701";
+		expect(wardrobeWorn({ unusual }, "soldier")).toEqual({
+			armed: "proud",
+			unusual: 701,
+		});
+		expect(wardrobeWorn({ taunt: "taunt-1118", unusual }, "soldier")).toEqual({
+			act: { clip: ["conga"], first: true, taunt: true },
+		});
+	});
+
+	test("an item goes on the classes that can do it, on all without a list", () => {
+		expect(wardrobeClasses(["spy", "medic"])).toEqual(
+			TF_CLASSES.filter((cls) => cls === "medic" || cls === "spy")
+		);
+		expect(wardrobeClasses(undefined)).toEqual(TF_CLASSES);
 	});
 });

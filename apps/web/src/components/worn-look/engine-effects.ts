@@ -77,8 +77,8 @@ function attachmentPoint(player: GLTF, name: string): Object3D | null {
 	return point;
 }
 
-/** The player's origin, facing the way they stand. */
-function feetPoint(player: GLTF): Object3D {
+/** The origin of a figure, facing the way it stands. */
+export function feetPoint(figure: Object3D): Object3D {
 	const point = new Object3D();
 	point.name = `attachment:${FEET}`;
 	// The game's axes (forward, left, up) in the model's own.
@@ -89,7 +89,7 @@ function feetPoint(player: GLTF): Object3D {
 			new Vector3(0, 1, 0)
 		)
 	);
-	player.scene.add(point);
+	figure.add(point);
 	return point;
 }
 
@@ -106,10 +106,10 @@ const BODY: readonly [from: string, to: string, radius: number][] = [
 	]),
 ];
 
-function bodyOf(player: GLTF): BodyPart[] {
+export function bodyOf(figure: Object3D): BodyPart[] {
 	return BODY.flatMap(([a, b, radius]) => {
-		const from = findBone(player.scene, a);
-		const to = findBone(player.scene, b);
+		const from = findBone(figure, a);
+		const to = findBone(figure, b);
 		return from && to ? [{ from, radius, to }] : [];
 	});
 }
@@ -155,7 +155,7 @@ export function createFigureEffects(
 		if (!points.has(name)) {
 			points.set(
 				name,
-				name === FEET ? feetPoint(player) : attachmentPoint(player, name)
+				name === FEET ? feetPoint(player.scene) : attachmentPoint(player, name)
 			);
 		}
 		return points.get(name) ?? null;
@@ -185,7 +185,7 @@ export function createFigureEffects(
 		changed();
 		const placed = wanted
 			.map((want) => ({
-				on: { body: want.attachment === FEET ? bodyOf(player) : null },
+				on: { body: want.attachment === FEET ? bodyOf(player.scene) : null },
 				point: pointOf(want.attachment),
 				want,
 			}))

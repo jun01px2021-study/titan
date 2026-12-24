@@ -9,6 +9,7 @@ export {
 	TF_CLASSES,
 	type TfClass,
 	tauntClip,
+	tauntClipsFor,
 } from "@hype/tf-equipped";
 export type { ActClips } from "./act-clip";
 export {
@@ -68,6 +69,7 @@ export {
 	isTfClass,
 	STAGE_YAW,
 } from "./classes";
+export { type ClipHold, clipHold } from "./clip-weapons";
 export {
 	CLIP_CATEGORIES,
 	type ClipCategory,
@@ -193,6 +195,7 @@ export {
 	type SfmStage,
 	type SfmStageOptions,
 } from "./sfm-stage";
+export type { EffectStand, PlayEffect, PlayingEffect } from "./stage-effect";
 export {
 	isTeamId,
 	paintForTeam,

@@ -1,9 +1,24 @@
 // Which TF2 animation or effect a Wardrobe item puts on a figure: the item's
 // own preview (./wardrobe-models.ts) and the player's figure that wears it
-// (components/worn-look/worn-spec.ts) read the same tables.
+// (components/worn-look/worn-spec.ts) read the same tables. TF2's own effects,
+// taunts and poses have no row here: their id says it all
+// (@hype/contracts/wardrobe-tf2).
 
 import type { WardrobeLoadout } from "@hype/contracts/wardrobe-catalog";
-import type { MercSpec, UnusualEffectId } from "@hype/tf-stage";
+import {
+	effectGroupOf,
+	tf2Wardrobe,
+	unusualEffectId,
+} from "@hype/contracts/wardrobe-tf2";
+import {
+	type ClassCatalog,
+	clipHold,
+	type MercSpec,
+	outfitFor,
+	type StageItem,
+	tauntClipsFor,
+	type UnusualEffectId,
+} from "@hype/tf-stage";
 
 type Act = NonNullable<MercSpec["act"]>;
 type PerClass<T> = Partial<Record<MercSpec["cls"], T>>;
@@ -177,36 +192,98 @@ const WARDROBE_ACTS: Record<string, WardrobeAct> = {
 
 const UNUSUAL = "unusual-";
 
-/** The effect an unusual item puts over the head: the item is named after it
- * (packages/tf-stage's UNUSUAL_EFFECT_IDS; wardrobe-models.test.ts holds the
- * catalogue against them). Undefined for a stance, a taunt or an avatar. */
-export const wardrobeEffect = (id: string): UnusualEffectId | undefined =>
-	id.startsWith(UNUSUAL)
+/** The moment of a taunt its stance holds, over its length: most start and end
+ * with him standing. */
+const TAUNT_MOMENT = 0.4;
+
+/** The clip a class stands in with its arms crossed, and its weapon in them. */
+const PROUD = "proud";
+
+/** The effect an unusual item puts on: TF2's by its number, or one drawn for
+ * the site, which the item is named after (packages/tf-stage's
+ * UNUSUAL_EFFECT_IDS; wardrobe-models.test.ts holds the catalogue against
+ * them). Undefined for a stance, a taunt or an avatar. */
+export const wardrobeEffect = (
+	id: string
+): UnusualEffectId | number | undefined =>
+	unusualEffectId(id) ??
+	(id.startsWith(UNUSUAL)
 		? (id.slice(UNUSUAL.length) as UnusualEffectId)
-		: undefined;
+		: undefined);
+
+/** What a class does in one of TF2's own taunts or poses; undefined when it
+ * can't, or for any other item. */
+function tf2Act(id: string, cls: MercSpec["cls"]): Act | undefined {
+	const look = tf2Wardrobe(id);
+	if (!look || look.kind === "unusual") {
+		return;
+	}
+	if ("clip" in look) {
+		return look.only && look.only !== cls ? undefined : { clip: look.clip };
+	}
+	const clip = tauntClipsFor(look.taunt, cls);
+	if (clip.length === 0) {
+		return;
+	}
+	return {
+		clip,
+		first: true,
+		taunt: true,
+		...(look.kind === "stance" ? { hold: TAUNT_MOMENT } : {}),
+	};
+}
 
 /** What a class does in an item; undefined for one that is an effect. */
 export function wardrobeAct(id: string, cls: MercSpec["cls"]): Act | undefined {
 	const entry = WARDROBE_ACTS[id];
 	if (!entry) {
-		return;
+		return tf2Act(id, cls);
 	}
 	const clip = entry.clips?.[cls] ?? entry.clip;
 	const hold = entry.holds?.[cls] ?? entry.hold;
 	return hold === undefined ? { clip } : { clip, hold };
 }
 
-/** What a figure of this class does and what burns over it in these items. */
+const onWeapon = (effect: MercSpec["unusual"]): boolean =>
+	typeof effect === "number" && effectGroupOf(effect) === "weapon";
+
+/** What a figure of this class does and what burns over it in these items.
+ * `armed` is the clip whose weapon he holds in them: one of TF2's own poses, or
+ * his proud stand under an effect that burns on the weapon. */
 export function wardrobeWorn(
 	worn: WardrobeLoadout | undefined,
 	cls: MercSpec["cls"]
-): Pick<MercSpec, "act" | "unusual"> {
-	const [act] = [worn?.stance, worn?.taunt, worn?.avatar].flatMap(
-		(id) => (id && wardrobeAct(id, cls)) || []
-	);
-	const unusual = worn?.unusual ? wardrobeEffect(worn.unusual) : undefined;
+): Pick<MercSpec, "act" | "unusual"> & { armed?: string } {
+	const [done] = [worn?.stance, worn?.taunt, worn?.avatar].flatMap((id) => {
+		const act = id && wardrobeAct(id, cls);
+		return act ? [{ act, look: tf2Wardrobe(id) }] : [];
+	});
+	const effect = worn?.unusual ? wardrobeEffect(worn.unusual) : undefined;
+	let armed: string | undefined;
+	if (done?.look && "clip" in done.look) {
+		armed = done.look.clip;
+	} else if (!done && onWeapon(effect)) {
+		armed = PROUD;
+	}
+	// With empty hands there is no weapon to burn, as in TF2's taunts.
+	const unusual = onWeapon(effect) && !armed ? undefined : effect;
 	return {
-		...(act ? { act } : {}),
+		...(done ? { act: done.act } : {}),
+		...(armed ? { armed } : {}),
 		...(unusual ? { unusual } : {}),
 	};
+}
+
+/** The weapon TF2 puts in his hands in this clip; none for empty hands. */
+export function heldItems(
+	catalog: ClassCatalog,
+	cls: MercSpec["cls"],
+	clip: string
+): StageItem[] {
+	const { avoid, hold, only } = clipHold(cls, clip);
+	return hold && hold !== "held"
+		? outfitFor(catalog, [], { avoid, only, slot: hold }).items.filter(
+				(item) => item.held
+			)
+		: [];
 }

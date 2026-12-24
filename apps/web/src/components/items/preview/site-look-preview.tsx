@@ -5,6 +5,7 @@ import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { findWardrobeItem } from "@hype/contracts/wardrobe-catalog";
+import { tf2Wardrobe } from "@hype/contracts/wardrobe-tf2";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 
@@ -72,9 +73,20 @@ function FlairTryOn({ compact, item }: { compact: boolean; item: FlairItem }) {
 	);
 }
 
+/** The Wardrobe item of a store item: one of the site's own, or one of TF2's
+ * effects, taunts and stances, whose name and picture the store item has. */
+function wardrobePiece(id: string, stored: { image?: string; name?: string }) {
+	const own = findWardrobeItem(id);
+	const look = own ? null : tf2Wardrobe(id);
+	return look
+		? { id, image: "", kind: look.kind, name: "This look", ...stored }
+		: own;
+}
+
 /**
  * The preview of a Site Look item (#933), by its store item's function. An
- * unusual plays over the head of your class in 3D; `compact` (the hover
+ * unusual plays over the head of your class in 3D, and so do TF2's own taunts
+ * and stances; `compact` (the hover
  * card) keeps the clip, still or drawing, so moving over a shop never loads 3D
  * or a page of the website.
  */
@@ -82,16 +94,27 @@ export function SiteLookPreview({
 	fn,
 	className,
 	compact = false,
+	image,
+	name,
 }: {
 	fn: string | null | undefined;
 	className?: string;
 	compact?: boolean;
+	/** The store item's own picture and name. */
+	image?: string | null;
+	name?: string;
 }) {
 	const ref = siteItemOfFunction(fn);
 	const flair = ref?.source === "flair" ? findFlairItem(ref.id) : undefined;
 	const piece =
-		ref?.source === "wardrobe" ? findWardrobeItem(ref.id) : undefined;
-	const live = piece?.kind === "unusual" && !compact;
+		ref?.source === "wardrobe"
+			? wardrobePiece(ref.id, {
+					...(image ? { image } : {}),
+					...(name ? { name } : {}),
+				})
+			: undefined;
+	const live =
+		!compact && (piece?.kind === "unusual" || tf2Wardrobe(piece?.id) !== null);
 	// It is on no profile: a page of the website shows it.
 	const siteTheme = siteThemeOfItem(flair?.id);
 	return (

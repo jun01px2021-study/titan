@@ -1,9 +1,10 @@
 "use client";
 
-// An unusual effect of the Wardrobe as a profile shows it: over the head of
-// the viewer's class, the one they picked on the Play page (the Soldier until
-// they picked one), in the wardrobe's lit room. Loaded only when the preview
-// opens; three.js comes with it.
+// An unusual effect of the Wardrobe, or one of TF2's own taunts and stances,
+// as a profile shows it: on the viewer's class, the one they picked on the Play
+// page (the Soldier until they picked one), or on the first class that can do
+// it, in the wardrobe's lit room. Loaded only when the preview opens; three.js
+// comes with it.
 import type { WardrobeItem } from "@hype/contracts/wardrobe-catalog";
 import { useState } from "react";
 
@@ -13,8 +14,14 @@ import {
 	parseSavedLooks,
 } from "@/components/servers/lobby/lobby-look";
 import { classTitle } from "@/components/tf2/classes";
+import { useCatalog } from "@/components/tf2/use-catalog";
+import { useCatalogItem } from "@/components/wardrobe/use-wardrobe-catalog";
 import { WardrobeMerc } from "@/components/wardrobe/wardrobe-merc";
-import { wardrobeMerc } from "@/components/wardrobe/wardrobe-models";
+import {
+	wardrobeArmed,
+	wardrobeClasses,
+	wardrobeMerc,
+} from "@/components/wardrobe/wardrobe-models";
 import { WornStageRoom } from "@/components/worn-look/worn-look-stage";
 import { useMe } from "@/hooks/use-me";
 
@@ -27,16 +34,25 @@ function savedLooks() {
 	}
 }
 
-export function UnusualStage({ item }: { item: WardrobeItem }) {
+export function UnusualStage({
+	item,
+}: {
+	item: Pick<WardrobeItem, "id" | "image" | "kind" | "name">;
+}) {
 	const { data: me } = useMe();
 	const [saved] = useState(savedLooks);
-	const { class: tfClass, team } = lobbyLook({
+	const { class: picked, team } = lobbyLook({
 		fallback: "soldier",
 		live: null,
 		saved: saved[me?.user.steamId ?? ""] ?? null,
 		team: "red",
 	});
-	const spec = wardrobeMerc(item, tfClass, team);
+	// An effect plays on every class; a taunt or a stance may not.
+	const listed = useCatalogItem(item.kind === "unusual" ? null : item.id);
+	const classes = wardrobeClasses(listed?.classes);
+	const tfClass = classes.includes(picked) ? picked : (classes[0] ?? picked);
+	const { catalog } = useCatalog(tfClass, wardrobeArmed(item, tfClass));
+	const spec = wardrobeMerc(item, tfClass, team, catalog);
 	const label = `${item.name} on the ${classTitle(tfClass)}`;
 	const still = (
 		// biome-ignore lint/performance/noImgElement: static stills from public/wardrobe

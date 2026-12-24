@@ -11,10 +11,7 @@ import {
 	UNUSUAL_EFFECT_IDS,
 } from "@hype/tf-stage";
 
-import {
-	wardrobeAct,
-	wardrobeEffect,
-} from "@/components/wardrobe/wardrobe-acts";
+import { wardrobeAct } from "@/components/wardrobe/wardrobe-acts";
 
 import type { ArtPage, Cut } from "./art-page";
 
@@ -116,7 +113,7 @@ function shown() {
 		return { act };
 	}
 	const unusual = UNUSUAL_EFFECT_IDS.find(
-		(effect) => effect === wardrobeEffect(id)
+		(effect) => `unusual-${effect}` === id
 	);
 	if (!unusual) {
 		throw new Error(`${id} has no animation and no effect`);

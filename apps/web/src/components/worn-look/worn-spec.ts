@@ -3,6 +3,7 @@
 // class's item catalog, which the Loadout's TF2 builder uses too.
 import type { HeadLook } from "@hype/contracts/bounty-head";
 import type { WardrobeLoadout } from "@hype/contracts/wardrobe-catalog";
+import { effectGroupOf } from "@hype/contracts/wardrobe-tf2";
 import type { WornItem } from "@hype/contracts/worn-look";
 import {
 	type CatalogEntry,
@@ -13,7 +14,7 @@ import {
 	toItems,
 } from "@hype/tf-stage";
 
-import { wardrobeWorn } from "@/components/wardrobe/wardrobe-acts";
+import { heldItems, wardrobeWorn } from "@/components/wardrobe/wardrobe-acts";
 
 /** The style whose model the player wears, when the server sent none. */
 function styleOf(entry: CatalogEntry, item: WornItem): number | undefined {
@@ -45,17 +46,25 @@ function wornEntry(
  */
 const FRONT_YAW = 0.15;
 
+/** The effect that burns over his head by his own hat. One on a weapon or a
+ * taunt shows only with those. */
+const hatEffect = (look: HeadLook): number | undefined =>
+	look.items.find(
+		({ effect }) => effect !== null && effectGroupOf(effect) === "hat"
+	)?.effect ?? undefined;
+
 /**
  * The figure: cosmetics and worn weapons on, hands free, arms crossed. In a
  * worn stance, taunt or animated avatar he does that instead, facing the way
- * the item's own preview does; a worn unusual effect takes the hat's place.
+ * the item's own preview does, with the weapon a TF2 pose is made for; a worn
+ * unusual effect takes the hat's place.
  */
 export function wornSpec(
 	catalog: ClassCatalog,
 	look: HeadLook,
 	wardrobe?: WardrobeLoadout
 ): MercSpec {
-	const { act, unusual } = wardrobeWorn(wardrobe, look.class);
+	const { act, armed, unusual } = wardrobeWorn(wardrobe, look.class);
 	const items = look.items.flatMap((item) => {
 		const entry = wornEntry(catalog, item);
 		if (!entry) {
@@ -70,15 +79,15 @@ export function wornSpec(
 	return {
 		cls: look.class,
 		// An item with no model and no body group changes nothing.
-		items: items.filter(
-			(item) => item.model || Object.keys(item.bodygroups ?? {}).length > 0
-		),
+		items: [
+			...items.filter(
+				(item) => item.model || Object.keys(item.bodygroups ?? {}).length > 0
+			),
+			...(armed ? heldItems(catalog, look.class, armed) : []),
+		],
 		pose: "proud",
 		team: look.team,
-		unusual:
-			unusual ??
-			look.items.find((item) => item.effect !== null)?.effect ??
-			undefined,
+		unusual: unusual ?? hatEffect(look),
 		...(act ? { act } : { yaw: FRONT_YAW }),
 	};
 }

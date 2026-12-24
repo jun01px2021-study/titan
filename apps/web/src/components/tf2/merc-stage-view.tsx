@@ -15,6 +15,7 @@ import {
 } from "@hype/tf-stage";
 import { useEffect, useRef } from "react";
 
+import { playMercEffect } from "@/components/worn-look/merc-effect";
 import { reportModelFailure } from "@/lib/model-failure";
 
 export type MercStageState = "loading" | "ready" | "failed";
@@ -89,6 +90,7 @@ export function MercStageView({
 					report.current(next);
 				}
 			},
+			playEffect: playMercEffect,
 		}).catch((error: unknown) => {
 			if (live) {
 				failed(error);

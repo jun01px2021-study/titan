@@ -148,7 +148,12 @@ function SiteLookOnCard({ item }: { item: PreviewItem }) {
 	const { data: me } = useMe();
 	return (
 		<div className={siteLookPlace(item.function, Boolean(me))}>
-			<SiteLookPreview compact fn={item.function} />
+			<SiteLookPreview
+				compact
+				fn={item.function}
+				image={item.image}
+				name={plainText(item.name)}
+			/>
 		</div>
 	);
 }
@@ -166,7 +171,12 @@ function SitePreview({
 	return compact ? (
 		<SiteLookOnCard item={item} />
 	) : (
-		<SiteLookPreview className={className} fn={item.function} />
+		<SiteLookPreview
+			className={className}
+			fn={item.function}
+			image={item.image}
+			name={plainText(item.name)}
+		/>
 	);
 }
 

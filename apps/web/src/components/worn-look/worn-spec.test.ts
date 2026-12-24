@@ -63,6 +63,22 @@ describe("a worn look on the stage", () => {
 		expect(spec).toMatchObject({ cls: "soldier", team: "blu", unusual: 13 });
 		expect(spec.items?.[1]).toMatchObject({ paint: 0xff_00_00 });
 		expect(wornSpec(CATALOG, look(item(1))).unusual).toBeUndefined();
+		// A weapon's own effect needs the weapon, which he does not hold.
+		expect(
+			wornSpec(CATALOG, look(item(4, { effect: 701 }))).unusual
+		).toBeUndefined();
+	});
+
+	test("in one of TF2's poses he holds the weapon it is made for", () => {
+		const catalog = { ...CATALOG, stock: { primary: 4 } };
+		const spec = wornSpec(catalog, look(item(1)), {
+			stance: "stance-stand_primary",
+		});
+		expect(spec.act).toEqual({ clip: "stand_primary" });
+		expect(spec.items?.at(-1)).toMatchObject({
+			held: true,
+			model: "weapons/launcher",
+		});
 	});
 
 	test("worn Wardrobe items change what he does and what burns over him", () => {
@@ -73,7 +89,7 @@ describe("a worn look on the stage", () => {
 		});
 		expect(spec).toMatchObject({
 			act: { clip: "kazotsky_kick" },
-			unusual: "circling-heart",
+			unusual: 19,
 		});
 		expect(spec.yaw).toBeUndefined();
 		expect(wornSpec(CATALOG, worn, { stance: "stance-2" }).unusual).toBe(13);

@@ -8,11 +8,8 @@
 //   stage.dispose();
 
 import type { TfClass } from "@hype/tf-equipped";
-import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { actClip } from "./act-clip";
 import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
-import { createClipLibrary } from "./clips";
 import { createCloseUp } from "./close-up";
 import { cutHead, type HeadView, headFrame } from "./head-view";
 import type { LightId } from "./lighting";
@@ -20,6 +17,7 @@ import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { closerFrame, mercFrame } from "./merc-frame";
 import { loadJump, type MercJump, startJump } from "./merc-jump";
+import { createMercParts } from "./merc-parts";
 import type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
 import { mercFloor, SHADOW_DEEP } from "./room";
 import {
@@ -27,10 +25,9 @@ import {
 	prefersReducedMotion,
 	type StageCoreOptions,
 } from "./stage-core";
-import { fetchStances, type Stances, stanceFor } from "./stance";
+import { createStageEffect, type PlayEffect } from "./stage-effect";
 import { createTurner } from "./turn";
-import { type UnusualEffectId, unusualId } from "./unusual-ids";
-import { haloReach, type UnusualHalo, unusualHalo } from "./unusual-sprite";
+import { haloReach } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
 	/** For a cut-out picture (apps/web/scripts/wardrobe-art): no shadow and no
@@ -50,6 +47,9 @@ export interface MercStageOptions extends StageCoreOptions {
 	onFigure?: (figure: MercFigure) => void;
 	/** Called as the stage loads a merc, shows it, or fails to (with why). */
 	onState?: (state: "loading" | "ready" | "failed", error?: unknown) => void;
+	/** Plays an unusual effect asked for by TF2's own id, with the game's
+	 * particles. Without it the stage draws the few it knows itself. */
+	playEffect?: PlayEffect;
 	/** Holds still: no breathing, no clip, no spin,
 	 * no jump. Follows the user's
 	 * prefers-reduced-motion setting by default. */
@@ -95,13 +95,13 @@ export async function createMercStage(
 	options: MercStageOptions = {}
 ): Promise<MercStage> {
 	const core = await createStageCore(canvas, FOV, options);
-	const { base, camera, kit, load, renderer, scene } = core;
+	const { base, camera, kit, load, renderer } = core;
 	const { THREE } = kit;
 	const reducedMotion = options.reducedMotion ?? prefersReducedMotion();
 	const relative = options.relativeHeights ?? true;
 
 	const turntable = new THREE.Group();
-	scene.add(turntable);
+	core.scene.add(turntable);
 	// Grounded, the bottom edge cuts through the floor at his toes, so a
 	// shadow would end in a straight line: the page's own floor (a podium's
 	// top face) draws it instead.
@@ -112,7 +112,7 @@ export async function createMercStage(
 	const turner = createTurner(canvas, STAGE_YAW, turns, reducedMotion, () => {
 		jump();
 	});
-	const library = createClipLibrary(base, load, core.classModel);
+	const parts = createMercParts(core);
 	const closeUp = createCloseUp(reducedMotion);
 	let disposed = false;
 	let token = 0;
@@ -121,10 +121,16 @@ export async function createMercStage(
 	let eye = 0;
 	/** The canvas shows an older picture than the scene. */
 	let dirty = true;
+	const effects = createStageEffect(core, {
+		changed: () => {
+			dirty = true;
+		},
+		playEffect: options.playEffect,
+		still: reducedMotion,
+	});
 	let current: {
 		built: BuiltMerc;
 		cls: TfClass;
-		halo: UnusualHalo | null;
 		head: HeadView | null;
 		/** His jump, loaded on the first one; null in it when he has none. */
 		jumps: ReturnType<typeof loadJump> | null;
@@ -132,7 +138,8 @@ export async function createMercStage(
 		robot: MercRobot | null;
 		/** The height his view holds, for one of normal size. */
 		room: number;
-		unusual: UnusualEffectId | null;
+		/** An effect plays on him. */
+		unusual: boolean;
 	} | null = null;
 
 	/** How tall he stands in the scene. */
@@ -242,7 +249,7 @@ export async function createMercStage(
 	const resizeObserver = new ResizeObserver(() => {
 		frame();
 		tellFigure();
-		renderer.render(scene, camera);
+		effects.draw();
 	});
 	resizeObserver.observe(canvas);
 	let visible = true;
@@ -293,7 +300,9 @@ export async function createMercStage(
 		if (!entry.jumps) {
 			// Something to see while the clips load.
 			turner.spin();
-			entry.jumps = loadJump(library, entry.cls, entry.pose).catch(() => null);
+			entry.jumps = loadJump(parts.library, entry.cls, entry.pose).catch(
+				() => null
+			);
 		}
 		const clips = await entry.jumps;
 		if (disposed || entry !== current || jumping) {
@@ -327,14 +336,14 @@ export async function createMercStage(
 			} else {
 				current.built.animate(delta, clock.elapsedTime);
 			}
-			current.halo?.update(reducedMotion ? 0 : clock.elapsedTime, camera);
+			effects.update(clock.elapsedTime);
 		}
 		dirty = false;
-		renderer.render(scene, camera);
+		effects.draw();
 	});
 
 	function release(entry: NonNullable<typeof current>) {
-		entry.halo?.dispose();
+		effects.clear();
 		entry.head?.release();
 		entry.built.release();
 	}
@@ -346,70 +355,35 @@ export async function createMercStage(
 			release(current);
 		}
 		const yaw = spec.yaw ?? CLASS_YAW[spec.cls] ?? STAGE_YAW;
-		const effect = unusualId(spec.unusual) ?? null;
 		const head = spec.view === "head" ? cutHead(THREE, built, yaw) : null;
 		turntable.add(built.root);
 		current = {
 			built,
 			cls: spec.cls,
-			halo: null,
 			head,
 			jumps: null,
 			pose: spec.act ? "idle" : (spec.pose ?? "primary"),
 			robot,
 			room: spec.act?.taunt ? TAUNT_HEIGHT : FRAME_HEIGHT,
-			unusual: effect,
+			unusual: false,
 		};
 		place();
-		if (effect && built.head) {
-			current.halo = unusualHalo(
-				THREE,
-				effect,
-				built.head,
-				tallOf(current),
-				scene
-			);
+		const shown = effects.put(spec.unusual, {
+			alone: head !== null,
+			head: built.head,
+			height: tallOf(current),
+			root: built.root,
+			scale: turntable.scale.x,
+		});
+		if (shown) {
+			current.unusual = true;
+			// On a podium he keeps the size of the others.
+			if (!(options.grounded || head)) {
+				current.room = Math.max(current.room, shown.room ?? 0);
+			}
+			aim();
 		}
 		turner.setYaw(yaw);
-	}
-
-	/** The model to build him from. A robot has no clips of its own to stand
-	 * in, so one without a stand pose, like one that did not load, is the
-	 * class himself. */
-	async function bodyOf(
-		{ cls, robot }: MercSpec,
-		posed: () => Promise<boolean>
-	): Promise<{ gltf: GLTF; robot: MercRobot | null }> {
-		if (robot) {
-			const [gltf, stands] = await Promise.all([
-				core.robotModel(cls, robot.giant).catch(() => null),
-				posed(),
-			]);
-			if (gltf && stands) {
-				return { gltf, robot };
-			}
-		}
-		return { gltf: await core.classModel(cls), robot: null };
-	}
-
-	/** Everything a merc is built from, loaded side by side. */
-	function loadParts(spec: MercSpec, pose: MercPose) {
-		const stances = fetchStances(base, spec.cls).catch(
-			(): Stances | null => null
-		);
-		const act = spec.act
-			? actClip(THREE, library, spec.cls, spec.act)
-			: Promise.resolve(null);
-		const posed = async () => {
-			const stands = await stances;
-			return Boolean((await act) ?? (stands && stanceFor(stands, pose)));
-		};
-		return Promise.all([
-			bodyOf(spec, posed),
-			stances,
-			core.skins.skin(spec.team ?? "red"),
-			act,
-		]);
 	}
 
 	async function setMerc(spec: MercSpec): Promise<boolean> {
@@ -419,7 +393,10 @@ export async function createMercStage(
 		options.onState?.("loading");
 		try {
 			const pose = spec.pose ?? "primary";
-			const [{ gltf, robot }, stances, skin, act] = await loadParts(spec, pose);
+			const [{ gltf, robot }, stances, skin, act] = await parts.load(
+				spec,
+				pose
+			);
 			if (!live()) {
 				return false;
 			}
@@ -444,6 +421,13 @@ export async function createMercStage(
 				return false;
 			}
 			show(built, spec, robot);
+			// A page that reads the canvas back wants the effect on it.
+			if (options.preserveDrawingBuffer) {
+				await effects.ready();
+				if (!live()) {
+					return false;
+				}
+			}
 			tellFigure();
 			options.onState?.("ready");
 			return true;

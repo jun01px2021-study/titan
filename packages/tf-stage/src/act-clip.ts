@@ -10,6 +10,8 @@ export interface ActClips {
 	/** One of TF2's animations by name ("kazotsky_kick"), or some to play in
 	 * this order. */
 	clip: string | readonly string[];
+	/** Plays only the first of the clips the class has, not all in a row. */
+	first?: boolean;
 	/** Held at this moment, from 0 to 1 of its length, instead of played. */
 	hold?: number;
 	/** For the clip of a taunt item (@hype/tf-equipped): TF2 puts the weapon away
@@ -90,7 +92,8 @@ export async function actClip(
 ): Promise<LoadedAct | null> {
 	const names = typeof act.clip === "string" ? [act.clip] : act.clip;
 	const all = await Promise.all(names.map((name) => library.clip(cls, name)));
-	const found = all.filter((entry) => entry !== null);
+	const has = all.filter((entry) => entry !== null);
+	const found = act.first ? has.slice(0, 1) : has;
 	const [first] = found;
 	if (!first) {
 		return null;

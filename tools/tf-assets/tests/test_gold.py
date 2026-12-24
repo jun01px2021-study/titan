@@ -9,8 +9,9 @@ except ImportError:  # gold.py needs Pillow.
     gold = None
 
 FOLDER = "models/weapons/c_items"
-SHINY = '"VertexLitGeneric" { "$basetexture" "models/weapons/c_items/pan_gold" "$envmap" "cubemaps/cubemap_gold001" }'
-PLAIN = '"VertexLitGeneric" { "$basetexture" "models/weapons/c_items/pan_gold" }'
+# One parameter a line, as the game's own files have them (vmt.py).
+PLAIN = '"VertexLitGeneric"\n{\n"$basetexture" "models/weapons/c_items/pan_gold"\n}'
+SHINY = PLAIN.replace("}", '"$envmap" "cubemaps/cubemap_gold001"\n}')
 
 
 class FakeGame:
