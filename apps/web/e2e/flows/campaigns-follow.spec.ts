@@ -198,12 +198,12 @@ for (const size of SIZES) {
 			await view.setViewportSize(size);
 			await view.goto(PATH);
 			await expect(slot(view, one)).toBeVisible();
-			await wheelTo(view, one, -(await pastHead(view, one)));
+			await wheelTo(view, one, () => pastHead(view, one));
 			await expectPinned(view, one);
 			await shoot(view, info, `pinned-${size.width}-${theme}`);
 			await wheelTo(view, two, 40);
 			await shoot(view, info, `handover-${size.width}-${theme}`);
-			await wheelTo(view, two, -(await pastHead(view, two)));
+			await wheelTo(view, two, () => pastHead(view, two));
 			await expectPinned(view, two);
 			await shoot(view, info, `next-${size.width}-${theme}`);
 			await context.close();
