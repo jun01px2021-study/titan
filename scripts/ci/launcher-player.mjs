@@ -183,7 +183,7 @@ export function answersOf(look) {
 			},
 			get_account: {
 				age: { bracket: "18plus" },
-				balances: { credits: 125_050, gems: 340 },
+				balances: { credits: 125_050, gems: 340, luckycoins: 12, tickets: 28 },
 				ban: null,
 				flair,
 				level: LEVEL,
