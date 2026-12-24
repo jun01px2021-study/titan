@@ -110,11 +110,11 @@ addons_fetch() {
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.3.6, release of 22 Dec 2026,
-	# titantf/titan#322): bowling.smx and its lane positions from the release zip, and the two sounds it puts in
-	# the download table, from the same commit. The map comes from FastDL like any other.
+	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.4.13, titantf/titan#322): plugin, lane
+	# positions and texts from the release's bowling-update.zip, which has no map and no sounds. The two sounds
+	# have not changed since the commit below; the map comes from FastDL like any other.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
-		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.3.6/bowling.zip 0632817dae52efeaf8dbe3cdf02af56ef17a17273da7cd91d16b75f709c1d5f6) || exit 1
+		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.4.13/bowling-update.zip c6010c45c2a1bf8b2a8dc64e19b08bfbd5967130c3669d6eda04deec1943cfe2) || exit 1
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
@@ -308,13 +308,14 @@ addons_install() {
 			|| { say "steamtools-noop compile FAILED (see $LOG)"; exit 1; }
 		tf2_install "$x/steamtools-noop.smx" "$SM/plugins/disabled/"
 	fi
-	# Bowling (B_ZIP): map-cfg/bowling/bowl_.cfg loads disabled/tf2items_giveweapon (server archive, it gives the
-	# ball) and then disabled/bowling. Plugin and configs/bowling/maps.cfg from the release, sounds into tf/sound.
+	# Bowling (B_ZIP): map-cfg/bowling/bowl_.cfg loads disabled/bowling. Plugin, configs/bowling/maps.cfg and the
+	# texts from the release, sounds into tf/sound. High scores are in the plugin's own data/sqlite/bowling.sq3.
 	if [[ -n ${B_ZIP:-} ]]; then
 		x=$BUILD/bowling; rm -rf "$x"; mkdir -p "$x"; unzip -qo "$B_ZIP" -d "$x"; chmod -R a+rX "$x"
 		as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/configs/bowling" "$TF/sound/bowling"
 		tf2_install "$x/addons/sourcemod/plugins/bowling.smx" "$SM/plugins/disabled/"
 		tf2_install "$x/addons/sourcemod/configs/bowling/maps.cfg" "$SM/configs/bowling/"
+		tf2_install "$x/addons/sourcemod/translations/bowling.phrases.txt" "$SM/translations/"
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
 	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
