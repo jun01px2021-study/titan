@@ -1,7 +1,8 @@
 // Watches the escort contract of the real titan-missions on a real TF2 server full of bots, for
 // game/tests/contract-bots.sh (titantf/titan#1960). Never on a live server. It measures by itself, so it can do so with
 // titan_sidequests_bots 0 too: who is near the Civilian, who sees it, who hurts it and who stays by the control point.
-// It keeps the Civilian alive, so that every walk is a full one.
+// It keeps the Civilian alive, so that every walk is a full one. cb_start and cb_done watch the point and the server
+// frames of any other contract.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -14,6 +15,7 @@
 #define POINT 500.0
 
 int g_iCivilian;                  // the contract's fake client, 0 = none now
+bool g_bOther;                    // another kind is watched, no Civilian
 int g_iTeam, g_iMost;
 float g_fSince, g_fWalked, g_fLast[3];
 int g_iSteps, g_iNear, g_iSeen, g_iHurt, g_iHurtBy, g_iPoint[2];
@@ -27,10 +29,26 @@ public Plugin myinfo = { name = "contract bots test", author = "Titan", descript
 public void OnPluginStart()
 {
 	HookEvent("player_hurt", Event_Hurt);
+	RegServerCmd("cb_start", Command_Start);
+	RegServerCmd("cb_done", Command_Done);
 	LogMessage("CB loaded");
 }
 
-/** The contract's own fake client is a plain "player", TF2's bots are "tf_bot". */
+public Action Command_Start(int args)
+{
+	g_bOther = true;
+	Start(0, GetGameTime());
+	return Plugin_Handled;
+}
+
+public Action Command_Done(int args)
+{
+	Finish(GetGameTime());
+	g_bOther = false;
+	return Plugin_Handled;
+}
+
+/** The contract's own fake client: no bot of TF2 has such a name. */
 bool IsCivilian(int client)
 {
 	char class[16], name[32];
@@ -76,14 +94,14 @@ public void OnGameFrame()
 	{
 		Finish(now);
 	}
-	for (int client = 1; client <= MaxClients && g_iCivilian == 0; client++)
+	for (int client = 1; client <= MaxClients && g_iCivilian == 0 && !g_bOther; client++)
 	{
 		if (IsCivilian(client))
 		{
 			Start(client, now);
 		}
 	}
-	if (g_iCivilian != 0)
+	if (g_iCivilian != 0 || g_bOther)
 	{
 		Watch();
 	}
@@ -108,11 +126,14 @@ void KeepRound()
 void Start(int client, float now)
 {
 	g_iCivilian = client;
-	g_iTeam = GetClientTeam(client);
-	g_iMost = GetClientHealth(client);
+	g_iTeam = client != 0 ? GetClientTeam(client) : 0;
+	g_iMost = client != 0 ? GetClientHealth(client) : 0;
 	g_fSince = now;
 	g_fWalked = 0.0;
-	GetClientAbsOrigin(client, g_fLast);
+	if (client != 0)
+	{
+		GetClientAbsOrigin(client, g_fLast);
+	}
 	g_iSteps = 0;
 	g_iNear = 0;
 	g_iSeen = 0;
@@ -133,7 +154,11 @@ void Start(int client, float now)
 void Watch()
 {
 	float at[3], pos[3];
-	GetClientAbsOrigin(g_iCivilian, at);
+	at = g_fLast;
+	if (g_iCivilian != 0)
+	{
+		GetClientAbsOrigin(g_iCivilian, at);
+	}
 	float moved = GetVectorDistance(at, g_fLast);
 	g_fLast = at;
 	g_fWalked += moved < 300.0 ? moved : 0.0; // more is a teleport
@@ -147,11 +172,11 @@ void Watch()
 			continue;
 		}
 		GetClientAbsOrigin(client, pos);
-		if (GetClientTeam(client) == g_iTeam)
+		if (g_iCivilian != 0 && GetClientTeam(client) == g_iTeam)
 		{
 			near += GetVectorDistance(pos, at) <= FOLLOW ? 1 : 0;
 		}
-		else
+		else if (g_iCivilian != 0)
 		{
 			seen = seen || Sees(client);
 		}

@@ -100,6 +100,14 @@ stock int QL_SingleTeam()
 
 stock bool QL_IsHuman(int client)
 {
+#if defined TITAN_BOTTEST // game/tests/contract-bots.sh: a bot with this name plays a person, never in a release
+	char testName[8];
+	if (client > 0 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && GetClientName(client, testName, sizeof(testName))
+		&& strncmp(testName, "Person", 6) == 0)
+	{
+		return true;
+	}
+#endif
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client)
 		&& !IsClientSourceTV(client) && !IsClientReplay(client);
 }

@@ -171,6 +171,7 @@
 #include "titan-missions/sidequest-capture.sp"
 #include "titan-missions/sidequest-director.sp"
 #include "titan-missions/sidequest-menu.sp"
+#include "titan-missions/sidequest-bot-jobs.sp"
 #include "titan-missions/sidequest-bots.sp"
 #include "titan-missions/sidequest-lifecycle.sp"
 

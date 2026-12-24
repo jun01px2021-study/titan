@@ -377,6 +377,18 @@ int SideQuestHeist_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 	return SideQuestRace_Decide(SideQuest_RaceWinner(g_flSqRaceScore[SQ_TEAM_RED], g_flSqRaceScore[SQ_TEAM_BLU]), why, whyLen);
 }
 
+/** For the bots (#1960): who carries the case, 0 when it lies at `at`. */
+int SideQuestHeist_Case(float at[3])
+{
+	SideQuestPickups_Copy(at, s_iSqCarrier != 0 ? s_flSqCaseLast : s_flSqCaseAt);
+	return s_iSqCarrier;
+}
+
+void SideQuestHeist_DropOff(int team, float at[3])
+{
+	SideQuestPickups_Copy(at, s_flSqHeistGoal[team]);
+}
+
 /** Where the case is: at the drop-off when a team brought it home (sidequest-point-sound.sp plays it). */
 void SideQuestHeist_Where(float at[3])
 {

@@ -24,6 +24,50 @@ stock bool BotAim_Sees(int client, int other, float range)
 	return !TR_DidHit();
 }
 
+/** The same for an entity of the map, such as a pumpkin or a fort. */
+stock bool BotAim_SeesProp(int client, int prop, float range)
+{
+	float eyes[3], at[3];
+	GetClientEyePosition(client, eyes);
+	BotAim_Middle(prop, at);
+	if (GetVectorDistance(eyes, at) > range)
+	{
+		return false;
+	}
+	TR_TraceRayFilter(eyes, at, MASK_SHOT, RayType_EndPoint, BotAim_TraceWorld);
+	return !TR_DidHit() || TR_GetEntityIndex() == prop;
+}
+
+stock void BotAim_Middle(int entity, float at[3])
+{
+	float mins[3], maxs[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", at);
+	GetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
+	GetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
+	at[2] += (mins[2] + maxs[2]) * 0.5;
+}
+
+/** Turns to `prop` and shoots it: TF2's bot brain only shoots at players and buildings. While it does, it has the view. */
+stock void BotAim_ShootProp(int client, int prop, int &buttons, float angles[3])
+{
+	if ((buttons & IN_ATTACK) != 0)
+	{
+		return;
+	}
+	float eyes[3], at[3], want[3];
+	GetClientEyePosition(client, eyes);
+	BotAim_Middle(prop, at);
+	MakeVectorFromPoints(eyes, at, at);
+	float distance = GetVectorLength(at);
+	GetVectorAngles(at, want);
+	Titan_TurnTo(angles, want, 9.0);
+	if (FloatAbs(Titan_AngleDiff(want[1], angles[1])) < 6.0 && FloatAbs(Titan_AngleDiff(want[0], angles[0])) < 6.0
+		&& distance <= BotAim_Range(client) + 100.0)
+	{
+		buttons |= IN_ATTACK;
+	}
+}
+
 public bool BotAim_TraceWorld(int entity, int contentsMask)
 {
 	return entity == 0 || entity > MaxClients;

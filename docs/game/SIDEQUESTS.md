@@ -336,6 +336,7 @@ team's contributors are paid.
 | `titan_sidequests_npc_damage_cap` | `12` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_bots` | `0` | PvP: percent of each team's bots that help with the running contract; 0 none ([contract bots](SIDEQUESTS-BOTS.md), #1960). |
+| `titan_sidequests_bots_kinds` | `escort` | PvP: the contracts that bots help with, ids with commas between them, or `all`; a kind goes in when its server test passed (#1960). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
 | `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
 | `titan_sidequests_fort_damage` | `0` | The fort's damage factor (#1290): its health is multiplied by it. 0: 11 on x1000 servers (`tf2x1000_enabled`), times the robots' damage multiplier on MvM, else 1. |
@@ -495,5 +496,4 @@ a weight above 0, not the last kind, the chance):
 
 ## Adding a kind
 
-The files, ids and steps for a new kind, and what is still untested on a live server:
-[SIDEQUESTS-KINDS.md](SIDEQUESTS-KINDS.md).
+The files, ids and steps for a new kind, and what is still untested on a live server: [SIDEQUESTS-KINDS.md](SIDEQUESTS-KINDS.md).

@@ -423,6 +423,24 @@ static void SideQuestPickups_Fast()
 	}
 }
 
+/** For the bots (#1960): the pickup nearest to `from`; false when none is out. */
+bool SideQuestPickups_Nearest(const float from[3], float at[3])
+{
+	bool found;
+	float nearest;
+	for (int slot = 0; slot < s_iSqPickupSlots; slot++)
+	{
+		float distance = GetVectorDistance(from, s_flSqPickupAt[slot]);
+		if (s_bSqPickupOut[slot] && (!found || distance < nearest))
+		{
+			found = true;
+			nearest = distance;
+			SideQuestPickups_Copy(at, s_flSqPickupAt[slot]);
+		}
+	}
+	return found;
+}
+
 /** Markers over the pickups still out, refreshed every 2 s. */
 void SideQuestPickups_Markers(const char[] label)
 {

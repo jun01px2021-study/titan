@@ -1,20 +1,18 @@
 // titan-missions: TF2's own bots help with a team contract (#1960). On PvP a share of each team's bots
-// (titan_sidequests_bots) leaves the map objective for the running contract, the rest plays on. So far:
+// (titan_sidequests_bots) leaves the map objective for the running contract, the rest plays on. What they do in each
+// kind is in sidequest-bot-jobs.sp; this file picks them and walks them. titan_sidequests_bots_kinds has the kinds that
+// are on: one goes in when its run on a test server passed (game/tests/contract-bots.sh).
 //
-// - escort: a team's bots walk with their Civilian and shoot who comes near; the other team's bots hunt it.
-//
-// A helper keeps TF2's own brain for aiming and shooting, titan/botwalk only picks where it walks (one path search a
-// tick for all of them). One living player or bot of a team is always left for the map objective. An Engineer never
-// helps, a Medic only guards, a Sniper or Spy only hunts. A bot that is stuck, dead or changed team is let go, and the
-// next one is picked within a second. Not on MvM and not on a map without a nav mesh.
+// A helper keeps TF2's own brain for aiming and shooting at players, titan/botwalk only picks where it walks (one path
+// search a tick for all of them). One living player or bot of a team is always left for the map objective. An Engineer
+// never helps, a Medic only helps its own side, a Sniper or Spy only goes against the other. A bot that is stuck, dead or
+// changed team is let go, and the next one is picked within a second. Not on MvM and not on a map without a nav mesh.
 // Bots earn nothing, and what they win alone is called off: an active player must have taken part (SideQuestBots_Alone).
-// The log has a line for each bot picked (at most SQ_BOTS_LINES a contract) and one at the end.
+// The log has a line at the start, one for each bot picked (at most SQ_BOTS_LINES a contract) and one at the end.
 
-#define SQ_BOT_JOBS 4         // a team's two: (team - RED) * 2, plus 1 for the hunt
 #define SQ_BOTS_LINES 20
 #define SQ_BOT_THINK 0.5
 #define SQ_BOT_REST 15.0      // a bot that got stuck is not picked again for so long
-#define SQ_BOT_GUARD 160.0    // a guard comes this near
 #define SQ_BOT_SIGHT 3000.0
 
 enum struct SqBot
@@ -22,22 +20,29 @@ enum struct SqBot
 	int job;           // its job plus 1, 0 = none
 	float restUntil;
 	float thinkAt;
-	bool visible;      // it sees whom it hunts
+	bool goes;         // it has somewhere to go, the fields below
+	float at[3];
+	float reach;
+	int who;           // the player it hunts
+	int prop;          // what it shoots, an entity reference
+	bool visible;      // it sees `who` or `prop`
 }
 
 static ConVar s_cvSqBots;
+static ConVar s_cvSqBotKinds;
 static SqBot s_SqBot[MAXPLAYERS + 1];
-static int s_iSqBotGoal[SQ_BOT_JOBS];         // whom the job is about, 0 = no such job now
 static float s_flSqBotsAt;                    // helpers are picked again
+static bool s_bSqBotsSaid;                    // the log has this contract's first line
 static int s_iSqBotPicks[SQ_BOT_JOBS];        // for the log
 static float s_flSqBotSeconds[SQ_BOT_JOBS];   // walked as a helper
-static float s_flSqBotClose[SQ_BOT_JOBS];     // of that by the Civilian (guard) or with it in sight (hunt)
+static float s_flSqBotClose[SQ_BOT_JOBS];     // of that where it had to be, or with its target in sight
 
 void SideQuestBots_Init()
 {
 	s_cvSqBots = CreateConVar("titan_sidequests_bots", "0", "PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960).", _, true, 0.0, true, 100.0);
+	s_cvSqBotKinds = CreateConVar("titan_sidequests_bots_kinds", "escort", "PvP: the team contracts that bots help with, ids with commas between them, or all (#1960).");
 	BotWalk_Init();
-	LogMessage("Team contracts: bots can help, so far with the escort (#1960, titan_sidequests_bots)");
+	LogMessage("Team contracts: bots can help (#1960, titan_sidequests_bots, titan_sidequests_bots_kinds)");
 }
 
 void SideQuestBots_OnMapStart()
@@ -65,15 +70,28 @@ void SideQuestBots_OnClientDisconnect(int client)
 static void SideQuestBots_Clear()
 {
 	s_flSqBotsAt = 0.0;
+	s_bSqBotsSaid = false;
+	SideQuestBots_NoJobs();
 	for (int job = 0; job < SQ_BOT_JOBS; job++)
 	{
-		s_iSqBotGoal[job] = 0;
 		s_iSqBotPicks[job] = 0;
 		s_flSqBotSeconds[job] = 0.0;
 		s_flSqBotClose[job] = 0.0;
 	}
 }
 
+/** Bots help with this kind (titan_sidequests_bots_kinds). */
+static bool SideQuestBots_KindOn(int kind)
+{
+	char kinds[256], id[24];
+	s_cvSqBotKinds.GetString(kinds, sizeof(kinds));
+	ReplaceString(kinds, sizeof(kinds), " ", "");
+	Format(kinds, sizeof(kinds), ",%s,", kinds);
+	FormatEx(id, sizeof(id), ",%s,", g_sSqKindIds[kind]);
+	return StrEqual(kinds, ",all,", false) || StrContains(kinds, id, false) != -1;
+}
+
+/** Against the other team: hunt or attack. */
 static bool SideQuestBots_IsHunt(int job)
 {
 	return (job & 1) != 0;
@@ -94,25 +112,31 @@ void SideQuestBots_Tick()
 	}
 	s_flSqBotsAt = now + 1.0;
 	int share = s_cvSqBots.IntValue;
-	if (share > 0 && (QL_IsMvM() || !BotWalk_Ready()))
+	if (share > 0 && (QL_IsMvM() || !SideQuestBots_KindOn(g_iSqKind) || !BotWalk_Ready()))
 	{
 		share = 0;
 	}
-	for (int job = 0; job < SQ_BOT_JOBS; job++)
+	if (!s_bSqBotsSaid && s_cvSqBots.IntValue > 0 && !QL_IsMvM() && SideQuestBots_KindOn(g_iSqKind))
 	{
-		s_iSqBotGoal[job] = 0;
+		s_bSqBotsSaid = true;
+		SideQuestBots_Say(share);
 	}
+	SideQuestBots_NoJobs();
 	if (share > 0)
 	{
-		SideQuestBots_Jobs();
+		SideQuestBots_FindJobs();
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		int job = s_SqBot[client].job - 1;
-		if (job >= 0 && (s_iSqBotGoal[job] == 0 || !SideQuestBots_May(client, job)))
+		if (job >= 0 && (g_SqBotJob[job].type == SqBotJob_None || !SideQuestBots_May(client, job)))
 		{
 			s_SqBot[client].job = 0;
 		}
+	}
+	if (g_iSqBotCarrier != 0 && s_SqBot[g_iSqBotCarrier].job == 0 && SideQuestBots_IsBot(g_iSqBotCarrier))
+	{
+		SideQuestBots_Take(g_iSqBotCarrier, SideQuestBots_Job(GetClientTeam(g_iSqBotCarrier), false), 0.0); // it brings it home
 	}
 	for (int team = SQ_TEAM_RED; team <= SQ_TEAM_BLU; team++)
 	{
@@ -120,29 +144,26 @@ void SideQuestBots_Tick()
 	}
 }
 
-/** What there is to do in the running contract. */
-static void SideQuestBots_Jobs()
+/** The log's first line of a contract: whether bots can help here, and how many there are. */
+static void SideQuestBots_Say(int share)
 {
-	if (g_iSqKind != SQ_KIND_ESCORT)
+	int bots[2];
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		return;
-	}
-	for (int slot = 0; slot < g_iSqNpcCount && slot < 2; slot++)
-	{
-		if (SideQuestNpc_Standing(slot))
+		if (SideQuestBots_IsBot(client) && GetClientTeam(client) >= SQ_TEAM_RED)
 		{
-			int team = SideQuestNpc_Team(slot);
-			s_iSqBotGoal[(team - SQ_TEAM_RED) * 2] = SideQuestNpc_Get(slot);
-			s_iSqBotGoal[(SideQuest_Enemy(team) - SQ_TEAM_RED) * 2 + 1] = SideQuestNpc_Get(slot);
+			bots[GetClientTeam(client) - SQ_TEAM_RED]++;
 		}
 	}
+	LogMessage("Contract bots: %s begins, %d percent of the bots may help, RED has %d and BLU %d%s", g_sSqKindIds[g_iSqKind], share, bots[0], bots[1],
+		share > 0 ? "" : ", as this map has no nav mesh");
 }
 
 /** One of TF2's own bots, no fake client of a plugin and no robot that is neutral or that staff brought. */
-static bool SideQuestBots_IsBot(int client)
+bool SideQuestBots_IsBot(int client)
 {
 	// No look at the entity's classname: TF2 makes it "player" for its bots too.
-	if (!IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client) || g_bSqBot[client])
+	if (!IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client) || QL_IsHuman(client) || g_bSqBot[client])
 	{
 		return false;
 	}
@@ -156,6 +177,10 @@ static bool SideQuestBots_May(int client, int job)
 	if (!SideQuestBots_IsBot(client) || !SideQuest_IsLiving(client, SideQuestBots_Team(job)) || GetEntPropEnt(client, Prop_Send, "m_hItem") > 0)
 	{
 		return false; // who has the flag brings it home
+	}
+	if (client == g_iSqBotCarrier)
+	{
+		return !SideQuestBots_IsHunt(job);
 	}
 	switch (TF2_GetPlayerClass(client))
 	{
@@ -189,15 +214,15 @@ static void SideQuestBots_Fill(int team, int share, float now)
 	for (int client = 1; client <= MaxClients && helpers[0] + helpers[1] > most; client++)
 	{
 		int job = s_SqBot[client].job - 1;
-		if (job == first || job == first + 1)
+		if ((job == first || job == first + 1) && client != g_iSqBotCarrier)
 		{
 			s_SqBot[client].job = 0;
 			helpers[job - first]--;
 		}
 	}
 	bool none[2];
-	none[0] = s_iSqBotGoal[first] == 0;
-	none[1] = s_iSqBotGoal[first + 1] == 0;
+	none[0] = g_SqBotJob[first].type == SqBotJob_None;
+	none[1] = g_SqBotJob[first + 1].type == SqBotJob_None;
 	while (helpers[0] + helpers[1] < most && !(none[0] && none[1]))
 	{
 		int kind = none[0] || (!none[1] && helpers[1] < helpers[0]) ? 1 : 0;
@@ -215,13 +240,12 @@ static void SideQuestBots_Fill(int team, int share, float now)
 /** The nearest bot that can takes the job. False when there is none. */
 static bool SideQuestBots_Pick(int job, float now)
 {
-	float goal[3], at[3];
-	GetClientAbsOrigin(s_iSqBotGoal[job], goal);
-	int best;
-	float nearest;
+	float goal[3], at[3], reach, nearest;
+	int best, who, prop;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (s_SqBot[client].job > 0 || now < s_SqBot[client].restUntil || !SideQuestBots_May(client, job))
+		if (s_SqBot[client].job > 0 || now < s_SqBot[client].restUntil || !SideQuestBots_May(client, job)
+			|| !SideQuestBots_Where(client, job, goal, reach, who, prop))
 		{
 			continue;
 		}
@@ -237,9 +261,15 @@ static bool SideQuestBots_Pick(int job, float now)
 	{
 		return false;
 	}
+	SideQuestBots_Take(best, job, nearest);
+	return true;
+}
+
+static void SideQuestBots_Take(int best, int job, float nearest)
+{
 	s_SqBot[best].job = job + 1;
 	s_SqBot[best].thinkAt = 0.0;
-	s_SqBot[best].visible = false;
+	s_SqBot[best].goes = false;
 	BotWalk_Reset(best);
 	int picks;
 	for (int i = 0; i < SQ_BOT_JOBS; i++)
@@ -255,10 +285,46 @@ static bool SideQuestBots_Pick(int job, float now)
 	{
 		char label[8];
 		SideQuest_TeamLabel(SideQuestBots_Team(job), label, sizeof(label));
-		LogMessage("Contract bots: %N (%s, class %d) %s %N, %.0f units away", best, label, TF2_GetPlayerClass(best),
-			SideQuestBots_IsHunt(job) ? "hunts" : "guards", s_iSqBotGoal[job], nearest);
+		char whom[MAX_NAME_LENGTH + 1];
+		if (g_SqBotJob[job].type == SqBotJob_Player && g_SqBotJob[job].who != best)
+		{
+			FormatEx(whom, sizeof(whom), " %N", g_SqBotJob[job].who);
+		}
+		LogMessage("Contract bots: %N (%s, class %d) %s%s, %.0f units away", best, label, TF2_GetPlayerClass(best),
+			best == g_iSqBotCarrier ? "brings the case home" : g_SqBotJob[job].word, whom, nearest);
 	}
-	return true;
+}
+
+/** Twice a second: where the helper goes now, and whether it sees what it is after. */
+static void SideQuestBots_Think(int client, int job, const float origin[3])
+{
+	int who, prop;
+	float at[3], reach;
+	s_SqBot[client].goes = SideQuestBots_Where(client, job, at, reach, who, prop);
+	s_SqBot[client].visible = false;
+	if (!s_SqBot[client].goes)
+	{
+		return;
+	}
+	s_SqBot[client].at = at;
+	s_SqBot[client].reach = reach;
+	s_SqBot[client].who = who;
+	s_SqBot[client].prop = prop != 0 ? EntIndexToEntRef(prop) : INVALID_ENT_REFERENCE;
+	if (who != 0)
+	{
+		s_SqBot[client].visible = BotAim_Sees(client, who, SQ_BOT_SIGHT);
+	}
+	else if (prop != 0)
+	{
+		s_SqBot[client].visible = BotAim_SeesProp(client, prop, SQ_BOT_SIGHT);
+	}
+	s_flSqBotSeconds[job] += SQ_BOT_THINK;
+	float near = reach + 50.0;
+	near = near > 200.0 ? near : 200.0;
+	if (s_SqBot[client].visible || GetVectorDistance(origin, at) <= near)
+	{
+		s_flSqBotClose[job] += SQ_BOT_THINK;
+	}
 }
 
 /** OnPlayerRunCmd of everybody but the contract's own fake clients: the walking keys of a helper. */
@@ -269,35 +335,40 @@ Action SideQuestBots_RunCmd(int client, int &buttons, float vel[3], float angles
 	{
 		return Plugin_Continue;
 	}
-	int goal = s_iSqBotGoal[job];
-	if (goal == 0 || !IsClientInGame(goal) || !IsPlayerAlive(goal))
-	{
-		return Plugin_Continue;
-	}
-	bool hunt = SideQuestBots_IsHunt(job);
 	float origin[3], at[3], step[3];
 	GetClientAbsOrigin(client, origin);
-	GetClientAbsOrigin(goal, at);
 	float now = GetGameTime();
 	if (now >= s_SqBot[client].thinkAt)
 	{
 		s_SqBot[client].thinkAt = now + SQ_BOT_THINK;
-		s_SqBot[client].visible = hunt && BotAim_Sees(client, goal, SQ_BOT_SIGHT);
-		s_flSqBotSeconds[job] += SQ_BOT_THINK;
-		if (hunt ? s_SqBot[client].visible : GetVectorDistance(origin, at) <= SQ_ESCORT_FOLLOW)
-		{
-			s_flSqBotClose[job] += SQ_BOT_THINK;
-		}
+		SideQuestBots_Think(client, job, origin);
+	}
+	int who = s_SqBot[client].who;
+	if (!s_SqBot[client].goes || (who != 0 && (!IsClientInGame(who) || !IsPlayerAlive(who))))
+	{
+		return Plugin_Continue;
+	}
+	at = s_SqBot[client].at;
+	if (who != 0)
+	{
+		GetClientAbsOrigin(who, at);
+	}
+	else if (g_SqBotJob[job].type == SqBotJob_Player && client != g_iSqBotCarrier && IsClientInGame(g_SqBotJob[job].who))
+	{
+		GetClientAbsOrigin(g_SqBotJob[job].who, at); // whom it guards walks on
 	}
 	bool fight = s_SqBot[client].visible;
-	float radius = hunt ? (fight ? BotAim_Range(client) : 40.0) : SQ_BOT_GUARD;
-	int how;
-	bool walking = BotWalk_Step(client, origin, at, radius, step, how);
-	if (fight || walking)
+	int how, prop = who == 0 && fight ? EntRefToEntIndex(s_SqBot[client].prop) : INVALID_ENT_REFERENCE;
+	bool walking = BotWalk_Step(client, origin, at, fight ? BotAim_Range(client) : s_SqBot[client].reach, step, how);
+	if (prop != INVALID_ENT_REFERENCE)
 	{
-		BotAim_Face(client, fight ? goal : 0, step, buttons, angles);
+		BotAim_ShootProp(client, prop, buttons, angles);
 	}
-	bool strafe = (fight || (buttons & IN_ATTACK) != 0) && TF2_GetPlayerClass(client) != TFClass_Sniper;
+	else if (walking || (fight && who != 0))
+	{
+		BotAim_Face(client, fight ? who : 0, step, buttons, angles);
+	}
+	bool strafe = ((fight && who != 0) || (buttons & IN_ATTACK) != 0) && prop == INVALID_ENT_REFERENCE && TF2_GetPlayerClass(client) != TFClass_Sniper;
 	if (!BotWalk_Move(client, origin, walking, step, how, strafe, angles[1], buttons, vel))
 	{
 		s_SqBot[client].job = 0; // it is stuck: its own brain has it back, another bot takes over
@@ -327,16 +398,16 @@ bool SideQuestBots_Alone()
 /** The contract is over: the helpers go back to the map, and the log says what they did. */
 void SideQuestBots_End()
 {
-	int guards = s_iSqBotPicks[0] + s_iSqBotPicks[2], hunters = s_iSqBotPicks[1] + s_iSqBotPicks[3];
+	int own = s_iSqBotPicks[0] + s_iSqBotPicks[2], against = s_iSqBotPicks[1] + s_iSqBotPicks[3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_SqBot[client].job = 0;
 	}
-	if (guards + hunters > 0)
+	if (own + against > 0)
 	{
-		LogMessage("Contract bots: %s is over: %d picked to guard, %.0f s of it, %.0f s near; %d picked to hunt, %.0f s of it, %.0f s with it in sight; %d path searches, %d without a way, %.2f ms each, the slowest %.2f ms",
-			g_sSqKindIds[g_iSqKind], guards, s_flSqBotSeconds[0] + s_flSqBotSeconds[2], s_flSqBotClose[0] + s_flSqBotClose[2],
-			hunters, s_flSqBotSeconds[1] + s_flSqBotSeconds[3], s_flSqBotClose[1] + s_flSqBotClose[3],
+		LogMessage("Contract bots: %s is over: %d picked for their own side, %.0f s of it, %.0f s there; %d picked against the other, %.0f s of it, %.0f s there or with it in sight; %d path searches, %d without a way, %.2f ms each, the slowest %.2f ms",
+			g_sSqKindIds[g_iSqKind], own, s_flSqBotSeconds[0] + s_flSqBotSeconds[2], s_flSqBotClose[0] + s_flSqBotClose[2],
+			against, s_flSqBotSeconds[1] + s_flSqBotSeconds[3], s_flSqBotClose[1] + s_flSqBotClose[3],
 			g_iBotWalkAsks, g_iBotWalkFails, g_iBotWalkAsks > 0 ? g_fBotWalkMs / float(g_iBotWalkAsks) : 0.0, g_fBotWalkWorst);
 	}
 	SideQuestBots_Clear();

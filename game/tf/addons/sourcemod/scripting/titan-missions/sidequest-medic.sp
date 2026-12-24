@@ -63,6 +63,13 @@ static int SideQuestMedic_Get(int lane = SQ_MEDIC_SLOT)
 	return medic > 0 && IsClientInGame(medic) && GetClientTeam(medic) == SideQuestNpc_Team(lane) ? medic : 0;
 }
 
+/** For the bots (#1960): the Medic of `lane` still lies at `at`. */
+bool SideQuestMedic_Lies(int lane, float at[3])
+{
+	SideQuestMedic_SpotAbove(s_flSqMedicSpot[lane], 0.0, at);
+	return !s_bSqMedicUp[lane] && SideQuestMedic_Get(lane) != 0;
+}
+
 /** May respawn waves and TF2's revive bring the Medic back (its desired class)? */
 static void SideQuestMedic_AllowRespawn(int medic, bool allow)
 {

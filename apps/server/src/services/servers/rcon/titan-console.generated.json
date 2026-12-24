@@ -1387,6 +1387,14 @@
 			"plugin": "titan-missions"
 		},
 		{
+			"default": "escort",
+			"description": "PvP: the team contracts that bots help with, ids with commas between them, or all (#1960).",
+			"max": null,
+			"min": null,
+			"name": "titan_sidequests_bots_kinds",
+			"plugin": "titan-missions"
+		},
+		{
 			"default": "0",
 			"description": "Log every objective a game mode reports.",
 			"max": "1",

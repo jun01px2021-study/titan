@@ -23,7 +23,7 @@
 static int s_iSqSupplyCase = INVALID_ENT_REFERENCE;
 static int s_iSqSupplyGlow = INVALID_ENT_REFERENCE;
 static int s_iSqSupplyUser;       // userid of the carrier, 0 none
-static float s_flSqSupplyAt[3];   // where the briefcase lies, or the carrier's last spot
+float g_flSqSupplyAt[3];   // where the briefcase lies, or the carrier's last spot
 static float s_flSqSupplyDropped; // game time it was dropped, 0 at its pickup spot or carried
 static int s_iSqSupplyTeam;       // the carrier's team
 
@@ -120,7 +120,7 @@ static void SideQuestSupply_Outline(int client, bool on)
 }
 
 /** The carrier while in game, alive and on the team it took the briefcase for, else 0. */
-static int SideQuestSupply_Carrier()
+int SideQuestSupply_Carrier()
 {
 	int client = s_iSqSupplyUser != 0 ? GetClientOfUserId(s_iSqSupplyUser) : 0;
 	if (client <= 0 || !IsClientInGame(client) || GetClientTeam(client) != s_iSqSupplyTeam || !IsPlayerAlive(client))
@@ -152,7 +152,7 @@ bool SideQuestSupply_Setup(char[] why, int maxlen)
 		return false;
 	}
 	SideQuestZone_Set(to);
-	s_flSqSupplyAt = from;
+	g_flSqSupplyAt = from;
 	if (!SideQuestSupply_Spawn(from))
 	{
 		strcopy(why, maxlen, "the briefcase could not be placed (no free entity)");
@@ -185,11 +185,11 @@ static void SideQuestSupply_Take(int client)
 	s_iSqSupplyTeam = GetClientTeam(client);
 	s_flSqSupplyDropped = 0.0;
 	g_bSqContributor[client] = true;
-	GetClientAbsOrigin(client, s_flSqSupplyAt);
+	GetClientAbsOrigin(client, g_flSqSupplyAt);
 	int box = EntRefToEntIndex(s_iSqSupplyCase);
 	if (box > MaxClients && IsValidEntity(box))
 	{
-		TeleportEntity(box, s_flSqSupplyAt, NULL_VECTOR, NULL_VECTOR);
+		TeleportEntity(box, g_flSqSupplyAt, NULL_VECTOR, NULL_VECTOR);
 		// A custom player model may lack the attachment: then it rides at their feet.
 		Titan_SetParent(client, box, LookupEntityAttachment(client, "flag") != 0 ? "flag" : "");
 	}
@@ -204,23 +204,23 @@ static void SideQuestSupply_Take(int client)
 	SideQuestSupply_Markers();
 }
 
-/** Moves s_flSqSupplyAt down to the ground under it (the world only); unchanged when there is none. */
+/** Moves g_flSqSupplyAt down to the ground under it (the world only); unchanged when there is none. */
 static void SideQuestSupply_Floor()
 {
 	float start[3];
 	float end[3];
-	start = s_flSqSupplyAt;
-	end = s_flSqSupplyAt;
+	start = g_flSqSupplyAt;
+	end = g_flSqSupplyAt;
 	start[2] += 16.0;
 	end[2] -= 4096.0;
 	TR_TraceRay(start, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
 	if (TR_DidHit())
 	{
-		TR_GetEndPosition(s_flSqSupplyAt);
+		TR_GetEndPosition(g_flSqSupplyAt);
 	}
 }
 
-/** The carrier lost it (`how`): it falls to the ground at s_flSqSupplyAt and the ground timer starts. */
+/** The carrier lost it (`how`): it falls to the ground at g_flSqSupplyAt and the ground timer starts. */
 static void SideQuestSupply_Drop(const char[] how)
 {
 	int client = s_iSqSupplyUser != 0 ? GetClientOfUserId(s_iSqSupplyUser) : 0;
@@ -234,9 +234,9 @@ static void SideQuestSupply_Drop(const char[] how)
 		AcceptEntityInput(box, "ClearParent");
 		float angles[3];
 		angles[1] = GetRandomFloat(0.0, 360.0);
-		TeleportEntity(box, s_flSqSupplyAt, angles, NULL_VECTOR);
+		TeleportEntity(box, g_flSqSupplyAt, angles, NULL_VECTOR);
 	}
-	else if (!SideQuestSupply_Spawn(s_flSqSupplyAt))
+	else if (!SideQuestSupply_Spawn(g_flSqSupplyAt))
 	{
 		LogError("Team contract supply: the dropped briefcase could not be made again");
 	}
@@ -268,7 +268,7 @@ static int SideQuestSupply_Picker()
 		GetClientAbsOrigin(client, pos);
 		int team = GetClientTeam(client);
 		bool racer = g_bSqRace && (team == SQ_TEAM_RED || team == SQ_TEAM_BLU);
-		if (SideQuest_SupplyCanPick(team, racer ? team : g_iSqTeam, IsPlayerAlive(client), pos, s_flSqSupplyAt))
+		if (SideQuest_SupplyCanPick(team, racer ? team : g_iSqTeam, IsPlayerAlive(client), pos, g_flSqSupplyAt))
 		{
 			return client;
 		}
@@ -288,7 +288,7 @@ static int SideQuestSupply_Escorts(int carrier)
 			continue;
 		}
 		GetClientAbsOrigin(mate, pos);
-		if (GetVectorDistance(pos, s_flSqSupplyAt) <= SQ_SUPPLY_NEAR)
+		if (GetVectorDistance(pos, g_flSqSupplyAt) <= SQ_SUPPLY_NEAR)
 		{
 			g_bSqContributor[mate] = true;
 			near++;
@@ -321,17 +321,17 @@ int SideQuestSupply_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 	}
 	if (carrier > 0)
 	{
-		GetClientAbsOrigin(carrier, s_flSqSupplyAt);
+		GetClientAbsOrigin(carrier, g_flSqSupplyAt);
 		g_bSqContributor[carrier] = true;
 	}
-	bool delivered = carrier > 0 && SideQuest_SupplyWithin(s_flSqSupplyAt, g_flSqZone, SQ_ZONE_RADIUS, SQ_ZONE_HEIGHT);
+	bool delivered = carrier > 0 && SideQuest_SupplyWithin(g_flSqSupplyAt, g_flSqZone, SQ_ZONE_RADIUS, SQ_ZONE_HEIGHT);
 	float groundLeft = SideQuest_SupplyGroundLeft(s_flSqSupplyDropped, GetGameTime());
 	if (g_bSqRace && groundLeft <= 0.0)
 	{
 		s_flSqSupplyDropped = 0.0; // a race: it stays where it fell
 		groundLeft = SQ_SUPPLY_GROUND;
 	}
-	g_flSqProgress = delivered ? g_flSqGoal : SideQuest_SupplyProgress(g_flSqGoal, GetVectorDistance(s_flSqSupplyAt, g_flSqZone));
+	g_flSqProgress = delivered ? g_flSqGoal : SideQuest_SupplyProgress(g_flSqGoal, GetVectorDistance(g_flSqSupplyAt, g_flSqZone));
 	int percent = SideQuest_Percent(g_flSqProgress, g_flSqGoal);
 	if (g_bSqRace && carrier > 0 && float(percent) > g_flSqRaceScore[s_iSqSupplyTeam])
 	{
@@ -413,7 +413,7 @@ void SideQuestSupply_Markers()
 	{
 		strcopy(text, sizeof(text), "Supplies");
 	}
-	SideQuestHud_Mark(SQ_ANNOTATION_ID + 10, 0, s_flSqSupplyAt, text);
+	SideQuestHud_Mark(SQ_ANNOTATION_ID + 10, 0, g_flSqSupplyAt, text);
 }
 
 /** The carrier's death drops the briefcase there; killing an enemy near the briefcase helps. */
@@ -425,7 +425,7 @@ void SideQuestSupply_OnDeath(int victim, int attacker, int assister)
 	}
 	if (s_iSqSupplyUser != 0 && GetClientUserId(victim) == s_iSqSupplyUser)
 	{
-		GetClientAbsOrigin(victim, s_flSqSupplyAt);
+		GetClientAbsOrigin(victim, g_flSqSupplyAt);
 		SideQuestSupply_Drop("the carrier went down");
 		return;
 	}
@@ -436,11 +436,11 @@ void SideQuestSupply_OnDeath(int victim, int attacker, int assister)
 	int carrier = SideQuestSupply_Carrier();
 	if (carrier > 0)
 	{
-		GetClientAbsOrigin(carrier, s_flSqSupplyAt);
+		GetClientAbsOrigin(carrier, g_flSqSupplyAt);
 	}
 	float pos[3];
 	GetClientAbsOrigin(victim, pos);
-	if (GetVectorDistance(pos, s_flSqSupplyAt) <= SQ_SUPPLY_NEAR)
+	if (GetVectorDistance(pos, g_flSqSupplyAt) <= SQ_SUPPLY_NEAR)
 	{
 		SideQuestKinds_Credit(victim, attacker, assister);
 	}

@@ -96,6 +96,30 @@ static bool SideQuestPumpkin_Clear(const float spot[3])
 	return true;
 }
 
+/** For the bots (#1960): the pumpkin nearest to `from`, 0 when none is out. */
+int SideQuestPumpkin_Nearest(const float from[3], float at[3])
+{
+	int best;
+	float nearest, pos[3];
+	for (int i = 0; i < SQ_PUMPKIN_MAX; i++)
+	{
+		int pumpkin = EntRefToEntIndex(s_iSqPumpkins[i]);
+		if (pumpkin <= 0)
+		{
+			continue;
+		}
+		GetEntPropVector(pumpkin, Prop_Data, "m_vecAbsOrigin", pos);
+		float distance = GetVectorDistance(from, pos);
+		if (best == 0 || distance < nearest)
+		{
+			best = pumpkin;
+			nearest = distance;
+			at = pos;
+		}
+	}
+	return best;
+}
+
 /** One stock pumpkin bomb standing on `spot`, kept in `slot`. */
 static bool SideQuestPumpkin_Spawn(const float spot[3], int slot)
 {
