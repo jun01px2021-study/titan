@@ -1,7 +1,7 @@
 /**
  * Rebirth (#675): a player starts their level over at 1 for a permanent career
- * XP boost, a badge and an R mark on their level tag. Lifetime XP never
- * resets. The rules below are the only copy: the server, the site and the docs
+ * XP boost and a badge; their level tag shows the plain new level (#1916).
+ * Lifetime XP never resets. The rules below are the only copy: the server, the site and the docs
  * page read them from here. Import free, so a client component can use it.
  * The perks past the boost (#756) are ./rebirth-perks; their types are here.
  */

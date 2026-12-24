@@ -19,7 +19,6 @@ enum struct BoardProfile
 	char country[64];
 	bool plus;
 	int level;
-	int rebirths;
 	int score;
 	int spentXp;
 	float progress;
@@ -218,7 +217,6 @@ public void OnBoardProfile(int status, JSON body, const char[] error, any userid
 	TitanAPI_SanitizeRemoteText(p.country, sizeof(p.country));
 	p.plus = Board_Int(profile, "profile.plus.active") == 1;
 	p.level = Board_Int(profile, "profile.level", 1);
-	p.rebirths = Board_Int(profile, "profile.rebirth.count");
 	p.score = Board_Int(profile, "profile.score");
 	p.spentXp = Board_Int(profile, "profile.rebirth.spentXp");
 	p.progress = Board_Float(profile, "profile.levelProgress");
@@ -265,7 +263,7 @@ static void Board_ShowProfile(int client)
 	int current, levelSpan;
 	Profile_LevelSpan(p.level, p.score, p.spentXp, p.progress, current, levelSpan);
 	char level[TITAN_LEVEL_TEXT], xp[16], span[16], total[16], rank[20], national[20];
-	TitanLevel_Format(p.level, p.rebirths, level, sizeof(level));
+	TitanLevel_Format(p.level, level, sizeof(level));
 	Titan_FormatNumber(current, xp, sizeof(xp));
 	Titan_FormatNumber(levelSpan, span, sizeof(span));
 	Titan_FormatNumber(p.score, total, sizeof(total));

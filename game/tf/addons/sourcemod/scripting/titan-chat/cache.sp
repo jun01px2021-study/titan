@@ -100,7 +100,7 @@ int Cache_ReadPrefix(int client)
 
 /**
  * The text of the chosen prefix when it is one the player earns (season place,
- * rebirths, guild tag, season badge: social.prefixes.<need>, #814), and the
+ * guild tag, season badge: social.prefixes.<need>, #814), and the
  * Titan+ colour of the prefix and rainbow parts of the line (#168). They follow
  * the choice, so they are read with the settings.
  */
@@ -148,7 +148,6 @@ void Cache_Load(int client)
 	ChatCache c;
 	c.loaded = true;
 	c.level = Cache_Int(client, "profile.level", 1);
-	c.rebirths = Cache_Int(client, "profile.rebirth.count");
 	c.season = TitanLevel_ReadSeason(client);
 	c.score = Cache_Int(client, "profile.score");
 	c.rankGlobal = Cache_Int(client, "social.rank.global");

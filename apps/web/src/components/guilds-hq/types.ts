@@ -135,7 +135,7 @@ export interface MemberStats {
 	/** Hours played; null when never tracked. */
 	hours: number | null;
 	level: number;
-	/** Rebirths so far: the R mark before the level. */
+	/** Rebirths so far, for the badge window (#1916). */
 	rebirths?: number;
 	xp: number;
 }

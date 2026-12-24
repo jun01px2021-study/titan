@@ -1,20 +1,19 @@
-// The level people see (#675, #777): counted since the last rebirth, with the
-// R mark of a player who has one ("R3 · 12"), as on the website. Every titan
-// plugin writes a level through these stocks, so the XP message, the HUDs, the
-// chat and the menus show the same text. A player without a rebirth sees the
-// bare number, exactly as before.
+// The level people see (#675, #777): counted since the last rebirth, the bare
+// number for everyone, as on the website (no R mark any more, #1916). Every
+// titan plugin writes a level through these stocks, so the XP message, the
+// HUDs, the chat and the menus show the same text.
 //
 // Snapshot section `profile` (packages/game-contract/src/foundation.ts):
 //   profile.level                  the shown level (hot)
 //   profile.score                  lifetime XP (hot)
-//   profile.rebirth.count          rebirths, 0 = none and no mark
+//   profile.rebirth.count          rebirths, 0 = none
 //   profile.rebirth.spentXp        the part of the score that no longer counts
 //                                  for the shown level
 //   profile.rebirth.boost          career XP multiplier, 1 = none
 //   profile.rebirth.lifetimeLevel  level of all XP ever earned
 // Unlocks and every other gate go by the lifetime level, never the shown one.
 //
-// The season level (#914) follows the level: "R3 · 12 · Season Lvl 7", in chat
+// The season level (#914) follows the level: "12 · Season Lvl 7", in chat
 // in the metal of the website's season level badge. Snapshot section `season`
 // (packages/game-contract/src/domains/economy.ts), hot on every XP grant:
 //   season.level   season level, 1 at 0 season XP
@@ -31,7 +30,7 @@
 #include <titan/common/number>
 #include <titan/level-curve>
 
-/** Room for a level text with its marks ("R12 · 1,234 · Season Lvl 1,234", colour codes included). */
+/** Room for a level text ("1,234 · Season Lvl 1,234", colour codes included). */
 #define TITAN_LEVEL_TEXT 96
 
 /** Room for a rebirth name ("Rebirth XXXVIII"). */
@@ -74,7 +73,7 @@ stock void TitanLevel_FormatProgress(int xp, char[] out, int maxlen)
 	Format(out, maxlen, "[%s/%s]", cur, max);
 }
 
-/** Colour (hex, no "#") of the R mark for `rebirths`, the colours of the rebirth badge (#774). */
+/** Colour (hex, no "#") of a rebirth's name in chat, the colours of the rebirth badge (#774). */
 stock void TitanLevel_RebirthColor(int rebirths, char[] out, int maxlen)
 {
 	if (rebirths >= 10)
@@ -116,19 +115,6 @@ stock void TitanLevel_Numeral(int value, char[] out, int maxlen)
 			StrCat(out, maxlen, symbols[i]);
 			value -= values[i];
 		}
-	}
-}
-
-/** "R3", or "" for a player without a rebirth. */
-stock void TitanLevel_RebirthMark(int rebirths, char[] out, int maxlen)
-{
-	if (rebirths > 0)
-	{
-		Format(out, maxlen, "R%d", rebirths);
-	}
-	else
-	{
-		out[0] = 0;
 	}
 }
 
@@ -189,20 +175,12 @@ stock void TitanLevel_SeasonText(int season, char[] out, int maxlen)
 }
 
 /**
- * Plain level text for HUDs, hints and menus: "12" without a rebirth, "R3 · 12"
- * with one, then " · Season Lvl 7" for a `season` level (0 = none). `number` is
- * the level as the caller already writes it ("1,234", "1.2K", "12").
+ * Plain level text for HUDs, hints and menus: "12", then " · Season Lvl 7" for
+ * a `season` level (0 = none). `number` is the level as the caller already writes it ("1,234", "1.2K", "12").
  */
-stock void TitanLevel_Join(const char[] number, int rebirths, char[] out, int maxlen, int season = 0)
+stock void TitanLevel_Join(const char[] number, char[] out, int maxlen, int season = 0)
 {
-	if (rebirths > 0)
-	{
-		Format(out, maxlen, "R%d · %s", rebirths, number);
-	}
-	else
-	{
-		strcopy(out, maxlen, number);
-	}
+	strcopy(out, maxlen, number);
 	if (season > 0)
 	{
 		char text[32];
@@ -212,23 +190,13 @@ stock void TitanLevel_Join(const char[] number, int rebirths, char[] out, int ma
 }
 
 /**
- * Chat level text: the R mark in its rebirth colour, then `color` (hex, no
- * "#") again for " · 12"; a `season` level follows in its metal, and the text
- * ends in `color` again. Without a rebirth or a season level only the number,
- * so the line keeps its colours exactly as before.
+ * Chat level text: the number, then a `season` level in its metal, and the
+ * text ends in `color` (hex, no "#") again. Without a season level only the
+ * number, so the line keeps its colours.
  */
-stock void TitanLevel_JoinChat(const char[] number, int rebirths, const char[] color, char[] out, int maxlen, int season = 0)
+stock void TitanLevel_JoinChat(const char[] number, const char[] color, char[] out, int maxlen, int season = 0)
 {
-	if (rebirths > 0)
-	{
-		char mark[8];
-		TitanLevel_RebirthColor(rebirths, mark, sizeof(mark));
-		Format(out, maxlen, "\x07%sR%d\x07%s · %s", mark, rebirths, color, number);
-	}
-	else
-	{
-		strcopy(out, maxlen, number);
-	}
+	strcopy(out, maxlen, number);
 	if (season > 0)
 	{
 		char metal[8], text[32];
@@ -239,7 +207,7 @@ stock void TitanLevel_JoinChat(const char[] number, int rebirths, const char[] c
 }
 
 /** TitanLevel_Join of a level: grouped ("1,234") unless `grouped` is false ("1234"). */
-stock void TitanLevel_Format(int level, int rebirths, char[] out, int maxlen, bool grouped = true, int season = 0)
+stock void TitanLevel_Format(int level, char[] out, int maxlen, bool grouped = true, int season = 0)
 {
 	char number[16];
 	if (grouped)
@@ -250,11 +218,11 @@ stock void TitanLevel_Format(int level, int rebirths, char[] out, int maxlen, bo
 	{
 		IntToString(level, number, sizeof(number));
 	}
-	TitanLevel_Join(number, rebirths, out, maxlen, season);
+	TitanLevel_Join(number, out, maxlen, season);
 }
 
 /** TitanLevel_JoinChat of a level: grouped ("1,234") unless `grouped` is false ("1234"). */
-stock void TitanLevel_FormatChat(int level, int rebirths, const char[] color, char[] out, int maxlen, bool grouped = true, int season = 0)
+stock void TitanLevel_FormatChat(int level, const char[] color, char[] out, int maxlen, bool grouped = true, int season = 0)
 {
 	char number[16];
 	if (grouped)
@@ -265,7 +233,7 @@ stock void TitanLevel_FormatChat(int level, int rebirths, const char[] color, ch
 	{
 		IntToString(level, number, sizeof(number));
 	}
-	TitanLevel_JoinChat(number, rebirths, color, out, maxlen, season);
+	TitanLevel_JoinChat(number, color, out, maxlen, season);
 }
 
 #if defined _titan_api_included

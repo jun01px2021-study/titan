@@ -243,7 +243,7 @@ static void Tips_Progress()
 			}
 			StrCat(bar, sizeof(bar), "▬");
 		}
-		TitanLevel_FormatChat(g_Cache[client].level, g_Cache[client].rebirths, "FFFFFF", level, sizeof(level), _, g_Cache[client].season);
+		TitanLevel_FormatChat(g_Cache[client].level, "FFFFFF", level, sizeof(level), _, g_Cache[client].season);
 		PrintToChat(client, "\x01%sTitan Level: %s", C_WHITE, level);
 		PrintToChat(client, "\x01%s %s(%s%02.1f%%%s)", bar, C_GREY, C_WHITE, part, C_GREY);
 	}

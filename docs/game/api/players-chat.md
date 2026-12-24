@@ -609,7 +609,7 @@ _None declared yet._
 
 ### Section `social` (public)
 
-Public social data: unread website notifications, the count of open guild invites, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, rebirths, guild tag, season badge).
+Public social data: unread website notifications, the count of open guild invites, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, guild tag, season badge).
 
 Hot paths: `social.weeklyHours`
 
@@ -647,23 +647,6 @@ Hot paths: `social.weeklyHours`
       "type": "object",
       "properties": {
         "guild": {
-          "type": "object",
-          "properties": {
-            "color": {
-              "type": "string",
-              "maxLength": 6
-            },
-            "text": {
-              "type": "string",
-              "maxLength": 48
-            }
-          },
-          "required": [
-            "color",
-            "text"
-          ]
-        },
-        "rebirth": {
           "type": "object",
           "properties": {
             "color": {
@@ -734,7 +717,6 @@ Hot paths: `social.weeklyHours`
       },
       "required": [
         "guild",
-        "rebirth",
         "seasonBadge",
         "seasonHigh",
         "seasonRank"

@@ -18,7 +18,7 @@ export const playerSchema = z.object({
 		region: z.object({ name: z.string(), rank: z.number() }).nullish(),
 		total: z.number(),
 	}),
-	/** Rebirths so far: the R mark beside the level. Absent without one. */
+	/** Rebirths so far; no name shows them (#1916). Absent without one. */
 	rebirths: z.number().optional(),
 	score: z.number(),
 	steamId: z.string().regex(/^\d{17}$/),

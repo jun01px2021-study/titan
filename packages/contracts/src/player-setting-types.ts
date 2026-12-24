@@ -36,7 +36,6 @@ export type SettingSectionId =
  */
 export type ChatPrefixNeed =
 	| "guild"
-	| "rebirth"
 	| "seasonBadge"
 	| "seasonHigh"
 	| "seasonRank";
@@ -197,7 +196,7 @@ export const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	// What a player has earned (#814), as ready text from the API.
 	{ label: "Season Rank", needs: "seasonRank", value: 27 },
 	{ label: "Season High", needs: "seasonHigh", value: 28 },
-	{ label: "Rebirth", needs: "rebirth", value: 29 },
+	// 29 was Rebirth, gone with the R mark (#1916): never use the number again.
 	{ label: "Guild Tag", needs: "guild", value: 30 },
 	{ label: "Season Badge", needs: "seasonBadge", value: 31 },
 ];

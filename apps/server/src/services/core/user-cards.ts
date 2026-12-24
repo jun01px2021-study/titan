@@ -60,7 +60,7 @@ export interface UserCard {
 	plusUntil: Date | null;
 	/** Rainbow name in chat (#168); absent when off or without Titan+. */
 	rainbowName?: boolean;
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far; no name shows them (#1916). Absent without one. */
 	rebirths?: number;
 	role: Role;
 	/** Stored role string as-is (for package-specific rules). */

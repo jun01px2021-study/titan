@@ -145,7 +145,7 @@ export function registerFoundation(): void {
 	});
 	// Saving or removing a birthday, or a new time zone, on the website moves
 	// `profile.birthday`; the clock moving it is ./birthday-revs.ts. A rebirth
-	// is done on the website too: the level drops and the R mark changes. A new
+	// is done on the website too: the level drops and the boost grows. A new
 	// display name or handle changes who an in-game @mention finds. Hiding an
 	// admin or contributor level, going undercover (#1242) or turning Role
 	// Icons off (#1342) changes the chat icons and the admin badge. Getting

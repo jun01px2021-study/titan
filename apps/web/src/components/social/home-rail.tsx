@@ -1,4 +1,3 @@
-import { rebirthMark } from "@hype/contracts/rebirth";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -107,13 +106,7 @@ export function HomeRail({
 										aria-label={u.name}
 										key={u.steamId}
 										steamId={u.steamId}
-										title={[
-											u.name,
-											rebirthMark(u.rebirths),
-											`Level ${formatNumberFull(u.level)}`,
-										]
-											.filter(Boolean)
-											.join(" · ")}
+										title={`${u.name} · Level ${formatNumberFull(u.level)}`}
 									>
 										<AuthorAvatar author={{ ...u, plus: false }} />
 									</PlayerLink>

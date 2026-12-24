@@ -150,7 +150,7 @@ export interface ChatAuthor extends PlayerMarkFields {
 	nameColor: string;
 	/** Titan+ rainbow name (#168), absent when off. */
 	rainbowName?: boolean;
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far, for the badge window (#1916). Absent without one. */
 	rebirths?: number;
 	steamId: string;
 	/** Name tags of the active loadout preset (`null` when none is worn). */

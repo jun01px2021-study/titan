@@ -1,12 +1,10 @@
 // The chat prefixes a player has to earn (#814): season place, best season
-// place, rebirths, guild tag and season badge. Each is ready text with its
+// place, guild tag and season badge. Each is ready text with its
 // colour, sent to the game as `social.prefixes` and shown by titan-chat; an
 // empty text means the player has none, and then the website, the !settings
 // menu and the game API do not let them pick it.
-import { rebirthColor } from "@hype/contracts/chat-prefix-look";
 import type { ChatPrefixNeed } from "@hype/contracts/player-settings";
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
-import { rebirthMark } from "@hype/contracts/rebirth";
 import { type mongoose, SeasonBadgeModel, SeasonStandingModel } from "@hype/db";
 
 import { guildTagOfUser } from "../guilds/tags";
@@ -26,7 +24,6 @@ export type ChatPrefixTexts = Record<ChatPrefixNeed, PrefixText>;
 
 /** The Profile fields the texts come from. */
 export interface PrefixPlayer {
-	rebirth?: { count?: number | null } | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId | null;
 }
@@ -76,13 +73,6 @@ export function badgeText(
 	return NONE;
 }
 
-export function rebirthText(count: number | null | undefined): PrefixText {
-	const mark = rebirthMark(count);
-	return mark && count
-		? { color: rebirthColor(count).slice(1), text: mark }
-		: NONE;
-}
-
 /** The season part, kept a minute like the live season boards. */
 const seasonTexts = (steamId: string) =>
 	cached(`seasons:prefixes:${steamId}`, LIVE_TTL_MS, async () => {
@@ -119,7 +109,6 @@ export async function chatPrefixTexts(
 					text: guild.tag,
 				}
 			: NONE,
-		rebirth: rebirthText(player.rebirth?.count),
 		...season,
 	};
 }

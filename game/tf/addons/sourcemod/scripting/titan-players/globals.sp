@@ -25,7 +25,6 @@ enum struct PlayerCache
 	int level;           // shown level (since the last rebirth)
 	float levelProgress;
 	int score;           // lifetime XP
-	int rebirths;        // profile.rebirth.count: the R mark
 	int spentXp;         // profile.rebirth.spentXp: score that no longer counts for `level`
 	int season;          // season.level, 0 = none yet (TitanLevel_ReadSeason)
 	int rankGlobal;

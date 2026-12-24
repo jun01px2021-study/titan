@@ -1,7 +1,6 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
-import { rebirthMark } from "@hype/contracts/rebirth";
 import {
 	bestGroupsFirst,
 	MATCH,
@@ -48,7 +47,7 @@ export interface UserSearchHit {
 	level: number;
 	name: string;
 	nameColor: string;
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far; no name shows them (#1916). Absent without one. */
 	rebirths?: number;
 	steamId: string;
 	/** Name tags of the active loadout preset (`toUserHits`; null when none). */
@@ -312,7 +311,7 @@ export const toPlayerResult = (
 	typed: string,
 	note?: string | null
 ): SearchResult => ({
-	description: `${note ? `${note} · ` : ""}${u.rebirths ? `${rebirthMark(u.rebirths)} · ` : ""}Lvl ${u.level} · ${u.steamId}`,
+	description: `${note ? `${note} · ` : ""}Lvl ${u.level} · ${u.steamId}`,
 	href: `/u/${u.steamId}`,
 	id: u.steamId,
 	image: u.avatar,

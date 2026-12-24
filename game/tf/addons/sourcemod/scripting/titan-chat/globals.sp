@@ -52,7 +52,6 @@ enum struct ChatCache
 {
 	bool loaded;
 	int level;         // shown level (since the last rebirth)
-	int rebirths;      // profile.rebirth.count: the R mark
 	int season;        // season.level, 0 = none yet (TitanLevel_ReadSeason)
 	int score;
 	int rankGlobal;

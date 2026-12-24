@@ -8,7 +8,7 @@ export interface PersonSummary {
 	level: number;
 	name: string;
 	nameColor: string;
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far; no name shows them (#1916). Absent without one. */
 	rebirths?: number;
 	role: string;
 	steamId: string | null;

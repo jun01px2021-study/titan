@@ -28,7 +28,6 @@ enum struct HudCache
 	bool loaded;
 	int score;
 	int level;           // shown level (since the last rebirth)
-	int rebirths;        // profile.rebirth.count: the R mark
 	int spentXp;         // profile.rebirth.spentXp: score that no longer counts for `level`
 	int season;          // season.level, 0 = none yet (TitanLevel_ReadSeason)
 	int carried;         // profile.carriedSeconds: play before this connection (titan/supercharge.inc)

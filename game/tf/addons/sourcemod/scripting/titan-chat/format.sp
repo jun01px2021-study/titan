@@ -143,10 +143,10 @@ public any Native_FormatName(Handle plugin, int numParams)
 
 /**
  * Level-tier prefix (legacy tier 1–8 colours + stars, then prestige ranges) of
- * the shown level. After a rebirth the R mark comes before the number in its
- * rebirth colour ("Lvl R3 · 12"); without one the prefix is the legacy text.
+ * the shown level: the plain current one, after a rebirth as well (#1916). The
+ * prefix is the legacy text.
  */
-static void Format_LevelTier(int level, int rebirths, char[] out, int maxlen)
+static void Format_LevelTier(int level, char[] out, int maxlen)
 {
 	if (level < 1)
 	{
@@ -164,7 +164,7 @@ static void Format_LevelTier(int level, int rebirths, char[] out, int maxlen)
 		{
 			StrCat(stars, sizeof(stars), "★");
 		}
-		TitanLevel_FormatChat(shown, rebirths, g_sTierColors[color], number, sizeof(number), false);
+		TitanLevel_FormatChat(shown, g_sTierColors[color], number, sizeof(number), false);
 		if (tier == 0)
 		{
 			Format(out, maxlen, "\x07%sLvl %s %s| ", g_sTierColors[color], number, C_WHITE);
@@ -187,7 +187,7 @@ static void Format_LevelTier(int level, int rebirths, char[] out, int maxlen)
 		{
 			StrCat(stars, sizeof(stars), "★");
 		}
-		TitanLevel_FormatChat(level - (base + (count - 1) * 100), rebirths, bandColors[band], number, sizeof(number), false);
+		TitanLevel_FormatChat(level - (base + (count - 1) * 100), bandColors[band], number, sizeof(number), false);
 		Format(out, maxlen, "\x07%sLvl %s %s%s| ", bandColors[band], number, stars, C_WHITE);
 		return;
 	}
@@ -198,7 +198,7 @@ static void Format_LevelTier(int level, int rebirths, char[] out, int maxlen)
 		{
 			StrCat(stars, sizeof(stars), "★");
 		}
-		TitanLevel_FormatChat(level - (2700 + (count - 1) * 100), rebirths, "30405f", number, sizeof(number), false);
+		TitanLevel_FormatChat(level - (2700 + (count - 1) * 100), "30405f", number, sizeof(number), false);
 		Format(out, maxlen, "\x0730405fLvl %s \x07cca917%s%s| ", number, stars, C_WHITE);
 		return;
 	}
@@ -208,7 +208,7 @@ static void Format_LevelTier(int level, int rebirths, char[] out, int maxlen)
 		StrCat(stars, sizeof(stars), i % 2 == 0 ? "\x07BBD3FF★" : "\x07D5C68C★");
 	}
 	int shown = level > 3600 ? level - 3600 : level - (3200 + (count - 1) * 100);
-	TitanLevel_FormatChat(shown, rebirths, "343846", number, sizeof(number), false);
+	TitanLevel_FormatChat(shown, "343846", number, sizeof(number), false);
 	Format(out, maxlen, "\x07343846Lvl %s %s%s| ", number, stars, C_WHITE);
 }
 
@@ -268,12 +268,12 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 	out[0] = '\0';
 	switch (prefix)
 	{
-		case 1: Format_LevelTier(g_Cache[client].level, g_Cache[client].rebirths, out, maxlen);
+		case 1: Format_LevelTier(g_Cache[client].level, out, maxlen);
 		case 2:
 		{
 			char number[24];
 			Format_Big(client, g_Cache[client].level, number, sizeof(number));
-			TitanLevel_Join(number, g_Cache[client].rebirths, value, sizeof(value));
+			TitanLevel_Join(number, value, sizeof(value));
 			Format(out, maxlen, "Lvl %s | ", value);
 		}
 		case 3:
@@ -373,12 +373,12 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 	}
 }
 
-/** Season Rank, Season High, Rebirth, Guild Tag, Season Badge (#814); the level tier for a player who has none (any more). */
+/** Season Rank, Season High, Guild Tag, Season Badge (#814); the level tier for a player who has none (any more), and for 29, the old Rebirth (#1916). */
 static void Format_Own(int client, char[] out, int maxlen)
 {
 	if (g_Cache[client].ownPrefix[0] == '\0')
 	{
-		Format_LevelTier(g_Cache[client].level, g_Cache[client].rebirths, out, maxlen);
+		Format_LevelTier(g_Cache[client].level, out, maxlen);
 		return;
 	}
 	Format(out, maxlen, "\x07%s%s %s| ", g_Cache[client].ownPrefixColor, g_Cache[client].ownPrefix, C_WHITE);

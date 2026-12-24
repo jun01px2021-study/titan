@@ -154,7 +154,7 @@ const globalRank: Column<OverallRow> = {
 };
 
 /**
- * The level people see, with the R mark: it counts from the last rebirth. The
+ * The level people see: it counts from the last rebirth. The
  * board itself ranks by lifetime XP, so a rebirth never costs a place.
  */
 const levelColumn: Column<OverallRow> = {

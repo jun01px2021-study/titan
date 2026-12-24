@@ -119,7 +119,6 @@ export function registerSettings(): void {
 			{
 				gameSettingsUpdatedAt: 1,
 				plusUntil: 1,
-				rebirth: 1,
 				steamId: 1,
 				userId: 1,
 			},

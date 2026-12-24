@@ -32,7 +32,7 @@ export interface PublicProfile {
 	level?: number;
 	name: string;
 	nameColor: string;
-	/** Rebirths so far (the R mark beside the level). */
+	/** Rebirths so far, for the badge window (#1916). */
 	rebirths?: number;
 	steamId: string;
 	/** The name tags (chosen titles) they wear, shown around the name as on profiles and chat. */

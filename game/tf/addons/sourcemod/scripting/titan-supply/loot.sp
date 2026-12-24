@@ -135,7 +135,7 @@ public void Loot_FrameMedalXp(any userid)
 		TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
 		char progress[48], levelText[TITAN_LEVEL_TEXT];
 		TitanLevel_FormatProgress(TitanLevel_ShownXp(score, spentXp), progress, sizeof(progress));
-		TitanLevel_Format(level, rebirths, levelText, sizeof(levelText), _, TitanLevel_ReadSeason(client));
+		TitanLevel_Format(level, levelText, sizeof(levelText), _, TitanLevel_ReadSeason(client));
 		Format(where, sizeof(where), " %s (%s)", progress, levelText);
 	}
 	Titan_FitHint(client, "xp medal", "XP Medal +%s\nTotal +%s XP%s" ... FIT_FILLER, amount, total, count, where);

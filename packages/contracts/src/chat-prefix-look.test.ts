@@ -6,7 +6,6 @@ import {
 	type PrefixFacts,
 	paintPrefix,
 	prefixRuns,
-	rebirthColor,
 } from "./chat-prefix-look";
 
 const text = (runs: { text: string }[] | null) =>
@@ -87,25 +86,6 @@ describe("prefixRuns (Format_Prefix)", () => {
 		expect(prefixRuns(0, player)).toBeNull();
 		expect(prefixRuns(3, player)).toBeNull();
 	});
-});
-
-test("a rebirth puts the R mark in its own colour before the level", () => {
-	expect(levelTierRuns(12, 3)).toEqual([
-		{ color: "#B0C3D9", text: "Lvl " },
-		{ color: "#D32CE6", text: "R3" },
-		{ color: "#B0C3D9", text: " · 12 " },
-		{ color: "#FFFFFF", text: "| " },
-	]);
-	expect(text(prefixRuns(2, { level: 12, plus: false, rebirths: 3 }))).toBe(
-		"Lvl R3 · 12 | "
-	);
-	expect([1, 4, 5, 9, 10].map(rebirthColor)).toEqual([
-		"#4B69FF",
-		"#EB4B4B",
-		"#E4AE39",
-		"#E4AE39",
-		"#FF8C1A",
-	]);
 });
 
 describe("prefixes of a player's live data", () => {

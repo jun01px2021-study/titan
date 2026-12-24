@@ -72,7 +72,7 @@ export const candidatePersonSchema = z.object({
 	level: z.number(),
 	name: z.string(),
 	nameColor: z.string(),
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far, for the badge window (#1916). Absent without one. */
 	rebirths: z.number().int().min(1).optional(),
 	steamId: z.string().nullable(),
 });

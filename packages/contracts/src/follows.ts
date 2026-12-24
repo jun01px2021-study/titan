@@ -61,7 +61,7 @@ export const followListEntrySchema = z.object({
 		avatar: z.string(),
 		level: z.number(),
 		name: z.string(),
-		/** Rebirths so far: the R mark beside the level (#675). */
+		/** Rebirths so far, for the badge window (#1916). */
 		rebirths: z.number().int().min(1).optional(),
 		steamId: z.string(),
 	}),

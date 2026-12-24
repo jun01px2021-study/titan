@@ -5,8 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 
 /*
- * The badge art is its own chunk: the mark sits on every post, comment and
- * list row, so the art must not grow each page's first load. Pages drawn on
+ * The badge art is its own chunk: the "ready to rebirth" card carries the mark
+ * on the home page, so the art must not grow a page's first load. Pages drawn on
  * the server already carry the art in their HTML; until the chunk is in, the
  * holder below keeps the badge's room.
  */
@@ -33,9 +33,8 @@ export const rebirthWords = (count: number): string =>
 
 /**
  * The rebirth badge the player earned, small, with the number of rebirths on
- * the coin: it sits before a level wherever a player's level shows. Nothing
- * for a player without a rebirth, so a list can always pass what the API
- * sent. The art has its own colours: the same in every theme.
+ * the coin: for the Rebirth page and its cards only, never beside a player's
+ * name or level (#1916). Nothing without a rebirth. The art has its own colours: the same in every theme.
  */
 export function RebirthMark({
 	className,

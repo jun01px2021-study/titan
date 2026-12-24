@@ -40,26 +40,22 @@ describe("leaderboard numbers", () => {
 });
 
 describe("rebirths", () => {
-	test("the level carries the R mark only after a rebirth", () => {
-		expect(levelText({ level: 12, rebirths: 2 })).toBe("R2 · 12");
+	test("the level is the plain current one, also after a rebirth (#1916)", () => {
+		expect(levelText(fixturePlayer({ level: 12, rebirths: 2 }))).toBe("12");
 		expect(levelText({ level: 1000 })).toBe("1,000");
-		expect(levelText({ level: 12, rebirths: 0 })).toBe("12");
 	});
 
-	test("a leaderboard line and the rank card's description show it", () => {
+	test("a leaderboard line and the rank card's description show no mark", () => {
 		const row = { countryCode: null, name: "Player", rank: 1, score: 10 };
 		expect(
 			leaderboardLine("overall", { ...row, level: 3, rebirths: 1 })
-		).toContain("Lv R1 · 3 ·");
-		expect(leaderboardLine("overall", { ...row, level: 3 })).toContain(
-			"Lv 3 ·"
-		);
+		).toContain("Lv 3 ·");
 		const spec = {
 			kind: "rank",
 			player: fixturePlayer({ level: 4, rebirths: 2 }),
 			site: SITE_HOST,
 		} as const;
-		expect(cardKind(spec).describe(spec)).toContain("level R2 · 4");
+		expect(cardKind(spec).describe(spec)).toContain("level 4");
 	});
 });
 

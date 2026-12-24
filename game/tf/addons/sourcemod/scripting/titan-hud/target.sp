@@ -76,7 +76,7 @@ void Target_Draw(int client, int target, int aimed)
 {
 	bool titled = Cards_HasTitle(client, target);
 	char level[TITAN_LEVEL_TEXT], ranks[64], afk[72], lines[TARGET_TEXT_LEN];
-	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level), _, g_Cache[target].season);
+	TitanLevel_Format(g_Cache[target].level, level, sizeof(level), _, g_Cache[target].season);
 	if (!Overhead_ShowsTo(aimed, client, g_Cache[target].ranks) && !(titled && Cards_TitleIs(target, g_Cache[target].ranks)))
 	{
 		strcopy(ranks, sizeof(ranks), g_Cache[target].ranks);

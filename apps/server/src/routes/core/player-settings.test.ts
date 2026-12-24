@@ -17,9 +17,8 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, ProfileModel, SessionModel, UserModel } = await import(
-	"@hype/db"
-);
+const { mongoose, ProfileModel, SeasonBadgeModel, SessionModel, UserModel } =
+	await import("@hype/db");
 const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
@@ -128,7 +127,7 @@ describe("GET /api/core/player-settings", () => {
 		expect(view.updatedAt).toEqual({});
 		expect(view.lockedSettings).toContain("nameColor");
 		expect(view.lockedOptions.chatPrefix).toEqual([
-			21, 22, 23, 24, 25, 27, 28, 29, 30, 31,
+			21, 22, 23, 24, 25, 27, 28, 30, 31,
 		]);
 	});
 
@@ -323,17 +322,34 @@ describe("PATCH /api/core/player-settings", () => {
 
 	test("an earned chat prefix needs what it shows (#814)", async () => {
 		const none = await makeUser();
-		const res = await call("PATCH", PATH, none, { chatPrefix: 29 });
+		const res = await call("PATCH", PATH, none, { chatPrefix: 31 });
 		expect(res.status).toBe(403);
+		const badged = await makeUser();
+		await SeasonBadgeModel.create({
+			kind: "top10",
+			label: "Season 1 top 10",
+			season: 1,
+			steamId: (await profileOf(badged))?.steamId,
+			userId: badged.id,
+		});
+		expect((await read(badged)).lockedOptions.chatPrefix).toEqual([
+			21, 22, 23, 24, 25, 27, 28, 30,
+		]);
+		const saved = await call("PATCH", PATH, badged, { chatPrefix: 31 });
+		expect(saved.status).toBe(200);
+		expect((await read(badged)).values.chatPrefix).toBe(31);
+	});
+
+	test("a saved Rebirth prefix reads as the level, and is no choice any more (#1916)", async () => {
 		const reborn = await makeUser({
+			gameSettings: { chatPrefix: "29", levelTiers: 29 },
 			rebirth: { at: new Date(), count: 2, spentXp: 0 },
 		});
-		expect((await read(reborn)).lockedOptions.chatPrefix).toEqual([
-			21, 22, 23, 24, 25, 27, 28, 30, 31,
-		]);
-		const saved = await call("PATCH", PATH, reborn, { chatPrefix: 29 });
-		expect(saved.status).toBe(200);
-		expect((await read(reborn)).values.chatPrefix).toBe(29);
+		expect((await read(reborn)).values.chatPrefix).toBe(
+			PLAYER_SETTING_DEFAULTS.chatPrefix
+		);
+		const res = await call("PATCH", PATH, reborn, { chatPrefix: 29 });
+		expect(res.status).toBe(400);
 	});
 
 	test("Titan+ settings need Titan+, and one locked key saves nothing", async () => {

@@ -196,7 +196,7 @@ describe("headlines", () => {
 		);
 		expect(read("level_up", { level: 25, rebirths: 2 })).toEqual([
 			"Ana reached level 25",
-			"On the way up again after Rebirth 2.",
+			"",
 			"/leaderboards",
 		]);
 		expect(

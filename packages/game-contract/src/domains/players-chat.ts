@@ -318,7 +318,6 @@ export const SocialSection = z.object({
 	/** What the chat prefixes 27 to 31 show, by the `needs` of the option (#814). */
 	prefixes: z.object({
 		guild: PrefixText,
-		rebirth: PrefixText,
 		seasonBadge: PrefixText,
 		seasonHigh: PrefixText,
 		seasonRank: PrefixText,
@@ -344,7 +343,7 @@ export type SocialSection = z.infer<typeof SocialSection>;
 
 export const socialSection = defineSection({
 	description:
-		"Public social data: unread website notifications, the count of open guild invites, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, rebirths, guild tag, season badge).",
+		"Public social data: unread website notifications, the count of open guild invites, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, guild tag, season badge).",
 	domain: "players-chat",
 	name: "social",
 	schema: SocialSection,

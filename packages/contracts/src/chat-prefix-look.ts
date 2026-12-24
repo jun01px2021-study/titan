@@ -5,7 +5,6 @@
 // website's own chat lines in game (titantf/titan#1723, services/chat/
 // sender-look.ts). Change both sides together.
 import { fullNumber } from "./number-format";
-import { rebirthMark } from "./rebirth";
 
 /** Some text in one colour (#RRGGBB). */
 export interface Run {
@@ -41,39 +40,20 @@ const TIER_COLORS = [
 	"#EB4B4B",
 ] as const;
 const BAND_COLORS = ["#9F5538", "#AFBDC3", "#CCA917"] as const;
-/** Colours of the R mark by rebirths, from 1 (titan/level.inc). */
-const REBIRTH_COLORS = ["#4B69FF", "#8847FF", "#D32CE6", "#EB4B4B"] as const;
 
-/** Colour of the R mark of a player with `count` rebirths. */
-export const rebirthColor = (count: number): string =>
-	count >= 10 ? "#FF8C1A" : (REBIRTH_COLORS[count - 1] ?? "#E4AE39");
-
-/** "Lvl 12 ★", or "Lvl R3 · 12 ★" with the R mark in its own colour. */
-function levelRuns(
-	color: string,
-	rebirths: number,
-	level: number,
-	stars = ""
-): Run[] {
-	const mark = rebirthMark(rebirths);
-	if (!mark) {
-		return [{ color, text: `Lvl ${level} ${stars}` }];
-	}
-	return [
-		{ color, text: "Lvl " },
-		{ color: rebirthColor(rebirths), text: mark },
-		{ color, text: ` · ${level} ${stars}` },
-	];
-}
+/** "Lvl 12 ★" in one colour, after a rebirth as well (#1916). */
+const levelRuns = (color: string, level: number, stars = ""): Run[] => [
+	{ color, text: `Lvl ${level} ${stars}` },
+];
 
 /** Format_LevelTier: the "Lvl 12 ★ | " chat prefix for `level`. */
-export function levelTierRuns(input: number, rebirths = 0): Run[] {
+export function levelTierRuns(input: number): Run[] {
 	const level = Math.max(1, Math.trunc(input));
 	if (level <= 1200) {
 		const tier = Math.trunc((level - 1) / 150);
 		const shown = level - tier * 150;
 		const color = TIER_COLORS[Math.trunc((shown - 1) / 25)] ?? WHITE;
-		return [...levelRuns(color, rebirths, shown, "★".repeat(tier)), BAR];
+		return [...levelRuns(color, shown, "★".repeat(tier)), BAR];
 	}
 	if (level <= 2700) {
 		const band = Math.trunc((level - 1201) / 500);
@@ -81,13 +61,13 @@ export function levelTierRuns(input: number, rebirths = 0): Run[] {
 		const count = Math.trunc((level - base - 1) / 100) + 1;
 		const shown = level - (base + (count - 1) * 100);
 		const color = BAND_COLORS[band] ?? WHITE;
-		return [...levelRuns(color, rebirths, shown, "★".repeat(count)), BAR];
+		return [...levelRuns(color, shown, "★".repeat(count)), BAR];
 	}
 	if (level <= 3200) {
 		const count = Math.trunc((level - 2701) / 100) + 1;
 		const shown = level - (2700 + (count - 1) * 100);
 		return [
-			...levelRuns("#30405F", rebirths, shown),
+			...levelRuns("#30405F", shown),
 			{ color: "#CCA917", text: "★".repeat(count) },
 			BAR,
 		];
@@ -99,7 +79,7 @@ export function levelTierRuns(input: number, rebirths = 0): Run[] {
 		color: i % 2 === 0 ? "#BBD3FF" : "#D5C68C",
 		text: "★",
 	}));
-	return [...levelRuns("#343846", rebirths, shown), ...stars, BAR];
+	return [...levelRuns("#343846", shown), ...stars, BAR];
 }
 
 /* ------------------------------- every choice ------------------------------ */
@@ -132,7 +112,7 @@ export interface PrefixFacts {
 	};
 	/** May this player show the role tag of this choice (21 to 25)? */
 	mayShow: (prefix: number) => boolean;
-	/** The earned text of the choice (season, rebirth, guild), "" without one. */
+	/** The earned text of the choice (season, guild), "" without one. */
 	own: Run;
 	rank: { global: number; national: number };
 	/** Short numbers ("1.2K"), the `shortChatPrefix` setting. */
@@ -149,7 +129,6 @@ export interface PrefixPlayer {
 	facts?: PrefixFacts;
 	level: number;
 	plus: boolean;
-	rebirths?: number;
 }
 
 const THOUSAND = { size: 1e3, unit: "K" };
@@ -217,10 +196,10 @@ const role =
 		return special(allowed, [{ color: color ?? WHITE, text: tag }], fan);
 	};
 
-const own: Draw = (facts, { level, rebirths }) =>
+const own: Draw = (facts, { level }) =>
 	facts.own.text
 		? [{ color: facts.own.color, text: `${facts.own.text} ` }, BAR]
-		: levelTierRuns(level, rebirths);
+		: levelTierRuns(level);
 
 /** The choices that need live data, by their number in CHAT_PREFIXES. */
 const DRAWS: Readonly<Record<number, Draw>> = {
@@ -258,7 +237,6 @@ const DRAWS: Readonly<Record<number, Draw>> = {
 		),
 	27: own,
 	28: own,
-	29: own,
 	30: own,
 	31: own,
 };
@@ -268,16 +246,15 @@ const DRAWS: Readonly<Record<number, Draw>> = {
  * Random (pick one first), or live data that the caller does not have.
  */
 export function prefixRuns(prefix: number, player: PrefixPlayer): Run[] | null {
-	const { facts, level, plus, rebirths = 0 } = player;
+	const { facts, level, plus } = player;
 	switch (prefix) {
 		case -1:
 			return [];
 		case 1:
-			return levelTierRuns(level, rebirths);
+			return levelTierRuns(level);
 		case 2: {
 			const number = (facts?.short ? shortNumber : fullNumber)(level);
-			const mark = rebirthMark(rebirths);
-			return plain(`Lvl ${mark ? `${mark} · ` : ""}${number}`);
+			return plain(`Lvl ${number}`);
 		}
 		case 21:
 			return special(plus, PLUS_TAG, "Titan+");

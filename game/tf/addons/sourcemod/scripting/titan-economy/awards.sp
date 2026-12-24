@@ -5,8 +5,8 @@
 // a kill or assist on an AFK human gives 0 XP. An AFK earner earns in full (#799).
 // Boosts, level-ups and rewards are server-side; the hint panel shows a
 // display estimate. The rebirth boost (career XP x the multiplier, after every
-// other boost) has its own line, and the level is the shown one with its R mark
-// and the season level ("(R3 · 12 · Season Lvl 7)", include/titan/level.inc).
+// other boost) has its own line, and the level is the shown one with the
+// season level ("(12 · Season Lvl 7)", include/titan/level.inc).
 
 /** XP awards sent on this map (one log line at map end, #72). */
 static int g_iAwards;
@@ -137,7 +137,7 @@ void Awards_ShowHint(int client, int client2, int baseMilli, int bonus, int rebi
 	}
 	Display_Xp(estimate, total, sizeof(total));
 	Display_Progression(TitanLevel_ShownXp(g_iScore[client] + estimate / 1000, g_iSpentXp[client]), progress, sizeof(progress));
-	TitanLevel_Format(g_iLevel[client], g_iRebirths[client], level, sizeof(level), _, g_iSeason[client]);
+	TitanLevel_Format(g_iLevel[client], level, sizeof(level), _, g_iSeason[client]);
 	Format(end, sizeof(end), "%sTotal +%s XP%s", end, total, note);
 	if (mode == 1 && strlen(text) + strlen(boosts) + strlen(end) <= TITAN_LIMIT_HINT)
 	{

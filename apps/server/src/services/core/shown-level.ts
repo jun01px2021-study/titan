@@ -17,7 +17,7 @@ export const SHOWN_LEVEL_FIELDS = {
 	score: 1,
 } as const;
 
-/** `rebirths` only for players who have one: the R mark next to the level. */
+/** `rebirths` only for players who have one: for the badge window and medals, no name shows it (#1916). */
 export interface LevelTag {
 	level: number;
 	rebirths?: number;

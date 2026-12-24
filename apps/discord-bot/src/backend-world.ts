@@ -41,7 +41,7 @@ const guildSchema = z.discriminatedUnion("status", [
 					level: z.number(),
 					name: z.string(),
 					rank: z.string(),
-					/** Rebirths so far: the R mark beside the level. */
+					/** Rebirths so far; no name shows them (#1916). */
 					rebirths: z.number().optional(),
 					xp: z.number(),
 				})

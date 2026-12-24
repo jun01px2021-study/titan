@@ -50,7 +50,7 @@ describe("/profile", () => {
 		]);
 	});
 
-	test("after a rebirth the level carries the R mark, names lose colour codes", async () => {
+	test("after a rebirth the level is the plain current one, names lose colour codes", async () => {
 		const { run } = bot({
 			profile: () =>
 				Promise.resolve({
@@ -65,7 +65,7 @@ describe("/profile", () => {
 		});
 		const [hero] = (await run("profile")).card?.blocks ?? [];
 		expect(hero).toMatchObject({
-			figure: { label: "Level", value: "R2 · 12" },
+			figure: { label: "Level", value: "12" },
 			name: "Reborn",
 		});
 	});

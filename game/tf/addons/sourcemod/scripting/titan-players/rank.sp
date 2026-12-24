@@ -103,7 +103,7 @@ public void OnRank(int status, JSON body, const char[] error, any userid)
 	Profile_LevelXp(client, current, span);
 	char bar[512], level[TITAN_LEVEL_TEXT], xp[16], spanText[16], place[16], total[16], score[16];
 	Players_ProgressBar(g_Player[client].levelProgress, bar, sizeof(bar));
-	TitanLevel_FormatChat(g_Player[client].level, g_Player[client].rebirths, "CCCCCC", level, sizeof(level), _, g_Player[client].season);
+	TitanLevel_FormatChat(g_Player[client].level, "CCCCCC", level, sizeof(level), _, g_Player[client].season);
 	Titan_FormatNumber(current, xp, sizeof(xp));
 	Titan_FormatNumber(span, spanText, sizeof(spanText));
 	Titan_FormatNumber(g_Player[client].rankGlobal, place, sizeof(place));
@@ -219,8 +219,7 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		Titan_FormatNumber(row.GetInt("score"), score, sizeof(score));
-		// `rebirths` is absent for a player without one.
-		TitanLevel_Format(row.GetInt("level"), row.HasKey("rebirths") ? row.GetInt("rebirths") : 0, level, sizeof(level));
+		TitanLevel_Format(row.GetInt("level"), level, sizeof(level));
 		Format(line, sizeof(line), "[#%d] %s - %s xp (Lvl %s)", row.GetInt("rank"), name, score, level);
 		panel.DrawItem(line);
 		delete row;

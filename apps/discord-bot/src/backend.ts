@@ -16,7 +16,7 @@ const rowSchema = z.object({
 	name: z.string(),
 	players: z.number().optional(),
 	rank: z.number(),
-	/** Rebirths so far: the R mark beside the level. Absent without one. */
+	/** Rebirths so far; no name shows them (#1916). Absent without one. */
 	rebirths: z.number().optional(),
 	score: z.number().optional(),
 	skillRating: z.number().optional(),

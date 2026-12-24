@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { badgeText, placeText, rebirthText } from "./chat-prefixes";
+import { badgeText, placeText } from "./chat-prefixes";
 
 const NONE = { color: "", text: "" };
 
@@ -27,12 +27,5 @@ describe("earned chat prefixes (#814)", () => {
 			]).text
 		).toBe("Season 2 top 100");
 		expect(badgeText([])).toEqual(NONE);
-	});
-
-	test("rebirths in the colour of their R mark", () => {
-		expect(rebirthText(1)).toEqual({ color: "4B69FF", text: "R1" });
-		expect(rebirthText(7)).toEqual({ color: "E4AE39", text: "R7" });
-		expect(rebirthText(12)).toEqual({ color: "FF8C1A", text: "R12" });
-		expect(rebirthText(0)).toEqual(NONE);
 	});
 });

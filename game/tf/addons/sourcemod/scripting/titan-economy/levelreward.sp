@@ -62,7 +62,7 @@ void LevelUp_OnReward(int client, JSONObject data)
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, tiers && LevelUp_PromotionPassed(from, level) ? "PROMOTION\n \n" : "Level Up\n \n");
 	char line[192], formatted[TITAN_LEVEL_TEXT];
-	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
+	TitanLevel_Format(level, formatted, sizeof(formatted));
 	Format(line, sizeof(line), "You have reached\nLevel %s!", formatted);
 	panel.DrawText(line);
 	panel.DrawText(" ");

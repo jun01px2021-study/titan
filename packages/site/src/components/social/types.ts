@@ -45,7 +45,7 @@ export interface AuthorSummary extends PlayerMarkFields {
 	name: string;
 	nameColor: string;
 	plus: boolean;
-	/** Rebirths so far: the R mark before the level. Absent without one. */
+	/** Rebirths so far, for the badge window (#1916). Absent without one. */
 	rebirths?: number;
 	role: Role;
 	steamId: string;

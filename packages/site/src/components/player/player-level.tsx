@@ -125,7 +125,6 @@ export function PlayerLevel({
 		<CareerLevelChip
 			className={marks ? undefined : className}
 			level={shown.level}
-			rebirthMark={!brief}
 			rebirths={shown.rebirths}
 			steamId={steamId}
 		/>

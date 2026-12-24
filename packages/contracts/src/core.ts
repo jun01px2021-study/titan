@@ -147,7 +147,7 @@ export interface Me {
 	playing?: MePlaying | null;
 	plus: boolean;
 	profile: MeProfile | null;
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far, for the badge window (#1916). Absent without one. */
 	rebirths?: number;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
@@ -185,7 +185,7 @@ export interface UserHit {
 	level: number;
 	name: string;
 	nameColor: string;
-	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	/** Rebirths so far, for the badge window (#1916). Absent without one. */
 	rebirths?: number;
 	steamId: string;
 	/** Name tags of the active loadout preset (`null` when none is worn). */
@@ -293,7 +293,7 @@ export interface SettingsResponse {
 		legacyId: number | null;
 		level: number;
 		name: string;
-		/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+		/** Rebirths so far, for the badge window (#1916). Absent without one. */
 		rebirths?: number;
 		steam2: string;
 		steam3: string;

@@ -4,7 +4,6 @@ import type { TitlesBoardRow } from "@hype/contracts/titles-board";
 import { titleDef } from "@hype/contracts/titles-catalog";
 
 import { Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { type Column, DataTable } from "@/components/stats/data-table";
 import {
 	mine,
@@ -35,12 +34,7 @@ const columns = (me: string | null): Column<TitlesBoardRow>[] => [
 	},
 	{
 		align: "right",
-		cell: (r) => (
-			<span className="inline-flex items-center justify-end gap-1.5">
-				<RebirthMark count={r.player.rebirths} />
-				<Num value={r.player.level} />
-			</span>
-		),
+		cell: (r) => <Num value={r.player.level} />,
 		header: "Level",
 		id: "level",
 		sort: (r) => r.player.level,

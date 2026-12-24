@@ -46,7 +46,7 @@ export const playerLevelsResponseSchema = z.object({
 	 * leave it out (`seasonLevelShown`, season-level.ts).
 	 */
 	pastSeason: z.boolean().optional(),
-	/** Rebirths so far: the R mark beside the career level. Absent without one. */
+	/** Rebirths so far, for the badge window (#1916). Absent without one. */
 	rebirths: z.number().int().min(1).optional(),
 	/** Level in the running season. */
 	season: z.number().int().nullable(),

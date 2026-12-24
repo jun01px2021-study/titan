@@ -65,7 +65,7 @@ export function fixtureRows(board: Board, count = 10): LeaderboardRow[] {
 			kdr: 3.42 - i * 0.21,
 			level: 99 - i * 3,
 			name: NAMES[i] ?? "Fixture",
-			// The top two have rebirthed: one and two digit R marks.
+			// The top two have rebirthed: their cards show the plain level (#1916).
 			rebirths: [12, 2][i],
 			score: 2_481_220 - i * 131_877,
 		};

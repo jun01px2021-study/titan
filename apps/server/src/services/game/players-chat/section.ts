@@ -145,7 +145,6 @@ export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 			secondsSince(ctx.steamId, now, 7),
 			cachedRank(ctx.steamId, now),
 			chatPrefixTexts({
-				rebirth: ctx.profile?.rebirth,
 				steamId: ctx.steamId,
 				userId: ctx.userId,
 			}),

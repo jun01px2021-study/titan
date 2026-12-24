@@ -3,7 +3,7 @@
 // grants the rewards; this module presents them from the notices
 // `economy.levelUp {from, level}` and `economy.levelReward {level, cents,
 // chest, items}`: announcement, tier unlocks, panel, sounds and voice lines.
-// Levels are the shown ones (since the last rebirth), written with the R mark
+// Levels are the shown ones (since the last rebirth), as plain numbers
 // (include/titan/level.inc). The `levelUpSounds` setting (default on) mutes
 // a player's own level-up sounds and the voice lines of everyone's level-ups
 // for them. Level tiers are unlocks: they go by the lifetime
@@ -267,10 +267,10 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	}
 	int from = LevelUp_From(data, level);
 	char levelText[TITAN_LEVEL_TEXT + 8], formatted[TITAN_LEVEL_TEXT], prefix[512], text[512];
-	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
+	TitanLevel_Format(level, formatted, sizeof(formatted));
 	Format(levelText, sizeof(levelText), "Level %s", formatted);
 	Display_Notification(client, "reached", prefix, sizeof(prefix));
-	TitanLevel_FormatChat(level, g_iRebirths[client], ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
+	TitanLevel_FormatChat(level, ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
 	Format(text, sizeof(text), "%s\x07%sLevel %s", prefix, ECON_RARITY_MYTHIC, formatted);
 	Display_ItemMessageAll(text);
 
@@ -302,7 +302,7 @@ void LevelUp_ShowBot(int bot, int level)
 {
 	char formatted[TITAN_LEVEL_TEXT], prefix[512], text[512];
 	Display_Notification(bot, "reached", prefix, sizeof(prefix));
-	TitanLevel_FormatChat(level, 0, ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
+	TitanLevel_FormatChat(level, ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
 	Format(text, sizeof(text), "%s\x07%sLevel %s", prefix, ECON_RARITY_MYTHIC, formatted);
 	Display_ItemMessageAll(text);
 	char tier[64], color[16];

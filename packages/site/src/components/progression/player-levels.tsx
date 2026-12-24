@@ -10,7 +10,6 @@ import {
 	useCollectorOpener,
 } from "@/components/badges/collector-window-context";
 import { LevelNum } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 
@@ -102,19 +101,9 @@ export function usePlayerLevels({
 		: [{ kind: "career", level: career, rebirths }];
 }
 
-/** The chip's parts: the badge, its name and rank, the R mark, the level. */
-function ChipParts({
-	l,
-	rebirthTrigger,
-}: {
-	l: PlayerLevel;
-	/** Wraps the R mark, so a press on it opens the rebirth badges. */
-	rebirthTrigger?: (mark: ReactNode) => ReactNode;
-}) {
+/** The chip's parts: the badge, its name and rank, the level. */
+function ChipParts({ l }: { l: PlayerLevel }) {
 	const rank = chipRank(l);
-	const plain = <RebirthMark count={l.rebirths} />;
-	const mark =
-		rebirthTrigger && (l.rebirths ?? 0) > 0 ? rebirthTrigger(plain) : plain;
 	return (
 		<>
 			<LevelBadge
@@ -132,18 +121,12 @@ function ChipParts({
 					{rank}
 				</span>
 			) : null}
-			{mark}
 			<span className="whitespace-nowrap text-foreground tabular-nums">
 				<span className="text-muted-foreground">Lv </span>
 				<span className="font-semibold">
 					<LevelNum value={chipLevel(l)} />
 				</span>
 			</span>
-			{l.lifetime ? (
-				<span className="whitespace-nowrap text-muted-foreground tabular-nums">
-					<LevelNum value={l.lifetime} /> lifetime
-				</span>
-			) : null}
 		</>
 	);
 }
@@ -152,8 +135,9 @@ function ChipParts({
  * A player's levels as small chips: the badge, what the level is of, then
  * "Lv" and the number. Hover shows the full name (rank included).
  * Fills, not rules: `onMuted` for chips that sit on a muted panel.
- * The career and season chips open the badge window (#773) on their badges,
- * the R mark on the rebirth badges; `steamId` and `name` say whose they are.
+ * The career and season chips open the badge window (#773) on their badges;
+ * `steamId` and `name` say whose they are. After a rebirth the career chip
+ * shows the plain current level (#1916).
  * The battle pass chip opens it on its ticket (#1430).
  */
 export function PlayerLevelChips({
@@ -189,7 +173,7 @@ export function PlayerLevelChips({
 			{levels.map((l) => {
 				// One line while it fits; in a narrow box (the account menu, a
 				// hover card) the chip wraps between its parts, never inside one,
-				// so a long career row ("Mercenary III", rebirth, Lv, lifetime)
+				// so a long career row ("Mercenary III", Lv 1,234)
 				// takes a second line instead of running past the edge (#1111).
 				const chip = cn(
 					"inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl py-1 pr-2.5 pl-1.5 text-xs leading-4",
@@ -203,17 +187,7 @@ export function PlayerLevelChips({
 								request={{ ...request, family: l.kind }}
 								title={chipTitle(l)}
 							>
-								<ChipParts
-									l={l}
-									rebirthTrigger={(mark) => (
-										<BadgeTrigger
-											className="inline-flex"
-											request={{ ...request, family: "rebirth" }}
-										>
-											{mark}
-										</BadgeTrigger>
-									)}
-								/>
+								<ChipParts l={l} />
 							</BadgeTrigger>
 						</li>
 					);

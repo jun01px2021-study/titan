@@ -143,10 +143,10 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 	{
 		strcopy(favourite, sizeof(favourite), " \x07FF69B4(from their favourites ♥)");
 	}
-	// "R3 · 12 · Season Lvl 7": the R mark after a rebirth, the season level
-	// in its metal once they have season XP; the bare level without either.
+	// "12 · Season Lvl 7": the season level in its metal once they have season
+	// XP, else the bare level; after a rebirth the current one (#1916).
 	char level[TITAN_LEVEL_TEXT];
-	TitanLevel_FormatChat(g_Player[client].level, g_Player[client].rebirths, "FFFFFF", level, sizeof(level), false, g_Player[client].season);
+	TitanLevel_FormatChat(g_Player[client].level, "FFFFFF", level, sizeof(level), false, g_Player[client].season);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
 	for (int i = 1; i <= MaxClients; i++)

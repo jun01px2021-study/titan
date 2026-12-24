@@ -90,9 +90,9 @@ async function ownText(
 	if (!need) {
 		return { color: WHITE, text: "" };
 	}
-	const { rebirth, steamId, userId } = profile;
+	const { steamId, userId } = profile;
 	const { color, text } = (
-		await chatPrefixTexts({ rebirth, steamId, userId: userId ?? null })
+		await chatPrefixTexts({ steamId, userId: userId ?? null })
 	)[need];
 	return { color: hexOf(color) ?? WHITE, text };
 }
@@ -139,7 +139,6 @@ async function prefixOf(player: PlayerLook): Promise<Run[]> {
 		},
 		level: card.level,
 		plus,
-		rebirths: card.rebirths,
 	});
 	// The prefix colour is a Titan+ perk: a lapsed one keeps it stored.
 	const paint = isPlusActive(card.plusUntil)

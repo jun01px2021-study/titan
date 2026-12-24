@@ -40,7 +40,7 @@ export const guildViewSchema = z.discriminatedUnion("status", [
 					level: z.number().int(),
 					name: z.string(),
 					rank: z.string(),
-					/** Rebirths so far: the R mark beside the level. Absent without one. */
+					/** Rebirths so far; no name shows them (#1916). Absent without one. */
 					rebirths: z.number().optional(),
 					xp: z.number(),
 				})

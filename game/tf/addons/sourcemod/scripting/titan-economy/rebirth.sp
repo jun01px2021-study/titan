@@ -82,7 +82,7 @@ static void Rebirth_ShowInfo(int client, any data)
 {
 	int next = g_iRebirths[client] + 1;
 	char now[TITAN_LEVEL_TEXT], lifetime[16], name[TITAN_REBIRTH_NAME], needed[16], multiplier[16], line[256];
-	TitanLevel_Format(g_iLevel[client], g_iRebirths[client], now, sizeof(now));
+	TitanLevel_Format(g_iLevel[client], now, sizeof(now));
 	Titan_FormatNumber(Economy_LifetimeLevel(client), lifetime, sizeof(lifetime));
 	TitanLevel_RebirthName(next, name, sizeof(name));
 	Titan_FormatNumber(g_iRebirthNext[client], needed, sizeof(needed));

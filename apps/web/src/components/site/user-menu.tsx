@@ -37,7 +37,6 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LevelNum } from "@/components/core/num";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
@@ -190,7 +189,6 @@ export function UserMenu({
 						<MyMarks me={me} />
 					</span>
 					<span className="block truncate font-normal text-muted-foreground text-xs">
-						<RebirthMark className="mr-1" count={me.rebirths} />
 						Level <LevelNum value={me.level} />
 					</span>
 				</span>

@@ -92,8 +92,7 @@ public void OnAround(int status, JSON body, const char[] error, any userid)
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		row.GetString("steamId", steamId, sizeof(steamId));
 		Titan_FormatNumber(row.GetInt("rank"), place, sizeof(place));
-		// `rebirths` is absent for a player without one.
-		TitanLevel_Format(row.GetInt("level"), row.HasKey("rebirths") ? row.GetInt("rebirths") : 0, level, sizeof(level));
+		TitanLevel_Format(row.GetInt("level"), level, sizeof(level));
 		bool you = own[0] != '\0' && StrEqual(steamId, own);
 		Format(line, sizeof(line), "#%s %s  Lv %s%s", place, name, level, you ? "  (you)" : "");
 		panel.DrawText(line);
