@@ -23,6 +23,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-hire": "Farm market",
 	"titan-hop": "Server hop",
 	"titan-hud": "HUD",
+	"titan-hunt": "The Hunt",
 	"titan-items": "Backpack and loadout",
 	"titan-law": "LAW",
 	"titan-maps": "Maps",

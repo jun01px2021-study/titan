@@ -1376,9 +1376,9 @@ implements the UI):
 | `titan-mvm` | presentation-gamemodes | `mvm_helper.sp`, `titan/gamemode/mvm.sp`, MvM currency and runes (from `titan/event.sp`) + **new** Novus stats ingestion |
 | `titan-dodgeball` | presentation-gamemodes | `titan/gamemode/dodgeball/*` |
 | `titan-seasonal` | presentation-gamemodes | `titan/event/**`, `titan/boss/*`, `titan/misc/soldierstatue.sp` (sole owner), `titan/gamemode/{sf2,ff2,ma}.sp`, SF2 page/escape and tribute XP glue (`titan/event.sp:20,32,1129`) |
+| `titan-hunt` | presentation-gamemodes | **new**, The Hunt (#387): asks `GET /hunt` every 30 s while players are here, puts the one card that is hidden on this server at a `<titan/spots>` spot (no collision, no trigger, no hook), reports its place with `hunt.card.placed`, the player who walks into it with `hunt.card.claim`, and prints the hunt's news. No card in Mann vs. Machine (ranked runs), on servers that pay nothing or in modes with their own rules (`titan-hunt/hunt_pure.sp`): the website moves it on after five minutes. No cvars, no commands |
 
-These legacy modules are **dropped** as dead code: `titan/discord/*`, `titan/farm/*`,
-`titan/bread/*`, `titan/loadout/equip/*`, `titan/vote/function.sp`,
+These legacy modules are **dropped** as dead code: `titan/discord/*`, `titan/farm/*`, `titan/bread/*`, `titan/loadout/equip/*`, `titan/vote/function.sp`,
 `titan/item/shop/{gift,bundle}.sp`, `titan/item/market.sp`, `titan/item/type/charge.sp`,
 `consumable/{royaleemote,ice7}.sp`, `titan/plus.sp`, the `!gold`, `!pitch` and `!pyrovision`
 commands of `titan/misc/{gold,pitch,pyrovision}.sp` (their effects live on as cheat codes in

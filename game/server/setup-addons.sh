@@ -44,6 +44,18 @@ addons_hire() {
 	if [[ ${TITAN_IDLE:-0} == 1 && " $TITAN_PLUGINS " != *" titan-hire "* ]]; then TITAN_PLUGINS+=" titan-hire"; fi
 }
 
+# The Hunt goes with the item plugins (titantf/titan#387), also on a server whose settings file is older than it: the
+# nine cards are items. TITAN_HUNT=0 in that file keeps it off.
+addons_hunt() {
+	local all=" $TITAN_PLUGINS "
+	[[ ${TITAN_HUNT:-1} == [01] ]] || { say "bad TITAN_HUNT in $ENV (0 or 1)"; exit 2; }
+	if [[ ${TITAN_HUNT:-1} == 0 ]]; then
+		TITAN_PLUGINS=${all// titan-hunt / }
+	elif [[ $all != *" titan-hunt "* && $all == *" titan-economy "* ]]; then
+		TITAN_PLUGINS+=" titan-hunt"
+	fi
+}
+
 addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).
