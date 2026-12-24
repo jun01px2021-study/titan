@@ -54,7 +54,7 @@ export function SliderRow({
 	min?: number;
 	onChange: (value: number) => void;
 	step: number;
-	unit: "ms" | "s";
+	unit: "%" | "ms" | "s";
 	value: number;
 }) {
 	return (
@@ -62,7 +62,8 @@ export function SliderRow({
 			<div className="flex items-baseline justify-between gap-2 text-sm">
 				<span className="font-medium">{label}</span>
 				<span className="text-muted-foreground tabular-nums">
-					{unit === "s" ? value.toFixed(2) : formatNumber(value)} {unit}
+					{unit === "s" ? value.toFixed(2) : formatNumber(value)}
+					{unit === "%" ? unit : ` ${unit}`}
 				</span>
 			</div>
 			<Slider

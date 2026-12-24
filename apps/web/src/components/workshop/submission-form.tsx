@@ -12,6 +12,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { GemIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -21,6 +22,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { youtubeIdOfLink } from "@/lib/video-embeds";
 import { errorMessage, TagsInput } from "./client";
 import {
 	DEFAULT_PLACEMENT_DRAFT,
@@ -33,6 +35,7 @@ import {
 	itemTypeOptions,
 } from "./item-type-help";
 import { FormSection } from "./shared";
+import { StudioButton } from "./studio/studio-button";
 import {
 	Field,
 	MultiCheck,
@@ -47,7 +50,14 @@ import { PlacementSection, placementBody } from "./submission-placement";
 import { WeaponSections } from "./submission-weapon";
 import type { WorkshopDetail, WorkshopFilters } from "./types";
 
+/* Only a YouTube link loads the player's box. */
+const SourceVideo = dynamic(() =>
+	import("./studio/source-video").then((m) => m.SourceVideo)
+);
+
 const GEMS_REQUIRED = 10;
+/** The API takes this many screenshots. */
+const MAX_SCREENSHOTS = 20;
 
 /* -------------------------------- sections -------------------------------- */
 
@@ -57,6 +67,10 @@ function DetailsSections({
 	edited,
 	designed,
 }: SectionProps & { designed: boolean; edited: boolean }) {
+	// A row nobody filled in makes way for a clip.
+	const shots = form.screenshots.filter((row) =>
+		Object.values(row).some((value) => value.trim())
+	);
 	return (
 		<>
 			<FormSection step={1} title="Workshop Details">
@@ -118,6 +132,19 @@ function DetailsSections({
 					onChange={(v) => set("screenshots", v)}
 					rows={form.screenshots}
 				/>
+				{shots.length < MAX_SCREENSHOTS ? (
+					<StudioButton
+						hint="Have a video of it? Cut the best seconds into a small moving picture. It has no sound."
+						label="Cut a clip"
+						onDone={({ image }) =>
+							set("screenshots", [
+								...shots,
+								{ description: "", title: "", url: image },
+							])
+						}
+						tool="clip"
+					/>
+				) : null}
 			</FormSection>
 		</>
 	);
@@ -184,7 +211,11 @@ function FilesSection({
 	const required = placed && needs?.file?.required === true;
 	return (
 		<FormSection title="Files">
-			<Field htmlFor="ws-source" label="Source (original URL)">
+			<Field
+				hint="Where it comes from. A YouTube link also plays on the submission page."
+				htmlFor="ws-source"
+				label="Source (original URL)"
+			>
 				<TextField
 					id="ws-source"
 					onChange={(v) => set("source", v)}
@@ -192,6 +223,16 @@ function FilesSection({
 					value={form.source}
 				/>
 			</Field>
+			{youtubeIdOfLink(form.source) ? (
+				<div className="grid max-w-md gap-2">
+					<SourceVideo link={form.source} />
+					<p className="text-muted-foreground text-xs">
+						This video shows on the submission page, as a preview and as credit.
+						It is not downloaded: YouTube does not allow that. To cut a clip,
+						choose your own file.
+					</p>
+				</div>
+			) : null}
 			{form.type === "Map" ? null : (
 				<Field
 					hint={needs?.file?.help ?? "e.g. an .mp3 or .vpk"}

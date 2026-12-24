@@ -23,7 +23,7 @@ export type MercStatus = "flat" | "live" | "loading" | "waiting";
  * low performance mode. */
 const SMALL_MEMORY = 4;
 
-function canRun3d(): boolean {
+export function canRun3d(): boolean {
 	const memory = (navigator as Navigator & { deviceMemory?: number })
 		.deviceMemory;
 	return (
@@ -40,7 +40,7 @@ function useReducedMotion(): boolean {
 }
 
 /** Whether the element is on screen and the tab is showing. */
-function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
+export function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
 	const [inView, setInView] = useState(false);
 	const [shown, setShown] = useState(true);
 	useEffect(() => {

@@ -28,8 +28,9 @@ export default async function ItemDesignerPage({
 			/>
 			<ItemDesigner initialKind={isDesignerKindId(kind) ? kind : undefined} />
 			<p className="pt-6 text-muted-foreground text-sm">
-				Sprays, trails and weapons need files made with Valve's tools. Submit
-				those with the{" "}
+				Sprays, sprites and trails are made in the studio of the submission
+				form, and weapons need files made with Valve's tools. Submit those with
+				the{" "}
 				<Link
 					className="font-medium text-foreground underline underline-offset-4"
 					href="/workshop/new#submit-form"

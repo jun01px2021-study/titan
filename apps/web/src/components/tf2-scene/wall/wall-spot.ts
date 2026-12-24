@@ -1,0 +1,63 @@
+// Which wall of a map a spray goes on: the pick among the walls that rays
+// from one spot reach. Pure, so it needs no three.js; wall-world.ts casts the
+// rays. Metres, y up.
+
+export type Vec = readonly [x: number, y: number, z: number];
+
+export interface WallHit {
+	/** How far the wall is from where the ray started. */
+	distance: number;
+	/** The way the wall faces, one long. */
+	normal: Vec;
+	point: Vec;
+}
+
+/** Rays cast round the spot. */
+export const WALL_RAYS = 48;
+/** The camera stands this far from the wall. */
+export const VIEW_DISTANCE = 2.6;
+/** A wall leans less than this (its normal's y). */
+const UPRIGHT = 0.08;
+/** The distance that shows the most ground and is still close. */
+const LIKED_DISTANCE = 6;
+/** Nearer than this the camera would stand behind the spot. */
+const NEAREST = VIEW_DISTANCE + 0.5;
+
+/** The directions to look in, level, all round. */
+export const wallDirections = (count = WALL_RAYS): Vec[] =>
+	Array.from({ length: count }, (_, i) => {
+		const angle = (i / count) * Math.PI * 2;
+		return [Math.cos(angle), 0, Math.sin(angle)];
+	});
+
+/** The upright walls, the ones to try first at the front. */
+export const wallsToTry = (hits: readonly WallHit[]): WallHit[] =>
+	hits
+		.filter(
+			({ distance, normal }) =>
+				Math.abs(normal[1]) <= UPRIGHT && distance >= NEAREST
+		)
+		.sort(
+			(a, b) =>
+				Math.abs(a.distance - LIKED_DISTANCE) -
+				Math.abs(b.distance - LIKED_DISTANCE)
+		);
+
+/** The level direction along a wall, to the right as you look at it. */
+export function alongWall([x, , z]: Vec): Vec {
+	const length = Math.hypot(x, z) || 1;
+	return [z / length, 0, -x / length];
+}
+
+/** The four corners of a square on the wall, for checking it is flat there. */
+export function squareOn(hit: WallHit, side: number): Vec[] {
+	const [rx, , rz] = alongWall(hit.normal);
+	const half = side / 2;
+	const [x, y, z] = hit.point;
+	return [
+		[-half, -half],
+		[half, -half],
+		[-half, half],
+		[half, half],
+	].map(([across = 0, up = 0]) => [x + rx * across, y + up, z + rz * across]);
+}

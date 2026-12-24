@@ -136,7 +136,7 @@ export function useAudioSource() {
 			setState({
 				message: noWebAudio
 					? "This browser cannot cut sounds. Try a current Chrome, Firefox, Edge or Safari."
-					: "Your browser could not read that file as sound. Try an MP3, WAV, OGG or M4A file.",
+					: "Your browser could not read the sound in that file. Try an MP3, WAV, OGG or M4A file.",
 				status: "error",
 			});
 		}

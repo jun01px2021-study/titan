@@ -55,6 +55,9 @@ const DECIDED_IN: Record<string, string> = {
 		"apps/web/src/components/tf2/loadouts/loadout-face.tsx",
 	"apps/web/src/components/tf2-scene/merc/merc-world.ts":
 		"apps/web/src/components/tf2-scene/merc/use-merc-world.ts",
+	// wall-scene.tsx asks canRun3d there.
+	"apps/web/src/components/tf2-scene/wall/wall-world.ts":
+		"apps/web/src/components/tf2-scene/merc/use-merc-world.ts",
 	"apps/web/src/components/worn-look/engine-shared.ts":
 		"apps/web/src/components/worn-look/worn-look-3d.tsx",
 	"apps/web/src/components/xmas/gift-3d/gift-scene.ts":

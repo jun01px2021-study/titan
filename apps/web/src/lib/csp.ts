@@ -62,7 +62,9 @@ export function buildCsp(
 		"frame-ancestors": ["'none'"],
 		"frame-src": EMBED_FRAME_HOSTS,
 		"img-src": ["'self'", "data:", "blob:", "https:"],
-		"media-src": ["'self'", "https:"],
+		// blob: plays a video the player picked, before anything is uploaded
+		// (the Workshop studio, #468). It is media only, never a script.
+		"media-src": ["'self'", "https:", "blob:"],
 		"object-src": ["'none'"],
 		"script-src": ownScripts
 			? [

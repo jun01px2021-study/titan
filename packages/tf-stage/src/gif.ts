@@ -9,6 +9,11 @@ const BLUES = 6;
 /** 4x4 Bayer thresholds, 0 to 15. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
+/** The first palette entry no colour uses: see-through pixels. */
+export const SEE_THROUGH = REDS * GREENS * BLUES;
+/** Alpha under this is see-through: a GIF pixel is there or it is not. */
+const SOLID = 128;
+
 const MIN_CODE_SIZE = 8;
 const CLEAR = 256;
 const END = 257;
@@ -135,15 +140,28 @@ function subBlocks(data: readonly number[]): number[] {
 export interface GifWriter {
 	/** One frame of RGBA pixels, the writer's size. */
 	add: (rgba: Uint8ClampedArray) => void;
+	/** The size of the file so far. */
+	bytes: () => number;
 	finish: () => Blob;
 }
 
+/** Marks the see-through pixels of a frame in its indices. */
+function clearPixels(indices: Uint8Array, rgba: Uint8ClampedArray): void {
+	for (let i = 0; i < indices.length; i += 1) {
+		if ((rgba[i * 4 + 3] ?? 0) < SOLID) {
+			indices[i] = SEE_THROUGH;
+		}
+	}
+}
+
 /** A looping GIF of this size; each frame shows for `delay` seconds (GIF
- * counts in hundredths). */
+ * counts in hundredths). `seeThrough` keeps the see-through pixels; without
+ * it every pixel is solid. */
 export function createGifWriter(
 	width: number,
 	height: number,
-	delay: number
+	delay: number,
+	{ seeThrough = false }: { seeThrough?: boolean } = {}
 ): GifWriter {
 	const hundredths = Math.max(2, Math.round(delay * 100));
 	const parts: Uint8Array<ArrayBuffer>[] = [
@@ -171,15 +189,19 @@ export function createGifWriter(
 	return {
 		add(rgba) {
 			const indices = quantize(rgba, width, height);
+			if (seeThrough) {
+				clearPixels(indices, rgba);
+			}
 			parts.push(
 				Uint8Array.from([
-					// Graphic control: each frame replaces the last.
+					// Graphic control: each frame replaces the last. One with
+					// see-through pixels is wiped first, or the last would show.
 					0x21,
 					0xf9,
 					4,
-					0x04,
+					seeThrough ? 0x09 : 0x04,
 					...le16(hundredths),
-					0,
+					seeThrough ? SEE_THROUGH : 0,
 					0,
 					// Image descriptor: the whole screen, no local table.
 					0x2c,
@@ -193,6 +215,7 @@ export function createGifWriter(
 				Uint8Array.from(subBlocks(lzw(indices)))
 			);
 		},
+		bytes: () => parts.reduce((sum, part) => sum + part.length, 1),
 		finish() {
 			return new Blob([...parts, Uint8Array.of(0x3b)], { type: "image/gif" });
 		},

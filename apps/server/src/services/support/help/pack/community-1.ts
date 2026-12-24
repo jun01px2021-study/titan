@@ -300,7 +300,7 @@ Words that make a line look like staff, the server or an advert are refused.
 
 ## Sound items
 
-Pick a song file (MP3, WAV, OGG or M4A, up to 30 MB). Nothing is uploaded until you submit. The designer cuts the loudest part, and you can adjust it.
+Pick a song file (MP3, WAV, OGG or M4A) or a video (MP4, WebM or MOV) to use its sound, up to 30 MB. Nothing is uploaded until you submit. The designer cuts the loudest part, and you can adjust it.
 
 | Kind | Longest |
 |---|---|
@@ -317,14 +317,14 @@ Pick a song file (MP3, WAV, OGG or M4A, up to 30 MB). Nothing is uploaded until 
 
 **Download WAV** saves a file the game can play. You can upload 10 sounds an hour, and an uploaded sound you do not submit is deleted after 24 hours.
 
-Your submitted item becomes a normal Workshop submission. Sprays, trails and weapons go through [New submission](/workshop/new) instead.
+Your submitted item becomes a normal Workshop submission. Sprays, sprites, trails and weapons go through [New submission](/workshop/new) instead. Its studio makes sprays, sprites and trails from your own picture, GIF or video, and cuts clips for the screenshots. It does not download from YouTube.
 
 Related: [Item Designer docs](https://titan.tf/docs/community/item-designer)
 `,
 		featured: false,
 		legacy: false,
 		number: 189,
-		revised: "2026-12-23T14:00:00.000Z",
+		revised: "2026-12-24T08:30:00.000Z",
 		slug: "community-item-designer",
 		title: "What is the Item Designer?",
 	},

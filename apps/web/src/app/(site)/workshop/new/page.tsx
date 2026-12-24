@@ -76,8 +76,9 @@ export default async function NewSubmissionPage() {
 					/>
 					<h2 className={HEADING}>Submit something made elsewhere</h2>
 					<p className="text-sm">
-						Weapons, maps, sprays, trails and anything else that needs Valve's
-						tools or your own files. You describe it and link to the files.
+						Weapons, maps, sprays, trails and the rest. You describe it and link
+						to the files. For a spray, a sprite, a trail or a clip of a video,
+						the form has a studio that makes the file for you.
 					</p>
 					<a
 						className={cn(

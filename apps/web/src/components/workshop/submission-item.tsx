@@ -13,6 +13,8 @@ import { PictureField } from "@/components/core/picture-field";
 import { SubmittedItemCard } from "./item-preview";
 import { formDecisionOf } from "./item-type-help";
 import { FormSection } from "./shared";
+import { StudioButton } from "./studio/studio-button";
+import type { StudioTool } from "./studio/studio-types";
 import {
 	Choice,
 	Field,
@@ -66,6 +68,27 @@ function DesignerSection({
 	);
 }
 
+/** Item types whose picture and file the Workshop studio can make (#468). */
+const STUDIO: Readonly<
+	Record<string, { hint: string; label: string; tool: StudioTool }>
+> = {
+	"AFK Sprite": {
+		hint: "Make it here from a picture, a GIF or a short video. This fills in the image and the file.",
+		label: "Make the sprite",
+		tool: "sprite",
+	},
+	Emote: {
+		hint: "Make it here from a picture, a GIF or a short video, and see it on a wall. This fills in the image and the file.",
+		label: "Make the emote",
+		tool: "sprite",
+	},
+	Trail: {
+		hint: "Make it here from a picture: set its colour and pattern, and see it move. This fills in the image and the file.",
+		label: "Make the trail",
+		tool: "trail",
+	},
+};
+
 /** The item's own fields, and the way to the Item Designer (#1344). */
 export function ItemSections({
 	form,
@@ -80,6 +103,7 @@ export function ItemSections({
 	placed: boolean;
 }) {
 	const needs = designed ? null : formDecisionOf(form.itemType);
+	const studio = needs ? STUDIO[form.itemType] : undefined;
 	return (
 		<>
 			<FormSection step={4} title="Item Details">
@@ -143,6 +167,20 @@ export function ItemSections({
 								value={form.itemImage}
 							/>
 						</Field>
+						{studio ? (
+							<StudioButton
+								hint={studio.hint}
+								itemType={form.itemType}
+								// Another type starts over, with its own tool and preview.
+								key={form.itemType}
+								label={studio.label}
+								onDone={({ file, image }) => {
+									set("itemImage", image);
+									set("file", file);
+								}}
+								tool={studio.tool}
+							/>
+						) : null}
 						<Field htmlFor="ws-idesc" label="Description">
 							<TextField
 								id="ws-idesc"

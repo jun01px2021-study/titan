@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createGifWriter, lzw, quantize } from "../src/gif";
+import { createGifWriter, lzw, quantize, SEE_THROUGH } from "../src/gif";
 
 /** A GIF LZW decoder, here only to read back what the writer wrote. */
 function unlzw(bytes: readonly number[], minCodeSize: number): number[] {
@@ -94,4 +94,29 @@ test("writes a looping GIF89a with a frame per add", async () => {
 	const text = new TextDecoder("latin1").decode(bytes);
 	expect(text).toContain("NETSCAPE2.0");
 	expect(text.split("!ù").length - 1).toBe(2);
+	expect(writer.bytes()).toBe(bytes.length);
+});
+
+test("keeps see-through pixels when asked to", async () => {
+	const frame = new Uint8ClampedArray([
+		255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 255, 0, 0, 0, 40,
+	]);
+	const frameOf = async (seeThrough: boolean) => {
+		const writer = createGifWriter(2, 2, 0.1, { seeThrough });
+		writer.add(frame);
+		const bytes = [...new Uint8Array(await writer.finish().arrayBuffer())];
+		// Header, palette and loop block, then control and image descriptor.
+		const at = 13 + 768 + 19;
+		const length = bytes[at + 19] ?? 0;
+		return {
+			control: bytes.slice(at, at + 8),
+			indices: unlzw(bytes.slice(at + 20, at + 20 + length), 8),
+		};
+	};
+	const clear = await frameOf(true);
+	expect(clear.control).toEqual([0x21, 0xf9, 4, 0x09, 10, 0, SEE_THROUGH, 0]);
+	expect(clear.indices).toEqual([251, SEE_THROUGH, 0, SEE_THROUGH]);
+	const solid = await frameOf(false);
+	expect(solid.control).toEqual([0x21, 0xf9, 4, 0x04, 10, 0, 0, 0]);
+	expect(solid.indices).toEqual([251, 251, 0, 0]);
 });

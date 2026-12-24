@@ -53,6 +53,14 @@ describe("the page policy", () => {
 		).toBeUndefined();
 	});
 
+	test("plays a video the player picked, from the tab's own memory", () => {
+		expect(sources(buildCsp("nonce"), "media-src")).toEqual([
+			"'self'",
+			"https:",
+			"blob:",
+		]);
+	});
+
 	test("keeps blob: out of scripts and frames", () => {
 		const policy = buildCsp("nonce");
 		expect(sources(policy, "script-src")).not.toContain("blob:");

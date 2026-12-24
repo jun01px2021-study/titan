@@ -46,7 +46,7 @@ const closed = (reason: string): ClosedDecision => ({ how: "closed", reason });
 
 /** Art that TF2 loads as a material. */
 const MATERIAL_FILES =
-	"A link to a .zip with the .vtf and .vmt, or with the picture as a transparent PNG.";
+	"The file the studio makes for you, or a link to a .zip with the .vtf and .vmt or a transparent PNG.";
 
 const WEAPON: FormDecision = {
 	file: {

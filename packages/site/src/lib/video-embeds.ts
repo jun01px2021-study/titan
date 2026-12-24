@@ -37,6 +37,38 @@ export const youtubeWatchUrl = (id: string) =>
 export const youtubeThumbUrl = (id: string) =>
 	`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
+/** A YouTube player's address, on the host that sets no cookies first. */
+export const youtubeEmbedUrl = (id: string) =>
+	`https://www.youtube-nocookie.com/embed/${id}`;
+
+const YOUTUBE_HOST_RE = /^(?:www\.|m\.|music\.)?youtube(?:-nocookie)?\.com$/;
+const YOUTUBE_PATH_RE = /^\/(?:embed|live|shorts|v)\/([^/]+)/;
+
+/** The id in a link a player typed (watch page, youtu.be, a short, a live
+ * stream), or null when it is not a YouTube video. */
+export function youtubeIdOfLink(link: string): string | null {
+	let url: URL;
+	try {
+		url = new URL(link.trim());
+	} catch {
+		return null;
+	}
+	if (url.protocol !== "https:" && url.protocol !== "http:") {
+		return null;
+	}
+	const host = url.hostname.toLowerCase();
+	let id: string | null | undefined = null;
+	if (host === "youtu.be" || host === "www.youtu.be") {
+		[, id] = url.pathname.split("/");
+	} else if (YOUTUBE_HOST_RE.test(host)) {
+		id =
+			url.pathname === "/watch"
+				? url.searchParams.get("v")
+				: url.pathname.match(YOUTUBE_PATH_RE)?.[1];
+	}
+	return id && YOUTUBE_ID_RE.test(id) ? id : null;
+}
+
 const CLIP_OR_VIDEO_RE = /^[\w-]{1,120}$/;
 const TWITCH_VIDEO_PREFIX_RE = /^v/;
 

@@ -5,7 +5,9 @@ import {
 	cleanTitle,
 	stateOfStatus,
 	titleFromWatchPage,
+	youtubeEmbedUrl,
 	youtubeIdOf,
+	youtubeIdOfLink,
 	youtubeOembedUrl,
 } from "@/lib/video-embeds";
 
@@ -26,6 +28,42 @@ describe("youtubeIdOf", () => {
 		expect(
 			youtubeIdOf("https://evil.example/www.youtube.com/embed/ZqxfpIGnOIw")
 		).toBeNull();
+	});
+});
+
+describe("youtubeIdOfLink", () => {
+	test("reads the links people share", () => {
+		for (const link of [
+			"https://www.youtube.com/watch?v=ZqxfpIGnOIw&t=12s",
+			"https://youtube.com/watch?list=x&v=ZqxfpIGnOIw",
+			"https://m.youtube.com/watch?v=ZqxfpIGnOIw",
+			"https://music.youtube.com/watch?v=ZqxfpIGnOIw",
+			" https://youtu.be/ZqxfpIGnOIw?si=abc ",
+			"https://www.youtube.com/shorts/ZqxfpIGnOIw",
+			"https://www.youtube.com/live/ZqxfpIGnOIw?feature=share",
+			youtubeEmbedUrl("ZqxfpIGnOIw"),
+		]) {
+			expect(youtubeIdOfLink(link)).toBe("ZqxfpIGnOIw");
+		}
+	});
+
+	test("refuses other sites, other pages and malformed ids", () => {
+		for (const link of [
+			"",
+			"ZqxfpIGnOIw",
+			"https://www.youtube.com/@titan",
+			"https://www.youtube.com/watch?v=short",
+			"https://youtube.com.evil.example/watch?v=ZqxfpIGnOIw",
+			"https://evil.example/watch?v=ZqxfpIGnOIw",
+			"https://youtu.be/ZqxfpIGnOIw%22%3E",
+			"javascript://youtube.com/watch?v=ZqxfpIGnOIw",
+		]) {
+			expect(youtubeIdOfLink(link)).toBeNull();
+		}
+	});
+
+	test("the player's address reads back as the same id", () => {
+		expect(youtubeIdOf(youtubeEmbedUrl("ZqxfpIGnOIw"))).toBe("ZqxfpIGnOIw");
 	});
 });
 

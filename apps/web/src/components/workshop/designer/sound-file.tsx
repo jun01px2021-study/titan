@@ -10,7 +10,9 @@ import { useFileDrop } from "@/lib/use-file-drop";
 
 import type { SourceState } from "./use-audio";
 
-const ACCEPT = "audio/*,.mp3,.wav,.ogg,.m4a";
+/** A video works too: only its sound is read (#468). */
+const ACCEPT =
+	"audio/*,video/mp4,video/webm,video/quicktime,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov";
 
 /**
  * Choose or drop the song to cut from. The file is read in the browser;
@@ -60,11 +62,12 @@ export function SoundFilePicker({
 					<AudioLinesIcon aria-hidden className="size-8 text-brand-text" />
 					<div className="space-y-1">
 						<p className="font-display font-extrabold text-lg uppercase">
-							Drop a song here
+							Drop a song or video here
 						</p>
 						<p className="max-w-sm text-muted-foreground text-sm" id={hintId}>
-							MP3, WAV, OGG or M4A, up to 30 MB. The best {maxSeconds} seconds
-							are picked for you. Nothing is uploaded until you submit.
+							MP3, WAV, OGG or M4A, or the sound of an MP4, WebM or MOV video,
+							up to 30 MB. The best {maxSeconds} seconds are picked for you.
+							Nothing is uploaded until you submit.
 						</p>
 					</div>
 					<Button
@@ -72,7 +75,7 @@ export function SoundFilePicker({
 						onClick={() => input.current?.click()}
 						type="button"
 					>
-						Choose a sound file
+						Choose a file
 					</Button>
 				</>
 			)}
@@ -87,7 +90,7 @@ export function SoundFilePicker({
 			) : null}
 			<input
 				accept={ACCEPT}
-				aria-label="Sound file"
+				aria-label="Sound or video file"
 				className="sr-only"
 				disabled={reading}
 				onChange={(event) => {

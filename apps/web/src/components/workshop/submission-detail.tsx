@@ -28,6 +28,7 @@ import { api } from "@/lib/api-client";
 import { linkKind } from "@/lib/file-progress";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
+import { youtubeIdOfLink } from "@/lib/video-embeds";
 import { errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmittedItemCard } from "./item-preview";
@@ -55,6 +56,11 @@ const PublishPanel = dynamic(() =>
 );
 const StaffStepNote = dynamic(() =>
 	import("./staff-step-note").then((m) => m.StaffStepNote)
+);
+
+/* The YouTube video a submission credits as its source (#468). */
+const SourceVideo = dynamic(() =>
+	import("./studio/source-video").then((m) => m.SourceVideo)
 );
 
 /* Only a mission page loads what it says about waves and servers (#1531). */
@@ -271,6 +277,12 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							</p>
 						)}
 					</section>
+					{youtubeIdOfLink(s.source) ? (
+						<section className="max-w-xl space-y-2">
+							<h2 className={SIDE_TITLE}>Video</h2>
+							<SourceVideo link={s.source} />
+						</section>
+					) : null}
 					{detail.mission ? <MissionSections mission={detail.mission} /> : null}
 					{/* The designed item: chat preview or the sound's player (Item Designer). */}
 					{detail.design ? (
