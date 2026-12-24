@@ -11,6 +11,7 @@ import {
 } from "../services/events/seasonal-seed";
 import { raidMatches } from "../services/game/economy/boosts";
 import { liveRows } from "../services/servers/live-state/read";
+import { familyPhotoJob } from "./family-photo";
 import { huntJob } from "./hunt";
 import { adventJobs } from "./pkg-advent";
 import { secretSantaJobs } from "./secret-santa";
@@ -127,6 +128,7 @@ export const eventsJobs: Job[] = [
 	eventReportFiveMinutes,
 	seedSeasonalEvents,
 	christmasEvent,
+	familyPhotoJob,
 	stormsJob,
 	huntJob,
 	tugOfWarJob,

@@ -458,3 +458,15 @@ void JoinHelp_Message(JoinDrop why, const char[] map, char[] buffer, int maxlen)
 		}
 	}
 }
+
+/** Is an event's door (door.sp) on: only signed-up players can join. */
+bool Door_IsOn(int now, int from, int until)
+{
+	return from > 0 && now >= from && now < until;
+}
+
+/** Whole minutes from `now` to `until`, rounded up; 0 when it has passed. */
+int Door_MinutesLeft(int now, int until)
+{
+	return until > now ? (until - now + 59) / 60 : 0;
+}

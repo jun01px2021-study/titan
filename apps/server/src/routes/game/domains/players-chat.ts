@@ -18,6 +18,7 @@
 //   GET /players/:id/launcher        ?map: has a live Titan launcher sign-in (#45), and the names of
 //                                    their outdated content packs that map uses (#1442; private read)
 //   GET /events/upcoming
+//   GET /events/door[/:id]           who can join an event early (#385, ./event-door.ts)
 //   GET /votes/open                  open community votes, featured first (#401)
 //   GET /chat/throwback              one random old line of the global chat for `!throwback` (#124)
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
@@ -109,6 +110,7 @@ import {
 	requireCapability,
 } from "../auth";
 import { assertPrivateRead } from "../private-reads";
+import { eventDoorGameRoutes } from "./event-door";
 import { giftsGameRoutes } from "./gifts";
 import { guildInvitesGameRoutes } from "./guild-invites";
 import { inboxGameRoutes } from "./inbox";
@@ -407,5 +409,6 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 	)
 	.route("/", giftsGameRoutes)
 	.route("/", guildInvitesGameRoutes)
+	.route("/", eventDoorGameRoutes)
 	.route("/", inboxGameRoutes)
 	.route("/", privateMessagesGameRoutes);

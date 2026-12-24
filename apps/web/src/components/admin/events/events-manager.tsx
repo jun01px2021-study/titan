@@ -47,6 +47,7 @@ import { useSearchText } from "../news/use-search";
 import { EVENTS_KEY } from "./event-actions";
 import { EventFeeForm } from "./event-fee-form";
 import { EventRow } from "./event-row";
+import { FamilyPhotoPanel } from "./family-photo-panel";
 
 const LIMIT = 25;
 
@@ -313,7 +314,12 @@ export function EventsManager() {
 				/>
 			</FilterBar>
 			{body}
-			{admin ? <EventFeeForm /> : null}
+			{admin ? (
+				<>
+					<EventFeeForm />
+					<FamilyPhotoPanel />
+				</>
+			) : null}
 		</StaffPage>
 	);
 }

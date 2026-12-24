@@ -34,6 +34,7 @@
 //   /applications/*                       mod     staff applications (#1363), see ./admin/applications.ts
 //   /staff-profile/:userId/*              mod     a staff member's Staff profile view (#1333), see ./admin/staff-profile.ts
 //   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
+//   /family-photo/*                       admin   the yearly family photo weekend (#385), see ./admin/family-photo.ts
 //   /seasonal-events/*                    admin   the big events of the year on /events/seasonal (#144), see ./admin/seasonal-events.ts
 //   /hunts/*                              admin   The Hunt (#387), see ./admin/hunts.ts
 //   /storms/*                             admin   the network Overcharge Storms (#1973), see ./admin/storms.ts
@@ -83,6 +84,7 @@ import { dailyQuotesAdminRoutes } from "./admin/daily-quotes";
 import { economyAdminRoutes } from "./admin/economy";
 import { emailRoutes } from "./admin/email";
 import { eventDatesAdminRoutes } from "./admin/event-dates";
+import { familyPhotoAdminRoutes } from "./admin/family-photo";
 import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
 import { helperAdminRoutes } from "./admin/helpers";
@@ -153,6 +155,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", contentRoutes)
 	.route("/", flagsAdminRoutes)
 	.route("/", eventDatesAdminRoutes)
+	.route("/", familyPhotoAdminRoutes)
 	.route("/", seasonalEventsAdminRoutes)
 	.route("/", stormsAdminRoutes)
 	.route("/", huntsAdminRoutes)

@@ -28,6 +28,7 @@
 // idle-name.sp gives one of them the name of the titan Steam bot while that is idle (#1332). dropwatch.sp
 // logs the moment a player's game goes silent before a "timed out" (#1453).
 // reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
+// door.sp lets only signed-up players in for the first minutes of an event (#385).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
 // challenge.sp changes an empty server to the map and mission of a Challenge now request (#1894).
 // voicechat.sp switches voice chat between players (#1919).
@@ -121,6 +122,7 @@
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
 #include "titan-server/reserved.sp"
+#include "titan-server/door.sp"
 #include "titan-server/netlimits.sp"
 #include "titan-server/challenge.sp"
 #include "titan-server/voicechat.sp"
@@ -184,6 +186,7 @@ public void OnPluginStart()
 	AfkVotes_Init();
 	Staged_Init();
 	Reserved_Init();
+	Door_Init();
 	NetLimits_Init();
 	Challenge_Init();
 	VoiceChat_Init();
@@ -246,6 +249,7 @@ public void OnMapStart()
 	TeamGuard_OnMapStart();
 	DropWatch_OnMapStart();
 	Reserved_OnMapStart();
+	Door_OnMapStart();
 	Challenge_OnMapStart();
 }
 
@@ -316,6 +320,7 @@ public void OnClientPostAdminCheck(int client)
 {
 	if (!IsFakeClient(client) && !FarmTarget_Is(client) && Reserved_OnClientJoined(client))
 	{
+		Door_OnClientJoined(client);
 		Sponsor_OnClientJoined(client);
 		Status_OnClientJoined(client);
 	}

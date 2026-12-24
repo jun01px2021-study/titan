@@ -262,6 +262,9 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	"site settings and jobs": [
 		"* /api/content/packs",
 		"* /api/content/packs/*",
+		// Puts six events on the calendar, or takes them off (#385).
+		"* /api/admin/family-photo",
+		"* /api/admin/family-photo/*",
 		// Every server at once gives more XP (#1973).
 		"* /api/admin/storms/*",
 		// Takes back a flag or an address ban, which ask too.

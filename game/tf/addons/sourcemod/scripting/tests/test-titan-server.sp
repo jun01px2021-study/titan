@@ -49,6 +49,8 @@ public void OnPluginStart()
 	Tests_Run("JoinHelp_Why each kind of drop", Test_JoinHelpWhy);
 	Tests_Run("JoinHelp_FailsAgain only when a plain retry fails", Test_JoinHelpFailsAgain);
 	Tests_Run("JoinHelp_Message fits the engine's text", Test_JoinHelpMessage);
+	Tests_Run("Door_IsOn from the start to the end", Test_DoorIsOn);
+	Tests_Run("Door_MinutesLeft rounds up", Test_DoorMinutesLeft);
 	Tests_Run("Content_IsVoiceLine only the vo folder", Test_VoiceLine);
 	Tests_Run("Broadcast_HexDigits only whole colour tags", Test_HexDigits);
 	Tests_Run("IdleName_CanJoin one named bot, 8 bots at most", Test_IdleNameCanJoin);
@@ -425,4 +427,21 @@ void Test_NamesTags()
 	AssertStrEq("sandbox tag on a sandbox map", tags, "titan,SandBox_Addons,fast");
 	Names_CleanTags("breakfast,titan", false, tags, sizeof(tags));
 	AssertStrEq("unknown tags stay whole", tags, "breakfast,titan");
+}
+
+void Test_DoorIsOn()
+{
+	AssertFalse("no event", Door_IsOn(1000, 0, 0));
+	AssertFalse("before the start", Door_IsOn(999, 1000, 1600));
+	AssertTrue("at the start", Door_IsOn(1000, 1000, 1600));
+	AssertTrue("last second", Door_IsOn(1599, 1000, 1600));
+	AssertFalse("at the end", Door_IsOn(1600, 1000, 1600));
+}
+
+void Test_DoorMinutesLeft()
+{
+	AssertTrue("whole minutes", Door_MinutesLeft(1000, 1600) == 10);
+	AssertTrue("a started minute counts", Door_MinutesLeft(1001, 1600) == 10);
+	AssertTrue("last second", Door_MinutesLeft(1599, 1600) == 1);
+	AssertTrue("over", Door_MinutesLeft(1600, 1600) == 0 && Door_MinutesLeft(2000, 1600) == 0);
 }

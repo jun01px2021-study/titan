@@ -64,6 +64,8 @@ export * from "./event-fee";
 export * from "./event-feedback";
 export * from "./events";
 export * from "./factions";
+// The yearly Titan Family Photo weekend (#385).
+export * from "./family-photo";
 export * from "./farm";
 export * from "./farm-defence";
 export * from "./flair";
