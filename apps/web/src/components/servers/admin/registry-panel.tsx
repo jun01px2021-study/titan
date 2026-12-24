@@ -237,7 +237,7 @@ export function RegistryPanel({ role }: { role: string }) {
 									<TableCell className="font-mono text-xs lg:pl-4">
 										{s.label}
 									</TableCell>
-									<TableCell className="max-w-72 text-sm max-lg:min-w-0 max-lg:flex-1">
+									<TableCell className="max-w-72 text-sm max-lg:min-w-0 max-lg:flex-1 max-sm:basis-2/3">
 										<Link
 											className="block rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 											href={serverHref(s.id)}
