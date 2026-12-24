@@ -155,6 +155,14 @@ function NoteBar({
 }
 
 /**
+ * The preview card is taller in a theme than without one. The window keeps the
+ * taller height, so its tiles and buttons stay under the pointer while themes
+ * are tried on. The phone drawer has one height already.
+ */
+const THEME_PLACE =
+	"max-md:contents md:grid md:min-h-[285px] md:content-center";
+
+/**
  * The tiles of one flair kind in the picker: the empty slot, then the items
  * the listing rule lists (listedFlairOfKind), owned first, each in catalogue
  * order. A locked tile says how to get it. `onTry` gets the id pointed at
@@ -318,7 +326,9 @@ export function LookPicker({
 		const { kind } = slot;
 		body = (
 			<>
-				<FlairPreview loadout={tryOn(equipped, trying)} self={self} />
+				<div className={kind === "theme" ? THEME_PLACE : "contents"}>
+					<FlairPreview loadout={tryOn(equipped, trying)} self={self} />
+				</div>
 				<FlairChoices
 					equipped={equipped}
 					kind={kind}
