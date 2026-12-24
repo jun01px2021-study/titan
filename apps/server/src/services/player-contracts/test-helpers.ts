@@ -76,12 +76,13 @@ export async function qualify(
 	filter: { steamId: string } | { userId: Id },
 	opts: { credits?: number; days?: number; level?: number } = {}
 ): Promise<Id> {
+	const joinedAt = new Date(Date.now() - (opts.days ?? 30) * DAY);
 	const profile = await ProfileModel.findOneAndUpdate(
 		filter,
 		{
 			$set: {
 				credits: opts.credits ?? 0,
-				joinedAt: new Date(Date.now() - (opts.days ?? 30) * DAY),
+				joinedAt,
 				score: (opts.level ?? 20) * 1000,
 			},
 		},
@@ -90,10 +91,11 @@ export async function qualify(
 	if (!profile) {
 		throw new Error("qualify: no profile");
 	}
-	// The items of a new account are on hold (#483).
+	// The items of a new account are on hold (#483), and the older of the two
+	// dates is the age of the account.
 	await UserModel.updateOne(
 		{ _id: profile.userId },
-		{ $set: { createdAt: new Date("2020-01-01") } }
+		{ $set: { createdAt: joinedAt } }
 	);
 	return profile.userId as Id;
 }
