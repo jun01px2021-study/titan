@@ -11,7 +11,7 @@ const NOTE = "12 new MvM maps";
 test("staff set the next map update and the map page counts down to it", async ({
 	browser,
 }) => {
-	test.setTimeout(180_000);
+	test.setTimeout(240_000);
 	const admin = await enter(browser, "admin");
 	const player = await enter(browser, "user2");
 	const staff = admin.page;
@@ -39,11 +39,12 @@ test("staff set the next map update and the map page counts down to it", async (
 	await open();
 	await form.getByRole("button", { name: "Remove countdown" }).click();
 	await expect(form).toHaveCount(0, SLOW);
+	// The map page may show the old answer for as long as it is cached (30 s).
 	await expect(async () => {
 		await page.goto("/maps");
 		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 		await expect(band).toHaveCount(0, { timeout: 5000 });
-	}).toPass(SLOW);
+	}).toPass({ timeout: 90_000 });
 	await admin.context.close();
 	await player.context.close();
 });
