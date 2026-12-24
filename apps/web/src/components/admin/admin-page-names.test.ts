@@ -123,7 +123,7 @@ describe("every staff page is in the menu", () => {
 	test("or is listed with the place it opens from", () => {
 		expect(addresses.length).toBeGreaterThan(60);
 		const missing = addresses.filter((address) => !inMenu.has(address));
-		expect(missing).toEqual(Object.keys(NOT_IN_MENU).sort());
+		expect(missing.sort()).toEqual(Object.keys(NOT_IN_MENU).sort());
 	});
 
 	test("the tabs of a page belong to a page in the menu", () => {

@@ -6,7 +6,6 @@
 // `counters.settled` (#1945).
 import { GameEventModel } from "@hype/db";
 import {
-	type CounterEntry,
 	countersDelta,
 	makeEventId,
 	type SnapshotResponse,
@@ -19,6 +18,11 @@ export type HeldCounters = NonNullable<SnapshotResponse["held"]>;
 /** Batches in one answer, the oldest first: they are applied first. */
 const HELD_LIMIT = 500;
 const HOUR_MS = 3_600_000;
+
+interface CounterEntry {
+	delta: number;
+	key: string;
+}
 
 interface HeldCounterRow {
 	extra?: {
