@@ -6,6 +6,7 @@
 //   /favourites/**     ./workshop/social.ts
 //   /collections/**    ./workshop/collections.ts
 //   /uploads/**        ./workshop/uploads.ts (Item Designer sounds)
+//   /designer/assist   ./workshop/assist.ts ("Write it for me", #1176)
 //   /destinations, /submissions/:id/placement   ./workshop/placements.ts
 //   /submissions/:id/publish   ./workshop/publish.ts (steps of an accepted item)
 //   GET    /filters    POST /filters    DELETE /filters/:id (mod)
@@ -30,6 +31,7 @@ import {
 	listFilters,
 	removeFilter,
 } from "../services/workshop/filters";
+import { assistRoutes } from "./workshop/assist";
 import { collectionRoutes } from "./workshop/collections";
 import { destinationRoutes, placementRoutes } from "./workshop/placements";
 import { publishRoutes } from "./workshop/publish";
@@ -49,6 +51,7 @@ export const workshopRoutes = new Hono<AppEnv>()
 	.route("/favourites", favouriteRoutes)
 	.route("/collections", collectionRoutes)
 	.route("/uploads", uploadRoutes) // Item Designer sounds
+	.route("/designer", assistRoutes)
 	.get("/filters", async (c) => {
 		cacheFor(c, 60);
 		return c.json(await listFilters());

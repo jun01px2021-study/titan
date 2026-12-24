@@ -436,6 +436,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/workshop/collections/:id",
 	"GET /api/workshop/collections/featured",
 	"GET /api/workshop/collections/mine",
+	"GET /api/workshop/designer/assist",
 	"GET /api/workshop/destinations",
 	"GET /api/workshop/favourites/collections",
 	"GET /api/workshop/favourites/submissions",

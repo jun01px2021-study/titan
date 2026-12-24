@@ -297,6 +297,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"DELETE /api/workshop/collections/:id/items/:submissionId",
 	"PUT /api/workshop/collections/:id/items/:submissionId",
 	"PUT /api/workshop/collections/:id/order",
+	"POST /api/workshop/designer/assist",
 	"POST /api/workshop/preview",
 	"POST /api/workshop/submissions/:id/close",
 	"PUT /api/workshop/submissions/:id/favourite",

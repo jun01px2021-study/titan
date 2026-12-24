@@ -51,6 +51,7 @@ import {
 import { KindPicker } from "./kind-picker";
 import type { SoundHandle } from "./sound-editor";
 import { TagEditor } from "./tag-editor";
+import { WriteForMe } from "./write-for-me";
 
 // The sound cutter (waveform, sliders, audio decoding) is only for sound
 // kinds and the submit step sits below the fold, so both load as their own
@@ -133,6 +134,7 @@ export function ItemDesigner({
 		kindId: initialKind,
 	}));
 	const [hasSound, setHasSound] = useState(false);
+	const [description, setDescription] = useState("");
 	const sound = useRef<SoundHandle | null>(null);
 	const { data: me } = useMe();
 	const update = useCallback(
@@ -204,7 +206,15 @@ export function ItemDesigner({
 					id={EDITOR_ID}
 					tabIndex={-1}
 				>
-					<h2 className={HEADING}>Make it</h2>
+					<WriteForMe
+						description={description}
+						kind={kind}
+						onDescription={setDescription}
+						state={state}
+						update={update}
+					>
+						<h2 className={HEADING}>Make it</h2>
+					</WriteForMe>
 					{namesItself(kind) ? null : (
 						<div className="grid gap-2">
 							<Label htmlFor={nameId}>Item name</Label>
@@ -289,8 +299,10 @@ export function ItemDesigner({
 					</p>
 				</div>
 				<SubmitStep
+					description={description}
 					hasSound={hasSound}
 					kind={kind}
+					onDescription={setDescription}
 					problem={problem}
 					sound={sound}
 					state={state}

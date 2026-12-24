@@ -44,15 +44,20 @@ const STAGE_LABEL: Record<Exclude<SubmitStage, "idle">, string> = {
  * a sound, the cut is uploaded as part of submitting.
  */
 export function SubmitStep({
+	description,
 	hasSound,
 	kind,
+	onDescription,
 	problem,
 	sound,
 	state,
 }: {
+	/** Kept by the page: "Write it for me" fills it too. */
+	description: string;
 	/** A sound file is loaded (sound kinds). */
 	hasSound: boolean;
 	kind: DesignerKind;
+	onDescription: (text: string) => void;
 	/** What is still missing in the design, or null. */
 	problem: string | null;
 	sound: RefObject<SoundHandle | null>;
@@ -61,7 +66,6 @@ export function SubmitStep({
 	const { data: me, isLoading } = useMe();
 	const ids = { thumb: useId(), title: useId() };
 	const [title, setTitle] = useState("");
-	const [description, setDescription] = useState("");
 	const [tags, setTags] = useState<string[]>([]);
 	const [thumbnail, setThumbnail] = useState("");
 	// Where it goes when accepted and its price there (#1352).
@@ -189,7 +193,7 @@ export function SubmitStep({
 					<span className="font-medium text-sm">Description</span>
 					<MarkdownEditor
 						aria-label="Description"
-						onChange={setDescription}
+						onChange={onDescription}
 						value={description}
 					/>
 				</div>
