@@ -34,6 +34,9 @@ const FAR_BEHIND = 2000;
 const BATCHES_PER_READ = 500;
 /** More numbers than one batch ever has. */
 const BATCH_SPAN = 500;
+/** An answer is looked for in this many batches, none older than this. */
+const PRINTED_BATCHES = 50;
+const PRINTED_MS = 60_000;
 /** How long a number without its lines yet may hold back the ones after it. */
 const HOLE_WAIT_MS = 3000;
 const HISTORY_BATCHES = 100;
@@ -173,6 +176,37 @@ export async function addConsoleLines(
 }
 
 /* ---------------------------------- read ---------------------------------- */
+
+/**
+ * Whether the server printed all these lines itself in the last minute, in
+ * this order. Lines that staff or this module added do not count.
+ */
+export async function wasJustPrinted(
+	serverId: Id,
+	raw: readonly string[],
+	now = new Date()
+): Promise<boolean> {
+	const wanted = raw
+		.map((line) => cleanConsoleLine(line).trim())
+		.filter((line) => line);
+	const batches = await ServerConsoleBatchModel.find({ serverId })
+		.sort({ last: -1 })
+		.limit(PRINTED_BATCHES)
+		.lean<StoredBatch[]>();
+	const since = now.getTime() - PRINTED_MS;
+	let found = 0;
+	for (const batch of batches.reverse()) {
+		if (batch.at.getTime() < since) {
+			continue;
+		}
+		for (const line of batch.lines) {
+			if (line.k !== "commands" && line.x?.trim() === wanted[found]) {
+				found += 1;
+			}
+		}
+	}
+	return wanted.length > 0 && found >= wanted.length;
+}
 
 interface StoredBatch {
 	at: Date;

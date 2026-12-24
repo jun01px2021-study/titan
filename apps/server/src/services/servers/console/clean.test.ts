@@ -13,6 +13,7 @@ const HOOK = ["https://discord.com/api", "webhooks/123456789012345678"].join(
 const LONG_KEY = ["aB3dE5gH7jK9mN1p", "Q3sT5vW7yZ9bC1dF", "3gH5jK7mN9p"].join(
 	""
 );
+const LOGIN = btoa("user:hunter2x");
 const HEX_KEY = "0123456789ABCDEF".repeat(2);
 
 describe("secrets are removed", () => {
@@ -66,6 +67,7 @@ describe("secrets are removed", () => {
 			"got eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl",
 			"c2lnbmF0dXJl",
 		],
+		["a basic login", `Basic ${LOGIN}`, LOGIN],
 		["a link's login", "https://bot:hunter2x@example.com/a", "hunter2x"],
 		[
 			"a link's key",
@@ -127,6 +129,12 @@ describe("player addresses are masked", () => {
 		expect(cleanConsoleLine("a.198.51.100.9.b")).not.toContain("100.9");
 	});
 
+	test("a player's text that looks like a plugin row", () => {
+		expect(cleanConsoleLine('"Ann" say "x" (203.0.113.45) by me')).toContain(
+			"203.0.x.x"
+		);
+	});
+
 	test("IPv6", () => {
 		expect(cleanConsoleLine("from 2001:db8:1:2:3:4:5:6 now")).toBe(
 			"from 2001:db8:x:x now"
@@ -144,6 +152,8 @@ describe("player addresses are masked", () => {
 			"SourceMod Version: 1.12.0.7177",
 			"titan-server version 3.1.0.1 loaded",
 			"titan-server v3.1.0.1",
+			'  35 "Titan Items" (3.2.1.769) by Titan',
+			'  07 <Disabled> "Titan Items" (3.2.1.769) by Titan',
 		]) {
 			expect(cleanConsoleLine(line)).toBe(line);
 		}
@@ -158,6 +168,7 @@ describe("ordinary lines stay as they are", () => {
 		"Changelevel to koth_viaduct_pro7_with_a_very_long_name_indeed_b12",
 		"[SM] Exception reported: Array index out-of-bounds (index 3, limit 3)",
 		"keyboard, monkey, passport",
+		'  14 "Basic Commands" (1.12.0) by AlliedModders LLC',
 	]) {
 		test(line.slice(0, 30), () => {
 			expect(cleanConsoleLine(line)).toBe(line);

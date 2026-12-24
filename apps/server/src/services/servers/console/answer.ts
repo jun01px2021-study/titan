@@ -3,15 +3,16 @@ import { redactRcon } from "@hype/contracts/staff-rcon";
 import { type mongoose, RconCommandModel } from "@hype/db";
 
 import { logEvent } from "../../../lib/request-log";
-import { addConsoleLines } from "./store";
+import { addConsoleLines, wasJustPrinted } from "./store";
 
 const LINE_RE = /\r?\n/;
 const ANSWER_LINES = 100;
 
 /**
  * Add the answer of a command that was just answered. Announcements of the
- * website are not staff commands and stay out. Never throws: the answer is
- * stored already, the console is extra.
+ * website are not staff commands and stay out. A server that sends its console
+ * has often printed the answer there already: then one line says so. Never
+ * throws: the answer is stored already, the console is extra.
  */
 export async function showRconAnswer(
 	serverId: mongoose.Types.ObjectId,
@@ -27,6 +28,12 @@ export async function showRconAnswer(
 		}
 		const command = redactRcon(doc.command);
 		const lines = response.split(LINE_RE).filter((line) => line.trim());
+		if (lines.length && (await wasJustPrinted(serverId, lines))) {
+			await addConsoleLines(serverId, [
+				{ text: `"${command}" ran. Its answer is in the lines above.` },
+			]);
+			return;
+		}
 		await addConsoleLines(serverId, [
 			{
 				text: lines.length

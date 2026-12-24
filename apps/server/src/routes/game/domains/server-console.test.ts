@@ -152,6 +152,24 @@ describe("reading", () => {
 		expect(texts(await read(1))).toEqual(["three"]);
 	});
 
+	test("an answer the server printed itself is recognised", async () => {
+		const { addConsoleLines, wasJustPrinted } = await import(
+			"../../../services/servers/console/store"
+		);
+		const printed = (lines: string[], now?: Date) =>
+			wasJustPrinted(sim.serverId, lines, now);
+		await addConsoleLines(sim.serverId, [{ text: "map: a" }]);
+		expect(await printed(["map: a"])).toBe(false);
+		await post(batch(["map: a", "other"]));
+		await post(batch(["  players : 0"]));
+		expect(await printed(["map: a", "players : 0"])).toBe(true);
+		expect(await printed(["map: a", "players : 1"])).toBe(false);
+		expect(await printed([])).toBe(false);
+		expect(await printed(["map: a"], new Date(Date.now() + 120_000))).toBe(
+			false
+		);
+	});
+
 	test("history looks back with a filter", async () => {
 		const { readConsoleHistory } = await import(
 			"../../../services/servers/console/store"

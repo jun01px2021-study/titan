@@ -43,7 +43,12 @@ const RULES: readonly [RegExp, string][] = [
 		/([?&;][\w-]{0,30}(?:token|key|secret|passw\w{0,10}|auth|sig|signature|code)=)[^&\s"'<>]+/gi,
 		`$1${RCON_HIDDEN}`,
 	],
-	[/\b(bearer|basic)\s+[\w.~+/=-]{6,}/gi, `$1 ${RCON_HIDDEN}`],
+	[/\b(bearer)\s+[\w.~+/=-]{6,}/gi, `$1 ${RCON_HIDDEN}`],
+	// Not a plain word after it: "Basic Commands" is a plugin.
+	[
+		/\b([Bb]asic|BASIC)\s+(?![A-Z]?[a-z]+(?![\w.~+/=-]))[\w.~+/=-]{6,}/g,
+		`$1 ${RCON_HIDDEN}`,
+	],
 	[/\beyJ[\w-]{4,2000}\.[\w-]{4,2000}(?:\.[\w-]{0,2000})?/g, RCON_HIDDEN],
 	[
 		/\b(?:gh[opsur]_|github_pat_|(?:sk|rk|pk)_(?:live|test)_|whsec_|xox[abprs]-|AKIA|AIza)[\w-]{8,}/g,
@@ -67,14 +72,18 @@ const looksRandom = (word: string) =>
 /** Four or more numbers with dots between. */
 const IPV4_RE = /(?<!\d)\d{1,3}(?:\.\d{1,3}){3,}(?!\d)/g;
 const VERSION_BEFORE_RE = /(?:\bversion:?\s*"?|\bv)$/i;
+/** `  35 "Titan Items" (3.2.1.769) by Titan`, a line of `sm plugins list`. */
+const PLUGIN_ROW_RE = /^\s*\d{1,3} (?:<\w+> )?"[^"]*" \($/;
 const IPV6_RE = /(?<![\w:])[\da-f]{0,4}(?::[\da-f]{0,4}){2,7}(?![\w:]|\.\d)/gi;
 
 function maskIpv4(ip: string, at: number, line: string): string {
 	const [a, b] = ip.split(".");
 	const own = a === "127" || ip === "0.0.0.0";
-	return own || VERSION_BEFORE_RE.test(line.slice(Math.max(0, at - 12), at))
-		? ip
-		: `${a}.${b}.x.x`;
+	const version =
+		VERSION_BEFORE_RE.test(line.slice(Math.max(0, at - 12), at)) ||
+		(line.startsWith(") by ", at + ip.length) &&
+			PLUGIN_ROW_RE.test(line.slice(0, at)));
+	return own || version ? ip : `${a}.${b}.x.x`;
 }
 
 function maskIpv6(ip: string): string {
