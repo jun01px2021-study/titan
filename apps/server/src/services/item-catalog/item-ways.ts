@@ -11,6 +11,11 @@ import {
 import { findFlairItem, seasonOpen } from "@hype/contracts/flair-catalog";
 import type { FlairItem } from "@hype/contracts/flair-item";
 import { flairSourceText } from "@hype/contracts/flair-source";
+import {
+	TITAN_BIRTHDAY_FLAIR,
+	titanBirthdayNow,
+	titanHatFor,
+} from "@hype/contracts/flair-titan-birthday";
 import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { titleKeyLabel } from "@hype/contracts/title-keys";
@@ -280,6 +285,29 @@ function birthdayWays(year: number, now: Date): ItemWays {
 	);
 }
 
+/**
+ * A look from a site event. It is in the item list only once a player has it
+ * (../inventory/site-items.ts), so its page tells nobody about a later event.
+ */
+function eventWays(item: FlairItem, now: Date): ItemWays {
+	const name = item.event ?? "a site event";
+	const detail = flairSourceText(item.source);
+	if (!TITAN_BIRTHDAY_FLAIR.some(({ id }) => id === item.id)) {
+		return given(
+			makeWay("event", name, { detail, href: "/return-of-the-legends" })
+		);
+	}
+	const week = titanBirthdayNow(now.getTime());
+	return given(
+		week && titanHatFor(week.year) === item.id
+			? makeWay("event", `Given to every player in ${name}`, {
+					detail,
+					href: "/loadout/site",
+				})
+			: makeWay("event", `Was given in ${name}`, { state: "past" })
+	);
+}
+
 /** Site Looks that are earned (a sold one has a price: shopWays). */
 function lookWays(doc: CatalogDoc, now: Date): ItemWays {
 	const ref =
@@ -296,8 +324,7 @@ function lookWays(doc: CatalogDoc, now: Date): ItemWays {
 		case "birthday":
 			return birthdayWays(source.year, now);
 		case "event":
-			// Listed to its owners only (flair-listing): nobody else is told.
-			return { planned: true, ways: [] };
+			return eventWays(item, now);
 		case "playtime":
 		case "achievement":
 			return given(

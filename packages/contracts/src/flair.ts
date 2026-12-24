@@ -182,6 +182,8 @@ export const flairMineSchema = z.object({
 	credits: z.number(),
 	equipped: flairLoadoutSchema,
 	items: z.array(flairItemSchema),
+	/** Owned with no copy in the inventory: looks hours gave before #438. */
+	kept: z.array(z.string()),
 	owned: z.array(z.string()),
 	progress: flairProgressSchema,
 });

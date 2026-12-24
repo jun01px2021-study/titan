@@ -1,7 +1,7 @@
 // A look comes off when its last copy leaves the player's inventory (#933):
 // sold, traded, listed, wrapped, staked or refunded. `pruneLoadout`
 // (../inventory/loadout.ts) calls this wherever it unequips the in-game
-// loadout, inside the same transaction. Earned Flair has no copy and stays.
+// loadout, inside the same transaction. A medal has no copy and stays.
 // A theme that leaves brings back the pieces it covered (#1616). A member's
 // own theme (#1783) stays on without the sold part.
 import { cleanLoadout, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
@@ -12,10 +12,11 @@ import { itemsOfLook, keepOwned } from "./own-theme/parts";
 import { ownedSoldFlair } from "./ownership";
 import { takeOffUpdate } from "./take-off";
 
+/** A look with a store item: owned by copy, or by a row not turned into one. */
 const isSold = (id: string): boolean =>
 	siteItemLegacyId({ id, source: "flair" }) !== null;
 
-/** Take off every sold Flair item the player no longer owns; how many. */
+/** Take off every Flair item with a store item the player no longer owns; how many. */
 export async function takeOffLostLook(
 	userId: mongoose.Types.ObjectId | string,
 	session?: mongoose.ClientSession

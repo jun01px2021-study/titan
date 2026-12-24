@@ -2,24 +2,22 @@
 // equip goes through `ownsFlair`; nothing else in the flair service reads
 // ownership.
 //
-// An item sold for credits is an inventory item (#933, ../inventory/
-// site-items.ts): it is owned while the player holds a copy. A purchase not
-// turned into a copy yet (`itemisedAt` unset on its row) counts as well.
-//
-// Ownership of any other item is a stored `FlairUnlock` row
-// (packages/db/src/models/flair.ts), written by the
-// season's campaign (../game/challenges-contracts/payout.ts), the birthday
-// hat (./birthday.ts) or an earned goal (./earn.ts).
+// Every item but a medal is an inventory item (#933, #438, ../inventory/
+// site-items.ts): it is owned while the player holds a copy. What a purchase
+// (./buy.ts), a season's campaign (../game/challenges-contracts/payout.ts), a
+// birthday (./birthday.ts), an event or an earned goal (./earn.ts) gives is a
+// stored `FlairUnlock` row first (packages/db/src/models/flair.ts), and that
+// row counts until it is turned into a copy (`itemisedAt`).
 //
 // A medal (kind `badge`) is derived, not granted: it is owned when the
 // Titan 2 roster or the Titan 3 number says so (./legacy.ts). A `FlairUnlock`
 // row naming a medal is ignored, so nothing else can make a player hold one.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
-import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { FlairUnlockModel, type mongoose, ProfileModel } from "@hype/db";
 
 import { heldSiteItems } from "../inventory/site-items";
 import { heldLegacyBadges, type LegacyBadge } from "./legacy";
+import { isFreeLookRow } from "./playtime-looks";
 
 /** True for an id that a stored unlock may grant (known, and not a medal). */
 const unlockable = (itemId: string): boolean => {
@@ -37,7 +35,7 @@ const userIdOf = async (steamId: string, session?: Session) =>
 		}>()
 	)?.userId;
 
-/** Those of `ids`, items sold for credits, that the player owns. */
+/** Those of `ids`, items and no medals, that the player owns. */
 export async function ownedSoldFlair(
 	{ steamId, userId }: { steamId: string; userId: UserId | undefined },
 	ids: readonly string[],
@@ -72,31 +70,29 @@ export async function ownsFlair(
 			(badge) => badge.id === item.id
 		);
 	}
-	if (siteItemLegacyId({ id: item.id, source: "flair" }) !== null) {
-		const userId = await userIdOf(steamId, session);
-		const owned = await ownedSoldFlair({ steamId, userId }, [item.id], session);
-		return owned.has(item.id);
-	}
-	return Boolean(
-		await FlairUnlockModel.exists({ itemId, steamId }).session(session ?? null)
-	);
+	const userId = await userIdOf(steamId, session);
+	const owned = await ownedSoldFlair({ steamId, userId }, [item.id], session);
+	return owned.has(item.id);
 }
 
 /**
  * Every flair item id the player owns, and their medal with its year: the
  * stored unlocks, the copies in their inventory and the roster entry, a fixed
- * number of queries whatever the count (unknown ids dropped).
+ * number of queries whatever the count (unknown ids dropped). `kept`: those a
+ * player got for hours and has no copy of (./playtime-looks.ts), so the
+ * inventory's grid cannot list them.
  */
 export async function ownedFlairIds(
 	steamId: string
-): Promise<{ badge: LegacyBadge | null; ids: Set<string> }> {
+): Promise<{ badge: LegacyBadge | null; ids: Set<string>; kept: string[] }> {
 	if (!steamId) {
-		return { badge: null, ids: new Set() };
+		return { badge: null, ids: new Set(), kept: [] };
 	}
 	const [rows, badges, held] = await Promise.all([
-		FlairUnlockModel.find({ itemisedAt: null, steamId }, { itemId: 1 }).lean<
-			{ itemId: string }[]
-		>(),
+		FlairUnlockModel.find(
+			{ itemisedAt: null, steamId },
+			{ itemId: 1, priceCents: 1 }
+		).lean<{ itemId: string; priceCents?: number | null }[]>(),
 		heldLegacyBadges(steamId),
 		userIdOf(steamId).then((userId) =>
 			userId ? heldSiteItems(userId, "flair") : new Set<string>()
@@ -109,6 +105,9 @@ export async function ownedFlairIds(
 	for (const badge of badges) {
 		ids.add(badge.id);
 	}
+	const kept = rows
+		.filter((row) => isFreeLookRow(row) && !held.has(row.itemId))
+		.map((row) => row.itemId);
 	// `badge` is the roster entry's own medal, else the Titan 3 one.
-	return { badge: badges[0] ?? null, ids };
+	return { badge: badges[0] ?? null, ids, kept };
 }

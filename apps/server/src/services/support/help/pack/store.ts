@@ -63,13 +63,12 @@ Locked items say how to get them when you pick them in the Loadout. An item sold
 | Way | How it works |
 | --- | --- |
 | **Shop** | Buy it with credits on the [Shop's Site Look items](/shop?category=Site+Look), where you can also search for it by name. It arrives in your Inventory as an item. Prices follow the quality, for example $30.00, $60.00 or $150.00 |
-| **Play time** | Free after enough hours on Titan servers, in total |
 | **Achievements** | Reach a lifetime goal, such as a level or a number of kills or assists |
 | **Contracts** | Finish a number of [contracts](/contracts) in total |
 | **Battle pass** | Reach a level in the [battle pass](/battlepass) while it runs |
 | **Birthday** | A free birthday hat on your birthday, if you set your birthday in Settings |
 
-Flair is not part of Titan+. A look you bought is an item: you can trade it, give it away or sell it, and you can wear it for as long as you hold a copy. Flair you earned stays yours and cannot be traded or sold.
+Flair is not part of Titan+. A look you bought is an item: you can trade it, give it away or sell it, and you can wear it for as long as you hold a copy. Flair you earned is an item in your inventory too, but it stays yours and cannot be traded or sold.
 
 ## Seeing less flair
 
@@ -80,7 +79,7 @@ Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout).
 		featured: false,
 		legacy: false,
 		number: 138,
-		revised: "2026-12-24T00:30:00.000Z",
+		revised: "2026-12-24T01:30:00.000Z",
 		slug: "store-flair",
 		title: "What is profile flair and how do I get it?",
 	},

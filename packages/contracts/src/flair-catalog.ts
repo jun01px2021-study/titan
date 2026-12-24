@@ -9,8 +9,7 @@
 // All art is drawn in CSS and inline SVG by the web app
 // (apps/web/src/components/flair); this list holds ids, names and how to get
 // each one (`source`). Some items are sold for credits in the shop; the rest
-// are earned: by hours played, battle pass levels, achievements and
-// contracts, by a season's campaign contract, on a birthday, or from the
+// are earned: by battle pass levels, achievements and contracts, by a season's campaign contract, on a birthday, or from the
 // legacy roster.
 //
 // A season item is not sold or given away: it is the reward of that season's
@@ -107,7 +106,7 @@ export const flairPriceCents = (i: Pick<FlairItem, "source">): number | null =>
 /**
  * True only for a shop item: the one kind that may ever be traded, listed on
  * the Marketplace or refunded for credits. Earned and season items can be
- * farmed (idle play time, kills with a second account), so letting them turn
+ * farmed (kills with a second account), so letting them turn
  * into credits would make farming pay; medals and birthday hats are never
  * sold. Every trade, listing or refund path must ask this first (Security
  * review of Flair sources, 30 Nov 2026).

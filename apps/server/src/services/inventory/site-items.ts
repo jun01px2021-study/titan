@@ -1,18 +1,22 @@
-// Site items (#933, #1335): the Flair and Wardrobe looks sold for credits, as
-// ordinary shop items (@hype/contracts/site-items says which store item is
-// which look). The ensure job writes them to the catalogue at their
+// Site items (#933, #1335, #438): the Flair and Wardrobe looks, as ordinary
+// items (@hype/contracts/site-items says which store item is
+// which look). The ensure job writes them to the item list at their
 // catalogue's price; existing rows, and staff edits, stay. From there on the
 // shop, the inventory, the Marketplace and gifts treat them like any item.
 // What makes one special is only this: a player may wear the look while they
 // hold a copy (../flair/ownership.ts, ../wardrobe/wardrobe.ts).
 //
-// A season item (#1506) is one too, but earned with the season's campaign: it
-// has no price, so no shop, chest or drop has it, and it stays with its player.
+// An earned look (season, battle pass, achievement, birthday, event) is one
+// too, without a price: no shop, chest or drop has it, and it stays with its
+// player. One that is still a surprise is not added yet (`secretLooks`).
 import { plainText } from "@hype/contracts/colour-codes";
+import { flairListed } from "@hype/contracts/flair-birthday";
 import {
+	FLAIR,
 	FLAIR_KIND_LABEL,
 	findFlairItem,
 	flairPriceCents,
+	flairTradeable,
 } from "@hype/contracts/flair-catalog";
 import {
 	SITE_FLAIR_IDS,
@@ -33,7 +37,12 @@ import {
 	priceCents,
 	type WardrobeKind,
 } from "@hype/contracts/wardrobe-catalog";
-import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
+import {
+	FlairUnlockModel,
+	InventoryItemModel,
+	type mongoose,
+	StoreItemModel,
+} from "@hype/db";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 import { NOT_WRAPPED } from "./wrapped";
@@ -51,7 +60,7 @@ const WARDROBE_QUALITY: Record<WardrobeKind, CatalogItemDef["quality"]> = {
 
 function flairDef(id: string): CatalogItemDef[] {
 	const item = findFlairItem(id);
-	const earned = item?.season !== undefined;
+	const earned = item !== undefined && !flairTradeable(item);
 	const price = item && !earned ? flairPriceCents(item) : 0;
 	const legacyId = siteItemLegacyId({ id, source: "flair" });
 	if (!item || price === null || legacyId === null) {
@@ -93,15 +102,46 @@ function wardrobeDef(id: string): CatalogItemDef[] {
 	];
 }
 
-/** The items to sell, and the season items players earn. */
+/** The items to sell, and the ones players earn. */
 export const siteItemDefs = (): CatalogItemDef[] => [
 	...SITE_FLAIR_IDS.flatMap(flairDef),
 	...SITE_WARDROBE_IDS.flatMap(wardrobeDef),
 ];
 
+const EVENT_LOOKS: readonly string[] = FLAIR.filter(
+	(item) => item.event !== undefined
+).map((item) => item.id);
+
+/**
+ * Looks nobody may see yet, by the rule of every flair list
+ * (@hype/contracts/flair-listing): a birthday hat of a later year, and an
+ * event look before the first player has it. A row given in the meantime
+ * counts as owned, and becomes a copy once the item is there.
+ */
+async function secretLooks(now: Date): Promise<ReadonlySet<string>> {
+	const given = new Set<string>(
+		await FlairUnlockModel.distinct("itemId", {
+			itemId: { $in: [...EVENT_LOOKS] },
+		})
+	);
+	return new Set(
+		FLAIR.filter(
+			(item) =>
+				!flairListed(item, now.getTime()) ||
+				(item.event !== undefined && !given.has(item.id))
+		).map((item) => item.id)
+	);
+}
+
 /** Adds the site items the catalogue is missing. */
-export const ensureSiteItems = (): Promise<number> =>
-	ensureReleasedItems(siteItemDefs());
+export async function ensureSiteItems(now = new Date()): Promise<number> {
+	const secret = await secretLooks(now);
+	return await ensureReleasedItems(
+		siteItemDefs().filter(
+			({ legacyId }) => !secret.has(siteItemOfLegacyId(legacyId)?.id ?? "")
+		)
+	);
+}
 
 /** Functions of the site items of one kind (the shop's kind chips). */
 export const siteItemFunctionsOfKind = (kind: SiteItemKind): string[] => [

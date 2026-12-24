@@ -1,6 +1,6 @@
 /// <reference types="bun" />
-// Site items (#933): everything with a credit price in the two catalogues is
-// a store item, and of the earned looks only the season items are (#1506).
+// Site items (#933): everything a player wears on the site is a store item,
+// bought or earned (#438). Only the medals, read from the roster, are none.
 // The ids never collide or move.
 import { describe, expect, test } from "bun:test";
 
@@ -8,7 +8,7 @@ import {
 	FLAIR,
 	findFlairItem,
 	flairPriceCents,
-	isSeasonFlair,
+	LEGACY_BADGE_TITAN2,
 } from "./flair-catalog";
 import { SHOP_CATEGORIES } from "./shop-categories";
 import {
@@ -33,10 +33,8 @@ const ALL: SiteItemRef[] = [
 ];
 
 describe("site items", () => {
-	test("list exactly the Flair sold for credits and the season items", () => {
-		const listed = FLAIR.filter(
-			(i) => flairPriceCents(i) !== null || isSeasonFlair(i)
-		);
+	test("list every Flair item but the medals", () => {
+		const listed = FLAIR.filter((i) => i.kind !== "badge");
 		expect([...SITE_FLAIR_IDS].sort()).toEqual(listed.map((i) => i.id).sort());
 	});
 	test("list every Wardrobe cosmetic", () => {
@@ -70,10 +68,11 @@ describe("site items", () => {
 		);
 		expect(SITE_FLAIR_IDS.length).toBeLessThan(200);
 	});
-	test("an earned or unknown item has none", () => {
-		expect(findFlairItem("hat-crown")).toBeDefined();
-		expect(siteItemLegacyId({ id: "hat-crown", source: "flair" })).toBeNull();
-		expect(siteItemOfFunction("Site_Flair:hat-crown")).toBeNull();
+	test("a medal or unknown item has none", () => {
+		const medal = LEGACY_BADGE_TITAN2;
+		expect(findFlairItem(medal)).toBeDefined();
+		expect(siteItemLegacyId({ id: medal, source: "flair" })).toBeNull();
+		expect(siteItemOfFunction(`Site_Flair:${medal}`)).toBeNull();
 		expect(siteItemOfFunction("Item_PartyPopper")).toBeNull();
 		expect(siteItemOfFunction(null)).toBeNull();
 		expect(siteItemOfLegacyId(3990)).toBeNull();
@@ -85,7 +84,7 @@ describe("site items", () => {
 		}
 		const full = `https://titan.tf${siteFlairImage("hat-party")}`;
 		expect(siteFlairOfImage(full)).toBe("hat-party");
-		expect(siteFlairOfImage("/site-look/hat-crown")).toBeNull();
+		expect(siteFlairOfImage(`/site-look/${LEGACY_BADGE_TITAN2}`)).toBeNull();
 		expect(siteFlairOfImage("/wardrobe/pose-1.webp")).toBeNull();
 		expect(siteFlairOfImage(null)).toBeNull();
 	});

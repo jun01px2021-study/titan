@@ -1,5 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { LEGACY_BADGE_TITAN2 } from "@hype/contracts/flair-catalog";
 
 import {
 	DEFAULT_SHOP_FILTERS,
@@ -98,11 +99,12 @@ describe("the Site Look category (#1140, #1335)", () => {
 		expect(kindParam({ kind: "no-such-kind" })).toBeNull();
 		expect(kindParam({ kind: "plus" })).toBe("plus");
 	});
-	test("a look names its shop item; a perk has none", () => {
+	test("a look names its item; a perk and a medal have none", () => {
 		expect(lookItemId("flair:hat-party")).toBe("4300");
 		expect(lookItemId("wardrobe:stance-1")).toBe("4500");
 		expect(lookItemId("plus:trails")).toBeNull();
-		expect(lookItemId("flair:hat-crown")).toBeNull();
+		expect(lookItemId("flair:hat-crown")).toBe("4396");
+		expect(lookItemId(`flair:${LEGACY_BADGE_TITAN2}`)).toBeNull();
 		expect(lookItemId(null)).toBeNull();
 	});
 	test("an item's link opens the shelf with that item, and round-trips", () => {

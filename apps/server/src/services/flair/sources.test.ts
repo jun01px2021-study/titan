@@ -1,7 +1,7 @@
 // Flair sources: shop items are bought with credits (once, safe to retry,
 // nothing written on a refusal); earned items are given once the player meets
-// the goal (play time, battle pass level in a running pass, lifetime numbers,
-// contracts finished) and never before.
+// the goal (battle pass level in a running pass, lifetime numbers, contracts
+// finished) and never before. Play time gives nothing any more (#438).
 import { describe, expect, test } from "bun:test";
 import {
 	BattlepassProgressModel,
@@ -35,6 +35,16 @@ async function player(credits = 0) {
 	const userId = await makeUser({ credits });
 	const steamId = (await profileOf(userId))?.steamId ?? "";
 	return { steamId, userId };
+}
+
+/** Past the 1,000 kills of the Caution backdrop. */
+async function playerWithKills() {
+	const p = await player();
+	await ProfileModel.updateOne(
+		{ steamId: p.steamId },
+		{ $set: { "stats.kills": 1200 } }
+	);
+	return p;
 }
 
 const ownedIds = async (steamId: string) =>
@@ -144,19 +154,16 @@ describe("earned", () => {
 		).rejects.toMatchObject({ code: "FLAIR_NOT_OWNED" });
 	});
 
-	test("play time gives the items up to the hours played", async () => {
-		const { steamId, userId } = await player();
-		await ServerPlaytimeModel.create({ steamId, total: 26 * HOUR, userId });
+	test("play time gives nothing: what it gave is in the Shop (#438)", async () => {
+		const { steamId, userId } = await player(3000);
+		await ServerPlaytimeModel.create({ steamId, total: 2000 * HOUR, userId });
 		const mine = await getMyFlair(steamId, NOW);
-		expect(mine.progress.playtimeHours).toBe(26);
-		// 10 h sprout and 25 h dashed frame, not the 50 h ushanka.
-		expect(mine.owned).toContain("hat-sprout");
-		expect(mine.owned).toContain("frame-dashed");
-		expect(mine.owned).not.toContain("hat-ushanka");
-		const rows = await FlairUnlockModel.find({ steamId }).lean<
-			{ source?: string }[]
-		>();
-		expect(rows.every((r) => r.source === "playtime")).toBe(true);
+		expect(mine.progress.playtimeHours).toBe(2000);
+		expect(mine.owned).toEqual([]);
+		expect((await buyFlair(steamId, "hat-sprout", "req-sprout1")).credits).toBe(
+			0
+		);
+		expect((await getMyFlair(steamId, NOW)).owned).toEqual(["hat-sprout"]);
 	});
 
 	test("lifetime numbers give achievement items, also straight from equip", async () => {
@@ -223,19 +230,19 @@ describe("earned", () => {
 	});
 
 	test("opening the Loadout five times at once gives each item once", async () => {
-		const { steamId, userId } = await player();
-		await ServerPlaytimeModel.create({ steamId, total: 11 * HOUR, userId });
+		const { steamId } = await playerWithKills();
 		const { failed } = await race(5, () => getMyFlair(steamId, NOW));
 		expect(failed).toEqual([]);
 		expect(await FlairUnlockModel.countDocuments({ steamId })).toBe(1);
-		expect(await ownedIds(steamId)).toEqual(["hat-sprout"]);
+		expect(await ownedIds(steamId)).toEqual(["backdrop-caution"]);
 	});
 
 	test("earned items are kept when the numbers drop again", async () => {
-		const { steamId, userId } = await player();
-		await ServerPlaytimeModel.create({ steamId, total: 11 * HOUR, userId });
+		const { steamId } = await playerWithKills();
 		await getMyFlair(steamId, NOW);
-		await ServerPlaytimeModel.updateOne({ steamId }, { $set: { total: 0 } });
-		expect((await getMyFlair(steamId, NOW)).owned).toContain("hat-sprout");
+		await ProfileModel.updateOne({ steamId }, { $set: { "stats.kills": 0 } });
+		expect((await getMyFlair(steamId, NOW)).owned).toContain(
+			"backdrop-caution"
+		);
 	});
 });

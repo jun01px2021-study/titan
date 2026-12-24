@@ -44,8 +44,9 @@ export const flairLoadoutSchema = new Schema(
  * services/flair/buy.ts, with `priceCents` and the purchase's `requestId`),
  * "contract" (a season item earned by the season contract turn-in,
  * ./season.ts, or an item earned by finishing contracts, ./earn.ts),
- * "birthday" (./birthday.ts) or another earned source ("playtime",
- * "battlepass", "achievement": ./earn.ts). Tests and admins may seed rows
+ * "birthday" (./birthday.ts) or another earned source ("battlepass",
+ * "achievement": ./earn.ts), or "playtime": hours gave looks until #438, and
+ * ./playtime-looks.ts gave the last ones. Tests and admins may seed rows
  * without one. Medals are never stored here: ./ownership.ts ignores a row
  * that names one.
  */
@@ -68,6 +69,9 @@ const flairUnlockSchema = new Schema(
 	{ collection: "flair_unlocks", versionKey: false }
 );
 flairUnlockSchema.index({ steamId: 1, itemId: 1 }, { unique: true });
+// The rows still to become copies, and which event looks were given out
+// (inventory/site-unlocks.ts, inventory/site-items.ts), every few minutes.
+flairUnlockSchema.index({ itemId: 1, itemisedAt: 1 });
 
 export const FlairUnlockModel = defineModel("FlairUnlock", flairUnlockSchema);
 export type FlairUnlock = InferSchemaType<typeof flairUnlockSchema>;

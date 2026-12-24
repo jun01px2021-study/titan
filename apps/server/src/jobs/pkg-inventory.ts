@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { countItemOwners } from "../services/chemistry/targets";
+import { givePlaytimeLooksOnce } from "../services/flair/playtime-looks";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { ensureAfkSpriteItems } from "../services/inventory/afk-sprite-items";
@@ -261,8 +262,8 @@ export const backfillBasketGiftsJob = defineJob({
 /**
  * Looks bought before they were items (#933) become inventory items, up to
  * 500 of each kind per run, each once. Nothing is left to do after that but
- * the odd purchase whose own conversion failed. Season items (#1506) go the
- * same way.
+ * the odd purchase whose own conversion failed. Season items (#1506) and every
+ * other earned look (#438) go the same way.
  */
 export const itemiseSiteUnlocksJob = defineJob({
 	name: "itemise-site-unlocks",
@@ -354,6 +355,26 @@ export const switchItemsOnJob = defineJob({
 	schedule: "37 * * * *", // hourly until it has run once
 });
 
+/**
+ * Looks that hours on Titan servers gave, sold in the Shop since #438: every
+ * player who had the hours by then keeps them. Runs until it finishes once (a
+ * marker in `data_migrations`); after that every run is a single read.
+ */
+export const playtimeLooksJob = defineJob({
+	name: "playtime-looks",
+	async run(ctx) {
+		const report = await givePlaytimeLooksOnce();
+		if (report) {
+			ctx.log("gave the play time looks to players who had the hours", {
+				...report,
+			});
+		}
+		return report ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "43 * * * *", // hourly until it has run once
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
@@ -366,4 +387,5 @@ export const inventoryJobs: Job[] = [
 	countItemOwnersJob,
 	fixItemSearchNamesJob,
 	switchItemsOnJob,
+	playtimeLooksJob,
 ];

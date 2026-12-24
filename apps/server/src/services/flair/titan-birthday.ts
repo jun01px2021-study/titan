@@ -50,7 +50,7 @@ export async function giveTitanHat(
 /**
  * During Titan's birthday week, the week's hat for a player who does not own
  * it yet; outside the week (or when `owned` has it) nothing, with no write.
- * Returns the ids given now.
+ * Returns the ids given now (none for a hat the player had and deleted).
  */
 export async function giveTitanHatNow(
 	steamId: string,
@@ -63,5 +63,5 @@ export async function giveTitanHatNow(
 		return [];
 	}
 	const given = await giveTitanHat(steamId, week.year, now);
-	return given ? [given.itemId] : [];
+	return given?.isNew ? [given.itemId] : [];
 }

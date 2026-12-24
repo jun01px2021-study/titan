@@ -3,7 +3,12 @@
 // look, the last copy leaving takes it off, and an unlock bought before
 // becomes one copy at the price paid, once.
 import { describe, expect, test } from "bun:test";
-import { SEASON_FLAIR, THEME_FLAIR } from "@hype/contracts/flair-catalog";
+import {
+	FLAIR,
+	findFlairItem,
+	flairTradeable,
+	THEME_FLAIR,
+} from "@hype/contracts/flair-catalog";
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
@@ -40,9 +45,17 @@ setupTestDb("site-items");
 const HAT = "hat-party";
 const HAT_PRICE = 3000;
 const STANCE = "stance-1";
-/** Earned, never sold: in the catalogue, not in the shop (#1506). */
+const NOW = new Date("2026-12-24T12:00:00Z");
+/** Earned, never sold: in the catalogue, not in the shop (#1506, #438). */
 const EARNED = new Set(
-	SEASON_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
+	SITE_FLAIR_IDS.filter((id) => {
+		const item = findFlairItem(id);
+		return item !== undefined && !flairTradeable(item);
+	}).map((id) => siteItemLegacyId({ id, source: "flair" }))
+);
+/** Still a surprise at NOW: later birthday hats, event looks nobody has. */
+const SECRET = FLAIR.filter(
+	(item) => item.event !== undefined || (item.birthday ?? 0) > 2026
 );
 
 /** Whole profile looks: a stored type of their own (#1616). */
@@ -103,10 +116,10 @@ describe("the catalogue", () => {
 	});
 
 	test("lists each once", async () => {
-		expect(await ensureSiteItems()).toBe(
-			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length
+		expect(await ensureSiteItems(NOW)).toBe(
+			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length - SECRET.length
 		);
-		expect(await ensureSiteItems()).toBe(0);
+		expect(await ensureSiteItems(NOW)).toBe(0);
 		const query = { limit: 100, order: 1, page: 1, search: "" };
 		const all = await listCatalog({ ...query, category: SITE_ITEM_TYPE });
 		expect(all.total).toBe(
@@ -127,8 +140,7 @@ describe("the catalogue", () => {
 			kind: "hat",
 		});
 		expect(hats.total).toBe(
-			SITE_FLAIR_IDS.filter((id) => id.startsWith("hat-")).length -
-				SEASON_FLAIR.filter((item) => item.kind === "hat").length
+			FLAIR.filter((item) => item.kind === "hat" && flairTradeable(item)).length
 		);
 	});
 });

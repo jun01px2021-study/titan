@@ -1,8 +1,8 @@
-// Site items (#933, #1335): the looks a player wears on the website, sold in
-// the item shop as ordinary items. A Flair item with a price
-// (./flair-catalog) and a Wardrobe cosmetic (./wardrobe-catalog) each have
-// one store item, and so has a season item (#1506), which is earned and never
-// sold: the server adds it to the catalogue
+// Site items (#933, #1335, #438): the looks a player wears on the website, as
+// ordinary items. Every Flair item but a medal (./flair-catalog) and every
+// Wardrobe cosmetic (./wardrobe-catalog) has one store item. One with a price
+// is sold in the item shop; an earned one (battle pass, achievement, season,
+// birthday, event) is never sold. The server adds them to the catalogue
 // (apps/server/src/services/inventory/site-items.ts), and holding a copy is
 // what lets a player wear it. This file only ties the two together, without
 // either catalogue, so any client bundle can read it.
@@ -56,7 +56,7 @@ export interface SiteItemRef {
 }
 
 /**
- * Every Flair item sold for credits, and the season items. A legacy id is a
+ * Every Flair item, sold or earned; only the medals are none. A legacy id is a
  * place in this list: new items go at the end, and nothing is ever moved or
  * taken out.
  */
@@ -126,6 +126,64 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"theme-vault",
 	"theme-titan",
 	"theme-midnight",
+	"hat-sprout",
+	"frame-dashed",
+	"hat-ushanka",
+	"backdrop-spectrum",
+	"effect-embers",
+	"hat-tricorne",
+	"backdrop-folded-steel",
+	"banner-spectrum",
+	"hat-wizard",
+	"name-shine",
+	"hat-hard-hat",
+	"frame-ember",
+	"hat-field-helmet",
+	"backdrop-hex",
+	"plate-scan",
+	"hat-bearskin",
+	"backdrop-circuit",
+	"effect-snow",
+	"effect-shooting-stars",
+	"hat-propeller",
+	"backdrop-caution",
+	"backdrop-rivals",
+	"backdrop-flames",
+	"hat-head-mirror",
+	"hat-halo",
+	"hat-foil-hat",
+	"frame-laurel",
+	"hat-mortarboard",
+	"effect-storm",
+	"name-spectrum",
+	"plate-spectrum",
+	"hat-crown",
+	"name-glow",
+	"hat-pith-helmet",
+	"backdrop-blueprint",
+	"plate-grid",
+	"hat-antlers",
+	"banner-searchlights",
+	"frame-spectrum",
+	"effect-aurora",
+	"hat-horned-helm",
+	"hat-birthday-2026",
+	"hat-birthday-2027",
+	"hat-birthday-2028",
+	"hat-birthday-2029",
+	"hat-birthday-2030",
+	"banner-legend-1",
+	"banner-legend-2",
+	"banner-legend-3",
+	"banner-legend-4",
+	"banner-legend-5",
+	"banner-legend-6",
+	"banner-legend-7",
+	"banner-legend-crest",
+	"hat-titan-2027",
+	"hat-titan-2028",
+	"hat-titan-2029",
+	"hat-titan-2030",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

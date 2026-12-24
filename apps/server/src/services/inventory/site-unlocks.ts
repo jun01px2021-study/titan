@@ -7,7 +7,10 @@
 //
 // A season item (#1506) goes the same way: the season's campaign writes the
 // row when it pays the item (../game/challenges-contracts/payout.ts), and the
-// copy comes with a notification.
+// copy comes with a notification. Every other earned look (#438: battle pass,
+// achievement, contracts, birthday, event) becomes a copy without one. A look
+// that hours gave (../flair/playtime-looks.ts) stays a row: a copy of it could
+// be sold like a bought one.
 import { plainText } from "@hype/contracts/colour-codes";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import {
@@ -19,16 +22,20 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { notify } from "../core/notifications";
+import { FREE_LOOK_ROWS } from "../flair/playtime-looks";
 import { type ClientSession, grantItems, type Owner } from "./items";
 import { siteStoreItems } from "./site-items";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-/** Rows of each kind turned into items per run. */
+/** Rows of each kind read at once, and about how many a run turns into items. */
 const BATCH = 500;
 
 /** Bought long ago, so it is no news for the drops feed. */
 const CAUSE = { feed: false, origin: "shop" } as const;
+
+/** Earned, or given by the site: nothing was paid. */
+const GIVEN_CAUSE = { feed: false, origin: "reward" } as const;
 
 const SEASON_CAUSE = { activity: "season", origin: "reward" } as const;
 
@@ -56,7 +63,10 @@ async function giveSeasonItem(
 	{ name, season }: FlairItem,
 	session: ClientSession
 ): Promise<void> {
-	await grantItems(owner, storeItemId, 1, session, { cause: SEASON_CAUSE });
+	await grantItems(owner, storeItemId, 1, session, {
+		cause: SEASON_CAUSE,
+		paidPrice: 0,
+	});
 	const title = plainText(name);
 	await notify(
 		{
@@ -90,7 +100,7 @@ const itemise = (
 				return true;
 			}
 			await grantItems(owner, storeItemId, 1, tx, {
-				cause: CAUSE,
+				cause: row.priceCents ? CAUSE : GIVEN_CAUSE,
 				paidPrice: row.priceCents ?? 0,
 			});
 			return true;
@@ -111,7 +121,12 @@ export async function itemiseEarnedFlair(
 	const items = await siteStoreItems("flair", [itemId], session);
 	const storeItemId = items.get(itemId);
 	const row = await FlairUnlockModel.findOne(
-		{ itemId, itemisedAt: null, steamId: owner.steamId },
+		{
+			$nor: [FREE_LOOK_ROWS],
+			itemId,
+			itemisedAt: null,
+			steamId: owner.steamId,
+		},
 		null,
 		{ session }
 	).lean<UnlockRow>();
@@ -121,17 +136,13 @@ export async function itemiseEarnedFlair(
 	return await itemise(owner, storeItemId, row, claimFlair(row), session);
 }
 
-/** Bought and season Flair into inventory items: one player's, or everyone's. */
-export async function itemiseFlairUnlocks(steamId?: string): Promise<number> {
-	const items = await siteStoreItems("flair");
-	const rows = await FlairUnlockModel.find({
-		itemId: { $in: [...items.keys()] },
-		itemisedAt: null,
-		...(steamId ? { steamId } : {}),
-	})
-		.sort({ _id: 1 })
-		.limit(BATCH)
-		.lean<(UnlockRow & { steamId: string })[]>();
+type FlairRow = UnlockRow & { steamId: string };
+
+/** One page of Flair rows into copies; rows without an account wait. */
+async function itemiseFlairRows(
+	rows: readonly FlairRow[],
+	items: ReadonlyMap<string, ObjectId>
+): Promise<number> {
 	const profiles = await ProfileModel.find(
 		{ steamId: { $in: rows.map((row) => row.steamId) } },
 		{ steamId: 1, userId: 1 }
@@ -152,6 +163,32 @@ export async function itemiseFlairUnlocks(steamId?: string): Promise<number> {
 			claimFlair(row)
 		);
 		done += made ? 1 : 0;
+	}
+	return done;
+}
+
+/** Bought and earned Flair into inventory items: one player's, or everyone's. */
+export async function itemiseFlairUnlocks(steamId?: string): Promise<number> {
+	const items = await siteStoreItems("flair");
+	let after: ObjectId | null = null;
+	let done = 0;
+	while (done < BATCH) {
+		// biome-ignore lint/performance/noAwaitInLoops: page after page, so rows that must wait never hold up the ones behind them
+		const rows: FlairRow[] = await FlairUnlockModel.find({
+			$nor: [FREE_LOOK_ROWS],
+			itemId: { $in: [...items.keys()] },
+			itemisedAt: null,
+			...(after ? { _id: { $gt: after } } : {}),
+			...(steamId ? { steamId } : {}),
+		})
+			.sort({ _id: 1 })
+			.limit(BATCH)
+			.lean<FlairRow[]>();
+		done += await itemiseFlairRows(rows, items);
+		after = rows.at(-1)?._id ?? null;
+		if (rows.length < BATCH) {
+			break;
+		}
 	}
 	return done;
 }

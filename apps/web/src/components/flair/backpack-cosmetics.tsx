@@ -20,6 +20,8 @@ import { useMyFlair } from "./use-my-flair";
 
 interface EarnedLooksProps {
 	equipped: FlairLoadout;
+	/** Looks with a store item that the player has no copy of (#438). */
+	kept?: ReadonlySet<string>;
 	/** Only this kind of look; all of them without one. */
 	kind?: string;
 	onWear: (kind: FlairKind, itemId: string | null) => void;
@@ -30,16 +32,19 @@ interface EarnedLooksProps {
 	search?: string;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** Earned by playing and never an item: no copy of it is in the inventory. */
 const isEarnedOnly = (id: string): boolean =>
 	siteItemLegacyId({ id, source: "flair" }) === null;
 
 /**
- * The looks the player owns that are no items, so the grid cannot list them;
+ * The looks the player owns without a copy, so the grid cannot list them;
  * a click wears one or takes it off. Nothing when there are none.
  */
 function EarnedLooks({
 	equipped,
+	kept = NONE,
 	kind,
 	onWear,
 	owned,
@@ -51,7 +56,7 @@ function EarnedLooks({
 	const items = FLAIR.filter(
 		(item) =>
 			owned.has(item.id) &&
-			isEarnedOnly(item.id) &&
+			(isEarnedOnly(item.id) || kept.has(item.id)) &&
 			(!kind || item.kind === kind) &&
 			plainText(item.name).toLowerCase().includes(needle)
 	);
@@ -130,8 +135,6 @@ export function BackpackCosmeticsView({
 	);
 }
 
-const NONE: ReadonlySet<string> = new Set();
-
 /** The Site Look category of the signed-in player's own inventory. */
 export function BackpackCosmetics({
 	children,
@@ -150,6 +153,7 @@ export function BackpackCosmetics({
 		<BackpackCosmeticsView
 			{...view}
 			equipped={mine.data?.equipped ?? {}}
+			kept={new Set(mine.data?.kept)}
 			look={<ProfileLook panel />}
 			onWear={(kind, itemId) => equip.mutate({ itemId, kind })}
 			owned={earned && mine.data ? new Set(mine.data.owned) : NONE}

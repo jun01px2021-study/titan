@@ -1,6 +1,7 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted nor
-// staff-only, that are not chests, sets, medals, robot heads, trash or battle passes, are not
+// staff-only, that are not chests, sets, medals, robot heads, trash or battle passes, do not
+// stay with the player who earned them (a look, #438), are not
 // currency-like, whose function mints nothing (credits, gems, XP, other
 // items) and that are not meant to be used (consumables and anything a use
 // path accepts: a crafted rarity is a collectable, #821).
@@ -22,6 +23,7 @@ import { ROBOT_HEAD_ITEM_TYPE } from "@hype/game-contract";
 
 import { isUsableItem, usableClauses } from "../inventory/collectables";
 import type { ClientSession, Id, StoreItemDoc } from "../inventory/items";
+import { EARNED_LOOKS, staysWithOwner } from "../medals/locked";
 
 /** Item types a set can never name. */
 export const EXCLUDED_TARGET_TYPES = [
@@ -69,6 +71,7 @@ export function isAllowedTarget(def: TargetLike): boolean {
 		(EXCLUDED_TARGET_TYPES as readonly string[]).includes(def.type ?? "") ||
 		MINTING_FUNCTION_RE.test(def.function ?? "") ||
 		isUsableItem(def) ||
+		staysWithOwner(def) ||
 		(CURRENCY_LIKE_LEGACY_IDS as readonly unknown[]).includes(def.legacyId) ||
 		(CURRENCY_LIKE_NAMES as readonly string[]).includes(def.name)
 	);
@@ -78,7 +81,7 @@ export function isAllowedTarget(def: TargetLike): boolean {
 export const allowedTargetFilter = (): Record<string, unknown> => ({
 	$nor: usableClauses(),
 	function: { $not: MINTING_FUNCTION_RE },
-	legacyId: { $nin: [...CURRENCY_LIKE_LEGACY_IDS] },
+	legacyId: { $nin: [...CURRENCY_LIKE_LEGACY_IDS, ...EARNED_LOOKS] },
 	name: { $nin: [...CURRENCY_LIKE_NAMES] },
 	parentId: null,
 	quality: { $nin: NOT_TARGET_QUALITIES },

@@ -23074,6 +23074,7 @@
 												"additionalProperties": false
 											}
 										},
+										"kept": {"type":"array","items":{"type":"string"}},
 										"owned": {"type":"array","items":{"type":"string"}},
 										"progress": {
 											"type": "object",
@@ -23087,7 +23088,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["badgeYear","credits","equipped","items","owned","progress"],
+									"required": ["badgeYear","credits","equipped","items","kept","owned","progress"],
 									"additionalProperties": false
 								}
 							}

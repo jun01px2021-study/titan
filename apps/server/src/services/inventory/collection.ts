@@ -7,6 +7,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
+import { staysWithOwner } from "../medals/locked";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { shareThings } from "../social/moment-events-site";
 
@@ -56,7 +57,8 @@ async function shareFullSections(
  * slot_item.php: permanently move an item into the collection book (+XP by
  * rarity). A title the site hands out is refused (#1427): its holder can lose
  * it again, so it is no part of a permanent record. So is a medal (#1478):
- * slotting uses the copy up, and a medal never leaves its owner. With a
+ * slotting uses the copy up, and a medal never leaves its owner. Nor does a
+ * look the player earned (#438). With a
  * `session` it is part of the caller's transaction (an Auto slot, #1772).
  */
 export function slotIntoCollection(
@@ -86,6 +88,13 @@ export function slotIntoCollection(
 					409,
 					"HEAD_NOT_COLLECTABLE",
 					"Bounty heads stay on your trophy shelf, so they can't go in the collection book."
+				);
+			}
+			if (staysWithOwner(item)) {
+				throw new InventoryError(
+					409,
+					"LOOK_NOT_COLLECTABLE",
+					"You earned this look, so it stays yours and can't go in the collection book."
 				);
 			}
 			const already = await CollectionSlotModel.exists({

@@ -18,7 +18,7 @@
 // (./birthday.ts) are given on the birthday: opening your flair or equipping
 // never gives either. Titan's own birthday hat (./titan-birthday.ts) is given
 // when the player opens their flair in Titan's birthday week. Medals
-// (./legacy.ts) come from the Titan 2 roster. Earned items (./earn.ts: play time, battle pass, achievements,
+// (./legacy.ts) come from the Titan 2 roster. Earned items (./earn.ts: battle pass, achievements,
 // contracts) are given when the player opens their flair, or equips the item,
 // once the goal is met. Shop items are bought (./buy.ts). Both entry points
 // take `now` so tests can set the date.
@@ -114,6 +114,7 @@ export async function getMyFlair(
 		// year's birthday hat stays hidden until it can be given, and a season
 		// item the player does not own shows only while its season runs.
 		items: listFlair(FLAIR, { now: now.getTime(), owned }).map(toFlairItemDto),
+		kept: before.kept,
 		owned: FLAIR.filter((i) => owned.has(i.id)).map((i) => i.id),
 		progress,
 	};

@@ -2,11 +2,10 @@
 // definitions each section holds. One list for the full book view
 // (./collection-book.ts) and the light per-section counts the collector level
 // needs (GET /api/social/profiles/:steamId/levels), so both count the same.
-import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import type { CollectorSet } from "@hype/contracts/collector-levels";
-import { isMedalItemType } from "@hype/contracts/medal-items";
 import { CollectionSlotModel, ITEM_QUALITIES, type mongoose } from "@hype/db";
 
+import { staysWithOwner } from "../medals/locked";
 import {
 	type ItemDefView,
 	inLegacySet,
@@ -37,18 +36,16 @@ export interface CollectionSectionDef {
  * Whether the book can hold the definition. Never Dust, and never a title the
  * site hands out for a role, rank, level, region, race or season (#1427): it
  * is held for a time, so it is no part of a permanent record. Never a medal
- * (#1478) or a bounty head (#52): both have their own shelf and count for
- * nothing here.
+ * (#1478), a bounty head (#52) or a look the player earned (#438): those stay
+ * with their owner and count for nothing here.
  */
 export const inCollectionBook = (item: {
+	legacyId?: unknown;
 	name?: string | null;
 	titleKey?: string | null;
 	type?: string | null;
 }): boolean =>
-	item.name !== "Dust" &&
-	!isManagedTitle(item) &&
-	!isMedalItemType(item.type) &&
-	!isBountyHeadType(item.type);
+	item.name !== "Dust" && !isManagedTitle(item) && !staysWithOwner(item);
 
 const [exLo, exHi] = COLLECTION_CATEGORY_EXCLUDE;
 const [suLo, suHi] = SUPPLY_EXCLUSIVE_RANGE;

@@ -4,7 +4,10 @@
 // player's look with its slots beside the items.
 import { describe, expect, test } from "bun:test";
 import type { FlairMine } from "@hype/contracts/flair";
-import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import {
+	type FlairLoadout,
+	LEGACY_BADGE_TITAN1,
+} from "@hype/contracts/flair-catalog";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -16,8 +19,8 @@ import { FLAIR_QUERY_KEY } from "./use-my-flair";
 import { WearButton } from "./wear-button";
 
 const HAT = "hat-party";
-/** Earned by playing: never an item, so it is not in the inventory's grid. */
-const EARNED = "hat-crown";
+/** A medal: never an item, so it is not in the inventory's grid. */
+const EARNED = LEGACY_BADGE_TITAN1;
 const OWNER = "76561198000000001";
 const OWNED = new Set([HAT]);
 const SELF = { avatar: "", name: "Kettle Drum", steamId: OWNER };
@@ -66,7 +69,7 @@ describe("the look beside the inventory's Site Look", () => {
 	test("has a slot to change for each kind the category holds", () => {
 		const html = render(
 			<BackpackCosmeticsView
-				equipped={{ hat: EARNED }}
+				equipped={{ badge: EARNED }}
 				look={look(true)}
 				onWear={noop}
 				owned={new Set([HAT, EARNED])}
@@ -81,7 +84,7 @@ describe("the look beside the inventory's Site Look", () => {
 		// Every kind of site look is in this category (#1781).
 		expect(html).toContain('aria-label="Unusual effect (empty)"');
 		expect(html).toContain("The grid");
-		// The hat that is an item is in the grid; the earned one is under it.
+		// The hat that is an item is in the grid; the medal is under it.
 		expect(html).toContain("1 earned by playing · 1 worn");
 	});
 

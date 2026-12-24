@@ -97,9 +97,10 @@ describe("flair catalogue", () => {
 			contract: 9,
 			event: 12,
 			legacy: 3,
-			playtime: 9,
+			// None since #438: those are sold now.
+			playtime: 0,
 			season: 1,
-			shop: 64,
+			shop: 73,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
@@ -343,7 +344,7 @@ describe("flair catalogue", () => {
 		expect(flairTradeable(findFlairItem("hat-party") as FlairItem)).toBe(true);
 		for (const id of [
 			"hat-crown",
-			"hat-sprout",
+			"name-glow",
 			"hat-santa-2026",
 			"hat-birthday-2026",
 		]) {

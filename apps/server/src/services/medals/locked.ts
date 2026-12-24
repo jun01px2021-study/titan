@@ -4,15 +4,15 @@
 // a market listing, a game stake, a giveaway, a Secret Santa parcel), so no
 // path, old or new, can move one. The pickers and
 // policy checks (market/tradable.ts) refuse them earlier with the same
-// message; this is the floor under all of them. Looks earned in a season
-// (#1506) and bounty heads (#52) are items that stay with their player too, by
+// message; this is the floor under all of them. Looks a player earned
+// (#1506, #438) and bounty heads (#52) are items that stay with their player too, by
 // the same check.
 import {
 	BOUNTY_HEAD_LEGACY_ID,
 	isBountyHeadType,
 } from "@hype/contracts/bounty-head-item";
 import { DomainError } from "@hype/contracts/errors";
-import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
+import { FLAIR, flairTradeable } from "@hype/contracts/flair-catalog";
 import { isMedalItemType } from "@hype/contracts/medal-items";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, StoreItemModel } from "@hype/db";
@@ -44,10 +44,10 @@ export function trophyLockedMessage(
 const EARNED_LOOK_MESSAGE =
 	"Flair you earned or got in a season cannot be listed, traded, staked or given.";
 
-/** Legacy ids of the looks earned in a season. */
-const EARNED_LOOKS = SEASON_FLAIR.map(({ id }) =>
-	siteItemLegacyId({ id, source: "flair" })
-).filter((id) => id !== null);
+/** Legacy ids of the looks that are earned and never sold. */
+export const EARNED_LOOKS = FLAIR.filter((item) => !flairTradeable(item))
+	.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
+	.filter((id) => id !== null);
 
 const EARNED_LOOK_IDS: ReadonlySet<number> = new Set(EARNED_LOOKS);
 
@@ -59,7 +59,7 @@ const lockedItems = () => [
 
 /**
  * True for a store item that never leaves its owner: a medal, a bounty head,
- * or a look earned in a season. What offers items to trade or sell leaves
+ * or a look the player earned. What offers items to trade or sell leaves
  * these out.
  */
 export const staysWithOwner = (item: {
@@ -71,7 +71,7 @@ export const staysWithOwner = (item: {
 	EARNED_LOOK_IDS.has(Number(item.legacyId));
 
 /**
- * The store item ids of every medal (about 130 at most), season look and
+ * The store item ids of every medal (about 130 at most), earned look and
  * the bounty head, cached a minute: the stake pickers leave them out. A medal
  * made within that minute is still refused by `assertNoMedals` when staked.
  */

@@ -1,6 +1,8 @@
 // What an item's own definition tells about getting it (#1622), and the pure
 // parts of the reward, chest and history sources. No database.
 import { describe, expect, test } from "bun:test";
+import { findFlairItem } from "@hype/contracts/flair-catalog";
+import { SITE_FLAIR_IDS, siteItemLegacyId } from "@hype/contracts/site-items";
 import { mongoose, VOTING_TICKET_LEGACY_ITEM_ID } from "@hype/db";
 import { STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
 
@@ -49,6 +51,49 @@ describe("itemWays", () => {
 			label: "Workshop votes (before it was retired)",
 			state: "past",
 		});
+	});
+});
+
+describe("looks a player earns (#438)", () => {
+	const waysOf = (id: string, now = NOW) =>
+		itemWays(
+			doc({ legacyId: siteItemLegacyId({ id, source: "flair" }), price: 0 }),
+			now
+		);
+
+	test("every one says how to get it, or that it comes later", () => {
+		for (const id of SITE_FLAIR_IDS) {
+			if (findFlairItem(id)?.source.kind === "shop") {
+				continue;
+			}
+			const { planned, ways } = waysOf(id);
+			expect({ id, told: planned || ways.length > 0 }).toEqual({
+				id,
+				told: true,
+			});
+		}
+	});
+
+	test("the goal is in the line", () => {
+		expect(waysOf("hat-crown").ways[0]).toMatchObject({
+			detail: "Achievement: reach level 100, in total.",
+			state: "now",
+		});
+		expect(waysOf("hat-hard-hat").ways[0]).toMatchObject({
+			href: "/battlepass",
+			state: "now",
+		});
+	});
+
+	test("an event look names its event; a Titan hat is over after its week", () => {
+		expect(waysOf("banner-legend-1").ways[0]).toMatchObject({
+			label: "Defeat the 7 Legends",
+			state: "now",
+		});
+		const inWeek = new Date("2027-11-12T00:00:00Z");
+		const later = new Date("2027-12-12T00:00:00Z");
+		expect(waysOf("hat-titan-2027", inWeek).ways[0]?.state).toBe("now");
+		expect(waysOf("hat-titan-2027", later).ways[0]?.state).toBe("past");
 	});
 });
 

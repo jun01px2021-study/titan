@@ -1,6 +1,6 @@
 // How a player gets a flair item (`source` on a catalogue entry): bought in
-// the shop for credits, earned by play time, battle pass levels, achievements
-// and contracts, the reward of a season's challenge pack, given on a birthday,
+// the shop for credits, earned by battle pass levels, achievements and
+// contracts, the reward of a season's challenge pack, given on a birthday,
 // or a legacy medal from the Titan 2 roster. Shop prices, the earned table and the
 // plain-words text for each source live here and nowhere else.
 
@@ -62,7 +62,8 @@ export type FlairStat = (typeof FLAIR_STATS)[number];
  * meets the goal. Earned items are kept for good.
  *
  * - `shop`: bought in the Shop with credits (a Site Look item, ./site-items).
- * - `playtime`: free after `hours` hours played on titan servers, in total.
+ * - `playtime`: free after `hours` hours played on titan servers, in total. No
+ *   item uses it since #438: those are sold in the Shop now.
  * - `battlepass`: reach `level` in a battle pass that is running.
  * - `achievement`: reach `goal` in a lifetime number (kills, level, ...).
  * - `contract`: finish `count` contracts, in total.
@@ -201,16 +202,6 @@ export function flairSourceText(source: FlairSource): string {
  * medal or a birthday hat) is sold in the shop at its quality's price.
  */
 export const EARNED_SOURCES: Readonly<Record<string, FlairSource>> = {
-	// Play time on titan servers, in total.
-	"hat-sprout": { hours: 10, kind: "playtime" },
-	"frame-dashed": { hours: 25, kind: "playtime" },
-	"hat-ushanka": { hours: 50, kind: "playtime" },
-	"backdrop-spectrum": { hours: 100, kind: "playtime" },
-	"effect-embers": { hours: 200, kind: "playtime" },
-	"hat-tricorne": { hours: 250, kind: "playtime" },
-	"backdrop-folded-steel": { hours: 500, kind: "playtime" },
-	"banner-spectrum": { hours: 750, kind: "playtime" },
-	"hat-wizard": { hours: 1000, kind: "playtime" },
 	// Battle pass level, in a pass that is running.
 	"name-shine": { kind: "battlepass", level: 3 },
 	"hat-hard-hat": { kind: "battlepass", level: 5 },

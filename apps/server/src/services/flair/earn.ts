@@ -1,12 +1,13 @@
 // Earned flair: items given for play, not bought (`source` on the catalogue
-// entry, `@hype/contracts/flair-catalog`): hours played on titan servers,
-// battle pass level, lifetime numbers (achievements) and contracts finished.
+// entry, `@hype/contracts/flair-catalog`): battle pass level, lifetime numbers
+// (achievements) and contracts finished.
 //
 // Nothing here trusts the request: the goals come from the catalogue (code)
 // and the player's numbers are read from the database for the signed-in
 // SteamID64. Earned items are given when the player opens their flair or
 // equips the item, and kept for good, like season items. The unique index on
-// (steamId, itemId) makes two requests at once end with one row.
+// (steamId, itemId) makes two requests at once end with one row. The row then
+// becomes a copy in the inventory (#438, ../inventory/site-unlocks.ts).
 import type { FlairProgress } from "@hype/contracts/flair";
 import {
 	FLAIR,
@@ -181,6 +182,24 @@ async function writeUnlock(
 }
 
 /**
+ * Those of `itemIds` whose row is no copy yet, so the row is what the player
+ * owns. A row that became a copy gives nothing again: the player deleted it.
+ */
+async function ownedByRow(
+	steamId: string,
+	itemIds: readonly string[]
+): Promise<string[]> {
+	if (itemIds.length === 0) {
+		return [];
+	}
+	const rows = await FlairUnlockModel.find(
+		{ itemId: { $in: [...itemIds] }, itemisedAt: null, steamId },
+		{ itemId: 1 }
+	).lean<{ itemId: string }[]>();
+	return rows.map((row) => row.itemId);
+}
+
+/**
  * Give the player every earned item whose goal they meet and do not own yet.
  * `owned` is what they own now (the caller has it already). Returns the
  * progress, so `GET /mine` can show it without reading it twice, and the ids
@@ -200,7 +219,11 @@ export async function grantEarnedFlair(
 		// biome-ignore lint/performance/noAwaitInLoops: a few small upserts, only on the visit that crosses a goal
 		await writeUnlock(steamId, item, now);
 	}
-	return { given: due.map((i) => i.id), progress };
+	const given = await ownedByRow(
+		steamId,
+		due.map((i) => i.id)
+	);
+	return { given, progress };
 }
 
 /** Give one earned item if its goal is met (equip path). True when given. */
@@ -217,5 +240,5 @@ export async function grantEarnedItem(
 		return false;
 	}
 	await writeUnlock(steamId, item, now);
-	return true;
+	return (await ownedByRow(steamId, [item.id])).length > 0;
 }
