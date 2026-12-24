@@ -146,6 +146,13 @@ describe("itemPreviewKind", () => {
 		).toBe(false);
 		expect(spritePicture({ ...trail, image: null })).toBe(false);
 		expect(spritePicture({ ...emote, type: "Badge" })).toBe(false);
+		const drawn = { ...emote, function: "SapperSmile" };
+		expect(
+			itemPreviewKind({ ...drawn, image: "art/items/emote-sappersmile.webp" })
+		).toBe("emote");
+		expect(
+			spritePicture({ ...drawn, image: "art/items/emote-spray.webp" })
+		).toBe(false);
 	});
 
 	test("a copy of a kept weapon previews by its serial", () => {

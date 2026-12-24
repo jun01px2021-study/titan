@@ -500,3 +500,10 @@ sound/Titan2.1/Content/Items/9/1416.mp3
 sound/Titan2.1/Content/Items/9/1881.mp3
 sound/Titan2.1/Content/Items/9/810.mp3
 sound/Titan2.1/Content/Items/9/811.mp3
+// The first pictures of three AFK sprites: afk_sprite.sp shows the new ones, under new names (#1435).
+materials/Titan2/Content/Misc/AFK_Coffee.vmt
+materials/Titan2/Content/Misc/AFK_Coffee.vtf
+materials/Titan2/Content/Misc/AFK_Hourglass.vmt
+materials/Titan2/Content/Misc/AFK_Hourglass.vtf
+materials/Titan2/Content/Misc/AFK_SnowGlobe.vmt
+materials/Titan2/Content/Misc/AFK_SnowGlobe.vtf

@@ -46,6 +46,39 @@ const DESIGNS: readonly [
 	["Epic", "Sentry", 600, "Nightcap on, barrel down. Do not wake."],
 	["Legendary", "Pyroland", 900, "Mmph mmph mmph. Sweet dreams."],
 	["Mythic", "Hourglass", 1200, "Time is money. This one is mostly money."],
+	[
+		"Uncommon",
+		"RespawnTimer",
+		200,
+		"The spider has been here since setup time.",
+	],
+	[
+		"Uncommon",
+		"Hungover",
+		200,
+		"The bottle is resting too. It had a long night.",
+	],
+	[
+		"Rare",
+		"DoveNest",
+		400,
+		"Stand still long enough and somebody moves in upstairs.",
+	],
+	["Rare", "Unplugged", 400, "Somebody needed the socket for a kettle."],
+	[
+		"Epic",
+		"ClampedCart",
+		600,
+		"Nobody pushed it for an hour, so now there is a fine to pay.",
+	],
+	["Epic", "BreadTeleporter", 600, "It was one slice of bread when you left."],
+	["Legendary", "CamperVan", 900, "If the hat is on the roof, do not knock."],
+	[
+		"Mythic",
+		"SleepingEye",
+		1200,
+		"Even a giant haunted eyeball has to blink some time.",
+	],
 ];
 
 /** Sold in the Supply Store only: price 0 keeps an item out of the shop. */

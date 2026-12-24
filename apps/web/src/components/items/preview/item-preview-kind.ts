@@ -87,17 +87,27 @@ const SPRITE_PICTURES: Readonly<Record<string, readonly string[]>> = {
 	Trail: ["images/items/trails/"],
 };
 
+/** The emotes with art of their own (#1837): `art/items/emote-<function>.webp`. */
+const EMOTE_PICTURE = /(?:^|\/)art\/items\/emote-([a-z]+)\.webp$/;
+
 /**
  * The picture is the sprite the game draws only when it is the sprite's
  * base texture: in a sprite picture folder and with the material's name
  * (Trail: materials/.../trail/icloud.vmt and images/items/trails/icloud.png;
- * Emote: 1857 and images/items/emotes/1857.png, or 2704_3 and 2704.gif). Any
- * other picture is art, not the sprite, and gets no preview.
+ * Emote: 1857 and images/items/emotes/1857.png, or 2704_3 and 2704.gif), or
+ * the art the sprite was made from (EMOTE_PICTURE). Any other picture is art,
+ * not the sprite, and gets no preview.
  */
 export function spritePicture(item: PreviewSubject): boolean {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
 	const image = (item.image ?? "").trim();
+	if (type === "Emote" && fn) {
+		const own = EMOTE_PICTURE.exec(image)?.[1];
+		if (own) {
+			return own === fn.toLowerCase();
+		}
+	}
 	const folders = Object.hasOwn(SPRITE_PICTURES, type)
 		? SPRITE_PICTURES[type]
 		: undefined;

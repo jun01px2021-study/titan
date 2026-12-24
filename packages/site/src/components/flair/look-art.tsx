@@ -214,7 +214,8 @@ export function LookSwarm({
 				const { count, path, seconds, size } = lookSwarm(layer);
 				return Array.from({ length: count }, (_, i) => {
 					const time = seconds * (0.85 + ((i * 0.37 + k * 0.2) % 0.4));
-					const start = ((i * 0.618 + k * 0.29) % 1) * time;
+					// From 0.4: the first of each is in view, also in a paused tile.
+					const start = ((0.4 + i * 0.618 + k * 0.29) % 1) * time;
 					return (
 						<i
 							// biome-ignore lint/suspicious/noArrayIndexKey: a fixed decorative list

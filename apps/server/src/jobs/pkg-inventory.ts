@@ -15,6 +15,7 @@ import {
 	fixCashPackText,
 } from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
+import { ensureEmoteItems } from "../services/inventory/emote-items";
 import { ensureEntranceSprayItems } from "../services/inventory/entrance-spray-items";
 import { fixExpPackText } from "../services/inventory/exp-pack-text";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
@@ -126,7 +127,8 @@ export const ensureCardSeriesJob = defineJob({
  * Round Start Music and Round Music (#305), the
  * Backblings (#332), the
  * custom Taunts (#1696), the Title Resizer (#1676), the
- * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
+ * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer)
+ * and the Emotes with art of their own (#1837) are added at once,
  * and so are the website looks (#933), the text items, the shop titles (#932)
  * and the Weapon Repair and Reinforcement Kits (#1658, #1844). So are the
  * Titan+ only and limited items (#1811) and the Buffering emote (#297). Every music item gets its song's cover once (#1736), and the Gift
@@ -154,6 +156,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureStrangeItems()) +
 			(await ensureTauntItems()) +
 			(await ensureAfkSpriteItems()) +
+			(await ensureEmoteItems()) +
 			(await ensureBackblingItems()) +
 			(await ensureSiteItems()) +
 			(await ensureSpellItems()) +

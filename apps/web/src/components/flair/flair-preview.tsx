@@ -342,7 +342,17 @@ export function Swatch({
 					{item && kind === "effect" ? (
 						<>
 							<span className="absolute inset-0 bg-[oklch(0.3_0.06_270)]" />
-							<EffectArt id={item.id} onScreen={false} />
+							{/* A drawn effect is made for the header: half size, a tile shows the scene. */}
+							<span
+								className={cn(
+									"absolute top-0 left-0",
+									item.drawing
+										? "size-[200%] origin-top-left scale-50"
+										: "size-full"
+								)}
+							>
+								<EffectArt id={item.id} onScreen={false} />
+							</span>
 						</>
 					) : null}
 				</span>

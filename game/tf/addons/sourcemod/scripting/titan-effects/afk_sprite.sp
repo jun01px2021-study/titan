@@ -15,14 +15,18 @@
 /** Item functions: the keys of AFK_SPRITES (packages/contracts/src/afk-sprites.ts). */
 static const char s_AfkSprites[][] =
 {
-	"Classic_Outline", "Coffee", "Cutout", "Doctor", "Fishing", "Hourglass",
-	"Pyroland", "Sandvich", "Sentry", "Snore", "SnowGlobe", "Toolbox"
+	"BreadTeleporter", "CamperVan", "ClampedCart", "Classic_Outline", "Coffee", "Cutout",
+	"Doctor", "DoveNest", "Fishing", "Hourglass", "Hungover", "Pyroland",
+	"RespawnTimer", "Sandvich", "Sentry", "SleepingEye", "Snore", "SnowGlobe",
+	"Toolbox", "Unplugged"
 };
 /** The file of each design, in the same order. New art gets a new file name: players keep a file under its name. */
 static const char s_AfkFiles[sizeof(s_AfkSprites)][] =
 {
-	"Classic_Outline", "CoffeeHat", "Cutout", "Doctor", "Fishing", "HourglassBars",
-	"Pyroland", "Sandvich", "Sentry", "Snore", "SnowedIn", "Toolbox"
+	"BreadTeleporter", "CamperVan", "ClampedCart", "Classic_Outline", "CoffeeHat", "Cutout",
+	"Doctor", "DoveNest", "Fishing", "HourglassBars", "Hungover", "Pyroland",
+	"RespawnTimer", "Sandvich", "Sentry", "SleepingEye", "Snore", "SnowedIn",
+	"Toolbox", "Unplugged"
 };
 /** Its files are on this server and precached for this map. */
 static bool s_bAfkLoaded[sizeof(s_AfkSprites)];

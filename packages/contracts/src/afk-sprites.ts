@@ -25,18 +25,26 @@ export const AFK_SPRITE_SLOT_LABEL = "AFK Sprite";
 
 /** Every design: the item's `function` and its name. */
 export const AFK_SPRITES = {
+	BreadTeleporter: "Left in the Teleporter",
+	CamperVan: "Blinds Down",
+	ClampedCart: "Clamped Cart",
 	Classic_Outline: "Classic",
 	Coffee: "Coffee Break",
 	Cutout: "Cardboard Decoy",
 	Doctor: "The Doctor Is Out",
+	DoveNest: "Nobody Home",
 	Fishing: "Gone Fishing",
 	Hourglass: "Australium Hourglass",
+	Hungover: "Hungover",
 	Pyroland: "Pyroland Dreams",
+	RespawnTimer: "Respawn in 99:99",
 	Sandvich: "Sandvich Break",
 	Sentry: "Sentry on Standby",
+	SleepingEye: "Monoculus Shuteye",
 	Snore: "Heavy Snoring",
 	SnowGlobe: "Snowed In",
 	Toolbox: "Toolbox Nap",
+	Unplugged: "Unplugged",
 } as const;
 
 export type AfkSprite = keyof typeof AFK_SPRITES;
