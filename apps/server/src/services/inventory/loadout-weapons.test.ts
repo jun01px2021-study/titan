@@ -280,7 +280,7 @@ describe("loadout weapons", () => {
 		const creationId = new mongoose.Types.ObjectId();
 		await Tf2ActiveLoadoutModel.create(
 			[0, 1].map((preset) => ({
-				class: "heavy",
+				class: "heavy" as const,
 				creationId,
 				preset,
 				userId: owner.userId,
