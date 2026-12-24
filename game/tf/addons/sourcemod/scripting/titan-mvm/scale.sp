@@ -64,6 +64,8 @@ void Scale_Init()
 	g_cvScaleAlive = CreateConVar("titan_mvm_scale_alive", "10", "Percent fewer robots alive at once (tf_mvm_max_invaders) per defender below 6", _, true, 0.0, true, 10.0);
 	g_cvScaleTest = CreateConVar("titan_mvm_scale_defenders", "0", "Tests: scale as if this many defenders were on RED (0 counts the humans)", _, true, 0.0, true, 10.0);
 	ScaleX1000_Init();
+	ScaleBig_Init();
+	ScaleResult_Init();
 	g_cvScale.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleHealth.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleDamage.AddChangeHook(Scale_OnCvarChanged);
@@ -162,7 +164,7 @@ float Scale_Health(int defenders)
 	{
 		return Scale_Cut(defenders, ScaleX1000_Cut(g_cvScaleHealth.FloatValue)) * Scale_X1000Health();
 	}
-	return Scale_Extra(defenders, g_cvScaleExtra.FloatValue) * Scale_X1000Health();
+	return Scale_Extra(defenders, ScaleX1000_Extra(g_cvScaleExtra.FloatValue)) * Scale_X1000Health();
 }
 
 /** Damage multiplier for `defenders` humans: under 6 takes off, never under 0.25; times x1000, which also adds over 6. */
@@ -282,6 +284,7 @@ void Scale_Update()
 	// The robots per wave follow defenders who join mid-wave too (only up).
 	Scale_WaveDefenders(defenders);
 	ScaleX1000_UpdateTanks();
+	ScaleResult_Look();
 	if (defenders > 0)
 	{
 		char difficulty[16];
@@ -297,6 +300,7 @@ void Scale_Reset()
 	g_fScaleProgress = 1.0;
 	Scale_ProgressForget();
 	ScaleX1000_Reset();
+	ScaleResult_Reset();
 	Scale_EndWave();
 	ConVar health = FindConVar("tf_populator_health_multiplier");
 	ConVar damage = FindConVar("tf_populator_damage_multiplier");

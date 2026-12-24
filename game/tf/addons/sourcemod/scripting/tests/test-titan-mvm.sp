@@ -1,7 +1,7 @@
 // Tests of titan-mvm's pure robot scaling (titan-mvm/scale-pure.sp, #615, #1073, #1464): the cut
 // per defender, which robots of a wave stay, the most alive at once, the wave bar entries that may
 // be cut, the SpawnCount of a popfile line, when health grows with the upgrade spend (#1640), the
-// health of a tank on x1000, and the difficulty of a mission (include/titan/difficulty.inc). Run by `bun run game:test:sm`.
+// health of a tank and of a very strong robot on x1000, and the difficulty of a mission (include/titan/difficulty.inc). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -34,6 +34,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_ProgressRuns (#139, #1640)", Test_ProgressRuns);
 	Tests_Run("Scale_Extra and Scale_TierDamage (#1464)", Test_Extra);
 	Tests_Run("Scale_TankHealth and Scale_KeepShare (#1464)", Test_TankHealth);
+	Tests_Run("Scale_BigHealth (#1855)", Test_BigHealth);
 	Tests_Run("Scale_TankLimit and Scale_TankRate (#1698)", Test_TankLimit);
 	Tests_Run("Titan_TierOfWord and Titan_TierName (#1464)", Test_TierOfWord);
 	Tests_Run("Titan_MissionTier (#1464)", Test_MissionTier);
@@ -230,6 +231,18 @@ void Test_TankHealth()
 	AssertEq("down too", Scale_KeepShare(300000, 400000, 200000), 150000);
 	AssertEq("never dead by it", Scale_KeepShare(1, 400000, 1000), 1);
 	AssertEq("no old maximum: full", Scale_KeepShare(5, 0, 1000), 1000);
+}
+
+void Test_BigHealth()
+{
+	AssertEq("a plain robot takes the whole factor", Scale_BigHealth(300.0, 6.0, 10000.0, 25.0), 1800);
+	AssertEq("so does one at the limit", Scale_BigHealth(10000.0, 6.0, 10000.0, 25.0), 60000);
+	AssertEq("above it a quarter of the factor", Scale_BigHealth(125000.0, 6.0, 10000.0, 25.0), 232500);
+	AssertEq("never under the mission's own health", Scale_BigHealth(50000.0, 2.0, 10000.0, 25.0), 60000);
+	AssertEq("a factor under 1 counts for all of it", Scale_BigHealth(50000.0, 0.5, 10000.0, 25.0), 25000);
+	AssertEq("a share of 100 changes nothing", Scale_BigHealth(50000.0, 6.0, 10000.0, 100.0), 300000);
+	AssertEq("0 is off", Scale_BigHealth(50000.0, 6.0, 0.0, 25.0), 300000);
+	AssertEq("at least 1", Scale_BigHealth(0.0, 6.0, 10000.0, 25.0), 1);
 }
 
 void Test_TankLimit()

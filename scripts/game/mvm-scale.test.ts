@@ -16,6 +16,8 @@ const scale = read("titan-mvm/scale.sp");
 const wave = read("titan-mvm/scale-wave.sp");
 const pure = read("titan-mvm/scale-pure.sp");
 const x1000 = read("titan-mvm/scale-x1000.sp");
+const big = read("titan-mvm/scale-big.sp");
+const result = read("titan-mvm/scale-result.sp");
 const difficulty = read("include/titan/difficulty.inc");
 /** A factor that is 1.0 while g_bScaleX1000 is false. */
 const X1000_OR_ONE = /return g_bScaleX1000 \? .+ : 1\.0;/u;
@@ -184,6 +186,7 @@ describe("robots, tanks and Legends with TF2x1000 (#1464, #1466)", () => {
 	const DEFAULTS: [string, string][] = [
 		["titan_mvm_scale_x1000_health", "20"],
 		["titan_mvm_scale_x1000_cut", "14"],
+		["titan_mvm_scale_x1000_extra", "5"],
 		["titan_mvm_scale_x1000_damage", "1.75"],
 		["titan_mvm_scale_extra_damage", "5"],
 		["titan_mvm_scale_x1000_tank", "1.5"],
@@ -213,6 +216,35 @@ describe("robots, tanks and Legends with TF2x1000 (#1464, #1466)", () => {
 		expect(body(scale, "float Scale_Health(int defenders)")).toContain(
 			"Scale_Cut(defenders, ScaleX1000_Cut(g_cvScaleHealth.FloatValue))"
 		);
+	});
+
+	test("a big team's health has its own step with x1000 only (#1855)", () => {
+		expect(x1000).toContain(
+			"return g_bScaleX1000 ? s_cvExtra.FloatValue : normal;"
+		);
+		expect(body(scale, "float Scale_Health(int defenders)")).toContain(
+			"Scale_Extra(defenders, ScaleX1000_Extra(g_cvScaleExtra.FloatValue))"
+		);
+	});
+
+	test("robots with very high mission health take a part of the factor, with x1000 only (#1855)", () => {
+		expect(big).toContain(
+			'CreateConVar("titan_mvm_scale_x1000_big", "10000", '
+		);
+		expect(big).toContain(
+			'CreateConVar("titan_mvm_scale_x1000_big_share", "25", '
+		);
+		const frame = body(big, "public void Frame_ScaleBig(any userid)");
+		expect(frame).toContain("!g_bScaleX1000");
+		expect(frame).toContain("Charge_IsLegendName(title)");
+		expect(frame).toContain("Scale_BigHealth(base, factor, ");
+	});
+
+	test("every wave that ends is logged, scaled or not (#1855)", () => {
+		const end = body(result, "public void Event_ScaleResultEnd(");
+		expect(end).toContain('LogMessage("MvM wave result: %s wave %d/%d map=%s');
+		expect(end).not.toContain("Scale_Active()");
+		expect(body(scale, "void Scale_Update()")).toContain("ScaleResult_Look();");
 	});
 
 	test("difficulty.inc has the convars' defaults, for servers without titan-mvm", () => {

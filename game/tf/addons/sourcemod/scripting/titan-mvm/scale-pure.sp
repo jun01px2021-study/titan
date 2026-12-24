@@ -56,6 +56,26 @@ int Scale_TankHealth(float base, float multiplier, float tank)
 	return health > SCALE_TANK_MAX ? RoundToNearest(SCALE_TANK_MAX) : RoundToNearest(health);
 }
 
+/**
+ * Health of a robot with `base` in its mission at x1000 (#1855): times `factor` up to `from` health,
+ * only `share` percent of the factor for what is above, never under the mission's own health there.
+ * A factor of 1 or less, or a `from` of 0, counts for the whole robot.
+ */
+int Scale_BigHealth(float base, float factor, float from, float share)
+{
+	float health = base * factor;
+	if (factor > 1.0 && from > 0.0 && base > from)
+	{
+		float rest = factor * share / 100.0;
+		if (rest < 1.0)
+		{
+			rest = 1.0;
+		}
+		health = from * factor + (base - from) * (rest > factor ? factor : rest);
+	}
+	return health < 1.0 ? 1 : RoundToNearest(health);
+}
+
 /** Damage per second on tanks from `damage` in `seconds`; a shorter fight counts as 10 seconds. */
 float Scale_TankRate(float damage, int seconds)
 {

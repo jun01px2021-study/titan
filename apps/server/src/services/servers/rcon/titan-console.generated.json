@@ -1755,6 +1755,14 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "5",
+			"description": "Percent robot and tank health added per defender above 6 while TF2x1000 is on, in place of titan_mvm_scale_extra",
+			"max": "50",
+			"min": "0",
+			"name": "titan_mvm_scale_x1000_extra",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "1.75",
 			"description": "Robot damage factor on top of the defender scaling while TF2x1000 is on",
 			"max": "20",
@@ -2200,6 +2208,22 @@
 			"max": "8",
 			"min": "2",
 			"name": "titan_mvm_guest_burst_robots",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10000",
+			"description": "Mission health above which a robot takes only a part of the health factor while TF2x1000 is on (0 off)",
+			"max": "10000000",
+			"min": "0",
+			"name": "titan_mvm_scale_x1000_big",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "25",
+			"description": "Percent of the health factor for a robot's mission health above titan_mvm_scale_x1000_big",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_scale_x1000_big_share",
 			"plugin": "titan-mvm"
 		},
 		{

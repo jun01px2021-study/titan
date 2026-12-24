@@ -23,6 +23,8 @@
 // mission-pool-files, catalog, menu, vote, wave, entities, novus, upgrade-files,
 // mission-files, mission-files-assets, scale-pure, scale, scale-x1000,
 // scale-wave, ma-intel.
+// scale-big: robots with very high mission health take less of the x1000 factor. scale-result: one log
+// line for every wave that ends, on every map (#1855).
 // tank-line and tank-line-pure: the health of a new tank in chat and in the HUD (#1694).
 // mission-files puts the custom files of the map's missions in the download list and precaches them (#890).
 // mission-pool, mission-pool-list and mission-pool-files: the missions staff switched on for
@@ -130,6 +132,7 @@
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-x1000.sp"
+#include "titan-mvm/scale-result.sp"
 #include "titan-mvm/scale-tank.sp"
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/ma-intel.sp"
@@ -163,6 +166,7 @@
 #include "titan-mvm/charge-chaos.sp"
 #include "titan-mvm/charge-storm.sp"
 #include "titan-mvm/charge-guest.sp"
+#include "titan-mvm/scale-big.sp"
 #include "titan-mvm/special.sp"
 #include "titan-mvm/special-raise.sp"
 #include "titan-mvm/special-command.sp"

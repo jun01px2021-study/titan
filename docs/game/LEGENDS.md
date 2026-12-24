@@ -200,7 +200,7 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
 - x1000 (#1464, #1466): while TF2x1000 is on (`tf2x1000_enabled 1`) in MvM or Attack on Teufort,
   the players hit many times harder, so the legend fights with its robot health times
   `titan_legends_scale_x1000` (5) plus `titan_legends_scale_x1000_team` (0.6) for each human past
-  the first: 5x alone, 8x with 6 players, 10.4x with 10. The MvM servers keep these with the damage limit of their weapon list (#1517). The pool does not see it: a hit takes the
+  the first: 5x alone, 8x with 6 players, 10.4x with 10. The MvM servers use 3 and 0.35 since their weapon list has a damage limit (#1517, #1855): 3x alone, 4.75x with 6, 5.45x with 8. The pool does not see it: a hit takes the
   share of the robot health without x1000 it stands for, still at most 150, and a kill takes no
   more from the pool than on another server. Machine Attacks maps and normal servers have x1000
   off and get none of it. The factors are estimates to be tuned with the spawn and kill lines

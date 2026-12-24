@@ -287,7 +287,7 @@ static int Scale_FindKind(const char[] icon)
 	return -1;
 }
 
-static bool Scale_IsRobot(int client)
+bool Scale_IsRobot(int client)
 {
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client)
 		&& !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);

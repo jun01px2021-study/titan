@@ -8,11 +8,12 @@
 //   other maps: teams of 6 won nearly every wave, one defender lost most (x20 for 6, x6 alone)
 // - the mission's difficulty (titan_mvm_difficulty_*, include/titan/difficulty.inc): all of the
 //   factor on health, half of what it adds on damage. titan-legends reads the same ConVars.
-// - titan_mvm_scale_extra_damage percent robot damage per defender above 6 (health has
-//   titan_mvm_scale_extra)
+// - titan_mvm_scale_x1000_extra percent health per defender above 6, in place of the
+//   titan_mvm_scale_extra of the other maps (#1855), and titan_mvm_scale_extra_damage percent damage
 // - the upgrade progress (#139) on every map with TF2x1000, with its own cap
 // - titan_mvm_scale_x1000_tank on tanks only: everybody can shoot a tank all the time. A tank
 //   already on its way follows a change of the scaling and keeps the share of health it has left.
+// - robots with very high health in their mission take only a part of all this: scale-big.sp (#1855)
 //
 // Normal MvM and Machine Attacks maps (tf2x1000_enabled 0) get none of this.
 // Included after scale.sp by titan-mvm.sp.
@@ -22,6 +23,7 @@
 
 static ConVar s_cvHealth;
 static ConVar s_cvCut;
+static ConVar s_cvExtra;
 static ConVar s_cvDamage;
 static ConVar s_cvExtraDamage;
 static ConVar s_cvTank;
@@ -36,6 +38,7 @@ void ScaleX1000_Init()
 {
 	s_cvHealth = CreateConVar("titan_mvm_scale_x1000_health", "20", "Robot and tank health factor on top of the defender scaling while TF2x1000 is on", _, true, 1.0, true, 200.0);
 	s_cvCut = CreateConVar("titan_mvm_scale_x1000_cut", "14", "Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health", _, true, 0.0, true, 18.0);
+	s_cvExtra = CreateConVar("titan_mvm_scale_x1000_extra", "5", "Percent robot and tank health added per defender above 6 while TF2x1000 is on, in place of titan_mvm_scale_extra", _, true, 0.0, true, 50.0);
 	s_cvDamage = CreateConVar("titan_mvm_scale_x1000_damage", "1.75", "Robot damage factor on top of the defender scaling while TF2x1000 is on", _, true, 1.0, true, 20.0);
 	s_cvExtraDamage = CreateConVar("titan_mvm_scale_extra_damage", "5", "Percent robot damage added per defender above 6 while TF2x1000 is on", _, true, 0.0, true, 50.0);
 	s_cvTank = CreateConVar("titan_mvm_scale_x1000_tank", "1.5", "Tank health factor on top of titan_mvm_scale_x1000_health while TF2x1000 is on", _, true, 1.0, true, 20.0);
@@ -50,6 +53,7 @@ void ScaleX1000_Init()
 	s_cvCut.SetBounds(ConVarBound_Upper, true, 18.0);
 	s_cvHealth.AddChangeHook(Scale_OnCvarChanged);
 	s_cvCut.AddChangeHook(Scale_OnCvarChanged);
+	s_cvExtra.AddChangeHook(Scale_OnCvarChanged);
 	s_cvDamage.AddChangeHook(Scale_OnCvarChanged);
 	s_cvExtraDamage.AddChangeHook(Scale_OnCvarChanged);
 	s_cvTank.AddChangeHook(Scale_OnCvarChanged);
@@ -87,6 +91,12 @@ float ScaleX1000_Cut(float normal)
 	return g_bScaleX1000 ? s_cvCut.FloatValue : normal;
 }
 
+/** Percent health added per defender above 6: `normal` without TF2x1000. */
+float ScaleX1000_Extra(float normal)
+{
+	return g_bScaleX1000 ? s_cvExtra.FloatValue : normal;
+}
+
 /** x1000 damage factor with half the mission's difficulty in it, 1.0 without TF2x1000. */
 float Scale_X1000Damage()
 {
@@ -112,7 +122,7 @@ float ScaleX1000_ProgressCap(float normal)
 }
 
 /** The health multiplier TF2 makes robots and tanks with now. */
-static float ScaleX1000_Multiplier()
+float ScaleX1000_Multiplier()
 {
 	ConVar cv = FindConVar("tf_populator_health_multiplier");
 	return cv == null ? 1.0 : cv.FloatValue;
