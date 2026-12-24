@@ -74,7 +74,8 @@ function CopyPicker({
 							type="button"
 						>
 							<ItemTile
-								item={{ ...want.item, unusual: copy.unusual }}
+								copyId={copy.inventoryItemId}
+								item={{ ...want.item, ...copy }}
 								size={40}
 								tooltip={false}
 							/>
@@ -91,9 +92,9 @@ function CopyPicker({
 
 /**
  * "Trade for it": lists exactly what leaves the viewer's inventory and what
- * arrives before they confirm. When they own more copies of a wanted item
- * than asked, they choose which ones go; the default never takes an equipped,
- * favourited or Unusual copy.
+ * arrives before they confirm. Every copy they own of a wanted item is shown
+ * with its own details, and they choose which ones go; the default never takes
+ * an equipped, favourited or Unusual copy.
  */
 export function TradeForItDialog({
 	listing,
@@ -172,8 +173,7 @@ export function TradeForItDialog({
 														(you have {want.copies.length})
 													</span>
 												</p>
-												{want.copies.length > want.quantity ||
-												given.length < want.quantity ? (
+												{want.copies.length > 0 ? (
 													<CopyPicker
 														given={given}
 														onChange={(ids) =>

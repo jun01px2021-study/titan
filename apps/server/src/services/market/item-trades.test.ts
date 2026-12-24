@@ -296,6 +296,30 @@ describe("trade for it", () => {
 		expect(await copiesOf(buyer, key._id)).toBe(0);
 	});
 
+	test("each copy to pick from comes with its own details (#1621)", async () => {
+		const { buyer, id, key } = await setup();
+		const painted = await giveItem(buyer, key._id, {
+			level: 42,
+			paint: { at: new Date(), key: "pink", spec: "#ff69b4" },
+		});
+		const plain = await giveItem(buyer, key._id);
+		// A present is not offered: that would tell what is inside.
+		await giveItem(buyer, key._id, {
+			wrap: { at: new Date(), by: buyer.userId },
+		});
+		const { wants } = await tradeOptions(buyer.userId, id);
+		const copies = wants[0]?.copies ?? [];
+		expect(copies.map((copy) => copy.inventoryItemId)).toEqual([
+			String(painted._id),
+			String(plain._id),
+		]);
+		expect(copies[0]).toMatchObject({
+			level: 42,
+			paint: { key: "pink", spec: "#ff69b4" },
+		});
+		expect(copies[1]?.paint).toBeUndefined();
+	});
+
 	test("two buyers at once: one gets it, the other keeps everything", async () => {
 		const { crate, hat, id, key, seller } = await setup();
 		const buyers = await Promise.all(

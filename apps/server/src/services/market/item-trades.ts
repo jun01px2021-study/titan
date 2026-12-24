@@ -7,7 +7,6 @@ import {
 	LISTING_WANT_MAX_QUANTITY,
 	type TradeOptions,
 } from "@hype/contracts/market-exchange";
-import { unusualView } from "@hype/contracts/unusual-effect-list";
 import {
 	InventoryItemModel,
 	MarketListingModel,
@@ -17,6 +16,12 @@ import { getBalances } from "@hype/db/lib/wallet";
 
 import { handOver } from "../inventory";
 import { NOT_BROKEN } from "../inventory/broken";
+import {
+	COPY_FIELDS,
+	copyViews,
+	type StoredCopy,
+} from "../inventory/item-copies";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 
 import {
 	type Actor,
@@ -119,26 +124,37 @@ interface CopyLean {
 	unusual?: number | null;
 }
 
+/** A copy the buyer can pick, with all it has (#1621). */
+type OwnedCopy = CopyLean & StoredCopy;
+
 /** Copies of one wanted item a single read looks at. */
 const COPY_SCAN = 50;
 
-/** The buyer's copies of every wanted item: plain ones first, oldest first. */
+/**
+ * The buyer's copies of every wanted item: plain ones first, oldest first. A
+ * present (#1351) is none of them: naming it would tell what is inside.
+ */
 async function copiesOf(
 	userId: Id,
 	wants: { itemId: ObjectId; quantity: number }[],
 	session?: Session
-): Promise<Map<string, CopyLean[]>> {
-	const byItem = new Map<string, CopyLean[]>();
+): Promise<Map<string, OwnedCopy[]>> {
+	const byItem = new Map<string, OwnedCopy[]>();
 	for (const want of wants) {
 		// biome-ignore lint/performance/noAwaitInLoops: at most 4 wants, one session
 		const rows = await InventoryItemModel.find(
-			{ ...NOT_BROKEN, itemId: want.itemId, userId: toObjectId(userId) },
-			{ favourite: 1, itemId: 1, loadoutSlot: 1, unusual: 1 },
+			{
+				...NOT_BROKEN,
+				...NOT_WRAPPED,
+				itemId: want.itemId,
+				userId: toObjectId(userId),
+			},
+			{ ...COPY_FIELDS, favourite: 1, loadoutSlot: 1 },
 			session ? { session } : {}
 		)
 			.sort({ unusual: 1, _id: 1 })
 			.limit(COPY_SCAN)
-			.lean<CopyLean[]>();
+			.lean<OwnedCopy[]>();
 		byItem.set(String(want.itemId), rows);
 	}
 	return byItem;
@@ -173,23 +189,23 @@ export async function tradeOptions(
 		loadItemViews(wants.map((w) => w.itemId)),
 		getBalances(viewerId),
 	]);
+	const owned = [...copies.values()].flat();
+	const views = await copyViews(owned, viewerId);
+	const viewOf = new Map(owned.map((c, i) => [String(c._id), views[i]]));
 	const rows = wants.flatMap((want) => {
 		const item = items.get(String(want.itemId));
 		const mine = copies.get(String(want.itemId)) ?? [];
 		return item
 			? [
 					{
-						copies: mine.map((c) => {
-							const unusual = unusualView(c.unusual);
-							return {
-								equipped: !(
-									c.loadoutSlot === null || c.loadoutSlot === undefined
-								),
-								favourite: Boolean(c.favourite),
-								inventoryItemId: String(c._id),
-								...(unusual ? { unusual } : {}),
-							};
-						}),
+						copies: mine.map((c) => ({
+							...viewOf.get(String(c._id)),
+							equipped: !(
+								c.loadoutSlot === null || c.loadoutSlot === undefined
+							),
+							favourite: Boolean(c.favourite),
+							inventoryItemId: String(c._id),
+						})),
 						item,
 						picked: defaultPick(mine, want.quantity).map((c) => String(c._id)),
 						quantity: want.quantity,

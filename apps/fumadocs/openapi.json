@@ -27526,7 +27526,92 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"copies": {"type":"array","items":{"type":"object","properties":{"equipped":{"type":"boolean"},"favourite":{"type":"boolean"},"inventoryItemId":{"type":"string"},"unusual":{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["equipped","favourite","inventoryItemId"],"additionalProperties":false}},
+													"copies": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"customName": {"type":["string","null"]},
+																"customText": {"type":["string","null"]},
+																"gift": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"at": {"type":"string"},
+																				"giver": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},
+																				"kind": {"type":"string","enum":["gift","giveaway","staff-grant"]},
+																				"via": {"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}
+																			},
+																			"required": ["at","giver","kind","via"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"head": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																				"items": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"effect": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"model": {"type":["string","null"]},
+																							"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"quality": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+																						},
+																						"required": ["def","effect","model","paint","quality","style"],
+																						"additionalProperties": false
+																					}
+																				},
+																				"team": {"type":"string","enum":["red","blu"]},
+																				"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"claimedAt": {"type":"string"},
+																				"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																			},
+																			"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
+																"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
+																"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
+																"titleKey": {"type":"string"},
+																"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
+																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																"weaponName": {"type":["string","null"]},
+																"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+																"wrap": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},
+																			"required": ["at","by","self"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"equipped": {"type":"boolean"},
+																"favourite": {"type":"boolean"},
+																"inventoryItemId": {"type":"string"}
+															},
+															"required": ["equipped","favourite","inventoryItemId"],
+															"additionalProperties": false
+														}
+													},
 													"item": {
 														"type": "object",
 														"properties": {

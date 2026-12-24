@@ -7,6 +7,7 @@
 // price the server quoted travels back as the same integer cents.
 import { z } from "zod";
 
+import { itemCopySchema } from "./item-copy";
 import { dollarAmountSchema, marketItemSchema } from "./market";
 import {
 	BUY_ORDER_MAX_QUANTITY,
@@ -14,7 +15,6 @@ import {
 	LISTING_WANT_MAX_QUANTITY,
 	PRICE_HISTORY_RANGES,
 } from "./market-exchange-limits";
-import { unusualEffectSchema } from "./unusual-schemas";
 
 export {
 	BUY_ORDER_DEPTH_LEVELS,
@@ -228,13 +228,12 @@ export const sellToOrderResultSchema = z.object({
 });
 export type SellToOrderResult = z.infer<typeof sellToOrderResultSchema>;
 
-/** One copy the viewer owns of a wanted item. */
+/** One copy the viewer owns of a wanted item, with its own marks (#1621). */
 export const tradeCopySchema = z.object({
+	...itemCopySchema.shape,
 	equipped: z.boolean(),
 	favourite: z.boolean(),
 	inventoryItemId: z.string(),
-	/** Its Unusual effect: such a copy only goes when the viewer picks it. */
-	unusual: unusualEffectSchema.optional(),
 });
 export type TradeCopy = z.infer<typeof tradeCopySchema>;
 
