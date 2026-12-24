@@ -13,6 +13,7 @@ import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { withCurrency } from "@/components/core/currency-amount";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { drawnSpec } from "@/components/styles/style-look";
 import { GiftGlyph } from "../gift-badge";
@@ -27,7 +28,6 @@ import { ItemImg, itemFrame } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
 import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
-import { ShinyMark } from "../shiny-mark";
 import { UnusualBehind, unusualCopiesText } from "../unusual-look";
 import { HowToGetLine } from "../ways/how-to-get-line";
 import { CardStage } from "./exotic-robot";

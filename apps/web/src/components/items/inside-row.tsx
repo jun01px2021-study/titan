@@ -14,14 +14,13 @@ import Link from "next/link";
 
 import { copyFacts } from "@/components/inventory/copy-facts";
 import { ItemFullName } from "@/components/inventory/item-full-name";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { qualityTextColor } from "@/lib/name-color";
-
 import { GiftGlyph } from "./gift-badge";
 import { itemHref } from "./history/item-href";
 import { itemFrame } from "./item-image";
 import { ItemPicture } from "./item-picture";
 import type { SiteItem } from "./preview/preview-from";
-import { ShinyMark } from "./shiny-mark";
 
 /** The smallest picture the art comes in. */
 const PICTURE = 48;

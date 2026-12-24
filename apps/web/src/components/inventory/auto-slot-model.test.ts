@@ -61,7 +61,7 @@ describe("remembered choices", () => {
 test("switching every rule off is said, not left out", () => {
 	expect(previewQuery({ ...AUTO_SLOT_DEFAULTS, never: [] }).never).toBe("none");
 	expect(previewQuery(AUTO_SLOT_DEFAULTS)).toMatchObject({
-		never: "equipped,favourite,unusual,painted,changed",
+		never: "equipped,favourite,unusual,shiny,painted,changed",
 		sections: undefined,
 	});
 });

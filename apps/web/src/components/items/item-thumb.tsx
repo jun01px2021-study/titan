@@ -6,11 +6,10 @@ import {
 	unusualLine,
 } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
-
+import { ShinyMark } from "@/components/items/shiny-mark";
 import type { EffectItem } from "./effect-art";
 import { ItemImg, itemFrame } from "./item-image";
 import type { ShownItem } from "./preview/preview-data";
-import { ShinyMark } from "./shiny-mark";
 
 /**
  * titan's item tile for lists and rows (Recent drops, the guild log, supply

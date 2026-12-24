@@ -1,6 +1,7 @@
 import type { BattleStreak } from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
 import { Progress } from "@hype/ui/components/progress";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { GemsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 
@@ -42,8 +43,8 @@ export function BattleStreakCard({ streak }: { streak: BattleStreak }) {
 							{doneToday ? "Today is done" : `Reward for day ${days + 1}`}
 						</span>
 						<span className="text-muted-foreground text-xs">
-							Added while you play. It grows each day, up to {maxGems} gems a
-							day.
+							Added while you play. It grows each day, up to{" "}
+							<CurrencyAmount amount={maxGems} currency="gems" /> a day.
 						</span>
 					</span>
 					<Badge
