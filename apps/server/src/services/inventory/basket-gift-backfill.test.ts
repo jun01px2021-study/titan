@@ -3,6 +3,7 @@
 // and its drops feed row), leaves the giver's own find alone, runs once,
 // and can be undone.
 import { describe, expect, test } from "bun:test";
+import type { ItemActivity } from "@hype/contracts/item-source";
 import {
 	FoundEntryModel,
 	InventoryItemModel,
@@ -30,7 +31,7 @@ setupHistoryDb();
 async function oldGrant(
 	to: Player,
 	itemId: mongoose.Types.ObjectId,
-	activity: string,
+	activity: ItemActivity,
 	from?: Player
 ) {
 	const [rowId] = await grantItems(to, itemId, 1, undefined, {

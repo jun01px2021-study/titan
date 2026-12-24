@@ -3,6 +3,7 @@
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
 import { StoreItemModel, TradeOfferModel } from "@hype/db";
+import { credit } from "@hype/db/lib/wallet";
 import type {
 	GameGift,
 	GameGiftOpenResult,
@@ -178,6 +179,8 @@ test("a present in the inventory is unwrapped once", async () => {
 
 test("only an offer that asks for nothing back is a gift", async () => {
 	const [from, to] = await Promise.all([makePlayer(), makePlayer()]);
+	// An offer can only ask for money the other player has.
+	await credit(to.userId, "credits", 500, { reason: "trade.receive" });
 	const gift = await offerTo(from, to);
 	const trade = await offerTo(from, to, 500);
 	const sim = await serverWith(to);

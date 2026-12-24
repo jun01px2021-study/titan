@@ -258,10 +258,11 @@ describe("keepForServer", () => {
 	test("modes of the map win over the tags (#1977)", () => {
 		const inMode = (name: string) =>
 			task(name, { gamemodes: { any: [name] }, v: 1 });
-		const rows = [inMode("Dodgeball"), inMode("Deathrun")];
+		const dodgeball = inMode("Dodgeball");
+		const deathrun = inMode("Deathrun");
 		const keptIn = (...modes: string[]) =>
 			keepForServer(
-				rows,
+				[dodgeball, deathrun],
 				new Map(),
 				{
 					map: "tfdb_octagon",
@@ -271,8 +272,8 @@ describe("keepForServer", () => {
 				byName,
 				1
 			);
-		expect(keptIn("Dodgeball")).toEqual([rows[0]]);
-		expect(keptIn("Deathrun")).toEqual([rows[1]]);
+		expect(keptIn("Dodgeball")).toEqual([dodgeball]);
+		expect(keptIn("Deathrun")).toEqual([deathrun]);
 	});
 
 	test("with no map known the order is the mode order", () => {

@@ -77,6 +77,7 @@ interface MakeAt {
 async function makePack(pack: ModePack, at: MakeAt): Promise<boolean> {
 	await fillCategoryBanner(CATEGORY);
 	const category = await categoryId(MODE_CATEGORY, await bannerOf(CATEGORY));
+	const image = coverFor(at.covers, pack.pictureMap);
 	const title = await ensureTitleDefinition({
 		...pack.title,
 		key: modeTitleKey(pack.id),
@@ -91,7 +92,7 @@ async function makePack(pack: ModePack, at: MakeAt): Promise<boolean> {
 						description: pack.description,
 						enabled: at.live,
 						expiresAt: null,
-						image: coverFor(at.covers, pack.pictureMap),
+						...(image ? { image } : {}),
 						name: pack.name,
 						parkedAt: at.live ? null : at.now,
 						publishedAt: at.now,
