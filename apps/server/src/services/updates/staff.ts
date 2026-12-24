@@ -22,7 +22,7 @@ import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import { badRequest, conflict, HttpError, notFound } from "../../lib/errors";
-import { inGameNow } from "./places";
+import { inGameNow, webLink } from "./places";
 import { freeSlug } from "./slug";
 
 /** Blog posts, events and the Steam posts are edited where they come from. */
@@ -151,7 +151,7 @@ function toRow(
 		href: updatePath(doc.slug),
 		id: String(doc._id),
 		launcher: doc.shows?.launcher !== false,
-		link: doc.link ?? "",
+		link: webLink(doc.link) ?? "",
 		site: doc.shows?.site !== false,
 		source: doc.source.kind,
 		state: stateOf(doc, now),
@@ -291,6 +291,8 @@ export async function editUpdate(
 	}
 	const out = stateOf(before, now) === "live";
 	const date = input.date ?? (out ? before.date : now);
+	// The form does not show the command an old post holds, so it stays.
+	const command = webLink(before.link) ? null : before.link;
 	const after = await UpdateEntryModel.findOneAndUpdate(
 		{ ...STAFF_ROWS, _id: id },
 		{
@@ -298,6 +300,7 @@ export async function editUpdate(
 				...fieldsOf(input),
 				date,
 				game: gameWindow(input.gameUntil, date, before, now),
+				link: input.link || command || null,
 				staffEditedAt: now,
 				...(input.type ? { type: input.type } : {}),
 			},

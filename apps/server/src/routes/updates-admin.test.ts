@@ -33,7 +33,7 @@ const { Hono } = await import("hono");
 const { onError } = await import("../lib/http");
 const { updatesAdminRoutes } = await import("./updates-admin");
 const { activeNews } = await import("../services/updates/in-game");
-const { listUpdates } = await import("../services/updates/queries");
+const { getUpdate, listUpdates } = await import("../services/updates/queries");
 
 const USER_ID = new mongoose.Types.ObjectId();
 const STEAM_ID = "76561198000004323";
@@ -296,6 +296,27 @@ describe("one form for every place", () => {
 		expect(edited).toMatchObject({ title: "Patch 1", type: "patch" });
 		expect(edited.date).toBe(old.date.toISOString());
 	});
+});
+
+test("the game command an old post holds is no link, and an edit keeps it", async () => {
+	const old = await imported("in-game", { link: "sm_hop" });
+	const id = String(old._id);
+	const stored = async () => (await UpdateEntryModel.findById(id).lean())?.link;
+
+	expect((await getUpdate(old.slug))?.link).toBeNull();
+	expect((await list()).items[0]?.link).toBe("");
+
+	const until = at(HOUR).toISOString();
+	const put = (over: Record<string, unknown>) =>
+		send(mod, "PUT", `/${id}`, input(over));
+	await row(await put({ gameUntil: until }));
+	expect(await stored()).toBe("sm_hop");
+	expect((await activeNews())[0]?.link).toEndWith(`/updates/${old.slug}`);
+
+	await row(await put({ link: "https://example.com/hop" }));
+	expect(await stored()).toBe("https://example.com/hop");
+	await row(await put({}));
+	expect(await stored()).toBeNull();
 });
 
 describe("take it down", () => {

@@ -6,7 +6,7 @@ import { updatePath } from "@hype/contracts/updates-limits";
 import { type mongoose, UpdateEntryModel } from "@hype/db";
 
 import { absoluteSiteUrl } from "../../lib/site";
-import { inGameNow } from "./places";
+import { inGameNow, webLink } from "./places";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -22,7 +22,7 @@ export interface ActiveNews {
 
 /** Where an update leads from the game: its link, else its own page. */
 export const newsLink = (row: { link?: string | null; slug: string }): string =>
-	row.link || absoluteSiteUrl(updatePath(row.slug));
+	webLink(row.link) ?? absoluteSiteUrl(updatePath(row.slug));
 
 /**
  * The updates that show in game right now, newest first (#1962), each with the

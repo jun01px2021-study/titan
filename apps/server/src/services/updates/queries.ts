@@ -28,7 +28,7 @@ import {
 	SEARCH_MAX_TIME_MS,
 	withSearchSlot,
 } from "../core/text-search";
-import { LISTED, NOT_OWN_PAGE } from "./places";
+import { LISTED, NOT_OWN_PAGE, webLink } from "./places";
 import { storedVideos } from "./videos";
 
 type Lean = Awaited<ReturnType<typeof leanEntry>>;
@@ -332,7 +332,7 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 			: null,
 		canonicalUrl: absoluteSiteUrl(canonical),
 		editedAt: row.editedAt ? row.editedAt.toISOString() : null,
-		link: row.link || null,
+		link: webLink(row.link),
 		media: row.media.map((m) => ({
 			kind: m.kind as "emoticon" | "image",
 			originalUrl: m.originalUrl,

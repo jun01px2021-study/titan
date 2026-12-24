@@ -5,6 +5,15 @@ import type {
 	UpdateType,
 } from "@hype/contracts/updates-limits";
 
+const WEB_LINK_RE = /^https?:\/\//;
+
+/**
+ * The link of an update, or null. The old in-game news could hold a command
+ * there (`sm_hop`), which is no address.
+ */
+export const webLink = (link: string | null | undefined): string | null =>
+	link && WEB_LINK_RE.test(link) ? link : null;
+
 /** What every game server shows in `!news` right now. */
 export const inGameNow = (now: Date) => ({
 	"game.endsAt": { $gt: now },
