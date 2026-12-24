@@ -34,7 +34,7 @@ import {
 	TypeExplanation,
 } from "@/components/items/item-type-info";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
-import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
+import { WindowItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
 	PreviewToggle,
@@ -127,7 +127,7 @@ export function ItemBody({
 		<div className="grid gap-4">
 			<ItemHeading as={heading} item={item} />
 			{shown ? (
-				<LazyItemPreview item={preview.item} />
+				<WindowItemPreview item={preview.item} />
 			) : (
 				<PictureOrBlock className="mx-auto aspect-square w-48 rounded-md">
 					<ItemTile

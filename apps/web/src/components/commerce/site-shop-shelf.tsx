@@ -3,6 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SparklesIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { itemFrame } from "@/components/items/item-image";
 import { CardArt } from "@/components/site/card-art";
 import { useMe } from "@/hooks/use-me";
@@ -28,6 +29,17 @@ export function SiteKindChips({
 	wrap?: boolean;
 }) {
 	const chips = [{ id: null, label: "All" }, ...groups];
+	const row = useRef<HTMLFieldSetElement>(null);
+	// On a phone the chosen kind can sit past the edge: slide the row to it.
+	useEffect(() => {
+		const chip = row.current?.querySelector<HTMLElement>(
+			`[data-kind="${group ?? "all"}"]`
+		);
+		if (row.current && chip) {
+			const room = row.current.clientWidth - chip.offsetWidth;
+			row.current.scrollTo({ left: chip.offsetLeft - room / 2 });
+		}
+	}, [group]);
 	return (
 		<fieldset
 			aria-label="Kind of item"
@@ -38,6 +50,7 @@ export function SiteKindChips({
 					? "flex-wrap"
 					: "max-sm:page-bleed overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
 			)}
+			ref={row}
 		>
 			{chips.map((chip) => {
 				const on = group === chip.id;
@@ -45,6 +58,7 @@ export function SiteKindChips({
 					<Button
 						aria-pressed={on}
 						className={cn("shrink-0", !on && "text-muted-foreground")}
+						data-kind={chip.id ?? "all"}
 						key={chip.id ?? "all"}
 						onClick={() => onGroup(chip.id)}
 						size="xs"

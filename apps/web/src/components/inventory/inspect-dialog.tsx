@@ -47,7 +47,7 @@ import { TypeExplanation } from "@/components/items/item-type-info";
 import { OwnershipLine } from "@/components/items/ownership-line";
 import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
 import { asKnown } from "@/components/items/present";
-import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
+import { WindowItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
 	PreviewToggle,
@@ -221,11 +221,7 @@ function ItemBody({
 			</DialogHeader>
 			<WeaponStats place="window" weapon={details?.weapon} />
 			{shown ? (
-				// The phone drawer is a flex column: a preview that hides its overflow
-				// would shrink to a strip there.
-				<div className="min-w-0 shrink-0">
-					<LazyItemPreview item={preview.item} />
-				</div>
+				<WindowItemPreview item={preview.item} />
 			) : (
 				<InspectPicture item={item} />
 			)}
