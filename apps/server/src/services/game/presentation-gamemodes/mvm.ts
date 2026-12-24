@@ -88,6 +88,15 @@ async function sessionFor(ctx: EventCtx, code: string): Promise<ObjectId> {
 	return created._id as ObjectId;
 }
 
+/** What the times of a run compare within; TF2's own upgrades leave no value. */
+const fieldOf = (p: MissionPayload | WavePayload, teamSize: number) => ({
+	extendedUpgrades: p.extendedUpgrades || undefined,
+	map: p.map,
+	popfile: p.popfile,
+	teamSize,
+	x1000: p.x1000 ?? false,
+});
+
 /** The run modifiers a row keeps: none is left out. */
 const modsOf = (p: { mods?: string[] }) =>
 	p.mods?.length ? p.mods : undefined;
@@ -103,12 +112,7 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 		seen.add(pl.steamId);
 		return true;
 	});
-	const field = {
-		map: p.map,
-		popfile: p.popfile,
-		teamSize: players.length,
-		x1000: p.x1000 ?? false,
-	};
+	const field = fieldOf(p, players.length);
 	const best = await bestWave(ctx, field, p.wave);
 	const { stars, times } = await rateWave(ctx, field, p);
 	const rows = players.map((pl) => ({
@@ -202,12 +206,7 @@ export async function applyMvmMissionComplete(
 	const sessionId = await sessionFor(ctx, p.sessionKey);
 	const players = [...new Set(p.players)];
 	const share = await runShare(ctx, sessionId);
-	const field = {
-		map: p.map,
-		popfile: p.popfile,
-		teamSize: Math.max(share.teamSize, players.length),
-		x1000: p.x1000 ?? false,
-	};
+	const field = fieldOf(p, Math.max(share.teamSize, players.length));
 	const seconds = missionSeconds(p);
 	const best = await bestMission(ctx, field);
 	const rating = await rateMission(ctx, field, p);

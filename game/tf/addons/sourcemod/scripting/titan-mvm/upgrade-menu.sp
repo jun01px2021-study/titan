@@ -2,15 +2,14 @@
 //
 //   sm_upgrades   players: every upgrade of the station's current list, by item, bought from a menu
 //
-// Machine Attacks switches the station to long lists (scripts/ma_pu, SetCustomUpgradesFile) that
-// TF2's stock station panel does not lay out well; the Premium Upgrades HUD does, but a player
-// has to install it. The menu is the fallback that needs nothing on the player's side. It reads
-// the list the station uses right now (the game rules' m_pszCustomUpgradesFile, or the path of
-// the last upgrades_file_changed) and buys through TF2's own upgrade command
-// (FakeClientCommandKeyValues "MVM_Upgrade", inside a MvM_UpgradesBegin/Done session, as the
-// station panel does). TF2 keeps every rule: the price, the cap, which item takes which upgrade,
-// standing in the station, refunds and checkpoints. A purchase TF2 turns down leaves the cash
-// where it was; the menu then greys that upgrade out for the item.
+// Machine Attacks switches the station to long lists (scripts/ma_pu, SetCustomUpgradesFile) that TF2's stock station
+// panel does not lay out well; the Premium Upgrades HUD does, but a player has to install it. The menu is the
+// fallback that needs nothing on the player's side. It reads the list the station uses right now (the game rules'
+// m_pszCustomUpgradesFile, or the path of the last upgrades_file_changed) and buys through TF2's own upgrade command
+// (FakeClientCommandKeyValues "MVM_Upgrade", inside a MvM_UpgradesBegin/Done session, as the station panel does). TF2
+// keeps every rule: the price, the cap, which item takes which upgrade, standing in the station, refunds and
+// checkpoints. A purchase TF2 turns down leaves the cash where it was; the menu then greys that upgrade out for the
+// item.
 //
 // Rafmod's ExtendedUpgrades was the other option: it needs its own block in every mission file,
 // and these lists are TF2 upgrade files the maps switch between, so it was not used.
@@ -18,7 +17,7 @@
 // The upgrade index TF2 takes is the entry's place in its list: ItemUpgrades first, then
 // PlayerUpgrades (CMannVsMachineUpgradeManager). Where each player has their own list (upgrade-lists.sp, #1675)
 // the menu shows that player's lists together, and the index is the place in the combined list. Players with a
-// custom list get a one-line hint the first time they step into a station on the map.
+// custom list or the extended upgrades (upgrade-extended.sp, #1640) get a one-line hint the first time they step into a station on the map.
 
 #include "autoupgrade-names.sp"
 
@@ -98,6 +97,13 @@ public Action Command_Upgrades(int client, int args)
 		return Plugin_Handled;
 	}
 	UpgradeMenu_Own(client);
+#if defined TITAN_BOTS_BUY
+	if (IsFakeClient(client))
+	{
+		UpgradeMenu_BuyShown(client);
+		return Plugin_Handled;
+	}
+#endif
 	UpgradeMenu_ShowSlots(client);
 	return Plugin_Handled;
 }
@@ -119,7 +125,7 @@ static void UpgradeMenu_Own(int client)
 static bool UpgradeMenu_Refresh()
 {
 	char path[PLATFORM_MAX_PATH];
-	if (UpLists_On())
+	if (UpLists_Ready())
 	{
 		FormatEx(path, sizeof(path), "the lists together (%d)", UpLists_Gen());
 		if (!StrEqual(path, s_sUpgradesPath))
@@ -276,11 +282,13 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 	Titan_MenuTitle(menu, "%s ($%d)", name, UpgradeMenu_Cash(client));
 	menu.ExitBackButton = true;
 	int view = UpLists_MenuView(client);
+	char carried[1024];
+	UpExt_Carried(client, carried, sizeof(carried));
 	UpgradeEntry entry;
 	for (int i = 0; i < g_hUpgrades.Length; i++)
 	{
 		g_hUpgrades.GetArray(i, entry);
-		if (entry.group != group || !(entry.lists & view))
+		if (entry.group != group || !(entry.lists & view) || !UpExt_Fits(client, i, slot, carried))
 		{
 			continue;
 		}
@@ -373,6 +381,11 @@ static void UpgradeMenu_Buy(int client, int index)
 		Titan_PrintToChat(client, "That costs $%d and you have $%d.", entry.cost, cash);
 		return;
 	}
+	if (!UpExt_FitsNow(client, index, slot))
+	{
+		Titan_PrintToChat(client, "That upgrade does nothing on this item.");
+		return; // the menu was open while they changed their loadout
+	}
 	UpLists_OwnCommand(true);
 	KeyValues kv = new KeyValues("MvM_UpgradesBegin");
 	FakeClientCommandKeyValues(client, kv);
@@ -401,6 +414,34 @@ static void UpgradeMenu_Buy(int client, int index)
 	AutoName_Of(entry.attr, name, sizeof(name));
 	Titan_PrintToChat(client, "Bought %s for $%d ($%d left).", name, spent, cash - spent);
 }
+
+#if defined TITAN_BOTS_BUY
+/** Test server only (game/tests/upgrade-lists.sh): a bot has no menu, so it buys one of everything the menu shows. */
+static void UpgradeMenu_BuyShown(int client)
+{
+	int slots[8];
+	int count = UpgradeMenu_Slots(client, slots);
+	int view = UpLists_MenuView(client);
+	char carried[1024];
+	UpExt_Carried(client, carried, sizeof(carried));
+	UpgradeEntry entry;
+	for (int s = 0; s < count; s++)
+	{
+		s_iMenuSlot[client] = slots[s];
+		for (int i = 0; i < g_hUpgrades.Length; i++)
+		{
+			g_hUpgrades.GetArray(i, entry);
+			if (entry.group == UpgradeMenu_GroupOf(slots[s]) && entry.lists & view && UpExt_Fits(client, i, slots[s], carried))
+			{
+				SetEntProp(client, Prop_Send, "m_nCurrency", 30000);
+				UpgradeMenu_Buy(client, i);
+				LogMessage("upgrades menu: %s place %d \"%s\" slot %d paid %d of %d", g_AutoClassNames[view_as<int>(TF2_GetPlayerClass(client))],
+					i, entry.attr, slots[s], 30000 - UpgradeMenu_Cash(client), entry.cost);
+			}
+		}
+	}
+}
+#endif
 
 /** Per list, class, item slot, the weapon in it, and upgrade. */
 static void UpgradeMenu_RefusedKey(int client, int slot, int index, char[] key, int size)

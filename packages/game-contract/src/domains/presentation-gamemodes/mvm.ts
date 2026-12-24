@@ -126,6 +126,8 @@ export const mvmWave = defineEvent({
 		...Estimate,
 		durationSec: Clamped(0, 10_800),
 		endTick: z.number().int().min(0).default(0),
+		/** The extended upgrade list was on (#1640): times of such runs are a group of their own. */
+		extendedUpgrades: z.boolean().optional(),
 		map: MvmMapName,
 		players: z.array(MvmWavePlayer).min(1).max(MAX_PLAYERS),
 		popfile: MvmPopfile.default(""),
@@ -163,6 +165,8 @@ export const mvmMissionComplete = defineEvent({
 		creditsAcquired: Clamped(0, INT32_MAX).optional(),
 		creditsDropped: Clamped(0, INT32_MAX).optional(),
 		durationSec: Clamped(1, 43_200),
+		/** The extended upgrade list was on (#1640): times of such runs are a group of their own. */
+		extendedUpgrades: z.boolean().optional(),
 		fightSec: Clamped(0, 43_200).optional(),
 		map: MvmMapName,
 		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),

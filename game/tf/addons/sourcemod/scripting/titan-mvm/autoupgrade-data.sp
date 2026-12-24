@@ -85,7 +85,7 @@ void AutoUpgrade_OnFileChanged(Event event, const char[] name, bool dontBroadcas
 bool AutoUpgrade_Refresh()
 {
 	char path[PLATFORM_MAX_PATH];
-	if (UpLists_On())
+	if (UpLists_Ready())
 	{
 		FormatEx(path, sizeof(path), "%s (%d)", AUTO_POOL_PATH, UpLists_Gen());
 		if (!StrEqual(path, s_sAutoListPath))
@@ -194,7 +194,11 @@ static void AutoUpgrade_LogList(const char[] path, bool parsed)
 /** For the log: "MA" for the Machine Attacks lists (mvm_pu*.txt, scripts/ma_pu), "stock" for TF2's, else "custom". */
 void AutoUpgrade_ListKind(char[] out, int size)
 {
-	if (UpLists_On() || StrContains(s_sAutoListPath, "mvm_pu", false) != -1 || StrContains(s_sAutoListPath, "ma_pu", false) != -1)
+	if (g_bUpExt)
+	{
+		strcopy(out, size, "stock"); // auto-upgrade buys TF2's own upgrades only
+	}
+	else if (UpLists_On() || StrContains(s_sAutoListPath, "mvm_pu", false) != -1 || StrContains(s_sAutoListPath, "ma_pu", false) != -1)
 	{
 		strcopy(out, size, "MA");
 	}

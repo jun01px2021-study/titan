@@ -14,6 +14,7 @@ on:
       - game/tf/addons/sourcemod/scripting/titan-mvm/upgrade-*.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/autoupgrade*.sp
       - game/custom/mvm/scripts/ma_pu/**
+      - game/custom/mvm/scripts/titan_upgrades/**
       - game/server/rotations/mvm.txt
       - .github/workflows/upgrade-lists.yml
 
@@ -33,7 +34,8 @@ jobs:
       max-parallel: 2 # the runners are shared with the site's CI (20 in all, #966)
       matrix:
         # Episode 2 has its lists inside the map, episode 8 has the files of ma_pu.
-        part: [play mvm_ma_ep2_3_v4, play mvm_ma_ep8_3_v4, maps 1/2, maps 2/2]
+        # Decoy has TF2's own list: the extended upgrades (#1640).
+        part: [play mvm_ma_ep2_3_v4, play mvm_ma_ep8_3_v4, extended mvm_decoy, maps 1/2, maps 2/2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

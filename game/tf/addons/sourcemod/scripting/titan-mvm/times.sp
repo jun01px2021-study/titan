@@ -238,6 +238,7 @@ void Times_AddTo(JSONObject payload)
 	Times_ReasonId(s_iTimesWhy, why, sizeof(why));
 	payload.SetString("unranked", why);
 	payload.SetBool("x1000", Scale_X1000());
+	payload.SetBool("extendedUpgrades", UpExt_Run());
 	Load_AddMods(payload);
 	s_flTimesSent = GetEngineTime();
 }

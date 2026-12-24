@@ -52,7 +52,7 @@ bool UpLists_ReadMap(char[] why, int size)
 }
 
 /** Every list the map switches to, and the one its logic_auto sets when the map starts. */
-static void UpLists_ReadLump(ArrayList paths, char start[PLATFORM_MAX_PATH])
+void UpLists_ReadLump(ArrayList paths, char start[PLATFORM_MAX_PATH])
 {
 	char key[64], value[1024], path[PLATFORM_MAX_PATH];
 	int count = EntityLump.Length();
@@ -85,7 +85,7 @@ static void UpLists_ReadLump(ArrayList paths, char start[PLATFORM_MAX_PATH])
 }
 
 /** Reads a list as TF2 does: ItemUpgrades, then PlayerUpgrades, and an entry without all five keys ends a block. */
-static bool UpLists_ReadFile(const char[] path, int list)
+bool UpLists_ReadFile(const char[] path, int list)
 {
 	KeyValues kv = new KeyValues("upgrades");
 	bool read = kv.ImportFromFile(path);
@@ -100,7 +100,6 @@ static bool UpLists_ReadFile(const char[] path, int list)
 
 static void UpLists_ReadBlock(KeyValues kv, const char[] block, int group, int list)
 {
-	static const char required[][] = { "attribute", "icon", "increment", "cap", "cost" };
 	kv.Rewind();
 	if (!kv.JumpToKey(block) || !kv.GotoFirstSubKey())
 	{
@@ -109,24 +108,35 @@ static void UpLists_ReadBlock(KeyValues kv, const char[] block, int group, int l
 	UpEntry entry;
 	do
 	{
-		for (int i = 0; i < sizeof(required); i++)
+		if (!UpLists_ReadEntry(kv, group, entry))
 		{
-			if (kv.GetDataType(required[i]) == KvData_None)
-			{
-				return;
-			}
+			return;
 		}
-		kv.GetString("attribute", entry.attr, sizeof(entry.attr));
-		kv.GetString("icon", entry.icon, sizeof(entry.icon));
-		kv.GetString("increment", entry.increment, sizeof(entry.increment));
-		kv.GetString("cap", entry.cap, sizeof(entry.cap));
-		kv.GetString("cost", entry.cost, sizeof(entry.cost));
-		kv.GetString("quality", entry.quality, sizeof(entry.quality));
-		kv.GetString("tier", entry.tier, sizeof(entry.tier));
-		entry.group = kv.GetNum("ui_group", group);
 		UpPure_AddEntry(g_hUpPool, g_hUpAll, list, entry);
 	}
 	while (kv.GotoNextKey());
+}
+
+/** The upgrade the file is at now. False when it does not have all five keys. */
+bool UpLists_ReadEntry(KeyValues kv, int group, UpEntry entry)
+{
+	static const char required[][] = { "attribute", "icon", "increment", "cap", "cost" };
+	for (int i = 0; i < sizeof(required); i++)
+	{
+		if (kv.GetDataType(required[i]) == KvData_None)
+		{
+			return false;
+		}
+	}
+	kv.GetString("attribute", entry.attr, sizeof(entry.attr));
+	kv.GetString("icon", entry.icon, sizeof(entry.icon));
+	kv.GetString("increment", entry.increment, sizeof(entry.increment));
+	kv.GetString("cap", entry.cap, sizeof(entry.cap));
+	kv.GetString("cost", entry.cost, sizeof(entry.cost));
+	kv.GetString("quality", entry.quality, sizeof(entry.quality));
+	kv.GetString("tier", entry.tier, sizeof(entry.tier));
+	entry.group = kv.GetNum("ui_group", group);
+	return true;
 }
 
 /* ------------------------------ TF2's list -------------------------------- */
@@ -232,6 +242,10 @@ bool UpLists_Prove(char[] why, int size)
 	for (int i = 0; good && i < g_hUpAll.Length; i++)
 	{
 		g_hUpAll.GetArray(i, list, sizeof(list));
+		if (list.path[0] == '\0')
+		{
+			continue; // only for !upgrades (upgrade-extended.sp)
+		}
 		UpLists_LoadFile(list.path);
 		int count = UpLists_GameCount();
 		good = count == list.places.Length && count > 0;
@@ -278,6 +292,12 @@ static bool UpLists_InPlace()
 /** Something else gave TF2 another list: the pool goes back in, or the lists are off. */
 bool UpLists_Keep()
 {
+	char why[PLATFORM_MAX_PATH + 96];
+	if (g_bUpExt && UpExt_Own(why, sizeof(why)))
+	{
+		UpExt_Stop(why, true); // that list wins
+		return false;
+	}
 	if (UpLists_InPlace())
 	{
 		return true;
@@ -300,5 +320,5 @@ Action UpLists_Watch(Handle timer)
 /** The map switches the list for everybody: its first list, a sign, or PREMIUM coming back after 30 seconds. */
 public MRESReturn UpLists_OnMapSets(int rules, DHookParam params)
 {
-	return g_bUpOn ? MRES_Supercede : MRES_Ignored;
+	return g_bUpOn && !g_bUpExt ? MRES_Supercede : MRES_Ignored;
 }

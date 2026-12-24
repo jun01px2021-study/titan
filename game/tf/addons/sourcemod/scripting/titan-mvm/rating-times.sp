@@ -21,7 +21,7 @@ static int s_iWaveCount;                        // waves with star times
 static int s_iBest[MAXPLAYERS + 1][TIMES_WAVES + 1]; // best ranked seconds; client 0 the server's, wave 0 the mission
 static char s_sHolder[TIMES_WAVES + 1][RATING_NAME];
 
-static char s_sTimesFor[PLATFORM_MAX_PATH];     // popfile and x1000 the star times are of
+static char s_sTimesFor[PLATFORM_MAX_PATH];     // popfile, x1000 and extended upgrades the star times are of
 static char s_sAsked[PLATFORM_MAX_PATH * 2];    // everything the last question was about
 static char s_sSeen[PLATFORM_MAX_PATH * 2];     // the same, of the last look
 static int s_iAsk;                              // number of the last question
@@ -136,7 +136,7 @@ public Action Timer_RatingTimes(Handle timer)
 	RatingTimes_Tell();
 	char mission[PLATFORM_MAX_PATH], key[PLATFORM_MAX_PATH * 2];
 	bool x1000 = Scale_X1000();
-	FormatEx(mission, sizeof(mission), "%s|%d", popfile, x1000);
+	FormatEx(mission, sizeof(mission), "%s|%d|%d", popfile, x1000, UpExt_Run());
 	// The robots' health is in it: staff and the difficulty of the mission can change it.
 	FormatEx(key, sizeof(key), "%s|%d|%d|%.2f", mission, team, Load_ModBits(), Scale_Health(team));
 	for (int client = 1; client <= MaxClients; client++)
@@ -180,6 +180,7 @@ static void RatingTimes_Ask(const char[] popfile, int team, bool x1000)
 	body.SetInt("teamSize", team);
 	body.SetBool("x1000", x1000);
 	Load_AddTo(body, team);
+	body.SetBool("extendedUpgrades", UpExt_Run());
 	Load_AddMods(body);
 	JSONArray players = new JSONArray();
 	for (int client = 1; client <= MaxClients; client++)

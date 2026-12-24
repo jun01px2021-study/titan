@@ -235,11 +235,11 @@ sudo /srv/titan/src/game/server/setup.sh --restart
 Only the repo's version of each Machine Attacks episode stays on a server, and every map of the rotation
 (titantf/titan#791, #1273): [MA-SERVER.md, Episodes on disk](MA-SERVER.md#episodes-on-disk).
 
-Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
-upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
-picks a random mission of the current map from them and the stock ones (file names in any case:
-`mvm_TrainHouse_Exp_Expert.pop` is a mission of `mvm_trainhouse`). On `mvm_` maps `/mission` (or
-`/missions`) opens a menu of the map's missions by difficulty with their wave counts (titantf/titan#683).
+Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the upgrade stations of
+episodes 7 and 8 (`scripts/ma_pu`), the extended upgrades of the other maps (`scripts/titan_upgrades`, off by default)
+and two soundscapes next to them; titan-mvm picks a random mission of the current map from them and the stock ones
+(file names in any case: `mvm_TrainHouse_Exp_Expert.pop` is a mission of `mvm_trainhouse`). On `mvm_` maps `/mission`
+(or `/missions`) opens a menu of the map's missions by difficulty with their wave counts (titantf/titan#683).
 A pick starts a yes/no vote on TF2's vote panel (NativeVotes; a SourceMod vote without it) between
 waves only; it passes with 60% of the votes cast (`titan_mvm_mission_vote_percent`), a failed vote
 blocks the next for 60 s (`titan_mvm_mission_vote_cooldown`), and a vote that passes after a wave began

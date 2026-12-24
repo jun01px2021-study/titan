@@ -27415,6 +27415,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"extendedUpgrades": {"default":false,"type":"boolean"},
 									"load": {
 										"type": "object",
 										"properties": {

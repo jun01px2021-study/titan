@@ -1,0 +1,1430 @@
+// The extended upgrade station (titantf/titan#1640): TF2's own upgrades first, then more for every class.
+//
+// The server reads this file (titan-mvm, upgrade-extended.sp). A player's own game reads extended_<class>.txt:
+// TF2's upgrades and the few extra ones that fit on the station's panel. "bun run game:upgrades" writes those
+// nine files from this one. !upgrades shows a player everything here that works for them.
+//
+// An upgrade is its place in this list, so never insert, move or remove an entry: new ones go at the end.
+//
+// Keys that TF2 does not know and leaves alone:
+//   classes   who can buy it, "all" or class names
+//   station   the classes that also see it on the station's panel (at most 3 on weapons and 3 on the player)
+//   needs     shown only to a player who carries one of these: parts of an entity's class name. "!594" means not
+//             with that item (the Phlogistinator has no airblast)
+//
+// Prices: each one costs more than TF2's dearest upgrade ($500).
+// The extra upgrades are the ones of the Machine Attacks lists (scripts/ma_pu). Upgrades that TF2 knows only for
+// some weapons are on the player, so TF2 does not sell them for a weapon where they do nothing.
+//
+// Left out, from reading TF2's code (not played):
+//   preserve ubercharge                 nothing in TF2 reads it
+//   increase player capture value       robots have no point that players capture
+//   gesture speed increase              only taunts get faster
+//   subtract victim cloak on hit        robot Spies hardly use their cloak meter
+//   projectile spread angle penalty     makes the weapon worse
+//   fuse bonus                          grenades burst before they arrive
+//   stun enemies wielding same weapon   robots stand still; only against the same item
+//   mod stun waist high airborne        robots stand still in the air; a wave can hang on them
+// max health and health pack on kill are on the player, not on the canteen: a canteen holds one kind of charge.
+"Upgrades"
+{
+	"ItemUpgrades"
+	{
+		// TF2's own upgrades, in TF2's order.
+		"1"
+		{
+			"attribute"	"damage bonus"
+			"icon"	"achievements/tf_demoman_kill_x_with_directpipe"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"2"
+		{
+			"attribute"	"damage bonus"
+			"icon"	"achievements/tf_demoman_kill_x_with_directpipe"
+			"increment"	"0.2"
+			"cap"	"1.8"
+			"cost"	"500"
+			"ui_group"	"0"
+			"quality"	"1"
+		}
+		"3"
+		{
+			"attribute"	"fire rate bonus"
+			"icon"	"achievements/tf_scout_dodge_damage"
+			"increment"	"-0.1"
+			"cap"	"0.6"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"4"
+		{
+			"attribute"	"fire rate bonus"
+			"icon"	"achievements/tf_scout_dodge_damage"
+			"increment"	"-0.1"
+			"cap"	"0.6"
+			"cost"	"350"
+			"ui_group"	"0"
+			"quality"	"1"
+		}
+		"5"
+		{
+			"attribute"	"melee attack rate bonus"
+			"icon"	"mvm/upgradeicons/upgrade_attackspeed"
+			"increment"	"-0.1"
+			"cap"	"0.6"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"6"
+		{
+			"attribute"	"clip size bonus upgrade"
+			"icon"	"achievements/tf_scout_destroy_sentry_with_pistol"
+			"increment"	"0.5"
+			"cap"	"3.0"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"7"
+		{
+			"attribute"	"maxammo primary increased"
+			"icon"	"achievements/tf_heavy_assist_grind"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"8"
+		{
+			"attribute"	"maxammo secondary increased"
+			"icon"	"achievements/tf_heavy_assist_grind"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"9"
+		{
+			"attribute"	"maxammo grenades1 increased"
+			"icon"	"achievements/tf_heavy_assist_grind"
+			"increment"	"1.0"
+			"cap"	"7.0"
+			"cost"	"100"
+			"ui_group"	"0"
+		}
+		"10"
+		{
+			"attribute"	"maxammo metal increased"
+			"icon"	"mvm/upgradeicons/upgrade_metalcapacity"
+			"increment"	"0.5"
+			"cap"	"3.0"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"11"
+		{
+			"attribute"	"bleeding duration"
+			"icon"	"achievements/tf_sniper_kill_invis_spy"
+			"increment"	"5"
+			"cap"	"15"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"12"
+		{
+			"attribute"	"heal on kill"
+			"icon"	"achievements/tf_medic_kill_healed_spy"
+			"increment"	"25"
+			"cap"	"100"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"13"
+		{
+			"attribute"	"projectile penetration"
+			"icon"	"achievements/tf_sniper_headshot_post_invuln"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"14"
+		{
+			"attribute"	"projectile penetration heavy"
+			"icon"	"achievements/tf_sniper_headshot_post_invuln"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"400"
+			"ui_group"	"0"
+			"quality"	"1"
+		}
+		"15"
+		{
+			"attribute"	"critboost"
+			"icon"	"mvm/upgradeicons/bottle_kritz"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"100"
+			"ui_group"	"2"
+		}
+		"16"
+		{
+			"attribute"	"ubercharge"
+			"icon"	"mvm/upgradeicons/bottle_ubercharge"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"75"
+			"ui_group"	"2"
+		}
+		"17"
+		{
+			"attribute"	"bidirectional teleport"
+			"icon"	"mvm/upgradeicons/upgrade_teleporter"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"18"
+		{
+			"attribute"	"SRifle Charge rate increased"
+			"icon"	"achievements/tf_sniper_kill_at_roundstart"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"19"
+		{
+			"attribute"	"effect bar recharge rate increased"
+			"icon"	"achievements/tf_win_well_minimumtime"
+			"increment"	"-0.15"
+			"cap"	"0.4"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"20"
+		{
+			"attribute"	"ubercharge rate bonus"
+			"icon"	"achievements/tf_medic_assist_demoman"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"300"
+			"ui_group"	"0"
+		}
+		"21"
+		{
+			"attribute"	"engy building health bonus"
+			"icon"	"achievements/tf_engineer_repair_sentry_w_medic"
+			"increment"	"1.0"
+			"cap"	"4.0"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"22"
+		{
+			"attribute"	"engy sentry fire rate increased"
+			"icon"	"achievements/tf_engineer_sentry_kill_lifetime_grind"
+			"increment"	"-0.1"
+			"cap"	"0.7"
+			"cost"	"350"
+			"ui_group"	"0"
+		}
+		"23"
+		{
+			"attribute"	"engy dispenser radius increased"
+			"icon"	"achievements/tf_engineer_dispenser_heal_grind"
+			"increment"	"1.0"
+			"cap"	"4.0"
+			"cost"	"100"
+			"ui_group"	"0"
+		}
+		"24"
+		{
+			"attribute"	"engy disposable sentries"
+			"icon"	"achievements/tf_engineer_freezecam_sentry"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"500"
+			"ui_group"	"0"
+		}
+		"25"
+		{
+			"attribute"	"airblast pushback scale"
+			"icon"	"achievements/tf_soldier_crouch_rocket_jump"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"100"
+			"ui_group"	"0"
+		}
+		"26"
+		{
+			"attribute"	"recall"
+			"icon"	"mvm/upgradeicons/bottle_teleport"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"10"
+			"ui_group"	"2"
+		}
+		"27"
+		{
+			"attribute"	"applies snare effect"
+			"icon"	"achievements/tf_sniper_jarate_extinguish"
+			"increment"	"-0.35"
+			"cap"	"0.65"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"28"
+		{
+			"attribute"	"charge recharge rate increased"
+			"icon"	"achievements/tf_demoman_charge_kill"
+			"increment"	"1.0"
+			"cap"	"5.0"
+			"cost"	"150"
+			"ui_group"	"0"
+		}
+		"29"
+		{
+			"attribute"	"uber duration bonus"
+			"icon"	"mvm/upgradeicons/upgrade_medigun_duration"
+			"increment"	"2"
+			"cap"	"6.0"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"30"
+		{
+			"attribute"	"refill_ammo"
+			"icon"	"mvm/upgradeicons/bottle_ammoresupply"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"25"
+			"ui_group"	"2"
+		}
+		"31"
+		{
+			"attribute"	"weapon burn dmg increased"
+			"icon"	"achievements/tf_pyro_burn_spies_as_you"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"32"
+		{
+			"attribute"	"weapon burn time increased"
+			"icon"	"mvm/upgradeicons/upgrade_burn_duration"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"33"
+		{
+			"attribute"	"increase buff duration"
+			"icon"	"achievements/tf_soldier_buff_teammates"
+			"increment"	"0.25"
+			"cap"	"1.5"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"34"
+		{
+			"attribute"	"Projectile speed increased"
+			"icon"	"achievements/tf_soldier_kill_airborne_target_while_airborne"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"150"
+			"ui_group"	"0"
+		}
+		"35"
+		{
+			"attribute"	"building instant upgrade"
+			"icon"	"mvm/upgradeicons/bottle_instantbuild"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"50"
+			"ui_group"	"2"
+		}
+		"36"
+		{
+			"attribute"	"faster reload rate"
+			"icon"	"achievements/tf_heavy_survive_crocket"
+			"increment"	"-0.2"
+			"cap"	"0.4"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"37"
+		{
+			"attribute"	"critboost on kill"
+			"icon"	"achievements/tf_soldier_kill_spy_killer"
+			"increment"	"2"
+			"cap"	"4"
+			"cost"	"350"
+			"ui_group"	"0"
+		}
+		"38"
+		{
+			"attribute"	"robo sapper"
+			"icon"	"achievements/tf_engineer_remove_sapper_long_dist"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"350"
+			"ui_group"	"0"
+		}
+		"39"
+		{
+			"attribute"	"attack projectiles"
+			"icon"	"achievements/tf_soldier_kill_sniper_while_dead"
+			"increment"	"1"
+			"cap"	"2"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"40"
+		{
+			"attribute"	"generate rage on damage"
+			"icon"	"achievements/tf_scout_first_blood"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"350"
+			"ui_group"	"0"
+		}
+		"41"
+		{
+			"attribute"	"explosive sniper shot"
+			"icon"	"achievements/tf_demoman_kill_x_with_directpipe"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"350"
+			"ui_group"	"0"
+		}
+		"42"
+		{
+			"attribute"	"armor piercing"
+			"icon"	"achievements/tf_get_turretkills"
+			"increment"	"25"
+			"cap"	"100"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"43"
+		{
+			"attribute"	"mark for death"
+			"icon"	"achievements/tf_scout_stun_scout_with_their_ball"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"500"
+			"ui_group"	"0"
+		}
+		"44"
+		{
+			"attribute"	"clip size upgrade atomic"
+			"icon"	"achievements/tf_scout_destroy_sentry_with_pistol"
+			"increment"	"2"
+			"cap"	"8.0"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"45"
+		{
+			"attribute"	"canteen specialist"
+			"icon"	"achievements/tf_medic_charge_blocker"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"46"
+		{
+			"attribute"	"overheal expert"
+			"icon"	"achievements/tf_scout_assist_medic"
+			"increment"	"1"
+			"cap"	"4"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"47"
+		{
+			"attribute"	"mad milk syringes"
+			"icon"	"achievements/tf_scout_assist_medic"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"200"
+			"ui_group"	"0"
+		}
+		"48"
+		{
+			"attribute"	"rocket specialist"
+			"icon"	"achievements/tf_soldier_kill_airborne_target_while_airborne"
+			"increment"	"1"
+			"cap"	"4"
+			"cost"	"300"
+			"ui_group"	"0"
+		}
+		"49"
+		{
+			"attribute"	"healing mastery"
+			"icon"	"achievements/tf_heavy_heal_medikits"
+			"increment"	"1"
+			"cap"	"4"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"50"
+		{
+			"attribute"	"generate rage on heal"
+			"icon"	"achievements/tf_demoman_kill_x_defending"
+			"increment"	"1"
+			"cap"	"2"
+			"cost"	"300"
+			"ui_group"	"0"
+		}
+		"51"
+		{
+			"attribute"	"damage force reduction"
+			"icon"	"achievements/tf_soldier_shoot_mult_crits"
+			"increment"	"-0.3"
+			"cap"	"0.1"
+			"cost"	"100"
+			"ui_group"	"0"
+		}
+		"52"
+		{
+			"attribute"	"falling_impact_radius_stun"
+			"icon"	"achievements/tf_soldier_kill_airborne_with_direct_hit"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"300"
+			"ui_group"	"0"
+		}
+		"53"
+		{
+			"attribute"	"thermal_thruster_air_launch"
+			"icon"	"achievements/tf_maps_doomsday_solo_capture"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"54"
+		{
+			"attribute"	"mult_item_meter_charge_rate"
+			"icon"	"achievements/tf_win_well_minimumtime"
+			"increment"	"-0.15"
+			"cap"	"0.4"
+			"cost"	"250"
+			"ui_group"	"0"
+		}
+		"55"
+		{
+			"attribute"	"explode_on_ignite"
+			"icon"	"achievements/tf_demoman_achieve_progress3"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"400"
+			"ui_group"	"0"
+		}
+		"56"
+		{
+			"attribute"	"dmg taken from fire reduced"
+			"icon"	"mvm/upgradeicons/upgrade_resistance_fire"
+			"increment"	"-0.25"
+			"cap"	"0.25"
+			"cost"	"150"
+			"ui_group"	"1"
+		}
+		"57"
+		{
+			"attribute"	"dmg taken from blast reduced"
+			"icon"	"achievements/tf_demoman_kill_x_heavies_fullhp_onedet"
+			"increment"	"-0.25"
+			"cap"	"0.25"
+			"cost"	"300"
+			"ui_group"	"1"
+		}
+		"58"
+		{
+			"attribute"	"dmg taken from bullets reduced"
+			"icon"	"mvm/upgradeicons/upgrade_resistance_bullet"
+			"increment"	"-0.25"
+			"cap"	"0.25"
+			"cost"	"300"
+			"ui_group"	"1"
+		}
+		"59"
+		{
+			"attribute"	"dmg taken from crit reduced"
+			"icon"	"achievements/tf_soldier_shoot_mult_crits"
+			"increment"	"-0.3"
+			"cap"	"0.1"
+			"cost"	"150"
+			"ui_group"	"1"
+		}
+		"60"
+		{
+			"attribute"	"move speed bonus"
+			"icon"	"achievements/tf_scout_long_distance_runner"
+			"increment"	"0.1"
+			"cap"	"1.3"
+			"cost"	"200"
+			"ui_group"	"1"
+		}
+		"61"
+		{
+			"attribute"	"health regen"
+			"icon"	"achievements/tf_pyro_burn_medicpair"
+			"increment"	"2"
+			"cap"	"10.0"
+			"cost"	"200"
+			"ui_group"	"1"
+		}
+		"62"
+		{
+			"attribute"	"metal regen"
+			"icon"	"achievements/tf_engineer_dispenser_extinguish"
+			"increment"	"5"
+			"cap"	"25"
+			"cost"	"200"
+			"ui_group"	"1"
+		}
+		"63"
+		{
+			"attribute"	"increased jump height"
+			"icon"	"achievements/tf_scout_double_jumps"
+			"increment"	"0.2"
+			"cap"	"1.6"
+			"cost"	"100"
+			"ui_group"	"1"
+		}
+
+		// On a weapon.
+		"64"
+		{
+			"attribute"	"restore health on kill"
+			"icon"	"achievements/TF_HEAVY_RECEIVE_UBER_GRIND"
+			"increment"	"25"
+			"cap"	"75"
+			"cost"	"600"
+			"ui_group"	"0"
+			"classes"	"all"
+			"station"	"all"
+		}
+		"65"
+		{
+			"attribute"	"speed_boost_on_kill"
+			"icon"	"achievements/TF_SCOUT_THREE_FLAGCAPS"
+			"increment"	"3"
+			"cap"	"6"
+			"cost"	"550"
+			"ui_group"	"0"
+			"classes"	"all"
+			"station"	"all"
+		}
+		"66"
+		{
+			"attribute"	"minicritboost on kill"
+			"icon"	"achievements/TF_SOLDIER_BUFF_FRIENDS"
+			"increment"	"5"
+			"cap"	"10"
+			"cost"	"1000"
+			"ui_group"	"0"
+			"classes"	"all"
+			"station"	"all"
+		}
+		"67"
+		{
+			"attribute"	"heal on hit for rapidfire"
+			"icon"	"achievements/TF_HEAVY_EARN_MEDIC_DOMINATION"
+			"increment"	"5"
+			"cap"	"15"
+			"cost"	"650"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"68"
+		{
+			"attribute"	"dmg pierces resists absorbs"
+			"icon"	"achievements/TF_ENGINEER_MANUAL_CLOAKED_SPY_KILL"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"1000"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"69"
+		{
+			"attribute"	"Set DamageType Ignite"
+			"icon"	"achievements/TF_PYRO_BURN_RJ_SOLDIER"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"900"
+			"ui_group"	"0"
+			"classes"	"scout soldier demoman heavy engineer medic sniper spy"
+		}
+		"70"
+		{
+			"attribute"	"minicrit vs burning player"
+			"icon"	"achievements/TF_PYRO_IGNITE_PLAYER_BEING_FLIPPED"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"1200"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"71"
+		{
+			"attribute"	"crit vs wet players"
+			"icon"	"achievements/TF_PYRO_KILL_UNDERWATER"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"700"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"72"
+		{
+			"attribute"	"closerange backattack minicrits"
+			"icon"	"achievements/TF_SCOUT_ACHIEVE_PROGRESS1"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"700"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"73"
+		{
+			"attribute"	"mod mini-crit airborne"
+			"icon"	"achievements/TF_SOLDIER_PARACHUTE_KILL_PARACHUTE"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"700"
+			"ui_group"	"0"
+			"classes"	"soldier pyro demoman"
+		}
+		"74"
+		{
+			"attribute"	"minicrits become crits"
+			"icon"	"achievements/TF_SOLDIER_GIB_GRIND"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"2500"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"75"
+		{
+			"attribute"	"slow enemy on hit major"
+			"icon"	"achievements/TF_HEAVY_FIRST_TO_CAP"
+			"increment"	"1"
+			"cap"	"2"
+			"cost"	"900"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"76"
+		{
+			"attribute"	"damage bonus vs burning"
+			"icon"	"achievements/TF_PYRO_KILL_CARRIERS"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"600"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"77"
+		{
+			"attribute"	"damage all connected"
+			"icon"	"achievements/TF_MEDIC_CHARGE_FRIENDS"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"700"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"78"
+		{
+			"attribute"	"dmg bonus vs buildings"
+			"icon"	"achievements/TF_ENGINEER_SHOTGUN_KILL_PREV_SENTRY_TARGET"
+			"increment"	"0.5"
+			"cap"	"3.0"
+			"cost"	"550"
+			"ui_group"	"0"
+			"classes"	"soldier demoman spy"
+		}
+		"79"
+		{
+			"attribute"	"subtract victim medigun charge on hit"
+			"icon"	"achievements/TF_PYRO_CAMP_TELEPORTERS"
+			"increment"	"20"
+			"cap"	"100"
+			"cost"	"550"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+		"80"
+		{
+			"attribute"	"dmg from ranged reduced"
+			"icon"	"achievements/tf_demoman_kill_x_defending"
+			"increment"	"-0.15"
+			"cap"	"0.55"
+			"cost"	"600"
+			"ui_group"	"0"
+			"classes"	"all"
+		}
+
+		// On the player: they work with whatever weapon they are for.
+		"81"
+		{
+			"attribute"	"max health additive bonus"
+			"icon"	"achievements/TF_MEDIC_CHARGE_BLOCKER"
+			"increment"	"100"
+			"cap"	"500"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"all"
+			"station"	"all"
+		}
+		"82"
+		{
+			"attribute"	"ammo regen"
+			"icon"	"achievements/TF_PYRO_KILL_FROM_BEHIND"
+			"increment"	"0.1"
+			"cap"	"0.3"
+			"cost"	"1000"
+			"ui_group"	"1"
+			"classes"	"all"
+			"station"	"scout soldier pyro demoman heavy medic sniper spy"
+		}
+		"83"
+		{
+			"attribute"	"deploy time decreased"
+			"icon"	"achievements/TF_SOLDIER_BOUNCE_THEN_SHOTGUN"
+			"increment"	"-0.25"
+			"cap"	"0.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"all"
+			"station"	"pyro"
+		}
+		"84"
+		{
+			"attribute"	"health from packs increased"
+			"icon"	"achievements/TF_MEDIC_EXTINGUISH_TEAMMATES"
+			"increment"	"1.0"
+			"cap"	"3.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"all"
+		}
+		"85"
+		{
+			"attribute"	"health from healers increased"
+			"icon"	"achievements/TF_ENGINEER_DISPENSER_HEAL_GROUP"
+			"increment"	"0.5"
+			"cap"	"2.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"all"
+		}
+		"86"
+		{
+			"attribute"	"drop health pack on kill"
+			"icon"	"achievements/TF_MEDIC_HEAL_HUGE"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"1000"
+			"ui_group"	"1"
+			"classes"	"all"
+		}
+		"87"
+		{
+			"attribute"	"cannot be backstabbed"
+			"icon"	"achievements/TF_SPY_REVENGE_WITH_BACKSTAB"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"1000"
+			"ui_group"	"1"
+			"classes"	"all"
+			"station"	"sniper"
+		}
+		"88"
+		{
+			"attribute"	"mod see enemy health"
+			"icon"	"achievements/TF_MEDIC_KILL_WHILE_CHARGED"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"all"
+		}
+		"89"
+		{
+			"attribute"	"melee range multiplier"
+			"icon"	"achievements/TF_SOLDIER_GIB_GRIND"
+			"increment"	"0.5"
+			"cap"	"2.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"all"
+			"station"	"demoman"
+		}
+		"90"
+		{
+			"attribute"	"melee bounds multiplier"
+			"icon"	"achievements/TF_SOLDIER_BOUNCE_THEN_SHOTGUN"
+			"increment"	"1.0"
+			"cap"	"2.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"all"
+		}
+		"91"
+		{
+			"attribute"	"powerup max charges"
+			"icon"	"achievements/TF_MVM_USE_BUILD_BOTTLE"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"all"
+			"needs"	"powerup_bottle"
+		}
+		"92"
+		{
+			"attribute"	"air dash count"
+			"icon"	"achievements/TF_SCOUT_ACHIEVE_PROGRESS1"
+			"increment"	"1"
+			"cap"	"5"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"scout"
+			"station"	"scout"
+		}
+		"93"
+		{
+			"attribute"	"increased air control"
+			"icon"	"achievements/TF_PLAY_GAME_EVERYMAP"
+			"increment"	"1.0"
+			"cap"	"4.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"scout soldier"
+			"station"	"soldier"
+		}
+		"94"
+		{
+			"attribute"	"fire rate bonus with reduced health"
+			"icon"	"achievements/TF_SCOUT_ACHIEVE_PROGRESS1"
+			"increment"	"-0.1"
+			"cap"	"0.6"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"scout soldier"
+		}
+		"95"
+		{
+			"attribute"	"bullets per shot bonus"
+			"icon"	"achievements/TF_HEAVY_ACHIEVE_PROGRESS1"
+			"increment"	"0.5"
+			"cap"	"2.0"
+			"cost"	"1000"
+			"ui_group"	"1"
+			"classes"	"scout heavy engineer"
+			"needs"	"scattergun soda_popper pep_brawler handgun_scout_primary minigun shotgun_primary sentry_revenge"
+		}
+		"96"
+		{
+			"attribute"	"weapon spread bonus"
+			"icon"	"achievements/TF_HEAVY_ACHIEVE_PROGRESS1"
+			"increment"	"-0.15"
+			"cap"	"0.4"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"scout heavy engineer"
+			"needs"	"scattergun soda_popper pep_brawler handgun_scout_primary minigun shotgun_primary sentry_revenge"
+		}
+		"97"
+		{
+			"attribute"	"Blast radius increased"
+			"icon"	"achievements/TF_SOLDIER_KILL_SNIPER_WHILE_DEAD"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"700"
+			"ui_group"	"1"
+			"classes"	"soldier demoman"
+			"needs"	"rocketlauncher particle_cannon grenadelauncher pipebomblauncher weapon_cannon"
+		}
+		"98"
+		{
+			"attribute"	"rocket jump damage reduction"
+			"icon"	"achievements/TF_SOLDIER_PARACHUTE_DISTANCE"
+			"increment"	"-0.25"
+			"cap"	"0.25"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"soldier demoman"
+			"needs"	"rocketlauncher particle_cannon pipebomblauncher"
+		}
+		"99"
+		{
+			"attribute"	"rocketjump attackrate bonus"
+			"icon"	"achievements/TF_SOLDIER_KILL_SNIPER_WHILE_DEAD"
+			"increment"	"-0.2"
+			"cap"	"0.4"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"soldier"
+			"needs"	"rocketlauncher particle_cannon"
+		}
+		"100"
+		{
+			"attribute"	"mod crit while airborne"
+			"icon"	"achievements/TF_SOLDIER_KILL_SNIPER_WHILE_DEAD"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"1500"
+			"ui_group"	"1"
+			"classes"	"soldier demoman"
+			"needs"	"rocketlauncher particle_cannon pipebomblauncher"
+		}
+		"101"
+		{
+			"attribute"	"self dmg push force increased"
+			"icon"	"achievements/TF_SOLDIER_ACHIEVE_PROGRESS1"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"soldier"
+			"needs"	"rocketlauncher particle_cannon"
+		}
+		"102"
+		{
+			"attribute"	"mod rage damage boost"
+			"icon"	"achievements/TF_SOLDIER_ACHIEVE_PROGRESS1"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"soldier"
+			"needs"	"buff_item"
+		}
+		"103"
+		{
+			"attribute"	"reload time decreased while healed"
+			"icon"	"achievements/TF_MAPS_POWERHOUSE_PUSH_BACK_AND_WIN"
+			"increment"	"-0.25"
+			"cap"	"0.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"soldier"
+		}
+		"104"
+		{
+			"attribute"	"mod medic healed damage bonus"
+			"icon"	"achievements/TF_MEDIC_COUNTER_CHARGE"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"650"
+			"ui_group"	"1"
+			"classes"	"soldier heavy"
+		}
+		"105"
+		{
+			"attribute"	"ubercharge rate bonus for healer"
+			"icon"	"achievements/TF_MEDIC_COUNTER_CHARGE"
+			"increment"	"1.0"
+			"cap"	"3.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"soldier heavy"
+		}
+		"106"
+		{
+			"attribute"	"airblast cost decreased"
+			"icon"	"achievements/TF_PYRO_REFLECT_PROJECTILES"
+			"increment"	"-0.15"
+			"cap"	"0.4"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"pyro"
+			"needs"	"flamethrower !594"
+		}
+		"107"
+		{
+			"attribute"	"mult airblast refire time"
+			"icon"	"achievements/TF_PYRO_REFLECT_PROJECTILES"
+			"increment"	"-0.15"
+			"cap"	"0.4"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"pyro"
+			"needs"	"flamethrower !594"
+		}
+		"108"
+		{
+			"attribute"	"deflection size multiplier"
+			"icon"	"achievements/TF_PYRO_REFLECT_PROJECTILES"
+			"increment"	"1.5"
+			"cap"	"3.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"pyro"
+			"needs"	"flamethrower !594"
+		}
+		"109"
+		{
+			"attribute"	"flame life bonus"
+			"icon"	"achievements/TF_PYRO_BURN_RJ_SOLDIER"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"pyro"
+			"needs"	"flamethrower"
+		}
+		"110"
+		{
+			"attribute"	"extinguish restores health"
+			"icon"	"achievements/TF_PYRO_ACHIEVE_PROGRESS1"
+			"increment"	"50"
+			"cap"	"150"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"pyro"
+			"needs"	"flamethrower !594"
+		}
+		"111"
+		{
+			"attribute"	"reveal disguised victim on hit"
+			"icon"	"achievements/TF_PYRO_ACHIEVE_PROGRESS1"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"pyro"
+		}
+		"112"
+		{
+			"attribute"	"damage applies to sappers"
+			"icon"	"achievements/TF_SOLDIER_GIB_GRIND"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"pyro"
+		}
+		"113"
+		{
+			"attribute"	"stickybomb charge rate"
+			"icon"	"achievements/TF_DEMOMAN_KILL3_WITH_PIPE_SETUPS"
+			"increment"	"-0.2"
+			"cap"	"0.4"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"pipebomblauncher"
+		}
+		"114"
+		{
+			"attribute"	"stickybomb_charge_damage_increase"
+			"icon"	"achievements/TF_DEMOMAN_KILL3_WITH_PIPE_SETUPS"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"650"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"pipebomblauncher"
+		}
+		"115"
+		{
+			"attribute"	"max pipebombs increased"
+			"icon"	"achievements/TF_DEMOMAN_KILL3_WITH_PIPE_SETUPS"
+			"increment"	"4"
+			"cap"	"8"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"pipebomblauncher"
+		}
+		"116"
+		{
+			"attribute"	"sticky arm time bonus"
+			"icon"	"achievements/TF_DEMOMAN_KILL3_WITH_PIPE_SETUPS"
+			"increment"	"-0.2"
+			"cap"	"-0.6"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"pipebomblauncher"
+		}
+		"117"
+		{
+			"attribute"	"mult charge turn control"
+			"icon"	"achievements/TF_DEMOMAN_CHARGE_KILL"
+			"increment"	"1.0"
+			"cap"	"4.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"demoshield"
+		}
+		"118"
+		{
+			"attribute"	"charge time increased"
+			"icon"	"achievements/TF_DEMOMAN_CHARGE_KILL"
+			"increment"	"1"
+			"cap"	"3"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"demoshield"
+		}
+		"119"
+		{
+			"attribute"	"charge impact damage increased"
+			"icon"	"achievements/TF_DEMOMAN_CHARGE_KILL"
+			"increment"	"1.0"
+			"cap"	"5.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"demoshield"
+		}
+		"120"
+		{
+			"attribute"	"kill refills meter"
+			"icon"	"achievements/TF_DEMOMAN_CHARGE_KILL"
+			"increment"	"0.25"
+			"cap"	"1.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"demoman"
+			"needs"	"demoshield"
+		}
+		"121"
+		{
+			"attribute"	"spunup_damage_resistance"
+			"icon"	"achievements/TF_HEAVY_KILL_WHILE_SPUNUP"
+			"increment"	"-0.15"
+			"cap"	"0.55"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"heavy"
+			"station"	"heavy"
+		}
+		"122"
+		{
+			"attribute"	"spunup_push_force_immunity"
+			"icon"	"achievements/TF_HEAVY_KILL_WHILE_SPUNUP"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"heavy"
+		}
+		"123"
+		{
+			"attribute"	"minigun spinup time decreased"
+			"icon"	"achievements/TF_HEAVY_KILL_WHILE_SPUNUP"
+			"increment"	"-0.2"
+			"cap"	"0.4"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"heavy"
+		}
+		"124"
+		{
+			"attribute"	"aiming movespeed increased"
+			"icon"	"achievements/TF_HEAVY_KILL_WHILE_SPUNUP"
+			"increment"	"0.5"
+			"cap"	"3.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"heavy sniper"
+			"needs"	"minigun sniperrifle"
+		}
+		"125"
+		{
+			"attribute"	"engy sentry damage bonus"
+			"icon"	"achievements/TF_ENGINEER_REPAIR_TEAM_GRIND"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"800"
+			"ui_group"	"1"
+			"classes"	"engineer"
+			"station"	"engineer"
+		}
+		"126"
+		{
+			"attribute"	"engy sentry radius increased"
+			"icon"	"achievements/TF_ENGINEER_REPAIR_TEAM_GRIND"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"engineer"
+		}
+		"127"
+		{
+			"attribute"	"building cost reduction"
+			"icon"	"achievements/TF_ENGINEER_REPAIR_TEAM_GRIND"
+			"increment"	"-0.25"
+			"cap"	"0.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"engineer"
+		}
+		"128"
+		{
+			"attribute"	"build rate bonus"
+			"icon"	"achievements/TF_ENGINEER_REPAIR_TEAM_GRIND"
+			"increment"	"-0.25"
+			"cap"	"0.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"engineer"
+		}
+		"129"
+		{
+			"attribute"	"Repair rate increased"
+			"icon"	"achievements/TF_ENGINEER_REPAIR_TEAM_GRIND"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"engineer"
+		}
+		"130"
+		{
+			"attribute"	"damage bonus bullet vs sentry target"
+			"icon"	"achievements/TF_ENGINEER_ACHIEVE_PROGRESS1"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"engineer"
+			"needs"	"shotgun_primary sentry_revenge pistol"
+		}
+		"131"
+		{
+			"attribute"	"add uber charge on hit"
+			"icon"	"achievements/TF_MEDIC_HEAL_ACHIEVER"
+			"increment"	"0.02"
+			"cap"	"0.1"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"medic"
+			"station"	"medic"
+		}
+		"132"
+		{
+			"attribute"	"enables aoe heal"
+			"icon"	"achievements/TF_MEDIC_ACHIEVE_PROGRESS1"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"medic"
+		}
+		"133"
+		{
+			"attribute"	"sniper full charge damage bonus"
+			"icon"	"achievements/TF_SNIPER_KILL_WEAPONS"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"700"
+			"ui_group"	"1"
+			"classes"	"sniper"
+			"needs"	"sniperrifle"
+		}
+		"134"
+		{
+			"attribute"	"headshot damage increase"
+			"icon"	"achievements/TF_SNIPER_KILL_WEAPONS"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"800"
+			"ui_group"	"1"
+			"classes"	"sniper"
+			"needs"	"sniperrifle"
+		}
+		"135"
+		{
+			"attribute"	"aiming no flinch"
+			"icon"	"achievements/TF_SNIPER_KILL_WEAPONS"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"sniper"
+			"needs"	"sniperrifle"
+		}
+		"136"
+		{
+			"attribute"	"add cloak on hit"
+			"icon"	"achievements/TF_SPY_ACHIEVE_PROGRESS1"
+			"increment"	"10"
+			"cap"	"30"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"spy"
+		}
+		"137"
+		{
+			"attribute"	"damage bonus while disguised"
+			"icon"	"achievements/TF_SPY_ACHIEVE_PROGRESS1"
+			"increment"	"0.25"
+			"cap"	"2.0"
+			"cost"	"600"
+			"ui_group"	"1"
+			"classes"	"spy"
+		}
+		"138"
+		{
+			"attribute"	"cloak consume rate decreased"
+			"icon"	"achievements/TF_SPY_ACHIEVE_PROGRESS1"
+			"increment"	"-0.25"
+			"cap"	"0.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"spy"
+			"station"	"spy"
+		}
+		"139"
+		{
+			"attribute"	"disguise no burn"
+			"icon"	"achievements/TF_SPY_ACHIEVE_PROGRESS1"
+			"increment"	"1"
+			"cap"	"1"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"spy"
+		}
+		"140"
+		{
+			"attribute"	"sapper damage bonus"
+			"icon"	"achievements/TF_SPY_SAPPER_GRIND"
+			"increment"	"0.5"
+			"cap"	"2.5"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"spy"
+		}
+		"141"
+		{
+			"attribute"	"sapper health bonus"
+			"icon"	"achievements/TF_SPY_SAPPER_GRIND"
+			"increment"	"0.5"
+			"cap"	"3.0"
+			"cost"	"550"
+			"ui_group"	"1"
+			"classes"	"spy"
+		}
+	}
+}

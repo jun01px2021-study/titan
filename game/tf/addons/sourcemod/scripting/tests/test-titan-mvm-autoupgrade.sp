@@ -178,6 +178,8 @@ void Test_ListNames()
 		AssertEq(path, AutoLists_Of(path), class);
 		FormatEx(path, sizeof(path), "scripts/items/mvm_pu_%s_new.txt", g_AutoClassNames[class]);
 		AssertEq(path, AutoLists_Of(path), class);
+		FormatEx(path, sizeof(path), "scripts/titan_upgrades/extended_%s.txt", g_AutoClassNames[class]);
+		AssertEq(path, AutoLists_Of(path), class);
 	}
 	char shared[][] =
 	{
@@ -192,7 +194,8 @@ void Test_ListNames()
 	char unknown[][] =
 	{
 		"", ".txt", "scripts/items/mvm_upgrades_stinky.txt", "scripts/ma_pu/mvm_pu_robot.txt", "scripts/ma_pu/mvm_pu_",
-		"scripts/ma_pu/mvm_pu_.txt", "scripts/ma_pu/mvm_puheavy.txt", "scripts/mvm_pu_heavy/list.txt"
+		"scripts/ma_pu/mvm_pu_.txt", "scripts/ma_pu/mvm_puheavy.txt", "scripts/mvm_pu_heavy/list.txt",
+		"scripts/titan_upgrades/extended.txt", "scripts/titan_upgrades/extended_robot.txt"
 	};
 	for (int i = 0; i < sizeof(unknown); i++)
 	{

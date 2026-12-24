@@ -7,6 +7,7 @@
 // see every upgrade on the station panel buy from !upgrades (upgrade-menu.sp).
 // Players who turn on auto-upgrade (!settings > General) get their cash spent on a class plan (autoupgrade.sp, #817, #1327).
 // Each player has their own list on those maps (upgrade-lists.sp, #1675).
+// The other MvM maps can have extended upgrades (upgrade-extended.sp, #1640).
 
 #define UPGRADE_FILES_FOLDER "scripts/ma_pu"
 
@@ -29,6 +30,7 @@ void UpgradeFiles_OnMapStart()
 	UpgradeMenu_OnMapStart();
 	UpLists_Reset();
 	AutoUpgrade_OnMapStart();
+	UpExt_OnMapStart();
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	if (strncmp(map, "mvm_ma_", 7, false) != 0)

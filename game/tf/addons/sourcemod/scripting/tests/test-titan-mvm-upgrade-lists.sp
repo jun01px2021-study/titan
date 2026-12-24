@@ -1,5 +1,6 @@
 // Tests of each player's own upgrade list on Machine Attacks (titan-mvm/upgrade-lists-pure.sp, #1675): which list a
 // sign is for, the place in the combined list, what a class sees, and the wait while the station's screen is open.
+// Also the rules of the extended station on the other maps (titan-mvm/upgrade-extended-pure.sp, #1640).
 // Run by `bun run game:test:sm`. The same on a real server: game/tests/upgrade-lists.sh.
 #pragma semicolon 1
 #pragma newdecls required
@@ -9,6 +10,7 @@
 #include "harness.sp"
 #include "../titan-mvm/autoupgrade-lists.sp"
 #include "../titan-mvm/upgrade-lists-pure.sp"
+#include "../titan-mvm/upgrade-extended-pure.sp"
 
 static ArrayList s_hPool;
 static ArrayList s_hLists;
@@ -33,6 +35,11 @@ public void OnPluginStart()
 	Tests_Run("an upgrade TF2 leaves out", Test_Drop);
 	Tests_Run("what a class starts with and sees", Test_Views);
 	Tests_Run("the screen is open", Test_Open);
+	Tests_Run("extended: lists without a file", Test_MenuLists);
+	Tests_Run("extended: a mission with its own upgrades", Test_OwnLine);
+	Tests_Run("extended: who can buy it", Test_Names);
+	Tests_Run("extended: what the player carries", Test_Carries);
+	Tests_Run("extended: what works on a weapon", Test_Works);
 	Tests_End();
 }
 
@@ -157,4 +164,69 @@ void Test_Open()
 	AssertTrue("closed again", UpPure_Close(player));
 	AssertEq("has the last one", player.list, 3);
 	AssertFalse("nothing waits any more", UpPure_Close(player));
+}
+
+void Test_MenuLists()
+{
+	Fill();
+	int scout = UpPure_PushList(s_hLists, "", UPKIND_MENU + 1);
+	int soldier = UpPure_PushList(s_hLists, "", UPKIND_MENU + 3);
+	AssertEq("two lists without a file are two lists", soldier, scout + 1);
+	UpEntry entry;
+	s_hPool.GetArray(3, entry, sizeof(entry));
+	AssertEq("an upgrade is found again", UpPure_Find(s_hPool, entry), 3);
+	strcopy(entry.cost, sizeof(entry.cost), "9");
+	AssertEq("another price is another upgrade", UpPure_Find(s_hPool, entry), -1);
+	int before = s_hPool.Get(3, UpEntry::lists);
+	UpPure_PutIn(s_hPool, s_hLists, soldier, 3);
+	AssertEq("it is in that list too", s_hPool.Get(3, UpEntry::lists), before | (1 << soldier));
+	AssertEq("at its first place", UpPure_ToPool(s_hLists, soldier, 0), 3);
+	AssertEq("no class's own station", UpPure_AfterClass(s_hLists, 9, 0), 0);
+	char name[16];
+	UpPure_KindName(UPKIND_MENU + 3, name, sizeof(name));
+	AssertStrEq("its name", name, "EXTENDED");
+}
+
+void Test_OwnLine()
+{
+	AssertTrue("rafmod's list", UpExtPure_OwnLine("CustomUpgradesFile \"mvm_upgrades_freedom.txt\" [$SIGSEGV]"));
+	AssertTrue("in quotes", UpExtPure_OwnLine("\"CustomUpgradesFile\"\t\"mvm_upgrades_freedom.txt\""));
+	AssertTrue("rafmod's own station", UpExtPure_OwnLine("ExtendedUpgrades [$SIGSEGV]"));
+	AssertTrue("only that one", UpExtPure_OwnLine("ExtendedUpgradesOnly 1"));
+	AssertTrue("an output", UpExtPure_OwnLine("\"OnTrigger\" \"gamerules,SetCustomUpgradesFile,scripts/items/mvm_upgrades_stinky.txt,0,-1\""));
+	AssertFalse("another key", UpExtPure_OwnLine("StartingCurrency 400"));
+	AssertFalse("an empty line", UpExtPure_OwnLine(""));
+	AssertFalse("TF2's own path", UpExtPure_OwnPath("scripts/items/mvm_upgrades.txt"));
+	AssertFalse("no path", UpExtPure_OwnPath(""));
+	AssertTrue("a path of the map", UpExtPure_OwnPath("scripts/items/mvm_upgrades_stinky.txt"));
+}
+
+void Test_Names()
+{
+	AssertTrue("everybody", UpExtPure_Names("all", "spy"));
+	AssertTrue("the last one", UpExtPure_Names("scout heavy", "heavy"));
+	AssertFalse("another class", UpExtPure_Names("scout heavy", "spy"));
+	AssertFalse("nobody", UpExtPure_Names("", "spy"));
+}
+
+void Test_Carries()
+{
+	static const char pyro[] = ",tf_weapon_flamethrower:208,tf_weapon_shotgun_pyro:12,";
+	static const char phlog[] = ",tf_weapon_flamethrower:594,tf_weapon_shotgun_pyro:12,";
+	AssertTrue("nothing is needed", UpExtPure_Carries("", pyro));
+	AssertTrue("a flamethrower", UpExtPure_Carries("flamethrower", phlog));
+	AssertTrue("one with an airblast", UpExtPure_Carries("flamethrower !594", pyro));
+	AssertFalse("not the Phlogistinator", UpExtPure_Carries("flamethrower !594", phlog));
+	AssertTrue("the second of two", UpExtPure_Carries("rocketlauncher shotgun", pyro));
+	AssertFalse("none of two", UpExtPure_Carries("rocketlauncher minigun", pyro));
+}
+
+void Test_Works()
+{
+	AssertTrue("a gun", UpExtPure_Works("restore health on kill", 0, "tf_weapon_scattergun"));
+	AssertTrue("a melee weapon", UpExtPure_Works("restore health on kill", 2, "tf_weapon_bat"));
+	AssertFalse("a Medi Gun kills nobody", UpExtPure_Works("restore health on kill", 1, "tf_weapon_medigun"));
+	AssertTrue("less damage works on it", UpExtPure_Works("dmg from ranged reduced", 1, "tf_weapon_medigun"));
+	AssertFalse("a worn item", UpExtPure_Works("restore health on kill", 1, ""));
+	AssertFalse("the buildings", UpExtPure_Works("restore health on kill", 5, "tf_weapon_pda_engineer_build"));
 }

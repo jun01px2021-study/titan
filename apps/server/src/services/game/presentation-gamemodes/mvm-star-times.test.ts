@@ -151,6 +151,29 @@ describe("mvm star times", () => {
 		});
 	});
 
+	test("the extended upgrades have best times of their own and no stars from clears", async () => {
+		const sim = await server();
+		const long = { extendedUpgrades: true };
+		await clears(tenClears);
+		await updateStarTimes();
+		await playWaves(sim, "session-one");
+		expect(
+			await run(sim, "mvm.mission.complete", complete("session-one", long))
+		).toMatchObject({ stars: null, times: [] });
+		expect(await read(sim, long)).toMatchObject({
+			mission: { best: FAST },
+			times: [],
+		});
+		expect(await read(sim)).toMatchObject({
+			mission: { best: 100 },
+			times: [400, 600, 800, 1000],
+		});
+		// The robots of the mission are the same: they give both star times.
+		await read(sim, { ...long, load: LOAD });
+		expect((await read(sim, long)).times).toEqual(LOAD_TIMES);
+		expect(await NovusStarTimesModel.countDocuments({})).toBe(1);
+	});
+
 	test("a mission is rated with its stored star times", async () => {
 		const sim = await server();
 		await NovusStarTimesModel.create({

@@ -60,6 +60,11 @@ float Attribute(int bot, int slot, const char[] attr)
 bool FindList(const char[] part, char[] path, int size)
 {
 	char value[1024], name[64];
+	if (strncmp(part, "extended", 8) == 0)
+	{
+		FormatEx(path, size, "scripts/titan_upgrades/%s.txt", part); // ours: the map does not name it
+		return true;
+	}
 	for (int i = 0; i < EntityLump.Length(); i++)
 	{
 		EntityLumpEntry entry = EntityLump.Get(i);
@@ -138,7 +143,7 @@ void BuyList(int bot, const char[] part)
 		return;
 	}
 	Clear(bot);
-	int bought = 0, wrong = 0;
+	int bought = 0, wrong = 0, extra = 0;
 	Entry entry;
 	Station(bot, true);
 	for (int place = 0; place < list.Length; place++)
@@ -156,6 +161,7 @@ void BuyList(int bot, const char[] part)
 			}
 			float after = Attribute(bot, slot, entry.attr);
 			bought++;
+			extra += place >= STOCK ? 1 : 0;
 			// TF2 asks half for some upgrades on a weapon that is not the class's main one.
 			if ((paid != entry.cost && paid != entry.cost / 2) || view_as<int>(before) == view_as<int>(after))
 			{
@@ -165,12 +171,58 @@ void BuyList(int bot, const char[] part)
 		}
 	}
 	Station(bot, false);
+	Check(!g_bExt || extra >= 3, "%N bought %d extended upgrades at the station", bot, extra);
 	Check(bought >= 5 && wrong == 0, "%N bought %d times from %s (%d places), %d wrong in price or attribute", bot, bought, part, list.Length, wrong);
 	delete list;
 }
 
+/**
+ * !upgrades: the test build of titan-mvm buys a bot one of everything the menu shows, and logs what TF2 took. Here:
+ * the attributes are on the weapons and the player.
+ */
+void BuyShown(int bot, const char[] class)
+{
+	KeyValues kv = new KeyValues("upgrades");
+	if (!Here(bot) || !kv.ImportFromFile("scripts/titan_upgrades/extended.txt") || !kv.JumpToKey("ItemUpgrades") || !kv.GotoFirstSubKey())
+	{
+		Check(false, "%N cannot buy from !upgrades", bot);
+		delete kv;
+		return;
+	}
+	Clear(bot);
+	SetEntProp(bot, Prop_Send, "m_bInUpgradeZone", 1);
+	FakeClientCommand(bot, "sm_upgrades");
+	SetEntProp(bot, Prop_Send, "m_bInUpgradeZone", 0);
+	char attr[64], classes[96];
+	int has = 0, of = 0;
+	do
+	{
+		kv.GetString("classes", classes, sizeof(classes));
+		if (!StrEqual(classes, "all") && StrContains(classes, class) == -1)
+		{
+			continue;
+		}
+		kv.GetString("attribute", attr, sizeof(attr));
+		bool found = false;
+		for (int slot = -1; slot < 3 && !found; slot++)
+		{
+			found = Attribute(bot, slot, attr) != NO_ATTR;
+		}
+		of++;
+		has += found ? 1 : 0;
+		if (!found)
+		{
+			LogMessage("UPTEST %N has no \"%s\" from !upgrades", bot, attr);
+		}
+	}
+	while (kv.GotoNextKey());
+	delete kv;
+	Check(has >= 20, "%N has %d of the %d extended upgrades for a %s from !upgrades", bot, has, of, class);
+	Clear(bot);
+}
+
 /** One buy and its sale in the same visit. */
-void Sell(int bot, const char[] part)
+void Sell(int bot, const char[] part, int from = 0)
 {
 	ArrayList list = ReadList(part);
 	if (list == null)
@@ -180,7 +232,7 @@ void Sell(int bot, const char[] part)
 	Clear(bot);
 	Entry entry;
 	Station(bot, true);
-	for (int place = 0; place < list.Length; place++)
+	for (int place = from; place < list.Length; place++)
 	{
 		list.GetArray(place, entry, sizeof(entry));
 		int slot = entry.group == 1 ? -1 : 0;
@@ -225,14 +277,14 @@ void Refund(int bot, const char[] name)
 		back[i] = Cash(bot);
 	}
 	delete clock;
-	LogMessage("UPTEST refund %s %s: %.2f ms for %d cash back, %.2f ms with nothing left (%d)", g_bOwn ? "own" : "off", name, took[0], back[0], took[1], back[1]);
+	LogMessage("UPTEST refund %s %s: %.2f ms for %d cash back, %.2f ms with nothing left (%d)", g_sMode, name, took[0], back[0], took[1], back[1]);
 	Check(took[0] < 50.0, "a full refund of the %s takes %.2f ms, under 50", name, took[0]);
 }
 
 /** Nothing is left of what they had. Their own weapons have no attributes. */
 void Gone(int bot)
 {
-	ArrayList list = ReadList("mvm_pu");
+	ArrayList list = ReadList(g_bExt ? "extended" : "mvm_pu");
 	if (list == null || !Here(bot))
 	{
 		Check(false, "%N cannot be looked at after a refund", bot);
@@ -265,7 +317,7 @@ int g_iKeptSlot[MAXPLAYERS + 1];
 float g_flKept[MAXPLAYERS + 1];
 
 /** One upgrade for the primary weapon, to look for later. */
-void BuyOne(int bot, const char[] part)
+void BuyOne(int bot, const char[] part, int from = 0)
 {
 	g_sKept[bot][0] = '\0';
 	ArrayList list = ReadList(part);
@@ -277,7 +329,7 @@ void BuyOne(int bot, const char[] part)
 	Clear(bot);
 	Entry entry;
 	Station(bot, true);
-	for (int place = 0; place < list.Length && g_sKept[bot][0] == '\0'; place++)
+	for (int place = from; place < list.Length && g_sKept[bot][0] == '\0'; place++)
 	{
 		list.GetArray(place, entry, sizeof(entry));
 		if (entry.group != 0)

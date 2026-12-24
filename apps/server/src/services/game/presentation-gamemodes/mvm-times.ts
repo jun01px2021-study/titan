@@ -1,17 +1,26 @@
 // MvM wave and mission times (#1443): the best ranked time before this one, told
 // to the game server in the event's result, and what each player did in a run.
-// Times only compare within one mission, team size and x1000 setting.
+// Times only compare within one mission, team size and x1000 setting, and runs
+// with the extended upgrade list (#1640) only with each other.
 import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 
 export interface TimeField {
+	/** The longer upgrade list was on: a group of its own. Rows without it have no value. */
+	extendedUpgrades?: boolean;
 	map: string;
 	popfile: string;
 	teamSize: number;
 	x1000: boolean;
 }
+
+/** What a query asks for to find the rows a time of `field` compares with. */
+export const sameGroup = (field: TimeField) => ({
+	...field,
+	extendedUpgrades: field.extendedUpgrades ? true : { $ne: true },
+});
 
 export async function bestWave(
 	ctx: EventCtx,
@@ -19,7 +28,7 @@ export async function bestWave(
 	wave: number
 ): Promise<number | null> {
 	const row = await NovusWaveModel.findOne(
-		{ ...field, success: true, unranked: "", wave },
+		{ ...sameGroup(field), success: true, unranked: "", wave },
 		{ _id: 0, time: 1 },
 		{ session: ctx.session }
 	)
@@ -33,7 +42,7 @@ export async function bestMission(
 	field: TimeField
 ): Promise<number | null> {
 	const row = await NovusMissionCompletionModel.findOne(
-		{ ...field, unranked: "" },
+		{ ...sameGroup(field), unranked: "" },
 		{ _id: 0, time: 1 },
 		{ session: ctx.session }
 	)

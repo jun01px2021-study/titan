@@ -49,6 +49,7 @@
 // upgrade-refund: a full refund gives the kit once, not once for each upgrade step (#1675).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
 // upgrade-lists, -pure, -read and -players: each player their own upgrade list on Machine Attacks (#1675).
+// upgrade-extended, -pure and -read: more upgrades at the station of the other MvM maps, off by default (#1640).
 // autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
@@ -342,6 +343,7 @@ public void OnConfigsExecuted()
 {
 	MaVanilla_OnConfigsExecuted();
 	UpLists_OnConfigsExecuted();
+	UpExt_OnConfigsExecuted();
 }
 
 public void OnMapEnd()

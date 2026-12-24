@@ -754,6 +754,9 @@ Payload:
     "durationSec": {
       "type": "number"
     },
+    "extendedUpgrades": {
+      "type": "boolean"
+    },
     "fightSec": {
       "type": "number"
     },
@@ -992,6 +995,9 @@ Payload:
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
+    },
+    "extendedUpgrades": {
+      "type": "boolean"
     },
     "map": {
       "type": "string",

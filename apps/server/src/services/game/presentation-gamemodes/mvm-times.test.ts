@@ -129,6 +129,37 @@ describe("mvm times", () => {
 		}
 	});
 
+	test("a time with the extended upgrades only compares with others like it", async () => {
+		const sim = await server();
+		const long = { extendedUpgrades: true };
+		const send = (seconds: number, extra?: Record<string, unknown>) =>
+			run(sim, "mvm.wave", wave("session-one", seconds, extra));
+		await send(100);
+		expect(await send(50, long)).toMatchObject({ best: null, record: true });
+		expect(await send(60, long)).toMatchObject({ best: 50, record: false });
+		expect(await send(90, { extendedUpgrades: false })).toMatchObject({
+			best: 100,
+			record: true,
+		});
+		expect(await NovusWaveModel.countDocuments(long)).toBe(4);
+		expect(
+			await NovusWaveModel.countDocuments({
+				extendedUpgrades: { $exists: false },
+			})
+		).toBe(4);
+		const done = (seconds: number, extra?: Record<string, unknown>) =>
+			run(sim, "mvm.mission.complete", {
+				...RUN,
+				durationSec: seconds,
+				players: [A, B],
+				sessionKey: "session-one",
+				waves: 1,
+				...extra,
+			});
+		await done(100);
+		expect(await done(50, long)).toMatchObject({ best: null, record: true });
+	});
+
 	test("a completion keeps the run's facts and each player's share of it", async () => {
 		const sim = await server();
 		await run(sim, "mvm.wave", wave("session-one", 60, {}, [A]));

@@ -14,6 +14,7 @@
 //   (none)     mvm_pu_melee.txt (in the pack, no map uses it)  every class
 // Episodes 7 and 8 have the short names in scripts/ma_pu, the other maps carry the "_new" ones inside the
 // map file in scripts/items. The contents differ a little from map to map, so the name decides.
+// The other MvM maps can have our own extended lists (#1640): scripts/titan_upgrades/extended_<class>.txt.
 // Any other file is an unknown list: only the class plan is bought from it.
 
 #define AUTO_LIST_UNKNOWN -1
@@ -38,6 +39,10 @@ int AutoLists_Of(const char[] path)
 	{
 		return AUTO_LIST_SHARED;
 	}
+	if (strncmp(name, "extended_", 9, false) == 0)
+	{
+		return AutoLists_Class(name[9]);
+	}
 	if (strncmp(name, "mvm_pu", 6, false) != 0)
 	{
 		return AUTO_LIST_UNKNOWN;
@@ -55,9 +60,14 @@ int AutoLists_Of(const char[] path)
 			return AUTO_LIST_SHARED;
 		}
 	}
-	for (int i = 1; name[6] == '_' && i < sizeof(g_AutoClassNames); i++)
+	return name[6] == '_' ? AutoLists_Class(name[7]) : AUTO_LIST_UNKNOWN;
+}
+
+static int AutoLists_Class(const char[] name)
+{
+	for (int i = 1; i < sizeof(g_AutoClassNames); i++)
 	{
-		if (StrEqual(name[7], g_AutoClassNames[i], false))
+		if (StrEqual(name, g_AutoClassNames[i], false))
 		{
 			return i;
 		}

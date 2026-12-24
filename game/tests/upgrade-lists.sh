@@ -3,6 +3,7 @@
 # .github/workflows/upgrade-lists.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
 #
 #   upgrade-lists.sh play <map> <out dir>    a Scout and a Soldier (bots) buy at the station: upgrade-lists-test.sp
+#   upgrade-lists.sh extended <map> <out dir>    the same two on a map with TF2's own list: the extended upgrades (#1640)
 #   upgrade-lists.sh maps <n>/<of> <out dir> that part of the Machine Attacks maps in the rotation: all lists, all signs?
 #
 # titan-mvm is built with TITAN_BOTS_BUY: bots buy as players do. A bot has no screen, so what a player's own game shows
@@ -22,8 +23,9 @@ mkdir -p "$OUT"
 ROTATION=$(grep -oE '^mvm_ma_[A-Za-z0-9_]+' "$ROOT/game/server/rotations/mvm.txt")
 case $WHAT in
 	play) [[ $WHICH =~ ^mvm_ma_[a-z0-9_]+$ ]] || die "bad map"; MAPS=$WHICH ;;
+	extended) [[ $WHICH =~ ^mvm_[a-z]+$ ]] || die "bad map"; MAPS="" ;; # comes with TF2
 	maps) [[ $WHICH =~ ^([1-9])/([1-9])$ ]] || die "bad part"; MAPS=$(awk -v n="${BASH_REMATCH[1]}" -v of="${BASH_REMATCH[2]}" 'NR % of == n % of' <<<"$ROTATION") ;;
-	*) die "play or maps" ;;
+	*) die "play, extended or maps" ;;
 esac
 
 say "the plugins" # first, as TF2 takes minutes to download
@@ -43,19 +45,25 @@ cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 # tf_econ_data, the release the servers have (game/server/setup-addons.sh); its gamedata is the repo's
 curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
 sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67  $SM/plugins/tf_econ_data.smx" || die "another tf_econ_data"
-mkdir -p $SM/logs $SM/data $TF/scripts/{population,ma_pu}
+mkdir -p $SM/logs $SM/data $TF/scripts/{population,ma_pu,titan_upgrades}
 cp "$ROOT"/game/custom/mvm/population/mvm_ma_*.pop $TF/scripts/population/
 cp "$ROOT"/game/custom/mvm/scripts/ma_pu/*.txt $TF/scripts/ma_pu/
+cp "$ROOT"/game/custom/mvm/scripts/titan_upgrades/*.txt $TF/scripts/titan_upgrades/
+if [[ $WHAT == extended ]]; then # a mission that names a list of its own keeps it
+	printf 'WaveSchedule\n{\n\tStartingCurrency 400\n\tWave\n\t{\n\t\tStartWaveOutput\n\t\t{\n\t\t\tTarget wave_start_relay\n\t\t\tAction Trigger\n\t\t}\n\t\tInitWaveOutput\n\t\t{\n\t\t\tTarget titan_no_such_rules\n\t\t\tAction SetCustomUpgradesFile\n\t\t\tParam "scripts/items/mvm_own.txt"\n\t\t}\n\t\tDoneOutput\n\t\t{\n\t\t\tTarget wave_finished_relay\n\t\t\tAction Trigger\n\t\t}\n\t\tWaveSpawn\n\t\t{\n\t\t\tWhere spawnbot\n\t\t\tTotalCount 5\n\t\t\tMaxActive 5\n\t\t\tSpawnCount 1\n\t\t\tTotalCurrency 100\n\t\t\tTFBot\n\t\t\t{\n\t\t\t\tClass Scout\n\t\t\t\tSkill Easy\n\t\t\t}\n\t\t}\n\t}\n}\n' >"$TF/scripts/population/${WHICH}_ownlist.pop"
+fi
 chown -R tf2:tf2 $TF/addons $TF/scripts
 
+if [[ -n $MAPS ]]; then
 say "$(wc -w <<<"$MAPS") maps from the FastDL"
 export TF # it serves game clients only, so with the game's own client name
 xargs -P 4 -I{} bash -c 'set -o pipefail; curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/maps/{}.bsp.bz2" | bunzip2 >"$TF/maps/{}.bsp" || { echo "{} is not on the FastDL"; exit 1; }' <<<"$MAPS" || die "a map is missing"
 chown tf2:tf2 $TF/maps/mvm_ma_*.bsp
+fi
 
 say "the server"
 printf 'hostname "upgrade lists"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\ntf_bot_quota 0\nsv_cheats 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
-echo 'titan_mvm_own_lists 1' >>$TF/cfg/server.cfg
+printf 'titan_mvm_own_lists 1\ntitan_mvm_extended_upgrades 1\n' >>$TF/cfg/server.cfg
 chown tf2:tf2 $TF/cfg/server.cfg
 : >$LOG; mkfifo $FIFO; exec 9<>$FIFO
 send() { echo "$1" >&9; }
@@ -68,7 +76,7 @@ wait_for() { # seconds, regex in the plugin log, how many
 	done
 	return 1
 }
-FIRST=$(head -n 1 <<<"$MAPS")
+FIRST=$(head -n 1 <<<"${MAPS:-$WHICH}")
 cd $SRV
 setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $FIRST" /dev/null <$FIFO >>$LOG 2>&1 &
 for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done # it takes a moment to start
@@ -92,6 +100,39 @@ if [[ $WHAT == maps ]]; then
 		smlog | grep -oE "upgrade lists: .* on $m[:,].*" | tail -n 1 | tee -a "$OUT/maps.txt" || true
 		sleep 5
 	done
+elif [[ $WHAT == extended ]]; then
+	ON="upgrade lists: extended upgrades on $WHICH: 63 of TF2's and [0-9]+ more"
+	wait_for 300 "upgrade lists: .* on $WHICH[:,]" 1 || die "titan-mvm did not say which list it uses"
+	sleep 5; send "tf_mvm_popfile ${WHICH}_advanced"; sleep 15
+	check "TF2's own upgrades and more on this map" "$ON"
+	check "the nine files are in the download list" "upgrade lists: 9 files of scripts/titan_upgrades in the download list"
+	send "uptest extended"
+	wait_for 300 "UPTEST DONE extended" 1 || die "the test did not end"
+	OWN='upgrade lists: \S+'
+	check "the Scout has the Scout's station" "$OWN scout has the Scout list now .*: join"
+	check "the Soldier has the Soldier's station" "$OWN soldier has the Soldier list now .*: join"
+	check "a class change gives the new class's station" "$OWN pyro has the Pyro list now .*: class change"
+	check "the Scout buys an extended upgrade at the station" "$OWN scout bought \"restore health on kill\" .* from the Scout list, place 63 is 63 of all"
+	check "the places of the class's own ones are changed" "$OWN soldier bought \"increased air control\" .* from the Soldier list, place 68 is 92 of all"
+	check "a sale" "$OWN scout sold .* from the Scout list, place"
+	check "!upgrades sells what the station's panel has no room for" "upgrades menu: soldier place 9[3-9] \".*\" slot -1 paid [1-9]"
+	never "TF2 takes every extended upgrade that !upgrades shows" "upgrades menu: \S+ place (6[3-9]|[7-9][0-9]|1[0-9][0-9]) .* paid 0 of"
+	check "auto-upgrade buys TF2's own" "autoupgrade: \S+ (scout|soldier) buy .* NORMAL-list"
+	never "auto-upgrade buys no extended ones" "autoupgrade: \S+ (scout|soldier) buy .* (Scout|Soldier|EXTENDED)-list"
+	never "the combined list stays in place" "TF2 had another list|TF2 lost the combined list"
+
+	say "a mission with its own list"
+	send "tf_mvm_popfile ${WHICH}_ownlist"
+	wait_for 60 "upgrade lists: $WHICH keeps its own list: mission ${WHICH}_ownlist" 1 || true
+	check "it keeps that list" "upgrade lists: $WHICH keeps its own list: mission ${WHICH}_ownlist"
+	send "tf_mvm_popfile ${WHICH}_advanced"
+	wait_for 60 "$ON" 2 || { echo "FAIL: the extended ones do not come back after it" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); }
+
+	say "the off switch"
+	sed -i 's/^titan_mvm_extended_upgrades 1/titan_mvm_extended_upgrades 0/' $TF/cfg/server.cfg
+	send "titan_mvm_extended_upgrades 0"; send "changelevel $WHICH"
+	wait_for 240 "upgrade lists: TF2's own list on $WHICH: titan_mvm_extended_upgrades is 0" 1 || die "the switch does not turn it off"
+	check "off: TF2's own list, and the log says why" "upgrade lists: TF2's own list on $WHICH: titan_mvm_extended_upgrades is 0"
 else
 	wait_for 300 "upgrade lists: .* on $WHICH[:,]" 1 || die "titan-mvm did not say what it does with the lists"
 	POP=$(cd $TF/scripts/population && ls "${WHICH}"_*_default.pop | head -n 1)
@@ -99,6 +140,7 @@ else
 	send "uptest own"
 	wait_for 300 "UPTEST DONE own" 1 || die "the test did not end"
 	OWN='upgrade lists: \S+'
+	never "the episode keeps its own lists" "extended upgrades on"
 	check "each player has their own list on this map" "own list for each player on $WHICH: 13 lists"
 	check "the Scout starts with the Scout's list" "$OWN scout has the Scout list now .*: join"
 	check "the Soldier starts with the Soldier's list" "$OWN soldier has the Soldier list now .*: join"

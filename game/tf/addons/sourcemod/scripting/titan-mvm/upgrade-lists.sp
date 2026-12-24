@@ -17,6 +17,8 @@
 // Auto-upgrade buys from PREMIUM and the class's own list (UpPure_AutoView), !upgrades shows the player's lists
 // together (UpPure_MenuView).
 //
+// titan_mvm_extended_upgrades (upgrade-extended.sp, #1640) uses all this on the other MvM maps, with lists of our own.
+//
 // titan_mvm_own_lists 0 turns it off from the next map on. When a list, a sign or a TF2 function is missing, or TF2
 // reads a list differently than this file does, the map works as TF2 has it: one list for everybody.
 //
@@ -50,6 +52,7 @@ DynamicDetour g_hUpSet;
 Address g_pUpGame;         // TF2's list (autoupgrade-carry-defs.sp has the places in it)
 bool g_bUpAble;
 bool g_bUpOn;
+bool g_bUpExt;             // they are the extended upgrades of another MvM map (upgrade-extended.sp)
 bool g_bUpOwn;             // this plugin's own command, with places in the pool already
 ArrayList g_hUpPool;       // UpEntry
 ArrayList g_hUpAll;        // UpList
@@ -61,6 +64,7 @@ UpPlayer g_UpPlayer[MAXPLAYERS + 1];
 
 #include "upgrade-lists-read.sp"
 #include "upgrade-lists-players.sp"
+#include "upgrade-extended.sp"
 
 /** From OnPluginStart. */
 void UpLists_Init()
@@ -87,6 +91,7 @@ void UpLists_Init()
 		LogError("upgrade lists: every player has the same list (load %d, set %d, list %d; gamedata tf2.titan.txt) (#1675)", g_hUpLoad != null, set, g_pUpGame != Address_Null);
 	}
 	HookEvent("player_spawn", UpLists_OnSpawn);
+	UpExt_Init();
 	UpLists_Reset();
 }
 
@@ -94,6 +99,7 @@ void UpLists_Init()
 void UpLists_Reset()
 {
 	g_bUpOn = false;
+	g_bUpExt = false;
 	g_bUpOwn = false;
 	g_iUpStart = -1;
 	UpPure_Clear(g_hUpPool, g_hUpAll);
@@ -172,6 +178,11 @@ void UpLists_OnPluginEnd()
 
 void UpLists_TurnOff(const char[] why)
 {
+	if (g_bUpExt)
+	{
+		UpExt_Stop(why, false);
+		return;
+	}
 	UpList list;
 	g_hUpAll.GetArray(g_iUpStart, list, sizeof(list));
 	g_bUpOn = false;
@@ -193,6 +204,12 @@ void UpLists_TurnOff(const char[] why)
 bool UpLists_On()
 {
 	return g_bUpOn;
+}
+
+/** On, and TF2 still has the combined list. The menu and auto-upgrade name places in it. */
+bool UpLists_Ready()
+{
+	return g_bUpOn && UpLists_Keep();
 }
 
 /** Goes up with each new pool. */
@@ -221,12 +238,20 @@ void UpLists_Entry(int place, char[] attr, int size, float &increment, int &cost
 /** The lists auto-upgrade buys from for this player, one bit each. -1 is all: there are no own lists here. */
 int UpLists_AutoView(int client)
 {
+	if (g_bUpExt)
+	{
+		return 1 << g_iUpStart; // TF2's own
+	}
 	return g_bUpOn ? UpPure_AutoView(g_hUpAll, view_as<int>(TF2_GetPlayerClass(client)), g_iUpStart, g_UpPlayer[client].list) : -1;
 }
 
 /** The lists !upgrades shows this player, one bit each. -1 is all. */
 int UpLists_MenuView(int client)
 {
+	if (g_bUpExt)
+	{
+		return UpExt_MenuView(view_as<int>(TF2_GetPlayerClass(client)));
+	}
 	return g_bUpOn ? UpPure_MenuView(g_hUpAll, view_as<int>(TF2_GetPlayerClass(client)), g_iUpStart, UpLists_ListOf(client)) : -1;
 }
 

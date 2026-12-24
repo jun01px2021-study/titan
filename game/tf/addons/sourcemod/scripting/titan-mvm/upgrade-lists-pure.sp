@@ -18,6 +18,8 @@
 #define UPKIND_SUPPORT 11
 #define UPKIND_PACKAGE 12
 #define UPKIND_MELEE 13
+/** 21 to 29: what !upgrades adds for a class on the extended station (upgrade-extended.sp). */
+#define UPKIND_MENU 20
 
 #define UPSIGN_PREFIX "upgrade_button_"
 
@@ -105,6 +107,11 @@ void UpPure_KindName(int kind, char[] out, int size)
 		case UPKIND_MELEE: strcopy(out, size, "MELEE");
 		default:
 		{
+			if (kind >= UPKIND_MENU)
+			{
+				strcopy(out, size, "EXTENDED");
+				return;
+			}
 			strcopy(out, size, g_AutoClassNames[kind]);
 			out[0] = CharToUpper(out[0]);
 		}
@@ -164,13 +171,19 @@ int UpPure_ListOfKind(ArrayList lists, int kind)
 int UpPure_AddList(ArrayList lists, const char[] path)
 {
 	int at = UpPure_ListAt(lists, path);
-	if (at != -1 || lists.Length >= UPLIST_MOST)
+	return at != -1 ? at : UpPure_PushList(lists, path, UpPure_KindOf(path));
+}
+
+/** Adds a list in any case. -1 when there are too many. */
+int UpPure_PushList(ArrayList lists, const char[] path, int kind)
+{
+	if (lists.Length >= UPLIST_MOST)
 	{
-		return at;
+		return -1;
 	}
 	UpList list;
 	strcopy(list.path, sizeof(list.path), path);
-	list.kind = UpPure_KindOf(path);
+	list.kind = kind;
 	list.places = new ArrayList();
 	return lists.PushArray(list, sizeof(list));
 }
@@ -178,22 +191,35 @@ int UpPure_AddList(ArrayList lists, const char[] path)
 /** Adds the next upgrade of a list. The same upgrade in two lists is in the pool once. */
 void UpPure_AddEntry(ArrayList pool, ArrayList lists, int list, UpEntry entry)
 {
-	UpEntry other;
-	int at = -1;
-	for (int i = 0; i < pool.Length && at == -1; i++)
-	{
-		pool.GetArray(i, other, sizeof(other));
-		if (UpPure_Same(entry, other))
-		{
-			at = i;
-		}
-	}
+	int at = UpPure_Find(pool, entry);
 	if (at == -1)
 	{
+		UpEntry other;
 		other = entry;
 		other.lists = 0;
 		at = pool.PushArray(other, sizeof(other));
 	}
+	UpPure_PutIn(pool, lists, list, at);
+}
+
+/** The place of the same upgrade in the pool, -1 when there is none. */
+int UpPure_Find(ArrayList pool, UpEntry entry)
+{
+	UpEntry other;
+	for (int i = 0; i < pool.Length; i++)
+	{
+		pool.GetArray(i, other, sizeof(other));
+		if (UpPure_Same(entry, other))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+/** The next upgrade of a list is the one at this place of the pool. */
+void UpPure_PutIn(ArrayList pool, ArrayList lists, int list, int at)
+{
 	pool.Set(at, pool.Get(at, UpEntry::lists) | (1 << list), UpEntry::lists);
 	ArrayList places = lists.Get(list, UpList::places);
 	places.Push(at);

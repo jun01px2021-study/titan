@@ -63,15 +63,18 @@ function readStored(
 		.lean<Stored>();
 }
 
-/** Clears are runs without modifiers: with any on, only the robots count. */
+/**
+ * Clears are runs without modifiers and with TF2's own upgrades: with a modifier
+ * or the extended upgrade list on, only the robots count.
+ */
 function planFrom(
 	field: TimeField,
 	stored: Stored | null,
 	{ load, mods = [] }: Loaded
 ): MvmStarPlan | null {
-	const { teamSize, x1000 } = field;
+	const { extendedUpgrades, teamSize, x1000 } = field;
 	return mvmStarPlan({
-		cleared: mods.length > 0 ? null : asTimes(stored),
+		cleared: extendedUpgrades || mods.length > 0 ? null : asTimes(stored),
 		clears: stored?.clears ?? 0,
 		load: load ?? stored?.load ?? null,
 		team: { mods, teamSize, x1000 },
@@ -117,10 +120,13 @@ export async function rateWave(
 export async function readStarTimes(
 	body: MvmStarTimesBody
 ): Promise<MvmStarTimesResponse> {
-	const field = keyOf(body);
+	const field: TimeField = {
+		...keyOf(body),
+		extendedUpgrades: body.extendedUpgrades,
+	};
 	if (body.load) {
 		await NovusStarTimesModel.updateOne(
-			field,
+			keyOf(field),
 			{ $set: { load: body.load } },
 			{ upsert: true }
 		);

@@ -1635,6 +1635,14 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "0",
+			"description": "Every MvM map without an upgrade list of its own: more upgrades at the station, after TF2's own (0 TF2's own only); from the next map on",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_extended_upgrades",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "1",
 			"description": "Scale robots to the number of human defenders on mvm_ maps (0 off)",
 			"max": "1",

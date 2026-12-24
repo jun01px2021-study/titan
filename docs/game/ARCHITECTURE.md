@@ -1816,7 +1816,7 @@ is in brackets where it is not obvious.
 - **presentation-gamemodes**
   - events: `cosmetics.set`, `plus.set`, `plus.lostTrails.copy`, `dodgeball.kill`,
     `dodgeball.speed`, `mvm.wave {sessionKey, popfile, map, wave, players[stats]}`,
-    `mvm.mission.complete {…, creditsAcquired, creditsDropped}` (→ `NovusSession`/`NovusWave`/`NovusMissionCompletion`; both also send the mission's robots as `load` and the run modifiers as `mods`; the answers add `stars` and `times`, the mission also `creditGrade` and the paid `bonus`, #1483),
+    `mvm.mission.complete {…, creditsAcquired, creditsDropped}` (→ `NovusSession`/`NovusWave`/`NovusMissionCompletion`; both also send the mission's robots as `load`, the run modifiers as `mods` and `extendedUpgrades` while the extended upgrade list is on (#1640); the answers add `stars` and `times`, the mission also `creditGrade` and the paid `bonus`, #1483),
     `seasonal.boss.defeated {boss, participants[]}` [value] (boss XP computed server-side
     through the kernel instead of `Client_AddXP(…, 300.0, sBoss)`)
   - counters used: `xp:pageCollected`, `xp:escaped`, `xp:tribute` (SF2/event glue)

@@ -112,6 +112,10 @@ static void UpLists_Changed(int client, const char[] why)
 	UpLists_Tell(client);
 	UpLists_Log(client, why);
 	AutoUpgrade_ListPicked(client);
+	if (g_bUpExt)
+	{
+		return; // each class has its own, and there are no signs
+	}
 	Titan_PrintToChat(client, "Your station has the %s upgrades now. Only yours, nobody else's.", name);
 }
 
@@ -121,6 +125,18 @@ static void UpLists_Tell(int client)
 	UpList list;
 	g_hUpAll.GetArray(UpLists_ListOf(client), list, sizeof(list));
 	UpLists_Send(client, list.path);
+}
+
+/** Every player's game reads their list again. */
+void UpLists_TellAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && g_UpPlayer[client].class != 0)
+		{
+			UpLists_Tell(client);
+		}
+	}
 }
 
 void UpLists_Send(int client, const char[] path)
@@ -235,10 +251,32 @@ void UpLists_BeforeCommand(int client, const char[] command, KeyValues kv)
 			UpLists_Changed(client, "screen closed");
 		}
 	}
-	else if (StrEqual(command, "MVM_Upgrade", false) && UpLists_Keep())
+	else if (StrEqual(command, "MVM_Upgrade", false))
 	{
-		UpLists_Translate(client, kv);
+		bool extended = g_bUpExt;
+		if (UpLists_Keep())
+		{
+			UpLists_Translate(client, kv);
+		}
+		else if (extended)
+		{
+			UpLists_Refuse(kv); // the player's game still had our list
+		}
 	}
+}
+
+static void UpLists_Refuse(KeyValues kv)
+{
+	if (!kv.GotoFirstSubKey())
+	{
+		return;
+	}
+	do
+	{
+		kv.SetNum("upgrade", -1);
+	}
+	while (kv.GotoNextKey());
+	kv.Rewind();
 }
 
 /** Each part of the command names an upgrade by its place in the player's list. TF2 ignores place -1. */
@@ -261,6 +299,12 @@ static void UpLists_Translate(int client, KeyValues kv)
 			UpPure_KindName(g_hUpAll.Get(list, UpList::kind), name, sizeof(name));
 			LogMessage("upgrade lists: %s %s asked for place %d, which the %s list does not have", steamid,
 				g_AutoClassNames[view_as<int>(TF2_GetPlayerClass(client))], place, name);
+			continue;
+		}
+		if (kv.GetNum("count") > 0 && !UpExt_FitsNow(client, at, kv.GetNum("itemslot")))
+		{
+			kv.SetNum("upgrade", -1);
+			Titan_PrintToChat(client, "That upgrade does nothing on this item, so you did not pay for it. Type !upgrades to see what fits.");
 			continue;
 		}
 		s_iUpBuyPlace = place;

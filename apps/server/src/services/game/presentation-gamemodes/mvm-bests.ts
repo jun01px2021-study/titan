@@ -2,7 +2,7 @@
 // best on any titan.tf server and who has it, and each asked player's own.
 // titan-mvm shows them before a wave, after it and in `!times`. Times only
 // compare within one mission, team size and x1000 setting, and runs with the
-// extended upgrade list never count.
+// extended upgrade list only with each other.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	NovusMissionCompletionModel,
@@ -11,7 +11,7 @@ import {
 } from "@hype/db";
 import type { MvmStarTimesResponse } from "@hype/game-contract";
 
-import type { TimeField } from "./mvm-times";
+import { sameGroup, type TimeField } from "./mvm-times";
 
 type Bests = Pick<
 	MvmStarTimesResponse,
@@ -50,7 +50,7 @@ const secondsByWave = (rows: readonly WaveBest[]) =>
 
 /** Reads the best times; every query uses the ranked times' own index. */
 async function readBests(field: TimeField, steamIds: readonly string[]) {
-	const ranked = { ...field, extendedUpgrades: { $ne: true }, unranked: "" };
+	const ranked = { ...sameGroup(field), unranked: "" };
 	const won = { ...ranked, success: true };
 	const asked = { steamId: { $in: [...steamIds] } };
 	const [waves, ownWaves, mission, ownMissions] = await Promise.all([

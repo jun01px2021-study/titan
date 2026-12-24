@@ -9,6 +9,8 @@ import { MvmMapName, MvmPopfile, MvmStarTimesSchema } from "./mvm";
 import { MvmLoad, MvmMods } from "./mvm-estimate";
 
 export const MvmStarTimesBody = z.object({
+	/** The extended upgrade list is on (#1640): best times of such runs only, no clears. */
+	extendedUpgrades: z.boolean().default(false),
 	/** Left out when the mission file can't be read: then only clears count. */
 	load: MvmLoad.optional(),
 	map: MvmMapName,

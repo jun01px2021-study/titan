@@ -1,8 +1,9 @@
 // Test plugin of game/tests/upgrade-lists.sh (titantf/titan#1675): a Scout and a Soldier, both bots, at the upgrade
-// station of a Machine Attacks map, next to the real titan-mvm built with TITAN_BOTS_BUY. Never on a live server.
+// station of a Machine Attacks map or TF2's own Decoy, next to the real titan-mvm built with TITAN_BOTS_BUY. Never on a live server.
 //
 //   uptest own    each player has their own list
 //   uptest off    titan_mvm_own_lists 0: one list for everybody, as the maps have it
+//   uptest extended   on a map with TF2's own list: the extended upgrades (titantf/titan#1640)
 //
 // The buys take the way of a real station click: MVM_Upgrade from the bot, with a place in the bot's own list. What the
 // place has to be comes from this file's own reading of the map's list. The checks are the cash TF2 takes and the
@@ -21,6 +22,8 @@
 #define CASH 30000
 #define NO_ATTR -777.0
 #define AUTO_SECONDS 15
+/** TF2's own upgrades: the extended ones come after them. */
+#define STOCK 63
 
 enum struct Entry
 {
@@ -30,6 +33,8 @@ enum struct Entry
 }
 
 bool g_bOwn;
+bool g_bExt;          // the extended upgrades: own lists too, but no signs
+char g_sMode[16];
 int g_iStep;
 int g_iWait;
 int g_iFails;
@@ -81,9 +86,9 @@ void Check(bool ok, const char[] format, any ...)
 
 Action Command_Test(int args)
 {
-	char mode[8];
-	GetCmdArg(1, mode, sizeof(mode));
-	g_bOwn = StrEqual(mode, "own");
+	GetCmdArg(1, g_sMode, sizeof(g_sMode));
+	g_bExt = StrEqual(g_sMode, "extended");
+	g_bOwn = g_bExt || StrEqual(g_sMode, "own");
 	g_iStep = 0;
 	g_iWait = 0;
 	g_iFails = 0;
@@ -142,9 +147,9 @@ Action Tick(Handle timer)
 			FakeClientCommand(g_iSoldier, "sm_autoupgrade off");
 			GameRules_GetPropString("m_pszCustomUpgradesFile", g_sFirst, sizeof(g_sFirst));
 			g_iEvents = 0;
-			if (!g_bOwn)
+			if (!g_bOwn || g_bExt)
 			{
-				g_iStep = 20;
+				g_iStep = g_bExt ? 50 : 20;
 				return Plugin_Continue;
 			}
 		}
@@ -175,6 +180,14 @@ Action Tick(Handle timer)
 		case 9: BuyList(g_iSoldier, "mvm_pu_soldier");
 		case 10: g_iStep = 20;
 
+		// The extended upgrades: the station's panel, then what !upgrades shows.
+		case 50: BuyList(g_iScout, "extended_scout");
+		case 51: BuyList(g_iSoldier, "extended_soldier");
+		case 52: Sell(g_iScout, "extended_scout", STOCK);
+		case 53: BuyShown(g_iScout, "scout");
+		case 54: BuyShown(g_iSoldier, "soldier");
+		case 55: g_iStep = 20;
+
 		// Auto-upgrade in a wave.
 		case 20:
 		{
@@ -199,7 +212,10 @@ Action Tick(Handle timer)
 		{
 			Check(Fighting(), "a wave is running");
 			// Another class's sign: with own lists it is nobody else's business.
-			Shoot(g_iScout, g_bOwn ? "sn" : "sc");
+			if (!g_bExt)
+			{
+				Shoot(g_iScout, g_bOwn ? "sn" : "sc");
+			}
 			g_iWait = 1;
 		}
 		case 28:
@@ -250,7 +266,7 @@ Action Tick(Handle timer)
 			TF2_RespawnPlayer(g_iScout);
 			g_iWait = 2;
 		}
-		case 32: BuyList(g_iScout, "mvm_pu_pyro");
+		case 32: BuyList(g_iScout, g_bExt ? "extended_pyro" : "mvm_pu_pyro");
 		case 33:
 		{
 			ServerCommand("tf_mvm_jump_to_wave 1"); // the round starts again, and the map makes its signs again
@@ -262,13 +278,19 @@ Action Tick(Handle timer)
 			{
 				TF2_RespawnPlayer(g_iSoldier);
 			}
-			Shoot(g_iSoldier, "po");
+			if (!g_bExt)
+			{
+				Shoot(g_iSoldier, "po");
+			}
 			g_iWait = 2;
 		}
 		case 35:
 		{
-			BuyList(g_iSoldier, "mvm_pu_po");
-			Shoot(g_iSoldier, "pa", true);
+			BuyList(g_iSoldier, g_bExt ? "extended_soldier" : "mvm_pu_po");
+			if (!g_bExt)
+			{
+				Shoot(g_iSoldier, "pa", true);
+			}
 			char now[PLATFORM_MAX_PATH];
 			GameRules_GetPropString("m_pszCustomUpgradesFile", now, sizeof(now));
 			Check(StrEqual(now, g_sFirst), "the game still names the map's first list (%s, now %s)", g_sFirst, now);
@@ -279,13 +301,22 @@ Action Tick(Handle timer)
 		// What they bought stays after a respawn and after a lost wave.
 		case 40:
 		{
+			if (g_bExt)
+			{
+				BuyOne(g_iScout, "extended_scout", STOCK);
+				BuyOne(g_iSoldier, "extended_soldier", STOCK);
+				return Plugin_Continue;
+			}
 			Shoot(g_iScout, "sc");
 			g_iWait = 2;
 		}
 		case 41:
 		{
-			BuyOne(g_iScout, "mvm_pu_scout");
-			BuyOne(g_iSoldier, g_bOwn ? "mvm_pu_soldier" : "mvm_pu_scout");
+			if (!g_bExt)
+			{
+				BuyOne(g_iScout, "mvm_pu_scout");
+				BuyOne(g_iSoldier, g_bOwn ? "mvm_pu_soldier" : "mvm_pu_scout");
+			}
 			TF2_RespawnPlayer(g_iScout);
 			TF2_RespawnPlayer(g_iSoldier);
 			g_iWait = 2;
@@ -328,7 +359,7 @@ Action Tick(Handle timer)
 
 Action End()
 {
-	LogMessage("UPTEST DONE %s fails=%d", g_bOwn ? "own" : "off", g_iFails);
+	LogMessage("UPTEST DONE %s fails=%d", g_sMode, g_iFails);
 	g_hTimer = null;
 	return Plugin_Stop;
 }
