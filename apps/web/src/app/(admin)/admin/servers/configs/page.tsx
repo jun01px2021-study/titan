@@ -1,23 +1,8 @@
-import { hasRole } from "@hype/auth/role-rank";
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AdminShell } from "@/components/servers/admin/admin-shell";
-import { ConfigsView } from "@/components/servers/admin/configs/configs-view";
-import { getMe } from "@/lib/session";
+import { ALL_SERVERS_HREF } from "@/components/servers/admin/server-links";
 
-export const metadata: Metadata = {
-	title: "Packs and configs · Servers admin",
-};
-
-export default async function Page() {
-	const me = await getMe();
-	return (
-		<AdminShell
-			description="Plugins and settings for all servers, each mode pack and each server, in one place."
-			minRole="mod"
-			title="Packs and configs"
-		>
-			<ConfigsView canEdit={hasRole(me?.user.role, "admin")} />
-		</AdminShell>
-	);
+/** The old page of packs and configs: they are in Templates now (#1746). */
+export default function Page() {
+	redirect(ALL_SERVERS_HREF);
 }

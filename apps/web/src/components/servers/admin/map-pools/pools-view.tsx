@@ -33,10 +33,10 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
 import { MAP_ADDS_HREF } from "../map-adds/map-add-queries";
+import { templateHref } from "../server-links";
 import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
-import { templateHref } from "../templates/template-queries";
 import { CreatePoolDialog } from "./create-pool-dialog";
 import { poolHref, poolListQuery } from "./pool-queries";
 import { playedPoolId, serverState } from "./pool-server-state";

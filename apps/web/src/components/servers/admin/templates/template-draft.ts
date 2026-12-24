@@ -71,7 +71,7 @@ export function draftChanges(
 export const draftProblem = (draft: TemplateDraft): string | null =>
 	templateProblem(draft);
 
-/** A pack ticked on or off in the mode packs list. */
+/** A game mode ticked on or off. */
 export function togglePack(
 	draft: TemplateDraft,
 	packId: string,
@@ -135,7 +135,7 @@ export function assignText(on: number, moved: number, off: number): string {
 			? `${moved === 1 ? "1 of them leaves" : `${moved} of them leave`} the template ${moved === 1 ? "it is" : "they are"} on now.`
 			: "",
 		off > 0
-			? `${off === 1 ? "1 server goes" : `${off} servers go`} back to ${off === 1 ? "its" : "their"} own pool, plugins and configs.`
+			? `${off === 1 ? "1 server goes" : `${off} servers go`} back to ${off === 1 ? "its" : "their"} own map rotation, with no template: All servers and ${off === 1 ? "its" : "their"} exceptions still count.`
 			: "",
 		"Each server takes the change at its next map change. The map being played is not cut short.",
 	];

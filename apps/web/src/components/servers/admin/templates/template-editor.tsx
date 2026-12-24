@@ -4,30 +4,35 @@ import type {
 	ServerTemplate,
 	ServerTemplateList,
 } from "@hype/contracts/staff-server-templates";
-import { Button } from "@hype/ui/components/button";
-import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RotateCcwIcon, SaveIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 
-import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
 import { StaffPage } from "@/components/admin/kit/surface";
-import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
+import { ConfirmButton } from "@/components/core/confirm-button";
+import { SubNav } from "@/components/site/sub-nav";
 import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { DraftBar } from "../configs/draft-bar";
+import { PartPanel } from "../configs/part-panel";
+import { TEMPLATES_HREF } from "../server-links";
 import { BackToTemplates } from "./back-to-templates";
 import { TemplateDetailsPanel } from "./template-details-panel";
 import type { TemplateDraft } from "./template-draft";
-import { TemplatePluginsPanel } from "./template-plugins-panel";
+import { TemplateFillButton } from "./template-fill";
+import { TemplateMissionPanel } from "./template-mission-panel";
+import { TemplateModesPanel } from "./template-modes-panel";
 import {
 	TEMPLATES_API,
-	TEMPLATES_HREF,
 	templateListQuery,
 	templateQuery,
 } from "./template-queries";
 import { TemplateServersPanel } from "./template-servers-panel";
+import { TemplateSponsorPanel } from "./template-sponsor-panel";
+import { type TemplateTab, templateTabs } from "./template-tabs";
 import { TemplateVersionsPanel } from "./template-versions-panel";
 import {
 	type TemplateDraftState,
@@ -37,7 +42,7 @@ import {
 const FIELD_NAMES: Record<keyof TemplateDraft, string> = {
 	description: "note",
 	name: "name",
-	packIds: "mode packs",
+	packIds: "game modes",
 	plugins: "plugins",
 	poolId: "map pool",
 	settings: "settings",
@@ -83,59 +88,61 @@ function DeleteTemplate({
 	);
 }
 
-/** Above the tab bar on a phone: what is not saved yet, Discard and Save. */
-function SaveBar({ edit }: { edit: TemplateDraftState }) {
-	const busy = edit.save.isPending;
-	const names = edit.changed.map((field) => FIELD_NAMES[field]).join(", ");
-	const problem = edit.outdated
-		? "Somebody else saved this template. Discard your changes to load the new version, then make them again."
-		: edit.problem;
-	return (
-		<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0">
-			<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-				<p
-					aria-live="polite"
-					className={
-						problem
-							? "min-w-0 text-sm text-warning"
-							: "min-w-0 text-muted-foreground text-sm"
-					}
-					role="status"
-				>
-					{problem ?? `Not saved yet: ${names}.`}
-				</p>
-				<div className="flex shrink-0 gap-2">
-					<Button busy={busy} onClick={edit.discard} variant="outline">
-						<RotateCcwIcon />
-						Discard
-					</Button>
-					<Button
-						busy={busy}
-						className="flex-1 sm:flex-none"
-						disabled={problem !== null}
-						onClick={() => edit.save.mutate()}
-					>
-						{busy ? <Spinner /> : <SaveIcon />}
-						Save changes
-					</Button>
-				</div>
-			</div>
-		</div>
-	);
+interface TabProps {
+	canEdit: boolean;
+	edit: TemplateDraftState;
+	list: ServerTemplateList;
+	template: ServerTemplate;
 }
 
-/** The editor of one template: its content, servers and versions. */
+const TABS: Record<TemplateTab, (props: TabProps) => ReactNode> = {
+	"game-modes": (props) => <TemplateModesPanel {...props} />,
+	"map-pool": (props) => <TemplateDetailsPanel {...props} />,
+	"mission-pool": ({ canEdit, template }) => (
+		<TemplateMissionPanel canEdit={canEdit} template={template} />
+	),
+	plugins: ({ canEdit, edit, list }) => (
+		<PartPanel
+			actions={<TemplateFillButton edit={edit} list={list} />}
+			canEdit={canEdit}
+			hint="A plugin off here is off on every server of the template, from its next map change. A game mode, a server's exceptions or a single map can switch it again."
+			onChange={({ plugins }) => edit.setDraft({ plugins })}
+			part={edit.draft}
+			show="plugins"
+			target="this template"
+		/>
+	),
+	servers: ({ canEdit, list, template }) => (
+		<>
+			<TemplateServersPanel canEdit={canEdit} list={list} template={template} />
+			<TemplateSponsorPanel canEdit={canEdit} template={template} />
+		</>
+	),
+	settings: ({ canEdit, edit }) => (
+		<PartPanel
+			canEdit={canEdit}
+			hint="These replace the settings of All servers. A game mode, a server's exceptions or a single map can replace them again."
+			onChange={({ settings }) => edit.setDraft({ settings })}
+			part={edit.draft}
+			show="settings"
+			target="this template"
+		/>
+	),
+};
+
+/** One tab of a template, with its versions next to it. */
 export function TemplateEditor({
 	template,
 	list,
 	canEdit,
+	tab,
 }: {
 	template: ServerTemplate;
 	list: ServerTemplateList;
 	canEdit: boolean;
+	tab: TemplateTab;
 }) {
 	const edit = useTemplateDraft(template);
-	const guard = useUnsavedGuard(edit.dirty);
 	const servers = list.servers.filter((s) => s.templateId === template.id);
 	return (
 		<StaffPage
@@ -154,34 +161,23 @@ export function TemplateEditor({
 			}`}
 			title={template.name}
 		>
+			<SubNav items={templateTabs(template.id)} label="Template" />
 			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
 				<div className="min-w-0 space-y-5">
-					<TemplateDetailsPanel canEdit={canEdit} edit={edit} list={list} />
-					<TemplatePluginsPanel canEdit={canEdit} edit={edit} list={list} />
+					{TABS[tab]({ canEdit, edit, list, template })}
 				</div>
-				<div className="min-w-0 space-y-5">
-					<TemplateServersPanel
-						canEdit={canEdit}
-						list={list}
-						template={template}
-					/>
-					<TemplateVersionsPanel
-						blocked={edit.dirty}
-						canEdit={canEdit}
-						onRestored={edit.load}
-						template={template}
-					/>
-				</div>
+				<TemplateVersionsPanel
+					blocked={edit.dirty}
+					canEdit={canEdit}
+					onRestored={edit.load}
+					template={template}
+				/>
 			</div>
-			{canEdit && edit.dirty ? <SaveBar edit={edit} /> : null}
-			<ConfirmDialog
-				confirmLabel="Leave without saving"
-				description="Your changes to this template are not saved and are lost."
-				destructive
-				onConfirm={guard.leave}
-				onOpenChange={(open) => (open ? undefined : guard.stay())}
-				open={guard.pending !== null}
-				title="Leave without saving?"
+			<DraftBar
+				canEdit={canEdit}
+				edit={edit}
+				fieldNames={FIELD_NAMES}
+				noun="template"
 			/>
 		</StaffPage>
 	);

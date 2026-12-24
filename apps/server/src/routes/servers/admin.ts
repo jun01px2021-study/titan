@@ -6,10 +6,10 @@
 // status, console, power, files, backups (./admin/hosts, ./admin/hosts-files);
 // seed + connect logs (./admin/logs);
 // the plugin build each server reports (./admin/builds); map pools: rotation
-// and missions per server (./admin/map-pools); mode packs and server configs
-// (./admin/configs); the plugins of each server, switched on and off
+// and missions per server (./admin/map-pools); game modes and server configs
+// (./admin/configs); the plugins each server reported, and what is off
 // (./admin/plugins); plugins admins upload (./admin/plugin-uploads); the sponsor of a registry server (./admin/sponsors);
-// server templates: pool, plugins, settings and packs (./admin/templates);
+// server templates: pool, plugins, settings, game modes (./admin/templates);
 // the sky, light and fog theme of each server (./admin/themes);
 // mission pools: which MvM missions the servers play (./admin/mission-pools);
 // missions players sent in for them (./admin/mission-submissions); the weapon

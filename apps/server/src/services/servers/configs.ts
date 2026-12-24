@@ -1,8 +1,10 @@
-// Mode packs and server configs: the plugins and settings of all servers, of a
-// mode pack and of one server, edited in the admin panel. Every save is a new
-// revision with a stored version, so it can be undone. A server on a server
-// template reads what holds on its map from GET /configs/current
-// (./templates/game-read); the others keep their own files.
+// Game modes and server configs: the plugins and settings of all servers, of a
+// game mode and of one server, edited in the admin panel (Servers > Templates
+// and a server's own page, titantf/titan#1746). Every save is a new revision
+// with a stored version, so it can be undone. A server on a server template
+// reads what holds on its map from GET /configs/current
+// (./templates/game-read); the others keep their own files. Which servers use
+// a game mode is said by the templates, not here.
 import {
 	ALL_SERVERS_KEY,
 	CONFIG_VERSIONS_KEPT,
@@ -39,15 +41,18 @@ import {
 	EMPTY,
 	getConfig,
 	type LogSave,
-	listServers,
 	PACK_IN_USE,
 	PACK_NAME_TAKEN,
 	PACKS_CLASH,
 	targetOf,
 	toConfig,
 } from "./configs/shared";
-import { connectTarget } from "./format";
-import { type TemplateDoc, templateOfServer } from "./templates/lookup";
+import {
+	noteTemplateChange,
+	type TemplateDoc,
+	templateOfServer,
+} from "./templates/lookup";
+import type { MayChange } from "./templates/shared";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -93,7 +98,7 @@ async function duplicateAs409<T>(name: string, save: () => Promise<T>) {
 		throw new DomainError(
 			409,
 			PACK_NAME_TAKEN.code,
-			`There is already a pack named ${name}`,
+			`There is already a game mode named ${name}`,
 			undefined,
 			{ cause: error }
 		);
@@ -123,41 +128,69 @@ async function keepVersion(doc: ConfigDoc, change: string, session: Session) {
 }
 
 /**
- * Refuse a pack that shares a map entry with another pack of one of its
- * servers. The other packs are written too, so two saves at once cannot both
- * pass: the second one runs again and sees the first.
+ * Refuse a game mode that shares a map entry with another one of a template
+ * that uses both. The others are written too, so two saves at once cannot both
+ * pass: the second one runs again and sees the first. A template save writes
+ * its game modes the same way (./templates/shared).
  */
 async function refuseClash(
-	pack: { _id: Id; matches: readonly string[]; name: string },
-	serverIds: readonly Id[],
+	mode: { _id: Id; matches: readonly string[]; name: string },
 	session: Session
 ) {
-	const others = { _id: { $ne: pack._id }, kind: "pack" as const };
+	const templates = await ServerTemplateModel.find({ packIds: mode._id })
+		.select("packIds")
+		.session(session)
+		.lean<Pick<TemplateDoc, "_id" | "packIds">[]>();
+	const others = {
+		_id: { $in: templates.flatMap((t) => t.packIds), $ne: mode._id },
+		kind: "pack" as const,
+	};
 	await ServerConfigModel.updateMany(
 		others,
 		{ $inc: { packChecks: 1 } },
 		{ session, timestamps: false }
 	);
-	if (serverIds.length === 0) {
-		return;
-	}
-	const rivals = await ServerConfigModel.find({
-		...others,
-		serverIds: { $in: serverIds },
-	})
+	const rivals = await ServerConfigModel.find(others)
 		.select("name matches")
 		.session(session)
 		.lean();
 	for (const rival of rivals) {
-		const match = packsClash(rival, pack);
+		const match = packsClash(rival, mode);
 		if (match) {
 			throw new HttpError(
 				409,
 				PACKS_CLASH.code,
-				`${pack.name} and ${rival.name} are both for ${match} on the same server`
+				`${mode.name} and ${rival.name} are both for ${match} in the same template`
 			);
 		}
 	}
+}
+
+/**
+ * The servers a save of this config reaches: every server for all servers, the
+ * servers of the templates that use the game mode, or the one server.
+ */
+async function serversReached(
+	key: string,
+	before: ConfigDoc | null,
+	session: Session
+): Promise<string[]> {
+	const parsed = parseConfigKey(key);
+	if (parsed?.kind === "server") {
+		return parsed.id ? [parsed.id] : [];
+	}
+	if (parsed?.kind === "pack") {
+		const templates = await ServerTemplateModel.find({ packIds: before?._id })
+			.select("serverIds")
+			.session(session)
+			.lean<Pick<TemplateDoc, "_id" | "serverIds">[]>();
+		return templates.flatMap((t) => t.serverIds.map(String));
+	}
+	const registry = await GameServerModel.find()
+		.select("_id")
+		.session(session)
+		.lean();
+	return registry.map((row) => String(row._id));
 }
 
 export function createPack(
@@ -175,8 +208,8 @@ export function createPack(
 			const saved = (
 				created as NonNullable<typeof created>
 			).toObject<ConfigDoc>();
-			await keepVersion(saved, "created the pack", session);
-			await log(`created mode pack ${saved.name} (${saved.key})`, session);
+			await keepVersion(saved, "created the game mode", session);
+			await log(`created game mode ${saved.name} (${saved.key})`, session);
 			return saved;
 		});
 		return toConfig(doc, doc.name);
@@ -187,20 +220,21 @@ export function createPack(
 const logName = (kind: ConfigKind, name: string) =>
 	({
 		all: "the config of all servers",
-		pack: `mode pack ${name}`,
+		pack: `game mode ${name}`,
 		server: `the config of server ${name}`,
 	})[kind];
 
 /**
  * Save `next` over revision `revision` (0 = the first save). A config somebody
- * else saved in between answers 409. `undoOf` is the version a restore goes
- * back to.
+ * else saved in between answers 409. `mayChange` gets the servers the save
+ * reaches and throws to refuse. `undoOf` is the version a restore goes back to.
  */
 export async function saveConfig(
 	key: string,
 	revision: number,
 	next: Partial<ConfigContent>,
 	log: LogSave,
+	mayChange?: MayChange,
 	undoOf?: number
 ): Promise<ServerConfig> {
 	const target = await targetOf(key);
@@ -208,7 +242,7 @@ export async function saveConfig(
 		withTransaction((session) =>
 			saveInSession(
 				{ key, kind: target.kind, name: target.name ?? null },
-				{ log, next, revision, undoOf },
+				{ log, mayChange, next, revision, undoOf },
 				session
 			)
 		)
@@ -218,6 +252,7 @@ export async function saveConfig(
 
 interface SaveRequest {
 	log: LogSave;
+	mayChange?: MayChange;
 	next: Partial<ConfigContent>;
 	revision: number;
 	undoOf?: number;
@@ -248,7 +283,7 @@ async function writeRevision(
 
 async function saveInSession(
 	target: { key: string; kind: ConfigKind; name: string | null },
-	{ log, next, revision, undoOf }: SaveRequest,
+	{ log, mayChange, next, revision, undoOf }: SaveRequest,
 	session: Session
 ): Promise<void> {
 	const { key, kind } = target;
@@ -261,6 +296,8 @@ async function saveInSession(
 	if ((before?.revision ?? 0) !== revision) {
 		throw changedError();
 	}
+	const reached = await serversReached(key, before, session);
+	await mayChange?.(reached);
 	const old = before ? contentOf(before) : EMPTY;
 	const content = checked({ ...old, ...next }, kind);
 	const change = describeConfigChange(old, content);
@@ -268,11 +305,7 @@ async function saveInSession(
 		return;
 	}
 	if (before && kind === "pack" && next.matches) {
-		await refuseClash(
-			{ ...content, _id: before._id },
-			before.serverIds,
-			session
-		);
+		await refuseClash({ ...content, _id: before._id }, session);
 	}
 	const after = await writeRevision(key, kind, before, content, session);
 	if (!after) {
@@ -280,6 +313,10 @@ async function saveInSession(
 	}
 	const text = undoOf ? `went back to version ${undoOf}: ${change}` : change;
 	await keepVersion(after, text, session);
+	// The off list of a game mode is read per map; the others hold on every map.
+	if (kind !== "pack") {
+		await noteTemplateChange(reached, session);
+	}
 	await log(
 		`edited ${logName(kind, target.name ?? old.name)} (${key}): ${text}`,
 		session
@@ -307,7 +344,8 @@ export async function restoreVersion(
 	key: string,
 	revision: number,
 	version: number,
-	log: LogSave
+	log: LogSave,
+	mayChange?: MayChange
 ): Promise<ServerConfig> {
 	const old = await ServerConfigVersionModel.findOne({
 		configKey: key,
@@ -317,12 +355,12 @@ export async function restoreVersion(
 		await targetOf(key);
 		throw notFound("This version is no longer kept");
 	}
-	return saveConfig(key, revision, contentOf(old), log, version);
+	return saveConfig(key, revision, contentOf(old), log, mayChange, version);
 }
 
 export function deletePack(key: string, log: LogSave): Promise<void> {
 	if (parseConfigKey(key)?.kind !== "pack") {
-		throw badRequest("Only a mode pack can be deleted");
+		throw badRequest("Only a game mode can be deleted");
 	}
 	return withTransaction(async (session) => {
 		const doc = await ServerConfigModel.findOne({ key })
@@ -331,16 +369,6 @@ export function deletePack(key: string, log: LogSave): Promise<void> {
 		if (!doc) {
 			throw configGone();
 		}
-		const inUse = await GameServerModel.countDocuments({
-			_id: { $in: doc.serverIds },
-		}).session(session);
-		if (inUse > 0) {
-			throw new HttpError(
-				409,
-				PACK_IN_USE.code,
-				"A server still uses this pack. Take it off the server first."
-			);
-		}
 		const template = await ServerTemplateModel.exists({
 			packIds: doc._id,
 		}).session(session);
@@ -348,63 +376,13 @@ export function deletePack(key: string, log: LogSave): Promise<void> {
 			throw new HttpError(
 				409,
 				PACK_IN_USE.code,
-				"A server template uses this pack. Take it off the template first."
+				"A template uses this game mode. Take it off the template first."
 			);
 		}
 		await ServerConfigModel.deleteOne({ key }, { session });
 		await ServerConfigVersionModel.deleteMany({ configKey: key }, { session });
-		await log(`deleted mode pack ${doc.name} (${key})`, session);
+		await log(`deleted game mode ${doc.name} (${key})`, session);
 	});
-}
-
-/** The servers that use this pack, as a whole list. A server can have many. */
-export async function setPackServers(
-	key: string,
-	serverIds: readonly string[],
-	log: LogSave
-): Promise<ServerConfig> {
-	if (parseConfigKey(key)?.kind !== "pack") {
-		throw badRequest("Only a mode pack is put on servers");
-	}
-	const wanted = [...new Set(serverIds)];
-	const addressOf = new Map(
-		(await listServers()).map((s) => [String(s._id), connectTarget(s)])
-	);
-	if (wanted.some((server) => !addressOf.has(server))) {
-		throw badRequest("One of these servers is no longer in the registry");
-	}
-	await withTransaction(async (session) => {
-		const pack = await ServerConfigModel.findOne({ key })
-			.session(session)
-			.lean<ConfigDoc>();
-		if (!pack) {
-			throw configGone();
-		}
-		const had = pack.serverIds.map(String);
-		const on = wanted.filter((server) => !had.includes(server));
-		const off = had.filter((server) => !wanted.includes(server));
-		if (on.length + off.length === 0) {
-			return;
-		}
-		const ids = wanted.map((id) => new mongoose.Types.ObjectId(id));
-		await refuseClash(pack, ids, session);
-		await ServerConfigModel.updateOne(
-			{ key },
-			{ $set: { serverIds: ids } },
-			{ session }
-		);
-		const named = (list: string[]) =>
-			list.map((id) => addressOf.get(id) ?? id).join(", ");
-		const changes = [
-			on.length > 0 ? `now used by ${named(on)}` : "",
-			off.length > 0 ? `no longer used by ${named(off)}` : "",
-		].filter(Boolean);
-		await log(
-			`mode pack ${pack.name} (${key}): ${changes.join("; ")}`,
-			session
-		);
-	});
-	return getConfig(key);
 }
 
 /** What a server would run on a map, and where each value comes from. */
@@ -417,8 +395,8 @@ export async function configResult(
 }
 
 /**
- * The levels of a server on a map: all servers, its template, the mode packs
- * (its template's when it has one, else its own), the server, the map.
+ * The levels of a server on a map: all servers, its template, the game modes
+ * of its template, the server, the map.
  */
 export async function configFor(
 	serverId: Id | string,
@@ -429,9 +407,9 @@ export async function configFor(
 	const docs = await ServerConfigModel.find({
 		$or: [
 			{ key: { $in: [ALL_SERVERS_KEY, key] } },
-			template
-				? { _id: { $in: template.packIds }, kind: "pack" }
-				: { serverIds: serverId },
+			...(template
+				? [{ _id: { $in: template.packIds }, kind: "pack" as const }]
+				: []),
 		],
 	})
 		.sort({ key: 1 })

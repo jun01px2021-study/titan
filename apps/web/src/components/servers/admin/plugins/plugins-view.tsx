@@ -26,7 +26,7 @@ import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { pluginServersQuery, pluginsHref } from "./plugin-queries";
 
-/** The pill of a server: failed plugins first, then switches not applied yet. */
+/** The pill of a server: failed plugins first, then changes not applied yet. */
 export function serverPluginState(server: PluginServerSummary): {
 	label: string;
 	tone: Tone;
@@ -73,7 +73,7 @@ function countsLine(server: PluginServerSummary): string {
 		parts.push(`${counts.failed} failed`);
 	}
 	if (server.offCount > 0) {
-		parts.push(`${server.offCount} switched off`);
+		parts.push(`${server.offCount} off`);
 	}
 	return parts.join(", ");
 }
@@ -165,7 +165,7 @@ export function PluginsView() {
 			<PanelTitle
 				hint={
 					reported > 0
-						? `${countLabel(reported, "server")} reported their plugins. Switches apply at each server's next map change.`
+						? `${countLabel(reported, "server")} reported their plugins. Changes apply at each server's next map change.`
 						: "None has reported its plugins yet. A server sends the list at every map start."
 				}
 				title={countLabel(data.items.length, "server")}

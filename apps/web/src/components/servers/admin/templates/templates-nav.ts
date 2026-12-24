@@ -9,7 +9,7 @@ import type { AdminNavItem } from "@/config/admin-nav";
  */
 export const TEMPLATES_NAV_ITEM: AdminNavItem = {
 	description:
-		"Map pool, plugins, settings and mode packs a server loads as one",
+		"What servers run: map pool, missions, plugins, settings, game modes",
 	href: "/admin/servers/templates",
 	icon: LayersIcon,
 	minRole: "mod",

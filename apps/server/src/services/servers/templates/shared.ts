@@ -47,7 +47,7 @@ export const TEMPLATE_IN_USE = {
 };
 export const TEMPLATE_PACKS_CLASH = {
 	code: "TEMPLATE_PACKS_CLASH",
-	description: "Two mode packs of the template are for the same maps",
+	description: "Two game modes of the template are for the same maps",
 	status: 409,
 };
 
@@ -102,6 +102,7 @@ export const toSummary = (doc: TemplateDoc): ServerTemplateSummary => ({
 	revision: doc.revision,
 	serverIds: ids(doc.serverIds),
 	settingCount: doc.settings.length,
+	sponsorPick: doc.sponsorPick ?? false,
 	updatedAt: iso(doc.updatedAt),
 });
 
@@ -113,7 +114,7 @@ export const toTemplate = (doc: TemplateDoc): ServerTemplate => ({
 
 /**
  * The content as stored, or 400/409 in words staff can act on: the pool and
- * the packs must exist, and two packs must not be for the same maps.
+ * the game modes must exist, and two must not be for the same maps.
  */
 export async function checked(
 	content: TemplateContent,
@@ -132,15 +133,20 @@ export async function checked(
 	if (content.poolId && !pool) {
 		throw badRequest("This map pool no longer exists");
 	}
-	const packs = await ServerConfigModel.find({
-		_id: { $in: content.packIds },
-		kind: "pack",
-	})
+	const used = { _id: { $in: content.packIds }, kind: "pack" as const };
+	// Written before they are read: a game mode saved at the same time for the
+	// same maps, or deleted, makes one of the two saves run again.
+	await ServerConfigModel.updateMany(
+		used,
+		{ $inc: { packChecks: 1 } },
+		{ session, timestamps: false }
+	);
+	const packs = await ServerConfigModel.find(used)
 		.select("matches name")
 		.session(session)
 		.lean();
 	if (packs.length !== content.packIds.length) {
-		throw badRequest("One of these mode packs no longer exists");
+		throw badRequest("One of these game modes no longer exists");
 	}
 	for (const [i, a] of packs.entries()) {
 		for (const b of packs.slice(i + 1)) {

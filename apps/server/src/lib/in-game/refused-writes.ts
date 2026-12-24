@@ -77,6 +77,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	// The launcher asks these; in game the server does it with its own routes (#1691).
 	"POST /api/servers/auto-seed/next",
 	"POST /api/servers/auto-seed/stop",
+	"PUT /api/servers/sponsor/servers/:id/template",
 	"POST /api/support/sponsorships/youtube",
 	"POST /api/support/startups/orders",
 	"POST /api/support/startups/servers/:number/cancel",

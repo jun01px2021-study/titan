@@ -54,7 +54,7 @@ export function useConfigDraft(config: ServerConfig) {
 				});
 				return;
 			}
-			toast.error(errorMessage(error, "Could not save the config"));
+			toast.error(errorMessage(error, "Could not save the changes"));
 		},
 		onSuccess: (saved) => {
 			load(saved);

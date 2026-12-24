@@ -56865,11 +56865,10 @@
 													"name": {"type":"string"},
 													"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-													"serverIds": {"type":"array","items":{"type":"string"}},
 													"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"updatedAt": {"type":["string","null"]}
 												},
-												"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","serverIds","settingCount","updatedAt"],
+												"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","settingCount","updatedAt"],
 												"additionalProperties": false
 											}
 										},
@@ -56885,7 +56884,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Mode packs, and the config of all servers and of each server",
+				"summary": "Game modes, and the config of all servers and of each server",
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -56895,11 +56894,11 @@
 				"operationId": "delete_api_servers_admin_configs_key",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PACK_IN_USE`: A server still uses this pack","x-error-codes":["PACK_IN_USE"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PACK_IN_USE`: A server template still uses this game mode","x-error-codes":["PACK_IN_USE"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Delete a mode pack no server uses",
+				"summary": "Delete a game mode no template uses",
 				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
@@ -56921,7 +56920,6 @@
 										"name": {"type":"string"},
 										"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"updatedAt": {"type":["string","null"]},
 										"maps": {
@@ -56936,7 +56934,7 @@
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","serverIds","settingCount","updatedAt","maps","plugins","settings"],
+									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","settingCount","updatedAt","maps","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -56968,7 +56966,6 @@
 										"name": {"type":"string"},
 										"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"updatedAt": {"type":["string","null"]},
 										"maps": {
@@ -56983,7 +56980,7 @@
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","serverIds","settingCount","updatedAt","maps","plugins","settings"],
+									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","settingCount","updatedAt","maps","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -56992,7 +56989,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`PACK_NAME_TAKEN`: Another pack has this name (case is ignored); `CONFIG_CHANGED`: Somebody saved this config after `revision` was read; `PACKS_CLASH`: Two packs of one server would be for the same maps",
+						"description": "`PACK_NAME_TAKEN`: Another game mode has this name (case is ignored); `CONFIG_CHANGED`: Somebody saved this config after `revision` was read; `PACKS_CLASH`: Two game modes of one template would be for the same maps",
 						"x-error-codes": ["PACK_NAME_TAKEN","CONFIG_CHANGED","PACKS_CLASH"]
 					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -57054,7 +57051,6 @@
 										"name": {"type":"string"},
 										"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"updatedAt": {"type":["string","null"]},
 										"maps": {
@@ -57069,7 +57065,7 @@
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","serverIds","settingCount","updatedAt","maps","plugins","settings"],
+									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","settingCount","updatedAt","maps","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -57078,7 +57074,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`CONFIG_CHANGED`: Somebody saved this config after `revision` was read; `PACK_NAME_TAKEN`: Another pack has this name (case is ignored); `PACKS_CLASH`: Two packs of one server would be for the same maps",
+						"description": "`CONFIG_CHANGED`: Somebody saved this config after `revision` was read; `PACK_NAME_TAKEN`: Another game mode has this name (case is ignored); `PACKS_CLASH`: Two game modes of one template would be for the same maps",
 						"x-error-codes": ["CONFIG_CHANGED","PACK_NAME_TAKEN","PACKS_CLASH"]
 					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -57087,57 +57083,6 @@
 				"summary": "Go back to an older version of a config",
 				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"revision":{"type":"integer","minimum":1,"maximum":9007199254740991},"version":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["revision","version"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
-		"/api/servers/admin/configs/{key}/servers": {
-			"put": {
-				"operationId": "put_api_servers_admin_configs_key_servers",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"description": {"type":"string"},
-										"key": {"type":"string"},
-										"kind": {"type":"string","enum":["all","pack","server"]},
-										"mapCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"matches": {"type":"array","items":{"type":"string"}},
-										"name": {"type":"string"},
-										"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"serverIds": {"type":"array","items":{"type":"string"}},
-										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"updatedAt": {"type":["string","null"]},
-										"maps": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {"map":{"type":"string"},"plugins":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},"settings":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}},
-												"required": ["map","plugins","settings"],
-												"additionalProperties": false
-											}
-										},
-										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
-										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
-									},
-									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","serverIds","settingCount","updatedAt","maps","plugins","settings"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PACKS_CLASH`: Two packs of one server would be for the same maps","x-error-codes":["PACKS_CLASH"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Set the game servers that use this mode pack",
-				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverIds":{"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["serverIds"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -57179,7 +57124,6 @@
 										"name": {"type":"string"},
 										"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"updatedAt": {"type":["string","null"]},
 										"maps": {
@@ -57194,18 +57138,18 @@
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","serverIds","settingCount","updatedAt","maps","plugins","settings"],
+									"required": ["description","key","kind","mapCount","matches","name","pluginCount","revision","settingCount","updatedAt","maps","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
 						},
 						"description": "Success"
 					},
-					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PACK_NAME_TAKEN`: Another pack has this name (case is ignored)","x-error-codes":["PACK_NAME_TAKEN"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PACK_NAME_TAKEN`: Another game mode has this name (case is ignored)","x-error-codes":["PACK_NAME_TAKEN"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Create a mode pack",
+				"summary": "Create a game mode",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -60446,8 +60390,19 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"core":{"type":"boolean"},"error":{"type":"string"},"file":{"type":"string"},"fromTemplate":{"type":"boolean"},"name":{"type":"string"},"pending":{"type":"boolean"},"status":{"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},"switchable":{"type":"boolean"},"version":{"type":"string"},"wantedOff":{"type":"boolean"}},
-												"required": ["core","error","file","fromTemplate","name","pending","status","switchable","version","wantedOff"],
+												"properties": {
+													"core": {"type":"boolean"},
+													"error": {"type":"string"},
+													"file": {"type":"string"},
+													"name": {"type":"string"},
+													"offFrom": {"anyOf":[{"type":"string","enum":["all","server","template"]},{"type":"null"}]},
+													"pending": {"type":"boolean"},
+													"status": {"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},
+													"switchable": {"type":"boolean"},
+													"version": {"type":"string"},
+													"wantedOff": {"type":"boolean"}
+												},
+												"required": ["core","error","file","name","offFrom","pending","status","switchable","version","wantedOff"],
 												"additionalProperties": false
 											}
 										},
@@ -60484,75 +60439,10 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "The plugins of one game server and the ones switched off",
+				"summary": "The plugins of one game server, and which are off and where",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
-			}
-		},
-		"/api/servers/admin/plugins/{id}/switch": {
-			"post": {
-				"operationId": "post_api_servers_admin_plugins_id_switch",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"plugins": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {"core":{"type":"boolean"},"error":{"type":"string"},"file":{"type":"string"},"fromTemplate":{"type":"boolean"},"name":{"type":"string"},"pending":{"type":"boolean"},"status":{"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},"switchable":{"type":"boolean"},"version":{"type":"string"},"wantedOff":{"type":"boolean"}},
-												"required": ["core","error","file","fromTemplate","name","pending","status","switchable","version","wantedOff"],
-												"additionalProperties": false
-											}
-										},
-										"server": {
-											"type": "object",
-											"properties": {
-												"address": {"type":"string"},
-												"countryId": {"type":"string"},
-												"flagId": {"type":"string"},
-												"name": {"type":"string"},
-												"region": {"type":"string"},
-												"counts": {"type":"object","propertyNames":{"type":"string","enum":["running","failed","disabled"]},"additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"required":["running","failed","disabled"]},
-												"enabled": {"type":"boolean"},
-												"id": {"type":"string"},
-												"offCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												"pending": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												"readAt": {"type":["string","null"]},
-												"readRevision": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-												"reportedAt": {"type":["string","null"]},
-												"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												"template": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
-											},
-											"required": ["address","countryId","flagId","name","region","counts","enabled","id","offCount","pending","readAt","readRevision","reportedAt","revision","template"],
-											"additionalProperties": false
-										}
-									},
-									"required": ["plugins","server"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLUGIN_UNKNOWN`: The server has not reported this plugin","x-error-codes":["PLUGIN_UNKNOWN"]},
-					"409": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`PLUGIN_CORE`: A core plugin (titan-api, titan-server) is never switched off; `PLUGIN_LOCKED`: A plugin a map config loads from plugins/disabled/ has no switch; `PLUGIN_TEMPLATE`: The server's template has this plugin off; switch it there",
-						"x-error-codes": ["PLUGIN_CORE","PLUGIN_LOCKED","PLUGIN_TEMPLATE"]
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Switch a plugin on or off on one server (applies at the next map change)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"file":{"type":"string","minLength":1,"maxLength":128},"on":{"type":"boolean"}},"required":["file","on"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
 			}
 		},
 		"/api/servers/admin/rcon": {
@@ -60818,9 +60708,10 @@
 													"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"serverIds": {"type":"array","items":{"type":"string"}},
 													"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"sponsorPick": {"type":"boolean"},
 													"updatedAt": {"type":["string","null"]}
 												},
-												"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","updatedAt"],
+												"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt"],
 												"additionalProperties": false
 											}
 										},
@@ -60858,7 +60749,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Server templates, with the pools, packs and servers to pick",
+				"summary": "Server templates, with the map pools, game modes and servers to pick",
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			},
@@ -60880,11 +60771,12 @@
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsorPick": {"type":"boolean"},
 										"updatedAt": {"type":["string","null"]},
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","updatedAt","plugins","settings"],
+									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -60893,7 +60785,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_PACKS_CLASH`: Two mode packs of the template are for the same maps",
+						"description": "`TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_PACKS_CLASH`: Two game modes of the template are for the same maps",
 						"x-error-codes": ["TEMPLATE_NAME_TAKEN","TEMPLATE_PACKS_CLASH"]
 					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -60956,11 +60848,12 @@
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsorPick": {"type":"boolean"},
 										"updatedAt": {"type":["string","null"]},
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","updatedAt","plugins","settings"],
+									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -60993,11 +60886,12 @@
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsorPick": {"type":"boolean"},
 										"updatedAt": {"type":["string","null"]},
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","updatedAt","plugins","settings"],
+									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -61006,7 +60900,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_CHANGED`: Somebody saved this template after `revision` was read; `TEMPLATE_PACKS_CLASH`: Two mode packs of the template are for the same maps",
+						"description": "`TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_CHANGED`: Somebody saved this template after `revision` was read; `TEMPLATE_PACKS_CLASH`: Two game modes of the template are for the same maps",
 						"x-error-codes": ["TEMPLATE_NAME_TAKEN","TEMPLATE_CHANGED","TEMPLATE_PACKS_CLASH"]
 					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -61057,11 +60951,12 @@
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsorPick": {"type":"boolean"},
 										"updatedAt": {"type":["string","null"]},
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","updatedAt","plugins","settings"],
+									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -61070,7 +60965,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`TEMPLATE_CHANGED`: Somebody saved this template after `revision` was read; `TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_PACKS_CLASH`: Two mode packs of the template are for the same maps",
+						"description": "`TEMPLATE_CHANGED`: Somebody saved this template after `revision` was read; `TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_PACKS_CLASH`: Two game modes of the template are for the same maps",
 						"x-error-codes": ["TEMPLATE_CHANGED","TEMPLATE_NAME_TAKEN","TEMPLATE_PACKS_CLASH"]
 					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -61102,11 +60997,12 @@
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"serverIds": {"type":"array","items":{"type":"string"}},
 										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsorPick": {"type":"boolean"},
 										"updatedAt": {"type":["string","null"]},
 										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
 										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
 									},
-									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","updatedAt","plugins","settings"],
+									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt","plugins","settings"],
 									"additionalProperties": false
 								}
 							}
@@ -61119,6 +61015,47 @@
 				"summary": "Set the servers on a template; moves them off another one",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverIds":{"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["serverIds"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/templates/{id}/sponsors": {
+			"put": {
+				"operationId": "put_api_servers_admin_templates_id_sponsors",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"packIds": {"type":"array","items":{"type":"string"}},
+										"pluginCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"poolId": {"type":["string","null"]},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"settingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsorPick": {"type":"boolean"},
+										"updatedAt": {"type":["string","null"]},
+										"plugins": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"on":{"type":"boolean"}},"required":["name","on"],"additionalProperties":false}},
+										"settings": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}}
+									},
+									"required": ["description","id","name","packIds","pluginCount","poolId","revision","serverIds","settingCount","sponsorPick","updatedAt","plugins","settings"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Let sponsors pick a server template for their server, or not",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"sponsorPick":{"type":"boolean"}},"required":["sponsorPick"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -61698,6 +61635,37 @@
 				},
 				"tags": ["servers"],
 				"summary": "The maps in rotation on each server, by playlist"
+			}
+		},
+		"/api/servers/sponsor/servers/{id}/template": {
+			"put": {
+				"operationId": "put_api_servers_sponsor_servers_id_template",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverId":{"type":"string"},"templateId":{"type":"string"}},"required":["serverId","templateId"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`TEMPLATE_NOT_OFFERED`: Staff do not offer this template to sponsors","x-error-codes":["TEMPLATE_NOT_OFFERED"]},
+					"429": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`RATE_LIMITED`","x-error-codes":["RATE_LIMITED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Put a server I sponsor on a template (at its next map change)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"templateId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["templateId"]}}},"required":true},
+				"security": [{"session":[]}]
+			}
+		},
+		"/api/servers/sponsor/templates": {
+			"get": {
+				"operationId": "get_api_servers_sponsor_templates",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"description":{"type":"string"},"id":{"type":"string"},"mapPool":{"type":["string","null"]},"name":{"type":"string"}},"required":["description","id","mapPool","name"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "The server templates a sponsor can pick",
+				"security": [{"session":[]}]
 			}
 		},
 		"/api/servers/sponsored-by/{steamId}": {

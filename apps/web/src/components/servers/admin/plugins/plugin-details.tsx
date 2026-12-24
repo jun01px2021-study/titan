@@ -1,7 +1,10 @@
 "use client";
 
 import { serversOfTargets } from "@hype/contracts/staff-plugin-uploads";
-import type { ServerPlugin } from "@hype/contracts/staff-server-plugins";
+import type {
+	PluginServerSummary,
+	ServerPlugin,
+} from "@hype/contracts/staff-server-plugins";
 import {
 	Dialog,
 	DialogContent,
@@ -17,7 +20,7 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 
 import { uploadHref, uploadsQuery } from "../plugin-uploads/upload-queries";
 import { pendingNote, pluginState, pluginTitle } from "./plugin-model";
-import { PluginSwitch } from "./plugin-switch";
+import { PluginPlace } from "./plugin-place";
 
 function Row({ children, label }: { children: ReactNode; label: string }) {
 	return (
@@ -50,39 +53,31 @@ function UploadRow({ file, serverId }: { file: string; serverId: string }) {
 	) : null;
 }
 
-function switchText(plugin: ServerPlugin): string {
+/** Why it is so, under "On" or the page that has it off. */
+function placeHint(plugin: ServerPlugin): string | null {
 	if (plugin.core) {
-		return "A core plugin: titan.tf needs it, so it cannot be switched off.";
+		return "A core plugin: titan.tf needs it, so it cannot go off.";
 	}
-	if (!plugin.switchable) {
-		return "A map config loads it from plugins/disabled/, so it has no switch here.";
-	}
-	if (plugin.fromTemplate) {
-		return "Off in the server's template. Switch it there, for every server on it.";
-	}
-	return plugin.wantedOff ? "Switched off by staff." : "On.";
+	return plugin.switchable
+		? null
+		: "A map config loads it from plugins/disabled/.";
 }
 
 /** Everything about one plugin; a drawer from the bottom on a phone. */
 export function PluginDetails({
-	busy,
-	canSwitch,
 	onClose,
-	onSwitch,
 	open,
 	plugin,
-	serverId,
+	server,
 }: {
-	busy: boolean;
-	canSwitch: boolean;
 	onClose: () => void;
-	onSwitch: (plugin: ServerPlugin, on: boolean) => void;
 	open: boolean;
 	plugin: ServerPlugin | null;
-	serverId: string;
+	server: PluginServerSummary;
 }) {
 	const state = plugin ? pluginState(plugin) : null;
 	const pending = plugin ? pendingNote(plugin) : null;
+	const hint = plugin ? placeHint(plugin) : null;
 	return (
 		<Dialog
 			onOpenChange={(next) => {
@@ -121,10 +116,15 @@ export function PluginDetails({
 									</code>
 								</Row>
 							) : null}
-							<UploadRow file={plugin.file} serverId={serverId} />
-							<Row label="Switch">
+							<UploadRow file={plugin.file} serverId={server.id} />
+							<Row label="On or off">
 								<div className="space-y-2">
-									<p>{switchText(plugin)}</p>
+									<p>
+										<PluginPlace plugin={plugin} server={server} />
+									</p>
+									{hint ? (
+										<p className="text-muted-foreground">{hint}</p>
+									) : null}
 									{pending ? (
 										<StatusPill dot tone="wait">
 											{pending}
@@ -133,17 +133,6 @@ export function PluginDetails({
 								</div>
 							</Row>
 						</dl>
-						{canSwitch && plugin.switchable && !plugin.fromTemplate ? (
-							<div className="flex items-center justify-between gap-3 rounded-lg bg-tint px-3 py-2.5">
-								<span className="text-sm">On after the next map change</span>
-								<PluginSwitch
-									busy={busy}
-									canSwitch
-									onSwitch={(on) => onSwitch(plugin, on)}
-									plugin={plugin}
-								/>
-							</div>
-						) : null}
 					</>
 				) : null}
 			</DialogContent>

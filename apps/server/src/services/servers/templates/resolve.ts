@@ -1,11 +1,12 @@
-// What a server template means for a server (titantf/titan#690), in one
-// place: which pool it plays, which plugin files are off, and what the
+// What a server template means for a server (titantf/titan#690, #1746), in
+// one place: which pool it plays, which plugin files are off, and what the
 // server applies per map. Pure, so the rules are tested without a database
 // (resolve.test.ts); the reads are in ./lookup.ts.
 import type {
 	ConfigPlugin,
 	ResolvedConfig,
 } from "@hype/contracts/staff-server-configs";
+import type { ServerPluginOffFrom } from "@hype/contracts/staff-server-plugins";
 import {
 	type ConfigsCurrentResponse,
 	isSwitchablePlugin,
@@ -29,46 +30,64 @@ export function poolOf<PoolId>(
 	return template?.poolId ?? own ?? null;
 }
 
-/**
- * The plugin files a template has off: `<name>.smx` of every entry that is
- * off, except names below `disabled/` (a map config loads those; off is how
- * they already are) and the core plugins (titan-api, titan-server).
- */
-export function templateOff(plugins: readonly ConfigPlugin[]): string[] {
-	const out = new Map<string, string>();
-	for (const { name, on } of plugins) {
-		const file = `${name}.smx`;
-		const below = name.toLowerCase().startsWith("disabled/");
-		if (
-			!(on || below || out.has(file.toLowerCase())) &&
-			isSwitchablePlugin(file)
-		) {
-			out.set(file.toLowerCase(), file);
-		}
-	}
-	return [...out.values()];
+/** A plugin file that is off on a server, and the level that has it off. */
+export interface OffPlugin {
+	file: string;
+	from: ServerPluginOffFrom;
+}
+
+/** The plugin lists that hold for a whole server, whatever its map. */
+export interface PluginLevels {
+	/** The All servers template: every server reads it, with a template or not. */
+	all: readonly ConfigPlugin[];
+	/** Files staff switched off one by one before the exceptions. */
+	own: readonly string[];
+	/** The server's exceptions. */
+	server: readonly ConfigPlugin[];
+	/** Empty for a server on no template. */
+	template: readonly ConfigPlugin[];
 }
 
 /**
- * What a server moves to `plugins/disabled/`: the files staff switched off on
- * the server, united with the template's (each once, never a core plugin).
+ * The files a server moves to `plugins/disabled/`, each once: a later level
+ * wins, so an exception that has a plugin on keeps it although the template
+ * has it off. Left out are the core plugins (titan-api, titan-server) and
+ * names below `disabled/` (a map config loads those; off is how they already
+ * are).
  */
-export function wantedOff(
-	own: readonly string[],
-	template: readonly ConfigPlugin[] | null | undefined
-): string[] {
-	const out = new Map<string, string>();
-	for (const file of [...own, ...templateOff(template ?? [])]) {
-		if (isSwitchablePlugin(file) && !out.has(file.toLowerCase())) {
-			out.set(file.toLowerCase(), file);
+export function offPlugins(levels: PluginLevels): OffPlugin[] {
+	const out = new Map<string, OffPlugin>();
+	const apply = (from: ServerPluginOffFrom, file: string, on: boolean) => {
+		const key = file.toLowerCase();
+		if (key.startsWith("disabled/") || !isSwitchablePlugin(file)) {
+			return;
 		}
+		if (on) {
+			out.delete(key);
+		} else {
+			out.set(key, { file: out.get(key)?.file ?? file, from });
+		}
+	};
+	const applyList = (
+		from: ServerPluginOffFrom,
+		plugins: readonly ConfigPlugin[]
+	) => {
+		for (const { name, on } of plugins) {
+			apply(from, `${name}.smx`, on);
+		}
+	};
+	applyList("all", levels.all);
+	applyList("template", levels.template);
+	for (const file of levels.own) {
+		apply("server", file, false);
 	}
+	applyList("server", levels.server);
 	return [...out.values()];
 }
 
 /**
  * GET /configs/current from the resolved config of a server and map: every
- * setting, and only the plugins a mode pack or a map line decides (what holds
+ * setting, and only the plugins a game mode or a map line decides (what holds
  * for the whole server is in GET /plugins/wanted).
  */
 export function currentConfigs(

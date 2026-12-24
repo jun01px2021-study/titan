@@ -2,8 +2,8 @@
  * Staff console: server templates (`/api/servers/admin/templates*`,
  * titantf/titan#690).
  *
- * A template is a map pool, a plugin pack (plugin files on or off), settings
- * and mode packs. Staff pick which template each server loads; a server is on
+ * A template is a map pool, plugins (files on or off), settings and game modes.
+ * Staff pick which template each server loads; a server is on
  * one template at most. An edit reaches every server of the template at its
  * next map change, and the server says in its plugin report which template
  * and revision it applied.
@@ -20,7 +20,7 @@ import type { StaffServerPlace } from "./staff-server-place";
 
 export const TEMPLATE_NAME_MAX = 60;
 export const TEMPLATE_DESCRIPTION_MAX = 300;
-/** Mode packs of one template. */
+/** Game modes of one template. */
 export const TEMPLATE_PACKS_MAX = 30;
 /** Saved versions kept per template, the newest ones. */
 export const TEMPLATE_VERSIONS_KEPT = 50;
@@ -29,7 +29,7 @@ export const TEMPLATE_VERSIONS_KEPT = 50;
 export interface TemplateContent {
 	description: string;
 	name: string;
-	/** Mode pack ids (`ServerConfig` of kind `pack`). */
+	/** Game mode ids (`ServerConfig` of kind `pack`). */
 	packIds: string[];
 	/** Files below `plugins/` without `.smx`, on or off on every server. */
 	plugins: ConfigPlugin[];
@@ -50,6 +50,11 @@ export interface ServerTemplateSummary {
 	revision: number;
 	serverIds: string[];
 	settingCount: number;
+	/**
+	 * Players may pick this template for a server they sponsor. Not part of a
+	 * version: going back to an older one never changes it.
+	 */
+	sponsorPick: boolean;
 	updatedAt: string | null;
 }
 
@@ -71,7 +76,7 @@ export interface TemplateServer extends StaffServerPlace {
 	templateId: string | null;
 }
 
-/** A mode pack a template can use. */
+/** A game mode a template can use. */
 export interface TemplatePack {
 	id: string;
 	matches: string[];
@@ -100,6 +105,29 @@ export interface ServerTemplateVersion {
 
 export interface ServerTemplateVersionList {
 	items: ServerTemplateVersion[];
+}
+
+/**
+ * What the sponsor of a server sees of a template they may pick
+ * (`GET /api/servers/sponsor/templates`): never its plugins or settings.
+ */
+export interface SponsorTemplate {
+	description: string;
+	id: string;
+	/** Name of the map pool; null: the server keeps its own rotation. */
+	mapPool: string | null;
+	name: string;
+}
+
+export interface SponsorTemplateList {
+	/** The templates staff marked for sponsors, A to Z. */
+	items: SponsorTemplate[];
+}
+
+/** `PUT /api/servers/sponsor/servers/:id/template`. */
+export interface SponsorTemplatePicked {
+	serverId: string;
+	templateId: string;
 }
 
 /** How a server stands with its template. */
@@ -151,10 +179,10 @@ export function templateProblem(content: TemplateContent): string | null {
 		return `A description has at most ${TEMPLATE_DESCRIPTION_MAX} characters`;
 	}
 	if (content.packIds.length > TEMPLATE_PACKS_MAX) {
-		return `A template uses ${TEMPLATE_PACKS_MAX} mode packs at most`;
+		return `A template uses ${TEMPLATE_PACKS_MAX} game modes at most`;
 	}
 	if (new Set(content.packIds).size !== content.packIds.length) {
-		return "A mode pack is in the template twice";
+		return "A game mode is in the template twice";
 	}
 	return configProblem(
 		{

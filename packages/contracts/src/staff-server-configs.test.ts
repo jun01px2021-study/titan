@@ -1,4 +1,4 @@
-// The rules of mode packs and server configs the web editor and the routes
+// The rules of game modes and server configs the web editor and the routes
 // share: names, which pack a map gets, what wins, and how a .cfg file is read.
 import { describe, expect, test } from "bun:test";
 
@@ -198,7 +198,7 @@ describe("resolveConfig", () => {
 		]);
 	});
 
-	test("a template sits between all servers and the mode pack", () => {
+	test("a template sits between all servers and the game mode", () => {
 		const result = resolveConfig({
 			all,
 			map: "vsh_moon",
@@ -279,7 +279,7 @@ describe("configProblem", () => {
 		for (const [patch, words] of problems) {
 			expect(configProblem(content(patch), "pack")).toContain(words);
 		}
-		expect(configProblem(content(), "all")).toBe("Only a mode pack has maps");
+		expect(configProblem(content(), "all")).toBe("Only a game mode has maps");
 	});
 });
 

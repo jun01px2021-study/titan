@@ -23,11 +23,8 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import {
-	TEMPLATES_API,
-	templateHref,
-	useKeepTemplate,
-} from "./template-queries";
+import { templateHref } from "../server-links";
+import { TEMPLATES_API, useKeepTemplate } from "./template-queries";
 
 const NAME_ID = "template-name";
 
@@ -71,7 +68,7 @@ export function CreateTemplateDialog({
 					<DialogHeader>
 						<DialogTitle>New server template</DialogTitle>
 						<DialogDescription>
-							Pick its map pool, plugins, settings and mode packs next. No
+							Pick its map pool, plugins, settings and game modes next. No
 							server loads it until you assign one.
 						</DialogDescription>
 					</DialogHeader>

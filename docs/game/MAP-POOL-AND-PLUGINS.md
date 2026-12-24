@@ -109,11 +109,23 @@ modes. Every upload of the same plugin is a new version; 50 are kept.
 
 ## Server templates
 
-A server template is a map pool, a plugin pack (plugin files on or off),
-settings and mode packs, kept as one under Servers > Templates
-(`/admin/servers/templates`, staff API `/api/servers/admin/templates`). Admins
-make, edit, assign and restore templates; moderators can look. Every change is
-in the staff audit log, and every save is a version that can be taken back.
+A server template is a map pool, plugins on or off, settings and game modes, kept
+as one under Servers > Templates (`/admin/servers/templates`, staff API
+`/api/servers/admin/templates`), with a tab for each. Admins make, edit, assign
+and restore templates; moderators can look. Every change is in the staff audit
+log, and every save is a version that can be taken back.
+
+What a server runs is made of levels; a later one wins:
+
+1. **All servers** (`/admin/servers/templates/all`): the base of every server.
+2. **Its template**.
+3. **The game mode** of the map (`/admin/servers/templates/modes/<id>`): map rules
+   such as `vsh_*` with their own plugins and settings. Several templates can use
+   the same game mode.
+4. **Its exceptions** (`/admin/servers/<id>/exceptions`).
+5. **The single map**, on the page of the game mode.
+
+The page of a server shows the result for a map and where each value comes from.
 
 - A server is on one template at most. Assigning it to a template moves it off
   the one it was on.
@@ -124,13 +136,15 @@ in the staff audit log, and every save is a version that can be taken back.
   On the Map pools page such a server shows "From template <name>", and its
   pool cannot be chosen there.
 - A plugin the template has off is off on every server of it: it is added to
-  the server's `off` list in `GET /plugins/wanted`, and the Plugins page shows
-  it as off by the template, with no switch. Core plugins and names below
+  the server's `off` list in `GET /plugins/wanted`, and the Plugins page links to
+  the page that has it off. All servers and the exceptions work the same way. Core plugins and names below
   `disabled/` are never off. "Fill from a server's last plugin report" puts
   every file the server reported in the template as on.
-- Settings and mode packs: the template's settings come right after those for
-  all servers, and its mode packs replace the server's own packs.
-- A pool or a mode pack a template uses cannot be deleted, and a template with
+- Game modes come only from the server's template.
+- An admin can mark a template for sponsors. `GET /api/servers/sponsor/templates`
+  lists the marked ones, and
+  `PUT /api/servers/sponsor/servers/:id/template` refuses any other.
+- A pool or a game mode a template uses cannot be deleted, and a template with
   servers cannot be deleted.
 - The list shows each server as `Running rN` (its last plugin report names this
   template and revision), `rN at next map change` or `No report yet`.
@@ -144,7 +158,7 @@ What the game API gives (`TemplateRef = {id, name, revision}`):
   what the server applied at this map start.
 - `GET /configs/current?map=<map name>` (ETag and 304, a rate limit per server):
   `{template, settings: [{name, value}], plugins: [{name, on}]}`. `plugins` holds
-  only what a mode pack or a map line decides; what holds for the whole server
+  only what a game mode or a map line decides; what holds for the whole server
   is in `/plugins/wanted`. With no template and nothing set the answer is
   `{template: null, settings: [], plugins: []}`.
 

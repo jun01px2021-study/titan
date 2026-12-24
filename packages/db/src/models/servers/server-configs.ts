@@ -1,12 +1,11 @@
-// Mode packs and server configs: which plugins run and what the settings are,
-// for all servers, per mode pack and per server (titantf/titan#690). No user
+// Game modes and server configs: which plugins run and what the settings are,
+// for all servers, per game mode (kind `pack`) and per server
+// (titantf/titan#690, #1746). Templates say which game modes they use. No user
 // ids are kept here; who changed what is in the staff log. Secrets are refused
 // before a save: they stay in the server's own file.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
-
-const { ObjectId } = Schema.Types;
 
 const part = {
 	plugins: {
@@ -40,7 +39,7 @@ const part = {
 const content = {
 	...part,
 	description: { default: "", maxlength: 300, trim: true, type: String },
-	/** Maps of a pack with their own plugins and settings. */
+	/** Maps of a game mode with their own plugins and settings. */
 	maps: {
 		default: [],
 		type: [
@@ -53,9 +52,9 @@ const content = {
 			),
 		],
 	},
-	/** `vsh_*` or whole map names: the maps a pack is for. */
+	/** `vsh_*` or whole map names: the maps a game mode is for. */
 	matches: { default: [], type: [String] },
-	/** Of a pack; the other kinds are named after what they are for. */
+	/** Of a game mode; the other kinds are named after what they are for. */
 	name: { default: "", maxlength: 60, trim: true, type: String },
 };
 
@@ -68,17 +67,15 @@ const serverConfigSchema = new Schema(
 		/** `all`, `pack-<id>` or `server-<game server id>`. */
 		key: { immutable: true, required: true, type: String },
 		kind: { enum: ["all", "pack", "server"], required: true, type: String },
-		/** Counts checks of "do two packs of a server share a map". */
+		/** Counts checks of "do two modes of a template share a map". */
 		packChecks: { default: 0, type: Number },
 		/** Goes up by one with every save; an edit of an older one is refused. */
 		revision: { default: 1, min: 1, required: true, type: Number },
-		/** The game servers that use a pack. */
-		serverIds: { default: [], type: [{ ref: "GameServer", type: ObjectId }] },
 	},
 	{ collection: "server_config_levels", timestamps: true, versionKey: false }
 );
 serverConfigSchema.index({ key: 1 }, { unique: true });
-// One pack per name, whatever its case.
+// One game mode per name, whatever its case.
 serverConfigSchema.index(
 	{ name: 1 },
 	{

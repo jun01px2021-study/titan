@@ -1,5 +1,5 @@
-// Server templates (titantf/titan#690): a map pool, a plugin pack, settings
-// and mode packs, given to game servers. Mods can look; admins and up create,
+// Server templates (titantf/titan#690): a map pool, plugins, settings and
+// game modes, given to game servers. Mods can look; admins and up create,
 // edit, assign, restore and delete. An edit sends the revision it started
 // from, so two people cannot overwrite each other, and reaches the servers at
 // their next map change. The rules: services/servers/templates.
@@ -35,6 +35,7 @@ import {
 	listTemplateVersions,
 	restoreTemplateVersion,
 	saveTemplate,
+	setSponsorPick,
 	setTemplateServers,
 } from "../../../services/servers/templates";
 import {
@@ -72,6 +73,7 @@ const summaryShape = {
 	revision: z.number().int(),
 	serverIds: z.array(z.string()),
 	settingCount: z.number().int(),
+	sponsorPick: z.boolean(),
 	updatedAt: z.string().nullable(),
 };
 const templateResponse = z.object({
@@ -128,7 +130,8 @@ export const templateRoutes = new Hono<AppEnv>()
 		"/templates",
 		describe({
 			response: listResponse,
-			summary: "Server templates, with the pools, packs and servers to pick",
+			summary:
+				"Server templates, with the map pools, game modes and servers to pick",
 		}),
 		requireRole("mod"),
 		async (c) => c.json(await listTemplates())
@@ -235,6 +238,25 @@ export const templateRoutes = new Hono<AppEnv>()
 					c.req.valid("json").serverIds,
 					logAs(c),
 					scopeOf(c)
+				)
+			)
+	)
+	.put(
+		"/templates/:id/sponsors",
+		describe({
+			response: templateResponse,
+			summary: "Let sponsors pick a server template for their server, or not",
+		}),
+		requireRole("admin"),
+		idempotent(),
+		validate("param", idParam),
+		validate("json", z.object({ sponsorPick: z.boolean() })),
+		async (c) =>
+			c.json(
+				await setSponsorPick(
+					c.req.valid("param").id,
+					c.req.valid("json").sponsorPick,
+					logAs(c)
 				)
 			)
 	)

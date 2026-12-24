@@ -1,5 +1,5 @@
-// Mode packs and server configs: who may read and write them, what a save
-// refuses, packs on servers, what a server would run, versions, and the staff
+// Game modes and server configs: who may read and write them, what a save
+// refuses, game modes in templates, what a server would run, versions, and the staff
 // log row of every change. The rules of names and levels: packages/contracts.
 import {
 	afterAll,
@@ -53,8 +53,24 @@ const read = async (key: string) =>
 const patch = (key: string, body: object) =>
 	send(admin, "PATCH", `${BASE}/${key}`, body);
 
-const putServers = (key: string, serverIds: string[]) =>
-	send(admin, "PUT", `${BASE}/${key}/servers`, { serverIds });
+/** A template with these game modes, on these servers. */
+async function createTemplate(
+	name: string,
+	packs: ServerConfig[],
+	serverIds: string[] = []
+) {
+	const res = await send(admin, "POST", "/admin/templates", {
+		name,
+		packIds: packs.map((pack) => pack.key.replace("pack-", "")),
+	});
+	expect(res.status).toBe(201);
+	const { id } = (await res.json()) as { id: string };
+	const put = await send(admin, "PUT", `/admin/templates/${id}/servers`, {
+		serverIds,
+	});
+	expect(put.status).toBe(200);
+	return id;
+}
 
 const addServer = async (address: string) =>
 	String((await GameServerModel.create({ address, region: "SEA" }))._id);
@@ -66,7 +82,6 @@ describe("roles", () => {
 		["PATCH", `${BASE}/all`, { revision: 0, settings: [] }],
 		["PATCH", pack, { name: "VSH", revision: 1 }],
 		["DELETE", pack],
-		["PUT", `${pack}/servers`, { serverIds: [] }],
 		["POST", `${BASE}/all/restore`, { revision: 2, version: 1 }],
 	];
 	const READS = [
@@ -104,7 +119,7 @@ describe("roles", () => {
 });
 
 describe("create and edit", () => {
-	test("a pack: create, read back, and the staff log row", async () => {
+	test("a game mode: create, read back, and the staff log row", async () => {
 		const pack = await createPack("  VSH ", {
 			maps: [
 				{
@@ -123,16 +138,15 @@ describe("create and edit", () => {
 			name: "VSH",
 			plugins: [plugin("disabled/smashbros/000_box_engine")],
 			revision: 1,
-			serverIds: [],
 			settingCount: 1,
 		});
 		expect(await read(pack.key)).toEqual(pack);
 		const [log] = await logMessages();
-		expect(log).toContain(`created mode pack VSH (${pack.key})`);
+		expect(log).toContain(`created game mode VSH (${pack.key})`);
 		expect(log).toContain(STAFF_STEAM);
 	});
 
-	test("the list has all servers, the packs and every server", async () => {
+	test("the list has all servers, the game modes and every server", async () => {
 		const id = await addServer("203.0.113.7:27015");
 		const pack = await createPack("VSH");
 		const list = (await (
@@ -194,7 +208,7 @@ describe("create and edit", () => {
 		expect(await ServerConfigVersionModel.countDocuments({})).toBe(1);
 	});
 
-	test("one pack per name, whatever the case", async () => {
+	test("one game mode per name, whatever the case", async () => {
 		await createPack("VSH");
 		const other = await createPack("Deathrun", { matches: ["dr_*"] });
 		const create = await send(admin, "POST", `${BASE}/packs`, { name: "vsh" });
@@ -233,38 +247,49 @@ describe("create and edit", () => {
 	});
 });
 
-describe("packs on servers", () => {
-	test("a server has many packs, but not two for the same maps", async () => {
-		const one = await addServer("203.0.113.7:27015");
+describe("game modes in templates", () => {
+	test("a template has many, but not two for the same maps", async () => {
 		const vsh = await createPack("VSH");
 		const dr = await createPack("Deathrun", { matches: ["dr_*"] });
-		const rival = await createPack("VSH x10");
+		const id = await createTemplate("Fun", [vsh, dr]);
 
-		expect((await putServers(vsh.key, [someId])).status).toBe(400);
-		expect((await putServers("all", [one])).status).toBe(400);
-		expect((await putServers(vsh.key, [one])).status).toBe(200);
-		expect((await logMessages()).at(-1)).toContain(
-			"now used by 203.0.113.7:27015"
-		);
-		expect((await putServers(dr.key, [one])).status).toBe(200);
-
-		const clash = await putServers(rival.key, [one]);
-		expect(await errorCode(clash)).toBe("PACKS_CLASH");
 		const edit = await patch(dr.key, { matches: ["VSH_*"], revision: 1 });
 		expect(await errorCode(edit)).toBe("PACKS_CLASH");
 		expect((await read(dr.key)).matches).toEqual(["dr_*"]);
+		// In no template together: any maps are fine.
+		const rival = await createPack("VSH x10");
+		expect(
+			(await patch(rival.key, { matches: ["vsh_*", "dr_*"], revision: 1 }))
+				.status
+		).toBe(200);
 
 		const used = await send(admin, "DELETE", `${BASE}/${vsh.key}`);
 		expect(await errorCode(used)).toBe("PACK_IN_USE");
-		await putServers(vsh.key, []);
+		const free = await send(admin, "PATCH", `/admin/templates/${id}`, {
+			packIds: [],
+			revision: 1,
+		});
+		expect(free.status).toBe(200);
 		expect((await send(admin, "DELETE", `${BASE}/${vsh.key}`)).status).toBe(
 			200
 		);
-		expect((await logMessages()).at(-1)).toContain("deleted mode pack VSH");
+		expect((await logMessages()).at(-1)).toContain("deleted game mode VSH");
 		expect(
 			await ServerConfigVersionModel.countDocuments({ configKey: vsh.key })
 		).toBe(0);
 		expect((await send(admin, "DELETE", `${BASE}/all`)).status).toBe(400);
+	});
+
+	test("two saves at once cannot give a template two for the same maps", async () => {
+		const vsh = await createPack("VSH");
+		const dr = await createPack("Deathrun", { matches: ["dr_*"] });
+		await createTemplate("Fun", [vsh, dr]);
+		const results = await Promise.all(
+			[vsh, dr].map((mode) =>
+				patch(mode.key, { matches: ["koth_*"], revision: 1 })
+			)
+		);
+		expect(results.map((r) => r.status).toSorted()).toEqual([200, 409]);
 	});
 
 	test("what a server runs on a map, and where it comes from", async () => {
@@ -290,10 +315,10 @@ describe("packs on servers", () => {
 			(await (
 				await send(mod, "GET", `${BASE}/result?map=${map}&server=${one}`)
 			).json()) as ResolvedConfig;
-		// A pack that is not on the server does not count.
+		// A game mode that is not in the server's template does not count.
 		expect((await result("vsh_moon")).pack).toBeNull();
 
-		await putServers(vsh.key, [one]);
+		await createTemplate("Fun", [vsh], [one]);
 		await patch(`server-${one}`, {
 			revision: 0,
 			settings: [setting("mp_timelimit", "45")],
@@ -334,6 +359,6 @@ describe("versions", () => {
 			await send(mod, "GET", `${BASE}/${pack.key}/versions`)
 		).json()) as ServerConfigVersionList;
 		expect(items.map((v) => v.revision)).toEqual([3, 2, 1]);
-		expect(items[2]?.change).toBe("created the pack");
+		expect(items[2]?.change).toBe("created the game mode");
 	});
 });

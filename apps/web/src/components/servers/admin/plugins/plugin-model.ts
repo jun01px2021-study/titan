@@ -1,15 +1,23 @@
-// What the plugins page shows for each plugin: its state, the note on a
-// switch the server has not applied yet, and the search, filters and sorts.
+// What the plugins page shows for each plugin: its state, what has it off, the
+// note on a change the server has not applied yet, and the search and sorts.
 import {
+	type PluginServerSummary,
 	SERVER_PLUGIN_STATUS_LABELS,
 	type ServerPlugin,
 } from "@hype/contracts/staff-server-plugins";
+import type { Route } from "next";
 
 import type {
 	ListFilter,
 	ListSort,
 } from "@/components/admin/kit/list-tools-rows";
 import type { Tone } from "@/components/admin/kit/status-pill";
+
+import {
+	ALL_SERVERS_HREF,
+	exceptionsHref,
+	templateHref,
+} from "../server-links";
 
 /** The title of a plugin: its own name, else its file. */
 export const pluginTitle = (plugin: ServerPlugin): string =>
@@ -71,7 +79,35 @@ export function pluginState(plugin: ServerPlugin): {
 	}
 }
 
-/** A switch the server has not applied yet, in words; null when none. */
+/** If a plugin is on, or which page has it off, with the way there. */
+export function pluginPlace(
+	plugin: ServerPlugin,
+	server: Pick<PluginServerSummary, "id" | "template">
+): { href?: Route; label: string } {
+	if (plugin.core) {
+		return { label: "Always on" };
+	}
+	if (!plugin.switchable) {
+		return { label: "Map config" };
+	}
+	switch (plugin.offFrom) {
+		case "all":
+			return { href: ALL_SERVERS_HREF, label: "Off for all servers" };
+		case "template":
+			return {
+				href: server.template
+					? (`${templateHref(server.template.id)}/plugins` as Route)
+					: undefined,
+				label: "Off by its template",
+			};
+		case "server":
+			return { href: exceptionsHref(server.id), label: "Off on this server" };
+		default:
+			return { label: "On" };
+	}
+}
+
+/** A change the server has not applied yet, in words; null when none. */
 export function pendingNote(plugin: ServerPlugin): string | null {
 	if (!plugin.pending) {
 		return null;

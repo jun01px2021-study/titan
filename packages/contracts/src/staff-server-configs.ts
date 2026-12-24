@@ -1,9 +1,11 @@
 /**
- * Staff console: mode packs and server configs (`/api/servers/admin/configs*`).
+ * Staff console: game modes and the plugins and settings of all servers and of
+ * one server (`/api/servers/admin/configs*`, titantf/titan#1746). A game mode is
+ * a config of kind `pack`: the name it had when it was a mode pack.
  *
  * Five levels decide which plugins run and what each setting is, the later one
- * wins: all servers, the server's template, the mode pack of the map, the
- * server, the single map (kept inside its pack). `resolveConfig` is the one
+ * wins: all servers, the server's template, the game mode of the map, the
+ * server, the single map (kept inside its game mode). `resolveConfig` is the one
  * place that works out the result.
  *
  * Response types plus the rules both sides must agree on: which plugin and
@@ -18,9 +20,9 @@ export const CONFIG_DESCRIPTION_MAX = 300;
 /** Plugins in one list (the hub's "unload everything" list has about 150). */
 export const CONFIG_PLUGINS_MAX = 250;
 export const CONFIG_SETTINGS_MAX = 300;
-/** Maps of one pack with their own plugins or settings. */
+/** Maps of one game mode with their own plugins or settings. */
 export const CONFIG_MAPS_MAX = 100;
-/** Map names or `prefix_*` entries that say which maps a pack is for. */
+/** Map names or `prefix_*` entries that say which maps a game mode is for. */
 export const CONFIG_MATCHES_MAX = 60;
 export const CONFIG_VALUE_MAX = 200;
 /** Saved versions kept per config, the newest ones. */
@@ -67,12 +69,12 @@ export interface ConfigPart {
 	settings: ConfigSetting[];
 }
 
-/** The level of one map, inside a pack. */
+/** The level of one map, inside a game mode. */
 export interface ConfigMap extends ConfigPart {
 	map: string;
 }
 
-/** What staff edit. `matches` and `maps` are empty on anything but a pack. */
+/** What staff edit. `matches` and `maps` are empty on anything but a game mode. */
 export interface ConfigContent extends ConfigPart {
 	description: string;
 	maps: ConfigMap[];
@@ -92,8 +94,6 @@ export interface ServerConfigSummary {
 	pluginCount: number;
 	/** Goes up by one with every save; 0 when nothing was saved yet. */
 	revision: number;
-	/** The servers that use a pack; empty on the other kinds. */
-	serverIds: string[];
 	settingCount: number;
 	updatedAt: string | null;
 }
@@ -104,14 +104,14 @@ export interface ServerConfig extends ServerConfigSummary {
 	settings: ConfigSetting[];
 }
 
-/** A server of the registry, with its own config and its packs. */
+/** A server of the registry. */
 export interface ConfigServer extends StaffServerPlace {
 	enabled: boolean;
 	id: string;
 }
 
 export interface ServerConfigList {
-	/** The config of all servers first, then the packs A to Z, then servers. */
+	/** All servers first, then the game modes A to Z, then each server. */
 	items: ServerConfigSummary[];
 	servers: ConfigServer[];
 }
@@ -140,7 +140,7 @@ export type ConfigLevel = (typeof CONFIG_LEVELS)[number];
 export const CONFIG_LEVEL_LABELS: Record<ConfigLevel, string> = {
 	all: "All servers",
 	map: "This map",
-	pack: "Mode pack",
+	pack: "Game mode",
 	server: "This server",
 	template: "Template",
 };
@@ -157,11 +157,11 @@ export interface ResolvedValue {
 
 /** GET /configs/result: what a server would run on a map. */
 export interface ResolvedConfig {
-	/** The pack that is for this map; null when none is. */
+	/** The game mode that is for this map; null when none is. */
 	pack: { key: string; name: string } | null;
 	plugins: ResolvedValue[];
 	settings: ResolvedValue[];
-	/** The server's template (its mode packs replace the server's own). */
+	/** The server's template; its game modes are the ones the maps use. */
 	template: { id: string; name: string } | null;
 }
 
@@ -275,8 +275,8 @@ function matchScore(match: string, map: string): number {
 }
 
 /**
- * The pack a map belongs to: its whole name beats a prefix, a longer prefix
- * beats a shorter one. Two packs of one server never share an entry
+ * The game mode a map belongs to: its whole name beats a prefix, a longer prefix
+ * beats a shorter one. Two modes of one template never share an entry
  * (`packsClash`), so the answer does not depend on their order.
  */
 export function packForMap<T extends { matches: readonly string[] }>(
@@ -297,7 +297,7 @@ export function packForMap<T extends { matches: readonly string[] }>(
 	return best;
 }
 
-/** The first entry two packs share, or null. */
+/** The first entry two game modes share, or null. */
 export function packsClash(
 	a: { matches: readonly string[] },
 	b: { matches: readonly string[] }
@@ -336,7 +336,7 @@ export function resolveConfig({
 }: {
 	all: ConfigPart | null;
 	map: string;
-	/** Every pack the server uses (its template's when it has one). */
+	/** The game modes of the server's template. */
 	packs: readonly (ConfigContent & { key: string })[];
 	server: ConfigPart | null;
 	/** The server's template; null or left out when it has none. */
@@ -410,13 +410,13 @@ export function configProblem(
 ): string | null {
 	const { maps, matches } = content;
 	if (kind !== "pack" && maps.length + matches.length > 0) {
-		return "Only a mode pack has maps";
+		return "Only a game mode has maps";
 	}
 	if (matches.length > CONFIG_MATCHES_MAX) {
-		return `A pack names ${CONFIG_MATCHES_MAX} maps or prefixes at most`;
+		return `A game mode names ${CONFIG_MATCHES_MAX} maps or prefixes at most`;
 	}
 	if (maps.length > CONFIG_MAPS_MAX) {
-		return `A pack holds ${CONFIG_MAPS_MAX} maps with their own settings at most`;
+		return `A game mode holds ${CONFIG_MAPS_MAX} maps with their own settings at most`;
 	}
 	const badMatch = matches.find((match) => !isMapMatch(match));
 	if (badMatch !== undefined) {
@@ -428,11 +428,11 @@ export function configProblem(
 	}
 	const repeated = twice(matches) ?? twice(maps.map((entry) => entry.map));
 	if (repeated) {
-		return `${repeated} is in the pack twice`;
+		return `${repeated} is in the game mode twice`;
 	}
 	const stray = maps.find((entry) => !packForMap([content], entry.map));
 	if (stray) {
-		return `${stray.map} is not one of this pack's maps`;
+		return `${stray.map} is not one of this game mode's maps`;
 	}
 	for (const entry of maps) {
 		const problem = partProblem(entry);

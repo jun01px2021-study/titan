@@ -12,7 +12,7 @@ import {
 
 export type ConfigDraft = ConfigContent;
 
-/** Where an edit goes: the config itself, or one map of a pack. */
+/** Where an edit goes: the config itself, or one map of a game mode. */
 export type PartTarget = { map: string } | null;
 
 export const draftOf = ({
@@ -64,7 +64,7 @@ export function draftProblem(
 	if (kind === "pack") {
 		const name = draft.name.trim();
 		if (!name) {
-			return "Give the pack a name.";
+			return "Give the game mode a name.";
 		}
 		if (name.length > CONFIG_NAME_MAX) {
 			return `A name has at most ${CONFIG_NAME_MAX} characters.`;
@@ -133,7 +133,7 @@ export function addPart<T extends ConfigPart>(part: T, add: ConfigPart): T {
 	return next;
 }
 
-/** The part an edit goes to: the config, or the map of a pack. */
+/** The part an edit goes to: the config, or the map of a game mode. */
 export function partOf(draft: ConfigDraft, target: PartTarget): ConfigPart {
 	if (!target) {
 		return draft;
@@ -142,7 +142,7 @@ export function partOf(draft: ConfigDraft, target: PartTarget): ConfigPart {
 	return map ?? { plugins: [], settings: [] };
 }
 
-/** Apply `edit` to the config, or to one map of a pack. */
+/** Apply `edit` to the config, or to one map of a game mode. */
 export function editPart(
 	draft: ConfigDraft,
 	target: PartTarget,
@@ -160,7 +160,7 @@ export function editPart(
 	};
 }
 
-/** A map of the pack with its own plugins and settings, empty at first. */
+/** A map of the game mode with its own plugins and settings, empty at first. */
 export function addMap(draft: ConfigDraft, map: string): ConfigDraft {
 	const name = map.trim();
 	if (!name || draft.maps.some((m) => keyOf(m.map) === keyOf(name))) {
@@ -179,7 +179,7 @@ export const removeMap = (draft: ConfigDraft, map: string): ConfigDraft => ({
 
 const LIST_RE = /[\s,]+/;
 
-/** `vsh_*, ff2_*` or one per line: the maps a pack is for. */
+/** `vsh_*, ff2_*` or one per line: the maps a game mode is for. */
 export function parseMatches(text: string): string[] {
 	const seen = new Set<string>();
 	const out: string[] = [];

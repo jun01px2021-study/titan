@@ -1,9 +1,10 @@
-// Server templates (titantf/titan#690): a map pool, a plugin pack, settings and
-// mode packs that staff give to game servers in the admin panel. A server is
+// Server templates (titantf/titan#690): a map pool, plugins, settings and
+// game modes that staff give to game servers in the admin panel. A server is
 // on one template at most; an edit reaches every server of the template at
 // its next map change (the game reads: ./templates/game-read, the rules:
 // ./templates/resolve). Every save is a new revision with a stored version,
-// so it can be undone. Sponsored servers (#672) will pick from this list.
+// so it can be undone. Sponsors pick from the templates staff marked for them
+// (./templates/sponsor).
 import {
 	type ServerTemplate,
 	type ServerTemplateList,
@@ -275,6 +276,34 @@ export function deleteTemplate(id: string, log: LogSave): Promise<void> {
 			{ session }
 		);
 		await log(`deleted server template ${doc.name} (${id})`, session);
+	});
+}
+
+/**
+ * May sponsors pick this template for their server? Kept outside the saved
+ * versions, so it needs no revision and no server applies anything.
+ */
+export function setSponsorPick(
+	id: string,
+	sponsorPick: boolean,
+	log: LogSave
+): Promise<ServerTemplate> {
+	return withTransaction(async (session) => {
+		const before = await ServerTemplateModel.findByIdAndUpdate(
+			id,
+			{ $set: { sponsorPick } },
+			{ returnDocument: "before", session, timestamps: false }
+		).lean<TemplateDoc>();
+		if (!before) {
+			throw templateGone();
+		}
+		if ((before.sponsorPick ?? false) !== sponsorPick) {
+			await log(
+				`server template ${before.name} (${id}): sponsors ${sponsorPick ? "can" : "can no longer"} pick it`,
+				session
+			);
+		}
+		return toTemplate({ ...before, sponsorPick });
 	});
 }
 

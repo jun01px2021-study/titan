@@ -1,12 +1,16 @@
 // Reads of server templates the other server screens share (titantf/titan#690):
 // the template of one server, and of every server, for the pool, plugin and
-// config reads. Writes: ../templates.ts.
-import type {
-	ConfigPlugin,
-	ConfigSetting,
+// config reads, and the plugin lists of the levels around it (#1746).
+// Writes: ../templates.ts and ../configs.ts.
+import {
+	ALL_SERVERS_KEY,
+	type ConfigPlugin,
+	type ConfigSetting,
+	serverKey,
 } from "@hype/contracts/staff-server-configs";
 import {
 	type mongoose,
+	ServerConfigModel,
 	ServerPluginsModel,
 	ServerTemplateModel,
 } from "@hype/db";
@@ -26,6 +30,8 @@ export interface TemplateDoc {
 	revision: number;
 	serverIds: Id[];
 	settings: ConfigSetting[];
+	/** Missing on a template stored before #1746. */
+	sponsorPick?: boolean;
 	updatedAt: Date;
 }
 
@@ -59,7 +65,30 @@ export const templateRef = (doc: TemplateDoc): TemplateRef => ({
 });
 
 /**
- * Tell these servers their template changed: the revision of
+ * The plugin lists that hold on every map of a server: the ones of all
+ * servers and the server's exceptions. `serverId` left out: of every server.
+ */
+export async function pluginLists(serverId?: Id | string): Promise<{
+	all: readonly ConfigPlugin[];
+	serverOf: (id: Id | string) => readonly ConfigPlugin[];
+}> {
+	const docs = await ServerConfigModel.find(
+		serverId === undefined
+			? { kind: { $in: ["all", "server"] } }
+			: { key: { $in: [ALL_SERVERS_KEY, serverKey(String(serverId))] } }
+	)
+		.select("key plugins")
+		.lean<{ key: string; plugins: ConfigPlugin[] }[]>();
+	const byKey = new Map(docs.map((doc) => [doc.key, doc.plugins]));
+	return {
+		all: byKey.get(ALL_SERVERS_KEY) ?? [],
+		serverOf: (id) => byKey.get(serverKey(String(id))) ?? [],
+	};
+}
+
+/**
+ * Tell these servers what is on or off changed (their template, all servers
+ * or their exceptions): the revision of
  * GET /plugins/wanted goes up, so the server reads the new off list.
  */
 export async function noteTemplateChange(

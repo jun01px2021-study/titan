@@ -3,7 +3,7 @@
  * (`/api/servers/admin/plugin-uploads*`, titantf/titan#1749).
  *
  * An upload is one plugin with its files (gamedata, phrases, configs, data).
- * Admins pick templates, game modes (mode packs) or single servers for it.
+ * Admins pick templates, game modes or single servers for it.
  * Each of those servers fetches the files on its own within a minute or two
  * (`game/server/plugin_uploads.py`) and loads them at its next map change.
  * Every save is a version; a version that fails to load on a server goes back
@@ -19,7 +19,7 @@ export const PLUGIN_UPLOAD_VERSIONS_KEPT = 50;
  * - `waiting`: not there yet, or there and waiting for a map change;
  * - `loaded`: SourceMod runs the version of `runs`;
  * - `failed`: it did not load, or the server could not install it;
- * - `off`: staff switched one of its plugins off on that server;
+ * - `off`: one of its plugins is off on that server;
  * - `removing`: taken off the server at its next map change.
  */
 export const PLUGIN_UPLOAD_STATES = [
@@ -42,9 +42,9 @@ export const PLUGIN_UPLOAD_STATE_LABELS: Record<
 	waiting: "Waiting",
 };
 
-/** Where an upload goes: every id is a template, a mode pack or a server. */
+/** Where an upload goes: every id is a template, a game mode or a server. */
 export interface PluginUploadTargets {
-	/** Only on the maps of these mode packs, on every server that uses them. */
+	/** Only on the maps of these game modes, on every server whose template has them. */
 	packIds: string[];
 	serverIds: string[];
 	templateIds: string[];

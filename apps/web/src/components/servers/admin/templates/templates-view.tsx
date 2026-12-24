@@ -26,13 +26,14 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
-
+import { ALL_SERVERS_HREF, serverHref, templateHref } from "../server-links";
 import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { CreateTemplateDialog } from "./create-template-dialog";
+import { GameModesPanel } from "./game-modes-panel";
 import { serverPill } from "./template-draft";
-import { templateHref, templateListQuery } from "./template-queries";
+import { templateListQuery } from "./template-queries";
 
 const TEMPLATE_SORTS: readonly ListSort<ServerTemplateSummary>[] = [
 	{ compare: byText((row) => row.name), label: "Name", value: "name" },
@@ -52,7 +53,7 @@ const SERVER_FILTERS: readonly ListFilter<TemplateServer>[] = [
 	{ label: "No template", match: (s) => !s.templateId, value: "off" },
 ];
 
-/** "Pool: MvM rotation · Packs: MvM, VSH · 12 plugins". */
+/** "Pool: MvM rotation · Game modes: MvM, VSH · 12 plugins". */
 function contentLine(
 	template: ServerTemplateSummary,
 	data: ServerTemplateList
@@ -65,7 +66,9 @@ function contentLine(
 		.filter((name): name is string => Boolean(name));
 	return [
 		pool ? `Pool: ${pool}` : "No pool: servers keep their own",
-		packNames.length > 0 ? `Packs: ${packNames.join(", ")}` : "No mode packs",
+		packNames.length > 0
+			? `Game modes: ${packNames.join(", ")}`
+			: "No game modes",
 		countLabel(template.pluginCount, "plugin"),
 		countLabel(template.settingCount, "setting"),
 	].join(" · ");
@@ -147,11 +150,16 @@ function ServerRow({
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5">
 			<div className="min-w-0">
-				<ServerPlaceName
-					className="text-sm"
-					note={server.enabled ? null : "switched off"}
-					place={server}
-				/>
+				<Link
+					className="block rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					href={serverHref(server.id)}
+				>
+					<ServerPlaceName
+						className="text-sm"
+						note={server.enabled ? null : "switched off"}
+						place={server}
+					/>
+				</Link>
 				{template ? (
 					<Link
 						className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
@@ -181,7 +189,7 @@ function ServersPanel({ data }: { data: ServerTemplateList }) {
 	return (
 		<Panel aria-label="Servers">
 			<PanelTitle
-				hint="A server without a template keeps its own pool, plugins and configs."
+				hint="Open a server to see what it runs and its exceptions. One without a template keeps its own map rotation."
 				title="Servers"
 			/>
 			{data.servers.length > 0 ? (
@@ -215,7 +223,29 @@ function ServersPanel({ data }: { data: ServerTemplateList }) {
 	);
 }
 
-/** Every server template, and which template each game server loads. */
+function AllServersCard() {
+	return (
+		<Link
+			className="flex items-center gap-3 rounded-xl bg-card p-4 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+			href={ALL_SERVERS_HREF}
+		>
+			<div className="min-w-0 flex-1 space-y-1">
+				<p className="font-semibold">All servers</p>
+				<p className="text-muted-foreground text-sm">
+					The plugins and settings every server starts from. Then come its
+					template, the game mode of the map, its exceptions and the single map;
+					a later one wins.
+				</p>
+			</div>
+			<ChevronRightIcon
+				aria-hidden
+				className="size-4 shrink-0 text-muted-foreground"
+			/>
+		</Link>
+	);
+}
+
+/** All servers, the templates, the game modes, and what each server loads. */
 export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 	const list = useQuery(templateListQuery);
 	const [creating, setCreating] = useState(false);
@@ -254,6 +284,7 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 	}
 	return (
 		<div className="space-y-5">
+			<AllServersCard />
 			{data.items.length > 0 ? (
 				<>
 					<PanelTitle
@@ -262,7 +293,7 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 					/>
 					<ListTools
 						label="Search templates"
-						placeholder="Name, description, pool or pack"
+						placeholder="Name, note, pool or game mode"
 						tools={tools}
 					/>
 					{shown.length === 0 ? (
@@ -279,13 +310,14 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 					action={create}
 					hint={
 						canEdit
-							? "Put a map pool, plugins, settings and mode packs together, then pick the servers that load it."
-							: "An admin makes the templates. Servers keep their own pool, plugins and configs until then."
+							? "Put a map pool, missions, plugins, settings and game modes together, then pick the servers that load it."
+							: "An admin makes the templates. Until then servers run what All servers has."
 					}
 					icon={LayersIcon}
 					title="No server templates yet"
 				/>
 			)}
+			<GameModesPanel canEdit={canEdit} data={data} />
 			<ServersPanel data={data} />
 			{canEdit ? (
 				<CreateTemplateDialog onOpenChange={setCreating} open={creating} />

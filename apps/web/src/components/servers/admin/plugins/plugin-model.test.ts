@@ -1,5 +1,5 @@
 // The plugins page: which plugins a chip and a search keep, the order,
-// and the words for a switch the server has not applied yet.
+// and the words for a change the server has not applied yet.
 import { describe, expect, test } from "bun:test";
 
 import type { ServerPlugin } from "@hype/contracts/staff-server-plugins";
@@ -10,6 +10,7 @@ import {
 	PLUGIN_FILTERS,
 	PLUGIN_SORTS,
 	pendingNote,
+	pluginPlace,
 	pluginState,
 	pluginText,
 	pluginTitle,
@@ -20,8 +21,8 @@ const plugin = (file: string, patch: Partial<ServerPlugin> = {}) =>
 		core: false,
 		error: "",
 		file,
-		fromTemplate: false,
 		name: "",
+		offFrom: null,
 		pending: false,
 		status: "running",
 		switchable: true,
@@ -86,7 +87,7 @@ describe("words", () => {
 		);
 	});
 
-	test("a switch not applied yet says when it will be", () => {
+	test("a change not applied yet says when it will be", () => {
 		expect(pendingNote(PLUGINS[3] as ServerPlugin)).toBe(
 			"Goes off at the next map change"
 		);
@@ -94,6 +95,27 @@ describe("words", () => {
 			pendingNote(plugin("x.smx", { pending: true, status: "disabled" }))
 		).toBe("Comes back on at the next map change");
 		expect(pendingNote(PLUGINS[1] as ServerPlugin)).toBeNull();
+	});
+
+	test("each plugin says if it is on, and what has it off", () => {
+		const server = { id: "s1", template: { id: "t1", name: "MvM" } };
+		const place = (patch: Partial<ServerPlugin>) =>
+			pluginPlace(plugin("x.smx", patch), server);
+		expect(place({})).toEqual({ label: "On" });
+		expect(place({ core: true, switchable: false }).label).toBe("Always on");
+		expect(place({ switchable: false }).label).toBe("Map config");
+		expect(place({ offFrom: "all", wantedOff: true })).toEqual({
+			href: "/admin/servers/templates/all",
+			label: "Off for all servers",
+		});
+		expect(place({ offFrom: "template", wantedOff: true })).toEqual({
+			href: "/admin/servers/templates/t1/plugins",
+			label: "Off by its template",
+		});
+		expect(place({ offFrom: "server", wantedOff: true })).toEqual({
+			href: "/admin/servers/s1/exceptions",
+			label: "Off on this server",
+		});
 	});
 
 	test("a plugin without a name goes by its file", () => {

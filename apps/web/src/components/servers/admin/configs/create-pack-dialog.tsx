@@ -26,8 +26,9 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { configHref } from "../server-links";
 import { parseMatches } from "./config-draft";
-import { CONFIGS_API, configHref, useKeepConfig } from "./config-queries";
+import { CONFIGS_API, useKeepConfig } from "./config-queries";
 
 const NAME_ID = "pack-name";
 const MATCHES_ID = "pack-maps";
@@ -38,11 +39,11 @@ function matchesProblem(matches: string[]): string | null {
 		return `"${bad}" is not a map. ${MAP_MATCH_HINT}.`;
 	}
 	return matches.length > CONFIG_MATCHES_MAX
-		? `A pack names ${CONFIG_MATCHES_MAX} maps or prefixes at most.`
+		? `A game mode names ${CONFIG_MATCHES_MAX} maps or prefixes at most.`
 		: null;
 }
 
-/** A new mode pack: a name and the maps it is for. */
+/** A new game mode: a name and the maps it is for. */
 export function CreatePackDialog({
 	open,
 	onOpenChange,
@@ -62,7 +63,7 @@ export function CreatePackDialog({
 				name: name.trim(),
 			}),
 		onError: (error) =>
-			toast.error(errorMessage(error, "Could not create the pack")),
+			toast.error(errorMessage(error, "Could not create the game mode")),
 		onSuccess: (pack) => {
 			keep(pack);
 			toast.success(`Created ${pack.name}`);
@@ -80,15 +81,15 @@ export function CreatePackDialog({
 						() => create.mutate(),
 						() => ({
 							[MATCHES_ID]: matchesProblem(parseMatches(maps)),
-							[NAME_ID]: name.trim() ? null : "Give the pack a name.",
+							[NAME_ID]: name.trim() ? null : "Give the game mode a name.",
 						})
 					)}
 				>
 					<DialogHeader>
-						<DialogTitle>New mode pack</DialogTitle>
+						<DialogTitle>New game mode</DialogTitle>
 						<DialogDescription>
 							Plugins and settings for one kind of map, such as Prop Hunt or
-							Freak Fortress. No server uses it until you pick one.
+							Freak Fortress. No server uses it until a template does.
 						</DialogDescription>
 					</DialogHeader>
 					<Field>
@@ -108,7 +109,7 @@ export function CreatePackDialog({
 						{form.error(NAME_ID)}
 					</Field>
 					<Field>
-						<FieldLabel htmlFor={MATCHES_ID}>Maps of this pack</FieldLabel>
+						<FieldLabel htmlFor={MATCHES_ID}>Maps of this game mode</FieldLabel>
 						<Input
 							autoComplete="off"
 							className="font-mono"
@@ -136,7 +137,7 @@ export function CreatePackDialog({
 							Cancel
 						</Button>
 						<Button busy={create.isPending} type="submit">
-							Create pack
+							Create game mode
 						</Button>
 					</DialogFooter>
 				</form>

@@ -45,7 +45,7 @@ const plugins = (content: TemplateContent) =>
 
 /**
  * The change from `before` to `after`; "" when nothing changed. `poolName`
- * and `packName` name a pool and a pack by id.
+ * and `packName` name a pool and a game mode by id.
  */
 export function describeTemplateChange(
 	before: TemplateContent,
@@ -72,10 +72,10 @@ export function describeTemplateChange(
 		(id) => !after.packIds.includes(id)
 	);
 	if (packsAdded.length > 0) {
-		parts.push(`mode packs added: ${listed(packsAdded.map(packName))}`);
+		parts.push(`game modes added: ${listed(packsAdded.map(packName))}`);
 	}
 	if (packsRemoved.length > 0) {
-		parts.push(`mode packs removed: ${listed(packsRemoved.map(packName))}`);
+		parts.push(`game modes removed: ${listed(packsRemoved.map(packName))}`);
 	}
 	parts.push(...listChange("plugins", plugins(before), plugins(after)));
 	parts.push(...listChange("settings", before.settings, after.settings));

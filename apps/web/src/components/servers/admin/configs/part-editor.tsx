@@ -230,7 +230,7 @@ export function PluginList({
 	);
 }
 
-/** The settings (cvars) of one level, each with its value. */
+/** The settings of one level, each with its value. */
 export function SettingList({
 	part,
 	canEdit,

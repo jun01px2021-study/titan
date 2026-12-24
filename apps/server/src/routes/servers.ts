@@ -7,6 +7,7 @@
 //   /api/servers/version/ci CI patch hook, Bearer CI_PATCH_SECRET (./servers/version)
 //   /api/servers/admin/*    staff tooling: RCON, news, versioning, registry (./servers/admin)
 //   /api/servers/favorites, PUT /api/servers/:id/favorite  favourites + seeding alerts (./servers/favorites)
+//   /api/servers/sponsor/*  a sponsor picks the template of their server (./servers/sponsor)
 //   POST /api/servers/auto-seed/next, /stop  Auto seed (./servers/auto-seed)
 import { Hono } from "hono";
 
@@ -17,6 +18,7 @@ import { autoSeedRoutes } from "./servers/auto-seed";
 import { favoritesRoutes } from "./servers/favorites";
 import { gameRoutes } from "./servers/game";
 import { publicRoutes } from "./servers/public";
+import { sponsorServerRoutes } from "./servers/sponsor";
 import { versionRoutes } from "./servers/version";
 
 // Chat reads server status / presence through its adapter.
@@ -29,5 +31,6 @@ export const serversRoutes = new Hono<AppEnv>()
 	// Before the public catch-all GET /:id.
 	.route("/", favoritesRoutes)
 	.route("/auto-seed", autoSeedRoutes)
+	.route("/sponsor", sponsorServerRoutes)
 	// Public routes last: they end with the catch-all GET /:id.
 	.route("/", publicRoutes);

@@ -8,6 +8,7 @@ import {
 	PluginUploadServerModel,
 	ServerConfigModel,
 	ServerLogModel,
+	ServerTemplateModel,
 } from "@hype/db";
 import {
 	ConfigsCurrentResponse,
@@ -17,7 +18,7 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../../game/testing/setup";
 import { createSimServer, type SimServer } from "../../game/testing/sim";
-import { recordPluginReport, switchPlugin } from "../plugins";
+import { recordPluginReport } from "../plugins";
 import { readUpload } from "./read";
 import { fakeSmx } from "./smx-fixture.testing";
 import { sha256Of } from "./storage";
@@ -134,11 +135,16 @@ describe("what a server gets", () => {
 		expect(theirs.status).toBe(404);
 	});
 
-	test("a plugin staff switched off goes to the disabled folder", async () => {
+	test("a plugin the exceptions have off goes to the disabled folder", async () => {
 		const sim = await createSimServer(app);
 		await upload("1.0", { serverIds: [sim.serverId] });
 		await report(sim, "running");
-		await switchPlugin(sim.serverId, "rocket.smx", false, noLog);
+		await ServerConfigModel.create({
+			key: `server-${sim.serverId}`,
+			kind: "server",
+			name: "Exceptions",
+			plugins: [{ name: "rocket", on: false }],
+		});
 		const [mine] = await manifest(sim);
 		expect(mine?.files.map(({ path }) => path)).toContain(
 			"plugins/disabled/rocket.smx"
@@ -152,6 +158,10 @@ describe("what a server gets", () => {
 			kind: "pack",
 			matches: ["mge_*"],
 			name: "MGE",
+		});
+		await ServerTemplateModel.create({
+			name: "MGE servers",
+			packIds: [pack._id],
 			serverIds: [sim.serverId],
 		});
 		await upload("1.0", { packIds: [String(pack._id)] });

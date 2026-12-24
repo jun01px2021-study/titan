@@ -46,11 +46,11 @@ function AddMapForm({
 			setProblem(`${POOL_MAP_HINT}.`);
 		} else if (!packForMap([draft], name)) {
 			setProblem(
-				`${name} is not one of this pack's maps. Add it, or its start with a star, under Maps of this pack.`
+				`${name} is not one of this game mode's maps. Add it, or its start with a star, under Maps of this game mode.`
 			);
 		} else if (draft.maps.length >= CONFIG_MAPS_MAX) {
 			setProblem(
-				`A pack holds ${CONFIG_MAPS_MAX} maps with their own settings at most.`
+				`A game mode holds ${CONFIG_MAPS_MAX} maps with their own settings at most.`
 			);
 		} else {
 			onAdd(name);
@@ -158,7 +158,7 @@ function MapEntry({
 	);
 }
 
-/** Maps of a pack with their own plugins and settings: the last level. */
+/** Maps of a game mode with their own plugins and settings: the last level. */
 export function PackMapsPanel({
 	draft,
 	canEdit,
@@ -172,7 +172,7 @@ export function PackMapsPanel({
 	return (
 		<Panel aria-label="Single maps" className="space-y-3">
 			<PanelTitle
-				hint="A map here wins over the pack and the server, for that map only."
+				hint="A map here wins over the game mode and the server's exceptions, for that map only."
 				title="Single maps"
 			/>
 			{draft.maps.length > 0 ? (
@@ -209,6 +209,7 @@ export function PackMapsPanel({
 				}
 				onOpenChange={(open) => (open ? undefined : setImporting(null))}
 				open={importing !== null}
+				show="both"
 				target={importing ?? ""}
 			/>
 		</Panel>

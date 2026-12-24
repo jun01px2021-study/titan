@@ -25,7 +25,6 @@ export interface ConfigDoc extends ConfigContent {
 	key: string;
 	kind: ConfigKind;
 	revision: number;
-	serverIds: Id[];
 	updatedAt: Date;
 }
 
@@ -34,7 +33,7 @@ export type LogSave = (text: string, session: Session) => Promise<unknown>;
 
 export const PACK_NAME_TAKEN = {
 	code: "PACK_NAME_TAKEN",
-	description: "Another pack has this name (case is ignored)",
+	description: "Another game mode has this name (case is ignored)",
 	status: 409,
 };
 export const CONFIG_CHANGED = {
@@ -44,12 +43,12 @@ export const CONFIG_CHANGED = {
 };
 export const PACK_IN_USE = {
 	code: "PACK_IN_USE",
-	description: "A server still uses this pack",
+	description: "A server template still uses this game mode",
 	status: 409,
 };
 export const PACKS_CLASH = {
 	code: "PACKS_CLASH",
-	description: "Two packs of one server would be for the same maps",
+	description: "Two game modes of one template would be for the same maps",
 	status: 409,
 };
 
@@ -88,7 +87,6 @@ interface Level extends ConfigContent {
 	key: string;
 	kind: ConfigKind;
 	revision: number;
-	serverIds: readonly Id[];
 	updatedAt: Date | null;
 }
 const unsaved = (key: string, kind: ConfigKind): Level => ({
@@ -96,11 +94,10 @@ const unsaved = (key: string, kind: ConfigKind): Level => ({
 	key,
 	kind,
 	revision: 0,
-	serverIds: [],
 	updatedAt: null,
 });
 
-/** `name`: a pack has its own, a server config goes by the server's address. */
+/** `name`: a game mode has its own, a server config goes by the server's address. */
 const toSummary = (level: Level, name: string): ServerConfigSummary => ({
 	description: level.description,
 	key: level.key,
@@ -110,7 +107,6 @@ const toSummary = (level: Level, name: string): ServerConfigSummary => ({
 	name,
 	pluginCount: level.plugins.length,
 	revision: level.revision,
-	serverIds: level.serverIds.map(String),
 	settingCount: level.settings.length,
 	updatedAt: level.updatedAt?.toISOString() ?? null,
 });
@@ -138,7 +134,6 @@ export async function listConfigs(): Promise<ServerConfigList> {
 			row,
 		}))
 		.sort(byPlace);
-	const known = new Set(servers.map((server) => String(server.row._id)));
 	const byKey = new Map(docs.map((doc) => [doc.key, doc]));
 	const levelOf = (key: string, kind: ConfigKind) =>
 		byKey.get(key) ?? unsaved(key, kind);
@@ -147,13 +142,7 @@ export async function listConfigs(): Promise<ServerConfigList> {
 			toSummary(levelOf(ALL_SERVERS_KEY, "all"), CONFIG_LEVEL_LABELS.all),
 			...docs
 				.filter((doc) => doc.kind === "pack")
-				.map((doc) => {
-					const row = toSummary(doc, doc.name);
-					return {
-						...row,
-						serverIds: row.serverIds.filter((id) => known.has(id)),
-					};
-				}),
+				.map((doc) => toSummary(doc, doc.name)),
 			...servers.map((server) =>
 				toSummary(
 					levelOf(serverKey(String(server.row._id)), "server"),
@@ -172,7 +161,7 @@ export async function listConfigs(): Promise<ServerConfigList> {
 /** Kind and display name of a key, or 404 when there is no such thing. */
 export async function targetOf(key: string): Promise<{
 	kind: ConfigKind;
-	/** Null for a pack: it has its own name. */
+	/** Null for a game mode: it has its own name. */
 	name: string | null;
 }> {
 	const parsed = parseConfigKey(key);

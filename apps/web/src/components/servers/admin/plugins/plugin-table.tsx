@@ -1,6 +1,9 @@
 "use client";
 
-import type { ServerPlugin } from "@hype/contracts/staff-server-plugins";
+import type {
+	PluginServerSummary,
+	ServerPlugin,
+} from "@hype/contracts/staff-server-plugins";
 import {
 	Table,
 	TableBody,
@@ -13,20 +16,16 @@ import {
 import { StatusPill } from "@/components/admin/kit/status-pill";
 
 import { pendingNote, pluginState, pluginTitle } from "./plugin-model";
-import { PluginSwitch } from "./plugin-switch";
+import { PluginPlace } from "./plugin-place";
 
 function PluginRow({
-	busy,
-	canSwitch,
 	onOpen,
-	onSwitch,
 	plugin,
+	server,
 }: {
-	busy: boolean;
-	canSwitch: boolean;
 	onOpen: () => void;
-	onSwitch: (on: boolean) => void;
 	plugin: ServerPlugin;
+	server: PluginServerSummary;
 }) {
 	const state = pluginState(plugin);
 	const pending = pendingNote(plugin);
@@ -64,13 +63,8 @@ function PluginRow({
 					) : null}
 				</div>
 			</TableCell>
-			<TableCell className="w-px pr-4 text-right">
-				<PluginSwitch
-					busy={busy}
-					canSwitch={canSwitch}
-					onSwitch={onSwitch}
-					plugin={plugin}
-				/>
+			<TableCell className="whitespace-normal pr-4 text-muted-foreground text-sm">
+				<PluginPlace plugin={plugin} server={server} />
 			</TableCell>
 		</TableRow>
 	);
@@ -78,21 +72,17 @@ function PluginRow({
 
 /**
  * A server's plugins: name and file (opens the details), version, status at
- * the last report and the switch. Version and load error hide on a phone;
- * the details show them.
+ * the last report, and if it is on or what has it off. Version and load error
+ * hide on a phone; the details show them.
  */
 export function PluginTable({
-	busyFile,
-	canSwitch,
 	onOpen,
-	onSwitch,
 	plugins,
+	server,
 }: {
-	busyFile: string | null;
-	canSwitch: boolean;
 	onOpen: (plugin: ServerPlugin) => void;
-	onSwitch: (plugin: ServerPlugin, on: boolean) => void;
 	plugins: readonly ServerPlugin[];
+	server: PluginServerSummary;
 }) {
 	return (
 		<Table className="table-fixed md:table-auto">
@@ -101,18 +91,16 @@ export function PluginTable({
 					<TableHead className="pl-4">Plugin</TableHead>
 					<TableHead className="hidden md:table-cell">Version</TableHead>
 					<TableHead>Last report</TableHead>
-					<TableHead className="w-24 pr-4 text-right">On</TableHead>
+					<TableHead className="w-28 pr-4 md:w-48">On or off</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
 				{plugins.map((plugin) => (
 					<PluginRow
-						busy={busyFile !== null}
-						canSwitch={canSwitch}
 						key={plugin.file}
 						onOpen={() => onOpen(plugin)}
-						onSwitch={(on) => onSwitch(plugin, on)}
 						plugin={plugin}
+						server={server}
 					/>
 				))}
 			</TableBody>

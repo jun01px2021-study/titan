@@ -399,6 +399,10 @@ describe("where it goes", () => {
 			kind: "pack",
 			matches: ["mge_*"],
 			name: "MGE",
+		});
+		await ServerTemplateModel.create({
+			name: "Training",
+			packIds: [pack._id],
 			serverIds: [packed],
 		});
 		const first = await save(SET(), { targets: { serverIds: [single] } });

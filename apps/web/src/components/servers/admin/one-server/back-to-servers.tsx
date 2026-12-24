@@ -2,18 +2,16 @@ import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 
-import { CONFIGS_HREF } from "./config-queries";
-
-/** "All configs", the way back to the list. */
-export function BackToConfigs() {
+/** "Game servers", the way back to the list. */
+export function BackToServers() {
 	return (
 		<Button
 			nativeButton={false}
-			render={<Link href={CONFIGS_HREF} />}
+			render={<Link href="/admin/servers" />}
 			variant="outline"
 		>
 			<ArrowLeftIcon data-icon="inline-start" />
-			All configs
+			Game servers
 		</Button>
 	);
 }

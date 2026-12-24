@@ -454,6 +454,7 @@ export const READS_NEED_STEAM: readonly string[] = [
 	"GET /api/core/settings/email",
 	"GET /api/market/trades/steam/:steamId",
 	"GET /api/market/trades/url",
+	"GET /api/servers/sponsor/templates",
 	"GET /api/support/startups/invoices",
 	"GET /api/support/startups/invoices/:number",
 	"GET /api/support/startups/servers",

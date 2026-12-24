@@ -1,4 +1,4 @@
-// Server templates: a map pool, a plugin pack, settings and mode packs that
+// Server templates: a map pool, plugins, settings and game modes that
 // staff give to game servers in the admin panel (titantf/titan#690). A server
 // is on at most one template; an edit reaches every server of the template at
 // its next map change. No user ids are kept here; who changed what is in the
@@ -14,7 +14,7 @@ const { ObjectId } = Schema.Types;
 const content = {
 	description: { default: "", maxlength: 300, trim: true, type: String },
 	name: { maxlength: 60, required: true, trim: true, type: String },
-	/** Mode packs (`ServerConfig` of kind `pack`) the template's maps use. */
+	/** Game modes (`ServerConfig` of kind `pack`) the template's maps use. */
 	packIds: { default: [], type: [{ ref: "ServerConfig", type: ObjectId }] },
 	/** Plugin files below `plugins/` without `.smx`, and whether they run. */
 	plugins: {
@@ -56,6 +56,8 @@ const serverTemplateSchema = new Schema(
 		revision: { default: 1, min: 1, required: true, type: Number },
 		/** The game servers on this template (each on one template at most). */
 		serverIds: { default: [], type: [{ ref: "GameServer", type: ObjectId }] },
+		/** Sponsors may pick it for their server; outside the versions. */
+		sponsorPick: { default: false, type: Boolean },
 	},
 	{ collection: "server_templates", timestamps: true, versionKey: false }
 );

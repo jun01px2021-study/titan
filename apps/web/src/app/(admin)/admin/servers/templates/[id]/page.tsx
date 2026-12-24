@@ -8,7 +8,7 @@ import { TemplatePage } from "@/components/servers/admin/templates/template-page
 
 export const metadata: Metadata = { title: "Template · Servers admin" };
 
-/** One server template. Mods look; admins and up edit, like the API. */
+/** One server template, on its map pool. Mods look; admins and up edit. */
 export default async function Page({
 	params,
 }: {
@@ -19,5 +19,11 @@ export default async function Page({
 	if (!isObjectId(id)) {
 		notFound();
 	}
-	return <TemplatePage canEdit={hasRole(me.user.role, "admin")} id={id} />;
+	return (
+		<TemplatePage
+			canEdit={hasRole(me.user.role, "admin")}
+			id={id}
+			tab="map-pool"
+		/>
+	);
 }

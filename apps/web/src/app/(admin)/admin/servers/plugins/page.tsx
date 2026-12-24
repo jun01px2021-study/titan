@@ -20,7 +20,7 @@ export default async function Page() {
 					{hasRole(me.user.role, "admin") ? <UploadPluginButton /> : null}
 				</>
 			}
-			description="What each game server loaded at its last map start. Open a server to switch a plugin on or off."
+			description="What each game server loaded at its last map start. Plugins go on or off in Templates, or in a server's exceptions."
 			title="Plugins"
 		>
 			<PluginsView />

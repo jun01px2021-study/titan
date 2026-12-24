@@ -11,17 +11,14 @@ import {
 	queryOptions,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type { Route } from "next";
 
 import { api } from "@/lib/api-client";
 
 export const CONFIGS_API = "/api/servers/admin/configs";
-export const CONFIGS_HREF = "/admin/servers/configs" satisfies Route;
-export const configHref = (key: string) => `${CONFIGS_HREF}/${key}` as Route;
 
 const CONFIGS_KEY = ["servers", "admin", "configs"] as const;
 
-/** The config of all servers, every mode pack and every server's own. */
+/** The config of all servers, every game mode and every server's own. */
 export const configListQuery = queryOptions({
 	queryFn: () => api.get<ServerConfigList>(CONFIGS_API),
 	queryKey: [...CONFIGS_KEY, "list"],

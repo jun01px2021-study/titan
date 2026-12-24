@@ -1,7 +1,8 @@
-// The staff pages the menu does not list, for the console search
-// (admin-search-index.ts).
+// The staff pages the console search finds that have no row in the menu
+// (#1126, #1746). The rest of the search list: ./admin-search-index.ts.
 import type { Role } from "@hype/auth/role-rank";
 import {
+	LayersIcon,
 	type LucideIcon,
 	PackagePlusIcon,
 	PuzzleIcon,
@@ -13,6 +14,10 @@ import {
 	ITEM_PAGE_ROLES,
 	NEW_ITEM_HREF,
 } from "@/components/admin/items/item-pages";
+import {
+	ALL_SERVERS_HREF,
+	ALL_SETTINGS_HREF,
+} from "@/components/servers/admin/server-links";
 
 import type { LocalEntry } from "./admin-search-match";
 import { ADMIN_TAB_ENTRIES } from "./admin-tab-entries";
@@ -64,6 +69,22 @@ export const EXTRA_PAGES: (LocalEntry & {
 		minRole: "admin",
 		sub: "Servers · add a plugin or its next version",
 		title: "Upload a plugin",
+	},
+	{
+		href: ALL_SERVERS_HREF,
+		icon: LayersIcon,
+		keywords: "page packs configs mode pack base template every server",
+		minRole: "mod",
+		sub: "Servers · the plugins every game server starts from",
+		title: "All servers: plugins",
+	},
+	{
+		href: ALL_SETTINGS_HREF,
+		icon: LayersIcon,
+		keywords: "page packs configs mode pack config cvar base template",
+		minRole: "mod",
+		sub: "Servers · the settings every game server starts from",
+		title: "All servers: settings",
 	},
 	...ADMIN_TAB_ENTRIES,
 ];

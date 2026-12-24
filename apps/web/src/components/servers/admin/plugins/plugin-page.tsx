@@ -19,17 +19,17 @@ import { EmptyState, Panel, StaffPage } from "@/components/admin/kit/surface";
 import { Flag } from "@/components/core/flag";
 import { countLabel } from "@/lib/format";
 
+import { exceptionsHref, templateHref } from "../server-links";
 import { placeFlag, placeLine } from "../server-place";
 import { LoadError, SkeletonRows, useDialogTarget } from "../staff-list-parts";
-import { templateHref } from "../templates/template-queries";
 import { PluginDetails } from "./plugin-details";
 import { PLUGIN_FILTERS, PLUGIN_SORTS, pluginText } from "./plugin-model";
-import { serverPluginsQuery, useSwitchPlugin } from "./plugin-queries";
+import { serverPluginsQuery } from "./plugin-queries";
 import { PluginTable } from "./plugin-table";
 import { AllServersButton } from "./plugins-buttons";
 import { serverPluginState } from "./plugins-view";
 
-/** When the server last reported and read its switches, and when they apply. */
+/** When the server last reported and read its lists, and when a change applies. */
 function Summary({ data }: { data: ServerPluginList }) {
 	const { server } = data;
 	const readCurrent =
@@ -56,7 +56,7 @@ function Summary({ data }: { data: ServerPluginList }) {
 								className="underline-offset-4 hover:underline"
 								href={templateHref(server.template.id)}
 							>
-								From template {server.template.name}
+								{server.template.name}
 							</Link>
 						) : (
 							"None"
@@ -64,58 +64,40 @@ function Summary({ data }: { data: ServerPluginList }) {
 					</dd>
 				</div>
 				<div>
-					<dt className="text-muted-foreground">Last read the switches</dt>
+					<dt className="text-muted-foreground">Last read its lists</dt>
 					<dd>
 						<StaffTime date={server.readAt} empty="Never" />
 						{server.readAt && !readCurrent ? (
 							<span className="block text-warning text-xs">
-								Not the newest switch yet
+								Not the newest change yet
 							</span>
 						) : null}
 					</dd>
 				</div>
 			</dl>
 			<p className="text-muted-foreground">
-				A switch applies at the server&apos;s next map change. Core plugins are
-				always on. A plugin the server&apos;s template has off is switched in
-				the template.
+				A plugin goes on or off in one place: for all servers, in the
+				server&apos;s template, or in its{" "}
+				<Link
+					className="text-foreground underline-offset-4 hover:underline"
+					href={exceptionsHref(server.id)}
+				>
+					exceptions
+				</Link>
+				. A change applies at the server&apos;s next map change.
 			</p>
 		</Panel>
 	);
 }
 
-function PluginList({
-	canAdmin,
-	data,
-	id,
-}: {
-	canAdmin: boolean;
-	data: ServerPluginList;
-	id: string;
-}) {
+function PluginList({ data }: { data: ServerPluginList }) {
 	const details = useDialogTarget<ServerPlugin>();
-	const flip = useSwitchPlugin(id);
-	// The switch shows what was picked while it saves.
-	const plugins = flip.isPending
-		? data.plugins.map((p) =>
-				p.file === flip.variables.file
-					? { ...p, wantedOff: !flip.variables.on }
-					: p
-			)
-		: data.plugins;
 	const { shown, tools } = useListTools({
 		filters: PLUGIN_FILTERS,
-		rows: plugins,
+		rows: data.plugins,
 		sorts: PLUGIN_SORTS,
 		textOf: pluginText,
 	});
-	const onSwitch = (plugin: ServerPlugin, on: boolean) =>
-		flip.mutate({ file: plugin.file, on });
-	const busyFile = flip.isPending ? (flip.variables?.file ?? null) : null;
-	// The open details follow the newest list (after a switch).
-	const open = details.target
-		? (plugins.find((p) => p.file === details.target?.file) ?? details.target)
-		: null;
 	return (
 		<>
 			<ListTools
@@ -126,43 +108,27 @@ function PluginList({
 			{shown.length > 0 ? (
 				<Panel aria-label="Plugins" flush>
 					<PluginTable
-						busyFile={busyFile}
-						canSwitch={canAdmin}
 						onOpen={details.show}
-						onSwitch={onSwitch}
 						plugins={shown}
+						server={data.server}
 					/>
 				</Panel>
 			) : (
 				<NoListMatch noun="plugins" tools={tools} />
 			)}
-			{canAdmin ? null : (
-				<p className="text-muted-foreground text-sm">
-					Switching plugins is for admins.
-				</p>
-			)}
 			<PluginDetails
-				busy={busyFile !== null}
-				canSwitch={canAdmin}
 				key={details.id}
 				onClose={details.close}
-				onSwitch={onSwitch}
 				open={details.open}
-				plugin={open}
-				serverId={id}
+				plugin={details.target}
+				server={data.server}
 			/>
 		</>
 	);
 }
 
-/** One game server's plugins: last report, and a switch per plugin for admins. */
-export function PluginPage({
-	canAdmin,
-	id,
-}: {
-	canAdmin: boolean;
-	id: string;
-}) {
+/** One game server's plugins: its last report, and what has a plugin off. */
+export function PluginPage({ id }: { id: string }) {
 	const query = useQuery(serverPluginsQuery(id));
 	const { data } = query;
 	if (!data) {
@@ -199,7 +165,7 @@ export function PluginPage({
 		>
 			<Summary data={data} />
 			{data.plugins.length > 0 ? (
-				<PluginList canAdmin={canAdmin} data={data} id={id} />
+				<PluginList data={data} />
 			) : (
 				<EmptyState
 					hint="A server sends the list of its plugins at every map start. Change its map, or check that it is running, then look again."

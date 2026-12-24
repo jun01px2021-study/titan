@@ -278,6 +278,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "admin",
 				title: "Game servers",
 			},
+			TEMPLATES_NAV_ITEM,
 			{
 				description: "Map library and map requests from players",
 				href: "/admin/servers/maps",
@@ -286,7 +287,6 @@ export const adminNavGroups: AdminNavGroup[] = [
 				queue: "mapRequests",
 				title: "Maps",
 			},
-			TEMPLATES_NAV_ITEM,
 			{
 				description: "Named map rotations and the servers that play them",
 				href: "/admin/servers/map-pools",
@@ -340,11 +340,12 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "RCON",
 			},
 			{
-				description: "Plugin configuration and game version",
+				description:
+					"Discord webhooks, FastDL, Auto seed and the welcome boost",
 				href: "/admin/servers/config",
 				icon: SettingsIcon,
 				minRole: "root",
-				title: "Config",
+				title: "General settings",
 			},
 			{
 				description: "Required game patch version",

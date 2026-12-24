@@ -1,6 +1,6 @@
 // Which servers an uploaded plugin goes to (titantf/titan#1749): picked one by
-// one, by server template, or by game mode (a mode pack). On a server that has
-// it only through a mode pack it loads on that pack's maps alone.
+// one, by server template, or by game mode. On a server that has it only
+// through a game mode of its template it loads on that mode's maps alone.
 import { packForMap } from "@hype/contracts/staff-server-configs";
 import {
 	GameServerModel,
@@ -12,8 +12,8 @@ import {
 } from "@hype/db";
 
 import { STAFF_PLACE_FIELDS } from "../format";
-import type { TemplateDoc } from "../templates/lookup";
-import { wantedOff } from "../templates/resolve";
+import { pluginLists, type TemplateDoc } from "../templates/lookup";
+import { offPlugins } from "../templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -29,7 +29,6 @@ interface GroundPack {
 	_id: Id;
 	matches: string[];
 	name: string;
-	serverIds: Id[];
 }
 export interface ReportDoc {
 	off?: string[];
@@ -38,8 +37,10 @@ export interface ReportDoc {
 	serverId: Id;
 }
 
-/** The servers, templates, packs and plugin reports the reads below share. */
+/** The servers, templates, game modes and reports the reads below share. */
 export interface Ground {
+	/** The plugins on and off for all servers, and as exceptions. */
+	lists: Awaited<ReturnType<typeof pluginLists>>;
 	packs: GroundPack[];
 	reports: Map<string, ReportDoc>;
 	servers: GroundServer[];
@@ -48,11 +49,11 @@ export interface Ground {
 }
 
 /**
- * Everything, or what matters for one server. Four reads side by side, so it
+ * Everything, or what matters for one server. Five reads side by side, so it
  * never runs on the session of a transaction.
  */
 export async function loadGround(serverId: Id | null = null): Promise<Ground> {
-	const [servers, templates, packs, reports] = await Promise.all([
+	const [servers, templates, packs, reports, lists] = await Promise.all([
 		GameServerModel.find(serverId ? { _id: serverId } : {})
 			.select(STAFF_PLACE_FIELDS)
 			.lean<GroundServer[]>(),
@@ -60,11 +61,12 @@ export async function loadGround(serverId: Id | null = null): Promise<Ground> {
 			TemplateDoc[]
 		>(),
 		ServerConfigModel.find({ kind: "pack" })
-			.select("matches name serverIds")
+			.select("matches name")
 			.lean<GroundPack[]>(),
 		ServerPluginsModel.find(serverId ? { serverId } : {})
 			.select("off plugins reportedAt serverId")
 			.lean<ReportDoc[]>(),
+		pluginLists(serverId ?? undefined),
 	]);
 	const templateOf = new Map<string, TemplateDoc>();
 	for (const template of templates) {
@@ -73,6 +75,7 @@ export async function loadGround(serverId: Id | null = null): Promise<Ground> {
 		}
 	}
 	return {
+		lists,
 		packs,
 		reports: new Map(reports.map((doc) => [String(doc.serverId), doc])),
 		servers,
@@ -81,16 +84,10 @@ export async function loadGround(serverId: Id | null = null): Promise<Ground> {
 	};
 }
 
-/** The mode packs of a server: its template's when it is on one. */
+/** The game modes of a server: the ones its template picks. */
 export function packsOf(ground: Ground, serverId: string): GroundPack[] {
-	const template = ground.templateOf.get(serverId);
-	if (template) {
-		const mine = new Set(template.packIds.map(String));
-		return ground.packs.filter(({ _id }) => mine.has(String(_id)));
-	}
-	return ground.packs.filter(({ serverIds }) =>
-		serverIds.some((id) => String(id) === serverId)
-	);
+	const mine = new Set(ground.templateOf.get(serverId)?.packIds.map(String));
+	return ground.packs.filter(({ _id }) => mine.has(String(_id)));
 }
 
 export type UploadMode = "always" | "mode";
@@ -136,11 +133,13 @@ export const serversOf = (targets: Targets, ground: Ground): string[] =>
 		.map(({ _id }) => String(_id))
 		.filter((id) => modeOn(targets, id, ground) !== null);
 
-/** Lowercase plugin files staff switched off on a server, here or by template. */
+/** Lowercase plugin files that are off on a server, on any level. */
 export function offOn(ground: Ground, serverId: string): Set<string> {
-	const off = wantedOff(
-		ground.reports.get(serverId)?.off ?? [],
-		ground.templateOf.get(serverId)?.plugins
-	);
-	return new Set(off.map((file) => file.toLowerCase()));
+	const off = offPlugins({
+		all: ground.lists.all,
+		own: ground.reports.get(serverId)?.off ?? [],
+		server: ground.lists.serverOf(serverId),
+		template: ground.templateOf.get(serverId)?.plugins ?? [],
+	});
+	return new Set(off.map(({ file }) => file.toLowerCase()));
 }

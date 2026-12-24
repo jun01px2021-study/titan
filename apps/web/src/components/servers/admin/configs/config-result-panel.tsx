@@ -3,18 +3,10 @@
 import { isPoolMap, POOL_MAP_HINT } from "@hype/contracts/staff-map-pools";
 import {
 	CONFIG_LEVEL_LABELS,
-	type ConfigServer,
 	type ResolvedValue,
 } from "@hype/contracts/staff-server-configs";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
 import Link from "next/link";
@@ -22,13 +14,11 @@ import { type FormEvent, useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { Flag } from "@/components/core/flag";
 import { countLabel } from "@/lib/format";
 
-import { placeFlag } from "../server-place";
+import { configHref, templateHref } from "../server-links";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
-import { templateHref } from "../templates/template-queries";
-import { configHref, configResultQuery } from "./config-queries";
+import { configResultQuery } from "./config-queries";
 
 function Values({ title, values }: { title: string; values: ResolvedValue[] }) {
 	return (
@@ -98,7 +88,7 @@ function Result({ server, map }: { server: string; map: string }) {
 			<p className="text-muted-foreground text-sm">
 				{pack ? (
 					<>
-						Mode pack for {map}:{" "}
+						Game mode for {map}:{" "}
 						<Link
 							className="text-foreground underline-offset-4 hover:underline"
 							href={configHref(pack.key)}
@@ -107,19 +97,19 @@ function Result({ server, map }: { server: string; map: string }) {
 						</Link>
 					</>
 				) : (
-					`No pack of this server is for ${map}.`
+					`No game mode of this server is for ${map}.`
 				)}
 			</p>
 			{template ? (
 				<p className="text-muted-foreground text-sm">
-					On the server template{" "}
+					On the template{" "}
 					<Link
 						className="text-foreground underline-offset-4 hover:underline"
 						href={templateHref(template.id)}
 					>
 						{template.name}
 					</Link>
-					: its mode packs replace the server&apos;s own.
+					.
 				</p>
 			) : null}
 			<Values title="Plugins" values={plugins} />
@@ -129,14 +119,10 @@ function Result({ server, map }: { server: string; map: string }) {
 }
 
 /** What a server would run on a map, and the level each value comes from. */
-export function ConfigResultPanel({ servers }: { servers: ConfigServer[] }) {
-	const [server, setServer] = useState(servers[0]?.id ?? "");
+export function ConfigResultPanel({ server }: { server: string }) {
 	const [map, setMap] = useState("");
-	const [shown, setShown] = useState<{ map: string; server: string } | null>(
-		null
-	);
+	const [shown, setShown] = useState<string | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
-	const names = new Map(servers.map((s) => [s.id, s.name]));
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		const name = map.trim();
@@ -145,31 +131,15 @@ export function ConfigResultPanel({ servers }: { servers: ConfigServer[] }) {
 			return;
 		}
 		setProblem(null);
-		setShown({ map: name, server });
+		setShown(name);
 	};
-	if (servers.length === 0) {
-		return null;
-	}
 	return (
-		<Panel aria-label="Result for a server" className="space-y-4">
+		<Panel aria-label="What it runs on a map" className="space-y-4">
 			<PanelTitle
-				hint="Pick a server and a map to see what it would run, and where each value comes from."
-				title="Result for a server"
+				hint="Type a map to see the plugins and settings the server has there, and where each one is set."
+				title="What it runs on a map"
 			/>
 			<form className="flex flex-col gap-2 sm:flex-row" onSubmit={submit}>
-				<Select onValueChange={(v) => setServer(String(v))} value={server}>
-					<SelectTrigger aria-label="Server" className="w-full sm:w-72">
-						<SelectValue>{(id: string) => names.get(id) ?? id}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{servers.map((s) => (
-							<SelectItem key={s.id} value={s.id}>
-								<Flag code={placeFlag(s)} />
-								{s.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
 				<label className="sr-only" htmlFor="result-map">
 					Map
 				</label>
@@ -185,7 +155,7 @@ export function ConfigResultPanel({ servers }: { servers: ConfigServer[] }) {
 					spellCheck={false}
 					value={map}
 				/>
-				<Button disabled={!(map.trim() && server)} type="submit">
+				<Button disabled={!map.trim()} type="submit">
 					<SearchIcon data-icon="inline-start" />
 					Show
 				</Button>
@@ -195,7 +165,7 @@ export function ConfigResultPanel({ servers }: { servers: ConfigServer[] }) {
 					{problem}
 				</p>
 			) : null}
-			{shown ? <Result map={shown.map} server={shown.server} /> : null}
+			{shown ? <Result map={shown} server={server} /> : null}
 		</Panel>
 	);
 }

@@ -3,11 +3,11 @@
  * (`/api/servers/admin/plugins*`, titantf/titan#690).
  *
  * A server reports the plugins SourceMod loaded at every map start
- * (`POST /api/game/v1/plugins/report`) and reads the files staff switched off
+ * (`POST /api/game/v1/plugins/report`) and reads the files that are off
  * (`GET /api/game/v1/plugins/wanted`). It moves those to `plugins/disabled/`
- * at the next map change, so a switch here applies then, not at once. A
- * server on a server template also has the template's off plugins off; those
- * are switched in the template (Servers > Templates).
+ * at the next map change. This list only shows them: a plugin is switched on
+ * the All servers template, in the server's template or as an exception of the
+ * server (titantf/titan#1746).
  * Response types only; the rules live in `@hype/game-contract`
  * (domains/server-plugins.ts).
  */
@@ -23,13 +23,16 @@ export const SERVER_PLUGIN_STATUS_LABELS: Record<ServerPluginStatus, string> = {
 	running: "Running",
 };
 
+/** Where an off plugin is switched. */
+export type ServerPluginOffFrom = "all" | "server" | "template";
+
 /** One game server on the plugins list: name, country, region and address. */
 export interface PluginServerSummary extends StaffServerPlace {
 	/** Plugins per status in the last report. */
 	counts: Record<ServerPluginStatus, number>;
 	enabled: boolean;
 	id: string;
-	/** Files switched off, by staff on this server or by its template. */
+	/** Files that are off, on any level. */
 	offCount: number;
 	/** Switches the server has not applied yet (its last report differs). */
 	pending: number;
@@ -40,8 +43,8 @@ export interface PluginServerSummary extends StaffServerPlace {
 	/** When the server last reported its plugins; null = never. */
 	reportedAt: string | null;
 	/**
-	 * Goes up by one with every switch and every change of the template's off
-	 * list; 0 = never switched.
+	 * Goes up by one when the plugins of all servers, of the server's template
+	 * or of the server were saved; 0 = never.
 	 */
 	revision: number;
 	/** The server template the server is on; null when none. */
@@ -60,18 +63,18 @@ export interface ServerPlugin {
 	error: string;
 	/** File relative to `plugins/`, e.g. `titan-mvm.smx`. */
 	file: string;
-	/** Off because the server's template has it off (switched there). */
-	fromTemplate: boolean;
 	/** `myinfo` name ("" when unknown). */
 	name: string;
+	/** The level that has it off, where it is switched; null: it is on. */
+	offFrom: ServerPluginOffFrom | null;
 	/** The server has not applied the switch yet: it does at the next map change. */
 	pending: boolean;
-	/** Null: not in the last report (a file staff switched off that is gone). */
+	/** Null: not in the last report (an off file the server does not have). */
 	status: ServerPluginStatus | null;
-	/** Has a switch: not core, and not loaded from `plugins/disabled/` by a map config. */
+	/** Can be switched off: not core, and not loaded from `plugins/disabled/` by a map config. */
 	switchable: boolean;
 	version: string;
-	/** Staff switched it off, here or in the server's template. */
+	/** Off on one of the levels. */
 	wantedOff: boolean;
 }
 

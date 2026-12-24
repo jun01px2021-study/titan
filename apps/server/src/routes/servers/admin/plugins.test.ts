@@ -1,6 +1,6 @@
-// The plugins screen's staff API (titantf/titan#690): mods look, admins
-// switch; a switch writes the list the server reads, refuses core plugins and
-// plugins the server never reported, and leaves a staff log row.
+// The plugins screen's staff API (titantf/titan#690): mods see what each
+// server reported, and which level has a plugin off (titantf/titan#1746). The
+// server's exceptions are saved through its config.
 import {
 	afterAll,
 	beforeAll,
@@ -19,13 +19,12 @@ import {
 	connect,
 	db,
 	disconnect,
-	errorCode,
 	freshData,
 	logMessages,
 	send,
 } from "./maps-commands.testing";
 
-const { GameServerModel, ServerPluginsModel } = db;
+const { GameServerModel } = db;
 const { recordPluginReport, wantedPlugins } = await import(
 	"../../../services/servers/plugins"
 );
@@ -61,8 +60,12 @@ async function reportedServer() {
 	return server;
 }
 
-const switchOf = (id: string, file: string, on: boolean, as = admin) =>
-	send(as, "POST", `${BASE}/${id}/switch`, { file, on });
+const saveExceptions = (
+	id: string,
+	revision: number,
+	plugins: { name: string; on: boolean }[],
+	as = admin
+) => send(as, "PATCH", `/admin/configs/server-${id}`, { plugins, revision });
 
 describe("reading", () => {
 	test("mods see every server; one that never reported is empty", async () => {
@@ -97,98 +100,54 @@ describe("reading", () => {
 	});
 });
 
-describe("switching", () => {
-	test("mods cannot switch", async () => {
+describe("the exceptions of a server", () => {
+	test("mods cannot save them", async () => {
 		const server = await reportedServer();
-		const res = await switchOf(
+		const res = await saveExceptions(
 			String(server._id),
-			"funcommands.smx",
-			false,
+			0,
+			[{ name: "funcommands", on: false }],
 			mod
 		);
 		expect(res.status).toBe(403);
 		expect((await wantedPlugins(server._id)).off).toEqual([]);
 	});
 
-	test("an admin's switch writes the list the server reads, and the staff log", async () => {
+	test("an admin's save changes the list the server reads, and the staff log", async () => {
 		const server = await reportedServer();
 		const id = String(server._id);
-		const res = await switchOf(id, "funcommands.smx", false);
+		const res = await saveExceptions(id, 0, [
+			{ name: "funcommands", on: false },
+			{ name: "titan-api", on: false },
+		]);
 		expect(res.status).toBe(200);
-		const body = (await res.json()) as ServerPluginList;
-		expect(
-			body.plugins.find((p) => p.file === "funcommands.smx")
-		).toMatchObject({ pending: true, wantedOff: true });
+		expect((await logMessages()).at(-1)).toContain("funcommands");
+
+		const body = (await (
+			await mod.request(`${BASE}/${id}`)
+		).json()) as ServerPluginList;
+		const row = (file: string) => body.plugins.find((p) => p.file === file);
+		expect(row("funcommands.smx")).toMatchObject({
+			offFrom: "server",
+			pending: true,
+			wantedOff: true,
+		});
+		// A core plugin is never off, whatever is saved.
+		expect(row("titan-api.smx")).toMatchObject({
+			offFrom: null,
+			wantedOff: false,
+		});
 		expect(await wantedPlugins(server._id)).toEqual({
 			off: ["funcommands.smx"],
 			revision: 1,
 			template: null,
 		});
-		const log = await logMessages();
-		expect(log.at(-1)).toContain("switched plugin funcommands.smx off");
 
-		expect((await switchOf(id, "funcommands.smx", true)).status).toBe(200);
+		expect((await saveExceptions(id, 1, [])).status).toBe(200);
 		expect(await wantedPlugins(server._id)).toEqual({
 			off: [],
 			revision: 2,
 			template: null,
 		});
-		expect((await logMessages()).at(-1)).toContain(
-			"switched plugin funcommands.smx on"
-		);
-	});
-
-	test("core plugins are refused, in any case", async () => {
-		const server = await reportedServer();
-		const codes = await Promise.all(
-			["titan-api.smx", "titan-server.smx", "TITAN-API.smx"].map(
-				async (file) => {
-					const res = await switchOf(String(server._id), file, false);
-					return [res.status, await errorCode(res)];
-				}
-			)
-		);
-		expect(codes).toEqual([
-			[409, "PLUGIN_CORE"],
-			[409, "PLUGIN_CORE"],
-			[409, "PLUGIN_CORE"],
-		]);
-		expect(await ServerPluginsModel.findOne({ off: { $ne: [] } })).toBeNull();
-	});
-
-	test("a plugin a map config loads from plugins/disabled/ has no switch", async () => {
-		const server = await reportedServer();
-		const res = await switchOf(
-			String(server._id),
-			"disabled/map-only.smx",
-			false
-		);
-		expect(res.status).toBe(409);
-		expect(await errorCode(res)).toBe("PLUGIN_LOCKED");
-	});
-
-	test("only reported plugins, and only real plugin files", async () => {
-		const server = await reportedServer();
-		const id = String(server._id);
-		const unknown = await switchOf(id, "never-seen.smx", false);
-		expect(unknown.status).toBe(404);
-		expect(await errorCode(unknown)).toBe("PLUGIN_UNKNOWN");
-		expect((await switchOf(id, "../../cfg/server.cfg", false)).status).toBe(
-			400
-		);
-		const quiet = await GameServerModel.create({
-			address: "203.0.113.9:27015",
-			region: "SEA",
-		});
-		expect(
-			(await switchOf(String(quiet._id), "funcommands.smx", false)).status
-		).toBe(404);
-	});
-
-	test("a failed plugin can be switched off too", async () => {
-		const server = await reportedServer();
-		const res = await switchOf(String(server._id), "broken.smx", false);
-		expect(res.status).toBe(200);
-		expect((await wantedPlugins(server._id)).off).toEqual(["broken.smx"]);
 	});
 });

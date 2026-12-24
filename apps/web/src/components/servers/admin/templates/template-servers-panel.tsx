@@ -39,7 +39,7 @@ function ServerRow({
 }) {
 	const id = useId();
 	const pill = serverPill(server, template);
-	let note = "Keeps its own pool, plugins and configs";
+	let note = "On no template: keeps its own map rotation";
 	if (other) {
 		note = checked
 			? `Moves off ${other} when you save`

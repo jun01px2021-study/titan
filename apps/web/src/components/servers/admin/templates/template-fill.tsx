@@ -25,14 +25,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardListIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { Flag } from "@/components/core/flag";
 import { RelativeTime } from "@/components/site/relative-time";
 import { errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { PluginList, SettingList } from "../configs/part-editor";
 import { serverPluginsQuery } from "../plugins/plugin-queries";
 import { placeFlag } from "../server-place";
 import { fillFromReport } from "./template-draft";
@@ -121,47 +119,28 @@ function FillDialog({
 	);
 }
 
-/** The plugin pack and settings of a template, for every server on it. */
-export function TemplatePluginsPanel({
+/** "Fill from a server's last plugin report", on the Plugins tab. */
+export function TemplateFillButton({
 	edit,
 	list,
-	canEdit,
 }: {
 	edit: TemplateDraftState;
 	list: ServerTemplateList;
-	canEdit: boolean;
 }) {
 	const [filling, setFilling] = useState(false);
 	const reported = list.servers.filter((server) => server.reportedAt);
 	return (
-		<Panel aria-label="Plugins and settings" className="space-y-5">
-			<PanelTitle
-				actions={
-					canEdit ? (
-						<Button
-							disabled={reported.length === 0}
-							onClick={() => setFilling(true)}
-							variant="outline"
-						>
-							<ClipboardListIcon data-icon="inline-start" />
-							Fill from a server's last plugin report
-						</Button>
-					) : null
-				}
-				hint="A plugin off here is moved to plugins/disabled/ on every server of the template, at its next map change. The settings replace those for all servers; a mode pack, the server's own config or a map line can replace them again."
-				title="Plugins and settings"
-			/>
-			<PluginList
-				canEdit={canEdit}
-				onChange={(part) => edit.setDraft({ plugins: part.plugins })}
-				part={edit.draft}
-			/>
-			<SettingList
-				canEdit={canEdit}
-				onChange={(part) => edit.setDraft({ settings: part.settings })}
-				part={edit.draft}
-			/>
-			{canEdit && reported.length > 0 ? (
+		<>
+			<Button
+				disabled={reported.length === 0}
+				onClick={() => setFilling(true)}
+				size="sm"
+				variant="outline"
+			>
+				<ClipboardListIcon data-icon="inline-start" />
+				Fill from a server's last plugin report
+			</Button>
+			{reported.length > 0 ? (
 				<FillDialog
 					edit={edit}
 					onOpenChange={setFilling}
@@ -169,6 +148,6 @@ export function TemplatePluginsPanel({
 					servers={reported}
 				/>
 			) : null}
-		</Panel>
+		</>
 	);
 }

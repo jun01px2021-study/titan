@@ -11,7 +11,7 @@ export default async function Page() {
 	const me = await getMe();
 	return (
 		<AdminShell
-			description="A map pool, plugins, settings and mode packs in one. Pick the template each server loads; an edit reaches its servers at their next map change."
+			description="What game servers run: map pool, missions, plugins, settings and game modes, one page each. A change reaches its servers at their next map change."
 			minRole="mod"
 			title="Templates"
 		>

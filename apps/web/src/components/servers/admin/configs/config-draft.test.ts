@@ -43,7 +43,7 @@ describe("what a save sends", () => {
 describe("what a save refuses", () => {
 	test("a pack needs a name, the other kinds do not", () => {
 		expect(draftProblem(draft({ name: " " }), "pack")).toBe(
-			"Give the pack a name."
+			"Give the game mode a name."
 		);
 		expect(draftProblem(draft({ matches: [], name: "" }), "server")).toBeNull();
 	});
@@ -53,7 +53,7 @@ describe("what a save refuses", () => {
 		expect(draftProblem(bad, "pack")).toBe(
 			"rcon_password holds a secret. Keep it in the server's own file."
 		);
-		expect(draftProblem(draft(), "all")).toBe("Only a mode pack has maps.");
+		expect(draftProblem(draft(), "all")).toBe("Only a game mode has maps.");
 	});
 });
 
@@ -111,7 +111,7 @@ describe("the maps of a pack", () => {
 	test("a map outside the pack's names is refused", () => {
 		const pack = addMap(draft(), "ph_office");
 		expect(draftProblem(pack, "pack")).toBe(
-			"ph_office is not one of this pack's maps."
+			"ph_office is not one of this game mode's maps."
 		);
 	});
 

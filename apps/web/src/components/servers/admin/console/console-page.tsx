@@ -6,9 +6,7 @@ import type {
 	ConsoleServerList,
 } from "@hype/contracts/server-console";
 import { CONSOLE_SERVERS_MAX } from "@hype/contracts/server-console";
-import { Button } from "@hype/ui/components/button";
-import { ArrowLeftIcon, TerminalIcon } from "lucide-react";
-import Link from "next/link";
+import { TerminalIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { FilterBar } from "@/components/admin/kit/controls";
@@ -21,6 +19,8 @@ import {
 import { Flag } from "@/components/core/flag";
 import { RelativeTime } from "@/components/site/relative-time";
 
+import { BackToServers } from "../one-server/back-to-servers";
+import { ServerTabs } from "../one-server/server-tabs";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { CommandBox } from "./command-box";
 import { useConsoleFeed, useConsoleServers } from "./console-queries";
@@ -34,19 +34,6 @@ import { WebhookButton } from "./webhook-dialog";
 const DEFAULTS = { kinds: "", q: "", with: "" };
 /** The feed of a server sends a sign of life every 15 seconds. */
 const SILENT_MS = 60_000;
-
-function BackToServers() {
-	return (
-		<Button
-			nativeButton={false}
-			render={<Link href="/admin/servers" />}
-			variant="outline"
-		>
-			<ArrowLeftIcon data-icon="inline-start" />
-			All servers
-		</Button>
-	);
-}
 
 /** Servers whose console does not arrive, and since when. */
 function SilentServers({
@@ -181,6 +168,7 @@ function ConsoleBody({
 				</span>
 			}
 		>
+			<ServerTabs id={main.id} />
 			<Panel aria-label="Live console" className="space-y-3">
 				<FilterBar>
 					<ConsoleSearch onChange={(q) => setFilters({ q })} q={filters.q} />

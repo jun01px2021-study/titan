@@ -8,14 +8,17 @@ import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { BackToTemplates } from "./back-to-templates";
 import { TemplateEditor } from "./template-editor";
 import { templateListQuery, templateQuery } from "./template-queries";
+import type { TemplateTab } from "./template-tabs";
 
-/** One server template: loads it with the pools, packs and servers. */
+/** One server template: loads it with the pools, game modes and servers. */
 export function TemplatePage({
 	id,
 	canEdit,
+	tab,
 }: {
 	id: string;
 	canEdit: boolean;
+	tab: TemplateTab;
 }) {
 	const template = useQuery(templateQuery(id));
 	const list = useQuery(templateListQuery);
@@ -25,6 +28,7 @@ export function TemplatePage({
 			<TemplateEditor
 				canEdit={canEdit}
 				list={list.data}
+				tab={tab}
 				template={template.data}
 			/>
 		);

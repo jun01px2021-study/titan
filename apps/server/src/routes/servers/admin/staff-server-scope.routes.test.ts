@@ -1,7 +1,7 @@
 // The website tools that act on one game server follow the server limit of
 // the actor's staff grant, like bans do (docs/game/STAFF-SYNC.md): console
-// commands, the registry and plugin tokens, game API trust and events, and
-// which servers play a map pool.
+// commands, the registry and plugin tokens, game API trust and events, which
+// servers play a map pool, and the exceptions of a server.
 
 import { beforeEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -13,6 +13,7 @@ import {
 	mongoose,
 	RconCommandModel,
 	RoleGrantModel,
+	ServerConfigModel,
 	ServerLiveModel,
 	ServerLogModel,
 } from "@hype/db";
@@ -88,6 +89,7 @@ beforeEach(async () => {
 		MapPoolServerModel.deleteMany({}),
 		RconCommandModel.deleteMany({}),
 		RoleGrantModel.deleteMany({}),
+		ServerConfigModel.deleteMany({}),
 		ServerLiveModel.deleteMany({}),
 	]);
 	pub = await server("Pub", ["pub"]);
@@ -390,5 +392,23 @@ describe("map pool servers", () => {
 		expect(await assigned()).toEqual([pub, mvm].sort());
 		// The servers outside the grant stay as they are: nothing to refuse.
 		expect((await assign(admin, [pub, mvm])).status).toBe(200);
+	});
+});
+
+describe("server configs", () => {
+	test("a limited admin saves only what reaches the servers of the grant", async () => {
+		const admin = await limitedAdmin([pub]);
+		const save = (key: string) =>
+			call("PATCH", `/api/servers/admin/configs/${key}`, {
+				body: {
+					revision: 0,
+					settings: [{ name: "mp_timelimit", value: "30" }],
+				},
+				user: admin,
+			});
+		await expectOutside(await save(`server-${mvm}`));
+		await expectOutside(await save("all"));
+		expect(await ServerConfigModel.countDocuments({})).toBe(0);
+		expect((await save(`server-${pub}`)).status).toBe(200);
 	});
 });

@@ -1,8 +1,9 @@
-// Mode packs and server configs: plugins and settings for all servers, per mode
-// pack, per server and per map. Mods can look; admins and up create, edit,
-// assign, restore and delete. Nothing is sent to a game server from here. An
-// edit sends the revision it started from, so two people cannot overwrite each
-// other.
+// Game modes and server configs: plugins and settings for all servers, per game
+// mode, per server and per map (titantf/titan#1746). Mods can look; admins and
+// up create, edit, restore and delete, staff limited to some servers only what
+// reaches no other. Which templates use a game mode: ./templates. An edit sends
+// the revision it started from, so two people cannot overwrite each other, and
+// reaches the servers at their next map change.
 import { isPoolMap, POOL_MAP_HINT } from "@hype/contracts/staff-map-pools";
 import {
 	CONFIG_DESCRIPTION_MAX,
@@ -27,6 +28,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { assertServersWithinScope } from "../../../services/admin/server-scope";
 import {
 	configResult,
 	createPack,
@@ -34,7 +36,6 @@ import {
 	listVersions,
 	restoreVersion,
 	saveConfig,
-	setPackServers,
 } from "../../../services/servers/configs";
 import {
 	CONFIG_CHANGED,
@@ -46,6 +47,7 @@ import {
 	PACKS_CLASH,
 } from "../../../services/servers/configs/shared";
 import { staffPlaceShape } from "../../../services/servers/format";
+import type { MayChange } from "../../../services/servers/templates/shared";
 import { text } from "./shared";
 import { okResponse } from "./staff-content";
 
@@ -62,7 +64,7 @@ const maps = z
 	.max(CONFIG_MAPS_MAX);
 const matches = z.array(word).max(CONFIG_MATCHES_MAX);
 const packName = text(CONFIG_NAME_MAX).pipe(
-	z.string().min(1, "Give the pack a name")
+	z.string().min(1, "Give the game mode a name")
 );
 const description = text(CONFIG_DESCRIPTION_MAX);
 
@@ -87,7 +89,6 @@ const summaryResponse = z.object({
 	name: z.string(),
 	pluginCount: z.number().int(),
 	revision: z.number().int(),
-	serverIds: z.array(z.string()),
 	settingCount: z.number().int(),
 	updatedAt: z.string().nullable(),
 });
@@ -144,12 +145,18 @@ const logAs =
 	(action, session) =>
 		logStaffAction(staffActorOf(c), action, { session });
 
+/** Staff limited to some servers save only what reaches no other server. */
+const scopeOf =
+	(c: Context<AppEnv>): MayChange =>
+	(serverIds) =>
+		assertServersWithinScope(staffActorOf(c), serverIds);
+
 export const configRoutes = new Hono<AppEnv>()
 	.get(
 		"/configs",
 		describe({
 			response: listResponse,
-			summary: "Mode packs, and the config of all servers and of each server",
+			summary: "Game modes, and the config of all servers and of each server",
 		}),
 		requireRole("mod"),
 		async (c) => c.json(await listConfigs())
@@ -179,7 +186,7 @@ export const configRoutes = new Hono<AppEnv>()
 			errors: [PACK_NAME_TAKEN],
 			response: configResponse,
 			status: 201,
-			summary: "Create a mode pack",
+			summary: "Create a game mode",
 		}),
 		requireRole("admin"),
 		idempotent(),
@@ -232,7 +239,13 @@ export const configRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { revision, ...next } = c.req.valid("json");
 			return c.json(
-				await saveConfig(c.req.valid("param").key, revision, next, logAs(c))
+				await saveConfig(
+					c.req.valid("param").key,
+					revision,
+					next,
+					logAs(c),
+					scopeOf(c)
+				)
 			);
 		}
 	)
@@ -241,7 +254,7 @@ export const configRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [PACK_IN_USE],
 			response: okResponse,
-			summary: "Delete a mode pack no server uses",
+			summary: "Delete a game mode no template uses",
 		}),
 		requireRole("admin"),
 		idempotent(),
@@ -250,26 +263,6 @@ export const configRoutes = new Hono<AppEnv>()
 			await deletePack(c.req.valid("param").key, logAs(c));
 			return c.json({ ok: true as const });
 		}
-	)
-	.put(
-		"/configs/:key/servers",
-		describe({
-			errors: [PACKS_CLASH],
-			response: configResponse,
-			summary: "Set the game servers that use this mode pack",
-		}),
-		requireRole("admin"),
-		idempotent(),
-		validate("param", keyParam),
-		validate("json", z.object({ serverIds: z.array(objectId).max(200) })),
-		async (c) =>
-			c.json(
-				await setPackServers(
-					c.req.valid("param").key,
-					c.req.valid("json").serverIds,
-					logAs(c)
-				)
-			)
 	)
 	.get(
 		"/configs/:key/versions",
@@ -305,7 +298,8 @@ export const configRoutes = new Hono<AppEnv>()
 					c.req.valid("param").key,
 					revision,
 					version,
-					logAs(c)
+					logAs(c),
+					scopeOf(c)
 				)
 			);
 		}

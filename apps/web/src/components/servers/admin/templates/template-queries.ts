@@ -10,20 +10,17 @@ import {
 	queryOptions,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type { Route } from "next";
 
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
 export const TEMPLATES_API = "/api/servers/admin/templates";
-export const TEMPLATES_HREF = "/admin/servers/templates" satisfies Route;
-export const templateHref = (id: string) => `${TEMPLATES_HREF}/${id}` as Route;
 
 const TEMPLATES_KEY = ["servers", "admin", "templates"] as const;
 /** The servers report at each map change; nobody presses refresh. */
 const REPORT_POLL_MS = 60_000;
 
-/** Every template, with the pools, packs and servers an editor picks from. */
+/** Every template, with the pools, game modes and servers an editor picks from. */
 export const templateListQuery = queryOptions({
 	queryFn: () => api.get<ServerTemplateList>(TEMPLATES_API),
 	queryKey: [...TEMPLATES_KEY, "list"],

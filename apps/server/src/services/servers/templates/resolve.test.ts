@@ -1,10 +1,15 @@
-// The rules of a server template (titantf/titan#690): its pool wins over the
-// server's own, its off plugins join the server's switches, and the game
-// reads per map only what a mode pack or a map line says about plugins.
+// The rules of a server template (titantf/titan#690, #1746): its pool wins over
+// the server's own, a later level decides whether a plugin is off, and the game
+// reads per map only what a game mode or a map line says about plugins.
 import { describe, expect, test } from "bun:test";
 import type { ResolvedValue } from "@hype/contracts/staff-server-configs";
 
-import { currentConfigs, poolOf, templateOff, wantedOff } from "./resolve";
+import {
+	currentConfigs,
+	offPlugins,
+	type PluginLevels,
+	poolOf,
+} from "./resolve";
 
 const REF = { id: "0123456789abcdef01234567", name: "MvM", revision: 4 };
 
@@ -21,47 +26,61 @@ describe("poolOf", () => {
 	});
 });
 
-describe("templateOff", () => {
-	test("files of the entries that are off, each once", () => {
+describe("offPlugins", () => {
+	const plugin = (name: string, on: boolean) => ({ name, on });
+	const off = (levels: Partial<PluginLevels>) =>
+		offPlugins({ all: [], own: [], server: [], template: [], ...levels }).map(
+			({ file, from }) => [file, from]
+		);
+
+	test("each file once, with the level that has it off", () => {
 		expect(
-			templateOff([
-				{ name: "funcommands", on: false },
-				{ name: "rtd", on: true },
-				{ name: "FUNCOMMANDS", on: false },
-				{ name: "admin/basebans", on: false },
-			])
-		).toEqual(["funcommands.smx", "admin/basebans.smx"]);
+			off({
+				all: [plugin("rtd", false), plugin("nextmap", false)],
+				server: [plugin("admin/basebans", false)],
+				template: [plugin("RTD", false), plugin("funcommands", true)],
+			})
+		).toEqual([
+			["rtd.smx", "template"],
+			["nextmap.smx", "all"],
+			["admin/basebans.smx", "server"],
+		]);
+	});
+
+	test("a later level puts a plugin back on", () => {
+		expect(
+			off({
+				all: [plugin("rtd", false), plugin("nextmap", false)],
+				server: [plugin("FunCommands", true)],
+				template: [plugin("rtd", true), plugin("funcommands", false)],
+			})
+		).toEqual([["nextmap.smx", "all"]]);
 	});
 
 	test("never a core plugin, never a file below disabled/", () => {
+		const names = ["titan-api", "Titan-Server", "Disabled/goomba"];
 		expect(
-			templateOff([
-				{ name: "titan-api", on: false },
-				{ name: "Titan-Server", on: false },
-				{ name: "disabled/prophunt/prophunt", on: false },
-				{ name: "Disabled/goomba", on: false },
-			])
-		).toEqual([]);
-	});
-});
-
-describe("wantedOff", () => {
-	test("the server's switches united with the template's", () => {
-		expect(
-			wantedOff(
-				["x.smx", "funcommands.smx"],
-				[
-					{ name: "FunCommands", on: false },
-					{ name: "nextmap", on: false },
-					{ name: "x", on: true },
-				]
-			)
-		).toEqual(["x.smx", "funcommands.smx", "nextmap.smx"]);
+			off({
+				all: names.map((name) => plugin(name, false)),
+				own: ["titan-api.smx", "x.smx"],
+				server: names.map((name) => plugin(name, false)),
+				template: names.map((name) => plugin(name, false)),
+			})
+		).toEqual([["x.smx", "server"]]);
 	});
 
-	test("no template: the server's own switches, without core plugins", () => {
-		expect(wantedOff(["titan-api.smx", "x.smx"], null)).toEqual(["x.smx"]);
-		expect(wantedOff([], [])).toEqual([]);
+	test("a server on no template has All servers and its exceptions", () => {
+		expect(
+			off({
+				all: [plugin("rtd", false)],
+				own: ["x.smx", "y.smx"],
+				server: [plugin("x", true), plugin("nextmap", false)],
+			})
+		).toEqual([
+			["rtd.smx", "all"],
+			["y.smx", "server"],
+			["nextmap.smx", "server"],
+		]);
 	});
 });
 
@@ -72,7 +91,7 @@ describe("currentConfigs", () => {
 		v: string
 	): ResolvedValue => ({ from, name, replaced: [], value: v });
 
-	test("every setting; plugins only from a mode pack or a map line", () => {
+	test("every setting; plugins only from a game mode or a map line", () => {
 		expect(
 			currentConfigs(
 				{

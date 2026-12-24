@@ -17,9 +17,8 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
+import { templateHref } from "../server-links";
 import { ServerPlaceName } from "../server-place-name";
-import { templateHref } from "../templates/template-queries";
 import { POOLS_API, useKeepPool } from "./pool-queries";
 import {
 	assignText,

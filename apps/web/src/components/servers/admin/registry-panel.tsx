@@ -13,8 +13,6 @@ import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
-	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
@@ -73,8 +71,10 @@ import {
 	type RegistryServer,
 	registryText,
 } from "./registry-list";
+import { serverHref } from "./server-links";
 import { ServerPlaceName } from "./server-place-name";
 import { SponsorActions, SponsorCell } from "./sponsor-dialog";
+import { TokenDialog } from "./token-dialog";
 
 const KEY = ["servers", "admin", "registry"] as const;
 
@@ -94,51 +94,6 @@ const EMPTY = {
 	tags: "",
 };
 type FormState = typeof EMPTY;
-
-function TokenDialog({
-	token,
-	onClose,
-}: {
-	token: string | null;
-	onClose: () => void;
-}) {
-	return (
-		<Dialog
-			onOpenChange={(open) => (open ? null : onClose())}
-			open={token !== null}
-		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Plugin token</DialogTitle>
-					<DialogDescription>
-						Copy it into the server plugin config now — it will not be shown
-						again. The plugin sends it as <code>Authorization: Bearer …</code>.
-					</DialogDescription>
-				</DialogHeader>
-				<Input
-					aria-label="Server token"
-					className="font-mono text-xs"
-					readOnly
-					value={token ?? ""}
-				/>
-				<DialogFooter>
-					<Button
-						onClick={async () => {
-							try {
-								await navigator.clipboard.writeText(token ?? "");
-								toast.success("Copied");
-							} catch {
-								toast.error("Copy failed");
-							}
-						}}
-					>
-						Copy
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
-	);
-}
 
 /** Game server registry (legacy heartbeat_nodes; legacy edited it in MySQL). */
 export function RegistryPanel({ role }: { role: string }) {
@@ -278,7 +233,12 @@ export function RegistryPanel({ role }: { role: string }) {
 										{s.label}
 									</TableCell>
 									<TableCell className="max-w-72 text-sm">
-										<ServerPlaceName place={s.place} />
+										<Link
+											className="block rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+											href={serverHref(s.id)}
+										>
+											<ServerPlaceName place={s.place} />
+										</Link>
 									</TableCell>
 									<TableCell className="text-xs">{s.place.region}</TableCell>
 									<TableCell>

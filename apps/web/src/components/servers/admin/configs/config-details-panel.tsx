@@ -19,7 +19,7 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { parseMatches } from "./config-draft";
 import type { ConfigDraftState } from "./use-config-draft";
 
-/** `vsh_*` and whole map names: which maps the pack is for. */
+/** `vsh_*` and whole map names: which maps the game mode is for. */
 function MatchList({
 	matches,
 	canEdit,
@@ -42,7 +42,7 @@ function MatchList({
 		const next = parseMatches([...matches, ...added].join(" "));
 		if (next.length > CONFIG_MATCHES_MAX) {
 			setProblem(
-				`A pack names ${CONFIG_MATCHES_MAX} maps or prefixes at most.`
+				`A game mode names ${CONFIG_MATCHES_MAX} maps or prefixes at most.`
 			);
 			return;
 		}
@@ -52,9 +52,12 @@ function MatchList({
 	};
 	return (
 		<div className="space-y-2">
-			<p className="font-medium text-sm">Maps of this pack</p>
+			<p className="font-medium text-sm">Maps of this game mode</p>
 			{matches.length > 0 ? (
-				<ul aria-label="Maps of this pack" className="flex flex-wrap gap-1.5">
+				<ul
+					aria-label="Maps of this game mode"
+					className="flex flex-wrap gap-1.5"
+				>
 					{matches.map((match) => (
 						<li
 							className="flex items-center gap-1 rounded-md bg-tint py-1 pr-1 pl-2.5 font-mono text-sm"
@@ -76,7 +79,7 @@ function MatchList({
 				</ul>
 			) : (
 				<p className="text-sm text-warning">
-					None yet: the pack is for no map.
+					None yet: the game mode is for no map.
 				</p>
 			)}
 			{canEdit ? (
@@ -115,7 +118,7 @@ function MatchList({
 	);
 }
 
-/** Name, note and maps of a pack; the note of the other kinds. */
+/** Name, note and maps of a game mode; the note of the other kinds. */
 export function ConfigDetailsPanel({
 	edit,
 	isPack,
@@ -150,7 +153,7 @@ export function ConfigDetailsPanel({
 					onChange={(e) =>
 						edit.edit((d) => ({ ...d, description: e.target.value }))
 					}
-					placeholder={canEdit ? "What this config is for" : ""}
+					placeholder={canEdit ? "What this is for" : ""}
 					readOnly={!canEdit}
 					rows={2}
 					value={draft.description}

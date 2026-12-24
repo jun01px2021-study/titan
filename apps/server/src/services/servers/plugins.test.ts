@@ -1,7 +1,7 @@
 // The game side of the plugins screen (titantf/titan#690): a server reports
-// its plugins with its own key and reads the ones staff switched off; the
-// store keeps the last report, the list and its revision, and never hands a
-// core plugin to the server.
+// its plugins with its own key and reads the ones that are off; the
+// store keeps the last report and a revision that changes with the list, and
+// never hands a core plugin to the server.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mongoose, ServerPluginsModel } from "@hype/db";
 import {
@@ -13,18 +13,28 @@ import {
 import type { App } from "../../app";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createSimServer } from "../game/testing/sim";
+import { saveConfig } from "./configs";
+import { getConfig } from "./configs/shared";
 import {
 	listPluginServers,
 	recordPluginReport,
 	serverPlugins,
-	switchPlugin,
 	wantedPlugins,
 } from "./plugins";
 
 let app: App;
 const REPORT = "/plugins/report";
 const WANTED = "/plugins/wanted";
-const noLog = () => Promise.resolve();
+
+/** The server's exceptions with this plugin on or off, as staff save them. */
+async function setException(serverId: string, name: string, on: boolean) {
+	const key = `server-${serverId}`;
+	const { revision } = await getConfig(key);
+	await saveConfig(key, revision, { plugins: [{ name, on }] }, () =>
+		Promise.resolve()
+	);
+	return serverPlugins(serverId);
+}
 
 beforeAll(async () => {
 	app = await setupGameTests();
@@ -121,7 +131,7 @@ describe("GET /plugins/wanted", () => {
 		expect(res.status).toBe(401);
 	});
 
-	test("revision 0 and nothing off until staff switch, then ETag/304", async () => {
+	test("revision 0 and nothing off until staff save an exception, then ETag/304", async () => {
 		const sim = await createSimServer(app);
 		const first = await sim.request("GET", WANTED);
 		expect(first.status).toBe(200);
@@ -131,7 +141,7 @@ describe("GET /plugins/wanted", () => {
 			template: null,
 		});
 		await sim.request("POST", REPORT, { plugins: REPORTED });
-		await switchPlugin(sim.serverId, "funcommands.smx", false, noLog);
+		await setException(sim.serverId, "funcommands", false);
 
 		const res = await sim.request("GET", WANTED);
 		expect(await res.json()).toEqual({
@@ -144,7 +154,7 @@ describe("GET /plugins/wanted", () => {
 		});
 		expect(again.status).toBe(304);
 
-		await switchPlugin(sim.serverId, "funcommands.smx", true, noLog);
+		await setException(sim.serverId, "funcommands", true);
 		const back = await sim.request("GET", WANTED, undefined, {
 			"if-none-match": res.headers.get("etag") ?? "",
 		});
@@ -167,18 +177,14 @@ describe("GET /plugins/wanted", () => {
 });
 
 describe("store", () => {
-	test("a switch is pending until the server's report shows it applied", async () => {
+	test("an exception is pending until the server's report shows it applied", async () => {
 		const sim = await createSimServer(app);
 		const serverId = new mongoose.Types.ObjectId(sim.serverId);
 		await recordPluginReport(serverId, REPORTED);
-		const off = await switchPlugin(
-			sim.serverId,
-			"funcommands.smx",
-			false,
-			noLog
-		);
+		const off = await setException(sim.serverId, "funcommands", false);
 		expect(off.plugins.find((p) => p.file === "funcommands.smx")).toMatchObject(
 			{
+				offFrom: "server",
 				pending: true,
 				status: "running",
 				wantedOff: true,
@@ -198,7 +204,7 @@ describe("store", () => {
 		expect(applied.server.counts.disabled).toBe(1);
 
 		// Switched back on: pending again until the server moves it back.
-		const on = await switchPlugin(sim.serverId, "funcommands.smx", true, noLog);
+		const on = await setException(sim.serverId, "funcommands", true);
 		expect(on.plugins.find((p) => p.file === "funcommands.smx")).toMatchObject({
 			pending: true,
 			wantedOff: false,
@@ -206,28 +212,22 @@ describe("store", () => {
 		expect(on.server.revision).toBe(2);
 	});
 
-	test("a switch that changes nothing keeps the revision", async () => {
+	test("a save that changes nothing keeps the revision", async () => {
 		const sim = await createSimServer(app);
 		await recordPluginReport(
 			new mongoose.Types.ObjectId(sim.serverId),
 			REPORTED
 		);
-		await switchPlugin(sim.serverId, "funcommands.smx", true, noLog);
-		await switchPlugin(sim.serverId, "funcommands.smx", false, noLog);
-		const twice = await switchPlugin(
-			sim.serverId,
-			"funcommands.smx",
-			false,
-			noLog
-		);
+		await setException(sim.serverId, "funcommands", false);
+		const twice = await setException(sim.serverId, "funcommands", false);
 		expect(twice.server.revision).toBe(1);
 	});
 
-	test("a file switched off that leaves the report still shows, to switch back on", async () => {
+	test("a file that is off and leaves the report still shows", async () => {
 		const sim = await createSimServer(app);
 		const serverId = new mongoose.Types.ObjectId(sim.serverId);
 		await recordPluginReport(serverId, REPORTED);
-		await switchPlugin(sim.serverId, "funcommands.smx", false, noLog);
+		await setException(sim.serverId, "funcommands", false);
 		await recordPluginReport(serverId, [plugin("titan-api.smx")]);
 		const row = (await serverPlugins(sim.serverId)).plugins.find(
 			(p) => p.file === "funcommands.smx"
@@ -237,11 +237,11 @@ describe("store", () => {
 			switchable: true,
 			wantedOff: true,
 		});
-		await switchPlugin(sim.serverId, "funcommands.smx", true, noLog);
+		await setException(sim.serverId, "funcommands", true);
 		expect((await wantedPlugins(serverId)).off).toEqual([]);
 	});
 
-	test("the list notes when a server last read its switches", async () => {
+	test("the list notes when a server last read its off list", async () => {
 		const sim = await createSimServer(app);
 		const serverId = new mongoose.Types.ObjectId(sim.serverId);
 		const start = new Date("2026-01-01T00:00:00Z");
@@ -257,7 +257,7 @@ describe("store", () => {
 		await wantedPlugins(serverId, new Date(start.getTime() + 10_000));
 		expect(await shown()).toEqual([start.toISOString(), 0]);
 		await recordPluginReport(serverId, REPORTED);
-		await switchPlugin(sim.serverId, "funcommands.smx", false, noLog);
+		await setException(sim.serverId, "funcommands", false);
 		const next = new Date(start.getTime() + 20_000);
 		await wantedPlugins(serverId, next);
 		expect(await shown()).toEqual([next.toISOString(), 1]);
