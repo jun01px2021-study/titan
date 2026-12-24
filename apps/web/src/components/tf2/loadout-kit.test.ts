@@ -16,6 +16,7 @@ import {
 	starterKit,
 	withItem,
 	withLook,
+	withTaunt,
 	withTaunts,
 } from "./loadout-kit";
 import {
@@ -303,5 +304,20 @@ describe("loadout kit", () => {
 		expect(
 			notDrawn(WITH_TAUNTS, { cosmetic1: { defindex: 378, unusual: 13 } })
 		).toEqual([]);
+	});
+
+	test("of a taunt he plays, only its effect is not shown", () => {
+		const taunting = (unusual?: number) =>
+			notDrawn(WITH_TAUNTS, { taunt: { defindex: 1118, unusual } }, true);
+		expect(taunting(3002)).toEqual(["Conga (effect)"]);
+		expect(taunting()).toEqual([]);
+	});
+
+	test("he plays the taunt in what he wears", () => {
+		const spec = mercSpec(CATALOG, "soldier", FULL.kit, "primary", "", "blu");
+		expect(withTaunt(spec, "conga")).toEqual({
+			...spec,
+			act: { clip: "conga", taunt: true },
+		});
 	});
 });

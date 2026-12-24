@@ -29,8 +29,11 @@ export interface MercFigure {
 export interface MercSpec {
 	/** One of TF2's animations by name ("kazotsky_kick"), in place of the
 	 * pose: played, or held at a moment from 0 to 1 of its length. His hands
-	 * are empty where TF2's are. A class without it stands in his pose. */
-	act?: { clip: string; hold?: number };
+	 * are empty where TF2's are. A class without it stands in his pose.
+	 * `taunt` is for the clip of a taunt item (taunt-clips.ts): TF2 puts the
+	 * weapon away in all of those, the camera stands back for raised arms and
+	 * kicks, and a stage that holds still shows a moment of it. */
+	act?: { clip: string; hold?: number; taunt?: boolean };
 	cls: TfClass;
 	/** Items to put on, by TF2 model path or with paint and body groups. */
 	items?: readonly (string | StageItem)[];

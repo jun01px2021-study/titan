@@ -68,6 +68,7 @@ export {
 	CLIP_CATEGORIES,
 	type ClipCategory,
 	type ClipInfo,
+	fetchClipList,
 	holdsWeapon,
 } from "./clips";
 export type { StageItem } from "./dress";
@@ -187,6 +188,7 @@ export {
 	type SfmStage,
 	type SfmStageOptions,
 } from "./sfm-stage";
+export { tauntClip } from "./taunt-clips";
 export {
 	isTeamId,
 	paintForTeam,

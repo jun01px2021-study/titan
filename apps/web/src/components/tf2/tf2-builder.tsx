@@ -6,9 +6,10 @@
 // the account, wear it on Titan's servers and share the link. Works signed
 // out: the loadout lives in the address, and only saving needs an account. The
 // merc stays in view on wide screens while the backpack scrolls beside it,
-// in RED or BLU: the team paints leave their own colour on each side.
+// in RED or BLU: the team paints leave their own colour on each side. He
+// plays the taunt while its slot is open.
 
-import type { ClassCatalog } from "@hype/tf-stage";
+import { type ClassCatalog, catalogItem } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { ClapperboardIcon, LinkIcon, RotateCcwIcon } from "lucide-react";
@@ -33,6 +34,7 @@ import {
 	slotAt,
 	slotsFor,
 	starterKit,
+	withTaunt,
 } from "./loadout-kit";
 import { filmHref, type LoadoutLink, MAX_LOADOUT_NAME } from "./loadout-link";
 import { LoadoutSlots } from "./loadout-slots";
@@ -45,6 +47,7 @@ import { rememberLoadout } from "./recent-loadouts";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";
 import { useSteamLoadout } from "./steam-loadout/use-steam-loadout";
 import { useKitCatalog } from "./use-catalog";
+import { useTauntClip } from "./use-taunt-clip";
 import { useTf2Loadout } from "./use-tf2-loadout";
 
 /* Signed in only, and they bring the item picker: a chunk of their own. */
@@ -76,6 +79,8 @@ export function Tf2Builder() {
 	const steam = useSteamLoadout({ loadout, open, setClass });
 	const { catalog, state, taunts } = useKitCatalog(loadout.cls);
 	const [opening, setAt] = useState<SlotId>("primary");
+	// He plays the loadout's taunt, once it has one.
+	const [taunting, setTaunting] = useState(false);
 	const nameField = useRef<HTMLInputElement>(null);
 	// Save was pressed with no name: the field says so until one is typed.
 	const [nameMissing, setNameMissing] = useState(false);
@@ -85,7 +90,8 @@ export function Tf2Builder() {
 	const hasTaunts = taunts !== "none" || kit.taunt !== undefined;
 	const slots = slotsFor(loadout.cls, kit, hasTaunts);
 	const at = slotAt(slots, opening);
-	const spec = mercSpec(
+	const taunt = useTauntClip(loadout.cls, kit.taunt?.defindex);
+	const posed = mercSpec(
 		catalog,
 		loadout.cls,
 		loadout.kit,
@@ -93,21 +99,46 @@ export function Tf2Builder() {
 		loadout.effect,
 		team
 	);
+	const spec = taunting && taunt.clip ? withTaunt(posed, taunt.clip) : posed;
+	const tauntItem =
+		catalog && kit.taunt && catalogItem(catalog, kit.taunt.defindex);
 	// The taunt slot waits for the list of taunts, the others don't.
 	const listState = at === "taunt" && state === "ready" ? taunts : state;
 
 	return (
 		<div className="space-y-5">
-			<ClassPicker at={loadout.cls} onPick={steam.pickClass} />
+			<ClassPicker
+				at={loadout.cls}
+				onPick={(cls) => {
+					setTaunting(false);
+					steam.pickClass(cls);
+				}}
+			/>
 			<div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<div className="space-y-2 self-start lg:sticky lg:top-6">
-					<MercPoster name={loadout.name} spec={spec} />
+					<MercPoster
+						name={loadout.name}
+						spec={spec}
+						taunt={
+							taunt.clip && tauntItem
+								? {
+										name: tauntItem.n,
+										onPlaying: setTaunting,
+										playing: taunting,
+									}
+								: undefined
+						}
+					/>
 					<TeamToggle
 						className="justify-center"
 						onChange={setTeam}
 						team={team}
 					/>
-					<NotDrawn catalog={catalog} kit={kit} />
+					<NotDrawn
+						catalog={catalog}
+						kit={kit}
+						plays={taunt.loading || taunt.clip !== undefined}
+					/>
 				</div>
 				<div className="min-w-0 space-y-5">
 					<FetchLoadout
@@ -200,6 +231,7 @@ export function Tf2Builder() {
 						kit={kit}
 						onOpen={(slot) => {
 							setAt(slot);
+							setTaunting(slot === "taunt");
 							if (isWeaponSlot(slot)) {
 								setHeld(slot);
 							}
@@ -220,7 +252,10 @@ export function Tf2Builder() {
 								<Backpack
 									catalog={items}
 									key={`${loadout.cls}-${at}`}
-									onPick={(next) => setSlot(items, at, next)}
+									onPick={(next) => {
+										setTaunting(at === "taunt");
+										setSlot(items, at, next);
+									}}
 									pick={isSample ? undefined : kit[at]}
 									slot={at}
 									team={team}
@@ -253,11 +288,14 @@ export function Tf2Builder() {
 function NotDrawn({
 	catalog,
 	kit,
+	plays,
 }: {
 	catalog: ClassCatalog | null;
 	kit: Kit;
+	/** He can play the taunt. */
+	plays: boolean;
 }) {
-	const missing = catalog ? notDrawn(catalog, kit) : [];
+	const missing = catalog ? notDrawn(catalog, kit, plays) : [];
 	return missing.length > 0 ? (
 		<p className="text-pretty text-center text-muted-foreground text-sm">
 			Not in 3D yet: {missing.join(", ")}. Your save and link still keep{" "}

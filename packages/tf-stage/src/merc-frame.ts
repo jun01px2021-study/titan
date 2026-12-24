@@ -97,6 +97,46 @@ export function floorSpot(
 	};
 }
 
+/** The close-up over his height: what it shows of him from top to bottom
+ * and across, and where its middle is. */
+const CLOSE_TALL = 0.64;
+const CLOSE_ACROSS = 0.5;
+const CLOSE_MIDDLE = 0.83;
+
+/**
+ * The frame on its way in to his face and chest: `near` 0 is the frame
+ * itself, 1 the close-up, level with his chin and with room over a tall hat.
+ * Never further away than the frame.
+ */
+export function closerFrame(
+	{ position, target }: MercFrame,
+	{
+		aspect,
+		fov,
+		height,
+		near,
+	}: {
+		aspect: number;
+		fov: number;
+		/** How tall he himself stands, in world units. */
+		height: number;
+		near: number;
+	}
+): MercFrame {
+	const tall = Math.tan((fov * Math.PI) / 360);
+	const [, eye, distance] = position;
+	const close = Math.min(
+		distance,
+		(height * Math.max(CLOSE_TALL, CLOSE_ACROSS / aspect)) / 2 / tall
+	);
+	const middle = height * CLOSE_MIDDLE;
+	const toward = (from: number, to: number) => from + (to - from) * near;
+	return {
+		position: [0, toward(eye, middle), toward(distance, close)],
+		target: [0, toward(target[1], middle), 0],
+	};
+}
+
 export function mercFrame({
 	aspect,
 	fov,

@@ -79,22 +79,27 @@ export interface ClipLibrary {
 	list: (cls: string) => Promise<ClipInfo[]>;
 }
 
+/** The clips extracted for a class, without loading any; fails when their
+ * list does not load. */
+export async function fetchClipList(
+	base: string,
+	cls: string
+): Promise<ClipInfo[]> {
+	const raw = await fetchJsonOnce<unknown>(clipIndexUrl(base, cls));
+	return clipIndexSchema
+		.parse(raw)
+		.clips.map((info) => ({ ...info, title: clipTitle(cls, info) }));
+}
+
 export function createClipLibrary(
 	base: string,
 	load: (url: string) => Promise<GLTF>,
 	classModel: (cls: string) => Promise<GLTF>
 ): ClipLibrary {
 	/** The extracted index, or an empty one while there is none. */
-	const indexes = promiseCache(async (cls): Promise<ClipInfo[]> => {
-		try {
-			const raw = await fetchJsonOnce<unknown>(clipIndexUrl(base, cls));
-			return clipIndexSchema
-				.parse(raw)
-				.clips.map((info) => ({ ...info, title: clipTitle(cls, info) }));
-		} catch {
-			return [];
-		}
-	});
+	const indexes = promiseCache((cls) =>
+		fetchClipList(base, cls).catch((): ClipInfo[] => [])
+	);
 	const clipFiles = promiseCache((cls) => load(clipsUrl(base, cls)));
 
 	async function list(cls: string): Promise<ClipInfo[]> {

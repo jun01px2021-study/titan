@@ -8,6 +8,7 @@
 import {
 	createMercStage,
 	hasWebGL,
+	type LightId,
 	type MercFigure,
 	type MercSpec,
 	type MercStage,
@@ -20,18 +21,24 @@ export type MercStageState = "loading" | "ready" | "failed";
 
 export function MercStageView({
 	className,
+	closeUp = false,
 	grounded = false,
 	label,
+	light = "studio",
 	onFigure,
 	onState,
 	spec,
 }: {
 	className?: string;
+	/** Shows his face and chest in place of all of him. */
+	closeUp?: boolean;
 	/** His feet on the canvas's bottom edge (createMercStage's `grounded`),
 	 * for a canvas that stands on something. Read when the canvas mounts. */
 	grounded?: boolean;
 	/** What the merc is, for screen readers. */
 	label: string;
+	/** The light he stands in; the loadout screen's by default. */
+	light?: LightId;
 	/** Who stands there, told just before "ready" (createMercStage). */
 	onFigure?: (figure: MercFigure) => void;
 	onState: (state: MercStageState) => void;
@@ -100,6 +107,14 @@ export function MercStageView({
 		const next = JSON.parse(specKey) as MercSpec;
 		stageRef.current?.then((stage) => stage?.setMerc(next));
 	}, [specKey]);
+
+	useEffect(() => {
+		stageRef.current?.then((stage) => stage?.setCloseUp(closeUp));
+	}, [closeUp]);
+
+	useEffect(() => {
+		stageRef.current?.then((stage) => stage?.setLight(light));
+	}, [light]);
 
 	return (
 		<canvas

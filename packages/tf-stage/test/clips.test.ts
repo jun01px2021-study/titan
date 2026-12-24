@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { createClipLibrary, holdsWeapon } from "../src/clips";
+import { createClipLibrary, fetchClipList, holdsWeapon } from "../src/clips";
 
 const { AnimationClip } = await import("three");
 
@@ -57,6 +57,21 @@ describe("holdsWeapon", () => {
 		expect(holdsWeapon("soldier", { name: "taunt06" })).toBe(true);
 		expect(holdsWeapon("heavy", { name: "proud" })).toBe(true);
 		expect(holdsWeapon("sniper", { name: "stand_melee" })).toBe(true);
+	});
+});
+
+describe("fetchClipList", () => {
+	test("lists the extracted clips without a model", async () => {
+		serveIndex("/list", index);
+		const clips = await fetchClipList("/list", "soldier");
+		expect(clips.map(({ name }) => name)).toEqual(["kazotsky_kick"]);
+	});
+
+	test("says so when the list does not load, and asks again", async () => {
+		serveIndex("/late", null);
+		await expect(fetchClipList("/late", "soldier")).rejects.toThrow("404");
+		serveIndex("/late", index);
+		expect(await fetchClipList("/late", "soldier")).toHaveLength(1);
 	});
 });
 

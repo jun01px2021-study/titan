@@ -344,8 +344,8 @@ export function starterKit(catalog: ClassCatalog, cls: TfClass): Kit {
 	return catalogItem(catalog, hat) ? { cosmetic1: { defindex: hat } } : {};
 }
 
-/** Whether the 3D merc has a place for what is in a slot: not for a taunt,
- * nor for the watch on a Spy's arm. */
+/** Whether the 3D merc wears or holds what is in a slot: not a taunt, which
+ * he plays (withTaunt), nor the watch on a Spy's arm. */
 const onMerc = (slot: SlotId): boolean => slot !== "taunt" && slot !== "pda2";
 
 /** The picks of a kit, for the stage's outfitFor: what the merc wears or
@@ -402,10 +402,15 @@ function undrawnParts(item: KitItem, crowned: boolean): string[] {
 /**
  * What of a kit the 3D merc does not show yet, by name: weapon skins, gold,
  * lights, effects, sheens and killstreakers, spells, hat effects the stage has
- * no drawing of (and any after the first), the watch, the taunt, and items
- * newer than the converted models.
+ * no drawing of (and any after the first), the watch, the taunt's effect, a
+ * taunt he can't play (`plays` false), and items newer than the converted
+ * models.
  */
-export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
+export function notDrawn(
+	catalog: ClassCatalog,
+	kit: Kit,
+	plays = false
+): string[] {
 	const crowned = drawnEffectSlot(kit);
 	return SLOT_IDS.flatMap((slot) => {
 		const item = kit[slot];
@@ -413,7 +418,8 @@ export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
 		if (!entry) {
 			return [];
 		}
-		if (!onMerc(slot) || entry.nm) {
+		const missing = slot === "taunt" ? !plays : !onMerc(slot);
+		if (missing || entry.nm) {
 			return [entry.n];
 		}
 		const parts = undrawnParts(item, slot === crowned);
@@ -451,4 +457,10 @@ export function mercSpec(
 		unusual,
 		...skin,
 	};
+}
+
+/** The merc playing his taunt, by its clip (useTauntClip), in place of his
+ * pose. */
+export function withTaunt(spec: MercSpec, clip: string): MercSpec {
+	return { ...spec, act: { clip, taunt: true } };
 }

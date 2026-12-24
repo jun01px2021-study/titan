@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Vec3 } from "../src/camera";
 import { CLASS_HEIGHTS } from "../src/classes";
 import {
+	closerFrame,
 	floorSpot,
 	type MercFrame,
 	mercFrame,
@@ -222,5 +223,51 @@ describe("mercFrame loadout", () => {
 			width: 1.4,
 		});
 		expect(minigun.position[2]).toBeGreaterThan(bare.position[2]);
+	});
+});
+
+describe("closerFrame", () => {
+	/** The loadout's frame of a class this tall, `near` of the way in. */
+	const closer = (aspect: number, height: number, near: number) =>
+		closerFrame(mercFrame({ aspect, fov: FOV, height: HEIGHT, width: 1.2 }), {
+			aspect,
+			fov: FOV,
+			height,
+			near,
+		});
+
+	test("all the way out it is the frame itself", () => {
+		const whole = mercFrame({
+			aspect: 1,
+			fov: FOV,
+			height: HEIGHT,
+			width: 1.2,
+		});
+		expect(closer(1, 0.9, 0)).toEqual(whole);
+	});
+
+	test("shows his face and chest at every size, and not his feet", () => {
+		for (const aspect of ASPECTS) {
+			for (const tall of Object.values(CLASS_HEIGHTS)) {
+				const frame = closer(aspect, tall, 1);
+				expect(onCanvas(frame, aspect, [0, tall, 0]).y).toBeLessThan(0.9);
+				expect(onCanvas(frame, aspect, [0, tall * 0.7, 0]).y).toBeGreaterThan(
+					-0.9
+				);
+				expect(onCanvas(frame, aspect, [tall * 0.2, tall, 0]).x).toBeLessThan(
+					1
+				);
+				expect(onCanvas(frame, aspect, [0, 0, 0]).y).toBeLessThan(-1);
+			}
+		}
+	});
+
+	test("comes nearer all the way in, never further off", () => {
+		for (const aspect of [0.2, ...ASPECTS]) {
+			const steps = [0, 0.25, 0.5, 0.75, 1].map(
+				(near) => closer(aspect, 1, near).position[2]
+			);
+			expect(steps).toEqual([...steps].sort((a, b) => b - a));
+		}
 	});
 });

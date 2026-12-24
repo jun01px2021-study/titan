@@ -4,7 +4,8 @@
 // name under it, and the 3D merc on a backdrop in the player's accent (the
 // team colours of the site). The one coloured surface of the builder. The
 // title block sits above the stage, never on it, so a raised weapon or a tall
-// hat cannot cross the class name at any width.
+// hat cannot cross the class name at any width. Under the poster are the
+// controls of the 3D view, while there is one.
 
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
@@ -14,9 +15,12 @@ import { ClassIcon } from "@/components/servers/player-faces";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { useStill3d } from "@/hooks/use-lite";
+import { toast } from "@/lib/toast";
 import { classTitle } from "./classes";
 import type { MercStageState } from "./merc-stage-view";
 import { MercStill } from "./merc-still";
+import { MercViewBar, type PosterTaunt } from "./merc-view-bar";
+import { useMercView } from "./use-merc-view";
 
 /*
  * The 3D stage (merc-stage-view.tsx and the stage code it drives) is a chunk
@@ -59,81 +63,103 @@ export function MercPoster({
 	className,
 	name,
 	spec,
+	taunt,
 }: {
 	className?: string;
 	/** The loadout's name; empty while it has none. */
 	name: string;
 	spec: MercSpec;
+	/** The loadout's taunt, when he can play it. */
+	taunt?: PosterTaunt;
 }) {
 	const [state, setState] = useState<MercStageState>("loading");
 	const { hold, offer, show } = useStill3d();
+	const view = useMercView();
+	const onStage = (next: MercStageState) => {
+		setState(next);
+		// Without his taunt he goes back to standing in his pose.
+		if (next === "failed" && taunt?.playing) {
+			taunt.onPlaying(false);
+			toast.error("The taunt did not load. Press Play to try again.");
+		}
+	};
 	const title = classTitle(spec.cls);
 	const label = name ? `${title} in ${name}` : `${title} in this loadout`;
 	return (
-		<div
-			className={cn(
-				"relative isolate flex aspect-[4/5] max-h-[min(76svh,40rem)] w-full flex-col overflow-hidden rounded-2xl bg-brand text-brand-foreground",
-				className
-			)}
-			style={BACKDROP}
-		>
-			<div className="shrink-0 px-4 pt-4 sm:px-5 sm:pt-5" data-poster-title="">
-				<p className="font-display font-extrabold text-[clamp(2.25rem,9vw,3.5rem)] uppercase leading-[0.9]">
-					{title}
-				</p>
-				{name ? (
-					<p className="mt-2 inline-block max-w-full truncate rounded-lg bg-brand-foreground px-2.5 py-1 font-semibold text-[15px] text-brand leading-tight">
-						{name}
-					</p>
-				) : null}
-			</div>
-			<div className="relative min-h-0 flex-1" data-poster-stage="">
-				{hold ? null : (
-					<MercStageView
-						className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"
-						label={label}
-						onState={setState}
-						spec={spec}
-					/>
+		<>
+			<div
+				className={cn(
+					"relative isolate flex aspect-[4/5] max-h-[min(76svh,40rem)] w-full flex-col overflow-hidden rounded-2xl bg-brand text-brand-foreground",
+					className
 				)}
-				{offer ? (
-					<>
-						<MercStill
-							className="absolute inset-0"
-							cls={spec.cls}
-							label={title}
-							team={spec.team}
-						/>
-						<ShowIn3dButton onClick={show} />
-					</>
-				) : null}
-				{state === "loading" && !offer ? (
-					<>
-						<LoadingBox
-							className="pointer-events-none absolute inset-0"
-							height="100%"
-							radius={0}
-							style={SHIMMER}
-							width="100%"
-						/>
-						<span className="sr-only" role="status">
-							Getting dressed
-						</span>
-					</>
-				) : null}
-				{state === "failed" && !offer ? (
-					<>
-						<ClassIcon
-							className="pointer-events-none absolute inset-x-0 top-[6%] h-[64%] w-full"
-							tfClass={spec.cls}
-						/>
-						<p className="absolute inset-x-4 bottom-4 max-w-xs font-medium text-sm">
-							The 3D merc could not be drawn here. Your picks still work, and
-							the link still opens this loadout.
+				style={BACKDROP}
+			>
+				<div
+					className="shrink-0 px-4 pt-4 sm:px-5 sm:pt-5"
+					data-poster-title=""
+				>
+					<p className="font-display font-extrabold text-[clamp(2.25rem,9vw,3.5rem)] uppercase leading-[0.9]">
+						{title}
+					</p>
+					{name ? (
+						<p className="mt-2 inline-block max-w-full truncate rounded-lg bg-brand-foreground px-2.5 py-1 font-semibold text-[15px] text-brand leading-tight">
+							{name}
 						</p>
-					</>
-				) : null}
+					) : null}
+				</div>
+				<div className="relative min-h-0 flex-1" data-poster-stage="">
+					{hold ? null : (
+						<MercStageView
+							className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"
+							closeUp={view.closeUp}
+							label={label}
+							light={view.light}
+							onState={onStage}
+							spec={spec}
+						/>
+					)}
+					{offer ? (
+						<>
+							<MercStill
+								className="absolute inset-0"
+								cls={spec.cls}
+								label={title}
+								team={spec.team}
+							/>
+							<ShowIn3dButton onClick={show} />
+						</>
+					) : null}
+					{state === "loading" && !offer ? (
+						<>
+							<LoadingBox
+								className="pointer-events-none absolute inset-0"
+								height="100%"
+								radius={0}
+								style={SHIMMER}
+								width="100%"
+							/>
+							<span className="sr-only" role="status">
+								Getting dressed
+							</span>
+						</>
+					) : null}
+					{state === "failed" && !offer ? (
+						<>
+							<ClassIcon
+								className="pointer-events-none absolute inset-x-0 top-[6%] h-[64%] w-full"
+								tfClass={spec.cls}
+							/>
+							<p className="absolute inset-x-4 bottom-4 max-w-xs font-medium text-sm">
+								The 3D merc could not be drawn here. Your picks still work, and
+								the link still opens this loadout.
+							</p>
+						</>
+					) : null}
+				</div>
 			</div>
-		</div>
+			{offer || state === "failed" ? null : (
+				<MercViewBar taunt={taunt} view={view} />
+			)}
+		</>
 	);
 }
