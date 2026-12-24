@@ -11,10 +11,13 @@ export const D2R = Math.PI / 180;
 // particle record layout
 export const PX = 0, PY = 1, PZ = 2, QX = 3, QY = 4, QZ = 5, AGE = 6, LIFE = 7, R0 = 8, R = 9;
 export const C0 = 10, C = 13, A0 = 16, A = 17, ROT = 18, RSPD = 19, SEQ = 20, FLIP = 21, S1 = 22, S2 = 23, S3 = 24, S4 = 25, TRAIL = 26;
-export const N = 27;
+export const LIFE0 = 27, RSPD0 = 28, TRAIL0 = 29, YAW = 30;
+export const N = 31;
 
 export const smooth = (t) => t * t * (3 - 2 * t);
 export const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+// v between a and b as the same part of the way from lo to hi; a may be the larger one
+export const remap = (v, a, b, lo, hi) => lo + (hi - lo) * (a === b ? (v >= a ? 1 : 0) : clamp01((v - a) / (b - a)));
 export const biasFn = (t, b) => (b > 0 && b < 1 && b !== 0.5 ? t ** (Math.log(b) / Math.log(0.5)) : t);
 
 export function rng(seed) {
@@ -28,20 +31,52 @@ export function rng(seed) {
 	};
 }
 
+// lies: 0 faces the camera, 1 faces it but stays upright, 2 lies flat. trail: stretched from the particle along iDir.
+// turns: rolled to the way it moves on the screen. iDir: the way behind the particle, in the scene.
 export const VERT = /* glsl */ `
-attribute vec3 iPos; attribute vec4 iColor; attribute vec4 iUv; attribute vec3 iMisc; // size, rotation, flip
-uniform float flat_;
+attribute vec3 iPos; attribute vec4 iColor; attribute vec4 iUv; attribute vec4 iMisc; // size, rotation, flip, yaw
+attribute vec3 iDir;
+uniform float lies; uniform float trail; uniform float turns; uniform float turn;
 varying vec2 vUv; varying vec4 vColor;
 void main() {
 	vec2 c = position.xy;
-	float s = sin(iMisc.y), k = cos(iMisc.y);
-	vec2 r = vec2(c.x * k - c.y * s, c.x * s + c.y * k) * iMisc.x;
-	vec4 mv;
-	if (flat_ > 0.5) mv = viewMatrix * vec4(iPos + vec3(r.x, 0.0, -r.y), 1.0);
-	else { mv = viewMatrix * vec4(iPos, 1.0); mv.xy += r; }
-	gl_Position = projectionMatrix * mv;
+	vec3 at = (viewMatrix * vec4(iPos, 1.0)).xyz;
+	vec3 back = (viewMatrix * vec4(iDir, 0.0)).xyz;
+	if (trail > 0.5) {
+		vec3 side = cross(at, back);
+		float l = length(side);
+		at += back * (c.y + 1.0) * 0.5 + (l > 1e-9 ? side / l : vec3(1.0, 0.0, 0.0)) * c.x * iMisc.x;
+	} else {
+		float a = iMisc.y;
+		if (turns > 0.5 && dot(back.xy, back.xy) > 0.0) a = atan(-back.y, -back.x) + turn;
+		if (lies > 1.5) a += iMisc.w;
+		float s = sin(a), k = cos(a);
+		vec2 r = vec2(c.x * k - c.y * s, c.x * s + c.y * k) * iMisc.x;
+		if (lies > 1.5) at = (viewMatrix * vec4(iPos + vec3(r.x, 0.0, -r.y), 1.0)).xyz;
+		else {
+			vec3 up = vec3(0.0, 1.0, 0.0), right = vec3(1.0, 0.0, 0.0);
+			vec3 sky = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+			if (lies > 0.5 && length(sky.xy) > 1e-3) { up = sky; right = normalize(vec3(sky.y, -sky.x, 0.0)); }
+			if (iMisc.w != 0.0) right = right * cos(iMisc.w) + cross(right, up) * sin(iMisc.w);
+			at += right * r.x + up * r.y;
+		}
+	}
+	gl_Position = projectionMatrix * vec4(at, 1.0);
 	float u = (c.x * (iMisc.z > 0.5 ? -1.0 : 1.0) + 1.0) * 0.5;
 	vUv = vec2(mix(iUv.x, iUv.z, u), mix(iUv.y, iUv.w, (1.0 - c.y) * 0.5));
+	vColor = iColor;
+}`;
+// a ribbon: along is its direction, iMisc half its width, the side (-1 or 1) and the place in the picture
+export const ROPE_VERT = /* glsl */ `
+attribute vec3 along; attribute vec4 iColor; attribute vec4 iMisc;
+varying vec2 vUv; varying vec4 vColor;
+void main() {
+	vec3 at = (viewMatrix * vec4(position, 1.0)).xyz;
+	vec3 side = cross(at, (viewMatrix * vec4(along, 0.0)).xyz);
+	float l = length(side);
+	if (l > 1e-9) at += side / l * iMisc.x * iMisc.y;
+	gl_Position = projectionMatrix * vec4(at, 1.0);
+	vUv = iMisc.zw;
 	vColor = iColor;
 }`;
 export const FRAG = /* glsl */ `

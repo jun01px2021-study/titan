@@ -1,6 +1,19 @@
 import type { Group, Object3D, Scene, Texture } from "three";
 
+/** One part of a figure: a rounded stretch between two of its bones. */
+export interface BodyPart {
+	from: Object3D;
+	/** In game units, half as thick as the part is there. */
+	radius: number;
+	to: Object3D;
+}
+
 export interface EffectOptions {
+	/**
+	 * The figure, for an effect that stands at its feet: particles can start
+	 * anywhere on it, and they land on the ground it stands on.
+	 */
+	body?: BodyPart[] | null;
 	/** Moves it off its anchor, in metres. */
 	offset?: [number, number, number];
 	/** How large the figure it plays on is drawn (1, the game's own size). */

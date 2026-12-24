@@ -13,7 +13,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { dropEffect } from "./drop-effect";
 import { findBone } from "./engine-rig";
-import type { Effect } from "./fx-player";
+import type { BodyPart, Effect } from "./fx-player";
 import { type AttachedEffect, FEET } from "./look";
 
 /** How long an effect has already been playing when it first shows. */
@@ -93,6 +93,27 @@ function feetPoint(player: GLTF): Object3D {
 	return point;
 }
 
+/** The parts of a class model, from bone to bone, and how thick they are. */
+const BODY: readonly [from: string, to: string, radius: number][] = [
+	["bip_neck", "bip_head", 5],
+	["bip_pelvis", "bip_spine_1", 7],
+	["bip_spine_1", "bip_spine_3", 8],
+	...["L", "R"].flatMap((side): [string, string, number][] => [
+		[`bip_upperArm_${side}`, `bip_lowerArm_${side}`, 3],
+		[`bip_lowerArm_${side}`, `bip_hand_${side}`, 3],
+		[`bip_hip_${side}`, `bip_knee_${side}`, 4],
+		[`bip_knee_${side}`, `bip_foot_${side}`, 3],
+	]),
+];
+
+function bodyOf(player: GLTF): BodyPart[] {
+	return BODY.flatMap(([a, b, radius]) => {
+		const from = findBone(player.scene, a);
+		const to = findBone(player.scene, b);
+		return from && to ? [{ from, radius, to }] : [];
+	});
+}
+
 interface Playing {
 	effect: Effect;
 	since: number;
@@ -163,7 +184,11 @@ export function createFigureEffects(
 		clear();
 		changed();
 		const placed = wanted
-			.map((want) => ({ point: pointOf(want.attachment), want }))
+			.map((want) => ({
+				on: { body: want.attachment === FEET ? bodyOf(player) : null },
+				point: pointOf(want.attachment),
+				want,
+			}))
 			.filter((entry) => entry.point !== null);
 		if (placed.length === 0) {
 			return;
@@ -171,9 +196,9 @@ export function createFigureEffects(
 		import("./fx-player")
 			.then(({ loadEffect }) =>
 				Promise.all(
-					placed.map(({ point, want }) =>
+					placed.map(({ on, point, want }) =>
 						// biome-ignore lint/suspicious/noNestedPromises: an effect that fails to load is left off without failing the rest
-						loadEffect(want.base, want.id, scene, point ?? scene).catch(
+						loadEffect(want.base, want.id, scene, point ?? scene, on).catch(
 							() => null
 						)
 					)

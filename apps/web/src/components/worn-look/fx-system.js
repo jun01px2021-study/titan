@@ -2,11 +2,13 @@
 // biome-ignore-all format: as above.
 // biome-ignore-all assist: as above.
 // One particle system of the web particle player (fx-player.js): spawns its particles from the game's initializers and
-// emitters, runs its operators in the game's units and axes (Z up), and fills its instanced sprite mesh.
-import * as THREE from "three";
+// emitters and runs its operators in the game's units and axes (Z up). Constraints and the operators that read control
+// points are fx-motion.js; what draws it is fx-draw.js.
+import { drawsOf } from "./fx-draw.js";
+import { constrain, OPERATORS, setControlPoints } from "./fx-motion.js";
 import {
-	A, A0, AGE, biasFn, C, C0, clamp01, D2R, DT, FLIP, FRAG, LIFE, N, PX, PY, PZ, QX, QY, QZ, R, R0, ROT, RSPD, S1, S2, S3, S4,
-	SCALE, SEQ, smooth, TRAIL, VERT,
+	A, A0, AGE, biasFn, C, C0, clamp01, D2R, DT, FLIP, LIFE, LIFE0, N, PX, PY, PZ, QX, QY, QZ, R, R0, remap, ROT, RSPD, RSPD0,
+	S1, S2, S3, S4, SEQ, smooth, TRAIL, TRAIL0, YAW,
 } from "./fx-shared.js";
 
 export class Sys {
@@ -22,55 +24,14 @@ export class Sys {
 		this.spawned = 0;
 		this.fired = new Set();
 		this.cps = [[0, 0, 0]];
+		this.before = []; // the control points of the last step
 		this.kids = [];
 		this.parent = null;
 		this.hasAlphaFade = def.operators.some((o) => o.fn.startsWith("Alpha Fade"));
 		this.decays = def.operators.some((o) => o.fn === "Lifespan Decay" || o.fn === "Alpha Fade and Decay");
 		this.mat = effect.data.materials[def.material];
-		const renderer = def.renderers.find((r) => r.fn === "render_animated_sprites");
-		this.renderer = renderer;
-		if (renderer && this.mat && effect.textures[def.material]) this.makeMesh(renderer);
-	}
-
-	makeMesh(renderer) {
-		const geo = new THREE.InstancedBufferGeometry();
-		geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-		geo.setIndex([0, 1, 2, 0, 2, 3]);
-		const attr = (name, size) => {
-			const a = new THREE.InstancedBufferAttribute(new Float32Array(this.max * size), size);
-			a.setUsage(THREE.DynamicDrawUsage);
-			geo.setAttribute(name, a);
-			return a;
-		};
-		this.aPos = attr("iPos", 3);
-		this.aColor = attr("iColor", 4);
-		this.aUv = attr("iUv", 4);
-		this.aMisc = attr("iMisc", 3);
-		const orient = renderer.orientation_type ?? 0;
-		const material = new THREE.ShaderMaterial({
-			blending: THREE.CustomBlending,
-			blendDst: THREE.OneMinusSrcAlphaFactor,
-			blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-			blendEquation: THREE.AddEquation,
-			blendSrc: THREE.OneFactor,
-			blendSrcAlpha: THREE.OneFactor,
-			depthWrite: false,
-			fragmentShader: FRAG,
-			side: THREE.DoubleSide,
-			transparent: true,
-			uniforms: {
-				additive: { value: this.mat.additive ? 1 : 0 },
-				addself: { value: this.mat.addself ?? 0 },
-				flat_: { value: orient === 2 || orient === 3 ? 1 : 0 },
-				gain: { value: this.mat.overbright > 0 ? this.mat.overbright : 1 },
-				map: { value: this.effect.textures[this.def.material] },
-			},
-			vertexShader: VERT,
-		});
-		this.mesh = new THREE.Mesh(geo, material);
-		this.mesh.frustumCulled = false;
-		this.mesh.renderOrder = 20 + this.index;
-		this.effect.group.add(this.mesh);
+		this.ordered = def.renderers.some((r) => r.fn === "render_rope");
+		this.draws = drawsOf(this);
 	}
 
 	cp(n) {
@@ -92,7 +53,7 @@ export class Sys {
 			let vx = 0, vy = 0, vz = 0;
 			let life = 1, radius = def.radius ?? 5, alpha = (def.color?.[3] ?? 255) / 255;
 			let cr = (def.color?.[0] ?? 255) / 255, cg = (def.color?.[1] ?? 255) / 255, cb = (def.color?.[2] ?? 255) / 255;
-			let rot = (def.rotation ?? 0) * D2R, rspd = (def.rotationSpeed ?? 0) * D2R, seq = def.sequence ?? 0, flip = 0, trail = 1;
+			let rot = (def.rotation ?? 0) * D2R, rspd = (def.rotationSpeed ?? 0) * D2R, seq = def.sequence ?? 0, flip = 0, trail = 1, yaw = 0;
 			let fromSeqFps = 0;
 			let skip = false;
 			const between = (a, b, e) => a + (e && e !== 1 ? rnd() ** e : rnd()) * (b - a);
@@ -129,6 +90,24 @@ export class Sys {
 					case "Rotation Yaw Flip Random":
 						flip = rnd() < (i["Flip Percentage"] ?? 0.5) ? 1 : 0;
 						break;
+					case "Rotation Yaw Random":
+						yaw = ((i.yaw_initial ?? 0) + between(i.yaw_offset_min ?? 0, i.yaw_offset_max ?? 360, i.yaw_random_exponent)) * D2R;
+						break;
+					case "Remap Initial Scalar":
+					case "remap initial scalar": {
+						if (i["input field"] !== 8) break; // the time it is made
+						const a = i["input minimum"] ?? 0, b = i["input maximum"] ?? 1, t = this.time;
+						if (i["only active within specified input range"] && (t < Math.min(a, b) || t > Math.max(a, b))) break;
+						const v = remap(t, a, b, i["output minimum"] ?? 0, i["output maximum"] ?? 1);
+						if (i["output field"] === 4) rot = v * D2R;
+						else if (i["output field"] === 7) alpha = v;
+						break;
+					}
+					case "Position on Model Random": {
+						const p = this.effect.onBody(i);
+						if (p) [px, py, pz] = p;
+						break;
+					}
 					case "Sequence Random":
 						seq = Math.floor(between(i.sequence_min, i.sequence_max + 1));
 						break;
@@ -222,13 +201,16 @@ export class Sys {
 			d[o + A0] = alpha; d[o + A] = alpha;
 			d[o + ROT] = rot; d[o + RSPD] = rspd; d[o + SEQ] = seq; d[o + FLIP] = flip;
 			d[o + S1] = rnd(); d[o + S2] = rnd(); d[o + S3] = rnd(); d[o + S4] = rnd(); d[o + TRAIL] = trail;
+			d[o + LIFE0] = d[o + LIFE]; d[o + RSPD0] = rspd; d[o + TRAIL0] = trail; d[o + YAW] = yaw;
 			this.count++;
 		}
 	}
 
 	kill(i) {
 		const last = --this.count;
-		if (i !== last) this.data.copyWithin(i * N, last * N, last * N + N);
+		// a ribbon runs through its particles in the order they were made
+		if (this.ordered) this.data.copyWithin(i * N, i * N + N, last * N + N);
+		else if (i !== last) this.data.copyWithin(i * N, last * N, last * N + N);
 	}
 
 	emit() {
@@ -259,6 +241,8 @@ export class Sys {
 	step() {
 		const d = this.data;
 		const rnd = this.effect.rnd;
+		if (!this.parent) this.cps = [[0, 0, 0]];
+		setControlPoints(this);
 		if (this.time === 0 && this.def.initial > 0) this.spawn(this.def.initial);
 		this.emit();
 		this.time += DT;
@@ -302,20 +286,7 @@ export class Sys {
 						d[o + QX] = d[o + PX]; d[o + QY] = d[o + PY]; d[o + QZ] = d[o + PZ];
 						d[o + PX] = nx; d[o + PY] = ny; d[o + PZ] = nz;
 					}
-					for (const k of this.def.constraints) {
-						if (k.fn !== "Constrain distance to control point") continue;
-						const c = this.cp(k["control point number"] ?? 0);
-						const lo = k["minimum distance"] ?? 0, hi = k["maximum distance"] ?? 1e9;
-						for (let i = 0; i < this.count; i++) {
-							const o = i * N;
-							const x = d[o + PX] - c[0], y = d[o + PY] - c[1], z = d[o + PZ] - c[2];
-							const l = Math.hypot(x, y, z) || 1e-3;
-							const t = l < lo ? lo / l : l > hi ? hi / l : 1;
-							if (t !== 1) {
-								d[o + PX] = c[0] + x * t; d[o + PY] = c[1] + y * t; d[o + PZ] = c[2] + z * t;
-							}
-						}
-					}
+					constrain(this);
 					break;
 				}
 				case "Movement Max Velocity": {
@@ -443,6 +414,7 @@ export class Sys {
 					break;
 				}
 				default:
+					OPERATORS[op.fn]?.(this, op);
 			}
 		}
 		if (this.decays) {
@@ -453,31 +425,11 @@ export class Sys {
 			for (const k of Object.keys(kid.over)) kid.cps[k] = kid.over[k];
 			if (this.time >= kid.delay) kid.step();
 		}
+		this.before = this.cps;
 	}
 
 	upload(origin) {
 		for (const kid of this.kids) kid.upload(origin);
-		if (!this.mesh) return;
-		const d = this.data;
-		const size = SCALE * this.effect.scale;
-		const sheet = this.mat.sheet;
-		const r = this.renderer;
-		const fit = r.animation_fit_lifetime, rate = r["animation rate"] ?? 0, fps = r["use animation rate as FPS"];
-		for (let i = 0; i < this.count; i++) {
-			const o = i * N;
-			// game (x forward, y left, z up) -> viewer (x, y up, z forward)
-			this.aPos.setXYZ(i, origin.x + d[o + PY] * size, origin.y + d[o + PZ] * size, origin.z + d[o + PX] * size);
-			this.aColor.setXYZW(i, d[o + C], d[o + C + 1], d[o + C + 2], clamp01(d[o + A]));
-			this.aMisc.setXYZ(i, d[o + R] * size, d[o + ROT], d[o + FLIP]);
-			const seq = sheet?.[d[o + SEQ]] ?? sheet?.[0];
-			if (seq?.frames.length) {
-				const n = seq.frames.length;
-				const f = fit ? Math.min(n - 1, Math.floor((d[o + AGE] / d[o + LIFE]) * n)) : Math.floor(d[o + AGE] * rate * (fps ? 1 : n)) % n;
-				const uv = seq.frames[f];
-				this.aUv.setXYZW(i, uv[0], uv[1], uv[2], uv[3]);
-			} else this.aUv.setXYZW(i, 0, 0, 1, 1);
-		}
-		this.mesh.geometry.instanceCount = this.count;
-		this.aPos.needsUpdate = this.aColor.needsUpdate = this.aMisc.needsUpdate = this.aUv.needsUpdate = true;
+		for (const draw of this.draws) draw.upload(origin);
 	}
 }

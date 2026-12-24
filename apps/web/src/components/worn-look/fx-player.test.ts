@@ -70,3 +70,180 @@ describe("the unusual effect player", () => {
 		expect(size).toBeCloseTo(2.5 * UNIT, 5);
 	});
 });
+
+type Block = Record<string, unknown> & { fn: string };
+
+/** One system on its own, each part empty unless given. */
+function system(parts: Record<string, unknown>) {
+	return {
+		children: [],
+		constraints: [],
+		emitters: [],
+		forces: [],
+		initial: 1,
+		initializers: [],
+		material: "spark",
+		operators: [],
+		renderers: [{ fn: "render_animated_sprites" }],
+		...parts,
+	};
+}
+
+const FALLS: Block = { fn: "Movement Basic", gravity: [0, 0, -600] };
+const at = (x: number, y: number, z: number): Block => ({
+	fn: "Position Within Box Random",
+	max: [x, y, z],
+	min: [x, y, z],
+});
+const LASTS: Block = {
+	fn: "Lifetime Random",
+	lifetime_max: 60,
+	lifetime_min: 60,
+};
+
+/** Plays the systems for some seconds; the mesh of each renderer. */
+function played(
+	systems: object[],
+	seconds: number,
+	options?: EffectOptions
+): { effect: Effect; meshes: Mesh<BufferGeometry>[] } {
+	const effect = new Effect(
+		{ materials: { spark: { additive: false, h: 100 } }, systems },
+		{ spark: new Texture() },
+		new Scene(),
+		new Object3D(),
+		options
+	);
+	effect.update(seconds);
+	return {
+		effect,
+		meshes: effect.group.children as Mesh<BufferGeometry>[],
+	};
+}
+
+/** The height of the first particle, in game units. */
+const height = (mesh: Mesh<BufferGeometry> | undefined) =>
+	(mesh?.geometry.getAttribute("iPos").getY(0) ?? Number.NaN) / UNIT;
+
+describe("the parts of a respawn effect", () => {
+	const dropped = system({
+		constraints: [
+			{ "amount of bounce": 0, fn: "Collision via traces", "radius scale": 1 },
+		],
+		initializers: [LASTS, at(0, 0, 50)],
+		operators: [FALLS],
+		radius: 2,
+	});
+
+	test("a particle lands on the ground under a figure", () => {
+		const { meshes } = played([dropped], 2, { body: [] });
+		expect(height(meshes[0])).toBeCloseTo(2, 1);
+	});
+
+	test("away from the ground it falls on", () => {
+		const { meshes } = played([dropped], 2);
+		expect(height(meshes[0])).toBeLessThan(-100);
+	});
+
+	test("a trail points back along the way it came", () => {
+		const { meshes } = played(
+			[
+				system({
+					initializers: [LASTS],
+					operators: [FALLS],
+					radius: 1,
+					renderers: [
+						{ fn: "render_sprite_trail", "max length": 30, "min length": 0 },
+					],
+				}),
+			],
+			1
+		);
+		const back = meshes[0]?.geometry.getAttribute("iDir");
+		expect(back?.getY(0)).toBeCloseTo(30 * UNIT, 4);
+		expect(back?.getX(0)).toBeCloseTo(0, 6);
+	});
+
+	test("a rope is one ribbon through all its particles", () => {
+		const { effect, meshes } = played(
+			[
+				system({
+					emitters: [{ emission_rate: 10, fn: "emit_continuously" }],
+					initial: 0,
+					initializers: [LASTS, { ...at(0, 0, 0), max: [50, 50, 50] }],
+					renderers: [{ fn: "render_rope", subdivision_count: 3 }],
+				}),
+			],
+			1
+		);
+		const stretches = (effect.particles - 1) * 4;
+		expect(effect.particles).toBeGreaterThan(5);
+		expect(meshes[0]?.geometry.drawRange.count).toBe(stretches * 6);
+		const { array } = meshes[0]?.geometry.getAttribute("position") ?? {
+			array: [Number.NaN],
+		};
+		expect(Array.from(array).every(Number.isFinite)).toBe(true);
+	});
+
+	test("each renderer of a system draws it", () => {
+		const { meshes } = played(
+			[
+				system({
+					renderers: [
+						{ fn: "render_animated_sprites" },
+						{ fn: "render_sprite_trail" },
+					],
+				}),
+			],
+			0.1
+		);
+		expect(meshes.length).toBe(2);
+	});
+
+	test("a particle starts where its control point was put", () => {
+		const { meshes } = played(
+			[
+				system({
+					initializers: [
+						LASTS,
+						{
+							"control point number": 1,
+							fn: "Position Within Box Random",
+							max: [0, 0, 0],
+							min: [0, 0, 0],
+						},
+					],
+					operators: [
+						{
+							"First Control Point Location": [0, 0, 40],
+							"First Control Point Number": 1,
+							fn: "Set Control Point Positions",
+						},
+					],
+				}),
+			],
+			0.1
+		);
+		expect(height(meshes[0])).toBeCloseTo(40, 3);
+	});
+
+	test("what crosses the plane is gone", () => {
+		const { effect } = played(
+			[
+				system({
+					initializers: [LASTS],
+					operators: [
+						FALLS,
+						{
+							"Cull plane offset": 20,
+							"Plane Normal": [0, 0, 1],
+							fn: "Cull when crossing plane",
+						},
+					],
+				}),
+			],
+			2
+		);
+		expect(effect.particles).toBe(0);
+	});
+});
