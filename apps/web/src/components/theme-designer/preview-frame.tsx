@@ -1,11 +1,12 @@
 "use client";
 
+import type { SiteThemeId } from "@hype/contracts/site-themes";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { type Device, fitFrame } from "./fit-frame";
-import { followPage, setDark } from "./page-styles";
+import { followPage, setDark, setSiteTheme } from "./page-styles";
 
 /** A stylesheet that never answers does not keep the preview hidden. */
 const STYLES_WAIT_MS = 4000;
@@ -34,11 +35,11 @@ function useBox() {
 }
 
 /** The document inside the frame, dressed like the page around it. */
-function useFrameDocument(dark: boolean) {
+function useFrameDocument(dark: boolean, siteTheme?: SiteThemeId | null) {
 	const ref = useRef<HTMLIFrameElement>(null);
 	const [page, setPage] = useState<Document | null>(null);
 	const [ready, setReady] = useState(false);
-	const wanted = useRef(dark);
+	const wanted = useRef({ dark, siteTheme });
 
 	useEffect(() => {
 		const target = ref.current?.contentDocument;
@@ -53,7 +54,10 @@ function useFrameDocument(dark: boolean) {
 		const timer = setTimeout(show, STYLES_WAIT_MS);
 		const stop = followPage(target, {
 			onReady: show,
-			onRoot: () => setDark(target, wanted.current),
+			onRoot: () => {
+				setDark(target, wanted.current.dark);
+				setSiteTheme(target, wanted.current.siteTheme);
+			},
 		});
 		setPage(target);
 		return () => {
@@ -63,11 +67,12 @@ function useFrameDocument(dark: boolean) {
 	}, []);
 
 	useEffect(() => {
-		wanted.current = dark;
+		wanted.current = { dark, siteTheme };
 		if (page) {
 			setDark(page, dark);
+			setSiteTheme(page, siteTheme);
 		}
-	}, [dark, page]);
+	}, [dark, page, siteTheme]);
 
 	return { page, ready, ref };
 }
@@ -82,6 +87,7 @@ export function PreviewFrame({
 	dark,
 	device,
 	fill,
+	siteTheme,
 	title,
 }: {
 	children: ReactNode;
@@ -90,10 +96,12 @@ export function PreviewFrame({
 	device: Device;
 	/** The box is the phone's own screen: no smaller phone inside it. */
 	fill: boolean;
+	/** The website's theme in it, null for none; else the page's own (#1891). */
+	siteTheme?: SiteThemeId | null;
 	title: string;
 }) {
 	const { box, ref } = useBox();
-	const frame = useFrameDocument(dark);
+	const frame = useFrameDocument(dark, siteTheme);
 	const size = box && fitFrame(box, device, fill);
 	return (
 		<div className={cn("relative overflow-hidden", className)} ref={ref}>

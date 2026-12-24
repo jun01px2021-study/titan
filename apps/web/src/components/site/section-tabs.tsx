@@ -18,9 +18,11 @@ import { SubNav } from "./sub-nav";
 
 function Tabs({
 	pathname,
+	prefetch,
 	section,
 }: {
 	pathname: string;
+	prefetch?: false;
 	section: NavSection;
 }) {
 	const viewer = viewerOf(useMe().data);
@@ -43,7 +45,11 @@ function Tabs({
 			),
 		}));
 	return items.length > 1 ? (
-		<SubNav items={items} label={`${section.title} pages`} />
+		<SubNav
+			items={items}
+			label={`${section.title} pages`}
+			prefetch={prefetch}
+		/>
 	) : null;
 }
 
@@ -52,9 +58,17 @@ function Tabs({
  * same pages in the same order as in the sidebar (config/section-tabs.ts,
  * #1635). `PageHeader` puts them over its title, so a page that moves to
  * another section in the sidebar moves here too.
+ * `path` is for a picture of a page (#1891): the page it shows, not the open one.
  */
-export function SectionTabs() {
-	const pathname = usePathname();
+export function SectionTabs({ path }: { path?: string }) {
+	const open = usePathname();
+	const pathname = path ?? open;
 	const section = sectionAt(pathname);
-	return section ? <Tabs pathname={pathname} section={section} /> : null;
+	return section ? (
+		<Tabs
+			pathname={pathname}
+			prefetch={path ? false : undefined}
+			section={section}
+		/>
+	) : null;
 }

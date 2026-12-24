@@ -1,27 +1,24 @@
+"use client";
+
 import { siteThemeOfItem } from "@hype/contracts/site-themes";
-import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
+
 import { TrySiteThemeButton } from "@/components/site-themes/try-site-theme-button";
 
+import { SiteThemeMockup } from "./site-theme-mockup";
+
 /**
- * The preview of the website slot: the theme pointed at or worn, as a page of
- * the site, with the way to try it on the real one. It has no profile to show.
+ * The preview of the website slot: the site in the theme pointed at or worn,
+ * with the way to try it on the real one. A phone's half-screen drawer has no
+ * room for it over the tiles, so there it is the button alone. The button's
+ * place is kept, so the tiles stay under the pointer.
  */
 export function SiteThemePreview({ itemId }: { itemId: string | undefined }) {
 	const theme = siteThemeOfItem(itemId);
+	const phone = usePhone();
 	return (
-		<div className="grid gap-2 md:min-h-[310px] md:content-center">
-			<div className="max-md:hidden">
-				{theme ? (
-					<SiteThemeThumb
-						className="mx-auto aspect-[8/5] w-full max-w-md rounded-lg"
-						theme={theme}
-					/>
-				) : (
-					<p className="text-center text-muted-foreground text-sm">
-						The website in its normal look.
-					</p>
-				)}
-			</div>
+		<div className="grid gap-2 md:grid-rows-[auto_2rem]">
+			{phone ? null : <SiteThemeMockup className="h-[34dvh]" theme={theme} />}
 			{theme ? (
 				<TrySiteThemeButton
 					className="max-md:h-11 md:justify-self-center"

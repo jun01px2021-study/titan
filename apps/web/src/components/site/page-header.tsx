@@ -22,16 +22,19 @@ export function PageHeader({
 	actions,
 	badge,
 	className,
+	path,
 }: {
 	title: ReactNode;
 	description?: ReactNode;
 	actions?: ReactNode;
 	badge?: ReactNode;
 	className?: string;
+	/** The page it stands for, where it is only a picture of one (#1891). */
+	path?: string;
 }) {
 	return (
 		<>
-			<SectionTabs />
+			<SectionTabs path={path} />
 			<div className="@container w-full">
 				<div
 					className={cn(

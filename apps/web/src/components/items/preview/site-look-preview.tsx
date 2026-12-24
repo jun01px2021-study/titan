@@ -12,6 +12,7 @@ import { tryOn } from "@/components/flair/flair-model";
 import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { ThemeThumb } from "@/components/flair/theme-scene";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
+import { SiteThemeMockup } from "@/components/site-themes/site-theme-mockup";
 import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { WardrobeFigure } from "@/components/wardrobe/wardrobe-figure";
 import { useMe } from "@/hooks/use-me";
@@ -74,7 +75,8 @@ function FlairTryOn({ compact, item }: { compact: boolean; item: FlairItem }) {
 /**
  * The preview of a Site Look item (#933), by its store item's function. An
  * unusual plays over the head of your class in 3D; `compact` (the hover
- * card) keeps the clip or still, so moving over a shop never loads 3D.
+ * card) keeps the clip, still or drawing, so moving over a shop never loads 3D
+ * or a page of the website.
  */
 export function SiteLookPreview({
 	fn,
@@ -94,7 +96,8 @@ export function SiteLookPreview({
 	const siteTheme = siteThemeOfItem(flair?.id);
 	return (
 		<div className={className}>
-			{siteTheme ? (
+			{siteTheme && !compact ? <SiteThemeMockup theme={siteTheme} /> : null}
+			{siteTheme && compact ? (
 				<SiteThemeThumb
 					className="aspect-[8/5] w-full rounded-lg"
 					theme={siteTheme}

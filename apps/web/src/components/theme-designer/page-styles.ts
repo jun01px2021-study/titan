@@ -1,3 +1,5 @@
+import type { SiteThemeId } from "@hype/contracts/site-themes";
+
 // The site's styles inside the preview's own document (#1783). The preview is
 // a window of its own, so that the phone layout, the dark colors and the fixed
 // scene behave as they do on a real profile.
@@ -62,6 +64,27 @@ export function setDark(target: Document, dark: boolean) {
 	root.classList.toggle("light", !dark);
 	root.style.colorScheme = dark ? "dark" : "light";
 	root.style.scrollbarWidth = "none";
+}
+
+/**
+ * The website's theme (#1891): the one of `theme`, or the normal look for null.
+ * Undefined leaves the one the page around it wears.
+ */
+export function setSiteTheme(
+	target: Document,
+	theme: SiteThemeId | null | undefined
+) {
+	if (theme === undefined) {
+		return;
+	}
+	const root = target.documentElement;
+	// The staff console has no theme; its preview still shows one.
+	root.removeAttribute("data-staff-console");
+	if (theme) {
+		root.setAttribute("data-site-theme", theme);
+	} else {
+		root.removeAttribute("data-site-theme");
+	}
 }
 
 /**
