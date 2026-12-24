@@ -8,6 +8,7 @@ import {
 	AVATAR_SHEET_CELL_MIN,
 } from "@hype/contracts/avatar-choice";
 import { SHEET_COLUMNS, titanLook } from "@hype/contracts/avatar-look";
+import { wornPose } from "@hype/contracts/wardrobe-catalog";
 
 import {
 	db,
@@ -127,6 +128,7 @@ describe("the picture of a Titan 3D avatar", () => {
 
 	describe("in the pose the player wears (#1969)", () => {
 		const TAUNT = "taunt-kazotsky";
+		const ACT = wornPose({ taunt: TAUNT });
 		const wear = (user: SessionUser, wardrobe: Record<string, string>) =>
 			ProfileModel.updateOne({ userId: user.id }, { $set: { wardrobe } });
 		const due = async ({ id }: SessionUser) =>
@@ -159,12 +161,12 @@ describe("the picture of a Titan 3D avatar", () => {
 
 			await wear(user, { taunt: TAUNT, unusual: "unusual-13" });
 			expect(await due(user)).toEqual({
-				act: TAUNT,
+				act: ACT,
 				tfClass: "spy",
 				wardrobe: { taunt: TAUNT },
 			});
 			const cut = await square(user);
-			await chooseAvatar(user.id, { ...loadout(cut.id), act: TAUNT });
+			await chooseAvatar(user.id, { ...loadout(cut.id), act: ACT });
 			expect(await due(user)).toBeNull();
 
 			await wear(user, {});
@@ -179,7 +181,7 @@ describe("the picture of a Titan 3D avatar", () => {
 			const { avatar, user } = await withLook();
 			const cut = await square(user);
 			await expect(
-				chooseAvatar(user.id, { ...loadout(cut.id), act: TAUNT })
+				chooseAvatar(user.id, { ...loadout(cut.id), act: ACT })
 			).rejects.toMatchObject({ code: AVATAR_CHOICE_ERROR_CODES.actChanged });
 			expect(await shown(user)).toBe(avatar);
 		});
@@ -191,7 +193,7 @@ describe("the picture of a Titan 3D avatar", () => {
 			const film = { frames: 16, ms: 1300, upload: sheet.id };
 			const { avatar } = await chooseAvatar(user.id, {
 				...loadout(cut.id),
-				act: TAUNT,
+				act: ACT,
 				motion: film,
 			});
 			const motion = { frames: 16, ms: 1300, sheet: sheet.url };
