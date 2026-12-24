@@ -13,6 +13,7 @@ import type {
 	MissionRunDetail,
 	MissionRunList,
 } from "@hype/contracts/mission-runs";
+import type { MissionStars } from "@hype/contracts/mission-stars";
 import type {
 	MissionTimesBoard,
 	MissionTimesList,
@@ -27,16 +28,25 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, NovusMissionCompletionModel, NovusWaveModel, ProfileModel } =
-	await import("@hype/db");
+const {
+	mongoose,
+	NovusMissionCompletionModel,
+	NovusStarTimesModel,
+	NovusWaveModel,
+	ProfileModel,
+} = await import("@hype/db");
 const { createApp } = await import("../app");
 const { clearCache } = await import("../services/stats/cache");
+const { myMissionStars } = await import("../services/stats/mission-stars");
 const { missionTimesListResponse, missionTimesResponse } = await import(
 	"./stats/mission-schemas"
 );
 
 const { missionRunListResponse, missionRunResponse } = await import(
 	"./stats/mission-run-schemas"
+);
+const { missionStarsResponse, myMissionStarsResponse } = await import(
+	"./stats/mission-star-schemas"
 );
 
 const app = createApp();
@@ -61,9 +71,12 @@ afterAll(async () => {
 beforeEach(async () => {
 	clearCache();
 	await Promise.all(
-		[NovusMissionCompletionModel, NovusWaveModel, ProfileModel].map((model) =>
-			model.collection.deleteMany({})
-		)
+		[
+			NovusMissionCompletionModel,
+			NovusStarTimesModel,
+			NovusWaveModel,
+			ProfileModel,
+		].map((model) => model.collection.deleteMany({}))
 	);
 });
 
@@ -121,6 +134,93 @@ describe("GET /leaderboards/missions", () => {
 		expect(items.map((m) => [m.id, m.bestSeconds])).toEqual([
 			["mvm_coaltown", 420],
 		]);
+	});
+});
+
+describe("the stars of the missions", () => {
+	const STARS = `${PATH}/stars?mission=mvm_coaltown`;
+	const row = {
+		clears: 50,
+		day: "2026-01-01",
+		map: "mvm_coaltown",
+		popfile: "",
+		x1000: false,
+	};
+
+	test("a mission without star times is a 200 without teams", async () => {
+		const res = await app.request(STARS);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toStartWith("public");
+		expect(await res.json()).toEqual({
+			extended: false,
+			groups: [],
+			map: "mvm_coaltown",
+			mission: "mvm_coaltown",
+			teams: [],
+			x1000: false,
+		});
+	});
+
+	test("the star times per team size and difficulty, as documented", async () => {
+		await NovusStarTimesModel.create([
+			{ ...row, teamSize: 6, times: [100, 200, 300, 400] },
+			{ ...row, teamSize: 1, times: [500, 600, 700, 800] },
+			{ ...row, teamSize: 1, times: [900, 1000, 1100, 1200], x1000: true },
+			// Too few clears and no robots: no star times yet.
+			{ ...row, clears: 2, teamSize: 3, times: [10, 20, 30, 40] },
+		]);
+		const body = await read<MissionStars>(STARS);
+		expect(() => missionStarsResponse.parse(body)).not.toThrow();
+		expect(body.teams).toEqual([
+			{ clears: 50, teamSize: 1, times: [500, 600, 700, 800], waves: [] },
+			{ clears: 50, teamSize: 6, times: [100, 200, 300, 400], waves: [] },
+		]);
+		expect(body.groups).toEqual([
+			{ extended: false, x1000: false },
+			{ extended: false, x1000: true },
+		]);
+		const hard = await read<MissionStars>(`${STARS}&x1000=1&team=1`);
+		expect(hard).toMatchObject({ extended: false, x1000: true });
+		expect(hard.teams.map((team) => team.times)).toEqual([
+			[900, 1000, 1100, 1200],
+		]);
+		expect((await read<MissionStars>(`${STARS}&team=2`)).teams).toEqual([]);
+	});
+
+	test("the most stars of the ranked runs, everybody's and a player's own", async () => {
+		await saveRun(420, { stars: 2 });
+		await saveRun(300, { stars: 4 });
+		await saveRun(200, { stars: 5, unranked: "cheats" });
+		await saveRun(500, { extendedUpgrades: true });
+		const list = await read<MissionTimesList>(PATH);
+		expect(() => missionTimesListResponse.parse(list)).not.toThrow();
+		expect(list.items.map((m) => m.stars)).toEqual([{ bestSeconds: 4 }]);
+		const mine = await myMissionStars(PLAYER);
+		expect(() => myMissionStarsResponse.parse(mine)).not.toThrow();
+		expect(mine.items).toEqual([
+			{ id: "mvm_coaltown", stars: { bestSeconds: 4 } },
+		]);
+		expect((await myMissionStars("76561198700000003")).items).toEqual([]);
+	});
+
+	test("runs without stars leave them out", async () => {
+		await saveRun(420);
+		const { items } = await read<MissionTimesList>(PATH);
+		expect(items).toHaveLength(1);
+		expect(items[0]).not.toHaveProperty("stars");
+	});
+
+	test("your own stars need a sign-in", async () => {
+		expect((await app.request(`${PATH}/mine`)).status).toBe(401);
+	});
+
+	test.each([
+		[`${PATH}/stars`, 400],
+		[`${STARS}&team=0`, 400],
+		[`${STARS}&x1000=yes`, 400],
+		[`${PATH}/stars?mission=mvm_nowhere`, 404],
+	])("%s is a %i", async (path, status) => {
+		expect((await app.request(path)).status).toBe(status);
 	});
 });
 

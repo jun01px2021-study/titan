@@ -3,11 +3,22 @@ import type { PlayerRef } from "@hype/contracts/stats";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, objectId, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	currentProfile,
+	objectId,
+	rateLimit,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { missionTimesList } from "../../services/stats/mission-records";
 import { missionRunDetail } from "../../services/stats/mission-run";
 import { missionRunList } from "../../services/stats/mission-runs";
+import {
+	missionStars,
+	myMissionStars,
+} from "../../services/stats/mission-stars";
 import { missionTimesBoard } from "../../services/stats/mission-times";
 import {
 	missionRunListResponse,
@@ -19,16 +30,18 @@ import {
 	missionTimesListResponse,
 	missionTimesQuery,
 	missionTimesResponse,
+	onOff,
 } from "./mission-schemas";
+import {
+	missionStarsQuery,
+	missionStarsResponse,
+	myMissionStarsResponse,
+} from "./mission-star-schemas";
 import { publicCache, SCOPE_ERRORS, withNameTags } from "./shared";
 
 /** Tag chips and marks, once per player card (a card is shared by its rows). */
 const withTeamTags = (players: PlayerRef[]) =>
 	withNameTags(players.map((player) => ({ player })));
-
-/** A 0 or 1 of the address; without it the board picks. */
-const onOff = (value: "0" | "1" | undefined): boolean | undefined =>
-	value === undefined ? undefined : value === "1";
 
 export const missionTimeRoutes = new Hono<AppEnv>()
 	/** GET /missions?map=mvm_coaltown: the missions with their best times. */
@@ -76,6 +89,43 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 			publicCache(c);
 			return c.json(body);
 		}
+	)
+	/** GET /missions/stars?mission=mvm_coaltown&team=1&x1000=1&extended=1 */
+	.get(
+		"/missions/stars",
+		describe({
+			description:
+				"The slowest seconds that still get 5, 4, 3 and 2 stars, for the whole mission and for each wave, for every team size that has star times, or for `team` only. Times are the won waves added up, as on the board. x1000 and the extended upgrades have star times of their own; `groups` lists the ones there are. Run modifiers change the times, and these are the ones without. A mission without star times is an empty `teams`. Game servers read the same at /api/game/v1/mvm/star-times.",
+			errors: [...SCOPE_ERRORS, { code: "NOT_FOUND", status: 404 }],
+			response: missionStarsResponse,
+			summary: "How fast an MvM mission and its waves must be for each star",
+			tags: ["stats"],
+		}),
+		validate("query", missionStarsQuery),
+		async (c) => {
+			const { extended, x1000, ...wanted } = c.req.valid("query");
+			const body = await missionStars({
+				...wanted,
+				extended: onOff(extended),
+				x1000: onOff(x1000),
+			});
+			publicCache(c);
+			return c.json(body);
+		}
+	)
+	/** GET /missions/mine: the signed-in player's best stars. */
+	.get(
+		"/missions/mine",
+		describe({
+			description:
+				"The most stars the signed-in player got on each MvM mission, per difficulty. Only ranked runs that were saved with stars count; other missions are not in the list.",
+			response: myMissionStarsResponse,
+			summary: "Your best stars on each MvM mission",
+			tags: ["stats"],
+		}),
+		requireUser,
+		rateLimit({ key: "stats.missions-mine", max: 30, windowMs: 60_000 }),
+		async (c) => c.json(await myMissionStars(currentProfile(c).steamId))
 	)
 	/** GET /missions/runs?q=ada&mode=x1000&class=medic: the finished runs. */
 	.get(

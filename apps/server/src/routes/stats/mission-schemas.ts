@@ -19,6 +19,10 @@ const VERSION_CHOICE = new RegExp(
 
 export const missionFile = z.string().trim().min(1).max(200);
 
+/** A 0 or 1 of the address; without it the board picks. */
+export const onOff = (value: "0" | "1" | undefined): boolean | undefined =>
+	value === undefined ? undefined : value === "1";
+
 /** `?map=` of the MvM missions. */
 export const missionsQuery = z.object({
 	map: missionFile
@@ -121,6 +125,16 @@ export const missionPlayedOn = {
 		.describe("Absent when the version is unknown"),
 };
 
+const bestStars = z.number().optional();
+
+/** Per difficulty, named like the best times. */
+export const missionBestStars = z.object({
+	bestSeconds: bestStars,
+	extendedBestSeconds: bestStars,
+	extendedX1000BestSeconds: bestStars,
+	x1000BestSeconds: bestStars,
+});
+
 const missionTimeMission = z.object({
 	bestSeconds: bestTime("at normal difficulty"),
 	exact: z
@@ -139,6 +153,11 @@ const missionTimeMission = z.object({
 	map: z.string(),
 	name: z.string(),
 	runs: z.number().describe("Ranked runs, all groups together"),
+	stars: missionBestStars
+		.optional()
+		.describe(
+			"The most stars of a ranked run, per difficulty; what was never saved with stars is absent"
+		),
 	tier: z.enum(MISSION_TIERS),
 	waves: z.number().nullable().describe("null when it is not known"),
 	x1000BestSeconds: bestTime("at x1000"),

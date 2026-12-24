@@ -182,6 +182,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	// No sample: an empty database has no run.
 	{ path: "/api/stats/leaderboards/missions/runs/:id", revalidate: 60 },
 	{
+		path: "/api/stats/leaderboards/missions/stars",
+		revalidate: 60,
+		sample: "/api/stats/leaderboards/missions/stars?mission=mvm_coaltown",
+	},
+	{
 		path: "/api/stats/leaderboards/playtime",
 		revalidate: 60,
 		sample: "/api/stats/leaderboards/playtime",

@@ -7,6 +7,7 @@
 //   GET /legends                                   the legends awake now (Defeat the 7 Legends; titan-legends polls it)
 //                                                  and the scheduled raids (#383, services/legends/raid-schedule.ts)
 //   GET /legend-loot/:legendId                     who got what when a legend fell (#863, ./legends-loot.ts)
+//   GET /mvm/star-times?mission&team&x1000&extended  the star times of any mission, for the in-game records (#1893, #1913)
 //   POST /mvm/star-times {map, popfile, teamSize, x1000, mods, load, players}
 //                                                  how fast an MvM mission and each of its waves must be for 2 to 5 stars,
 //                                                  and the best times so far (#1483)
@@ -27,6 +28,12 @@ import {
 import { readStarTimes } from "../../../services/game/presentation-gamemodes/mvm-star-times";
 import { gameLegends } from "../../../services/legends/game-read";
 import { raidScheduleFor } from "../../../services/legends/raid-schedule";
+import { missionStars } from "../../../services/stats/mission-stars";
+import { onOff } from "../../stats/mission-schemas";
+import {
+	missionStarsQuery,
+	missionStarsResponse,
+} from "../../stats/mission-star-schemas";
 import { type GameEnv, perServerLimit } from "../auth";
 import { legendLootGameRoutes } from "./legends-loot";
 
@@ -58,6 +65,32 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 				raidScheduleFor(c.get("gameServer").address),
 			]);
 			return c.json({ ...legends, raids });
+		}
+	)
+	.get(
+		"/mvm/star-times",
+		describe({
+			description:
+				"What /api/stats/leaderboards/missions/stars answers: the star times of any mission, per team size, for the in-game records.",
+			errors: [
+				{ code: "VALIDATION_ERROR", status: 400 },
+				{ code: "NOT_FOUND", status: 404 },
+			],
+			response: missionStarsResponse,
+			summary: "How fast an MvM mission and its waves must be for each star",
+			tags: ["game"],
+		}),
+		perServerLimit("game.mvm.star-times.read", 120),
+		validate("query", missionStarsQuery),
+		async (c) => {
+			const { extended, x1000, ...wanted } = c.req.valid("query");
+			return c.json(
+				await missionStars({
+					...wanted,
+					extended: onOff(extended),
+					x1000: onOff(x1000),
+				})
+			);
 		}
 	)
 	.post(

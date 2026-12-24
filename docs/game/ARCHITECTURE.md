@@ -1820,7 +1820,7 @@ is in brackets where it is not obvious.
     `seasonal.boss.defeated {boss, participants[]}` [value] (boss XP computed server-side
     through the kernel instead of `Client_AddXP(…, 300.0, sBoss)`)
   - counters used: `xp:pageCollected`, `xp:escaped`, `xp:tribute` (SF2/event glue)
-  - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`, `POST /mvm/star-times` (#1483: the plugin sends the robots of the loaded mission, the answer has the star times of the mission and its waves and the best times), `GET /legends`, `GET /legend-loot/:legendId` ([LEGENDS.md](./LEGENDS.md))
+  - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`, `GET /mvm/star-times?mission&team&x1000&extended` (#1893: the star times of any mission per team size, the same answer as the site's `/api/stats/leaderboards/missions/stars`), `POST /mvm/star-times` (#1483: the plugin sends the robots of the loaded mission, the answer has the star times of the mission and its waves and the best times), `GET /legends`, `GET /legend-loot/:legendId` ([LEGENDS.md](./LEGENDS.md))
 - **farm** (Titan Farm, `titan-farm`)
   - events: `farm.plant`, `farm.water`, `farm.harvest` (all imm) [value]: the same rules as
     `/api/farm`; the crop leaves the plot in one conditional update, so it pays once

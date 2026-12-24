@@ -9,6 +9,7 @@
 // own, with its own records; so are runs with the extended upgrades (#1640).
 // A run with cheats or staff commands also has the reason in `invalid` (#1831).
 import {
+	type MissionBestStars,
 	type MissionBestTimes,
 	type MissionTimeGroup,
 	type MissionTimeMap,
@@ -115,6 +116,8 @@ export interface Played {
 	runs: number;
 	/** Every way its rows name it. */
 	savedAs: SavedAs[];
+	/** The most stars of a ranked run of each group that was saved with them. */
+	stars: MissionBestStars;
 	/** Team sizes with a ranked run, by group. */
 	teams: Partial<Record<MissionTimeGroup["best"], number[]>>;
 	waves: number;
@@ -123,7 +126,7 @@ export interface Played {
 /* ---------------------------------- names --------------------------------- */
 
 const POP_FILE = /\.pop$/i;
-const mapKey = (map: string) => bareMap(map).toLowerCase();
+export const mapKey = (map: string) => bareMap(map).toLowerCase();
 
 /**
  * The id of a mission: its popfile name as it is now, lower case. A map's own
@@ -206,6 +209,8 @@ interface RunsRow {
 	exact: number | null;
 	runs: number;
 	seconds: number;
+	/** null when no run was saved with stars. */
+	stars: unknown;
 	teams: unknown[];
 	waves: unknown;
 }
@@ -223,6 +228,7 @@ const readRuns = () =>
 				map: { $first: "$map" },
 				popfile: { $first: "$popfile" },
 				seconds: { $first: "$time" },
+				stars: { $max: "$stars" },
 				team: { $first: "$teamSize" },
 				waves: { $first: "$waves" },
 				x1000: { $first: "$x1000" },
@@ -239,6 +245,7 @@ const readRuns = () =>
 				exact: { $min: "$exact" },
 				runs: { $sum: 1 },
 				seconds: { $min: "$seconds" },
+				stars: { $max: "$stars" },
 				teams: { $addToSet: "$team" },
 				waves: { $max: "$waves" },
 			},
@@ -301,6 +308,7 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 					map: mapKey(map),
 					runs: 0,
 					savedAs: [],
+					stars: {},
 					teams: {},
 					waves: 0,
 				};
@@ -327,6 +335,9 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 					if (row.exact === row.seconds) {
 						mission.exact.push(best);
 					}
+				}
+				if (isNumber(row.stars)) {
+					mission.stars[best] = Math.max(mission.stars[best] ?? 0, row.stars);
 				}
 				mission.teams[best] = [
 					...new Set([
@@ -366,6 +377,9 @@ export async function missionRecords(): Promise<
 			waves: known?.waves ?? (runs?.waves || null),
 			x1000BestSeconds: null,
 			...runs?.best,
+			...(runs && Object.keys(runs.stars).length > 0
+				? { stars: runs.stars }
+				: {}),
 		});
 	}
 	return out;

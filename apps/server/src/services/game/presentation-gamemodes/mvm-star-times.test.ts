@@ -9,6 +9,7 @@ import {
 	test,
 } from "bun:test";
 
+import type { MissionStars } from "@hype/contracts/mission-stars";
 import {
 	NovusMissionCompletionModel,
 	NovusStarTimesModel,
@@ -17,6 +18,7 @@ import {
 import type { MvmStarTimesResponse } from "@hype/game-contract";
 
 import type { App } from "../../../app";
+import { clearCache } from "../../stats/cache";
 import {
 	A,
 	B,
@@ -276,6 +278,42 @@ describe("mvm star times", () => {
 			mission: { best: FAST, holder: "Name 21 +1" },
 			players: [{ best: [0, 135], mission: FAST, steamId: A }],
 		});
+	});
+});
+
+describe("the star times of any mission, for the in-game records", () => {
+	const PATH = `/mvm/star-times?mission=${FIELD.popfile}`;
+
+	test("are those of the mission and its waves, per team size", async () => {
+		const sim = await server();
+		const wave = [135, 170, 220, 300];
+		await sim.request("POST", "/mvm/star-times", { ...FIELD, load: LOAD });
+		clearCache();
+		const res = await sim.request("GET", PATH);
+		expect(res.status).toBe(200);
+		expect((await res.json()) as MissionStars).toEqual({
+			extended: false,
+			groups: [{ extended: false, x1000: false }],
+			map: FIELD.map,
+			mission: FIELD.popfile,
+			teams: [
+				{
+					clears: 0,
+					teamSize: FIELD.teamSize,
+					times: LOAD_TIMES,
+					waves: Array.from({ length: WAVES }, () => wave),
+				},
+			],
+			x1000: false,
+		});
+		const other = await sim.request("GET", `${PATH}&extended=1`);
+		expect(await other.json()).toMatchObject({ extended: true, teams: [] });
+	});
+
+	test("a mission nobody knows is a 404", async () => {
+		const sim = await server();
+		clearCache();
+		expect((await sim.request("GET", PATH)).status).toBe(404);
 	});
 });
 

@@ -162,6 +162,8 @@ export interface MissionTimeMission {
 	name: string;
 	/** Ranked runs, all groups together. */
 	runs: number;
+	/** The most stars of a ranked run; absent when none was saved with them. */
+	stars?: MissionBestStars;
 	tier: MissionTier;
 	/** `null` when nobody knows it yet. */
 	waves: number | null;
@@ -193,6 +195,11 @@ export type MissionTimeGroup = (typeof MISSION_TIME_GROUPS)[number];
 export type MissionBestTimes = Pick<
 	MissionTimeMission,
 	MissionTimeGroup["best"]
+>;
+
+/** The most stars in each group; a group without a run with stars is absent. */
+export type MissionBestStars = Partial<
+	Record<MissionTimeGroup["best"], number>
 >;
 
 /** The group of a run or a board. */

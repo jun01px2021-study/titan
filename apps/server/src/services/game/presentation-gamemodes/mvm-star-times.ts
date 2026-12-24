@@ -98,6 +98,59 @@ export async function starPlanOf(
 	return planFrom(field, await readStored(field, session), loaded);
 }
 
+/** Star time rows read for one mission: a row per team size and name. */
+const MAX_TEAMS = 200;
+
+/** The star times of one team size. */
+export interface TeamStarPlan extends MvmStarPlan {
+	clears: number;
+	teamSize: number;
+}
+
+/**
+ * The star times of a mission for every team size that has them, without
+ * modifiers: what the records pages and the in-game records show (#1893).
+ * `names` is every name the mission was saved under; the one with the most
+ * clears counts.
+ */
+export async function starPlansOf(
+	names: readonly Pick<TimeField, "map" | "popfile">[],
+	{
+		extendedUpgrades,
+		teamSize,
+		x1000,
+	}: { extendedUpgrades: boolean; teamSize?: number; x1000: boolean }
+): Promise<TeamStarPlan[]> {
+	if (names.length === 0) {
+		return [];
+	}
+	const rows = await NovusStarTimesModel.find(
+		{
+			$or: names.map(({ map, popfile }) => ({ map, popfile })),
+			extendedUpgrades: extendedUpgrades ? true : null,
+			x1000,
+			...(teamSize === undefined ? {} : { teamSize }),
+		},
+		{ ...STORED, map: 1, popfile: 1, teamSize: 1 }
+	)
+		.sort({ clears: -1, teamSize: 1 })
+		.limit(MAX_TEAMS)
+		.lean<(Stored & Pick<TimeField, "map" | "popfile" | "teamSize">)[]>();
+	const out = new Map<number, TeamStarPlan>();
+	for (const row of rows) {
+		const plan = planFrom({ ...row, extendedUpgrades, x1000 }, row, {});
+		if (plan && !out.has(row.teamSize)) {
+			out.set(row.teamSize, {
+				clears: row.clears,
+				teamSize: row.teamSize,
+				times: plan.times,
+				waves: plan.waves,
+			});
+		}
+	}
+	return [...out.values()].sort((a, b) => a.teamSize - b.teamSize);
+}
+
 /** The stars of a won wave, and the star times they come from. */
 export async function rateWave(
 	ctx: EventCtx,

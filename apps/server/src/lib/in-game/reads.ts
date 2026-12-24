@@ -393,6 +393,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/social/rss/patches",
 	"GET /api/stats/leaderboards/me",
 	"GET /api/stats/leaderboards/overall/around",
+	"GET /api/stats/leaderboards/missions/mine",
 	"GET /api/stats/leaderboards/playtime/around",
 	"GET /api/support/applications",
 	"GET /api/support/applications/:position/eligibility",

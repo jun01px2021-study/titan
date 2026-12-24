@@ -20612,6 +20612,40 @@
 			}
 		},
 		"/api/game/v1/mvm/star-times": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_star_times",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"extended": {"type":"boolean"},
+										"groups": {"type":"array","items":{"type":"object","properties":{"extended":{"type":"boolean"},"x1000":{"type":"boolean"}},"required":["extended","x1000"],"additionalProperties":false},"description":"Every difficulty of the mission with star times"},
+										"map": {"type":"string"},
+										"mission": {"type":"string","description":"The mission's popfile name, lower case"},
+										"teams": {"type":"array","items":{"type":"object","properties":{"clears":{"type":"number","description":"Ranked clears that count for the times"},"teamSize":{"type":"number"},"times":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"waves":{"type":"array","items":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"description":"Of each wave, in order; empty when only the clears are known"}},"required":["clears","teamSize","times","waves"],"additionalProperties":false},"description":"Smallest team first; empty while there are no star times"},
+										"x1000": {"type":"boolean"}
+									},
+									"required": ["extended","groups","map","mission","teams","x1000"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "How fast an MvM mission and its waves must be for each star",
+				"description": "What /api/stats/leaderboards/missions/stars answers: the star times of any mission, per team size, for the in-game records.",
+				"parameters": [{"in":"query","name":"extended","required":false,"schema":{"description":"1: with the extended upgrades","type":"string","enum":["0","1"]}},{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name; the map's name for a map's own mission"}},{"in":"query","name":"team","required":false,"schema":{"description":"Players of the team (1: solo); without it every team size","type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"x1000","required":false,"schema":{"description":"1: x1000; 0: normal difficulty. Without both choices the one the mission's board opens with","type":"string","enum":["0","1"]}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			},
 			"post": {
 				"operationId": "post_api_game_v1_mvm_star_times",
 				"responses": {
@@ -46685,6 +46719,7 @@
 													"map": {"type":"string"},
 													"name": {"type":"string"},
 													"runs": {"type":"number","description":"Ranked runs, all groups together"},
+													"stars": {"description":"The most stars of a ranked run, per difficulty; what was never saved with stars is absent","type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
@@ -46833,6 +46868,7 @@
 												"map": {"type":"string"},
 												"name": {"type":"string"},
 												"runs": {"type":"number","description":"Ranked runs, all groups together"},
+												"stars": {"description":"The most stars of a ranked run, per difficulty; what was never saved with stars is absent","type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false},
 												"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 												"waves": {"description":"null when it is not known","type":["number","null"]},
 												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
@@ -46853,6 +46889,7 @@
 													"map": {"type":"string"},
 													"name": {"type":"string"},
 													"runs": {"type":"number","description":"Ranked runs, all groups together"},
+													"stars": {"description":"The most stars of a ranked run, per difficulty; what was never saved with stars is absent","type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
@@ -46975,6 +47012,20 @@
 					{"in":"query","name":"version","required":false,"schema":{"description":"Runs on this version of a weapon list only: `x1000:2`, or `unknown`; without it all versions","type":"string","pattern":"^(unknown|(x1000|x1000-mvm|x10|ff2|ma-bans|ma-subtitles):\\d{1,10})$"}},
 					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: the x1000 board; 0: normal difficulty. Without both choices the first board with a time","type":"string","enum":["0","1"]}}
 				]
+			}
+		},
+		"/api/stats/leaderboards/missions/mine": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_missions_mine",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","description":"The mission's popfile name, lower case"},"stars":{"type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false,"description":"Your most stars, per difficulty; one without stars is absent"}},"required":["id","stars"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["stats"],
+				"summary": "Your best stars on each MvM mission",
+				"description": "The most stars the signed-in player got on each MvM mission, per difficulty. Only ranked runs that were saved with stars count; other missions are not in the list.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/stats/leaderboards/missions/runs": {
@@ -47160,6 +47211,40 @@
 				"summary": "One MvM run with its waves, players and server",
 				"description": "A finished MvM run: every try of every wave with the players in it, their classes and what they did, the same added up for each player, and the server. `stats` says which numbers were saved with this run; the others are absent, never a zero. Players with `finished: false` left before the end. `tries` is empty when no waves were saved.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
+			}
+		},
+		"/api/stats/leaderboards/missions/stars": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_missions_stars",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"extended": {"type":"boolean"},
+										"groups": {"type":"array","items":{"type":"object","properties":{"extended":{"type":"boolean"},"x1000":{"type":"boolean"}},"required":["extended","x1000"],"additionalProperties":false},"description":"Every difficulty of the mission with star times"},
+										"map": {"type":"string"},
+										"mission": {"type":"string","description":"The mission's popfile name, lower case"},
+										"teams": {"type":"array","items":{"type":"object","properties":{"clears":{"type":"number","description":"Ranked clears that count for the times"},"teamSize":{"type":"number"},"times":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"waves":{"type":"array","items":{"minItems":4,"maxItems":4,"type":"array","items":{"type":"number"},"description":"The slowest seconds for 5, 4, 3 and 2 stars; slower is 1 star"},"description":"Of each wave, in order; empty when only the clears are known"}},"required":["clears","teamSize","times","waves"],"additionalProperties":false},"description":"Smallest team first; empty while there are no star times"},
+										"x1000": {"type":"boolean"}
+									},
+									"required": ["extended","groups","map","mission","teams","x1000"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["stats"],
+				"summary": "How fast an MvM mission and its waves must be for each star",
+				"description": "The slowest seconds that still get 5, 4, 3 and 2 stars, for the whole mission and for each wave, for every team size that has star times, or for `team` only. Times are the won waves added up, as on the board. x1000 and the extended upgrades have star times of their own; `groups` lists the ones there are. Run modifiers change the times, and these are the ones without. A mission without star times is an empty `teams`. Game servers read the same at /api/game/v1/mvm/star-times.",
+				"parameters": [{"in":"query","name":"extended","required":false,"schema":{"description":"1: with the extended upgrades","type":"string","enum":["0","1"]}},{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name; the map's name for a map's own mission"}},{"in":"query","name":"team","required":false,"schema":{"description":"Players of the team (1: solo); without it every team size","type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"x1000","required":false,"schema":{"description":"1: x1000; 0: normal difficulty. Without both choices the one the mission's board opens with","type":"string","enum":["0","1"]}}]
 			}
 		},
 		"/api/stats/leaderboards/overall": {
