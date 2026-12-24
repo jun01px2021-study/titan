@@ -74,6 +74,11 @@ await pick("Category", "All categories");
 await pick("Sort by", "Most popular");
 await view("Grid").click();
 await main.getByRole("searchbox", { name: "Search GameBanana" }).fill(mod.name);
+// The mod is in the list before the search too. A search has no category, so
+// the results are on their way once that picker is gone.
+await main
+	.getByRole("combobox", { name: "Category" })
+	.waitFor({ state: "hidden", timeout: WAIT_MS });
 await details().waitFor({ timeout: WAIT_MS });
 await shoot("mods-search-dark");
 await details().click();
