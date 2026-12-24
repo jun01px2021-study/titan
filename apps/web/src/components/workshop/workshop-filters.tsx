@@ -10,11 +10,12 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon, XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InlineSkeleton } from "@/components/site/load-more";
 import { RememberedReset } from "@/components/site/remembered-list";
+import { SectionCount } from "@/components/site/section-count";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
@@ -85,6 +86,9 @@ function useUrlState(query: string) {
 	return { list, params, pending, push, toggle };
 }
 
+/** Leads to your own submissions while one has news (#1869). */
+const MINE_MARK = <SectionCount sections={["workshop"]} />;
+
 function CheckGroup({
 	title,
 	listKey,
@@ -93,7 +97,7 @@ function CheckGroup({
 }: {
 	title: string;
 	listKey: ListKey;
-	options: { label: string; value: string }[];
+	options: { label: string; mark?: ReactNode; value: string }[];
 	query: string;
 }) {
 	const { list, toggle } = useUrlState(query);
@@ -116,6 +120,7 @@ function CheckGroup({
 						onCheckedChange={() => toggle(listKey, o.value)}
 					/>
 					{o.label}
+					{o.mark}
 				</Label>
 			))}
 		</fieldset>
@@ -185,7 +190,7 @@ export function WorkshopSidebar({
 				<CheckGroup
 					listKey="scope"
 					options={[
-						{ label: "By Me", value: "mine" },
+						{ label: "By Me", mark: MINE_MARK, value: "mine" },
 						{ label: "By Others", value: "others" },
 						{ label: "My favourites", value: "favourites" },
 					]}
@@ -297,7 +302,9 @@ export function WorkshopToolbar({
 					active={active.length}
 					className="flex-1 sm:flex-none lg:hidden"
 					onClick={() => setSheetOpen(true)}
-				/>
+				>
+					{MINE_MARK}
+				</FiltersButton>
 				<OptionSelect
 					aria-label="Sort"
 					className="w-40"

@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SectionVisit } from "@/components/site/section-visit";
 import type {
 	VoteBoard,
 	VoteCard as VoteCardData,
@@ -79,20 +80,22 @@ export default async function VotesPage({
 					<SearchIcon />
 				</Button>
 			</form>
-			{board.featured.length > 0 ? (
-				<section className="mb-8 space-y-3">
-					<h2 className="font-medium text-sm">Featured</h2>
-					<div className="grid gap-3 md:grid-cols-2">
-						{board.featured.map((v) => (
-							<VoteCard key={v.id} vote={v} />
-						))}
-					</div>
-				</section>
-			) : null}
-			<div className="grid gap-8 md:grid-cols-2">
-				<Column title="Open" votes={board.open} />
-				<Column title="Closed" votes={board.closed} />
-			</div>
+			<SectionVisit section="votes">
+				{board.featured.length > 0 ? (
+					<section className="mb-8 space-y-3">
+						<h2 className="font-medium text-sm">Featured</h2>
+						<div className="grid gap-3 md:grid-cols-2">
+							{board.featured.map((v) => (
+								<VoteCard key={v.id} vote={v} />
+							))}
+						</div>
+					</section>
+				) : null}
+				<div className="grid gap-8 md:grid-cols-2">
+					<Column title="Open" votes={board.open} />
+					<Column title="Closed" votes={board.closed} />
+				</div>
+			</SectionVisit>
 		</PageContainer>
 	);
 }

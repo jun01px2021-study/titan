@@ -48672,7 +48672,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]}},
+										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]}},
 										"sections": {
 											"type": "array",
 											"items": {
@@ -48681,7 +48681,7 @@
 													"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]},
+													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
 													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","guild-invite","guild-request","titan-plus","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
@@ -48717,7 +48717,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]}},
+										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]}},
 										"sections": {
 											"type": "array",
 											"items": {
@@ -48726,7 +48726,7 @@
 													"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]},
+													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
 													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","guild-invite","guild-request","titan-plus","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
@@ -48757,7 +48757,7 @@
 								"type": "object",
 								"properties": {
 									"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
-									"section": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]}
+									"section": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]}
 								},
 								"required": ["at","section"],
 								"additionalProperties": false
@@ -48780,7 +48780,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]}},
+										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]}},
 										"sections": {
 											"type": "array",
 											"items": {
@@ -48789,7 +48789,7 @@
 													"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]},
+													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
 													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","guild-invite","guild-request","titan-plus","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
@@ -48814,7 +48814,7 @@
 				"description": "Turns the counter of one section on or off, on every device. Answers what is new.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"type":"object","properties":{"section":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders"]},"shown":{"type":"boolean"}},"required":["section","shown"],"additionalProperties":false}}},
+					"content": {"application/json":{"schema":{"type":"object","properties":{"section":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","giveaways","events","advent","dailies","guilds","orders","workshop","votes"]},"shown":{"type":"boolean"}},"required":["section","shown"],"additionalProperties":false}}},
 					"required": true
 				},
 				"security": [{"session":[]}],

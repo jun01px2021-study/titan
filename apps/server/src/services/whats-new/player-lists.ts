@@ -2,6 +2,7 @@
 // buy orders, comments on their trades, and what waits to be claimed. Each is
 // one indexed read of the player's own rows.
 import { ADVENT_PLAY_SECONDS } from "@hype/contracts/advent-rules";
+import type { CommentPageType } from "@hype/contracts/comment-pages";
 import type { NewsTodo } from "@hype/contracts/whats-new";
 import {
 	AdventClaimModel,
@@ -131,29 +132,27 @@ export const expiredOrders = own(async (userId, since) => {
 	return rows.map((row) => ({ at: row.closedAt, id: String(row._id) }));
 });
 
-/** Your open trades that others commented on, each once. */
-export const newOnOutpost = own(async (userId, since) => {
-	const posts = await Tf2ListingModel.find(
-		asFilter<Tf2ListingDoc>({
-			ownerId: userId,
-			status: LIVE_FILTER,
-		}),
-		{ _id: 1 }
-	).lean<{ _id: Id }[]>();
-	if (posts.length === 0) {
+/** The player's own pages `ids` that others commented on, each once. */
+export async function newComments(
+	pageType: CommentPageType,
+	ids: readonly Id[],
+	userId: Id,
+	since: Date
+): Promise<NewItem[]> {
+	if (ids.length === 0) {
 		return [];
 	}
 	const threads = await PostModel.find(
 		{
 			commentCount: { $gt: 0 },
 			kind: "page",
-			pageId: { $in: posts.map((post) => String(post._id)) },
-			pageType: "trade",
+			pageId: { $in: ids.map(String) },
+			pageType,
 		},
 		"pageId",
 		WITH_PAGE_THREADS
 	).lean<{ _id: Id; pageId: string }[]>();
-	const tradeOf = new Map(threads.map((row) => [String(row._id), row.pageId]));
+	const pageOf = new Map(threads.map((row) => [String(row._id), row.pageId]));
 	const comments = await ReplyModel.find(
 		{
 			authorId: { $ne: userId },
@@ -168,12 +167,29 @@ export const newOnOutpost = own(async (userId, since) => {
 		.lean<{ createdAt: Date; postId: Id }[]>();
 	const newest = new Map<string, NewItem>();
 	for (const { createdAt, postId } of comments) {
-		const id = tradeOf.get(String(postId));
+		const id = pageOf.get(String(postId));
 		if (id && !newest.has(id)) {
 			newest.set(id, { at: createdAt, id });
 		}
 	}
 	return [...newest.values()];
+}
+
+/** Your open trades that others commented on. */
+export const newOnOutpost = own(async (userId, since) => {
+	const posts = await Tf2ListingModel.find(
+		asFilter<Tf2ListingDoc>({
+			ownerId: userId,
+			status: LIVE_FILTER,
+		}),
+		{ _id: 1 }
+	).lean<{ _id: Id }[]>();
+	return await newComments(
+		"trade",
+		posts.map((post) => post._id),
+		userId,
+		since
+	);
 });
 
 /** The board's new contracts, and a finished one whose reward waits. */

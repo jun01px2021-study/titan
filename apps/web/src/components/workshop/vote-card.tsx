@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { NewHere } from "@/components/site/section-visit";
 import { VoteStatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
 import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
@@ -84,6 +85,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 			<div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent" />
 			<div className="relative space-y-2 p-4">
 				<div className="flex flex-wrap items-center gap-1">
+					<NewHere id={vote.id} />
 					{vote.responded ? (
 						<Badge title="You voted" variant="secondary">
 							<CheckIcon />

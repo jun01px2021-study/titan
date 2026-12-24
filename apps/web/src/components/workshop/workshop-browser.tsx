@@ -12,6 +12,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
+import { SectionVisit } from "@/components/site/section-visit";
 import { WORKSHOP_PAGES } from "@/config/workshop-pages";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { countLabel } from "@/lib/format";
@@ -133,7 +134,9 @@ export async function WorkshopBrowser({
 								</EmptyHeader>
 							</Empty>
 						) : (
-							<WorkshopGrid first={list} query={query} />
+							<SectionVisit section={mine ? "workshop" : null}>
+								<WorkshopGrid first={list} query={query} />
+							</SectionVisit>
 						)}
 						<p className="text-muted-foreground text-xs tabular-nums">
 							{countLabel(list.total, "submission")}

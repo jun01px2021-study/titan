@@ -5,6 +5,8 @@ import { Badge } from "@hype/ui/components/badge";
 import Link from "next/link";
 
 import { InfiniteEnd } from "@/components/site/infinite-list";
+import { TodoMark } from "@/components/site/section-count";
+import { NewHere } from "@/components/site/section-visit";
 import { useEndless } from "@/components/site/use-endless";
 
 import { DefaultThumbnail } from "./default-thumbnail";
@@ -64,7 +66,9 @@ export function WorkshopGrid({
 									title={item.title}
 								/>
 							)}
-							<div className="absolute top-2 left-2 flex gap-1">
+							<div className="absolute top-2 left-2 flex flex-wrap items-center gap-1">
+								<TodoMark id={item.id} kinds={["mission-changes"]} />
+								<NewHere id={item.id} />
 								{item.result === "pending" ? null : (
 									<StatusBadge onMedia result={item.result} />
 								)}

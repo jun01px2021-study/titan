@@ -23,6 +23,8 @@ export const NEWS_SECTIONS = [
 	"dailies",
 	"guilds",
 	"orders",
+	"workshop",
+	"votes",
 ] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
@@ -49,6 +51,8 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	sold: "/market/orders",
 	supply: "/supply",
 	tickets: "/inventory/tickets",
+	votes: "/votes",
+	workshop: "/workshop/mine",
 };
 
 /** What a section is called where a player turns its counter on or off. */
@@ -134,6 +138,14 @@ export const NEWS_LABEL: Record<
 		description: "Enough reward tickets for Titan+ time.",
 		title: "Titan+",
 	},
+	votes: {
+		description: "New community votes you can answer.",
+		title: "Votes",
+	},
+	workshop: {
+		description: "Answers from staff and new comments on what you sent in.",
+		title: "Your Workshop submissions",
+	},
 };
 
 /** What a section counts: after the number, for one and for more (#1869). */
@@ -157,6 +169,8 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	sold: ["item sold", "items sold"],
 	supply: ["new Supply Store offer", "new Supply Store offers"],
 	tickets: ["new reward", "new rewards"],
+	votes: ["new vote", "new votes"],
+	workshop: ["submission with news", "submissions with news"],
 };
 
 /** What can wait for the player (#1869): each keeps its "!" until it is done. */
@@ -166,6 +180,7 @@ export const NEWS_TODO_KINDS = [
 	"daily-reward",
 	"guild-invite",
 	"guild-request",
+	"mission-changes",
 	"post-ending",
 	"titan-plus",
 	"trade-offer",
@@ -185,6 +200,10 @@ export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
 	"guild-request": {
 		href: "/guilds",
 		text: "Someone asks to join your guild",
+	},
+	"mission-changes": {
+		href: "/workshop/mine",
+		text: "Staff ask you to change your mission",
 	},
 	"post-ending": {
 		href: "/outpost",

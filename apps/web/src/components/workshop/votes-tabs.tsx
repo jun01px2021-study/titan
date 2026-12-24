@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 
+import { SectionCount } from "@/components/site/section-count";
 import { SubNav } from "@/components/site/sub-nav";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 
@@ -13,7 +14,15 @@ export function VotesTabs() {
 			items={[VOTES_PAGES.all, VOTES_PAGES.mine].map(({ path, tab }) => ({
 				exact: true,
 				href: path,
-				title: tab,
+				title:
+					path === VOTES_PAGES.all.path ? (
+						<>
+							{tab}
+							<SectionCount sections={["votes"]} />
+						</>
+					) : (
+						tab
+					),
 			}))}
 			label="Votes"
 		/>

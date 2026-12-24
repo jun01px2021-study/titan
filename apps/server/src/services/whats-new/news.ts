@@ -41,6 +41,7 @@ import {
 	userObjectId,
 } from "./player-lists";
 import { dailyRewards, guildNews, outpostNews } from "./todo-lists";
+import { newVotes, workshopNews } from "./workshop-lists";
 
 /** Nothing from before the counters existed counts as new. */
 export const NEWS_START = new Date("2026-12-23T00:00:00.000Z");
@@ -98,6 +99,8 @@ const LISTS: Record<
 	sold: newSold,
 	supply: newInSupplyStore,
 	tickets: ticketsToRedeem,
+	votes: newVotes,
+	workshop: workshopNews,
 };
 
 /**

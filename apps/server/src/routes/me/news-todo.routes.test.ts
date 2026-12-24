@@ -32,15 +32,20 @@ const {
 	GuildPendingModel,
 	MarketBuyOrderModel,
 	mongoose,
+	NotificationModel,
 	ProfileModel,
 	SectionSeenModel,
 	SessionModel,
 	TradePostModel,
 	UserModel,
+	VoteModel,
+	VoteResultModel,
+	WorkshopSubmissionModel,
 } = await import("@hype/db");
 const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
+const { addPageComment } = await import("../../services/social/page-comments");
 const { clearCache } = await import("../../services/stats/cache");
 
 const app = createApp();
@@ -325,5 +330,80 @@ describe("your trades", () => {
 		expect(news).toMatchObject({ claim: false, ids: [String(expired._id)] });
 		await see(user, "orders", news?.at ?? "");
 		expect(await section(user, "orders")).toBeUndefined();
+	});
+});
+
+describe("the Workshop", () => {
+	const submit = (user: TestUser, extra = {}) =>
+		WorkshopSubmissionModel.create({
+			steamId: user.steamId,
+			title: "A hat",
+			userId: idOf(user),
+			...extra,
+		});
+
+	test("a submission with an answer and a comment is new once", async () => {
+		const [me, you] = [await makeUser(), await makeUser()];
+		const answered = await submit(me);
+		await submit(me);
+		const removed = await submit(me, { deleted: true });
+		await NotificationModel.create(
+			[answered, removed].map(({ _id }) => ({
+				payload: { workshopId: String(_id) },
+				recipientId: idOf(me),
+				type: "workshop.accepted",
+			}))
+		);
+		const comment = (author: TestUser) =>
+			addPageComment(
+				{ ...author, name: "maker", role: "user" },
+				"workshop",
+				String(answered._id),
+				"Nice hat"
+			);
+		await comment(me);
+		await comment(you);
+		const news = await section(me, "workshop");
+		expect(news).toMatchObject({ claim: false, ids: [String(answered._id)] });
+		expect(await section(you, "workshop")).toBeUndefined();
+		await see(me, "workshop", news?.at ?? "");
+		expect(await section(me, "workshop")).toBeUndefined();
+	});
+
+	test("a mission sent back waits until it is sent in again", async () => {
+		const user = await makeUser();
+		const mission = await submit(user, { result: "changes" });
+		expect(await section(user, "workshop")).toMatchObject({
+			claim: true,
+			count: 0,
+			todo: [{ id: String(mission._id), kind: "mission-changes" }],
+		});
+		await WorkshopSubmissionModel.updateOne(
+			{ _id: mission._id },
+			{ $set: { result: "pending" } }
+		);
+		expect(await section(user, "workshop")).toBeUndefined();
+	});
+
+	test("an open vote is new to who can still answer it", async () => {
+		const [me, asker] = [await makeUser(), await makeUser()];
+		const ask = (extra = {}) =>
+			VoteModel.create({
+				steamId: asker.steamId,
+				title: "Which map?",
+				userId: idOf(asker),
+				...extra,
+			});
+		const open = await ask();
+		await ask({ endsAt: new Date(Date.now() - 1000) });
+		await ask({ result: "closed_mod" });
+		expect((await section(me, "votes"))?.ids).toEqual([String(open._id)]);
+		expect(await section(asker, "votes")).toBeUndefined();
+		await VoteResultModel.create({
+			optionId: new mongoose.Types.ObjectId(),
+			userId: idOf(me),
+			voteId: open._id,
+		});
+		expect(await section(me, "votes")).toBeUndefined();
 	});
 });
