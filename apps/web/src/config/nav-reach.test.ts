@@ -374,7 +374,6 @@ describe("site navigation", () => {
 		expect(titan?.hrefs).toEqual([
 			"/about",
 			"/history",
-			"https://github.com/titantf/titan/releases",
 			"https://discord.gg/VxPwYfXduh",
 			"https://steamcommunity.com/groups/titantf",
 			"/apply",
@@ -385,10 +384,8 @@ describe("site navigation", () => {
 		expect([about?.title, about?.auth]).toEqual(["About Titan", true]);
 		// The old Universe guide is part of the docs (#1508): no row, no search.
 		expect(findNavLink("https://universe.titan.tf")).toBeUndefined();
-		// GitHub (#1421), Discord and the Steam group (#1054) are third
-		// parties: a new tab.
+		// Discord and the Steam group (#1054) are third parties: a new tab.
 		for (const [href, title] of [
-			["https://github.com/titantf/titan/releases", "What's new"],
 			["https://discord.gg/VxPwYfXduh", "Discord"],
 			["https://steamcommunity.com/groups/titantf", "Steam group"],
 		] as const) {

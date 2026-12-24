@@ -12,6 +12,7 @@ import {
 	underSearchCap,
 	wordsFilter,
 } from "../core/list-search";
+import { listUpdates } from "../updates/queries";
 import { announcePublished } from "./announce";
 import { type AuthorSummary, loadAuthors } from "./authors";
 import {
@@ -24,7 +25,6 @@ import {
 	PUBLISHED,
 	recordView,
 	toBlogCard,
-	toPatchCard,
 	validId,
 } from "./content-common";
 import { searchCards } from "./content-search";
@@ -289,50 +289,31 @@ export async function recordBlogView(
 
 /* ------------------------------ home / news ------------------------------- */
 
-/** How many of the newest blogs and patches the home panel carries (#997). */
+/** How many of the newest updates and blog posts the home panel carries (#997). */
 const LATEST_NEWS = 5;
 
 /**
- * load_home.php news: the newest visible blogs + pinned blogs; the newest
- * visible patches + pinned patches. Several of each (#997), so the home
- * widget can list the latest few posts, not only the newest one.
+ * The home panel's updates and blog: the newest updates of the list, the
+ * newest visible blog posts and the pinned ones. Several of each (#997), so
+ * the home widget can list the latest few, not only the newest one.
  */
 export async function newsHighlights() {
-	const [latestBlogs, pinnedBlogs, latestPatches, pinnedPatches] =
-		await Promise.all([
-			BlogPostModel.find(PUBLISHED)
-				.sort("-publishedAt")
-				.limit(LATEST_NEWS)
-				.select("title banner publishedAt pinned visible")
-				.lean(),
-			BlogPostModel.find({ ...PUBLISHED, pinned: true })
-				.sort("-publishedAt")
-				.limit(5)
-				.select("title banner publishedAt pinned visible")
-				.lean(),
-			PatchModel.find(PUBLISHED)
-				.sort("-publishedAt")
-				.limit(LATEST_NEWS)
-				.select("number title banner publishedAt pinned visible")
-				.lean(),
-			PatchModel.find({ ...PUBLISHED, pinned: true })
-				.sort("-publishedAt")
-				.limit(5)
-				.select("number title banner publishedAt pinned visible")
-				.lean(),
-		]);
-	const dedupe = <T extends { id: string }>(items: T[]) => {
-		const seen = new Set<string>();
-		return items.filter((i) => !seen.has(i.id) && seen.add(i.id));
-	};
-	return {
-		blogs: dedupe([
-			...latestBlogs.map(toBlogCard),
-			...pinnedBlogs.map(toBlogCard),
-		]),
-		patches: dedupe([
-			...latestPatches.map(toPatchCard),
-			...pinnedPatches.map(toPatchCard),
-		]),
-	};
+	const [latestBlogs, pinnedBlogs, updates] = await Promise.all([
+		BlogPostModel.find(PUBLISHED)
+			.sort("-publishedAt")
+			.limit(LATEST_NEWS)
+			.select("title banner publishedAt pinned visible")
+			.lean(),
+		BlogPostModel.find({ ...PUBLISHED, pinned: true })
+			.sort("-publishedAt")
+			.limit(5)
+			.select("title banner publishedAt pinned visible")
+			.lean(),
+		listUpdates({ page: 1, sort: "newest" }),
+	]);
+	const seen = new Set<string>();
+	const blogs = [...latestBlogs, ...pinnedBlogs]
+		.map(toBlogCard)
+		.filter(({ id }) => !seen.has(id) && seen.add(id));
+	return { blogs, updates: updates.items.slice(0, LATEST_NEWS) };
 }

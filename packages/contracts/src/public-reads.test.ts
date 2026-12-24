@@ -12,6 +12,14 @@ describe("PUBLIC_READS", () => {
 		expect(findPublicRead("/api/admin/alerts/global")).toBeUndefined();
 	});
 
+	test("the staff list of updates is not the page of an update", () => {
+		expect(findPublicRead("/api/updates/snow")?.path).toBe(
+			"/api/updates/:slug"
+		);
+		expect(findPublicRead("/api/updates/admin")).toBeUndefined();
+		expect(findPublicRead("/api/updates/admin?q=snow")).toBeUndefined();
+	});
+
 	test("every entry has a positive revalidate and a unique path", () => {
 		const paths = PUBLIC_READS.map((r) => r.path);
 		expect(new Set(paths).size).toBe(paths.length);

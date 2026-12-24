@@ -2,7 +2,6 @@
 
 import type {
 	StaffPostFilter,
-	StaffPostKind,
 	StaffPostList,
 } from "@hype/contracts/staff-events-news";
 import { Button } from "@hype/ui/components/button";
@@ -22,7 +21,6 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { ReleasesNotice } from "@/components/updates/releases-notice";
 import { api } from "@/lib/api-client";
 
 import {
@@ -35,13 +33,13 @@ import {
 import { EmptyState, Panel } from "../kit/surface";
 import { ListError, ListSkeleton } from "./list-state";
 import {
-	type NewsFilters,
+	POST_SORT_OPTIONS,
+	type PostFilters,
 	postSortOf,
-	postSortOptions,
-	type SetNewsFilters,
-} from "./news-filters";
+	type SetPostFilters,
+} from "./post-filters";
 import { PostRow } from "./post-row";
-import { postNoun, postsKey } from "./post-words";
+import { POSTS_KEY } from "./post-words";
 import { ToggleChip } from "./toggle-chip";
 import { useSearchText } from "./use-search";
 
@@ -56,37 +54,33 @@ const STATES: { label: string; value: StaffPostFilter }[] = [
 const isState = (value: string): value is StaffPostFilter =>
 	STATES.some((s) => s.value === value);
 
-const EMPTY: Record<StaffPostFilter, (noun: string) => string> = {
-	all: (noun) => `No ${noun}s`,
-	draft: () => "No drafts",
-	published: () => "Nothing is published",
+const EMPTY: Record<StaffPostFilter, string> = {
+	all: "No blog posts",
+	draft: "No drafts",
+	published: "Nothing is published",
 };
 
 /** The loaded posts; the action column only for those who may manage the blog. */
 function PostsTable({
 	canManage,
 	items,
-	kind,
 }: {
 	canManage: boolean;
 	items: StaffPostList["items"];
-	kind: StaffPostKind;
 }) {
 	return (
 		<Panel flush>
-			<Table aria-label={kind === "blog" ? "Blog posts" : "Patch notes"}>
+			<Table aria-label="Blog posts">
 				<TableHeader>
 					<TableRow>
-						<TableHead className="pl-3">
-							{kind === "blog" ? "Post" : "Patch"}
-						</TableHead>
+						<TableHead className="pl-3">Post</TableHead>
 						<TableHead>State</TableHead>
 						<TableHead className="hidden md:table-cell">Published</TableHead>
 						<TableHead className="hidden text-right md:table-cell">
 							Views
 						</TableHead>
 						<TableHead className="hidden lg:table-cell">Author</TableHead>
-						{canManage && kind === "blog" ? (
+						{canManage ? (
 							<TableHead className="pr-3">
 								<span className="sr-only">Actions</span>
 							</TableHead>
@@ -95,7 +89,7 @@ function PostsTable({
 				</TableHeader>
 				<TableBody>
 					{items.map((row) => (
-						<PostRow canManage={canManage} key={row.id} kind={kind} row={row} />
+						<PostRow canManage={canManage} key={row.id} row={row} />
 					))}
 				</TableBody>
 			</Table>
@@ -105,12 +99,10 @@ function PostsTable({
 
 /** Nothing matches the search or the pinned filter. */
 function NoMatchingPosts({
-	noun,
 	onClear,
 	pinned,
 	q,
 }: {
-	noun: string;
 	onClear: () => void;
 	pinned: boolean;
 	q: string;
@@ -126,80 +118,68 @@ function NoMatchingPosts({
 			icon={SearchXIcon}
 			title={
 				q
-					? `No ${pinned ? "pinned " : ""}${noun} matches “${q}” here`
-					: `No pinned ${noun}s here`
+					? `No ${pinned ? "pinned " : ""}blog post matches “${q}” here`
+					: "No pinned blog posts here"
 			}
 		/>
 	);
 }
 
-/** What an empty list says: nobody writes patch notes any more. */
-function emptyHint(kind: StaffPostKind, canManage: boolean): string {
-	if (kind === "patches") {
-		return "Patch notes are an archive. Nothing new is added here.";
-	}
-	return canManage
-		? "Write a blog post. It stays a draft until you publish it."
-		: "An admin writes and publishes blog posts. They show up here.";
-}
-
 /** No post in this state at all; managers of the blog get the New link. */
 function NoPosts({
 	canManage,
-	kind,
 	newAction,
 	state,
 }: {
 	canManage: boolean;
-	kind: StaffPostKind;
 	newAction: ReactNode;
 	state: StaffPostFilter;
 }) {
 	return (
 		<EmptyState
 			action={canManage ? newAction : null}
-			hint={emptyHint(kind, canManage)}
+			hint={
+				canManage
+					? "Write a blog post. It stays a draft until you publish it."
+					: "An admin writes and publishes blog posts. They show up here."
+			}
 			icon={FileTextIcon}
-			title={EMPTY[state](postNoun(kind))}
+			title={EMPTY[state]}
 		/>
 	);
 }
 
 /**
- * Blog posts or patch notes for staff: published and drafts, searched by
- * title, sorted, optionally only the pinned ones. Mods and up may look;
- * publishing, pinning and editing a blog post need admin and up
- * (`canManage`), so a moderator gets no action column. Patch notes are a
- * read-only archive (#1421): nobody gets one.
+ * Blog posts for staff: published and drafts, searched by title, sorted,
+ * optionally only the pinned ones. Mods and up may look; publishing, pinning
+ * and editing need admin and up (`canManage`), so a moderator gets no action
+ * column.
  */
 export function PostsList({
 	canManage,
 	filters,
-	kind,
 	newAction,
 	setFilters,
 }: {
 	canManage: boolean;
-	filters: NewsFilters;
-	kind: StaffPostKind;
+	filters: PostFilters;
 	/** The "New …" link, repeated in the empty state. */
 	newAction: ReactNode;
-	setFilters: SetNewsFilters;
+	setFilters: SetPostFilters;
 }) {
 	const state: StaffPostFilter = isState(filters.state) ? filters.state : "all";
-	const sort = postSortOf(kind, filters.sort);
+	const sort = postSortOf(filters.sort);
 	const pinned = filters.pinned === "1";
 	const { q } = filters;
 	const [search, setSearch] = useSearchText(q, (next) =>
 		setFilters({ q: next })
 	);
-	const noun = postNoun(kind);
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: StaffPostList) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
-			api.get<StaffPostList>(`/api/social/staff/${kind}`, {
+			api.get<StaffPostList>("/api/social/staff/blog", {
 				limit: LIMIT,
 				page: pageParam,
 				pinned: pinned ? 1 : undefined,
@@ -207,7 +187,7 @@ export function PostsList({
 				sort,
 				state,
 			}),
-		queryKey: [...postsKey(kind), state, q, sort, pinned],
+		queryKey: [...POSTS_KEY, state, q, sort, pinned],
 	});
 	const data = query.data?.pages[0];
 	const items = uniqueItems(query.data?.pages, (row) => row.id);
@@ -223,7 +203,7 @@ export function PostsList({
 			<ListError
 				error={query.error}
 				onRetry={() => query.refetch()}
-				title={`Could not load the ${noun}s`}
+				title="Could not load the blog posts"
 			/>
 		) : (
 			<ListSkeleton />
@@ -231,7 +211,6 @@ export function PostsList({
 	} else if (items.length === 0 && narrowed) {
 		body = (
 			<NoMatchingPosts
-				noun={noun}
 				onClear={() => {
 					setSearch("");
 					setFilters({ pinned: "", q: "" });
@@ -242,40 +221,29 @@ export function PostsList({
 		);
 	} else if (items.length === 0) {
 		body = (
-			<NoPosts
-				canManage={canManage}
-				kind={kind}
-				newAction={newAction}
-				state={state}
-			/>
+			<NoPosts canManage={canManage} newAction={newAction} state={state} />
 		);
 	} else {
 		body = (
 			<>
-				<PostsTable canManage={canManage} items={items} kind={kind} />
-				<InfiniteEnd count={items.length} noun={`${noun}s`} query={query} />
+				<PostsTable canManage={canManage} items={items} />
+				<InfiniteEnd count={items.length} noun="blog posts" query={query} />
 			</>
 		);
 	}
 
 	return (
 		<>
-			{kind === "patches" ? (
-				<ReleasesNotice />
-			) : (
-				<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
-					{canManage
-						? "There is no delete. Unpublish a post to take it down: the text is kept as a draft."
-						: "You can read this list. Publishing, pinning and editing need an admin."}
-				</p>
-			)}
+			<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
+				{canManage
+					? "There is no delete. Unpublish a post to take it down: the text is kept as a draft."
+					: "You can read this list. Publishing, pinning and editing need an admin."}
+			</p>
 			<FilterBar>
 				<SearchField
-					label={`Search ${noun}s`}
+					label="Search blog posts"
 					onChange={setSearch}
-					placeholder={
-						kind === "blog" ? "Search by title" : "Search by title or number"
-					}
+					placeholder="Search by title"
 					value={search}
 				/>
 				<FilterChips
@@ -294,7 +262,7 @@ export function PostsList({
 					onChange={(next) =>
 						setFilters({ sort: next === "newest" ? "" : next })
 					}
-					options={postSortOptions(kind)}
+					options={POST_SORT_OPTIONS}
 					value={sort}
 				/>
 			</FilterBar>

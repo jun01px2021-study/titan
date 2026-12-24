@@ -115,10 +115,10 @@ export const newEvents = list("events", async (now) => {
 });
 
 /**
- * Blog posts, patch notes and the other entries of the Updates page. Events
- * there are left out: the Events counter has them. An entry written up later
- * is new from the day it came to the page. One moved here from an older list
- * (#1962) is not new: players could read it there.
+ * Blog posts and the entries of the Updates page. Events are left out: the
+ * Events counter has them. So is an update staff show only in game. An entry
+ * written up later is new from the day it came to the page. One moved here from
+ * an older list (#1962) is not new: players could read it there.
  */
 export const newUpdates = list("updates", async (now) => {
 	const rows = await UpdateEntryModel.find(
@@ -126,6 +126,7 @@ export const newUpdates = list("updates", async (now) => {
 			date: { $gt: oldestNews(now), $lte: now },
 			hidden: { $ne: true },
 			movedAt: null,
+			"shows.site": { $ne: false },
 			type: { $ne: "event" },
 		},
 		{ createdAt: 1, date: 1 }

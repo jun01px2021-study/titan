@@ -1,5 +1,5 @@
 import type { UpdateCard } from "@hype/contracts/updates";
-import { UPDATE_TYPE_LABEL } from "@hype/contracts/updates-limits";
+import { updateLabel } from "@hype/contracts/updates-limits";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -10,8 +10,8 @@ import { PATCH_NOTES, UPDATE_NAME } from "./legends-data";
 /**
  * The update notes at the foot of the page, the way Valve closes a major
  * update: a plain list of every change, grouped, nothing dressed up. Above
- * them, the newest entries of the Updates hub (`feed`, the source of /updates
- * and the patch notes), so a note published on the site shows here by itself.
+ * them, the newest updates (`feed`, the list of /updates), so one published
+ * on the site shows here by itself.
  */
 export function LegendsNotes({ feed = [] }: { feed?: readonly UpdateCard[] }) {
 	return (
@@ -37,7 +37,9 @@ export function LegendsNotes({ feed = [] }: { feed?: readonly UpdateCard[] }) {
 							{feed.map((entry) => (
 								<li key={entry.id}>
 									<span className="rotl-notes-latest-meta">
-										{formatDayUtc(entry.date)} · {UPDATE_TYPE_LABEL[entry.type]}
+										{[formatDayUtc(entry.date), updateLabel(entry.type)]
+											.filter(Boolean)
+											.join(" · ")}
 									</span>
 									<Link
 										className="rotl-notes-latest-title"
@@ -54,7 +56,7 @@ export function LegendsNotes({ feed = [] }: { feed?: readonly UpdateCard[] }) {
 							))}
 						</ul>
 						<Link className="rotl-notes-latest-all" href={"/updates" as Route}>
-							All updates and patch notes
+							All updates
 						</Link>
 					</div>
 				) : null}

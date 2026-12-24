@@ -1,21 +1,12 @@
-// Words for blog posts and patch notes in the staff news manager. Pure, so
-// what a confirm dialog promises is unit-tested.
-import type {
-	StaffPostKind,
-	StaffPostRow,
-} from "@hype/contracts/staff-events-news";
+// Words for the blog posts of the staff list. Pure, so what a confirm dialog
+// promises is unit-tested.
+import type { StaffPostRow } from "@hype/contracts/staff-events-news";
 
-export const postsKey = (kind: StaffPostKind) =>
-	["admin", "news", kind] as const;
+export const POSTS_KEY = ["admin", "blog"] as const;
 
-/** "blog post" / "patch note". */
-export const postNoun = (kind: StaffPostKind): string =>
-	kind === "blog" ? "blog post" : "patch note";
-
-/** What staff call the row: its title, or "Patch 2.5" for patch notes. */
-export const postName = (
-	row: Pick<StaffPostRow, "number" | "title">
-): string => (row.number ? `Patch ${row.number}` : row.title || "Untitled");
+/** What staff call the row: its title. */
+export const postName = (row: Pick<StaffPostRow, "title">): string =>
+	row.title || "Untitled";
 
 /** The editor page of a blog post. */
 export const postEditHref = (row: Pick<StaffPostRow, "id">): string =>

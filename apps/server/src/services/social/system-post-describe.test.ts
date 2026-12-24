@@ -177,7 +177,7 @@ describe("describeSystemPost on legacy posts", () => {
 			{ ...ctx, blog: { banner: "b.png", id: "x", title: "Hello" } }
 		);
 		expect(blog?.subtitle).toBe("Hello");
-		expect(card("patch", "126").href).toBe("/updates/patches");
+		expect(card("patch", "126").href).toBe("/updates");
 	});
 
 	test("type 11 giveaway", () => {

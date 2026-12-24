@@ -15,11 +15,13 @@ import {
 	EntryContent,
 	EntryContentsFold,
 	EntryContentsRail,
+	EntryMore,
 	EntryNeighbours,
 	EntrySource,
 	entryContents,
 } from "@/components/updates/entry-content";
 import { EntryHero } from "@/components/updates/entry-hero";
+import { EntryReactions } from "@/components/updates/entry-reactions";
 import { kindClass } from "@/components/updates/update-card";
 import { apiGetPublicForPage, apiGetPublicOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -77,8 +79,7 @@ export default async function UpdateEntryPage({ params }: Props) {
 		notFound();
 	}
 	const entry = await apiGetPublicForPage<UpdateEntry>(entryPath(slug));
-	// A blog post or patch note reads on its own page (308): the card links
-	// there too. Events, promos and Steam posts read here.
+	// A blog post reads on its own page (308): the card links there too.
 	if (!entry.href.startsWith("/updates/")) {
 		permanentRedirect(entry.href as Route);
 	}
@@ -117,8 +118,15 @@ export default async function UpdateEntryPage({ params }: Props) {
 					<div className="min-w-0 max-w-3xl space-y-8">
 						{long ? <EntryContentsFold headings={headings} /> : null}
 						<EntryContent entry={entry} html={html} />
+						<EntryMore entry={entry} />
 						<EntrySource entry={entry} />
 						<EntryNeighbours entry={entry} />
+						{entry.postId ? (
+							<EntryReactions
+								closed={entry.type === "patch"}
+								postId={entry.postId}
+							/>
+						) : null}
 					</div>
 					{long ? (
 						<aside className="hidden lg:block">

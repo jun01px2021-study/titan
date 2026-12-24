@@ -1,7 +1,6 @@
 // What the Home page bundles at build time, with no second copy in the repo:
 // the community pictures of the website's "This is Titan" reel (their list
-// and alt text from apps/web, the files from apps/web/public) and the
-// launcher's own release notes (apps/desktop/release-notes).
+// and alt text from apps/web, the files from apps/web/public).
 import { BOTTOM, TOP } from "../../../web/src/components/landing/scenes";
 
 const SCENE_DIR = "../../../web/public/landing/scenes/";
@@ -23,9 +22,3 @@ export const SCENES: HomeScene[] = [...TOP, ...BOTTOM].flatMap((scene) => {
 		? [{ alt: scene.alt, caption: scene.caption, file: scene.file, src }]
 		: [];
 });
-
-/** Path (ending in `x.y.z.md`) to the markdown of that release. */
-export const RELEASE_NOTES = import.meta.glob<string>(
-	"../../release-notes/*.md",
-	{ eager: true, import: "default", query: "?raw" }
-);

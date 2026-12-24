@@ -1,24 +1,27 @@
-// The /updates hub's state lives in its URL: a type is a page of its own
-// (/updates/patches, #1637), the rest is its query (?year=&q=&sort=&page=).
-// Values the hub does not know are dropped, so an old or edited link still
+// The state of the Updates list and of the blog lives in the address:
+// /updates?type=&year=&q=&sort=&page=, and /blog with the same but the label.
+// Values the page does not know are dropped, so an old or edited link still
 // opens a page.
 import { pickOption } from "@hype/contracts/list-options";
 import {
 	DEFAULT_UPDATES_SORT,
-	UPDATE_TYPE_PATHS,
+	UPDATE_LABELS,
 	UPDATES_QUERY_MAX,
 	UPDATES_SORTS,
+	type UpdateLabel,
 	type UpdatesSort,
-	type UpdateType,
 } from "@hype/contracts/updates-limits";
 import type { Route } from "next";
+
+/** What a list is narrowed to: the blog (its own page) or a label. */
+export type HubType = "blog" | UpdateLabel;
 
 export interface HubParams {
 	page: number;
 	q: string;
 	/** Newest first when not given. */
 	sort?: UpdatesSort;
-	type?: UpdateType;
+	type?: HubType;
 	year?: number;
 }
 
@@ -32,8 +35,11 @@ const PAGE_MAX = 10_000;
 const YEAR_RE = /^\d{4}$/;
 const PAGE_RE = /^\d{1,5}$/;
 
-/** The hub's state from its page (every type without one) and its query. */
-export function readHubParams(raw: RawHubParams, type?: UpdateType): HubParams {
+const labelOf = (value: string | undefined) =>
+	UPDATE_LABELS.find((label) => label.value === value)?.value;
+
+/** The list's state from its page (the blog has its own) and its query. */
+export function readHubParams(raw: RawHubParams, blog = false): HubParams {
 	const year = first(raw.year) ?? "";
 	const page = first(raw.page) ?? "";
 	return {
@@ -42,7 +48,7 @@ export function readHubParams(raw: RawHubParams, type?: UpdateType): HubParams {
 			: 1,
 		q: (first(raw.q) ?? "").trim().slice(0, UPDATES_QUERY_MAX),
 		sort: pickOption(first(raw.sort), UPDATES_SORTS, DEFAULT_UPDATES_SORT),
-		type,
+		type: blog ? "blog" : labelOf(first(raw.type)),
 		year: YEAR_RE.test(year) ? Number(year) : undefined,
 	};
 }
@@ -70,16 +76,20 @@ export const hubQuery = (p: HubParams) => ({
 export function hubHref(
 	p: HubParams,
 	changes: Partial<Omit<HubParams, "type" | "year">> & {
-		type?: UpdateType | null;
+		type?: UpdateLabel | null;
 		year?: number | null;
 	} = {}
 ): Route {
 	const next = new URLSearchParams();
+	const blog = p.type === "blog";
 	const type = changes.type === undefined ? p.type : changes.type;
 	const year = changes.year === undefined ? p.year : changes.year;
 	const q = changes.q ?? p.q;
 	const page = changes.page ?? (Object.keys(changes).length > 0 ? 1 : p.page);
 	const sort = sortParam({ page, q, sort: changes.sort ?? p.sort });
+	if (type && !blog) {
+		next.set("type", type);
+	}
 	if (q) {
 		next.set("q", q);
 	}
@@ -93,6 +103,6 @@ export function hubHref(
 		next.set("page", String(page));
 	}
 	const qs = next.toString();
-	const path = type ? UPDATE_TYPE_PATHS[type] : "/updates";
+	const path = blog ? "/blog" : "/updates";
 	return (qs ? `${path}?${qs}` : path) as Route;
 }

@@ -1,5 +1,3 @@
-import { RELEASES_URL } from "@hype/contracts/release-notes";
-
 import { DOCS_URL, HELP_URL } from "@/components/core/docs-link";
 
 import { ACCOUNT_MENU_HREFS } from "./account-menu";
@@ -68,7 +66,6 @@ export const SITE_FOOTER_COLUMNS: {
 	{
 		hrefs: [
 			"/updates",
-			RELEASES_URL,
 			"/return-of-the-legends",
 			"/events",
 			"/weare",

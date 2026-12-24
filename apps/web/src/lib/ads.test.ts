@@ -121,7 +121,7 @@ describe("adPlaceOf", () => {
 	test("the pages with a slot", () => {
 		expect(adPlaceOf("/updates")).toBe("titan-updates");
 		expect(adPlaceOf("/updates?page=2")).toBe("titan-updates");
-		expect(adPlaceOf("/updates/patches?year=2018")).toBe("titan-updates");
+		expect(adPlaceOf("/blog?year=2018")).toBe("titan-updates");
 		expect(adPlaceOf("/updates/winter-update")).toBe("titan-update");
 		expect(adPlaceOf("/blog/abc123")).toBe("titan-blog-post");
 		expect(adPlaceOf("/stats?range=week")).toBe("titan-stats");

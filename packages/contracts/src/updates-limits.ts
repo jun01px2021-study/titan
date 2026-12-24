@@ -4,7 +4,10 @@
  */
 import type { ListOption } from "./list-options";
 
-/** What an entry is. The hub filters on it. */
+/**
+ * What an entry is. Staff pick `new`, `fix`, `promo` or `update`; the others
+ * are what the old posts were filed as.
+ */
 export const UPDATE_TYPES = [
 	"announcement",
 	"blog",
@@ -12,41 +15,22 @@ export const UPDATE_TYPES = [
 	"event",
 	"update",
 	"promo",
+	"new",
+	"fix",
 ] as const;
 export type UpdateType = (typeof UPDATE_TYPES)[number];
 
-/** Plural labels of the type filter and the card's type chip. */
-export const UPDATE_TYPE_LABELS: Record<UpdateType, string> = {
-	announcement: "Announcements",
-	blog: "Blog",
-	event: "Events",
-	patch: "Patch notes",
-	promo: "Promos",
-	update: "Updates",
-};
+/** The labels players see and filter by. Any other type shows no label. */
+export const UPDATE_LABELS = [
+	{ label: "New", value: "new" },
+	{ label: "Fix", value: "fix" },
+	{ label: "Promo", value: "promo" },
+] as const satisfies readonly ListOption<UpdateType>[];
+export type UpdateLabel = (typeof UPDATE_LABELS)[number]["value"];
 
-/**
- * The page of each type on the site (titantf/titan#1637). Entry slugs end in
- * a date (server services/updates/slug.ts), so none can take one of these.
- */
-export const UPDATE_TYPE_PATHS = {
-	announcement: "/updates/announcements",
-	blog: "/updates/blog",
-	event: "/updates/events",
-	patch: "/updates/patches",
-	promo: "/updates/promos",
-	update: "/updates/news",
-} as const satisfies Record<UpdateType, string>;
-
-/** One entry of a type, for the card chip. */
-export const UPDATE_TYPE_LABEL: Record<UpdateType, string> = {
-	announcement: "Announcement",
-	blog: "Blog",
-	event: "Event",
-	patch: "Patch notes",
-	promo: "Promo",
-	update: "Update",
-};
+/** The label of a type, or null when it has none. */
+export const updateLabel = (type: UpdateType): string | null =>
+	UPDATE_LABELS.find(({ value }) => value === type)?.label ?? null;
 
 /** Where an entry came from. Import key: (kind, id). */
 export const UPDATE_SOURCE_KINDS = [
@@ -56,19 +40,23 @@ export const UPDATE_SOURCE_KINDS = [
 	"hype-events",
 	"hype-pages",
 	"in-game",
+	"titan",
+	"github",
 	"legacy",
 ] as const;
 export type UpdateSourceKind = (typeof UPDATE_SOURCE_KINDS)[number];
 
 /** Label of the source line on the entry page. */
 export const UPDATE_SOURCE_LABELS: Record<UpdateSourceKind, string> = {
+	github: "GitHub",
 	"hype-blog": "Blog",
 	"hype-events": "Events",
 	"hype-pages": "titan.tf",
-	"hype-patches": "Patch notes",
+	"hype-patches": "titan.tf",
 	"in-game": "titan.tf",
 	legacy: "Old titan.tf",
 	steam: "Steam group",
+	titan: "titan.tf",
 };
 
 /** Existing hype records an entry can point at (it shows their content). */
@@ -94,6 +82,10 @@ export const UPDATES_SORTS = [
 ] as const satisfies readonly ListOption[];
 export type UpdatesSort = (typeof UPDATES_SORTS)[number]["value"];
 export const DEFAULT_UPDATES_SORT: UpdatesSort = "newest";
+
+/** The places that show the list: the site's page and the Titan Launcher. */
+export const UPDATE_LISTS = ["site", "launcher"] as const;
+export type UpdateList = (typeof UPDATE_LISTS)[number];
 
 /** Cards per hub page. */
 export const UPDATES_PAGE_SIZE = 24;

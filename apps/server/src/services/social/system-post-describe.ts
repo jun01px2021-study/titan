@@ -6,7 +6,6 @@
 // sentence that reads a payload value has a wording for the value missing:
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
 import { plainText } from "@hype/contracts/colour-codes";
-import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 import type { PostKind } from "@hype/db";
 
 import { DESCRIBE_MOMENT } from "./moment-describe";
@@ -237,7 +236,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 	...DESCRIBE_MOMENT,
 	blog: (_r, ctx) => ({
 		banner: ctx.blog?.banner || undefined,
-		href: ctx.blog ? `/blog/${ctx.blog.id}` : UPDATE_TYPE_PATHS.blog,
+		href: ctx.blog ? `/blog/${ctx.blog.id}` : "/blog",
 		icon: "newspaper",
 		subtitle: ctx.blog?.title ?? "",
 		title: "A blog post was published",
@@ -359,10 +358,10 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		banner: ctx.patch?.banner || undefined,
 		href: ctx.patch
 			? `/patches/${encodeURIComponent(ctx.patch.number)}`
-			: UPDATE_TYPE_PATHS.patch,
+			: "/updates",
 		icon: "list",
-		subtitle: ctx.patch ? `Patch ${ctx.patch.number}` : "",
-		title: "A patch note has released",
+		subtitle: ctx.patch ? `Titan ${ctx.patch.number}` : "",
+		title: "An update is out",
 	}),
 	plus_donation: plusDonation,
 	safe_exploded: ({ safe }, ctx) => {

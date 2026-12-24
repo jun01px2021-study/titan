@@ -1,4 +1,3 @@
-import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 import { ClockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
@@ -70,13 +69,12 @@ export default async function BlogPostPage({ params }: Props) {
 						type: "BlogPosting",
 					}),
 					breadcrumbList([
-						{ name: "Updates", path: "/updates" },
-						{ name: "Blog", path: UPDATE_TYPE_PATHS.blog },
+						{ name: "Blog", path: "/blog" },
 						{ name: blog.title, path },
 					]),
 				]}
 			/>
-			<BackLink href={UPDATE_TYPE_PATHS.blog}>Blog</BackLink>
+			<BackLink href="/blog">Blog</BackLink>
 			<ContentDetail
 				author={blog.author}
 				banner={blog.banner}
@@ -86,7 +84,6 @@ export default async function BlogPostPage({ params }: Props) {
 				}
 				feedPostId={blog.feedPostId}
 				html={blog.html}
-				kind="blog"
 				likeCount={blog.likeCount}
 				liked={blog.liked}
 				meta={
@@ -105,7 +102,7 @@ export default async function BlogPostPage({ params }: Props) {
 						<RelatedCard
 							banner={blog.patch.banner}
 							href={patchHref(blog.patch.number)}
-							kicker="Patch notes"
+							kicker="Update"
 							title={`Patch ${blog.patch.number}`}
 						/>
 					) : null

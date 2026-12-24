@@ -5,8 +5,8 @@ import {
 } from "@/components/updates/hub-page";
 
 export const generateMetadata = (props: HubPageProps) =>
-	hubMetadata(props, "blog");
+	hubMetadata(props, true);
 
 export default function BlogPage({ searchParams }: HubPageProps) {
-	return <UpdatesHub searchParams={searchParams} type="blog" />;
+	return <UpdatesHub blog searchParams={searchParams} />;
 }

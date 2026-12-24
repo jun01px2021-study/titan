@@ -8,6 +8,7 @@ import { z } from "zod";
 import { optionValues } from "./list-options";
 import {
 	DEFAULT_UPDATES_SORT,
+	UPDATE_LISTS,
 	UPDATE_MEDIA_KINDS,
 	UPDATE_REF_KINDS,
 	UPDATE_SOURCE_KINDS,
@@ -77,10 +78,7 @@ export type UpdateRef = z.infer<typeof updateRefSchema>;
 export const updateCardSchema = z.object({
 	cover: updateCoverSchema.nullable(),
 	date: iso,
-	/**
-	 * The page the card opens: a blog post's or patch note's own page, else
-	 * /updates/<slug>.
-	 */
+	/** The page the card opens: a blog post's own page, else /updates/<slug>. */
 	href: z.string(),
 	id: z.string(),
 	major: z.boolean(),
@@ -120,8 +118,12 @@ export const updateEntrySchema = updateCardSchema.extend({
 	/** The existing hype page when `ref` is set, else /updates/<slug>. */
 	canonicalUrl: z.string(),
 	editedAt: iso.nullable(),
+	/** Where "Read more" goes; null when the entry is all there is. */
+	link: z.string().nullable(),
 	media: z.array(updateMediaSchema),
 	next: updateNeighbourSchema.nullable(),
+	/** Activity post that carries its likes and comments, if it has one. */
+	postId: z.string().nullable(),
 	prev: updateNeighbourSchema.nullable(),
 	ref: updateRefSchema.nullable(),
 	/** The referenced record's own content (rendered HTML), read live. */
@@ -135,6 +137,10 @@ export type UpdateEntry = z.infer<typeof updateEntrySchema>;
 /** GET /api/updates query. */
 export const updatesQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
+	place: z
+		.enum(UPDATE_LISTS)
+		.default("site")
+		.describe("Whose list: staff can keep an update off one of them"),
 	q: z.string().trim().max(UPDATES_QUERY_MAX).optional(),
 	sort: z
 		.enum(optionValues(UPDATES_SORTS))
@@ -154,7 +160,11 @@ export const updatesPageSchema = z.object({
 });
 export type UpdatesPage = z.infer<typeof updatesPageSchema>;
 
-/** GET /api/updates/facets: only types and years that have entries. */
+/**
+ * GET /api/updates/facets: only types and years that have entries. `years`
+ * counts the Updates list; the types also count the blog posts and events,
+ * which have their own pages.
+ */
 export const updatesFacetsSchema = z.object({
 	types: z.array(z.object({ count: z.number().int(), type: updateTypeSchema })),
 	years: z.array(z.object({ count: z.number().int(), year: z.number().int() })),
@@ -171,8 +181,8 @@ export const updatesFacetsSchema = z.object({
 export type UpdatesFacets = z.infer<typeof updatesFacetsSchema>;
 
 /**
- * GET /api/updates/sitemap: every entry's slug, its page (a blog post's or
- * patch note's own page, else /updates/<slug>) and last change.
+ * GET /api/updates/sitemap: every entry's slug, its page (a blog post's own
+ * page, else /updates/<slug>) and last change.
  */
 export const updatesSitemapSchema = z.object({
 	items: z.array(
@@ -180,3 +190,7 @@ export const updatesSitemapSchema = z.object({
 	),
 });
 export type UpdatesSitemap = z.infer<typeof updatesSitemapSchema>;
+
+/** GET /api/updates/patch/:number: where an old patch note is now. */
+export const updatePatchSchema = z.object({ href: z.string() });
+export type UpdatePatch = z.infer<typeof updatePatchSchema>;

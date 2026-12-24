@@ -413,9 +413,9 @@ export const SECTION_CARDS = {
 		title: "Trade",
 	},
 	updates: {
-		alt: "Every Titan update in one timeline",
+		alt: "Every Titan update in one list",
 		kind: "Updates",
-		line: "Announcements, blog posts, server patch notes, events and promos in one timeline.",
+		line: "New features, fixes and promos, newest first.",
 		picture: `${SCENES}/engineer.webp`,
 		title: "Updates",
 	},

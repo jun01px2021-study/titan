@@ -1,12 +1,12 @@
 // GET /players/:id/news and POST /players/:id/news/:newsId/like (#341): the
-// `!news` menu shows and sets the likes of the website post an item links to.
+// `!news` menu shows and sets the likes of the website post of an update.
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
 import {
 	BlogPostModel,
 	PostLikeModel,
 	PostModel,
-	ServerNewsModel,
+	UpdateEntryModel,
 } from "@hype/db";
 import type {
 	PlayerNewsLikeResponse,
@@ -44,7 +44,30 @@ beforeEach(async () => {
 	await sim.flush();
 });
 
-/** A published blog post with its feed post, and the news item that links to it. */
+/** An update that shows in game from `fromMs` until `untilMs` from now. */
+const update = (
+	title: string,
+	fromMs: number,
+	untilMs: number,
+	more: Record<string, unknown>
+) => {
+	const slug = `${title.toLowerCase()}-${crypto.randomUUID()}`;
+	return UpdateEntryModel.create({
+		date: new Date(Date.now() + fromMs),
+		game: {
+			endsAt: new Date(Date.now() + untilMs),
+			startsAt: new Date(Date.now() + fromMs),
+		},
+		slug,
+		source: { id: slug, kind: "titan", url: `/updates/${slug}` },
+		summary: title,
+		title,
+		type: "update",
+		...more,
+	});
+};
+
+/** A published blog post with its feed post, and the update that links to it. */
 async function blogNews(endsInMs = HOUR_MS) {
 	const post = await PostModel.create({ kind: "blog", likeCount: 0 });
 	const blog = await BlogPostModel.create({
@@ -52,11 +75,8 @@ async function blogNews(endsInMs = HOUR_MS) {
 		title: "Update",
 		visible: true,
 	});
-	const news = await ServerNewsModel.create({
-		endsAt: new Date(Date.now() + endsInMs),
+	const news = await update("Update", -2 * HOUR_MS, endsInMs, {
 		link: `${origin}/blog/${blog._id}`,
-		startsAt: new Date(Date.now() - 2 * HOUR_MS),
-		title: "Update",
 	});
 	return { newsId: String(news._id), postId: post._id };
 }
@@ -104,12 +124,23 @@ test("a like from the game is the website's like, and so is an unlike", async ()
 	expect(await newsItem()).toMatchObject({ likeCount: 0, liked: false });
 });
 
-test("news that links to no website post has nothing to like", async () => {
-	const news = await ServerNewsModel.create({
-		endsAt: new Date(Date.now() + HOUR_MS),
+test("an update with likes of its own (an old patch note) is liked there", async () => {
+	const post = await PostModel.create({ kind: "patch", likeCount: 4 });
+	const news = await update("Patch", -HOUR_MS, HOUR_MS, {
+		feedPostId: post._id,
+	});
+	expect(await newsItem()).toMatchObject({
+		likeable: true,
+		likeCount: 4,
+		link: `${origin}/updates/${news.slug}`,
+	});
+	expect((await like(A, String(news._id), true)).status).toBe(200);
+	expect((await PostModel.findById(post._id).lean())?.likeCount).toBe(5);
+});
+
+test("an update without a website post has nothing to like", async () => {
+	const news = await update("Elsewhere", -HOUR_MS, HOUR_MS, {
 		link: "https://example.com/blog/412",
-		startsAt: new Date(Date.now() - HOUR_MS),
-		title: "Elsewhere",
 	});
 	expect(await newsItem()).toMatchObject({ likeable: false, likeCount: 0 });
 	expect((await like(A, String(news._id), true)).status).toBe(409);

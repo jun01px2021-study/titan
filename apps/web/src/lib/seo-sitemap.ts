@@ -9,7 +9,6 @@ import {
 	SITEMAP_PAGE_MAX,
 	type SitemapCollection,
 } from "@hype/contracts/seo-sitemap";
-import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 
 import { ARCADE_BOARD_PATHS } from "@/config/arcade-boards";
 import { EVENTS_PAGES } from "@/config/events-pages";
@@ -99,11 +98,7 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/bundles"],
 	"/supply": ["/supply/exclusives", "/supply/stock"],
-	"/updates": [
-		UPDATE_TYPE_PATHS.blog,
-		UPDATE_TYPE_PATHS.patch,
-		UPDATE_TYPE_PATHS.event,
-	],
+	"/updates": ["/blog"],
 };
 
 /**
@@ -227,7 +222,7 @@ const newest = (dates: readonly string[]): string | null =>
 
 /**
  * Each section with its last change: the newest entry of the collection it
- * shows, the home page the newest of all, the updates hub its newest entry,
+ * shows, the home page the newest of all, the updates their newest entry,
  * and every other page the build that made it.
  */
 export function datedSections(
@@ -249,7 +244,7 @@ export function datedSections(
 		let at: string | null = null;
 		if (path === "/") {
 			at = everything;
-		} else if (path === "/updates" || path.startsWith("/updates/")) {
+		} else if (path === "/updates" || path === "/blog") {
 			at = updatesNewest;
 		} else if (SECTION_COLLECTIONS[path]) {
 			at = byType(SECTION_COLLECTIONS[path]);

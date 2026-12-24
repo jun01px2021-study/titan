@@ -3,7 +3,6 @@
  * a slot, and who sees it. Pure, so bun can test it; the slot is
  * components/ads/ad-slot.tsx and /ads.txt is lib/ads-txt.ts.
  */
-import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 
 import type { Me } from "@/lib/types";
 
@@ -44,7 +43,7 @@ export function adNetwork(
 	return null;
 }
 
-const UPDATE_LISTS: readonly string[] = Object.values(UPDATE_TYPE_PATHS);
+const UPDATE_LISTS: readonly string[] = ["/updates", "/blog"];
 
 /**
  * The only pages with a slot, one each, below the content: two to read, three

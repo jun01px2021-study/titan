@@ -389,11 +389,11 @@ export async function seedServers(s: Seeder): Promise<void> {
 		["New map: mvm_ghost_town", "Now in rotation on MvM #2."],
 		["Server maintenance", "Short restart at 04:00 UTC."],
 	].entries()) {
-		await s.call(root, "POST", "/servers/admin/news", {
-			body: news[1],
-			endsAt: new Date(now + (7 - i) * 86_400_000).toISOString(),
-			startsAt: new Date(now - 86_400_000).toISOString(),
+		await s.call(root, "POST", "/updates/admin", {
+			gameUntil: new Date(now + (7 - i) * 86_400_000).toISOString(),
+			summary: news[1],
 			title: news[0],
+			type: "new",
 		});
 	}
 	await s.call(root, "POST", "/servers/admin/commands/bulk", {

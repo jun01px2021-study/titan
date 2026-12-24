@@ -1,12 +1,15 @@
 import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
 import type { UpdateEntry } from "@hype/contracts/updates";
-import { UPDATE_SOURCE_LABELS } from "@hype/contracts/updates-limits";
+import {
+	UPDATE_SOURCE_LABELS,
+	type UpdateSourceKind,
+} from "@hype/contracts/updates-limits";
 import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import { DetailHero } from "@/components/site/detail-hero";
 import { formatDayUtc } from "@/lib/format";
 
-import { kindClass, MajorBadge, TypeChip } from "./update-card";
+import { kindClass, LabelChip, MajorBadge } from "./update-card";
 
 /** Words a minute for the reading time of a long body. */
 const READ_WPM = 230;
@@ -28,14 +31,20 @@ function readMinutes(html: string | null | undefined): number | null {
 	return minutes >= READ_MIN ? minutes : null;
 }
 
+/** Sources with an original elsewhere; any other update was written here. */
+const LINKED_SOURCES: ReadonlySet<UpdateSourceKind> = new Set([
+	"github",
+	"legacy",
+	"steam",
+]);
+
 /**
- * Date, edit date, author (when the source names one), source (with the link
- * to the original) and reading time.
+ * Date, edit date, author (when the source names one), the link to the
+ * original when it is elsewhere, and reading time.
  */
 function HeroMeta({ entry }: { entry: UpdateEntry }) {
 	const minutes = readMinutes(entry.body?.html ?? entry.refHtml);
 	const { source } = entry;
-	const external = source.kind === "steam" || source.kind === "legacy";
 	return (
 		<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 			<time className="upd-hero-date font-semibold" dateTime={entry.date}>
@@ -60,27 +69,25 @@ function HeroMeta({ entry }: { entry: UpdateEntry }) {
 					</span>
 				</>
 			) : null}
-			<span aria-hidden className="text-muted-foreground">
-				·
-			</span>
-			{external ? (
-				<a
-					className="inline-flex items-center gap-0.5 font-medium underline underline-offset-4"
-					href={source.url}
-					{...linkTargetProps(source.url)}
-				>
-					{UPDATE_SOURCE_LABELS[source.kind]}
-					{opensNewTab(source.url) ? (
-						<ArrowUpRightIcon aria-hidden className="size-3.5" />
-					) : (
-						<ArrowRightIcon aria-hidden className="size-3.5" />
-					)}
-				</a>
-			) : (
-				<span className="text-muted-foreground">
-					{UPDATE_SOURCE_LABELS[source.kind]}
-				</span>
-			)}
+			{LINKED_SOURCES.has(source.kind) ? (
+				<>
+					<span aria-hidden className="text-muted-foreground">
+						·
+					</span>
+					<a
+						className="inline-flex items-center gap-0.5 font-medium underline underline-offset-4"
+						href={source.url}
+						{...linkTargetProps(source.url)}
+					>
+						{UPDATE_SOURCE_LABELS[source.kind]}
+						{opensNewTab(source.url) ? (
+							<ArrowUpRightIcon aria-hidden className="size-3.5" />
+						) : (
+							<ArrowRightIcon aria-hidden className="size-3.5" />
+						)}
+					</a>
+				</>
+			) : null}
 			{minutes ? (
 				<>
 					<span aria-hidden className="text-muted-foreground">
@@ -94,7 +101,7 @@ function HeroMeta({ entry }: { entry: UpdateEntry }) {
 }
 
 /**
- * The top of an entry: the shared detail hero in its kind's colour. A Major
+ * The top of an entry: the shared detail hero in its colour. A Major
  * entry gets the large one, with the summary and a faint stripe on the
  * wash. The cover fills the hero unless the body shows it already (a Steam
  * post's cover is its first picture).
@@ -110,7 +117,7 @@ export function EntryHero({ entry }: { entry: UpdateEntry }) {
 			chips={
 				<>
 					{entry.major ? <MajorBadge /> : null}
-					<TypeChip type={entry.type} />
+					<LabelChip type={entry.type} />
 				</>
 			}
 			major={entry.major}

@@ -1,9 +1,5 @@
 import { searchWords } from "@hype/contracts/search-words";
 import type { UpdatesFacets, UpdatesPage } from "@hype/contracts/updates";
-import {
-	UPDATE_TYPE_PATHS,
-	type UpdateType,
-} from "@hype/contracts/updates-limits";
 import { Button } from "@hype/ui/components/button";
 import { RssIcon } from "lucide-react";
 import type { Metadata } from "next";
@@ -25,37 +21,24 @@ import {
 	readHubParams,
 } from "./hub-params";
 import { HubResults } from "./hub-results";
-import { ReleasesNotice } from "./releases-notice";
 
 export interface HubPageProps {
 	searchParams: Promise<RawHubParams>;
 }
 
-/** Patch notes before 2.1 were published in the Steam group discussions. */
-const OLDER_PATCHES_URL =
-	"https://steamcommunity.com/groups/titantf/discussions";
+/** The feed of what the page lists. */
+const feedOf = (blog: boolean) =>
+	blog
+		? { href: "/api/social/rss/blogs", label: "RSS feed of blog posts" }
+		: { href: "/updates/rss.xml", label: "RSS feed of updates" };
 
-/** The feed of what the hub shows: blog posts and patch notes have their own. */
-function feedOf(type: UpdateType | undefined) {
-	if (type === "blog") {
-		return { href: "/api/social/rss/blogs", label: "RSS feed of blog posts" };
-	}
-	if (type === "patch") {
-		return {
-			href: "/api/social/rss/patches",
-			label: "RSS feed of patch notes",
-		};
-	}
-	return { href: "/updates/rss.xml", label: "RSS feed of updates" };
-}
-
-/** The metadata of a hub page: `type`'s, or the whole timeline's. */
+/** The metadata of the Updates list, or of the blog. */
 export async function hubMetadata(
 	{ searchParams }: HubPageProps,
-	type?: UpdateType
+	blog = false
 ): Promise<Metadata> {
-	const params = readHubParams(await searchParams, type);
-	const { seo, title } = UPDATES_PAGES[type ?? "all"];
+	const params = readHubParams(await searchParams, blog);
+	const { seo, title } = UPDATES_PAGES[blog ? "blog" : "updates"];
 	// A year or page has an address of its own; a search or the list the other
 	// way round is not indexed.
 	const base = pageMetadata({
@@ -68,56 +51,34 @@ export async function hubMetadata(
 		...base,
 		alternates: {
 			...base.alternates,
-			types: { "application/rss+xml": feedOf(type).href },
+			types: { "application/rss+xml": feedOf(blog).href },
 		},
 		...(params.page > 1 ? { title: `${title} (page ${params.page})` } : {}),
 	};
 }
 
-/**
- * The Updates hub: the whole timeline, or one type's page (/updates/patches).
- * Each has its own route file under app/(site)/updates/(hub).
- */
+/** One list, newest first: every update (/updates), or the blog (/blog). */
 export async function UpdatesHub({
+	blog = false,
 	searchParams,
-	type,
-}: HubPageProps & { type?: UpdateType }) {
-	const params = readHubParams(await searchParams, type);
+}: HubPageProps & { blog?: boolean }) {
+	const params = readHubParams(await searchParams, blog);
 	const [data, facets] = await Promise.all([
 		apiGetPublic<UpdatesPage>("/api/updates", hubQuery(params)),
 		apiGetPublic<UpdatesFacets>("/api/updates/facets"),
 	]);
-	const oldest = facets.years.at(-1)?.year;
-	const feed = feedOf(type);
-	const { description, title } = UPDATES_PAGES[type ?? "all"];
+	const feed = feedOf(blog);
+	const { description, title } = UPDATES_PAGES[blog ? "blog" : "updates"];
 	return (
 		<PageContainer>
 			<JsonLd
 				data={breadcrumbList([
-					{ name: UPDATES_PAGES.all.title, path: "/updates" },
-					...(type ? [{ name: title, path: UPDATE_TYPE_PATHS[type] }] : []),
+					{ name: title, path: blog ? "/blog" : "/updates" },
 				])}
 			/>
 			<PageHeader
 				actions={
 					<>
-						{type === "patch" ? (
-							<Button
-								nativeButton={false}
-								render={
-									<a
-										aria-label="Patch notes before 2.1"
-										href={OLDER_PATCHES_URL}
-										rel="noopener noreferrer"
-										target="_blank"
-									/>
-								}
-								size="sm"
-								variant="outline"
-							>
-								Before 2.1
-							</Button>
-						) : null}
 						<Button
 							nativeButton={false}
 							render={<a aria-label={feed.label} href={feed.href} />}
@@ -126,20 +87,19 @@ export async function UpdatesHub({
 						>
 							<RssIcon /> RSS
 						</Button>
-						{type === "blog" ? <HubEditorActions /> : null}
+						{blog ? <HubEditorActions /> : null}
 					</>
 				}
-				description={
-					oldest && !type
-						? `Every titan.tf update since ${oldest}: Steam group announcements, blog posts, patch notes, events and promos.`
-						: description
-				}
+				description={description}
 				title={title}
 			/>
-			{type === "blog" ? <HubDrafts /> : null}
-			{type === "patch" ? <ReleasesNotice className="mb-6" /> : null}
-			<RememberedList choices="sort year" name="updates">
-				<SectionVisit section={type ? null : "updates"}>
+			{blog ? <HubDrafts /> : null}
+			<RememberedList
+				choices="sort year"
+				linkedBy="q type"
+				name={blog ? "blog" : "updates"}
+			>
+				<SectionVisit section={params.type ? null : "updates"}>
 					<HubResults
 						data={data}
 						facets={facets}

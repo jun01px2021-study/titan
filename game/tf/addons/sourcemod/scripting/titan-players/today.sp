@@ -231,18 +231,18 @@ static void Today_Render(int client, JSONObject feed)
 		TitanMenu_Fit(fit, sizeof(fit), title);
 		if (newsCount == 1)
 		{
-			Format(text, sizeof(text), "News: %s", fit);
+			Format(text, sizeof(text), "Updates: %s", fit);
 		}
 		else
 		{
-			Format(text, sizeof(text), "News (%d): %s", newsCount, fit);
+			Format(text, sizeof(text), "Updates (%d): %s", newsCount, fit);
 		}
 		menu.AddItem("news", text);
 		delete latest;
 	}
 	else
 	{
-		menu.AddItem("news", "News (0)", ITEMDRAW_DISABLED);
+		menu.AddItem("news", "Updates (0)", ITEMDRAW_DISABLED);
 	}
 	delete news;
 

@@ -1,7 +1,6 @@
 "use client";
 
 import type {
-	StaffPostKind,
 	StaffPostRow,
 	StaffPostStateInput,
 	StaffPostStateResult,
@@ -32,21 +31,21 @@ import { Num } from "@/components/core/num";
 import { ApiError, api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { formatUtcDate, formatViewerDate } from "@/lib/utc";
+import { formatViewerDate } from "@/lib/utc";
 
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
 import { StatusPill } from "../kit/status-pill";
 import {
+	POSTS_KEY,
 	postEditHref,
 	postName,
 	postStatePath,
-	postsKey,
 	publishEffect,
 	UNPUBLISH_EFFECT,
 } from "./post-words";
 
-/** What an admin does with a blog post. Patch notes are read-only (#1421). */
+/** What an admin does with a blog post. */
 function PostActions({ row }: { row: StaffPostRow }) {
 	const queryClient = useQueryClient();
 	const [confirm, setConfirm] = useState<"publish" | "unpublish" | null>(null);
@@ -72,11 +71,11 @@ function PostActions({ row }: { row: StaffPostRow }) {
 			} else {
 				toast.success(
 					input.pinned
-						? `${name} is pinned to the home page news`
+						? `${name} is pinned to the home page`
 						: `${name} is no longer pinned`
 				);
 			}
-			queryClient.invalidateQueries({ queryKey: postsKey("blog") });
+			queryClient.invalidateQueries({ queryKey: POSTS_KEY });
 		},
 	});
 
@@ -151,23 +150,18 @@ function PostActions({ row }: { row: StaffPostRow }) {
 	);
 }
 
-/** One blog post or patch note in the staff list. `canManage` = admin and up. */
+/** One blog post in the staff list. `canManage` = admin and up. */
 export function PostRow({
 	canManage,
-	kind,
 	row,
 }: {
 	canManage: boolean;
-	kind: StaffPostKind;
 	row: StaffPostRow;
 }) {
 	const published = row.state === "published";
 	const name = postName(row);
 	// Drafts open for admins only: a moderator gets plain text, not a dead link.
 	const linked = published || canManage;
-	// Patch notes are dated by day, the same day for everybody.
-	const patch = kind !== "blog";
-	const dateText = patch ? formatUtcDate : formatViewerDate;
 	return (
 		<TableRow>
 			<TableCell className="whitespace-normal py-2.5 pl-3">
@@ -181,15 +175,10 @@ export function PostRow({
 				) : (
 					<span className="line-clamp-2 break-words font-medium">{name}</span>
 				)}
-				{row.number && row.title ? (
-					<p className="line-clamp-1 break-words text-muted-foreground text-sm">
-						{row.title}
-					</p>
-				) : null}
 				{/* Phone: the date and the views have no column of their own. */}
 				<p className="text-muted-foreground text-xs tabular-nums md:hidden">
 					{published && row.publishedAt
-						? `${dateText(row.publishedAt)}, ${countLabel(row.viewCount, "view")}`
+						? `${formatViewerDate(row.publishedAt)}, ${countLabel(row.viewCount, "view")}`
 						: "Not published"}
 				</p>
 			</TableCell>
@@ -203,12 +192,7 @@ export function PostRow({
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
 				{published ? (
-					<StaffTime
-						date={row.publishedAt}
-						dateOnly
-						empty="No date"
-						utcDay={patch}
-					/>
+					<StaffTime date={row.publishedAt} dateOnly empty="No date" />
 				) : (
 					<span className="text-muted-foreground">Not published</span>
 				)}
@@ -223,7 +207,7 @@ export function PostRow({
 					<span className="text-muted-foreground">Unknown</span>
 				)}
 			</TableCell>
-			{canManage && kind === "blog" ? (
+			{canManage ? (
 				<TableCell className="pr-3">
 					<PostActions row={row} />
 				</TableCell>

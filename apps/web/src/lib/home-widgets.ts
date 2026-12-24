@@ -103,7 +103,7 @@ export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	guild: "Guild",
 	hunt: "Legend Hunt",
 	mapweek: "Map of the week",
-	news: "Latest news",
+	news: "Updates",
 	renown: "Renown",
 	santa: "Secret Santa",
 	season: "Season",

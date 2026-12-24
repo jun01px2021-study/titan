@@ -1,18 +1,22 @@
-// Work package: updates (the /updates hub). Mounted at /api/updates.
-//   GET /api/updates               timeline page: ?type=&year=&q=&sort=&page=
+// Work package: updates (the Updates page). Mounted at /api/updates.
+//   GET /api/updates               the list: ?type=&year=&q=&sort=&page=
 //   GET /api/updates/facets        types and years that have entries
 //   GET /api/updates/sitemap       every entry's slug and last change
 //   GET /api/updates/rss           the newest entries (RSS 2.0)
 //   GET /api/updates/media/:file   a re-hosted picture (by content hash)
+//   GET /api/updates/patch/:number where an old patch note is now
 //   GET /api/updates/:slug         one entry
-// All public reads, the same for everybody. Rows are written only by the
-// importers (services/updates, jobs/pkg-updates.ts); no route writes.
+//   /api/updates/admin             staff write them (./updates-admin.ts)
+// All public reads, the same for everybody. The importers (services/updates,
+// jobs/pkg-updates.ts) and the staff routes write the rows.
 import {
 	UPDATE_SLUG_MAX,
 	UPDATE_SLUG_RE,
 	type UpdateEntry,
+	type UpdatePatch,
 	type UpdatesFacets,
 	updateEntrySchema,
+	updatePatchSchema,
 	updatesFacetsSchema,
 	updatesPageSchema,
 	updatesQuerySchema,
@@ -35,10 +39,12 @@ import { MEDIA_FILE_RE, readImage } from "../services/updates/media";
 import {
 	getUpdate,
 	listUpdates,
+	patchHref,
 	rssEntries,
 	sitemapEntries,
 	updateFacets,
 } from "../services/updates/queries";
+import { updatesAdminRoutes } from "./updates-admin";
 
 /** Seconds browsers, the CDN and the web's data cache reuse a read. */
 export const UPDATES_CACHE_SECONDS = 60;
@@ -57,6 +63,7 @@ const updatesReadLimit = rateLimit({
 const slugParamSchema = z.object({
 	slug: z.string().max(UPDATE_SLUG_MAX).regex(UPDATE_SLUG_RE),
 });
+const patchParamSchema = z.object({ number: z.string().trim().min(1).max(64) });
 const fileParamSchema = z.object({ file: z.string().regex(MEDIA_FILE_RE) });
 
 const shared = (c: Parameters<typeof cacheFor>[0]) =>
@@ -71,7 +78,7 @@ export const updatesRoutes = new Hono<AppEnv>()
 			errors: [{ code: "SEARCH_BUSY", status: 503 }],
 			response: updatesPageSchema,
 			summary:
-				"Timeline of every update, newest or oldest first, with type and year filters and search",
+				"Every update, newest or oldest first, with type and year filters and search. Blog posts and events only by their type",
 		}),
 		updatesReadLimit,
 		validate("query", updatesQuerySchema),
@@ -117,7 +124,7 @@ export const updatesRoutes = new Hono<AppEnv>()
 		async () => {
 			const xml = renderRss({
 				description:
-					"Every titan.tf update: announcements, blog posts, patch notes, events and promos.",
+					"Everything new on titan.tf: updates, blog posts and events.",
 				items: await rssEntries(),
 				link: absoluteSiteUrl("/updates"),
 				selfUrl: absoluteSiteUrl("/updates/rss.xml"),
@@ -154,6 +161,26 @@ export const updatesRoutes = new Hono<AppEnv>()
 			});
 		}
 	)
+	.get(
+		"/patch/:number",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: updatePatchSchema,
+			summary: "The page an old patch note has now, by its number",
+		}),
+		updatesReadLimit,
+		validate("param", patchParamSchema),
+		async (c) => {
+			const href = await patchHref(c.req.valid("param").number);
+			if (!href) {
+				throw notFound("No patch note has this number.");
+			}
+			const body: UpdatePatch = { href };
+			shared(c);
+			return c.json(body);
+		}
+	)
+	.route("/admin", updatesAdminRoutes)
 	.get(
 		"/:slug",
 		describe({

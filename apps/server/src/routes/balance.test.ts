@@ -49,7 +49,7 @@ const {
 	mongoose,
 	NotificationModel,
 	ProfileModel,
-	ServerNewsModel,
+	UpdateEntryModel,
 } = db;
 const admin = buildApp("admin");
 const mod = buildApp("mod");
@@ -85,7 +85,7 @@ beforeEach(async () => {
 		BalanceSuggestionModel.deleteMany({}),
 		BalanceVersionModel.deleteMany({}),
 		BalanceVoteModel.deleteMany({}),
-		ServerNewsModel.deleteMany({}),
+		UpdateEntryModel.deleteMany({}),
 	]);
 });
 afterAll(disconnect);
@@ -397,7 +397,7 @@ describe("staff", () => {
 			status: "accepted",
 			version: 1,
 		});
-		expect(await ServerNewsModel.countDocuments()).toBe(1);
+		expect(await UpdateEntryModel.countDocuments()).toBe(1);
 		expect(
 			(await logMessages()).some((line) => line.includes("version 1"))
 		).toBe(true);

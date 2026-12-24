@@ -1,9 +1,8 @@
 // Request schemas and helpers shared by the /api/servers/admin/* modules.
 import { autoSeedRulesSchema } from "@hype/contracts/auto-seed";
-import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { pingUrlSchema, playerAlertAboveSchema } from "@hype/contracts/servers";
 import { welcomeBoostRulesSchema } from "@hype/contracts/welcome-boost";
-import { GAME_SERVER_REGIONS, SERVER_NEWS_MAX_LENGTH } from "@hype/db";
+import { GAME_SERVER_REGIONS } from "@hype/db";
 import { z } from "zod";
 
 import { objectId } from "../../../lib/http";
@@ -26,21 +25,6 @@ export const lines = (input: string) =>
 		.split(NEWLINE_RE)
 		.map((l) => l.trim())
 		.filter(Boolean);
-
-export const newsSchema = z
-	.object({
-		body: text(SERVER_NEWS_MAX_LENGTH).default(""),
-		endsAt: isoDateTimeSchema,
-		link: z
-			.union([z.url({ protocol: /^https?$/ }).max(500), z.literal("")])
-			.default(""),
-		startsAt: isoDateTimeSchema,
-		title: text(256).pipe(z.string().min(1, "Title is required")),
-	})
-	.refine((v) => v.endsAt > v.startsAt, {
-		message: "End must be after start",
-		path: ["endsAt"],
-	});
 
 export const serverSchema = z.object({
 	address: z

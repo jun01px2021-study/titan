@@ -1,7 +1,7 @@
 // The Balance Workshop's staff API (titantf/titan#1706): mods look, admins
 // put a change to the staff vote (#1824) and roll back. A change is refused
 // when it goes too far, changes nothing or was made on an older version; once
-// accepted it leaves news and a staff log row.
+// accepted it leaves an update and a staff log row.
 import {
 	afterAll,
 	beforeAll,
@@ -30,7 +30,7 @@ import {
 	send,
 } from "./maps-commands.testing";
 
-const { BalanceLoadModel, BalanceVersionModel, ServerNewsModel } = db;
+const { BalanceLoadModel, BalanceVersionModel, UpdateEntryModel } = db;
 const admin = buildApp("admin");
 const mod = buildApp("mod");
 const BASE = "/admin/balance/x1000";
@@ -44,7 +44,7 @@ beforeEach(async () => {
 	await Promise.all([
 		BalanceLoadModel.deleteMany({}),
 		BalanceVersionModel.deleteMany({}),
-		ServerNewsModel.deleteMany({}),
+		UpdateEntryModel.deleteMany({}),
 	]);
 });
 afterAll(disconnect);
@@ -88,9 +88,13 @@ describe("saving", () => {
 		expect(await logMessages()).toContainEqual(
 			expect.stringContaining("saved version 1 of the x1000 weapon list: Bat")
 		);
-		const news = await ServerNewsModel.findOne().lean();
+		const news = await UpdateEntryModel.findOne().lean();
 		expect(news?.title).toBe("x1000 base weapon changes: Bat");
-		expect(news?.body).toBe("Bat: damage bonus 11 to 8.5");
+		expect(news?.summary).toBe("Bat: damage bonus 11 to 8.5");
+		expect(news?.body?.text).toStartWith("- Bat: damage bonus 11 to 8");
+		// In game for a week, and in the list on the site.
+		expect(news?.game?.endsAt.getTime()).toBeGreaterThan(Date.now());
+		expect(news?.source.kind).toBe("titan");
 	});
 
 	test("a subtitle: its text is saved, in the news and in the log", async () => {
@@ -110,8 +114,8 @@ describe("saving", () => {
 				`saved version 1 of the ma-subtitles list: ${line?.name}`
 			)
 		);
-		expect(await ServerNewsModel.findOne().lean()).toMatchObject({
-			body: `${line?.name}: Run! They come.`,
+		expect(await UpdateEntryModel.findOne().lean()).toMatchObject({
+			summary: `${line?.name}: Run! They come.`,
 			title: `Machine Attacks subtitle changes: ${line?.name}`,
 		});
 	});
@@ -138,7 +142,7 @@ describe("saving", () => {
 		const unknown = await propose(1, "no such weapon", bat("8"));
 		expect(unknown.status).toBe(400);
 		expect((await list()).version).toBe(1);
-		expect(await ServerNewsModel.countDocuments()).toBe(1);
+		expect(await UpdateEntryModel.countDocuments()).toBe(1);
 	});
 
 	test("two changes on the same version: each is accepted and keeps the other", async () => {
@@ -186,11 +190,11 @@ describe("history", () => {
 		expect(page.next).toBeNull();
 		expect(page.items.at(-1)?.note).toBe("a test");
 
-		const running = await ServerNewsModel.find({
-			endsAt: { $gt: new Date(Date.now() + 1000) },
+		const running = await UpdateEntryModel.find({
+			"game.endsAt": { $gt: new Date(Date.now() + 1000) },
 		}).lean();
-		expect(running.map(({ body }) => body).sort()).toHaveLength(2);
-		expect(running.some(({ body }) => body?.includes("Bat"))).toBe(true);
+		expect(running.map(({ summary }) => summary).sort()).toHaveLength(2);
+		expect(running.some(({ summary }) => summary.includes("Bat"))).toBe(true);
 	});
 
 	test("version 0 is the file; a version that never was is a 404", async () => {

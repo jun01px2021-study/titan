@@ -17,6 +17,7 @@ import type {
 } from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
+import type { UpdateCard } from "@hype/contracts/updates";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
 import type { ItemCardProps } from "@/lib/item-slots";
@@ -323,7 +324,7 @@ export interface ListResponse<T> {
 }
 
 export interface HomePanel {
-	news: { blogs: BlogCard[]; patches: PatchCard[] };
+	news: { blogs: BlogCard[]; updates: UpdateCard[] };
 	online: { total: number; users: AuthorSummary[] };
 	stats: Record<"day" | "week" | "month", { loggedIn: number; new: number }>;
 }

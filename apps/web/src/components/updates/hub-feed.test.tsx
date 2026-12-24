@@ -39,8 +39,8 @@ describe("the order in the address", () => {
 		expect(String(hubHref(oldest))).toBe(
 			"/updates?year=2017&sort=oldest&page=3"
 		);
-		expect(String(hubHref(oldest, { type: "patch", year: null }))).toBe(
-			"/updates/patches?sort=oldest"
+		expect(String(hubHref(oldest, { type: "fix", year: null }))).toBe(
+			"/updates?type=fix&sort=oldest"
 		);
 		expect(String(hubHref(oldest, { sort: "newest" }))).toBe(
 			"/updates?year=2017"
@@ -51,6 +51,23 @@ describe("the order in the address", () => {
 		expect(params.sort).toBe("newest");
 		expect(hubQuery(params).sort).toBeUndefined();
 		expect(String(hubHref(params))).toBe("/updates");
+	});
+});
+
+describe("the label in the address", () => {
+	test("a label is a filter of the list; anything else is dropped", () => {
+		const params = readHubParams({ type: "promo", year: "2017" });
+		expect(params.type).toBe("promo");
+		expect(hubQuery(params).type).toBe("promo");
+		expect(String(hubHref(params))).toBe("/updates?type=promo&year=2017");
+		expect(String(hubHref(params, { type: null }))).toBe("/updates?year=2017");
+		expect(readHubParams({ type: "patch" }).type).toBeUndefined();
+	});
+	test("the blog is a page of its own", () => {
+		const params = readHubParams({ type: "fix", year: "2017" }, true);
+		expect(hubQuery(params).type).toBe("blog");
+		expect(String(hubHref(params))).toBe("/blog?year=2017");
+		expect(String(hubHref(params, { type: null, year: null }))).toBe("/blog");
 	});
 });
 
@@ -83,11 +100,11 @@ describe("rangeText", () => {
 			rangeText({
 				first: page(3, []),
 				loaded: 24,
-				noun: ["patch note", "patch notes"],
+				noun: ["blog post", "blog posts"],
 				total: 396,
 				year: 2017,
 			})
-		).toBe("Showing 49 to 72 of 396 patch notes from 2017");
+		).toBe("Showing 49 to 72 of 396 blog posts from 2017");
 	});
 	test("everything loaded: just the count", () => {
 		expect(
@@ -129,8 +146,8 @@ describe("HubFeed", () => {
 	});
 
 	test("the next page keeps the filters", () => {
-		const html = render(first, { page: 1, q: "", type: "patch", year: 2025 });
-		expect(html).toContain('href="/updates/patches?year=2025&amp;page=2"');
+		const html = render(first, { page: 1, q: "", type: "fix", year: 2025 });
+		expect(html).toContain('href="/updates?type=fix&amp;year=2025&amp;page=2"');
 	});
 
 	test("opened on a later page: a way back to the newest", () => {

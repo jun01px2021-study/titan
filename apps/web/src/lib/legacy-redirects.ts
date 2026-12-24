@@ -37,11 +37,18 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/posts", "/activity"],
 	["/post/:id", "/activity/:id"],
 	["/posts/:id", "/activity/:id"],
-	// Pages folded into another one (12 Dec 2026): the /blog and /patches
-	// lists are pages of the /updates hub, /home is the
-	// activity timeline. The detail pages (/blog/<id>, /patches/<n>) stay.
-	["/blog", "/updates/blog"],
-	["/patches", "/updates/patches"],
+	// One list of updates (#1962): patch notes, news and announcements are in
+	// it, the blog and the events have their own pages. An old patch note
+	// (/patches/<number>) leads to its update.
+	["/patches", "/updates"],
+	["/patches/new", "/updates"],
+	["/updates/announcements", "/updates"],
+	["/updates/news", "/updates"],
+	["/updates/patches", "/updates"],
+	["/updates/promos", "/updates?type=promo"],
+	["/updates/blog", "/blog"],
+	["/updates/events", "/events"],
+	// /home is the activity timeline.
 	["/home", "/activity"],
 	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
 	// and LAW modules addresses lead to it and its tabs.
@@ -70,13 +77,12 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The community picture wall (the old weare.titan.tf).
 	["/gallery", "/weare"],
 	["/we-are-titan", "/weare"],
-	["/blogs", "/updates/blog"],
+	["/blogs", "/blog"],
 	["/blogs/new", "/blog/new"],
 	// blogs/<n> is the blog post with legacy id n (legacy home page links).
 	["/blogs/:id", "/blog/:id"],
-	["/patch", "/updates/patches"],
-	// Patch notes are a read-only archive (#1421).
-	["/patch/new", "/updates/patches"],
+	["/patch", "/updates"],
+	["/patch/new", "/updates"],
 	// 97 and the dotted 2.1.97 are both patch numbers.
 	["/patch/:number(\\d[\\d.]*)", "/patches/:number"],
 	// Christmas addresses people type (#1892). Before /event/:id, and before
@@ -250,6 +256,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/manage/:id", "/admin/staff"],
 	["/admin/alert", "/admin/alerts"],
 	["/admin/event", "/admin/events"],
+	// The news of the games is written with the updates (#1962).
+	["/admin/news", "/admin/updates"],
+	["/admin/servers/news", "/admin/updates"],
 	// The Help Center's staff page (#841): help text is edited in the docs.
 	["/admin/help", "/docs/rules/staff/website#docs-pages"],
 	["/admin/support/help", "/docs/rules/staff/website#docs-pages"],

@@ -36,7 +36,7 @@ const balanceVersionSchema = new Schema(
 		createdBy: { ref: "User", type: ObjectId },
 		list: { required: true, type: String },
 		/** The in-game news entry about it; ended when staff roll it back. */
-		newsId: { default: null, ref: "ServerNews", type: ObjectId },
+		newsId: { default: null, ref: "UpdateEntry", type: ObjectId },
 		note: { default: "", maxlength: 300, type: String },
 		number: { min: 1, required: true, type: Number },
 		/** The version a roll back went to (0: the file). */

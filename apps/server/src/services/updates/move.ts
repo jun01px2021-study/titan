@@ -81,17 +81,18 @@ const plainToMarkdown = (text: string): string =>
 /** The rows an earlier run (or the old sweep) left, by the id of their record. */
 async function rowsOf(kind: "hype-patches" | "in-game") {
 	const rows = await UpdateEntryModel.find({ "source.kind": kind })
-		.select("feedPostId hidden movedAt source.id viewCount")
+		.select("feedPostId hidden movedAt source.id staffEditedAt viewCount")
 		.lean();
 	return new Map(rows.map((row) => [row.source.id, row]));
 }
 type OldRows = Awaited<ReturnType<typeof rowsOf>>;
 type OldRow = NonNullable<ReturnType<OldRows["get"]>>;
 
-/** Moved already, and the old record was not touched since. */
+/** Staff changed it here, or it moved and the old record is as it was then. */
 const upToDate = (row: OldRow, changedAt: Date | null | undefined): boolean =>
-	Boolean(row.movedAt) &&
-	(changedAt?.getTime() ?? 0) <= (row.movedAt?.getTime() ?? 0);
+	Boolean(row.staffEditedAt) ||
+	(Boolean(row.movedAt) &&
+		(changedAt?.getTime() ?? 0) <= (row.movedAt?.getTime() ?? 0));
 
 /** Staff deleted the record after an earlier run: its row goes out of sight. */
 async function hideGone(rows: OldRows, write: boolean, tally: MoveCounts) {

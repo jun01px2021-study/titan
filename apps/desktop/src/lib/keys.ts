@@ -38,5 +38,7 @@ export const keys = {
 	sounds: ["custom", "sounds"],
 	tf2Running: ["tf2-running"],
 	update: ["update"],
+	/** The latest updates of titan.tf (#1962). */
+	updates: ["updates"],
 	windowChrome: ["window-chrome"],
 } as const satisfies Record<string, QueryKey>;

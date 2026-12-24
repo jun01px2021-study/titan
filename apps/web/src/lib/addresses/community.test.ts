@@ -10,12 +10,12 @@ const moved = (address: string) => {
 };
 
 const MOVED: readonly (readonly [string, string])[] = [
-	["/updates?type=blog", "/updates/blog"],
-	["/updates?type=patch", "/updates/patches"],
-	["/updates?type=event", "/updates/events"],
+	["/updates?type=blog", "/blog"],
+	["/updates?type=patch", "/updates"],
+	["/updates?type=event", "/events"],
 	[
 		"/updates?q=medic&type=patch&year=2017&page=2",
-		"/updates/patches?q=medic&year=2017&page=2",
+		"/updates?q=medic&year=2017&page=2",
 	],
 	["/updates?type=nothing&year=2017", "/updates?year=2017"],
 	["/forum/votes?scope=mine", "/forum/votes/mine"],
@@ -58,6 +58,7 @@ const MOVED: readonly (readonly [string, string])[] = [
 const KEPT = [
 	"/updates",
 	"/updates?year=2017&q=medic&page=2",
+	"/updates?type=fix&year=2026",
 	"/forum/votes?search=map",
 	"/workshop?scope=favourites",
 	"/workshop?scope=mine%2Cothers&types=Map",

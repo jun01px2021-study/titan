@@ -33,10 +33,10 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		title: "A blog post was published",
 	}),
 	post(5, "patch", {
-		href: "/patches/4.2",
+		href: "/updates",
 		icon: "list",
-		subtitle: "Patch 4.2",
-		title: "A patch note has released",
+		subtitle: "Titan 4.2",
+		title: "An update is out",
 	}),
 	post(
 		6,

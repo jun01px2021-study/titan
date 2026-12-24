@@ -29,7 +29,7 @@ const OPEN_LABEL: Record<Ref["kind"], (ref: Ref) => string> = {
 	calendar: () => "Open the calendar post",
 	event: () => "Open the event",
 	page: (ref) => `Open ${ref.title}`,
-	patch: () => "Open the patch notes",
+	patch: () => "Open the update",
 	"secret-santa": () => "Open Secret Santa",
 };
 
@@ -273,6 +273,28 @@ export function EntryContent({
 				</Button>
 			) : null}
 		</div>
+	);
+}
+
+/** The link staff gave the update: a page of the site, or another site. */
+export function EntryMore({ entry }: { entry: UpdateEntry }) {
+	const { link } = entry;
+	if (!link) {
+		return null;
+	}
+	return (
+		<Button
+			nativeButton={false}
+			render={<a href={link} {...linkTargetProps(link)} />}
+			variant="secondary"
+		>
+			Read more
+			{opensNewTab(link) ? (
+				<ArrowUpRightIcon aria-hidden />
+			) : (
+				<ArrowRightIcon aria-hidden />
+			)}
+		</Button>
 	);
 }
 

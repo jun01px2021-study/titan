@@ -1,8 +1,5 @@
 import type { UpdateCard as Card } from "@hype/contracts/updates";
-import {
-	UPDATE_TYPE_LABEL,
-	type UpdateType,
-} from "@hype/contracts/updates-limits";
+import { type UpdateType, updateLabel } from "@hype/contracts/updates-limits";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -15,22 +12,27 @@ import { formatDayUtc } from "@/lib/format";
 import { CoverImage } from "./cover-image";
 import { DateStub } from "./date-stub";
 
-/** The class that gives an element its kind's colour (updates.css). */
-export const kindClass = (type: UpdateType) => `upd-k-${type}`;
+/**
+ * The class that gives an element its colour (updates.css): a label, the blog
+ * and the events have their own, every other update the same one.
+ */
+export const kindClass = (type: UpdateType) =>
+	type === "blog" || type === "event" || updateLabel(type)
+		? `upd-k-${type}`
+		: "upd-k-update";
 
-/** The entry's kind as a filled tag in its fixed colour. */
-export function TypeChip({
+/** The update's label as a filled tag; nothing when it has none. */
+export function LabelChip({
 	type,
 	className,
 }: {
 	type: UpdateType;
 	className?: string;
 }) {
-	return (
-		<span className={cn("upd-tag", kindClass(type), className)}>
-			{UPDATE_TYPE_LABEL[type]}
-		</span>
-	);
+	const label = updateLabel(type);
+	return label ? (
+		<span className={cn("upd-tag", kindClass(type), className)}>{label}</span>
+	) : null;
 }
 
 /** The Major mark of seasons, holiday events and big launches. */
@@ -39,7 +41,7 @@ export function MajorBadge({ className }: { className?: string }) {
 }
 
 /**
- * One entry on the timeline: a date stub in the kind's colour, the type tag,
+ * One entry on the timeline: a date stub in its colour, the label if it has one,
  * the title, the one-line summary and, when the entry has one, its cover.
  * Most of the Steam history has no picture, so this card is built to be
  * complete without one. A Major entry is the larger, coloured card. The day
@@ -77,7 +79,7 @@ export function UpdateCard({
 			>
 				<div className="flex flex-wrap items-center gap-1.5">
 					{major ? <MajorBadge /> : null}
-					<TypeChip type={item.type} />
+					<LabelChip type={item.type} />
 					<NewHere id={item.id} />
 					{post ? (
 						<ViewerDate

@@ -20,7 +20,7 @@ const ARTICLES = `
 2 | servers/versions#what-the-numbers-mean | What do the numbers in a Titan version mean?
 3 | servers/versions#check-a-servers-version | How do I check which Titan version a server runs?
 4 | servers/versions#when-a-server-updates | Why is this server running an older Titan version?
-5 | servers/versions#patch-notes | Where can I find the patch notes?
+5 | servers/versions#updates | Where can I find the patch notes?
 6 | rules/staff#the-team | What is Team Titan?
 7 | economy#gems | What are gems?
 8 | economy/gems#exchange-rates | How do I convert Titan credits into gems?
@@ -63,7 +63,7 @@ const ARTICLES = `
 111 | servers/in-game-events | What holiday events happen on Titan servers?
 112 | servers#hopping-servers-in-game | How do I find and join a Titan server?
 113 | servers/maps | How do I use the Map Database?
-114 | servers/versions#patch-notes | How do I follow new updates?
+114 | servers/versions#updates | How do I follow new updates?
 115 | servers/maps#request-a-map | How do I ask for a map to be added, updated or removed?
 116 | servers/sponsored#billing | How do invoices, renewals and cancelling work for sponsored servers?
 117 | servers/sponsored | How do I sponsor my own Titan server?
@@ -146,7 +146,7 @@ const ARTICLES = `
 195 | community/workshop#submitting | How do I submit something to the Workshop?
 196 | community/workshop#voting | How do Workshop voting and favourites work?
 197 | community/activity-feed | How does the feed work?
-198 | servers/versions#news-and-the-blog | Where can I read Titan news and patch notes?
+198 | servers/versions#updates | Where can I read Titan news and patch notes?
 199 | community/activity-feed#edit-or-delete-a-post | How do I edit or delete my post?
 200 | formatting | How do I format text in posts, comments and my bio?
 201 | help/website#theme-and-layout | How do I change the site's theme, colours and layout?

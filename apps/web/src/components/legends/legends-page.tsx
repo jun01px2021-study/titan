@@ -201,9 +201,9 @@ export function LegendsPage({
 					</OpenSection>
 					<Link
 						className="rotl-button rotl-button--ghost"
-						href={"/updates/patches" as Route}
+						href={"/updates" as Route}
 					>
-						All patch notes
+						All updates
 					</Link>
 				</div>
 				<p className="rotl-signoff">

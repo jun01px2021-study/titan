@@ -1,7 +1,7 @@
 import type { UpdatesFacets } from "@hype/contracts/updates";
 import {
 	DEFAULT_UPDATES_SORT,
-	UPDATE_TYPE_LABELS,
+	UPDATE_LABELS,
 	UPDATES_SORTS,
 	type UpdatesSort,
 } from "@hype/contracts/updates-limits";
@@ -20,22 +20,30 @@ import { kindClass } from "./update-card";
 import { YearsRow } from "./years-row";
 
 /**
- * One link per type that has entries (and "All"), each in its kind's colour
- * with its count, each with its own address, so a type is one click and
- * works without script. The chosen one is filled.
+ * One link per label that has updates (and "All"), each in its own colour with
+ * its count and its own address, so a label is one click and works without
+ * script. The chosen one is filled.
  */
-export function TypeFilter({
+export function LabelFilter({
 	facets,
 	params,
+	total,
 }: {
 	facets: UpdatesFacets;
 	params: HubParams;
+	/** Updates with any label or none, in the chosen year. */
+	total: number;
 }) {
-	const total = facets.types.reduce((sum, t) => sum + t.count, 0);
-	// Most entries first, so the row reads as the history's mix.
-	const types = [...facets.types].sort((a, b) => b.count - a.count);
+	const labels = UPDATE_LABELS.map(({ label, value }) => ({
+		count: facets.types.find((t) => t.type === value)?.count ?? 0,
+		label,
+		value,
+	})).filter(({ count, value }) => count > 0 || value === params.type);
+	if (labels.length === 0) {
+		return null;
+	}
 	return (
-		<nav aria-label="Update types">
+		<nav aria-label="Labels">
 			<ul className="flex flex-wrap gap-1.5">
 				<li>
 					<Link
@@ -50,18 +58,18 @@ export function TypeFilter({
 						</span>
 					</Link>
 				</li>
-				{types.map((t) => (
-					<li key={t.type}>
+				{labels.map(({ count, label, value }) => (
+					<li key={value}>
 						<Link
-							aria-current={params.type === t.type ? "page" : undefined}
-							className={cn("upd-chip", kindClass(t.type))}
-							href={hubHref(params, { type: t.type })}
+							aria-current={params.type === value ? "page" : undefined}
+							className={cn("upd-chip", kindClass(value))}
+							href={hubHref(params, { type: value })}
 							scroll={false}
 						>
 							<span aria-hidden className="upd-chip-dot" />
-							{UPDATE_TYPE_LABELS[t.type]}
+							{label}
 							<span className="upd-chip-count">
-								<Num value={t.count} />
+								<Num value={count} />
 							</span>
 						</Link>
 					</li>
@@ -187,9 +195,11 @@ export function YearFilter({
  * `filters` is the phone's Filters button.
  */
 export function HubToolbar({
+	blog,
 	filters,
 	sort,
 }: {
+	blog: boolean;
 	filters?: ReactNode;
 	/** The order of the list; none while a search orders it by relevance. */
 	sort?: UpdatesSort;
@@ -198,8 +208,8 @@ export function HubToolbar({
 		<ListToolbar
 			search={
 				<ListSearch
-					label="Search updates"
-					placeholder="Search updates, e.g. smissmas"
+					label={blog ? "Search posts" : "Search updates"}
+					placeholder={blog ? "Search posts" : "Search updates, e.g. smissmas"}
 				/>
 			}
 		>

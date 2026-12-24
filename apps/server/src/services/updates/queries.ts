@@ -1,6 +1,6 @@
-// Read side of the updates hub: the timeline page (filters, search), the
-// facets, one entry with its neighbours and the referenced record's content,
-// the RSS items and the sitemap list.
+// Read side of the Updates page: the list (filters, search), the facets, one
+// entry with its neighbours and the referenced record's content, the RSS items,
+// the sitemap list and the way from an old patch note's number to its update.
 import {
 	UPDATES_PAGE_SIZE,
 	UPDATES_RSS_LIMIT,
@@ -17,7 +17,6 @@ import {
 	CalendarPostModel,
 	EventModel,
 	mongoose,
-	PatchModel,
 	UpdateEntryModel,
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
@@ -29,6 +28,7 @@ import {
 	SEARCH_MAX_TIME_MS,
 	withSearchSlot,
 } from "../core/text-search";
+import { LISTED, NOT_OWN_PAGE } from "./places";
 import { storedVideos } from "./videos";
 
 type Lean = Awaited<ReturnType<typeof leanEntry>>;
@@ -40,9 +40,10 @@ const CARD_FIELDS =
 
 /**
  * Records whose own page is the one reading page (12 Dec 2026): their card
- * opens that page, and /updates/<slug> of the record sends you there.
+ * opens that page, and /updates/<slug> of the record sends you there. An old
+ * patch note is read here (#1962).
  */
-const OWN_PAGE_REFS = new Set(["blog", "patch"]);
+const OWN_PAGE_REFS = new Set(["blog"]);
 
 /** The page an entry opens: the record's own page, else /updates/<slug>. */
 export function entryHref(row: Pick<LeanRow, "ref" | "slug">): string {
@@ -97,18 +98,32 @@ const publicRows = (now = new Date()) => ({
 	hidden: { $ne: true },
 });
 
+/** The public rows the site lists, blog posts and events included. */
+const siteRows = (now = new Date()) => ({
+	...publicRows(now),
+	"shows.site": { $ne: false },
+});
+
 const isPublicRow = (row: Pick<LeanRow, "date" | "hidden">): boolean => {
 	const time = row.date?.getTime() ?? 0;
 	return !row.hidden && time > 0 && time <= Date.now();
 };
 
-/** The filter of a hub query (search excluded). */
-function filterOf(query: Pick<UpdatesQuery, "type" | "year">) {
-	const shown = publicRows();
-	const filter: Record<string, unknown> = { ...shown };
-	if (query.type) {
-		filter.type = query.type;
-	}
+/** The public rows the launcher lists (unset means yes). */
+const launcherRows = (now = new Date()) => ({
+	...publicRows(now),
+	"shows.launcher": { $ne: false },
+});
+
+/**
+ * The filter of a list query (search excluded). Blog posts and events have
+ * their own pages: only a query for their type finds them.
+ */
+function filterOf(query: Pick<UpdatesQuery, "place" | "type" | "year">) {
+	const shown = query.place === "launcher" ? launcherRows() : siteRows();
+	const filter: Record<string, unknown> = query.type
+		? { ...shown, type: query.type }
+		: { ...shown, ...NOT_OWN_PAGE };
 	if (query.year) {
 		filter.date = {
 			...shown.date,
@@ -120,7 +135,9 @@ function filterOf(query: Pick<UpdatesQuery, "type" | "year">) {
 }
 
 /** One page of the timeline by date; a search sorts by relevance. */
-export async function listUpdates(query: UpdatesQuery) {
+export async function listUpdates(
+	query: Omit<UpdatesQuery, "place"> & Partial<Pick<UpdatesQuery, "place">>
+) {
 	const filter = filterOf(query);
 	const page = { limit: UPDATES_PAGE_SIZE, page: query.page };
 	const skip = (query.page - 1) * UPDATES_PAGE_SIZE;
@@ -154,22 +171,22 @@ export async function listUpdates(query: UpdatesQuery) {
 	});
 }
 
-/** Types and years that have entries, with their counts. */
+/** Types and years that have entries, with their counts (`UpdatesFacets`). */
 export async function updateFacets(): Promise<UpdatesFacets> {
 	const [types, years, typeYears] = await Promise.all([
 		UpdateEntryModel.aggregate<{ _id: UpdateType; count: number }>([
-			{ $match: publicRows() },
+			{ $match: siteRows() },
 			{ $group: { _id: "$type", count: { $sum: 1 } } },
 		]),
 		UpdateEntryModel.aggregate<{ _id: number; count: number }>([
-			{ $match: publicRows() },
+			{ $match: { ...siteRows(), ...LISTED } },
 			{ $group: { _id: { $year: "$date" }, count: { $sum: 1 } } },
 		]),
 		UpdateEntryModel.aggregate<{
 			_id: { type: UpdateType; year: number };
 			count: number;
 		}>([
-			{ $match: publicRows() },
+			{ $match: siteRows() },
 			{
 				$group: {
 					_id: { type: "$type", year: { $year: "$date" } },
@@ -204,12 +221,13 @@ const neighbour = (
 			}
 		: null;
 
-/** The older and the newer entry on the timeline (ties broken by id). */
+/** The older and the newer entry on the list (ties broken by id). */
 async function neighbours(row: LeanRow) {
 	const fields = "slug title date type ref.kind ref.path";
 	const [prev, next] = await Promise.all([
 		UpdateEntryModel.findOne({
-			...publicRows(),
+			...siteRows(),
+			...LISTED,
 			$or: [
 				{ date: { $lt: row.date } },
 				{ _id: { $lt: row._id }, date: row.date },
@@ -219,7 +237,8 @@ async function neighbours(row: LeanRow) {
 			.select(fields)
 			.lean(),
 		UpdateEntryModel.findOne({
-			...publicRows(),
+			...siteRows(),
+			...LISTED,
 			$or: [
 				{ date: { $gt: row.date } },
 				{ _id: { $gt: row._id }, date: row.date },
@@ -233,7 +252,7 @@ async function neighbours(row: LeanRow) {
 }
 
 /** Pages whose one page shows this record (they are its canonical address). */
-const RECORD_PAGES = new Set(["blog", "patch", "event", "calendar"]);
+const RECORD_PAGES = new Set(["blog", "event", "calendar"]);
 
 /**
  * The referenced record's own content, read live. `undefined` when the
@@ -251,12 +270,6 @@ async function refContent(
 				.select("content")
 				.lean();
 			return blog ? renderContentMarkdown(blog.content ?? "") : undefined;
-		}
-		case "patch": {
-			const patch = await PatchModel.findOne({ _id: ref.id, visible: true })
-				.select("content")
-				.lean();
-			return patch ? renderContentMarkdown(patch.content ?? "") : undefined;
 		}
 		case "event": {
 			const event = await EventModel.findOne({
@@ -283,13 +296,21 @@ async function refContent(
 	}
 }
 
+/** Rows with the text of another place; the others are written on this site. */
+const IMPORTED = new Set(["legacy", "steam"]);
+
+/** The row's own text as HTML. Text of this site can hold emotes and embeds. */
+const bodyHtml = (kind: string, text: string): string =>
+	IMPORTED.has(kind) ? renderRichTextSync(text) : renderContentMarkdown(text);
+
 /** One entry, or null. */
 export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 	const row = await leanEntry(slug);
 	if (!(row && isPublicRow(row))) {
 		return null;
 	}
-	const ref = row.ref ?? null;
+	// An old patch note came here with its own text (./move.ts).
+	const ref = row.ref && row.ref.kind !== "patch" ? row.ref : null;
 	const refHtml = ref ? await refContent(ref) : null;
 	if (refHtml === undefined) {
 		return null;
@@ -302,15 +323,20 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 		...around,
 		author: row.author ?? null,
 		body: row.body?.text
-			? { format: "rich-text", html: renderRichTextSync(row.body.text) }
+			? {
+					format: "rich-text",
+					html: bodyHtml(row.source.kind, row.body.text),
+				}
 			: null,
 		canonicalUrl: absoluteSiteUrl(canonical),
 		editedAt: row.editedAt ? row.editedAt.toISOString() : null,
+		link: row.link || null,
 		media: row.media.map((m) => ({
 			kind: m.kind as "emoticon" | "image",
 			originalUrl: m.originalUrl,
 			url: m.url,
 		})),
+		postId: row.feedPostId ? String(row.feedPostId) : null,
 		ref: ref
 			? {
 					id: ref.id,
@@ -329,9 +355,17 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 	};
 }
 
-/** The newest entries for the RSS feed. */
+/** The page of an old patch note (`/patches/<number>`), or null. */
+export async function patchHref(patchNumber: string): Promise<string | null> {
+	const row = await UpdateEntryModel.findOne({ ...publicRows(), patchNumber })
+		.select("ref slug")
+		.lean();
+	return row ? entryHref(row) : null;
+}
+
+/** The newest entries for the RSS feed, blog posts and events included. */
 export async function rssEntries() {
-	const rows = await UpdateEntryModel.find(publicRows())
+	const rows = await UpdateEntryModel.find(siteRows())
 		.sort({ date: -1, _id: -1 })
 		.limit(UPDATES_RSS_LIMIT)
 		.select("slug title summary date ref.kind ref.path")
@@ -346,7 +380,7 @@ export async function rssEntries() {
 
 /** Every entry's slug and last change, for the sitemap. */
 export async function sitemapEntries() {
-	const rows = await UpdateEntryModel.find(publicRows())
+	const rows = await UpdateEntryModel.find(siteRows())
 		.sort({ date: -1, _id: -1 })
 		.select("slug updatedAt date ref.kind ref.path")
 		.lean();

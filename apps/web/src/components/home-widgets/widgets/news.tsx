@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { NewspaperIcon, ScrollTextIcon } from "lucide-react";
+import { MegaphoneIcon, NewspaperIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -22,14 +22,14 @@ import { useWidgetSeed } from "../widget-seed";
 /** The home panel's read (apps/server routes/social/feed.ts, cached 60 s). */
 const PANEL_PATH = "/api/social/home";
 
-/** All news: the updates hub (blogs and patch notes), in the same tab. */
+/** The whole list, in the same tab. */
 const UPDATES_HREF = "/updates";
 
 /** How many posts the widget lists (#997: the latest few, not one). */
 const NEWS_ROWS = 5;
 
-/** The day of a patch note: the same for everybody, so UTC. */
-const PATCH_DAY = new Intl.DateTimeFormat("en-US", {
+/** The day of an update: the same for everybody, so UTC. */
+const UPDATE_DAY = new Intl.DateTimeFormat("en-US", {
 	day: "numeric",
 	month: "short",
 	timeZone: "UTC",
@@ -41,11 +41,11 @@ interface NewsLine {
 	date: string;
 	href: Route;
 	id: string;
-	kind: "News" | "Patch notes";
+	kind: "Blog" | "Update";
 	title: string;
 }
 
-/** The newest blog posts and patch notes of the panel, newest first. */
+/** The newest updates and blog posts of the panel, newest first. */
 export function latestNews(
 	panel: HomePanel | null,
 	limit = NEWS_ROWS
@@ -59,16 +59,16 @@ export function latestNews(
 			date: blog.publishedAt,
 			href: `/blog/${blog.id}` as Route,
 			id: `b${blog.id}`,
-			kind: "News" as const,
+			kind: "Blog" as const,
 			title: blog.title,
 		})),
-		...panel.news.patches.map((patch) => ({
-			banner: patch.banner?.trim() ?? "",
-			date: patch.publishedAt,
-			href: `/patches/${encodeURIComponent(patch.number)}` as Route,
-			id: `p${patch.id}`,
-			kind: "Patch notes" as const,
-			title: `Patch ${patch.number}${patch.title ? ` (${patch.title})` : ""}`,
+		...panel.news.updates.map((update) => ({
+			banner: update.cover?.url ?? "",
+			date: update.date,
+			href: update.href as Route,
+			id: `u${update.id}`,
+			kind: "Update" as const,
+			title: update.title,
 		})),
 	];
 	lines.sort((a, b) => b.date.localeCompare(a.date));
@@ -84,7 +84,7 @@ function NewsRow({ line }: { line: NewsLine }) {
 				href={line.href}
 			>
 				<WidgetThumb
-					icon={line.kind === "News" ? NewspaperIcon : ScrollTextIcon}
+					icon={line.kind === "Blog" ? NewspaperIcon : MegaphoneIcon}
 					shape="wide"
 					src={line.banner || null}
 				/>
@@ -95,10 +95,10 @@ function NewsRow({ line }: { line: NewsLine }) {
 					<span className="mt-0.5 block text-muted-foreground text-xs">
 						{line.kind}
 						{date ? " · " : ""}
-						{line.kind === "News" ? (
+						{line.kind === "Blog" ? (
 							<ViewerDate at={date} format="day" />
 						) : (
-							date && PATCH_DAY.format(date)
+							date && UPDATE_DAY.format(date)
 						)}
 					</span>
 				</span>
@@ -108,10 +108,10 @@ function NewsRow({ line }: { line: NewsLine }) {
 }
 
 /**
- * Latest news: the newest few patch notes and blog announcements, newest
- * first, each a link (same tab), and "View all" to the updates hub. Starts
+ * The newest few updates and blog posts, newest first, each a link (same
+ * tab), and "View all" to the list of updates. Starts
  * from the panel the page read on the server (GET /api/social/home) and reads
- * it again when it goes stale. Hidden when there is no news (#997).
+ * it again when it goes stale. Hidden when there is nothing (#997).
  */
 export function NewsWidget() {
 	const seed = useWidgetSeed();

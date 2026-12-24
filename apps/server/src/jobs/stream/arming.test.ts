@@ -225,26 +225,64 @@ describe("due times", () => {
 		]);
 	});
 
-	test("news at startsAt until it is told; old, imported and ended news never", async () => {
-		const rule = ruleOf(db.ServerNewsModel);
-		const item = { createdAt: at(-H), endsAt: at(48 * H), startsAt: at(H) };
+	test("an update when the games show it, until it is told; old, ended and hidden ones never", async () => {
+		const rule = ruleOf(db.UpdateEntryModel);
+		const item = {
+			createdAt: at(-H),
+			date: at(H),
+			game: { endsAt: at(48 * H), startsAt: at(H) },
+		};
+		const inGame = (game: Record<string, unknown>) => ({
+			...item,
+			game: { ...item.game, ...game },
+		});
 		expect(await due(rule, item)).toEqual([at(H)]);
-		expect(await due(rule, { ...item, startsAt: at(-60_000) })).toEqual([
+		expect(await due(rule, inGame({ startsAt: at(-60_000) }))).toEqual([
 			at(-60_000),
 		]);
 		// Written just now with a start in the past.
 		expect(
-			await due(rule, { ...item, createdAt: at(0), startsAt: at(-24 * H) })
+			await due(rule, {
+				...inGame({ startsAt: at(-24 * H) }),
+				createdAt: at(0),
+			})
 		).toEqual([at(-24 * H)]);
 		const quiet = [
-			{ startsAt: at(-2 * H) },
-			{ toldAt: at(0) },
-			{ endsAt: at(0), startsAt: at(-60_000) },
-			{ legacyId: 7 },
+			inGame({ startsAt: at(-2 * H) }),
+			inGame({ toldAt: at(0) }),
+			inGame({ endsAt: at(0), startsAt: at(-60_000) }),
+			{ ...item, hidden: true },
+			{ ...item, game: null },
 		];
+		expect(await Promise.all(quiet.map((doc) => due(rule, doc)))).toEqual(
+			quiet.map(() => [null])
+		);
+	});
+
+	test("an update for Discord at its date, once; the first of the two places counts", async () => {
+		const rule = ruleOf(db.UpdateEntryModel);
+		const item = {
+			createdAt: at(-H),
+			date: at(H),
+			shows: { discord: true },
+			updatedAt: at(-H),
+		};
+		expect(await due(rule, item)).toEqual([at(H)]);
 		expect(
-			await Promise.all(quiet.map((more) => due(rule, { ...item, ...more })))
-		).toEqual(quiet.map(() => [null]));
+			await due(rule, {
+				...item,
+				game: { endsAt: at(48 * H), startsAt: at(2 * H) },
+			})
+		).toEqual([at(H)]);
+		const quiet = [
+			{ ...item, discordAt: at(0) },
+			{ ...item, shows: { discord: false } },
+			{ ...item, hidden: true },
+			{ ...item, date: at(-48 * H), updatedAt: at(-48 * H) },
+		];
+		expect(await Promise.all(quiet.map((doc) => due(rule, doc)))).toEqual(
+			quiet.map(() => [null])
+		);
 	});
 
 	test("armWrites adds the margin and cancels what is not due", () => {

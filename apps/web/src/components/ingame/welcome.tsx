@@ -1,6 +1,6 @@
 import "@/components/landing/landing.css";
 
-import { UPDATE_TYPE_LABEL } from "@hype/contracts/updates-limits";
+import { updateLabel } from "@hype/contracts/updates-limits";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -22,7 +22,7 @@ import type { WelcomeData, WelcomeTile } from "./welcome-data";
 /**
  * The page a player sees in the game's big MOTD panel after picking a team
  * (`/welcome`, @hype/contracts/ingame): who they are here, what is live right
- * now, the latest news and the ways into the site. One screen at the panel's
+ * now, the latest updates and the ways into the site. One screen at the panel's
  * 640:430, no scrolling; in an ordinary browser it is a normal page, and on a
  * phone the two halves stack.
  *
@@ -250,9 +250,11 @@ function Latest({ updates }: { updates: WelcomeData["updates"] }) {
 							)}
 							href={update.href}
 						>
-							<span className="shrink-0 rounded-full bg-[var(--tl-titan)] px-2 py-0.5 font-bold text-[var(--tl-on-titan)] text-xs uppercase tracking-wide">
-								{UPDATE_TYPE_LABEL[update.type]}
-							</span>
+							{updateLabel(update.type) ? (
+								<span className="shrink-0 rounded-full bg-[var(--tl-titan)] px-2 py-0.5 font-bold text-[var(--tl-on-titan)] text-xs uppercase tracking-wide">
+									{updateLabel(update.type)}
+								</span>
+							) : null}
 							<span className="min-w-0 flex-1 truncate font-semibold text-sm">
 								{update.title}
 							</span>

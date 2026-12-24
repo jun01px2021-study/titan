@@ -15,7 +15,7 @@ const FilterSheet = dynamic(
 );
 
 /**
- * The type and year filters of /updates on a phone: a Filters button that
+ * The label and year filters of the list on a phone: a Filters button that
  * opens them in the shared sheet from the bottom. They are links, so each
  * pick loads its own address and the sheet stays open over the new list.
  */
@@ -25,11 +25,11 @@ export function HubFilterSheet({
 	clearHref,
 	showLabel,
 }: {
-	/** Filters that are on now (type, year). */
+	/** Filters that are on now (label, year). */
 	active: number;
-	/** The type and year links. */
+	/** The label and year links. */
 	children: ReactNode;
-	/** The hub's address without a type or year. */
+	/** The list's address without a label or year. */
 	clearHref: Route;
 	showLabel: string;
 }) {

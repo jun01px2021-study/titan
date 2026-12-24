@@ -185,7 +185,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 						event={{ banner: patch.banner, id: patch.id }}
 					>
 						<div className="absolute inset-0 flex items-center justify-center bg-black/50 font-display font-extrabold text-white text-xl uppercase">
-							v{patch.number} patch notes
+							Update {patch.number}
 						</div>
 					</EventBanner>
 				</a>

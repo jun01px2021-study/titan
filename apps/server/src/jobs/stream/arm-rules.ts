@@ -20,9 +20,9 @@ import {
 	type mongoose,
 	RenewalStopModel,
 	RoleGrantModel,
-	ServerNewsModel,
 	TRADE_OFFER_TTL_MS,
 	TradeOfferModel,
+	UpdateEntryModel,
 } from "@hype/db";
 import { CASINO_ESCROW_TIMEOUT_SECONDS } from "@hype/game-contract";
 import { COINFLIP_EXPIRY_MS } from "../../services/coinflip/coinflips";
@@ -39,6 +39,10 @@ import {
 import { EVENT_REMINDER_LEAD_MS } from "../../services/push/alerts";
 import { NEWS_CATCHUP_MS, untoldNews } from "../../services/servers/news-chat";
 import { ORDER_GRACE_MS } from "../../services/tradebot/config";
+import {
+	DISCORD_CATCHUP_MS,
+	unpostedUpdates,
+} from "../../services/updates/discord";
 import { playBlackjackJob } from "../blackjack-play";
 import { job as drawGiveaways } from "../draw-giveaways";
 import { job as drawJackpot } from "../draw-jackpot";
@@ -56,7 +60,7 @@ import { newsGameChat } from "../pkg-servers";
 import { expireKeyOrders } from "../pkg-tradebot";
 import { playPokerJob } from "../poker-play";
 import { spinRouletteJob } from "../roulette-spin";
-import { type ArmRule, dateOf, dueEach, plus } from "./arming";
+import { type ArmDoc, type ArmRule, dateOf, dueEach, plus } from "./arming";
 
 const collectionOf = (model: { collection: { collectionName: string } }) =>
 	model.collection.collectionName;
@@ -302,28 +306,58 @@ const renewalStops: ArmRule = {
 	projection: { nextAttemptAt: 1, status: 1 },
 };
 
+/** An update still to be told in the game chat (`tellNews`), once. */
+function chatDue(doc: ArmDoc, now: Date): Date | null {
+	const game = (doc.game ?? {}) as Record<string, unknown>;
+	const startsAt = dateOf(game.startsAt);
+	const since = now.getTime() - NEWS_CATCHUP_MS;
+	// One that began to show longer ago is old, unless it was written since.
+	const isNew = [startsAt, dateOf(doc.createdAt)].some(
+		(date) => date !== null && date.getTime() > since
+	);
+	const ended = (dateOf(game.endsAt)?.getTime() ?? 0) <= now.getTime();
+	return isNew && !ended && !game.toldAt ? startsAt : null;
+}
+
+/** An update Discord still has to get (`postUpdates`), once. */
+function discordDue(doc: ArmDoc, now: Date): Date | null {
+	const shows = (doc.shows ?? {}) as Record<string, unknown>;
+	const date = dateOf(doc.date);
+	const since = now.getTime() - DISCORD_CATCHUP_MS;
+	const isNew = [date, dateOf(doc.updatedAt)].some(
+		(at) => at !== null && at.getTime() > since
+	);
+	return shows.discord === true && !doc.discordAt && isNew ? date : null;
+}
+
 /**
- * News: told in the game chat at startsAt (`tellNews`), once. An item that
- * began to show more than NEWS_CATCHUP_MS ago is old, unless it was written
- * since. Re-armed when an edit moves the start, cancelled when the item is
- * told, ended or deleted.
+ * Updates: one job tells the game chat and Discord, so its row is due at the
+ * first of the two. Re-armed when an edit moves a time or when one of them is
+ * done; cancelled when nothing is left, or the update is hidden or deleted.
  */
-const news: ArmRule = {
-	collection: collectionOf(ServerNewsModel),
+const updates: ArmRule = {
+	collection: collectionOf(UpdateEntryModel),
 	due: dueEach((doc, now) => {
-		const startsAt = dateOf(doc.startsAt);
-		const since = now.getTime() - NEWS_CATCHUP_MS;
-		const isNew = [startsAt, dateOf(doc.createdAt)].some(
-			(date) => date !== null && date.getTime() > since
+		if (doc.hidden === true) {
+			return [null];
+		}
+		const times = [chatDue(doc, now), discordDue(doc, now)].flatMap((at) =>
+			at ? [at.getTime()] : []
 		);
-		const ended = (dateOf(doc.endsAt)?.getTime() ?? 0) <= now.getTime();
-		const quiet = ended || Boolean(doc.toldAt) || doc.legacyId !== undefined;
-		return [isNew && !quiet ? startsAt : null];
+		return [times.length > 0 ? new Date(Math.min(...times)) : null];
 	}),
-	fields: ["endsAt", "startsAt", "toldAt"],
+	fields: ["date", "discordAt", "game", "hidden", "shows"],
 	jobs: [newsGameChat],
-	open: untoldNews,
-	projection: { createdAt: 1, endsAt: 1, legacyId: 1, startsAt: 1, toldAt: 1 },
+	open: (now) => ({ $or: [untoldNews(now), unpostedUpdates(now)] }),
+	projection: {
+		createdAt: 1,
+		date: 1,
+		discordAt: 1,
+		game: 1,
+		hidden: 1,
+		shows: 1,
+		updatedAt: 1,
+	},
 };
 
 export const armRules: readonly ArmRule[] = [
@@ -343,5 +377,5 @@ export const armRules: readonly ArmRule[] = [
 	exchangeOrders,
 	roleGrants,
 	renewalStops,
-	news,
+	updates,
 ];

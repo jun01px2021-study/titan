@@ -383,7 +383,7 @@ const HEADING_ROUTES: RouteCase[] = [
 		role: "user",
 	},
 	{ name: "/calendar", path: () => "/calendar", role: "signed-out" },
-	{ name: "/patches", path: () => "/patches", role: "signed-out" },
+	{ name: "/blog", path: () => "/blog", role: "signed-out" },
 	{ name: "/workshop", path: () => "/workshop", role: "signed-out" },
 ];
 

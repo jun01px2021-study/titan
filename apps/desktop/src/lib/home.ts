@@ -1,6 +1,5 @@
 // What the Home page picks (issue #570), pure and unit tested: the servers it
-// lists, the one "Join best server" dials, the picture it opens on and the
-// release notes it shows.
+// lists, the one "Join best server" dials and the picture it opens on.
 import { isFavoriteIn } from "./servers";
 import type { FavoriteServer, Server } from "./types";
 
@@ -95,58 +94,3 @@ export function diskShares(
 /** "4 / 24" as a share for the players bar, 0 to 1. */
 export const fillOf = (count: number, slots: number) =>
 	slots > 0 ? Math.min(1, Math.max(0, count / slots)) : 0;
-
-export interface ReleaseNotes {
-	items: string[];
-	title: string;
-	version: string;
-}
-
-const VERSION_FILE = /(\d+)\.(\d+)\.(\d+)\.md$/u;
-const HEADING = /^#{1,3}\s+/u;
-const BULLET = /^[-*]\s+/u;
-
-type Version = [number, number, number];
-
-const versionOf = (path: string): Version | null => {
-	const match = VERSION_FILE.exec(path);
-	return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
-};
-
-const compare = (a: Version, b: Version) =>
-	a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-
-/** One release-notes file: its heading and its bullet points. */
-export function parseNotes(version: string, markdown: string): ReleaseNotes {
-	const lines = markdown.split("\n").map((line) => line.trim());
-	const heading = lines.find((line) => HEADING.test(line));
-	return {
-		items: lines
-			.filter((line) => BULLET.test(line))
-			.map((line) => line.replace(BULLET, "").replaceAll("**", "")),
-		title: heading ? heading.replace(HEADING, "") : `Titan Launcher ${version}`,
-		version,
-	};
-}
-
-/**
- * The notes of the version running (`current`), else of the newest release
- * before it, else of the newest there is. `files` maps a path ending in
- * `x.y.z.md` to its markdown.
- */
-export function latestNotes(
-	files: Record<string, string>,
-	current?: string
-): ReleaseNotes | null {
-	const releases = Object.entries(files)
-		.map(([path, markdown]) => ({ markdown, version: versionOf(path) }))
-		.filter(
-			(r): r is { markdown: string; version: Version } => r.version !== null
-		)
-		.sort((a, b) => compare(b.version, a.version));
-	const running = current ? versionOf(`${current}.md`) : null;
-	const pick =
-		(running && releases.find((r) => compare(r.version, running) <= 0)) ||
-		releases[0];
-	return pick ? parseNotes(pick.version.join("."), pick.markdown) : null;
-}

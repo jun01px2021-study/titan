@@ -242,13 +242,21 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	// No sample: an empty database has no entry or picture, so these answer 404.
 	{ path: "/api/updates/:slug", revalidate: 60 },
 	{ path: "/api/updates/media/:file", revalidate: 3600 },
+	{ path: "/api/updates/patch/:number", revalidate: 60 },
 ];
 
 const PARAM_SEGMENT = /^:/;
 
+/** Staff reads that look like a public one ("admin" is no update's slug). */
+const NOT_PUBLIC: readonly string[] = ["/api/updates/admin"];
+
 /** The registry entry for `path` (query string ignored), if any. */
 export function findPublicRead(path: string): PublicRead | undefined {
-	const segments = (path.split("?")[0] ?? "").split("/");
+	const route = path.split("?")[0] ?? "";
+	if (NOT_PUBLIC.includes(route)) {
+		return undefined;
+	}
+	const segments = route.split("/");
 	return PUBLIC_READS.find((entry) => {
 		const pattern = entry.path.split("/");
 		return (

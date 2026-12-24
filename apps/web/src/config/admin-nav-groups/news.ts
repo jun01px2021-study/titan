@@ -3,6 +3,7 @@ import {
 	CalendarIcon,
 	MegaphoneIcon,
 	NewspaperIcon,
+	PenLineIcon,
 	RssIcon,
 } from "lucide-react";
 
@@ -17,11 +18,19 @@ export const NEWS_NAV: AdminNavGroup = {
 	items: [
 		{
 			description: "What's new, on the site, in game and in the launcher",
-			href: "/admin/news",
+			href: "/admin/updates",
 			icon: NewspaperIcon,
-			keywords: "news patch notes blog announcements",
+			keywords: "news patch notes announcements promo",
 			minRole: "mod",
 			title: "Updates",
+		},
+		{
+			description: "Write, publish and pin blog posts",
+			href: "/admin/blog",
+			icon: PenLineIcon,
+			keywords: "blog posts articles",
+			minRole: "mod",
+			title: "Blog",
 		},
 		WRITER_POSTS_NAV_ITEM,
 		{

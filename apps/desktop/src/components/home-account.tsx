@@ -6,9 +6,7 @@ import { ExternalLinkIcon, UserIcon } from "lucide-react";
 import { needsAge } from "../lib/age";
 import { type GameLine, gameLine, useCurrentGame } from "../lib/current-game";
 import { formatCredits, formatNumber } from "../lib/format";
-import { latestNotes } from "../lib/home";
-import { RELEASE_NOTES } from "../lib/home-assets";
-import { useAccount, useAppInfo, useServers } from "../lib/queries";
+import { useAccount, useServers } from "../lib/queries";
 import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { AnswerAge } from "./age-question";
@@ -193,37 +191,6 @@ export function AccountCard({ onGo }: { onGo: (page: string) => void }) {
 			title="Account"
 		>
 			{body}
-		</HomeCard>
-	);
-}
-
-/** The release notes of the launcher version running. */
-export function NewsCard() {
-	const info = useAppInfo();
-	const notes = latestNotes(RELEASE_NOTES, info.data?.version);
-	if (!notes) {
-		return null;
-	}
-	return (
-		<HomeCard
-			action={
-				<span className="rounded-full bg-tint px-3 py-1 font-semibold text-xs">
-					Launcher {notes.version}
-				</span>
-			}
-			title="What's new"
-		>
-			<ul className="space-y-2.5 text-[15px] leading-snug">
-				{notes.items.map((item) => (
-					<li className="flex gap-3" key={item}>
-						<span
-							aria-hidden="true"
-							className="mt-[0.45em] size-1.5 shrink-0 rounded-full bg-brand"
-						/>
-						<span className="min-w-0">{item}</span>
-					</li>
-				))}
-			</ul>
 		</HomeCard>
 	);
 }

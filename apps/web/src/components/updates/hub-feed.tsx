@@ -35,7 +35,7 @@ export function joinPages(pages: readonly UpdatesPage[]): UpdateCard[] {
 	return out;
 }
 
-/** "Showing 1 to 48 of 396 patch notes from 2017" over the loaded list. */
+/** "Showing 1 to 48 of 396 updates from 2017" over the loaded list. */
 export function rangeText({
 	first,
 	loaded,
@@ -78,7 +78,7 @@ export function HubFeed({
 	noun: readonly [string, string];
 	params: HubParams;
 	words: readonly string[];
-	/** Entries per year (of the chosen type, when one is chosen). */
+	/** Entries per year (with the chosen label, when one is chosen). */
 	years: readonly { count: number; year: number }[];
 }) {
 	const query = useInfiniteQuery({

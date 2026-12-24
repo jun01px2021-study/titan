@@ -25,6 +25,15 @@ describe("newsPostRef (#341)", () => {
 		});
 	});
 
+	test("an update by its address, which ends in its day (#1962)", () => {
+		for (const slug of ["new-map-2026-12-24", "new-map-2026-12-24-2"]) {
+			expect(newsPostRef(`${SITE}/updates/${slug}`, SITE)).toEqual({
+				kind: "update",
+				slug,
+			});
+		}
+	});
+
 	test("www, http, a trailing slash, a query and a hash still match", () => {
 		expect(newsPostRef(`http://www.titan.tf/blog/${POST}/`, SITE)).toEqual({
 			id: POST,
@@ -53,6 +62,9 @@ describe("newsPostRef (#341)", () => {
 			`${SITE}/blog/${POST}/edit`,
 			`${SITE}/patches/new`,
 			`${SITE}/activity/123`,
+			`${SITE}/updates`,
+			`${SITE}/updates/news`,
+			`${SITE}/updates/rss.xml`,
 			`${SITE}/market/posts/${POST}`,
 		]) {
 			expect(newsPostRef(link, SITE)).toBeNull();

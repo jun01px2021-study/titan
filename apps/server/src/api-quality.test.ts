@@ -179,10 +179,9 @@ describe("explicit DTOs (no __v, _id only as an alias of id)", () => {
 	});
 
 	test("servers admin and public content", async () => {
-		const news = await call("POST", "/api/servers/admin/news", {
-			body: "Patch day",
-			endsAt: new Date(Date.now() + 86_400_000).toISOString(),
-			startsAt: new Date(Date.now() - 60_000).toISOString(),
+		const news = await call("POST", "/api/updates/admin", {
+			gameUntil: new Date(Date.now() + 86_400_000).toISOString(),
+			summary: "Patch day",
 			title: "Patch",
 		});
 		expect(news.status).toBe(201);
@@ -237,7 +236,7 @@ describe("explicit DTOs (no __v, _id only as an alias of id)", () => {
 		});
 
 		for (const path of [
-			"/api/servers/admin/news",
+			"/api/updates/admin",
 			"/api/servers/admin/registry",
 			"/api/servers/admin/map-requests",
 			"/api/servers/admin/connects",

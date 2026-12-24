@@ -1,4 +1,4 @@
-import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
+import { UPDATE_LABELS } from "@hype/contracts/updates-limits";
 
 import { REGION_SLUGS } from "@/components/servers/utils";
 import { EVENTS_PAGES } from "@/config/events-pages";
@@ -28,6 +28,22 @@ function forumFeed(query: URLSearchParams, pathname: string): string | null {
 	return slug ? `${pathname}/${slug}` : pathname;
 }
 
+/**
+ * `?type=blog` of the updates, from when one page listed every kind. A label
+ * is a filter of the list and stays; the blog and the events have their own
+ * pages, and every other kind is in the list now (#1962).
+ */
+function updatesOf(query: URLSearchParams): string | null {
+	const type = query.get("type");
+	if (type === null || UPDATE_LABELS.some(({ value }) => value === type)) {
+		return null;
+	}
+	if (type === "blog") {
+		return "/blog";
+	}
+	return type === "event" ? "/events" : "/updates";
+}
+
 /** `?mission=mvm_coaltown` of the MvM records. */
 function missionRecords(query: URLSearchParams, pathname: string) {
 	const mission = query.get("mission");
@@ -36,7 +52,7 @@ function missionRecords(query: URLSearchParams, pathname: string) {
 
 /** Old addresses (#1637) of news, votes, the workshop, events, titles, the forum, MvM records and servers. */
 export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
-	pageByKey("/updates", "type", UPDATE_TYPE_PATHS),
+	{ from: "/updates", keys: ["type"], to: updatesOf },
 	pageByKey(VOTES_PAGES.all.path, "scope", { mine: VOTES_PAGES.mine.path }),
 	{
 		// "By Me" alone is a page; the other scopes are filters of the list.

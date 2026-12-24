@@ -18,18 +18,16 @@ import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { POST_BLEED } from "@/components/social/post-inset";
 import type { AuthorSummary } from "@/components/social/types";
-import { kindClass, TypeChip } from "@/components/updates/update-card";
+import { kindClass } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
-import { fmtDate } from "./content-cards";
 import { LivePostLike } from "./live-post-like";
 import { ViewCount } from "./view-count";
 
 /**
- * Shared layout for blog posts and patch notes: the shared detail hero in
- * the kind's colour (banner behind the title, date and author under it).
+ * The layout of a blog post: the shared detail hero in the blog's colour
+ * (banner behind the title, date and author under it).
  */
 export function ContentDetail({
-	kind,
 	title,
 	banner,
 	publishedAt,
@@ -48,7 +46,6 @@ export function ContentDetail({
 	related,
 	draftLabel,
 }: {
-	kind: "blog" | "patch";
 	title: string;
 	banner: string;
 	publishedAt: string;
@@ -71,24 +68,15 @@ export function ContentDetail({
 	return (
 		<article className="space-y-5">
 			<DetailHero
-				accentClass={kindClass(kind)}
+				accentClass={kindClass("blog")}
 				art={banner || null}
-				chips={<TypeChip type={kind} />}
+				chips={<span className="upd-tag upd-k-blog">Blog</span>}
 				meta={
 					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						{kind === "blog" ? (
-							<ViewerDate
-								at={publishedAt}
-								className="upd-hero-date font-semibold"
-							/>
-						) : (
-							<time
-								className="upd-hero-date font-semibold"
-								dateTime={publishedAt}
-							>
-								{fmtDate(publishedAt)}
-							</time>
-						)}
+						<ViewerDate
+							at={publishedAt}
+							className="upd-hero-date font-semibold"
+						/>
 						{author ? (
 							<>
 								<span aria-hidden className="text-muted-foreground">
@@ -170,12 +158,7 @@ export function ContentDetail({
 			{/* The comments of the feed post behind the like button (#250). */}
 			{feedPostId ? (
 				<div className={cn(POST_BLEED, "[--post-bleed:1rem]")}>
-					<Comments
-						closed={kind === "patch"}
-						layout="page"
-						postAuthor={author}
-						postId={feedPostId}
-					/>
+					<Comments layout="page" postAuthor={author} postId={feedPostId} />
 				</div>
 			) : null}
 		</article>

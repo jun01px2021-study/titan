@@ -1,7 +1,7 @@
 // The Home page (issues #570 and #654) against the browser mock: the first
 // page on start, the header with Play and Quick connect, live servers,
 // downloads with Update all, the account card signed in and out and the
-// release notes.
+// latest updates.
 import { expect, test } from "@playwright/test";
 
 import { open, seriousViolations, watch } from "./helpers";
@@ -314,11 +314,14 @@ test.describe("home", () => {
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Account");
 	});
 
-	test("what's new shows the release notes", async ({ page }) => {
+	test("updates shows the latest of titan.tf", async ({ page }) => {
 		await open(page, "home", ["no-auto-update"]);
-		const news = page.getByRole("region", { name: "What's new" });
-		await expect(news.getByText(/^Launcher \d+\.\d+\.\d+$/u)).toBeVisible();
-		expect(await news.getByRole("listitem").count()).toBeGreaterThan(0);
+		const updates = page.getByRole("region", { name: "Updates" });
+		await expect(updates.getByRole("listitem")).toHaveCount(3);
+		await expect(updates.getByText("Snow falls on every server")).toBeVisible();
+		await expect(
+			updates.getByRole("button", { name: "All updates" })
+		).toBeVisible();
 	});
 
 	test("signed in and out: no serious axe violations", async ({ page }) => {

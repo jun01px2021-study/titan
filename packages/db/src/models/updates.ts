@@ -8,7 +8,8 @@
 //
 // This collection is becoming the one place for every update (#1962): the old
 // patch notes and the in-game news are moved into it with their own text
-// (services/updates/move.ts), and `game` says when an update shows in game.
+// (services/updates/move.ts). Staff write new ones in one form, and `shows` and
+// `game` say where and how long an update shows.
 import {
 	UPDATE_BODY_FORMAT,
 	UPDATE_MEDIA_KINDS,
@@ -76,6 +77,16 @@ const updateGameSchema = new Schema(
 	{ _id: false }
 );
 
+/** Where staff show it. Unset: on the site and in the launcher. */
+const updateShowsSchema = new Schema(
+	{
+		discord: { type: Boolean },
+		launcher: { type: Boolean },
+		site: { type: Boolean },
+	},
+	{ _id: false }
+);
+
 const updateEntrySchema = new Schema(
 	{
 		/** Display name of the poster at the source (Steam byline), if any. */
@@ -100,6 +111,8 @@ const updateEntrySchema = new Schema(
 		createdBy: { ref: "User", type: ObjectId },
 		/** Original publish time (the timeline sorts on it). */
 		date: { required: true, type: Date },
+		/** When Discord got it; unset: not yet, or not asked for (`shows`). */
+		discordAt: { type: Date },
 		/** Last edit at the source, when there was one. */
 		editedAt: { type: Date },
 		/** Activity post that carries its likes and comments. */
@@ -116,9 +129,12 @@ const updateEntrySchema = new Schema(
 		/** Number of an old patch note (/patches/<number> leads here). */
 		patchNumber: { type: String },
 		ref: { type: updateRefSchema },
+		shows: { type: updateShowsSchema },
 		/** URL segment, never changes once set. */
 		slug: { required: true, type: String },
 		source: { required: true, type: updateSourceSchema },
+		/** Staff changed it by hand: an importer leaves it alone from then on. */
+		staffEditedAt: { type: Date },
 		/** One line of plain text. */
 		summary: { required: true, type: String },
 		title: { required: true, trim: true, type: String },
@@ -135,6 +151,8 @@ updateEntrySchema.index({ "source.kind": 1, "source.id": 1 }, { unique: true });
 // Timeline, filters and prev/next (year = a date range).
 updateEntrySchema.index({ date: -1, _id: -1 });
 updateEntrySchema.index({ type: 1, date: -1, _id: -1 });
+// What the games show now, and what is still to be told.
+updateEntrySchema.index({ "game.endsAt": 1, "game.startsAt": 1 });
 // Old patch note addresses.
 updateEntrySchema.index(
 	{ patchNumber: 1 },

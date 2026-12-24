@@ -41,10 +41,10 @@ export function UpdateTimeline({
 	yearCounts,
 }: {
 	items: readonly Card[];
-	/** What a year's count counts ("24 patch notes" under that type). */
+	/** What a year's count counts ("24 blog posts" on the blog). */
 	noun?: readonly [string, string];
 	words: readonly string[];
-	/** Entries per year (of the chosen type, when one is chosen). */
+	/** Entries per year (with the chosen label, when one is chosen). */
 	yearCounts?: ReadonlyMap<number, number>;
 }) {
 	if (words.length > 0) {

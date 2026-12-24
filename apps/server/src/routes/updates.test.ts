@@ -1,6 +1,7 @@
 // /api/updates over HTTP: the timeline (newest first, type and year filters,
-// search, pages), the facets, one entry (its own body, or the record it
-// points at, with the canonical address and its neighbours), the RSS feed,
+// search, pages) without the blog posts, the facets, one entry (its own body,
+// or the record it points at, with the canonical address and its neighbours),
+// the way from an old patch note's number (#1962), the RSS feed,
 // the sitemap list and the re-hosted pictures (on the test database's
 // upload storage).
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/updates.test.ts
@@ -49,8 +50,8 @@ interface Page {
 const STEAM = "https://steamcommunity.com/groups/titantf/announcements/detail/";
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`);
 let blogId = "";
-/** A patch note that was hidden after its row was written. */
-const MISSING_ID = "0123456789abcdef01234567";
+/** An old patch note: its text and its number came with it. */
+const PATCH_ID = "0123456789abcdef01234567";
 let pictureUrl = "";
 
 /** 30 Steam posts over 2016 and 2017, a blog row and a patch row in 2026. */
@@ -92,17 +93,18 @@ async function seed() {
 		type: "blog",
 	});
 	await UpdateEntryModel.create({
-		body: null,
+		body: { format: "rich-text", text: "**Faster** loadouts." },
 		date: day("2026-12-01"),
+		patchNumber: "9.9",
 		ref: {
-			id: MISSING_ID,
+			id: PATCH_ID,
 			kind: "patch",
 			path: "/patches/9.9",
 			title: "Patch 9.9",
 		},
 		slug: "patch-9-9-2026-12-01",
-		source: { id: MISSING_ID, kind: "hype-patches", url: "/patches/9.9" },
-		summary: "Hidden since.",
+		source: { id: PATCH_ID, kind: "hype-patches", url: "/patches/9.9" },
+		summary: "Faster loadouts.",
 		title: "Patch 9.9",
 		type: "patch",
 	});
@@ -135,24 +137,52 @@ describe("GET /api/updates", () => {
 		const res = await get("/api/updates");
 		expect(res.headers.get("cache-control") ?? "").toStartWith("public");
 		const first = (await res.json()) as Page;
-		expect(first.total).toBe(32);
-		expect(first.pages).toBe(Math.ceil(32 / UPDATES_PAGE_SIZE));
+		// The blog post has its own page and is not in the list.
+		expect(first.total).toBe(31);
+		expect(first.pages).toBe(Math.ceil(31 / UPDATES_PAGE_SIZE));
 		expect(first.items[0]?.slug).toBe("patch-9-9-2026-12-01");
-		expect(first.items[1]?.slug).toBe("winter-2026-11-30");
-		// A patch note's card opens its own page; a Steam post's its entry.
-		expect(first.items[0]?.href).toBe("/patches/9.9");
-		expect(first.items[2]?.href).toBe("/updates/steam-post-29");
-		expect(first.items[2]?.slug).toBe("steam-post-29");
+		// Every card opens its entry, an old patch note's too.
+		expect(first.items[0]?.href).toBe("/updates/patch-9-9-2026-12-01");
+		expect(first.items[1]?.href).toBe("/updates/steam-post-29");
+		expect(first.items[1]?.slug).toBe("steam-post-29");
 		const second = await json<Page>("/api/updates?page=2");
 		expect(second.items.map((i) => i.slug)).toEqual(
 			Array.from(
-				{ length: 32 - UPDATES_PAGE_SIZE },
-				(_, k) => `steam-post-${7 - k}`
+				{ length: 31 - UPDATES_PAGE_SIZE },
+				(_, k) => `steam-post-${6 - k}`
 			)
 		);
 		expect(second.items.find((i) => i.slug === "steam-post-4")?.major).toBe(
 			true
 		);
+	});
+
+	test("a query for blog posts finds them on their own page", async () => {
+		const blogs = await json<Page>("/api/updates?type=blog");
+		expect(blogs.items.map((i) => i.href)).toEqual([`/blog/${blogId}`]);
+	});
+
+	test("an update staff keep off the site is not listed, but its page opens", async () => {
+		const row = await UpdateEntryModel.create({
+			date: day("2026-12-02"),
+			link: "https://example.com/more",
+			shows: { site: false },
+			slug: "game-only-2026-12-02",
+			source: { id: "game-only", kind: "titan", url: "/updates" },
+			summary: "Only in game.",
+			title: "Game only",
+			type: "new",
+		});
+		expect((await json<Page>("/api/updates")).total).toBe(31);
+		expect((await json<Page>("/api/updates?type=new")).total).toBe(0);
+		// The launcher has a switch of its own.
+		const launcher = await json<Page>("/api/updates?place=launcher");
+		expect(launcher.total).toBe(32);
+		expect(launcher.items[0]?.slug).toBe("game-only-2026-12-02");
+		expect(
+			await json<Record<string, unknown>>("/api/updates/game-only-2026-12-02")
+		).toMatchObject({ link: "https://example.com/more", postId: null });
+		await UpdateEntryModel.deleteOne({ _id: row._id });
 	});
 
 	test("type and year filters", async () => {
@@ -173,7 +203,7 @@ describe("GET /api/updates", () => {
 
 	test("oldest first, with the filters and over the pages", async () => {
 		const first = await json<Page>("/api/updates?sort=oldest");
-		expect(first.total).toBe(32);
+		expect(first.total).toBe(31);
 		expect(first.items[0]?.slug).toBe("steam-post-0");
 		expect(first.items[1]?.slug).toBe("steam-post-1");
 		const second = await json<Page>("/api/updates?sort=oldest&page=2");
@@ -220,7 +250,7 @@ test("GET /api/updates/facets: only types and years with entries", async () => {
 		{ count: 11, type: "patch" },
 	]);
 	expect(facets.years).toEqual([
-		{ count: 2, year: 2026 },
+		{ count: 1, year: 2026 },
 		{ count: 20, year: 2017 },
 		{ count: 10, year: 2016 },
 	]);
@@ -266,14 +296,28 @@ describe("GET /api/updates/:slug", () => {
 		expect(entry.canonicalUrl).toEndWith(`/blog/${blogId}`);
 		expect(entry.ref.path).toBe(`/blog/${blogId}`);
 		expect(entry.next).toMatchObject({
-			href: "/patches/9.9",
+			href: "/updates/patch-9-9-2026-12-01",
 			slug: "patch-9-9-2026-12-01",
 		});
 	});
 
-	test("404 for an unknown slug or a row whose record is gone or unreadable; 400 for a bad slug", async () => {
+	test("an old patch note: its own text here, and its number leads here", async () => {
+		const entry = await json<{
+			body: { html: string };
+			canonicalUrl: string;
+			ref: null;
+		}>("/api/updates/patch-9-9-2026-12-01");
+		expect(entry.body.html).toContain("<strong>Faster</strong> loadouts.");
+		expect(entry.canonicalUrl).toEndWith("/updates/patch-9-9-2026-12-01");
+		expect(entry.ref).toBeNull();
+		expect(await json<{ href: string }>("/api/updates/patch/9.9")).toEqual({
+			href: "/updates/patch-9-9-2026-12-01",
+		});
+		expect((await get("/api/updates/patch/1.0")).status).toBe(404);
+	});
+
+	test("404 for an unknown slug or a row whose record is unreadable; 400 for a bad slug", async () => {
 		expect((await get("/api/updates/no-such-post")).status).toBe(404);
-		expect((await get("/api/updates/patch-9-9-2026-12-01")).status).toBe(404);
 		expect((await get("/api/updates/Bad_Slug")).status).toBe(400);
 		const odd = await UpdateEntryModel.create({
 			date: day("2020-01-01"),
@@ -309,12 +353,12 @@ test("GET /api/updates/rss: RSS 2.0 of the newest entries", async () => {
 	);
 });
 
-test("GET /api/updates/sitemap: every entry", async () => {
+test("GET /api/updates/sitemap: every entry, blog posts too", async () => {
 	const { items } = await json<{
 		items: { href: string; lastModified: string; slug: string }[];
 	}>("/api/updates/sitemap");
 	expect(items).toHaveLength(32);
-	expect(items.map((i) => i.href)).toContain("/patches/9.9");
+	expect(items.map((i) => i.href)).toContain("/updates/patch-9-9-2026-12-01");
 	expect(items.map((i) => i.href)).toContain("/updates/steam-post-29");
 	expect(items.every((i) => !Number.isNaN(Date.parse(i.lastModified)))).toBe(
 		true

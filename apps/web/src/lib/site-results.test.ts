@@ -12,7 +12,6 @@ import {
 	defaultFeatureFlags,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
-import { RELEASES_URL } from "@hype/contracts/release-notes";
 
 import { DOCS_URL } from "@/components/core/docs-link";
 import type { NavFlags } from "@/config/nav-rules";
@@ -44,7 +43,7 @@ const FIRST: readonly [words: string, href: string][] = [
 	["battlepass", "/battlepass"],
 	["cash", "/bank"],
 	["casino", "/arcade"],
-	["changelog", RELEASES_URL],
+	["changelog", "/updates"],
 	["chat", "/chat"],
 	["clan", "/guilds"],
 	["contract", "/contracts"],

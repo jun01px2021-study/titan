@@ -1,4 +1,3 @@
-import { RELEASES_URL } from "@hype/contracts/release-notes";
 import {
 	BookOpenIcon,
 	CircleHelpIcon,
@@ -22,7 +21,6 @@ import {
 	ScrollTextIcon,
 	SettingsIcon,
 	ShieldCheckIcon,
-	SparklesIcon,
 	TerminalIcon,
 	TicketIcon,
 	TypeIcon,
@@ -62,7 +60,6 @@ export const ACCOUNT_ICONS: Readonly<Record<string, LucideIcon>> = {
 	"/tickets": TicketIcon,
 	[DOCS_URL]: BookOpenIcon,
 	[HELP_URL]: CircleHelpIcon,
-	[RELEASES_URL]: SparklesIcon,
 	[EXTERNAL_LINKS.discord]: MessageCircleIcon,
 	[EXTERNAL_LINKS.steamGroup]: UsersIcon,
 };

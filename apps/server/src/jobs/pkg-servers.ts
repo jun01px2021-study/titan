@@ -12,6 +12,7 @@ import { runMapAdds } from "../services/servers/map-adds/run";
 import { runMapWeek } from "../services/servers/map-week/run";
 import { tellNews } from "../services/servers/news-chat";
 import { syncPublishedBuild } from "../services/servers/stable-build";
+import { postUpdates } from "../services/updates/discord";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -141,19 +142,24 @@ export const mapAdds = defineJob({
 });
 
 /**
- * Tells a news item in the chat of every game server when it starts to show
- * (titantf/titan#188). The delayed job queue runs it at each item's startsAt
- * (jobs/stream/arm-rules.ts); the schedule is the backstop. Each item is
- * claimed once, so overlapping runs never tell it twice.
+ * Tells an update in the chat of every game server when it starts to show
+ * there (titantf/titan#188), and posts it on Discord when its date comes
+ * (#1962). The delayed job queue runs it at each of those times
+ * (jobs/stream/arm-rules.ts); the schedule is the backstop. Each update is
+ * claimed once per place, so overlapping runs never tell it twice.
  */
 export const newsGameChat = defineJob({
 	name: "news-game-chat",
 	async run(ctx) {
-		const result = await tellNews();
-		if (result.news > 0) {
-			ctx.log("told news in the game chat", { ...result });
+		const told = await tellNews();
+		if (told.news > 0) {
+			ctx.log("told updates in the game chat", { ...told });
 		}
-		return result;
+		const discord = await postUpdates();
+		if (discord > 0) {
+			ctx.log("posted updates on Discord", { discord });
+		}
+		return { ...told, discord };
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 60_000,

@@ -1,9 +1,10 @@
-import { AccountCard, NewsCard } from "../components/home-account";
+import { AccountCard } from "../components/home-account";
 import { HomeCampaign } from "../components/home-campaign";
 import { DownloadsCard } from "../components/home-downloads";
 import { HomeHero } from "../components/home-hero";
 import { HomeLive } from "../components/home-live";
 import { ServersCard } from "../components/home-servers";
+import { UpdatesCard } from "../components/home-updates";
 import { MacSetup } from "../components/mac-setup";
 import { PageBody } from "../components/page";
 
@@ -11,7 +12,7 @@ import { PageBody } from "../components/page";
  * The launcher at a glance, laid out as Designer 2's mock-up (#654): the
  * play header, what is live on titan.tf today (#892), a limited campaign
  * (#1684), then live servers (wider) beside downloads, then account beside
- * what's new (wider). Cards in a row share its height.
+ * the updates (wider). Cards in a row share its height.
  */
 export function HomePage({ onGo }: { onGo: (page: string) => void }) {
 	return (
@@ -26,7 +27,7 @@ export function HomePage({ onGo }: { onGo: (page: string) => void }) {
 			</div>
 			<div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4">
 				<AccountCard onGo={onGo} />
-				<NewsCard />
+				<UpdatesCard />
 			</div>
 		</PageBody>
 	);

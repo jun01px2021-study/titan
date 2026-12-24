@@ -24,13 +24,13 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 			pinned: b.pinned,
 			title: b.title,
 		})),
-		...data.news.patches.map((p) => ({
-			date: p.publishedAt,
-			href: `/patches/${encodeURIComponent(p.number)}` as Route,
-			id: `p${p.id}`,
-			kind: "Patch",
-			pinned: p.pinned,
-			title: `Patch ${p.number}${p.title ? ` (${p.title})` : ""}`,
+		...data.news.updates.map((u) => ({
+			date: u.date,
+			href: u.href as Route,
+			id: `u${u.id}`,
+			kind: "Update",
+			pinned: false,
+			title: u.title,
 		})),
 	].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -38,11 +38,11 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 		<div className="space-y-3">
 			<Card size="sm">
 				<CardHeader>
-					<CardTitle>News</CardTitle>
+					<CardTitle>Updates</CardTitle>
 				</CardHeader>
 				<CardContent>
 					{news.length === 0 ? (
-						<p className="text-muted-foreground text-sm">No news yet.</p>
+						<p className="text-muted-foreground text-sm">No updates yet.</p>
 					) : (
 						<ul className="space-y-2">
 							{news.map((n) => (

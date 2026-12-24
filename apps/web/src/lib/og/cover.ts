@@ -1,5 +1,5 @@
 /**
- * Cover cards: a blog post, patch note, event or update with a banner shares
+ * Cover cards: a blog post, event or update with a banner shares
  * that banner, cropped to 1200x630 so the share tags carry its size and alt
  * text. No banner, a host the cards may not fetch, a picture too small to
  * fill the card or a failed read: the default card (public/og/titan.png).
@@ -61,31 +61,6 @@ export async function loadBlogCover(
 		`/api/social/blog/${id}`
 	);
 	return cover(data?.blog?.banner, data?.blog?.title);
-}
-
-/** A published patch note (`/patches/<number>`). */
-export async function loadPatchCover(
-	segment: string | undefined
-): Promise<CoverModel | null> {
-	let number = segment ?? "";
-	try {
-		number = decodeURIComponent(number);
-	} catch {
-		return null;
-	}
-	if (!number) {
-		return null;
-	}
-	const data = await read<{
-		patch?: { banner?: string | null; number: string; title?: string | null };
-	}>(`/api/social/patches/${encodeURIComponent(number)}`);
-	const patch = data?.patch;
-	return patch
-		? cover(
-				patch.banner,
-				`Patch ${patch.number}${patch.title ? ` (${patch.title})` : ""}`
-			)
-		: null;
 }
 
 /** A public event (`/events/<id>`). */

@@ -14,11 +14,11 @@ export const PLAYERS_CHAT_MODELS = [
 	"Event",
 	"Marriage",
 	"MarriageProposal",
-	"ServerNews",
 	"ServerPlaytime",
 	"SupportCounter",
 	"SupportReport",
 	"SupportTicket",
+	"UpdateEntry",
 ] as const;
 
 export const A = "76561198000000101";

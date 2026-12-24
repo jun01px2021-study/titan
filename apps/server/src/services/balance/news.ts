@@ -1,4 +1,4 @@
-// The in-game news entry about a new version of a balance list (#1706). Pure.
+// The update about a new version of a balance list (#1706). Pure.
 import {
 	attributeDiffs,
 	diffText,
@@ -11,9 +11,12 @@ import {
 	isBanList,
 	isTextList,
 } from "@hype/contracts/balance/lists";
+import { UPDATE_SUMMARY_MAX } from "@hype/contracts/updates-limits";
+
+import { escapeMarkdown } from "../updates/bbcode/markdown";
 
 const TITLE_NAMES = 3;
-const BODY_MAX = 256;
+const TITLE_MAX = 256;
 
 /** "Bat, Kukri and 4 more" */
 export function weaponNames(names: readonly string[]): string {
@@ -35,27 +38,29 @@ function whatChanged(list: BalanceListId): string {
 	return isBanList(list) ? "weapon bans changed" : "weapon changes";
 }
 
-/** As many whole lines as the news menu shows. */
+/** All changes as a list, and as many whole ones as the summary has room for. */
 export function balanceNews(
 	list: BalanceListId,
 	diffs: readonly BalanceDiff[]
-): { body: string; title: string } {
+): { body: string; summary: string; title: string } {
 	const names = weaponNames(diffs.map(({ name }) => name));
-	let body = "";
-	for (const diff of diffs) {
-		const next = `${body}${body ? "\n" : ""}${diffLine(diff)}`;
-		if (next.length > BODY_MAX) {
+	const lines = diffs.map(diffLine);
+	let summary = "";
+	for (const line of lines) {
+		const next = summary ? `${summary}. ${line}` : line;
+		if (next.length > UPDATE_SUMMARY_MAX) {
 			// A long subtitle on its own still says how it starts.
-			body ||= next.slice(0, BODY_MAX);
+			summary ||= next.slice(0, UPDATE_SUMMARY_MAX);
 			break;
 		}
-		body = next;
+		summary = next;
 	}
 	return {
-		body,
+		body: lines.map((line) => `- ${escapeMarkdown(line)}`).join("\n"),
+		summary,
 		title: `${BALANCE_LISTS[list].label} ${whatChanged(list)}: ${names}`.slice(
 			0,
-			BODY_MAX
+			TITLE_MAX
 		),
 	};
 }

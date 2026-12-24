@@ -23,10 +23,10 @@ const NO_CARD_ALLOWED: Record<string, string> = {
 		"a row that is itself a link to the bug report, whose page has the card",
 	"apps/web/src/components/admin/email/members-panel.tsx":
 		"a staff mailbox: the member list carries no SteamID",
-	"apps/web/src/components/admin/news/in-game-news-row.tsx":
-		"the news author carries no SteamID",
 	"apps/web/src/components/admin/news/post-row.tsx":
-		"the news author carries no SteamID",
+		"the author of a post carries no SteamID",
+	"apps/web/src/components/admin/news/update-row.tsx":
+		"the author of an update carries no SteamID",
 	"apps/web/src/components/admin/pickers/player-search.tsx":
 		"a search result inside the picker's button: no link in a button",
 	"apps/web/src/components/admin/reports/report-list.tsx":

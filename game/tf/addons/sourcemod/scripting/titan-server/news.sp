@@ -1,13 +1,14 @@
-// titan-server: `!news` (legacy titan/news.sp). Active in-game news from
+// titan-server: `!news`, the updates (#1962). The ones shown in game now, from
 // `GET /players/<steamId64>/news` (#341: with the website likes), or the plain
-// `GET /news` (v1 alias; cached 5 min in titan-api) when that read fails.
+// `GET /news` (v1 alias; cached 5 min in titan-api) when that read fails. The
+// last row opens the whole list on the website.
 // Website text is sanitised (TitanAPI_SanitizeRemoteText). A link that is an
 // `sm_` command runs only when it is a bare allow-listed command name (no
 // arguments, no separators), never arbitrary console input; http(s) links open
 // in the MOTD.
 //
 // The list shows each headline on one line (#145), under it the age and, for an
-// item that links to a titan.tf blog post, patch note or activity post, the
+// item with a page on titan.tf, the
 // like count on the website. Picking such an item opens its page: the full
 // title, "Read it" and "Like" / "Unlike", the same like as the button on the
 // site. Any other item opens its link, or prints its body in chat.
@@ -16,6 +17,8 @@
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define NEWS_FRESH_SECONDS 120
 #define NEWS_ID_LEN 32
+/** The row that opens the whole list on the website. */
+#define NEWS_ALL "all"
 
 static JSONArray s_NewsItems[MAXPLAYERS + 1];
 /** userid the stored items were loaded for (a new player in the slot starts clean). */
@@ -30,10 +33,11 @@ static int s_NewsFirst[MAXPLAYERS + 1];
 
 void News_Init()
 {
-	RegConsoleCmd("sm_new", Command_News, "Show the latest news.");
-	RegConsoleCmd("sm_news", Command_News, "Show the latest news.");
-	RegConsoleCmd("sm_newspaper", Command_News, "Show the latest news.");
-	RegConsoleCmd("sm_change", Command_News, "Show the latest news.");
+	RegConsoleCmd("sm_updates", Command_News, "Show the latest updates.");
+	RegConsoleCmd("sm_new", Command_News, "Show the latest updates.");
+	RegConsoleCmd("sm_news", Command_News, "Show the latest updates.");
+	RegConsoleCmd("sm_newspaper", Command_News, "Show the latest updates.");
+	RegConsoleCmd("sm_change", Command_News, "Show the latest updates.");
 }
 
 public Action Command_News(int client, int args)
@@ -44,7 +48,7 @@ public Action Command_News(int client, int args)
 	}
 	if (!g_bApi)
 	{
-		Titan_PrintToChat(client, "There is no news right now.");
+		Titan_PrintToChat(client, "Updates do not work right now. Try again later.");
 		return Plugin_Handled;
 	}
 	News_Load(client, 0);
@@ -65,7 +69,7 @@ static void News_Load(int client, any data)
 	TitanAPI_Get(path, null, News_OnLoaded, GetClientUserId(client) * 2 + 1, NEWS_CACHE_SECONDS);
 }
 
-/** The news without likes. */
+/** The updates without likes. */
 static void News_LoadPlain(int client)
 {
 	News_Wait(client);
@@ -74,7 +78,7 @@ static void News_LoadPlain(int client)
 
 static void News_Wait(int client)
 {
-	Titan_ShowLoading(client, "Loading the news");
+	Titan_ShowLoading(client, "Loading the updates");
 	Titan_LoadingRetry(client, News_Load);
 }
 
@@ -118,16 +122,13 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any dat
 			News_LoadPlain(client);
 			return;
 		}
-		Titan_LoadingFailed(client, "The news did not load.");
+		Titan_LoadingFailed(client, "The updates did not load.");
 		return;
 	}
 	JSONArray items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
-	if (items == null || items.Length == 0)
+	if (items == null)
 	{
-		delete items;
-		FakeClientCommand(client, "sm_help");
-		Titan_PrintToChat(client, "There is no news right now.");
-		return;
+		items = new JSONArray();
 	}
 	delete s_NewsItems[client];
 	s_NewsItems[client] = items;
@@ -232,7 +233,7 @@ static void News_ShowList(int client)
 		return;
 	}
 	Menu menu = new Menu(News_MenuHandler, MENU_ACTIONS_DEFAULT);
-	Titan_MenuTitle(menu, "News\n \n");
+	Titan_MenuTitle(menu, "Updates\n \n");
 	char title[256], shown[256], meta[128], label[400], id[NEWS_ID_LEN];
 	for (int i = 0; i < items.Length; i++)
 	{
@@ -249,6 +250,7 @@ static void News_ShowList(int client)
 		FormatEx(label, sizeof(label), FIT_NAME ... "\n   %s", shown, meta);
 		menu.AddItem(id, label);
 	}
+	menu.AddItem(NEWS_ALL, "All updates");
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "news list");
 	menu.DisplayAt(client, s_NewsFirst[client], MENU_TIME_FOREVER);
@@ -263,6 +265,12 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 			char id[NEWS_ID_LEN];
 			menu.GetItem(item, id, sizeof(id));
 			s_NewsFirst[client] = menu.Selection;
+			if (StrEqual(id, NEWS_ALL))
+			{
+				Titan_ShowSite(client, "Updates", "https://titan.tf/updates");
+				News_ShowList(client);
+				return 0;
+			}
 			JSONObject news = News_Find(client, id);
 			if (news == null)
 			{
@@ -310,12 +318,12 @@ static void News_Read(int client, JSONObject item)
 	else if (News_IsAllowedCommand(link))
 	{
 		FakeClientCommand(client, "%s", link);
-		Titan_PrintPlain(client, "\x0799CCFFType !news to open the list of recent news again.");
+		Titan_PrintPlain(client, "\x0799CCFFType !news to open the updates again.");
 		return;
 	}
 	else if (strncmp(link, "https://", 8) == 0 || strncmp(link, "http://", 7) == 0)
 	{
-		Titan_ShowSite(client, "News", link);
+		Titan_ShowSite(client, "Updates", link);
 	}
 	News_ShowList(client);
 }
@@ -440,7 +448,7 @@ public void News_OnLiked(int httpStatus, JSON body, const char[] error, any user
 	}
 	else if (httpStatus == 404 || httpStatus == 409)
 	{
-		Titan_PrintToChat(client, "This news can no longer be liked.");
+		Titan_PrintToChat(client, "This update can no longer be liked.");
 	}
 	else
 	{
@@ -466,5 +474,5 @@ static void News_Saved(int client, JSONObject result)
 		delete item;
 	}
 	Titan_PrintToChat(client, "%s It has %d %s on the website now.",
-		liked ? "You like this news." : "You no longer like this news.", likes, likes == 1 ? "like" : "likes");
+		liked ? "You like this update." : "You no longer like this update.", likes, likes == 1 ? "like" : "likes");
 }

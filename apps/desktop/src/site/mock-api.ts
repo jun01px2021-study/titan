@@ -10,6 +10,7 @@ import {
 	feedChoiceOfKey,
 	NO_FILTER,
 } from "@hype/contracts/feed-kinds";
+import type { UpdatesPage } from "@hype/contracts/updates";
 import { NEWS_PATH, type News } from "@hype/contracts/whats-new";
 
 import type { SiteAnswer, SiteCall } from "./answer";
@@ -290,7 +291,40 @@ function lookAnswer(route: string): SiteAnswer | null {
 	return null;
 }
 
+const update = (
+	id: string,
+	type: UpdatesPage["items"][number]["type"],
+	title: string,
+	minutes: number
+): UpdatesPage["items"][number] => ({
+	cover: null,
+	date: ago(minutes),
+	href: `/updates/${id}`,
+	id,
+	major: false,
+	slug: id,
+	source: { kind: "titan" },
+	summary: "",
+	title,
+	type,
+});
+
+const UPDATES: UpdatesPage = {
+	items: [
+		update("snow-servers", "new", "Snow falls on every server", 90),
+		update("chest-fix", "fix", "Chests open again after a map change", 1500),
+		update("winter-sale", "promo", "Winter sale: 20% off Titan+", 4300),
+	],
+	limit: 24,
+	page: 1,
+	pages: 1,
+	total: 3,
+};
+
 function read(route: string, query: URLSearchParams): SiteAnswer | null {
+	if (route === "/api/updates") {
+		return json(200, UPDATES);
+	}
 	if (route === NEWS_PATH && mocked("news")) {
 		return json(200, NEWS);
 	}

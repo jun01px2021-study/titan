@@ -1,6 +1,6 @@
 // In-game content: the published plugin build (configure.php). The chat commands
-// (./commands), the map library (./maps), the map requests (./map-requests)
-// and the in-game news (./news) are mounted here too.
+// (./commands), the map library (./maps) and the map requests (./map-requests)
+// are mounted here too.
 
 import { Hono } from "hono";
 import { z } from "zod";
@@ -19,14 +19,11 @@ import { announcePatch } from "../version";
 import { commandRoutes } from "./commands";
 import { mapRequestRoutes } from "./map-requests";
 import { mapRoutes } from "./maps";
-import { newsRoutes } from "./news";
 
 export const contentRoutes = new Hono<AppEnv>()
 	.route("/", commandRoutes)
 	.route("/", mapRoutes)
 	.route("/", mapRequestRoutes)
-	/* in-game news: ./news */
-	.route("/", newsRoutes)
 
 	/* ------------------------------ versioning ------------------------------ */
 	.get("/version", requireRole("root"), async (c) =>

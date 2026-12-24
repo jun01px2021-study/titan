@@ -1,7 +1,6 @@
 /**
- * Staff console: events manager (`GET /api/events/admin`) and news manager
- * (`/api/servers/admin/news*`, `/api/social/staff/blog*`,
- * `/api/social/staff/patches*`). Response types and the few limits both
+ * Staff console: events manager (`GET /api/events/admin`) and the blog posts
+ * (`/api/social/staff/blog*`, `/api/social/staff/patches*`). Response types and the few limits both
  * sides must agree on. No zod here: the web dialogs import this file.
  * Dates are ISO strings; the staff console prints them in UTC.
  */
@@ -113,63 +112,6 @@ export interface StaffEventList extends PageResult<StaffEventRow> {
 	sort: StaffEventSort;
 	/** The status that was listed (`auto` resolved). */
 	status: StaffEventStatus;
-}
-
-/* ------------------------------ in-game news ----------------------------- */
-
-/** Valve menu limit of the news message. */
-export const IN_GAME_NEWS_BODY_MAX = 256;
-export const IN_GAME_NEWS_TITLE_MAX = 256;
-/** Characters the in-game menu shows on one line before it cuts the text. */
-export const IN_GAME_NEWS_LINE_WIDTH = 40;
-
-export type StaffNewsState = "live" | "scheduled" | "ended";
-export type StaffNewsStatus = StaffNewsState | "all";
-
-/** One row of `GET /api/servers/admin/news`. */
-export interface StaffNewsRow {
-	body: string;
-	createdAt: string | null;
-	/** Staff member who created it; null for imported rows. */
-	createdBy: { id: string; name: string } | null;
-	endsAt: string;
-	id: string;
-	/** https link, or empty. */
-	link: string;
-	startsAt: string;
-	/** From `startsAt` / `endsAt` against the server clock. */
-	state: StaffNewsState;
-	title: string;
-}
-
-export type StaffNewsCounts = Record<StaffNewsStatus, number>;
-
-/** `sort=` of the in-game news: ends soonest, starts soonest, newest start first. */
-export const STAFF_NEWS_SORTS = ["ending", "starting", "newest"] as const;
-export type StaffNewsSort = (typeof STAFF_NEWS_SORTS)[number];
-
-/** The order a state lists in when no `sort` is given. */
-export const STAFF_NEWS_DEFAULT_SORT: Record<StaffNewsStatus, StaffNewsSort> = {
-	all: "newest",
-	ended: "newest",
-	live: "ending",
-	scheduled: "starting",
-};
-
-export interface StaffNewsList extends PageResult<StaffNewsRow> {
-	/** News per state under the current search. */
-	counts: StaffNewsCounts;
-	/** The order that was used (the state default when none was asked). */
-	sort: StaffNewsSort;
-}
-
-/** Body of POST and PATCH `/api/servers/admin/news`. */
-export interface StaffNewsInput {
-	body: string;
-	endsAt: string;
-	link: string;
-	startsAt: string;
-	title: string;
 }
 
 /* --------------------------- blog and patch notes ------------------------ */

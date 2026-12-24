@@ -255,4 +255,20 @@ describe("the move", () => {
 		expect((await rowOf(gone._id))?.hidden).toBe(true);
 		expect((await rowOf(old._id))?.viewCount).toBe(40);
 	});
+
+	test("a row staff changed in the new form is never written over", async () => {
+		const item = await newsItem({});
+		await moveToUpdates({ now: NOW, write: true });
+		await UpdateEntryModel.updateOne(
+			{ _id: item._id },
+			{ $set: { staffEditedAt: NOW, title: "Staff title" } }
+		);
+		await ServerNewsModel.collection.updateOne(
+			{ _id: item._id },
+			{ $set: { title: "Old title", updatedAt: at(1) } }
+		);
+		const again = await moveToUpdates({ write: true });
+		expect(again.gameNews).toMatchObject({ refreshed: 0, unchanged: 1 });
+		expect((await rowOf(item._id))?.title).toBe("Staff title");
+	});
 });

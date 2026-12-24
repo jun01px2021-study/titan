@@ -15,7 +15,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description:
-		"The page Titan's game servers open when you join: who is playing, the latest news and the ways into the site.",
+		"The page Titan's game servers open when you join: who is playing, the latest updates and the ways into the site.",
 	robots: { index: false },
 	title: "Welcome",
 };

@@ -48,7 +48,7 @@ describe("filters kept from before a page had its own address (#1637)", () => {
 			"/market/mine?type=Hat&sort=price",
 		],
 		["/events?view=past&type=MvM&going=1", "/events/past?type=MvM&going=1"],
-		["/updates?type=blog&year=2025", "/updates/blog?year=2025"],
+		["/updates?type=blog&year=2025", "/blog?year=2025"],
 		["/forum/votes?scope=mine&sort=new", "/forum/votes/mine?sort=new"],
 	])("%s leads to %s, and no further", (from, to) => {
 		expect(clean(from)).toBe(to);

@@ -12,7 +12,6 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { QueryError } from "@/components/site/query-state";
 import { joinPages, nextPageOf } from "@/components/updates/hub-feed";
-import { hubHref } from "@/components/updates/hub-params";
 import { MajorBadge } from "@/components/updates/update-card";
 import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
@@ -20,9 +19,6 @@ import { countLabel } from "@/lib/format";
 
 import { DateTile } from "./date-tile";
 import { EventBanner } from "./event-banner";
-
-/** The Updates hub under its Events filter: the same entries, as a timeline. */
-const ALL_EVENT_POSTS = hubHref({ page: 1, q: "" }, { type: "event" });
 
 const fetchPage = (page: number) =>
 	api.get<UpdatesPage>("/api/updates", {
@@ -99,11 +95,9 @@ export function PastEventCard({ item }: { item: UpdateCard }) {
 }
 
 /**
- * Event history on /events: every past titan.tf event (the Events entries of
- * the Updates hub: seasons, holidays, Advent calendars, Secret Santa rounds),
- * by year, in the events' card grid. Older pages load as the reader nears
- * the end; without scripts the link by the heading opens the same list in
- * Updates.
+ * Event history on /events: every past titan.tf event (seasons, holidays,
+ * Advent calendars, Secret Santa rounds), by year, in the events' card grid.
+ * Older pages load as the reader nears the end.
  */
 export function EventHistory({
 	initial,
@@ -144,27 +138,19 @@ export function EventHistory({
 
 	return (
 		<section aria-labelledby="event-history" className="scroll-mt-20" id="past">
-			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-				<div className="flex items-baseline gap-2">
-					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
-						id="event-history"
-					>
-						Event history
-					</h2>
-					{total > 0 ? (
-						<span className="text-muted-foreground text-xs">
-							{countLabel(total, "event")}
-							{oldest ? ` since ${oldest}` : ""}
-						</span>
-					) : null}
-				</div>
-				<Link
-					className="text-muted-foreground text-xs hover:text-foreground hover:underline"
-					href={ALL_EVENT_POSTS}
+			<div className="mb-3 flex items-baseline gap-2">
+				<h2
+					className="font-display font-extrabold text-2xl uppercase leading-none"
+					id="event-history"
 				>
-					As a timeline in Updates
-				</Link>
+					Event history
+				</h2>
+				{total > 0 ? (
+					<span className="text-muted-foreground text-xs">
+						{countLabel(total, "event")}
+						{oldest ? ` since ${oldest}` : ""}
+					</span>
+				) : null}
 			</div>
 			<div className="space-y-8">
 				{byYear(items).map((group) => {

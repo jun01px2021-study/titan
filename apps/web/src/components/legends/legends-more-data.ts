@@ -230,7 +230,7 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "community",
 		href: "/updates",
-		line: "Announcements, blog posts, patch notes and promos in one timeline",
+		line: "Everything new on Titan, newest first",
 		name: "Updates",
 	},
 	{

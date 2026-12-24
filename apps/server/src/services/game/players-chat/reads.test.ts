@@ -12,8 +12,8 @@ import {
 	NotificationModel,
 	ProfileModel,
 	ServerLogModel,
-	ServerNewsModel,
 	StoreItemModel,
+	UpdateEntryModel,
 } from "@hype/db";
 import { SocialSection } from "@hype/game-contract";
 
@@ -159,11 +159,18 @@ describe("read endpoints", () => {
 				title: "Over",
 			},
 		]);
-		await ServerNewsModel.create({
-			endsAt: new Date(now + 3_600_000),
+		await UpdateEntryModel.create({
+			date: new Date(now - 60_000),
+			game: {
+				endsAt: new Date(now + 3_600_000),
+				startsAt: new Date(now - 60_000),
+			},
 			link: "https://example.com",
-			startsAt: new Date(now - 60_000),
+			slug: "patch-today",
+			source: { id: "today", kind: "titan", url: "/updates/patch-today" },
+			summary: "Patch",
 			title: "Patch",
+			type: "update",
 		});
 		await StoreItemModel.create([
 			{ legacyId: 10, name: "Hat", price: 500, quality: "Rare" },

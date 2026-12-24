@@ -1,8 +1,7 @@
 import type { UpdatesFacets, UpdatesPage } from "@hype/contracts/updates";
 import {
 	DEFAULT_UPDATES_SORT,
-	UPDATE_TYPE_LABELS,
-	type UpdateType,
+	updateLabel,
 } from "@hype/contracts/updates-limits";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -12,43 +11,45 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { CalendarDaysIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 
 import { SearchSummary } from "@/components/site/list-search-states";
 import { countLabel } from "@/lib/format";
 import { HubFeed } from "./hub-feed";
 import { HubFilterSheet } from "./hub-filter-sheet";
-import { HubToolbar, TypeFilter, YearFilter } from "./hub-filters";
+import { HubToolbar, LabelFilter, YearFilter } from "./hub-filters";
 import { type HubParams, hubHref } from "./hub-params";
 
-const HUB = "/updates" as Route;
+/** What the list counts ("1 blog post", "12 updates"). */
+const nounOf = (params: HubParams): readonly [string, string] =>
+	params.type === "blog" ? ["blog post", "blog posts"] : ["update", "updates"];
 
-/** The noun of a type in a count ("1 blog post", "12 blog posts"). */
-const COUNT_NOUN: Record<UpdateType | "all", readonly [string, string]> = {
-	all: ["update", "updates"],
-	announcement: ["announcement", "announcements"],
-	blog: ["blog post", "blog posts"],
-	event: ["event", "events"],
-	patch: ["patch note", "patch notes"],
-	promo: ["promo", "promos"],
-	update: ["update", "updates"],
-};
-
-/** What is narrowing the list, in words ("Patch notes from 2018"). */
-function narrowedBy(params: HubParams) {
-	const kind = params.type ? UPDATE_TYPE_LABELS[params.type] : "";
-	const when = params.year ? `from ${params.year}` : "";
-	return [kind, when].filter(Boolean).join(" ");
-}
+/** The list with nothing chosen: every update, or every blog post. */
+const plainHref = (params: HubParams) =>
+	hubHref({
+		page: 1,
+		q: "",
+		type: params.type === "blog" ? "blog" : undefined,
+	});
 
 /** Nothing matches the search or the filters: say so, offer the way back. */
 function NoMatches({ params }: { params: HubParams }) {
-	const filters = narrowedBy(params);
-	const title = params.q
-		? `No updates match “${params.q}”${filters ? ` in ${filters}` : ""}`
-		: `No ${filters ? filters.toLowerCase() : "updates"} to show`;
+	const [, many] = nounOf(params);
+	const label = params.type ? updateLabel(params.type) : null;
+	const filtered = Boolean(label || params.year);
+	const where = [
+		label ? `with the label ${label}` : "",
+		params.year ? `from ${params.year}` : "",
+	]
+		.filter(Boolean)
+		.join(" ");
+	const title = [
+		`No ${many}`,
+		where,
+		params.q ? `match “${params.q}”` : "to show",
+	]
+		.filter(Boolean)
+		.join(" ");
 	return (
 		<Empty className="rounded-2xl bg-card">
 			<EmptyHeader>
@@ -56,13 +57,17 @@ function NoMatches({ params }: { params: HubParams }) {
 				<EmptyDescription>
 					{params.q
 						? "Search looks for whole words. Try fewer or other words, or search the whole history."
-						: "Try another type or year, or show the whole history."}
+						: "Try another year, or show the whole history."}
 				</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
-				<Button nativeButton={false} render={<Link href={HUB} />} size="sm">
-					{params.q && filters ? "Clear search and filters" : null}
-					{params.q && !filters ? "Clear the search" : null}
+				<Button
+					nativeButton={false}
+					render={<Link href={plainHref(params)} />}
+					size="sm"
+				>
+					{params.q && filtered ? "Clear search and filters" : null}
+					{params.q && !filtered ? "Clear the search" : null}
 					{params.q ? null : "Clear the filters"}
 				</Button>
 			</EmptyContent>
@@ -83,7 +88,7 @@ function PastTheEnd({
 			<EmptyHeader>
 				<EmptyTitle>There is no page {data.page}</EmptyTitle>
 				<EmptyDescription>
-					{countLabel(data.total, "update")} fill{" "}
+					{countLabel(data.total, ...nounOf(params))} fill{" "}
 					{countLabel(data.pages, "page")}.
 				</EmptyDescription>
 			</EmptyHeader>
@@ -111,14 +116,16 @@ function Listing({
 	params: HubParams;
 	words: readonly string[];
 }) {
-	const narrowed = Boolean(params.q || params.type || params.year);
+	const noun = nounOf(params);
+	const labelled = params.type && params.type !== "blog";
+	const narrowed = Boolean(params.q || labelled || params.year);
 	if (data.total === 0) {
 		return narrowed ? (
 			<NoMatches params={params} />
 		) : (
 			<Empty className="rounded-2xl bg-card">
 				<EmptyHeader>
-					<EmptyTitle>No updates published</EmptyTitle>
+					<EmptyTitle>No {noun[1]} yet</EmptyTitle>
 				</EmptyHeader>
 			</Empty>
 		);
@@ -129,7 +136,7 @@ function Listing({
 	return (
 		<HubFeed
 			initial={data}
-			noun={COUNT_NOUN[params.type ?? "all"]}
+			noun={noun}
 			params={params}
 			words={words}
 			years={facets.years}
@@ -138,9 +145,9 @@ function Listing({
 }
 
 /**
- * The counts the filters show, scoped to each other: under a type the years
- * are that type's years (a year without one does not show), and in a year
- * the types are the ones that year has, so no filter leads to an empty list.
+ * The counts the filters show, scoped to each other: under a label the years
+ * are the years of its updates (a year without one does not show), and in a
+ * year the labels count that year, so no filter leads to an empty list.
  */
 function scopeFacets(facets: UpdatesFacets, params: HubParams): UpdatesFacets {
 	const { type, year } = params;
@@ -158,10 +165,10 @@ function scopeFacets(facets: UpdatesFacets, params: HubParams): UpdatesFacets {
 }
 
 /**
- * Search, order and type filter on top; the timeline (or its empty state),
+ * Search, order and labels on top; the timeline (or its empty state),
  * which loads further pages as the reader scrolls; the years as a rail beside
  * it on wide screens and a row of chips above it on a tablet. On a phone the
- * type and the year open from a Filters button in the shared sheet.
+ * label and the year open from a Filters button in the shared sheet.
  */
 export function HubResults({
 	data,
@@ -175,28 +182,33 @@ export function HubResults({
 	words: readonly string[];
 }) {
 	const facets = scopeFacets(allFacets, params);
-	const types =
-		facets.types.length > 1 || params.type ? (
-			<TypeFilter facets={facets} params={params} />
-		) : null;
+	const blog = params.type === "blog";
+	const noun = nounOf(params);
+	const total = allFacets.years
+		.filter((y) => !params.year || y.year === params.year)
+		.reduce((sum, y) => sum + y.count, 0);
+	const labels = blog ? null : (
+		<LabelFilter facets={facets} params={params} total={total} />
+	);
 	return (
 		<div className="space-y-6">
 			<div className="space-y-3">
 				<HubToolbar
+					blog={blog}
 					filters={
 						<HubFilterSheet
-							active={(params.type ? 1 : 0) + (params.year ? 1 : 0)}
+							active={(params.type && !blog ? 1 : 0) + (params.year ? 1 : 0)}
 							clearHref={hubHref(params, { type: null, year: null })}
-							showLabel={`Show ${countLabel(data.total, "update")}`}
+							showLabel={`Show ${countLabel(data.total, ...noun)}`}
 						>
-							{types}
+							{labels}
 							<YearFilter facets={facets} params={params} variant="sheet" />
 						</HubFilterSheet>
 					}
 					sort={params.q ? undefined : (params.sort ?? DEFAULT_UPDATES_SORT)}
 				/>
 				<div className="hidden space-y-3 md:block">
-					{types}
+					{labels}
 					<YearFilter facets={facets} params={params} variant="row" />
 				</div>
 			</div>
@@ -207,21 +219,11 @@ export function HubResults({
 					</div>
 				</aside>
 				<div className="min-w-0 max-w-3xl space-y-5">
-					{params.type === "event" ? (
-						<Button
-							nativeButton={false}
-							render={<Link href={"/events" as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							<CalendarDaysIcon /> Live and upcoming events
-						</Button>
-					) : null}
 					{params.q && data.total > 0 ? (
 						<SearchSummary
-							clearHref={HUB}
+							clearHref={plainHref(params)}
 							count={data.total}
-							noun={["update", "updates"]}
+							noun={noun}
 							query={params.q}
 						/>
 					) : null}

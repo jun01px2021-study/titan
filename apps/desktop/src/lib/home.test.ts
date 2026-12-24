@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { BOTTOM, TOP } from "../../../web/src/components/landing/scenes";
@@ -10,14 +10,9 @@ import {
 	HERO_SCENE,
 	heroScene,
 	isJoinable,
-	latestNotes,
-	parseNotes,
 	topServers,
 } from "./home";
 import type { FavoriteServer, Server } from "./types";
-
-/** Titan Desktop until 0.2.4, Titan Launcher since. */
-const NOTES_TITLE = /^Titan (?:Desktop|Launcher) \d/u;
 
 function server(
 	id: string,
@@ -90,40 +85,6 @@ describe("servers", () => {
 		const tie = [server("a", 8), server("b", 8)];
 		expect(bestServer(tie, [])?.id).toBe("a");
 		expect(bestServer(tie, [fav("b")])?.id).toBe("b");
-	});
-});
-
-describe("release notes", () => {
-	const files = {
-		"../../release-notes/0.1.10.md": "## Titan Desktop 0.1.10\n\n- Ten",
-		"../../release-notes/0.1.2.md": "- Two\n- **Bold** two",
-		"../../release-notes/0.1.9.md": "## Titan Desktop 0.1.9\n\n- Nine",
-	};
-
-	test("a file gives its heading and bullet points", () => {
-		expect(parseNotes("0.1.2", files["../../release-notes/0.1.2.md"])).toEqual({
-			items: ["Two", "Bold two"],
-			title: "Titan Launcher 0.1.2",
-			version: "0.1.2",
-		});
-	});
-
-	test("the running version's notes, else the newest before it, else the newest", () => {
-		expect(latestNotes(files, "0.1.9")?.items).toEqual(["Nine"]);
-		expect(latestNotes(files, "0.1.5")?.version).toBe("0.1.2");
-		expect(latestNotes(files, "0.2.0")?.version).toBe("0.1.10");
-		expect(latestNotes(files)?.version).toBe("0.1.10");
-		expect(latestNotes(files, "0.0.1")?.version).toBe("0.1.10");
-		expect(latestNotes({})).toBeNull();
-	});
-
-	test("every shipped release has a heading and at least one point", () => {
-		const dir = join(import.meta.dir, "../../release-notes");
-		for (const file of readdirSync(dir)) {
-			const notes = parseNotes(file, readFileSync(join(dir, file), "utf8"));
-			expect(notes.title).toMatch(NOTES_TITLE);
-			expect(notes.items.length).toBeGreaterThan(0);
-		}
 	});
 });
 

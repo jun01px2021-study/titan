@@ -46,6 +46,19 @@ const SHADOWS: Record<string, string> = {
 	"/events/secret-santa":
 		"Secret Santa is its own page; events/[id] would 404 on it",
 	"/docs/community/factions": "the page was removed; docs/[...slug] 404s on it",
+	"/patches/new": "no patch note has this number (#1962)",
+	"/updates/announcements":
+		"one list of updates (#1962); updates/[slug] would 404 on it",
+	"/updates/news":
+		"one list of updates (#1962); updates/[slug] would 404 on it",
+	"/updates/patches":
+		"one list of updates (#1962); updates/[slug] would 404 on it",
+	"/updates/promos":
+		"one list of updates (#1962); updates/[slug] would 404 on it",
+	"/updates/blog":
+		"one list of updates (#1962); updates/[slug] would 404 on it",
+	"/updates/events":
+		"one list of updates (#1962); updates/[slug] would 404 on it",
 };
 
 /** Top-level URL segments the app serves (route groups flattened). */

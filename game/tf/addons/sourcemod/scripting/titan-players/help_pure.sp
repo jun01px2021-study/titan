@@ -136,7 +136,7 @@ static const char g_sHelpItemLabels[][] =
 	"!preset B: Switch loadout", "!titles: Pick your title", "!store: Everything you can buy",
 	"!outpost: Trades of players", "!bal: Your credits", "!exchange: Gems and credits",
 	"!profile [name]: See a player", "!invites: Your guild invites", "!pages: Pages of our website",
-	"!news: The latest news", "!afk: Mark yourself away", "!seed: Call more players here",
+	"!news: The latest updates", "!afk: Mark yourself away", "!seed: Call more players here",
 	"!autoseed: Help fill servers", "!rate: Rate this map", "!feedback: Tell us about a map",
 	// MvM
 	"!missions: MvM missions", "!upgrades: Buy upgrades", "!times: Wave times and records",

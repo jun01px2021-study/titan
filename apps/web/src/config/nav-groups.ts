@@ -1,6 +1,4 @@
-import { RELEASES_URL } from "@hype/contracts/release-notes";
 import {
-	ArchiveIcon,
 	BellIcon,
 	CastleIcon,
 	GavelIcon,
@@ -24,7 +22,6 @@ import {
 	ScrollIcon,
 	SearchIcon,
 	SmileIcon,
-	SparklesIcon,
 	SwordsIcon,
 	TagIcon,
 	TrophyIcon,
@@ -101,8 +98,7 @@ export const navGroups: NavGroup[] = [
 				title: "Forum",
 			},
 			{
-				// The blog and patch notes are pages of the hub (#1637; the old
-				// /blog and /patches lists redirect there).
+				// One list of everything new (#1962); the blog has its own page.
 				children: [
 					{
 						href: "/titan-2",
@@ -111,16 +107,10 @@ export const navGroups: NavGroup[] = [
 						title: "TITAN 2.0",
 					},
 					{
-						href: "/updates/blog",
+						href: "/blog",
 						icon: NewspaperIcon,
 						keywords: ["news", "articles"],
 						title: "Blog",
-					},
-					{
-						href: "/updates/patches",
-						icon: ArchiveIcon,
-						keywords: ["patches", "old changelog"],
-						title: "Patch notes archive",
 					},
 					{
 						href: "/return-of-the-legends",
@@ -131,7 +121,15 @@ export const navGroups: NavGroup[] = [
 				],
 				href: "/updates",
 				icon: MegaphoneIcon,
-				keywords: ["news", "blog", "patches", "patch notes"],
+				keywords: [
+					"news",
+					"what's new",
+					"changelog",
+					"releases",
+					"release notes",
+					"patches",
+					"patch notes",
+				],
 				title: "Updates",
 			},
 			{
@@ -271,15 +269,6 @@ export const navGroups: NavGroup[] = [
 				icon: InfoIcon,
 				keywords: ["landing", "welcome", "what is titan", "front page"],
 				title: "About Titan",
-			},
-			{
-				// Titan 3's release notes (#1421): the site's own patch notes are
-				// an archive, under Updates.
-				external: true,
-				href: RELEASES_URL,
-				icon: SparklesIcon,
-				keywords: ["patch notes", "changelog", "releases", "updates", "github"],
-				title: "What's new",
 			},
 			{
 				// The community Discord and the Steam group: rows of More from

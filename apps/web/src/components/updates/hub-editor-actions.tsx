@@ -18,9 +18,8 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
 
-// The editors' part of the /updates hub while it shows blog posts (the old
-// /blog list redirects there). Editors are admins, as on the API (`isEditor`
-// in routes/social). Patch notes are a read-only archive (#1421).
+// The editors' part of /blog. Editors are admins, as on the API (`isEditor`
+// in routes/social).
 
 const useIsEditor = () => {
 	const { data: me } = useMe();
