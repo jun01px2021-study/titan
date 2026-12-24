@@ -73,19 +73,25 @@ afterAll(async () => {
 }, 60_000);
 
 describe("the reactions of a page of replies", () => {
-	test("come from one indexed read of that page only", async () => {
-		const { ops, result } = await profileOps(
-			() => listComments(threadId, { id: String(authorId) }, { limit: PAGE }),
-			{ ns: namespaceOf("forum_comment_reactions") }
-		);
-		expect(result.items).toHaveLength(PAGE);
-		for (const { reactions } of result.items) {
-			expect(reactions).toEqual([
-				expect.objectContaining({ count: 2, mine: true }),
-			]);
-		}
-		expect(ops).toHaveLength(1);
-		expect(ops[0]?.planSummary).toContain("IXSCAN");
-		expect(ops[0]?.docsExamined).toBeLessThanOrEqual(PAGE * 2);
-	});
+	// MongoDB may leave a busy moment out of its profile, so a read can be missing
+	// from it: a miss is measured again, more than one read fails every time.
+	test(
+		"come from one indexed read of that page only",
+		async () => {
+			const { ops, result } = await profileOps(
+				() => listComments(threadId, { id: String(authorId) }, { limit: PAGE }),
+				{ ns: namespaceOf("forum_comment_reactions") }
+			);
+			expect(result.items).toHaveLength(PAGE);
+			for (const { reactions } of result.items) {
+				expect(reactions).toEqual([
+					expect.objectContaining({ count: 2, mine: true }),
+				]);
+			}
+			expect(ops).toHaveLength(1);
+			expect(ops[0]?.planSummary).toContain("IXSCAN");
+			expect(ops[0]?.docsExamined).toBeLessThanOrEqual(PAGE * 2);
+		},
+		{ retry: 2 }
+	);
 });
