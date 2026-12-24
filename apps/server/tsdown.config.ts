@@ -55,7 +55,11 @@ export default defineConfig({
 	// right rules (#1773, rerunnable, dry run by default);
 	// welcome-boost-launch turns the welcome XP boost on and gives it to recent
 	// players (#1716, rerunnable, dry run by default);
-	// welcome-credits-launch does the same for the credits of new players.
+	// welcome-credits-launch does the same for the credits of new players;
+	// workshop-creator-copies gives creators the missing copy of their accepted
+	// Workshop item (#473, rerunnable, dry run by default);
+	// backfill-title-history writes the past holders of the daily titles (#843,
+	// rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -66,6 +70,7 @@ export default defineConfig({
 		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",
 		"backfill-robot-head-pictures":
 			"./src/scripts/backfill-robot-head-pictures.ts",
+		"backfill-title-history": "./src/scripts/backfill-title-history.ts",
 		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
@@ -84,6 +89,7 @@ export default defineConfig({
 		"two-step": "./src/scripts/two-step.ts",
 		"welcome-boost-launch": "./src/scripts/welcome-boost-launch.ts",
 		"welcome-credits-launch": "./src/scripts/welcome-credits-launch.ts",
+		"workshop-creator-copies": "./src/scripts/workshop-creator-copies.ts",
 	},
 	format: "esm",
 	outDir: "./dist",
