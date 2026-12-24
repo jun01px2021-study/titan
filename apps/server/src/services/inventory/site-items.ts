@@ -229,10 +229,13 @@ export async function siteStoreItems(
 	ids?: readonly string[],
 	session?: Session
 ): Promise<Map<string, ObjectId>> {
-	const [listed, tf2] = await Promise.all([
-		listedStoreItems(source, ids ?? siteItemIds(source), session),
-		source === "wardrobe" ? tf2LookItems(ids, session) : [],
-	]);
+	// One after the other: a transaction cannot start with two reads at once.
+	const listed = await listedStoreItems(
+		source,
+		ids ?? siteItemIds(source),
+		session
+	);
+	const tf2 = source === "wardrobe" ? await tf2LookItems(ids, session) : [];
 	return new Map([...listed, ...tf2]);
 }
 
@@ -266,10 +269,8 @@ export async function heldSiteItems(
 	source: SiteItemSource,
 	{ ids, session }: { ids?: readonly string[]; session?: Session } = {}
 ): Promise<Set<string>> {
-	const [listed, made] = await Promise.all([
-		siteStoreItems(source, ids, session),
-		source === "flair" ? madeStoreItems(ids, session) : [],
-	]);
+	const listed = await siteStoreItems(source, ids, session);
+	const made = source === "flair" ? await madeStoreItems(ids, session) : [];
 	const items = [
 		...listed,
 		...made.map(
