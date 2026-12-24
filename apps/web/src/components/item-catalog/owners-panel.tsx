@@ -7,19 +7,23 @@ import type {
 } from "@hype/contracts/item-catalog-schemas";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
-import { Pager } from "@/components/core/pager";
 import { HistoryPlayerChip } from "@/components/items/history/history-parts";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { useIsSample } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
 import { PANEL, PANEL_TITLE } from "./panel";
 
-const ROW = "flex h-10 break-inside-avoid items-center gap-3 text-sm";
-const LIST = "gap-8 md:columns-2";
+const ROW = "flex h-10 min-w-0 items-center gap-3 text-sm";
+/** Two columns read across, so more rows never move the ones above. */
+const LIST = "grid gap-x-8 md:grid-cols-2";
 const LOADING_ROWS = ["a", "b", "c", "d", "e", "f"];
 
 function LoadingRows({ rows }: { rows: number }) {
@@ -37,14 +41,13 @@ function LoadingRows({ rows }: { rows: number }) {
 	);
 }
 
-function OwnerRows({ data }: { data: CatalogOwners }) {
-	const first = (data.page - 1) * data.limit + 1;
+function OwnerRows({ rows }: { rows: CatalogOwners["items"] }) {
 	return (
-		<ol className={LIST} start={first}>
-			{data.items.map((row, index) => (
+		<ol className={LIST}>
+			{rows.map((row, index) => (
 				<li className={ROW} key={row.player.steamId}>
 					<span className="w-8 shrink-0 text-muted-foreground tabular-nums">
-						{first + index}
+						{index + 1}
 					</span>
 					<span className="min-w-0 flex-1">
 						<HistoryPlayerChip player={row.player} />
@@ -73,8 +76,9 @@ function ownersNote(owners: number, named: number): string | null {
 }
 
 /**
- * Who owns the item and how many each holds, most first, in pages. Players
- * with a private inventory are in the totals only.
+ * Who owns the item and how many each holds, most first. The list scrolls in
+ * its own box and keeps loading (#873), so what stands below it on the page
+ * stays in reach. Players with a private inventory are in the totals only.
  */
 export function OwnersPanel({
 	circulation,
@@ -84,20 +88,23 @@ export function OwnersPanel({
 	itemId: string;
 }) {
 	const sample = useIsSample();
-	const [page, setPage] = useState(1);
-	const { data, isError, refetch } = useQuery({
+	const query = useInfiniteQuery({
 		enabled: !sample,
-		placeholderData: keepPreviousData,
-		queryFn: () =>
+		getNextPageParam: (last: CatalogOwners) => nextPageParam(last),
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
 			api.get<CatalogOwners>(
-				`/api/items/catalog/${encodeURIComponent(itemId)}/owners?page=${page}&limit=${CATALOG_OWNERS_PAGE}`
+				`/api/items/catalog/${encodeURIComponent(itemId)}/owners`,
+				{ limit: CATALOG_OWNERS_PAGE, page: pageParam }
 			),
-		queryKey: ["item-catalog", "owners", itemId, page],
+		queryKey: ["item-catalog", "owners", itemId],
 		staleTime: 60_000,
 	});
+	const data = query.data?.pages[0];
+	const rows = uniqueItems(query.data?.pages, (row) => row.player.steamId);
 	const { copies, owners } = data ?? circulation;
 	const note = data ? ownersNote(data.owners, data.total) : null;
-	const failed = isError && !data;
+	const failed = query.isError && !data;
 	return (
 		<section aria-labelledby="item-owners" className={PANEL}>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -113,17 +120,28 @@ export function OwnersPanel({
 				{failed ? (
 					<div className="flex items-center justify-between gap-3 text-sm">
 						<p>The owners could not be loaded.</p>
-						<Button onClick={() => refetch()} size="sm" variant="outline">
+						<Button onClick={() => query.refetch()} size="sm" variant="outline">
 							Try again
 						</Button>
 					</div>
 				) : null}
-				{data ? <OwnerRows data={data} /> : null}
+				{data ? (
+					<div className="max-h-96 overflow-y-auto">
+						<OwnerRows rows={rows} />
+						{data.pages > 1 ? (
+							<InfiniteEnd
+								className="mt-2"
+								count={rows.length}
+								inPanel
+								noun="owners"
+								query={query}
+								skeletonClassName="h-10"
+							/>
+						) : null}
+					</div>
+				) : null}
 				{data || failed ? null : <LoadingRows rows={circulation.owners} />}
 				{note ? <p className="text-muted-foreground text-sm">{note}</p> : null}
-				{data && data.pages > 1 ? (
-					<Pager onPage={setPage} page={page} pages={data.pages} />
-				) : null}
 			</div>
 		</section>
 	);

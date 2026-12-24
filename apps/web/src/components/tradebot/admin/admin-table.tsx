@@ -10,8 +10,6 @@ import {
 } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
 
-import { Pager } from "@/components/core/pager";
-
 /** A column heading; `numeric` right-aligns it, "" is the actions column. */
 export interface AdminColumn {
 	label: string;
@@ -21,24 +19,17 @@ export interface AdminColumn {
 /**
  * The table of the admin tabs: headings from `columns`, one row per item (or
  * the `empty` line across every column), then `end` (the list end of an
- * endless list). `page`, `pages` and `onPage` still draw a numbered pager for
- * tabs that have not moved to endless lists yet.
+ * endless list).
  */
 export function AdminTable({
 	columns,
 	empty,
 	rows,
 	end,
-	page = 1,
-	pages = 1,
-	onPage,
 }: {
 	columns: AdminColumn[];
 	empty: string;
 	end?: ReactNode;
-	onPage?: (page: number) => void;
-	page?: number;
-	pages?: number;
 	rows: ReactNode[];
 }) {
 	return (
@@ -72,9 +63,6 @@ export function AdminTable({
 				</TableBody>
 			</Table>
 			{end}
-			{onPage ? (
-				<Pager className="pt-3" onPage={onPage} page={page} pages={pages} />
-			) : null}
 		</>
 	);
 }
