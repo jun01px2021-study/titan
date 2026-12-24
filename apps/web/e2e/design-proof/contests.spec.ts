@@ -299,7 +299,10 @@ test("a banner contest, from its form to the home page", async ({
 	// A phone has no right column: a small button in the corner opens the card.
 	await voter.page.setViewportSize(PHONE);
 	await clickUntil(
-		voter.page.getByRole("button", { name: `Announcement: ${title}` }),
+		voter.page.getByRole("button", {
+			exact: true,
+			name: `Announcement: ${title}`,
+		}),
 		card
 	);
 	await shootPage(voter.page, "404-banner-home", [PHONE], { suite });
@@ -370,7 +373,8 @@ test("a frame contest: one entry is removed, the winner gets the frame", async (
 	).toBeVisible(SLOW);
 	await shoot(artist.page, "404-frame-shop-item");
 	await artist.page.goto("/inventory");
-	await expect(artist.page.getByText(winning).first()).toBeAttached(SLOW);
+	const tile = artist.page.getByRole("button", { name: winning }).first();
+	await expect(tile).toBeVisible(SLOW);
 	await shoot(artist.page, "404-frame-backpack");
 	for (const { context } of [staff, artist, other, admin]) {
 		await context.close();
