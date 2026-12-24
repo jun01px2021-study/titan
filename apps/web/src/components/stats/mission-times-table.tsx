@@ -117,7 +117,7 @@ const starsColumn = <T extends { stars?: number }>(): Column<T> => ({
 const rankColumn: Column<BoardRun> = {
 	align: "right",
 	cell: (r) => <span className="text-muted-foreground">{r.rank}</span>,
-	className: "w-8 max-sm:align-top",
+	className: "w-8 max-sm:[&:is(td)]:align-top",
 	header: "#",
 	id: "rank",
 	sort: (r) => r.rank,
@@ -202,7 +202,7 @@ export function MissionTimesTable({
 					)}
 				</TimeCell>
 			),
-			className: "w-px max-sm:align-top",
+			className: "w-px max-sm:[&:is(td)]:align-top",
 			header: "Time",
 			id: "time",
 			sort: (r) => r.seconds,
@@ -259,7 +259,7 @@ export function MissionOlderTable({
 		{
 			align: "right",
 			cell: (r) => <TimeCell completedAt={r.completedAt} seconds={r.seconds} />,
-			className: "w-px max-sm:align-top",
+			className: "w-px max-sm:[&:is(td)]:align-top",
 			header: "Time",
 			id: "time",
 			sort: (r) => r.seconds,
@@ -296,7 +296,7 @@ export function MissionWavesTable({
 	const columns: Column<MissionWaveBest>[] = [
 		{
 			cell: (r) => r.wave,
-			className: "w-8 pl-4 max-sm:align-top",
+			className: "w-8 pl-4 max-sm:[&:is(td)]:align-top",
 			header: "Wave",
 			id: "wave",
 			sort: (r) => r.wave,
@@ -312,7 +312,7 @@ export function MissionWavesTable({
 					)}
 				</TimeCell>
 			),
-			className: "w-px max-sm:align-top",
+			className: "w-px max-sm:[&:is(td)]:align-top",
 			header: "Time",
 			id: "time",
 			sort: (r) => r.seconds,
