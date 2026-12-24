@@ -178,6 +178,30 @@ describe("a new week", () => {
 		expect(again.goal).toBe(20_000);
 	});
 
+	test("leaves weeks from years ago out once a recent week tells", async () => {
+		const id = await seed();
+		const old = await CommunityChallengeWeekModel.create({
+			challengeId: id,
+			expiresAt: ago(800 * DAY),
+			goal: 3000,
+			progress: 900_000,
+			settledAt: ago(800 * DAY),
+			startedAt: ago(807 * DAY),
+			status: "completed",
+			week: 2,
+		});
+		await CommunityChallengeContributionModel.create({
+			points: 900_000,
+			steamId: "helper-old",
+			weekId: old._id,
+		});
+		await refreshCommunityChallenge(NOW);
+		expect(await running()).toMatchObject({
+			goal: 20_000,
+			goalNumbers: { pointsPerHelper: 2000, weeks: [10] },
+		});
+	});
+
 	test("takes the fixed goal of staff", async () => {
 		const id = await seed();
 		const res = await setPoolGoal(

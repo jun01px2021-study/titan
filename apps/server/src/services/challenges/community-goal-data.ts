@@ -196,18 +196,19 @@ export async function readGoalData(
 		readPlaces(),
 	]);
 	const recent = weeks.slice(0, PAST_WEEKS);
-	const sameOf = (id: Id) =>
-		weeks
-			.filter((w) => String(w.challengeId) === String(id))
-			.slice(0, PAST_WEEKS);
+	const kept = at.getTime() - SESSIONS_KEPT;
+	const isRecent = (w: WeekRow) => w.startedAt.getTime() >= kept;
+	// Weeks of the old site, years back, only tell while no recent one does.
+	const sameOf = (id: Id) => {
+		const all = weeks.filter((w) => String(w.challengeId) === String(id));
+		const latest = all.filter(isRecent);
+		return (latest.length > 0 ? latest : all).slice(0, PAST_WEEKS);
+	};
 	const used = new Map(
 		[...recent, ...challengeIds.flatMap(sameOf)].map((w) => [String(w._id), w])
 	);
 
-	const kept = at.getTime() - SESSIONS_KEPT;
-	const measured = [...used.values()].filter(
-		(w) => w.startedAt.getTime() >= kept
-	);
+	const measured = [...used.values()].filter(isRecent);
 	const before = Array.from({ length: TYPICAL_WEEKS }, (_, i) => ({
 		from: new Date(at.getTime() - (i + 1) * WEEK),
 		to: new Date(at.getTime() - i * WEEK),
