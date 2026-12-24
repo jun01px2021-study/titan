@@ -14,6 +14,11 @@ import {
 import type * as Three from "three";
 
 import {
+	gameTextureSize,
+	loadMovingSprite,
+	type MovingSprite,
+} from "./moving-sprite";
+import {
 	cameraAt,
 	groundAngles,
 	groundAt,
@@ -110,6 +115,7 @@ export async function createMercWorld(
 	let merc: PlayMerc | null = null;
 	let ribbon: TrailRibbon | null = null;
 	let emote: Three.Sprite | null = null;
+	let moving: MovingSprite | null = null;
 	const textures = new Map<string, Promise<Three.Texture>>();
 	let disposed = false;
 	try {
@@ -166,6 +172,7 @@ export async function createMercWorld(
 		const view = cameraAt(pose, groundAt(heights, 0));
 		stage.camera.position.set(...view.position);
 		stage.camera.lookAt(...view.target);
+		moving?.show(now);
 		emote?.position.set(pose.x, ground + hammerToMetres(EMOTE.rise), pose.z);
 		const head = [pose.x, ground + rise, pose.z] as const;
 		stepTrail(trail, head, now, spec);
@@ -231,6 +238,8 @@ export async function createMercWorld(
 			emote.material.dispose();
 			emote = null;
 		}
+		moving?.dispose();
+		moving = null;
 	}
 
 	async function setEmote(url: string | null) {
@@ -240,10 +249,18 @@ export async function createMercWorld(
 			dropEmote();
 			return;
 		}
-		const map = await texture(url);
+		// A picture that cannot be read frame by frame is shown standing still.
+		const made = await loadMovingSprite(THREE, url).catch(() => null);
+		if (disposed || mine !== emoteToken) {
+			made?.dispose();
+			return;
+		}
+		const map = made?.texture ?? (await texture(url));
 		if (disposed || mine !== emoteToken) {
 			return;
 		}
+		moving?.dispose();
+		moving = made;
 		if (!emote) {
 			emote = new THREE.Sprite(
 				new THREE.SpriteMaterial({ toneMapped: false, transparent: true })
@@ -254,8 +271,8 @@ export async function createMercWorld(
 		emote.material.needsUpdate = true;
 		const { height, width } = map.image as { height: number; width: number };
 		emote.scale.set(
-			hammerToMetres(width * EMOTE.scale),
-			hammerToMetres(height * EMOTE.scale),
+			hammerToMetres(gameTextureSize(width) * EMOTE.scale),
+			hammerToMetres(gameTextureSize(height) * EMOTE.scale),
 			1
 		);
 		place();

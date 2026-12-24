@@ -127,6 +127,15 @@ describe("itemPreviewKind", () => {
 		expect(
 			spritePicture({ ...emote, image: "images/items/emotes/1864.gif" })
 		).toBe(false);
+		// A moving emote: its material's name ends in _3, its picture's does not.
+		const dipper = {
+			function: "2704_3",
+			image: "/assets/images/items/emotes/2704.gif",
+			name: "Cuddle Dipper",
+			type: "Emote",
+		};
+		expect(itemPreviewKind(dipper)).toBe("emote");
+		expect(spritePicture({ ...dipper, function: "2705_3" })).toBe(false);
 		expect(
 			spritePicture({ ...trail, function: "materials/trails/icloud.vtf" })
 		).toBe(false);

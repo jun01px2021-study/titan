@@ -70,6 +70,12 @@ export interface PreviewSubject {
 	unusual?: { id: number } | null;
 }
 
+/**
+ * The end of a moving emote's material: 2704_3 is the moving 2704, whose
+ * picture is 2704.gif.
+ */
+const MOVING_EMOTE = /^(\d+)_\d+$/;
+
 const FILE_NAME = /([^/\\]+?)(?:\.[a-z0-9]+)?$/i;
 
 const fileName = (path: string): string =>
@@ -85,8 +91,8 @@ const SPRITE_PICTURES: Readonly<Record<string, readonly string[]>> = {
  * The picture is the sprite the game draws only when it is the sprite's
  * base texture: in a sprite picture folder and with the material's name
  * (Trail: materials/.../trail/icloud.vmt and images/items/trails/icloud.png;
- * Emote: 1857 and images/items/emotes/1857.png). Any other picture is art,
- * not the sprite, and gets no preview.
+ * Emote: 1857 and images/items/emotes/1857.png, or 2704_3 and 2704.gif). Any
+ * other picture is art, not the sprite, and gets no preview.
  */
 export function spritePicture(item: PreviewSubject): boolean {
 	const type = (item.type ?? "").trim();
@@ -101,7 +107,10 @@ export function spritePicture(item: PreviewSubject): boolean {
 	if (type === "Trail" && !fn.toLowerCase().endsWith(".vmt")) {
 		return false;
 	}
-	return fileName(fn) !== "" && fileName(fn) === fileName(image);
+	const sprite = fileName(fn);
+	const material =
+		type === "Emote" ? sprite.replace(MOVING_EMOTE, "$1") : sprite;
+	return material !== "" && material === fileName(image);
 }
 
 const ROBOT_HEAD_TYPE = "Robot Head";
