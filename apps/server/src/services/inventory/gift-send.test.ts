@@ -226,11 +226,12 @@ describe("who can get one", () => {
 	});
 });
 
-test("before wrapping, the owner is told that a worn item is taken off", async () => {
+test("a worn item is unequipped before it is wrapped, another copy of it is free (#1899)", async () => {
 	const dana = await makePlayer("Dana");
 	const { hat, id } = await hatAndWrap(dana);
-	const takesOff = async () => (await giftWrapState(dana, id, null)).takesOff;
-	expect(await takesOff()).toBe(false);
+	const blocked = async (copy: string) =>
+		(await giftWrapState(dana, copy, null)).blocked;
+	expect(await blocked(id)).toBeNull();
 	await LoadoutSlotModel.create({
 		itemId: hat._id,
 		preset: 0,
@@ -238,8 +239,11 @@ test("before wrapping, the owner is told that a worn item is taken off", async (
 		steamId: dana.steamId,
 		userId: dana.userId,
 	});
-	expect(await takesOff()).toBe(true);
-	// With another copy the item stays on.
-	await giveCopy(dana, hat._id);
-	expect(await takesOff()).toBe(false);
+	expect(await blocked(id)).toContain("Unequip it first");
+	expect(await codeOf(wrapItem(dana, id))).toBe("NOT_WRAPPABLE");
+	const another = await giveCopy(dana, hat._id);
+	expect(await blocked(another.id)).toBeNull();
+	expect(await blocked(id)).toContain("Unequip it first");
+	await LoadoutSlotModel.deleteMany({ userId: dana.userId });
+	expect(await codeOf(wrapItem(dana, id))).toBe("done");
 });
