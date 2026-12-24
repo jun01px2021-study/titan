@@ -11,6 +11,10 @@ describe("pages without a free bottom right corner (#1552)", () => {
 		expect(fillsWindow("/arcade/fortune")).toBe(true);
 	});
 
+	test("the theme designer, whose panel ends in that corner (#1783)", () => {
+		expect(fillsWindow("/theme")).toBe(true);
+	});
+
 	test("every other page keeps the plus button", () => {
 		for (const path of ["/", "/arcade", "/forum", "/inventory", "/players"]) {
 			expect(fillsWindow(path)).toBe(false);

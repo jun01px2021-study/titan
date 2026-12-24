@@ -23,6 +23,12 @@ describe("the control of a Titan+ perk in the shop", () => {
 		// Every setting of the card is set by exactly one perk.
 		expect([...used].sort()).toEqual([...known].sort());
 	});
+	test("your own theme is made on its page (#1783)", () => {
+		expect(perkControl("Your own theme")).toEqual({
+			card: "page",
+			href: "/theme",
+		});
+	});
 	test("a title that is no perk has none", () => {
 		expect(perkControl("Pets")).toBeNull();
 	});

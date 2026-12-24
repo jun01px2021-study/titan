@@ -10,13 +10,15 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Progress } from "@hype/ui/components/progress";
-import { PlayIcon, TrophyIcon } from "lucide-react";
+import { ArrowRightIcon, PlayIcon, TrophyIcon } from "lucide-react";
+import Link from "next/link";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CardArt } from "@/components/site/card-art";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { nameColorStyle } from "@/lib/name-color";
 import { formatUsd, goalSummary } from "./format";
+import { perkControl } from "./perk-control";
 import type { Perk } from "./plus-perks";
 import type { MonthlyGoal, PlusPage } from "./types";
 
@@ -55,6 +57,20 @@ export function GoalCard({ goal }: { goal: MonthlyGoal }) {
 			</CardContent>
 		</Card>
 	);
+}
+
+/** To the page where a perk is made, for a perk that has one. */
+function PerkPageLink({ title }: { title: string }) {
+	const control = perkControl(title);
+	return control?.card === "page" ? (
+		<Link
+			className="inline-flex items-center gap-1 rounded-md font-medium text-primary text-xs hover:underline"
+			href={control.href}
+		>
+			Start designing
+			<ArrowRightIcon aria-hidden className="size-3" />
+		</Link>
+	) : null;
 }
 
 export function PerkGrid({
@@ -97,6 +113,7 @@ export function PerkGrid({
 									Try it
 								</button>
 							) : null}
+							<PerkPageLink title={p.title} />
 						</div>
 					</div>
 				</div>

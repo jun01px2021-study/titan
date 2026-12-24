@@ -29,7 +29,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { CircleSlashIcon } from "lucide-react";
+import { CircleSlashIcon, PaletteIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
@@ -110,6 +110,19 @@ function openNote(
 	const sold = note?.itemId ? siteItemOfLegacyId(Number(note.itemId)) : null;
 	return sold && owned.has(sold.id) ? null : note;
 }
+
+/** From the theme slot to the page where a player makes their own (#1783). */
+const DesignLink = () => (
+	<Button
+		className="max-md:h-11 md:self-start"
+		nativeButton={false}
+		render={<Link href="/theme" />}
+		variant="outline"
+	>
+		<PaletteIcon aria-hidden="true" />
+		Design your own
+	</Button>
+);
 
 /** The note under the tiles, pinned to the bottom of the phone drawer. */
 function NoteBar({
@@ -342,6 +355,7 @@ export function LookPicker({
 					owner={self.steamId}
 					pending={pending}
 				/>
+				{kind === "theme" ? <DesignLink /> : null}
 				<NoteBar
 					hint={
 						themeHides(equipped, kind)

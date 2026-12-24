@@ -171,6 +171,13 @@ export const WEBSITE_PERKS: Perk[] = [
 		title: "Monthly chest",
 	},
 	{
+		art: "/art/drawn/cans.webp",
+		description:
+			"Design your own profile theme: the scene, the colors, a moving effect and the items you own. Save up to 5 designs.",
+		rarity: "mythic",
+		title: "Your own theme",
+	},
+	{
 		art: "/art/tf2/service-medal.webp",
 		description:
 			"Show off your shiny and exclusive Titan+ badge across the entire website.",

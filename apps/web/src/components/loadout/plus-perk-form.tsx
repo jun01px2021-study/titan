@@ -1,6 +1,6 @@
 "use client";
 
-import type { PerkControl } from "@/components/commerce/perk-control";
+import type { PerkCard } from "@/components/commerce/perk-control";
 import { SettingsSkeleton } from "@/components/core/setting-controls";
 import { usePlayerSettings } from "@/components/core/use-player-settings";
 import { useSettings } from "@/components/core/use-settings";
@@ -14,7 +14,7 @@ import { PlusProfileCard } from "./plus-profile-card";
  * the shop's perk dialog loads it on demand. The same cards and the same
  * saved settings as the Loadout's (plus-settings.tsx).
  */
-export function PlusPerkForm({ control }: { control: PerkControl }) {
+export function PlusPerkForm({ control }: { control: PerkCard }) {
 	const account = useSettings();
 	const settings = usePlayerSettings({ onFocus: true });
 	if (account.isPending || settings.isPending) {

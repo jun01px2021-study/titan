@@ -10,7 +10,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { CheckIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, PaletteIcon, SparklesIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
@@ -37,27 +37,44 @@ const PLUS_PRICE = "from US$2.29 / month";
 
 /** How a player with Titan+ sets the perk. */
 function howToSet({ command, title }: Perk): string {
-	if (perkControl(title) === null) {
+	const control = perkControl(title);
+	if (control === null) {
 		return "It shows by itself with Titan+. There is nothing to set.";
+	}
+	if (control.card === "page") {
+		return "Anyone can try the designer. With Titan+ you save and wear your designs.";
 	}
 	return command
 		? `With Titan+ you set it here, or in game with ${command}.`
 		: "With Titan+ you set it here.";
 }
 
-/** The perk's art, and how it is set. */
+/** The perk's art, how it is set, and the page where it is made. */
 function PerkPreview({ perk }: { perk: Perk }) {
+	const control = perkControl(perk.title);
 	return (
 		<div className="grid place-items-center gap-3 rounded-lg bg-muted/50 p-6 text-center">
 			<CardArt className="size-28 sm:size-28" src={perk.art} />
 			<p className="text-muted-foreground text-sm">{howToSet(perk)}</p>
+			{control?.card === "page" ? (
+				<Button
+					className="h-11"
+					nativeButton={false}
+					render={<Link href={control.href} />}
+					variant="outline"
+				>
+					<PaletteIcon aria-hidden="true" />
+					Open the designer
+				</Button>
+			) : null}
 		</div>
 	);
 }
 
-/** With Titan+: the perk is theirs, and is set right here. */
+/** With Titan+: the perk is theirs, and is set right here or on its page. */
 function OwnPerk({ perk }: { perk: Perk }) {
-	const control = perkControl(perk.title);
+	const found = perkControl(perk.title);
+	const control = found?.card === "page" ? null : found;
 	return (
 		<>
 			{control ? null : <PerkPreview perk={perk} />}

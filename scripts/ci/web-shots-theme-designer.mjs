@@ -1,0 +1,189 @@
+// Test data of the theme designer (#1783, /theme) for the Web shots workflow,
+// the sets "theme-designer", "theme-designer-five" and "theme-designer-ended"
+// of web-shots-fixtures.mjs. "refetch" first: a made-up player with Titan+
+// has two designs and wears the first, or five of them, or two after their
+// Titan+ ended. A draft, a save and a delete change the made-up list, as the
+// server would; nothing is sent to it.
+
+/** The last id the API takes; no titan.tf player has it. */
+const STEAM_ID = "76561199999999999";
+const WHEN = "2026-12-24T12:00:00.000Z";
+
+const NIGHT = {
+	button: "#7cc7ff",
+	card: "#1d2530",
+	page: "#10161e",
+	text: "#ecf2f8",
+};
+const LOOKS = [
+	{
+		day: {
+			button: "#7a3b1d",
+			card: "#f6ece2",
+			page: "#fcf7f2",
+			text: "#2b1c12",
+		},
+		motion: "snow",
+		night: NIGHT,
+		pieces: {},
+		scene: { id: "xmas2023", kind: "ready" },
+	},
+	{
+		day: {
+			button: "#1d6a4a",
+			card: "#e4f1ea",
+			page: "#f4faf7",
+			text: "#10241b",
+		},
+		motion: "none",
+		night: NIGHT,
+		pieces: {},
+		scene: {
+			angle: 160,
+			day: { from: "#d9f2e6", to: "#9fd3bb" },
+			kind: "blend",
+			night: { from: "#0c1f17", to: "#1f4a37" },
+		},
+	},
+	{
+		day: {
+			button: "#a3341f",
+			card: "#f7e9e6",
+			page: "#fdf6f4",
+			text: "#2a1310",
+		},
+		motion: "sparks",
+		night: NIGHT,
+		pieces: {},
+		scene: { id: "2fort", kind: "ready" },
+	},
+];
+const NAMES = ["Smissmas", "Mint", "2Fort nights", "Mint 2", "Smissmas 2"];
+
+const design = (i) => ({
+	draft: null,
+	id: `test-design-${i + 1}`,
+	look: LOOKS[i % LOOKS.length],
+	name: NAMES[i],
+	savedAt: WHEN,
+	updatedAt: WHEN,
+});
+
+const DRAFT = /^\/api\/flair\/designs\/([\w-]+)\/draft$/;
+const SAVE = /^\/api\/flair\/designs\/([\w-]+)\/save$/;
+const WEAR = /^\/api\/flair\/designs\/([\w-]+)\/wear$/;
+const ONE = /^\/api\/flair\/designs\/([\w-]+)$/;
+const ALL = /^\/api\/flair\/designs$/;
+
+/** The set for one signed-in test player. */
+export const designer =
+	(viewer, { count = 2, plus = true } = {}) =>
+	() => {
+		let designs = Array.from({ length: count }, (_, i) => design(i));
+		let worn = designs[0].id;
+		const change = (id, fields) => {
+			designs = designs.map((old) =>
+				old.id === id ? { ...old, ...fields } : old
+			);
+			return designs.find((one) => one.id === id);
+		};
+		const equipped = () => {
+			const own = designs.find(({ id }) => id === worn);
+			return own && plus
+				? { own: { id: own.id, look: own.look }, theme: "theme-own" }
+				: {};
+		};
+		return {
+			reads: {
+				"/api/core/viewer": () => ({
+					...viewer,
+					plus,
+					profile: {
+						activityStreak: 0,
+						avatar: "",
+						createdAt: null,
+						daily: {},
+						id: "test-profile",
+						legacyId: null,
+						name: viewer.user.name,
+						nameColor: "",
+						plusUntil: null,
+						score: 0,
+						steamId: STEAM_ID,
+						username: null,
+					},
+					user: { ...viewer.user, steamId: STEAM_ID },
+				}),
+				"/api/flair/designs": () => ({ designs, limit: 5, plus, worn }),
+				"/api/flair/mine": () => ({
+					badgeYear: null,
+					credits: viewer.balances.credits,
+					equipped: equipped(),
+					items: [],
+					owned: ["theme-titan", "hat-party"],
+					progress: {},
+				}),
+			},
+			writes: [
+				{
+					answer: (_match, body) => {
+						const made = {
+							...design(0),
+							draft: body.look,
+							id: `test-design-new-${designs.length + 1}`,
+							look: null,
+							name: body.name,
+							savedAt: null,
+						};
+						designs = [...designs, made];
+						return made;
+					},
+					method: "POST",
+					path: ALL,
+					status: 201,
+				},
+				{
+					answer: ([, id], body) =>
+						change(id, { draft: body.look, name: body.name }),
+					method: "PUT",
+					path: DRAFT,
+				},
+				{
+					answer: ([, id]) => change(id, { draft: null }),
+					method: "DELETE",
+					path: DRAFT,
+				},
+				{
+					answer: ([, id], body) => ({
+						design: change(id, {
+							draft: null,
+							look: body.look,
+							name: body.name,
+							savedAt: WHEN,
+						}),
+						dropped: [],
+						fixes: { day: [], night: [] },
+					}),
+					method: "POST",
+					path: SAVE,
+				},
+				{
+					answer: ([, id]) => {
+						worn = id;
+						return { equipped: equipped() };
+					},
+					method: "POST",
+					path: WEAR,
+				},
+				{
+					answer: ([, id]) => {
+						designs = designs.filter((one) => one.id !== id);
+						worn = worn === id ? null : worn;
+						return { deleted: true };
+					},
+					method: "DELETE",
+					path: ONE,
+				},
+			],
+		};
+	};

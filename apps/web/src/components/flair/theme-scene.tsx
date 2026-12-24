@@ -113,7 +113,7 @@ function Layers({ banner = false, slug }: { banner?: boolean; slug: string }) {
 }
 
 /** The scene of a member's own design (#1783) and what moves over it. */
-function DesignScene({ look }: { look: ThemeLook }) {
+export function DesignScene({ look }: { look: ThemeLook }) {
 	return (
 		<div
 			{...ART}

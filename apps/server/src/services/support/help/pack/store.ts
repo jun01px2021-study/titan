@@ -54,7 +54,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop).
 2. Under **Your look**, pick a slot such as **Hat**, **Frame**, **Backdrop**, **Name style**, **Nameplate**, **Banner** or **Profile effect**.
 3. Choose an item you own. Point at an item to try it on in the preview.
 
-You can wear one item in each slot. A **Profile theme** brings its own scene, colours, banner, frame, backdrop, nameplate and name style; take it off and your own look is back. To see one on your profile before you buy it, open it in the [Shop](/shop?category=Site+Look&kind=theme) and press **Try on my profile**. Everything you own is also in the Cosmetics part of your [Inventory](/inventory).
+You can wear one item in each slot. A **Profile theme** brings its own scene, colours, banner, frame, backdrop, nameplate and name style; take it off and your own look is back. To see one on your profile before you buy it, open it in the [Shop](/shop?category=Site+Look&kind=theme) and press **Try on my profile**. With Titan+ you can also make a theme of your own in the [theme designer](/theme). Everything you own is also in the Cosmetics part of your [Inventory](/inventory).
 
 ## How to get flair
 
@@ -80,7 +80,7 @@ Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout).
 		featured: false,
 		legacy: false,
 		number: 138,
-		revised: "2026-12-21T12:00:00.000Z",
+		revised: "2026-12-24T00:30:00.000Z",
 		slug: "store-flair",
 		title: "What is profile flair and how do I get it?",
 	},

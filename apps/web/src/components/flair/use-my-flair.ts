@@ -34,12 +34,14 @@ const FLAIR_VIEWS = [
  * Owned Flair and the equip call, shared by Loadout, the backpack and the
  * servers lobby figure. A module of its own: the lobby needs the data, not
  * the Loadout editor around it (profile-look.tsx). What is worn shows in many
- * places, so a saved change refreshes the whole page (#1525).
+ * places, so a saved change refreshes the whole page (#1525). `enabled` is
+ * false where a visitor may be signed out: then nothing is read.
  */
-export function useMyFlair() {
+export function useMyFlair(enabled = true) {
 	const queryClient = useQueryClient();
 	const router = useRouter();
 	const mine = useQuery({
+		enabled,
 		queryFn: () => api.get<FlairMine>("/api/flair/mine"),
 		queryKey: FLAIR_QUERY_KEY,
 	});

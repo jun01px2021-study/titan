@@ -6,11 +6,16 @@ import type { SITE_PERK_TITLES } from "./site-shop";
 
 /**
  * The Titan+ profile card (address, banner and name colour), or these
- * settings of the in-game card, both from the Loadout (loadout/plus-*.tsx).
+ * settings of the in-game card, both from the Loadout (loadout/plus-*.tsx), or
+ * a page of its own.
  */
 export type PerkControl =
 	| { card: "in-game"; keys: readonly PlayerSettingKey[] }
+	| { card: "page"; href: "/theme" }
 	| { card: "profile" };
+
+/** A control that is shown right in the dialog. */
+export type PerkCard = Exclude<PerkControl, { card: "page" }>;
 
 type PerkTitle = (typeof SITE_PERK_TITLES)[number];
 
@@ -26,6 +31,7 @@ const CONTROLS: Readonly<Record<PerkTitle, PerkControl | null>> = {
 	// Worn by every Titan+ player: there is nothing to set.
 	"Titan+ badge": null,
 	"Trails+": { card: "in-game", keys: ["trailType", "trailColor"] },
+	"Your own theme": { card: "page", href: "/theme" },
 };
 
 /** The control of the perk with this title, or null when it has none. */

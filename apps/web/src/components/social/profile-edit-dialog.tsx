@@ -69,7 +69,8 @@ export function ProfileEditDialog({
 					<DialogDescription>
 						Your picture, featured stats and badges have their own buttons on
 						your profile. The rest is in{" "}
-						<Link href="/settings">your settings</Link>.
+						<Link href="/settings">your settings</Link>. You can also{" "}
+						<Link href="/theme">design your own profile theme</Link>.
 					</DialogDescription>
 				</DialogHeader>
 				<EditForms draft={draft} onDraft={onDraft} onSaved={onSaved} />

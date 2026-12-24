@@ -185,6 +185,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 
 - 100 emote slots instead of 5
 - Name colour, custom profile banner and custom profile URL
+- Your own profile theme, made in the [theme designer](/theme): up to 5 designs
 - A Titan+ badge
 
 ## How to get it
@@ -209,7 +210,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-24T01:00:00.000Z",
+		revised: "2026-12-24T01:30:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

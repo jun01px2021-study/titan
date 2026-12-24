@@ -103,6 +103,7 @@ export const SITE_PERK_TITLES = [
 	"Name color",
 	"Custom banner",
 	"Custom URL",
+	"Your own theme",
 	"Titan+ badge",
 	"Custom tag",
 	"Target HUD",
