@@ -31,9 +31,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # FastDL answers game clients only, by their user agent. fetch-mode-content.ts sends the same one.
       - name: Is FastDL open to this machine
         run: |
-          curl -fsSL --retry 3 -r 0-15 -o /dev/null https://zeus.titan.tf/tf/maps/slender_lockers_b7a.bsp.bz2 \
+          curl -fsSL --retry 3 -A "Half-Life 2" -r 0-15 -o /dev/null https://zeus.titan.tf/tf/maps/slender_lockers_b7a.bsp.bz2 \
             || { echo "::error::FastDL refused this runner"; exit 1; }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:

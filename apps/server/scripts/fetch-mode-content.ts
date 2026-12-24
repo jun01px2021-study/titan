@@ -37,6 +37,8 @@ import { createContentLookup } from "../src/services/content/scan";
 const run = promisify(execFile);
 
 const FASTDL = "https://zeus.titan.tf/tf/";
+/** FastDL answers game clients only, by their user agent. */
+const USER_AGENT = "Half-Life 2";
 const GAME_DIR = resolve(import.meta.dir, "../../../game");
 const HUB_DIR = join(GAME_DIR, "custom/hub");
 const CONCURRENCY = 24;
@@ -71,6 +73,7 @@ async function request(path: string): Promise<Uint8Array | null> {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: a retry waits its turn
 			const response = await fetch(url, {
+				headers: { "User-Agent": USER_AGENT },
 				signal: AbortSignal.timeout(TIMEOUT_MS),
 			});
 			if (response.status === 404) {
