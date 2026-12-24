@@ -1,0 +1,152 @@
+// GitHub releases come in by themselves (#1962): one entry a day, quiet, and
+// staff have the last word.
+//   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/services/updates/github-releases.test.ts
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
+
+import {
+	clearTestDatabase,
+	resetTestDatabase,
+	SERVER_TEST_DB_URL,
+} from "../../testing/db";
+
+const { mongoose, UpdateEntryModel } = await import("@hype/db");
+const { readReleases, syncGithubReleases } = await import("./github-releases");
+const { listUpdates } = await import("./queries");
+
+const NOW = new Date();
+NOW.setUTCHours(18, 0, 0, 0);
+const TODAY = NOW.toISOString().slice(0, 10);
+const LINES = [
+	"feat(shop): gift cards for your friends",
+	"feat(pets): your pet waits at the door",
+	"fix(mvm): the wave number is right again",
+];
+
+interface Row {
+	body: string;
+	draft: boolean;
+	published_at: string | null;
+	tag_name: string;
+}
+const release = (n: number, hour: number, lines: string[]): Row => ({
+	body: lines.map((line) => `- ${line} (b1550e9c5)`).join("\n"),
+	draft: false,
+	published_at: `${TODAY}T${String(hour).padStart(2, "0")}:00:00Z`,
+	tag_name: `plugins-v3.2.2.${n}`,
+});
+const answer =
+	(rows: unknown, status = 200) =>
+	() =>
+		Promise.resolve(Response.json(rows, { status }));
+const sync = (rows: unknown, status = 200) =>
+	syncGithubReleases({ fetch: answer(rows, status), now: NOW });
+const entries = () => UpdateEntryModel.find({}).lean();
+
+beforeAll(async () => {
+	await mongoose.connect(SERVER_TEST_DB_URL);
+	await resetTestDatabase(mongoose.connection, [UpdateEntryModel]);
+}, 120_000);
+
+afterAll(async () => {
+	await clearTestDatabase();
+	await mongoose.disconnect();
+});
+
+beforeEach(async () => {
+	await UpdateEntryModel.collection.deleteMany({});
+});
+
+describe("GitHub releases", () => {
+	test("a day is one entry: shown in game, told to nobody", async () => {
+		const rows = [release(971, 9, LINES.slice(1)), release(970, 8, LINES)];
+		expect(await sync(rows)).toMatchObject({ days: { [TODAY]: "created" } });
+		const [entry, ...others] = await entries();
+		expect(others).toEqual([]);
+		expect(entry).toMatchObject({
+			link: "https://github.com/titantf/titan/compare/plugins-v3.2.2.970...plugins-v3.2.2.971",
+			source: { id: TODAY, kind: "github" },
+			type: "new",
+		});
+		expect(entry?.title).toStartWith("Update of ");
+		expect(entry?.body?.text).toContain("Shop: gift cards for your friends");
+		// Told already, so the game chat stays quiet; no Discord post either.
+		expect(entry?.game?.toldAt).toEqual(new Date(`${TODAY}T09:00:00Z`));
+		expect(entry?.shows?.discord).toBeFalsy();
+		expect(entry?.discordAt).toBeUndefined();
+	});
+
+	test("it grows with the day and keeps its date and address", async () => {
+		const first = release(970, 8, LINES);
+		await sync([first]);
+		const [before] = await entries();
+		expect(await sync([first])).toMatchObject({ days: { [TODAY]: "same" } });
+		const later = release(971, 12, ["feat(guilds): a banner for your guild"]);
+		expect(await sync([later, first])).toMatchObject({
+			days: { [TODAY]: "updated" },
+		});
+		const [after, ...others] = await entries();
+		expect(others).toEqual([]);
+		expect(after?.body?.text).toContain("Guilds: a banner for your guild");
+		expect(after?.date).toEqual(before?.date);
+		expect(after?.slug).toBe(before?.slug ?? "");
+	});
+
+	test("what staff edited or hid stays as they left it", async () => {
+		await sync([release(970, 8, LINES)]);
+		await UpdateEntryModel.updateOne(
+			{},
+			{ $set: { hidden: true, staffEditedAt: NOW, title: "Ours" } }
+		);
+		const more = release(971, 12, ["feat(guilds): a banner for your guild"]);
+		expect(await sync([more, release(970, 8, LINES)])).toMatchObject({
+			days: { [TODAY]: "staff" },
+		});
+		expect(await entries()).toMatchObject([{ hidden: true, title: "Ours" }]);
+	});
+
+	test("a day with little to say waits, and a failed read changes nothing", async () => {
+		expect(await sync([release(970, 8, LINES.slice(0, 1))])).toMatchObject({
+			days: { [TODAY]: "waiting" },
+		});
+		expect(await sync({ message: "rate limit" }, 403)).toEqual({
+			reason: "GitHub answered 403",
+		});
+		expect(await entries()).toEqual([]);
+	});
+
+	test("drafts are left out and the next page is read when it is needed", async () => {
+		const pages = [
+			Array.from({ length: 100 }, (_, i) => release(200 + i, 9, [])),
+			[
+				release(100, 8, LINES),
+				{ ...release(99, 8, LINES), draft: true, published_at: null },
+			],
+		];
+		const asked: string[] = [];
+		const found = await readReleases(new Date(`${TODAY}T00:00:00Z`), {
+			fetch: (url) => {
+				asked.push(url);
+				return Promise.resolve(Response.json(pages[asked.length - 1]));
+			},
+		});
+		expect(asked).toHaveLength(2);
+		expect(found).toHaveLength(101);
+	});
+
+	test("players find it in the list", async () => {
+		await sync([release(970, 0, LINES)]);
+		await UpdateEntryModel.updateOne(
+			{},
+			{ $set: { date: new Date(Date.now() - 1000) } }
+		);
+		const page = await listUpdates({ page: 1, sort: "newest" });
+		expect(page.items.map((item) => item.source.kind)).toEqual(["github"]);
+	});
+});

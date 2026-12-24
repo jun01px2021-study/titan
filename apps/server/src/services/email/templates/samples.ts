@@ -2,7 +2,6 @@
 // and the template tests. No real player, order or address, but the shapes,
 // item names, icons and art are the ones the site really ships, so a preview
 // looks like the real mail.
-import { RELEASES_URL } from "@hype/contracts/release-notes";
 import type { EmailKind } from "../types";
 import type { EmailContext } from "./layout";
 
@@ -123,7 +122,10 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 		news: {
 			body: "The winter update is live.\n\nNew maps, a fresh season and the gift shop sale run until the end of the month.",
 			image: null,
-			link: { label: "See what's new", url: RELEASES_URL },
+			link: {
+				label: "See all updates",
+				url: "https://titan.example.com/updates",
+			},
 			title: "The winter update is here",
 		},
 		receipt: {

@@ -2,10 +2,7 @@
 // updates are GitHub releases, so nothing here writes a note. Each published
 // one has a feed post (kind "patch") that carries its likes and comments.
 
-import {
-	PATCH_NOTES_ARCHIVED,
-	RELEASES_URL,
-} from "@hype/contracts/release-notes";
+import { PATCH_NOTES_ARCHIVED } from "@hype/contracts/release-notes";
 import { BlogPostModel, PatchModel } from "@hype/db";
 import { excerpt } from "../../lib/sanitize";
 import { renderContentMarkdown } from "../core/format";
@@ -34,7 +31,7 @@ export const patchNotesArchived = () =>
 	new SocialError(
 		403,
 		PATCH_NOTES_ARCHIVED,
-		`Patch notes are a read-only archive. New updates are at ${RELEASES_URL}`
+		"Patch notes are a read-only archive. New updates are at /updates"
 	);
 
 const PATCH_CARD_FIELDS = "number title banner publishedAt pinned visible";

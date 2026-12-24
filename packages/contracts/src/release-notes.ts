@@ -1,7 +1,7 @@
-// Titan 3's updates are GitHub releases (#1421). The patch notes on the site
-// are the archive of the time before, and take no new ones.
+// Titan 3's code changes are GitHub releases, which come into the Updates page
+// by themselves (#1962). The old patch notes (#1421) take no new ones.
 
-/** Where "What's new" leads, on the site, in the docs and in emails. */
+/** The full notes on GitHub. "What's new" for players is `/updates`. */
 export const RELEASES_URL = "https://github.com/titantf/titan/releases";
 
 /** The API's answer to writing a patch note, or a new comment under one. */

@@ -1,5 +1,6 @@
 // Work package: updates (the /updates hub). Scheduled jobs of this package.
 import { ENV } from "../env.server";
+import { syncGithubReleases } from "../services/updates/github-releases";
 import { syncHypeRecords } from "../services/updates/hype-sync";
 import { politeSteamFetch } from "../services/updates/steam-client";
 import { importSteamAnnouncements } from "../services/updates/steam-import";
@@ -58,4 +59,23 @@ export const updatesHypeSyncJob = defineJob({
 	schedule: "*/15 * * * *",
 });
 
-export const updatesJobs: Job[] = [updatesSteamJob, updatesHypeSyncJob];
+/**
+ * The GitHub releases of the day as one update in plain words (#1962). A read
+ * that fails changes nothing; the next run tries again.
+ */
+export const updatesGithubJob = defineJob({
+	name: "updates-github",
+	async run(ctx) {
+		const result = await syncGithubReleases({ signal: ctx.signal });
+		ctx.log("reason" in result ? "not read" : "synced", { ...result });
+		return result;
+	},
+	schedule: "23 * * * *", // hourly at :23 UTC
+	timeoutMs: 5 * 60_000,
+});
+
+export const updatesJobs: Job[] = [
+	updatesSteamJob,
+	updatesHypeSyncJob,
+	updatesGithubJob,
+];
