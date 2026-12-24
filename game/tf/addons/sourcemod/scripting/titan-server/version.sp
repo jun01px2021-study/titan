@@ -11,7 +11,8 @@
 // new titan-server.smx is on disk (a pinned server keeps its older release, so
 // a reload would only change the map). `!version` prints one
 // tagged line: the running build, its commit (TITAN_COMMIT), and the published build with its
-// commit and release day when they differ (titantf/titan#1705, #1729). The published build follows the plugins-stable release
+// commit and release day when they differ (titantf/titan#1705, #1729), and how many builds the
+// server is behind (#1842). The published build follows the plugins-stable release
 // by itself (API job published-build-sync, #952), numbered like TITAN_VERSION (#1414).
 
 #include <titan/common/tag>
@@ -190,6 +191,20 @@ static void Version_Name(const char[] build, const char[] commit, const char[] d
 	Format(text, maxlen, "%s (%s%s%s)", build, named ? commit : "", named && day[0] != '\0' ? ", " : "", day);
 }
 
+/** ", 4 builds behind": the published release number less the running one, "" when either is not
+ *  known. That number only counts up, also when major, minor or patch change (release_version.py). */
+static void Version_Behind(char[] text, int maxlen)
+{
+	int local[4];
+	Version_Parse(TITAN_VERSION, local);
+	int behind = g_iVersionGlobal[3] - local[3];
+	text[0] = '\0';
+	if (local[3] > 0 && behind > 0)
+	{
+		Format(text, maxlen, ", %d build%s behind", behind, behind == 1 ? "" : "s");
+	}
+}
+
 /** The whole answer of !version, without the tag. */
 static void Version_Text(char[] text, int maxlen)
 {
@@ -220,7 +235,9 @@ static void Version_Text(char[] text, int maxlen)
 	{
 		// Only a build that is on this server's disk loads at the map change.
 		bool staged = s_iVersionFileTime != -1 && Version_FileTime() != -1 && Version_IsStaged();
-		Format(text, maxlen, "Server version %s. Newest is %s. %s", own, newest,
+		char behind[32];
+		Version_Behind(behind, sizeof(behind));
+		Format(text, maxlen, "Server version %s%s. Newest is %s. %s", own, behind, newest,
 			staged ? "It loads by itself at the next map change." : "It is not installed on this server yet.");
 	}
 }
@@ -228,7 +245,7 @@ static void Version_Text(char[] text, int maxlen)
 /** "titan.tf | Server version 3.2.1.681 (1a2b3c4d, 23 Dec), up to date." (#1705, #1729). */
 public Action Command_Version(int client, int args)
 {
-	char text[200];
+	char text[224];
 	Version_Text(text, sizeof(text));
 	ReplyToCommand(client, "%s%s", TITAN_TAG_PLAIN, text);
 	LogMessage("!version: \"%s\"", text);

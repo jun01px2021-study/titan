@@ -13,7 +13,7 @@ The game description in the Steam server browser no longer shows a version numbe
 | Reply | Meaning |
 | --- | --- |
 | **Server version 3.2.1.681 (1a2b3c4d, 23 Dec), up to date.** | The version this server runs, with its code revision and release day in brackets. Nothing newer is out. |
-| **... Newest is 3.2.1.681 (1a2b3c4d, 23 Dec). It loads by itself at the next map change.** | An update is already on the server and starts with the next map. See [This server is running an older Titan version](/help/article/4). |
+| **Server version 3.2.1.677 (5e6f7a8b), 4 builds behind. Newest is 3.2.1.681 (1a2b3c4d, 23 Dec). It loads by itself at the next map change.** | How far behind this server is, and the newest version. The update is already on the server and starts with the next map. See [This server is running an older Titan version](/help/article/4). |
 | **... It is not installed on this server yet.** | An update is out, but this server has not downloaded it yet. |
 | **..., newer than the released 3.2.1.681 (1a2b3c4d, 23 Dec).** | The server is testing a build that is not out yet. There is nothing to install. |
 | **..., development build.** | The server is testing a build. |
@@ -30,7 +30,7 @@ Related: [What do the numbers in a Titan version mean?](/help/article/2)
 		featured: false,
 		legacy: true,
 		number: 3,
-		revised: "2026-12-23T16:30:00.000Z",
+		revised: "2026-12-24T04:15:00.000Z",
 		slug: "servers-version-in-game-description",
 		title: "How do I check which Titan version a server runs?",
 	},
