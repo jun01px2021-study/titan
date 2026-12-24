@@ -52,6 +52,9 @@ async function pick(guildId: Id, pickedAt: Date, start: number) {
 }
 
 beforeAll(async () => {
+	if (mongoose.connection.readyState === 0) {
+		await mongoose.connect(SERVER_TEST_DB_URL);
+	}
 	await resetTestDatabase();
 }, 60_000);
 
