@@ -1,8 +1,8 @@
 // What the social pages post in Discord: a blog post when it is first
 // published (legacy blog.php), and new activity posts and replies (legacy
 // add_post.php / post_comment.php). A blog post is announced once: the first publish claims `announcedAt`, so later edits never
-// repost; a post Discord refused releases the claim so the next publish tries
-// again.
+// repost; a post given up at once (Discord calls it invalid) releases the claim
+// so the next publish tries again.
 import { BlogPostModel, type mongoose } from "@hype/db";
 
 import { ENV } from "../../env.server";

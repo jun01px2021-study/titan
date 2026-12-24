@@ -47,6 +47,8 @@ const webhooks: Record<DiscordFeed, (env: FeedEnv) => string | undefined> = {
 	events: (env) => env.DISCORD_EVENTS_WEBHOOK_URL,
 	forum: (env) => env.DISCORD_FORUM_WEBHOOK_URL,
 	raids: (env) => env.DISCORD_RAIDS_WEBHOOK_URL,
+	// Its webhook is on the servers settings page (servers/jobs.ts).
+	seeds: () => undefined,
 	"steam-group": (env) => env.DISCORD_STEAM_GROUP_WEBHOOK_URL,
 	"tf2-news": (env) => env.DISCORD_TF2_NEWS_WEBHOOK_URL,
 	tickets: (env) => env.SUPPORT_DISCORD_WEBHOOK_URL,

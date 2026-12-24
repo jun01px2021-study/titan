@@ -237,12 +237,27 @@ describe("posting as the bot", () => {
 		expect((await rowOf("a"))?.state).toBe("sent");
 	});
 
-	test("a refused bot post without a webhook, or a refused message, fails", async () => {
+	test("refused by the bot's channel and the webhook: it waits, then the bot sends it (#1583)", async () => {
+		const no = () => new Response("{}", { status: 403 });
+		const { calls, fetchImpl } = discord(0, no(), no());
+		const target = bot("943456789012345678");
+		const deps = { fallback: WEBHOOK, fetchImpl, now: NOW, target };
+		expect(await postToFeed("events", "a", card(), {}, deps)).toBe("queued");
+		expect(calls).toHaveLength(2);
+		const retry = await retryPosts({ ...deps, now: after(60_000) });
+		expect(retry).toMatchObject({ refused: [], sent: 1 });
+		expect(calls[2]?.url).toBe(
+			`${DISCORD_API}/channels/943456789012345678/messages`
+		);
+		expect(calls[2]?.body).toEqual(calls[0]?.body ?? null);
+	});
+
+	test("a refused bot post without a webhook waits, an invalid message fails", async () => {
 		const target = bot("933456789012345678");
 		const refused = discord(0, new Response("{}", { status: 403 }));
 		const noWebhook = { fetchImpl: refused.fetchImpl, now: NOW, target };
 		expect(await postToFeed("events", "a", card(), {}, noWebhook)).toBe(
-			"failed"
+			"queued"
 		);
 		const invalid = discord(0, new Response("{}", { status: 400 }));
 		const deps = { fallback: WEBHOOK, now: NOW, target };

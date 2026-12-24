@@ -138,6 +138,7 @@ const FEED_NAMES: Record<DiscordFeed, string> = {
 	events: "Events",
 	forum: "Forum",
 	raids: "Raids",
+	seeds: "Seed requests",
 	"steam-group": "Steam group",
 	"tf2-news": "TF2 news",
 	tickets: "Staff alerts",

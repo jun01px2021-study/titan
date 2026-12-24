@@ -9,10 +9,13 @@ import {
 } from "@hype/db";
 import { toSteam3 } from "@hype/db/lib/steamid";
 
+import { postToFeed } from "../discord-feeds/post";
+import { type FeedTarget, feedTarget } from "../discord-feeds/webhooks";
 import {
 	type DiscordMessage,
 	getServersConfig,
 	hexColor,
+	isDiscordWebhookUrl,
 	postWebhook,
 } from "./discord";
 
@@ -81,14 +84,53 @@ export function seedMessage(input: SeedMessageInput): DiscordMessage {
 	};
 }
 
+/** A call for players that could not go out this long after it is dropped. */
+const SEED_STALE_MS = 30 * 60_000;
+
+interface BroadcastOptions {
+	fetchImpl?: typeof fetch;
+	limit?: number;
+	now?: Date;
+	/** Where the bot posts; default: the "seeds" channel of the settings. */
+	target?: FeedTarget | null;
+}
+
+/**
+ * Posts one seed request: as the titan.tf bot when the "seeds" feed has a
+ * channel (#1339; the webhook of the servers settings then helps out when
+ * Discord refuses the bot), else through that webhook. True when it is posted,
+ * or will be.
+ */
+async function postSeed(
+	seed: { _id: unknown; createdAt: Date },
+	message: DiscordMessage,
+	webhook: string,
+	{ fetchImpl, now, target = feedTarget("seeds") }: BroadcastOptions
+): Promise<boolean> {
+	if (!target) {
+		return await postWebhook(webhook, message, fetchImpl, "servers.seed");
+	}
+	const result = await postToFeed(
+		"seeds",
+		`seed:${String(seed._id)}`,
+		{ ...message },
+		{ staleAt: new Date(seed.createdAt.getTime() + SEED_STALE_MS) },
+		{
+			fallback: isDiscordWebhookUrl(webhook) ? webhook : null,
+			fetchImpl,
+			now,
+			target,
+		}
+	);
+	return result === "sent" || result === "queued";
+}
+
 /**
  * Broadcast every pending seed request. Each seed is claimed atomically
  * (broadcasted: false → true) before posting, so overlapping runs never
  * announce the same request twice.
  */
-export async function broadcastSeeds(
-	options: { fetchImpl?: typeof fetch; limit?: number; now?: Date } = {}
-) {
+export async function broadcastSeeds(options: BroadcastOptions = {}) {
 	const config = await getServersConfig();
 	const now = options.now ?? new Date();
 	let sent = 0;
@@ -111,11 +153,11 @@ export async function broadcastSeeds(
 			ServerLiveModel.findOne({ serverId: seed.serverId }).lean(),
 			ProfileModel.findOne({ steamId: seed.steamId }).select("name").lean(),
 		]);
-		if (!(server && ping && config.seedWebhookUrl)) {
+		if (!(server && ping)) {
 			continue;
 		}
-		const ok = await postWebhook(
-			config.seedWebhookUrl,
+		const ok = await postSeed(
+			seed,
 			seedMessage({
 				countryId: server.countryId,
 				createdAt: seed.createdAt,
@@ -126,8 +168,8 @@ export async function broadcastSeeds(
 				serverAddress: server.address,
 				siteUrl: config.siteUrl,
 			}),
-			options.fetchImpl,
-			"servers.seed"
+			config.seedWebhookUrl,
+			options
 		);
 		if (ok) {
 			sent += 1;

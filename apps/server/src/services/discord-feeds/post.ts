@@ -5,7 +5,9 @@
 // again: a missed post is better than a double one. A feed posts as the
 // titan.tf bot when it has a channel, else through its webhook (webhooks.ts);
 // both go through the same steps. When Discord refuses the bot in the channel,
-// the post goes through the feed's webhook instead, so it is not lost.
+// the post goes through the feed's webhook instead. When that is refused too,
+// or there is no webhook, the post waits in the queue until it is out of date,
+// so it still goes out once the rights or the webhook are repaired (#1583).
 import { type DiscordFeed, DiscordFeedPostModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { incCounter } from "../../lib/metrics";
@@ -22,8 +24,11 @@ const MAX_WAIT_MS = 15 * MINUTE_MS;
 const CUT_OFF_AFTER_MS = 5 * MINUTE_MS;
 /** Posts one retry run sends (Discord takes about 30 a minute per webhook). */
 const RETRY_BATCH = 25;
-/** The bot may not post there: its token, its rights or the channel is wrong. */
-const BOT_REFUSED = new Set([401, 403, 404]);
+/**
+ * May not post there: the bot's token or rights, the channel or the webhook is
+ * wrong. Nothing was posted, and staff can repair it.
+ */
+const REFUSED = [401, 403, 404];
 /** Feeds that are not published to the servers following an announcement channel. */
 const NOT_PUBLISHED = new Set<DiscordFeed>(["casino", "challenges"]);
 
@@ -160,6 +165,12 @@ interface PostRow {
 	staleAt: Date;
 }
 
+/** A post nobody may make yet waits like one Discord could not take. */
+const waitWhenRefused = (outcome: Outcome): Outcome =>
+	outcome.kind === "failed" && REFUSED.includes(outcome.status ?? 0)
+		? { kind: "queued", status: outcome.status }
+		: outcome;
+
 /** Sends to the feed's target; a refused bot post goes through the webhook. */
 async function sendRow(
 	row: PostRow,
@@ -169,17 +180,18 @@ async function sendRow(
 	const { fetchImpl = fetch } = deps;
 	const outcome = await send(target, row.body, fetchImpl);
 	const status = outcome.kind === "failed" ? (outcome.status ?? 0) : 0;
-	const refused = target.kind === "bot" && BOT_REFUSED.has(status);
+	const refused = target.kind === "bot" && REFUSED.includes(status);
 	const url = refused ? fallbackOf(row.feed, deps) : null;
 	if (!url) {
-		return { outcome, via: target };
+		return { outcome: waitWhenRefused(outcome), via: target };
 	}
 	logEvent("warn", {
 		action: "discord-feed.bot-refused",
 		feed: { name: row.feed, status },
 	});
 	const via: FeedTarget = { kind: "webhook", url };
-	return { outcome: await send(via, row.body, fetchImpl), via };
+	const second = await send(via, row.body, fetchImpl);
+	return { outcome: waitWhenRefused(second), via };
 }
 
 /** Sends a claimed row and writes down what became of it. */
@@ -308,6 +320,8 @@ export interface RetrySummary {
 	cutOff: number;
 	failed: number;
 	queued: number;
+	/** Feeds with posts waiting because Discord refuses them. */
+	refused: DiscordFeed[];
 	sent: number;
 }
 
@@ -327,6 +341,7 @@ export async function retryPosts(
 		cutOff: cutOff.modifiedCount,
 		failed: 0,
 		queued: 0,
+		refused: [],
 		sent: 0,
 	};
 	for (let i = 0; i < RETRY_BATCH && !deps.signal?.aborted; i += 1) {
@@ -355,5 +370,9 @@ export async function retryPosts(
 			summary.failed += 1;
 		}
 	}
+	summary.refused = await DiscordFeedPostModel.distinct("feed", {
+		lastStatus: { $in: REFUSED },
+		state: "queued",
+	});
 	return summary;
 }

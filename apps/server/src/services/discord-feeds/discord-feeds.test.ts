@@ -139,8 +139,8 @@ describe("posting", () => {
 		expect(bodies).toHaveLength(1);
 	});
 
-	test("a refused post is not tried again, one cut off by a restart neither", async () => {
-		const { bodies, fetchImpl } = discord(new Response(null, { status: 404 }));
+	test("an invalid post is not tried again, one cut off by a restart neither", async () => {
+		const { bodies, fetchImpl } = discord(new Response(null, { status: 400 }));
 		const deps = { fetchImpl, now: NOW, webhook: WEBHOOK };
 		expect(await postToFeed("events", "a", card(), {}, deps)).toBe("failed");
 		await DiscordFeedPostModel.create({
@@ -156,6 +156,29 @@ describe("posting", () => {
 		expect(retry.cutOff).toBe(1);
 		expect((await rowOf("b"))?.state).toBe("unknown");
 		expect(bodies).toHaveLength(1);
+	});
+
+	test("a refused post waits for the repair, and is given up when out of date (#1583)", async () => {
+		const gone = () => new Response(null, { status: 404 });
+		const { bodies, fetchImpl } = discord(gone(), gone(), gone());
+		const deps = { fetchImpl, now: NOW, webhook: WEBHOOK };
+		const soon = { staleAt: after(5 * MINUTE) };
+		expect(await postToFeed("events", "a", card(), {}, deps)).toBe("queued");
+		expect(await postToFeed("votes", "b", card(), soon, deps)).toBe("queued");
+		// Still refused: "a" waits on, and staff hear which feeds wait.
+		await DiscordFeedPostModel.updateOne(
+			{ key: "b" },
+			{ $set: { nextAttemptAt: after(6 * MINUTE) } }
+		);
+		const still = await retryPosts({ ...deps, now: after(2 * MINUTE) });
+		expect(still).toMatchObject({ failed: 0, queued: 1, sent: 0 });
+		expect(still.refused.sort()).toEqual(["events", "votes"]);
+		// Repaired: "a" goes out, "b" is too late.
+		const repaired = await retryPosts({ ...deps, now: after(10 * MINUTE) });
+		expect(repaired).toMatchObject({ failed: 1, refused: [], sent: 1 });
+		expect((await rowOf("a"))?.state).toBe("sent");
+		expect((await rowOf("b"))?.state).toBe("failed");
+		expect(bodies).toHaveLength(4);
 	});
 });
 

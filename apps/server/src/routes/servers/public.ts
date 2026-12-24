@@ -66,6 +66,7 @@ import {
 	getTopServers,
 	serverConnectUrl,
 } from "../../services/servers/live";
+import { alertMapRequest } from "../../services/servers/map-request-alert";
 import { SERVERS_NOW_TTL_MS, serversNow } from "../../services/servers/now";
 import { loadRotations } from "../../services/servers/rotations";
 import { getServerStats } from "../../services/servers/stats";
@@ -372,6 +373,8 @@ export const publicRoutes = new Hono<AppEnv>()
 					fetch,
 					"servers.map_request"
 				);
+			} else {
+				alertMapRequest(doc);
 			}
 			return c.json({ id: String(doc._id), status: doc.status }, 201);
 		}

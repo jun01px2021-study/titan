@@ -15,6 +15,12 @@ export const discordFeedRetryJob = defineJob({
 		if (result.sent + result.queued + result.failed + result.cutOff > 0) {
 			ctx.log("retried", { ...result });
 		}
+		if (result.refused.length > 0) {
+			await ctx.alert(
+				"discord-feed-refused",
+				`Discord refuses these feeds, their posts wait: ${result.refused.join(", ")}. Check the bot's rights in the channel and the feed's webhook.`
+			);
+		}
 		return result;
 	},
 	schedule: "* * * * *",
