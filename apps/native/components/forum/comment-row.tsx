@@ -2,7 +2,7 @@ import { cn } from "heroui-native";
 import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui";
-import { formatNumber, htmlToText, timeAgo } from "@/lib/format";
+import { htmlToText, plural, timeAgo } from "@/lib/format";
 import type { ForumRow } from "@/lib/forum";
 import type { ForumAuthor, ForumComment } from "@/lib/types";
 
@@ -50,7 +50,7 @@ export function CommentRow({
 			<View className="flex-row items-center gap-4">
 				{comment.likes > 0 ? (
 					<Text className="text-muted text-xs">
-						{formatNumber(comment.likes)} likes
+						{plural(comment.likes, "like")}
 					</Text>
 				) : null}
 				{onReply ? (

@@ -26,6 +26,7 @@
 			--accent-foreground: oklch(0.985 0 0);
 			--field-background: oklch(1 0 0);
 			--field-foreground: oklch(0.145 0 0);
+			--field-border-width: 1px;
 			--field-border: oklch(0.922 0 0);
 			--segment: oklch(1 0 0);
 			--segment-foreground: oklch(0.145 0 0);
@@ -55,6 +56,7 @@
 			--accent-foreground: oklch(0.145 0 0);
 			--field-background: oklch(0.145 0 0);
 			--field-foreground: oklch(0.985 0 0);
+			--field-border-width: 1px;
 			--field-border: oklch(0.269 0 0);
 			--segment: oklch(0.269 0 0);
 			--segment-foreground: oklch(0.985 0 0);

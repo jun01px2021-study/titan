@@ -9,7 +9,7 @@ import { Byline, CommentRow } from "@/components/forum/comment-row";
 import { ReplyComposer } from "@/components/forum/reply-composer";
 import { LoadMore, Refresh, StateView } from "@/components/ui";
 import { useApi, useInfiniteApi } from "@/hooks/use-api";
-import { formatNumber, htmlToText } from "@/lib/format";
+import { htmlToText, plural } from "@/lib/format";
 import { type ForumRow, forumRows } from "@/lib/forum";
 import { paths } from "@/lib/query-keys";
 import type { ForumComment, ForumCommentList, ThreadDetail } from "@/lib/types";
@@ -82,8 +82,8 @@ function ThreadHeader({
 				{htmlToText(thread.html)}
 			</Text>
 			<Text className="text-muted text-xs">
-				{formatNumber(stats.views)} views · {formatNumber(stats.comments)}{" "}
-				comments · {formatNumber(stats.reactions)} reactions
+				{plural(stats.views, "view")} · {plural(stats.comments, "comment")} ·{" "}
+				{plural(stats.reactions, "reaction")}
 			</Text>
 			{onShowAll ? (
 				<Button onPress={onShowAll} size="sm" variant="secondary">

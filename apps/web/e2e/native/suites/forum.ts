@@ -59,6 +59,11 @@ export function forumWriting() {
 		await expect(seen(page, /^Replying to /)).toBeHidden();
 		await post(page, "Bring a medic.");
 		await shot(page, info, "thread");
+		// The app saves what it loaded within a second, and reads that when it
+		// opens again: let the last comment be part of it.
+		await expect
+			.poll(() => page.evaluate(() => Object.values(localStorage).join()))
+			.toContain("Bring a medic.");
 
 		// The address a forum notification opens.
 		await visit(page, `/forum/${threadId}?comment=${answer}`);
