@@ -60,7 +60,7 @@ const answer = (who: Player, chat: string, word: "accept" | "decline") =>
 const bells = (who: Player, chat: string) =>
 	NotificationModel.countDocuments({
 		"payload.href": `/messages/group/${chat}`,
-		readAt: null,
+		read: false,
 		recipientId: who.userId,
 		type: "social.group_message",
 	});
