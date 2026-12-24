@@ -1,6 +1,7 @@
 // The Balance Workshop's staff API (titantf/titan#1706): mods look, admins
-// save and roll back; a save is refused when it goes too far, changes nothing
-// or was made on an older version, and it leaves news and a staff log row.
+// put a change to the staff vote (#1824) and roll back. A change is refused
+// when it goes too far, changes nothing or was made on an older version; once
+// accepted it leaves news and a staff log row.
 import {
 	afterAll,
 	beforeAll,
@@ -17,6 +18,7 @@ import type {
 	BalanceVersionPage,
 } from "@hype/contracts/balance/lists";
 
+import { addVoters, settleByVote } from "../../../testing/staff-vote";
 import {
 	buildApp,
 	connect,
@@ -38,6 +40,7 @@ const KUKRI = "tf_weapon_club";
 beforeAll(connect, 60_000);
 beforeEach(async () => {
 	await freshData();
+	await addVoters();
 	await Promise.all([
 		BalanceLoadModel.deleteMany({}),
 		BalanceVersionModel.deleteMany({}),
@@ -50,7 +53,7 @@ const bat = (damage: string): BalanceAttribute[] => [
 	{ name: "fire rate bonus", value: "0.4" },
 	{ name: "damage bonus", value: damage },
 ];
-const save = (
+const propose = (
 	base: number,
 	id: string,
 	attributes: BalanceAttribute[],
@@ -61,22 +64,29 @@ const save = (
 		changes: [{ attributes, id }],
 		note: "a test",
 	});
+/** Staff accept the change of a 201 answer. */
+const accept = async (res: Response) => {
+	expect(res.status).toBe(201);
+	const { reviewId } = (await res.json()) as { reviewId: string };
+	await settleByVote(reviewId);
+};
+const save = async (base: number, id: string, attributes: BalanceAttribute[]) =>
+	accept(await propose(base, id, attributes));
 const rollBack = (base: number, to: number, as = admin) =>
 	send(as, "POST", `${BASE}/rollback`, { base, to });
 const list = async () =>
 	(await (await mod.request(BASE)).json()) as BalanceListDetail;
 
 describe("saving", () => {
-	test("starts as the file; a save is the next version, news and a log row", async () => {
+	test("starts as the file; an accepted change is a version, news and a log row", async () => {
 		expect(await list()).toEqual({ changes: [], servers: [], version: 0 });
 
-		const res = await save(0, BAT, bat("8.50"));
-		expect(res.status).toBe(200);
-		const saved = (await res.json()) as BalanceListDetail;
+		await save(0, BAT, bat("8.50"));
+		const saved = await list();
 		expect(saved.version).toBe(1);
 		expect(attributesOf("x1000", saved.changes, BAT)).toEqual(bat("8.5"));
-		expect((await logMessages()).at(-1)).toContain(
-			"saved version 1 of the x1000 weapon list: Bat"
+		expect(await logMessages()).toContainEqual(
+			expect.stringContaining("saved version 1 of the x1000 weapon list: Bat")
 		);
 		const news = await ServerNewsModel.findOne().lean();
 		expect(news?.title).toBe("x1000 weapon changes: Bat");
@@ -94,9 +104,11 @@ describe("saving", () => {
 				note: "",
 			});
 		expect((await text('Say "hi"')).status).toBe(400);
-		expect((await text("Run!\nThey come.")).status).toBe(200);
-		expect((await logMessages()).at(-1)).toContain(
-			`saved version 1 of the ma-subtitles list: ${line?.name}`
+		await accept(await text("Run!\nThey come."));
+		expect(await logMessages()).toContainEqual(
+			expect.stringContaining(
+				`saved version 1 of the ma-subtitles list: ${line?.name}`
+			)
 		);
 		expect(await ServerNewsModel.findOne().lean()).toMatchObject({
 			body: `${line?.name}: Run! They come.`,
@@ -105,36 +117,43 @@ describe("saving", () => {
 	});
 
 	test("mods cannot save or roll back", async () => {
-		expect((await save(0, BAT, bat("8"), mod)).status).toBe(403);
+		expect((await propose(0, BAT, bat("8"), mod)).status).toBe(403);
 		expect((await rollBack(0, 0, mod)).status).toBe(403);
 		expect((await list()).version).toBe(0);
 	});
 
 	test("an older version, nothing new, too far and an unknown weapon", async () => {
 		await save(0, BAT, bat("8"));
-		const late = await save(0, KUKRI, bat("8"));
+		const late = await propose(0, KUKRI, bat("8"));
 		expect([late.status, await errorCode(late)]).toEqual([
 			409,
 			"BALANCE_CHANGED",
 		]);
-		const same = await save(1, BAT, bat("8.0"));
+		const same = await propose(1, BAT, bat("8.0"));
 		expect([same.status, await errorCode(same)]).toEqual([409, "BALANCE_SAME"]);
-		const far = await save(1, BAT, [
+		const far = await propose(1, BAT, [
 			{ name: "fire rate bonus", value: "0.01" },
 		]);
 		expect(far.status).toBe(400);
-		expect((await save(1, "no such weapon", bat("8"))).status).toBe(400);
+		const unknown = await propose(1, "no such weapon", bat("8"));
+		expect(unknown.status).toBe(400);
 		expect((await list()).version).toBe(1);
 		expect(await ServerNewsModel.countDocuments()).toBe(1);
 	});
 
-	test("two saves at once: one wins", async () => {
+	test("two changes on the same version: each is accepted and keeps the other", async () => {
 		const results = await Promise.all([
-			save(0, BAT, bat("8")),
-			save(0, KUKRI, bat("8")),
+			propose(0, BAT, bat("8")),
+			propose(0, KUKRI, bat("8")),
 		]);
-		expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
-		expect(await BalanceVersionModel.countDocuments()).toBe(1);
+		expect((await list()).version).toBe(0);
+		for (const res of results) {
+			// biome-ignore lint/performance/noAwaitInLoops: one vote after the other
+			await accept(res);
+		}
+		const { changes, version } = await list();
+		expect(version).toBe(2);
+		expect(changes.map(({ id }) => id).sort()).toEqual([BAT, KUKRI]);
 	});
 });
 
