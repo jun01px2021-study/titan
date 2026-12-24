@@ -1,7 +1,10 @@
 // How big the page inside the designer's preview (#1783) is drawn.
 
-/** A whole page on a screen, or the small card at a player's name. */
-export type Device = "card" | "desktop" | "phone";
+/**
+ * A whole page on a screen, the small card at a player's name, or a page of
+ * the website instead of the profile (#1947).
+ */
+export type Device = "card" | "desktop" | "phone" | "site";
 
 interface Size {
 	height: number;
@@ -43,7 +46,7 @@ export function fitFrame(
 		return { ...PHONE, scale };
 	}
 	const width =
-		device === "desktop"
+		device === "desktop" || (device === "site" && !fill)
 			? Math.max(DESKTOP_WIDTH, box.width)
 			: Math.max(PHONE.width, Math.min(box.width, PHONE_MAX_WIDTH));
 	const scale = box.width / width;

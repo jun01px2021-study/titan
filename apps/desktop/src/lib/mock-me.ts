@@ -1,5 +1,21 @@
 // Browser mock of the signed-in account.
+import { OWN_SITE_THEME_ITEM } from "@hype/contracts/site-themes";
+import type { ThemeLook } from "@hype/contracts/theme-look";
+
 import type { Account } from "./types";
+
+const OWN_LOOK: ThemeLook = {
+	day: { button: "#1d6a4a", card: "#e4f1ea", page: "#f4faf7", text: "#10241b" },
+	motion: "none",
+	night: {
+		button: "#7cc7ff",
+		card: "#1d2530",
+		page: "#10161e",
+		text: "#ecf2f8",
+	},
+	pieces: {},
+	scene: { id: "autumn", kind: "drawn" },
+};
 
 /** `big-balances`: amounts past 10,000, which the site shows short. */
 const mockBalances = (
@@ -25,11 +41,18 @@ function mockBracket(scenarios: ReadonlySet<string>) {
 
 /**
  * What the account wears. `worn-look`: dressed up (#1604); the chat's players in
- * site/mock-api.ts. `site-theme`: a site theme (#1784).
+ * site/mock-api.ts. `site-theme`: a site theme (#1784); `own-site-theme`: a
+ * design of the member's own (#1947).
  */
 function mockFlair(scenarios: ReadonlySet<string>): Account["flair"] {
 	if (scenarios.has("site-theme")) {
 		return { siteTheme: "site-mann-co" };
+	}
+	if (scenarios.has("own-site-theme")) {
+		return {
+			siteOwn: { id: "65a000000000000000000001", look: OWN_LOOK },
+			siteTheme: OWN_SITE_THEME_ITEM,
+		};
 	}
 	return scenarios.has("worn-look")
 		? { backdrop: "backdrop-dusk", frame: "frame-ring", hat: "hat-party" }

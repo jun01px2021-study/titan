@@ -54,6 +54,9 @@ export function ExtrasTab({
 	const { look } = working;
 	return (
 		<div className="space-y-1">
+			<p className="pb-1 text-muted-foreground text-sm">
+				These show on your profile only, not on the rest of the website.
+			</p>
 			{EXTRA_KINDS.map((extra) => {
 				const { name, picture } = pieceOf(look, extra, player.steamId);
 				return (

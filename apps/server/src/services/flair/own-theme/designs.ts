@@ -3,17 +3,21 @@
 // A design has a saved look and a draft. The draft is kept as the member
 // works, so it is there on their next visit and on another device; saving
 // turns it into the look. The worn design is a copy of the saved look on the
-// Profile (`flair.own`, with OWN_THEME_ID in the theme slot): saving a worn
-// design changes the copy in the same transaction.
+// Profile (PLACES): `flair.own` for the profile and `flair.siteOwn` for the
+// whole website (#1947), each with its id in the slot next to it. Saving a worn
+// design changes its copies in the same transaction.
 //
 // When Titan+ ends nothing here is deleted or changed: ../ref.ts stops
 // showing the copy, and shows it again on renewal. Until then the designs can
 // be read and deleted, not changed or worn.
 import { type FlairLoadout, isKnownPiece } from "@hype/contracts/flair-catalog";
+import { OWN_SITE_THEME_ITEM } from "@hype/contracts/site-themes";
 import {
 	THEME_DESIGN_MAX,
+	THEME_DESIGN_PLACES,
 	type ThemeDesign,
 	type ThemeDesignBody,
+	type ThemeDesignPlace,
 	type ThemeDesignSaved,
 	type ThemeDesigns,
 } from "@hype/contracts/theme-designs";
@@ -71,12 +75,21 @@ function assertPlus({ plusUntil }: DesignOwner, now: Date): void {
 	}
 }
 
-/** Matches the player only while this design is in the theme slot. */
-const wearing = (userId: DesignOwner["userId"], id: string) => ({
-	"flair.own.id": id,
-	"flair.theme": OWN_THEME_ID,
-	userId,
-});
+/** Where the copy of a worn design is, and the slot that says it is on. */
+const PLACES = {
+	profile: { copy: "own", kind: "theme", worn: OWN_THEME_ID },
+	site: { copy: "siteOwn", kind: "siteTheme", worn: OWN_SITE_THEME_ITEM },
+} as const satisfies Record<ThemeDesignPlace, object>;
+
+/** Matches the player only while this design is worn in that place. */
+const wearing = (
+	userId: DesignOwner["userId"],
+	id: string,
+	place: ThemeDesignPlace
+) => {
+	const { copy, kind, worn } = PLACES[place];
+	return { [`flair.${copy}.id`]: id, [`flair.${kind}`]: worn, userId };
+};
 
 /** The member's designs, in the order they were made room for. */
 export async function listDesigns(
@@ -86,15 +99,25 @@ export async function listDesigns(
 	const [rows, profile] = await Promise.all([
 		ThemeDesignModel.find({ userId }).sort({ slot: 1 }).lean<DesignRow[]>(),
 		ProfileModel.findOne({ userId }, { flair: 1 }).lean<{
-			flair?: { own?: { id?: string }; theme?: string };
+			flair?: {
+				own?: { id?: string };
+				siteOwn?: { id?: string };
+				siteTheme?: string;
+				theme?: string;
+			};
 		}>(),
 	]);
-	const { own, theme } = profile?.flair ?? {};
+	const wornIn = (place: ThemeDesignPlace) => {
+		const { copy, kind, worn } = PLACES[place];
+		const flair = profile?.flair;
+		return flair?.[kind] === worn ? (flair[copy]?.id ?? null) : null;
+	};
 	return {
 		designs: rows.map(toDesign),
 		limit: THEME_DESIGN_MAX,
 		plus: isPlusActive(plusUntil, now),
-		worn: theme === OWN_THEME_ID ? (own?.id ?? null) : null,
+		worn: wornIn("profile"),
+		wornSite: wornIn("site"),
 	};
 }
 
@@ -186,8 +209,8 @@ export async function discardDraft(
 
 /**
  * Saves the design: hard to read colours are corrected and parts the member
- * does not own are left out; the answer says which. When it is worn, everyone
- * sees the change at once.
+ * does not own are left out; the answer says which. Where it is worn, the
+ * change shows at once.
  */
 export async function saveDesign(
 	owner: DesignOwner,
@@ -215,11 +238,14 @@ export async function saveDesign(
 		if (!row) {
 			throw designNotFound();
 		}
-		await ProfileModel.updateOne(
-			wearing(userId, id),
-			{ $set: { "flair.own.look": look } },
-			{ session }
-		);
+		for (const place of THEME_DESIGN_PLACES) {
+			// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
+			await ProfileModel.updateOne(
+				wearing(userId, id, place),
+				{ $set: { [`flair.${PLACES[place].copy}.look`]: look } },
+				{ session }
+			);
+		}
 		return row;
 	});
 	await removeUnusedPictures(userId, before.pictures ?? []);
@@ -227,10 +253,11 @@ export async function saveDesign(
 	return { design: toDesign({ ...before, ...saved }), dropped, fixes };
 }
 
-/** Puts the saved design in the theme slot. */
+/** Wears the saved design in `places`; the other place keeps what it has. */
 export async function wearDesign(
 	owner: DesignOwner,
 	id: string,
+	places: readonly ThemeDesignPlace[] = ["profile"],
 	now = new Date()
 ): Promise<{ equipped: FlairLoadout }> {
 	assertPlus(owner, now);
@@ -255,8 +282,18 @@ export async function wearDesign(
 		await ProfileModel.updateOne(
 			{ userId },
 			{
-				$set: { "flair.own": { id, look }, "flair.theme": OWN_THEME_ID },
-				$unset: { "flair.themeOver": 1 },
+				$set: Object.fromEntries(
+					places.flatMap((place) => {
+						const { copy, kind, worn } = PLACES[place];
+						return [
+							[`flair.${copy}`, { id, look }],
+							[`flair.${kind}`, worn],
+						];
+					})
+				),
+				...(places.includes("profile") && {
+					$unset: { "flair.themeOver": 1 },
+				}),
 			},
 			{ session }
 		);
@@ -278,11 +315,14 @@ export async function deleteDesign(
 		if (!deleted) {
 			throw designNotFound();
 		}
-		await ProfileModel.updateOne(
-			wearing(userId, id),
-			takeOffUpdate(["theme"]),
-			{ session }
-		);
+		for (const place of THEME_DESIGN_PLACES) {
+			// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
+			await ProfileModel.updateOne(
+				wearing(userId, id, place),
+				takeOffUpdate([PLACES[place].kind]),
+				{ session }
+			);
+		}
 		return deleted;
 	});
 	await removeUnusedPictures(userId, row.pictures ?? []);

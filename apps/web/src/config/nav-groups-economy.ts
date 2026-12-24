@@ -458,7 +458,14 @@ export const economyNavGroup: NavGroup = {
 				{
 					href: "/theme",
 					icon: PaintbrushIcon,
-					keywords: ["profile theme", "design", "colors", "colours", "scene"],
+					keywords: [
+						"profile theme",
+						"website theme",
+						"design",
+						"colors",
+						"colours",
+						"scene",
+					],
 					title: "Theme designer",
 				},
 			],

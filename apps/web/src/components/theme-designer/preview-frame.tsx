@@ -1,12 +1,16 @@
 "use client";
 
-import type { SiteThemeId } from "@hype/contracts/site-themes";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { type Device, fitFrame } from "./fit-frame";
-import { followPage, setDark, setSiteTheme } from "./page-styles";
+import {
+	followPage,
+	type PreviewSiteTheme,
+	setDark,
+	setSiteTheme,
+} from "./page-styles";
 
 /** A stylesheet that never answers does not keep the preview hidden. */
 const STYLES_WAIT_MS = 4000;
@@ -35,11 +39,12 @@ function useBox() {
 }
 
 /** The document inside the frame, dressed like the page around it. */
-function useFrameDocument(dark: boolean, siteTheme?: SiteThemeId | null) {
+function useFrameDocument(dark: boolean, siteTheme?: PreviewSiteTheme | null) {
 	const ref = useRef<HTMLIFrameElement>(null);
 	const [page, setPage] = useState<Document | null>(null);
 	const [ready, setReady] = useState(false);
 	const wanted = useRef({ dark, siteTheme });
+	const dress = useRef<(() => void) | null>(null);
 
 	useEffect(() => {
 		const target = ref.current?.contentDocument;
@@ -52,27 +57,27 @@ function useFrameDocument(dark: boolean, siteTheme?: SiteThemeId | null) {
 		target.close();
 		const show = () => setReady(true);
 		const timer = setTimeout(show, STYLES_WAIT_MS);
-		const stop = followPage(target, {
+		const following = followPage(target, {
 			onReady: show,
 			onRoot: () => {
 				setDark(target, wanted.current.dark);
 				setSiteTheme(target, wanted.current.siteTheme);
 			},
 		});
+		dress.current = following.dress;
 		setPage(target);
 		return () => {
 			clearTimeout(timer);
-			stop();
+			dress.current = null;
+			following.stop();
 		};
 	}, []);
 
 	useEffect(() => {
 		wanted.current = { dark, siteTheme };
-		if (page) {
-			setDark(page, dark);
-			setSiteTheme(page, siteTheme);
-		}
-	}, [dark, page, siteTheme]);
+		// Starts from the page's own look, which a preview's theme covered.
+		dress.current?.();
+	}, [dark, siteTheme]);
 
 	return { page, ready, ref };
 }
@@ -97,7 +102,7 @@ export function PreviewFrame({
 	/** The box is the phone's own screen: no smaller phone inside it. */
 	fill: boolean;
 	/** The website's theme in it, null for none; else the page's own (#1891). */
-	siteTheme?: SiteThemeId | null;
+	siteTheme?: PreviewSiteTheme | null;
 	title: string;
 }) {
 	const { box, ref } = useBox();

@@ -19,3 +19,22 @@ test("the worn site theme is on the window and goes on sign-out", async ({
 	await expect(root).not.toHaveAttribute("data-site-theme");
 	expect(problems).toEqual([]);
 });
+
+test("a design of the member's own colors the window, and goes on sign-out (#1947)", async ({
+	page,
+}) => {
+	const problems = watch(page);
+	const root = page.locator("html");
+	const color = () =>
+		root.evaluate((html) => html.style.getPropertyValue("--mine-sheet"));
+	await open(page, "home", ["signed-in", "no-auto-update", "own-site-theme"]);
+	await expect(root).toHaveAttribute("data-site-theme", "own");
+	expect(await color()).not.toBe("");
+	expect(
+		await page.evaluate(() => localStorage.getItem("site-theme-own"))
+	).toContain("--mine-sheet");
+	await open(page, "home", ["no-auto-update"]);
+	await expect(root).not.toHaveAttribute("data-site-theme");
+	expect(await color()).toBe("");
+	expect(problems).toEqual([]);
+});

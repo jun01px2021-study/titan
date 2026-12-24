@@ -3,7 +3,7 @@
 // (../inventory/loadout.ts) calls this wherever it unequips the in-game
 // loadout, inside the same transaction. A medal has no copy and stays.
 // A theme that leaves brings back the pieces it covered (#1616). A member's
-// own theme (#1783) stays on without the sold part.
+// own theme (#1783) stays on without the sold part, on the website too (#1947).
 import { cleanLoadout, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
 import { isMadePieceId } from "@hype/contracts/flair-piece-id";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
@@ -20,6 +20,9 @@ import { takeOffUpdate } from "./take-off";
 const isSold = (id: string): boolean =>
 	isMadePieceId(id) || siteItemLegacyId({ id, source: "flair" }) !== null;
 
+/** The copies of a member's own designs a loadout can hold. */
+const DESIGN_COPIES = ["own", "siteOwn"] as const;
+
 /** Take off every Flair item with a store item the player no longer owns; how many. */
 export async function takeOffLostLook(
 	userId: mongoose.Types.ObjectId | string,
@@ -35,8 +38,11 @@ export async function takeOffLostLook(
 		const id = loadout[kind];
 		return id && isSold(id) ? [{ id, kind }] : [];
 	});
-	const design = loadout.own?.look;
-	const used = design ? itemsOfLook(design).filter(isSold) : [];
+	const designs = DESIGN_COPIES.flatMap((copy) => {
+		const look = loadout[copy]?.look;
+		return look ? [{ copy, look }] : [];
+	});
+	const used = designs.flatMap(({ look }) => itemsOfLook(look).filter(isSold));
 	if (worn.length + used.length === 0) {
 		return 0;
 	}
@@ -46,15 +52,23 @@ export async function takeOffLostLook(
 		session
 	);
 	const lost = worn.filter(({ id }) => !owned.has(id));
-	const left =
-		design && keepOwned(design, (id) => !isSold(id) || owned.has(id));
-	const redone = left?.dropped.length ?? 0;
+	const left = designs
+		.map(({ copy, look }) => ({
+			copy,
+			...keepOwned(look, (id) => !isSold(id) || owned.has(id)),
+		}))
+		.filter(({ dropped }) => dropped.length > 0);
+	const redone = left.reduce((sum, { dropped }) => sum + dropped.length, 0);
 	if (lost.length + redone > 0) {
 		await ProfileModel.updateOne(
 			{ userId },
 			{
 				...(lost.length > 0 && takeOffUpdate(lost.map(({ kind }) => kind))),
-				...(redone > 0 && { $set: { "flair.own.look": left?.look } }),
+				...(redone > 0 && {
+					$set: Object.fromEntries(
+						left.map(({ copy, look }) => [`flair.${copy}.look`, look])
+					),
+				}),
 			},
 			{ session }
 		);

@@ -3,6 +3,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	GlobeIcon,
 	IdCardIcon,
 	type LucideIcon,
 	MonitorIcon,
@@ -23,6 +24,7 @@ const DEVICES: readonly Choice<Device>[] = [
 	{ icon: MonitorIcon, label: "Desktop", value: "desktop" },
 	{ icon: SmartphoneIcon, label: "Phone", value: "phone" },
 	{ icon: IdCardIcon, label: "Player card", value: "card" },
+	{ icon: GlobeIcon, label: "Website", value: "site" },
 ];
 const TIMES: readonly Choice<"dark" | "light">[] = [
 	{ icon: SunIcon, label: "Light", value: "light" },

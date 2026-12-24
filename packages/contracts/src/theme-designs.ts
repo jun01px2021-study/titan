@@ -1,17 +1,18 @@
 /**
- * A Titan+ member's saved profile themes (#1783), `/api/flair/designs`:
+ * A Titan+ member's saved themes (#1783), `/api/flair/designs`:
  *
  *   GET    /             the designs, the limit, which one is worn
  *   POST   /             a new design, kept as a draft           Titan+
  *   PUT    /:id/draft    keep the draft while the member works   Titan+
  *   DELETE /:id/draft    back to the saved design
  *   POST   /:id/save     save; a worn design changes at once     Titan+
- *   POST   /:id/wear     put it in the theme slot                Titan+
+ *   POST   /:id/wear     wear it: profile, website or both       Titan+
  *   DELETE /:id          delete the design
  *
- * Taking it off is `PUT /api/flair/equip { kind: "theme", itemId: null }`, as
- * for any theme. When Titan+ ends the designs stay and the worn one stops
- * showing; it shows again on renewal.
+ * Each place holds one design, and they may differ (#1947). Taking one off is
+ * `PUT /api/flair/equip { kind, itemId: null }` with kind "theme" for the
+ * profile or "siteTheme" for the website, as for any theme. When Titan+ ends
+ * the designs stay and the worn ones stop showing; they are back on renewal.
  */
 import { z } from "zod";
 
@@ -55,6 +56,8 @@ export const themeDesignsSchema = z.object({
 	plus: z.boolean(),
 	/** Id of the design in the theme slot, also while Titan+ is off. */
 	worn: z.string().nullable(),
+	/** The same for the site theme slot: the design on the whole website. */
+	wornSite: z.string().nullable(),
 });
 export type ThemeDesigns = z.infer<typeof themeDesignsSchema>;
 
@@ -64,6 +67,22 @@ export const themeDesignBodySchema = z.object({
 	name: z.string().trim().min(1).max(THEME_DESIGN_NAME_MAX),
 });
 export type ThemeDesignBody = z.infer<typeof themeDesignBodySchema>;
+
+/** Where a design can be worn (#1947). */
+export const THEME_DESIGN_PLACES = ["profile", "site"] as const;
+export type ThemeDesignPlace = (typeof THEME_DESIGN_PLACES)[number];
+
+/**
+ * Body of wearing a design. A place that is not named keeps what is worn there.
+ * Without a body it is the profile, as before the website was a place.
+ */
+export const themeDesignWearSchema = z.object({
+	places: z
+		.array(z.enum(THEME_DESIGN_PLACES))
+		.min(1)
+		.max(THEME_DESIGN_PLACES.length)
+		.default(["profile"]),
+});
 
 const fixedSchema = z.array(z.enum(THEME_COLOUR_KEYS));
 

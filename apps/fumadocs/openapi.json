@@ -2,7 +2,7 @@
 	"components": {
 		"schemas": {
 			"Error": {"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"},
-			"FlairLoadout": {"type":"object","properties":{"backdrop":{"type":"string"},"badge":{"type":"string"},"badgeYear":{"type":"integer","minimum":2018,"maximum":9999},"banner":{"type":"string"},"effect":{"type":"string"},"frame":{"type":"string"},"hat":{"type":"string"},"nameStyle":{"type":"string"},"nameplate":{"type":"string"},"own":{"$ref":"#/components/schemas/OwnTheme"},"siteTheme":{"type":"string"},"theme":{"type":"string"},"themeOver":{"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}},"unusual":{"type":"string"}},"additionalProperties":false},
+			"FlairLoadout": {"type":"object","properties":{"backdrop":{"type":"string"},"badge":{"type":"string"},"badgeYear":{"type":"integer","minimum":2018,"maximum":9999},"banner":{"type":"string"},"effect":{"type":"string"},"frame":{"type":"string"},"hat":{"type":"string"},"nameStyle":{"type":"string"},"nameplate":{"type":"string"},"own":{"$ref":"#/components/schemas/OwnTheme"},"siteOwn":{"$ref":"#/components/schemas/OwnTheme"},"siteTheme":{"type":"string"},"theme":{"type":"string"},"themeOver":{"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}},"unusual":{"type":"string"}},"additionalProperties":false},
 			"OwnTheme": {"type":"object","properties":{"id":{"type":"string"},"look":{"$ref":"#/components/schemas/ThemeLook"}},"required":["id","look"],"additionalProperties":false},
 			"PluginUploadServer": {"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"modeOnly":{"type":"boolean"},"runs":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seenAt":{"type":["string","null"]},"state":{"type":"string","enum":["waiting","loaded","failed","off","removing"]},"wants":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"wentBack":{"type":"boolean"}},"required":["address","countryId","flagId","name","region","id","message","modeOnly","runs","seenAt","state","wants","wentBack"],"additionalProperties":false},
 			"PluginUploadVersion": {
@@ -18160,7 +18160,7 @@
 			"get": {
 				"operationId": "get_api_flair_designs",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"designs":{"type":"array","items":{"type":"object","properties":{"draft":{"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},"id":{"type":"string"},"look":{"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},"name":{"type":"string"},"savedAt":{"type":["string","null"]},"updatedAt":{"type":"string"}},"required":["draft","id","look","name","savedAt","updatedAt"],"additionalProperties":false}},"limit":{"type":"number"},"plus":{"type":"boolean"},"worn":{"type":["string","null"]}},"required":["designs","limit","plus","worn"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"designs":{"type":"array","items":{"type":"object","properties":{"draft":{"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},"id":{"type":"string"},"look":{"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},"name":{"type":"string"},"savedAt":{"type":["string","null"]},"updatedAt":{"type":"string"}},"required":["draft","id","look","name","savedAt","updatedAt"],"additionalProperties":false}},"limit":{"type":"number"},"plus":{"type":"boolean"},"worn":{"type":["string","null"]},"wornSite":{"type":["string","null"]}},"required":["designs","limit","plus","worn","wornSite"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["flair"],
@@ -18391,8 +18391,9 @@
 				},
 				"tags": ["flair"],
 				"summary": "Wear a saved design (Titan+)",
-				"description": "It goes in the theme slot; PUT /api/flair/equip with kind \"theme\" and itemId null takes it off.",
+				"description": "`places` says where: \"profile\" for the page everyone sees, \"site\" for the whole website, which only the member sees. A place left out keeps what is worn there; without a body it is the profile. PUT /api/flair/equip with kind \"theme\" (profile) or \"siteTheme\" (website) and itemId null takes it off.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"default":["profile"],"minItems":1,"maxItems":2,"type":"array","items":{"type":"string","enum":["profile","site"]}}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

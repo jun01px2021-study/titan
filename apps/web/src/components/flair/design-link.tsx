@@ -9,6 +9,7 @@ const DESIGNERS: Partial<Record<FlairKind, string>> = {
 	frame: "/workshop/designer?kind=avatar-frame",
 	nameplate: "/workshop/designer?kind=nameplate",
 	nameStyle: "/workshop/designer?kind=name-style",
+	siteTheme: "/theme",
 	theme: "/theme",
 };
 

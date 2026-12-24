@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { cleanLoadout, isKnownPiece, wearFlair } from "./flair-catalog";
+import { OWN_SITE_THEME_ITEM } from "./site-themes";
 import { freshEffect, THEME_EFFECTS } from "./theme-effects";
 import {
 	cleanLook,
@@ -184,6 +185,28 @@ describe("the theme slot", () => {
 			theme: "theme-titan",
 		});
 		expect(wearFlair(worn, "theme", null)).toEqual({});
+	});
+
+	test("the website holds a design of its own (#1947)", () => {
+		const siteOwn = { ...own, id: "65a000000000000000000002" };
+		const site = { siteOwn, siteTheme: OWN_SITE_THEME_ITEM };
+		const both = cleanLoadout({ own, theme: OWN_THEME_ID, ...site });
+		expect(both).toEqual({ own, theme: OWN_THEME_ID, ...site });
+		expect(cleanLoadout({ siteTheme: OWN_SITE_THEME_ITEM })).toEqual({});
+		expect(cleanLoadout({ siteOwn, siteTheme: "site-mann-co" })).toEqual({
+			siteTheme: "site-mann-co",
+		});
+		// Another theme there, or none, leaves the profile as it is.
+		expect(wearFlair(both, "siteTheme", "site-mann-co")).toEqual({
+			own,
+			siteTheme: "site-mann-co",
+			theme: OWN_THEME_ID,
+		});
+		expect(wearFlair(both, "siteTheme", null)).toEqual({
+			own,
+			theme: OWN_THEME_ID,
+		});
+		expect(wearFlair(both, "theme", null)).toEqual(site);
 	});
 });
 

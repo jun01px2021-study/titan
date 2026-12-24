@@ -429,6 +429,8 @@ export const FIXTURES = {
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy(TEST_VIEWER),
 	"shop-buy-look": shopBuy(TEST_VIEWER, PARTY_HAT),
+	"site-own": designer(TEST_VIEWER, { inventory, site: 0 }),
+	"site-own-mint": designer(TEST_VIEWER, { inventory, site: 1 }),
 	"site-themes-mine": siteThemesMine(TEST_VIEWER, inventory),
 	stocking: stocking(TEST_VIEWER, inventory, chestOpen),
 	styles: styles(TEST_VIEWER, inventory),

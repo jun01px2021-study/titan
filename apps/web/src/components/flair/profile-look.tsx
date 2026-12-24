@@ -28,6 +28,7 @@ import { AvatarSlot } from "./avatar-slot";
 import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
 import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
+import { DesignThumb } from "./theme-scene";
 import { useMyFlair } from "./use-my-flair";
 
 /**
@@ -93,6 +94,14 @@ function WardrobeSlotTile({
 	);
 }
 
+/** The slot of a theme with the player's own design in it (#1783, #1947). */
+const designIn = (equipped: FlairLoadout, kind: FlairKind) => {
+	if (kind === "siteTheme") {
+		return equipped.siteOwn;
+	}
+	return kind === "theme" ? equipped.own : undefined;
+};
+
 /** One slot with what is worn in it; a press opens the picker. */
 function LookSlotTile({
 	equipped,
@@ -121,6 +130,19 @@ function LookSlotTile({
 	}
 	const id = shownFlair(equipped)[slot.kind];
 	const item = id ? findFlairItem(id) : undefined;
+	const design = designIn(equipped, slot.kind);
+	if (design) {
+		return (
+			<SlotTile
+				ariaLabel={`${label}: your design`}
+				label={label}
+				onClick={() => onPick(slot)}
+				tip="Your design."
+			>
+				<DesignThumb className="h-12 rounded-md" scene={design.look.scene} />
+			</SlotTile>
+		);
+	}
 	const tip = themeHides(equipped, slot.kind)
 		? "Your profile theme brings its own. Press to wear yours on top."
 		: item && flairBlurb(item);

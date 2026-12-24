@@ -1,0 +1,78 @@
+/*
+ * The page of a member's own design worn on the whole website (#1947): its
+ * scene behind everything, a sheet of the page colour over it as wide as the
+ * column, and its fonts. The colours are in @hype/ui styles/site-themes/own.css.
+ * The scene is components/site-themes/own-site-scene.tsx.
+ *
+ * Both lie under -10, where a page puts a background of its own: another
+ * player's profile theme, the viewer's page background, the glow of an item.
+ */
+:where(html) {
+	--site-head-font: var(--font-mona-sans);
+}
+.own-site-scene {
+	display: none;
+}
+html[data-site-theme="own"]:not([data-staff-console], [data-quiet]) {
+	.own-site-scene {
+		display: contents;
+	}
+	.own-site-scene > .theme-scene {
+		z-index: -12;
+	}
+	/* The rail has a fill of its own here. */
+	.own-site-scene > .theme-scene.theme-scene::after {
+		display: none;
+	}
+	.shell-column {
+		position: relative;
+	}
+	.shell-column::before {
+		position: absolute;
+		inset: 0;
+		z-index: -11;
+		pointer-events: none;
+		content: "";
+		background: var(--background);
+	}
+	&:not([data-lite]) .shell-column::before {
+		@supports (backdrop-filter: blur(1px)) or
+			(-webkit-backdrop-filter: blur(1px)) {
+			@media not (prefers-reduced-transparency: reduce) {
+				/*
+				 * What shines through stays in the range the colours are made for
+				 * (BEHIND in @hype/contracts/theme-readable), as on a profile
+				 * (flair-theme-parts.css): change them together.
+				 */
+				--sheet-filter: contrast(0.25) brightness(1.6);
+				background: color-mix(
+					in srgb,
+					var(--background) var(--mine-sheet, 100%),
+					transparent
+				);
+				-webkit-backdrop-filter: blur(var(--mine-blur, 0)) var(--sheet-filter);
+				backdrop-filter: blur(var(--mine-blur, 0)) var(--sheet-filter);
+			}
+		}
+	}
+	&.dark .shell-column::before {
+		--sheet-filter: brightness(0.45);
+	}
+
+	/* The two faces of the site (@hype/ui globals.css); a letter that the
+	   member's font does not have shows in the site's own. */
+	body {
+		--font-hanken:
+			var(--mine-text-face, var(--site-text-font, ui-sans-serif)),
+			var(--site-text-font, ui-sans-serif);
+		--font-mona-sans:
+			var(--mine-head-face, var(--site-head-font, ui-sans-serif)),
+			var(--site-head-font, ui-sans-serif);
+	}
+}
+/* A profile has its player's fonts, or the site's. */
+:where(html[data-site-theme="own"]) :where([data-profile-theme]) {
+	--font-hanken: var(--site-text-font);
+	--font-mona-sans: var(--site-head-font);
+	font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+}

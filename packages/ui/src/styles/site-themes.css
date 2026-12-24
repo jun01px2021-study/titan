@@ -4,7 +4,8 @@
  * the attribute from the look cookie (lookAttributes in packages/site
  * lib/accent.ts), so the first paint already has it and nothing flashes. The
  * themes are listed in packages/contracts/src/site-themes.ts; one that is not
- * launched never gets the attribute.
+ * launched never gets the attribute. `own` is a member's own design (#1947),
+ * whose colours are on <html> too.
  *
  * One file per theme: its colours for light and dark, then its art. The art is
  * a set of `--site-*` properties that parts.css puts on the page, the menu,
@@ -27,4 +28,5 @@
 @import "./site-themes/scream-fortress.css";
 @import "./site-themes/australium.css";
 @import "./site-themes/saturnrise.css";
+@import "./site-themes/own.css";
 @import "./site-themes/parts.css";

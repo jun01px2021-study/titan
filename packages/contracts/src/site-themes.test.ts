@@ -2,7 +2,15 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { parseSiteTheme, SITE_THEMES, type SiteTheme } from "./site-themes";
+import {
+	OWN_SITE_THEME,
+	OWN_SITE_THEME_ITEM,
+	parseSiteTheme,
+	parseWornSiteTheme,
+	SITE_THEMES,
+	type SiteTheme,
+	siteThemeOfItem,
+} from "./site-themes";
 
 /** Lower case words with a dash between them. */
 const PLAIN_ID = /^[a-z]+(?:-[a-z]+)*$/;
@@ -37,5 +45,14 @@ describe("site themes (#1784)", () => {
 		for (const value of [undefined, null, "", "MANN-CO", "toString"]) {
 			expect(parseSiteTheme(value)).toBeNull();
 		}
+	});
+
+	test("a member's own design is worn like one, never listed (#1947)", () => {
+		expect(ALL.some(({ id }) => id === OWN_SITE_THEME)).toBe(false);
+		expect(parseSiteTheme(OWN_SITE_THEME)).toBeNull();
+		expect(siteThemeOfItem(OWN_SITE_THEME_ITEM)).toBeNull();
+		expect(parseWornSiteTheme(OWN_SITE_THEME)).toBe(OWN_SITE_THEME);
+		expect(parseWornSiteTheme("mann-co")).toBe("mann-co");
+		expect(parseWornSiteTheme("toString")).toBeNull();
 	});
 });

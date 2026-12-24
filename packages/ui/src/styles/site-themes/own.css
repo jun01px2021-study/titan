@@ -1,0 +1,122 @@
+/*
+ * A Titan+ member's own design on the whole website (titantf/titan#1947). It is
+ * worn like any site theme and only its wearer sees it. The colours are data:
+ * packages/site lib/site-own.ts makes them from the design and puts them on
+ * <html> as `--mine-day-*` and `--mine-night-*`, where every one of them reads
+ * on every surface it is used on (siteColours in @hype/contracts/theme-readable).
+ *
+ * It has no drawing of its own: its art is the design's scene, which the
+ * website draws behind the page (apps/web src/site-own.css).
+ */
+:root[data-site-theme="own"]:not([data-staff-console]) {
+	--mine-page: var(--mine-day-page);
+	--mine-card: var(--mine-day-card);
+	--mine-text: var(--mine-day-text);
+	--mine-quiet: var(--mine-day-quiet);
+	--mine-button: var(--mine-day-button);
+	--mine-onbutton: var(--mine-day-onbutton);
+	--mine-soft: var(--mine-day-soft);
+	--mine-strong: var(--mine-day-strong);
+	/* Picked on top; left out, they follow the four colours. */
+	--mine-link: var(--mine-day-link, var(--mine-day-button));
+	--mine-bar: var(--mine-day-bar, var(--mine-day-button));
+	--mine-heading: var(--mine-day-heading, initial);
+	--mine-border: var(
+		--mine-day-border,
+		color-mix(in srgb, var(--mine-day-text) 14%, transparent)
+	);
+	--destructive: var(--mine-day-destructive);
+	--success: var(--mine-day-success);
+	--warning: var(--mine-day-warning);
+
+	--background: var(--mine-page);
+	--foreground: var(--mine-text);
+	--card: var(--mine-card);
+	--card-foreground: var(--mine-text);
+	--tint: color-mix(in srgb, var(--mine-text) 5%, transparent);
+	--tint-strong: color-mix(in srgb, var(--mine-text) 10%, transparent);
+	--popover: var(--mine-card);
+	--popover-foreground: var(--mine-text);
+	--primary: var(--mine-button);
+	--primary-foreground: var(--mine-onbutton);
+	--secondary: var(--mine-strong);
+	--secondary-foreground: var(--mine-text);
+	--muted: var(--mine-soft);
+	--muted-foreground: var(--mine-quiet);
+	--accent: var(--mine-strong);
+	--accent-foreground: var(--mine-text);
+	--brand: var(--mine-button);
+	--brand-foreground: var(--mine-onbutton);
+	--brand-text: var(--mine-link);
+	--border: var(--mine-border);
+	--input: color-mix(in srgb, var(--mine-text) 9%, transparent);
+	--ring: var(--mine-button);
+	--chart-1: var(--mine-bar);
+	--chart-5: var(--mine-quiet);
+	--sidebar: var(--mine-soft);
+	--sidebar-foreground: var(--mine-text);
+	--sidebar-primary: var(--mine-button);
+	--sidebar-primary-foreground: var(--mine-onbutton);
+	--sidebar-accent: var(--mine-strong);
+	--sidebar-accent-foreground: var(--mine-text);
+	--sidebar-border: var(--mine-border);
+	--sidebar-ring: var(--mine-button);
+	--radius: var(--mine-radius, 0.75rem);
+}
+
+.dark[data-site-theme="own"]:not([data-staff-console]) {
+	--mine-page: var(--mine-night-page);
+	--mine-card: var(--mine-night-card);
+	--mine-text: var(--mine-night-text);
+	--mine-quiet: var(--mine-night-quiet);
+	--mine-button: var(--mine-night-button);
+	--mine-onbutton: var(--mine-night-onbutton);
+	--mine-soft: var(--mine-night-soft);
+	--mine-strong: var(--mine-night-strong);
+	/* Picked on top; left out, they follow the four colours. */
+	--mine-link: var(--mine-night-link, var(--mine-night-button));
+	--mine-bar: var(--mine-night-bar, var(--mine-night-button));
+	--mine-heading: var(--mine-night-heading, initial);
+	--mine-border: var(
+		--mine-night-border,
+		color-mix(in srgb, var(--mine-night-text) 14%, transparent)
+	);
+	--destructive: var(--mine-night-destructive);
+	--success: var(--mine-night-success);
+	--warning: var(--mine-night-warning);
+}
+
+/*
+ * The colours a member may set on top. A profile keeps its player's, a printed
+ * page its own, and lettering on a filled panel keeps the panel's ink.
+ */
+@layer base {
+	:where([data-site-theme="own"]:not([data-staff-console]))
+		:is(h1, h2, h3, [data-slot="card-title"]):where(
+			:not(
+				[data-profile-theme] *,
+				.light:not(:root) *,
+				[class~="bg-primary"] *,
+				[class~="bg-brand"] *,
+				[class~="text-white"] *,
+				[class*="-foreground"]:not([class*="muted-foreground"]) *
+			)
+		) {
+		color: var(--mine-heading, inherit);
+	}
+}
+@layer utilities {
+	:where([data-site-theme="own"]:not([data-staff-console]))
+		.text-primary:where(:not([data-profile-theme] *, .light:not(:root) *)) {
+		color: var(--mine-link);
+	}
+	:where([data-site-theme="own"]:not([data-staff-console]))
+		.bg-primary:where(
+			[data-slot="progress-indicator"]:not(
+				[data-profile-theme] *,
+				.light:not(:root) *
+			)
+		) {
+		background-color: var(--mine-bar);
+	}
+}

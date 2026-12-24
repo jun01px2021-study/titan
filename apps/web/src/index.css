@@ -64,6 +64,7 @@
  * announcement card, the seasonal themes and the Titan+ wash.
  */
 @import "./site-looks.css";
+@import "./site-own.css";
 @import "./navbar.css";
 @import "./ingame.css";
 @import "./item-frame.css";

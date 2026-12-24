@@ -204,7 +204,7 @@ export const WEBSITE_PERKS: Perk[] = [
 	{
 		art: "/art/drawn/cans.webp",
 		description:
-			"Design your own profile theme: the scene, the colors, a moving effect and the items you own. Save up to 5 designs.",
+			"Design your own theme: the scene, the colors, the fonts and a moving effect. Wear it on your profile, on the whole website or on both. Save up to 5 designs.",
 		rarity: "mythic",
 		title: "Your own theme",
 	},

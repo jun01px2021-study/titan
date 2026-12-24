@@ -65,6 +65,15 @@ describe("site theme (#1784)", () => {
 	});
 });
 
+describe("an own design on the website (#1947)", () => {
+	test("is on <html>, and never in the cookie", () => {
+		const look = { ...DEFAULT_LOOK, siteTheme: "own" } as const;
+		expect(lookAttributes(look)["data-site-theme"]).toBe("own");
+		expect(serializeLook(look)).not.toContain("site");
+		expect(parseLook("accent=red&site=own").siteTheme).toBeNull();
+	});
+});
+
 describe("full width look", () => {
 	test("is off by default and sets no attribute", () => {
 		expect(DEFAULT_LOOK.fullWidth).toBe(false);

@@ -331,6 +331,8 @@ describe("player refs", () => {
 		expect(flairRefOf({ flair: { siteTheme } })).toBeNull();
 		expect(ownFlairRefOf({ flair: { siteTheme } })).toEqual({ siteTheme });
 		expect(ownFlairRefOf({ flair: { siteTheme: "site-nope" } })).toBeNull();
+		// Nor does "their own design" say anything without the design (#1947).
+		expect(ownFlairRefOf({ flair: { siteTheme: "site-own" } })).toBeNull();
 		expect(ownFlairRefOf(null)).toBeNull();
 	});
 

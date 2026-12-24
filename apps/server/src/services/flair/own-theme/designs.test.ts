@@ -1,6 +1,8 @@
 // A Titan+ member's own themes: up to five, a draft beside the saved design,
 // the theme slot, and what happens when Titan+ ends or a piece is sold.
 import { describe, expect, test } from "bun:test";
+import { OWN_SITE_THEME_ITEM } from "@hype/contracts/site-themes";
+import type { ThemeDesignPlace } from "@hype/contracts/theme-designs";
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import type { ThemeLookInput } from "@hype/contracts/theme-look-schemas";
 import { FlairUnlockModel, ProfileModel, ThemeDesignModel } from "@hype/db";
@@ -54,12 +56,19 @@ async function member(owned: string[] = []): Promise<DesignOwner> {
 	return { plusUntil, steamId, userId };
 }
 
-async function worn(owner: DesignOwner, look: ThemeLookInput = LOOK) {
+async function worn(
+	owner: DesignOwner,
+	look: ThemeLookInput = LOOK,
+	places?: ThemeDesignPlace[]
+) {
 	const { id } = await createDesign(owner, { look, name: NAME });
 	await saveDesign(owner, id, { look, name: NAME });
-	await wearDesign(owner, id);
+	await wearDesign(owner, id, places);
 	return id;
 }
+
+const equipped = async ({ steamId }: DesignOwner) =>
+	(await getMyFlair(steamId)).equipped;
 
 const shown = async ({ steamId }: DesignOwner) =>
 	(await loadProfileCards([steamId], { by: "steamId" })).get(steamId)?.flair;
@@ -245,5 +254,87 @@ describe("worn", () => {
 		expect((await lose("plate-theme-titan"))?.pieces).toEqual({
 			frame: "frame-laurel",
 		});
+	});
+});
+
+describe("worn on the whole website (#1947)", () => {
+	const SITE: ThemeDesignPlace[] = ["site"];
+	const OTHER = { ...LOOK, motion: "stars" } as const;
+
+	test("each place has its own design, and only the member sees this one", async () => {
+		const owner = await member();
+		const id = await worn(owner);
+		const site = await worn(owner, OTHER, SITE);
+		expect(await equipped(owner)).toEqual<unknown>({
+			own: { id, look: LOOK },
+			siteOwn: { id: site, look: OTHER },
+			siteTheme: OWN_SITE_THEME_ITEM,
+			theme: OWN_THEME_ID,
+		});
+		expect(await listDesigns(owner)).toMatchObject({
+			worn: id,
+			wornSite: site,
+		});
+		expect(await shown(owner)).toEqual<unknown>({
+			own: { id, look: LOOK },
+			theme: OWN_THEME_ID,
+		});
+		await equipFlair(owner.steamId, "theme", null);
+		expect(await shown(owner)).toBeNull();
+		expect((await equipped(owner)).siteOwn?.id).toBe(site);
+	});
+
+	test("a save changes it at once, a delete takes it off", async () => {
+		const owner = await member();
+		const id = await worn(owner, LOOK, ["profile", "site"]);
+		await saveDesign(owner, id, { look: OTHER, name: NAME });
+		const { own, siteOwn } = await equipped(owner);
+		expect([own?.look.motion, siteOwn?.look.motion]).toEqual([
+			"stars",
+			"stars",
+		]);
+		await deleteDesign(owner, id);
+		expect(await equipped(owner)).toEqual({});
+		expect((await listDesigns(owner)).wornSite).toBeNull();
+	});
+
+	test("a theme of the shop takes its place", async () => {
+		const owner = await member(["site-mann-co"]);
+		await worn(owner, LOOK, SITE);
+		await equipFlair(owner.steamId, "siteTheme", "site-mann-co");
+		expect((await profileOf(owner.userId))?.flair).toEqual({
+			siteTheme: "site-mann-co",
+		});
+		await worn(owner, LOOK, SITE);
+		await equipFlair(owner.steamId, "siteTheme", null);
+		expect((await profileOf(owner.userId))?.flair ?? {}).toEqual({});
+	});
+
+	test("is off while Titan+ is, and back on renewal", async () => {
+		const owner = await member();
+		const id = await worn(owner, LOOK, SITE);
+		const ended = await endPlus(owner);
+		expect(await equipped(owner)).toEqual({});
+		expect(await listDesigns(ended)).toMatchObject({
+			plus: false,
+			wornSite: id,
+		});
+		await ProfileModel.updateOne(
+			{ userId: owner.userId },
+			{ plusUntil: owner.plusUntil }
+		);
+		expect((await equipped(owner)).siteOwn?.id).toBe(id);
+	});
+
+	test("a scene that is sold leaves it", async () => {
+		const owner = await member(["theme-titan"]);
+		const scene = { kind: "theme", theme: "theme-titan" } as const;
+		await worn(owner, { ...LOOK, scene }, SITE);
+		await FlairUnlockModel.deleteOne({
+			itemId: "theme-titan",
+			steamId: owner.steamId,
+		});
+		expect(await takeOffLostLook(owner.userId)).toBe(1);
+		expect((await equipped(owner)).siteOwn?.look.scene.kind).toBe("blend");
 	});
 });

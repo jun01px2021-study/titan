@@ -64,7 +64,7 @@ const request = (
 		app.request(`/api${path}`, {
 			body: body === undefined ? undefined : JSON.stringify(body),
 			headers: {
-				"content-type": "application/json",
+				...(body !== undefined && { "content-type": "application/json" }),
 				"idempotency-key": randomUUID(),
 				origin: ORIGIN,
 				...(user && { cookie: user.cookie }),
@@ -95,15 +95,24 @@ async function started(user: SessionUser, look: unknown): Promise<ThemeDesign> {
 	return themeDesignSchema.parse(await res.json());
 }
 
-async function wornWith(user: SessionUser, upload: string): Promise<string> {
-	const look = pictureLook(upload);
+async function savedBy(
+	user: SessionUser,
+	look: unknown = LOOK
+): Promise<string> {
 	const { id } = await started(user, look);
 	const saved = await designs(user, "POST", `/${id}/save`, {
 		look,
 		name: NAME,
 	});
 	themeDesignSavedSchema.parse(await saved.json());
-	const res = await designs(user, "POST", `/${id}/wear`);
+	return id;
+}
+
+async function wornWith(user: SessionUser, upload: string): Promise<string> {
+	const id = await savedBy(user, pictureLook(upload));
+	const res = await designs(user, "POST", `/${id}/wear`, {
+		places: ["profile", "site"],
+	});
 	themeDesignWornSchema.parse(await res.json());
 	return id;
 }
@@ -120,6 +129,7 @@ describe("/api/flair/designs", () => {
 			limit: 5,
 			plus: false,
 			worn: null,
+			wornSite: null,
 		});
 		const res = await designs(user, "POST", "", { look: LOOK, name: NAME });
 		await expectError(res, 403, "PLUS_REQUIRED");
@@ -148,6 +158,41 @@ describe("/api/flair/designs", () => {
 		);
 		expect((await wear(owner)).status).toBe(200);
 		expect((await listed(owner)).worn).toBe(id);
+	});
+
+	test("goes on the profile, the whole website, or both (#1947)", async () => {
+		const user = await member();
+		const id = await savedBy(user);
+		const other = await savedBy(user);
+		const wear = (design: string, body?: unknown) =>
+			designs(user, "POST", `/${design}/wear`, body);
+		// Without a body it is the profile.
+		expect((await wear(id)).status).toBe(200);
+		expect(await listed(user)).toMatchObject({ worn: id, wornSite: null });
+		const res = await wear(other, { places: ["site"] });
+		const { equipped } = themeDesignWornSchema.parse(await res.json());
+		expect(equipped).toMatchObject({
+			own: { id },
+			siteOwn: { id: other },
+			siteTheme: "site-own",
+			theme: "theme-own",
+		});
+		expect(await listed(user)).toMatchObject({ worn: id, wornSite: other });
+		// Their account carries it, for the first paint of every page.
+		const me = await (await request(user, "GET", "/me")).text();
+		expect(me).toContain('"siteTheme":"site-own"');
+		await wear(id, { places: ["profile", "site"] });
+		expect(await listed(user)).toMatchObject({ worn: id, wornSite: id });
+		for (const places of [[], ["launcher"], "site"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one refusal at a time
+			await expectError(await wear(id, { places }), 400, "VALIDATION_ERROR");
+		}
+		const off = await request(user, "PUT", "/flair/equip", {
+			itemId: null,
+			kind: "siteTheme",
+		});
+		expect(off.status).toBe(200);
+		expect(await listed(user)).toMatchObject({ worn: id, wornSite: null });
 	});
 
 	test("refuses a body that is not a look", async () => {
@@ -219,9 +264,10 @@ describe("/api/flair/designs", () => {
 		expect(kept[0]?.look?.night).toEqual(COLOURS);
 		expect(kept[0]?.look?.scene.kind).toBe("blend");
 		const profile = await db.ProfileModel.findOne({ userId: user.id }).lean<{
-			flair?: { own?: { look?: { scene?: { kind?: string } } } };
+			flair?: Record<string, { look?: { scene?: { kind?: string } } }>;
 		}>();
 		expect(profile?.flair?.own?.look?.scene?.kind).toBe("blend");
+		expect(profile?.flair?.siteOwn?.look?.scene?.kind).toBe("blend");
 	});
 
 	test("a design nobody wears cannot be reported", async () => {

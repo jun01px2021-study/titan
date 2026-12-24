@@ -17,8 +17,11 @@ function sceneWithout(raw: unknown, uploadId: string) {
 		: undefined;
 }
 
+/** The copies of worn designs on a Profile: its own page, the website. */
+const COPIES = ["own", "siteOwn"] as const;
+
 /**
- * A picture upload was removed: every design that shows it, and the worn one,
+ * A picture upload was removed: every design that shows it, and the worn ones,
  * keeps its colours and pieces and gets a plain blend for its scene.
  */
 export async function forgetRemovedThemePicture(
@@ -36,9 +39,16 @@ export async function forgetRemovedThemePicture(
 			.select({ draft: 1, look: 1 })
 			.lean<{ _id: UserId; draft?: unknown; look?: unknown }[]>(),
 		ProfileModel.findOne(
-			{ "flair.own.look.scene.upload": uploadId, userId: ownerId },
+			{
+				$or: COPIES.map((copy) => ({
+					[`flair.${copy}.look.scene.upload`]: uploadId,
+				})),
+				userId: ownerId,
+			},
 			{ flair: 1 }
-		).lean<{ flair?: { own?: { look?: unknown } } }>(),
+		).lean<{
+			flair?: Partial<Record<(typeof COPIES)[number], { look?: unknown }>>;
+		}>(),
 	]);
 	const writes = designs.flatMap(({ _id, draft, look }) =>
 		Object.entries({ draft, look }).flatMap(([key, raw]) => {
@@ -53,14 +63,17 @@ export async function forgetRemovedThemePicture(
 				: [];
 		})
 	);
-	const worn = sceneWithout(profile?.flair?.own?.look, uploadId);
-	if (worn) {
-		writes.push(
-			ProfileModel.updateOne(
-				{ "flair.own.look.scene.upload": uploadId, userId: ownerId },
-				{ $set: { "flair.own.look.scene": worn } }
-			).exec()
-		);
+	for (const copy of COPIES) {
+		const worn = sceneWithout(profile?.flair?.[copy]?.look, uploadId);
+		if (worn) {
+			const scene = `flair.${copy}.look.scene`;
+			writes.push(
+				ProfileModel.updateOne(
+					{ [`${scene}.upload`]: uploadId, userId: ownerId },
+					{ $set: { [scene]: worn } }
+				).exec()
+			);
+		}
 	}
 	await Promise.all(writes);
 }

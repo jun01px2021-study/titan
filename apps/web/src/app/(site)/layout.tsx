@@ -25,6 +25,7 @@ import {
 } from "@/components/site/shell-column";
 import { SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
+import { OwnSite } from "@/components/site-themes/own-site";
 import { SiteThemeTry } from "@/components/site-themes/site-theme-try";
 import { NewPostButton } from "@/components/social/new-post-button";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background-lazy";
@@ -122,6 +123,8 @@ export default async function SiteLayout({
 					)}
 				>
 					<SkipLink />
+					{/* The viewer's own design on the whole website (#1947). */}
+					<OwnSite />
 					<PageBackgroundLayer />
 					{launcher ? null : <AppSidebar keptOpen={railKeptOpen} />}
 					<div

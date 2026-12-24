@@ -1,6 +1,11 @@
 "use client";
 
-import { parseSiteTheme, type SiteThemeId } from "@hype/contracts/site-themes";
+import {
+	OWN_SITE_THEME,
+	parseWornSiteTheme,
+	type SiteThemeId,
+	type WornSiteThemeId,
+} from "@hype/contracts/site-themes";
 import { useCallback, useSyncExternalStore } from "react";
 
 import {
@@ -9,6 +14,8 @@ import {
 	LOOK_COOKIE_MAX_AGE,
 	type Look,
 	lookAttributes,
+	OWN_SITE_PREFIX,
+	type OwnSiteStyle,
 	parseAccent,
 	parseDepth,
 	parseLite,
@@ -32,12 +39,12 @@ function subscribe(listener: () => void) {
 const SITE_THEME_ATTRIBUTE = "data-site-theme";
 
 /** A site theme that is only tried on (#1784), over the worn one. */
-let tried: { shown: SiteThemeId; worn: SiteThemeId | null } | null = null;
+let tried: { shown: SiteThemeId; worn: WornSiteThemeId | null } | null = null;
 
 // One string per state, so useSyncExternalStore sees a stable snapshot.
 const readKey = () => {
 	const { dataset } = document.documentElement;
-	const siteTheme = tried ? tried.worn : parseSiteTheme(dataset.siteTheme);
+	const siteTheme = tried ? tried.worn : parseWornSiteTheme(dataset.siteTheme);
 	return `${parseAccent(dataset.accent)}|${parseDepth(dataset.depth)}|${"fullWidth" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}|${"navDock" in dataset ? 1 : 0}|${parseLite(dataset.liteChoice)}|${"lite" in dataset ? 1 : 0}|${siteTheme ?? ""}`;
 };
 // The default look has no nav colour and no site theme: those parts are empty
@@ -71,12 +78,34 @@ function fromKey(key: string): Look {
 		navDock: navDock === "1",
 		navbar: parseNavbarValue(navbar, navbarInverse === "1"),
 		quiet: quiet === "1",
-		siteTheme: parseSiteTheme(siteTheme),
+		siteTheme: parseWornSiteTheme(siteTheme),
 	};
 }
 
 /** The look on <html> now (outside React: event handlers, effects). */
 export const readLook = (): Look => fromKey(readKey());
+
+/** The colours of an own design on a page (#1947); none without one. */
+export function ownSiteOn({ style }: HTMLElement): OwnSiteStyle {
+	const names = Array.from(style).filter((name) =>
+		name.startsWith(OWN_SITE_PREFIX)
+	);
+	return Object.fromEntries(
+		names.map((name) => [name, style.getPropertyValue(name)])
+	);
+}
+
+/** Puts the colours of an own design on a page, in place of another's. */
+export function dressOwnSite(root: HTMLElement, style: OwnSiteStyle | null) {
+	for (const name of Object.keys(ownSiteOn(root))) {
+		if (!(style && name in style)) {
+			root.style.removeProperty(name);
+		}
+	}
+	for (const [name, value] of Object.entries(style ?? {})) {
+		root.style.setProperty(name, value);
+	}
+}
 
 /** Writes a look to <html> and to the cookie, and tells every subscriber. */
 export function applyLook(next: Look) {
@@ -93,6 +122,9 @@ export function applyLook(next: Look) {
 		tried = { ...tried, worn: next.siteTheme };
 		root.setAttribute(SITE_THEME_ATTRIBUTE, tried.shown);
 	}
+	if (next.siteTheme !== OWN_SITE_THEME) {
+		dressOwnSite(root, null);
+	}
 	const properties = navbarProperties(next.navbar);
 	for (const name of NAVBAR_PROPERTIES) {
 		const value = properties[name];
@@ -107,6 +139,12 @@ export function applyLook(next: Look) {
 	for (const listener of listeners) {
 		listener();
 	}
+}
+
+/** Wears an own design on the whole website, with the colours it needs. */
+export function wearOwnSite(style: OwnSiteStyle) {
+	dressOwnSite(document.documentElement, style);
+	applyLook({ ...readLook(), siteTheme: OWN_SITE_THEME });
 }
 
 /**

@@ -2,7 +2,8 @@
 // the sets "theme-designer", "theme-designer-five" and "theme-designer-ended"
 // of web-shots-fixtures.mjs. "refetch" first: a made-up player with Titan+
 // has two designs and wears the first, or five of them, or two after their
-// Titan+ ended. A draft, a save and a delete change the made-up list, as the
+// Titan+ ended. In "site-own" and "site-own-mint" the first or the second one is
+// worn on the whole website (#1947). A draft, a save and a delete change the made-up list, as the
 // server would; nothing is sent to it.
 
 /** The last id the API takes; no titan.tf player has it. */
@@ -115,14 +116,17 @@ const DRAFT = /^\/api\/flair\/designs\/([\w-]+)\/draft$/;
 const SAVE = /^\/api\/flair\/designs\/([\w-]+)\/save$/;
 const WEAR = /^\/api\/flair\/designs\/([\w-]+)\/wear$/;
 const ONE = /^\/api\/flair\/designs\/([\w-]+)$/;
+const EQUIP = /^\/api\/flair\/equip$/;
 const ALL = /^\/api\/flair\/designs$/;
 
 /** The set for one signed-in test player. */
 export const designer =
-	(viewer, { count = 2, plus = true } = {}) =>
+	(viewer, { count = 2, inventory, plus = true, site } = {}) =>
 	() => {
 		let designs = Array.from({ length: count }, (_, i) => design(i));
-		let worn = designs[0].id;
+		// Where each design is worn: `site` is the number of the one on the website.
+		let worn = site === undefined ? designs[0].id : null;
+		let wornSite = site === undefined ? null : designs[site].id;
 		const change = (id, fields) => {
 			designs = designs.map((old) =>
 				old.id === id ? { ...old, ...fields } : old
@@ -130,15 +134,23 @@ export const designer =
 			return designs.find((one) => one.id === id);
 		};
 		const equipped = () => {
-			const own = designs.find(({ id }) => id === worn);
-			return own && plus
-				? { own: { id: own.id, look: own.look }, theme: "theme-own" }
-				: {};
+			const copyOf = (wanted) => {
+				const own = plus && designs.find(({ id }) => id === wanted);
+				return own ? { id: own.id, look: own.look } : undefined;
+			};
+			const own = copyOf(worn);
+			const siteOwn = copyOf(wornSite);
+			return {
+				...(own ? { own, theme: "theme-own" } : {}),
+				...(siteOwn ? { siteOwn, siteTheme: "site-own" } : {}),
+			};
 		};
 		return {
 			reads: {
+				...inventory?.().reads,
 				"/api/core/viewer": () => ({
 					...viewer,
+					flair: equipped(),
 					plus,
 					profile: {
 						activityStreak: 0,
@@ -156,7 +168,13 @@ export const designer =
 					},
 					user: { ...viewer.user, steamId: STEAM_ID },
 				}),
-				"/api/flair/designs": () => ({ designs, limit: 5, plus, worn }),
+				"/api/flair/designs": () => ({
+					designs,
+					limit: 5,
+					plus,
+					worn,
+					wornSite,
+				}),
 				"/api/flair/mine": () => ({
 					badgeYear: null,
 					credits: viewer.balances.credits,
@@ -210,17 +228,29 @@ export const designer =
 					path: SAVE,
 				},
 				{
-					answer: ([, id]) => {
-						worn = id;
+					answer: ([, id], { places = ["profile"] }) => {
+						worn = places.includes("profile") ? id : worn;
+						wornSite = places.includes("site") ? id : wornSite;
 						return { equipped: equipped() };
 					},
 					method: "POST",
 					path: WEAR,
 				},
 				{
+					// Only taking a design off: these players own no other theme.
+					answer: (_match, { kind }) => {
+						worn = kind === "theme" ? null : worn;
+						wornSite = kind === "siteTheme" ? null : wornSite;
+						return { equipped: equipped() };
+					},
+					method: "PUT",
+					path: EQUIP,
+				},
+				{
 					answer: ([, id]) => {
 						designs = designs.filter((one) => one.id !== id);
 						worn = worn === id ? null : worn;
+						wornSite = wornSite === id ? null : wornSite;
 						return { deleted: true };
 					},
 					method: "DELETE",

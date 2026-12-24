@@ -34,11 +34,40 @@ function rowsOf({ designs, working }: Designer): Working[] {
 const isChanged = ({ look, saved }: Working) =>
 	saved === null || !sameLook(look, saved);
 
-function statusOf(row: Working, worn: string | null): string {
-	if (row.id !== null && row.id === worn) {
-		return "Worn";
+/** Where a design is worn (#1947). */
+function placesOf(
+	row: Working,
+	{ worn, wornSite }: Pick<Designer, "worn" | "wornSite">
+) {
+	return {
+		profile: row.id !== null && row.id === worn,
+		site: row.id !== null && row.id === wornSite,
+	};
+}
+
+function statusOf(row: Working, designer: Designer): string {
+	const { profile, site } = placesOf(row, designer);
+	if (profile) {
+		return site ? "On your profile and the website" : "On your profile";
+	}
+	if (site) {
+		return "On the website";
 	}
 	return isChanged(row) ? "Not saved yet" : "Saved";
+}
+
+/** What deleting a design changes, and that it cannot be undone. */
+function deletionOf(row: Working | null, designer: Designer): string {
+	const { profile, site } = row
+		? placesOf(row, designer)
+		: { profile: false, site: false };
+	if (!(profile || site)) {
+		return "This cannot be undone.";
+	}
+	const places = [profile && "your profile", site && "the website"]
+		.filter(Boolean)
+		.join(" and ");
+	return `You wear this design now. It comes off ${places}. This cannot be undone.`;
 }
 
 const ACTION = "h-11 w-full justify-start gap-2 lg:h-10";
@@ -112,18 +141,16 @@ function NewDesigns({
 /** The name in the top row: it opens the list of designs. */
 export function DesignsMenu({
 	designer,
-	wide,
 	working,
 }: {
 	designer: Designer;
-	wide: boolean;
 	working: Working;
 }) {
 	const [open, setOpen] = useState(false);
 	/** The design whose deletion is asked about; it stays while that closes. */
 	const [deleting, setDeleting] = useState<Working | null>(null);
 	const [asking, setAsking] = useState(false);
-	const { busy, plus, worn } = designer;
+	const { busy, plus } = designer;
 	const close = () => setOpen(false);
 	const changed = isChanged(working);
 
@@ -158,7 +185,7 @@ export function DesignsMenu({
 							onRename={(name) => designer.rename(row, name)}
 							onShare={() => shareDesign(row)}
 							readOnly={!plus}
-							status={statusOf(row, worn)}
+							status={statusOf(row, designer)}
 							thumb={
 								<DesignThumb
 									className="h-10 w-16 shrink-0 rounded-md"
@@ -190,17 +217,6 @@ export function DesignsMenu({
 					Titan+ keeps up to {designer.limit} designs.
 				</p>
 			)}
-			{plus && !wide && working.id !== worn ? (
-				<Button
-					busy={busy === "save"}
-					className="h-11 w-full"
-					disabled={busy !== null || !changed}
-					onClick={() => designer.save(false)}
-					variant="secondary"
-				>
-					Save without wearing it
-				</Button>
-			) : null}
 		</div>
 	);
 
@@ -247,11 +263,7 @@ export function DesignsMenu({
 			</PopoverSheet>
 			<ConfirmDialog
 				confirmLabel="Delete"
-				description={
-					deleting && deleting.id !== null && deleting.id === worn
-						? "You wear this design now. Your profile goes back to how it was without it. This cannot be undone."
-						: "This cannot be undone."
-				}
+				description={deletionOf(deleting, designer)}
 				destructive
 				onConfirm={() => {
 					if (deleting) {

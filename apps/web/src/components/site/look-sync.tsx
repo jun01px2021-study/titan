@@ -1,14 +1,14 @@
 "use client";
 
-import { siteThemeOfItem } from "@hype/contracts/site-themes";
+import { OWN_SITE_THEME, siteThemeOfItem } from "@hype/contracts/site-themes";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import {
 	usePlayerSettings,
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
-import { applyLook, readLook, useLook } from "@/hooks/use-look";
+import { applyLook, readLook, useLook, wearOwnSite } from "@/hooks/use-look";
 import { useMe } from "@/hooks/use-me";
 import {
 	type Accent,
@@ -150,18 +150,43 @@ function AccountLook() {
 /**
  * The site theme the viewer wears (#1784) on <html>: put on, taken off, sold
  * or traded away, on this device or another. The page came with it from the
- * server (app/layout.tsx); signed out there is none.
+ * server (app/layout.tsx); signed out there is none. The colours of an own
+ * design (#1947) are made here when it changed after that.
  */
 function useWornSiteTheme() {
 	const { data: me } = useMe();
 	const worn =
 		me === undefined ? undefined : siteThemeOfItem(me?.flair?.siteTheme);
+	const own = me?.flair?.siteOwn;
+	const served = useRef(own);
 	useEffect(() => {
 		const current = readLook();
-		if (worn !== undefined && worn !== current.siteTheme) {
+		if (!own && worn !== undefined && worn !== current.siteTheme) {
 			applyLook({ ...current, siteTheme: worn });
 		}
-	}, [worn]);
+	}, [own, worn]);
+	useEffect(() => {
+		const onPage = own === served.current;
+		if (onPage && readLook().siteTheme === OWN_SITE_THEME) {
+			return;
+		}
+		served.current = undefined;
+		if (!own) {
+			return;
+		}
+		let gone = false;
+		import("@/lib/site-own")
+			.then(({ ownSiteStyle }) => {
+				if (!gone) {
+					wearOwnSite(ownSiteStyle(own.look));
+				}
+			})
+			// The page keeps the look it has; the next one brings the design.
+			.catch(() => undefined);
+		return () => {
+			gone = true;
+		};
+	}, [own]);
 }
 
 /**

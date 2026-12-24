@@ -31,6 +31,7 @@ export const flairLoadoutSchema = new Schema(
 		nameStyle: { type: String },
 		nameplate: { type: String },
 		own: { type: Schema.Types.Mixed },
+		siteOwn: { type: Schema.Types.Mixed },
 		siteTheme: { type: String },
 		theme: { type: String },
 		themeOver: { default: undefined, type: [String] },

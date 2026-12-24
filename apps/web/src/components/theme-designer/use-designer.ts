@@ -1,11 +1,16 @@
 "use client";
 
 import { type FlairLoadout, wearFlair } from "@hype/contracts/flair-catalog";
-import type { ThemeDesign, ThemeDesigns } from "@hype/contracts/theme-designs";
+import type {
+	ThemeDesign,
+	ThemeDesignPlace,
+	ThemeDesigns,
+} from "@hype/contracts/theme-designs";
 import type { ThemeLook } from "@hype/contracts/theme-look";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { DESIGNS_KEY } from "@/components/flair/flair-key";
 import { useMyFlair } from "@/components/flair/use-my-flair";
 import { useMe } from "@/hooks/use-me";
 import { errorMessage } from "@/lib/api-client";
@@ -15,8 +20,9 @@ import { freeName, lookOf, sameLook, startOf } from "./design-model";
 import {
 	canRetry,
 	changeList,
-	DESIGNS_KEY,
 	designsApi,
+	PLACE_KIND,
+	PLACE_WORN,
 	themeAsLook,
 	useSpreadLook,
 	withDesign,
@@ -29,6 +35,13 @@ import {
 } from "./local-draft";
 import { type HistoryWay, LookHistory } from "./look-history";
 import { droppedLine } from "./look-parts";
+import {
+	lastUsed,
+	PUT_ON,
+	placesOf,
+	TAKEN_OFF,
+	withoutDesign,
+} from "./worn-places";
 
 /** The design on the page, with the changes made so far. */
 export interface Working {
@@ -51,14 +64,6 @@ export const workingOf = (design: ThemeDesign): Working | null => {
 	const look = lookOf(design);
 	return look && { id: design.id, look, name: design.name, saved: design.look };
 };
-
-/** The design to open first: the one worn, else the one changed last. */
-function lastUsed({ designs, worn }: ThemeDesigns): ThemeDesign | undefined {
-	return (
-		designs.find(({ id }) => id === worn) ??
-		[...designs].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
-	);
-}
 
 /** A look for a new design: what the member wears now. */
 async function startLook(equipped: FlairLoadout): Promise<ThemeLook> {
@@ -281,8 +286,8 @@ export function useDesigner() {
 		};
 	}, []);
 
-	/** Sends one save, and puts the design on when `wear`. */
-	const send = async (at: Working, wear: boolean) => {
+	/** Sends one save, and puts the design on in `place`. */
+	const send = async (at: Working, place?: ThemeDesignPlace) => {
 		const body = { look: at.look, name: at.name };
 		const known = (await keeper.current?.settle()) ?? at.id;
 		const id = known ?? (await designsApi.create(body)).id;
@@ -298,28 +303,32 @@ export function useDesigner() {
 			look: newest.look === at.look ? look : newest.look,
 			saved: look,
 		});
-		if (wear) {
-			const worn = await designsApi.wear(id);
-			changeList(client, (old) => ({ ...old, worn: id }));
-			spread(worn.equipped);
-		} else if (list?.worn === id) {
-			spread({ ...equipped, own: { id, look } });
+		if (place) {
+			const answer = await designsApi.wear(id, [place]);
+			changeList(client, (old) => ({ ...old, [PLACE_WORN[place]]: id }));
+			spread(answer.equipped);
+		} else if (placesOf(list, id).length > 0) {
+			const own = { id, look };
+			spread({
+				...equipped,
+				own: list?.worn === id ? own : equipped.own,
+				siteOwn: list?.wornSite === id ? own : equipped.siteOwn,
+			});
 		}
-		toast.success(
-			wear ? "Saved. Everyone sees your theme now." : "Your theme is saved.",
-			{ description: droppedLine(dropped) }
-		);
+		toast.success(place ? PUT_ON[place] : "Your theme is saved.", {
+			description: droppedLine(dropped),
+		});
 	};
-	const save = async (wear: boolean) => {
+	const saveIn = async (place?: ThemeDesignPlace) => {
 		const at = now.current;
 		if (!at || saving.current) {
 			return;
 		}
 		saving.current = true;
-		setBusy(wear ? "wear" : "save");
+		setBusy(place ? "wear" : "save");
 		let done = false;
 		try {
-			await send(at, wear);
+			await send(at, place);
 			done = true;
 			setState("kept");
 		} catch (error) {
@@ -331,6 +340,23 @@ export function useDesigner() {
 		if (after && !(done && after.saved && sameLook(after.look, after.saved))) {
 			keep(after);
 		}
+	};
+
+	/** The normal look again in `place`. */
+	const takeOff = async (place: ThemeDesignPlace) => {
+		if (saving.current) {
+			return;
+		}
+		setBusy("wear");
+		try {
+			const answer = await designsApi.takeOff(place);
+			changeList(client, (old) => ({ ...old, [PLACE_WORN[place]]: null }));
+			spread(answer.equipped);
+			toast.success(TAKEN_OFF[place]);
+		} catch (error) {
+			toast.error(errorMessage(error));
+		}
+		setBusy(null);
 	};
 
 	/** Back to the saved look. */
@@ -391,18 +417,18 @@ export function useDesigner() {
 			toast.error(errorMessage(error));
 			return;
 		}
-		const rest = (list?.designs ?? []).filter((design) => design.id !== id);
-		const wasWorn = id !== null && list?.worn === id;
-		changeList(client, (old) => ({
-			...old,
-			designs: rest,
-			worn: wasWorn ? null : old.worn,
-		}));
-		if (wasWorn) {
-			spread(wearFlair(equipped, "theme", null));
+		changeList(client, (old) => withoutDesign(old, id));
+		const wornIn = placesOf(list, id);
+		if (wornIn.length > 0) {
+			spread(
+				wornIn.reduce(
+					(left, place) => wearFlair(left, PLACE_KIND[place], null),
+					equipped
+				)
+			);
 		}
 		if (here && list) {
-			const next = lastUsed({ ...list, designs: rest });
+			const next = lastUsed(withoutDesign(list, id));
 			const kept = next && workingOf(next);
 			if (kept) {
 				open(kept);
@@ -444,7 +470,7 @@ export function useDesigner() {
 			mine.refetch();
 		},
 		revert,
-		save,
+		save: () => saveIn(),
 		setLook,
 		startFrom,
 		startNew,
@@ -452,7 +478,11 @@ export function useDesigner() {
 		/** Whether there is a step to undo or redo. */
 		ways,
 		working,
+		/** Puts the design on the page on in a place, saved first, or off again. */
+		wear: (place: ThemeDesignPlace, on: boolean) =>
+			on ? saveIn(place) : takeOff(place),
 		worn: list?.worn ?? null,
+		wornSite: list?.wornSite ?? null,
 	};
 }
 

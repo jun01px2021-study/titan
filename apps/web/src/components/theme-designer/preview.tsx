@@ -4,7 +4,9 @@ import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { ThemeLook } from "@hype/contracts/theme-look";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+
+import { ownSiteStyle } from "@/lib/site-own";
 
 import type { Device } from "./fit-frame";
 import { PreviewFrame } from "./preview-frame";
@@ -17,11 +19,38 @@ const PreviewPopover = dynamic(
 	{ ssr: false }
 );
 
-const THEME_DEVICES: readonly Device[] = ["desktop", "phone", "card"];
-/** A phone has no room to show a desktop. */
-const PHONE_DEVICES: readonly Device[] = ["phone", "card"];
+const PreviewSite = dynamic(
+	() => import("./preview-site").then((m) => m.PreviewSite),
+	{ ssr: false }
+);
 
-/** The member's profile in the unsaved look, with its switches. */
+const THEME_DEVICES: readonly Device[] = ["desktop", "phone", "card", "site"];
+/** A phone has no room to show a desktop. */
+const PHONE_DEVICES: readonly Device[] = ["phone", "card", "site"];
+
+/** What the preview shows: the player card, the website or the profile. */
+function Shown({
+	device,
+	flair,
+	look,
+	player,
+}: {
+	device: Device;
+	flair: FlairLoadout;
+	look: ThemeLook;
+	player: PreviewPlayer;
+}) {
+	if (device === "site") {
+		return <PreviewSite look={look} />;
+	}
+	return device === "card" ? (
+		<PreviewPopover flair={flair} look={look} player={player} />
+	) : (
+		<PreviewProfile flair={flair} look={look} player={player} />
+	);
+}
+
+/** The member's profile, or the website, in the unsaved look. */
 export function Preview({
 	actions,
 	className,
@@ -48,7 +77,13 @@ export function Preview({
 	wide: boolean;
 }) {
 	const [picked, setPicked] = useState<Device>("desktop");
-	const device = wide || picked === "card" ? picked : "phone";
+	const device =
+		wide || picked === "card" || picked === "site" ? picked : "phone";
+	const site = device === "site";
+	const siteTheme = useMemo(
+		() => (site ? ownSiteStyle(look) : undefined),
+		[look, site]
+	);
 	return (
 		<section
 			aria-label="Preview"
@@ -59,15 +94,12 @@ export function Preview({
 				dark={dark}
 				device={device}
 				fill={!wide}
-				title="Preview of your profile"
+				siteTheme={siteTheme}
+				title={site ? "Preview of the website" : "Preview of your profile"}
 			>
-				{device === "card" ? (
-					<PreviewPopover flair={flair} look={look} player={player} />
-				) : (
-					<PreviewProfile flair={flair} look={look} player={player} />
-				)}
+				<Shown device={device} flair={flair} look={look} player={player} />
 			</PreviewFrame>
-			<div className="absolute top-2 right-2 flex gap-2 lg:top-3 lg:right-3">
+			<div className="absolute top-2 right-2 flex max-w-full flex-wrap justify-end gap-2 pl-2 lg:top-3 lg:right-3">
 				<DeviceSwitch
 					device={device}
 					devices={wide ? THEME_DEVICES : PHONE_DEVICES}

@@ -4,52 +4,78 @@
 // every page, so this module stays small: the ids of the themes
 // (@hype/contracts/site-themes), never the whole Flair catalogue.
 import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
-import { SITE_THEMES, siteThemeItemId } from "@hype/contracts/site-themes";
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import {
+	OWN_SITE_THEME_ITEM,
+	SITE_THEMES,
+	siteThemeItemId,
+} from "@hype/contracts/site-themes";
+import type { ThemeDesigns } from "@hype/contracts/theme-designs";
+import type { OwnTheme, ThemeLook } from "@hype/contracts/theme-look";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { MY_FLAIR_QUERY_KEY } from "@/components/flair/flair-key";
+import { DESIGNS_KEY, MY_FLAIR_QUERY_KEY } from "@/components/flair/flair-key";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import type { Me } from "@/lib/types";
 
+/** What goes on: an item by its id, a design of the player's own, or nothing. */
+export type SiteWear = OwnTheme | string | null;
+
+const dressed = (
+	flair: FlairLoadout | null | undefined,
+	wear: SiteWear
+): FlairLoadout =>
+	wear !== null && typeof wear === "object"
+		? { ...flair, siteOwn: wear, siteTheme: OWN_SITE_THEME_ITEM }
+		: { ...flair, siteOwn: undefined, siteTheme: wear ?? undefined };
+
 /** The viewer with another site theme on: LookSync puts it on the page. */
-export const showWornSiteTheme = (
-	me: Me | null,
-	itemId: string | null
-): Me | null =>
-	me && { ...me, flair: { ...me.flair, siteTheme: itemId ?? undefined } };
+export const showWornSiteTheme = (me: Me | null, wear: SiteWear): Me | null =>
+	me && { ...me, flair: dressed(me.flair, wear) };
 
 const VIEWS = [
-	instantView<Me | null, string | null, FlairEquipResult>({
+	instantView<Me | null, SiteWear, FlairEquipResult>({
 		queryKey: ME_QUERY_KEY,
 		show: showWornSiteTheme,
 	}),
-	instantView<FlairMine, string | null, FlairEquipResult>({
+	instantView<FlairMine, SiteWear, FlairEquipResult>({
 		queryKey: MY_FLAIR_QUERY_KEY,
-		saved: (data, _itemId, { equipped }) => ({ ...data, equipped }),
-		show: (data, itemId) => ({
+		saved: (data, _wear, { equipped }) => ({ ...data, equipped }),
+		show: (data, wear) => ({
 			...data,
-			equipped: { ...data.equipped, siteTheme: itemId ?? undefined },
+			equipped: dressed(data.equipped, wear),
 		}),
 	}),
 ];
 
-/** Wears a site theme by its item id, or takes it off with null. */
+const saveWorn = (wear: SiteWear) =>
+	wear !== null && typeof wear === "object"
+		? api.post<FlairEquipResult>(
+				`/api/flair/designs/${encodeURIComponent(wear.id)}/wear`,
+				{ places: ["site"] }
+			)
+		: api.put<FlairEquipResult>("/api/flair/equip", {
+				itemId: wear,
+				kind: "siteTheme",
+			});
+
+/**
+ * Wears a site theme by its item id or a design of the player's own (#1947),
+ * or takes it off with null.
+ */
 export function useWearSiteTheme() {
 	const client = useQueryClient();
-	return useInstantSave<string | null, FlairEquipResult>({
+	return useInstantSave<SiteWear, FlairEquipResult>({
 		failed: () => "Your look was not changed",
 		refresh: () => {
 			client.invalidateQueries({ queryKey: ME_QUERY_KEY });
 			client.invalidateQueries({ queryKey: MY_FLAIR_QUERY_KEY });
+			client.invalidateQueries({ queryKey: DESIGNS_KEY });
 		},
-		save: (itemId) =>
-			api.put<FlairEquipResult>("/api/flair/equip", {
-				itemId,
-				kind: "siteTheme",
-			}),
+		save: saveWorn,
 		// The same queue as every other look (components/flair/use-my-flair.ts).
 		scope: MY_FLAIR_QUERY_KEY,
 		views: VIEWS,
@@ -80,4 +106,28 @@ export function useOwnedSiteThemes(): readonly OwnedSiteTheme[] | undefined {
 			({ id, launched }) => launched && data.owned.includes(siteThemeItemId(id))
 		)
 	);
+}
+
+export interface OwnDesign {
+	id: string;
+	look: ThemeLook;
+	name: string;
+}
+
+const NO_DESIGNS: readonly OwnDesign[] = [];
+
+/** The saved designs a Titan+ member can wear on the whole website (#1947). */
+export function useOwnDesigns(): readonly OwnDesign[] {
+	const { data: me } = useMe();
+	const plus = me?.plus === true;
+	const { data } = useQuery({
+		enabled: plus,
+		queryFn: () => api.get<ThemeDesigns>("/api/flair/designs"),
+		queryKey: DESIGNS_KEY,
+	});
+	return plus && data?.plus
+		? data.designs.flatMap(({ id, look, name }) =>
+				look ? [{ id, look, name }] : []
+			)
+		: NO_DESIGNS;
 }

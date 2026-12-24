@@ -9,6 +9,7 @@ import {
 	themeDesignSavedSchema,
 	themeDesignSchema,
 	themeDesignsSchema,
+	themeDesignWearSchema,
 	themeDesignWornSchema,
 } from "@hype/contracts/theme-designs";
 import { type Context, Hono } from "hono";
@@ -166,7 +167,7 @@ export const flairDesignRoutes = new Hono<AppEnv>()
 		"/:id/wear",
 		describe({
 			description:
-				'It goes in the theme slot; PUT /api/flair/equip with kind "theme" and itemId null takes it off.',
+				'`places` says where: "profile" for the page everyone sees, "site" for the whole website, which only the member sees. A place left out keeps what is worn there; without a body it is the profile. PUT /api/flair/equip with kind "theme" (profile) or "siteTheme" (website) and itemId null takes it off.',
 			errors: [PLUS, NOT_FOUND, UNSAVED],
 			response: themeDesignWornSchema,
 			summary: "Wear a saved design (Titan+)",
@@ -175,7 +176,15 @@ export const flairDesignRoutes = new Hono<AppEnv>()
 		requireUser,
 		writeLimit,
 		validate("param", designParam),
-		async (c) => c.json(await wearDesign(ownerOf(c), c.req.valid("param").id))
+		validate("json", themeDesignWearSchema),
+		async (c) =>
+			c.json(
+				await wearDesign(
+					ownerOf(c),
+					c.req.valid("param").id,
+					c.req.valid("json").places
+				)
+			)
 	)
 	.delete(
 		"/:id",

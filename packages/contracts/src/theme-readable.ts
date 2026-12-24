@@ -252,3 +252,64 @@ export function themeColours(
 	}
 	return { ...palette, onButton: inkOn(button), quiet, soft, strong };
 }
+
+/** The website's own colours for a state, by day and by night. */
+const STATES = {
+	day: { destructive: "#a00000", success: "#006027", warning: "#794600" },
+	night: { destructive: "#ff9c98", success: "#5cd07c", warning: "#f4c352" },
+} as const;
+/** A state is also written on a tint of itself, which takes some away. */
+const STATE_CONTRAST = 5.6;
+/** The strongest tint of the text the website lays under text: a tenth. */
+const TINT_STEPS = 2;
+
+export interface SiteColours extends ThemeColours {
+	destructive: string;
+	success: string;
+	warning: string;
+}
+
+/**
+ * The colours of a design worn on the whole website (#1947). Every page is
+ * drawn in them, so text also reads on the tints it is laid on there, and the
+ * states keep their hue and only move as far as they need to be read. `sheet`
+ * is how solid the page is over the scene, in percent.
+ */
+export function siteColours(
+	picked: ThemePalette,
+	time: ThemeTime,
+	sheet: number
+): SiteColours {
+	const { ink } = TIMES[time];
+	const cards: ThemeCards = {
+		alpha: 100,
+		blur: 0,
+		border: 0,
+		corners: 0,
+		page: sheet,
+		shadow: 0,
+		style: "solid",
+	};
+	const { palette } = readablePalette(picked, time, cards);
+	const plain = groundsOf(palette, time, cards);
+	const grounds = [
+		...plain,
+		...plain.map((ground) => mix(ground, ink, TINT_STEPS)),
+	];
+	const reads = readsOn(...grounds);
+	for (const key of ["text", "button", "heading", "quiet", "link"] as const) {
+		const colour = palette[key];
+		if (colour) {
+			palette[key] = moved(colour, ink, reads);
+		}
+	}
+	const colours = themeColours(palette, grounds);
+	const states = standsOut(STATE_CONTRAST, [...plain, colours.strong]);
+	const { destructive, success, warning } = STATES[time];
+	return {
+		...colours,
+		destructive: moved(destructive, ink, states),
+		success: moved(success, ink, states),
+		warning: moved(warning, ink, states),
+	};
+}

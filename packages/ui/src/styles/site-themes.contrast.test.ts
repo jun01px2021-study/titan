@@ -12,11 +12,16 @@ type Lch = [number, number, number];
 const DIR = new URL("./site-themes/", import.meta.url);
 /** Not a theme: where the art goes. */
 const PARTS = "parts.css";
+/**
+ * A member's own design: its colours are data, checked where they are made
+ * (packages/site lib/site-own.test.ts).
+ */
+const OWN = "own.css";
 const read = (name: string) => readFileSync(new URL(name, DIR), "utf8");
 
 const files = readdirSync(DIR).filter((name) => name.endsWith(".css"));
 const ids = files
-	.filter((name) => name !== PARTS)
+	.filter((name) => name !== PARTS && name !== OWN)
 	.map((name) => name.slice(0, -".css".length));
 const index = readFileSync(
 	new URL("./site-themes.css", import.meta.url),
@@ -28,6 +33,8 @@ const COMMENT = /\/\*[\s\S]*?\*\//g;
 const DECLARATION = /^\t--([\w-]+):\s*([\s\S]*?);$/gm;
 const FRAMES = /site-theme-[a-z]+/g;
 const MOVING_RULE = /[^{}]+\{\s*animation: [^}]+\}/g;
+/** The art, the corners and the design's own properties. */
+const NO_TOKEN = /^(?:mine|site)-|^radius$/;
 const IMPORT = /@import "\.\/site-themes\/(.+?)";/g;
 
 /** What a selector of a theme file sets, by name, comments left out. */
@@ -156,6 +163,18 @@ describe("site theme files", () => {
 			expect(colours(light)).toEqual(expected);
 			expect(colours(own)).toEqual(expected);
 		}
+	});
+
+	test("a member's own design sets those colours too, and the same rest", () => {
+		const names = (set: Map<string, string> | undefined) =>
+			[...(set?.keys() ?? [])].filter((name) => !NO_TOKEN.test(name)).sort();
+		const css = read(OWN);
+		const own = blockOf(
+			css,
+			':root[data-site-theme="own"]:not([data-staff-console])'
+		);
+		expect(names(own)).toEqual(names(themes[0]?.light));
+		expect(css).not.toContain("animation:");
 	});
 
 	test("team colours, rarity and the hairline are not a theme's to set", () => {

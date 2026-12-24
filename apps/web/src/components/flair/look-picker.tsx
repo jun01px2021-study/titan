@@ -10,6 +10,8 @@ import {
 } from "@hype/contracts/flair-catalog";
 import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
+import { OWN_SITE_THEME_ITEM } from "@hype/contracts/site-themes";
+import type { ThemeLook } from "@hype/contracts/theme-look";
 import {
 	type WardrobeKind,
 	type WardrobeLoadout,
@@ -34,6 +36,7 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
 import { SiteThemePreview } from "@/components/site-themes/site-theme-preview";
 import { DesignLink } from "./design-link";
+import { DesignTiles } from "./design-tiles";
 import {
 	FlairPicture,
 	FlairPreview,
@@ -130,6 +133,13 @@ function NoteBar({
 const PREVIEW_PLACE = "contents max-md:hidden";
 const THEME_PLACE = "max-md:hidden md:grid md:min-h-[310px] md:content-center";
 
+/** What is pointed at: an item, the empty slot (null), or an own design. */
+interface Trying {
+	design?: ThemeLook;
+	id: string | null;
+	kind: FlairKind;
+}
+
 /** What a slot shows above its tiles: a page of the site, or the profile. */
 function SlotPreview({
 	kind,
@@ -140,7 +150,7 @@ function SlotPreview({
 }: {
 	kind: FlairKind;
 	equipped: FlairLoadout;
-	trying: { kind: FlairKind; id: string | null } | undefined;
+	trying: Trying | undefined;
 	note: LockedNote | null;
 	self: FlairSelf;
 }) {
@@ -157,7 +167,13 @@ function SlotPreview({
 		!trying && note?.itemId
 			? siteItemOfLegacyId(Number(note.itemId))?.id
 			: undefined;
-	return <SiteThemePreview itemId={asked ?? shown.siteTheme} />;
+	const design = trying ? trying.design : equipped.siteOwn?.look;
+	return (
+		<SiteThemePreview
+			design={asked ? undefined : design}
+			itemId={asked ?? shown.siteTheme}
+		/>
+	);
 }
 
 /** The line under the title: the slot, and where it shows. */
@@ -190,6 +206,7 @@ function hintsOf(
  * (null for the empty slot), undefined when the pointer leaves.
  */
 export function FlairChoices({
+	designs,
 	kind,
 	owned,
 	equipped,
@@ -200,6 +217,8 @@ export function FlairChoices({
 	onLocked,
 	onTry,
 }: {
+	/** Tiles of the player's own designs, after the empty slot (#1947). */
+	designs?: ReactNode;
 	kind: FlairKind;
 	owned: ReadonlySet<string>;
 	equipped: FlairLoadout;
@@ -231,6 +250,7 @@ export function FlairChoices({
 			>
 				<CircleSlashIcon className="size-6 text-muted-foreground" />
 			</ChoiceTile>
+			{designs}
 			{ownDesign ? (
 				<ChoiceTile
 					disabled={pending}
@@ -294,10 +314,7 @@ export function LookPicker({
 	wardrobeEquipped: WardrobeLoadout;
 	wardrobeOwned: ReadonlySet<string>;
 }) {
-	const [trying, setTrying] = useState<{
-		kind: FlairKind;
-		id: string | null;
-	}>();
+	const [trying, setTrying] = useState<Trying>();
 	const [note, setNote] = useState<LockedNote | null>(null);
 	const shopItem = useItemView();
 	const popup = useRef<HTMLDivElement>(null);
@@ -324,6 +341,17 @@ export function LookPicker({
 					trying={trying}
 				/>
 				<FlairChoices
+					designs={
+						kind === "siteTheme" ? (
+							<DesignTiles
+								onDone={close}
+								onTry={(design) =>
+									setTrying(design && { design, id: OWN_SITE_THEME_ITEM, kind })
+								}
+								worn={equipped.siteOwn?.id}
+							/>
+						) : null
+					}
 					equipped={equipped}
 					kind={kind}
 					onKeep={close}

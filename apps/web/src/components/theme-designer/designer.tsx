@@ -85,7 +85,7 @@ function Page({ children }: { children: ReactNode }) {
 			className={`[--stage:max(44dvh,330px)] ${WIDE_PAGE}`}
 			data-shell-wide=""
 		>
-			<h1 className="sr-only">Design your own profile theme</h1>
+			<h1 className="sr-only">Design your own theme</h1>
 			{children}
 		</div>
 	);
@@ -178,7 +178,7 @@ function Panel({
 	);
 }
 
-/** The page where a Titan+ member makes a profile theme of their own (#1783). */
+/** The page where a Titan+ member makes a theme of their own (#1783). */
 export function ThemeDesigner() {
 	const hydrated = useHydrated();
 	const wide = useMediaQuery("(min-width: 1024px)");

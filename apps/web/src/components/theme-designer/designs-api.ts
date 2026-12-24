@@ -2,10 +2,11 @@
 
 // The requests of the theme designer (#1783), and what every other part of
 // the site must hear when the worn design changes.
-import type { FlairMine } from "@hype/contracts/flair";
-import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
+import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
 import type {
 	ThemeDesign,
+	ThemeDesignPlace,
 	ThemeDesignSaved,
 	ThemeDesigns,
 } from "@hype/contracts/theme-designs";
@@ -13,16 +14,30 @@ import type { ThemeScene } from "@hype/contracts/theme-look";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { DESIGNS_KEY } from "@/components/flair/flair-key";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
 import { setReadFlair } from "@/components/player/player-levels";
+import type { Me } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 
 import { type ColorSet, lookOfTheme, SITE_COLORS } from "./design-model";
 import type { DraftBody } from "./draft-keeper";
 import { colorSets, type NamedSet, sceneHues } from "./scene-colors";
 
 const DESIGNS = "/api/flair/designs";
-export const DESIGNS_KEY = ["flair", "designs"] as const;
+
+/** The Loadout slot of each place a design is worn in (#1947). */
+export const PLACE_KIND = {
+	profile: "theme",
+	site: "siteTheme",
+} as const satisfies Record<ThemeDesignPlace, FlairKind>;
+
+/** Where the list of designs says what is worn in each place. */
+export const PLACE_WORN = {
+	profile: "worn",
+	site: "wornSite",
+} as const satisfies Record<ThemeDesignPlace, keyof ThemeDesigns>;
 
 const one = (id: string) => `${DESIGNS}/${encodeURIComponent(id)}`;
 
@@ -40,7 +55,13 @@ export const designsApi = {
 	revert: (id: string) => api.delete<ThemeDesign>(`${one(id)}/draft`),
 	save: (id: string, { look, name }: DraftBody) =>
 		api.post<ThemeDesignSaved>(`${one(id)}/save`, { look, name }),
-	wear: (id: string) => api.post<{ equipped: FlairLoadout }>(`${one(id)}/wear`),
+	takeOff: (place: ThemeDesignPlace) =>
+		api.put<FlairEquipResult>("/api/flair/equip", {
+			itemId: null,
+			kind: PLACE_KIND[place],
+		}),
+	wear: (id: string, places: readonly ThemeDesignPlace[]) =>
+		api.post<{ equipped: FlairLoadout }>(`${one(id)}/wear`, { places }),
 };
 
 /** Sending it again can help: the server or the network was at fault. */
@@ -81,6 +102,11 @@ export function useSpreadLook(steamId: string | undefined) {
 		client.setQueryData<FlairMine>(
 			FLAIR_QUERY_KEY,
 			(mine) => mine && { ...mine, equipped }
+		);
+		// The website's own look follows the viewer (look-sync.tsx).
+		client.setQueryData<Me | null>(
+			ME_QUERY_KEY,
+			(me) => me && { ...me, flair: equipped }
 		);
 		router.refresh();
 		client.invalidateQueries();

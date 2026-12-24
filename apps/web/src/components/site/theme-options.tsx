@@ -1,6 +1,11 @@
 "use client";
 
-import { siteThemeItemId, siteThemeOfItem } from "@hype/contracts/site-themes";
+import {
+	type SiteThemeId,
+	siteThemeItemId,
+	siteThemeOfItem,
+} from "@hype/contracts/site-themes";
+import type { ThemeScene } from "@hype/contracts/theme-look";
 import {
 	DropdownMenuCheckboxItem,
 	DropdownMenuRadioGroup,
@@ -23,9 +28,11 @@ import {
 	SnowflakeIcon,
 	SunIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 
 import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import {
+	useOwnDesigns,
 	useOwnedSiteThemes,
 	useWearSiteTheme,
 } from "@/components/site-themes/use-wear-site-theme";
@@ -69,24 +76,84 @@ function useSnowOption(): [boolean, (enabled: boolean) => void] | null {
 /** The value of "No site theme" in the menu's list. */
 const NO_THEME = "none";
 
-/** The site themes the player owns (#1784) and the one worn; none owned: null. */
-function useSiteThemeOption() {
-	const owned = useOwnedSiteThemes();
-	const { data: me } = useMe();
-	const { mutate } = useWearSiteTheme();
-	return owned && owned.length > 0
-		? {
-				choose: (id: string) =>
-					mutate(id === NO_THEME ? null : siteThemeItemId(id)),
-				owned,
-				value: siteThemeOfItem(me?.flair?.siteTheme) ?? NO_THEME,
-			}
-		: null;
+/** The value of a design of the player's own; no site theme has one like it. */
+const ownValue = (id: string) => `own:${id}`;
+
+// The scenes come with a profile's art, which no menu needs without a design.
+const DesignThumb = dynamic(
+	() => import("@/components/flair/theme-scene").then((m) => m.DesignThumb),
+	{ ssr: false }
+);
+
+interface SiteThemeChoice {
+	name: string;
+	/** A design's scene, else a site theme; neither for "No site theme". */
+	scene?: ThemeScene;
+	theme?: SiteThemeId;
+	value: string;
 }
 
-/** Desktop: the owned site themes, next to the free themes. */
+/** The small picture of a choice, in a box of the size `className` gives. */
+function ChoiceThumb({
+	choice: { scene, theme },
+	className,
+}: {
+	choice: SiteThemeChoice;
+	className: string;
+}) {
+	if (theme) {
+		return <SiteThemeThumb className={className} theme={theme} />;
+	}
+	return scene ? (
+		<span className={cn("block overflow-hidden", className)}>
+			<DesignThumb className="size-full" scene={scene} />
+		</span>
+	) : (
+		<CircleSlashIcon aria-hidden="true" />
+	);
+}
+
+/**
+ * The site themes the player owns (#1784), the designs of their own (#1947)
+ * and the one worn; null without any.
+ */
+function useSiteThemeOption() {
+	const owned = useOwnedSiteThemes();
+	const designs = useOwnDesigns();
+	const { data: me } = useMe();
+	const { mutate } = useWearSiteTheme();
+	if (!owned || owned.length + designs.length === 0) {
+		return null;
+	}
+	const choices: SiteThemeChoice[] = [
+		{ name: "No site theme", value: NO_THEME },
+		...owned.map(({ id, name }) => ({ name, theme: id, value: id })),
+		...designs.map(({ id, look, name }) => ({
+			name,
+			scene: look.scene,
+			value: ownValue(id),
+		})),
+	];
+	const own = me?.flair?.siteOwn;
+	return {
+		choices,
+		choose: (value: string) => {
+			const design = designs.find(({ id }) => ownValue(id) === value);
+			if (design) {
+				mutate({ id: design.id, look: design.look });
+			} else {
+				mutate(value === NO_THEME ? null : siteThemeItemId(value));
+			}
+		},
+		value: own
+			? ownValue(own.id)
+			: (siteThemeOfItem(me?.flair?.siteTheme) ?? NO_THEME),
+	};
+}
+
+/** Desktop: the site themes and own designs, next to the free themes. */
 function SiteThemeItems({
-	option: { choose, owned, value },
+	option: { choices, choose, value },
 }: {
 	option: NonNullable<ReturnType<typeof useSiteThemeOption>>;
 }) {
@@ -98,24 +165,17 @@ function SiteThemeItems({
 				onValueChange={choose}
 				value={value}
 			>
-				<DropdownMenuRadioItem
-					className="gap-2.5 rounded-lg py-1.5 [&_svg]:text-muted-foreground"
-					value={NO_THEME}
-				>
-					<CircleSlashIcon />
-					No site theme
-				</DropdownMenuRadioItem>
-				{owned.map(({ id, name }) => (
+				{choices.map((choice) => (
 					<DropdownMenuRadioItem
 						className="gap-2.5 rounded-lg py-1.5 [&_svg]:text-muted-foreground"
-						key={id}
-						value={id}
+						key={choice.value}
+						value={choice.value}
 					>
-						<SiteThemeThumb
+						<ChoiceThumb
+							choice={choice}
 							className="-ml-1 h-4 w-6 shrink-0 rounded-[3px]"
-							theme={id}
 						/>
-						{name}
+						<span className="truncate">{choice.name}</span>
 					</DropdownMenuRadioItem>
 				))}
 			</DropdownMenuRadioGroup>
@@ -209,39 +269,33 @@ export function ThemePill() {
 	);
 }
 
-/** Phone: the owned site themes under the theme pill, or nothing. */
+/** Phone: the site themes and own designs under the theme pill, or nothing. */
 export function SiteThemeRow() {
 	const option = useSiteThemeOption();
 	if (!option) {
 		return null;
 	}
-	const { choose, owned, value } = option;
+	const { choices, choose, value } = option;
 	return (
 		<div className="flex items-center justify-between gap-2">
 			<span className="shrink-0 font-medium text-sm">Site theme</span>
 			<div className="flex flex-wrap justify-end gap-2">
-				{[{ id: NO_THEME, name: "No site theme" } as const, ...owned].map(
-					({ id, name }) => (
-						<button
-							aria-label={name}
-							aria-pressed={value === id}
-							className={cn(
-								"grid h-9 w-14 place-items-center overflow-hidden rounded-lg bg-background/70 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-background/45 [&_svg]:size-4",
-								value === id &&
-									"ring-2 ring-foreground ring-offset-2 ring-offset-muted"
-							)}
-							key={id}
-							onClick={() => choose(id)}
-							type="button"
-						>
-							{id === NO_THEME ? (
-								<CircleSlashIcon aria-hidden="true" />
-							) : (
-								<SiteThemeThumb className="size-full" theme={id} />
-							)}
-						</button>
-					)
-				)}
+				{choices.map((choice) => (
+					<button
+						aria-label={choice.name}
+						aria-pressed={value === choice.value}
+						className={cn(
+							"grid h-9 w-14 place-items-center overflow-hidden rounded-lg bg-background/70 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-background/45 [&_svg]:size-4",
+							value === choice.value &&
+								"ring-2 ring-foreground ring-offset-2 ring-offset-muted"
+						)}
+						key={choice.value}
+						onClick={() => choose(choice.value)}
+						type="button"
+					>
+						<ChoiceThumb choice={choice} className="size-full" />
+					</button>
+				))}
 			</div>
 		</div>
 	);

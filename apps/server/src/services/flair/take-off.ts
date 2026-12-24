@@ -5,6 +5,7 @@ import type { FlairKind } from "@hype/contracts/flair-catalog";
 /** What is stored next to a kind and goes with it. */
 const COMPANIONS: Partial<Record<FlairKind, readonly string[]>> = {
 	badge: ["badgeYear"],
+	siteTheme: ["siteOwn"],
 	theme: ["themeOver", "own"],
 };
 

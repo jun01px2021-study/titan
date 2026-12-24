@@ -82,7 +82,29 @@ export function parseSiteTheme(
 	return theme?.launched ? (theme.id as SiteThemeId) : null;
 }
 
+/**
+ * A Titan+ member's own design worn on the website (titantf/titan#1947): one
+ * more site theme, never an item. Its colours are not in a stylesheet but on
+ * <html>, made from the design (packages/site lib/site-own.ts).
+ */
+export const OWN_SITE_THEME = "own";
+
+/** What can be on <html>: a theme of the list, or the member's own design. */
+export type WornSiteThemeId = SiteThemeId | typeof OWN_SITE_THEME;
+
+/** `parseSiteTheme` where a member's own design counts too. */
+export const parseWornSiteTheme = (
+	value: string | null | undefined
+): WornSiteThemeId | null =>
+	value === OWN_SITE_THEME ? OWN_SITE_THEME : parseSiteTheme(value);
+
 const ITEM_PREFIX = "site-";
+
+/**
+ * What stands in the site theme slot while an own design is worn there; the
+ * design itself is `siteOwn` next to it (./flair-catalog, FlairLoadout).
+ */
+export const OWN_SITE_THEME_ITEM = `${ITEM_PREFIX}${OWN_SITE_THEME}`;
 
 /** The item of a theme: "site-mann-co". */
 export const siteThemeItemId = (id: string): string => `${ITEM_PREFIX}${id}`;

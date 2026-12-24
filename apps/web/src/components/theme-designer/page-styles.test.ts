@@ -35,6 +35,22 @@ describe("the website's theme inside a preview", () => {
 		expect([...kept]).toEqual([["data-site-theme", "australium"]]);
 	});
 
+	test("is the design of the player's own, with its colors (#1947)", () => {
+		const { kept, target } = pageWith({ "data-site-theme": "mann-co" });
+		const colors = new Map([["--mine-old", "red"]]);
+		Object.assign(target.documentElement, {
+			style: {
+				getPropertyValue: (name: string) => colors.get(name) ?? "",
+				removeProperty: (name: string) => colors.delete(name),
+				setProperty: (name: string, value: string) => colors.set(name, value),
+				[Symbol.iterator]: () => [...colors.keys()][Symbol.iterator](),
+			},
+		});
+		setSiteTheme(target, { "--mine-page": "#123456" });
+		expect(kept.get("data-site-theme")).toBe("own");
+		expect([...colors]).toEqual([["--mine-page", "#123456"]]);
+	});
+
 	test("is left alone when a preview names none", () => {
 		const { kept, target } = pageWith({ "data-site-theme": "mann-co" });
 		setSiteTheme(target, undefined);

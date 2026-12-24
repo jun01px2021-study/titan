@@ -11,6 +11,7 @@ import { sameLook } from "./design-model";
 import { DesignsMenu } from "./designs-menu";
 import { UndoButtons } from "./undo-buttons";
 import type { Designer, Working } from "./use-designer";
+import { WearMenu } from "./wear-menu";
 
 const HEIGHT = "h-11 lg:h-10";
 
@@ -24,7 +25,7 @@ function SaveButtons({
 	wide: boolean;
 	working: Working;
 }) {
-	const { busy, me, plus, save, worn } = designer;
+	const { busy, me, plus, save, worn, wornSite } = designer;
 	if (!me) {
 		return (
 			<SteamSignInButton
@@ -45,41 +46,21 @@ function SaveButtons({
 			</Button>
 		);
 	}
-	const isWorn = working.id !== null && working.id === worn;
+	const isWorn =
+		working.id !== null && (working.id === worn || working.id === wornSite);
 	const same = working.saved !== null && sameLook(working.look, working.saved);
-	if (isWorn) {
-		return (
+	return (
+		<>
 			<Button
 				busy={busy === "save"}
 				className={HEIGHT}
 				disabled={busy !== null || same}
-				onClick={() => save(false)}
+				onClick={save}
+				variant={isWorn ? "default" : "secondary"}
 			>
 				Save
 			</Button>
-		);
-	}
-	return (
-		<>
-			{wide ? (
-				<Button
-					busy={busy === "save"}
-					className={HEIGHT}
-					disabled={busy !== null || same}
-					onClick={() => save(false)}
-					variant="secondary"
-				>
-					Save
-				</Button>
-			) : null}
-			<Button
-				busy={busy === "wear"}
-				className={HEIGHT}
-				disabled={busy !== null}
-				onClick={() => save(true)}
-			>
-				Save and wear
-			</Button>
+			<WearMenu className={HEIGHT} designer={designer} working={working} />
 		</>
 	);
 }
@@ -110,7 +91,7 @@ export function TopBar({
 			>
 				<ArrowLeftIcon aria-hidden="true" />
 			</Button>
-			<DesignsMenu designer={designer} wide={wide} working={working} />
+			<DesignsMenu designer={designer} working={working} />
 			<div className="ml-auto flex shrink-0 items-center gap-2">
 				{wide ? <UndoButtons designer={designer} /> : null}
 				{wide ? (

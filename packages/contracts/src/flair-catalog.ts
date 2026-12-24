@@ -56,6 +56,7 @@ import {
 	THEME_PIECE_FLAIR,
 } from "./flair-themes";
 import { TITAN_BIRTHDAY_FLAIR } from "./flair-titan-birthday";
+import { OWN_SITE_THEME_ITEM } from "./site-themes";
 import { cleanOwnTheme, OWN_THEME_ID, type OwnTheme } from "./theme-look";
 
 export * from "./flair-item";
@@ -97,6 +98,10 @@ export const FLAIR_ITEM_ID_MAX = PIECE_ID_MAX;
  * same slot under OWN_THEME_ID, with the whole design in `own`
  * (./theme-look), and covers every kind a design dresses.
  *
+ * The same member may wear a design on the whole website (#1947): the site
+ * theme slot then holds OWN_SITE_THEME_ITEM and `siteOwn` the design, which may
+ * be another one than `own`. Only the member themselves is sent it.
+ *
  * `unusual` is the Unusual effect over the avatar (#1897). It is an item of
  * the Wardrobe (./wardrobe-catalog) and stored there; the server adds it to
  * what it sends, so every avatar with a frame gets the effect too.
@@ -104,6 +109,7 @@ export const FLAIR_ITEM_ID_MAX = PIECE_ID_MAX;
 export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 	badgeYear?: number;
 	own?: OwnTheme;
+	siteOwn?: OwnTheme;
 	themeOver?: FlairKind[];
 	unusual?: string;
 };
@@ -182,7 +188,8 @@ function cleanOver(raw: unknown, worn: FlairLoadout): FlairKind[] | undefined {
  * string) is dropped, so the clients only ever draw known art. `badgeYear`
  * stays only next to a worn Titan 2 Legacy medal and only as a real year;
  * `themeOver` only next to a worn theme, for kinds with a piece of their own;
- * `own` only with OWN_THEME_ID in the theme slot, and that id only with it.
+ * `own` only with OWN_THEME_ID in the theme slot, and that id only with it;
+ * `siteOwn` and OWN_SITE_THEME_ITEM in the site theme slot the same way.
  * `unusual` stays when it has the shape of such an id.
  */
 export function cleanLoadout(raw: unknown): FlairLoadout {
@@ -208,6 +215,14 @@ export function cleanLoadout(raw: unknown): FlairLoadout {
 	if (own) {
 		out.own = own;
 		out.theme = OWN_THEME_ID;
+	}
+	const siteOwn =
+		record.siteTheme === OWN_SITE_THEME_ITEM
+			? cleanOwnTheme(record.siteOwn, isKnownPiece)
+			: undefined;
+	if (siteOwn) {
+		out.siteOwn = siteOwn;
+		out.siteTheme = OWN_SITE_THEME_ITEM;
 	}
 	const over = cleanOver(record.themeOver, out);
 	if (over) {

@@ -14,7 +14,11 @@
  * also saved to their account and follows them to every device
  * (components/site/look-sync.tsx).
  */
-import { parseSiteTheme, type SiteThemeId } from "@hype/contracts/site-themes";
+import {
+	OWN_SITE_THEME,
+	parseSiteTheme,
+	type WornSiteThemeId,
+} from "@hype/contracts/site-themes";
 
 import { type NavbarChoice, navbarValue, parseNavbarValue } from "./navbar";
 
@@ -137,8 +141,10 @@ export interface Look {
 	 * its colours and art (`[data-site-theme]`, @hype/ui styles/site-themes).
 	 * It lies over the accent, the dark depth and the nav colour, which stay as
 	 * they were picked for when it goes. Null: none, or one not launched.
+	 * "own" is the player's own design (#1947), only together with its colours
+	 * on <html> (OWN_SITE_PREFIX).
 	 */
-	siteTheme: SiteThemeId | null;
+	siteTheme: WornSiteThemeId | null;
 }
 
 export const DEFAULT_LOOK: Look = {
@@ -153,6 +159,13 @@ export const DEFAULT_LOOK: Look = {
 	quiet: false,
 	siteTheme: null,
 };
+
+/**
+ * What the properties of an own design worn on the whole website start with
+ * (#1947). They are made in lib/site-own.ts and stand in the style of <html>.
+ */
+export const OWN_SITE_PREFIX = "--mine-";
+export type OwnSiteStyle = Record<`--mine-${string}`, string>;
 
 export const LOOK_COOKIE = "titan-look";
 /** The cookie before accents: one of blu, red, ylw, grn. Still read. */
@@ -239,7 +252,9 @@ export function serializeLook(look: Look): string {
 	if (look.quiet) {
 		params.set("quiet", "1");
 	}
-	if (look.siteTheme) {
+	// An own design's colours do not fit in the cookie, and it is nothing
+	// without them.
+	if (look.siteTheme && look.siteTheme !== OWN_SITE_THEME) {
 		params.set("site", look.siteTheme);
 	}
 	if (!look.flairOthers) {

@@ -1,8 +1,12 @@
 import { INGAME_HEADER } from "@hype/contracts/ingame";
-import { siteThemeOfItem } from "@hype/contracts/site-themes";
+import {
+	OWN_SITE_THEME,
+	OWN_SITE_THEME_ITEM,
+	siteThemeOfItem,
+} from "@hype/contracts/site-themes";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { GeistMono, Hanken, MonaSans } from "./fonts";
 
 import "../index.css";
@@ -26,6 +30,7 @@ import { seasonAt } from "@/lib/seasonal-theme";
 import { DEFAULT_OG_IMAGE, SITE_NAME, TITLE_SUFFIX } from "@/lib/seo";
 import { HOME_DESCRIPTION } from "@/lib/seo-site";
 import { getMe } from "@/lib/session";
+import { ownSiteStyle } from "@/lib/site-own";
 import { isStaffPath } from "@/lib/staff-path";
 import type { Me } from "@/lib/types";
 
@@ -141,13 +146,24 @@ export default async function RootLayout({
 	// The site theme (#1784) is the account's: right on a new device too, and
 	// gone once signed out. The cookie's stands in where the account is unknown.
 	const me = shell?.initialMe;
+	// A member's own design (#1947) comes with its colours, or not at all.
+	const own =
+		me?.flair?.siteTheme === OWN_SITE_THEME_ITEM ? me.flair.siteOwn : undefined;
 	const worn: Look =
 		me === undefined
 			? saved
-			: { ...saved, siteTheme: siteThemeOfItem(me?.flair?.siteTheme) };
+			: {
+					...saved,
+					siteTheme: own
+						? OWN_SITE_THEME
+						: siteThemeOfItem(me?.flair?.siteTheme),
+				};
 	const look = ingame ? ingameLook(worn) : worn;
 	const fonts = `${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`;
-	const navbar = navbarStyle(look.navbar);
+	const style: CSSProperties = {
+		...navbarStyle(look.navbar),
+		...(own ? ownSiteStyle(own.look) : {}),
+	};
 	return (
 		<html
 			className={bare ? `${fonts} dark` : fonts}
@@ -160,8 +176,9 @@ export default async function RootLayout({
 			// The staff console has no site theme (StaffConsoleMark).
 			data-staff-console={isStaffPath(path) ? "" : undefined}
 			lang="en"
-			// The nav colour's custom properties; next-themes adds color-scheme.
-			style={bare ? { ...navbar, colorScheme: "dark" } : navbar}
+			// The custom properties of the nav colour and of an own design;
+			// next-themes adds color-scheme.
+			style={bare ? { ...style, colorScheme: "dark" } : style}
 			suppressHydrationWarning
 		>
 			<head>

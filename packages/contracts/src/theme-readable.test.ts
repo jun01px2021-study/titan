@@ -9,6 +9,7 @@ import {
 	READABLE_CONTRAST,
 	readablePalette,
 	readableStops,
+	siteColours,
 	themeColours,
 	VISIBLE_CONTRAST,
 } from "./theme-readable";
@@ -212,5 +213,52 @@ describe("a page that lets the scene through", () => {
 			readablePalette(NIGHT, "night")
 		);
 		expect(groundsOf(DAY, "day")).toEqual([DAY.page, DAY.card]);
+	});
+});
+
+describe("a design on the whole website (#1947)", () => {
+	/** The darkest day page and the lightest night page there can be. */
+	const EDGES = {
+		day: { ...DAY, button: "#ffff00", card: "#777777", page: "#888888" },
+		night: { ...NIGHT, button: "#202020", card: "#999999", page: "#888888" },
+	};
+
+	for (const [name, palettes] of [
+		["a usual one", { day: DAY, night: NIGHT }],
+		["one at the edge", EDGES],
+	] as const) {
+		test(`${name}: text and states read on every surface`, () => {
+			for (const time of ["day", "night"] as const) {
+				const colours = siteColours(palettes[time], time, 85);
+				const { button, card, page, quiet, soft, strong, text } = colours;
+				for (const ground of [page, card, soft, strong]) {
+					for (const colour of [
+						text,
+						quiet,
+						button,
+						colours.destructive,
+						colours.success,
+						colours.warning,
+					]) {
+						expect(
+							contrastOf(colour, ground),
+							`${colour} on ${ground} by ${time}`
+						).toBeGreaterThanOrEqual(READABLE_CONTRAST);
+					}
+				}
+				expect(contrastOf(colours.onButton, button)).toBeGreaterThanOrEqual(
+					READABLE_CONTRAST
+				);
+			}
+		});
+	}
+
+	test("a usual design keeps its colours and the site's states", () => {
+		expect(siteColours(NIGHT, "night", 100)).toMatchObject({
+			...NIGHT,
+			destructive: "#ff9c98",
+			success: "#5cd07c",
+			warning: "#f4c352",
+		});
 	});
 });

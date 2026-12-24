@@ -4,6 +4,7 @@ import { SITE_THEMES } from "@hype/contracts/site-themes";
 import { usePhone } from "@hype/ui/hooks/use-media-query";
 import { cn } from "@hype/ui/lib/utils";
 import { useTheme } from "next-themes";
+import { useMemo } from "react";
 
 import type { Device } from "@/components/theme-designer/fit-frame";
 import { PreviewFrame } from "@/components/theme-designer/preview-frame";
@@ -12,7 +13,9 @@ import {
 	TimeSwitch,
 } from "@/components/theme-designer/preview-switch";
 import { useStoredValue } from "@/hooks/use-stored-value";
+import { ownSiteStyle } from "@/lib/site-own";
 
+import { OwnSiteScene } from "./own-site-scene";
 import type { SiteThemeMockupProps } from "./site-theme-mockup";
 import { SiteThemeMockupPage } from "./site-theme-mockup-page";
 
@@ -25,6 +28,7 @@ const TIME_KEY = "titan.site-theme-preview.time";
  */
 export function SiteThemeMockupStage({
 	className,
+	design,
 	theme,
 }: SiteThemeMockupProps) {
 	const phone = usePhone();
@@ -35,7 +39,13 @@ export function SiteThemeMockupStage({
 	const device: Device =
 		savedDevice === "desktop" || savedDevice === "phone" ? savedDevice : own;
 	const dark = (savedTime ?? resolvedTheme) === "dark";
-	const name = SITE_THEMES.find(({ id }) => id === theme)?.name;
+	const siteTheme = useMemo(
+		() => (design ? ownSiteStyle(design) : theme),
+		[design, theme]
+	);
+	const name = design
+		? "your design"
+		: SITE_THEMES.find(({ id }) => id === theme)?.name;
 	return (
 		<>
 			<div className="flex justify-end gap-2">
@@ -51,13 +61,14 @@ export function SiteThemeMockupStage({
 				dark={dark}
 				device={device}
 				fill={phone && device === "phone"}
-				siteTheme={theme}
+				siteTheme={siteTheme}
 				title={
 					name
 						? `Preview of the website in ${name}`
 						: "Preview of the website in its normal look"
 				}
 			>
+				{design ? <OwnSiteScene look={design} /> : null}
 				<SiteThemeMockupPage />
 			</PreviewFrame>
 		</>

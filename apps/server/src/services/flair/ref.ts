@@ -13,6 +13,7 @@ import {
 	isEmptyLoadout,
 } from "@hype/contracts/flair-catalog";
 import { isOwnPieceId, PIECE_KINDS } from "@hype/contracts/flair-piece-id";
+import { OWN_SITE_THEME_ITEM } from "@hype/contracts/site-themes";
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import { cleanWardrobe } from "@hype/contracts/wardrobe-catalog";
 
@@ -34,8 +35,8 @@ export interface FlairRow {
 /**
  * What the player wears now, cleaned. A member's own designs are left out when
  * their Titan+ ended. They stay stored, so they are back on renewal; until then
- * the pieces worn before an own theme show, and the slot of an own piece is
- * empty.
+ * the pieces worn before an own theme show, and the slot of an own piece or of
+ * an own design on the website (#1947) is empty.
  */
 export function wornFlair(
 	profile: FlairRow | null | undefined,
@@ -44,13 +45,18 @@ export function wornFlair(
 	const loadout = cleanLoadout(profile?.flair);
 	const own = PIECE_KINDS.filter((kind) => isOwnPieceId(loadout[kind]));
 	const ownTheme = loadout.theme === OWN_THEME_ID;
-	if (!(ownTheme || own.length > 0) || isPlusActive(profile?.plusUntil, now)) {
+	const ownSite = loadout.siteTheme === OWN_SITE_THEME_ITEM;
+	if (
+		!(ownTheme || ownSite || own.length > 0) ||
+		isPlusActive(profile?.plusUntil, now)
+	) {
 		return loadout;
 	}
 	return cleanLoadout({
 		...loadout,
 		...Object.fromEntries(own.map((kind) => [kind, undefined])),
 		...(ownTheme && { theme: undefined }),
+		...(ownSite && { siteTheme: undefined }),
 	});
 }
 
@@ -67,12 +73,13 @@ export function wornLook(
 /**
  * Public flair of a profile row: known ids of the right kind only, `null`
  * when nothing is worn (so rows without flair stay as small as before). A site
- * theme (#1784) is left out: it changes the website of its wearer only.
+ * theme (#1784) is left out, with the design in it (#1947): it changes the
+ * website of its wearer only.
  */
 export function flairRefOf(
 	profile: FlairRow | null | undefined
 ): FlairLoadout | null {
-	const { siteTheme: _, ...loadout } = wornLook(profile);
+	const { siteOwn: _own, siteTheme: _, ...loadout } = wornLook(profile);
 	return isEmptyLoadout(loadout) ? null : loadout;
 }
 

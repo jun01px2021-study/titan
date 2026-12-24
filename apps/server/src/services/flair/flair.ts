@@ -161,6 +161,12 @@ async function wearUpdate(
 			$unset: { "flair.own": 1, "flair.themeOver": 1 },
 		};
 	}
+	if (item.kind === "siteTheme") {
+		return {
+			$set: { "flair.siteTheme": item.id },
+			$unset: { "flair.siteOwn": 1 },
+		};
+	}
 	if (item.kind !== "badge") {
 		return { $set: { [`flair.${item.kind}`]: item.id } };
 	}
