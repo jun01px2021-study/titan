@@ -1,5 +1,5 @@
 // Which of a player's challenges can count on the calling server
-// (titantf/titan#812). The game holds 60 challenges and live sets start on
+// (titantf/titan#812). The game holds 96 challenges and live sets start on
 // their own (#644), so most players hold several hundred: the snapshot keeps
 // the ones this server can progress before those it never can
 // (`keepForServer`).

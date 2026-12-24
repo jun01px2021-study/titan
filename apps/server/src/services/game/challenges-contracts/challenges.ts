@@ -1,5 +1,5 @@
 // Challenges (legacy titan/challenge/{function,pin,timer,menu}.sp):
-// - `challenges` snapshot section (≤ 60 active challenges of live sets);
+// - `challenges` snapshot section (≤ 96 active challenges of live sets);
 // - `challenges.pin`;
 // - `challenge:<userChallengeId>` counters: progress capped at the goal,
 //   completion + rewards + set bonus in the event transaction.

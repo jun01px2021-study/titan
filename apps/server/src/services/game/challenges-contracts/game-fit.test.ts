@@ -1,5 +1,6 @@
 // Which challenges can count on the calling server (titantf/titan#812).
 import { describe, expect, test } from "bun:test";
+import { MAX_GAME_CHALLENGES, TF_CLASSES } from "@hype/game-contract";
 
 import {
 	gameFit,
@@ -224,6 +225,33 @@ describe("keepForServer", () => {
 			);
 		expect(keptOn("koth_viaduct").every((r) => aot.includes(r))).toBe(true);
 		expect(keptOn("mvm_decoy").every((r) => mvm.includes(r))).toBe(true);
+	});
+
+	test("every task that counts on an Attack on Teufort map is sent (#1626)", () => {
+		const gamemodes = { any: ["*attack on teufort"] };
+		// Seven steps in each pack: two for every class, then one per class.
+		const pack = (set: string, filter: object) =>
+			Array.from({ length: 7 }, (_, i) => ({
+				...task(`${set} ${i}`, { gamemodes, v: 1, ...filter }),
+				set: { _id: set },
+			}));
+		const count = [
+			...pack("night of the attack", {}),
+			...pack("koth", { maps: { any: [rule("koth_")] } }),
+			...TF_CLASSES.flatMap((cls) => pack(cls, { self: { classes: [cls] } })),
+		];
+		const anywhere = Array.from({ length: 80 }, (_, i) =>
+			task(`a plain ${i}`, { v: 1 })
+		);
+		const sent = keepForServer(
+			[...missions, ...anywhere, ...count],
+			new Map(),
+			{ map: "koth_viaduct", tags: ["mvm"] },
+			byName,
+			MAX_GAME_CHALLENGES
+		);
+		expect(count).toHaveLength(77);
+		expect(count.filter((r) => !sent.includes(r))).toEqual([]);
 	});
 
 	test("with no map known the order is the mode order", () => {

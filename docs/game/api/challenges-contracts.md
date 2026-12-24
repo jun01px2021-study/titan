@@ -422,7 +422,7 @@ _None declared yet._
 
 ### Section `challenges` (private)
 
-Active challenges of the player (≤ 60, live sets only, ordered by name), with their law module and normalised filter.
+Active challenges of the player (≤ 96, live sets only, ordered by name), with their law module and normalised filter.
 
 Hot paths: `challenges.items.*.progress`
 
@@ -431,7 +431,7 @@ Hot paths: `challenges.items.*.progress`
   "type": "object",
   "properties": {
     "items": {
-      "maxItems": 60,
+      "maxItems": 96,
       "type": "array",
       "items": {
         "type": "object",

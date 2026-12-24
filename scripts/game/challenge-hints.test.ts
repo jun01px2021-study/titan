@@ -7,6 +7,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { MAX_GAME_CHALLENGES } from "../../packages/game-contract/src";
+
 const DIR = join(
 	import.meta.dir,
 	"../../game/tf/addons/sourcemod/scripting/titan-challenges"
@@ -23,6 +25,12 @@ const between = (text: string, from: string, to: string) => {
 	const start = text.indexOf(from);
 	return text.slice(start, text.indexOf(to, start + from.length));
 };
+
+test("the game has room for every challenge the API sends (#1626)", () => {
+	expect(Number(define("CHALLENGES_MAX"))).toBeGreaterThanOrEqual(
+		MAX_GAME_CHALLENGES
+	);
+});
 
 describe("challenge progress hints", () => {
 	test("wait 30 s per challenge, with a step every tenth of the goal", () => {

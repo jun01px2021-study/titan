@@ -1,8 +1,8 @@
 // titan-challenges: shared state, cvars and small helpers
 // (legacy titan/challenge/variable.sp, stock.sp).
 
-// Tasks held per player. The API sends 60 (MAX_GAME_CHALLENGES); the room above it is for a map where
-// more than that count, such as the class packs of Attack on Teufort (titantf/titan#1626).
+// Tasks held per player. The API sends up to MAX_GAME_CHALLENGES of them, never more than this: raise
+// it here first, and there once every server runs the new plugin (titantf/titan#1626).
 #define CHALLENGES_MAX 96
 #define CHALLENGES_VIEW_PINNED 1
 #define CHALLENGES_VIEW_LOCAL 2

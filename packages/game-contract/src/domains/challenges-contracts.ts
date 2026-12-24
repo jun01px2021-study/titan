@@ -28,8 +28,11 @@ export const challengesContractsDomain = "challenges-contracts" as const;
 
 /* -------------------------------- constants -------------------------------- */
 
-/** Active challenges shown/progressed per player (legacy MAX_CHALLENGES). */
-export const MAX_GAME_CHALLENGES = 60;
+/**
+ * Active challenges sent to the game per player: 77 can count on one Attack on
+ * Teufort map (#1626). titan-challenges holds CHALLENGES_MAX, never fewer.
+ */
+export const MAX_GAME_CHALLENGES = 96;
 /** Tasks per contract (legacy MAX_JOB_TASKS). */
 export const MAX_CONTRACT_TASKS = 10;
 
@@ -312,7 +315,7 @@ export type ChallengesSection = z.infer<typeof ChallengesSectionSchema>;
 
 export const challengesSection = defineSection({
 	description:
-		"Active challenges of the player (≤ 60, live sets only, ordered by name), with their law module and normalised filter.",
+		"Active challenges of the player (≤ 96, live sets only, ordered by name), with their law module and normalised filter.",
 	domain: "challenges-contracts",
 	name: "challenges",
 	schema: ChallengesSectionSchema,
