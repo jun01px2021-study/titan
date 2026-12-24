@@ -40,3 +40,17 @@ export function Icon({ name }: { name: IconName }) {
 		</svg>
 	);
 }
+
+/** A player TF2 shows no class of: head and shoulders in the current colour, filling the box. */
+export function Silhouette() {
+	return (
+		<svg
+			aria-hidden="true"
+			className="hb-silhouette"
+			focusable="false"
+			viewBox="0 0 100 100"
+		>
+			<path d="M48 6C62 6 71 17 70.5 32 70 48 66 56 63 62V71C66 77 76 82 82 85 90 89 93 93 94 100H3C4 93 9 89 18 85 23 82 32 77 35 71V62C30 56 25.7 46 25.5 32 25 17 34 6 48 6Z" />
+		</svg>
+	);
+}

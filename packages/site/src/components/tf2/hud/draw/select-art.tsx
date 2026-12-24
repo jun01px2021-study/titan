@@ -64,6 +64,7 @@ function Door({ ctx, element, panel }: ArtProps) {
 				<Picture name={`team/door-${door.file}`} />
 			</span>
 			<span className="hb-door-sign">
+				<i className="hb-door-lamp" />
 				<Picture name={`team/sign-${door.file}`} />
 				{door.file === "random" && (
 					<span className="hb-centre hb-fill">

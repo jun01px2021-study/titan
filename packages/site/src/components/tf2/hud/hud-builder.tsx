@@ -16,6 +16,7 @@ import { type ReactNode, useEffect, useMemo } from "react";
 import type { FontFile } from "@/lib/tf2/hud/font-files";
 import { screenPanels } from "@/lib/tf2/hud/frames";
 import { ratioValue } from "@/lib/tf2/hud/look";
+import { staysUnder } from "@/lib/tf2/hud/moment";
 import { browserLayoutStore } from "@/lib/tf2/hud/store";
 
 import { BoardPane } from "./board-pane";
@@ -143,9 +144,8 @@ function Builder({
 			),
 		[defaults, layout, screen]
 	);
-	// TF2 keeps the game HUD up under the round's win panel and in MvM. A
-	// spectator sees only CSpectatorTargetID: the watched player's name and
-	// health, which TF2 shows in code whatever hudlayout.res says.
+	// The part of the game HUD that TF2 keeps up under this screen. A
+	// spectator's CSpectatorTargetID shows in code whatever hudlayout.res says.
 	const underlay = useMemo(() => {
 		if (screen !== "winpanel" && screen !== "mvm" && screen !== "spectator") {
 			return;
@@ -155,16 +155,14 @@ function Builder({
 			defaults,
 			layout,
 			ratioValue(layout.ratio)
-		);
+		).filter((element) => staysUnder(screen, element.def.id));
 		if (screen !== "spectator") {
 			return game;
 		}
-		return game
-			.filter((element) => element.def.id === "spectatorTargetId")
-			.map((element) => ({
-				...element,
-				style: { ...element.style, visible: true },
-			}));
+		return game.map((element) => ({
+			...element,
+			style: { ...element.style, visible: true },
+		}));
 	}, [defaults, layout, screen]);
 	if (!state.loaded) {
 		return <HudWaiting last={last.name} tabbed={tabbed} />;

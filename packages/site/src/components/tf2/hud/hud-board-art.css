@@ -2,7 +2,7 @@
  * The panels TF2 draws in code (draw/game-art.tsx, draw/objective-art.tsx,
  * draw/screen-art.tsx): the kill feed, team status, buildings, weapon slots,
  * chat, control points and flags, the scoreboard rows, the class and team
- * buttons, the main menu's buttons and the MvM tank warning.
+ * buttons, the main menu's buttons, panels and bars and the MvM tank warning.
  */
 
 /* The kill feed: one line per kill, stacked from the top. */
@@ -33,18 +33,50 @@
 	flex: none;
 }
 
-/* Teammates and enemies along the top: a portrait each, with its health under it. */
+/* The players along the top: a teammate's portrait with the health under it, an enemy's silhouette. */
 .hb-portrait {
-	background:
-		linear-gradient(#54bf3a, #54bf3a) bottom / 100% calc(var(--u) * 2) no-repeat;
+	overflow: hidden;
 }
 
 .hb-portrait--blu {
 	background-color: #3e5165;
+	background-image: linear-gradient(#54bf3a, #54bf3a);
+	background-repeat: no-repeat;
+	background-position: bottom;
+	background-size: 100% calc(var(--u) * 2);
 }
 
 .hb-portrait--red {
-	background-color: #773e3d;
+	color: #000;
+	background: #773e3d;
+}
+
+/* The player you look at or heal: as wide as the cross and the name, in the middle of its box. */
+.hb-target {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	box-sizing: border-box;
+	display: flex;
+	gap: calc(var(--u) * 5);
+	align-items: center;
+	height: calc(var(--u) * 30);
+	padding: 0 calc(var(--u) * 10) 0 calc(var(--u) * 3);
+	transform: translateX(-50%);
+}
+
+.hb-target > .hb-words {
+	position: relative;
+}
+
+/*
+ * The flag panel's pictures reach a little past the box its file gives them
+ * (measured in a 1080p screenshot of the game: 9.5 px a side, 4 px below).
+ */
+[data-element="flags"]
+	> :is([data-part="leftBg"], [data-part="rightBg"], [data-part="outline"])
+	> .hb-pic {
+	inset: -1.8% -1.6% -3.3%;
 }
 
 /* A bar that fills from the bottom: a building's health. */
@@ -115,39 +147,69 @@
 	clip-path: inset(0 60% 0 0);
 }
 
-/* The scoreboard's player rows, in the column widths it sets. */
+/* The scoreboard's player rows under their column heads, in the widths it sets. */
 .hb-table {
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 }
 
+.hb-table__head,
 .hb-table__row {
+	box-sizing: border-box;
 	display: flex;
 	flex: none;
 	align-items: center;
-	border-bottom: 1px solid rgb(255 255 255 / 0.06);
+	padding-right: calc(var(--u) * 6);
 }
 
+.hb-table__head {
+	color: #fff;
+	border-bottom: max(1px, calc(var(--u) * 0.45)) solid rgb(255 255 255 / 0.55);
+}
+
+.hb-table__row {
+	background: rgb(0 0 0 / 0.16);
+}
+
+.hb-table__row.is-you {
+	background: rgb(255 255 255 / 0.31);
+}
+
+.hb-table__head > *,
 .hb-table__row > * {
 	display: flex;
 	flex: none;
 	align-items: center;
 	height: 100%;
+}
+
+.hb-table__row > * {
 	overflow: hidden;
 }
 
-/* The scoreboard's class column: TF2's leaderboard icon, square in its row. */
-.hb-table__class {
+.hb-table .hb-table__right {
+	justify-content: flex-end;
+}
+
+.hb-table__avatar {
+	box-sizing: border-box;
+	justify-content: flex-end;
+	padding-right: calc(var(--u) * 2);
+}
+
+.hb-table__avatar > span {
+	position: relative;
+}
+
+/* TF2's leaderboard icon, square in its row, halfway between the score and the ping. */
+.hb-table .hb-table__class {
 	justify-content: center;
+	margin: 0 auto;
 }
 
 .hb-table__class > span {
 	position: relative;
-}
-
-.hb-table__row.is-you {
-	background: rgb(235 226 202 / 0.12);
 }
 
 /* A label placed inside a drawing, in its own box. */
@@ -226,50 +288,98 @@
 	white-space: nowrap;
 }
 
-/* The menu's side panels: a dark plate, its title, then a darker inner box. */
-.hb-sidepanel.hb-plate {
-	padding: 0;
+/* On the top bar a button starts above the screen, so what it holds sits lower in it. */
+.hb-menubtn--bar {
+	padding-top: calc(var(--u) * 5);
+	border-radius: 0;
 }
 
-.hb-sidepanel__inner {
-	position: absolute;
-	inset: calc(var(--u) * 24) calc(var(--u) * 3) calc(var(--u) * 6);
-	display: flex;
-	overflow: hidden;
-	background: rgb(0 0 0 / 0.35);
+.hb-menubtn--bar.hb-menubtn--label {
+	padding-left: calc(var(--u) * 26);
+}
+
+/* The menu's panels (MainMenuBGBorder): an opaque plate with a light edge. */
+.hb-sidepanel {
+	box-sizing: border-box;
+	background: linear-gradient(#3b342b, #221f1a);
+	border: max(1px, calc(var(--u) * 0.45)) solid #726b63;
 	border-radius: calc(var(--u) * 2);
 }
 
+/* The darker box in a panel (BelowDarken and InnerShadowBorder). */
+.hb-sidepanel__inner {
+	position: absolute;
+	right: calc(var(--u) * 5);
+	bottom: calc(var(--u) * 10);
+	left: calc(var(--u) * 5);
+	overflow: hidden;
+	background: rgb(0 0 0 / 0.39);
+	box-shadow: inset 0 0 calc(var(--u) * 4) rgb(0 0 0 / 0.6);
+}
+
 .hb-price {
-	align-self: flex-end;
-	padding: 0 calc(var(--u) * 3);
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
+/* CSteamFriendsListPanel: two columns, inset 10 and 5, gaps of 10 and 5. */
 .hb-friends {
+	position: absolute;
+	inset: 0;
 	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: calc(var(--u) * 4);
+	grid-template-columns: repeat(2, calc(var(--u) * 110));
+	grid-auto-rows: calc(var(--u) * 20);
+	gap: calc(var(--u) * 5) calc(var(--u) * 10);
 	align-content: start;
-	width: 100%;
+	padding: calc(var(--u) * 5) calc(var(--u) * 10);
 }
 
-.hb-friends .hb-img--avatar {
+.hb-friends > span {
 	position: relative;
-	flex: none;
-	width: calc(var(--u) * 14);
-	height: calc(var(--u) * 14);
-	font-size: calc(var(--u) * 8);
+	overflow: hidden;
+}
+
+/* The xp bar: ten blocks in a dark frame. */
+.hb-xp {
+	outline: max(1px, calc(var(--u) * 0.45)) solid #2a251e;
 }
 
 .hb-xp > .hb-bar {
 	width: 100%;
 	height: 100%;
+	background: #6e6659;
+}
+
+.hb-xp::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: repeating-linear-gradient(
+		to right,
+		transparent 0 calc(10% - var(--u) * 0.6),
+		#40382b calc(10% - var(--u) * 0.6) 10%
+	);
 }
 
 /* The next level's xp, at the right end under the bar. */
 .hb-xp-next {
 	display: flex;
 	justify-content: flex-end;
+}
+
+/* The bar under the menu's buttons and the team and class menus (loadout_bottom_gradient). */
+.hb-footer {
+	background-blend-mode: multiply;
+}
+
+/* The thin line along the menu footer's top, in a box that is taller (loadout_solid_line). */
+.hb-footer-line {
+	color: #7b7267;
+	background-image: linear-gradient(currentColor, currentColor);
+	background-repeat: no-repeat;
+	background-position: top;
+	background-size: 100% 18%;
 }
 
 /* The main menu's square buttons and top bar. */
@@ -289,8 +399,19 @@
 	padding: 0;
 }
 
+/* The top bar ends above its own box; the party's places stand on it. */
 .hb-bar-top {
-	border-radius: 0;
+	bottom: calc(var(--u) * 5);
+	background: #272322;
+	border-bottom: max(1px, calc(var(--u) * 0.45)) solid #74716c;
+}
+
+.hb-party-slot {
+	box-sizing: border-box;
+	overflow: hidden;
+	color: #13120e;
+	background: #2a2623;
+	border: max(1px, calc(var(--u) * 0.45)) solid #746d67;
 }
 
 /* Mann vs. Machine's tank warning, sweeping down from the top. */

@@ -7,7 +7,8 @@
 import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 
-import { panelColour, panelFont, units } from "@/lib/tf2/hud/paint";
+import { faceFont, panelColour, panelFont, units } from "@/lib/tf2/hud/paint";
+import { classFile } from "@/lib/tf2/hud/pictures";
 import { PLAYERS } from "@/lib/tf2/hud/samples";
 import { settingNumber } from "@/lib/tf2/hud/setting-values";
 
@@ -53,72 +54,125 @@ const ROW_CLASSES: readonly TfClass[] = [
 	"spy",
 ];
 
+/** Steam avatars stand in as class portraits, in the ones both teams have. */
+const ROW_AVATARS: readonly TfClass[] = [
+	"soldier",
+	"medic",
+	"scout",
+	"sniper",
+	"pyro",
+	"demoman",
+];
+
 /** clientscheme.res TeamBlue and TeamRed: the scoreboard writes each row in its team's colour. */
 const TEAM_TEXT = { blu: "rgb(153 204 255)", red: "rgb(255 64 64)" } as const;
 
 /**
- * One team's players on the scoreboard, in the column widths the scoreboard
- * sets and in TF2's order: name, score, class icon, ping.
+ * What the scoreboard adds in code: the column heads over the rows, the gap
+ * under a row (`linegap`), the medal and killstreak columns
+ * (`medal_column_width`, `killstreak_image_width`) and the avatar's size.
+ */
+const TABLE = { avatar: 16, gap: 5, head: 9, medal: 18, streakImage: 15 };
+
+/** Players on each team, as the counts over the lists say. */
+const TEAM_SIZE = { blu: 12, red: 11 } as const;
+
+/**
+ * One team's players on the scoreboard, in the column widths scoreboard.res
+ * sets and in TF2's order: avatar, name, score, class icon, ping. TF2 keeps
+ * the enemy's classes to itself, so RED's icons stay empty.
  */
 function Players({ ctx, element, panel }: ArtProps) {
-	const blue = panel.def.id === "bluePlayers";
-	const columns = {
-		cls: settingNumber(element, "classWidth", 15),
-		name: settingNumber(element, "nameWidth", 110),
-		ping: settingNumber(element, "pingWidth", 23),
-		score: settingNumber(element, "scoreWidth", 23),
-	};
-	const tall = Math.max(8, settingNumber(element, "lineSpacing", 16));
-	const rows = Math.min(12, Math.floor(panel.frame.tall / tall));
-	const icon = Math.min(columns.cls, tall);
-	const font = panelFont(panel, ctx.layout);
-	const colour = panel.style?.colour ?? TEAM_TEXT[blue ? "blu" : "red"];
+	const team = panel.def.id === "bluePlayers" ? "blu" : "red";
+	const blue = team === "blu";
+	const avatarWide = settingNumber(element, "avatarWidth", 28);
+	const classWide = settingNumber(element, "classWidth", 15);
+	const pingWide = settingNumber(element, "pingWidth", 15);
+	const tall = Math.max(8, settingNumber(element, "lineSpacing", 18));
+	const avatar = Math.min(TABLE.avatar, avatarWide, tall);
+	const icon = Math.min(classWide, tall);
+	// The score sits right after the killstreak and the two nemesis columns.
+	const scoreWide =
+		settingNumber(element, "killstreakWidth", 18) +
+		TABLE.streakImage +
+		2 * settingNumber(element, "nemesisWidth", 15) +
+		settingNumber(element, "scoreWidth", 25);
+	const nameStyle = { width: units(settingNumber(element, "nameWidth", 118)) };
+	const scoreStyle = { width: units(scoreWide) };
+	const pingStyle = { minWidth: units(pingWide) };
+	const medal = <span style={{ width: units(TABLE.medal) }} />;
+	const rows = Math.min(
+		TEAM_SIZE[team],
+		Math.floor((panel.frame.tall - TABLE.head + TABLE.gap) / (tall + TABLE.gap))
+	);
+	const font =
+		panelFont(panel, ctx.layout) ?? faceFont(FACES.small, ctx.layout);
+	const colour = panel.style?.colour ?? TEAM_TEXT[team];
+	const word = (text: number | string | undefined) => (
+		<Words colour={colour} font={font}>
+			{text}
+		</Words>
+	);
+	const head = (text: string) => (
+		<FaceWords ctx={ctx} face={FACES.columnHead}>
+			{text}
+		</FaceWords>
+	);
 	return (
-		<span className="hb-fill hb-table">
-			{Array.from({ length: rows }, (_, index) => {
-				const cls = ROW_CLASSES[(index + (blue ? 0 : 4)) % ROW_CLASSES.length];
+		<span className="hb-fill hb-table" style={{ gap: units(TABLE.gap) }}>
+			<span
+				className="hb-table__head"
+				style={{ height: units(TABLE.head), marginBottom: units(-TABLE.gap) }}
+			>
+				{medal}
+				<span style={{ width: units(avatarWide) }} />
+				<span style={nameStyle}>{head("Name")}</span>
+				<span className="hb-table__right" style={scoreStyle}>
+					{head("Score")}
+				</span>
+				<span className="hb-table__class" style={{ width: units(classWide) }} />
+				<span className="hb-table__right" style={pingStyle}>
+					{head("Ping")}
+				</span>
+			</span>
+			{Array.from({ length: Math.max(0, rows) }, (_, index) => {
 				const name = PLAYERS[(index + (blue ? 0 : 6)) % PLAYERS.length];
+				const face = ROW_AVATARS[(index + (blue ? 0 : 3)) % ROW_AVATARS.length];
+				const cls = ROW_CLASSES[index % ROW_CLASSES.length];
 				return (
 					<span
 						className={cn("hb-table__row", index === 0 && blue && "is-you")}
 						key={name}
 						style={{ height: units(tall) }}
 					>
-						<span style={{ width: units(columns.name) }}>
-							{font ? (
-								<Words colour={colour} font={font}>
-									{name}
-								</Words>
-							) : (
-								<FaceWords colour={colour} ctx={ctx} face={FACES.label}>
-									{name}
-								</FaceWords>
-							)}
-						</span>
-						<FaceWords
-							colour={colour}
-							ctx={ctx}
-							face={FACES.label}
-							style={{ width: units(columns.score) }}
-						>
-							{24 - index * 2}
-						</FaceWords>
+						{medal}
 						<span
-							className="hb-table__class"
-							style={{ width: units(columns.cls) }}
+							className="hb-table__avatar"
+							style={{ width: units(avatarWide) }}
 						>
-							<span style={{ height: units(icon), width: units(icon) }}>
-								<Picture name={`leaderboard/${cls}`} />
+							<span style={{ height: units(avatar), width: units(avatar) }}>
+								{face ? (
+									<Picture name={`portrait/${classFile(face, team)}`} />
+								) : null}
 							</span>
 						</span>
-						<FaceWords
-							colour={colour}
-							ctx={ctx}
-							face={FACES.label}
-							style={{ width: units(columns.ping) }}
+						<span style={nameStyle}>{word(name)}</span>
+						<span className="hb-table__right" style={scoreStyle}>
+							{word(24 - index * 2)}
+						</span>
+						<span
+							className="hb-table__class"
+							style={{ width: units(classWide) }}
 						>
-							{40 + index * 7}
-						</FaceWords>
+							{blue ? (
+								<span style={{ height: units(icon), width: units(icon) }}>
+									<Picture name={`leaderboard/${cls}`} />
+								</span>
+							) : null}
+						</span>
+						<span className="hb-table__right" style={pingStyle}>
+							{word(40 + index * 7)}
+						</span>
 					</span>
 				);
 			})}
@@ -212,11 +266,6 @@ function Warning() {
 	return <i className="hb-fill hb-swoop" />;
 }
 
-/** The main menu's top bar. */
-function TopBar() {
-	return <Plate className="hb-bar-top hb-fill" tone="deep" />;
-}
-
 /** The Freeze cam's nemesis notice. */
 function Nemesis({ ctx }: ArtProps) {
 	return (
@@ -244,7 +293,6 @@ export const SCREEN_ART: ArtTable = {
 	"menu:rankModel": Badge,
 	"menu:reportPlayer": iconButton("x"),
 	"menu:requestCoach": iconButton("coach"),
-	"menu:topBar": TopBar,
 	"menu:vr": sheet("VR mode"),
 	"mvm:upgrades": sheet("Upgrades", ["Damage bonus", "Fire rate"]),
 	"mvm:warning": Warning,

@@ -22,6 +22,8 @@ import { ClassEmblem, Picture } from "./pictures";
 export const FACES = {
 	/** HudFontMediumSmall: the round timers. */
 	clock: { family: "TF2", tall: 18, weight: 500 },
+	/** DefaultVerySmall at 1080 lines: the heads over the scoreboard's columns. */
+	columnHead: { family: "Verdana", tall: 6.2, weight: 400 },
 	/** HudFontSmallest: small labels. */
 	label: { family: "TF2 Secondary", tall: 11, weight: 500 },
 	/** HudFontSmall: names and headings. */

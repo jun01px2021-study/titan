@@ -107,6 +107,16 @@ export type PanelLookup = (def: ElementDef) => {
 	placement: PlacementChange | undefined;
 };
 
+/**
+ * A file whose panels sit in a window of their own instead of the screen.
+ * The matchmaking bar's (MMDashboard) starts 5 above the screen and is 35 tall.
+ */
+const WINDOWS: Readonly<
+	Partial<Record<string, { tall: number; top: number }>>
+> = {
+	"resource/ui/matchmakingdashboard.res": { tall: 35, top: -5 },
+};
+
 export function elementFrame(
 	screen: ScreenDef,
 	def: ElementDef,
@@ -116,7 +126,7 @@ export function elementFrame(
 	const parentDef = parentElement(screen, def);
 	const outer = parentDef
 		? elementFrame(screen, parentDef, ratio, lookup)
-		: { left: 0, top: 0, ...screenExtent(ratio) };
+		: { left: 0, top: 0, ...screenExtent(ratio), ...WINDOWS[def.file] };
 	const parent = { tall: outer.tall, wide: outer.wide };
 	const { defaults, placement } = lookup(def);
 	const rect = panelRect(defaults, placement, parent);

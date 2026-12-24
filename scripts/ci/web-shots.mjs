@@ -38,6 +38,8 @@
 //
 // `SHOT_ZONE`: the time zone of the browser ("Asia/Singapore"); empty is UTC.
 //
+// The option fill: `shot:` lays the `SHOT_SELECTOR` element over the window.
+//
 // `SHOT_FIXTURES`: names from web-shots-fixtures.mjs, split by spaces. Those
 // API paths are answered with test data inside this browser. While it is on
 // no write leaves the browser: a POST, PUT, PATCH or DELETE is answered or
@@ -52,6 +54,7 @@ import { double, drag, picture } from "./web-shots-hands.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
+import { hover, windowShot } from "./web-shots-window.mjs";
 
 const WORDS = /[\s,]+/;
 const NOT_FILE_NAME = /[^\w-]/g;
@@ -69,8 +72,10 @@ const options = new Set(listOf(process.env.SHOT_OPTIONS, WORDS));
 const fixtureNames = listOf(process.env.SHOT_FIXTURES, WORDS);
 const prefix = (process.env.SHOT_PREFIX || "shot").replace(NOT_FILE_NAME, "-");
 const out = process.env.SHOT_OUT || "shots";
+const filled = options.has("fill") ? selector : "";
 
 const OPTIONS = [
+	"fill",
 	"lite",
 	"lite-auto",
 	"no-webgl",
@@ -310,14 +315,7 @@ const STEPS = {
 			pointerType: "touch",
 		});
 	},
-	// The mouse rests on it in the middle of the screen, which opens its card.
-	hover: async (page, _name, target) => {
-		const node = page.locator(target).first();
-		await node.evaluate((at) =>
-			at.scrollIntoView({ behavior: "instant", block: "center" })
-		);
-		await node.hover({ timeout: 10_000 });
-	},
+	hover,
 	measure,
 	net: async (page, _name, speed) => {
 		const line = netOf.get(page) ?? (await page.context().newCDPSession(page));
@@ -352,9 +350,11 @@ const STEPS = {
 				node.scrollIntoView({ behavior: "instant", block: "start" })
 			),
 	shot: (page, name, label) =>
-		page.screenshot({
-			path: join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
-		}),
+		windowShot(
+			page,
+			join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
+			filled
+		),
 	theme: wearSiteTheme,
 	tune: (page, _name, target) =>
 		page

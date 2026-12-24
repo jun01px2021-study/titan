@@ -1,8 +1,9 @@
 // The in-game panels TF2 draws in code rather than from labels and images:
 // the kill feed, the crosshair glyphs, damage numbers, target IDs, building
-// status, teammates, voice, notices, weapon slots and chat. Each draws inside
-// its panel's box, with the panel's settings (the kill feed's lines, colours
-// and font) as the game reads them. The objectives are in objective-art.tsx.
+// status, voice, notices, weapon slots and chat. Each draws inside its panel's
+// box, with the panel's settings (the kill feed's lines, colours and font) as
+// the game reads them. The objectives are in objective-art.tsx, the players
+// along the top in team-status-art.tsx.
 
 import { cn } from "@hype/ui/lib/utils";
 
@@ -30,6 +31,7 @@ import { Icon } from "./icons";
 import { at, Bar, FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
 import { OBJECTIVE_ART, TimerRing } from "./objective-art";
 import { Picture } from "./pictures";
+import { TEAM_STATUS_ART } from "./team-status-art";
 import { PanelText } from "./text";
 
 const KILLS = [
@@ -167,15 +169,19 @@ function DamageNumbers({ ctx, element, panel }: ArtProps) {
 	);
 }
 
-/** A player plate: avatar, name and health, as target IDs draw it. */
+/**
+ * CTargetID: your team's panel with the health cross and the name on it. The
+ * game sizes it to what it holds and centres it at the top of its box.
+ */
 function TargetPlate({ ctx }: ArtProps) {
 	return (
-		<Plate className="hb-fill hb-row">
+		<span className="hb-target">
+			<Picture name="color-panel-blu-more-opaque" />
 			<HealthCross ctx={ctx} value={150} />
 			<FaceWords ctx={ctx} face={FACES.name}>
 				{PLAYERS[4]}
 			</FaceWords>
-		</Plate>
+		</span>
 	);
 }
 
@@ -207,62 +213,6 @@ export function TargetName(props: ArtProps) {
 /** A meter on its own: the bow and the boss bars. */
 function Meter({ element }: ArtProps) {
 	return <Bar fill={element.def.id === "bowCharge" ? 0.7 : 0.55} />;
-}
-
-const TEAM_CLASSES = [
-	"scout",
-	"soldier",
-	"pyro",
-	"demoman",
-	"medic",
-	"sniper",
-] as const;
-
-/** hudmatchstatus.res: where each team's row starts from the middle, a tile and the gap in 6v6. */
-const TEAM_ROW = { blu: -45, red: 47 } as const;
-const TILE = 19;
-const TILE_GAP = 4;
-
-/** hudmatchstatus.res BGFrame: the match bar's frame behind both rows, in a match only. */
-const MATCH_FRAME = { tall: 28, top: -5, wide: 365 } as const;
-
-/** Every teammate and enemy along the top, either side of the timer, with their health. */
-function TeamStatus({ panel }: ArtProps) {
-	const middle = panel.frame.wide / 2;
-	const { tall, top, wide } = MATCH_FRAME;
-	const frame = (
-		<Picture
-			name="color-panel-brown"
-			style={at(middle - wide / 2, top, wide, tall)}
-		/>
-	);
-	const rows = (["blu", "red"] as const).map((team) =>
-		TEAM_CLASSES.map((cls, index) => {
-			const step = index * (TILE + TILE_GAP);
-			const left =
-				team === "blu"
-					? middle + TEAM_ROW.blu - TILE - step
-					: middle + TEAM_ROW.red + step;
-			return (
-				<span
-					className={`hb-portrait hb-portrait--${team}`}
-					key={`${team}-${cls}`}
-					style={at(left, 0, TILE, TILE + 2)}
-				>
-					<Picture
-						name={`portrait/${classFile(cls, team)}`}
-						style={at(0, 0, TILE, TILE)}
-					/>
-				</span>
-			);
-		})
-	);
-	return (
-		<>
-			{frame}
-			{rows}
-		</>
-	);
 }
 
 /** The colour TF2 gives the glow behind a hurt player's cross. */
@@ -441,6 +391,7 @@ function WeaponModel() {
 
 export const GAME_ART: ArtTable = {
 	...OBJECTIVE_ART,
+	...TEAM_STATUS_ART,
 	"game:alert": Notice,
 	"game:ammo.low": LowAmmo,
 	"game:bowCharge": Meter,
@@ -464,7 +415,6 @@ export const GAME_ART: ArtTable = {
 	"game:streak": Notice,
 	"game:targetId.health": TargetHealth,
 	"game:targetId.name": TargetName,
-	"game:teamStatus": TeamStatus,
 	"game:timer.progress": () => <TimerRing gone={0.5} />,
 	"game:voice": Voice,
 	"game:weaponSelection": WeaponSelection,

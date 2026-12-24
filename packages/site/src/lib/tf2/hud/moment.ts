@@ -191,6 +191,35 @@ const MOMENTS: Readonly<Record<string, Shows>> = {
 	"winpanel:winPanel.advancing": false,
 };
 
+/** What Mann vs. Machine takes off the game HUD: its own wave status stands there. */
+const NOT_IN_MVM: ReadonlySet<string> = new Set([
+	"capture",
+	"controlPoints",
+	"flags",
+	"kothTimer",
+	"roundCounter",
+	"teamStatus",
+	"timer",
+]);
+
+/**
+ * Whether TF2 keeps a panel of the game HUD up under another screen: all of
+ * it under the round's win panel, all but the objectives in MvM, and for a
+ * spectator only the watched player's name and health (CSpectatorTargetID).
+ */
+export function staysUnder(screen: ScreenId, element: string): boolean {
+	switch (screen) {
+		case "winpanel":
+			return true;
+		case "mvm":
+			return !NOT_IN_MVM.has(element);
+		case "spectator":
+			return element === "spectatorTargetId";
+		default:
+			return false;
+	}
+}
+
 /**
  * Whether the moment shows a panel: the moment's own rule, or else what
  * TF2's file says (`visible` "0" is off).
