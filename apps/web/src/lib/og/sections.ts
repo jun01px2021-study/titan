@@ -281,7 +281,7 @@ export const SECTION_CARDS = {
 	rebirth: {
 		alt: "Rebirth on Titan",
 		kind: "Progress",
-		line: "Start your level over for a permanent career XP boost, a badge and a mark on your level.",
+		line: "Start your level over for a permanent career XP boost and badges to collect.",
 		picture: `${SCENES}/veterans.webp`,
 		title: "Rebirth",
 	},

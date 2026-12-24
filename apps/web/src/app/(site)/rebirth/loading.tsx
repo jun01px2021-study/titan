@@ -9,7 +9,7 @@ export default function RebirthLoading() {
 		<PageContainer>
 			<SampleSkeleton id="rebirth" label="Loading your rebirth">
 				<PageHeader
-					description="Start your level over for a permanent career XP boost, a badge and a mark on your level."
+					description="Start your level over for a permanent career XP boost and badges to collect."
 					title="Rebirth"
 				/>
 				<RebirthView initial={SAMPLE_REBIRTH_READY} />

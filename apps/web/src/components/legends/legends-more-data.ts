@@ -104,7 +104,7 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "earn",
 		href: "/rebirth",
-		line: "Start your level over for a permanent career XP boost, a badge and a mark on your level",
+		line: "Start your level over for a permanent career XP boost and badges to collect",
 		name: "Rebirth",
 	},
 	{

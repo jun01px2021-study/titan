@@ -120,8 +120,8 @@ function NextRebirth({
 			/>
 			<p className="text-muted-foreground text-sm">
 				It gives you {next.boost}x career XP
-				{next.boost === status.boost ? ", as now" : " for good"}, a Legendary
-				chest and the R{next.number} mark.
+				{next.boost === status.boost ? ", as now," : " for good"} and a
+				Legendary chest.
 			</p>
 		</div>
 	);

@@ -14,7 +14,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const ABOUT =
-	"Start your level over for a permanent career XP boost, a badge and a mark on your level.";
+	"Start your level over for a permanent career XP boost and badges to collect.";
 
 export const metadata: Metadata = pageMetadata({
 	description: ABOUT,

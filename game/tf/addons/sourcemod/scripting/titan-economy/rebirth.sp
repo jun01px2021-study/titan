@@ -109,9 +109,7 @@ static void Rebirth_ShowInfo(int client, any data)
 	panel.DrawText("You get:");
 	Format(line, sizeof(line), " ⤷ Career XP %s for good", multiplier);
 	panel.DrawText(line);
-	panel.DrawText(" ⤷ A Legendary chest for each rebirth");
-	Format(line, sizeof(line), " ⤷ The R%d mark next to your level\n \n", next);
-	panel.DrawText(line);
+	panel.DrawText(" ⤷ A Legendary chest for each rebirth\n \n");
 	Rebirth_DrawPerks(client, panel);
 	panel.DrawItem("Rebirth now", Rebirth_Ready(client) && !g_bRebirthPending[client] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	panel.DrawItem("Read more on the website");

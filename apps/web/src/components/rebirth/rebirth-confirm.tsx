@@ -118,7 +118,6 @@ export function RebirthConfirm({
 								? "A Legendary chest."
 								: `${plan.chests} Legendary chests.`}
 						</li>
-						<li>The R{plan.to} mark on your level.</li>
 						<li>Level-up rewards again on the way up.</li>
 					</Lines>
 				</div>
