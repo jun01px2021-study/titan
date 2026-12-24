@@ -33,6 +33,9 @@ static const char s_sWrenchNames[][] =
 
 static char s_sHint[MAXPLAYERS + 1][SKIN_HINT_LEN];
 static float s_fHintLog[MAXPLAYERS + 1];
+#if defined TITAN_LIVETEST
+int g_iSkinHintHeld; // texts held back; SourceMod still shows those to a plain hook
+#endif
 
 /** Once, from OnPluginStart. */
 stock void TitanSkinHint_Init()
@@ -57,10 +60,16 @@ stock bool TitanSkinHint_IsBow(int weapon)
 public Action TitanSkinHint_OnText(UserMsg id, BfRead msg, const int[] players, int count, bool reliable, bool init)
 {
 	int client = count == 1 ? players[0] : 0;
-	if (client < 1 || client > MaxClients || !IsClientInGame(client) || IsFakeClient(client))
+	if (client < 1 || client > MaxClients || !IsClientInGame(client))
 	{
 		return Plugin_Continue;
 	}
+#if !defined TITAN_LIVETEST // the names test reads what its bots get
+	if (IsFakeClient(client))
+	{
+		return Plugin_Continue;
+	}
+#endif
 	char text[SKIN_HINT_LEN];
 	msg.ReadByte();
 	msg.ReadString(text, sizeof(text));
@@ -69,6 +78,9 @@ public Action TitanSkinHint_OnText(UserMsg id, BfRead msg, const int[] players, 
 	{
 		return Plugin_Continue;
 	}
+#if defined TITAN_LIVETEST
+	g_iSkinHintHeld++;
+#endif
 	TitanSkinHint_Log(client, names);
 	strcopy(s_sHint[client], sizeof(s_sHint[]), text);
 	TrimString(text);

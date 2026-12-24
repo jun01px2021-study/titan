@@ -96,7 +96,7 @@ static bool SkinBow_Wants(int client)
 	return SkinWeapons_On(client) && Skin_Statue(g_sSkinLive[client]) == STATUE_GOLD && SkinApply_Allowed(client);
 }
 
-static void SkinBow_Dress(int client, int bow)
+void SkinBow_Dress(int client, int bow)
 {
 	int item = GetEntProp(bow, Prop_Send, "m_iItemDefinitionIndex");
 	if (!SkinBow_IsItem(item))
@@ -142,7 +142,7 @@ public Action SkinBow_OnHurt(int victim, int &attacker, int &inflictor, float &d
 }
 
 /** The wrench is a bow again. */
-static void SkinBow_Back(int client)
+void SkinBow_Back(int client)
 {
 	if (s_iBow[client] == INVALID_ENT_REFERENCE)
 	{

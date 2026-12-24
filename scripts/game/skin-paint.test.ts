@@ -129,13 +129,13 @@ describe("the bows in first person (#1659)", () => {
 	});
 
 	test("a bow goes out as the Golden Wrench and is always a bow again", () => {
-		expect(body(BOW, "static void SkinBow_Dress(")).toContain(
+		expect(body(BOW, "void SkinBow_Dress(")).toContain(
 			'"m_iItemDefinitionIndex", SKIN_BOW_GOLD_ITEM'
 		);
-		expect(body(BOW, "static void SkinBow_Dress(")).toContain(
+		expect(body(BOW, "void SkinBow_Dress(")).toContain(
 			"CreateTimer(SKIN_BOW_SECONDS, Timer_SkinBowBack"
 		);
-		const back = body(BOW, "static void SkinBow_Back(");
+		const back = body(BOW, "void SkinBow_Back(");
 		expect(back).toContain('"m_iItemDefinitionIndex", s_iBowItem[client]');
 		expect(back).toContain('"m_bBeingRepurposedForTaunt", 0');
 		expect(body(BOW, "public Action SkinBow_OnHurt(")).toContain(

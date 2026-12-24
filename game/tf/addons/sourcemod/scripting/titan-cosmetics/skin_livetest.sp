@@ -29,6 +29,7 @@ int g_iSkinTestWait;
 void SkinLiveTest_Init()
 {
 	RegServerCmd("sm_titantest_skins", Command_SkinLiveTest, "Live test: skins go on and off at once, spy states (#716, #109)");
+	NamesLiveTest_Init();
 }
 
 public Action Command_SkinLiveTest(int args)
@@ -106,7 +107,7 @@ static void SkinLiveTest_Tables()
 }
 
 /** What a menu pick does, for a bot: save the choice for the current class and refresh. */
-static void SkinLiveTest_Pick(int client, const char[] model)
+void SkinLiveTest_Pick(int client, const char[] model)
 {
 	strcopy(g_sSkins[client][Skin_ClassIndex(client)], SKIN_VALUE_MAX, model);
 	SkinApply_Refresh(client, true);
@@ -285,3 +286,5 @@ static void SkinLiveTest_Spy(int spy)
 	SkinLiveTest_Pick(spy, "");
 	SkinLiveTest_Off(spy, "spy: skin cleared");
 }
+
+#include "skin_names_livetest.sp"

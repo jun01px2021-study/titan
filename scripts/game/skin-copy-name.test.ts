@@ -11,6 +11,7 @@ import { join } from "node:path";
 const HELPER_LEVEL = /^#define SKIN_HELPER_LEVEL TITAN_SKIN_HELPER_LEVEL$/mu;
 const LEVEL = /^#define TITAN_SKIN_HELPER_LEVEL 414918$/mu;
 const COPY_ITEM = /^#define TITAN_SKIN_COPY_ITEM 169$/mu;
+const WEAPON_AS_HAT = /SkinApply_GiveItem\([^;]*, weapon\);/u;
 const GOLD_ITEM = /^#define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM$/mu;
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -58,6 +59,19 @@ describe("the gold copies of the Golden skin are never gear (#1594)", () => {
 		expect(given).toBeGreaterThan(0);
 		expect(gold).toBeGreaterThan(given);
 		expect(hidden).toBeGreaterThan(gold);
+	});
+
+	test("a cover is put on as a plain hat, so it never takes the slot of a weapon", () => {
+		// Rafmod notes the item of a slot as it is put on, and lists that one by
+		// name after an upgrade, whatever its level is.
+		const give = body(APPLY, "int SkinApply_GiveItem(");
+		const hat = give.indexOf('"m_iItemDefinitionIndex", SKIN_WEARABLE_ITEM');
+		const worn = give.indexOf("SDKCall(g_hSDKEquipWearable");
+		const back = give.indexOf('"m_iItemDefinitionIndex", item', worn);
+		expect(hat).toBeGreaterThan(0);
+		expect(worn).toBeGreaterThan(hat);
+		expect(back).toBeGreaterThan(worn);
+		expect(body(COPY, "int SkinCopy_Make(")).toMatch(WEAPON_AS_HAT);
 	});
 
 	test("the plugins know a copy by the item it is made as, or by its item level", () => {

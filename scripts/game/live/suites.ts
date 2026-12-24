@@ -355,6 +355,14 @@ export const SUITES: Suite[] = [
 	},
 	{
 		about:
+			"no cover of a Golden, Silver or Ice skin is in Rafmod's list of item names (#1594); skipped where Rafmod is not installed",
+		name: "names",
+		async run(ctx) {
+			await pluginSuite(ctx, "names", "sm_titantest_names", 330_000);
+		},
+	},
+	{
+		about:
 			"titan-admin hides every IP address in staff log lines and ban reasons",
 		name: "ipmask",
 		async run(ctx) {

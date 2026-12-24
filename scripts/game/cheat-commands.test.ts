@@ -49,6 +49,7 @@ const HARMLESS = new Set(
 	sm_christmas sm_newyear sm_fh sm_theme sm_themes sm_weather titan_snow_reset ma_subtitles_reload
 	sm_titantest_ipmask sm_titantest_mission_menu sm_titantest_mission_vote sm_titantest_mvm
 	sm_titantest_rtdguard sm_titantest_taunts sm_titantest_skins
+	sm_titantest_names
 	sm_tf2x10_getmod sm_tf2x1000_getmod sm_delveh sm_delvehall sm_vehmenu
 	sm_addy sm_addye sm_aimpos sm_alloff sm_anim sm_attachments sm_bit sm_bots sm_c sm_changes
 	sm_clients sm_count sm_createent sm_damage sm_devbox sm_devnear sm_devpos sm_devrefresh sm_director

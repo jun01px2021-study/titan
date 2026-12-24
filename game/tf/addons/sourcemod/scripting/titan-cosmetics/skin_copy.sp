@@ -230,6 +230,8 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	}
 	bool cast = (flags & SKIN_COPY_CAST) != 0;
 	bool paint = (flags & SKIN_COPY_PAINT) != 0;
+	// Every item here but a hat's own is a weapon, and may not take the place of the player's (#1594).
+	bool weapon = item == 0 || (flags & SKIN_COPY_STOCK) != 0;
 	int alpha = 255;
 	if (paint)
 	{
@@ -239,7 +241,7 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	{
 		item = cast ? SKIN_WEARABLE_ITEM : SKIN_COPY_GOLD_ITEM;
 	}
-	int copy = SkinApply_GiveItem(client, item, (flags & SKIN_COPY_VIEW) != 0 ? "tf_wearable_vm" : "tf_wearable");
+	int copy = SkinApply_GiveItem(client, item, (flags & SKIN_COPY_VIEW) != 0 ? "tf_wearable_vm" : "tf_wearable", weapon);
 	if (copy == -1)
 	{
 		return -1;

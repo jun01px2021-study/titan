@@ -246,8 +246,14 @@ void SkinApply_HideName(int wearable)
 /**
  * Puts a plain wearable of the item definition `item` on the player; -1 when it cannot.
  * `tf_wearable` goes on the body, `tf_wearable_vm` on the view model (first person).
+ *
+ * `asHat`: for an item that is a weapon (titantf/titan#1594). Rafmod notes the newest wearable of each
+ * loadout slot when it is put on, by its definition, and takes it for the player's own weapon there: after
+ * the next upgrade of that slot it listed the wearable's name ("Golden Wrench" for any melee weapon),
+ * whatever its level. So the item is put on as a plain hat, and is itself again before any client sees it.
+ * The model it has then is the hat's: the caller sets m_nModelIndexOverrides.
  */
-int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearable")
+int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearable", bool asHat = false)
 {
 	if (g_hSDKEquipWearable == null || !Titan_CanSpawnEntity())
 	{
@@ -285,7 +291,15 @@ int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearab
 	{
 		return -1;
 	}
+	if (asHat)
+	{
+		SetEntProp(wearable, Prop_Send, "m_iItemDefinitionIndex", SKIN_WEARABLE_ITEM);
+	}
 	SDKCall(g_hSDKEquipWearable, client, wearable);
+	if (asHat)
+	{
+		SetEntProp(wearable, Prop_Send, "m_iItemDefinitionIndex", item);
+	}
 	SetEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity", 1);
 	return wearable;
 }
