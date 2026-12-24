@@ -207,6 +207,28 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "rewards",
 		text: "Level up reward you missed",
 	},
+	"market.auction.bid": {
+		group: "market",
+		text: "Credits held for an auction bid",
+		trading: true,
+	},
+	"market.auction.outbid": {
+		group: "market",
+		refund: true,
+		text: "Outbid in an auction, credits returned",
+		trading: true,
+	},
+	"market.auction.refund": {
+		group: "market",
+		refund: true,
+		text: "Auction cancelled, bid returned",
+		trading: true,
+	},
+	"market.auction.sold": {
+		group: "market",
+		text: "Sold an item in an auction",
+		trading: true,
+	},
 	"market.buyorder.cancel": {
 		group: "market",
 		refund: true,

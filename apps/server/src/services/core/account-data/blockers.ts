@@ -9,6 +9,7 @@ import {
 	GuildModel,
 	HireJobModel,
 	JackpotModel,
+	MarketAuctionModel,
 	MarketBuyOrderModel,
 	MarketListingModel,
 	MysteryboxModel,
@@ -50,6 +51,10 @@ export async function getBlockers(
 		}),
 		GiveawayModel.countDocuments({ hostId: userId, status: "active" }),
 		HireJobModel.countDocuments({ busyIds: userId, open: true }),
+		MarketAuctionModel.countDocuments({
+			$or: [{ sellerId: userId }, { leaderId: userId }],
+			status: "active",
+		}),
 	]);
 	const [
 		listings,
@@ -63,6 +68,7 @@ export async function getBlockers(
 		jackpots,
 		giveaways,
 		hireJobs,
+		auctions,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -72,6 +78,7 @@ export async function getBlockers(
 	};
 	push("staff-role", hasRole(subject.role, "mod") ? 1 : 0);
 	push("market-listings", listings);
+	push("auctions", auctions);
 	push("mystery-boxes", boxes);
 	push("trade-offers", offers);
 	push("buy-orders", buyOrders);

@@ -17,6 +17,7 @@ export const MARKET_SALE_SOURCES = [
 	"listing",
 	"buy_order",
 	"item_trade",
+	"auction",
 ] as const;
 export type MarketSaleSource = (typeof MARKET_SALE_SOURCES)[number];
 
@@ -24,6 +25,8 @@ const marketSaleSchema = new Schema(
 	{
 		/** `soldAt` was rebuilt by the backfill and is not exact. */
 		approximate: { type: Boolean },
+		/** The auction that sold it (source "auction"). */
+		auctionId: { ref: "MarketAuction", type: ObjectId },
 		buyerId: { ref: "User", required: true, type: ObjectId },
 		/** The buy order this sale filled (source "buy_order"). */
 		buyOrderId: { ref: "MarketBuyOrder", type: ObjectId },
@@ -59,6 +62,11 @@ marketSaleSchema.index({ itemId: 1, soldAt: -1, _id: -1 });
 marketSaleSchema.index(
 	{ listingId: 1 },
 	{ partialFilterExpression: { listingId: { $exists: true } }, unique: true }
+);
+// One sale per auction: closing it twice cannot record or pay it twice.
+marketSaleSchema.index(
+	{ auctionId: 1 },
+	{ partialFilterExpression: { auctionId: { $exists: true } }, unique: true }
 );
 // A player's purchases and sales, newest first.
 marketSaleSchema.index({ buyerId: 1, soldAt: -1, _id: -1 });

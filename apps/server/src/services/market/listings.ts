@@ -127,7 +127,7 @@ function listingTerms(
 const LISTING_TX = { maxRetries: 30 };
 
 /** Why a copy cannot be listed: broken, a favourite, or a wrapped present. */
-function listRefusal(inv: {
+export function listRefusal(inv: {
 	favourite?: boolean | null;
 	weapon?: object | null;
 	wrap?: unknown;

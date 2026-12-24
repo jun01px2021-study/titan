@@ -1,13 +1,14 @@
-// Sample auctions for the preview page (/auctions-preview): made-up bids
-// that follow the real rules, the same on the server and in the browser.
+// Fixtures of the auction tests: made-up auctions and bids that follow the
+// real rules. No page draws them.
+import { DAY_MS, MINUTE_MS, minIncrement } from "@hype/contracts/auction-rules";
+
 import { listingCap } from "@/components/market/browse/price-words";
 
-import { DAY_MS, MINUTE_MS, minIncrement } from "./auction-rules";
 import { iso, SAMPLE_SELLER, SELLERS } from "./sample-items";
 import { SPECS, type Spec } from "./sample-specs";
 import type { AuctionBid, AuctionDetail } from "./types";
 
-/** Small seeded generator (Lehmer): the server and the browser draw the same. */
+/** Small seeded generator (Lehmer): every run draws the same. */
 function seeded(seed: number) {
 	let state = seed % 2_147_483_647;
 	return () => {
@@ -114,6 +115,7 @@ function build(spec: Spec, now: number, index: number): AuctionDetail {
 		bidderCount: new Set(bids.map((b) => b.bidder)).size,
 		bids,
 		buyout: buyoutOf(spec),
+		cap: listingCap(spec.item.price),
 		currentBid: bids[0]?.amount ?? null,
 		endsAt: iso(endsAt),
 		extensions,
@@ -121,6 +123,7 @@ function build(spec: Spec, now: number, index: number): AuctionDetail {
 		item: spec.item,
 		leader: bids[0]?.bidder ?? null,
 		marketMedian: spec.median ?? null,
+		now: iso(now),
 		seller:
 			stake === "seller"
 				? SAMPLE_SELLER
@@ -136,6 +139,7 @@ function build(spec: Spec, now: number, index: number): AuctionDetail {
 		winner: ended && stake === "seller" && bids.length > 0 ? SELLERS[2] : null,
 	};
 }
-/** Every sample auction at `now` (pass the same value on both sides). */
+
+/** Every sample auction at `now`. */
 export const sampleAuctions = (now: number): AuctionDetail[] =>
 	SPECS.map((spec, index) => build(spec, now, index));

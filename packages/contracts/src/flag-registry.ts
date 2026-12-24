@@ -28,6 +28,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"TF2 loadouts in game: a player wears the loadout they built on /loadout/tf2 on every Titan server, for free, looks only. Off takes them all away: the servers give nothing and everyone wears their own Steam items. One server alone is switched off with its own setting.",
 	},
+	auctions: {
+		default: false,
+		description:
+			"Auction house on /market/auctions: players put their own items up for auction and bid credits, which are held until they are outbid. Off hides the pages and refuses new auctions and bids; auctions that already run still end on time and pay out.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

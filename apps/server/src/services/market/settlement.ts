@@ -1,6 +1,6 @@
 // Paying a seller and recording a sale. Every Marketplace sale (a listing
-// bought, a listing traded for items, a buy order filled) ends here, inside
-// the transaction of the sale.
+// bought, a listing traded for items, a buy order filled, an auction won) ends
+// here, inside the transaction of the sale.
 import {
 	MARKET_FEE_BPS,
 	OUTLIER_MEDIAN_PERCENT,
@@ -26,7 +26,7 @@ export function sellerProceeds(price: number): { fee: number; net: number } {
 /**
  * The one place a seller is paid. The buyer's credits have already left
  * their balance in the same transaction (the debit of a listing buy, or the
- * escrow taken when a buy order was placed).
+ * escrow taken when a buy order or an auction bid was placed).
  */
 export async function paySeller(
 	sellerId: Id,
@@ -52,6 +52,7 @@ export async function paySeller(
 
 export interface SaleInput {
 	approximate?: boolean;
+	auctionId?: Id;
 	buyerId: Id;
 	buyOrderId?: Id;
 	/** Credits paid on top of the items of an item trade, in cents. */
@@ -124,7 +125,8 @@ export async function exclusionFor(
 
 /**
  * Append the sale row, once, inside the transaction of the sale (unique per
- * listing: a second insert aborts the transaction). The row is never edited.
+ * listing and per auction: a second insert aborts the transaction). The row is
+ * never edited.
  */
 export async function recordSale(
 	input: SaleInput,

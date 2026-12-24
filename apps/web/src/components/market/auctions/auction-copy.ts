@@ -1,8 +1,6 @@
 // The words of the auction page and its forms, as pure functions of the
 // auction and the numbers, so they can be tested and the server render and
 // the browser print the same thing.
-import { countLabel, formatCredits } from "@/lib/format";
-
 import {
 	AUCTION_RULES,
 	type AuctionPhase,
@@ -10,8 +8,26 @@ import {
 	minIncrement,
 	type StartProblem,
 	type ViewerState,
-} from "./auction-rules";
+} from "@hype/contracts/auction-rules";
+import { MARKET_FEE_BPS } from "@hype/contracts/market-exchange-limits";
+
+import { countLabel, formatCredits } from "@/lib/format";
+
 import type { Auction } from "./types";
+
+/** The market's fee in percent. At 0 no text or drawing names a fee. */
+export const FEE_PCT = Number(MARKET_FEE_BPS) / 100;
+
+/** The label over the leading bid once nobody can bid any more. */
+function endedLabel(auction: Auction, state: ViewerState): string {
+	if (auction.status === "active") {
+		return "Highest bid";
+	}
+	if (auction.status === "cancelled") {
+		return "Last bid";
+	}
+	return state === "sold" ? "Sold for" : "Winning bid";
+}
 
 /** The words around the big price for each stage of the auction. */
 export function bidCopy(
@@ -29,8 +45,9 @@ export function bidCopy(
 	const who = auction.viewer?.leading ? "you" : `Bidder ${auction.leader ?? 1}`;
 	if (phase === "ended") {
 		return {
-			label: state === "sold" ? "Sold for" : "Winning bid",
-			note: `${bids}, ${who} won`,
+			label: endedLabel(auction, state),
+			// Only a settled sale has a winner.
+			note: auction.status === "sold" ? `${bids}, ${who} won` : bids,
 		};
 	}
 	return {

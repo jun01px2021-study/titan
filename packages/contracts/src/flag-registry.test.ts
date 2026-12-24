@@ -14,9 +14,11 @@ describe("feature flag registry", () => {
 			"crossServerChat",
 			"botWithdrawals",
 			"wearLoadouts",
+			"auctions",
 		]);
 		expect(FEATURE_FLAGS.botWithdrawals.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
+			auctions: false,
 			botWithdrawals: true,
 			crossServerChat: true,
 			wearLoadouts: true,

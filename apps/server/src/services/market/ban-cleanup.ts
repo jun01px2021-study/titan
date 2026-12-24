@@ -3,10 +3,11 @@
 // Every ban (website or in game, timed or permanent) cancels the player's
 // pending trade offers in both directions: an offer sent before the ban can
 // not be accepted after it. A permanent ban also takes down what the player
-// has open (listings, buy orders, trade posts, bundles) and gives back
-// what those hold: listed and boxed items return to the inventory, escrowed
-// buy order credits to the balance. A timed ban leaves them up; nobody can
-// take them while it lasts (./transfer-guard.ts).
+// has open (listings, auctions, buy orders, trade posts, bundles) and gives
+// back what those hold: listed, auctioned and boxed items return to the
+// inventory, escrowed credits to the balance. An auction the player leads is
+// called off too: nobody is paid with the credits of a banned account. A timed
+// ban leaves them up; nobody can take them while it lasts (./transfer-guard.ts).
 import {
 	MarketBuyOrderModel,
 	MarketListingModel,
@@ -17,6 +18,7 @@ import {
 } from "@hype/db";
 
 import { moveFromMarket, releaseHeldItems } from "../inventory";
+import { cancelAuctionsOnBan } from "./auction-close";
 import type { OrderLean } from "./buy-order-views";
 import { closeOrder } from "./buy-orders";
 import {
@@ -35,6 +37,8 @@ import { closeUpdate } from "./trade-post-write";
 import { type OfferLean, tradeRef } from "./trade-views";
 
 export interface BanCleanup {
+	/** Auctions the player started or led. */
+	auctions: number;
 	buyOrders: number;
 	listings: number;
 	mysteryBoxes: number;
@@ -46,7 +50,7 @@ export interface BanCleanup {
 
 export interface BanCleanupInput {
 	now: Date;
-	/** Permanent bans also take down listings, buy orders, posts and boxes. */
+	/** Permanent bans also take down listings, auctions, buy orders, posts and boxes. */
 	permanent: boolean;
 	session: Session;
 	/** The staff member who banned, stored on the closed trade posts. */
@@ -191,6 +195,7 @@ export async function closeTradingOnBan(
 	const { now, session } = input;
 	const userId = toObjectId(input.target.userId);
 	const result: BanCleanup = {
+		auctions: 0,
 		buyOrders: 0,
 		listings: 0,
 		mysteryBoxes: 0,
@@ -219,6 +224,7 @@ export async function closeTradingOnBan(
 	);
 	result.posts = posts.modifiedCount;
 	result.mysteryBoxes = await cancelBoxes(userId, now, session);
+	result.auctions = await cancelAuctionsOnBan(userId, now, session);
 	return result;
 }
 
@@ -235,6 +241,7 @@ export function banCleanupNote(c: BanCleanup): string {
 			: "",
 		c.posts > 0 ? count(c.posts, "trade post") : "",
 		c.mysteryBoxes > 0 ? count(c.mysteryBoxes, "bundle") : "",
+		c.auctions > 0 ? count(c.auctions, "auction") : "",
 	].filter(Boolean);
 	return parts.length > 0 ? ` [closed: ${parts.join(", ")}]` : "";
 }

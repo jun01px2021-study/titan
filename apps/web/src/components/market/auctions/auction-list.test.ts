@@ -2,22 +2,28 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	auctionPhase,
+	MINUTE_MS,
+	nextMinBid,
+	payoutOf,
+	viewerState,
+} from "@hype/contracts/auction-rules";
+
+import { formatCredits } from "@/lib/format";
+
+import { bidCopy, FEE_PCT } from "./auction-copy";
+import {
 	browseAuctions,
 	myAuctions,
 	myBids,
+	newest,
 	outbidCount,
 	resultText,
 	rowNote,
+	shownState,
 } from "./auction-list";
-import {
-	AUCTION_RULES,
-	HOUR_MS,
-	MINUTE_MS,
-	nextMinBid,
-	viewerState,
-} from "./auction-rules";
-import { settled, viewerNumber, withBid, withRivalBid } from "./auction-sim";
 import { sampleAuctions } from "./sample-auctions";
+import type { Auction } from "./types";
 
 const NOW = Date.parse("2026-11-30T12:00:00.000Z");
 const all = sampleAuctions(NOW);
@@ -29,6 +35,9 @@ const byId = (id: string) => {
 	return found;
 };
 const ids = (list: { id: string }[]) => list.map((a) => a.id);
+/** What the seller of a sample gets, as the texts write it. */
+const paid = (id: string) =>
+	formatCredits(payoutOf(byId(id).currentBid ?? 0), { unit: true });
 
 describe("sample auctions follow the rules", () => {
 	test("every bid beats the one before by the minimum step", () => {
@@ -40,6 +49,7 @@ describe("sample auctions follow the rules", () => {
 				expect(amounts[i]).toBeGreaterThanOrEqual(
 					nextMinBid({
 						buyout: null,
+						cap: null,
 						currentBid: before,
 						startPrice: auction.startPrice,
 					})
@@ -132,7 +142,8 @@ describe("my bids and my auctions", () => {
 		const note = (id: string) => rowNote(byId(id), viewerState(byId(id), NOW));
 		expect(note("leading")).toContain("is held");
 		expect(note("closing")).toContain("came back");
-		expect(note("sold")).toContain("after the fee");
+		expect(note("sold")).toContain(`You got ${paid("sold")}`);
+		expect(note("sold").includes("fee")).toBe(FEE_PCT > 0);
 		expect(note("unsold")).toContain("back in your inventory");
 	});
 
@@ -141,59 +152,68 @@ describe("my bids and my auctions", () => {
 			resultText(byId(id), viewerState(byId(id), NOW));
 		expect(result("won")).toContain("in your inventory");
 		expect(result("lost")).toContain("came back");
-		expect(result("sold")).toContain(`${AUCTION_RULES.feePct}% fee`);
+		expect(result("sold")).toContain(`You got ${paid("sold")}`);
+		expect(result("sold").includes("% fee")).toBe(FEE_PCT > 0);
 		expect(result("unsold")).toContain("no fee");
 	});
 });
 
-describe("the preview's stand-in for the server", () => {
-	test("a bid in the last 5 minutes moves the end and leads", () => {
-		const before = byId("closing");
-		const mine = viewerNumber(before);
-		const after = withBid(before, {
-			amount: nextMinBid(before),
-			at: NOW,
-			bidder: mine,
-			mine: true,
-		});
-		expect(Date.parse(after.endsAt)).toBe(NOW + AUCTION_RULES.extensionMs);
-		expect(after.extensions).toBe(before.extensions + 1);
-		expect(after.bids[0]?.extendedTo).toBe(after.endsAt);
-		expect(viewerState(after, NOW)).toBe("leading");
-		expect(viewerState(withRivalBid(after, NOW + 1000), NOW + 1000)).toBe(
-			"outbid"
-		);
+describe("after the last second, until the server has settled it", () => {
+	// 40 minutes on, the samples below are past their end but still "active".
+	const later = NOW + 40 * MINUTE_MS;
+
+	test("nobody has won, lost or sold yet", () => {
+		for (const id of ["leading", "closing", "closing-2"]) {
+			const auction = byId(id);
+			const state = shownState(auction, later);
+			expect(state).toBe("over");
+			expect(rowNote(auction, state)).toContain("result follows");
+			expect(resultText(auction, state)).toContain("result follows");
+			const copy = bidCopy(auction, state, auctionPhase(auction, later));
+			expect(copy.label).toBe("Highest bid");
+			expect(copy.note).not.toContain("won");
+		}
 	});
 
-	test("an early bid leaves the end alone", () => {
-		const before = byId("watching");
-		const after = withBid(before, {
-			amount: nextMinBid(before),
-			at: NOW,
-			bidder: viewerNumber(before),
-			mine: true,
-		});
-		expect(after.endsAt).toBe(before.endsAt);
-		expect(after.bidderCount).toBe(before.bidderCount + 1);
+	test("a settled or running auction reads as its state says", () => {
+		for (const id of ["leading", "seller", "won", "lost", "sold", "unsold"]) {
+			expect(shownState(byId(id), NOW)).toBe(viewerState(byId(id), NOW));
+		}
+	});
+});
+
+describe("a cancelled auction", () => {
+	const cancelled = (id: string): Auction => ({
+		...byId(id),
+		status: "cancelled",
+	});
+	const texts = (a: Auction) => {
+		const state = shownState(a, NOW);
+		expect(state).toBe("cancelled");
+		return { result: resultText(a, state), row: rowNote(a, state) };
+	};
+
+	test("without bids the item is back with the seller", () => {
+		const { result, row } = texts(cancelled("seller-fresh"));
+		expect(row).toBe("Cancelled. The item is back in your inventory");
+		expect(result).toContain("before anyone bid");
 	});
 
-	test("the buyout ends the auction at once, at the buyout price", () => {
-		const before = byId("leading");
-		const after = withBid(before, {
-			amount: 99_999,
-			at: NOW,
-			bidder: viewerNumber(before),
-			mine: true,
-		});
-		expect(after.currentBid).toBe(before.buyout);
-		expect(after.status).toBe("sold");
-		expect(viewerState(after, NOW)).toBe("won");
+	test("with bids the leading bid went back too, and nobody won", () => {
+		const auction = cancelled("leading");
+		const { result, row } = texts(auction);
+		const mine = formatCredits(auction.viewer?.myBid ?? 0, { unit: true });
+		expect(row).toBe(`Cancelled. Your bid of ${mine} came back`);
+		expect(result).toContain("went back to its bidder");
+		const copy = bidCopy(auction, "cancelled", auctionPhase(auction, NOW));
+		expect(copy.label).toBe("Last bid");
+		expect(copy.note).not.toContain("won");
 	});
+});
 
-	test("the clock settles an auction", () => {
-		const later = NOW + 40 * MINUTE_MS;
-		expect(settled(byId("leading"), later).status).toBe("sold");
-		expect(settled(byId("no-bids"), NOW + 30 * HOUR_MS).status).toBe("unsold");
-		expect(settled(byId("watching"), later).status).toBe("active");
-	});
+test("the newer answer of the server wins", () => {
+	const old = { now: "2026-11-30T12:00:00.000Z" };
+	const fresh = { now: "2026-11-30T12:00:05.000Z" };
+	expect(newest(old, fresh)).toBe(fresh);
+	expect(newest(fresh, old)).toBe(fresh);
 });

@@ -1,11 +1,6 @@
-import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
-import { defineList, oneOf, word } from "@hype/ui/lib/list-memory";
 // Pure helpers of the auction lists: filter, sort, the viewer's own rows and
 // the one-line note of a row. No clock of their own: `now` comes in.
-import { formatCredits } from "@/lib/format";
-
 import {
-	AUCTION_RULES,
 	feeOf,
 	HOUR_MS,
 	msLeft,
@@ -13,7 +8,13 @@ import {
 	payoutOf,
 	type ViewerState,
 	viewerState,
-} from "./auction-rules";
+} from "@hype/contracts/auction-rules";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
+import { defineList, oneOf, word } from "@hype/ui/lib/list-memory";
+
+import { formatCredits } from "@/lib/format";
+
+import { FEE_PCT } from "./auction-copy";
 import type { Auction } from "./types";
 
 export const AUCTION_FILTERS = [
@@ -49,6 +50,20 @@ export const AUCTION_LIST = defineList<{
 		"ending"
 	),
 });
+
+/** The newer of two answers of the server: the page's own and the last poll. */
+export const newest = <T extends { now: string }>(a: T, b: T): T =>
+	Date.parse(a.now) >= Date.parse(b.now) ? a : b;
+
+/**
+ * Where the viewer stands, as shown. Between the last second and the server's
+ * settlement nobody has won or sold anything yet, so it reads "Ended".
+ */
+export function shownState(a: Auction, now: number): ViewerState {
+	return a.status === "active" && msLeft(a, now) <= 0
+		? "over"
+		: viewerState(a, now);
+}
 
 /** "Ending soon" is the last hour. */
 export const ENDING_SOON_MS = HOUR_MS;
@@ -133,6 +148,20 @@ export const outbidCount = (auctions: Auction[], now: number): number =>
 /** An amount with its unit, so `CurrencyText` draws it with the coin. */
 const money = (cents: number) => formatCredits(cents, { unit: true });
 
+/** Shown after the end until the server has settled the auction. */
+const SETTLING = "Time is up. The result follows in a moment.";
+
+/** "You get $9.50 credits", with "after the fee" while the market has one. */
+const payout = (verb: "get" | "got", price: number) =>
+	`You ${verb} ${money(payoutOf(price))}${FEE_PCT > 0 ? " after the fee" : ""}`;
+
+function cancelledNote(a: Auction): string {
+	if (a.viewer?.isSeller || !a.viewer?.myBid) {
+		return "Cancelled. The item is back in your inventory";
+	}
+	return `Cancelled. Your bid of ${money(a.viewer.myBid)} came back`;
+}
+
 /** One line under the item name in "My bids" and "My auctions". */
 export function rowNote(a: Auction, state: ViewerState): string {
 	const mine = money(a.viewer?.myBid ?? 0);
@@ -149,13 +178,15 @@ export function rowNote(a: Auction, state: ViewerState): string {
 		case "seller":
 			return a.currentBid === null
 				? `No bids yet. Starts at ${price}`
-				: `Leading bid ${price}. You get ${money(payoutOf(a.currentBid))} after the fee`;
+				: `Leading bid ${price}. ${payout("get", a.currentBid)}`;
 		case "sold":
-			return `Sold for ${price}. You got ${money(payoutOf(priceOf(a)))} after the fee`;
+			return `Sold for ${price}. ${payout("got", priceOf(a))}`;
 		case "unsold":
 			return "No bids. The item is back in your inventory, no fee";
 		case "cancelled":
-			return "Cancelled. The item is back in your inventory";
+			return cancelledNote(a);
+		case "over":
+			return a.status === "active" ? SETTLING : `Ended at ${price}`;
 		default:
 			return a.currentBid === null ? `Starts at ${price}` : `Now ${price}`;
 	}
@@ -164,9 +195,14 @@ export function rowNote(a: Auction, state: ViewerState): string {
 /** What happened to the item and the credits, once the auction is over. */
 export function resultText(auction: Auction, state: ViewerState): string {
 	const bid = auction.currentBid;
+	if (auction.status === "active") {
+		return SETTLING;
+	}
 	const winner = auction.winner?.name ?? `Bidder ${auction.leader ?? 1}`;
 	if (state === "cancelled") {
-		return "The seller cancelled this auction before anyone bid.";
+		return bid === null
+			? "This auction was cancelled before anyone bid. The item went back to the seller."
+			: "This auction was called off. The leading bid went back to its bidder and the item to the seller.";
 	}
 	if (bid === null) {
 		return state === "unsold"
@@ -180,7 +216,7 @@ export function resultText(auction: Auction, state: ViewerState): string {
 		case "lost":
 			return `${winner} won with ${price}. Your last bid of ${money(auction.viewer?.myBid ?? 0)} came back when you were outbid.`;
 		case "sold":
-			return `Sold to ${winner} for ${price}. You got ${money(payoutOf(bid))} after the ${AUCTION_RULES.feePct}% fee of ${money(feeOf(bid))}.`;
+			return `Sold to ${winner} for ${price}. You got ${money(payoutOf(bid))}${FEE_PCT > 0 ? ` after the ${FEE_PCT}% fee of ${money(feeOf(bid))}` : ""}.`;
 		default:
 			return `${winner} won with ${price}.`;
 	}

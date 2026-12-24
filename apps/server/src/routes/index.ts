@@ -42,6 +42,7 @@ import { legendsRoutes } from "./legends";
 import { liveRoutes } from "./live";
 import { mapsRoutes } from "./maps";
 import { marketRoutes } from "./market";
+import { marketAuctionRoutes } from "./market/auctions";
 import { marketBrowseRoutes } from "./market/browse";
 import { marketExchangeRoutes } from "./market/exchange";
 import { tradePostRoutes } from "./market/posts";
@@ -87,6 +88,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.use("/commerce/exchange/tf2", adultGate)
 	.route("/commerce", commerceRoutes)
 	.route("/market/posts", tradePostRoutes)
+	.route("/market/auctions", marketAuctionRoutes)
 	.route("/market", marketRoutes)
 	.route("/market", marketExchangeRoutes)
 	.route("/market", marketBrowseRoutes)

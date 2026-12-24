@@ -1,3 +1,9 @@
+import {
+	auctionPhase,
+	closingShare,
+	msLeft,
+	viewerState,
+} from "@hype/contracts/auction-rules";
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
@@ -12,12 +18,6 @@ import { countLabel } from "@/lib/format";
 
 import { timeLeftText, timeLeftWords } from "./auction-clock";
 import { priceOf } from "./auction-list";
-import {
-	auctionPhase,
-	closingShare,
-	msLeft,
-	viewerState,
-} from "./auction-rules";
 import { StatePill } from "./state-pill";
 import type { Auction } from "./types";
 

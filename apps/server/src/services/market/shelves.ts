@@ -1,7 +1,7 @@
-// The shelves of a player's market stall: every active listing uses one, a
-// Shelf Expander (`Item_BackpackExpander`) adds more (inventory/use.ts). The
-// rules and the count from `Profile.maxSlots` are in
-// @hype/contracts/market-limits. Bundles and buy orders use no shelf.
+// The shelves of a player's market stall: every active listing and every
+// running auction uses one, a Shelf Expander (`Item_BackpackExpander`) adds
+// more (inventory/use.ts). The rules and the count from `Profile.maxSlots` are
+// in @hype/contracts/market-limits. Bundles and buy orders use no shelf.
 import {
 	SHELF_EXPANDER_FUNCTION,
 	SHELF_RULES,
@@ -9,6 +9,7 @@ import {
 } from "@hype/contracts/market-limits";
 import {
 	InventoryItemModel,
+	MarketAuctionModel,
 	MarketListingModel,
 	ProfileModel,
 	StoreItemModel,
@@ -28,10 +29,10 @@ import {
 	toObjectId,
 } from "./common";
 
-/** Shelves the account has and the listings that use them. */
+/** Shelves the account has, and the listings and auctions that use them. */
 const usageOf = (userId: Id, session?: Session) =>
 	Effect.gen(function* () {
-		const [profile, used] = yield* fromPromise(() =>
+		const [profile, listings, auctions] = yield* fromPromise(() =>
 			Promise.all([
 				ProfileModel.findOne(
 					{ userId: toObjectId(userId) },
@@ -42,14 +43,21 @@ const usageOf = (userId: Id, session?: Session) =>
 					{ sellerId: toObjectId(userId), status: "active" },
 					{ session }
 				),
+				MarketAuctionModel.countDocuments(
+					{ sellerId: toObjectId(userId), status: "active" },
+					{ session }
+				),
 			])
 		);
-		return { total: shelvesFromSlots(profile?.maxSlots ?? 0), used };
+		return {
+			total: shelvesFromSlots(profile?.maxSlots ?? 0),
+			used: listings + auctions,
+		};
 	});
 
 /**
- * In a new listing's transaction, before the item moves: refuses it when no
- * shelf is free. The profile write first makes two listings of one player at
+ * In the transaction of a new listing or auction, before the item moves:
+ * refuses it when no shelf is free. The profile write first makes two of one player at
  * the same moment conflict, so the second one retries and counts the first.
  */
 export const assertShelfFreeEffect = Effect.fnUntraced(function* (
@@ -78,6 +86,10 @@ export const assertShelfFreeEffect = Effect.fnUntraced(function* (
 		usage
 	);
 });
+
+/** `assertShelfFreeEffect` for a plain transaction (./auctions.ts). */
+export const assertShelfFree = (actor: Actor, session: Session) =>
+	runPromise(assertShelfFreeEffect(actor, session));
 
 /**
  * The caller's stall for the market pages: shelves, the Shelf Expanders they

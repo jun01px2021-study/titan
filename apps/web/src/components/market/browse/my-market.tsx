@@ -330,6 +330,7 @@ function MySales() {
 							key={sale.id}
 							note={
 								<>
+									{sale.viaAuction ? "At auction, " : ""}
 									{sale.viaBuyOrder ? "To a buy order, " : ""}
 									<RelativeTime date={sale.soldAt} />
 								</>

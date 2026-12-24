@@ -1,8 +1,8 @@
+import { AUCTION_RULES } from "@hype/contracts/auction-rules";
 import type { CSSProperties } from "react";
 
 import { qualityColor } from "@/lib/items";
 
-import { AUCTION_RULES } from "./auction-rules";
 import {
 	bidTower,
 	type TowerBlock,

@@ -1,9 +1,9 @@
+import type { ViewerState } from "@hype/contracts/auction-rules";
 import { cn } from "@hype/ui/lib/utils";
 
 import { CurrencyText } from "@/components/core/currency-amount";
 
 import { resultText } from "./auction-list";
-import type { ViewerState } from "./auction-rules";
 import type { Auction } from "./types";
 
 /** The foot of the hero after the end: one sentence on the outcome. */

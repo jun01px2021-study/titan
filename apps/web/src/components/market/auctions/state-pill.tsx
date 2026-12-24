@@ -1,3 +1,4 @@
+import type { ViewerState } from "@hype/contracts/auction-rules";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	BanIcon,
@@ -9,8 +10,6 @@ import {
 	StoreIcon,
 	TrophyIcon,
 } from "lucide-react";
-
-import type { ViewerState } from "./auction-rules";
 
 type Tone = "bad" | "calm" | "good" | "own";
 

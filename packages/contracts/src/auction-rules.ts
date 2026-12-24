@@ -1,7 +1,9 @@
 // The auction rules as pure maths: what the next bid costs, when a late bid
 // moves the end, what the clock says and which state the viewer is in. The
-// server must apply the same numbers; move this file to `@hype/contracts`
-// when the auction routes land. Money is integer cents, time is epoch ms.
+// server (apps/server/src/services/market/auctions.ts) and the pages read the
+// same numbers from here. Money is integer cents, time is epoch ms. No zod:
+// client code imports this file.
+import { MARKET_FEE_BPS } from "./market-exchange-limits";
 
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 3_600_000;
@@ -20,8 +22,6 @@ export const AUCTION_RULES = {
 	 * after that bid. The same 5 minutes are the "closing" phase of the page.
 	 */
 	extensionMs: 5 * MINUTE_MS,
-	/** Taken from the seller's payout when the item sells. Nothing if unsold. */
-	feePct: 5,
 	/** A new bid beats the current one by 5%, and by 10 cents at least. */
 	minIncrementCents: 10,
 	minIncrementPct: 5,
@@ -39,35 +39,52 @@ export function minIncrement(current: number): number {
 export interface BidLadder {
 	/** The seller's "buy now" price; a bid that reaches it wins at once. */
 	buyout: number | null;
+	/**
+	 * The item's price cap (2× shop price) when the auction started; null for
+	 * an item without a shop price. No bid goes above it, so without a "buy
+	 * now" price a bid that reaches the cap wins at once.
+	 */
+	cap: number | null;
 	/** The leading bid, or null while nobody has bid. */
 	currentBid: number | null;
 	startPrice: number;
 }
 
-/** The lowest bid the auction takes now. Never above the buyout. */
+/** The bid that wins at once: "buy now", or else the price cap. */
+export const winningBid = (
+	a: Pick<BidLadder, "buyout" | "cap">
+): number | null => a.buyout ?? a.cap;
+
+/** The lowest bid the auction takes now. Never above the winning bid. */
 export function nextMinBid(a: BidLadder): number {
 	const next =
 		a.currentBid === null
 			? a.startPrice
 			: a.currentBid + minIncrement(a.currentBid);
-	return a.buyout === null ? next : Math.min(next, a.buyout);
+	const top = winningBid(a);
+	return top === null ? next : Math.min(next, top);
 }
 
-/** A bid at or above the buyout is the buyout: nobody pays more than it. */
-export function chargedBid(amount: number, buyout: number | null): number {
-	return buyout !== null && amount >= buyout ? buyout : amount;
+/** A bid at or above the winning bid is the winning bid: nobody pays more. */
+export function chargedBid(
+	amount: number,
+	a: Pick<BidLadder, "buyout" | "cap">
+): number {
+	const top = winningBid(a);
+	return top !== null && amount >= top ? top : amount;
 }
 
 /** Up to three quick picks: the minimum and one or two steps above it. */
 export function bidSuggestions(a: BidLadder): number[] {
+	const top = winningBid(a);
 	const picks: number[] = [];
 	let bid = nextMinBid(a);
 	for (let i = 0; i < 3; i += 1) {
 		picks.push(bid);
-		if (a.buyout !== null && bid >= a.buyout) {
+		if (top !== null && bid >= top) {
 			break;
 		}
-		bid = chargedBid(bid + minIncrement(bid), a.buyout);
+		bid = chargedBid(bid + minIncrement(bid), a);
 	}
 	return picks;
 }
@@ -79,8 +96,9 @@ export function endAfterBid(endsAt: number, bidAt: number): number {
 		: endsAt;
 }
 
+/** The fee kept from a sale: the market's own rate (0 while it has no fee). */
 export function feeOf(price: number): number {
-	return Math.max(1, Math.round((price * AUCTION_RULES.feePct) / 100));
+	return Math.floor((price * MARKET_FEE_BPS) / 10_000);
 }
 
 /** What the seller gets for a sale at `price`. */
@@ -101,7 +119,13 @@ export function toCents(text: string): number | null {
 export const toInput = (cents: number): string => (cents / 100).toFixed(2);
 
 export type AuctionPhase = "open" | "closing" | "ended";
-export type AuctionStatus = "active" | "cancelled" | "sold" | "unsold";
+export const AUCTION_STATUSES = [
+	"active",
+	"sold",
+	"unsold",
+	"cancelled",
+] as const;
+export type AuctionStatus = (typeof AUCTION_STATUSES)[number];
 
 /** What the server says about the signed-in viewer and one auction. */
 export interface ViewerStake {
@@ -111,7 +135,7 @@ export interface ViewerStake {
 	myBid: number | null;
 }
 
-/** The fields of an auction the state maths reads (see `types.ts`). */
+/** The fields of an auction the state maths reads (see `./auctions.ts`). */
 export interface AuctionFacts {
 	bidCount: number;
 	/** ISO date of the current end, late-bid extensions included. */
@@ -231,7 +255,7 @@ export function bidProblem({
 	if (amount < nextMinBid(auction)) {
 		return "low";
 	}
-	const charged = chargedBid(amount, auction.buyout);
+	const charged = chargedBid(amount, auction);
 	return holdForBid(charged, auction.viewer) > credits ? "funds" : null;
 }
 

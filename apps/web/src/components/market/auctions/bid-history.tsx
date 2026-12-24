@@ -1,5 +1,6 @@
 "use client";
 
+import { bidderLabel, nextMinBid } from "@hype/contracts/auction-rules";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerResetIcon } from "lucide-react";
@@ -8,12 +9,19 @@ import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
-import { bidderLabel, nextMinBid } from "./auction-rules";
 import { Panel } from "./panel";
 import type { AuctionDetail } from "./types";
 
 /** Rows shown before "Show all bids". */
 const SHORT = 10;
+
+/** What the newest bid did, or null when it neither leads nor won. */
+function topWord(auction: AuctionDetail, ended: boolean): string | null {
+	if (auction.status === "sold") {
+		return "Won";
+	}
+	return ended ? null : "Leads";
+}
 
 /**
  * Every bid, newest first. Bidders are numbered, not named: nobody can
@@ -30,11 +38,12 @@ export function BidHistory({
 	const [all, setAll] = useState(false);
 	const { bids } = auction;
 	const shown = all ? bids : bids.slice(0, SHORT);
+	const top = topWord(auction, ended);
 	return (
 		<Panel
 			aside={
 				bids.length > 0
-					? `${countLabel(bids.length, "bid")} from ${countLabel(auction.bidderCount, "bidder")}`
+					? `${countLabel(auction.bidCount, "bid")} from ${countLabel(auction.bidderCount, "bidder")}`
 					: undefined
 			}
 			id="bid-history"
@@ -74,9 +83,9 @@ export function BidHistory({
 										<span className={cn(bid.mine && "font-semibold")}>
 											{bidderLabel(bid.bidder, bid.mine)}
 										</span>
-										{index === 0 ? (
+										{index === 0 && top ? (
 											<span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 font-medium text-muted-foreground text-xs">
-												{ended ? "Won" : "Leads"}
+												{top}
 											</span>
 										) : null}
 									</td>
@@ -113,6 +122,11 @@ export function BidHistory({
 					</tbody>
 				</table>
 			)}
+			{all && auction.bidCount > bids.length ? (
+				<p className="px-4 pt-2 text-muted-foreground text-xs">
+					Only the newest {bids.length} bids are listed.
+				</p>
+			) : null}
 			{bids.length > SHORT ? (
 				<div className="p-2">
 					<Button

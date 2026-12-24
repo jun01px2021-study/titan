@@ -248,6 +248,7 @@ export async function mySales(
 			price: d.price,
 			side,
 			soldAt: d.soldAt.toISOString(),
+			viaAuction: d.source === "auction",
 			viaBuyOrder: d.source === "buy_order",
 		})),
 		nextCursor: page.nextCursor,

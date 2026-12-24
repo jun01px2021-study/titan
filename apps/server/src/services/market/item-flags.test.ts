@@ -91,6 +91,7 @@ describe("the switches, without a database", () => {
 		expect(handOverMove({ event: "sold" })).toBe("market");
 		expect(handOverMove({ event: "traded", origin: {} })).toBe("gift");
 		expect(holdMove("Mysterybox")).toBe("market");
+		expect(holdMove("Auction")).toBe("market");
 		expect(holdMove("Coinflip")).toBe("trade");
 	});
 });

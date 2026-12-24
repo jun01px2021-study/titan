@@ -27,7 +27,7 @@ const MARKET_EVENTS = ["listed", "unlisted", "sold"];
 const GONE_EVENTS = ["used", "destroyed"];
 const SHOP_GONE_VIAS = ["shop-sell", "refund"];
 const PLAYER_GONE_VIAS = [...SHOP_GONE_VIAS, "collection"];
-const HOLD_VIAS = ["mysterybox", "giveaway", "secretsanta"];
+const HOLD_VIAS = ["auction", "mysterybox", "giveaway", "secretsanta"];
 /** Into a collection book and out of it (#1821); the old bank used them too. */
 const BOOK_EVENTS = ["banked", "unbanked"];
 const GROUPED_EVENTS = [
@@ -52,7 +52,7 @@ function createdGroup(origin: string | null | undefined): ItemLedgerGroup {
 }
 
 function holdGroup(via: string | null | undefined): ItemLedgerGroup {
-	if (via === "mysterybox") {
+	if (via === "auction" || via === "mysterybox") {
 		return "market";
 	}
 	if (via === "giveaway") {
@@ -117,7 +117,7 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 		$or: [
 			{ event: { $in: MARKET_EVENTS } },
 			{ event: "traded", via: "listing" },
-			held("mysterybox"),
+			held({ $in: ["auction", "mysterybox"] }),
 		],
 	},
 	other: {

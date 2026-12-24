@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { nextMinBid } from "./auction-rules";
+import { nextMinBid } from "@hype/contracts/auction-rules";
+
 import {
 	bidTower,
 	nextRung,
@@ -30,7 +31,12 @@ describe("bid tower numbers", () => {
 		for (let i = 1; i < rungs.length; i += 1) {
 			const before = rungs[i - 1]?.amount ?? 0;
 			expect(rungs[i]?.amount).toBe(
-				nextMinBid({ buyout: null, currentBid: before, startPrice: 1000 })
+				nextMinBid({
+					buyout: null,
+					cap: null,
+					currentBid: before,
+					startPrice: 1000,
+				})
 			);
 		}
 	});

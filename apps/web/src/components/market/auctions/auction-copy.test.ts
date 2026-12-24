@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import { auctionPhase, viewerState } from "@hype/contracts/auction-rules";
+
 import { bidCopy, bidProblemText, startProblemText } from "./auction-copy";
-import { auctionPhase, viewerState } from "./auction-rules";
 import { sampleAuctions } from "./sample-auctions";
 
 const BIDDER_LEADS_RE = /Bidder \d+ leads/;

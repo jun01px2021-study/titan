@@ -1,14 +1,14 @@
-import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-
-import { Credits } from "@/components/core/num";
 import {
-	AUCTION_RULES,
 	feeOf,
 	nextMinBid,
 	payoutOf,
 	type ViewerState,
-} from "./auction-rules";
+} from "@hype/contracts/auction-rules";
+import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
+
+import { Credits } from "@/components/core/num";
+import { FEE_PCT } from "./auction-copy";
 import { Panel } from "./panel";
 import type { Auction, MarketViewer } from "./types";
 
@@ -91,10 +91,12 @@ export function PayoutPanel({ auction }: { auction: Auction }) {
 			) : (
 				<dl className="space-y-1.5 px-4 py-3 text-sm">
 					<Row label="Leading bid" value={<Credits cents={bid} />} />
-					<Row
-						label={`Fee, ${AUCTION_RULES.feePct}%`}
-						value={<Credits cents={feeOf(bid)} sign="-" />}
-					/>
+					{FEE_PCT > 0 ? (
+						<Row
+							label={`Fee, ${FEE_PCT}%`}
+							value={<Credits cents={feeOf(bid)} sign="-" />}
+						/>
+					) : null}
 					<Row
 						label="You get"
 						strong

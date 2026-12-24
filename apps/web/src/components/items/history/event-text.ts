@@ -16,6 +16,7 @@ import {
 	CircleHelpIcon,
 	CrosshairIcon,
 	FlameIcon,
+	GavelIcon,
 	GiftIcon,
 	HammerIcon,
 	LandmarkIcon,
@@ -94,6 +95,7 @@ const price = (event: EventFacts): Piece =>
 
 /** Where a game or a giveaway handed the item over (`via` of a `won` or a hold). */
 const HOLDERS: Record<string, string> = {
+	auction: "an auction",
 	challenge: "an event campaign",
 	challengeset: "an event campaign",
 	coinflip: "a coinflip",
@@ -226,6 +228,12 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		icon: BanknoteIcon,
 		label: "Sold",
 		text: (e) => say("Sold to ", who(e.to), by(e.from), price(e)),
+		tone: "sale",
+	},
+	"sold:auction": {
+		icon: GavelIcon,
+		label: "Sold",
+		text: (e) => say("Sold to ", who(e.to), by(e.from), " in an auction"),
 		tone: "sale",
 	},
 	"sold:mysterybox": {

@@ -1,9 +1,9 @@
 // The "bid tower" of the auction explainer as pure numbers: an example
 // auction where every bid sits on the one before and beats it by the
 // smallest step the rules allow, then the shape of each block in the SVG.
-import { formatCredits } from "@/lib/format";
+import { minIncrement } from "@hype/contracts/auction-rules";
 
-import { minIncrement } from "./auction-rules";
+import { formatCredits } from "@/lib/format";
 
 export type RungKind = "next" | "rival" | "start" | "you";
 

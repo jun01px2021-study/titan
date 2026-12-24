@@ -15,6 +15,7 @@ import {
 	GiveawayModel,
 	JackpotModel,
 	KeyPaymentOrderModel,
+	MarketAuctionModel,
 	type mongoose,
 	RenewalStopModel,
 	RoleGrantModel,
@@ -41,6 +42,7 @@ import { job as drawGiveaways } from "../draw-giveaways";
 import { job as drawJackpot } from "../draw-jackpot";
 import { job as eventReport } from "../event-report";
 import { job as eventReportHourly } from "../event-report-hourly";
+import { closeAuctionsJob } from "../market-auctions";
 import { communityChallengeRefresh } from "../pkg-challenges";
 import { expireCoinflips } from "../pkg-coinflip";
 import { expireCheckouts, stopBannedRenewals } from "../pkg-commerce";
@@ -61,6 +63,16 @@ const giveaways: ArmRule = {
 	due: dueEach((doc) => [doc.status === "active" ? dateOf(doc.endsAt) : null]),
 	fields: ["endsAt", "status"],
 	jobs: [drawGiveaways],
+	open: () => ({ status: "active" }),
+	projection: { endsAt: 1, status: 1 },
+};
+
+/** Auctions: closed at endsAt; a late bid moves endsAt and re-arms the row. */
+const auctions: ArmRule = {
+	collection: collectionOf(MarketAuctionModel),
+	due: dueEach((doc) => [doc.status === "active" ? dateOf(doc.endsAt) : null]),
+	fields: ["endsAt", "status"],
+	jobs: [closeAuctionsJob],
 	open: () => ({ status: "active" }),
 	projection: { endsAt: 1, status: 1 },
 };
@@ -291,6 +303,7 @@ const news: ArmRule = {
 
 export const armRules: readonly ArmRule[] = [
 	giveaways,
+	auctions,
 	jackpots,
 	events,
 	communityWeeks,

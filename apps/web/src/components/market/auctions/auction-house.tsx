@@ -1,81 +1,97 @@
 "use client";
 
+import { msLeft } from "@hype/contracts/auction-rules";
 import { Badge } from "@hype/ui/components/badge";
-import { Button } from "@hype/ui/components/button";
-import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
+import { Button, buttonVariants } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import { GavelIcon } from "lucide-react";
 import type { Route } from "next";
-import { useState } from "react";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { AuctionBrowser } from "./auction-browser";
 import { myAuctions, myBids, outbidCount } from "./auction-list";
 import { AuctionRows } from "./auction-rows";
-import { msLeft } from "./auction-rules";
 import type { Auction } from "./types";
-
-export type HouseScope = "all" | "bids" | "mine";
+import { AUCTION_VIEW_LIST, AUCTION_VIEWS, type AuctionScope } from "./views";
 
 const running = (auctions: Auction[], now: number) =>
 	auctions.filter((a) => msLeft(a, now) > 0).length;
 
 /**
- * The "Auctions" tab of the Marketplace: every running auction, and for a
- * signed-in player "My bids" and "My auctions". The counts are the running
- * ones; "My bids" says how many need an answer.
+ * The auction house: every running auction, and for a signed-in player
+ * "My bids" and "My auctions", each a page of its own. The counts are the
+ * running ones; "My bids" says how many need an answer.
  */
 export function AuctionHouse({
 	auctions,
 	now,
+	scope,
 	signedIn,
 	hrefOf,
 	onStart,
-	initialScope = "all",
 }: {
 	/** Running auctions, plus the viewer's own recent ended ones. */
 	auctions: Auction[];
 	now: number;
+	scope: AuctionScope;
 	signedIn: boolean;
 	hrefOf: (auction: Auction) => Route;
-	/** Opens the sell dialog on "Auction". */
+	/** Opens "Start an auction". */
 	onStart: () => void;
-	initialScope?: HouseScope;
 }) {
-	const [scope, setScope] = useState<HouseScope>(
-		signedIn ? initialScope : "all"
-	);
 	const bids = myBids(auctions, now);
 	const mine = myAuctions(auctions, now);
 	const outbid = outbidCount(auctions, now);
+	const badges: Record<AuctionScope, ReactNode> = {
+		all: null,
+		bids: (
+			<Badge variant={outbid > 0 ? "destructive" : "secondary"}>
+				{running(bids, now)}
+				<span className="sr-only">
+					{" "}
+					running{outbid > 0 ? `, ${outbid} outbid` : ""}
+				</span>
+			</Badge>
+		),
+		mine: (
+			<Badge variant="secondary">
+				{running(mine, now)}
+				<span className="sr-only"> running</span>
+			</Badge>
+		),
+	};
 
 	return (
 		<div className="space-y-4">
 			{signedIn ? (
 				<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-					<Tabs
-						onValueChange={(value) => setScope(value as HouseScope)}
-						value={scope}
+					<nav
+						aria-label="Lists"
+						className="max-sm:page-bleed flex gap-2 max-sm:overflow-x-auto max-sm:py-1 sm:flex-wrap max-sm:[scrollbar-width:none]"
 					>
-						<TabsList variant="line">
-							<TabsTrigger value="all">All auctions</TabsTrigger>
-							<TabsTrigger value="bids">
-								My bids
-								<Badge variant={outbid > 0 ? "destructive" : "secondary"}>
-									{running(bids, now)}
-									<span className="sr-only">
-										{" "}
-										running{outbid > 0 ? `, ${outbid} outbid` : ""}
-									</span>
-								</Badge>
-							</TabsTrigger>
-							<TabsTrigger value="mine">
-								My auctions
-								<Badge variant="secondary">
-									{running(mine, now)}
-									<span className="sr-only"> running</span>
-								</Badge>
-							</TabsTrigger>
-						</TabsList>
-					</Tabs>
+						{AUCTION_VIEW_LIST.map((view) => {
+							const { label, path } = AUCTION_VIEWS[view];
+							const here = view === scope;
+							return (
+								<Link
+									aria-current={here ? "page" : undefined}
+									className={cn(
+										buttonVariants({
+											size: "sm",
+											variant: here ? "default" : "outline",
+										})
+									)}
+									href={path}
+									key={view}
+									scroll={false}
+								>
+									{label}
+									{badges[view]}
+								</Link>
+							);
+						})}
+					</nav>
 					<Button onClick={onStart} size="sm" variant="outline">
 						<GavelIcon data-icon="inline-start" />
 						Start an auction

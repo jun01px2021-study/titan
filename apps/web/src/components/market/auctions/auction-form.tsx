@@ -1,11 +1,19 @@
 "use client";
 
+import {
+	AUCTION_RULES,
+	DAY_MS,
+	feeOf,
+	payoutOf,
+	startProblems,
+	toCents,
+} from "@hype/contracts/auction-rules";
 import { Button } from "@hype/ui/components/button";
 import { DialogFooter } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
@@ -14,15 +22,7 @@ import type { InventoryEntry } from "@/components/market/types";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits } from "@/lib/format";
 
-import { startProblemText } from "./auction-copy";
-import {
-	AUCTION_RULES,
-	DAY_MS,
-	feeOf,
-	payoutOf,
-	startProblems,
-	toCents,
-} from "./auction-rules";
+import { FEE_PCT, startProblemText } from "./auction-copy";
 import { EndTime } from "./countdown";
 import { PickedItem } from "./picked-item";
 import type { StartAuctionBody } from "./types";
@@ -31,7 +31,7 @@ const auctionCapNote = (cap: number) =>
 	`Bidding stops at ${formatCredits(cap, { unit: true })} (2× shop price). A bid that high wins at once.`;
 
 /**
- * The auction half of the sell dialog: start price, optional buyout and how
+ * The form of "Start an auction": start price, optional buyout and how
  * long it runs, with what the seller gets and what happens without bids
  * spelled out before the button.
  */
@@ -39,11 +39,14 @@ export function AuctionForm({
 	entry,
 	now,
 	pending,
+	shelfLine,
 	onSubmit,
 }: {
 	entry: InventoryEntry | null;
 	now: number;
 	pending: boolean;
+	/** What it takes from the seller's stall, above the button. */
+	shelfLine?: ReactNode;
 	onSubmit: (body: StartAuctionBody) => void;
 }) {
 	const [startPrice, setStartPrice] = useState("");
@@ -86,7 +89,7 @@ export function AuctionForm({
 				<PickedItem
 					capNote={auctionCapNote}
 					entry={entry}
-					error={form.error("listing-item")}
+					error={entry ? null : form.error("listing-item")}
 				/>
 			</div>
 			<div className="space-y-1">
@@ -170,8 +173,13 @@ export function AuctionForm({
 					<dd className="tabular-nums">
 						{start !== null && start > 0 ? (
 							<>
-								You get <Credits cents={payoutOf(start)} /> (
-								{AUCTION_RULES.feePct}% fee: <Credits cents={feeOf(start)} />)
+								You get <Credits cents={payoutOf(start)} />
+								{FEE_PCT > 0 ? (
+									<>
+										{" "}
+										({FEE_PCT}% fee: <Credits cents={feeOf(start)} />)
+									</>
+								) : null}
 							</>
 						) : (
 							"Set a start price"
@@ -187,6 +195,7 @@ export function AuctionForm({
 				You cannot bid on your own auction, and once it has a bid you cannot
 				cancel it.
 			</p>
+			{shelfLine ? <div className="sm:col-span-2">{shelfLine}</div> : null}
 			<DialogFooter className="sm:col-span-2">
 				<Button busy={pending} type="submit">
 					{pending ? "Starting…" : "Start auction"}

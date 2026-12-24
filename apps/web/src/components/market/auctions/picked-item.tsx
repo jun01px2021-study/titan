@@ -7,7 +7,6 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { listingCap } from "@/components/market/browse/price-words";
 import type { InventoryEntry } from "@/components/market/types";
-import { formatCredits } from "@/lib/format";
 
 /**
  * The picked item next to the price fields. `error` is the inline message of
@@ -52,6 +51,3 @@ export function PickedItem({
 		</div>
 	);
 }
-
-export const fixedCapNote = (cap: number) =>
-	`Max ${formatCredits(cap, { unit: true })} (2× shop price)`;

@@ -1,5 +1,6 @@
 "use client";
 
+import { auctionPhase, msLeft } from "@hype/contracts/auction-rules";
 import { shownName } from "@hype/contracts/colour-codes";
 import type { CSSProperties } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
@@ -18,7 +19,7 @@ import { qualityColor } from "@/lib/items";
 
 import { AuctionActions, type AuctionHandlers } from "./auction-actions";
 import { bidCopy } from "./auction-copy";
-import { auctionPhase, msLeft, viewerState } from "./auction-rules";
+import { shownState } from "./auction-list";
 import { ClosingStrip, Countdown } from "./countdown";
 import { ResultStrip } from "./result-strip";
 import { StatePill } from "./state-pill";
@@ -42,7 +43,7 @@ export function AuctionHero({
 	viewer: MarketViewer | null;
 }) {
 	const { item } = auction;
-	const state = viewerState(auction, now);
+	const state = shownState(auction, now);
 	const phase = auctionPhase(auction, now);
 	const left = msLeft(auction, now);
 	const copy = bidCopy(auction, state, phase);

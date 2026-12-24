@@ -1,3 +1,4 @@
+import { AUCTION_RULES } from "@hype/contracts/auction-rules";
 import { BanIcon, HashIcon, Undo2Icon, ZapIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -10,7 +11,7 @@ import {
 import { formatCredits } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
-import { AUCTION_RULES } from "./auction-rules";
+import { FEE_PCT } from "./auction-copy";
 import { bidTower } from "./bid-tower";
 import { BidTowerFigure } from "./bid-tower-figure";
 import { Panel } from "./panel";
@@ -21,7 +22,9 @@ const LADDER = bidTower(EXAMPLE_START)
 	.filter((rung) => rung.kind === "rival" || rung.kind === "you")
 	.map((rung) => formatCredits(rung.amount));
 const EXTENSION_MIN = AUCTION_RULES.extensionMs / 60_000;
-const SELLER_PCT = 100 - AUCTION_RULES.feePct;
+const SELLER_PCT = 100 - FEE_PCT;
+/** Width of the whole bid in the last scene. */
+const BID_WIDTH = 52;
 
 /** Each scene is drawn on this grid; the step's number sits top left. */
 const SCENE = "0 0 60 48";
@@ -136,7 +139,7 @@ function ClosingScene() {
 	);
 }
 
-/** The item goes to the winner; the bid splits into payout and fee. */
+/** The item goes to the winner; the bid to the seller, less a fee if any. */
 function PayoutScene() {
 	return (
 		<svg aria-hidden="true" className="w-14" viewBox={SCENE}>
@@ -164,12 +167,12 @@ function PayoutScene() {
 			/>
 			<path className="fill-muted-foreground" d="M42 8.5l4 3-4 3z" />
 			<circle className="fill-brand" cx={52} cy={11.5} r={5} />
-			{/* The whole bid, then the seller's part over it; the fee shows at the end. */}
+			{/* The whole bid, then the seller's part over it; a fee shows at the end. */}
 			<rect
 				className="fill-foreground/30"
 				height={6}
 				rx={3}
-				width={52}
+				width={BID_WIDTH}
 				x={4}
 				y={28}
 			/>
@@ -177,7 +180,7 @@ function PayoutScene() {
 				className="fill-success"
 				height={6}
 				rx={3}
-				width={(52 * SELLER_PCT) / 100 - 1.5}
+				width={FEE_PCT > 0 ? (BID_WIDTH * SELLER_PCT) / 100 - 1.5 : BID_WIDTH}
 				x={4}
 				y={28}
 			/>
@@ -189,15 +192,17 @@ function PayoutScene() {
 			>
 				{SELLER_PCT}%
 			</text>
-			<text
-				className="fill-muted-foreground font-semibold tabular-nums"
-				fontSize={8}
-				textAnchor="end"
-				x={56}
-				y={44}
-			>
-				{AUCTION_RULES.feePct}%
-			</text>
+			{FEE_PCT > 0 ? (
+				<text
+					className="fill-muted-foreground font-semibold tabular-nums"
+					fontSize={8}
+					textAnchor="end"
+					x={56}
+					y={44}
+				>
+					{FEE_PCT}%
+				</text>
+			) : null}
 		</svg>
 	);
 }
@@ -215,7 +220,7 @@ const STEPS: ExplainerStep[] = [
 	},
 	{
 		art: <PayoutScene />,
-		text: `The winner gets the item. The seller gets the bid minus ${AUCTION_RULES.feePct}%.`,
+		text: `The winner gets the item. The seller gets the ${FEE_PCT > 0 ? `bid minus ${FEE_PCT}%` : "whole bid"}.`,
 		title: "It ends",
 	},
 ];

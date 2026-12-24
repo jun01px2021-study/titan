@@ -1,8 +1,9 @@
-// The sample auctions of the preview page, one line of facts each. The bids
-// are generated from them (`sample-auctions.ts`).
+// The auctions of the tests, one line of facts each. The bids are generated
+// from them (`sample-auctions.ts`).
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "@hype/contracts/auction-rules";
+
 import type { MarketItem } from "@/components/market/types";
 
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "./auction-rules";
 import { item } from "./sample-items";
 
 export type Stake = "leading" | "none" | "outbid" | "seller";

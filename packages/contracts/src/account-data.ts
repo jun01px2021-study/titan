@@ -31,6 +31,7 @@ export const EXPORT_LINK_MINUTES = 15;
 export const ACCOUNT_DELETE_BLOCKERS = [
 	"staff-role",
 	"market-listings",
+	"auctions",
 	"mystery-boxes",
 	"trade-offers",
 	"buy-orders",
@@ -46,6 +47,8 @@ export type AccountDeleteBlocker = (typeof ACCOUNT_DELETE_BLOCKERS)[number];
 
 /** What the player has to do for each blocker. */
 export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
+	auctions:
+		"Wait for the auctions you started or lead to end. One without bids can be cancelled.",
 	"buy-orders": "Cancel your open buy orders on the market.",
 	coinflips: "Wait for your open coinflips to finish or cancel them.",
 	"faction-owner": "Hand your faction to another member or disband it.",

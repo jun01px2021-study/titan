@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	holdForBid,
+	nextMinBid,
+	type ViewerState,
+} from "@hype/contracts/auction-rules";
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
@@ -7,10 +12,11 @@ import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { formatCredits } from "@/lib/format";
 
-import { holdForBid, nextMinBid, type ViewerState } from "./auction-rules";
 import type { Auction, MarketViewer } from "./types";
+import { auctionHref } from "./views";
 
 const BID_LABEL: Partial<Record<ViewerState, string>> = {
 	leading: "Raise your bid",
@@ -31,8 +37,8 @@ export interface AuctionHandlers {
 }
 
 /**
- * The buttons of the auction page for the viewer's state. Signed out: a link
- * to the login page. Own auction: cancel, while nobody has bid. Bidders: bid
+ * The buttons of the auction page for the viewer's state. Signed out: the
+ * Steam sign-in, back to this auction. Own auction: cancel, while nobody has bid. Bidders: bid
  * and, with a buyout price, buy now. After the end: where to go next.
  */
 export function AuctionActions({
@@ -49,18 +55,16 @@ export function AuctionActions({
 	state: ViewerState;
 	viewer: MarketViewer | null;
 }) {
-	const min = nextMinBid(auction);
 	const name = `${auction.item.quality} ${plainText(auction.item.name)}`;
 	const bidLabel = BID_LABEL[state];
 
 	if (state === "guest") {
 		return (
-			<Link className={buttonVariants()} href="/login">
-				<span className="inline-flex items-center">
-					Login to bid (from
-					<Credits cents={min} className="ml-1" />)
-				</span>
-			</Link>
+			<SteamSignInButton
+				callbackURL={auctionHref(auction.id)}
+				label="Sign in to bid"
+				size="default"
+			/>
 		);
 	}
 	if (state === "seller") {

@@ -1,0 +1,390 @@
+// How an auction ends (#535): sold to the highest bidder, without a bid, or
+// called off. Every end is one transaction that is conditional on the auction
+// still being active, so a repeated or a second close moves nothing.
+//
+// Called off means nobody wins: the leading bid goes back to its bidder and
+// the item to its seller. That happens when the seller or the leader may not
+// trade at the end, when staff took the item off the Marketplace meanwhile,
+// and when one of the two is banned for good (./ban-cleanup.ts).
+import { MarketAuctionModel, StoreItemModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+import { credit } from "@hype/db/lib/wallet";
+
+import { awardHeldItems, releaseHeldItems } from "../inventory";
+import type { AuctionLean } from "./auction-views";
+import {
+	dollars,
+	itemLabel,
+	loadItemViews,
+	type NotifyInput,
+	notify,
+	type ObjectId,
+	type Session,
+} from "./common";
+import { afterItemWrite, paySeller, recordSale } from "./settlement";
+import { marketBlockReason } from "./tradable";
+import { transferBlocked } from "./transfer-guard";
+
+/** Type of the wallet entries' reference. */
+export const AUCTION_REF = "MarketAuction";
+/** The hold of the auctioned item (services/inventory/holds.ts). */
+export const auctionHold = (auctionId: ObjectId) => ({
+	refId: auctionId,
+	refType: "Auction",
+});
+
+/** Where the parts of an auction notification lead. */
+export const auctionPayload = (auctionId: ObjectId) => ({
+	auctionId: String(auctionId),
+	href: `/market/auctions/${String(auctionId)}`,
+});
+
+export const auctionLabel = async (
+	auction: Pick<AuctionLean, "itemId">,
+	session: Session
+): Promise<string> => {
+	const items = await loadItemViews([auction.itemId], session);
+	return itemLabel(items.get(String(auction.itemId)));
+};
+
+/**
+ * The one update that ends an auction: only while it is active and has exactly
+ * the bids that were read. Null when it changed since.
+ */
+const endAuction = (
+	auction: AuctionLean,
+	set: Record<string, unknown>,
+	now: Date,
+	session: Session
+) =>
+	MarketAuctionModel.findOneAndUpdate(
+		{ _id: auction._id, bidCount: auction.bidCount, status: "active" },
+		{
+			$set: {
+				...set,
+				closedAt: now,
+				// Ended early: the clock on every page stops now.
+				endsAt: auction.endsAt < now ? auction.endsAt : now,
+			},
+		},
+		{ returnDocument: "after", session }
+	).lean<AuctionLean>();
+
+/** The item goes back into the seller's inventory, once. */
+async function returnItem(
+	auction: AuctionLean,
+	session: Session
+): Promise<void> {
+	const returned = await releaseHeldItems(auctionHold(auction._id), session, {
+		ids: [auction.heldItemId],
+		userId: auction.sellerId,
+	});
+	if (returned !== 1) {
+		throw new Error(`Auction ${String(auction._id)} does not hold its item`);
+	}
+}
+
+/**
+ * Sell to the leading bidder: the item to them, their held bid to the seller
+ * less the market's fee, one row in the sales ledger. The caller has checked
+ * that both sides may trade. `boughtOut`: the bid that wins at once, so the
+ * winner already knows.
+ */
+export async function sellToLeader(
+	auction: AuctionLean,
+	now: Date,
+	session: Session,
+	boughtOut = false
+): Promise<AuctionLean | null> {
+	const { currentBid, leaderId } = auction;
+	if (!(leaderId && currentBid)) {
+		throw new Error(`Auction ${String(auction._id)} has no leader to sell to`);
+	}
+	const closed = await endAuction(
+		auction,
+		{ status: "sold", winnerId: leaderId },
+		now,
+		session
+	);
+	if (!closed) {
+		return null;
+	}
+	const rows = await awardHeldItems(
+		auctionHold(auction._id),
+		{ steamId: auction.leaderSteamId, userId: leaderId },
+		session,
+		{
+			event: "sold",
+			scope: { ids: [auction.heldItemId], userId: auction.sellerId },
+		}
+	);
+	if (rows.length !== 1) {
+		throw new Error(`Auction ${String(auction._id)} does not hold its item`);
+	}
+	const { fee, net } = await paySeller(auction.sellerId, currentBid, {
+		meta: { itemId: String(auction.itemId) },
+		reason: "market.auction.sold",
+		ref: { id: auction._id, type: AUCTION_REF },
+		session,
+	});
+	if (fee > 0) {
+		await MarketAuctionModel.updateOne(
+			{ _id: auction._id },
+			{ $set: { fee } },
+			{ session }
+		);
+	}
+	await recordSale(
+		{
+			auctionId: auction._id,
+			buyerId: leaderId,
+			fee,
+			itemId: auction.itemId,
+			price: currentBid,
+			sellerId: auction.sellerId,
+			soldAt: now,
+			source: "auction",
+		},
+		session
+	);
+	const label = await auctionLabel(auction, session);
+	const notes: NotifyInput[] = [
+		{
+			category: "market",
+			message: `Your auction of ${label} sold for ${dollars(currentBid)}. ${dollars(net)} is in your balance.`,
+			payload: auctionPayload(auction._id),
+			recipientId: auction.sellerId,
+			title: "Auction Sold",
+			type: "market.auction.sold",
+		},
+	];
+	if (!boughtOut) {
+		notes.push({
+			category: "market",
+			message: `You won ${label} with your bid of ${dollars(currentBid)}. It is in your inventory.`,
+			payload: auctionPayload(auction._id),
+			recipientId: leaderId,
+			title: "Auction Won",
+			type: "market.auction.won",
+		});
+	}
+	await notify(notes, session);
+	return fee > 0 ? { ...closed, fee } : closed;
+}
+
+/** The end without a bid: the item returns to the seller. */
+async function closeUnsold(
+	auction: AuctionLean,
+	now: Date,
+	session: Session
+): Promise<AuctionLean | null> {
+	const closed = await endAuction(auction, { status: "unsold" }, now, session);
+	if (!closed) {
+		return null;
+	}
+	await returnItem(auction, session);
+	const label = await auctionLabel(auction, session);
+	await notify(
+		[
+			{
+				category: "market",
+				message: `Nobody bid on ${label}. It is back in your inventory.`,
+				payload: auctionPayload(auction._id),
+				recipientId: auction.sellerId,
+				title: "Auction Ended",
+				type: "market.auction.unsold",
+			},
+		],
+		session
+	);
+	return closed;
+}
+
+/**
+ * End an auction that nobody wins: the held bid back to the leader, the item
+ * back to the seller. `tell` are the people who get a notification.
+ */
+export async function callOff(
+	auction: AuctionLean,
+	tell: "both" | "leader" | "nobody" | "seller",
+	now: Date,
+	session: Session
+): Promise<AuctionLean | null> {
+	const closed = await endAuction(
+		auction,
+		{ status: "cancelled" },
+		now,
+		session
+	);
+	if (!closed) {
+		return null;
+	}
+	const { currentBid, leaderId } = auction;
+	if (leaderId && currentBid) {
+		await credit(leaderId, "credits", currentBid, {
+			meta: { itemId: String(auction.itemId) },
+			reason: "market.auction.refund",
+			ref: { id: auction._id, type: AUCTION_REF },
+			session,
+		});
+	}
+	await returnItem(auction, session);
+	const label = await auctionLabel(auction, session);
+	const base = {
+		category: "market" as const,
+		payload: auctionPayload(auction._id),
+		title: "Auction Cancelled",
+		type: "market.auction.cancelled",
+	};
+	const notes: NotifyInput[] = [];
+	if (tell === "both" || tell === "seller") {
+		notes.push({
+			...base,
+			message: `Your auction of ${label} was cancelled. The item is back in your inventory.`,
+			recipientId: auction.sellerId,
+		});
+	}
+	if (leaderId && currentBid && (tell === "both" || tell === "leader")) {
+		notes.push({
+			...base,
+			message: `The auction of ${label} was cancelled. Your bid of ${dollars(currentBid)} is back in your balance.`,
+			recipientId: leaderId,
+		});
+	}
+	await notify(notes, session);
+	return closed;
+}
+
+/** Whether the item and both sides may still change hands at the end. */
+async function maySell(
+	auction: AuctionLean,
+	leaderId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<boolean> {
+	const blocked = await transferBlocked(
+		[
+			{ steamId: auction.sellerSteamId ?? null, userId: auction.sellerId },
+			{ steamId: auction.leaderSteamId ?? null, userId: leaderId },
+		],
+		now,
+		session
+	);
+	if (blocked.some(Boolean)) {
+		return false;
+	}
+	const def = await StoreItemModel.findById(auction.itemId, null, {
+		session,
+	}).lean();
+	return def !== null && marketBlockReason(def) === null;
+}
+
+/**
+ * Close one auction whose time is up, in its own transaction. Null when it is
+ * closed already or a late bid moved its end.
+ */
+export function closeAuction(
+	auctionId: ObjectId,
+	now: Date
+): Promise<AuctionLean | null> {
+	return afterItemWrite(
+		withTransaction(
+			async (session) => {
+				const auction = await MarketAuctionModel.findOne(
+					{ _id: auctionId, endsAt: { $lte: now }, status: "active" },
+					null,
+					{ session }
+				).lean<AuctionLean>();
+				if (!auction) {
+					return null;
+				}
+				if (!auction.leaderId) {
+					return await closeUnsold(auction, now, session);
+				}
+				return (await maySell(auction, auction.leaderId, now, session))
+					? await sellToLeader(auction, now, session)
+					: await callOff(auction, "both", now, session);
+			},
+			{ maxRetries: 30 }
+		),
+		(closed) => closed?.itemId
+	);
+}
+
+export interface CloseResult {
+	cancelled: number;
+	/** Auctions that could not be closed; the next run tries them again. */
+	failed: { error: string; id: string }[];
+	sold: number;
+	unsold: number;
+}
+
+/**
+ * Job: close every auction whose time is up. One that fails does not hold up
+ * the others.
+ */
+export async function closeDueAuctions(
+	now = new Date(),
+	batch = 200
+): Promise<CloseResult> {
+	const result: CloseResult = { cancelled: 0, failed: [], sold: 0, unsold: 0 };
+	let after: ObjectId | null = null;
+	for (;;) {
+		// biome-ignore lint/performance/noAwaitInLoops: batched sweep
+		const due: { _id: ObjectId }[] = await MarketAuctionModel.find(
+			{
+				endsAt: { $lte: now },
+				status: "active",
+				...(after ? { _id: { $gt: after } } : {}),
+			},
+			{ _id: 1 }
+		)
+			.sort({ _id: 1 })
+			.limit(batch)
+			.lean<{ _id: ObjectId }[]>();
+		for (const { _id } of due) {
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one small transaction per auction keeps the sweep idempotent
+				const closed = await closeAuction(_id, now);
+				// Counted after the commit: a retried transaction counts once.
+				if (closed && closed.status !== "active") {
+					result[closed.status] += 1;
+				}
+			} catch (error) {
+				result.failed.push({
+					error: error instanceof Error ? error.message : String(error),
+					id: String(_id),
+				});
+			}
+		}
+		if (due.length < batch) {
+			return result;
+		}
+		after = due.at(-1)?._id ?? null;
+	}
+}
+
+/**
+ * A permanent ban, in its transaction: every running auction the player
+ * started or leads is called off. The other side is told. Returns the count.
+ */
+export async function cancelAuctionsOnBan(
+	userId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<number> {
+	const running = await MarketAuctionModel.find(
+		{ $or: [{ sellerId: userId }, { leaderId: userId }], status: "active" },
+		null,
+		{ session }
+	).lean<AuctionLean[]>();
+	let cancelled = 0;
+	for (const auction of running) {
+		const tell = auction.sellerId.equals(userId) ? "leader" : "seller";
+		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
+		if (await callOff(auction, tell, now, session)) {
+			cancelled += 1;
+		}
+	}
+	return cancelled;
+}

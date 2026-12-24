@@ -43,7 +43,7 @@ export interface TradableDef extends MoveFlags {
 
 /**
  * How a copy leaves its owner: `market` for credits on the Marketplace
- * (listing, buy order, mystery box), `gift` for nothing back (gift offer,
+ * (listing, buy order, auction, mystery box), `gift` for nothing back (gift offer,
  * birthday gift, Secret Santa), `trade` for every other swap and for stakes
  * (games, giveaways and the lottery share one item picker).
  */
@@ -130,9 +130,9 @@ export function handOverMove(how: {
 	return how.event === "sold" ? "market" : "trade";
 }
 
-/** The move of a hold: a mystery box is sold for credits, the rest are stakes. */
+/** The move of a hold: an auction and a mystery box sell for credits, the rest are stakes. */
 export const holdMove = (refType: string): ItemMove =>
-	refType === "Mysterybox" ? "market" : "trade";
+	refType === "Auction" || refType === "Mysterybox" ? "market" : "trade";
 
 /**
  * The floor under every path: throw when a copy of one of the store items

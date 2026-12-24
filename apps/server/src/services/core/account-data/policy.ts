@@ -122,6 +122,9 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	// Both sides of a paid job keep their record of it (#1758).
 	"hire_jobs",
 	"jackpot_items",
+	// The other side of a sale keeps who bid what, without the name.
+	"market_auction_bids",
+	"market_auctions",
 	// Pictures may be in posts that stay; the file stays with its row.
 	"media_uploads",
 	"mvm_pool",

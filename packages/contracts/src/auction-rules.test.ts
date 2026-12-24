@@ -1,7 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { clockText, timeLeftText, timeLeftWords } from "./auction-clock";
 import {
 	AUCTION_RULES,
 	type AuctionFacts,
@@ -26,6 +25,7 @@ import {
 	toCents,
 	toInput,
 	viewerState,
+	winningBid,
 } from "./auction-rules";
 
 const NOW = Date.parse("2026-11-30T12:00:00.000Z");
@@ -33,6 +33,7 @@ const at = (ms: number) => new Date(NOW + ms).toISOString();
 
 const ladder = (over: Partial<BidLadder> = {}): BidLadder => ({
 	buyout: null,
+	cap: null,
 	currentBid: 1000,
 	startPrice: 500,
 	...over,
@@ -69,9 +70,20 @@ describe("next bid", () => {
 	});
 
 	test("a bid at or above the buyout is charged the buyout", () => {
-		expect(chargedBid(9900, 2500)).toBe(2500);
-		expect(chargedBid(2400, 2500)).toBe(2400);
-		expect(chargedBid(9900, null)).toBe(9900);
+		const buyout = ladder({ buyout: 2500, cap: 3000 });
+		expect(chargedBid(9900, buyout)).toBe(2500);
+		expect(chargedBid(2400, buyout)).toBe(2400);
+		expect(chargedBid(9900, ladder())).toBe(9900);
+	});
+
+	test("without a buyout the price cap is the bid that wins at once", () => {
+		const capped = ladder({ cap: 1040 });
+		expect(winningBid(capped)).toBe(1040);
+		expect(winningBid(ladder({ buyout: 900, cap: 1040 }))).toBe(900);
+		expect(winningBid(ladder())).toBeNull();
+		expect(nextMinBid(capped)).toBe(1040);
+		expect(chargedBid(9900, capped)).toBe(1040);
+		expect(bidSuggestions(capped)).toEqual([1040]);
 	});
 
 	test("quick picks climb by one step and stop at the buyout", () => {
@@ -102,10 +114,9 @@ describe("late bids", () => {
 });
 
 describe("fee", () => {
-	test("5% of the sale, one cent at least", () => {
-		expect(feeOf(1246)).toBe(62);
-		expect(payoutOf(1246)).toBe(1184);
-		expect(feeOf(10)).toBe(1);
+	test("the market's own rate: none today", () => {
+		expect(feeOf(1246)).toBe(0);
+		expect(payoutOf(1246)).toBe(1246);
 	});
 });
 
@@ -124,7 +135,7 @@ describe("price input", () => {
 	});
 });
 
-describe("phase and clock", () => {
+describe("phase", () => {
 	test("open, closing in the last 5 minutes, then ended", () => {
 		expect(auctionPhase(facts(), NOW)).toBe("open");
 		expect(auctionPhase(facts({ endsAt: at(5 * MINUTE_MS) }), NOW)).toBe(
@@ -142,32 +153,6 @@ describe("phase and clock", () => {
 		expect(closingShare(10 * MINUTE_MS)).toBe(1);
 		expect(closingShare(150_000)).toBe(0.5);
 		expect(closingShare(-5)).toBe(0);
-	});
-
-	test("big clock", () => {
-		expect(clockText(2 * DAY_MS + 4 * HOUR_MS)).toBe("2d 04h");
-		expect(clockText(4 * HOUR_MS + 12 * MINUTE_MS + 33_000)).toBe("4:12:33");
-		expect(clockText(12 * MINUTE_MS + 5000)).toBe("12:05");
-		expect(clockText(400)).toBe("0:01");
-		expect(clockText(0)).toBe("0:00");
-		expect(clockText(-900)).toBe("0:00");
-	});
-
-	test("short text for cards", () => {
-		expect(timeLeftText(2 * DAY_MS + 4 * HOUR_MS + 5000)).toBe("2d 4h");
-		expect(timeLeftText(3 * DAY_MS)).toBe("3d");
-		expect(timeLeftText(4 * HOUR_MS + 12 * MINUTE_MS)).toBe("4h 12m");
-		expect(timeLeftText(12 * MINUTE_MS + 5000)).toBe("12m 05s");
-		expect(timeLeftText(42_000)).toBe("42s");
-		expect(timeLeftText(0)).toBe("Ended");
-	});
-
-	test("words for screen readers", () => {
-		expect(timeLeftWords(DAY_MS + HOUR_MS)).toBe("1 day 1 hour left");
-		expect(timeLeftWords(2 * HOUR_MS)).toBe("2 hours left");
-		expect(timeLeftWords(3 * MINUTE_MS + 4000)).toBe("3 minutes left");
-		expect(timeLeftWords(1000)).toBe("1 second left");
-		expect(timeLeftWords(0)).toBe("Ended");
 	});
 });
 

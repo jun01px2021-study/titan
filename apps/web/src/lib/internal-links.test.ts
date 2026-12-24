@@ -66,8 +66,6 @@ const MAY_PICK: ReadonlyMap<string, string> = new Map([
 		"src/components/inventory/tf2-slot-picker.tsx",
 		"a filter: the weapons on the market",
 	],
-	["src/components/market/auctions/auctions-preview.tsx", PREVIEW],
-	["src/components/market/auctions/preview-bar.tsx", PREVIEW],
 	["src/components/social/news/preview-nav.tsx", PREVIEW],
 	["src/config/apply-pages.ts", "staff see the form as somebody else does"],
 ]);

@@ -93,6 +93,7 @@ export * from "./legends-loot";
 export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";
+export * from "./market-auctions";
 export * from "./market-exchange";
 // Medals as items (#769): one grant per player and medal.
 export * from "./medal-grants";

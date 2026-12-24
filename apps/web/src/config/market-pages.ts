@@ -1,6 +1,7 @@
 import {
 	BoxIcon,
 	ClipboardListIcon,
+	GavelIcon,
 	ListIcon,
 	PackageOpenIcon,
 	TagIcon,
@@ -36,6 +37,14 @@ export const MARKET_PAGES: readonly MarketPage[] = [
 		keywords: ["buy orders", "sales"],
 		longTitle: "Market orders",
 		title: "Your orders",
+	},
+	{
+		flag: "auctions",
+		href: "/market/auctions",
+		icon: GavelIcon,
+		keywords: ["auction", "bid", "bidding"],
+		longTitle: "Market auctions",
+		title: "Auctions",
 	},
 	{
 		href: "/market/bundles",

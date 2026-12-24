@@ -19,6 +19,7 @@ setupHistoryDb();
 const VIAS = [
 	undefined,
 	"listing",
+	"auction",
 	"buy-order",
 	"coinflip",
 	"giveaway",

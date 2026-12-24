@@ -287,6 +287,8 @@ export const mySaleSchema = z.object({
 	price: z.number(),
 	side: z.enum(MY_SALE_SIDES),
 	soldAt: z.string(),
+	/** Sold to the highest bidder of an auction. */
+	viaAuction: z.boolean(),
 	viaBuyOrder: z.boolean(),
 });
 export type MySale = z.infer<typeof mySaleSchema>;

@@ -113,6 +113,8 @@ function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 			const serial = serialOf(row, facts);
 			return serial ? `/item/${serial}` : null;
 		}
+		case "MarketAuction":
+			return isObjectIdString(ref) ? `/market/auctions/${ref}` : null;
 		case "Vote":
 			return isObjectIdString(ref) ? `/votes/${ref}` : null;
 		case "workshop":

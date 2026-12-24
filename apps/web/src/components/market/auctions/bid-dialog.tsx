@@ -1,5 +1,17 @@
 "use client";
 
+import {
+	auctionPhase,
+	bidProblem,
+	bidSuggestions,
+	chargedBid,
+	holdForBid,
+	msLeft,
+	nextMinBid,
+	toCents,
+	toInput,
+	winningBid,
+} from "@hype/contracts/auction-rules";
 import { shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -22,17 +34,6 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { clockText } from "./auction-clock";
 import { bidProblemText } from "./auction-copy";
-import {
-	auctionPhase,
-	bidProblem,
-	bidSuggestions,
-	chargedBid,
-	holdForBid,
-	msLeft,
-	nextMinBid,
-	toCents,
-	toInput,
-} from "./auction-rules";
 import type { Auction } from "./types";
 
 /** The submit button: the amount charged, and whether it buys the item. */
@@ -154,11 +155,13 @@ export function BidDialog({
 	const form = useFormErrors();
 	const stake = auction.viewer;
 	const cents = toCents(amount);
-	const charged = cents === null ? null : chargedBid(cents, auction.buyout);
+	const charged = cents === null ? null : chargedBid(cents, auction);
 	const hold = charged === null ? null : holdForBid(charged, stake);
 	const problem = bidProblem({ amount: cents, auction, credits, now });
 	const closing = auctionPhase(auction, now) === "closing";
-	const buysOut = charged !== null && charged === auction.buyout;
+	// The buyout, or without one the item's price cap: it wins at once.
+	const top = winningBid(auction);
+	const buysOut = charged !== null && charged === top;
 	const pick = (value: number) => {
 		setAmount(toInput(value));
 		setSeenMin(min);
@@ -250,10 +253,10 @@ export function BidDialog({
 							Final 5 minutes: this bid sets the clock back to 5:00.
 						</p>
 					) : null}
-					{auction.buyout === null ? null : (
+					{top === null ? null : (
 						<p className="text-muted-foreground text-xs">
-							A bid of <Credits cents={auction.buyout} /> or more buys the item
-							at once for <Credits cents={auction.buyout} />.
+							A bid of <Credits cents={top} /> or more wins the item at once for{" "}
+							<Credits cents={top} />.
 						</p>
 					)}
 					<DialogFooter>

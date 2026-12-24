@@ -75,6 +75,17 @@ describe("zod-free contract entry points", () => {
 		});
 	}
 
+	test("auction-rules.ts imports only ./market-exchange-limits (itself import free)", () => {
+		const importsOf = (file: string) =>
+			[
+				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+					IMPORT_RE
+				),
+			].map((m) => m[1]);
+		expect(importsOf("auction-rules.ts")).toEqual(["./market-exchange-limits"]);
+		expect(importsOf("market-exchange-limits.ts")).toEqual([]);
+	});
+
 	test("name-tags.ts imports only ./colour-codes (itself import free)", () => {
 		const source = readFileSync(
 			new URL("name-tags.ts", import.meta.url),

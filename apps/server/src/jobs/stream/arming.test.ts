@@ -286,6 +286,7 @@ describe("coverage", () => {
 		"core-expire-role-grants",
 		"commerce-stop-banned-renewals",
 		"news-game-chat",
+		"market-close-auctions",
 	];
 	const triggered = [
 		"push-dispatch",

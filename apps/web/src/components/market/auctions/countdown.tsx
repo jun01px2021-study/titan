@@ -1,10 +1,10 @@
+import { type AuctionPhase, closingShare } from "@hype/contracts/auction-rules";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { clockText, timeLeftWords } from "./auction-clock";
-import { type AuctionPhase, closingShare } from "./auction-rules";
 
 /** "Ended Dec 3, 2026, 8:14 PM SGT" in the viewer's time zone. */
 export function EndTime({

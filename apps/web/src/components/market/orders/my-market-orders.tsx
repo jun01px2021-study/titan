@@ -308,6 +308,8 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 				let how = "Listing";
 				if (sale.forItems) {
 					how = "Traded for items";
+				} else if (sale.viaAuction) {
+					how = "Auction";
 				} else if (sale.viaBuyOrder) {
 					how = "Buy order";
 				}

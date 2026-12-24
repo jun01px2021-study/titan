@@ -1,5 +1,6 @@
 "use client";
 
+import { auctionPhase } from "@hype/contracts/auction-rules";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -9,7 +10,7 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { AuctionHero } from "./auction-hero";
 import { RulesPanel } from "./auction-howto";
-import { auctionPhase, viewerState } from "./auction-rules";
+import { shownState } from "./auction-list";
 import { PayoutPanel, YourBidPanel } from "./auction-side";
 import { AuctionStats } from "./auction-stats";
 import { BidHistory } from "./bid-history";
@@ -51,7 +52,7 @@ export function AuctionView({
 	const [opened, setOpened] = useState(0);
 	const [bidOpen, setBidOpen] = useState(false);
 	const bidMounted = useOpenedOnce(bidOpen);
-	const state = viewerState(auction, now);
+	const state = shownState(auction, now);
 	const ended = auctionPhase(auction, now) === "ended";
 	const canBid = ["leading", "outbid", "watching"].includes(state);
 	// The viewer's money in this auction; nothing for visitors or after the end.

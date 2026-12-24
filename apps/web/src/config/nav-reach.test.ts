@@ -74,6 +74,7 @@ describe("site navigation", () => {
 		expect(MARKET_PAGES.map((page) => page.title)).toEqual([
 			"Listings",
 			"Your orders",
+			"Auctions",
 			"Bundles",
 			"Drops",
 			"My market",

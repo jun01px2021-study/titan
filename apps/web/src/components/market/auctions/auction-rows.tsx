@@ -1,5 +1,6 @@
 "use client";
 
+import { auctionPhase, msLeft } from "@hype/contracts/auction-rules";
 import { shownName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -11,8 +12,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { timeLeftText } from "./auction-clock";
-import { rowNote } from "./auction-list";
-import { auctionPhase, msLeft, viewerState } from "./auction-rules";
+import { rowNote, shownState } from "./auction-list";
 import { Panel } from "./panel";
 import { StatePill } from "./state-pill";
 import type { Auction } from "./types";
@@ -49,7 +49,7 @@ export function AuctionRows({
 			) : (
 				<ul className="space-y-0.5 p-2">
 					{auctions.map((auction) => {
-						const state = viewerState(auction, now);
+						const state = shownState(auction, now);
 						const phase = auctionPhase(auction, now);
 						return (
 							<li key={auction.id}>
