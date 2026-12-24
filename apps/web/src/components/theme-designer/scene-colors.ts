@@ -3,11 +3,13 @@
 import {
 	READY_SCENES,
 	readyScenePath,
+	type ThemeBlend,
 	type ThemeLook,
 	type ThemePalette,
 	type ThemeScene,
 } from "@hype/contracts/theme-look";
 import { readablePalette } from "@hype/contracts/theme-readable";
+import { sceneThumbPath } from "@hype/contracts/theme-scenery";
 import { parseHex, rgbToHsv } from "@hype/ui/lib/color";
 
 import { flairSlug } from "@/components/flair/flair-model";
@@ -125,6 +127,9 @@ export function scenePicture(scene: ThemeScene): string | null {
 	if (scene.kind === "theme") {
 		return `/themes/${flairSlug(scene.theme)}/day-phone.webp`;
 	}
+	if (scene.kind === "drawn") {
+		return sceneThumbPath(scene.id, "day");
+	}
 	const ready =
 		scene.kind === "ready"
 			? READY_SCENES.find(({ id }) => id === scene.id)
@@ -185,6 +190,13 @@ function loadHues(url: string): Promise<HuePair | null> {
 	});
 }
 
+/** The colors of a blend, in their order. */
+export const blendColors = ({ from, mid = [], to }: ThemeBlend): string[] => [
+	from,
+	...mid,
+	to,
+];
+
 /**
  * The hues of a scene. A blend is read from its own colors. A picture that
  * cannot be read gives the hues of `colors`, the ones the look has now.
@@ -195,10 +207,8 @@ export async function sceneHues(
 ): Promise<HuePair> {
 	if (scene.kind === "blend") {
 		return huesOfColors([
-			scene.day.from,
-			scene.day.to,
-			scene.night.from,
-			scene.night.to,
+			...blendColors(scene.day),
+			...blendColors(scene.night),
 		]);
 	}
 	const url = scenePicture(scene);

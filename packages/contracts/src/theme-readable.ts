@@ -5,16 +5,20 @@
 // The page and the cards stay light by day and dark by night: names, states
 // and roles on a profile have colours of their own, made for one or the other.
 // Text and button then stand out from the page and from a card by 4.5 to 1
-// (WCAG AA). A colour that already works is never touched.
+// (WCAG AA). So do the colours a member may set on top (#1835), but for the
+// bar, which needs 3 to 1 like any drawn shape, and the border, which only
+// decorates. A colour that already works is never touched.
 import {
-	THEME_PALETTE_KEYS,
+	THEME_COLOUR_KEYS,
+	type ThemeColourKey,
 	type ThemeLook,
 	type ThemePalette,
-	type ThemePaletteKey,
 } from "./theme-look";
 import { relativeLuminance } from "./title-colour";
 
 export const READABLE_CONTRAST = 4.5;
+/** For what is drawn, not written: a progress bar. */
+export const VISIBLE_CONTRAST = 3;
 
 export type ThemeTime = "day" | "night";
 
@@ -67,10 +71,11 @@ function moved(
 	return goal;
 }
 
-const readsOn =
-	(...grounds: string[]) =>
+const standsOut =
+	(contrast: number, grounds: readonly string[]) =>
 	(colour: string): boolean =>
-		grounds.every((ground) => contrastOf(colour, ground) >= READABLE_CONTRAST);
+		grounds.every((ground) => contrastOf(colour, ground) >= contrast);
+const readsOn = (...grounds: string[]) => standsOut(READABLE_CONTRAST, grounds);
 
 /** Black or white, whichever reads better on `ground`. */
 export const inkOn = (ground: string): string =>
@@ -78,7 +83,7 @@ export const inkOn = (ground: string): string =>
 
 export interface ReadablePalette {
 	/** The colours that had to change, for the hint. */
-	fixed: ThemePaletteKey[];
+	fixed: ThemeColourKey[];
 	palette: ThemePalette;
 }
 
@@ -98,15 +103,31 @@ export function readablePalette(
 		page,
 		text: moved(palette.text, ink, reads),
 	};
+	for (const key of ["heading", "quiet", "link"] as const) {
+		const colour = palette[key];
+		if (colour) {
+			out[key] = moved(colour, ink, reads);
+		}
+	}
+	if (palette.bar) {
+		out.bar = moved(
+			palette.bar,
+			ink,
+			standsOut(VISIBLE_CONTRAST, [page, card])
+		);
+	}
+	if (palette.border) {
+		out.border = palette.border;
+	}
 	return {
-		fixed: THEME_PALETTE_KEYS.filter((key) => out[key] !== palette[key]),
+		fixed: THEME_COLOUR_KEYS.filter((key) => out[key] !== palette[key]),
 		palette: out,
 	};
 }
 
 export interface ThemeFixes {
-	day: ThemePaletteKey[];
-	night: ThemePaletteKey[];
+	day: ThemeColourKey[];
+	night: ThemeColourKey[];
 }
 
 /** A look with both sets of colours corrected, and what changed in each. */
@@ -122,7 +143,7 @@ export function readableLook(look: ThemeLook): {
 	};
 }
 
-/** Every colour a profile is drawn in, worked out from the four picked. */
+/** Every colour a profile is drawn in, worked out from the ones picked. */
 export interface ThemeColours extends ThemePalette {
 	/** Text on the button colour. */
 	onButton: string;
@@ -134,11 +155,12 @@ export interface ThemeColours extends ThemePalette {
 }
 
 /** The card moved a little toward the text, as far as the text still reads. */
-function surface({ button, card, text }: ThemePalette, most: number): string {
+function surface(palette: ThemePalette, most: number): string {
+	const { button, card, text } = palette;
+	const { heading = text, link = button } = palette;
 	for (let step = most; step > 0; step -= 1) {
 		const next = mix(card, text, step);
-		const reads = readsOn(next);
-		if (reads(text) && reads(button)) {
+		if ([text, button, heading, link].every(readsOn(next))) {
 			return next;
 		}
 	}
@@ -151,6 +173,10 @@ export function themeColours(palette: ThemePalette): ThemeColours {
 	const soft = surface(palette, 1);
 	const strong = surface(palette, 2);
 	const reads = readsOn(page, card, soft, strong);
+	if (palette.quiet) {
+		const quiet = moved(palette.quiet, text, reads);
+		return { ...palette, onButton: inkOn(button), quiet, soft, strong };
+	}
 	let quiet = text;
 	for (let step = QUIET_STEPS; step > 0 && quiet === text; step -= 1) {
 		const next = mix(text, page, step);

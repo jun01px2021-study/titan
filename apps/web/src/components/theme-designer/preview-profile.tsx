@@ -5,6 +5,7 @@ import type { FollowCounts } from "@hype/contracts/follows";
 import { OWN_THEME_ID, type ThemeLook } from "@hype/contracts/theme-look";
 import { readableLook } from "@hype/contracts/theme-readable";
 import { Button } from "@hype/ui/components/button";
+import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -57,7 +58,7 @@ function Card({ children }: { children: ReactNode }) {
 	);
 }
 
-/** Two cards that show every color on a card, and say so. */
+/** Two cards that show every color, and say so. */
 function SampleCards({
 	flair,
 	player,
@@ -85,15 +86,16 @@ function SampleCards({
 				<p className="text-sm">This is how your posts look in your theme.</p>
 			</Card>
 			<Card>
-				<p className="font-semibold">Buttons and links</p>
+				<h2 className="font-semibold">A heading</h2>
 				<p className="text-muted-foreground text-sm">
-					They use your button color, like{" "}
+					Quiet text, with a link in it, like{" "}
 					<span className="text-primary underline underline-offset-4">
 						this link
 					</span>
 					.
 				</p>
-				<div className="flex gap-2">
+				<Progress aria-label="A progress bar" value={60} />
+				<div className="flex gap-2 border-t pt-3">
 					<Button tabIndex={-1}>Follow</Button>
 					<Button tabIndex={-1} variant="secondary">
 						Message

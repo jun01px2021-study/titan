@@ -11,6 +11,7 @@ import {
 import {
 	READY_SCENES,
 	readyScenePath,
+	type ThemeBlend,
 	type ThemeCrop,
 	type ThemeLook,
 	type ThemeMotion,
@@ -18,6 +19,7 @@ import {
 	type ThemeScene,
 } from "@hype/contracts/theme-look";
 import { themeColours } from "@hype/contracts/theme-readable";
+import { sceneThumbPath } from "@hype/contracts/theme-scenery";
 import type { CSSProperties } from "react";
 
 import { flairSlug } from "./flair-model";
@@ -126,9 +128,22 @@ const still = (wide: string, phone: string): Vars => ({
 export function sceneVars(scene: ThemeScene): CSSProperties {
 	switch (scene.kind) {
 		case "blend": {
-			const blend = ({ from, to }: { from: string; to: string }) =>
-				`linear-gradient(${scene.angle}deg, ${from}, ${to})`;
+			const blend = ({ from, mid = [], to }: ThemeBlend) =>
+				`linear-gradient(${scene.angle}deg, ${[from, ...mid, to].join(", ")})`;
 			const [day, night] = [blend(scene.day), blend(scene.night)];
+			return {
+				"--day": day,
+				"--day-phone": day,
+				"--night": night,
+				"--night-phone": night,
+			} as CSSProperties;
+		}
+		case "drawn": {
+			// The small picture; the page draws the scene in layers.
+			const [day, night] = [
+				url(sceneThumbPath(scene.id, "day")),
+				url(sceneThumbPath(scene.id, "night")),
+			];
 			return {
 				"--day": day,
 				"--day-phone": day,

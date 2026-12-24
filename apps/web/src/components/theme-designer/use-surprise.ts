@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { randomLook, randomScene } from "./design-model";
 import { setsOfScene } from "./designs-api";
 import type { Designer } from "./use-designer";
 
@@ -24,6 +23,7 @@ export function useSurprise(designer: Designer) {
 		setPending(true);
 		const put = designer.hold();
 		try {
+			const { randomLook, randomScene } = await import("./random-look");
 			const scene = randomScene();
 			const sets = await setsOfScene(scene);
 			put(randomLook(scene, sets, designer.owned));

@@ -58,7 +58,43 @@
 			"ThemeLook": {
 				"type": "object",
 				"properties": {
-					"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"],"additionalProperties":false},
+					"day": {
+						"type": "object",
+						"properties": {
+							"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+						},
+						"required": ["button","card","page","text"],
+						"additionalProperties": false
+					},
+					"effects": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
+							"required": ["amount","direction","id","size","speed"],
+							"additionalProperties": false
+						},
+						"maxItems": 2
+					},
+					"finish": {
+						"type": "object",
+						"properties": {
+							"blur": {"type":"integer","minimum":0,"maximum":20},
+							"dark": {"type":"integer","minimum":0,"maximum":80},
+							"depth": {"type":"integer","minimum":0,"maximum":100},
+							"pattern": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":300}},"required":["amount","color","id","size"],"additionalProperties":false},
+							"tint": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":90},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["amount","color"],"additionalProperties":false}
+						},
+						"additionalProperties": false
+					},
 					"fonts": {
 						"type": "object",
 						"properties": {
@@ -68,7 +104,22 @@
 						"additionalProperties": false
 					},
 					"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
-					"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"],"additionalProperties":false},
+					"night": {
+						"type": "object",
+						"properties": {
+							"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+							"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+						},
+						"required": ["button","card","page","text"],
+						"additionalProperties": false
+					},
 					"pieces": {
 						"type": "object",
 						"properties": {"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}},
@@ -80,9 +131,9 @@
 								"type": "object",
 								"properties": {
 									"angle": {"type":"number","minimum":0,"maximum":360},
-									"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false},
+									"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false},
 									"kind": {"type":"string","const":"blend"},
-									"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false}
+									"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false}
 								},
 								"required": ["angle","day","kind","night"],
 								"additionalProperties": false
@@ -100,6 +151,7 @@
 								"additionalProperties": false
 							},
 							{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"],"additionalProperties":false},
+							{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"],"additionalProperties":false},
 							{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"],"additionalProperties":false}
 						]
 					}
@@ -23725,7 +23777,40 @@
 									"look": {
 										"type": "object",
 										"properties": {
-											"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"day": {
+												"type": "object",
+												"properties": {
+													"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+												},
+												"required": ["button","card","page","text"]
+											},
+											"effects": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
+													"required": ["amount","direction","id","size","speed"]
+												},
+												"maxItems": 2
+											},
+											"finish": {
+												"type": "object",
+												"properties": {
+													"blur": {"type":"integer","minimum":0,"maximum":20},
+													"dark": {"type":"integer","minimum":0,"maximum":80},
+													"depth": {"type":"integer","minimum":0,"maximum":100},
+													"pattern": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":300}},"required":["amount","color","id","size"]},
+													"tint": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":90},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["amount","color"]}
+												}
+											},
 											"fonts": {
 												"type": "object",
 												"properties": {
@@ -23734,7 +23819,21 @@
 												}
 											},
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
-											"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"night": {
+												"type": "object",
+												"properties": {
+													"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+												},
+												"required": ["button","card","page","text"]
+											},
 											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
 											"scene": {
 												"oneOf": [
@@ -23742,9 +23841,9 @@
 														"type": "object",
 														"properties": {
 															"angle": {"type":"number","minimum":0,"maximum":360},
-															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
 															"kind": {"type":"string","const":"blend"},
-															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
 														},
 														"required": ["angle","day","kind","night"]
 													},
@@ -23759,6 +23858,7 @@
 														"required": ["desktop","kind","phone","upload"]
 													},
 													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"]},
 													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
 												]
 											}
@@ -23852,7 +23952,40 @@
 									"look": {
 										"type": "object",
 										"properties": {
-											"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"day": {
+												"type": "object",
+												"properties": {
+													"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+												},
+												"required": ["button","card","page","text"]
+											},
+											"effects": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
+													"required": ["amount","direction","id","size","speed"]
+												},
+												"maxItems": 2
+											},
+											"finish": {
+												"type": "object",
+												"properties": {
+													"blur": {"type":"integer","minimum":0,"maximum":20},
+													"dark": {"type":"integer","minimum":0,"maximum":80},
+													"depth": {"type":"integer","minimum":0,"maximum":100},
+													"pattern": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":300}},"required":["amount","color","id","size"]},
+													"tint": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":90},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["amount","color"]}
+												}
+											},
 											"fonts": {
 												"type": "object",
 												"properties": {
@@ -23861,7 +23994,21 @@
 												}
 											},
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
-											"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"night": {
+												"type": "object",
+												"properties": {
+													"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+												},
+												"required": ["button","card","page","text"]
+											},
 											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
 											"scene": {
 												"oneOf": [
@@ -23869,9 +24016,9 @@
 														"type": "object",
 														"properties": {
 															"angle": {"type":"number","minimum":0,"maximum":360},
-															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
 															"kind": {"type":"string","const":"blend"},
-															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
 														},
 														"required": ["angle","day","kind","night"]
 													},
@@ -23886,6 +24033,7 @@
 														"required": ["desktop","kind","phone","upload"]
 													},
 													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"]},
 													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
 												]
 											}
@@ -23921,7 +24069,7 @@
 											"additionalProperties": false
 										},
 										"dropped": {"type":"array","items":{"type":"string","enum":["scene","frame","backdrop","nameplate","effect","banner","nameStyle"]}},
-										"fixes": {"type":"object","properties":{"day":{"type":"array","items":{"type":"string","enum":["page","card","button","text"]}},"night":{"type":"array","items":{"type":"string","enum":["page","card","button","text"]}}},"required":["day","night"],"additionalProperties":false}
+										"fixes": {"type":"object","properties":{"day":{"type":"array","items":{"type":"string","enum":["page","card","button","text","heading","quiet","link","bar","border"]}},"night":{"type":"array","items":{"type":"string","enum":["page","card","button","text","heading","quiet","link","bar","border"]}}},"required":["day","night"],"additionalProperties":false}
 									},
 									"required": ["design","dropped","fixes"],
 									"additionalProperties": false
@@ -23948,7 +24096,40 @@
 									"look": {
 										"type": "object",
 										"properties": {
-											"day": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"day": {
+												"type": "object",
+												"properties": {
+													"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+												},
+												"required": ["button","card","page","text"]
+											},
+											"effects": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
+													"required": ["amount","direction","id","size","speed"]
+												},
+												"maxItems": 2
+											},
+											"finish": {
+												"type": "object",
+												"properties": {
+													"blur": {"type":"integer","minimum":0,"maximum":20},
+													"dark": {"type":"integer","minimum":0,"maximum":80},
+													"depth": {"type":"integer","minimum":0,"maximum":100},
+													"pattern": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":300}},"required":["amount","color","id","size"]},
+													"tint": {"type":"object","properties":{"amount":{"type":"integer","minimum":5,"maximum":90},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["amount","color"]}
+												}
+											},
 											"fonts": {
 												"type": "object",
 												"properties": {
@@ -23957,7 +24138,21 @@
 												}
 											},
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
-											"night": {"type":"object","properties":{"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
+											"night": {
+												"type": "object",
+												"properties": {
+													"bar": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"border": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"button": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"card": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"heading": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"link": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"page": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"quiet": {"type":"string","pattern":"^#[0-9a-f]{6}$"},
+													"text": {"type":"string","pattern":"^#[0-9a-f]{6}$"}
+												},
+												"required": ["button","card","page","text"]
+											},
 											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
 											"scene": {
 												"oneOf": [
@@ -23965,9 +24160,9 @@
 														"type": "object",
 														"properties": {
 															"angle": {"type":"number","minimum":0,"maximum":360},
-															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
 															"kind": {"type":"string","const":"blend"},
-															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
 														},
 														"required": ["angle","day","kind","night"]
 													},
@@ -23982,6 +24177,7 @@
 														"required": ["desktop","kind","phone","upload"]
 													},
 													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"]},
 													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
 												]
 											}

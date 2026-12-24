@@ -9,6 +9,13 @@
 import type { FlairKind } from "./flair-item";
 import { THEME_COVERS, THEME_FLAIR, type ThemeCover } from "./flair-themes";
 import { cleanFonts, type ThemeFonts } from "./theme-lettering";
+import {
+	cleanEffects,
+	cleanFinish,
+	isSceneryId,
+	type ThemeEffect,
+	type ThemeFinish,
+} from "./theme-scenery";
 
 /** The id in the theme slot while a design of the player's own is worn. */
 export const OWN_THEME_ID = "theme-own";
@@ -22,7 +29,22 @@ const PICTURE_URL_RE =
 
 export const THEME_PALETTE_KEYS = ["page", "card", "button", "text"] as const;
 export type ThemePaletteKey = (typeof THEME_PALETTE_KEYS)[number];
-export type ThemePalette = Record<ThemePaletteKey, string>;
+/** Colours a design may set on top (#1835); left out, they follow the four. */
+export const THEME_EXTRA_KEYS = [
+	"heading",
+	"quiet",
+	"link",
+	"bar",
+	"border",
+] as const;
+export type ThemeExtraKey = (typeof THEME_EXTRA_KEYS)[number];
+export const THEME_COLOUR_KEYS = [
+	...THEME_PALETTE_KEYS,
+	...THEME_EXTRA_KEYS,
+] as const;
+export type ThemeColourKey = (typeof THEME_COLOUR_KEYS)[number];
+export type ThemePalette = Record<ThemePaletteKey, string> &
+	Partial<Record<ThemeExtraKey, string>>;
 
 /** What moves over the scene. */
 export const THEME_MOTIONS = [
@@ -63,8 +85,11 @@ export const readyScenePath = (
 
 export interface ThemeBlend {
 	from: string;
+	/** Colours on the way (#1835), left out for a blend of two. */
+	mid?: string[];
 	to: string;
 }
+export const THEME_BLEND_MID_MAX = 3;
 
 /** Which part of a picture shows: the point kept in view, and how close. */
 export interface ThemeCrop {
@@ -91,11 +116,17 @@ export type ThemeScene =
 			url: string;
 	  }
 	| { id: string; kind: "ready" }
+	/** A scene in layers, for day and night (./theme-scenes). */
+	| { id: string; kind: "drawn" }
 	/** The scene of a shop theme the player owns. */
 	| { kind: "theme"; theme: string };
 
 export interface ThemeLook {
 	day: ThemePalette;
+	/** What moves over the scene besides `motion`; left out for nothing. */
+	effects?: ThemeEffect[];
+	/** Changes to the scene's picture; left out for none (./theme-scenery). */
+	finish?: ThemeFinish;
 	/** Left out while the site's own fonts are used (./theme-lettering). */
 	fonts?: ThemeFonts;
 	motion: ThemeMotion;
@@ -128,14 +159,28 @@ const within = (raw: unknown, min: number, max: number): raw is number =>
 
 function cleanPalette(raw: unknown): ThemePalette | undefined {
 	const { button, card, page, text } = record(raw) ?? {};
-	return isHex(button) && isHex(card) && isHex(page) && isHex(text)
-		? { button, card, page, text }
-		: undefined;
+	if (!(isHex(button) && isHex(card) && isHex(page) && isHex(text))) {
+		return;
+	}
+	const palette: ThemePalette = { button, card, page, text };
+	for (const key of THEME_EXTRA_KEYS) {
+		const colour = record(raw)?.[key];
+		if (isHex(colour)) {
+			palette[key] = colour;
+		}
+	}
+	return palette;
 }
 
 function cleanBlend(raw: unknown): ThemeBlend | undefined {
-	const { from, to } = record(raw) ?? {};
-	return isHex(from) && isHex(to) ? { from, to } : undefined;
+	const { from, mid, to } = record(raw) ?? {};
+	if (!(isHex(from) && isHex(to))) {
+		return;
+	}
+	const colours = Array.isArray(mid)
+		? mid.filter(isHex).slice(0, THEME_BLEND_MID_MAX)
+		: [];
+	return colours.length > 0 ? { from, mid: colours, to } : { from, to };
 }
 
 function cleanCrop(raw: unknown): ThemeCrop | undefined {
@@ -179,6 +224,9 @@ function cleanScene(raw: unknown): ThemeScene | undefined {
 		const ready = READY_SCENES.find(({ id }) => id === scene.id);
 		return ready && { id: ready.id, kind: "ready" };
 	}
+	if (scene?.kind === "drawn") {
+		return isSceneryId(scene.id) ? { id: scene.id, kind: "drawn" } : undefined;
+	}
 	if (scene?.kind === "theme") {
 		const theme = THEME_FLAIR.find(({ id }) => id === scene.theme);
 		return theme && { kind: "theme", theme: theme.id };
@@ -209,9 +257,13 @@ export function cleanLook(
 			pieces[kind] = id;
 		}
 	}
+	const effects = cleanEffects(look?.effects);
+	const finish = cleanFinish(look?.finish);
 	const fonts = cleanFonts(look?.fonts);
 	return {
 		day,
+		...(effects && { effects }),
+		...(finish && { finish }),
 		...(fonts && { fonts }),
 		motion: THEME_MOTIONS.find((motion) => motion === look?.motion) ?? "none",
 		night,

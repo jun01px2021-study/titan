@@ -1,9 +1,8 @@
 // What the theme designer (#1783) does with a look: how one starts, when two
-// are the same, how a picture is moved, and a random one. No React, no DOM.
+// are the same and how a picture is moved. No React, no DOM.
 import {
 	type FlairItem,
 	type FlairLoadout,
-	flairOfKind,
 	isKnownPiece,
 	shownFlair,
 	THEME_FLAIR,
@@ -20,6 +19,7 @@ import {
 	type ReadyScene,
 	THEME_MOTIONS,
 	THEME_ZOOM_MAX,
+	type ThemeBlend,
 	type ThemeCrop,
 	type ThemeLook,
 	type ThemeMotion,
@@ -174,6 +174,14 @@ export function freeName(
 	return base;
 }
 
+/** A blend of two to five colors, in their order. */
+export function blendOf(colors: readonly string[]): ThemeBlend {
+	const [from = "#000000", ...rest] = colors;
+	const to = rest.at(-1) ?? from;
+	const mid = rest.slice(0, -1);
+	return mid.length > 0 ? { from, mid, to } : { from, to };
+}
+
 /** The ready-made scenes, the running season's first. */
 export function readyScenes(christmas: boolean): ReadyScene[] {
 	const festive = ({ id }: ReadyScene) => id.startsWith("xmas");
@@ -241,68 +249,6 @@ export const zoomCrop = (crop: ThemeCrop, zoom: number): ThemeCrop => ({
 	...crop,
 	zoom: rounded(clamp(zoom, 1, THEME_ZOOM_MAX)),
 });
-
-/** One of `items` by a number from 0 up to 1. */
-function pick<T>(items: readonly T[], random: () => number): T | undefined {
-	return items[Math.min(items.length - 1, Math.floor(random() * items.length))];
-}
-
-const SURPRISE_ANGLES = [120, 160, 200, 315] as const;
-/** How often a surprise dresses one kind. */
-const PIECE_CHANCE = 0.6;
-
-/** A random blend in two hues, light by day and dark by night. */
-function randomBlend(random: () => number): ThemeScene {
-	const hue = Math.floor(random() * 360);
-	const second = (hue + 30 + Math.floor(random() * 90)) % 360;
-	return {
-		angle: pick(SURPRISE_ANGLES, random) ?? 160,
-		day: { from: hslHex(hue, 70, 88), to: hslHex(second, 65, 74) },
-		kind: "blend",
-		night: { from: hslHex(hue, 55, 12), to: hslHex(second, 50, 28) },
-	};
-}
-
-/** A random scene for "Surprise me": every third one is a blend. */
-export function randomScene(random: () => number = Math.random): ThemeScene {
-	const ready = random() < 0.66 ? pick(READY_SCENES, random) : undefined;
-	return ready ? { id: ready.id, kind: "ready" } : randomBlend(random);
-}
-
-/** Random pieces among the items the member owns. */
-function randomPieces(
-	owned: ReadonlySet<string>,
-	random: () => number
-): ThemeLook["pieces"] {
-	const pieces: ThemeLook["pieces"] = {};
-	for (const kind of THEME_COVERS) {
-		const mine: FlairItem[] = flairOfKind(kind).filter(({ id }) =>
-			owned.has(id)
-		);
-		const item = random() < PIECE_CHANCE ? pick(mine, random) : undefined;
-		if (item) {
-			pieces[kind] = item.id;
-		}
-	}
-	return pieces;
-}
-
-/** "Surprise me": one of the scene's color sets, an effect and owned pieces. */
-export function randomLook(
-	scene: ThemeScene,
-	sets: readonly ColorSet[],
-	owned: ReadonlySet<string>,
-	random: () => number = Math.random
-): ThemeLook {
-	const { day, night } = pick(sets, random) ?? SITE_COLORS;
-	return {
-		day,
-		motion: pick(THEME_MOTIONS, random) ?? "none",
-		night,
-		pieces: randomPieces(owned, random),
-		scene,
-	};
-}
 
 /** `look` with one piece put on, or that kind left empty. */
 export function withPiece(

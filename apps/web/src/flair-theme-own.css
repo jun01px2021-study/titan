@@ -20,6 +20,14 @@ html {
 	--own-on-button: var(--day-onbutton);
 	--own-soft: var(--day-soft);
 	--own-strong: var(--day-strong);
+	/* Picked on top (#1835); left out, they follow the four colours. */
+	--own-link: var(--day-link, var(--own-button));
+	--own-bar: var(--day-bar, var(--own-button));
+	--own-heading: var(--day-heading, initial);
+	--own-border: var(
+		--day-border,
+		color-mix(in srgb, var(--own-text) 14%, transparent)
+	);
 }
 .dark [data-profile-theme="own"] {
 	--own-page: var(--night-page);
@@ -30,6 +38,13 @@ html {
 	--own-on-button: var(--night-onbutton);
 	--own-soft: var(--night-soft);
 	--own-strong: var(--night-strong);
+	--own-link: var(--night-link, var(--own-button));
+	--own-bar: var(--night-bar, var(--own-button));
+	--own-heading: var(--night-heading, initial);
+	--own-border: var(
+		--night-border,
+		color-mix(in srgb, var(--own-text) 14%, transparent)
+	);
 }
 /* One step more exact than flair-themes.css, whose night rule is for greys. */
 :is(
@@ -55,10 +70,34 @@ html {
 	--accent-foreground: var(--own-text);
 	--brand: var(--own-button);
 	--brand-foreground: var(--own-on-button);
-	--brand-text: var(--own-button);
-	--border: color-mix(in srgb, var(--own-text) 14%, transparent);
+	--brand-text: var(--own-link);
+	--border: var(--own-border);
 	--input: color-mix(in srgb, var(--own-text) 9%, transparent);
 	--ring: var(--own-button);
+	--theme-link: var(--own-link);
+	--theme-bar: var(--own-bar);
+	--theme-heading: var(--own-heading);
+}
+/*
+ * The site's accent as text and as a bar; on a button it stays the button's.
+ * No more exact than the classes themselves, so whatever wins over those still
+ * does.
+ */
+@layer utilities {
+	:where([data-profile-theme="own"]) .text-primary {
+		color: var(--theme-link, var(--primary));
+	}
+	:where(
+		[data-profile-theme="own"] [data-slot="progress-indicator"]
+	).bg-primary {
+		background-color: var(--theme-bar, var(--primary));
+	}
+}
+/* In the base layer, so a heading with a colour of its own keeps it. */
+@layer base {
+	[data-profile-theme="own"] :is(h1, h2, h3, .font-display, .theme-name) {
+		color: var(--theme-heading, inherit);
+	}
 }
 /* Nobody checked what lies behind this sheet, so nothing shines through. */
 html [data-profile-theme="own"][data-profile-theme] .theme-sheet {
@@ -148,6 +187,48 @@ html [data-profile-theme="own"][data-profile-theme] .theme-sheet {
 	transform: scale(var(--zoom));
 	transform-origin: var(--at);
 }
+/*
+ * A scene with a finish, layers or moving effects (#1835). Its picture is a
+ * little larger than the screen: it follows the pointer (`--px` and `--py`,
+ * from -1 to 1, scene-depth.ts) and has no soft edge when it is blurred.
+ */
+.theme-scene.theme-scene--made {
+	background: none;
+}
+.theme-ground {
+	--reach: calc(var(--depth, 0) * var(--near, 0.5) * 3rem);
+	position: absolute;
+	inset: calc(var(--depth, 0) * -3rem - var(--blur, 0px) * 2);
+	overflow: hidden;
+	background: var(--day) center / cover no-repeat;
+	filter: var(--soft, none);
+	transform: translate3d(
+		calc(var(--px, 0) * var(--reach) * -1),
+		calc(var(--py, 0) * var(--reach) * -1),
+		0
+	);
+}
+.dark .theme-ground {
+	background-image: var(--night);
+}
+/* A drawn scene stands on the bottom edge. */
+.theme-ground.theme-ground--layer {
+	background-position: center bottom;
+}
+.theme-veil,
+.theme-pattern,
+.theme-effects {
+	position: absolute;
+	inset: 0;
+}
+.theme-pattern {
+	background: var(--ink);
+	mask: var(--tile) center / var(--tile-size);
+}
+.theme-effects {
+	width: 100%;
+	height: 100%;
+}
 .theme-thumb--own {
 	position: relative;
 	overflow: hidden;
@@ -157,6 +238,12 @@ html [data-profile-theme="own"][data-profile-theme] .theme-sheet {
 	filter: grayscale(1) brightness(1.7);
 }
 @media (max-width: 767px) {
+	.theme-ground:not(.theme-ground--layer) {
+		background-image: var(--day-phone);
+	}
+	.dark .theme-ground:not(.theme-ground--layer) {
+		background-image: var(--night-phone);
+	}
 	.theme-picture {
 		background-position: var(--at-phone);
 		transform: scale(var(--zoom-phone));

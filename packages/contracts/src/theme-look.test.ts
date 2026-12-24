@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { cleanLoadout, isKnownPiece, wearFlair } from "./flair-catalog";
+import { freshEffect, THEME_EFFECTS } from "./theme-effects";
 import {
 	cleanLook,
 	OWN_THEME_ID,
@@ -10,6 +11,13 @@ import {
 	type ThemeLook,
 } from "./theme-look";
 import { themeLookInputSchema, themeLookSchema } from "./theme-look-schemas";
+import { cleanEffects, cleanFinish } from "./theme-scenery";
+import {
+	DRAWN_SCENES,
+	READY_SCENE_COUNT,
+	THEME_PATTERNS,
+	THEME_SCENE_GROUPS,
+} from "./theme-scenes";
 
 const UPLOAD = "0123456789abcdef0123456789abcdef";
 const CROP = { x: 50, y: 40, zoom: 1.5 };
@@ -26,6 +34,8 @@ const LOOK: ThemeLook = {
 	pieces: { frame: "frame-ring", nameplate: "plate-theme-titan" },
 	scene: { id: "2fort", kind: "ready" },
 };
+
+const RAIN = { amount: 50, direction: 190, id: "rain", size: 100, speed: 100 };
 
 const picture = (url: string): ThemeLook["scene"] => ({
 	desktop: CROP,
@@ -98,6 +108,51 @@ describe("cleanLook", () => {
 		expect(cleanLook(LOOK, isKnownPiece)).not.toHaveProperty("fonts");
 	});
 
+	test("keeps the extra colours, the finish and the effects", () => {
+		const look: ThemeLook = {
+			...LOOK,
+			day: { ...LOOK.day, border: "#112233", link: "#334455" },
+			effects: [RAIN, { ...RAIN, color: "#ffffff", id: "ghosts" }],
+			finish: {
+				blur: 4,
+				dark: 20,
+				depth: 0,
+				pattern: { amount: 20, color: "#000000", id: "dots", size: 100 },
+				tint: { amount: 30, color: "#ff0000" },
+			},
+			scene: { id: "alps", kind: "drawn" },
+		};
+		expect(cleanLook(look, isKnownPiece)).toEqual(look);
+		const blend = { from: "#000000", mid: ["#ff0000"], to: "#ffffff" };
+		const scene = { angle: 90, day: blend, kind: "blend", night: blend };
+		expect(cleanLook({ ...LOOK, scene }, isKnownPiece)?.scene).toEqual(
+			scene as ThemeLook["scene"]
+		);
+	});
+
+	test("what cannot be drawn is left out, the look stays", () => {
+		const raw = {
+			...LOOK,
+			day: { ...LOOK.day, link: "red;}" },
+			effects: [
+				{ ...RAIN, amount: 900 },
+				{ ...RAIN, id: "../x" },
+			],
+			finish: { blur: 0, dark: 0, pattern: { id: "dots" }, tint: "red" },
+		};
+		expect(JSON.stringify(cleanLook(raw, isKnownPiece))).toBe(
+			JSON.stringify(cleanLook(LOOK, isKnownPiece))
+		);
+		expect(cleanFinish({ blur: 400, depth: 10 })).toEqual({ depth: 10 });
+	});
+
+	test("each effect moves once, and no more than two of them", () => {
+		const ids = (...list: string[]) =>
+			cleanEffects(list.map((id) => ({ ...RAIN, id })))?.map(({ id }) => id);
+		expect(ids("rain", "rain", "ghosts", "coins")).toEqual(["rain", "ghosts"]);
+		expect(ids()).toBeUndefined();
+	});
+
 	test("an unknown scene is no look; the plain blend always is", () => {
 		const scene = { id: "nowhere", kind: "ready" };
 		expect(cleanLook({ ...LOOK, scene }, isKnownPiece)).toBeUndefined();
@@ -151,6 +206,21 @@ describe("schemas", () => {
 		]);
 	});
 
+	test("a request names a scene, a pattern and an effect of the lists", () => {
+		const pattern = { amount: 20, color: "#000000", id: "dots", size: 100 };
+		const sent = (part: object) =>
+			themeLookInputSchema.safeParse({ ...LOOK, ...part }).success;
+		expect(sent({ scene: { id: "alps", kind: "drawn" } })).toBe(true);
+		expect(sent({ scene: { id: "nowhere", kind: "drawn" } })).toBe(false);
+		expect(sent({ finish: { pattern } })).toBe(true);
+		expect(sent({ finish: { pattern: { ...pattern, id: "plaid" } } })).toBe(
+			false
+		);
+		expect(sent({ effects: [RAIN] })).toBe(true);
+		expect(sent({ effects: [{ ...RAIN, id: "frogs" }] })).toBe(false);
+		expect(sent({ effects: [RAIN, RAIN, RAIN] })).toBe(false);
+	});
+
 	test("an answer has the picture's address, a request never does", () => {
 		const url = `https://media.example.test/uploads/${UPLOAD}.webp`;
 		const look = { ...LOOK, scene: picture(url) };
@@ -163,4 +233,27 @@ test("every ready-made scene has its own picture", () => {
 	const paths = READY_SCENES.map((scene) => readyScenePath(scene));
 	expect(new Set(paths).size).toBe(READY_SCENES.length);
 	expect(paths[0]).toBe("/servers/menu/2fort-1920.webp");
+});
+
+test("the lists hold what #1835 asks for, and each id can be stored", () => {
+	expect(READY_SCENE_COUNT).toBeGreaterThanOrEqual(40);
+	expect(THEME_EFFECTS.length).toBeGreaterThanOrEqual(20);
+	for (const list of [DRAWN_SCENES, THEME_PATTERNS, THEME_EFFECTS]) {
+		expect(new Set(list.map(({ id }) => id)).size).toBe(list.length);
+	}
+	for (const { id, name } of DRAWN_SCENES) {
+		const look = { ...LOOK, scene: { id, kind: "drawn" } };
+		expect(cleanLook(look, isKnownPiece)?.scene, name).toEqual({
+			id,
+			kind: "drawn",
+		});
+	}
+	for (const item of THEME_EFFECTS) {
+		const effect = freshEffect(item);
+		expect(cleanEffects([effect]), item.name).toEqual([effect]);
+	}
+	const groups = new Set<string>(DRAWN_SCENES.map(({ group }) => group));
+	expect(
+		THEME_SCENE_GROUPS.filter(({ id }) => id !== "menu" && !groups.has(id))
+	).toEqual([]);
 });

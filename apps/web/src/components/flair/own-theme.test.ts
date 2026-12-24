@@ -2,6 +2,7 @@
 // brings every colour flair-theme-own.css reads.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { THEME_EFFECTS } from "@hype/contracts/theme-effects";
 import { THEME_FONTS } from "@hype/contracts/theme-fonts";
 import {
 	themeFontFamily,
@@ -12,6 +13,13 @@ import {
 	readyScenePath,
 	THEME_MOTIONS,
 } from "@hype/contracts/theme-look";
+import {
+	patternPath,
+	SCENE_LAYERS,
+	sceneLayerPath,
+	sceneThumbPath,
+} from "@hype/contracts/theme-scenery";
+import { DRAWN_SCENES, THEME_PATTERNS } from "@hype/contracts/theme-scenes";
 
 import {
 	lettering,
@@ -19,6 +27,9 @@ import {
 	ownThemeColours,
 	sceneVars,
 } from "@/components/flair/own-theme";
+import { PAINTERS } from "@/components/flair/scene-effects/paint";
+import { countOf } from "@/components/flair/scene-effects/show";
+import { EFFECT_SPECS } from "@/components/flair/scene-effects/specs";
 import { layerFiles } from "./theme-scene";
 
 const inPublic = (path: string) =>
@@ -49,6 +60,43 @@ describe("own theme", () => {
 		expect([...scenes, ...layers].filter((path) => !inPublic(path))).toEqual(
 			[]
 		);
+	});
+
+	test("every drawn scene and pattern has its pictures", () => {
+		const scenes = DRAWN_SCENES.flatMap(({ id }) =>
+			(["day", "night"] as const).flatMap((time) => [
+				sceneThumbPath(id, time),
+				...SCENE_LAYERS.map((layer) => sceneLayerPath(id, layer, time)),
+			])
+		);
+		const patterns = THEME_PATTERNS.map(({ id }) => patternPath(id));
+		expect([...scenes, ...patterns].filter((path) => !inPublic(path))).toEqual(
+			[]
+		);
+	});
+
+	test("every moving effect can be drawn, and never too much of it", () => {
+		// These two are more than pictures that move: show.ts draws them itself.
+		const drawn = new Set([
+			"lightning",
+			"fireworks",
+			...Object.keys(EFFECT_SPECS).filter((id) => PAINTERS[id]?.length),
+		]);
+		expect(THEME_EFFECTS.filter(({ id }) => !drawn.has(id))).toEqual([]);
+		const field = { height: 1080, night: true, sharp: 1, width: 1920 };
+		for (const { count } of Object.values(EFFECT_SPECS)) {
+			expect(countOf(count, 100, field)).toBeLessThanOrEqual(320);
+		}
+	});
+
+	test("the colours picked on top are set only when they were picked", () => {
+		const set = ownThemeColours({
+			day: { ...PALETTE, link: "#c0ffee" },
+			night: PALETTE,
+		});
+		expect(set).toMatchObject({ "--day-link": "#c0ffee" });
+		expect(Object.keys(set)).not.toContain("--night-link");
+		expect(css).toContain("var(--day-link,");
 	});
 
 	test("sets every colour the stylesheet reads", () => {
@@ -120,6 +168,13 @@ describe("own theme", () => {
 		expect(
 			sceneVars({ angle: 90, day: blend, kind: "blend", night: blend })
 		).toMatchObject({ "--day": "linear-gradient(90deg, #000000, #ffffff)" });
+		const five = { ...blend, mid: ["#111111", "#222222", "#333333"] };
+		expect(
+			sceneVars({ angle: 90, day: five, kind: "blend", night: blend })
+		).toMatchObject({
+			"--day":
+				"linear-gradient(90deg, #000000, #111111, #222222, #333333, #ffffff)",
+		});
 		expect(sceneVars({ kind: "theme", theme: "theme-mvm" })).toMatchObject({
 			"--night-phone": 'url("/themes/mvm/night-phone.webp")',
 		});

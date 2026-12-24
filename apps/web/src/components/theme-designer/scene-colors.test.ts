@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { READY_SCENES } from "@hype/contracts/theme-look";
 import { readablePalette } from "@hype/contracts/theme-readable";
+import { DRAWN_SCENES } from "@hype/contracts/theme-scenes";
 
 import { SITE_COLORS } from "./design-model";
 import {
@@ -59,5 +60,8 @@ test("a blend is read from its own colors, not from a picture", async () => {
 test("every ready-made scene has a picture to read", () => {
 	for (const { id } of READY_SCENES) {
 		expect(scenePicture({ id, kind: "ready" })).toContain(id);
+	}
+	for (const { id } of DRAWN_SCENES) {
+		expect(scenePicture({ id, kind: "drawn" })).toContain(`/${id}/`);
 	}
 });

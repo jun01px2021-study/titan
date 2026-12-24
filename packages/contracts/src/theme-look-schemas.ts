@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { FLAIR_ITEM_ID_MAX } from "./flair-catalog";
+import { THEME_EFFECTS } from "./theme-effects";
 import { THEME_FONTS } from "./theme-fonts";
 import {
 	SITE_FONT,
@@ -13,18 +14,37 @@ import {
 	THEME_FONT_WEIGHTS,
 	type ThemeFontPart,
 } from "./theme-lettering";
-import { THEME_MOTIONS, THEME_ZOOM_MAX } from "./theme-look";
+import {
+	THEME_BLEND_MID_MAX,
+	THEME_MOTIONS,
+	THEME_ZOOM_MAX,
+} from "./theme-look";
+import {
+	THEME_EFFECT_LIMITS,
+	THEME_EFFECTS_MAX,
+	THEME_FINISH_LIMITS,
+} from "./theme-scenery";
+import { DRAWN_SCENES, THEME_PATTERNS } from "./theme-scenes";
 
 const hexSchema = z.string().regex(/^#[0-9a-f]{6}$/, "Invalid colour");
 
 const paletteSchema = z.object({
+	bar: hexSchema.optional(),
+	border: hexSchema.optional(),
 	button: hexSchema,
 	card: hexSchema,
+	heading: hexSchema.optional(),
+	link: hexSchema.optional(),
 	page: hexSchema,
+	quiet: hexSchema.optional(),
 	text: hexSchema,
 });
 
-const blendSchema = z.object({ from: hexSchema, to: hexSchema });
+const blendSchema = z.object({
+	from: hexSchema,
+	mid: z.array(hexSchema).max(THEME_BLEND_MID_MAX).optional(),
+	to: hexSchema,
+});
 
 const cropSchema = z.object({
 	x: z.number().min(0).max(100),
@@ -62,6 +82,11 @@ const readySceneSchema = z.object({
 	kind: z.literal("ready"),
 });
 
+const drawnSceneSchema = z.object({
+	id: z.string().min(1).max(24),
+	kind: z.literal("drawn"),
+});
+
 const themeSceneSchema = z.object({
 	kind: z.literal("theme"),
 	theme: z.string().min(1).max(FLAIR_ITEM_ID_MAX),
@@ -83,6 +108,40 @@ const fontsSchema = z.object({
 	text: fontSchema("text").optional(),
 });
 
+const finishSchema = z.object({
+	blur: whole(THEME_FINISH_LIMITS.blur).optional(),
+	dark: whole(THEME_FINISH_LIMITS.dark).optional(),
+	depth: whole(THEME_FINISH_LIMITS.depth).optional(),
+	pattern: z
+		.object({
+			amount: whole(THEME_FINISH_LIMITS.pattern),
+			color: hexSchema,
+			id: z.string().min(1).max(24),
+			size: whole(THEME_FINISH_LIMITS.patternSize),
+		})
+		.optional(),
+	tint: z
+		.object({ amount: whole(THEME_FINISH_LIMITS.tint), color: hexSchema })
+		.optional(),
+});
+
+const effectSchema = z.object({
+	amount: whole(THEME_EFFECT_LIMITS.amount),
+	color: hexSchema.optional(),
+	direction: whole(THEME_EFFECT_LIMITS.direction),
+	id: z.string().min(1).max(24),
+	size: whole(THEME_EFFECT_LIMITS.size),
+	speed: whole(THEME_EFFECT_LIMITS.speed),
+});
+
+const isIn =
+	(list: readonly { id: string }[]) =>
+	(id: string): boolean =>
+		list.some((item) => item.id === id);
+const isEffect = isIn(THEME_EFFECTS);
+const isPattern = isIn(THEME_PATTERNS);
+const isDrawnScene = isIn(DRAWN_SCENES);
+
 const isFont = (id: string | undefined) =>
 	id === undefined ||
 	id === SITE_FONT ||
@@ -90,6 +149,8 @@ const isFont = (id: string | undefined) =>
 
 const base = {
 	day: paletteSchema,
+	effects: z.array(effectSchema).max(THEME_EFFECTS_MAX).optional(),
+	finish: finishSchema.optional(),
 	fonts: fontsSchema.optional(),
 	motion: z.enum(THEME_MOTIONS),
 	night: paletteSchema,
@@ -104,6 +165,7 @@ export const themeLookSchema = z
 			blendSceneSchema,
 			sentPictureSchema.extend({ url: z.string() }),
 			readySceneSchema,
+			drawnSceneSchema,
 			themeSceneSchema,
 		]),
 	})
@@ -112,6 +174,19 @@ export const themeLookSchema = z
 /** A look as it is sent: a picture is named by its upload id only. */
 export const themeLookInputSchema = z.object({
 	...base,
+	effects: z
+		.array(
+			effectSchema.refine(({ id }) => isEffect(id), {
+				message: "Unknown effect",
+			})
+		)
+		.max(THEME_EFFECTS_MAX)
+		.optional(),
+	finish: finishSchema
+		.refine(({ pattern }) => !pattern || isPattern(pattern.id), {
+			message: "Unknown pattern",
+		})
+		.optional(),
 	fonts: fontsSchema
 		.refine(({ head, text }) => isFont(head?.id) && isFont(text?.id), {
 			message: "Unknown font",
@@ -121,6 +196,9 @@ export const themeLookInputSchema = z.object({
 		blendSceneSchema,
 		sentPictureSchema,
 		readySceneSchema,
+		drawnSceneSchema.refine(({ id }) => isDrawnScene(id), {
+			message: "Unknown scene",
+		}),
 		themeSceneSchema,
 	]),
 });

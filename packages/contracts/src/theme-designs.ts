@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { flairLoadoutSchema } from "./flair";
 import { THEME_COVERS } from "./flair-catalog";
-import { THEME_PALETTE_KEYS } from "./theme-look";
+import { THEME_COLOUR_KEYS } from "./theme-look";
 import { themeLookInputSchema, themeLookSchema } from "./theme-look-schemas";
 
 /** Designs one member may keep. */
@@ -65,7 +65,7 @@ export const themeDesignBodySchema = z.object({
 });
 export type ThemeDesignBody = z.infer<typeof themeDesignBodySchema>;
 
-const fixedSchema = z.array(z.enum(THEME_PALETTE_KEYS));
+const fixedSchema = z.array(z.enum(THEME_COLOUR_KEYS));
 
 /** Parts of a look the player does not own (any more). */
 export const THEME_LOOK_PARTS = ["scene", ...THEME_COVERS] as const;

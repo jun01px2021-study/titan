@@ -7,6 +7,7 @@ import {
 	READABLE_CONTRAST,
 	readablePalette,
 	themeColours,
+	VISIBLE_CONTRAST,
 } from "./theme-readable";
 
 const NIGHT: ThemePalette = {
@@ -29,9 +30,12 @@ const reads = (colour: string, ground: string): boolean =>
 function unread(palette: ThemePalette): string[] {
 	const { button, card, onButton, page, quiet, soft, strong, text } =
 		themeColours(palette);
+	const { heading = text, link = button } = palette;
 	const pairs = [
 		...[page, card, soft, strong].flatMap((ground) =>
-			[text, quiet, button].map((colour) => [colour, ground] as const)
+			[text, quiet, button, heading, link].map(
+				(colour) => [colour, ground] as const
+			)
 		),
 		[onButton, button] as const,
 	];
@@ -90,6 +94,53 @@ describe("readablePalette", () => {
 				}
 			}
 		}
+	});
+});
+
+describe("the colours on top (#1835)", () => {
+	const steps = ["00", "44", "88", "cc", "ff"];
+	const colours = steps.flatMap((r) => steps.map((g) => `#${r}${g}${r}`));
+	const at = (i: number) => colours[i % colours.length] ?? "#000000";
+
+	test("every mix ends up readable, and stays so", () => {
+		for (let i = 0; i < colours.length * 4; i += 1) {
+			for (const time of ["day", "night"] as const) {
+				const picked: ThemePalette = {
+					bar: at(i * 3),
+					border: at(i * 5),
+					button: at(i),
+					card: at(i * 7),
+					heading: at(i * 11 + 1),
+					link: at(i * 13 + 2),
+					page: at(i * 17 + 3),
+					quiet: at(i * 19 + 4),
+					text: at(i * 23 + 5),
+				};
+				const { palette } = readablePalette(picked, time);
+				expect(unread(palette)).toEqual([]);
+				expect(palette.border).toBe(picked.border);
+				for (const ground of [palette.page, palette.card]) {
+					expect(contrastOf(palette.bar ?? ground, ground)).toBeGreaterThan(
+						VISIBLE_CONTRAST - 0.001
+					);
+				}
+				expect(readablePalette(palette, time).fixed).toEqual([]);
+			}
+		}
+	});
+
+	test("one that is left out stays out, one that reads stays as it is", () => {
+		expect(Object.keys(readablePalette(NIGHT, "night").palette)).toHaveLength(
+			4
+		);
+		const quiet = "#a9b2c6";
+		expect(themeColours({ ...NIGHT, quiet }).quiet).toBe(quiet);
+		expect(readablePalette({ ...NIGHT, quiet }, "night").fixed).toEqual([]);
+	});
+
+	test("says which one was corrected", () => {
+		const { fixed } = readablePalette({ ...DAY, link: "#ffee88" }, "day");
+		expect(fixed).toEqual(["link"]);
 	});
 });
 

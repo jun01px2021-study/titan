@@ -15,8 +15,8 @@ import {
 	wornDesign,
 	wornTheme,
 } from "@/components/flair/flair-model";
+import { MadeScene } from "@/components/flair/made-scene";
 import { MOTION_LAYERS, sceneVars } from "@/components/flair/own-theme";
-
 import { LIVING_VIEWS, LivingScene } from "./living-scene";
 import { useOnScreen } from "./use-on-screen";
 
@@ -136,25 +136,34 @@ function Layers({ banner = false, slug }: { banner?: boolean; slug: string }) {
 	);
 }
 
+const Moving = ({ motion }: Pick<ThemeLook, "motion">) =>
+	MOTION_LAYERS[motion].map(({ layer, slug }, i) => (
+		<Layer
+			className={i === 0 && motion !== "snow" ? "theme-layer--lead" : undefined}
+			key={layer}
+			layer={layer}
+			slug={slug}
+		/>
+	));
+
 /** The scene of a member's own design (#1783) and what moves over it. */
 export function DesignScene({ look }: { look: ThemeLook }) {
+	const { effects, finish, motion, scene } = look;
+	if (effects || finish || scene.kind === "drawn") {
+		return (
+			<MadeScene effects={effects} finish={finish} scene={scene}>
+				<Moving motion={motion} />
+			</MadeScene>
+		);
+	}
 	return (
 		<div
 			{...ART}
 			className="theme-scene theme-scene--own"
-			style={sceneVars(look.scene)}
+			style={sceneVars(scene)}
 		>
-			{look.scene.kind === "picture" ? <i className="theme-picture" /> : null}
-			{MOTION_LAYERS[look.motion].map(({ layer, slug }, i) => (
-				<Layer
-					className={
-						i === 0 && look.motion !== "snow" ? "theme-layer--lead" : undefined
-					}
-					key={layer}
-					layer={layer}
-					slug={slug}
-				/>
-			))}
+			{scene.kind === "picture" ? <i className="theme-picture" /> : null}
+			<Moving motion={motion} />
 		</div>
 	);
 }

@@ -25,8 +25,6 @@ import {
 	hslHex,
 	isUnsaved,
 	lookOfTheme,
-	randomLook,
-	randomScene,
 	readyScenes,
 	SITE_COLORS,
 	sameLook,
@@ -34,6 +32,7 @@ import {
 	withPiece,
 	zoomCrop,
 } from "./design-model";
+import { randomLook, randomScene } from "./random-look";
 
 const LOOK: ThemeLook = {
 	...SITE_COLORS,

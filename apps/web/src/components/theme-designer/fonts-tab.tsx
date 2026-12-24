@@ -20,6 +20,7 @@ import { useState } from "react";
 import { FontSheet } from "@/components/flair/font-sheet";
 
 import { fontOf, groupOf, putFont, weightsOf, withFont } from "./font-model";
+import { GroupToggle } from "./group-toggle";
 import { PickTile } from "./pick-tile";
 import type { PreviewPlayer } from "./preview-profile";
 import { SliderRow } from "./slider-row";
@@ -169,28 +170,12 @@ export function FontsTab({
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
-			<ToggleGroup
-				aria-label="Kind of font"
-				className="w-full flex-wrap"
-				onValueChange={([next]) => {
-					const found = THEME_FONT_GROUPS.find(({ id }) => id === next);
-					if (found) {
-						setGroups((old) => ({ ...old, [part]: found.id }));
-					}
-				}}
-				spacing={1}
-				value={[group]}
-			>
-				{THEME_FONT_GROUPS.map(({ id, name }) => (
-					<ToggleGroupItem
-						className="h-11 px-2.5 text-xs lg:h-8"
-						key={id}
-						value={id}
-					>
-						{name}
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+			<GroupToggle
+				groups={THEME_FONT_GROUPS}
+				label="Kind of font"
+				onGroup={(next) => setGroups((old) => ({ ...old, [part]: next }))}
+				value={group}
+			/>
 			<div className="grid grid-cols-2 gap-3">
 				{fonts.map(({ id, name }) => (
 					<FontTile

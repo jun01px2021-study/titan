@@ -39,14 +39,17 @@ const LOOKS = [
 			head: { id: "pacifico", size: 110, spacing: 0, weight: 400 },
 			text: { id: "nunito", size: 105, spacing: 1, weight: 500 },
 		},
+		finish: {
+			pattern: { amount: 20, color: "#ffffff", id: "dots", size: 100 },
+		},
 		motion: "none",
-		night: NIGHT,
+		night: { ...NIGHT, bar: "#ffb3d0", heading: "#a5f0cf", link: "#ffb3d0" },
 		pieces: {},
 		scene: {
 			angle: 160,
-			day: { from: "#d9f2e6", to: "#9fd3bb" },
+			day: { from: "#d9f2e6", mid: ["#fbe3ee"], to: "#9fd3bb" },
 			kind: "blend",
-			night: { from: "#0c1f17", to: "#1f4a37" },
+			night: { from: "#0c1f17", mid: ["#3a2140"], to: "#1f4a37" },
 		},
 	},
 	{
@@ -60,10 +63,14 @@ const LOOKS = [
 			head: { id: "black-ops-one", size: 125, spacing: 3, weight: 400 },
 			text: { id: "oswald", size: 100, spacing: 1, weight: 400 },
 		},
-		motion: "sparks",
+		effects: [
+			{ amount: 60, direction: 170, id: "leaves", size: 110, speed: 100 },
+			{ amount: 40, direction: 0, id: "embers", size: 100, speed: 100 },
+		],
+		motion: "none",
 		night: NIGHT,
 		pieces: {},
-		scene: { id: "2fort", kind: "ready" },
+		scene: { id: "autumn", kind: "drawn" },
 	},
 ];
 const NAMES = ["Smissmas", "Mint", "2Fort nights", "Mint 2", "Smissmas 2"];

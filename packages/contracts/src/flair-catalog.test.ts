@@ -49,7 +49,7 @@ import { ITEM_QUALITIES } from "./items";
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 /** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783). */
 const FLAIR_FILE_RE =
-	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|theme-lettering|theme-look)$/;
+	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|theme-lettering|theme-look|theme-scenery)$/;
 
 /** Items on sale or earned by a goal: not a season or event item, a medal or a birthday hat. */
 const regular = (i: FlairItem) =>
@@ -413,6 +413,7 @@ describe("flair catalogue", () => {
 			"./site-look-kinds.ts",
 			"./theme-lettering.ts",
 			"./theme-look.ts",
+			"./theme-scenery.ts",
 			"flair-catalog.ts",
 		]);
 	});
