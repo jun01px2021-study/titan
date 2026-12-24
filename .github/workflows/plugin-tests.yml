@@ -1,0 +1,48 @@
+# The plugins' own SourceMod tests (game/tf/addons/sourcemod/scripting/tests) inside a real TF2 server. The runner is the
+# server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs by hand, for the
+# plugins you name, and on a push only for the robot weapons (titantf/titan#1830). Steps: game/tests/plugin-tests.sh.
+name: Plugin tests on a server
+run-name: "Plugin tests: ${{ inputs.plugins || 'titan-robotweapons' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugins:
+        description: "Test names without test- and .sp, with a space between them"
+        required: true
+        default: titan-robotweapons
+  push:
+    branches: [main]
+    paths:
+      - game/tests/plugin-tests.sh
+      - game/tf/addons/sourcemod/scripting/titan-robotweapons/**
+      - game/tf/addons/sourcemod/scripting/tests/*robotweapons*
+      - .github/workflows/plugin-tests.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-tests-${{ inputs.plugins || 'push' }}
+
+jobs:
+  tests:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-1, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the tests on a server
+        env:
+          PLUGINS: ${{ inputs.plugins || 'titan-robotweapons' }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/plugin-tests.sh "$PLUGINS" "$RUNNER_TEMP/plugin-tests"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: plugin-tests
+          path: ${{ runner.temp }}/plugin-tests
+          retention-days: 14
