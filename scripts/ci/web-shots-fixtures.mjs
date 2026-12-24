@@ -20,13 +20,14 @@ import { contractsEmpty } from "./web-shots-contracts.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
 import { farmDefence } from "./web-shots-farm-defence.mjs";
-import { gameSettings } from "./web-shots-game-settings.mjs";
+import { gameSettings, plusSettings } from "./web-shots-game-settings.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { guildLevel } from "./web-shots-guild-level.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
 import { foundGrid, foundSteps } from "./web-shots-items-found.mjs";
 import { loadout } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
+import { marketBuy } from "./web-shots-market-buy.mjs";
 import { marks } from "./web-shots-marks.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
@@ -257,48 +258,6 @@ const TEST_VIEWER = {
 	},
 };
 
-const MARKET_BUY = /^\/api\/market\/listings\/([0-9a-f]{24})\/buy$/;
-
-/** Buying on /market/6b17c160c0fdef37b62cf968 ("refetch" first): its live listings, sold by a made-up player. */
-function marketBuy() {
-	let listings = [];
-	let sold = null;
-	return {
-		reads: {
-			"/api/core/viewer": () => TEST_VIEWER,
-			"/api/market/listings/item/6b17c160c0fdef37b62cf968": (live) => {
-				listings = live.listings.map((listing) => ({
-					...listing,
-					seller: {
-						...listing.seller,
-						avatar: "",
-						flair: null,
-						name: "Test Seller",
-						nameColor: "",
-						steamId: "0",
-						userId: "test-seller",
-					},
-				}));
-				return {
-					...live,
-					listings: listings.filter((listing) => listing.id !== sold),
-				};
-			},
-		},
-		writes: [
-			{
-				answer: ([, id]) => {
-					const { item, price } = listings.find((listing) => listing.id === id);
-					sold = id;
-					return { item, label: item.name, level: 64, price };
-				},
-				method: "POST",
-				path: MARKET_BUY,
-			},
-		],
-	};
-}
-
 /** The test player's own backpack: single copies, each with a history page. */
 const OWNED = CHEST_PULLS.map((item, index) => ({
 	...item,
@@ -428,11 +387,12 @@ export const FIXTURES = {
 	"look-designer": lookDesigner(TEST_VIEWER),
 	"look-designer-ended": lookDesigner(TEST_VIEWER, { plus: false }),
 	"look-designer-five": lookDesigner(TEST_VIEWER, { count: 5 }),
-	"market-buy": marketBuy,
+	"market-buy": marketBuy(TEST_VIEWER),
 	marks: marks(TEST_VIEWER),
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
 	paint: paint(TEST_VIEWER, inventory),
+	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
 	"round-music": roundMusic(TEST_VIEWER, inventory),
 	"safe-try": safeTry(TEST_VIEWER),

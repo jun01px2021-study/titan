@@ -116,3 +116,64 @@ export const gameSettings = (viewer) => () => {
 		],
 	};
 };
+
+/** The account settings the Titan+ cards read, of a player with Titan+. */
+const ACCOUNT = {
+	birthday: { day: null, editableUntil: null, lockedUntil: null, month: null },
+	customization: {
+		dark: 0,
+		darkSidebar: false,
+		fullWidth: false,
+		intensity: 600,
+		inverseNavbar: false,
+		navbar: "grey",
+		theme: "grey",
+	},
+	game: {},
+	general: {
+		bio: "",
+		contactEmail: "",
+		statusText: "",
+		timezone: "UTC",
+		timezoneAuto: true,
+		username: "Test Player",
+	},
+	identity: {
+		avatar: "",
+		joinedAt: null,
+		legacyId: null,
+		level: 1,
+		name: "Test Player",
+		steam2: "",
+		steam3: "",
+		steamId: "",
+	},
+	plus: {
+		active: true,
+		background: "",
+		customTitle: "",
+		customTitleColor: "",
+		customUrl: "",
+		nameColor: "",
+		plusUntil: null,
+		targetHudColor: "",
+		trailColor: "",
+		trailType: 0,
+	},
+	privacy: {
+		privateInventory: false,
+		privateProfile: false,
+		tradeSecret: "",
+		tradeUrl: "",
+	},
+	role: "user",
+};
+
+/** The Titan+ cards of /loadout/website, for a test player with Titan+. */
+export const plusSettings = (viewer) => () => {
+	const { reads, writes } = gameSettings({ ...viewer, plus: true })();
+	return {
+		reads: { ...reads, "/api/core/settings": () => ACCOUNT },
+		writes,
+	};
+};
