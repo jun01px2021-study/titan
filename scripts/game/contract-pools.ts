@@ -6,7 +6,7 @@
 // goal their mode can't count, services/player-contracts/law.ts).
 import { AOT_STEPS } from "../../apps/server/src/services/challenges/aot-packs";
 import { COMMUNITY_GOALS } from "../../apps/server/src/services/challenges/community-pool";
-import { MVM_SETS } from "../../apps/server/src/services/challenges/mvm-packs";
+import { MVM_SETS } from "../../apps/server/src/services/challenges/mvm-packs-data";
 import type { SeasonPack } from "../../apps/server/src/services/challenges/season-pack";
 import { SPECIAL_ROBOT_PACK } from "../../apps/server/src/services/challenges/title-packs-data";
 import { HALLOWEEN_JOBS } from "../../apps/server/src/services/game/challenges-contracts/halloween-contracts";
@@ -92,9 +92,9 @@ export const POOL_TASKS: readonly PoolTask[] = [
 ];
 
 /**
- * Steps of the Machine Attacks episodes and the 30 Waves sets. The mission
- * itself counts them on the server (`mvm.challenge.complete`), so they have no
- * law code of titan-law: only their map and their text are checked.
+ * Steps of the Machine Attacks episodes, the 30 Waves sets and Hellburg. The
+ * mission itself counts them on the server (`mvm.challenge.complete`), so they
+ * have no law code of titan-law: only their map and their text are checked.
  */
 export const MVM_STEPS = MVM_SETS.flatMap((set) =>
 	set.steps.map((step) => ({

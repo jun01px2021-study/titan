@@ -35,8 +35,8 @@ export function episodeInPlay(filter: LawFilter): boolean {
 }
 
 /**
- * Whether an MvM challenge mission (Machine Attacks or 30 Waves) is in play:
- * the table has one of its maps, with the popfile it needs.
+ * Whether an MvM challenge mission (Machine Attacks, 30 Waves, Hellburg) is in
+ * play: the table has one of its maps, with the popfile it needs.
  */
 export const missionInPlay = (
 	mission: Pick<MvmChallengeMission, "maps" | "popfile">

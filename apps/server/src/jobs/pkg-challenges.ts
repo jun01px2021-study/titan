@@ -122,7 +122,7 @@ const ensureSeasonPackJob = defineJob({
 });
 
 /**
- * Machine Attacks and 30 Waves as normal challenge packs (#1482): makes the
+ * The MvM missions as normal challenge packs (#1482, #1856): makes the
  * sets and steps of the mission catalogue, hides a set while its mission is
  * out of play, and carries what players finished in the old checklist over to
  * their challenges (never paid again). A no-op once all is in place.

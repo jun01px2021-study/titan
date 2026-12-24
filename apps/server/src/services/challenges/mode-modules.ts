@@ -22,7 +22,7 @@ export const NEWYEAR_SHOW = "newyear_show";
 
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	[MVM_STEP]:
-		"A goal of a Machine Attacks or 30 Waves mission. The server makes these steps; nothing else counts them.",
+		"A goal of a Machine Attacks, 30 Waves or Hellburg mission. The server makes these steps; nothing else counts them.",
 	[NEWYEAR_SHOW]:
 		"On a server during one of the hourly New Year fireworks shows, AFK or not. One point per show.",
 	damage_skeleton:

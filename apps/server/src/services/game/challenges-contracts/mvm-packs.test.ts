@@ -1,7 +1,8 @@
 // Machine Attacks and 30 Waves as normal challenge packs (#1482): the sets are
 // made from the mission catalogue and hidden with their mission, a goal a game
 // server reports counts as one step and pays once, and what was finished in
-// the old checklist carries over without being paid again.
+// the old checklist carries over without being paid again. Hellburg (#1856)
+// pays a title with its last goal.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
@@ -13,8 +14,10 @@ import {
 	ContractRunModel,
 	ContractTaskModel,
 	GameMvmChallengeModel,
+	InventoryItemModel,
 	ProfileModel,
 	StoreItemModel,
+	TitleGrantModel,
 	UserChallengeModel,
 } from "@hype/db";
 import {
@@ -26,12 +29,13 @@ import {
 import { startLiveSets } from "../../challenges/auto-start";
 import { MVM_STEP } from "../../challenges/mode-modules";
 import { carryOverMvmChallenges } from "../../challenges/mvm-carry-over";
+import { ensureMvmPacks } from "../../challenges/mvm-packs";
 import {
 	EPISODE_BONUS,
-	ensureMvmPacks,
+	HELLBURG_BONUS,
 	MVM_SETS,
 	MVM_STEP_XP,
-} from "../../challenges/mvm-packs";
+} from "../../challenges/mvm-packs-data";
 import { restockContracts } from "../../progression/contracts";
 import {
 	A,
@@ -236,6 +240,43 @@ describe("mvm.challenge.complete", () => {
 		expect(await xpOf(A)).toBe(3 * MVM_STEP_XP.normal + EPISODE_BONUS.xp);
 		const profile = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(profile?.gems).toBe(EPISODE_BONUS.gems);
+	});
+
+	test("the last Hellburg goal pays the bonus and its title, once", async () => {
+		await ensureMvmPacks(new Date(), everything);
+		const userId = await enter(A);
+		const set = MVM_SETS.find((s) => s.key === "hellburg-nor_default");
+		const steps = set?.steps ?? [];
+		const xp = MVM_STEP_XP;
+		expect(steps.map((step) => step.xp).sort((a, b) => a - b)).toEqual([
+			...[xp.normal, xp.normal, xp.normal],
+			...[xp.hard, xp.hard, xp.hard],
+			...[xp.win, xp.win],
+		]);
+		const { key } = HELLBURG_BONUS.title;
+		const titles = async () => {
+			const item = await StoreItemModel.findOne({ titleKey: key }).lean();
+			expect(item?.name).toBe(`Title: ${HELLBURG_BONUS.title.text}`);
+			return [
+				await TitleGrantModel.countDocuments({ key, removedAt: null, userId }),
+				await InventoryItemModel.countDocuments({ itemId: item?._id, userId }),
+			];
+		};
+		for (const step of steps) {
+			// biome-ignore lint/performance/noAwaitInLoops: one goal after the other
+			expect(await titles()).toEqual([0, 0]);
+			await report(step.key, [A]);
+		}
+		expect(await titles()).toEqual([1, 1]);
+		const all = 3 * xp.normal + 3 * xp.hard + 2 * xp.win + HELLBURG_BONUS.xp;
+		expect(await xpOf(A)).toBe(all);
+		const profile = await ProfileModel.findOne({ steamId: A }).lean();
+		expect(profile?.gems).toBe(HELLBURG_BONUS.gems);
+
+		// Winning the mission again pays nothing.
+		await report("hellburg/nor_default/out_of_hell", [A]);
+		expect(await titles()).toEqual([1, 1]);
+		expect(await xpOf(A)).toBe(all);
 	});
 
 	test("the fifth Adventure finish also completes the milestone", async () => {

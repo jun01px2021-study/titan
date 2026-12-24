@@ -304,7 +304,7 @@ export type EnsurePackResult =
 	  };
 
 /** The pack's banner: the cover of its map, else its own picture. */
-async function bannerOf(
+export async function bannerOf(
 	pack: Pick<SeasonPack, "banner" | "bannerMap">
 ): Promise<string> {
 	const cover = pack.bannerMap

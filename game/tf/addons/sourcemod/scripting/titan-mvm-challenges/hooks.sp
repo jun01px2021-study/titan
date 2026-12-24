@@ -38,6 +38,7 @@ void Hooks_OnMapLoaded()
 	// Loaded in the middle of a wave (a plugin update on a running map).
 	g_bWaveOn = GameRules_GetRoundState() == RoundState_RoundRunning;
 	g_bLost = false;
+	Mvmc_Popfile(g_sPopfile, sizeof(g_sPopfile));
 }
 
 void Hooks_OnMapEnd()
@@ -117,8 +118,37 @@ void Hooks_Output(const char[] output, int caller, int activator, float delay)
 	Sig_Fire(key, activator);
 }
 
+/** Another mission was picked on the same map: the goals of one `popfile` start again, as at map load. */
+void Hooks_NewMission()
+{
+	char pop[PLATFORM_MAX_PATH];
+	if (!Mvmc_Popfile(pop, sizeof(pop)) || StrEqual(pop, g_sPopfile, false))
+	{
+		return;
+	}
+	strcopy(g_sPopfile, sizeof(g_sPopfile), pop);
+	g_iWave = 0;
+	g_bSkipped = false;
+	g_bFinished = false;
+	g_Deaths.Clear();
+	Challenge c;
+	for (int i = 0; i < g_Challenges.Length; i++)
+	{
+		g_Challenges.GetArray(i, c);
+		if (c.popfile[0] == '\0')
+		{
+			continue;
+		}
+		Sig_Arm(c);
+		c.armed = c.start[0] == '\0';
+		c.done = false;
+		g_Challenges.SetArray(i, c);
+	}
+}
+
 void Hooks_WaveBegin(Event event, const char[] name, bool dontBroadcast)
 {
+	Hooks_NewMission();
 	int wave = event.GetInt("wave_index") + 1;
 	// A run that starts past wave 1 or jumps ahead (mvm_jumptowave) is not a full run.
 	if (wave > g_iWave + 1)

@@ -21,7 +21,7 @@ enum struct Challenge
 	char goal[MVMC_LIST];     // '|' list: the signals that count; empty with a robot filter = the kill itself
 	char fail[MVMC_LIST];     // '|' list: fails the window once more than `lives` fire
 	char need[MVMC_LIST];     // '|' list: each must fire inside the window before the goal counts
-	char popfile[64];         // glob the running popfile must match (30-wave missions)
+	char popfile[64];         // glob the running popfile must match (30-wave missions, Hellburg)
 	int count;                // goal hits needed (default 1)
 	float within;             // seconds from arming; 0 = no limit
 	int lives;                // fail hits tolerated
@@ -70,6 +70,20 @@ bool g_bSkipped;              // this run started past wave 1 or jumped a wave
 bool g_bFinished;             // `finish` fired this map
 char g_sFinish[MVMC_LIST];    // '|' list: signals that end the map (the config's "finish")
 char g_sMap[PLATFORM_MAX_PATH];
+char g_sPopfile[PLATFORM_MAX_PATH];   // the mission the goals count for now
+
+/** The running mission's popfile; false when the map has none. */
+bool Mvmc_Popfile(char[] pop, int maxlen)
+{
+	pop[0] = '\0';
+	int res = FindEntityByClassname(-1, "tf_objective_resource");
+	if (res == -1)
+	{
+		return false;
+	}
+	GetEntPropString(res, Prop_Send, "m_iszMvMPopfileName", pop, maxlen);
+	return pop[0] != '\0';
+}
 
 /** RED humans in game (not bots, not spectators). */
 bool Mvmc_IsRedHuman(int client)

@@ -1,11 +1,11 @@
-// MvM mission challenges (#934 Machine Attacks, #950 30 Waves): data-driven
-// bonus goals that titan-mvm-challenges detects from each map's
-// `game/custom/mvm/challenges/<map>.cfg`. A completed challenge is reported
-// once per run as `mvm.challenge.complete`. Each one is a step of a normal
-// campaign pack (#1482: Machine Attacks, Machine Attacks: Hard and 30 Waves,
-// apps/server/src/services/challenges/mvm-packs.ts), so it is tracked, shown
-// and paid like any other step, once per player. Challenges never change the
-// MvM round result.
+// MvM mission challenges (#934 Machine Attacks, #950 30 Waves, #1856
+// Hellburg): data-driven bonus goals that titan-mvm-challenges detects from
+// each map's `game/custom/mvm/challenges/<map>.cfg`. A completed challenge is
+// reported once per run as `mvm.challenge.complete`. Each one is a step of a
+// normal campaign pack (#1482: Machine Attacks, Machine Attacks: Hard, 30 Waves
+// and Hellburg, apps/server/src/services/challenges/mvm-packs-data.ts), so it is
+// tracked, shown and paid like any other step, once per player. Challenges
+// never change the MvM round result.
 //
 // The catalogue below is where the packs' steps come from.
 // Every challenge in a map config must be listed here with the same name
@@ -16,6 +16,7 @@ import { z } from "zod";
 import { SteamId64 } from "../../common";
 import { defineEvent } from "../../registry";
 import { WAVE30_MISSIONS } from "./mvm-challenges-30wave";
+import { HELLBURG_MISSIONS } from "./mvm-challenges-hellburg";
 import { MA_MISSIONS } from "./mvm-challenges-ma";
 
 export interface MvmChallengeDef {
@@ -25,7 +26,7 @@ export interface MvmChallengeDef {
 	name: string;
 	/** An ordinary step of the episode: playing it through normally does it. */
 	normal?: boolean;
-	/** The mission's win condition: a bonus win on top of finishing the map. */
+	/** A win of the mission: announced as a bonus win and paid the most. */
 	win?: boolean;
 }
 
@@ -44,6 +45,7 @@ export interface MvmChallengePack {
 }
 
 export const MVM_CHALLENGE_PACKS = {
+	hellburg: { missions: HELLBURG_MISSIONS, name: "Hellburg" },
 	ma: { missions: MA_MISSIONS, name: "Machine Attacks" },
 	wave30: { missions: WAVE30_MISSIONS, name: "30 Waves" },
 } as const satisfies Record<string, MvmChallengePack>;

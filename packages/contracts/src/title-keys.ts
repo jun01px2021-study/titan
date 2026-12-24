@@ -24,6 +24,7 @@ export const FIXED_TITLE_KEYS = [
 	"role.rank.paragon",
 	"plus",
 	"contributor",
+	"event.hellburg",
 	"event.host",
 	"event.legend-slayer",
 	"event.legend-of-titan",
@@ -187,6 +188,7 @@ export function earnedTitleKey(
 const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	"card-designer": "Card designer (accepted application)",
 	contributor: "Contributor",
+	"event.hellburg": "Finished the Hellburg challenge pack",
 	"event.host": "Event host",
 	"event.legend-of-titan": "Beat all seven legends",
 	"event.legend-slayer": "Helped beat a legend",

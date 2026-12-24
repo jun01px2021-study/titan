@@ -15,14 +15,8 @@ bool Report_PopfileMatches(const char[] pattern)
 	{
 		return true;
 	}
-	int res = FindEntityByClassname(-1, "tf_objective_resource");
-	if (res == -1)
-	{
-		return false;
-	}
 	char pop[PLATFORM_MAX_PATH];
-	GetEntPropString(res, Prop_Send, "m_iszMvMPopfileName", pop, sizeof(pop));
-	return Sig_Glob(pattern, pop);
+	return Mvmc_Popfile(pop, sizeof(pop)) && Sig_Glob(pattern, pop);
 }
 
 void Report_Complete(Challenge c)
@@ -83,21 +77,43 @@ Action Report_Command(int client, int args)
 	return Plugin_Handled;
 }
 
-/** The goals of this map; one of them prints its steps in chat, where a long text fits. */
+/** The goals of this mission and how far each is; one of them prints its steps in chat, where a long text fits. */
 void Report_Menu(int client)
 {
 	Menu menu = new Menu(Report_MenuHandler);
 	Titan_MenuTitle(menu, "Bonus goals\nPick one to read its steps");
 	Challenge c;
-	char line[96], index[8];
+	char line[96], index[8], progress[24];
 	for (int i = 0; i < g_Challenges.Length; i++)
 	{
 		g_Challenges.GetArray(i, c);
-		FormatEx(line, sizeof(line), "%s%s", c.done ? "[done] " : (c.failed ? "[failed] " : ""), c.name);
+		if (!Report_PopfileMatches(c.popfile))
+		{
+			continue;
+		}
+		Report_Progress(c, progress, sizeof(progress));
+		FormatEx(line, sizeof(line), "%s%s%s", c.done ? "[done] " : (c.failed ? "[failed] " : ""), c.name, progress);
 		IntToString(i, index, sizeof(index));
 		menu.AddItem(index, line);
 	}
+	if (menu.ItemCount == 0)
+	{
+		delete menu;
+		Titan_PrintPlain(client, "This mission has no bonus goals.");
+		return;
+	}
 	menu.Display(client, 30);
+}
+
+/** How far a goal that counts up is, " (120/300)"; empty for every other goal. */
+void Report_Progress(Challenge c, char[] text, int maxlen)
+{
+	text[0] = '\0';
+	int needed = c.streak > 0 ? c.streak : c.count;
+	if (needed > 1 && !c.done && !c.failed && !c.everyone && c.activators == 0)
+	{
+		FormatEx(text, maxlen, " (%d/%d)", c.progress < needed ? c.progress : needed, needed);
+	}
 }
 
 int Report_MenuHandler(Menu menu, MenuAction action, int client, int item)

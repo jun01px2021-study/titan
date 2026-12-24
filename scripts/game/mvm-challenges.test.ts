@@ -1,6 +1,7 @@
-// MvM challenge packs (titantf/titan#934 Machine Attacks, #950 30 Waves): the
-// files of titan-mvm-challenges in game/custom/mvm/challenges against the
-// catalogue in game-contract, both ways, and how setup.sh installs them.
+// MvM challenge packs (titantf/titan#934 Machine Attacks, #950 30 Waves, #1856
+// Hellburg): the files of titan-mvm-challenges in game/custom/mvm/challenges
+// against the catalogue in game-contract, both ways, how setup.sh installs
+// them, and the Hellburg goals against the mission file.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -59,7 +60,12 @@ const missionOf = (pack: string, mission: string) =>
 		mission
 	];
 
-describe("titan-mvm-challenges (#934, #950)", () => {
+/** Packs whose texts are the same in game and on the website. */
+const SAME_TEXT = new Set(["hellburg", "ma"]);
+/** Hellburg has two: the win, and the win without a lost wave (#1856). */
+const MAX_WINS: Record<string, number> = { hellburg: 2 };
+
+describe("titan-mvm-challenges (#934, #950, #1856)", () => {
 	test("is built and documented like the other titan plugins", () => {
 		expect(read("plugins.txt").split("\n")).toContain(
 			"titan-mvm-challenges.sp"
@@ -121,8 +127,8 @@ describe("titan-mvm-challenges (#934, #950)", () => {
 		}
 	});
 
-	test("a Machine Attacks challenge reads the same in game and on the website, and fits the plugin", () => {
-		for (const c of configs.filter((config) => config.pack === "ma")) {
+	test("a Machine Attacks or Hellburg challenge reads the same in game and on the website, and fits the plugin", () => {
+		for (const c of configs.filter(({ pack }) => SAME_TEXT.has(pack))) {
 			for (const [id, block] of c.challenges) {
 				const desc = String(block.desc ?? "");
 				expect(desc, `${c.file}: ${id}`).toBe(
@@ -187,7 +193,7 @@ describe("titan-mvm-challenges (#934, #950)", () => {
 				expect(
 					Object.values(mission.challenges).filter((def) => def.win).length,
 					`${pack}/${id} W challenges`
-				).toBeLessThanOrEqual(1);
+				).toBeLessThanOrEqual(MAX_WINS[pack] ?? 1);
 			}
 		}
 	});
@@ -212,5 +218,80 @@ describe("titan-mvm-challenges (#934, #950)", () => {
 		const sword = kvBlock(ep1, "sword");
 		expect(kvString(sword, "anchor")).toBeTruthy();
 		expect(kvString(sword, "boss")).toBeTruthy();
+	});
+});
+
+const HELLBURG = "mvm_hellburg_nor_default";
+const COMMENT = /\/\/[^\n]*/gu;
+const GROUP = /^[ \t]*WaveSpawn[ \t]*$/mu;
+const WAVE = /^[ \t]*Wave[ \t]*$/gmu;
+const TOTAL = /^[ \t]*TotalCount[ \t]+(\d+)/mu;
+const TANK = /^[ \t]*Tank[ \t]*$/mu;
+const BOT = /^[ \t]*TFBot[ \t]*$/gmu;
+const GIANT =
+	/^[ \t]*(?:Attributes[ \t]+"?MiniBoss|Template[ \t]+"?T_TFBot_Giant_)/gimu;
+const NAME = /^[ \t]*Name[ \t]+"([^"\n]+)"[ \t]*$/gmu;
+
+describe("the Hellburg goals against the mission file (#1856)", () => {
+	const pop = read(`custom/mvm/population-community/${HELLBURG}.pop`).replace(
+		COMMENT,
+		""
+	);
+	const groups = pop.split(GROUP).slice(1);
+	const goals = configs.find((c) => c.file === "mvm_hellburg")?.challenges;
+	const goal = (id: string) => {
+		const block = goals?.find(([key]) => key === id)?.[1];
+		if (!block) {
+			throw new Error(`no goal ${id}`);
+		}
+		return block;
+	};
+	/** How many robots or tanks the groups `keep` picks send in one try. */
+	const sent = (keep: (group: string) => boolean) =>
+		groups
+			.filter(keep)
+			.reduce((sum, group) => sum + Number(TOTAL.exec(group)?.[1]), 0);
+	const isTank = (group: string) => TANK.test(group);
+	const isGiant = (group: string) => {
+		const bots = group.match(BOT)?.length ?? 0;
+		return bots > 0 && group.match(GIANT)?.length === bots;
+	};
+
+	test("they count on this mission only", () => {
+		const root = kvBlock(
+			parseKeyValues(read(`${FOLDER}/mvm_hellburg.cfg`)),
+			"challenges"
+		);
+		expect(kvString(root, "popfile")).toBe(`*${HELLBURG}*`);
+		expect(HELLBURG).toContain(
+			missionOf("hellburg", "nor_default")?.popfile ?? "no popfile"
+		);
+	});
+
+	test("every robot they name is in the mission, spelled the same", () => {
+		const robots = new Set([...pop.matchAll(NAME)].map((m) => m[1]));
+		const named = (goals ?? []).flatMap(([, block]) =>
+			String(block.robot ?? "*")
+				.split("|")
+				.filter((name) => name !== "*")
+		);
+		expect(named).toHaveLength(7);
+		for (const name of named) {
+			expect(robots.has(name), name).toBe(true);
+		}
+		for (const id of ["fallen_kings", "godkiller"]) {
+			const { count, robot } = goal(id);
+			expect(Number(count), id).toBe(String(robot).split("|").length);
+		}
+	});
+
+	test("its one wave sends enough robots, giants and tanks for each count", () => {
+		expect(pop.match(WAVE)).toHaveLength(1);
+		expect(sent((group) => !isTank(group))).toBe(1239);
+		expect(sent(isGiant)).toBe(786);
+		expect(sent(isTank)).toBe(33);
+		expect(Number(goal("welcome").count)).toBeLessThan(1239);
+		expect(Number(goal("giants_of_the_pit").count)).toBeLessThan(786);
+		expect(Number(goal("tank_graveyard").count)).toBeLessThan(33);
 	});
 });

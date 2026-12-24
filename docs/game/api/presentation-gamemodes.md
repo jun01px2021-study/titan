@@ -621,6 +621,7 @@ Payload:
     "pack": {
       "type": "string",
       "enum": [
+        "hellburg",
         "ma",
         "wave30"
       ]

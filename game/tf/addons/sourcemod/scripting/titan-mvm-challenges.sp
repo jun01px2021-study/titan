@@ -1,5 +1,5 @@
 // titan-mvm-challenges — MvM mission challenges (titantf/titan#934 Machine Attacks,
-// #950 30 Waves). Challenges are data: configs/mvm-challenges/<map>.cfg
+// #950 30 Waves, #1856 Hellburg). Challenges are data: configs/mvm-challenges/<map>.cfg
 // (repo: game/custom/mvm/challenges, installed by game/server/setup-mvm-challenges.sh)
 // lists each challenge's detection, so adding one never needs a plugin change.
 //
@@ -48,7 +48,7 @@ public Plugin myinfo =
 {
 	name = "Titan MvM Challenges",
 	author = "Titan",
-	description = "Data-driven MvM mission challenges and win conditions (Machine Attacks, 30 Waves)",
+	description = "Data-driven MvM mission challenges and win conditions (Machine Attacks, 30 Waves, Hellburg)",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };

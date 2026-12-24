@@ -12,7 +12,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
-import { mvmStepKey } from "./mvm-packs";
+import { mvmStepKey } from "./mvm-packs-data";
 
 type Id = mongoose.Types.ObjectId;
 

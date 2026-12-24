@@ -1,5 +1,5 @@
-// MvM mission goals (#934 Machine Attacks, #950 30 Waves) as steps of normal
-// challenge packs (#1482, services/challenges/mvm-packs.ts):
+// MvM mission goals (#934 Machine Attacks, #950 30 Waves, #1856 Hellburg) as
+// steps of normal challenge packs (#1482, services/challenges/mvm-packs.ts):
 // `mvm.challenge.complete` completes the goal's step for every listed player,
 // with the step's reward, the set bonus and the notice every challenge has.
 // Each player is paid once: a goal done before, in a pack or in the old
@@ -17,7 +17,7 @@ import {
 } from "@hype/db";
 import { mvmChallenge, WAVE30_ADVENTURES } from "@hype/game-contract";
 
-import { mvmStepKey } from "../../challenges/mvm-packs";
+import { mvmStepKey } from "../../challenges/mvm-packs-data";
 import {
 	type CompletableRow,
 	completeChallenge,

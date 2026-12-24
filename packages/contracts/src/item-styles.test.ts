@@ -31,6 +31,7 @@ describe("item styles (#1678)", () => {
 		const seasonTitle = "season.2026-s1.top1";
 		expect(without).toEqual([
 			"plus",
+			"event.hellburg",
 			"event.host",
 			"event.legend-slayer",
 			"event.legend-of-titan",

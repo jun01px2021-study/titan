@@ -1,6 +1,7 @@
 # MvM challenges
 
-Challenge files of `titan-mvm-challenges` (titantf/titan#934 Machine Attacks, #950 30 Waves).
+Challenge files of `titan-mvm-challenges` (titantf/titan#934 Machine Attacks, #950 30 Waves,
+#1856 Hellburg).
 `game/server/setup-mvm-challenges.sh` installs them into `addons/sourcemod/configs/mvm-challenges/`
 on the MvM server, and every plugin release keeps them current there (titantf/titan#1551,
 `game/server/PLUGIN-UPDATES.md`). The plugin loads only when `TITAN_PLUGINS` lists `titan-mvm-challenges`.
@@ -14,8 +15,8 @@ earns nothing.
 
 | Key | Meaning |
 | --- | --- |
-| `pack`, `mission` | Catalogue pack (`ma`, `wave30`) and mission id |
-| `popfile` | Glob the running popfile must match. Shared by the whole file and its includes |
+| `pack`, `mission` | Catalogue pack (`ma`, `wave30`, `hellburg`) and mission id |
+| `popfile` | Glob the running popfile must match. Shared by the whole file and its includes. When the map changes to another mission, these goals start again at its first wave |
 | `finish` | `\|` list of signals that end the map. Machine Attacks: the relay that sends `changelevel` |
 | `include` | A shared file (e.g. `wave30-milestones`) with its own pack and mission |
 | `sword` | The ep1 pickup: `anchor` (entity glob `class:name#hammer`), `offset` (`x y z` from the anchor), `boss` (robot name), `bonus` (melee damage multiplier) |
@@ -26,7 +27,7 @@ Every other block is a challenge.
 
 | Key | Meaning |
 | --- | --- |
-| `name`, `desc`, `win` | As in the catalogue. `win 1` marks the W challenge |
+| `name`, `desc`, `win` | As in the catalogue. `win 1` marks a W challenge: a bonus win, paid the most |
 | `normal 1` | An ordinary step of the mission: a step of the normal pack, reported without a chat line. The rest are the hard pack |
 | `start` | Signal that arms (or re-arms) the window. Empty: armed when the map loads |
 | `once 1` | `start` arms the window only the first time |
@@ -61,4 +62,5 @@ Every other block is a challenge.
 
 Patterns are case-insensitive. The hammer ids and relay names come from the map sources (every
 Machine Attacks key was checked for titantf/titan#1741). `mvm_wave_failed` also fires when a mission loads;
-`wave_failed` counts only a wave that was running. `sm_mvmc` lists the map's goals and their steps in game.
+`wave_failed` counts only a wave that was running. `sm_mvmc` lists the
+mission's goals in game, how far each is and its steps. Goals of another popfile are left out.

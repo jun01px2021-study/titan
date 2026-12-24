@@ -1,14 +1,7 @@
-// Machine Attacks and 30 Waves as normal challenge packs (#1482). The goals
-// come from the mission catalogue the game servers report from
-// (@hype/game-contract, MVM_CHALLENGE_PACKS); each goal is one step
+// The MvM missions as normal challenge packs (#1482): Machine Attacks, 30 Waves
+// and Hellburg (#1856). Each goal the game servers report is one step
 // (`Challenge.stepKey`) and each mission one set, so they are tracked, shown
-// and paid like every other challenge:
-//
-// - "Machine Attacks": one set per episode with its ordinary steps, done by
-//   playing the episode through, and a set bonus;
-// - "Machine Attacks: Hard": the same episodes' hard goals. Each pays on its
-//   own (no set bonus), so they never hold the episode's bonus back;
-// - "30 Waves": one set per mission, and one for the shared milestones.
+// and paid like every other challenge. ./mvm-packs-data.ts says what is in them.
 //
 // The `challenges-ensure-mvm-packs` job makes what is missing and hides the
 // set of a mission that is out of play until the mission is back. Names, texts
@@ -24,136 +17,28 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
-import {
-	type LawFilter,
-	MVM_CHALLENGE_PACKS,
-	type MvmChallengeDef,
-	type MvmChallengeMission,
-} from "@hype/game-contract";
+import type { LawFilter, MvmChallengeMission } from "@hype/game-contract";
 
 import { missionInPlay } from "../servers/map-pools/episodes";
+import { ensureTitleDefinition } from "../titles/grants";
 import { ensureModeModules, MVM_STEP } from "./mode-modules";
-import { categoryId, fillCategoryBanner, rewardItems } from "./season-pack";
+import {
+	MVM_SETS,
+	MVM_STEP_XP,
+	type MvmSet,
+	type MvmStep,
+} from "./mvm-packs-data";
+import {
+	bannerOf,
+	categoryId,
+	fillCategoryBanner,
+	rewardItems,
+} from "./season-pack";
 
 type Id = mongoose.Types.ObjectId;
 
 const XP_ITEM = 2302;
 const GEMS_ITEM = 2303;
-
-/** XP of one step, paid once per player. */
-export const MVM_STEP_XP = { hard: 1000, normal: 250, win: 2500 } as const;
-/** Bonus for every step of a Machine Attacks episode. */
-export const EPISODE_BONUS = { gems: 100, xp: 2500 } as const;
-/** Bonus for every step of a 30 Waves set. */
-export const WAVE30_BONUS = { gems: 500, xp: 10_000 } as const;
-
-const EPISODE_ART = "/servers/covers/machineattacks.webp";
-const WAVE30_ART = "/servers/covers/mvm.webp";
-
-export interface MvmStep {
-	description: string;
-	/** `Challenge.stepKey`: pack/mission/challenge of the catalogue. */
-	key: string;
-	name: string;
-	xp: number;
-}
-
-export interface MvmSet {
-	banner: string;
-	/** Paid with the last step; null: no set bonus. */
-	bonus: { gems: number; xp: number } | null;
-	category: string;
-	description: string;
-	/** `ChallengeSet.seasonKey`. */
-	key: string;
-	mission: MvmChallengeMission;
-	name: string;
-	steps: MvmStep[];
-}
-
-/** The step's key, as `mvm.challenge.complete` names the goal. */
-export const mvmStepKey = (goal: {
-	challenge: string;
-	mission: string;
-	pack: string;
-}): string => `${goal.pack}/${goal.mission}/${goal.challenge}`;
-
-function stepXp(def: MvmChallengeDef): number {
-	if (def.normal) {
-		return MVM_STEP_XP.normal;
-	}
-	return def.win || def.auto ? MVM_STEP_XP.win : MVM_STEP_XP.hard;
-}
-
-const stepsOf = (
-	pack: string,
-	mission: string,
-	challenges: MvmChallengeMission["challenges"],
-	keep: (def: MvmChallengeDef) => boolean = () => true
-): MvmStep[] =>
-	Object.entries(challenges)
-		.filter(([, def]) => keep(def))
-		.map(([challenge, def]) => ({
-			description: def.desc,
-			key: mvmStepKey({ challenge, mission, pack }),
-			name: def.name,
-			xp: stepXp(def),
-		}));
-
-const amount = (n: number) => n.toLocaleString("en-US");
-const bonusText = (bonus: { gems: number; xp: number }) =>
-	`${amount(bonus.xp)} XP and ${amount(bonus.gems)} Gems`;
-
-function episodeSets(id: string, mission: MvmChallengeMission): MvmSet[] {
-	const episode = `Ep ${id.slice("ep".length)}`;
-	return [
-		{
-			banner: EPISODE_ART,
-			bonus: EPISODE_BONUS,
-			category: "Machine Attacks",
-			description: `Play Machine Attacks ${episode} through on an MvM server. Everything here is worth ${bonusText(EPISODE_BONUS)} on top.`,
-			key: `ma-${id}`,
-			mission,
-			name: `${episode}: ${mission.name}`,
-			steps: stepsOf("ma", id, mission.challenges, (d) => Boolean(d.normal)),
-		},
-		{
-			banner: EPISODE_ART,
-			bonus: null,
-			category: "Machine Attacks: Hard",
-			description: `Hard goals for Machine Attacks ${episode}. Each one pays by itself, and you don't need them for the episode's own bonus.`,
-			key: `ma-${id}-hard`,
-			mission,
-			name: `${episode} Hard: ${mission.name}`,
-			steps: stepsOf("ma", id, mission.challenges, (d) => !d.normal),
-		},
-	];
-}
-
-const wave30Set = (id: string, mission: MvmChallengeMission): MvmSet => ({
-	banner: WAVE30_ART,
-	bonus: WAVE30_BONUS,
-	category: "30 Waves",
-	description: `${
-		id === "milestones"
-			? "Goals that count on every 30 Waves mission."
-			: "Goals for a 30 Waves mission. Start at wave 1: a run that skips a wave does not count as finished."
-	} Everything here is worth ${bonusText(WAVE30_BONUS)} on top.`,
-	key: `wave30-${id}`,
-	mission,
-	name: mission.name,
-	steps: stepsOf("wave30", id, mission.challenges),
-});
-
-/** Every set the job keeps in place. */
-export const MVM_SETS: readonly MvmSet[] = [
-	...Object.entries(MVM_CHALLENGE_PACKS.ma.missions).flatMap(([id, mission]) =>
-		episodeSets(id, mission)
-	),
-	...Object.entries(MVM_CHALLENGE_PACKS.wave30.missions).map(([id, mission]) =>
-		wave30Set(id, mission)
-	),
-].filter((set) => set.steps.length > 0);
 
 /** The step counts on the mission's maps only, so the game lists it there first. */
 const mapsOf = (mission: MvmChallengeMission): LawFilter => ({
@@ -210,7 +95,10 @@ async function makeSet(
 	at: { ids: Ids; live: boolean; now: Date }
 ): Promise<boolean> {
 	await fillCategoryBanner(set);
-	const category = await categoryId(set.category, set.banner);
+	const category = await categoryId(set.category, await bannerOf(set));
+	const title = set.bonus?.title
+		? await ensureTitleDefinition(set.bonus.title)
+		: null;
 	try {
 		await withTransaction(async (session) => {
 			const [made] = await ChallengeSetModel.create(
@@ -240,6 +128,9 @@ async function makeSet(
 					[
 						{ itemId: at.ids.xp, quantity: set.bonus.xp, setId: made._id },
 						{ itemId: at.ids.gems, quantity: set.bonus.gems, setId: made._id },
+						...(title
+							? [{ itemId: title._id, quantity: 1, setId: made._id }]
+							: []),
 					],
 					{ session }
 				);
