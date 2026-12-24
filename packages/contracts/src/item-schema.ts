@@ -16,6 +16,10 @@ export * from "./item-level";
 export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"AFK Sprite":
 		"Equip it to show it over your head while you are AFK in game, in place of the moon.",
+	"Art Piece":
+		"One of the nine pieces of a jigsaw. Put a whole set together on the Art page and it becomes the finished artwork.",
+	Artwork:
+		"A finished jigsaw, framed. It shows on your profile, and you can trade and sell it.",
 	Backbling:
 		"Equip it to wear it on your back in game, on every class. It hides while you are cloaked or disguised.",
 	Badge: "Equip it to your badge slot to show it off.",

@@ -208,6 +208,8 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 
 /** The types players own but no shop sells (./inventory-types). */
 const UNSOLD_DECISIONS: Readonly<Record<string, ClosedDecision>> = {
+	"Art Piece": closed("The game drops it, as a part of an artwork."),
+	Artwork: closed("It is made from its nine art pieces."),
 	Blueprint: closed("The game drops it, for crafting."),
 	"Bounty Head": closed("It is earned by winning a bounty."),
 	"Chemistry Set": closed("The game drops it, with a recipe of its own."),

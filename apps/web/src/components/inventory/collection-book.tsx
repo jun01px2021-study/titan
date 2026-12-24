@@ -1,5 +1,6 @@
 "use client";
 
+import { ART_PATH } from "@hype/contracts/art-pieces";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -19,6 +20,7 @@ import {
 	InfoIcon,
 	LibraryBigIcon,
 	LockIcon,
+	PuzzleIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -58,12 +60,15 @@ function BookTotal({ data }: { data: CollectionResponse }) {
 /** The buttons of the page's header. */
 function BookActions({
 	href,
+	mine,
 	onAutoSlot,
 	onTakeOut,
 	view,
 }: {
 	/** The other view of this book. */
 	href: Route;
+	/** The viewer's own book. */
+	mine: boolean;
 	/** Null when the viewer can't slot here. */
 	onAutoSlot: (() => void) | null;
 	/** Null when there is nothing the viewer can take out. */
@@ -88,6 +93,18 @@ function BookActions({
 				{view === "book" ? <CheckIcon /> : <BookOpenIcon />}
 				{view === "book" ? "Checklist" : "Collection Book"}
 			</Button>
+			{/* The jigsaws of the art pieces are the viewer's own (#301). */}
+			{mine ? (
+				<Button
+					nativeButton={false}
+					render={<Link href={ART_PATH as Route} />}
+					size="sm"
+					variant="outline"
+				>
+					<PuzzleIcon />
+					Art
+				</Button>
+			) : null}
 			{/* Every item, owned or not, with how to get it (#1078). */}
 			<Button
 				nativeButton={false}
@@ -180,6 +197,7 @@ export function CollectionBook({
 				actions={
 					<BookActions
 						href={other as Route}
+						mine={data.owner.isOwner}
 						onAutoSlot={canSlot ? () => setAutoSlot({ section: null }) : null}
 						onTakeOut={
 							canSlot && canTakeOut(sections) ? () => setTakeOut(true) : null

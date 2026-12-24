@@ -3,6 +3,7 @@
 // module that finds the base of a variant and finds or creates a variant:
 // Chemistry Set crafts and Titanium grants both go through it. It also owns
 // the rule that keeps variants out of every drop pool and the shop.
+import { ART_ITEM_TYPES } from "@hype/contracts/art-pieces";
 import { BLUEPRINT_ITEM_TYPE } from "@hype/contracts/blueprint-items";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
 import {
@@ -55,7 +56,7 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
  * Iconic and crafted-only qualities, crafted variants (a Sacred variant included;
  * standalone Sacred items keep dropping), Chemistry Sets (they come only
  * from their own drop roll, the gem shop and staff grants), blueprints (a drop
- * roll of their own too, #1895), pets, their eggs
+ * roll of their own too, #1895), art pieces and finished artworks (#301), pets, their eggs
  * and their food (#1608), items staff retired (owned copies keep working;
  * nothing new is handed out) and items the shop sells to Titan+ players only,
  * between two dates or in a limited number (#1811, #312: a chest would hand
@@ -64,6 +65,7 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
 export const isNeverDropped = (def: VariantLike): boolean =>
 	(NEVER_DROPPED_QUALITIES as readonly string[]).includes(def.quality ?? "") ||
 	isCraftedVariant(def) ||
+	(ART_ITEM_TYPES as readonly string[]).includes(def.type ?? "") ||
 	def.type === BLUEPRINT_ITEM_TYPE ||
 	def.type === CHEMISTRY_SET_TYPE ||
 	(PET_ITEM_TYPES as readonly string[]).includes(def.type ?? "") ||
@@ -80,6 +82,7 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 		parentId: { $type: "objectId" },
 		quality: { $in: [...CRAFTED_QUALITIES] },
 	},
+	{ type: { $in: [...ART_ITEM_TYPES] } },
 	{ type: BLUEPRINT_ITEM_TYPE },
 	{ type: CHEMISTRY_SET_TYPE },
 	{ type: { $in: [...PET_ITEM_TYPES] } },

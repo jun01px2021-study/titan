@@ -4,7 +4,8 @@
 // - the player is in a live session on the server that raised the event: the
 //   batch response notice shows it in game now, so the entry is written seen
 //   on "game" (it never pops up on the website later);
-// - anyone else (a gift to a player who left, a reward settled later): unseen,
+// - anyone else (a gift to a player who left, a reward settled later), and what
+//   the plugin of the event does not show (`untold`): unseen,
 //   with one `items` notification, until the website or a game join claims it.
 import type { FoundMethod } from "@hype/contracts/found";
 import { type ItemSource, sourceKey } from "@hype/contracts/item-source";
@@ -20,6 +21,8 @@ export interface FoundVia {
 	earned?: ItemSource | null;
 	from?: { name: string; userId?: ObjectId | null } | null;
 	method: FoundMethod;
+	/** Nothing in game shows this item, so the website or the next join does. */
+	untold?: boolean;
 }
 
 /** Grant reason prefix -> method (first match wins; anything else is a reward). */
@@ -53,7 +56,7 @@ export function addGameFound(
 	refs: readonly FoundRef[]
 ): void {
 	const key = (v: FoundVia) =>
-		`${v.method}:${String(v.from?.userId ?? "")}:${sourceKey(v.earned)}`;
+		`${v.method}:${String(v.from?.userId ?? "")}:${sourceKey(v.earned)}:${Boolean(v.untold)}`;
 	const group = groups.find((g) => key(g.via) === key(via));
 	if (group) {
 		group.refs.push(...refs);
@@ -94,7 +97,7 @@ export async function recordGameFound(
 				from: via.from ?? null,
 				method: via.method,
 				recipients: [{ ...user, refs }],
-				seenOn: live ? "game" : null,
+				seenOn: live && !via.untold ? "game" : null,
 			},
 			ctx.session,
 			ctx.occurredAt

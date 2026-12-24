@@ -19,6 +19,7 @@ import {
 
 import type { EventCtx } from "../core/registry";
 import { siteCtxIn } from "../core/site-ctx";
+import { dropMissionArt } from "../economy/art-drops";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
 import { type PaidPlayer, payRecords } from "./mvm-record-rewards";
@@ -162,6 +163,7 @@ async function payBonus(
 		{ session: ctx.session }
 	);
 	await dropMissionBlueprints(ctx, [run.steamId]);
+	await dropMissionArt(ctx, [run.steamId]);
 }
 
 /** Pays the new best times of a run, by the board as it was at its end. */

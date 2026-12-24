@@ -5,6 +5,7 @@ import { ensureThemeBundles } from "../services/commerce/theme-bundles";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { ensureAfkSpriteItems } from "../services/inventory/afk-sprite-items";
+import { ensureArtItems } from "../services/inventory/art-items";
 import { ensureBackblingItems } from "../services/inventory/backbling-items";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
@@ -169,6 +170,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureTextItemStock()) +
 			(await ensureShopTitleItems()) +
 			(await ensureWeaponKitItems()) +
+			(await ensureArtItems()) +
 			(await ensureShopExclusives());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });

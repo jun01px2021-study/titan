@@ -69,6 +69,7 @@ export const realNameLine = (name: string): string =>
  * with the item, or is not theirs to have (the tools themselves).
  */
 const NOT_TAGGABLE: ReadonlySet<string> = new Set([
+	"Art Piece",
 	"Battle Pass",
 	"Blueprint",
 	"Consumable",

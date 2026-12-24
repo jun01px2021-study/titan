@@ -131,6 +131,9 @@ describe("never dropped", () => {
 		expect(isNeverDropped({ ...base, quality: "Iconic" })).toBe(true);
 		expect(isNeverDropped({ ...base, type: "Chemistry Set" })).toBe(true);
 		expect(isNeverDropped({ ...base, type: "Blueprint" })).toBe(true);
+		for (const type of ["Art Piece", "Artwork"]) {
+			expect(isNeverDropped({ ...base, type })).toBe(true);
+		}
 		for (const type of ["Pet", "Pet Egg", "Pet Food"]) {
 			expect(isNeverDropped({ ...base, type })).toBe(true);
 		}
@@ -146,6 +149,7 @@ describe("never dropped", () => {
 		});
 		expect(nor).toContainEqual({ type: "Chemistry Set" });
 		expect(nor).toContainEqual({ type: "Blueprint" });
+		expect(nor).toContainEqual({ type: { $in: ["Art Piece", "Artwork"] } });
 		expect(nor).toContainEqual({
 			type: { $in: ["Pet", "Pet Egg", "Pet Food"] },
 		});

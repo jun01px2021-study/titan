@@ -68,6 +68,7 @@ import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
+import { ArtPieceLink } from "./art/art-piece-link";
 import { OpenManyPanel } from "./chest-kinds";
 import { previewCommand } from "./constants";
 import { EquipPanel } from "./equip-panel";
@@ -255,6 +256,7 @@ function ItemBody({
 			<ShareInventoryButton item={item} />
 			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
 			{actions ? <BlueprintCraftLink item={item} /> : null}
+			{actions ? <ArtPieceLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />
 			<StylePicker item={item} owned={Boolean(actions)} />

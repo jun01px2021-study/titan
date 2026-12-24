@@ -4,6 +4,12 @@
 // rules are the ones those features use. No database: ./reward-ways,
 // ./stock-ways, ./container-ways and ./history-ways read the rest.
 import {
+	ART_DROPS,
+	ART_PATH,
+	ART_PIECES_EACH,
+	artOfItem,
+} from "@hype/contracts/art-pieces";
+import {
 	BLUEPRINT_DROPS,
 	blueprintOfItem,
 } from "@hype/contracts/blueprint-items";
@@ -200,6 +206,32 @@ function chemistryWays(doc: CatalogDoc): CatalogWay[] {
 	return ways;
 }
 
+/** Art pieces drop, a finished artwork is made of its pieces (#301). */
+function artWays(id: number | null | undefined): CatalogWay[] {
+	const art = artOfItem(id);
+	if (!art) {
+		return [];
+	}
+	if (art.piece === null) {
+		return [
+			makeWay("craft", "Art pieces", {
+				detail: `Made from its ${ART_PIECES_EACH} pieces, one of each`,
+				href: ART_PATH,
+			}),
+		];
+	}
+	return [
+		makeWay("drop", "Rounds played to the end", {
+			detail: `About one random piece every ${ART_DROPS.minutesPerPiece} minutes of play`,
+			href: "/drops",
+		}),
+		makeWay("drop", "Finished MvM missions", {
+			detail: `A random piece 1 time in ${ART_DROPS.mission} with the bonus XP`,
+			href: "/drops",
+		}),
+	];
+}
+
 /** Items one feature of the site gives by their legacy id. */
 function fixedWays(doc: CatalogDoc): CatalogWay[] {
 	const id = doc.legacyId;
@@ -242,6 +274,7 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 			})
 		);
 	}
+	ways.push(...artWays(id));
 	if (id === BOUNTY_HEAD_LEGACY_ID) {
 		ways.push(
 			makeWay("contract", "Claimed bounties", { href: "/contracts/bounties" })

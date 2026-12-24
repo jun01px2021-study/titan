@@ -33,6 +33,7 @@ import { shareMissionDone } from "../../social/moment-events-more";
 import { missionNamed } from "../../stats/mission-records";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { dropMissionArt } from "../economy/art-drops";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
 import { forNobody, judged } from "./mvm-invalid";
 import { paidPlayers, payRating, rateMission } from "./mvm-rating";
@@ -306,6 +307,7 @@ export async function applyMvmMissionComplete(
 		...(firstStars.get(steamId) ?? []),
 	];
 	const blueprints = await dropMissionBlueprints(ctx, paid.keys());
+	const art = await dropMissionArt(ctx, paid.keys());
 	const firstTimers = await newToMission(ctx, p, present);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
@@ -352,6 +354,7 @@ export async function applyMvmMissionComplete(
 		.filter(({ lines }) => lines.length > 0);
 	ctx.audit({
 		...(afk.length > 0 ? { afk } : {}),
+		...(art.length > 0 ? { art } : {}),
 		...(blueprints.length > 0 ? { blueprints } : {}),
 		creditGrade: rating.grade,
 		invalid: counts.invalid,

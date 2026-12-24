@@ -219,6 +219,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	// Never written: the server adds it to a player's ledger (one per currency)
 	// for the balance held before the first row, see LEDGER_OPENING_REASON.
 	"history.opening": { group: "other", text: "Before history started" },
+	"inventory.art": { group: "rewards", text: "Finished an artwork" },
 	"inventory.collection": {
 		group: "rewards",
 		text: "Put an item in the collection book",

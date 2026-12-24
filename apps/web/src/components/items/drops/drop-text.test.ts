@@ -57,6 +57,9 @@ describe("drops feed wording", () => {
 		expect(text({ activity: "card-set", how: "craft" })).toBe(
 			"crafted from a card set"
 		);
+		expect(text({ activity: "art", how: "craft" })).toBe(
+			"finished an artwork from nine art pieces"
+		);
 		expect(text({ activity: "contract", how: "reward" })).toBe(
 			"finished a contract"
 		);

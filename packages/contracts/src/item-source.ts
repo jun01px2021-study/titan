@@ -8,6 +8,7 @@
 export const ITEM_SOURCE_KINDS = [
 	"advent",
 	"armageddon",
+	"art",
 	"basket-of-eggs",
 	"battlepass",
 	"birthday",
@@ -134,6 +135,10 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 				: "Opened a door of the Advent calendar",
 	},
 	armageddon: { line: always("Played during Armageddon"), where: true },
+	art: {
+		href: always("/collection/art"),
+		line: always("Finished an artwork from nine art pieces"),
+	},
 	"basket-of-eggs": {
 		line: always("Found in a Basket of Eggs"),
 		where: true,

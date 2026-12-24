@@ -162,6 +162,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/guilds/:tag/requests/:userId/decline",
 	"POST /api/guilds/invite-links/:code/join",
 	"POST /api/hud/compile",
+	"POST /api/inventory/art/:artwork/finish",
 	"POST /api/inventory/cards/craft",
 	"POST /api/inventory/cards/craft-batch",
 	"POST /api/inventory/cards/jobs",

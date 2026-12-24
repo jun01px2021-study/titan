@@ -1,6 +1,7 @@
 // What a player can do with one copy and what this copy is (#1651): the
 // details block of the item page, the item window and the hover card. Every
 // yes and no asks the rule the action itself asks, so the two never differ.
+import { artOfItem } from "@hype/contracts/art-pieces";
 import {
 	blueprintMakes,
 	blueprintOfItem,
@@ -135,6 +136,10 @@ function craftNote(def: StoreItemLike): string | null {
 		typeof def.legacyId === "number" ? blueprintOfItem(def.legacyId) : null;
 	if (blueprint) {
 		return `With ${blueprint.weapons} custom weapons it makes ${blueprintMakes(blueprint)}.`;
+	}
+	const art = artOfItem(def.legacyId);
+	if (art?.piece) {
+		return `One of each of its nine pieces makes the artwork ${art.artwork.name}.`;
 	}
 	return isAllowedTarget(def)
 		? `${CHEMISTRY_RULES.copiesNeeded.Holy} copies in a Chemistry Set make a crafted one.`

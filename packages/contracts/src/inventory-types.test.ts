@@ -30,6 +30,8 @@ import {
  */
 const LIVE_TYPES = [
 	"AFK Sprite",
+	"Art Piece",
+	"Artwork",
 	"Badge",
 	"Battle Call",
 	"Blueprint",

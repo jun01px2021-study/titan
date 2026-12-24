@@ -41,6 +41,7 @@ export interface ReleasedItemDef {
 		| "Corrupted"
 		| "Epic"
 		| "Exotic"
+		| "Iconic"
 		| "Legendary"
 		| "Mythic"
 		| "Rare"

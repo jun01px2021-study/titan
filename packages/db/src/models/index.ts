@@ -11,6 +11,8 @@ export * from "./admin-xp";
 export * from "./advent";
 // Art contests (#404): contests, entries and votes.
 export * from "./art-contests";
+// Finished art piece jigsaws (#301).
+export * from "./art-finishes";
 export * from "./auth.model";
 // Auto seed (#1691).
 export * from "./auto-seed";
