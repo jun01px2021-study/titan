@@ -54,11 +54,14 @@ function pageOf(id: string, entry: HostFileEntry): Route | null {
 	if (entry.type === "directory") {
 		return hostPartHref(id, "files", entry.path);
 	}
-	return entry.type === "file" &&
+	if (
+		entry.type === "file" &&
 		entry.editable &&
 		entry.size <= HOST_EDIT_MAX_BYTES
-		? hostPartHref(id, "edit", entry.path)
-		: null;
+	) {
+		return hostPartHref(id, "edit", entry.path);
+	}
+	return null;
 }
 
 /** One file or folder: open it, and download, rename or delete it. */
