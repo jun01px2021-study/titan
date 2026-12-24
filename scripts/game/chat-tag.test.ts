@@ -267,7 +267,7 @@ describe("the Legends tag and credit amounts (#1717)", () => {
 		expect(found).toEqual([]);
 		const text = files.map(read).join("\n");
 		expect(text.split("TITAN_LEGENDS_TAG ...").length - 1).toBe(9);
-		expect(text.split("TITAN_LEGENDS_TAG_PLAIN ...").length - 1).toBe(18);
+		expect(text.split("TITAN_LEGENDS_TAG_PLAIN ...").length - 1).toBe(17);
 	});
 
 	test("chat writes an amount as $N, without the word credits", () => {
