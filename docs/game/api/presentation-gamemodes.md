@@ -692,7 +692,7 @@ Payload:
         },
         "waves": {
           "minItems": 1,
-          "maxItems": 100,
+          "maxItems": 300,
           "type": "array",
           "items": {
             "type": "object",
@@ -871,7 +871,7 @@ Payload:
     "waves": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 100
+      "maximum": 300
     },
     "x1000": {
       "type": "boolean"
@@ -1045,7 +1045,7 @@ Payload:
         },
         "waves": {
           "minItems": 1,
-          "maxItems": 100,
+          "maxItems": 300,
           "type": "array",
           "items": {
             "type": "object",
@@ -1286,7 +1286,7 @@ Payload:
     "wave": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 100
+      "maximum": 300
     },
     "x1000": {
       "type": "boolean"
