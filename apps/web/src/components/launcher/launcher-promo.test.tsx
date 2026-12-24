@@ -81,13 +81,14 @@ describe("LauncherPromoView before hydration (server markup)", () => {
 	});
 
 	test("under it every file with its SHA-256, the Windows note once, the docs", () => {
-		// The docs link goes to a page the docs app has (help/downloads.mdx).
+		// Both docs links go to pages the docs app has (help/launcher*.mdx).
 		expect(links(html)).toEqual([
 			EXE.url,
 			EXE.url,
 			APPIMAGE.url,
 			DEB.url,
-			"/docs/help/downloads#titan-content",
+			"/docs/help/launcher",
+			"/docs/help/launcher-releases",
 		]);
 		for (const build of RELEASE.builds) {
 			expect(html).toContain(`title="${build.sha256}"`);

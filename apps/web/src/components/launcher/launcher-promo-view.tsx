@@ -15,11 +15,9 @@ import {
 } from "./launcher-download";
 import { LauncherStage } from "./launcher-stage";
 
-/**
- * The help page that says what the launcher does: the "Titan content"
- * section of help/downloads in apps/fumadocs.
- */
-export const LAUNCHER_DOCS_PATH = "help/downloads#titan-content";
+/** The launcher's two help pages in apps/fumadocs. */
+export const LAUNCHER_DOCS_PATH = "help/launcher";
+export const LAUNCHER_RELEASES_PATH = "help/launcher-releases";
 
 /** The banner's anchor on /downloads, for links from other pages. */
 export const LAUNCHER_ANCHOR = "titan-launcher";
@@ -92,9 +90,14 @@ export function LauncherPromoView({
 					</summary>
 					<div className="space-y-6 py-4">
 						<LauncherFiles builds={release?.builds ?? []} noted={noted} />
-						<a className={QUIET_LINK} href={docsUrl(LAUNCHER_DOCS_PATH)}>
-							{LAUNCHER_COPY.docsLabel}
-						</a>
+						<p className="flex flex-wrap gap-x-6 gap-y-2">
+							<a className={QUIET_LINK} href={docsUrl(LAUNCHER_DOCS_PATH)}>
+								{LAUNCHER_COPY.docsLabel}
+							</a>
+							<a className={QUIET_LINK} href={docsUrl(LAUNCHER_RELEASES_PATH)}>
+								{LAUNCHER_COPY.releasesLabel}
+							</a>
+						</p>
 					</div>
 				</details>
 			</div>

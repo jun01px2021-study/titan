@@ -10,6 +10,7 @@ export const LAUNCHER_COPY = {
 	eyebrow: "Titan Launcher",
 	files: "All files and their checksums",
 	portable: "Runs from a folder or USB stick, nothing installed.",
+	releasesLabel: "What changed in each version",
 	sha256: "SHA-256",
 	title: "Join without the wait",
 	unnotarizedMac:

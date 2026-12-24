@@ -9,6 +9,7 @@ import type { MDXComponents } from "mdx/types";
 import type { ComponentProps } from "react";
 
 import { Figure } from "@/components/figure";
+import { LauncherReleases } from "@/components/launcher-releases";
 import { Mermaid } from "@/components/mermaid";
 import { SiteLink } from "@/components/site-link";
 import { SponsoredPrices } from "@/components/sponsored-prices";
@@ -42,6 +43,7 @@ export function getMDXComponents(components?: MDXComponents) {
 		Accordions,
 		Callout,
 		Figure,
+		LauncherReleases,
 		Mermaid,
 		SiteLink,
 		SponsoredPrices,

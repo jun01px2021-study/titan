@@ -1,0 +1,138 @@
+---
+title: Titan Launcher
+description: What Titan Launcher does page by page, how to install, update and remove it, what it writes on your computer, and how to report a problem.
+---
+
+**Titan Launcher** is a free app for Windows and Mac. It puts Titan's maps, models and sounds on
+your computer before you join, keeps them up to date, starts TF2 and shows our live servers. You
+don't need it to play: everything also downloads in game.
+
+Get it from the <SiteLink href="/downloads">downloads</SiteLink> page. What changed in each version
+is on [Titan Launcher releases](/docs/help/launcher-releases).
+
+## Install
+
+You need TF2 in Steam, and one of these:
+
+| Computer | File |
+| --- | --- |
+| Windows 10 or 11, 64-bit | The installer (`.exe`) or the `.msi` |
+| Windows, without installing | The portable zip, for a folder or a USB stick |
+| Mac with Apple Silicon (M1 or newer), macOS 11 or newer | The disk image (`.dmg`) |
+
+There is no version for Linux or for Macs with an Intel chip.
+
+<Tabs items={["Windows", "Windows portable", "Mac"]}>
+<Tab value="Windows">
+
+Open the installer and follow it. Windows shows an unknown publisher warning, because the file is not
+signed yet. Compare its SHA-256 with the one under **All files and their checksums** on the
+downloads page, then choose **More info** and **Run anyway**.
+
+</Tab>
+<Tab value="Windows portable">
+
+Unzip `titan-launcher-portable-x64.zip` into a folder of its own and run `titan-desktop.exe`. Keep the
+empty file named `portable` next to it. The launcher then keeps its settings, logs and sign-in
+in its own `data` folder.
+
+</Tab>
+<Tab value="Mac">
+
+Open the disk image and drag the app to Applications. macOS blocks the first open, because the app
+is not notarized yet: open it once, then choose **Open Anyway** in **System Settings** → **Privacy
+& Security**. The launcher finds TF2 in CrossOver, Whisky and other Wine apps.
+
+</Tab>
+</Tabs>
+
+The launcher finds your TF2 folder by itself. If it doesn't, choose the folder in **Settings** →
+**Game**.
+
+## What each page does
+
+| Page | What you do there |
+| --- | --- |
+| **Play** | The button starts TF2 with your launch options. Its menu also has **Servers**, with your real ping, and **Idle mode**, which joins a Titan server with TF2 minimized and without sound. |
+| **Home** | Live servers, Quick connect, today's events and the state of your downloads. |
+| **Chat** | The titan.tf chat. |
+| **Feed** | The titan.tf feed: read, post, like and comment. |
+| **Downloads** | Titan's packs per game mode, HUDs and mods, GameBanana mods, hit and kill sounds, and TF2 game settings. See [Downloads](/docs/help/downloads). |
+| **HUDs** | The HUD TF2 uses now and the ones you put aside. Switch, update, repair or delete them. |
+| **Installations** | Everything in your `tf/custom` folder: turn it off, delete it, or back it all up as a zip. |
+| **Studio** | titan.tf's own tools: the film studio, the HUD builder and the Mission Maker. |
+
+Signing in is optional. With an account you get chat, the feed, your notifications, and the same
+theme and launch options on the website and in the launcher. The launcher opens your browser for
+the sign-in, so it never sees your Steam password.
+
+## Updates
+
+- **Titan's packs** update when you press **Play** or **Join**, and in the background while TF2 is
+  closed. Only changed files are downloaded. Turn it off with **Auto-update content** in **Settings**.
+- **The launcher** looks for a new version of itself and asks you to restart it. You can also look
+  yourself with **Updates** in **Settings**. The portable version updates in its own folder.
+
+## What it writes on your computer
+
+The launcher only changes TF2 through files in the game's own folder. It never opens or reads the
+running game to change it.
+
+| Where | What |
+| --- | --- |
+| `tf/custom` | One folder for each pack, HUD, mod or sound you install. Titan's own packs start with `titan-` |
+| `tf/custom_disabled` | HUDs and mods you turned off |
+| `tf/titan_staging` | Files that are being installed, and the folders a restored backup replaced |
+| `tf/cfg/titan-launcher.cfg` | The game settings you pick under Downloads. Your `autoexec.cfg` and `config.cfg` stay as they are |
+
+Its own settings and logs are here:
+
+| Computer | Settings | Logs |
+| --- | --- | --- |
+| Windows | `%APPDATA%\tf.titan.desktop` | `%LOCALAPPDATA%\tf.titan.desktop\logs` |
+| Windows portable | `data\config` next to the app | `data\logs` next to the app |
+| Mac | `~/Library/Application Support/tf.titan.desktop` | `~/Library/Logs/tf.titan.desktop` |
+
+Your sign-in is kept in the password store of Windows or macOS. The portable version keeps it in its
+`data` folder, locked to your Windows user.
+
+## Remove it
+
+<Steps>
+<Step>
+
+Want Titan's files out of TF2 too? Close TF2, open **Downloads** and uninstall the packs first. Removing
+the launcher alone leaves them in `tf/custom`, where they keep working but no longer update.
+
+</Step>
+<Step>
+
+Quit the launcher with **Quit** in **Settings**, or from its icon in the tray.
+
+</Step>
+<Step>
+
+On Windows, uninstall **Titan Launcher** in **Settings** → **Apps**. On a Mac, move it from
+Applications to the Trash. The portable version is gone when you delete its folder.
+
+</Step>
+<Step>
+
+To remove your settings and logs as well, delete the folders in the table above.
+
+</Step>
+</Steps>
+
+## If something goes wrong
+
+- **It can't find TF2.** Choose the folder that holds `tf` in **Settings** → **Game**.
+- **A pack looks broken or models are missing.** Open the pack in **Downloads** and choose
+  **Verify files**, then **Repair**.
+- **Install and update are off.** Close TF2 first. Files in `tf/custom` only change while the game
+  is closed.
+- **titan.tf is down or you are offline.** The launcher still opens, starts TF2 and shows what it
+  last knew.
+
+Still stuck? [Report a bug](/docs/help/reporting) and say what you did, your version (in **Settings** →
+**Updates**) and what you saw. **Open logs** in **Settings** opens the folder with the log files. Read
+a log before you share it: it can hold the name of your Windows user in folder paths.
