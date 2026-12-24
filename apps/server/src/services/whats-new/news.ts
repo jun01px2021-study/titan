@@ -10,6 +10,7 @@ import {
 import { PlayerQuestModel, SectionSeenModel } from "@hype/db";
 
 import {
+	hasPlusAt,
 	loadActive,
 	ownerFilter,
 	QUEST_STATUS,
@@ -68,9 +69,13 @@ async function newDailies(player: NewsPlayer, since: Date): Promise<NewList> {
 	if (!any) {
 		return { asOf, items: [] };
 	}
+	const [active, member] = await Promise.all([
+		loadActive(owner),
+		hasPlusAt(owner, asOf),
+	]);
 	return {
 		asOf,
-		items: visible(await loadActive(owner)).flatMap(({ pq }) =>
+		items: visible(active, member).flatMap(({ pq }) =>
 			pq.receivedAt ? [{ at: pq.receivedAt, id: String(pq._id) }] : []
 		),
 	};

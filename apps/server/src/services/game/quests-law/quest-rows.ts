@@ -1,13 +1,18 @@
 // The active daily contracts (quests) of a player as rows: who owns them, their
 // goal, which ones the game shows and what they pay. Shared by ./quests.ts
 // (snapshot, drop check, counters, events) and ./quest-complete.ts.
-import { GameQuestDefModel, PlayerQuestModel, QuestModel } from "@hype/db";
+import {
+	GameQuestDefModel,
+	PlayerQuestModel,
+	ProfileModel,
+	QuestModel,
+} from "@hype/db";
 import { QUESTS, type QuestReward } from "@hype/game-contract";
 
 import { isPlusActive } from "../../core/badges";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassOpen } from "./battlepass";
-import { playerQuest } from "./quest-text";
+import { playerQuest, plusWords } from "./quest-text";
 
 export const QUEST_STATUS = {
 	active: 0,
@@ -36,6 +41,8 @@ export interface HeldTerms {
 	description: string;
 	filter: unknown;
 	pay: QuestReward | null;
+	/** Set when it was only for Titan+ members (#370). */
+	plusOnly?: boolean;
 	points: number;
 	reward: number;
 }
@@ -52,14 +59,20 @@ export function heldQuest<
 		return { code, quest: playerQuest(code, quest) };
 	}
 	const { code: kept, ...terms } = held;
-	return { code: kept, quest: playerQuest(kept, { ...quest, ...terms }) };
+	// One that became a Titan+ contract later stays a normal one for them.
+	const plusOnly = held.plusOnly ?? false;
+	return {
+		code: kept,
+		quest: playerQuest(kept, { ...quest, ...terms, plusOnly }),
+	};
 }
 
-interface QuestLean {
+export interface QuestLean {
 	_id: ObjectId;
 	description?: string | null;
 	filter?: unknown;
 	pay?: QuestReward | null;
+	plusOnly?: boolean | null;
 	points?: number | null;
 	reward?: number | null;
 }
@@ -80,6 +93,12 @@ export interface ActiveQuest {
 	quest: QuestLean | null;
 }
 
+/** The quest with the words players see: a Titan+ one says that it is. */
+export const named = (quest: QuestLean): QuestLean =>
+	quest.plusOnly
+		? { ...quest, description: plusWords(quest.description ?? "", true) }
+		: quest;
+
 /** Active quests of a player, oldest first (the snapshot / hot-path order). */
 export async function loadActive(
 	owner: QuestOwner,
@@ -97,7 +116,14 @@ export async function loadActive(
 	const [quests, defs] = await Promise.all([
 		QuestModel.find(
 			{ _id: { $in: questIds } },
-			{ description: 1, filter: 1, pay: 1, points: 1, reward: 1 },
+			{
+				description: 1,
+				filter: 1,
+				pay: 1,
+				plusOnly: 1,
+				points: 1,
+				reward: 1,
+			},
 			{ session }
 		).lean<QuestLean[]>(),
 		GameQuestDefModel.find(
@@ -121,7 +147,7 @@ export async function loadActive(
 			code: counts,
 			def: def ? { retired: def.retired ?? false, type: def.type ?? "" } : null,
 			pq,
-			quest,
+			quest: quest && named(quest),
 		};
 	});
 }
@@ -145,14 +171,68 @@ export const questLimit = (
 ): number =>
 	isPlusActive(plusUntil, at) ? QUESTS.maxActivePlus : QUESTS.maxActive;
 
-/** The held quests the game shows and progresses (at most the Titan+ limit). */
-export const visible = (active: ActiveQuest[]) =>
-	active
-		.filter((a) => a.quest && (a.quest.points ?? 0) > 0)
-		.slice(0, QUESTS.maxActivePlus);
+/** Whether the player has Titan+ at `at`, read in the event's transaction. */
+export async function hasPlusAt(
+	owner: QuestOwner,
+	at: Date,
+	session?: ClientSession
+): Promise<boolean> {
+	const profile = await ProfileModel.findOne(
+		{ userId: owner.userId },
+		{ plusUntil: 1 },
+		{ session }
+	).lean<{ plusUntil?: Date | null }>();
+	return isPlusActive(profile?.plusUntil, at);
+}
+
+export const isPlusOnly = (a: ActiveQuest): boolean =>
+	a.quest?.plusOnly === true;
+
+/**
+ * A Titan+ contract waits while its player has no Titan+ (#370): it keeps its
+ * progress, counts nothing, takes no slot, and goes on once Titan+ is back.
+ */
+export const isPaused = (a: ActiveQuest, member: boolean): boolean =>
+	isPlusOnly(a) && !member;
+
+/**
+ * The held quests the game shows and progresses (at most the Titan+ limit).
+ * The Titan+ ones come last: when they pause, the places of the others, which
+ * the game's progress updates name, stay the same.
+ */
+export const visible = (active: ActiveQuest[], member: boolean) => {
+	const shown = active.filter(
+		(a) => (a.quest?.points ?? 0) > 0 && !isPaused(a, member)
+	);
+	return [
+		...shown.filter((a) => !isPlusOnly(a)),
+		...shown.filter(isPlusOnly),
+	].slice(0, QUESTS.maxActivePlus);
+};
 
 export const isHard = (q: Pick<QuestLean, "reward"> | null) =>
 	q?.reward === QUESTS.hardReward;
+
+const morePay = (amount: number) =>
+	Math.ceil(amount * QUESTS.plus.rewardFactor);
+
+/**
+ * What a quest pays: `usualReward`, and `QUESTS.plus.rewardFactor` times that
+ * for one only Titan+ members get (#370).
+ */
+export function questReward(
+	quest: Pick<QuestLean, "pay" | "plusOnly" | "reward"> | null,
+	bp: BattlepassStatus
+): QuestReward {
+	const reward = usualReward(quest, bp);
+	return quest?.plusOnly
+		? {
+				battlepassXp: morePay(reward.battlepassXp),
+				gems: morePay(reward.gems),
+				xp: morePay(reward.xp),
+			}
+		: reward;
+}
 
 /**
  * Completion reward (legacy `T_CompleteQuest`): with an open battle pass,
@@ -162,7 +242,7 @@ export const isHard = (q: Pick<QuestLean, "reward"> | null) =>
  * reward of its own (`pay`, #1699) pays that to everyone; its battle pass XP
  * needs an open battle pass.
  */
-export function questReward(
+function usualReward(
 	quest: Pick<QuestLean, "pay" | "reward"> | null,
 	bp: BattlepassStatus
 ): QuestReward {

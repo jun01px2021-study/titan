@@ -47,6 +47,8 @@ export const dailyContractInputSchema = z
 		pay: dailyPaySchema
 			.refine((pay) => pay.xp + pay.gems > 0, "Give XP or gems")
 			.nullable(),
+		/** Only for Titan+ members (#370); it pays more than `pay` says. */
+		plusOnly: z.boolean().default(false),
 		/** The contract this one is a copy of, or the one being edited. */
 		ruleFrom: z
 			.string()
@@ -77,6 +79,7 @@ export const dailyContractForEditSchema = z.object({
 	holders: z.number().int(),
 	id: z.string(),
 	pay: dailyPaySchema.nullable(),
+	plusOnly: z.boolean(),
 	startsAt: z.string().nullable(),
 	/** Null: its objective cannot be shown with the pickers of the editor. */
 	task: dailyTaskSchema.nullable(),

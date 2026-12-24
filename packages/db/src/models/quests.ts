@@ -30,6 +30,8 @@ const questSchema = new Schema(
 		filter: { type: Mixed },
 		/** A reward of its own `{ xp, gems, battlepassXp }`. Null: the usual one of its difficulty. */
 		pay: { type: Mixed },
+		/** Only for Titan+ members (#370). */
+		plusOnly: { default: false, type: Boolean },
 		points: { default: 0, min: 0, type: Number }, // quest_points (goal)
 		/** Removed by staff: never listed or dropped again, held copies stay. */
 		removedAt: { type: Date },

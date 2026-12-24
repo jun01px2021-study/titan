@@ -6,7 +6,6 @@
 // PlayerQuest.status: 0 active, 1 completed, 2 retired (replaced by the drop
 // check), 3 replaced by the player.
 import {
-	GameQuestDefModel,
 	GameQuestStateModel,
 	PlayerQuestModel,
 	ProfileModel,
@@ -17,10 +16,15 @@ import { QUESTS, type QuestSummary } from "@hype/game-contract";
 
 import { setTracked } from "../challenges-contracts/player-tracking";
 import type { EventCtx } from "../core/registry";
-import type { ObjectId } from "../core/types";
 import { settleFull } from "./quest-complete";
-import { insertQuest, pickQuest } from "./quest-drops";
-import { ownerFilter, QUEST_STATUS, type QuestOwner } from "./quest-rows";
+import { insertQuest, pickQuest } from "./quest-pick";
+import {
+	hasPlusAt,
+	isPlusOnly,
+	loadActive,
+	QUEST_STATUS,
+	type QuestOwner,
+} from "./quest-rows";
 import { type Id, MS, toId } from "./quest-values";
 
 export { applyQuestCounters } from "./quest-counters";
@@ -60,17 +64,18 @@ export async function replaceQuest(
 }> {
 	const owner = requireOwner(ctx);
 	const { session } = ctx;
-	const current = await PlayerQuestModel.findOne(
-		{
-			...ownerFilter(owner),
-			_id: toId(payload.playerQuestId),
-			status: QUEST_STATUS.active,
-		},
-		{ questId: 1 },
-		{ session }
-	).lean<{ _id: ObjectId; questId: ObjectId }>();
+	const active = await loadActive(owner, session);
+	const wanted = String(toId(payload.playerQuestId));
+	const current = active.find((a) => String(a.pq._id) === wanted);
 	if (!current) {
 		return ctx.reject("NOT_FOUND", "Not one of your active daily contracts");
+	}
+	const plusOnly = isPlusOnly(current);
+	if (plusOnly && !(await hasPlusAt(owner, ctx.occurredAt, session))) {
+		return ctx.reject(
+			"PLUS_REQUIRED",
+			"This daily contract is only for Titan+ members"
+		);
 	}
 	const state = await GameQuestStateModel.findOne(
 		{ userId: owner.userId },
@@ -88,21 +93,13 @@ export async function replaceQuest(
 			"You can replace one daily contract every 6 hours"
 		);
 	}
-	const def = await GameQuestDefModel.findOne(
-		{ questId: current.questId },
-		{ type: 1 },
-		{ session }
-	).lean<{ type?: string }>();
-	const type = def?.type ?? "";
-	const held = await PlayerQuestModel.find(
-		{ ...ownerFilter(owner), status: QUEST_STATUS.active },
-		{ questId: 1 },
-		{ session }
-	).lean<{ questId: ObjectId }[]>();
+	const type = current.def?.type ?? "";
+	const mode = payload.mode === "same" ? { eq: type } : { ne: type };
 	const next = await pickQuest(
 		ctx,
-		held.map((h) => h.questId),
-		payload.mode === "same" ? { eq: type } : { ne: type }
+		active.map((a) => a.pq.questId),
+		// There are few Titan+ ones, so any other of them will do.
+		{ plusOnly, type: plusOnly ? null : mode }
 	);
 	if (!next) {
 		return ctx.reject(
@@ -112,9 +109,9 @@ export async function replaceQuest(
 	}
 	// A quest at its goal completes and pays; only an unfinished one is dropped.
 	const settled = await settleFull(ctx, owner);
-	if (!settled.has(String(current._id))) {
+	if (!settled.has(wanted)) {
 		await PlayerQuestModel.updateOne(
-			{ _id: current._id, status: QUEST_STATUS.active },
+			{ _id: current.pq._id, status: QUEST_STATUS.active },
 			{ $set: { status: QUEST_STATUS.replaced } },
 			{ session }
 		);
@@ -141,7 +138,7 @@ export async function replaceQuest(
 		quest,
 		replaceAvailableAt:
 			Math.floor(ctx.occurredAt.getTime() / MS) + QUESTS.replaceCooldownSeconds,
-		replacedId: String(current._id),
+		replacedId: wanted,
 	};
 }
 

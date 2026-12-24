@@ -19,6 +19,8 @@ import { completeQuest } from "./quest-complete";
 import { dropCheck } from "./quest-drops";
 import {
 	type ActiveQuest,
+	hasPlusAt,
+	isPaused,
 	loadActive,
 	QUEST_STATUS,
 	type QuestOwner,
@@ -104,11 +106,20 @@ export async function applyQuestCounters(
 	const owner: QuestOwner = { steamId, userId };
 	const progressEntries = entries.filter((e) => e.key !== QUEST_DROP_KEY);
 	if (progressEntries.length > 0) {
+		const active = await loadActive(owner, ctx.session);
+		const member = await hasPlusAt(owner, ctx.occurredAt, ctx.session);
+		const paused = new Set(
+			active.filter((a) => isPaused(a, member)).map((a) => String(a.pq._id))
+		);
+		if (progressEntries.some(({ parts }) => paused.has(parts[0] ?? ""))) {
+			// Titan+ ended and the game still counts it: it reads its list again.
+			ctx.touch(owner.steamId, "quests");
+		}
 		const run: ProgressRun = {
 			bp: null,
 			clamped: false,
 			owner,
-			shown: visible(await loadActive(owner, ctx.session)),
+			shown: visible(active, member),
 			window,
 		};
 		const questOf = ({ parts }: CounterEntryInput) =>

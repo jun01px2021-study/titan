@@ -51422,6 +51422,7 @@
 									"goal": {"type":"integer","minimum":1,"maximum":1000000},
 									"hard": {"type":"boolean"},
 									"pay": {"anyOf":[{"type":"object","properties":{"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},"required":["battlepassXp","gems","xp"]},{"type":"null"}]},
+									"plusOnly": {"default":false,"type":"boolean"},
 									"ruleFrom": {"type":"string","pattern":"^[a-f\\d]{24}$"},
 									"startsAt": {
 										"anyOf": [
@@ -51607,6 +51608,7 @@
 										"holders": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"id": {"type":"string"},
 										"pay": {"anyOf":[{"type":"object","properties":{"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},"required":["battlepassXp","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+										"plusOnly": {"type":"boolean"},
 										"startsAt": {"type":["string","null"]},
 										"task": {
 											"anyOf": [
@@ -51737,7 +51739,7 @@
 											]
 										}
 									},
-									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","startsAt","task"],
+									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","plusOnly","startsAt","task"],
 									"additionalProperties": false
 								}
 							}
@@ -51807,6 +51809,7 @@
 									"goal": {"type":"integer","minimum":1,"maximum":1000000},
 									"hard": {"type":"boolean"},
 									"pay": {"anyOf":[{"type":"object","properties":{"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},"required":["battlepassXp","gems","xp"]},{"type":"null"}]},
+									"plusOnly": {"default":false,"type":"boolean"},
 									"ruleFrom": {"type":"string","pattern":"^[a-f\\d]{24}$"},
 									"startsAt": {
 										"anyOf": [
@@ -52033,6 +52036,7 @@
 									"goal": {"type":"integer","minimum":1,"maximum":1000000},
 									"hard": {"type":"boolean"},
 									"pay": {"anyOf":[{"type":"object","properties":{"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},"required":["battlepassXp","gems","xp"]},{"type":"null"}]},
+									"plusOnly": {"default":false,"type":"boolean"},
 									"ruleFrom": {"type":"string","pattern":"^[a-f\\d]{24}$"},
 									"startsAt": {
 										"anyOf": [
@@ -52511,6 +52515,7 @@
 													},
 													"pinned": {"type":"boolean"},
 													"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+													"plusOnly": {"type":"boolean"},
 													"reportedByMe": {"type":"boolean"},
 													"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"rewards": {
@@ -52716,6 +52721,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -52934,6 +52940,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -53158,6 +53165,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -53382,6 +53390,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -53600,6 +53609,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -53815,6 +53825,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -54128,6 +54139,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {
@@ -54341,6 +54353,7 @@
 															},
 															"pinned": {"type":"boolean"},
 															"playedSeconds": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+															"plusOnly": {"type":"boolean"},
 															"reportedByMe": {"type":"boolean"},
 															"reports": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"rewards": {

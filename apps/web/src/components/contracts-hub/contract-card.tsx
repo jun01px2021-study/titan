@@ -11,6 +11,7 @@ import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
 import { PackArt, PackSteps } from "./pack-steps";
+import { PlusLink } from "./plus-link";
 import { RewardRow } from "./reward-row";
 import { RuleDetails } from "./rule-details";
 import { TakeAction } from "./take-action";
@@ -111,7 +112,8 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 /**
  * The one big button a card may carry: take a contract off the board (a
  * visitor gets the sign-in link), give it up while it runs (its window says
- * what that costs before anything happens) or claim when ready.
+ * what that costs before anything happens), claim when ready, or see what
+ * Titan+ is when only members get it.
  */
 export function MainAction({
 	contract,
@@ -142,6 +144,9 @@ export function MainAction({
 				state={state}
 			/>
 		);
+	}
+	if (state === "locked" && contract.plusOnly) {
+		return <PlusLink />;
 	}
 	if (!viewer) {
 		return null;

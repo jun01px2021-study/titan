@@ -3,6 +3,7 @@
 // (only what is really paid, credits in cents, item pictures), the next
 // restock and ISO times.
 import type {
+	HubContract,
 	HubReward,
 	LawFilter,
 	LawRule,
@@ -62,6 +63,66 @@ export function questRewards(reward: QuestReward): HubReward[] {
 	}
 	return out;
 }
+
+/** What the card of a daily contract is made of. */
+export interface QuestFacts {
+	code: string;
+	description: string;
+	filter: unknown;
+	goal: number;
+	hard: boolean;
+	id: string;
+	pinned: boolean;
+	progress: number;
+	questId: string;
+	reward: QuestReward;
+}
+
+/** The card of a daily contract; `over` is what differs from a running one. */
+export const questCard = (
+	q: QuestFacts,
+	descriptions: Map<string, string>,
+	over: Partial<HubContract> = {}
+): HubContract => ({
+	author: "",
+	claimedAt: null,
+	completedAt: null,
+	deadline: null,
+	description: "",
+	dropFeeCents: null,
+	graceEndsAt: null,
+	hard: q.hard,
+	id: q.id,
+	kind: "quest",
+	lastProgressAt: null,
+	lateFeeCents: 0,
+	level: 0,
+	lockedReason: null,
+	mode: "tasks",
+	name: "",
+	offerEndsAt: null,
+	pinned: q.pinned,
+	playedSeconds: null,
+	reportedByMe: false,
+	reports: 0,
+	rewards: questRewards(q.reward),
+	score: 0,
+	scoreGoal: 0,
+	startedAt: null,
+	status: "active",
+	tasks: [
+		{
+			goal: q.goal,
+			id: q.questId,
+			label: q.description.trim() ? q.description : null,
+			progress: q.progress,
+			rule: ruleOf(q.code, q.filter, descriptions),
+		},
+	],
+	tier: null,
+	timeLimitSeconds: null,
+	...over,
+});
 
 /** Pictures of the store items among `views` (by store item id). */
 export async function itemImages(

@@ -136,6 +136,8 @@ function List(props: ListProps & { visible: HubContract[] }) {
 	const sections = sectionsOf(visible, nowMs);
 	return (
 		<div className="space-y-6">
+			{/* Nothing of their own yet: only what Titan+ would add (#370). */}
+			{hub.contracts.every((c) => c.plusOnly) ? <HubEmpty tab={tab} /> : null}
 			{sections.map((section) => (
 				<section
 					aria-labelledby={

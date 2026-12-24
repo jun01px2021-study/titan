@@ -336,6 +336,8 @@ export const HubContractSchema = z.object({
 	 * uses the wall clock and says so.
 	 */
 	playedSeconds: z.number().int().min(0).nullable(),
+	/** Quests: locked because the viewer has no Titan+ (#370). */
+	plusOnly: z.boolean().optional(),
 	/** Quests: has the viewer filed a report on it. */
 	reportedByMe: z.boolean(),
 	/** Quests: reports from all players. */

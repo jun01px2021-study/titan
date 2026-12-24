@@ -221,6 +221,10 @@ Related: [Leaderboards docs](https://titan.tf/docs/progression/leaderboards), [T
 
 While a [battle pass](/battlepass) campaign is running, a Daily contract pays 250 XP plus battle pass XP instead. XP boosts apply to the XP part.
 
+## Titan+ Daily contracts
+
+Daily contracts whose name starts with **Titan+:** are only for [Titan+](/plus) members. They ask the same as a normal one and pay **1.5 times** the reward. You can have up to 3 of them. If your Titan+ ends, unfinished ones are paused with their progress and go on when you have Titan+ again.
+
 ## The Daily contracts menu
 
 Type \`!quests\` (or \`!q\`, \`!quest\`) in game to see your Daily contracts, their progress and when the next one arrives. Pick one to:
@@ -243,7 +247,7 @@ Related: [Daily contracts docs](https://titan.tf/docs/progression/quests), [Batt
 		featured: false,
 		legacy: false,
 		number: 125,
-		revised: "2026-12-23T07:40:00.000Z",
+		revised: "2026-12-24T08:45:00.000Z",
 		slug: "progression-how-do-quests-work",
 		title: "How do Daily contracts work?",
 	},

@@ -29,7 +29,11 @@ import {
 	QUEST_STATUS,
 	questReward,
 } from "../game/quests-law/quest-rows";
-import { canBeDone, playerQuest } from "../game/quests-law/quest-text";
+import {
+	canBeDone,
+	playerQuest,
+	plusWords,
+} from "../game/quests-law/quest-text";
 import { ProgressionAdminError, toQuestDto } from "./admin";
 import { moduleDescriptions, questRewards, ruleOf } from "./hub/hub-parts";
 import {
@@ -71,6 +75,7 @@ export async function dailyContractForEdit(
 		holders,
 		id: String(quest._id),
 		pay: quest.pay ?? null,
+		plusOnly: quest.plusOnly ?? false,
 		startsAt: isoOrNull(quest.startsAt),
 		task: storedTask(codeOf(base), quest),
 	};
@@ -103,7 +108,7 @@ export async function previewDailyContract(
 	const rewards = (pass: BattlepassStatus): HubReward[] =>
 		questRewards(questReward(quest, pass));
 	return {
-		description: shown.description,
+		description: plusWords(shown.description, quest.plusOnly),
 		goal: quest.points,
 		hard: isHard(quest),
 		rewards: rewards(NO_PASS),
@@ -129,6 +134,7 @@ const termsOf = (code: string, quest: StoredQuest): HeldTerms => ({
 	description: quest.description ?? "",
 	filter: quest.filter ?? null,
 	pay: quest.pay ?? null,
+	...(quest.plusOnly && { plusOnly: true }),
 	points: quest.points ?? 0,
 	reward: quest.reward ?? 0,
 });

@@ -12,6 +12,7 @@ import { contractTitle, PinButton } from "./contract-card";
 import { displayState, isOpen } from "./hub-model";
 import { clockLine, nextReward } from "./hub-sections";
 import { KindTab, kindVars, Stars } from "./kind-meta";
+import { PlusLink } from "./plus-link";
 import { RewardRow } from "./reward-row";
 import { TakeAction } from "./take-action";
 import { takesFromBoard } from "./take-words";
@@ -92,6 +93,8 @@ export function ContractRow({
 				state={state}
 			/>
 		);
+	} else if (state === "locked" && contract.plusOnly) {
+		action = <PlusLink compact />;
 	} else if (state === "ready" && signedIn) {
 		action = (
 			<Button

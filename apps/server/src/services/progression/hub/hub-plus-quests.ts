@@ -1,0 +1,156 @@
+// The daily contracts of Titan+ (#370) as a player without it sees them:
+// locked, with what they ask and pay. First the ones they hold from when they
+// had Titan+, which wait with their progress, then the ones members can get
+// now. A member sees none of these: theirs are in ./hub-quests.ts.
+import type { HubContract } from "@hype/contracts/contracts-hub";
+import { GameQuestDefModel, QuestModel } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
+
+import { isPlusActive } from "../../core/badges";
+import {
+	activeCampaign,
+	type BattlepassStatus,
+	battlepassStatus,
+} from "../../game/quests-law/battlepass";
+import { droppableAt } from "../../game/quests-law/quest-pick";
+import {
+	goalOf,
+	heldQuest,
+	isFull,
+	isHard,
+	isPaused,
+	loadActive,
+	named,
+	type QuestLean,
+	type QuestOwner,
+	questReward,
+} from "../../game/quests-law/quest-rows";
+import { canBeDone } from "../../game/quests-law/quest-text";
+import { moduleDescriptions, questCard } from "./hub-parts";
+
+/** Cards on offer to members that others see: enough to know what they get. */
+const SHOWN = 12;
+
+interface LockedQuest {
+	code: string;
+	id: string;
+	lockedReason: string;
+	progress: number;
+	quest: QuestLean;
+	startedAt: Date | null;
+}
+
+const number = (n: number) => n.toLocaleString("en-US");
+
+/** The Titan+ contracts the player holds and cannot go on with. */
+async function pausedQuests(owner: QuestOwner): Promise<LockedQuest[]> {
+	const active = await loadActive(owner);
+	return active.flatMap((a) => {
+		const { code, pq, quest } = a;
+		// One at its goal is paid at the next check, also without Titan+.
+		if (!(quest && isPaused(a, false)) || isFull(a)) {
+			return [];
+		}
+		const progress = Math.max(0, Math.trunc(pq.progress ?? 0));
+		return [
+			{
+				code,
+				id: String(pq._id),
+				lockedReason: `Paused at ${number(progress)} of ${number(goalOf(quest))}. It goes on when you have Titan+ again.`,
+				progress,
+				quest,
+				startedAt: pq.receivedAt ?? null,
+			},
+		];
+	});
+}
+
+/** The Titan+ contracts that can drop for a member now. */
+async function plusPool(now: Date): Promise<LockedQuest[]> {
+	const rows = await QuestModel.find(
+		{ ...droppableAt(now), plusOnly: true },
+		{ description: 1, filter: 1, pay: 1, plusOnly: 1, points: 1, reward: 1 }
+	)
+		.sort({ reward: 1, _id: 1 })
+		.limit(100)
+		.lean<QuestLean[]>();
+	if (rows.length === 0) {
+		return [];
+	}
+	const defs = await GameQuestDefModel.find(
+		{ questId: { $in: rows.map((q) => q._id) }, retired: { $ne: true } },
+		{ code: 1, questId: 1 }
+	).lean();
+	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
+	return rows.flatMap((row) => {
+		const id = String(row._id);
+		const code = codes.get(id);
+		if (!(code && canBeDone(code, row.filter))) {
+			return [];
+		}
+		return [
+			{
+				code,
+				id,
+				lockedReason: "Only for Titan+ members",
+				progress: 0,
+				quest: named(heldQuest(null, code, row).quest),
+				startedAt: null,
+			},
+		];
+	});
+}
+
+const visitorPass = async (now: Date): Promise<BattlepassStatus> => ({
+	campaign: await activeCampaign(now),
+	level: 0,
+	xp: 0,
+});
+
+/** `owner` null: a visitor, or a player no game server knows yet. */
+export async function lockedPlusQuests(
+	owner: QuestOwner | null,
+	plusUntil: Date | null | undefined,
+	now: Date
+): Promise<HubContract[]> {
+	if (isPlusActive(plusUntil, now)) {
+		return [];
+	}
+	const [paused, pool] = await Promise.all([
+		owner ? pausedQuests(owner) : [],
+		plusPool(now),
+	]);
+	const holds = new Set(paused.map((p) => String(p.quest._id)));
+	const offers = pool.filter((p) => !holds.has(p.id)).slice(0, SHOWN);
+	const locked = [...paused, ...offers];
+	if (locked.length === 0) {
+		return [];
+	}
+	const [pass, descriptions] = await Promise.all([
+		owner ? battlepassStatus(owner.userId, now) : visitorPass(now),
+		moduleDescriptions(locked.map((q) => q.code)),
+	]);
+	return locked.map(({ code, id, lockedReason, progress, quest, startedAt }) =>
+		questCard(
+			{
+				code,
+				description: quest.description ?? "",
+				filter: quest.filter,
+				goal: Math.max(1, goalOf(quest)),
+				hard: isHard(quest),
+				id,
+				pinned: false,
+				progress,
+				questId: String(quest._id),
+				reward: questReward(quest, pass),
+			},
+			descriptions,
+			{
+				lockedReason,
+				plusOnly: true,
+				startedAt: isoOrNull(startedAt),
+				status: "locked",
+			}
+		)
+	);
+}

@@ -17,7 +17,7 @@ export function HardBadge() {
 	);
 }
 
-/** One quest row: description, HARD badge, right-aligned progress text. */
+/** One quest row: description, badges, right-aligned progress text. */
 export function QuestRow({
 	quest,
 	right,
@@ -43,6 +43,11 @@ export function QuestRow({
 							<span className="ml-2 align-middle">
 								<HardBadge />
 							</span>
+						) : null}
+						{quest.plusOnly ? (
+							<Badge className="ml-2 align-middle" variant="secondary">
+								Titan+
+							</Badge>
 						) : null}
 					</p>
 					{note ? (

@@ -95,6 +95,14 @@ export const GAME_PERKS: Perk[] = [
 		title: "8 Daily contracts",
 	},
 	{
+		art: "/art/items-256/contract-booster.webp",
+		command: "!quests",
+		description:
+			"Up to 3 of your Daily contracts are ones only members get. They ask the same as a normal one and pay 1.5 times the reward. If your Titan+ ends, unfinished ones pause.",
+		rarity: "epic",
+		title: "Titan+ Daily contracts",
+	},
+	{
 		art: "/art/tf2/tour-of-duty-ticket.webp",
 		description:
 			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",

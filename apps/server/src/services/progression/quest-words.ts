@@ -36,6 +36,7 @@ const factsOf = (code: string, quest: StoredQuest): [string, string][] => [
 	["goal", number(quest.points ?? 0)],
 	["difficulty", isHard({ reward: quest.reward }) ? "hard" : "normal"],
 	["reward", rewardWords(quest)],
+	["for", quest.plusOnly ? "Titan+ members" : "everyone"],
 	["drops", dailyFrequency(quest.dropWeight)],
 	["starts", dateWords(quest.startsAt, "at once")],
 	["ends", dateWords(quest.endsAt, "never")],

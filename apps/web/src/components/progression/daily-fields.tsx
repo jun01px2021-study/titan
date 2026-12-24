@@ -183,6 +183,20 @@ export function DailyFields({
 			</div>
 			<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">
 				<div>
+					<Label htmlFor={`${id}-plus`}>Only for Titan+ members</Label>
+					<p className="text-muted-foreground text-xs">
+						Others see it locked. It pays more than the reward you set: the card
+						shows how much.
+					</p>
+				</div>
+				<Switch
+					checked={draft.plusOnly}
+					id={`${id}-plus`}
+					onCheckedChange={(plusOnly) => onChange({ plusOnly })}
+				/>
+			</div>
+			<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">
+				<div>
 					<Label htmlFor={`${id}-on`}>Turned on</Label>
 					<p className="text-muted-foreground text-xs">
 						Players can only get it while it is on.

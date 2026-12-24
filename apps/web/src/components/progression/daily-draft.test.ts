@@ -43,6 +43,7 @@ const saved = (map: string): DailyContractForEdit => ({
 	holders: 0,
 	id: ID,
 	pay: { battlepassXp: 5, gems: 10, xp: 100 },
+	plusOnly: true,
 	startsAt: null,
 	task: {
 		classes: ["soldier"],
@@ -73,7 +74,12 @@ describe("dailyBody", () => {
 			task: start.task && { ...start.task, goal: "30" },
 		};
 		const body = dailyBody({ draft, from: ID, start, ...NO_DATES });
-		expect(body).toMatchObject({ goal: 30, ruleFrom: ID, task: null });
+		expect(body).toMatchObject({
+			goal: 30,
+			plusOnly: true,
+			ruleFrom: ID,
+			task: null,
+		});
 		expect(body.pay).toEqual({ battlepassXp: 5, gems: 10, xp: 100 });
 	});
 

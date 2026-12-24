@@ -1,7 +1,8 @@
 // The contracts hub read (`GET /api/progression/hub`): every contract run
 // and quest of the player plus the job board, with the server clock, the
 // side contract count, the drop timer of quests and the next restock. A
-// visitor gets the board only. Actions: ./hub-actions.ts.
+// visitor gets the board and the locked Titan+ quests only. Actions:
+// ./hub-actions.ts.
 
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
 import { mongoose, ProfileModel } from "@hype/db";
@@ -12,6 +13,7 @@ import { calculateLevel } from "../../core/level";
 import { placesOf } from "../../game/challenges-contracts/config";
 import { heldChallenges } from "./hub-challenges";
 import { nextRestockAt } from "./hub-parts";
+import { lockedPlusQuests } from "./hub-plus-quests";
 import { heldQuests } from "./hub-quests";
 import { boardContracts, heldContracts } from "./hub-runs";
 
@@ -41,22 +43,22 @@ export async function buildHub(
 					userId: id,
 				}
 			: null;
-	const [board, held, quests, packs] = await Promise.all([
+	const owner =
+		id && profile?.steamId ? { steamId: profile.steamId, userId: id } : null;
+	const [board, held, quests, plusQuests, packs] = await Promise.all([
 		boardContracts(viewer, now),
 		id ? heldContracts(id, now) : Promise.resolve(null),
-		id && profile?.steamId
-			? heldQuests(
-					{ steamId: profile.steamId, userId: id },
-					{ plusUntil: profile.plusUntil },
-					now
-				)
+		owner
+			? heldQuests(owner, { plusUntil: profile?.plusUntil }, now)
 			: Promise.resolve(null),
+		lockedPlusQuests(owner, profile?.plusUntil, now),
 		id ? heldChallenges(id, now) : Promise.resolve([]),
 	]);
 	return {
 		contracts: [
 			...(held?.cards ?? []),
 			...(quests?.cards ?? []),
+			...plusQuests,
 			...packs,
 			// One they hold is not on offer to them (#1858).
 			...board.cards.filter((c) => !held?.contractIds.has(c.id)),

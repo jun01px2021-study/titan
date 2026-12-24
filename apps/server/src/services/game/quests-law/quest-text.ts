@@ -17,6 +17,15 @@ export const DISPENSER_WORDS = "Heal Teammates with Dispensers as Engineer";
 const wordsOf = (code: string, text: string) =>
 	code === "heal" && text.trim() === DISPENSER_TEXT ? DISPENSER_WORDS : text;
 
+/**
+ * A contract only for Titan+ members says so in front of its words (#370): in
+ * game it stands beside a normal one with the same objective.
+ */
+export const plusWords = (
+	text: string,
+	plusOnly: boolean | null | undefined
+): string => (plusOnly && text.trim() ? `Titan+: ${text}` : text);
+
 /** Can a player do this quest at all? One nobody can is never handed out. */
 export const canBeDone = (code: string, filter: unknown): boolean =>
 	!neverCounts(code, filter);

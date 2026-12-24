@@ -1,5 +1,7 @@
-// The mission pools of the game servers (titantf/titan#1488) and the goal
-// contracts of Slender Fortress (titantf/titan#1732).
+// The mission pools of the game servers (titantf/titan#1488), the goal
+// contracts of Slender Fortress (titantf/titan#1732) and the daily contracts
+// for Titan+ members (titantf/titan#370).
+import { seedPlusDailiesOnce } from "../services/game/quests-law/plus-dailies";
 import { seedSlenderGoalsOnce } from "../services/game/quests-law/slender-goals";
 import { importMissionPoolOnce } from "../services/servers/mission-pools/import";
 import { defineJob, type Job } from "./types";
@@ -35,7 +37,22 @@ const slenderGoalsJob = defineJob({
 	schedule: "29 * * * *",
 });
 
+/** Adds the Titan+ daily contracts at the first deploy (plus-dailies.ts). */
+const plusDailiesJob = defineJob({
+	name: "plus-dailies",
+	async run(ctx) {
+		const result = await seedPlusDailiesOnce();
+		if (result) {
+			ctx.log("Titan+ daily contracts added", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "31 * * * *",
+});
+
 export const missionPoolJobs: readonly Job[] = [
 	importMissionPoolJob,
 	slenderGoalsJob,
+	plusDailiesJob,
 ];

@@ -37,6 +37,8 @@ export interface DailyDraft {
 	hard: boolean;
 	/** False: the usual reward of its difficulty. */
 	ownReward: boolean;
+	/** Only for Titan+ members (#370). */
+	plusOnly: boolean;
 	/** Null: the objective stays as it is stored. */
 	task: TaskDraft | null;
 	xp: string;
@@ -74,6 +76,7 @@ export const newDraft = (
 	goal: "",
 	hard: false,
 	ownReward: false,
+	plusOnly: false,
 	task: blankTask(modules),
 	xp: "",
 });
@@ -100,6 +103,7 @@ export const savedDraft = (
 	goal: String(saved.goal),
 	hard: saved.hard,
 	ownReward: saved.pay !== null,
+	plusOnly: saved.plusOnly,
 	task: savedTask(saved, options),
 	xp: String(saved.pay?.xp ?? ""),
 });
@@ -153,6 +157,7 @@ export function dailyBody({
 					xp: amount(draft.xp) ?? 0,
 				}
 			: null,
+		plusOnly: draft.plusOnly,
 		...(from === null ? {} : { ruleFrom: from }),
 		startsAt,
 		task: draft.task && !kept ? objectiveOf(draft.task) : null,

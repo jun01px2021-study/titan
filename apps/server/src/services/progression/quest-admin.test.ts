@@ -171,6 +171,22 @@ describe("a player who holds the contract", () => {
 		expect(((await profileOf())?.gems ?? 0) - gems).toBe(100);
 	});
 
+	test("keeps a normal one when staff make it a Titan+ contract (#370)", async () => {
+		const id = await add();
+		const sim = await joined();
+		const old = await hold(id);
+		await admin.updateDailyContract(id, input({ plusOnly: true }), STAFF);
+		expect((await admin.dailyContractForEdit(id)).plusOnly).toBe(true);
+		expect((await lists.allQuests())[0]?.plusOnly).toBe(true);
+		// Without Titan+ the old one still counts; a new one waits.
+		await hold(id);
+		expect(await inGame(sim)).toMatchObject([
+			{ id: old, reward: { gems: 100 } },
+		]);
+		await count(sim, old, 25);
+		expect((await PlayerQuestModel.findById(old).lean())?.status).toBe(1);
+	});
+
 	test("keeps the first terms after a second change", async () => {
 		const id = await add();
 		await joined();

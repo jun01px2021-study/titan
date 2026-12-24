@@ -27,6 +27,7 @@ export const input = (
 	goal: 25,
 	hard: false,
 	pay: null,
+	plusOnly: false,
 	startsAt: null,
 	task: TASK,
 	...fields,

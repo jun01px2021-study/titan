@@ -11,7 +11,7 @@ import {
 	loadQuestsSection,
 	type QuestProfile,
 } from "../../game/quests-law/quests";
-import { moduleDescriptions, questRewards, ruleOf } from "./hub-parts";
+import { moduleDescriptions, questCard } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));
 
@@ -67,45 +67,11 @@ export async function heldQuests(
 			owner
 		),
 	]);
-	const cards = section.items.map(
-		(q): HubContract => ({
-			author: "",
-			claimedAt: null,
-			completedAt: null,
-			deadline: null,
-			description: "",
-			dropFeeCents: null,
-			graceEndsAt: null,
-			hard: q.hard,
-			id: q.id,
-			kind: "quest",
-			lastProgressAt: null,
-			lateFeeCents: 0,
-			level: 0,
-			lockedReason: null,
-			mode: "tasks",
-			name: "",
-			offerEndsAt: null,
-			pinned: q.pinned,
-			playedSeconds: null,
+	const cards = section.items.map((q) =>
+		questCard(q, descriptions, {
 			reportedByMe: reports.mine.has(q.questId),
 			reports: reports.total.get(q.questId) ?? 0,
-			rewards: questRewards(q.reward),
-			score: 0,
-			scoreGoal: 0,
 			startedAt: isoOrNull(fromUnix(q.receivedAt)),
-			status: "active",
-			tasks: [
-				{
-					goal: q.goal,
-					id: q.questId,
-					label: q.description.trim() ? q.description : null,
-					progress: q.progress,
-					rule: ruleOf(q.code, q.filter, descriptions),
-				},
-			],
-			tier: null,
-			timeLimitSeconds: null,
 		})
 	);
 	return {

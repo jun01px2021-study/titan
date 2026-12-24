@@ -8,6 +8,7 @@ import {
 	QuestsSectionSchema,
 } from "@hype/game-contract";
 
+import { isPlusActive } from "../../core/badges";
 import { battlepassStatus } from "./battlepass";
 import {
 	isHard,
@@ -44,7 +45,9 @@ export async function loadQuestsSection(
 		GameQuestStateModel.findOne({ userId: owner.userId }).lean(),
 		battlepassStatus(owner.userId, now),
 	]);
-	const items: QuestItem[] = visible(active).map(({ code, pq, quest }) => {
+	const member = isPlusActive(profile?.plusUntil, now);
+	const shown = visible(active, member);
+	const items: QuestItem[] = shown.map(({ code, pq, quest }) => {
 		const goal = Math.max(1, Math.trunc(quest?.points ?? 1));
 		return {
 			code,

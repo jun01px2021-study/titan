@@ -1,0 +1,164 @@
+// Which new daily contract (quest) a player gets, and the row it becomes: the
+// pool, the pick, and what one drop brings. The ones only for Titan+ members
+// (#370) are a pool of their own. Used by ./quests.ts and ./quest-drops.ts.
+import { GameQuestDefModel, PlayerQuestModel, QuestModel } from "@hype/db";
+import { QUESTS } from "@hype/game-contract";
+
+import type { EventCtx } from "../core/registry";
+import type { ClientSession, ObjectId } from "../core/types";
+import { offerQuest } from "./quest-offers";
+import { QUEST_STATUS, type QuestOwner } from "./quest-rows";
+import { plusWords } from "./quest-text";
+
+/** The quests that can drop at `at`, for normal and Titan+ ones alike. */
+export const droppableAt = (at: Date) => ({
+	$and: [
+		{ $or: [{ startsAt: null }, { startsAt: { $lte: at } }] },
+		{ $or: [{ endsAt: null }, { endsAt: { $gt: at } }] },
+	],
+	enabled: true,
+	points: { $gt: 0 },
+	removedAt: null,
+});
+
+interface PickedQuest {
+	_id: ObjectId;
+	description: string;
+	points: number;
+	reward: number;
+}
+
+/** A random enabled quest the player does not hold (optionally of a gamemode type). */
+export async function pickQuest(
+	ctx: EventCtx,
+	exclude: readonly ObjectId[],
+	{
+		plusOnly,
+		type,
+	}: {
+		/** True: only the ones for Titan+ members. False: none of them. */
+		plusOnly: boolean;
+		type?: { eq?: string; ne?: string } | null;
+	}
+): Promise<PickedQuest | null> {
+	const { session } = ctx;
+	const defFilter: Record<string, unknown> = {
+		code: { $ne: "" },
+		retired: { $ne: true },
+	};
+	if (type?.eq !== undefined) {
+		defFilter.type = type.eq;
+	} else if (type?.ne !== undefined) {
+		defFilter.type = { $ne: type.ne };
+	}
+	const defs = await GameQuestDefModel.find(
+		defFilter,
+		{ code: 1, questId: 1 },
+		{ session }
+	)
+		.limit(5000)
+		.lean<{ code: string; questId: ObjectId }[]>();
+	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
+	const excluded = new Set(exclude.map(String));
+	const ids = defs
+		.map((d) => d.questId)
+		.filter((id) => !excluded.has(String(id)));
+	if (ids.length === 0) {
+		return null;
+	}
+	const enabled = await QuestModel.find(
+		{
+			...droppableAt(ctx.occurredAt),
+			_id: { $in: ids },
+			plusOnly: plusOnly ? true : { $ne: true },
+		},
+		{ description: 1, dropWeight: 1, filter: 1, points: 1, reward: 1 },
+		{ session }
+	)
+		.sort({ _id: 1 })
+		.lean<
+			{
+				_id: ObjectId;
+				description?: string;
+				dropWeight?: number | null;
+				filter?: unknown;
+				points?: number;
+				reward?: number;
+			}[]
+		>();
+	const q = await offerQuest(
+		ctx,
+		enabled,
+		(row) => codes.get(String(row._id)) ?? ""
+	);
+	return (
+		q && {
+			_id: q._id,
+			description: plusWords(q.description ?? "", plusOnly),
+			points: q.points ?? 0,
+			reward: q.reward ?? 0,
+		}
+	);
+}
+
+export async function insertQuest(
+	owner: QuestOwner,
+	questId: ObjectId,
+	at: Date,
+	session: ClientSession
+): Promise<ObjectId> {
+	const [doc] = await PlayerQuestModel.create(
+		[
+			{
+				pinned: false,
+				progress: 0,
+				questId,
+				receivedAt: at,
+				status: QUEST_STATUS.active,
+				steamId: owner.steamId,
+				userId: owner.userId,
+			},
+		],
+		{ session }
+	);
+	return doc?._id as ObjectId;
+}
+
+/** How many running contracts a player holds, of each kind. */
+export interface HeldCount {
+	normal: number;
+	plus: number;
+}
+
+/**
+ * What one drop brings (#370). Without Titan+: a normal contract while fewer
+ * than 5 are held. With Titan+: one for members only, up to 3, and a normal
+ * one as well while fewer than 5 of those are held; 8 together at most. When
+ * no Titan+ one is left to give, normal ones fill its place (#1548).
+ */
+export async function dropPicks(
+	ctx: EventCtx,
+	held: readonly ObjectId[],
+	{ normal, plus }: HeldCount,
+	member: boolean
+): Promise<ObjectId[]> {
+	const limit = member ? QUESTS.maxActivePlus : QUESTS.maxActive;
+	const free = limit - normal - plus;
+	const picks: ObjectId[] = [];
+	if (free <= 0) {
+		return picks;
+	}
+	if (member && plus < QUESTS.plus.maxHeld) {
+		const next = await pickQuest(ctx, held, { plusOnly: true });
+		if (next) {
+			picks.push(next._id);
+		}
+	}
+	if (picks.length === 0 || (free > 1 && normal < QUESTS.maxActive)) {
+		const next = await pickQuest(ctx, held, { plusOnly: false });
+		if (next) {
+			picks.push(next._id);
+		}
+	}
+	return picks;
+}

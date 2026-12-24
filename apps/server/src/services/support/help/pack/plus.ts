@@ -177,6 +177,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Trails+ with \`!ctrail\` and \`!ctc\`
 - 5 contracts at a time instead of 3, in any mix. If your Titan+ ends, you keep the ones you have
 - Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
+- Daily contracts only for members, up to 3 of the 8. They pay 1.5 times the usual reward, and pause if your Titan+ ends
 - Player skins (\`!skins\`), lost trails (\`!lt\`) and respawn effects (\`!re\`)
 - 116 Titan+ pets with \`!pets\`. Another 43 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
 - Fake item messages with \`/fakeitem\`
@@ -211,7 +212,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-24T01:30:00.000Z",
+		revised: "2026-12-24T08:45:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

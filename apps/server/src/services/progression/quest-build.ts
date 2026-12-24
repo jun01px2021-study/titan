@@ -24,6 +24,7 @@ export interface StoredQuest extends QuestDoc {
 	endsAt?: Date | null;
 	filter?: unknown;
 	pay?: QuestReward | null;
+	plusOnly?: boolean | null;
 	startsAt?: Date | null;
 	task?: unknown;
 }
@@ -131,6 +132,7 @@ export interface BuiltQuest {
 		endsAt: Date | null;
 		filter: unknown;
 		pay: QuestReward | null;
+		plusOnly: boolean;
 		points: number;
 		reward: number;
 		startsAt: Date | null;
@@ -166,6 +168,7 @@ export async function buildQuest(
 			endsAt: input.endsAt,
 			filter: objective.filter,
 			pay: input.pay,
+			plusOnly: input.plusOnly,
 			points: input.goal,
 			reward: rewardOf(input.hard, base),
 			startsAt: input.startsAt,

@@ -14,6 +14,8 @@ export interface QuestSummary {
 	endsAt?: string | null;
 	hard: boolean;
 	id: string;
+	/** Only for Titan+ members (#370). */
+	plusOnly?: boolean;
 	points: number;
 	reward: number;
 	/** ISO time it starts to drop; absent or null: at once. */

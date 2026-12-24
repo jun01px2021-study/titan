@@ -63,6 +63,12 @@ export const QUESTS = {
 	/** Completion rewards without an active battle pass (normal / HARD). */
 	normal: { gems: 100, xp: 2000 },
 	hard: { gems: 200, xp: 4000 },
+	/**
+	 * Quests only for Titan+ members (#370): how many of the 8 one may hold, and
+	 * how much more they pay than a normal quest with the same `reward` or `pay`
+	 * (rounded up).
+	 */
+	plus: { maxHeld: 3, rewardFactor: 1.5 },
 } as const;
 
 /** Battle pass rules (legacy `titan/variable/player.sp:184-187`). */

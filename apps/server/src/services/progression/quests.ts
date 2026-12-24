@@ -30,6 +30,7 @@ interface QuestLean {
 	enabled?: boolean | null;
 	endsAt?: Date | null;
 	filter?: unknown;
+	plusOnly?: boolean | null;
 	points?: number | null;
 	reward?: number | null;
 	startsAt?: Date | null;
@@ -42,6 +43,7 @@ export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 	id: String(q._id),
 	points: q.points ?? 0,
 	reward: q.reward ?? 0,
+	...(q.plusOnly && { plusOnly: true }),
 	...((q.startsAt || q.endsAt) && {
 		endsAt: isoOrNull(q.endsAt),
 		startsAt: isoOrNull(q.startsAt),
