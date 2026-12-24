@@ -14,6 +14,7 @@ import {
 } from "@hype/db";
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
 import { renderContentMarkdown, resolveMentions } from "../core/format";
+import { joinDateOrNull } from "../core/join-date";
 
 import { factionTagOfUser } from "../factions/tags";
 import { guildTagOfUser } from "../guilds/tags";
@@ -279,7 +280,7 @@ export function enlisted(
 	legacyId: unknown
 ): ProfileView["enlisted"] {
 	const imported = legacyId !== undefined && legacyId !== null;
-	const at = joined && joined.getTime() > 0 ? joined.toISOString() : null;
+	const at = joinDateOrNull(joined)?.toISOString() ?? null;
 	if (!imported) {
 		return { at, generation: 3 };
 	}

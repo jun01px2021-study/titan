@@ -20,6 +20,7 @@ import {
 	localDate,
 	type StoredBirthday,
 } from "../core/birthday";
+import { joinDateOrNull } from "../core/join-date";
 import { giveBirthdayHat } from "../flair/birthday";
 import { birthdayStats } from "./birthday-stats";
 import { emailSendConfig } from "./config";
@@ -97,8 +98,7 @@ export async function birthdayEmailData(
 	row: Omit<Candidate, "birthday" | "settings" | "userId">,
 	input: { hatName: string; now: Date; year: number }
 ): Promise<BirthdayData> {
-	const joined =
-		row.joinedAt && !Number.isNaN(row.joinedAt.getTime()) ? row.joinedAt : null;
+	const joined = joinDateOrNull(row.joinedAt);
 	return {
 		avatarUrl: row.avatar || null,
 		hatName: input.hatName,

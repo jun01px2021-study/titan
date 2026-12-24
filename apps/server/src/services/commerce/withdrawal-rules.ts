@@ -23,9 +23,9 @@ import {
 	UserModel,
 } from "@hype/db";
 import { activeBanFilter, userMirrorBanned } from "@hype/db/lib/bans";
-import { dateOrNull } from "@hype/db/lib/created-at";
 import { withdrawableGemsOf } from "@hype/db/lib/gem-parts";
 
+import { joinDateOrNull } from "../core/join-date";
 import { calculateLevel } from "../core/level";
 import { tradeBannedAmong } from "../core/trade-bans";
 import { tradeScoresOf } from "../market/trade-scores";
@@ -163,7 +163,8 @@ async function loadFacts(
 		return {
 			banned:
 				banned.has(steamId) || (user ? userMirrorBanned(user, now) : false),
-			joinedAt: dateOrNull(profile?.joinedAt) ?? dateOrNull(user?.createdAt),
+			joinedAt:
+				joinDateOrNull(profile?.joinedAt) ?? joinDateOrNull(user?.createdAt),
 			orders: orders
 				.filter((o) => String(o.userId) === id)
 				.map((o) => ({

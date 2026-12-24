@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 
 import { localDate } from "../core/birthday";
+import { joinDateOrNull } from "../core/join-date";
 import { giveTitanHat } from "../flair/titan-birthday";
 import { countryCode } from "../stats/countries";
 import { BIRTHDAY_SEND_HOUR, localHour } from "./birthdays";
@@ -199,10 +200,7 @@ async function sendOne(
 	if (!hat) {
 		return false;
 	}
-	const joined =
-		player.joinedAt && !Number.isNaN(player.joinedAt.getTime())
-			? player.joinedAt.toISOString()
-			: null;
+	const joined = joinDateOrNull(player.joinedAt)?.toISOString() ?? null;
 	const result = await mail.enqueue({
 		data: {
 			avatarUrl: player.avatar || null,

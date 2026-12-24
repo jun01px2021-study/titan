@@ -23,6 +23,12 @@ describe("enlisted", () => {
 		expect(enlisted(null, 17)).toEqual({ at: null, generation: 1 });
 	});
 
+	test("a date from before Titan is no join date", () => {
+		const wrong = new Date("2014-05-01T00:00:00.000Z");
+		expect(enlisted(wrong, 17)).toEqual({ at: null, generation: 1 });
+		expect(enlisted(wrong, null)).toEqual({ at: null, generation: 3 });
+	});
+
 	test("made on this site (no legacyId): 3rd Gen, with its join date", () => {
 		expect(enlisted(joined, undefined)).toEqual({
 			at: "2021-03-03T10:00:00.000Z",

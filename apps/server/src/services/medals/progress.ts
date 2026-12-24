@@ -23,6 +23,7 @@ import {
 } from "@hype/db";
 
 import { dayOf } from "../commerce/fx-rates";
+import { oldestJoinDate, TITAN2_FIRST_JOIN } from "../core/join-date";
 import { legacyRosterEntry } from "../flair/legacy";
 import { rankClears } from "../game/challenges-contracts/ranks";
 import { CARD_SERIES, inLegacySet, legacyIdFilter } from "../inventory/catalog";
@@ -31,8 +32,6 @@ type Id = mongoose.Types.ObjectId;
 
 /** The first advent calendar's year: claims start here. */
 const FIRST_ADVENT_YEAR = 2025;
-/** The first day Titan 2 recorded a join (Titan 1 players were there before). */
-const TITAN2_FIRST_JOIN = new Date("2018-06-13T00:00:00.000Z");
 
 async function commitsOf(userId: Id): Promise<number> {
 	const row = await AccountModel.findOne(
@@ -207,15 +206,12 @@ async function memberSinceOf(
 	steamId: string
 ): Promise<string | null> {
 	const legacy = await legacyRosterEntry(steamId);
-	// Titan 1 players have no date; they were there before Titan 2's first.
-	const veteran = legacy ? (legacy.joinedAt ?? TITAN2_FIRST_JOIN) : null;
-	const dates = [createdAt, veteran].filter(
-		(d): d is Date => d instanceof Date
-	);
-	if (dates.length === 0) {
-		return null;
-	}
-	return new Date(Math.min(...dates.map((d) => d.getTime()))).toISOString();
+	// Titan 1 players have no join date: the first thing the old site recorded
+	// of them, else the day before which they were there.
+	const veteran = legacy
+		? (legacy.joinedAt ?? legacy.firstActivityAt ?? TITAN2_FIRST_JOIN)
+		: null;
+	return oldestJoinDate(createdAt, veteran)?.toISOString() ?? null;
 }
 
 /** The signed-in player's progress toward every family medal. */

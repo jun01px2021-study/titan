@@ -27,6 +27,7 @@ import {
 	TICKET_STATUS,
 } from "@hype/db";
 
+import { joinDateOrNull } from "../../core/join-date";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { loadPeople, type PersonSummary, personOrUnknown } from "../people";
 import { type Actor, isStaffRole } from "../tickets";
@@ -88,9 +89,10 @@ async function joinedByUser(userIds: Oid[]): Promise<Map<string, Date>> {
 		{ joinedAt: 1, userId: 1 }
 	).lean();
 	return new Map(
-		rows
-			.filter((r) => r.joinedAt)
-			.map((r) => [String(r.userId), r.joinedAt as Date])
+		rows.flatMap((r) => {
+			const joined = joinDateOrNull(r.joinedAt);
+			return joined ? [[String(r.userId), joined] as const] : [];
+		})
 	);
 }
 

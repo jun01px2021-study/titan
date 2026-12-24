@@ -1,13 +1,15 @@
 // Who may post and who may take a player contract. Read from what the server
 // really has: level from Profile.score (the legacy level curve), account age
 // from the OLDEST known join date (Profile.joinedAt, which imported titan
-// accounts keep, or User.createdAt), bans from User.banned/banExpires and the
+// accounts keep, or User.createdAt; a Titan 1 account has neither and counts
+// from the day before which it was there), bans from User.banned/banExpires and the
 // Ban history. The site has no mute record (Profile gameSettings.mute is the
 // custom sounds toggle), so "muted" cannot be checked; see the report.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import { BanModel, type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { allServersFilter } from "@hype/db/lib/server-scope";
 
+import { oldestJoinDate, TITAN2_FIRST_JOIN } from "../core/join-date";
 import { calculateLevel } from "../core/level";
 import { tradeBannedAmong } from "../core/trade-bans";
 
@@ -37,9 +39,25 @@ export async function standingOf(
 	const [profile, user] = await Promise.all([
 		ProfileModel.findOne(
 			{ userId },
-			{ avatar: 1, joinedAt: 1, name: 1, score: 1, steamId: 1, username: 1 },
+			{
+				avatar: 1,
+				joinedAt: 1,
+				legacyId: 1,
+				name: 1,
+				score: 1,
+				steamId: 1,
+				username: 1,
+			},
 			opts
-		).lean(),
+		).lean<{
+			avatar?: string;
+			joinedAt?: Date | null;
+			legacyId?: unknown;
+			name?: string;
+			score?: number;
+			steamId: string;
+			username?: string;
+		}>(),
 		UserModel.findById(
 			userId,
 			{ banExpires: 1, banned: 1, createdAt: 1 },
@@ -49,10 +67,10 @@ export async function standingOf(
 	if (!profile) {
 		return null;
 	}
-	const joined = [profile.joinedAt, user?.createdAt]
-		.filter((d): d is Date => d instanceof Date && !Number.isNaN(d.getTime()))
-		.map((d) => d.getTime());
-	const oldest = joined.length > 0 ? Math.min(...joined) : now.getTime();
+	const imported = profile.legacyId !== undefined && profile.legacyId !== null;
+	const joined =
+		oldestJoinDate(profile.joinedAt, user?.createdAt) ??
+		(imported ? TITAN2_FIRST_JOIN : now);
 	const userBan =
 		user?.banned === true && (!user.banExpires || user.banExpires > now);
 	const activeBan = userBan
@@ -72,7 +90,7 @@ export async function standingOf(
 		session
 	);
 	return {
-		accountDays: Math.floor((now.getTime() - oldest) / DAY_MS),
+		accountDays: Math.floor((now.getTime() - joined.getTime()) / DAY_MS),
 		avatar: profile.avatar ?? "",
 		banned: userBan || Boolean(activeBan),
 		level: calculateLevel(profile.score ?? 0),

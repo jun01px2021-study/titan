@@ -16,24 +16,39 @@ import {
 } from "@hype/contracts/flair-catalog";
 import { LegacyVeteranModel, UserModel } from "@hype/db";
 
+import { joinDateOrNull } from "../core/join-date";
+
 /** The medal a player holds and its year (null for any but a dated Titan 2 one). */
 export interface LegacyBadge {
 	id: string;
 	year: number | null;
 }
 
-/** The player's roster entry (null join date for Titan 1), or null when they were not on Titan 2 (one indexed lookup). */
+/** A roster entry's dates, each null when not known. */
+export interface RosterEntry {
+	/** The first thing the old site recorded of a player without a join date. */
+	firstActivityAt: Date | null;
+	/** Null for Titan 1. */
+	joinedAt: Date | null;
+}
+
+/** The player's roster entry, or null when they were not on Titan 2 (one indexed lookup). */
 export async function legacyRosterEntry(
 	steamId: string
-): Promise<{ joinedAt: Date | null } | null> {
+): Promise<RosterEntry | null> {
 	if (!steamId) {
 		return null;
 	}
 	const row = await LegacyVeteranModel.findOne(
 		{ steamId },
-		{ _id: 0, joinedAt: 1 }
-	).lean<{ joinedAt?: Date | null }>();
-	return row ? { joinedAt: row.joinedAt ?? null } : null;
+		{ _id: 0, firstActivityAt: 1, joinedAt: 1 }
+	).lean<Partial<RosterEntry>>();
+	return row
+		? {
+				firstActivityAt: joinDateOrNull(row.firstActivityAt),
+				joinedAt: joinDateOrNull(row.joinedAt),
+			}
+		: null;
 }
 
 /** The player's own medal from the roster, or null when they were not on Titan 2. */

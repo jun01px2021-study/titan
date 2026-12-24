@@ -26,6 +26,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { joinDateOrNull } from "../../core/join-date";
 import { calculateLevel } from "../../core/level";
 import { SupportError } from "../errors";
 import { type Actor, isStaffRole } from "../tickets";
@@ -73,7 +74,8 @@ export function accountAgeDays(
 	const imported =
 		profile?.legacyId !== undefined && profile?.legacyId !== null;
 	return daysSince(
-		profile?.joinedAt ?? (imported ? FIRST_GENERATION_BEFORE : null),
+		joinDateOrNull(profile?.joinedAt) ??
+			(imported ? FIRST_GENERATION_BEFORE : null),
 		now
 	);
 }

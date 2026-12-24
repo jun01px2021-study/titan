@@ -12,6 +12,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
+import { TITAN_FOUNDED } from "@hype/contracts/flair-titan-birthday";
 import { questionsOf } from "@hype/contracts/staff-application-questions";
 import { ELIGIBILITY_RULES } from "@hype/contracts/staff-eligibility";
 import {
@@ -327,6 +328,17 @@ describe("eligibility from real data", () => {
 		);
 		expect((await age())?.met).toBe(true);
 		expect((await age())?.have).toBeGreaterThan(3000);
+		// The import's zero date and a date from before Titan are no date (#1826).
+		for (const joinedAt of [new Date(0), new Date("2014-05-01T00:00:00Z")]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one stored date after the other
+			await ProfileModel.collection.updateOne(
+				{ userId: new mongoose.Types.ObjectId(user.userId) },
+				{ $set: { joinedAt } }
+			);
+			const have = (await age())?.have;
+			expect(have).toBeGreaterThan(3000);
+			expect(have).toBeLessThan((Date.now() - TITAN_FOUNDED) / DAY);
+		}
 	});
 
 	test("Steam's placeholder email is never offered as an answer", async () => {

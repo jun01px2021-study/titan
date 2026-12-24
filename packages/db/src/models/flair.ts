@@ -91,9 +91,14 @@ export const LEGACY_VETERAN_COLLECTION = "legacy_veterans";
  * 0`, from before June 2018): they hold the Titan 1 medal. `legacyId` is the
  * Titan 2 `user.id`; when two Titan 2 accounts share a SteamID the lowest id
  * is kept, as the users import does.
+ *
+ * `firstActivityAt`: for an account without a join date, the first thing the
+ * old site recorded of it (#1826, written once from the imported records;
+ * absent when there is none).
  */
 const legacyVeteranSchema = new Schema(
 	{
+		firstActivityAt: { type: Date },
 		joinedAt: { default: null, type: Date },
 		legacyId: { required: true, type: Number },
 		steamId: { required: true, type: String },

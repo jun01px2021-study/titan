@@ -19,6 +19,7 @@ import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 import { isLifetime } from "../commerce/plus";
 import { staffPerkUserIds } from "../commerce/staff-perk";
 import { isPlusActive } from "../core/badges";
+import { joinDateOrNull } from "../core/join-date";
 import { banHistory } from "./bans";
 import { toServerLogDto } from "./logs";
 import { formatFlags } from "./staff";
@@ -92,20 +93,6 @@ interface UserLite {
 	steamId?: string;
 }
 
-/** Before any titan.tf account: no real join or sign-up date is this old. */
-const FIRST_ACCOUNT_DATE = Date.UTC(2000, 0, 1);
-
-/**
- * A join or sign-up date worth showing, else null (the console then says
- * "Unknown"). Players imported with legacy `joined` 0 have no profile
- * `joinedAt` and a User `createdAt` of 1 Jan 1970, the import's stand-in.
- */
-function knownDate(date: Date | null | undefined): Date | null {
-	return date instanceof Date && date.getTime() >= FIRST_ACCOUNT_DATE
-		? date
-		: null;
-}
-
 function toRow(
 	p: ProfileLite,
 	u: UserLite | undefined,
@@ -115,9 +102,9 @@ function toRow(
 		avatar: p.avatar || u?.image || "",
 		banExpires: u?.banExpires ?? null,
 		banned: Boolean(u?.banned),
-		createdAt: knownDate(u?.createdAt),
+		createdAt: joinDateOrNull(u?.createdAt),
 		id: String(p.userId),
-		joinedAt: knownDate(p.joinedAt) ?? knownDate(u?.createdAt),
+		joinedAt: joinDateOrNull(p.joinedAt) ?? joinDateOrNull(u?.createdAt),
 		lastSeenWebAt: p.lastSeenWebAt ?? null,
 		name: p.name || u?.name || "",
 		plusLifetime: isLifetime(p.plusUntil),
@@ -366,7 +353,7 @@ export async function getUserDetail(
 			? {
 					avatar: profile.avatar,
 					country: profile.country,
-					joinedAt: knownDate(profile.joinedAt),
+					joinedAt: joinDateOrNull(profile.joinedAt),
 					lastPlayedAt: profile.lastPlayedAt ?? null,
 					lastSeenWebAt: profile.lastSeenWebAt ?? null,
 					name: profile.name,
@@ -401,7 +388,7 @@ export async function getUserDetail(
 			banExpires: user.banExpires ?? null,
 			banned: Boolean(user.banned),
 			banReason: user.banReason ?? null,
-			createdAt: knownDate(user.createdAt),
+			createdAt: joinDateOrNull(user.createdAt),
 			id: String(user._id),
 			image: user.image ?? null,
 			name: user.name,
