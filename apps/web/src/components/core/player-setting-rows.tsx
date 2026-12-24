@@ -418,7 +418,9 @@ const shownValue = (setting: ListedSetting, value: SettingValue) =>
  * off with the reason beside the name.
  */
 export function PlayerSettingRow({
+	className,
 	description,
+	disabled = false,
 	label,
 	locked = false,
 	lockedOptions,
@@ -426,8 +428,11 @@ export function PlayerSettingRow({
 	setting,
 	value,
 }: {
+	className?: string;
 	/** In place of the list's description. */
 	description?: ReactNode;
+	/** Off for now because of another setting, not locked for the player. */
+	disabled?: boolean;
 	/** In place of the list's name. */
 	label?: string;
 	locked?: boolean;
@@ -443,7 +448,7 @@ export function PlayerSettingRow({
 		return (
 			<MvmUpgradeOrder
 				description={description ?? setting.description}
-				disabled={locked}
+				disabled={locked || disabled}
 				id={settingAnchor(setting.key)}
 				label={name}
 				onChange={onChange}
@@ -462,11 +467,11 @@ export function PlayerSettingRow({
 				) : undefined
 			}
 			// A switch is small: on a phone it keeps its place at the right.
-			className={
-				setting.type === "boolean"
-					? "flex-row items-center justify-between gap-3"
-					: undefined
-			}
+			className={cn(
+				setting.type === "boolean" &&
+					"flex-row items-center justify-between gap-3",
+				className
+			)}
 			description={description ?? setting.description}
 			id={settingAnchor(setting.key)}
 			label={name}
@@ -480,7 +485,7 @@ export function PlayerSettingRow({
 			}
 		>
 			<SettingControl
-				disabled={locked}
+				disabled={locked || disabled}
 				label={name}
 				lockedOptions={lockedOptions}
 				onChange={onChange}

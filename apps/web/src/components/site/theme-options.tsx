@@ -25,6 +25,7 @@ import {
 import { useMode } from "@/hooks/use-mode";
 import { useSeason, useSnowSetting } from "@/hooks/use-seasonal-theme";
 import type { ModeId } from "@/lib/mode";
+import { useSetSiteChoice } from "./site-choice-sync";
 
 /**
  * The menus' themes: the six Appearance modes of Settings (lib/mode.ts),
@@ -50,8 +51,11 @@ function useThemeOption() {
  */
 function useSnowOption(): [boolean, (enabled: boolean) => void] | null {
 	const season = useSeason();
-	const snow = useSnowSetting();
-	return season === "christmas" ? snow : null;
+	const [enabled] = useSnowSetting();
+	const setChoice = useSetSiteChoice();
+	return season === "christmas"
+		? [enabled, (on) => setChoice("siteSnow", on)]
+		: null;
 }
 
 /** Desktop: the "Theme" submenu of the account and Explore menus. */

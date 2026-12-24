@@ -13,7 +13,7 @@ import {
 	takeRevealSetting,
 } from "./settings-reveal";
 
-const SFX: RevealTarget = { anchor: "setting-sfx", card: "theme" };
+const SFX: RevealTarget = { anchor: "setting-siteSounds", card: "theme" };
 
 describe("settings reveal", () => {
 	test("an open settings page gets it at once, and it is not kept", () => {

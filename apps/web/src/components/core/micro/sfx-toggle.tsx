@@ -4,15 +4,18 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { Volume2Icon, VolumeXIcon } from "lucide-react";
 
+import { useSetSiteChoice } from "@/components/site/site-choice-sync";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
 
 /**
  * A small speaker button that turns the site's game sounds on and off.
- * The choice is saved on this device (same switch as Settings, Customization).
+ * The same switch as Sounds in Settings, Customization: on the account when
+ * signed in, else in this browser.
  * Turning sound on plays a tiny tick so you hear that it worked.
  */
 export function SfxToggle({ className }: { className?: string }) {
-	const [muted, setMuted] = useSfxMuted();
+	const [muted] = useSfxMuted();
+	const setChoice = useSetSiteChoice();
 	const label = muted ? "Sound off" : "Sound on";
 	return (
 		<Button
@@ -21,7 +24,7 @@ export function SfxToggle({ className }: { className?: string }) {
 			className={cn("text-muted-foreground hover:text-foreground", className)}
 			onClick={() => {
 				const next = !muted;
-				setMuted(next);
+				setChoice("siteSounds", !next);
 				if (!next) {
 					playSfx("tick");
 				}

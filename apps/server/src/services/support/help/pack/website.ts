@@ -209,27 +209,29 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 | Switch | What it does |
 | --- | --- |
 | **Full width** | On: pages use the whole window. Off: a narrower column for easier reading on wide screens |
+| **Menu beside the page** | On a wide window the menu stands right next to the page, with its labels |
 | **Quiet look** | One calm column with plain text menus, your device's font and no side panels |
 | **Low performance mode** | For a slow phone or PC, lag or low fps. 3D views become still pictures with a **Show in 3D** button, effects and blur go, and videos wait for you to press play |
 | **Snow** | Falling snow from 1 December to 15 January |
+| **Christmas music** | Soft carols from 1 December to 15 January |
 | **Sounds** | Plays sounds when you open crates and buy things |
 
 **Low performance mode** has three choices. **Auto** (the default) turns it on by itself when your device is weak or the page stays slow, and tells you once with an **Undo** button. **On** and **Off** stay as you set them.
 
-**Quiet look**, **Low performance mode** and **Snow** are saved on the device you set them on, so set them again on other devices.
+These follow your account to every device you sign in on. Only **Low performance mode** stays on the device you set it on, because it is about that device.
 
 ## What you wear
 
 Your look (hats, frames, backdrops, nameplates, name styles, banners and effects), your wallet leather, your page background and your Titan+ perks are in the **Site** part of your [Loadout](/loadout/site).
 
-Settings keeps **Show other players' flair**: turn it off if you prefer a cleaner page. Yours still shows to you. This switch is saved on this device.
+Settings keeps **Show other players' flair**: turn it off if you prefer a cleaner page. Yours still shows to you. It follows your account too.
 
 Related: [Settings](/settings) · [Formatting guide](/formatting)
 `,
 		featured: false,
 		legacy: false,
 		number: 201,
-		revised: "2026-12-19T15:57:00.000Z",
+		revised: "2026-12-24T07:30:00.000Z",
 		slug: "website-look-and-feel",
 		title: "How do I change the site's theme, colours and layout?",
 	},

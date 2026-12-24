@@ -1,6 +1,6 @@
 // The sound mute setting (lib/sfx.ts): the visitor's choice in localStorage,
-// else muted while the system asks for reduced motion or less data, shared
-// by every tab and the settings toggle.
+// else muted in the Quiet look, shared by every tab and the settings toggle.
+// A signed-in player's choice is on the account too (lib/site-choices.ts).
 import { useSyncExternalStore } from "react";
 
 // ---------------------------------------------------------------------------
@@ -34,6 +34,12 @@ function quietLook(): boolean {
 	);
 }
 
+/** What this browser was told: sounds on, off, or null when nobody chose. */
+export function readSfxChoice(): boolean | null {
+	const choice = readChoice();
+	return choice === null ? null : choice === "on";
+}
+
 /** Muted when the viewer turned sounds off, or by default in the Quiet look. */
 export function isSfxMuted(): boolean {
 	const choice = readChoice();
@@ -49,15 +55,21 @@ function notify() {
 	}
 }
 
-/** Saves the choice on this device and tells every subscriber. */
-export function setSfxMuted(muted: boolean): void {
+/** Keeps the choice in this browser and tells every subscriber; null forgets it. */
+export function writeSfxChoice(on: boolean | null): void {
 	try {
-		storage()?.setItem(STORAGE_KEY, muted ? "off" : "on");
+		if (on === null) {
+			storage()?.removeItem(STORAGE_KEY);
+		} else {
+			storage()?.setItem(STORAGE_KEY, on ? "on" : "off");
+		}
 	} catch {
 		// Private mode or full storage: the choice just will not stick.
 	}
 	notify();
 }
+
+export const setSfxMuted = (muted: boolean): void => writeSfxChoice(!muted);
 
 /** Calls `listener` whenever the setting may have changed. Gives back the way to stop. */
 export function subscribeSfxMuted(listener: () => void): () => void {

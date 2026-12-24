@@ -21,6 +21,7 @@ import {
 	type SettingAccess,
 	type SettingOption,
 } from "@hype/contracts/player-settings";
+import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { switchedOff, withdrawMoments } from "../social/moment-posts";
@@ -123,7 +124,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settingsUpdatedAt.walletLeather"
 	),
 	...Object.fromEntries(
-		FEED_SETTING_KEYS.map((key) => [
+		[...FEED_SETTING_KEYS, ...SITE_CHOICE_KEYS].map((key) => [
 			key,
 			at(`settings.${key}`, `settingsUpdatedAt.${key}`),
 		])

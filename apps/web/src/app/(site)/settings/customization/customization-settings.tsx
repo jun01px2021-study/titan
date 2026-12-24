@@ -2,7 +2,6 @@
 
 import type { PlayerSettingKey } from "@hype/contracts/player-settings";
 import { Button } from "@hype/ui/components/button";
-import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 
 import {
@@ -21,9 +20,6 @@ import {
 	usePlayerSettings,
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
-import { ShowOthersRow } from "@/components/flair/flair-settings";
-import { MusicSettingRow } from "@/components/seasonal/music/music-setting-row";
-import { SnowSettingRow } from "@/components/seasonal/snow-toggle";
 import { LogoMark } from "@/components/site/logo";
 import { NavbarPicker } from "@/components/site/navbar-picker";
 import { QueryError } from "@/components/site/query-state";
@@ -48,7 +44,8 @@ import {
 	settingsIn,
 } from "@/lib/player-settings";
 import { SETTING_NOTES, settingAnchor, themeRows } from "@/lib/settings-index";
-import { playSfx, useSfxMuted } from "@/lib/sfx";
+import { isSiteChoice } from "@/lib/site-choices";
+import { SiteChoiceRow } from "./site-choice-row";
 
 const LOOK_SETTINGS = settingsIn("look", "site");
 const LOOK_KEYS = LOOK_SETTINGS.map(({ key }) => key);
@@ -231,7 +228,6 @@ export function CustomizationSettings() {
 	});
 	const { look, setLook } = useLook();
 	const { current, pick } = useMode();
-	const [sfxMuted, setSfxMuted] = useSfxMuted();
 	const save = useSavePlayerSettings();
 	if (isPending) {
 		return <SettingsSkeleton rows={4} />;
@@ -300,51 +296,33 @@ export function CustomizationSettings() {
 					Customise
 				</Button>
 			</SettingRow>
-			<SettingRow
-				className="max-md:hidden"
-				description="On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Saved on this device."
-				id="setting-nav-dock"
-				label="Menu beside the page"
-				preview={<SettingPreview id="nav-dock" value={look.navDock} />}
-			>
-				<Switch
-					aria-label="Menu beside the page"
-					checked={look.navDock}
-					disabled={look.fullWidth || look.quiet}
-					onCheckedChange={(navDock) => setLook({ navDock })}
-				/>
-			</SettingRow>
-			{THEME_ROWS.map((setting) => (
-				<PlayerSettingRow
-					description={SETTING_NOTES[setting.key]}
-					key={setting.key}
-					label={sentenceLabel(setting.label)}
-					locked={data.lockedSettings.includes(setting.key)}
-					lockedOptions={data.lockedOptions[setting.key]}
-					onChange={(value, onSaved) => {
-						if (setting.key === "fullWidth") {
-							setLook({ fullWidth: value === true });
-						}
-						save.mutate(patchOf(setting.key, value), {
-							onSuccess: onSaved,
-						});
-					}}
-					setting={setting}
-					value={data.values[setting.key]}
-				/>
-			))}
-			<SettingRow
-				description="One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Saved on this device."
-				id="setting-quiet"
-				label="Quiet look"
-				preview={<SettingPreview id="quiet" value={look.quiet} />}
-			>
-				<Switch
-					aria-label="Quiet look"
-					checked={look.quiet}
-					onCheckedChange={(quiet) => setLook({ quiet })}
-				/>
-			</SettingRow>
+			{THEME_ROWS.map((setting) =>
+				isSiteChoice(setting.key) ? (
+					<SiteChoiceRow
+						key={setting.key}
+						setting={setting}
+						settingKey={setting.key}
+					/>
+				) : (
+					<PlayerSettingRow
+						description={SETTING_NOTES[setting.key]}
+						key={setting.key}
+						label={sentenceLabel(setting.label)}
+						locked={data.lockedSettings.includes(setting.key)}
+						lockedOptions={data.lockedOptions[setting.key]}
+						onChange={(value, onSaved) => {
+							if (setting.key === "fullWidth") {
+								setLook({ fullWidth: value === true });
+							}
+							save.mutate(patchOf(setting.key, value), {
+								onSuccess: onSaved,
+							});
+						}}
+						setting={setting}
+						value={data.values[setting.key]}
+					/>
+				)
+			)}
 			<SettingRow
 				description={liteNote(look)}
 				id="setting-lite"
@@ -361,28 +339,6 @@ export function CustomizationSettings() {
 					value={look.lite}
 				/>
 			</SettingRow>
-			<SnowSettingRow />
-			<MusicSettingRow />
-			<SettingRow
-				description="Play sounds when you open crates and buy things."
-				id="setting-sfx"
-				label="Sounds"
-			>
-				<Switch
-					aria-label="Sounds"
-					checked={!sfxMuted}
-					onCheckedChange={(on) => {
-						setSfxMuted(!on);
-						if (on) {
-							playSfx("tick");
-						}
-					}}
-				/>
-			</SettingRow>
-			<ShowOthersRow
-				checked={look.flairOthers}
-				onChange={(flairOthers) => setLook({ flairOthers })}
-			/>
 		</SettingsCard>
 	);
 }

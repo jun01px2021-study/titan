@@ -28,6 +28,7 @@ import {
 	SIZE_SETTINGS,
 	TRADE_OFFER_SETTINGS,
 } from "./player-setting-types";
+import { SITE_CHOICE_SETTINGS } from "./site-choice-settings";
 
 export {
 	type ChatPrefixNeed,
@@ -401,6 +402,7 @@ export const PLAYER_SETTINGS = [
 		flag("fullWidth", "Full Width", false),
 		pick("walletLeather", "Wallet Leather", 0, WALLET_LEATHERS),
 	]),
+	...rows("look", SITE, SITE_CHOICE_SETTINGS),
 	...rows("privacy", SITE, [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),

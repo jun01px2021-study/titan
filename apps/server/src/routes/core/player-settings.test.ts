@@ -7,6 +7,7 @@ import {
 	PLAYER_SETTING_DEFAULTS,
 	type PlayerSettingsResponse,
 } from "@hype/contracts/player-settings";
+import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -262,6 +263,36 @@ describe("PATCH /api/core/player-settings", () => {
 		const view = await read(user);
 		expect(view.values.snow).toBe(true);
 		expect(view.saved).toEqual(["snow"]);
+	});
+
+	test("the choices that were in one browser save on the account, either way", async () => {
+		const user = await makeUser();
+		expect((await read(user)).saved).toEqual([]);
+		for (const on of [true, false]) {
+			const patch = Object.fromEntries(
+				SITE_CHOICE_KEYS.map((key) => [key, on])
+			);
+			// biome-ignore lint/performance/noAwaitInLoops: sequential calls
+			const res = await call("PATCH", PATH, user, patch);
+			expect(res.status).toBe(200);
+			const view = await read(user);
+			expect(view.values).toMatchObject(patch);
+			// Picking the default counts too: no browser's old choice may win then.
+			expect(view.saved.toSorted()).toEqual(SITE_CHOICE_KEYS.toSorted());
+			expect((await profileOf(user))?.settings).toMatchObject(patch);
+		}
+	});
+
+	test("the choices that were in one browser take only on and off", async () => {
+		const user = await makeUser();
+		for (const key of SITE_CHOICE_KEYS) {
+			for (const value of ["on", 1, null]) {
+				// biome-ignore lint/performance/noAwaitInLoops: sequential calls
+				const res = await call("PATCH", PATH, user, { [key]: value });
+				expect([key, value, res.status]).toEqual([key, value, 400]);
+			}
+		}
+		expect((await read(user)).saved).toEqual([]);
 	});
 
 	test("unknown keys, values outside the limits and an empty body are 400 and save nothing", async () => {

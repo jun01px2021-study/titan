@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { useSetSiteChoice } from "@/components/site/site-choice-sync";
 import { useSeason } from "@/hooks/use-seasonal-theme";
 import { useMusicSetting } from "./music-setting";
 import {
@@ -13,11 +14,12 @@ import {
 
 /** The switch while the Christmas season is on, else null. Turning it on
     plays at once: the press itself lets the page make sound. Used by the
-    settings row (./music-setting-row) and the menus' display switches
+    settings page (its Customization rows) and the menus' display switches
     (components/site/display-switches.tsx, #1218). */
 export function useMusicToggle() {
 	const season = useSeason();
-	const [on, setOn] = useMusicSetting();
+	const [on] = useMusicSetting();
+	const setChoice = useSetSiteChoice();
 	const hosted = useSyncExternalStore(
 		subscribeMusicHost,
 		musicHosted,
@@ -27,7 +29,7 @@ export function useMusicToggle() {
 		return null;
 	}
 	const set = (next: boolean) => {
-		setOn(next);
+		setChoice("siteMusic", next);
 		if (next) {
 			playMusic();
 		} else {

@@ -163,7 +163,7 @@ No shop sells chests, for credits, gems or money. The Stack of Chests and the Go
 - **Many of one kind:** open the [Chest category](/inventory?category=Chest) of your inventory. Enter how many to open next to a kind (or press **All**) and press **Open**.
 - **Any kind:** on the same page, enter how many to unbox (or press **Select all**) and press **Unbox**.
 
-A reel of items rolls and stops on your item. The reel is only a show: the server picks your item and puts it in your inventory before the reel starts, so closing the window changes nothing. Tick **Skip the roll next time** to see results at once. This choice is saved in your browser.
+A reel of items rolls and stops on your item. The reel is only a show: the server picks your item and puts it in your inventory before the reel starts, so closing the window changes nothing. Tick **Skip the roll next time** to see results at once. Signed in, this choice follows you to your other devices.
 
 ## What can drop
 
@@ -185,7 +185,7 @@ Related: [Chests docs](https://titan.tf/docs/economy/chests), [Chemistry Sets](/
 		featured: false,
 		legacy: false,
 		number: 151,
-		revised: "2026-12-24T02:00:00.000Z",
+		revised: "2026-12-24T07:30:00.000Z",
 		slug: "market-chests",
 		title: "How do I get and open chests? Do I need a key?",
 	},

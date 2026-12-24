@@ -96,13 +96,13 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	// Customization
 	fullWidth: "fullWidth",
 	lite: "lite",
-	"nav-dock": "menuDock",
 	navbar: "navbar",
 	navbarIntensity: "navbar",
 	navbarInverse: "navbar",
-	quiet: "quiet",
-	"show-flair": "showFlair",
-	"site-snow": "siteSnow",
+	navDock: "menuDock",
+	othersFlair: "showFlair",
+	quietLook: "quiet",
+	siteSnow: "siteSnow",
 	walletLeather: "wallet",
 	// Activity feed and Badges
 	...Object.fromEntries(
@@ -197,6 +197,10 @@ export const OWN_PREVIEWS: Readonly<Record<string, string>> = {
 	customTitleColor: IN_GAME_CARD,
 	nameColor: "The card shows your name in the colour as you type.",
 	"plus-banner": "The field shows the picture itself.",
+	siteMusic: "Turning it on starts the music.",
+	siteSounds: "Turning it on plays a sound.",
+	skipChestRoll:
+		"The chest window has the same switch, and shows the reel or the result.",
 	targetHudColor: IN_GAME_CARD,
 	trailColor: IN_GAME_CARD,
 	trailType: IN_GAME_CARD,
@@ -255,8 +259,6 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	tradeOffersTitan: WHO_SENDS,
 	// Customization
 	menu: "Opens the editor of the menu, which shows the menu itself.",
-	music: SOUND,
-	sfx: SOUND,
 	// Game
 	afkAutoplay: PLAY,
 	afkServerOffer: PLAY,

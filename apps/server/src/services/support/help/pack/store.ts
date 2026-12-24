@@ -72,14 +72,14 @@ Flair is not part of Titan+. A look you bought is an item: you can trade it, giv
 
 ## Seeing less flair
 
-In [Settings](/settings/customization), **Customization**, turn off **Show other players' flair** to hide other players' flair. Yours still shows to you. This is saved on each device.
+In [Settings](/settings/customization), **Customization**, turn off **Show other players' flair** to hide other players' flair. Yours still shows to you. The choice is on your account, so it holds on every device you sign in on.
 
 Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout). Missing an item you earned? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 138,
-		revised: "2026-12-24T01:30:00.000Z",
+		revised: "2026-12-24T07:30:00.000Z",
 		slug: "store-flair",
 		title: "What is profile flair and how do I get it?",
 	},

@@ -9,6 +9,7 @@ import {
 	type PlayerSetting,
 	playerSettingsFor,
 } from "./player-settings";
+import { SITE_CHOICE_KEYS } from "./site-choice-settings";
 
 const LIST: readonly PlayerSetting[] = PLAYER_SETTINGS;
 
@@ -91,6 +92,19 @@ describe("player settings list", () => {
 		expect(
 			interval?.type === "choice" && interval.options.map(({ value }) => value)
 		).toEqual([5, 8, 10, 15, 30]);
+	});
+
+	test("the choices of one browser are on the account, for the site alone (#668)", () => {
+		for (const key of SITE_CHOICE_KEYS) {
+			const setting = LIST.find((entry) => entry.key === key);
+			expect(setting).toMatchObject({
+				access: "everyone",
+				section: "look",
+				type: "boolean",
+				usedBy: ["site"],
+			});
+			expect(setting?.description).not.toContain("this device");
+		}
 	});
 
 	test("each surface gets only its own settings", () => {

@@ -114,12 +114,19 @@ export const siteSettingsSchema = new Schema(
 		intensity: { default: 600, type: Number }, // intensity (100–800, default 600)
 		inverseNavbar: { default: false, type: Boolean }, // inverse_navbar
 		navbar: { default: "grey", type: String }, // navbar (colour name)
+		navDock: { default: undefined, type: Boolean }, // (new) "Menu beside the page" look; unset is not chosen yet (#668)
 		openGifts: { default: false, type: Boolean }, // new: gift-only trade offers need no trade URL
+		othersFlair: { default: undefined, type: Boolean }, // (new) draw other players' flair; unset is on (#668)
 		privateInventory: { default: false, type: Boolean }, // private_inventory
 		privateProfile: { default: false, type: Boolean }, // private
 		/** (new) Section ids of the profile's left column in the player's order (#1613, @hype/contracts/profile-sections); absent is the default order. */
 		profileSections: { default: undefined, type: [String] },
+		quietLook: { default: undefined, type: Boolean }, // (new) "Quiet look"; unset is not chosen yet (#668)
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
+		siteMusic: { default: undefined, type: Boolean }, // (new) Christmas music on the site; unset is on (#668)
+		siteSnow: { default: undefined, type: Boolean }, // (new) snow over the site; unset is on (#668)
+		siteSounds: { default: undefined, type: Boolean }, // (new) sounds on the site; unset is on (#668)
+		skipChestRoll: { default: undefined, type: Boolean }, // (new) open chests without the reel; unset is off (#668)
 		theme: { default: "grey", type: String }, // theme (colour name)
 		timezone: { default: "", type: String }, // timezone: the zone in use; on Auto the last one a browser reported
 		timezoneFixed: { default: false, type: Boolean }, // (new) the zone was picked by hand; off is Auto (#1476)

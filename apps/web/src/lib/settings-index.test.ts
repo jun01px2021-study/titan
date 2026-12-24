@@ -52,9 +52,6 @@ const FILES: Record<SettingsTabId, string[]> = {
 	customization: [
 		`${PAGES}/customization/customization-settings.tsx`,
 		"components/site/navbar-picker.tsx",
-		"components/seasonal/music/music-setting-row.tsx",
-		"components/seasonal/snow-toggle.tsx",
-		"components/flair/flair-settings.tsx",
 	],
 	game: [`${PAGES}/game/game-settings.tsx`],
 	sessions: [`${PAGES}/sessions/sessions-settings.tsx`],

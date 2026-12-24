@@ -119,8 +119,8 @@ function Tile({
 }
 
 /**
- * "Show other players' flair": a viewing setting kept in this browser, on
- * Settings, Customization (what you wear is in the Loadout's Site part).
+ * "Show other players' flair" under the flair of the preview board. Players
+ * have it on Settings, Customization, from the shared list (othersFlair).
  */
 export function ShowOthersRow({
 	checked,
@@ -131,10 +131,10 @@ export function ShowOthersRow({
 }) {
 	return (
 		<SettingRow
-			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Saved on this device."
-			id="setting-show-flair"
+			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you."
+			id="setting-othersFlair"
 			label="Show other players' flair"
-			preview={<SettingPreview id="show-flair" value={checked} />}
+			preview={<SettingPreview id="othersFlair" value={checked} />}
 		>
 			<Switch
 				aria-label="Show other players' flair"

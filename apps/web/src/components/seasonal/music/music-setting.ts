@@ -5,7 +5,11 @@ import { useSyncExternalStore } from "react";
 import { useLook } from "@/hooks/use-look";
 import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 
-/** The music switch, per device: "on", "off", or unset for the default. */
+/**
+ * The music switch, a copy per browser: "on", "off", or unset for the
+ * default. A signed-in player's choice is on the account too
+ * (lib/site-choices.ts, #668).
+ */
 export const MUSIC_STORAGE_KEY = "titan-music";
 
 /** Marks the music toggles: a press on one turns music on or off itself. */
@@ -55,19 +59,39 @@ function readSaved(): string | null {
 	}
 }
 
-export function setMusicEnabled(enabled: boolean) {
+/** What this browser was told: on, off, or null when nobody chose. */
+export function readMusicChoice(): boolean | null {
+	const saved = readSaved() ?? memory;
+	return saved === "on" || saved === "off" ? saved === "on" : null;
+}
+
+function onOff(enabled: boolean | null): "off" | "on" | null {
+	if (enabled === null) {
+		return null;
+	}
+	return enabled ? "on" : "off";
+}
+
+/** Keeps the choice in this browser; null forgets it. */
+export function setMusicEnabled(enabled: boolean | null) {
+	const next = onOff(enabled);
+	memory = null;
 	try {
-		localStorage.setItem(MUSIC_STORAGE_KEY, enabled ? "on" : "off");
+		if (next === null) {
+			localStorage.removeItem(MUSIC_STORAGE_KEY);
+		} else {
+			localStorage.setItem(MUSIC_STORAGE_KEY, next);
+		}
 	} catch {
 		// Storage blocked: the switch still works until the page reloads.
-		memory = enabled ? "on" : "off";
+		memory = next;
 	}
 	for (const listener of listeners) {
 		listener();
 	}
 }
 
-/** The viewer's music switch, and a setter that saves it on this device. */
+/** The viewer's music switch, and a setter for this browser's copy. */
 export function useMusicSetting(): [boolean, (enabled: boolean) => void] {
 	const saved = useSyncExternalStore(
 		subscribe,

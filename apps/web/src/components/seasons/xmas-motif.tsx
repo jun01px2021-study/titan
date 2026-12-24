@@ -8,6 +8,7 @@ import {
 	Tf2LightDefs,
 	tf2Tone,
 } from "@/components/holiday/tf2-lights";
+import { useSnowSetting } from "@/hooks/use-seasonal-theme";
 
 /*
  * The Christmas Season's dressing: a pine garland with bows and bulbs, a
@@ -184,10 +185,10 @@ function Bow({ x, y }: { x: number; y: number }) {
 /**
  * Falling snow for a stage: two tiled layers of flakes drifting down, the
  * near one bigger and quicker. CSS only, stops for reduced motion and the
- * Quiet look, off when the user turns holiday effects off.
+ * Quiet look, off with the Snow switch (Settings, Customization).
  */
 export function XmasSnow({ className }: { className?: string }) {
-	const on = useHolidayFxOn();
+	const [on] = useSnowSetting();
 	if (!on) {
 		return null;
 	}
@@ -315,35 +316,6 @@ export function WaxSeal({ className }: { className?: string }) {
 			</g>
 		</svg>
 	);
-}
-
-const FX_KEY = "hype:holiday-fx";
-
-/**
- * The user's "Holiday effects" setting (localStorage "hype:holiday-fx",
- * owned by the settings row; "off" turns snow off). On until the client has
- * read it; the CSS also hides snow for reduced motion and the Quiet look.
- */
-export function useHolidayFxOn(): boolean {
-	const [on, setOn] = useState(true);
-	useEffect(() => {
-		const read = () => {
-			try {
-				setOn(window.localStorage.getItem(FX_KEY) !== "off");
-			} catch {
-				setOn(true);
-			}
-		};
-		read();
-		const onStorage = (e: StorageEvent) => {
-			if (e.key === null || e.key === FX_KEY) {
-				read();
-			}
-		};
-		window.addEventListener("storage", onStorage);
-		return () => window.removeEventListener("storage", onStorage);
-	}, []);
-	return on;
 }
 
 /**

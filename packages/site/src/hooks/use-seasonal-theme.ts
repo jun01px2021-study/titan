@@ -28,7 +28,8 @@ export function useSeason(): Season | null {
 	return isSeason(value) ? value : null;
 }
 
-/* The snow switch, per device in localStorage. */
+/* The snow switch: a copy per browser in localStorage. A signed-in player's
+   choice is on the account too (apps/web/src/lib/site-choices.ts, #668). */
 
 const snowListeners = new Set<() => void>();
 
@@ -46,30 +47,35 @@ function subscribeSnow(listener: () => void) {
 	};
 }
 
-function readSnow(): boolean {
+/** What this browser was told: on, off, or null when nobody chose. */
+export function readSnowChoice(): boolean | null {
 	try {
-		return localStorage.getItem(SNOW_STORAGE_KEY) !== "off";
+		const saved = localStorage.getItem(SNOW_STORAGE_KEY);
+		return saved === "on" || saved === "off" ? saved === "on" : null;
 	} catch {
-		return true;
+		return null;
 	}
 }
 
-export function setSnowEnabled(enabled: boolean) {
+const readSnow = () => readSnowChoice() ?? true;
+
+/** Keeps the choice in this browser; null forgets it. */
+export function setSnowEnabled(enabled: boolean | null) {
 	try {
-		if (enabled) {
+		if (enabled === null) {
 			localStorage.removeItem(SNOW_STORAGE_KEY);
 		} else {
-			localStorage.setItem(SNOW_STORAGE_KEY, "off");
+			localStorage.setItem(SNOW_STORAGE_KEY, enabled ? "on" : "off");
 		}
 	} catch {
-		// Storage blocked: the switch still works until the page reloads.
+		// Storage blocked: snow stays as it was.
 	}
 	for (const listener of snowListeners) {
 		listener();
 	}
 }
 
-/** The viewer's snow switch (on unless they turned it off on this device). */
+/** The viewer's snow switch (on unless they turned it off). */
 export function useSnowSetting(): [boolean, (enabled: boolean) => void] {
 	const enabled = useSyncExternalStore(subscribeSnow, readSnow, () => true);
 	return [enabled, setSnowEnabled];

@@ -301,11 +301,6 @@ function build(): SettingsEntry[] {
 					"Put the menu in your own order and hide the pages you do not use.",
 				label: "Menu",
 			},
-			{
-				anchor: "setting-nav-dock",
-				description: "On a wide window the menu stands right beside the page.",
-				label: "Menu beside the page",
-			},
 		]),
 		...listed(
 			"customization",

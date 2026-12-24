@@ -59,6 +59,7 @@ describe("zod-free contract entry points", () => {
 		"reward-ticket-limits.ts",
 		"server-rotation-rules.ts",
 		"servers-limits.ts",
+		"site-choice-settings.ts",
 		"social-limits.ts",
 		"staff-server-place.ts",
 		"tf2-shared/steam-id64.ts",
@@ -93,13 +94,17 @@ describe("zod-free contract entry points", () => {
 		expect(importsOf("item-tags.ts")).toEqual(["./colour-codes"]);
 	});
 
-	test("player-settings.ts imports only ./feed-settings and ./player-setting-types (both import free)", () => {
+	test("player-settings.ts imports only ./feed-settings, ./player-setting-types and ./site-choice-settings (all import free)", () => {
 		const source = readFileSync(
 			new URL("player-settings.ts", import.meta.url),
 			"utf8"
 		);
 		const sources = new Set([...source.matchAll(IMPORT_RE)].map((m) => m[1]));
-		expect([...sources]).toEqual(["./feed-settings", "./player-setting-types"]);
+		expect([...sources]).toEqual([
+			"./feed-settings",
+			"./player-setting-types",
+			"./site-choice-settings",
+		]);
 	});
 
 	test("role-levels.ts imports only the contributor and donor levels (both import free)", () => {

@@ -24,7 +24,7 @@ const CARDS = [
 	...gameSections(),
 	{
 		description:
-			"Saved to your account for Titan Launcher. A later version of the app will use them. For now, set them in the app too.",
+			"Titan Launcher uses these when you are signed in to it. Each can also be kept on one PC, in the app's settings.",
 		id: "launcher",
 		settings: settingsIn("launcher"),
 		title: "Launcher",

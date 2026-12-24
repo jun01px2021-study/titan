@@ -9,6 +9,7 @@ import { MUSIC_TOGGLE_ATTR } from "@/components/seasonal/music/music-setting";
 import { useMusicToggle } from "@/components/seasonal/music/music-toggle";
 import { useLook } from "@/hooks/use-look";
 import { setRailKeptOpen, useRailKeptOpen } from "@/hooks/use-rail-kept-open";
+import { useSetSiteChoice } from "./site-choice-sync";
 
 /** Marks the music switch: its own press does not also start the music. */
 const MUSIC = { [MUSIC_TOGGLE_ATTR]: "" };
@@ -29,7 +30,8 @@ export function DisplaySwitchItems({
 }) {
 	const music = useMusicToggle();
 	const keptOpen = useRailKeptOpen();
-	const { look, setLook } = useLook();
+	const { look } = useLook();
+	const setChoice = useSetSiteChoice();
 	return (
 		<>
 			{music ? (
@@ -60,7 +62,7 @@ export function DisplaySwitchItems({
 					checked={look.navDock}
 					// The width it needs (src/site-looks.css).
 					className={cn(rowClassName, "max-[90rem]:hidden")}
-					onCheckedChange={(navDock) => setLook({ navDock })}
+					onCheckedChange={(checked) => setChoice("navDock", checked)}
 				>
 					<span className={tileClassName}>
 						<PanelLeftDashedIcon aria-hidden="true" />

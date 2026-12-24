@@ -27,6 +27,7 @@ import {
 	navbarToAccount,
 	sameNavbar,
 } from "@/lib/navbar";
+import { SiteChoiceSync } from "./site-choice-sync";
 
 /**
  * Picks an accent: at once in this browser, and on the account when signed in,
@@ -121,9 +122,9 @@ function AccountLook() {
 			return;
 		}
 		const current = readLook();
-		// Quiet, the docked menu and the flair switch are not on the account
-		// yet, and low performance mode is about this device: this browser's
-		// choice stays.
+		// Quiet, the docked menu and the flair switch are settled by
+		// SiteChoiceSync, and low performance mode is about this device: this
+		// browser's choice stays.
 		const next: Look = {
 			...current,
 			accent: accentFromAccount(accent),
@@ -152,5 +153,10 @@ function AccountLook() {
  */
 export function LookSync() {
 	const { data: me } = useMe();
-	return me ? <AccountLook /> : null;
+	return me ? (
+		<>
+			<AccountLook />
+			<SiteChoiceSync accountId={me.user.id} key={me.user.id} />
+		</>
+	) : null;
 }

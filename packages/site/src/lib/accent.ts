@@ -98,7 +98,7 @@ export interface Look {
 	 * "Show other players' flair" (Settings, Profile flair). Off: other
 	 * players' hats, frames, backdrops, nameplates, name styles, banners and
 	 * effects are not drawn (`[data-flair-others="off"]`, components/flair);
-	 * your own still shows to you. Kept in this browser, like the quiet look.
+	 * your own still shows to you. On the account, like the quiet look.
 	 */
 	flairOthers: boolean;
 	/**
@@ -121,14 +121,15 @@ export interface Look {
 	/**
 	 * "Menu beside the page" in Settings: the rail stands next to the centred
 	 * column with its labels shown, not at the window's left edge
-	 * (`[data-nav-dock]` in src/site-looks.css). Kept in this browser, like the
+	 * (`[data-nav-dock]` in src/site-looks.css). On the account, like the
 	 * quiet look.
 	 */
 	navDock: boolean;
 	/**
 	 * The quiet look: one narrow column, a rail of words, the system's own
 	 * typeface and hairlines in place of filled cards (`[data-quiet]` in
-	 * src/site-looks.css). Kept in this browser only until the account has a field.
+	 * src/site-looks.css). On the account since #668; the cookie is this
+	 * browser's copy.
 	 */
 	quiet: boolean;
 	/**
