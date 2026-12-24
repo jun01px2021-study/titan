@@ -78,4 +78,4 @@ export function checkInSeedText(seeds: number) {
 
 /** The line under the shop: what the farm paid this week against the cap. */
 export const weekNote = (farm: FarmState) =>
-	`Farm pay this week ${formatCredits(farm.week.paidCents)} of ${formatCredits(farm.week.capCents)}. Resets ${formatDate(farm.week.resetsAt)}.`;
+	`Farm pay this week ${formatCredits(farm.week.paidCents, { unit: true })} of ${formatCredits(farm.week.capCents, { unit: true })}. Resets ${formatDate(farm.week.resetsAt)}.`;

@@ -4,7 +4,6 @@ import { ClockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
@@ -78,7 +77,6 @@ export function AuctionCard({
 						{auction.currentBid === null ? "Starts at" : "Current bid"}
 					</p>
 					<p className="flex items-center gap-1 font-display font-extrabold text-xl tabular-nums leading-none">
-						<CreditsIcon className="size-5" />
 						<Credits cents={priceOf(auction)} />
 					</p>
 				</div>
@@ -102,10 +100,7 @@ export function AuctionCard({
 				{auction.buyout === null ? null : (
 					<span className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
 						Buyout
-						<CreditsIcon className="size-3 scale-100" />
-						<span className="truncate">
-							<Credits cents={auction.buyout} />
-						</span>
+						<Credits cents={auction.buyout} />
 					</span>
 				)}
 			</div>

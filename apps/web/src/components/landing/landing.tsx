@@ -3,6 +3,7 @@ import "./landing.css";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import { LegendsBanner } from "@/components/legends/legends-banner";
@@ -137,7 +138,13 @@ function Earn({ chapters }: { chapters: Chapters }) {
 			}
 			chapters={chapters}
 			id="earn"
-			lead="Just being on a server pays: 85 XP every 5 minutes and a gem every 3. Bonuses stack on top of each other, and the longer you stay on one server, the faster it goes."
+			lead={
+				<CurrencyText>
+					Just being on a server pays: 85 XP every 5 minutes and 1 gem every 3.
+					Bonuses stack on top of each other, and the longer you stay on one
+					server, the faster it goes.
+				</CurrencyText>
+			}
 		>
 			<Wallet />
 			<div className="mt-8 grid @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] @4xl:gap-9 gap-6">

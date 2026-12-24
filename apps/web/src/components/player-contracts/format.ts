@@ -78,11 +78,11 @@ interface Reward {
 	rewardCents: number;
 }
 
-/** "$20", "2 Rare Party Hats" or "$20 and 2 Rare Party Hats". */
+/** "$20 credits", "2 Rare Party Hats" or "$20 credits and 2 Rare Party Hats". */
 export function rewardText({ itemRewards, rewardCents }: Reward): string {
 	const parts = [
 		...(rewardCents > 0 || itemRewards.length === 0
-			? [dollars(rewardCents)]
+			? [`${dollars(rewardCents)} credits`]
 			: []),
 		...itemRewards.map((r) => plainText(r.label)),
 	];
@@ -91,13 +91,14 @@ export function rewardText({ itemRewards, rewardCents }: Reward): string {
 		: (parts[0] ?? "");
 }
 
-/** "$20.00", "6 items" or "$20.00 and 6 items": what is held or came back. */
+/** "$20.00 credits", "6 items" or both with "and": what is held or came back. */
 export function heldText(cents: number, items: number): string {
 	const counted = `${formatNumber(items)} item${items === 1 ? "" : "s"}`;
+	const credits = formatCredits(cents, { unit: true });
 	if (items === 0) {
-		return formatCredits(cents);
+		return credits;
 	}
-	return cents > 0 ? `${formatCredits(cents)} and ${counted}` : counted;
+	return cents > 0 ? `${credits} and ${counted}` : counted;
 }
 
 /**

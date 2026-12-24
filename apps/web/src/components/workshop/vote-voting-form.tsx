@@ -57,7 +57,7 @@ export function VotingForm({
 			setSelected([]);
 			toast.success(
 				res.payout > 0
-					? `Thanks for voting! You earned ${formatCredits(res.payout)}.`
+					? `Thanks for voting! You earned ${formatCredits(res.payout, { unit: true })}.`
 					: "Your vote has been counted.",
 				{ icon: res.payout > 0 ? creditsToastIcon : undefined }
 			);

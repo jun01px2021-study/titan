@@ -14,7 +14,8 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { ArrowRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { LevelNum, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { LevelNum } from "@/components/core/num";
 
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 
@@ -97,7 +98,7 @@ export function RebirthConfirm({
 					<Lines title="What resets">
 						<li>
 							Your level drops to <LevelNum value={plan.levelAfter} />. It uses{" "}
-							<Num value={plan.spentXp} /> XP.
+							<CurrencyAmount amount={plan.spentXp} currency="xp" />.
 						</li>
 					</Lines>
 					<Lines title="What stays">

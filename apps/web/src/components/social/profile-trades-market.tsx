@@ -77,9 +77,13 @@ function AskedPrice({ listing }: { listing: Listing }) {
 	if (listing.forItems) {
 		return (
 			<span className="truncate">
-				{listing.price > 0
-					? `Items + ${formatCredits(listing.price)}`
-					: "For items"}
+				{listing.price > 0 ? (
+					<>
+						Items + <Credits cents={listing.price} />
+					</>
+				) : (
+					"For items"
+				)}
 			</span>
 		);
 	}
@@ -191,12 +195,7 @@ function tradeValue(trade: ProfileTrade): ReactNode {
 	if (trade.forItems || trade.price <= 0) {
 		return "For items";
 	}
-	return (
-		<span className="inline-flex items-center gap-1">
-			<CreditsIcon className="size-3.5" />
-			<Credits cents={trade.price} />
-		</span>
-	);
+	return <Credits cents={trade.price} />;
 }
 
 function SideChip({ trade }: { trade: ProfileTrade }) {

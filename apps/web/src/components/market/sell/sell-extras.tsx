@@ -56,7 +56,7 @@ export function useSellExtras(
 				onSold();
 			},
 			success: (sold) =>
-				`${sold.label} sold for ${formatCredits(sold.price)}. ${formatCredits(sold.net)} was added to your balance.`,
+				`${sold.label} sold for ${formatCredits(sold.price, { unit: true })}. ${formatCredits(sold.net, { unit: true })} was added to your balance.`,
 		}
 	);
 	return {

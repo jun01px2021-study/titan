@@ -5,17 +5,17 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { SAMPLE_PROFIT } from "./exchange-sample";
 import {
 	CURRENCY_LABELS,
-	formatAmount,
-	formatSigned,
 	LEDGER_GROUP_LABELS,
 	signTone,
 } from "./ledger-format";
+import { SignedAmount } from "./signed-amount";
 import type { ProfitCurrency, ProfitReport } from "./types";
 
 /** The two currencies a player can turn into each other and trade with. */
@@ -48,7 +48,7 @@ function GroupBars({ line }: { line: ProfitCurrency }) {
 						/>
 					</span>
 					<span className={cn("font-medium tabular-nums", signTone(g.net))}>
-						{formatSigned(line.currency, g.net)}
+						<SignedAmount currency={line.currency} delta={g.net} />
 					</span>
 				</li>
 			))}
@@ -77,12 +77,12 @@ function CurrencyProfit({ line }: { line: ProfitCurrency }) {
 						line.net === 0 && "text-foreground"
 					)}
 				>
-					{formatSigned(line.currency, line.net)}
+					<SignedAmount currency={line.currency} delta={line.net} />
 				</p>
 				{change === null ? null : (
 					<p className="mt-1 text-sm">
 						<span className={cn("font-medium tabular-nums", signTone(change))}>
-							{formatSigned(line.currency, change)}
+							<SignedAmount currency={line.currency} delta={change} />
 						</span>{" "}
 						<span className="text-muted-foreground">
 							against the 7 days before
@@ -105,14 +105,31 @@ function CurrencyProfit({ line }: { line: ProfitCurrency }) {
 						<span
 							className={cn("font-medium tabular-nums", signTone(trading.net))}
 						>
-							{formatSigned(line.currency, trading.net)}
+							<SignedAmount currency={line.currency} delta={trading.net} />
 						</span>
 					</p>
 					<p className="mt-0.5 text-muted-foreground tabular-nums">
-						Sold {formatAmount(line.currency, trading.marketSales)}, bought{" "}
-						{formatAmount(line.currency, trading.marketPurchases)}, received in
-						trades {formatAmount(line.currency, trading.tradesReceived)}, paid
-						in trades {formatAmount(line.currency, trading.tradesPaid)}.
+						Sold{" "}
+						<CurrencyAmount
+							amount={trading.marketSales}
+							currency={line.currency}
+						/>
+						, bought{" "}
+						<CurrencyAmount
+							amount={trading.marketPurchases}
+							currency={line.currency}
+						/>
+						, received in trades{" "}
+						<CurrencyAmount
+							amount={trading.tradesReceived}
+							currency={line.currency}
+						/>
+						, paid in trades{" "}
+						<CurrencyAmount
+							amount={trading.tradesPaid}
+							currency={line.currency}
+						/>
+						.
 					</p>
 				</div>
 			) : null}

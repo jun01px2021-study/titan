@@ -95,8 +95,10 @@ export function AuctionHero({
 								key={auction.bidCount}
 							>
 								<Coin3D size={40} />
-								<Credits cents={auction.currentBid ?? auction.startPrice} />
-								<span className="sr-only"> credits</span>
+								<Credits
+									bare
+									cents={auction.currentBid ?? auction.startPrice}
+								/>
 							</p>
 							<p className="mt-1.5 text-muted-foreground text-xs">
 								{copy.note}

@@ -63,7 +63,7 @@ function blocksOf({
 					label: "Members",
 					value: `${num(guild.memberCount)} / ${num(guild.memberCap)}`,
 				},
-				{ label: "XP", value: num(guild.score) },
+				{ currency: "xp", label: "XP", value: num(guild.score) },
 				{ label: "Playtime", value: `${hours.format(guild.playtimeHours)} h` },
 				{ label: "Last week", value: lastWeek(week) },
 			],
@@ -74,10 +74,11 @@ function blocksOf({
 		blocks.push({
 			head: "Top members",
 			rows: top.map((m, n) => ({
+				currency: "xp",
 				note: `${rankName(rankLabels, m.rank)} · Level ${levelText(m)}`,
 				rank: n + 1,
 				text: playerName(m.name),
-				values: [`${num(m.xp)} XP`],
+				values: [num(m.xp)],
 			})),
 			type: "rows",
 		});

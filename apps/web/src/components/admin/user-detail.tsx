@@ -39,9 +39,9 @@ import { BanNotice, SeasonExcludedNotice } from "./people/player-notices";
 import { StrikesPanel } from "./people/strikes-panel";
 import { AboutPanel, StaffRolePanel } from "./people/user-detail-about";
 import {
+	BalanceAmount,
 	BanHistoryPanel,
 	currencyLabel,
-	formatBalance,
 	LedgerPanel,
 	SessionsPanel,
 	StaffActivityPanel,
@@ -64,7 +64,7 @@ function Balances({ balances }: Pick<AdminUserDetail, "balances">) {
 					className="max-md:first:col-span-2"
 					key={currency}
 					label={currencyLabel(currency)}
-					value={formatBalance(currency, amount)}
+					value={<BalanceAmount amount={amount} currency={currency} />}
 				/>
 			))}
 		</div>

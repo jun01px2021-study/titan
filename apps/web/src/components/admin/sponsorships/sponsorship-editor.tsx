@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
+import { GemsIcon } from "@/components/core/currency-icon";
 import { toast } from "@/lib/toast";
 
 import { useCreateSponsorship, useUpdateSponsorship } from "./use-sponsorships";
@@ -141,7 +142,10 @@ function Fields({
 					/>
 				</Field>
 				<Field>
-					<FieldLabel htmlFor={`${id}-gems`}>Gems paid</FieldLabel>
+					<FieldLabel htmlFor={`${id}-gems`}>
+						<GemsIcon className="size-3.5" />
+						Gems paid
+					</FieldLabel>
 					<Input
 						id={`${id}-gems`}
 						inputMode="numeric"

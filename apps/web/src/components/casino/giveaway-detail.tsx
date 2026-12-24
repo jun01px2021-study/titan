@@ -10,7 +10,6 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
@@ -217,8 +216,7 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 						<CardTitle>
 							Items{" "}
 							<span className="inline-flex items-center font-mono text-muted-foreground">
-								(<CreditsIcon className="mr-1 size-4" />
-								<Credits cents={g.pot} />)
+								(<Credits cents={g.pot} />)
 							</span>
 						</CardTitle>
 					</CardHeader>

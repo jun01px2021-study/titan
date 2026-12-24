@@ -13,6 +13,8 @@ import {
 	TabsScroller,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import type { Currency } from "@/components/core/currency-icon";
 import type { StatGlyphName } from "@/components/stats/stat-glyphs";
 import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
@@ -67,6 +69,21 @@ const tile = (
 	format = fmt
 ) => <StatTile icon={icon} key={label} label={label} value={format(value)} />;
 
+/** An amount of a currency: its own icon stands in for the tile's glyph. */
+const amountTile = (currency: Currency, label: string, value: Metric) => (
+	<StatTile
+		key={label}
+		label={label}
+		value={
+			value === null ? (
+				fmt(value)
+			) : (
+				<CurrencyAmount amount={value} currency={currency} />
+			)
+		}
+	/>
+);
+
 function Overview({ o }: { o: StatisticsData["overview"] }) {
 	const g = (key: string): Metric => o.general[key] ?? null;
 	return (
@@ -75,15 +92,10 @@ function Overview({ o }: { o: StatisticsData["overview"] }) {
 				<StatGrid>
 					{tile("multiplayer", "Unique players", g("players"))}
 					{tile("globe", "Unique countries", g("countries"))}
-					{tile("achievements", "XP", g("xp"))}
+					{amountTile("xp", "XP", g("xp"))}
 					{tile("chevrons", "Community level", g("communityLevel"))}
-					{tile(
-						"coin",
-						"Currency ($)",
-						g("credits") === null ? null : (g("credits") ?? 0) / 100,
-						fmt2
-					)}
-					{tile("gem", "Gems", g("gems"))}
+					{amountTile("credits", "Currency", g("credits"))}
+					{amountTile("gems", "Gems", g("gems"))}
 					{tile("items", "Items available", g("itemsAvailable"))}
 					{tile("items", "Items in circulation", g("itemsInCirculation"))}
 					{tile("clock", "Hours played", g("hoursPlayed"))}

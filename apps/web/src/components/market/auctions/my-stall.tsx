@@ -7,7 +7,6 @@ import { ChevronRightIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
@@ -139,7 +138,6 @@ export function MyStall({
 								</p>
 							</div>
 							<span className="inline-flex items-center gap-1 font-semibold text-sm tabular-nums">
-								<CreditsIcon className="size-3.5" />
 								<Credits
 									cents={
 										entry.kind === "auction"

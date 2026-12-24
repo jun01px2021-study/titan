@@ -8,7 +8,6 @@ import Link from "next/link";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
@@ -81,7 +80,7 @@ export function ItemHero({
 								<p className="text-muted-foreground text-xs">Starting at</p>
 								<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl lg:justify-end">
 									<Coin3D size={40} />
-									<Credits cents={cheapest.price} />
+									<Credits bare cents={cheapest.price} />
 								</p>
 							</>
 						) : null}
@@ -130,13 +129,12 @@ export function ItemHero({
 								}
 								onConfirm={onSellNow}
 								size="default"
-								title={`Sell your ${name} for ${formatCredits(sellNow)}?`}
+								title={`Sell your ${name} for ${formatCredits(sellNow, { unit: true })}?`}
 								variant="secondary"
 							>
 								Sell now
 								<span className="inline-flex items-center">
-									(<CreditsIcon className="mr-0.5 size-4 scale-100" />
-									<Credits cents={sellNow} />)
+									(<Credits cents={sellNow} />)
 								</span>
 							</ConfirmButton>
 						) : null}

@@ -35,7 +35,6 @@ import { type ReactNode, useState } from "react";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
 import {
@@ -394,8 +393,7 @@ function ActionBar({
 							size="sm"
 							variant="outline"
 						>
-							Hold to sell for <CreditsIcon className="size-3.5 scale-100" />
-							<Credits cents={actions.sellPrice} /> (60%)
+							Hold to sell for <Credits cents={actions.sellPrice} /> (60%)
 						</HoldButton>
 					) : (
 						<Button disabled size="sm" variant="outline">

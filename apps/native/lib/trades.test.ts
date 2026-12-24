@@ -53,7 +53,7 @@ describe("sidesOf / describeSide", () => {
 	});
 
 	test("summaries", () => {
-		expect(describeSide(offer.sender)).toBe("2 items · $1.50");
+		expect(describeSide(offer.sender)).toBe("2 items · $1.50 credits");
 		expect(describeSide(offer.partner)).toBe("1 gem");
 		expect(describeSide(side("x"))).toBe("nothing");
 	});

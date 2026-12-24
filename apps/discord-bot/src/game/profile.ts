@@ -32,18 +32,19 @@ function blocksOf({ player, profile }: Found): PanelBlock[] {
 		{
 			items: [
 				{ label: "Rank", value: `#${num(player.rank.overall)}` },
-				{ label: "XP", value: num(player.score) },
+				{ currency: "xp", label: "XP", value: num(player.score) },
 				{ label: "Playtime", value: playtime(profile.hoursPlayed) },
 				{ label: "Badges", value: num(badgesOwned) },
 			],
 			type: "tiles",
 		},
 		{
+			currency: "xp",
 			label: `Level ${num(player.level + 1)}`,
-			note: `${num(profile.xpForNextLevel - profile.xpIntoLevel)} XP to go`,
+			note: `${num(profile.xpForNextLevel - profile.xpIntoLevel)} to go`,
 			share: profile.xpIntoLevel / profile.xpForNextLevel,
 			type: "progress",
-			value: `${num(profile.xpIntoLevel)} / ${num(profile.xpForNextLevel)} XP`,
+			value: `${num(profile.xpIntoLevel)} / ${num(profile.xpForNextLevel)}`,
 		},
 	];
 	if (badges.length) {

@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -64,7 +65,7 @@ export function AuctionRows({
 											<ColouredText text={shownName(auction.item)} />
 										</p>
 										<p className="text-muted-foreground text-xs">
-											{rowNote(auction, state)}
+											<CurrencyText>{rowNote(auction, state)}</CurrencyText>
 										</p>
 									</div>
 									<div className="flex shrink-0 items-center justify-between gap-1 max-sm:basis-full max-sm:pl-14 sm:flex-col sm:items-end sm:text-right">

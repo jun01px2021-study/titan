@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { LevelNum, Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/progression/level-badge";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
@@ -50,7 +51,7 @@ function YourLevel({ status }: { status: RebirthStatus }) {
 				</p>
 				<p className="text-muted-foreground text-sm">
 					Lifetime level <LevelNum value={status.lifetimeLevel} /> ·{" "}
-					<Num suffix=" XP" value={status.lifetimeXp} />
+					<CurrencyAmount amount={status.lifetimeXp} currency="xp" />
 				</p>
 				<p className="font-semibold text-sm">{status.boost}x career XP now</p>
 			</div>
@@ -109,7 +110,8 @@ function NextRebirth({
 					</span>
 				</span>
 				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-					<Num value={status.xp} /> / <Num value={next.xp} /> XP
+					<CurrencyAmount amount={status.xp} currency="xp" /> /{" "}
+					<Num value={next.xp} />
 				</span>
 			</p>
 			<Progress

@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ReactNode } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { listingCap } from "@/components/market/browse/price-words";
 import type { InventoryEntry } from "@/components/market/types";
@@ -43,7 +44,9 @@ export function PickedItem({
 				</p>
 				{error}
 				<p className="text-muted-foreground text-xs">
-					{cap === null ? "No price cap" : capNote(cap)}
+					<CurrencyText>
+						{cap === null ? "No price cap" : capNote(cap)}
+					</CurrencyText>
 				</p>
 			</div>
 		</div>
@@ -51,4 +54,4 @@ export function PickedItem({
 }
 
 export const fixedCapNote = (cap: number) =>
-	`Max ${formatCredits(cap)} (2× shop price)`;
+	`Max ${formatCredits(cap, { unit: true })} (2× shop price)`;

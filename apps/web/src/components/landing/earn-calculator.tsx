@@ -3,7 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { formatNumberFull } from "@/lib/format";
 
 /*
@@ -213,9 +213,12 @@ export function EarnCalculator() {
 				<Result
 					className="@md:col-span-1 col-span-2"
 					label="XP for time played"
-					value={<Num value={xp} />}
+					value={<CurrencyAmount amount={xp} currency="xp" />}
 				/>
-				<Result label="Gems" value={<Num value={gems} />} />
+				<Result
+					label="Gems"
+					value={<CurrencyAmount amount={gems} currency="gems" />}
+				/>
 				<Result
 					label="Level, from zero"
 					value={formatNumberFull(levelFor(xp))}

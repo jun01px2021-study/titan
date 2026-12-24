@@ -1,9 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { formatCredits } from "@/lib/format";
 import {
 	AUCTION_RULES,
 	feeOf,
@@ -27,15 +25,7 @@ function Row({
 	return (
 		<div className="flex justify-between gap-3">
 			<dt className="text-muted-foreground">{label}</dt>
-			<dd
-				className={cn(
-					"inline-flex items-center gap-1 tabular-nums",
-					strong && "font-semibold"
-				)}
-			>
-				<CreditsIcon className="size-3.5" />
-				{value}
-			</dd>
+			<dd className={cn("tabular-nums", strong && "font-semibold")}>{value}</dd>
 		</div>
 	);
 }
@@ -68,9 +58,10 @@ export function YourBidPanel({
 						label={state === "leading" ? "Your bid, held" : "Your last bid"}
 						strong
 						value={
-							state === "leading"
-								? formatCredits(mine)
-								: `${formatCredits(mine)}, returned`
+							<>
+								<Credits cents={mine} />
+								{state === "leading" ? null : ", returned"}
+							</>
 						}
 					/>
 				)}
@@ -102,7 +93,7 @@ export function PayoutPanel({ auction }: { auction: Auction }) {
 					<Row label="Leading bid" value={<Credits cents={bid} />} />
 					<Row
 						label={`Fee, ${AUCTION_RULES.feePct}%`}
-						value={`−${formatCredits(feeOf(bid))}`}
+						value={<Credits cents={feeOf(bid)} sign="-" />}
 					/>
 					<Row
 						label="You get"

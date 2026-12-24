@@ -11,6 +11,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import {
@@ -241,10 +242,12 @@ export default async function PlayerJobPage({ params }: Props) {
 											{c.name}
 										</PlayerLink>
 										<span className="text-right text-muted-foreground">
-											{rewardText({
-												itemRewards: c.itemRewards,
-												rewardCents: c.cents,
-											})}{" "}
+											<CurrencyText>
+												{rewardText({
+													itemRewards: c.itemRewards,
+													rewardCents: c.cents,
+												})}
+											</CurrencyText>{" "}
 											<RelativeTime date={c.paidAt} />
 										</span>
 									</li>
@@ -272,7 +275,6 @@ export default async function PlayerJobPage({ params }: Props) {
 									<div className="flex justify-between" key={label}>
 										<dt className="text-muted-foreground">{label}</dt>
 										<dd className="inline-flex items-center gap-1 tabular-nums">
-											<CreditsIcon className="size-3.5" />
 											<Credits cents={cents} />
 										</dd>
 									</div>

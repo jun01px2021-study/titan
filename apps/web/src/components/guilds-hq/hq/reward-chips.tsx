@@ -35,16 +35,14 @@ export function RewardChips({
 			</li>
 			{reward.credits > 0 ? (
 				<li className={CHIP}>
-					<CurrencyIcon className="size-4" currency="credits" />
 					<Credits cents={reward.credits} />
-					<span className="sr-only"> credits for each member</span>
+					<span className="sr-only"> for each member</span>
 				</li>
 			) : null}
 			{reward.battlepassXp > 0 ? (
 				<li className={CHIP}>
 					<CurrencyIcon className="size-4" currency="battlepass-xp" />
 					<Num value={reward.battlepassXp} />
-					<span className="font-normal text-muted-foreground">XP</span>
 					<span className="sr-only"> battle pass XP for each member</span>
 				</li>
 			) : null}

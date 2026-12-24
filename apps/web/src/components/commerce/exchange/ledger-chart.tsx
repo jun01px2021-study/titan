@@ -27,9 +27,9 @@ import {
 import {
 	CURRENCY_LABELS,
 	formatAmount,
-	formatSigned,
 	LEDGER_CURRENCIES,
 } from "./ledger-format";
+import { SignedAmount } from "./signed-amount";
 import type { LedgerChart, LedgerCurrency } from "./types";
 
 const PLOT_H = "h-40 sm:h-56";
@@ -104,10 +104,10 @@ function Plot({
 					<CurrencyAmount amount={day.balance} currency={currency} />
 				</span>
 				<span className="text-success">
-					In {formatSigned(currency, day.in)}
+					In <SignedAmount currency={currency} delta={day.in} />
 				</span>
 				<span className="text-destructive">
-					Out {formatSigned(currency, -day.out)}
+					Out <SignedAmount currency={currency} delta={-day.out} />
 				</span>
 			</p>
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2">
@@ -311,13 +311,16 @@ function Plot({
 												{dayLabel(d.date)}
 											</th>
 											<td className="px-2 py-1 text-right">
-												{formatAmount(currency, d.in)}
+												<CurrencyAmount amount={d.in} currency={currency} />
 											</td>
 											<td className="px-2 py-1 text-right">
-												{formatAmount(currency, d.out)}
+												<CurrencyAmount amount={d.out} currency={currency} />
 											</td>
 											<td className="px-2 py-1 text-right">
-												{formatAmount(currency, d.balance)}
+												<CurrencyAmount
+													amount={d.balance}
+													currency={currency}
+												/>
 											</td>
 										</tr>
 									))

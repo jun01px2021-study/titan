@@ -1,10 +1,31 @@
-import type { TradeOffer } from "@hype/contracts/market";
+import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import { Avatar, Pill } from "@/components/ui";
-import { timeAgo } from "@/lib/format";
+import { plural, timeAgo } from "@/lib/format";
 import { describeSide, STATUS_LABEL, sidesOf } from "@/lib/trades";
+
+/** One side of the offer: "You give 2 items", then its credits and gems. */
+function SideLine({ side, title }: { side: OfferSide; title: string }) {
+	const empty = side.items.length === 0 && side.credits <= 0 && side.gems <= 0;
+	return (
+		<View className="flex-row flex-wrap items-center gap-x-1.5">
+			<Text className="text-muted text-xs">
+				{title}
+				{side.items.length > 0 ? ` ${plural(side.items.length, "item")}` : ""}
+				{empty ? " nothing" : ""}
+			</Text>
+			{side.credits > 0 ? (
+				<CurrencyAmount amount={side.credits} currency="credits" />
+			) : null}
+			{side.gems > 0 ? (
+				<CurrencyAmount amount={side.gems} currency="gems" />
+			) : null}
+		</View>
+	);
+}
 
 export function TradeRow({ offer }: { offer: TradeOffer }) {
 	const { mine, theirs } = sidesOf(offer);
@@ -31,12 +52,8 @@ export function TradeRow({ offer }: { offer: TradeOffer }) {
 					</Text>
 					<Text className="text-muted text-xs">#{offer.ref}</Text>
 				</View>
-				<Text className="text-muted text-xs" numberOfLines={1}>
-					You give {give}
-				</Text>
-				<Text className="text-muted text-xs" numberOfLines={1}>
-					You get {get}
-				</Text>
+				<SideLine side={mine} title="You give" />
+				<SideLine side={theirs} title="You get" />
 			</View>
 			<View className="items-end gap-1">
 				<Pill inverted={offer.status === "pending"}>

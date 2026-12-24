@@ -112,7 +112,7 @@ export function endedLine(c: HubContract): string {
 		case "abandoned":
 			return "Dropped. It did not pay out.";
 		case "overdue":
-			return `Ended late. A late fee of ${formatCredits(c.lateFeeCents)} was charged.`;
+			return `Ended late. A late fee of ${formatCredits(c.lateFeeCents, { unit: true })} was charged.`;
 		case "expired":
 			return "The timer ran out. Nothing was charged.";
 		case "offered":
@@ -120,7 +120,7 @@ export function endedLine(c: HubContract): string {
 		default:
 			return c.graceEndsAt === null
 				? "The timer ran out. Nothing was charged."
-				: `Ended late. The late fee is ${formatCredits(c.lateFeeCents)}.`;
+				: `Ended late. The late fee is ${formatCredits(c.lateFeeCents, { unit: true })}.`;
 	}
 }
 

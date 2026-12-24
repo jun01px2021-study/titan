@@ -139,7 +139,7 @@ describe("notes", () => {
 
 	test("week: farm pay against the cap and the reset day", () => {
 		expect(weekNote(farm())).toBe(
-			"Farm pay this week $12.34 of $1,500.00. Resets Dec 14, 2026."
+			"Farm pay this week $12.34 credits of $1,500.00 credits. Resets Dec 14, 2026."
 		);
 	});
 

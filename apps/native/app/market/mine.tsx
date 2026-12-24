@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { FlatList, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	ItemThumb,
 	LoadMore,
@@ -21,7 +22,7 @@ import {
 	mapInfiniteItems,
 } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
-import { formatCredits, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -112,10 +113,12 @@ export default function MyListingsScreen() {
 						>
 							{listing.item?.name ?? "Unknown item"}
 						</Text>
-						<Text className="text-muted text-xs">
-							{formatCredits(listing.price)} · listed{" "}
-							{timeAgo(listing.createdAt)}
-						</Text>
+						<View className="flex-row items-center gap-1">
+							<CurrencyAmount amount={listing.price} currency="credits" />
+							<Text className="text-muted text-xs">
+								· listed {timeAgo(listing.createdAt)}
+							</Text>
+						</View>
 					</View>
 					<Button
 						accessibilityLabel={`Remove listing of ${listing.item?.name ?? "item"}`}

@@ -12,6 +12,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
+
 import { itemPreviewHandle } from "../preview/handle";
 import { askAddToBook, type BookCopy } from "./add-to-book";
 import { type PlacedItem, placeTiles, tileSpan } from "./place-tiles";
@@ -53,7 +55,11 @@ function TileFace({
 		<>
 			<span className="flex max-w-full items-center gap-1 tabular-nums">
 				<Icon aria-hidden className="size-3.5 shrink-0" />
-				{detail ? <span className="truncate">{detail}</span> : null}
+				{detail ? (
+					<span className="truncate">
+						<CurrencyText>{detail}</CurrencyText>
+					</span>
+				) : null}
 			</span>
 			<span className="max-w-full truncate">{label}</span>
 		</>

@@ -7,6 +7,7 @@ import { DialogFooter } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import type { ReactNode } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
@@ -101,7 +102,6 @@ export function submitWords(
 	return cents !== null && cents > 0 ? (
 		<>
 			List for
-			<CreditsIcon className="size-4 scale-100" />
 			<Credits cents={cents} />
 		</>
 	) : (
@@ -158,11 +158,15 @@ function CapNote({
 		return null;
 	}
 	if (!tooHigh) {
-		return <p className="text-muted-foreground text-xs">{capNote}</p>;
+		return (
+			<p className="text-muted-foreground text-xs">
+				<CurrencyText>{capNote}</CurrencyText>
+			</p>
+		);
 	}
 	return (
 		<p className="rounded-xl bg-warning/15 px-3 py-2 text-sm" role="status">
-			This price is above the limit. {capNote}
+			This price is above the limit. <CurrencyText>{capNote}</CurrencyText>
 			{cap === null ? null : (
 				<Button
 					className="ml-2 align-baseline"
@@ -172,7 +176,6 @@ function CapNote({
 					variant="outline"
 				>
 					Use
-					<CreditsIcon className="size-3 scale-100" />
 					<Credits cents={cap} />
 				</Button>
 			)}
@@ -207,6 +210,7 @@ export function SellPriceField({
 	return (
 		<div className="space-y-1.5">
 			<Label htmlFor="listing-price">
+				<CreditsIcon className="size-3.5" />
 				{forItems ? "Credits on top ($), optional" : "Price ($)"}
 			</Label>
 			<Input

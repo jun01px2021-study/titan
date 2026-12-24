@@ -1,4 +1,5 @@
 import { formatLeft, weekEnd } from "@hype/contracts/guilds-week";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { formatNumber } from "@/lib/format";
 import type { GuildTotals, HqMember } from "../types";
@@ -54,7 +55,7 @@ export function TotalStats({
 			</Stat>
 			{me ? (
 				<Stat label="Your XP" note={`${ordinal(myPlace)} in the guild`}>
-					<Num value={me.stats.xp} />
+					<CurrencyAmount amount={me.stats.xp} currency="xp" />
 				</Stat>
 			) : (
 				<Stat label="Members" note={`of ${seats} seats`}>

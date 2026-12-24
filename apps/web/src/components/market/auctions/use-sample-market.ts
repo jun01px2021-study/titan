@@ -128,13 +128,13 @@ export function useSampleMarket(
 			change(auction.id, () => next);
 			if (next.status === "sold") {
 				toast.success(
-					`You bought ${nameOf(auction)} for ${formatCredits(charged)}. It is in your inventory.`
+					`You bought ${nameOf(auction)} for ${formatCredits(charged, { unit: true })}. It is in your inventory.`
 				);
 				return;
 			}
 			const extended = next.extensions > auction.extensions;
 			toast.success(
-				`You lead with ${formatCredits(charged)}. It is held until someone outbids you.${extended ? " The clock is back to 5:00." : ""}`
+				`You lead with ${formatCredits(charged, { unit: true })}. It is held until someone outbids you.${extended ? " The clock is back to 5:00." : ""}`
 			);
 		},
 		cancel(auction: AuctionDetail) {
@@ -167,7 +167,9 @@ export function useSampleMarket(
 					wants: [],
 				},
 			]);
-			toast.success(`${nameOf(entry)} was listed for ${formatCredits(price)}.`);
+			toast.success(
+				`${nameOf(entry)} was listed for ${formatCredits(price, { unit: true })}.`
+			);
 		},
 		now,
 		removeListing(listing: Listing) {
@@ -184,7 +186,7 @@ export function useSampleMarket(
 			if (stake?.leading && stake.myBid !== null) {
 				setCredits((c) => c + (stake.myBid ?? 0));
 				toast.warning(
-					`You were outbid on ${nameOf(auction)}. ${formatCredits(stake.myBid)} is back in your balance.`
+					`You were outbid on ${nameOf(auction)}. ${formatCredits(stake.myBid, { unit: true })} is back in your balance.`
 				);
 			}
 		},

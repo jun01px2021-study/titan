@@ -2,17 +2,21 @@ import { formatCredits, formatNumber } from "@/lib/format";
 import type { Me, ServerView } from "@/lib/types";
 
 export function Balances({ me }: { me: Me }) {
-	const items: [string, string][] = [
-		["Credits", formatCredits(me.balances.credits)],
-		["Gems", formatNumber(me.balances.gems)],
-		["Lucky coins", formatNumber(me.balances.luckycoins)],
+	const items: [label: string, icon: string, value: string][] = [
+		["Credits", "credits", formatCredits(me.balances.credits)],
+		["Gems", "gems", formatNumber(me.balances.gems)],
+		["Lucky coins", "luckycoins", formatNumber(me.balances.luckycoins)],
 	];
 	return (
 		<div className="grid">
-			{items.map(([label, value]) => (
+			{items.map(([label, icon, value]) => (
 				<div className="stat" key={label}>
 					<span className="muted">{label}</span>
-					<strong>{value}</strong>
+					<strong>
+						{/* biome-ignore lint/performance/noImgElement: no next/image here; the bundled coin art */}
+						<img alt="" height={16} src={`/currency/${icon}.webp`} width={16} />
+						{value}
+					</strong>
 				</div>
 			))}
 		</div>

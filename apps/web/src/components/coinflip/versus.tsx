@@ -2,7 +2,6 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { ScaleIcon } from "lucide-react";
 import { priceLine } from "@/components/casino/stake-price";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -75,7 +74,6 @@ function SideColumn({
 				</p>
 			) : (
 				<p className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums">
-					<CreditsIcon className="size-4" />
 					<Credits cents={value ?? 0} />
 				</p>
 			)}

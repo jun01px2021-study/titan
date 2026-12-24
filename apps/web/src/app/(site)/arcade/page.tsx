@@ -31,7 +31,6 @@ import type {
 } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { CurrencyText } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
@@ -55,7 +54,6 @@ function GameCard({
 	title,
 	description,
 	stat,
-	credits = false,
 	footer,
 }: {
 	href: Route;
@@ -64,8 +62,6 @@ function GameCard({
 	title: string;
 	description: string;
 	stat?: React.ReactNode;
-	/** The stat is a credit amount: the coin shows before it. */
-	credits?: boolean;
 	footer?: React.ReactNode;
 }) {
 	return (
@@ -87,9 +83,7 @@ function GameCard({
 					<CardContent className="space-y-1">
 						{stat ? (
 							<p className="flex items-center gap-2 font-mono font-semibold text-2xl tabular-nums">
-								{credits ? <CreditsIcon className="size-6" /> : null}
 								{stat}
-								{credits ? <span className="sr-only"> credits</span> : null}
 							</p>
 						) : null}
 						{footer ? (
@@ -165,7 +159,6 @@ export default async function ArcadePage() {
 				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					<GameCard
 						art="/art/site/lottery.svg"
-						credits
 						description="Weekly draw. One lucky coin per ticket."
 						footer={
 							<>
@@ -180,7 +173,6 @@ export default async function ArcadePage() {
 					/>
 					<GameCard
 						art="/art/site/safe.svg"
-						credits
 						description="Guess the 4-digit PIN for 5 lucky coins."
 						footer={`The ${ordinal(overview.safe.number)} safe · ${formatNumber(overview.safe.attemptCount)} attempts`}
 						href="/arcade/breakthesafe"
@@ -189,7 +181,6 @@ export default async function ArcadePage() {
 					/>
 					<GameCard
 						art="/art/tf2/gift.webp"
-						credits
 						description="Host or join item giveaways."
 						footer={`${formatNumber(overview.giveaways.active)} active giveaways`}
 						href="/arcade/giveaways"

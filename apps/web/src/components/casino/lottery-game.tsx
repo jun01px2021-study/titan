@@ -71,7 +71,7 @@ function ContributeDialog({
 		onError: (error) => toast.error(error.message),
 		onSuccess: (res) => {
 			toast.success("Thank you!", {
-				description: `${res.items} items (${formatCredits(res.sum)}) were contributed into this lottery.`,
+				description: `${res.items} items (${formatCredits(res.sum, { unit: true })}) were contributed into this lottery.`,
 				icon: creditsToastIcon,
 			});
 			setSelected([]);

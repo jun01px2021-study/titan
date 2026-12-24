@@ -11,6 +11,9 @@ const ROOT = join(import.meta.dir, "../../../..");
 /* Not `${n} gems` in a string: toasts and dialogs draw the icon themselves. */
 const WRITTEN_OUT =
 	/(?:(?<!\$\{[^{}]*)\}|<\/[\w.]+>|\/>)(?: |\{" "\}\s+)(?:gems?|lucky coins?|credits?)\b(?!=)/;
+/** `Credits` draws its own coin. */
+const TWO_COINS =
+	/<(?:CreditsIcon\b[^>]*|CurrencyIcon\b[^>]*currency="credits"[^>]*)\/>\s*<Credits\b/;
 const COMMENT = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
 /** Credits here are the money of a Mann vs. Machine mission, not ours. */
 const MISSION_MONEY = "apps/web/src/components/mvm/";
@@ -18,27 +21,38 @@ const MISSION_MONEY = "apps/web/src/components/mvm/";
 const writtenOut = (code: string) =>
 	WRITTEN_OUT.test(code.replace(COMMENT, ""));
 
+/** Every page and component of the sites and the launcher. */
+const pages = () =>
+	["apps/web/src", "packages/site/src", "apps/desktop/src"].flatMap((dir) =>
+		readdirSync(join(ROOT, dir), { recursive: true })
+			.map((file) => join(dir, String(file)).replaceAll("\\", "/"))
+			.filter(
+				(file) =>
+					file.endsWith(".tsx") &&
+					!file.includes(".test.") &&
+					!file.startsWith(MISSION_MONEY)
+			)
+	);
+
 describe("currency amounts", () => {
 	test("no page writes the currency's name behind the number", () => {
-		const files = [
-			"apps/web/src",
-			"packages/site/src",
-			"apps/desktop/src",
-		].flatMap((dir) =>
-			readdirSync(join(ROOT, dir), { recursive: true })
-				.map((file) => join(dir, String(file)).replaceAll("\\", "/"))
-				.filter(
-					(file) =>
-						file.endsWith(".tsx") &&
-						!file.includes(".test.") &&
-						!file.startsWith(MISSION_MONEY)
-				)
-		);
+		const files = pages();
 		const found = files.filter((file) =>
 			writtenOut(readFileSync(join(ROOT, file), "utf8"))
 		);
 		expect(files.length).toBeGreaterThan(500);
 		expect(found).toEqual([]);
+	});
+
+	test("no coin stands beside credits that draw their own", () => {
+		expect(TWO_COINS.test("<CreditsIcon />\n\t<Credits cents={5} />")).toBe(
+			true
+		);
+		expect(
+			pages().filter((file) =>
+				TWO_COINS.test(readFileSync(join(ROOT, file), "utf8"))
+			)
+		).toEqual([]);
 	});
 
 	test("the check sees a written out amount, and only that", () => {

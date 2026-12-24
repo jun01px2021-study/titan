@@ -21,6 +21,7 @@ import { useMutation } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -150,9 +151,9 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 			</ul>
 			<RewardChips rewards={item.itemRewards} />
 			<p className="text-muted-foreground text-xs">
-				{rewardText(item)} x {item.slots}, {runLimitLabel(item.runLimitHours)}{" "}
-				per run, {item.completions} paid. Escrow{" "}
-				<Credits cents={item.ledger.escrowCents} />, fee{" "}
+				<CurrencyText>{rewardText(item)}</CurrencyText> x {item.slots},{" "}
+				{runLimitLabel(item.runLimitHours)} per run, {item.completions} paid.
+				Escrow <Credits cents={item.ledger.escrowCents} />, fee{" "}
 				<Credits cents={item.ledger.feeCents} />, refunded{" "}
 				<Credits cents={item.ledger.refundedCents} />
 				{item.ledger.itemsHeld + item.ledger.itemsReturned > 0

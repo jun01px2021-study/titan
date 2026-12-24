@@ -1,6 +1,5 @@
 "use client";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 
@@ -22,7 +21,6 @@ function PricedCells({
 		<>
 			<td className="px-4 py-2 font-semibold tabular-nums">
 				<span className="inline-flex items-center gap-1">
-					<CreditsIcon className="size-3.5 scale-100" />
 					<Credits cents={sale.price} />
 				</span>
 				{sale.viaBuyOrder ? (

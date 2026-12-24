@@ -32,7 +32,7 @@ import {
 import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
@@ -346,7 +346,7 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 							<span className="flex shrink-0 items-center justify-end gap-1 text-muted-foreground text-xs tabular-nums sm:w-32">
 								<CareerLevelChip level={m.level} rebirths={m.rebirths} />
 								<span className="max-sm:hidden">
-									· <Num value={m.xp} /> XP
+									· <CurrencyAmount amount={m.xp} currency="xp" />
 								</span>
 							</span>
 							<MemberMenu

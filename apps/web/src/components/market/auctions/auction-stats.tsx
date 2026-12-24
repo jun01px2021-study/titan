@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
-import { Credits as CreditsAmount } from "@/components/core/num";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 
 import { percentChange } from "./price-history";
 import { TrendChip } from "./trend-chip";
@@ -26,16 +25,6 @@ function Stat({
 			</dd>
 			{note ? <dd className="text-muted-foreground text-xs">{note}</dd> : null}
 		</div>
-	);
-}
-
-/** A credit amount in a stat cell, with the coin before it. */
-function Credits({ cents }: { cents: number }) {
-	return (
-		<span className="inline-flex items-center gap-1">
-			<CreditsIcon className="size-4.5" />
-			<CreditsAmount cents={cents} />
-		</span>
 	);
 }
 
@@ -66,9 +55,13 @@ export function AuctionStats({ auction }: { auction: Auction }) {
 			<Stat
 				label="Against market median"
 				note={
-					median === null
-						? "No sales in 24 hours"
-						: `Median ${formatCredits(median)}, 24 hours`
+					median === null ? (
+						"No sales in 24 hours"
+					) : (
+						<>
+							Median <Credits cents={median} />, 24 hours
+						</>
+					)
 				}
 				value={
 					<TrendChip

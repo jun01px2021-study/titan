@@ -209,7 +209,7 @@ describe("withdrawBlock", () => {
 			"You can still withdraw 10.5 refined today. These items are worth 42 refined."
 		);
 		expect(withdrawBlock(facts({ gems: 1500 }))?.detail).toBe(
-			"You can withdraw 1,500 gems and need 500 more."
+			"You can withdraw 1,500 gems and need 500 gems more."
 		);
 	});
 

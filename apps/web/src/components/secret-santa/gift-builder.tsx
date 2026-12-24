@@ -17,7 +17,6 @@ import { useId, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { useShownZone } from "@/hooks/use-viewer-zone";
-import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { stampText } from "./format";
@@ -122,12 +121,11 @@ export function GiftBuilder({
 				},
 			}
 		);
-	const minimum = formatCredits(event.minItemValueCents);
 	return (
 		<div className="space-y-6">
 			<GiftPicker
 				inParcel={inParcel}
-				minimum={minimum}
+				minimum={event.minItemValueCents}
 				onChange={(items) => {
 					setHint("");
 					setPicked(items);

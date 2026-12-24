@@ -278,7 +278,9 @@ export function TimeStrip({
 		);
 	} else if (state === "ended") {
 		body = (
-			<p className="text-muted-foreground text-xs">{endedLine(contract)}</p>
+			<p className="text-muted-foreground text-xs">
+				<CurrencyText>{endedLine(contract)}</CurrencyText>
+			</p>
 		);
 	} else {
 		body = <Waiting contract={contract} nowMs={nowMs} />;

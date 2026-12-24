@@ -16,13 +16,15 @@ import Link from "next/link";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { CurrencyText } from "@/components/core/currency-amount";
+import { currencyWords } from "@/components/core/currency-words";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { CURRENCY_LABELS } from "./exchange/ledger-format";
-import { amountInFull, mismatchText } from "./ledger-check-text";
+import { mismatchText } from "./ledger-check-text";
 import { toastError } from "./use-api-error";
 
 const RUN_KEY = ["admin", "ledger-check"] as const;
@@ -65,7 +67,9 @@ function CheckLine({ line }: { line: LedgerCheckLine }) {
 		<li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg bg-tint px-3 py-2 text-sm">
 			<span className="font-medium">{CURRENCY_LABELS[line.currency]}</span>
 			<span className="tabular-nums">
-				{amountInFull(line.currency, line.balance)}
+				<CurrencyText>
+					{currencyWords(line.currency, line.balance)}
+				</CurrencyText>
 			</span>
 			<span
 				className={cn(
@@ -73,9 +77,11 @@ function CheckLine({ line }: { line: LedgerCheckLine }) {
 					line.ok ? "text-muted-foreground" : "font-medium text-destructive"
 				)}
 			>
-				{line.ok
-					? `${formatNumberFull(line.rows)} ${line.rows === 1 ? "row" : "rows"}, matches`
-					: mismatchText(line)}
+				{line.ok ? (
+					`${formatNumberFull(line.rows)} ${line.rows === 1 ? "row" : "rows"}, matches`
+				) : (
+					<CurrencyText>{mismatchText(line)}</CurrencyText>
+				)}
 			</span>
 		</li>
 	);
@@ -162,7 +168,9 @@ function FlagRow({ flag }: { flag: LedgerCheckFlag }) {
 				<span className="min-w-0 truncate font-medium">{flag.name}</span>
 				<span className="flex flex-wrap items-center gap-2 tabular-nums">
 					<StatusPill tone="bad">{CURRENCY_LABELS[flag.currency]}</StatusPill>
-					<span className="text-muted-foreground">{mismatchText(flag)}</span>
+					<span className="text-muted-foreground">
+						<CurrencyText>{mismatchText(flag)}</CurrencyText>
+					</span>
 				</span>
 			</Link>
 		</li>

@@ -2,7 +2,6 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -68,9 +67,7 @@ export function TryBar({
 				<p className="text-right">
 					<span className="block text-muted-foreground text-sm">Prize</span>
 					<span className="flex items-center gap-1.5 font-semibold text-2xl text-success tabular-nums">
-						<CreditsIcon className="size-6" />
 						<Credits cents={pot} />
-						<span className="sr-only"> credits</span>
 					</span>
 				</p>
 			</div>

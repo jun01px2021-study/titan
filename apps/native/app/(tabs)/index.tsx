@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { FlatList, Text, View } from "react-native";
 
+import { Stat } from "@/components/stat";
 import {
 	Avatar,
 	LinkRow,
 	Refresh,
 	SectionTitle,
-	Stat,
 	StateView,
 } from "@/components/ui";
 import { UpdateNotice } from "@/components/update-notice";

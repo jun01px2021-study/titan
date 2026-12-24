@@ -35,9 +35,11 @@ export const editableItemValues = (
 /** EXP packs and Titan Plus gifts are sold for gems, everything else for credits. */
 export const isGemPriced = (fn: string): boolean => GEM_PRICED.test(fn);
 
-/** "$12.34", or "250 gems" for gem-priced items. */
+/** "$12.34 credits", or "250 gems" for gem-priced items. */
 export const priceLabel = (price: number, fn: string): string =>
-	isGemPriced(fn) ? `${formatNumber(price)} gems` : formatCredits(price);
+	isGemPriced(fn)
+		? `${formatNumber(price)} gems`
+		: formatCredits(price, { unit: true });
 
 /** 0.25 reads "25%". */
 export const percentLabel = (fraction: number): string =>

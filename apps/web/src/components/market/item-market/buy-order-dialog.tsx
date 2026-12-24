@@ -117,12 +117,12 @@ export function BuyOrderDialog({
 							"order-price":
 								(cents > 0 ? null : "Enter a price above $0.") ??
 								(cap !== null && cents > cap
-									? `At most ${formatCredits(cap)} for this item (2× the shop price).`
+									? `At most ${formatCredits(cap, { unit: true })} for this item (2× the shop price).`
 									: null),
 							"order-quantity": count === null ? ORDER_QUANTITY_HINT : null,
 							"order-total":
 								total > credits
-									? `You have ${formatCredits(credits)}. Lower the price or the quantity.`
+									? `You have ${formatCredits(credits, { unit: true })}. Lower the price or the quantity.`
 									: null,
 						})
 					)}
@@ -135,7 +135,10 @@ export function BuyOrderDialog({
 					</div>
 					<div className="grid grid-cols-2 gap-3">
 						<div className="space-y-1">
-							<Label htmlFor="order-price">Price each ($)</Label>
+							<Label htmlFor="order-price">
+								<CreditsIcon className="size-3.5" />
+								Price each ($)
+							</Label>
 							<Input
 								id="order-price"
 								inputMode="decimal"
@@ -190,17 +193,13 @@ export function BuyOrderDialog({
 										Check the quantity
 									</span>
 								) : (
-									<>
-										<CreditsIcon className="size-3.5" />
-										<Credits cents={total} />
-									</>
+									<Credits cents={total} />
 								)}
 							</dd>
 						</div>
 						<div className="flex justify-between gap-3">
 							<dt className="text-muted-foreground">Balance after</dt>
-							<dd className="inline-flex items-center gap-1 tabular-nums">
-								<CreditsIcon className="size-3.5" />
+							<dd className="tabular-nums">
 								<Credits cents={total <= credits ? credits - total : credits} />
 							</dd>
 						</div>
@@ -214,7 +213,6 @@ export function BuyOrderDialog({
 							<p>
 								One is for sale right now at{" "}
 								<span className="inline-flex items-center gap-1 align-bottom font-semibold tabular-nums">
-									<CreditsIcon className="size-3.5" />
 									<Credits cents={crossing.price} />
 								</span>
 								, at or below your price. Buy it now for{" "}
@@ -233,8 +231,7 @@ export function BuyOrderDialog({
 								>
 									Buy now
 									<span className="inline-flex items-center">
-										(<CreditsIcon className="mr-0.5 size-3.5 scale-100" />
-										<Credits cents={crossing.price} />)
+										(<Credits cents={crossing.price} />)
 									</span>
 								</Button>
 								<Button

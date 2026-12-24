@@ -4,22 +4,15 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { CurrencyText } from "@/components/core/currency-amount";
-import { CurrencyIcon } from "@/components/core/currency-icon";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import {
-	CURRENCY_LABELS,
-	formatAmount,
-	formatSigned,
-	LEDGER_GROUP_LABELS,
-	signTone,
-} from "./ledger-format";
+import { LEDGER_GROUP_LABELS, signTone } from "./ledger-format";
+import { SignedAmount } from "./signed-amount";
 import type { LedgerItem } from "./types";
-
-function RowIcon({ currency }: { currency: LedgerItem["currency"] }) {
-	return <CurrencyIcon className="size-4" currency={currency} />;
-}
 
 /** Whose row it is (the whole economy's ledger): a link to their ledger. */
 function RowPlayer({ player }: { player: NonNullable<LedgerItem["player"]> }) {
@@ -82,22 +75,19 @@ export function LedgerRows({
 					<div className="shrink-0 text-right">
 						<p
 							className={cn(
-								"flex items-center justify-end gap-1 font-medium text-sm tabular-nums",
+								"font-medium text-sm tabular-nums",
 								signTone(item.delta)
 							)}
 						>
-							<RowIcon currency={item.currency} />
-							<span>
-								{formatSigned(item.currency, item.delta)}
-								<span className="sr-only">
-									{" "}
-									{CURRENCY_LABELS[item.currency]}
-								</span>
-							</span>
+							<SignedAmount currency={item.currency} delta={item.delta} />
 						</p>
 						{showBalance ? (
 							<p className="text-muted-foreground text-xs tabular-nums">
-								Balance {formatAmount(item.currency, item.balanceAfter)}
+								Balance{" "}
+								<CurrencyAmount
+									amount={item.balanceAfter}
+									currency={item.currency}
+								/>
 							</p>
 						) : null}
 					</div>

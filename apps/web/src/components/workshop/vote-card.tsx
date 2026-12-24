@@ -7,7 +7,6 @@ import {
 	VoteIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { VoteStatusBadge } from "./shared";
@@ -93,7 +92,6 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 					) : null}
 					{vote.maxReward > 0 ? (
 						<Badge variant="outline">
-							<CreditsIcon />
 							<Credits cents={vote.minReward} /> –{" "}
 							<Credits cents={vote.maxReward} />
 						</Badge>

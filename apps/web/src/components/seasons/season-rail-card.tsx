@@ -14,6 +14,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { formatXp, seasonAt, tierFor } from "@/components/seasons/season-look";
@@ -84,7 +88,7 @@ function MyStanding({
 					value={standing.progress * 100}
 				/>
 				<p className="text-[12px] text-white/70">
-					{standingLine(standing, frozen)}
+					<CurrencyText>{standingLine(standing, frozen)}</CurrencyText>
 				</p>
 			</div>
 		</div>
@@ -176,8 +180,7 @@ function Leaders({ rows }: { rows: SeasonLeaderboardRow[] }) {
 						<LevelBadge level={row.level} size="xs" />
 					</BadgeTrigger>
 					<span className="w-14 shrink-0 text-right font-semibold text-muted-foreground text-xs tabular-nums">
-						{formatXp(row.xp)}
-						<span className="sr-only"> season XP</span>
+						<CurrencyAmount amount={row.xp} currency="xp" />
 					</span>
 				</li>
 			))}

@@ -180,35 +180,6 @@ export function SectionTitle({
 	);
 }
 
-export function Stat({
-	className,
-	exact,
-	label,
-	value,
-}: {
-	className?: string;
-	/** The exact value read out when `value` is shortened ("12.3K"). */
-	exact?: string;
-	label: string;
-	value: string;
-}) {
-	return (
-		<View
-			accessibilityLabel={`${label}, ${exact ?? value}`}
-			accessible
-			className={cn(
-				"flex-1 rounded-lg border border-border bg-surface p-3",
-				className
-			)}
-		>
-			<Text className="text-muted text-xs">{label}</Text>
-			<Text className="mt-1 font-semibold text-foreground text-lg tabular-nums">
-				{value}
-			</Text>
-		</View>
-	);
-}
-
 /** Tappable list row: a chevron, or an external-link icon for `external` (opens outside the app). */
 export function LinkRow({
 	badge,

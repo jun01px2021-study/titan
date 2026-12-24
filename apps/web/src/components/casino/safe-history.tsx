@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { BombIcon, ChevronRightIcon, LockKeyholeOpenIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -118,7 +117,6 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 				)}
 				<span className="font-medium">Safe #{safe.number}</span>
 				<span className="inline-flex items-center gap-1 text-success tabular-nums">
-					<CreditsIcon className="size-4" />
 					<Credits cents={safe.pot} />
 				</span>
 				<span className="flex items-center gap-1.5">

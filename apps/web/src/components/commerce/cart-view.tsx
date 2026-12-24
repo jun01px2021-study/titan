@@ -21,7 +21,7 @@ import { useMutation } from "@tanstack/react-query";
 import { MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Credits } from "@/components/core/num";
 import {
@@ -136,9 +136,11 @@ export function CartView() {
 							{result.recipient ? "Gift sent" : "Thank you for your purchase"}
 						</EmptyTitle>
 						<EmptyDescription>
-							{result.recipient
-								? `${result.recipient.name} received ${result.items.length} item(s) worth ${formatCredits(result.total)}.`
-								: `${result.items.length} item(s) for ${formatCredits(result.total)} were added to your inventory.`}
+							<CurrencyText>
+								{result.recipient
+									? `${result.recipient.name} received ${result.items.length} item(s) worth ${formatCredits(result.total, { unit: true })}.`
+									: `${result.items.length} item(s) for ${formatCredits(result.total, { unit: true })} were added to your inventory.`}
+							</CurrencyText>
 						</EmptyDescription>
 					</EmptyHeader>
 					<EmptyContent className="flex-row flex-wrap justify-center gap-2">
@@ -234,14 +236,12 @@ export function CartView() {
 								<div className="flex justify-between text-sm">
 									<span className="text-muted-foreground">Your credits</span>
 									<span className="inline-flex items-center gap-1 tabular-nums">
-										<CreditsIcon className="size-3.5" />
 										<Credits cents={credits} />
 									</span>
 								</div>
 								<div className="flex justify-between font-medium">
 									<span>Total</span>
 									<span className="inline-flex items-center gap-1 tabular-nums">
-										<CreditsIcon className="size-4" />
 										<Credits cents={shown.total} />
 									</span>
 								</div>
@@ -260,9 +260,7 @@ export function CartView() {
 										<>
 											{recipient ? "Send gift" : "Checkout"}
 											<span className="inline-flex items-center">
-												(<CreditsIcon className="mr-0.5 size-4 scale-100" />
-												<Credits cents={shown.total} />
-												<span className="sr-only"> credits</span>)
+												(<Credits cents={shown.total} />)
 											</span>
 										</>
 									)}
@@ -317,11 +315,9 @@ function CartLineRow({
 			</div>
 			<div className="w-24 text-right">
 				<p className="flex items-center justify-end gap-1 text-sm tabular-nums">
-					<CreditsIcon className="size-3.5" />
 					<Credits cents={line.lineTotal} />
 				</p>
 				<p className="flex items-center justify-end gap-1 text-muted-foreground text-xs tabular-nums">
-					<CreditsIcon className="size-3" />
 					<Credits cents={line.unitPrice} /> each
 				</p>
 			</div>

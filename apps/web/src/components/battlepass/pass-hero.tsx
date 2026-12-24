@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
@@ -132,13 +133,19 @@ export function PassHero({
 						<div className="bp-xp-line">
 							<span>
 								<strong>
-									<Num value={xpToNext(pass)} /> XP
+									<CurrencyAmount
+										amount={xpToNext(pass)}
+										currency="battlepass-xp"
+									/>
 								</strong>{" "}
 								to tier {pass.tier + 1}
 							</span>
 							<span className="bp-xp-count">
-								<Num value={pass.xpIntoTier} /> / <Num value={pass.xpPerTier} />{" "}
-								XP
+								<CurrencyAmount
+									amount={pass.xpIntoTier}
+									currency="battlepass-xp"
+								/>{" "}
+								/ <Num value={pass.xpPerTier} />
 							</span>
 						</div>
 						<div

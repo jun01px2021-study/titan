@@ -1,5 +1,6 @@
 // The reply of a game command: the panel as an image card, and the same
 // content as an embed for when no card can be drawn (cards/deliver.ts).
+import type { CardCurrency } from "../cards/currency";
 import type { PanelBlock, PanelRow, PanelSpec } from "../cards/panel";
 import type { CommandContext } from "../context";
 import {
@@ -30,10 +31,17 @@ export interface PanelReply {
 
 const DESCRIPTION_MAX = 4000;
 
+/** The amount in words: message text has no icon, and XP needs its name. */
+const inWords = (value: string, currency?: CardCurrency) =>
+	currency === "xp" ? `${value} XP` : value;
+
+const rowValues = ({ currency, values = [] }: PanelRow) =>
+	values.map((v, i) => (i === values.length - 1 ? inWords(v, currency) : v));
+
 const line = (r: PanelRow) =>
 	[
 		`${r.rank === undefined ? "" : `**${r.rank}.** `}${flag(r.flag)}${escapeName(r.text)}`,
-		...(r.values ?? []),
+		...rowValues(r),
 		...(r.note ? [escapeText(r.note)] : []),
 	].join(" · ");
 
@@ -52,7 +60,7 @@ function blockText(b: PanelBlock): string {
 			].join("\n");
 		case "progress":
 			return [
-				`${escapeText(b.label)} · ${b.value}`,
+				`${escapeText(b.label)} · ${inWords(b.value, b.currency)}`,
 				...(b.note ? [escapeText(b.note)] : []),
 			].join("\n");
 		case "rows":

@@ -9,9 +9,8 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { Num } from "@/components/core/num";
+import { Credits, Num } from "@/components/core/num";
 import { useShownZone } from "@/hooks/use-viewer-zone";
-import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { stampText } from "./format";
@@ -170,9 +169,9 @@ function JoinPanel({
 		>
 			<p className="mb-5 max-w-prose text-muted-foreground">
 				Pick 1 to 5 items from your inventory, each worth more than{" "}
-				{formatCredits(event.minItemValueCents)}. Once your gift is in, you are
-				matched with another player who put one in. You open the gift you get on{" "}
-				{stampText(event.schedule.opensAt, zone)}.
+				<Credits cents={event.minItemValueCents} />. Once your gift is in, you
+				are matched with another player who put one in. You open the gift you
+				get on {stampText(event.schedule.opensAt, zone)}.
 			</p>
 			<GiftBuilder
 				actions={actions}

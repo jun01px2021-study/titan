@@ -16,7 +16,9 @@ import { PlainInput } from "@hype/ui/components/plain-input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon } from "lucide-react";
 
-import { dollars, runLimitLabel } from "../format";
+import { Credits } from "@/components/core/num";
+
+import { runLimitLabel } from "../format";
 import { type Draft, newTask, withoutTask } from "./draft";
 import { RewardPicker } from "./reward-picker";
 import { TaskLine } from "./task-line";
@@ -192,10 +194,11 @@ export function DesignerFields({
 					value={draft.items}
 				/>
 				<p className="text-muted-foreground text-xs">
-					{dollars(L.rewardMinCents)} to {dollars(L.rewardMaxCents)} per
-					completion (0 when you give items), {L.slotsMin} to {L.slotsMax}{" "}
-					completions, at most {dollars(L.poolMaxCents)} per contract. A run
-					finished after its time limit is not paid.
+					<Credits cents={L.rewardMinCents} /> to{" "}
+					<Credits cents={L.rewardMaxCents} /> per completion (0 when you give
+					items), {L.slotsMin} to {L.slotsMax} completions, at most{" "}
+					<Credits cents={L.poolMaxCents} /> per contract. A run finished after
+					its time limit is not paid.
 				</p>
 			</Block>
 		</div>

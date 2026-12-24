@@ -26,7 +26,10 @@ import { playRewardText } from "@/components/arcade/play-reward";
 import { LotteryBatchSummary } from "@/components/casino/lottery-batch-result";
 import { SafeBatchSummary } from "@/components/casino/safe-batch-result";
 import { rewardsLine } from "@/components/contracts-hub/hub-words";
-import { CurrencyText } from "@/components/core/currency-amount";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import {
 	ItemGrid,
 	ItemGridSkeleton,
@@ -37,7 +40,6 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatNumberFull } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 import { isRunning, sumRewards } from "./bulk-model";
 import { bulkTitle, kindNote, levelLine, missedLines } from "./bulk-words";
@@ -151,7 +153,9 @@ function SlottedDetail({
 	return (
 		<>
 			{xp > 0 ? (
-				<p className="text-sm">You got {formatNumberFull(xp)} XP.</p>
+				<p className="text-sm">
+					You got <CurrencyAmount amount={xp} currency="xp" />.
+				</p>
 			) : null}
 			{skipped.length > 0 ? (
 				<div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
@@ -193,7 +197,9 @@ function Detail({ detail }: { detail: BulkDetail }) {
 		case "contracts":
 			return detail.rewards.length > 0 ? (
 				<p className="text-sm">
-					You received {rewardsLine(sumRewards(detail.rewards))}.
+					You received{" "}
+					<CurrencyText>{rewardsLine(sumRewards(detail.rewards))}</CurrencyText>
+					.
 				</p>
 			) : null;
 		case "lottery":

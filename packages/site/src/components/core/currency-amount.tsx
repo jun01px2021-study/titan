@@ -11,12 +11,14 @@ import {
 
 /** The icon and the number; the words are for the tooltip and screen readers. */
 function Marked({
+	bare = false,
 	children,
 	className,
 	currency,
 	iconClassName,
 	words,
 }: {
+	bare?: boolean;
 	children: ReactNode;
 	className?: string;
 	currency: Currency;
@@ -31,10 +33,12 @@ function Marked({
 			)}
 			title={words}
 		>
-			<CurrencyIcon
-				className={cn("size-[1em] scale-110", iconClassName)}
-				currency={currency}
-			/>
+			{bare ? null : (
+				<CurrencyIcon
+					className={cn("size-[1em] scale-110", iconClassName)}
+					currency={currency}
+				/>
+			)}
 			<span aria-hidden="true">{children}</span>
 			<span className="sr-only">{words}</span>
 		</span>
@@ -51,12 +55,15 @@ function Marked({
  */
 export function CurrencyAmount({
 	amount,
+	bare,
 	className,
 	currency,
 	iconClassName,
 	sign = "",
 }: {
 	amount: number;
+	/** No icon: a big coin of the same currency already stands beside it. */
+	bare?: boolean;
 	className?: string;
 	currency: Currency;
 	iconClassName?: string;
@@ -65,6 +72,7 @@ export function CurrencyAmount({
 }) {
 	return (
 		<Marked
+			bare={bare}
 			className={className}
 			currency={currency}
 			iconClassName={iconClassName}

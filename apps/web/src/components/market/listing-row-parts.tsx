@@ -8,7 +8,10 @@ import { ArrowLeftRightIcon, PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
@@ -55,7 +58,7 @@ export function blockedReason(
 	forItems: boolean
 ): string | null {
 	if (viewer.credits < listing.price) {
-		return `You need ${formatCredits(listing.price - viewer.credits)} more credits.`;
+		return `You need ${formatCredits(listing.price - viewer.credits, { unit: true })} more.`;
 	}
 	if (forItems && listing.viewerCanFulfil === false) {
 		return "You do not own everything this seller asks for.";
@@ -213,7 +216,7 @@ export function RowPrice({
 							: "text-muted-foreground"
 					)}
 				>
-					{compare.label}
+					<CurrencyText>{compare.label}</CurrencyText>
 				</p>
 			) : null}
 		</div>

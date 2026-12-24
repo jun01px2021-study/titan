@@ -67,7 +67,7 @@ export function useSellItem() {
 		},
 		request: (id) => ({ method: "POST", path: paths.inventorySell(id) }),
 		successMessage: (result) =>
-			`Sold ${result.item.name} for ${formatCredits(result.payout)}`,
+			`Sold ${result.item.name} for ${formatCredits(result.payout)} credits`,
 	});
 }
 

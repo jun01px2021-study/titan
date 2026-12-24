@@ -16,7 +16,7 @@ function standing(you: You): PanelBlock[] {
 			items: [
 				{ label: "Your rank", value: you.rank ? `#${num(you.rank)}` : "None" },
 				{ label: "Season level", value: num(you.level) },
-				{ label: "Season XP", value: num(you.xp) },
+				{ currency: "xp", label: "Season XP", value: num(you.xp) },
 				...(pass
 					? [
 							{
@@ -29,13 +29,14 @@ function standing(you: You): PanelBlock[] {
 			type: "tiles",
 		},
 		{
+			currency: "xp",
 			label: `Level ${num(you.level + 1)}`,
 			note: you.nextBadge
 				? `Next reward: the level ${you.nextBadge.level} season badge`
 				: "Every level badge of this season is yours",
 			share: you.xpIntoLevel / you.xpForNextLevel,
 			type: "progress",
-			value: `${num(you.xpIntoLevel)} / ${num(you.xpForNextLevel)} XP`,
+			value: `${num(you.xpIntoLevel)} / ${num(you.xpForNextLevel)}`,
 		},
 	];
 	if (pass?.nextReward) {
@@ -71,10 +72,11 @@ export const seasonCommand =
 			blocks.push({
 				head: "Top players",
 				rows: top.map((r) => ({
+					currency: "xp",
 					flag: r.countryCode,
 					rank: r.rank,
 					text: playerName(r.name),
-					values: [`Level ${num(r.level)}`, `${num(r.xp)} XP`],
+					values: [`Level ${num(r.level)}`, num(r.xp)],
 				})),
 				type: "rows",
 			});

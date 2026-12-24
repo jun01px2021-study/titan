@@ -39,9 +39,9 @@ describe("problems", () => {
 	const numbers = { credits: 420, hold: 1250, min: 1050 };
 
 	test("a bid", () => {
-		expect(bidProblemText("low", numbers)).toBe("Bid $10.50 or more.");
+		expect(bidProblemText("low", numbers)).toBe("Bid $10.50 credits or more.");
 		expect(bidProblemText("funds", numbers)).toBe(
-			"You have $4.20. This bid needs $12.50."
+			"You have $4.20 credits. This bid needs $12.50 credits."
 		);
 		expect(bidProblemText("own", numbers)).toContain("your own auction");
 	});
@@ -50,7 +50,7 @@ describe("problems", () => {
 		expect(startProblemText("start-low", null, null)).toContain("$0.10");
 		expect(startProblemText("buyout-low", 1000, null)).toContain("$10.50");
 		expect(startProblemText("buyout-cap", 1000, 3000)).toBe(
-			"This item can go for $30.00 at most."
+			"This item can go for $30.00 credits at most."
 		);
 	});
 });

@@ -10,7 +10,7 @@ export interface PriceComparison {
 	/** Cents above the lowest listing (0 for the lowest). */
 	diff: number;
 	kind: "lowest" | "above";
-	/** "Lowest" or "+$0.40". */
+	/** "Lowest" or "+$0.40 credits", drawn by `CurrencyText`. */
 	label: string;
 }
 
@@ -30,7 +30,11 @@ export function comparePrice(
 		return { diff: 0, kind: "lowest", label: "Lowest" };
 	}
 	const diff = price - lowest;
-	return { diff, kind: "above", label: `+${formatCredits(diff)}` };
+	return {
+		diff,
+		kind: "above",
+		label: `+${formatCredits(diff, { unit: true })}`,
+	};
 }
 
 /** Highest listing price in cents for a shop price, or null without a cap. */
@@ -103,7 +107,7 @@ export const overCap = (cents: number | null, cap: number | null): boolean =>
 export function capWords(shopPrice: number, quality?: string): string {
 	const cap = listingCap(shopPrice);
 	if (cap !== null) {
-		return `The most you can ask is ${formatCredits(cap)}: twice the shop price of ${formatCredits(shopPrice)}.`;
+		return `The most you can ask is ${formatCredits(cap, { unit: true })}: twice the shop price of ${formatCredits(shopPrice, { unit: true })}.`;
 	}
 	if (quality === "Titanium") {
 		return "A Titanium item can be listed for at most twice the shop price of the item it was made from.";

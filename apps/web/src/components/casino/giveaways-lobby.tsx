@@ -23,7 +23,6 @@ import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { ItemStrip } from "@/components/items/item-tile";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
@@ -102,7 +101,6 @@ function GiveawayTable({
 						</TableCell>
 						<TableCell className="text-right font-mono tabular-nums">
 							<span className="inline-flex items-center gap-1">
-								<CreditsIcon className="size-3.5 scale-100" />
 								<Credits cents={g.pot} />
 							</span>
 						</TableCell>

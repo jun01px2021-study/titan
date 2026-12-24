@@ -8,6 +8,7 @@ import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { SearchIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { CurrencyIcon } from "@/components/core/currency-icon";
 import { ItemTile } from "@/components/items/item-tile";
 import { CatalogPickerDialog } from "@/components/items/picker/catalog-pick";
 import type { PickerItem } from "@/components/items/picker/item-picker";
@@ -51,7 +52,13 @@ export function AmountField({
 }) {
 	return (
 		<div className="space-y-1.5">
-			<Label htmlFor={id}>{label}</Label>
+			<Label htmlFor={id}>
+				<CurrencyIcon
+					className="size-3.5"
+					currency={gems ? "gems" : "credits"}
+				/>
+				{label}
+			</Label>
 			<Input
 				autoComplete="off"
 				className="w-full tabular-nums sm:w-40"

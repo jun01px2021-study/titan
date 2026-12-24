@@ -8,6 +8,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { Credits } from "@/components/core/num";
 import { CountryPodium } from "@/components/leaderboards/podium/board-podiums";
 
 import {
@@ -86,16 +88,25 @@ const COLUMNS: Column<Placed>[] = [
 		"score",
 		"Total XP",
 		(r) => r.score,
-		(v) => <b>{statNum(v)}</b>
+		(v) => (
+			<b>
+				<CurrencyAmount amount={v} currency="xp" />
+			</b>
+		)
 	),
-	num("averageScore", "Average XP", (r) => r.averageScore),
+	num(
+		"averageScore",
+		"Average XP",
+		(r) => r.averageScore,
+		(v) => <CurrencyAmount amount={Math.round(v)} currency="xp" />
+	),
 	{
 		cell: (r) =>
 			r.topPlayer ? (
 				<span className="flex min-w-0 items-center gap-2">
 					<PlayerCell player={r.topPlayer.player} />
 					<span className="shrink-0 text-muted-foreground text-xs">
-						{statNum(r.topPlayer.score)} XP
+						<CurrencyAmount amount={r.topPlayer.score} currency="xp" />
 					</span>
 				</span>
 			) : (
@@ -111,9 +122,14 @@ const COLUMNS: Column<Placed>[] = [
 		"credits",
 		"Currency",
 		(r) => r.credits,
-		(v) => fmt2(v / 100)
+		(v) => <Credits cents={v} />
 	),
-	num("gems", "Gems", (r) => r.gems),
+	num(
+		"gems",
+		"Gems",
+		(r) => r.gems,
+		(v) => <CurrencyAmount amount={v} currency="gems" />
+	),
 	num("kills", "Kills", (r) => r.kills),
 	num("assists", "Assists", (r) => r.assists),
 	num("deaths", "Deaths", (r) => r.deaths),

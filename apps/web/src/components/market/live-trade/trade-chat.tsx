@@ -7,6 +7,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { SendIcon } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
+
 import { eventLine } from "./table-view";
 import type { TradeEvent, TradeState } from "./trade-machine";
 import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
@@ -134,7 +136,9 @@ export function TradeChat({
 									entry.event.seat ? "trade-team-fill" : "bg-muted-foreground"
 								)}
 							/>
-							{entry.text}
+							<span>
+								<CurrencyText>{entry.text}</CurrencyText>
+							</span>
 						</p>
 					) : (
 						<div

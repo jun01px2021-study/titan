@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatCredits } from "@/lib/format";
@@ -82,7 +81,6 @@ function Quote({
 function QuoteCredits({ cents }: { cents: number }) {
 	return (
 		<span className="inline-flex items-center gap-1">
-			<CreditsIcon className="size-4" />
 			<Credits cents={cents} />
 		</span>
 	);
@@ -162,7 +160,7 @@ export function SellPricePanel({
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-brand/15 px-3 py-2.5">
 					<ConfirmButton
 						busy={pending}
-						confirmLabel={`Sell now for ${formatCredits(sellNow)}`}
+						confirmLabel={`Sell now for ${formatCredits(sellNow, { unit: true })}`}
 						description={
 							<>
 								{item.quality} {plainText(item.name)} leaves your inventory and{" "}
@@ -176,7 +174,6 @@ export function SellPricePanel({
 					>
 						Sell now for
 						<span className="inline-flex items-center gap-1">
-							<CreditsIcon className="size-4 scale-100" />
 							<Credits cents={sellNow} />
 						</span>
 						to a waiting buyer
@@ -232,7 +229,6 @@ export function PriceChips({
 					>
 						{chip.label}
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-							<CreditsIcon className="size-3.5 scale-100" />
 							<Credits cents={chip.cents} />
 						</span>
 					</button>

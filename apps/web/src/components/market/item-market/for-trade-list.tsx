@@ -4,12 +4,11 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, ListingWant } from "@/components/market/types";
 import { UserChip } from "@/components/market/user-chip";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
 import { Panel } from "./panel";
@@ -120,7 +119,6 @@ export function ForTradeList({
 											{listing.price > 0 ? (
 												<>
 													Plus
-													<CreditsIcon className="size-3" />
 													<Credits cents={listing.price} /> on top
 												</>
 											) : (
@@ -147,9 +145,15 @@ export function ForTradeList({
 									</div>
 									{viewer && !own && !listing.viewerCanFulfil ? (
 										<p className="text-muted-foreground text-xs">
-											{viewer.credits < listing.price
-												? `You need ${formatCredits(listing.price - viewer.credits)} more credits.`
-												: "You do not have everything this seller asks for."}
+											{viewer.credits < listing.price ? (
+												<>
+													You need{" "}
+													<Credits cents={listing.price - viewer.credits} />{" "}
+													more.
+												</>
+											) : (
+												"You do not have everything this seller asks for."
+											)}
 										</p>
 									) : null}
 								</li>

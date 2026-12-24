@@ -7,6 +7,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	Avatar,
 	InfoRow,
@@ -21,12 +22,7 @@ import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { keyedByOccurrence } from "@/lib/cache";
-import {
-	formatCountdown,
-	formatCredits,
-	formatDateTime,
-	htmlToText,
-} from "@/lib/format";
+import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -116,7 +112,16 @@ export default function GiveawayScreen() {
 			</View>
 
 			<View className="mt-4 border-border border-t">
-				<InfoRow label="Worth" value={formatCredits(g.pot)} />
+				<InfoRow
+					label="Worth"
+					value={
+						<CurrencyAmount
+							amount={g.pot}
+							className="text-foreground text-sm"
+							currency="credits"
+						/>
+					}
+				/>
 				<InfoRow
 					label="Entries"
 					value={
@@ -174,9 +179,7 @@ export default function GiveawayScreen() {
 							<Text className="text-muted text-xs">{item.quality}</Text>
 						</View>
 						{item.price > 0 ? (
-							<Text className="text-muted text-xs">
-								{formatCredits(item.price)}
-							</Text>
+							<CurrencyAmount amount={item.price} currency="credits" />
 						) : null}
 					</View>
 				))}

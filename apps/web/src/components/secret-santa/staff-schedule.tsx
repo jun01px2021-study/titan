@@ -187,7 +187,7 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 				) : (
 					<ReasonDialog
 						confirmLabel="Change minimum"
-						description={`The minimum per item goes from ${formatCredits(event.minItemValueCents)} to ${formatCredits(cents)}. Gifts already in stay as they are.`}
+						description={`The minimum per item goes from ${formatCredits(event.minItemValueCents, { unit: true })} to ${formatCredits(cents, { unit: true })}. Gifts already in stay as they are.`}
 						onConfirm={(reason) =>
 							save.mutate(reason, { onSuccess: () => setValue("") })
 						}

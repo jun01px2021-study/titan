@@ -5,6 +5,7 @@ import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { formatCredits } from "@/lib/format";
@@ -145,7 +146,9 @@ export function ListingRow({
 					wants={wants}
 				/>
 				{reason ? (
-					<p className="text-muted-foreground text-xs">{reason}</p>
+					<p className="text-muted-foreground text-xs">
+						<CurrencyText>{reason}</CurrencyText>
+					</p>
 				) : null}
 			</div>
 			<div className="flex items-center justify-between gap-3 sm:justify-end">

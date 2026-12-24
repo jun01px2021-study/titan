@@ -7,6 +7,7 @@ import { Input, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	ItemThumb,
 	LoadMore,
@@ -18,7 +19,7 @@ import { useInfiniteApi } from "@/hooks/use-api";
 import { useFavouriteItem } from "@/hooks/use-inventory-actions";
 import { useUserId } from "@/hooks/use-me";
 import { nextPageNumber } from "@/lib/cache";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { inventoryCountsLabel } from "@/lib/inventory";
 import { paths } from "@/lib/query-keys";
 
@@ -65,9 +66,7 @@ function ItemRow({
 						</Text>
 					) : null}
 					{item.price > 0 ? (
-						<Text className="text-muted text-xs">
-							{formatCredits(item.price)}
-						</Text>
+						<CurrencyAmount amount={item.price} currency="credits" />
 					) : null}
 				</View>
 			</Pressable>

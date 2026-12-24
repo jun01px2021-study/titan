@@ -5,8 +5,9 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { Credits } from "@/components/core/num";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits, formatNumber } from "@/lib/format";
 
@@ -62,7 +63,7 @@ export function AmountForm({
 		if (cents === null) {
 			creditsError = "Enter an amount like 2.50.";
 		} else if (cents > balance.credits) {
-			creditsError = `You have ${formatCredits(balance.credits)}.`;
+			creditsError = `You have ${formatCredits(balance.credits, { unit: true })}.`;
 		}
 		let gemsError: string | null = null;
 		if (gemCount === null) {
@@ -129,7 +130,7 @@ export function AmountForm({
 				/>
 				{form.error("trade-gems") ?? (
 					<p className="text-muted-foreground text-xs">
-						You have <Num value={balance.gems} />.
+						You have <CurrencyAmount amount={balance.gems} currency="gems" />.
 					</p>
 				)}
 			</div>

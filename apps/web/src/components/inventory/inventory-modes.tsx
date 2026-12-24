@@ -64,7 +64,7 @@ export function useQuickAction(mode: InventoryMode) {
 				const res = await api.post<{ payout: number }>(
 					`/api/inventory/items/${row.id}/sell`
 				);
-				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout)}.`;
+				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout, { unit: true })}.`;
 			}
 			if (mode === "delete") {
 				await api.delete(`/api/inventory/items/${row.id}`);

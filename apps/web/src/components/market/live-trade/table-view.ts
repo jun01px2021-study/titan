@@ -1,7 +1,7 @@
 // What the table shows, worked out from the trade state: which tiles just
 // changed, what is different since the viewer pressed Ready, the one-line
 // status and the wording of the activity lines. Pure.
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatCredits } from "@/lib/format";
 
 import {
 	confirmOpensIn,
@@ -179,9 +179,9 @@ export function eventLine(
 		case "item_unavailable":
 			return `${itemName(event.itemId)} left ${mine ? "your" : `${partner}'s`} inventory and was taken off.`;
 		case "credits":
-			return `${who} changed credits from ${formatCredits(event.from)} to ${formatCredits(event.to)}.`;
+			return `${who} changed credits from ${formatCredits(event.from, { unit: true })} to ${formatCredits(event.to, { unit: true })}.`;
 		case "gems":
-			return `${who} changed gems from ${formatNumber(event.from)} to ${formatNumber(event.to)}.`;
+			return `${who} changed gems from ${countLabel(event.from, "gem")} to ${countLabel(event.to, "gem")}.`;
 		case "ready":
 			return mine ? "You are ready." : `${partner} is ready.`;
 		case "unready":

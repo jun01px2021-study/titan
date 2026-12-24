@@ -19,7 +19,6 @@ import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { formatCredits } from "@/lib/format";
 
 import { clockText } from "./auction-clock";
 import { bidProblemText } from "./auction-copy";
@@ -44,7 +43,6 @@ function submitLabel(charged: number | null, buysOut: boolean): ReactNode {
 	return (
 		<>
 			{buysOut ? "Buy now for" : "Place bid of"}
-			<CreditsIcon className="size-4 scale-100" />
 			<Credits cents={charged} />
 		</>
 	);
@@ -68,10 +66,8 @@ function BidItemLine({
 					{auction.item.quality} <ColouredText text={shownName(auction.item)} />
 				</p>
 				<p className="text-muted-foreground tabular-nums">
-					{auction.currentBid === null
-						? `Starts at ${formatCredits(auction.startPrice)}`
-						: `Current bid ${formatCredits(auction.currentBid)}`}
-					,{" "}
+					{auction.currentBid === null ? "Starts at " : "Current bid "}
+					<Credits cents={auction.currentBid ?? auction.startPrice} />,{" "}
 					<span className={cn(closing && "font-semibold text-warning")}>
 						{clockText(msLeft(auction, now))} left
 					</span>
@@ -97,32 +93,26 @@ function BidHoldFacts({
 		<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
 			<div className="flex justify-between gap-3">
 				<dt className="text-muted-foreground">
-					{stake?.leading
-						? `Held now, on top of your ${formatCredits(stake.myBid ?? 0)}`
-						: "Held now"}
-				</dt>
-				<dd className="inline-flex items-center gap-1 font-semibold tabular-nums">
-					{hold === null ? (
-						"None"
-					) : (
+					{stake?.leading ? (
 						<>
-							<CreditsIcon className="size-3.5" />
-							<Credits cents={hold} />
+							Held now, on top of your <Credits cents={stake.myBid ?? 0} />
 						</>
+					) : (
+						"Held now"
 					)}
+				</dt>
+				<dd className="font-semibold tabular-nums">
+					{hold === null ? "None" : <Credits cents={hold} />}
 				</dd>
 			</div>
 			<div className="flex justify-between gap-3">
 				<dt className="text-muted-foreground">Balance after</dt>
-				<dd className="inline-flex items-center gap-1 tabular-nums">
-					{hold === null || hold <= credits ? (
-						<CreditsIcon className="size-3.5" />
-					) : null}
-					{hold === null && formatCredits(credits)}
-					{hold !== null && hold <= credits
-						? formatCredits(credits - hold)
-						: null}
-					{hold !== null && hold > credits ? "Not enough credits" : null}
+				<dd className="tabular-nums">
+					{hold !== null && hold > credits ? (
+						"Not enough credits"
+					) : (
+						<Credits cents={credits - (hold ?? 0)} />
+					)}
 				</dd>
 			</div>
 			<div className="flex justify-between gap-3">
@@ -196,7 +186,6 @@ export function BidDialog({
 						Someone just bid. The minimum is now <Credits cents={min} />.
 						<Button onClick={() => pick(min)} size="sm" variant="outline">
 							Use
-							<CreditsIcon className="size-3.5 scale-100" />
 							<Credits cents={min} />
 						</Button>
 					</p>
@@ -218,7 +207,10 @@ export function BidDialog({
 					)}
 				>
 					<div className="space-y-1.5">
-						<Label htmlFor="bid-amount">Your bid ($)</Label>
+						<Label htmlFor="bid-amount">
+							<CreditsIcon className="size-3.5" />
+							Your bid ($)
+						</Label>
 						<Input
 							id="bid-amount"
 							inputMode="decimal"
@@ -242,7 +234,6 @@ export function BidDialog({
 									variant="outline"
 								>
 									{index === 0 ? "Minimum " : ""}
-									<CreditsIcon className="size-3.5 scale-100" />
 									<Credits cents={value} />
 								</Button>
 							))}

@@ -8,6 +8,7 @@
 
 import { age } from "./web-shots-age.mjs";
 import { safeTry, wallet } from "./web-shots-balances.mjs";
+import { chemistry } from "./web-shots-chemistry.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { contractsEmpty } from "./web-shots-contracts.mjs";
@@ -374,6 +375,7 @@ export const FIXTURES = {
 	"advent-unusual": advent([adventItem("unusual")]),
 	"age-none": age(TEST_VIEWER, "16plus"),
 	"age-under18": age(TEST_VIEWER, "under18"),
+	chemistry: chemistry(TEST_VIEWER),
 	"chest-open": chestOpen,
 	"coinflip-settles": coinflipSettles,
 	"contract-item": contractItem,

@@ -26,8 +26,9 @@ describe("red packet banner: 6 Feb 2027 00:00 UTC to 21 Feb 00:00 UTC", () => {
 		const html = banner(utc("2027-02-06T00:00:00"));
 		expect(html).toContain("Lunar New Year 2027 · until 20 February");
 		expect(html).toContain('Year of the <span class="lny-gold">Goat</span>');
-		expect(html).toContain("with $0.88 to $18.88 of credits inside.");
-		expect(html).toContain("$0.88 (30%)");
+		expect(html).toContain('title="$0.88 credits"');
+		expect(html).toContain('title="$18.88 credits"');
+		expect(html).toContain(" (30%)");
 		expect(html).toContain("Sign in to take yours.");
 	});
 

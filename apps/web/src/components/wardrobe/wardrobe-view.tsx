@@ -19,10 +19,10 @@ import { WARDROBE_KEY } from "@/components/commerce/use-site-shop";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { RubberThumb } from "@/components/core/micro/rubber-thumb";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
+import { Credits } from "@/components/core/num";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
-import { formatCredits } from "@/lib/format";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { progressOf } from "./state";
@@ -332,9 +332,16 @@ export function WardrobeView({
 					</p>
 					<div className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3.5 py-2 font-semibold text-sm backdrop-blur-sm">
 						<ClockIcon aria-hidden="true" className="size-4" />
-						{balance === null
-							? `1 hour of play earns ${formatCredits(rate)}`
-							: `Your ${formatCredits(balance)} is ${formatPlay(balance / rate)} of play`}
+						{balance === null ? (
+							<span>
+								1 hour of play earns <Credits cents={rate} />
+							</span>
+						) : (
+							<span>
+								Your <Credits cents={balance} /> is {formatPlay(balance / rate)}{" "}
+								of play
+							</span>
+						)}
 					</div>
 				</div>
 				{/* biome-ignore lint/performance/noImgElement: static hero art */}

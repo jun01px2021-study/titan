@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { BlockError } from "@/components/market/item-market/block-state";
@@ -71,7 +70,7 @@ function HeldBand() {
 				<>
 					<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl">
 						<Coin3D size={40} />
-						<Credits cents={data.held} />
+						<Credits bare cents={data.held} />
 					</p>
 					<p className="mt-1.5 text-muted-foreground text-sm">
 						{data.open === 0
@@ -189,7 +188,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 		{
 			credits: true,
 			success: (order) =>
-				`Buy order cancelled. ${formatCredits(order.refunded)} is back in your balance.`,
+				`Buy order cancelled. ${formatCredits(order.refunded, { unit: true })} is back in your balance.`,
 		}
 	);
 	return (
@@ -229,7 +228,6 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 						<div>
 							<dt className="text-muted-foreground text-xs">Price each</dt>
 							<dd className="inline-flex items-center gap-1 font-semibold">
-								<CreditsIcon className="size-3.5" />
 								<Credits cents={order.price} />
 							</dd>
 						</div>
@@ -244,7 +242,6 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 								{order.status === "open" ? "Held" : "Given back"}
 							</dt>
 							<dd className="inline-flex items-center gap-1 font-semibold">
-								<CreditsIcon className="size-3.5" />
 								<Credits
 									cents={order.status === "open" ? order.held : order.refunded}
 								/>
@@ -319,7 +316,6 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 									"Items"
 								) : (
 									<span className="inline-flex items-center gap-1">
-										<CreditsIcon className="size-3.5" />
 										<Credits
 											cents={
 												side === "sold" ? sale.price - sale.fee : sale.price

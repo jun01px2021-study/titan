@@ -30,6 +30,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { CurrencyIcon } from "@/components/core/currency-icon";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -224,6 +225,7 @@ export function OfferForm({
 												draft.currency === currency ? "default" : "outline"
 											}
 										>
+											<CurrencyIcon className="size-4" currency={currency} />
 											{currency === "credits" ? "Credits" : "Gems"}
 										</Button>
 									))}
@@ -232,6 +234,7 @@ export function OfferForm({
 						)}
 						<div className="space-y-1">
 							<Label htmlFor={priceId}>
+								<CurrencyIcon className="size-3.5" currency={draft.currency} />
 								{draft.currency === "gems"
 									? "Price in gems"
 									: "Price in credits ($)"}

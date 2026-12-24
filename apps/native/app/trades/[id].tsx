@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	Avatar,
 	InfoRow,
@@ -18,13 +19,7 @@ import { useApi } from "@/hooks/use-api";
 import { useUserId } from "@/hooks/use-me";
 import { useTradeAction } from "@/hooks/use-trade-action";
 import { showAlert } from "@/lib/dialog";
-import {
-	formatCountdown,
-	formatCredits,
-	formatDateTime,
-	formatNumber,
-	htmlToText,
-} from "@/lib/format";
+import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 import {
 	describeSide,
@@ -62,10 +57,28 @@ function SideList({ side, title }: { side: OfferSide; title: string }) {
 					</View>
 				))}
 				{side.credits > 0 ? (
-					<InfoRow label="Credits" value={formatCredits(side.credits)} />
+					<InfoRow
+						label="Credits"
+						value={
+							<CurrencyAmount
+								amount={side.credits}
+								className="text-foreground text-sm"
+								currency="credits"
+							/>
+						}
+					/>
 				) : null}
 				{side.gems > 0 ? (
-					<InfoRow label="Gems" value={formatNumber(side.gems)} />
+					<InfoRow
+						label="Gems"
+						value={
+							<CurrencyAmount
+								amount={side.gems}
+								className="text-foreground text-sm"
+								currency="gems"
+							/>
+						}
+					/>
 				) : null}
 				{side.items.length === 0 && side.credits === 0 && side.gems === 0 ? (
 					<Text className="px-4 py-3 text-muted text-sm">Nothing</Text>

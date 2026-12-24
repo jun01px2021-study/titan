@@ -17,6 +17,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -58,7 +59,7 @@ function creditsErrorOf(
 		return "Enter an amount like 12.50.";
 	}
 	if (cents > have) {
-		return `You have ${formatCredits(have)}.`;
+		return `You have ${formatCredits(have, { unit: true })}.`;
 	}
 	return nothing ? "Add credits, gems or at least one item." : null;
 }
@@ -279,7 +280,10 @@ export function SendDialog({
 
 					<div className="grid gap-3 sm:grid-cols-2">
 						<div className="space-y-1.5">
-							<Label htmlFor={IDS.credits}>Credits ($)</Label>
+							<Label htmlFor={IDS.credits}>
+								<CreditsIcon className="size-3.5" />
+								Credits ($)
+							</Label>
 							<Input
 								id={IDS.credits}
 								inputMode="decimal"
@@ -301,7 +305,10 @@ export function SendDialog({
 							</p>
 						</div>
 						<div className="space-y-1.5">
-							<Label htmlFor={IDS.gems}>Gems</Label>
+							<Label htmlFor={IDS.gems}>
+								<GemsIcon className="size-3.5" />
+								Gems
+							</Label>
 							<Input
 								id={IDS.gems}
 								inputMode="numeric"

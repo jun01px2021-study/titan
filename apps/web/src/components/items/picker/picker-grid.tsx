@@ -14,6 +14,7 @@ import {
 	useState,
 } from "react";
 
+import { withCurrency } from "@/components/core/currency-amount";
 import {
 	InsideMark,
 	insideName,
@@ -169,7 +170,7 @@ function PickerTile<T extends PickerItem>({
 					className="line-clamp-3 text-[11px] text-muted-foreground leading-tight"
 					id={reasonId}
 				>
-					{item.blocked}
+					{withCurrency(item.blocked)}
 				</span>
 			) : null}
 			{item.count && item.count > 1 ? (

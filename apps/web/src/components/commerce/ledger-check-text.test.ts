@@ -11,7 +11,7 @@ test("a real difference shows both numbers in full", () => {
 			last: 16_300,
 			ledger: 16_300,
 		})
-	).toBe("16,312 vs 16,300 in the ledger, off by +12");
+	).toBe("16,312 XP vs 16,300 XP in the ledger, off by +12 XP");
 	expect(
 		mismatchText({
 			balance: 1_200_050,
@@ -19,7 +19,9 @@ test("a real difference shows both numbers in full", () => {
 			last: 1_200_170,
 			ledger: 1_200_170,
 		})
-	).toBe("$12,000.50 vs $12,001.70 in the ledger, off by −$1.20");
+	).toBe(
+		"$12,000.50 credits vs $12,001.70 credits in the ledger, off by -$1.20 credits"
+	);
 });
 
 test("a wrong newest row is said in words, not as a difference of 0", () => {
@@ -31,6 +33,6 @@ test("a wrong newest row is said in words, not as a difference of 0", () => {
 			ledger: 16_312,
 		})
 	).toBe(
-		"The rows add up to 16,312, but the newest row says the balance is 16,300"
+		"The rows add up to 16,312 XP, but the newest row says the balance is 16,300 XP"
 	);
 });

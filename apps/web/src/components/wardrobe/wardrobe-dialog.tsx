@@ -15,7 +15,6 @@ import {
 } from "@hype/ui/components/dialog";
 import { CheckIcon, ClockIcon, ShirtIcon } from "lucide-react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
@@ -109,8 +108,7 @@ function UnlockAction({
 		case "ready":
 			return (
 				<HoldButton className={wide} disabled={pending} onConfirm={onUnlock}>
-					Hold to unlock for <CreditsIcon className="size-4 scale-100" />
-					<Credits cents={item.priceCents} />
+					Hold to unlock for <Credits cents={item.priceCents} />
 				</HoldButton>
 			);
 		default:

@@ -3,6 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
@@ -92,8 +93,7 @@ function Row({
 				)}
 			</span>
 			<span className="text-right font-semibold text-sm tabular-nums">
-				<Num value={stats.xp} />
-				<span className="sr-only"> XP</span>
+				<CurrencyAmount amount={stats.xp} currency="xp" />
 			</span>
 		</li>
 	);

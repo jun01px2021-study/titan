@@ -23,6 +23,7 @@ import {
 import { SteamOfferButton } from "@/components/commerce/steam-offer-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CopyButton } from "@/components/core/copy-button";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { useNow } from "@/hooks/use-now";
 import { formatClock, formatDate } from "@/lib/format";
 
@@ -303,7 +304,9 @@ export function OrderCard({
 						</Badge>
 					) : null}
 				</CardTitle>
-				<CardDescription>{description}</CardDescription>
+				<CardDescription>
+					<CurrencyText>{description}</CurrencyText>
+				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">
 				<Steps order={order} />

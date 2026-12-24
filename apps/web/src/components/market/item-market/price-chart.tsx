@@ -9,7 +9,6 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { countLabel, formatCredits } from "@/lib/format";
@@ -254,7 +253,6 @@ export function PriceChart({
 							className="absolute left-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-sm bg-brand px-1 py-px font-semibold text-brand-foreground tabular-nums"
 							style={{ top: pct(y) }}
 						>
-							<CreditsIcon className="size-3 scale-100" />
 							<Credits cents={point.median} />
 						</span>
 					</div>

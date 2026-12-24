@@ -36,7 +36,6 @@ export function FarmNamePlate({
 			<div className="tf-name-week">
 				<p className="tabular-nums">
 					<span className="tf-hud-soft">Week pay </span>
-					<CreditsIcon className="mr-0.5 size-3 align-middle" />
 					<Credits cents={weekPaid} />
 					<span className="tf-hud-soft">
 						{" "}
@@ -67,7 +66,7 @@ export function FarmWallet({
 			<CreditsIcon className="tf-wallet-icon" />
 			<p className="tf-wallet-amount font-display font-extrabold tabular-nums">
 				<span className="sr-only">Credits </span>
-				{credits === null ? "-" : <Credits cents={credits} />}
+				{credits === null ? "-" : <Credits bare cents={credits} />}
 			</p>
 			{level === null ? null : (
 				<p className="tf-wallet-level font-display font-extrabold tabular-nums">
@@ -80,7 +79,7 @@ export function FarmWallet({
 					className="tf-float tf-float-credits font-display font-extrabold tabular-nums"
 					key={gained.runs}
 				>
-					+<Credits cents={gained.gain} />
+					<Credits cents={gained.gain} sign="+" />
 				</span>
 			) : null}
 		</div>

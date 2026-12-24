@@ -5,8 +5,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { withCurrency } from "@/components/core/currency-amount";
+import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
-import { formatCredits } from "@/lib/format";
 
 import type { Swap } from "./trade-safety";
 import type { LiveTradeSession, TradeItem } from "./types";
@@ -50,7 +51,7 @@ export function Notice({
 				className={cn("mt-0.5 size-4 shrink-0", ICON_TONE[tone])}
 			/>
 			<div className="min-w-0 flex-1 space-y-1">
-				<p className="font-semibold">{title}</p>
+				<p className="font-semibold">{withCurrency(title)}</p>
 				{children}
 			</div>
 		</div>
@@ -93,9 +94,14 @@ export function SwapRow({
 			</span>
 			<span className="basis-full text-muted-foreground text-xs">
 				{SWAP_TEXT[swap.reason]}
-				{swap.drop === null
-					? " The new one has no market price."
-					: ` The new one is worth about ${formatCredits(swap.drop)} less.`}
+				{swap.drop === null ? (
+					" The new one has no market price."
+				) : (
+					<>
+						{" "}
+						The new one is worth about <Credits cents={swap.drop} /> less.
+					</>
+				)}
 			</span>
 		</li>
 	);

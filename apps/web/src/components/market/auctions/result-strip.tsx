@@ -1,5 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
+import { CurrencyText } from "@/components/core/currency-amount";
+
 import { resultText } from "./auction-list";
 import type { ViewerState } from "./auction-rules";
 import type { Auction } from "./types";
@@ -20,7 +22,7 @@ export function ResultStrip({
 				good ? "bg-success/10" : "bg-muted/60"
 			)}
 		>
-			{resultText(auction, state)}
+			<CurrencyText>{resultText(auction, state)}</CurrencyText>
 		</p>
 	);
 }

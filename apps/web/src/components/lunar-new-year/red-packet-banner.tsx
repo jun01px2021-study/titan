@@ -4,12 +4,16 @@ import {
 	formatCredits,
 	LUNAR_NEW_YEAR_DAYS,
 	lunarNewYearNow,
-	RED_PACKET_ODDS_TEXT,
 	RED_PACKET_PLAY_SECONDS,
 	RED_PACKET_PRIZES,
+	RED_PACKET_WEIGHT_TOTAL,
 } from "@hype/contracts/lunar-new-year";
 import { Button } from "@hype/ui/components/button";
 import { GiftIcon } from "lucide-react";
+import { Fragment } from "react";
+
+import { CurrencyText } from "@/components/core/currency-amount";
+import { Credits } from "@/components/core/num";
 
 import { RedPacketArt } from "./red-packet-art";
 
@@ -69,11 +73,24 @@ function Action({
 }
 
 function introLine(): string {
-	return `Every player gets one red packet this year, with ${LOW} to ${HIGH} of credits inside.`;
+	return `Every player gets one red packet this year, with ${LOW} credits to ${HIGH} credits inside.`;
 }
 
-function oddsLine(): string {
-	return `Odds: ${RED_PACKET_ODDS_TEXT}. One free packet per player for the ${LUNAR_NEW_YEAR_DAYS} days of the festival.`;
+/** "Odds: $0.88 (30%), $1.68 (30%), …", each amount with its coin. */
+function OddsLine() {
+	return (
+		<p className="text-white/60 text-xs">
+			{"Odds: "}
+			{RED_PACKET_PRIZES.map((prize, i) => (
+				<Fragment key={prize.cents}>
+					{i > 0 ? ", " : null}
+					<Credits cents={prize.cents} />
+					{` (${Math.round((prize.weight / RED_PACKET_WEIGHT_TOTAL) * 100)}%)`}
+				</Fragment>
+			))}
+			{`. One free packet per player for the ${LUNAR_NEW_YEAR_DAYS} days of the festival.`}
+		</p>
+	);
 }
 
 function stateLine(state: RedPacketBannerState): string {
@@ -133,7 +150,7 @@ export function RedPacketBanner({
 						Year of the <span className="lny-gold">{festival.animal}</span>
 					</h2>
 					<p className="text-sm text-white/85 sm:text-base">
-						{introLine()} {stateLine(state)}
+						<CurrencyText>{introLine()}</CurrencyText> {stateLine(state)}
 					</p>
 					<Action
 						onClaim={onClaim}
@@ -141,7 +158,7 @@ export function RedPacketBanner({
 						pending={pending}
 						state={state}
 					/>
-					<p className="text-white/60 text-xs">{oddsLine()}</p>
+					<OddsLine />
 				</div>
 				<span className="lny-packet self-start sm:self-center">
 					<RedPacketArt />

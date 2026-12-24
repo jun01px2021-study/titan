@@ -24,7 +24,6 @@ import { fortuneMapById } from "@hype/contracts/fortune-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { fortuneSceneArt, fortuneSymbolSrc } from "./fortune-art";
@@ -407,13 +406,11 @@ export function FortuneMapDone({
 				{reward ? (
 					<p className="ff-done-pay font-display font-extrabold tabular-nums">
 						<span className="ff-done-xp">
-							<FfNum prefix="+" suffix=" XP" value={reward.xp} />
+							<CurrencyAmount amount={reward.xp} currency="xp" sign="+" />
 						</span>
 						{reward.creditsCents > 0 ? (
 							<span className="ff-done-credits inline-flex items-center gap-1.5">
-								<CreditsIcon className="size-6" />+
-								<Credits cents={reward.creditsCents} />
-								<span className="sr-only"> credits</span>
+								<Credits cents={reward.creditsCents} sign="+" />
 							</span>
 						) : null}
 					</p>

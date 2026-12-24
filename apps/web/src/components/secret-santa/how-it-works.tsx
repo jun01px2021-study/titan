@@ -8,8 +8,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
+import { Credits } from "@/components/core/num";
 import { useShownZone } from "@/hooks/use-viewer-zone";
-import { formatCredits } from "@/lib/format";
 
 import { stampText } from "./format";
 
@@ -72,7 +72,6 @@ function Part({
 export function HowItWorks({ event }: { event: SantaEventView }) {
 	const zone = useShownZone();
 	const s = event.schedule;
-	const minimum = formatCredits(event.minItemValueCents);
 	return (
 		<section aria-labelledby="sd-how" className="space-y-4">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -103,7 +102,8 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 				<Part glyph="tag" title="The gift">
 					<p>
 						A gift is 1 to {SANTA_GIFT_MAX_ITEMS} items from your inventory, and
-						each item must be worth more than {minimum} at the shop price. Gift
+						each item must be worth more than{" "}
+						<Credits cents={event.minItemValueCents} /> at the shop price. Gift
 						Shop items (gift cards, Titan+ passes, EXP packs) count, and so do
 						items you were given. Credits, gems and refund tickets cannot be
 						given.

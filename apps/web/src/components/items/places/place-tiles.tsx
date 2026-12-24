@@ -17,7 +17,7 @@ import { formatCredits, formatNumber } from "@/lib/format";
 import { itemHref } from "../history/item-href";
 
 export interface PlaceTile {
-	/** A short figure next to the icon: how many, the price, the serial. */
+	/** Next to the icon: how many, the price ("$5 credits"), the serial. */
 	detail?: string;
 	href: string;
 	icon: LucideIcon;
@@ -69,7 +69,7 @@ function marketTile(
 	itemId: string,
 	lowest: number | null | undefined
 ): PlaceTile {
-	const price = lowest ? formatCredits(lowest) : undefined;
+	const price = lowest ? formatCredits(lowest, { unit: true }) : undefined;
 	return {
 		detail: price,
 		href: `/market/${itemId}`,

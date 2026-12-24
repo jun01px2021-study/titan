@@ -9,7 +9,8 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
-import { LevelNum, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { LevelNum } from "@/components/core/num";
 import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { formatDate } from "@/lib/format";
@@ -166,7 +167,7 @@ export function RebirthHistory({ rows }: { rows: readonly RebirthRecord[] }) {
 						<span className="shrink-0 text-right">
 							<span className="block font-semibold">{r.boost}x career XP</span>
 							<span className="block text-muted-foreground text-xs tabular-nums">
-								<Num value={r.spentXp} /> XP used
+								<CurrencyAmount amount={r.spentXp} currency="xp" /> used
 							</span>
 						</span>
 					</li>

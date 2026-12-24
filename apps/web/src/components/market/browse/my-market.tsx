@@ -8,14 +8,13 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { AddShelves } from "../auctions/shelf-parts";
 import { shelfLabel } from "../auctions/shelves";
@@ -235,9 +234,12 @@ function MyOrders() {
 				</Button>
 			}
 			aside={
-				held
-					? `${countLabel(held.open, "open order")}, ${formatCredits(held.held)} held`
-					: undefined
+				held ? (
+					<>
+						{countLabel(held.open, "open order")}, <Credits cents={held.held} />{" "}
+						held
+					</>
+				) : undefined
 			}
 			id="my-orders"
 			title="My buy orders"
@@ -271,7 +273,6 @@ function MyOrders() {
 							}
 							value={
 								<span className="inline-flex items-center gap-1">
-									<CreditsIcon className="size-3.5" />
 									<Credits cents={order.price} /> each
 								</span>
 							}
@@ -349,7 +350,6 @@ function saleValue(sale: MySale): ReactNode {
 	}
 	return (
 		<span className="inline-flex items-center gap-1">
-			<CreditsIcon className="size-3.5" />
 			<Credits cents={sale.price - sale.fee} />
 		</span>
 	);

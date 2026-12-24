@@ -3,10 +3,12 @@
 // height, its pictures and the text version of it (game/panel-reply.ts) all
 // follow from them, so a new command needs no drawing code.
 import { cleanName, countryCode } from "../text";
+import { type CardCurrency, withIcon } from "./currency";
 import { type CardAssets, flagImage, header, label, page } from "./frame";
 import { type CardNode, h, type Style } from "./h";
 import {
 	bar,
+	type Figure,
 	NAME_LINE,
 	oneLine,
 	picture,
@@ -19,6 +21,8 @@ import { COLORS, FONT } from "./theme";
 
 /** One line of a list. */
 export interface PanelRow {
+	/** The last value is an amount of this currency: its icon goes before it. */
+	currency?: CardCurrency;
 	/** Country code of the flag before the name. */
 	flag?: string | null;
 	/** Muted text under the name. */
@@ -37,15 +41,16 @@ export interface PanelRow {
 export type PanelBlock =
 	| {
 			/** The big figure on the right. */
-			figure?: { label: string; note?: string; value: string };
+			figure?: Figure & { note?: string };
 			flag?: string | null;
 			lines: string[];
 			name: string;
 			picture: string | null;
 			type: "hero";
 	  }
-	| { items: { label: string; value: string }[]; type: "tiles" }
+	| { items: Figure[]; type: "tiles" }
 	| {
+			currency?: CardCurrency;
 			label: string;
 			note?: string;
 			share: number;
@@ -73,6 +78,9 @@ const RANK_WIDTH = 56;
 const PICTURE = 40;
 const HERO_PICTURE = 104;
 const VALUE_WIDTH = 124;
+const ROW_FONT = 18;
+const FIGURE_FONT = 42;
+const PROGRESS_FONT = 16;
 /** Page and card padding, border, header and the title line. */
 const FIXED_HEIGHT = 124 + 62;
 const GAP = 18;
@@ -118,7 +126,7 @@ const MUTED = {
  * needs (at least VALUE_WIDTH, so short values line up) and the row's name
  * gets narrower and ends in "..." instead.
  */
-const valueCell = (value: string, style: Style) =>
+const valueCell = (value: string, style: Style, currency?: CardCurrency) =>
 	h(
 		{
 			flexShrink: 0,
@@ -126,7 +134,7 @@ const valueCell = (value: string, style: Style) =>
 			minWidth: VALUE_WIDTH,
 			paddingLeft: 12,
 		},
-		h({ whiteSpace: "nowrap", ...style }, value)
+		withIcon(currency, ROW_FONT, h({ whiteSpace: "nowrap", ...style }, value))
 	);
 
 function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
@@ -141,7 +149,7 @@ function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
 			padding: `0 ${PAD}px`,
 		},
 		h(
-			{ alignItems: "center", fontSize: 18 },
+			{ alignItems: "center", fontSize: ROW_FONT },
 			r.rank === undefined ? null : rankCell(r.rank, RANK_WIDTH),
 			h(
 				{
@@ -174,7 +182,8 @@ function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
 					value,
 					i === last
 						? { color: COLORS.foreground, fontWeight: 700 }
-						: { color: COLORS.mutedForeground, fontWeight: 500 }
+						: { color: COLORS.mutedForeground, fontWeight: 500 },
+					i === last ? r.currency : undefined
 				)
 			)
 		),
@@ -220,15 +229,19 @@ function hero(
 						gap: 2,
 					},
 					label(b.figure.label),
-					h(
-						{
-							color: COLORS.brand,
-							fontFamily: FONT.display,
-							fontSize: 42,
-							fontWeight: 800,
-							lineHeight: 1.05,
-						},
-						b.figure.value
+					withIcon(
+						b.figure.currency,
+						FIGURE_FONT,
+						h(
+							{
+								color: COLORS.brand,
+								fontFamily: FONT.display,
+								fontSize: FIGURE_FONT,
+								fontWeight: 800,
+								lineHeight: 1.05,
+							},
+							b.figure.value
+						)
 					),
 					b.figure.note ? h({ ...MUTED, fontSize: 15 }, b.figure.note) : null
 				)
@@ -247,10 +260,14 @@ function block(b: PanelBlock, assets: CardAssets): CardNode {
 					{ height: 20, justifyContent: "space-between" },
 					oneLine(b.label, {
 						color: COLORS.foreground,
-						fontSize: 16,
+						fontSize: PROGRESS_FONT,
 						fontWeight: 700,
 					}),
-					h({ ...MUTED, flexShrink: 0, fontSize: 16 }, b.value)
+					withIcon(
+						b.currency,
+						PROGRESS_FONT,
+						h({ ...MUTED, flexShrink: 0, fontSize: PROGRESS_FONT }, b.value)
+					)
 				),
 				bar(b.share),
 				b.note ? oneLine(b.note, { ...MUTED, fontSize: 15 }) : null

@@ -11,6 +11,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, cn, Input } from "heroui-native";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
+import { CurrencyAmount, CurrencyIcon } from "@/components/currency-amount";
 import { ItemThumb, Refresh, SignInPrompt, StateView } from "@/components/ui";
 import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi } from "@/hooks/use-api";
@@ -38,7 +39,7 @@ function listingPriceError(
 		return "Enter an amount like 4.20";
 	}
 	if (cap !== null && cents > cap) {
-		return `At most ${formatCreditsFull(cap)} (${LISTING_PRICE_MULTIPLIER}× the shop price)`;
+		return `At most ${formatCreditsFull(cap)} credits (${LISTING_PRICE_MULTIPLIER}× the shop price)`;
 	}
 	return null;
 }
@@ -94,7 +95,7 @@ function PriceForm({
 		}
 		showAlert(
 			"List item",
-			`List ${entry.item.name} for ${formatCreditsFull(cents)}? It leaves your inventory until it sells or you remove the listing.`,
+			`List ${entry.item.name} for ${formatCreditsFull(cents)} credits? It leaves your inventory until it sells or you remove the listing.`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
@@ -117,11 +118,14 @@ function PriceForm({
 					<Text className="font-medium text-foreground" numberOfLines={1}>
 						{entry.item.name}
 					</Text>
-					<Text className="text-muted text-xs">
-						{entry.item.price > 0
-							? `Shop price ${formatCredits(entry.item.price)}`
-							: "Not sold in the shop"}
-					</Text>
+					{entry.item.price > 0 ? (
+						<View className="flex-row items-center gap-1">
+							<Text className="text-muted text-xs">Shop price</Text>
+							<CurrencyAmount amount={entry.item.price} currency="credits" />
+						</View>
+					) : (
+						<Text className="text-muted text-xs">Not sold in the shop</Text>
+					)}
 				</View>
 			</View>
 			<Input
@@ -142,12 +146,15 @@ function PriceForm({
 				</Text>
 			) : null}
 			<Button
+				accessibilityLabel={
+					cents ? `List for ${formatCreditsFull(cents)} credits` : "List item"
+				}
 				isDisabled={!cents || priceError !== null || pending}
 				onPress={submit}
 			>
-				<Button.Label>
-					{cents ? `List for ${formatCredits(cents)}` : "List item"}
-				</Button.Label>
+				<Button.Label>{cents ? "List for" : "List item"}</Button.Label>
+				{cents ? <CurrencyIcon currency="credits" /> : null}
+				{cents ? <Button.Label>{formatCredits(cents)}</Button.Label> : null}
 			</Button>
 		</View>
 	);

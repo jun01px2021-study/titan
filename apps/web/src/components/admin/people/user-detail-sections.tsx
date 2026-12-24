@@ -23,8 +23,9 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { CopyButton } from "@/components/core/copy-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { playerBansHref } from "@/lib/ban-board";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { formatViewerDate } from "@/lib/utc";
 
 import { isAllServers, scopeText } from "./server-scope";
@@ -32,17 +33,37 @@ import { useServerChoices } from "./server-scope-picker";
 
 type Detail = AdminUserDetail;
 
-const CURRENCY_LABEL: Record<string, string> = {
+const CURRENCY_LABEL = {
 	credits: "Credits",
 	gems: "Gems",
 	luckycoins: "Lucky coins",
-};
+} as const;
 
-export const currencyLabel = (currency: string) =>
-	CURRENCY_LABEL[currency] ?? currency;
+const isCurrency = (value: string): value is keyof typeof CURRENCY_LABEL =>
+	Object.hasOwn(CURRENCY_LABEL, value);
 
-export const formatBalance = (currency: string, amount: number) =>
-	currency === "credits" ? formatCredits(amount) : formatNumber(amount);
+export const currencyLabel = (currency: string): string =>
+	isCurrency(currency) ? CURRENCY_LABEL[currency] : currency;
+
+/** An amount with its icon; an unknown currency keeps its name. */
+export function BalanceAmount({
+	amount,
+	currency,
+	sign = "",
+}: {
+	amount: number;
+	currency: string;
+	sign?: "" | "+" | "-";
+}) {
+	return isCurrency(currency) ? (
+		<CurrencyAmount amount={amount} currency={currency} sign={sign} />
+	) : (
+		<>
+			{sign}
+			{formatNumber(amount)} {currency}
+		</>
+	);
+}
 
 /** A panel whose body reaches the edges (table or list), with a padded title. */
 function ListPanel({
@@ -145,14 +166,14 @@ export function LedgerPanel({
 									e.delta < 0 ? "text-destructive" : "text-success"
 								)}
 							>
-								{e.delta > 0 ? "+" : "−"}
-								{formatBalance(e.currency, Math.abs(e.delta))}
-								<span className="block font-normal text-muted-foreground text-xs">
-									{currencyLabel(e.currency)}
-								</span>
+								<BalanceAmount
+									amount={Math.abs(e.delta)}
+									currency={e.currency}
+									sign={e.delta > 0 ? "+" : "-"}
+								/>
 							</TableCell>
 							<TableCell className="hidden pr-4 text-right tabular-nums sm:table-cell md:pr-5">
-								{formatBalance(e.currency, e.balanceAfter)}
+								<BalanceAmount amount={e.balanceAfter} currency={e.currency} />
 							</TableCell>
 						</TableRow>
 					))}

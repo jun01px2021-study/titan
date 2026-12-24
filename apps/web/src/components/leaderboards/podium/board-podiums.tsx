@@ -39,7 +39,7 @@ const COUNTRY_VALUE: Record<
 > = {
 	averageScore: {
 		label: "average XP",
-		value: (row) => `${formatNumber(row.averageScore)} average XP`,
+		value: (row) => `${formatNumber(row.averageScore)} XP average`,
 	},
 	players: {
 		label: "players",
@@ -153,7 +153,7 @@ export const richestPodiumEntries = (rows: readonly RichestRow[]) =>
 		href: profileHref(row.player.steamId),
 		name: row.player.name,
 		steamId: row.player.steamId,
-		value: `${compactCents(row.totalCents)} net worth`,
+		value: `${compactCents(row.totalCents)} credits net worth`,
 	}));
 
 /** The Richest board's podium. */

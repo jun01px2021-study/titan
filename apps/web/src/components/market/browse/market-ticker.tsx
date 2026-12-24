@@ -9,7 +9,6 @@ import { Button } from "@hype/ui/components/button";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -58,7 +57,6 @@ function TapeEntries({
 							<ColouredText text={shownName(sale.item)} />
 						</span>
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-							<CreditsIcon className="size-3.5" />
 							<Credits cents={sale.price} />
 						</span>
 						<RelativeTime

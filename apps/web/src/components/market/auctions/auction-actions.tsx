@@ -6,7 +6,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
 
@@ -59,8 +58,7 @@ export function AuctionActions({
 			<Link className={buttonVariants()} href="/login">
 				<span className="inline-flex items-center">
 					Login to bid (from
-					<CreditsIcon className="mr-0.5 ml-1 size-4 scale-100" />
-					<Credits cents={min} />)
+					<Credits cents={min} className="ml-1" />)
 				</span>
 			</Link>
 		);
@@ -149,8 +147,7 @@ function BidderActions({
 				>
 					<span className="inline-flex items-center">
 						{bidLabel} (from
-						<CreditsIcon className="mr-0.5 ml-1 size-4 scale-100" />
-						<Credits cents={min} />)
+						<Credits cents={min} className="ml-1" />)
 					</span>
 				</Button>
 			)}
@@ -171,13 +168,12 @@ function BidderActions({
 					disabled={buyoutCost > viewer.credits}
 					onConfirm={onBuyout}
 					size="default"
-					title={`Buy ${name} now for ${formatCredits(buyout)}?`}
+					title={`Buy ${name} now for ${formatCredits(buyout, { unit: true })}?`}
 					variant={onlyBuyout ? "default" : "outline"}
 				>
 					<span className="inline-flex items-center">
 						Buy now (
-						<CreditsIcon className="mx-0.5 size-4 scale-100" />
-						<Credits cents={buyout} />)
+						<Credits cents={buyout} className="ml-0.5" />)
 					</span>
 				</ConfirmButton>
 			)}

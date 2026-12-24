@@ -18,15 +18,24 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CurrencyIcon } from "@/components/core/currency-icon";
 import { GAMES } from "./games";
 import { RewardWords } from "./reward-words";
 import { BONUS_ONE_IN, REWARD_TIERS } from "./rules/rewards";
 import { type DailyWeek, GAME_IDS } from "./types";
 
-/** "8 to 12" or "150". */
-const range = ([min, max]: readonly [number, number]) =>
-	min === max ? String(min) : `${min} to ${max}`;
+/** The gem, then "8 to 12" or "150". */
+function GemRange({ range: [min, max] }: { range: readonly [number, number] }) {
+	return min === max ? (
+		<CurrencyAmount amount={min} currency="gems" />
+	) : (
+		<span className="inline-flex items-center gap-1">
+			<CurrencyIcon className="size-3.5" currency="gems" />
+			{`${min} to ${max}`}
+		</span>
+	);
+}
 
 /**
  * Every reward of every game, and how often the extras turn up. The same
@@ -66,10 +75,10 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 										<TableRow key={tier.label}>
 											<TableCell>{tier.label}</TableCell>
 											<TableCell className="text-right tabular-nums">
-												{range(tier.gems)}
+												<GemRange range={tier.gems} />
 											</TableCell>
 											<TableCell className="text-right tabular-nums">
-												<Num value={tier.xp} />
+												<CurrencyAmount amount={tier.xp} currency="xp" />
 											</TableCell>
 										</TableRow>
 									))}

@@ -1,9 +1,7 @@
-import {
-	compactCents,
-	compactNumber,
-	fullCents,
-	fullNumber,
-} from "@hype/contracts/number-format";
+import { compactNumber, fullNumber } from "@hype/contracts/number-format";
+import type { ComponentProps } from "react";
+
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
 /**
  * A shortened figure that still carries its exact value: "4.5M" on screen,
@@ -69,25 +67,18 @@ export function Num({
 	);
 }
 
-/** Titan Credits from integer cents: "$4,031.70", "$976.4K" (exact on hover). */
+/**
+ * Titan Credits from integer cents: the coin and "$4,031.70" or "$976.4K"
+ * (exact on hover). A `CurrencyAmount` for credits, so no icon goes beside it.
+ */
 export function Credits({
 	cents,
-	className,
-	unit = false,
-}: {
-	cents: number;
-	className?: string;
-	/** Adds " credits" where credits sit next to real money. */
-	unit?: boolean;
-}) {
-	return (
-		<Short
-			className={className}
-			exact={fullCents(cents)}
-			short={compactCents(cents)}
-			suffix={unit ? " credits" : ""}
-		/>
-	);
+	...props
+}: { cents: number } & Omit<
+	ComponentProps<typeof CurrencyAmount>,
+	"amount" | "currency"
+>) {
+	return <CurrencyAmount amount={cents} currency="credits" {...props} />;
 }
 
 /**

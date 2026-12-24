@@ -7,6 +7,8 @@ import { Label } from "@hype/ui/components/label";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useState } from "react";
 
+import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { listingCap } from "@/components/market/browse/price-words";
 import type { InventoryEntry } from "@/components/market/types";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -26,7 +28,7 @@ import { PickedItem } from "./picked-item";
 import type { StartAuctionBody } from "./types";
 
 const auctionCapNote = (cap: number) =>
-	`Bidding stops at ${formatCredits(cap)} (2× shop price). A bid that high wins at once.`;
+	`Bidding stops at ${formatCredits(cap, { unit: true })} (2× shop price). A bid that high wins at once.`;
 
 /**
  * The auction half of the sell dialog: start price, optional buyout and how
@@ -88,7 +90,10 @@ export function AuctionForm({
 				/>
 			</div>
 			<div className="space-y-1">
-				<Label htmlFor="auction-start">Start price ($)</Label>
+				<Label htmlFor="auction-start">
+					<CreditsIcon className="size-3.5" />
+					Start price ($)
+				</Label>
 				<Input
 					id="auction-start"
 					inputMode="decimal"
@@ -104,7 +109,10 @@ export function AuctionForm({
 				{form.error("auction-start")}
 			</div>
 			<div className="space-y-1">
-				<Label htmlFor="auction-buyout">Buyout ($), optional</Label>
+				<Label htmlFor="auction-buyout">
+					<CreditsIcon className="size-3.5" />
+					Buyout ($), optional
+				</Label>
 				<Input
 					id="auction-buyout"
 					inputMode="decimal"
@@ -160,9 +168,14 @@ export function AuctionForm({
 						If it sells at the start price
 					</dt>
 					<dd className="tabular-nums">
-						{start !== null && start > 0
-							? `You get ${formatCredits(payoutOf(start))} (${AUCTION_RULES.feePct}% fee: ${formatCredits(feeOf(start))})`
-							: "Set a start price"}
+						{start !== null && start > 0 ? (
+							<>
+								You get <Credits cents={payoutOf(start)} /> (
+								{AUCTION_RULES.feePct}% fee: <Credits cents={feeOf(start)} />)
+							</>
+						) : (
+							"Set a start price"
+						)}
 					</dd>
 				</div>
 				<div className="flex justify-between gap-3">

@@ -14,7 +14,7 @@ describe("what a try answers", () => {
 			})
 		).toEqual({
 			code: 4719,
-			detail: "The prize is now $1,025.05. 45 lucky coins left.",
+			detail: "The prize is now $1,025.05 credits. 45 lucky coins left.",
 			title: "Wrong code",
 			tone: "wrong",
 		});

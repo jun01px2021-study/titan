@@ -77,13 +77,13 @@ function Tray({
 	);
 }
 
-function NothingToGive({ minimum }: { minimum: string }) {
+function NothingToGive({ minimum }: { minimum: number }) {
 	return (
 		<div className="rounded-2xl bg-tint p-5">
 			<p className="font-semibold">Your inventory is empty</p>
 			<p className="mt-1 text-muted-foreground text-sm">
-				A gift item must be worth more than {minimum} at the shop price. Get one
-				from the shop or the market.
+				A gift item must be worth more than <Credits cents={minimum} /> at the
+				shop price. Get one from the shop or the market.
 			</p>
 			<div className="mt-3 flex flex-wrap gap-2">
 				<Button
@@ -115,8 +115,8 @@ export function GiftPicker({
 	inParcel: SantaGiftableItem[];
 	picked: SantaGiftableItem[];
 	onChange: (items: SantaGiftableItem[]) => void;
-	/** The per-item minimum, formatted. */
-	minimum: string;
+	/** What each item must be worth more than, in cents. */
+	minimum: number;
 }) {
 	const mobile = useIsMobile();
 	const [open, setOpen] = useState(false);
@@ -161,9 +161,9 @@ export function GiftPicker({
 				<p className="text-muted-foreground text-sm tabular-nums">{count}</p>
 			</div>
 			<p className="mb-3 text-muted-foreground text-sm">
-				Each item must be worth more than {minimum}. Gift Shop items count too.
-				Favourited items and refund tickets cannot be given; they show greyed
-				out with the reason.
+				Each item must be worth more than <Credits cents={minimum} />. Gift Shop
+				items count too. Favourited items and refund tickets cannot be given;
+				they show greyed out with the reason.
 			</p>
 			<Tray
 				onAdd={mobile ? () => setOpen(true) : undefined}
@@ -181,7 +181,11 @@ export function GiftPicker({
 					</Button>
 					<ItemPickerDialog
 						{...common}
-						description={`Each item must be worth more than ${minimum}.`}
+						description={
+							<>
+								Each item must be worth more than <Credits cents={minimum} />.
+							</>
+						}
 						footer={hint || count}
 						onOpenChange={setOpen}
 						open={open}

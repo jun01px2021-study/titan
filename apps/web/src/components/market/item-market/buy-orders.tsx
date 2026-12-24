@@ -6,7 +6,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel, formatNumber } from "@/lib/format";
@@ -31,7 +30,6 @@ function MyOrder({
 				<span className="font-semibold">Your order:</span>{" "}
 				{countLabel(order.remaining, "item")} at{" "}
 				<span className="inline-flex items-center gap-1 align-bottom font-semibold tabular-nums">
-					<CreditsIcon className="size-3.5" />
 					<Credits cents={order.price} />
 				</span>
 				<span className="block text-muted-foreground text-xs">
@@ -133,7 +131,6 @@ export function BuyOrders({
 									>
 										<td className="px-4 py-1.5 font-semibold tabular-nums">
 											<span className="inline-flex items-center gap-1">
-												<CreditsIcon className="size-3.5 scale-100" />
 												<Credits cents={level.price} />
 											</span>
 										</td>

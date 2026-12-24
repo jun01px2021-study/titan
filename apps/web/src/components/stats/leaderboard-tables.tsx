@@ -12,6 +12,7 @@ import { HeartIcon, SmileIcon, StarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits, Num } from "@/components/core/num";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { useMe } from "@/hooks/use-me";
@@ -235,7 +236,12 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 			(r) => r.credits,
 			(v) => <Credits cents={v ?? 0} />
 		),
-		num("gems", "Gems", (r) => r.gems),
+		num(
+			"gems",
+			"Gems",
+			(r) => r.gems,
+			(v) => <CurrencyAmount amount={v ?? 0} currency="gems" />
+		),
 		num("kills", "Kills", (r) => r.kills),
 		num("assists", "Assists", (r) => r.assists),
 		num("deaths", "Deaths", (r) => r.deaths),

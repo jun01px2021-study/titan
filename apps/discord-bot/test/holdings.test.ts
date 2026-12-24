@@ -25,7 +25,7 @@ describe("/inventory", () => {
 		expect(tiles).toEqual({
 			items: [
 				{ label: "Items", value: "57" },
-				{ label: "Value", value: "$2,634.20" },
+				{ currency: "credits", label: "Value", value: "$2,634.20" },
 				{ label: "Held by games", value: "1" },
 			],
 			type: "tiles",
@@ -33,6 +33,7 @@ describe("/inventory", () => {
 		if (list?.type !== "rows") {
 			throw new Error("no item rows");
 		}
+		expect(list.rows.every((r) => r.currency === "credits")).toBe(true);
 		expect(list.rows.map((r) => [r.text, r.note, r.values])).toEqual([
 			["Fixture Golden Pan", "Legendary, Level 42 Hat", ["$2,500.00"]],
 			["Fixture Hat", "Rare", ["3×", "$15.00"]],
@@ -78,12 +79,23 @@ describe("/wallet", () => {
 		}
 		expect(list.rows).toEqual([
 			{
+				currency: "credits",
 				note: "-$25.00 in 24 hours",
 				text: "Credits",
 				values: ["$1,234.50"],
 			},
-			{ note: "+40 in 24 hours", text: "Gems", values: ["340"] },
-			{ note: "No change in 24 hours", text: "Lucky coins", values: ["12"] },
+			{
+				currency: "gems",
+				note: "+40 in 24 hours",
+				text: "Gems",
+				values: ["340"],
+			},
+			{
+				currency: "luckycoins",
+				note: "No change in 24 hours",
+				text: "Lucky coins",
+				values: ["12"],
+			},
 		]);
 	});
 

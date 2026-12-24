@@ -7,6 +7,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import type { ProfileView } from "@/components/social/types";
 import { boardHref } from "@/components/stats/board-scope";
@@ -21,19 +22,28 @@ import { formatNumberFull } from "@/lib/format";
 export const TILE =
 	"flex min-w-0 items-center gap-2.5 rounded-md bg-tint px-2.5 py-2";
 
-/** A stat with its icon (#1204); the card sets the icon colour. */
+/**
+ * A stat with its icon (#1204); the card sets the icon colour. An amount of a
+ * currency has the currency's icon there, so its value is drawn without one.
+ */
 export function Stat({
+	currency,
 	icon,
 	label,
 	value,
 }: {
+	currency?: Currency;
 	icon: StatGlyphName;
 	label: string;
 	value: ReactNode;
 }) {
 	return (
 		<div className={TILE}>
-			<StatIcon glyph={icon} />
+			<StatIcon glyph={icon}>
+				{currency ? (
+					<CurrencyIcon className="size-5" currency={currency} />
+				) : null}
+			</StatIcon>
 			<div className="min-w-0">
 				<p className="text-muted-foreground text-xs">{label}</p>
 				<p className="font-semibold text-lg tabular-nums">{value}</p>
@@ -183,13 +193,19 @@ export function ProfileStats({
 						value={n(stats.lifetimeLevel)}
 					/>
 				) : null}
-				<Stat icon="achievements" label="Experience" value={n(stats.xp)} />
 				<Stat
+					currency="xp"
+					icon="achievements"
+					label="Experience"
+					value={n(stats.xp)}
+				/>
+				<Stat
+					currency="credits"
 					icon="coin"
 					label="Titan Credits"
-					value={<Credits cents={stats.credits} />}
+					value={<Credits bare cents={stats.credits} />}
 				/>
-				<Stat icon="gem" label="Gems" value={n(stats.gems)} />
+				<Stat currency="gems" icon="gem" label="Gems" value={n(stats.gems)} />
 				<Stat
 					icon="clock"
 					label="Hours played"

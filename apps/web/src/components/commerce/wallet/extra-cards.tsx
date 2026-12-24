@@ -5,9 +5,14 @@ import type { RewardTicketSummary } from "@hype/contracts/reward-tickets";
 import type { ProfileActivity } from "@hype/contracts/social";
 import { boostTimeLeft } from "@hype/contracts/welcome-boost-time";
 import { useQuery } from "@tanstack/react-query";
-import { SparklesIcon, TicketIcon } from "lucide-react";
+import { TicketIcon } from "lucide-react";
 import type { Route } from "next";
 
+import {
+	CurrencyAmount,
+	withCurrency,
+} from "@/components/core/currency-amount";
+import { CurrencyIcon } from "@/components/core/currency-icon";
 import { api } from "@/lib/api-client";
 import { formatDate, formatNumber, formatNumberFull } from "@/lib/format";
 import type { Me } from "@/lib/types";
@@ -121,7 +126,11 @@ function xpCard(
 	const today = series.at(-1) ?? 0;
 	const total = series.reduce((sum, xp) => sum + xp, 0);
 	const known = !me || Boolean(activity);
-	const amount = me ? `Level ${level}` : "0 XP";
+	const amount = me ? (
+		`Level ${level}`
+	) : (
+		<CurrencyAmount amount={0} currency="xp" />
+	);
 	const full = me
 		? `Level ${level}, ${percent}% of the way to level ${level + 1}`
 		: "0 XP";
@@ -130,9 +139,16 @@ function xpCard(
 			label: "Today",
 			title: "XP earned since 00:00 UTC",
 			tone: today > 0 ? "up" : "flat",
-			value: known ? `+${formatNumber(today)}` : NONE,
+			value: known ? (
+				<CurrencyAmount amount={today} currency="xp" sign="+" />
+			) : (
+				NONE
+			),
 		},
-		{ label: `${XP_DAYS}d XP`, value: known ? formatNumber(total) : NONE },
+		{
+			label: `${XP_DAYS}d XP`,
+			value: known ? <CurrencyAmount amount={total} currency="xp" /> : NONE,
+		},
 		{
 			className: "pw-spark",
 			label: `${XP_DAYS} days`,
@@ -161,7 +177,9 @@ function xpCard(
 					ratio: progress,
 					text: me ? `${percent}% of the way to level ${level + 1}` : "0%",
 				}}
-				note={[boostNote, inAll].filter(Boolean).join(" · ") || undefined}
+				note={withCurrency(
+					[boostNote, inAll].filter(Boolean).join(" · ") || undefined
+				)}
 				onNavigate={onNavigate}
 				stats={stats}
 			/>
@@ -169,10 +187,10 @@ function xpCard(
 		color: "#5b3a9a",
 		head: (
 			<>
-				<SparklesIcon aria-hidden="true" className="pw-icon" />
+				<CurrencyIcon className="pw-icon" currency="xp" />
 				<span className="pw-name">XP</span>
 				<span className="pw-short" title={full}>
-					{me ? `Lv ${level}` : "0 XP"}
+					{me ? `Lv ${level}` : "0"}
 				</span>
 			</>
 		),

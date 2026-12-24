@@ -1,8 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { TicketIcon } from "lucide-react";
-import { Num } from "@/components/core/num";
+import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits } from "@/lib/format";
 
 import type { VoteDetail } from "./types";
 import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
@@ -31,7 +30,13 @@ export function Results({ detail }: { detail: VoteDetail }) {
 				<p className="text-muted-foreground text-xs">
 					You voted for {me.votedFor.join(", ")}{" "}
 					{me.votedAt ? <RelativeTime date={me.votedAt} /> : null}
-					{me.reward > 0 ? ` and earned ${formatCredits(me.reward)}` : ""}.
+					{me.reward > 0 ? (
+						<>
+							{" "}
+							and earned <Credits cents={me.reward} />
+						</>
+					) : null}
+					.
 					{me.ticketsUsed > 0
 						? ` You used ${me.ticketsUsed} ticket${me.ticketsUsed === 1 ? "" : "s"}.`
 						: ""}

@@ -12,7 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import { TrophyIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useRef } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { HistoryPlayerChip } from "@/components/items/history/history-parts";
 import { QueryError } from "@/components/site/query-state";
@@ -114,7 +113,6 @@ function RoundResult({ data }: { data: LotteryParticipants }) {
 			)}
 			<span className="inline-flex items-center gap-1 font-medium tabular-nums sm:ml-auto">
 				{winner ? "Prize" : "Pot"}
-				<CreditsIcon className="size-3.5" />
 				<Credits cents={lottery.pot} />
 				<span className="font-normal text-muted-foreground text-xs">
 					({countLabel(lottery.itemCount, "item", "items")})
@@ -160,7 +158,6 @@ function ParticipantRow({
 				<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
 					{p.items > 0 ? (
 						<>
-							<CreditsIcon className="size-3" />
 							<Credits cents={p.amount} /> in{" "}
 							{countLabel(p.items, "item", "items")}
 						</>

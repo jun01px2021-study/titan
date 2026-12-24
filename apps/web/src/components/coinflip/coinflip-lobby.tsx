@@ -25,7 +25,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
 import { priceLine } from "@/components/casino/stake-price";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemStrip } from "@/components/items/item-tile";
 import { ListSearch } from "@/components/site/list-search";
@@ -81,7 +80,6 @@ function CoinflipRow({
 				title="Participants must deposit items in this price range"
 			>
 				<p className="flex items-center justify-end gap-1 font-mono font-semibold tabular-nums">
-					<CreditsIcon className="size-4" />
 					<Credits cents={cf.hostSum} />
 				</p>
 				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">

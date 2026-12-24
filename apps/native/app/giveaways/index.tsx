@@ -2,6 +2,7 @@ import type { GiveawayRow } from "@hype/contracts/casino";
 import { router } from "expo-router";
 import { FlatList, Pressable, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import { Avatar, LinkRow, Refresh, StateView } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useLiveRefresh } from "@/hooks/use-live";
@@ -19,7 +20,7 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 	return (
 		<Pressable
 			accessibilityHint="Opens the giveaway"
-			accessibilityLabel={`${giveaway.title}, worth ${formatCredits(giveaway.pot)}, ${entries}, ends in ${formatCountdown(giveaway.endsAt)}`}
+			accessibilityLabel={`${giveaway.title}, worth ${formatCredits(giveaway.pot)} credits, ${entries}, ends in ${formatCountdown(giveaway.endsAt)}`}
 			accessibilityRole="button"
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
@@ -39,9 +40,11 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 				</Text>
 			</View>
 			<View className="items-end">
-				<Text className="font-mono text-foreground text-sm tabular-nums">
-					{formatCredits(giveaway.pot)}
-				</Text>
+				<CurrencyAmount
+					amount={giveaway.pot}
+					className="font-mono text-foreground text-sm"
+					currency="credits"
+				/>
 				<Text className="text-muted text-xs">
 					{formatCountdown(giveaway.endsAt)}
 				</Text>

@@ -110,7 +110,9 @@ describe("eventLine", () => {
 		);
 		expect(lines).toContain("You put down v-crown.");
 		expect(lines).toContain("Mika took off p-show.");
-		expect(lines).toContain("Mika changed credits from $0.00 to $2.50.");
+		expect(lines).toContain(
+			"Mika changed credits from $0.00 credits to $2.50 credits."
+		);
 		expect(lines).toContain("You are ready.");
 		expect(lines.at(-2)).toBe("Ready was cleared for both.");
 		expect(lines.every((text) => text !== null)).toBe(true);

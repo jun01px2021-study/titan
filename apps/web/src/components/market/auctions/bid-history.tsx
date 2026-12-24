@@ -4,10 +4,9 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerResetIcon } from "lucide-react";
 import { Fragment, useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel, formatCredits } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 
 import { bidderLabel, nextMinBid } from "./auction-rules";
 import { Panel } from "./panel";
@@ -43,9 +42,14 @@ export function BidHistory({
 		>
 			{bids.length === 0 ? (
 				<p className="px-4 py-8 text-center text-muted-foreground text-sm">
-					{ended
-						? "Nobody bid on this auction."
-						: `No bids yet. The first bid has to be ${formatCredits(nextMinBid(auction))} or more.`}
+					{ended ? (
+						"Nobody bid on this auction."
+					) : (
+						<>
+							No bids yet. The first bid has to be{" "}
+							<Credits cents={nextMinBid(auction)} /> or more.
+						</>
+					)}
 				</p>
 			) : (
 				<table className="w-full text-sm">
@@ -83,7 +87,6 @@ export function BidHistory({
 										)}
 									>
 										<span className="inline-flex items-center gap-1">
-											<CreditsIcon className="size-3.5 scale-100" />
 											<Credits cents={bid.amount} />
 										</span>
 									</td>

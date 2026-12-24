@@ -23,7 +23,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { TryThemeButton } from "@/components/flair/try-theme-button";
 import { ItemName } from "@/components/items/item-name";
@@ -223,7 +222,6 @@ function OldPrice({ item }: { item: ShopItemDetail }) {
 		<s className="text-muted-foreground text-sm tabular-nums">
 			<span className="sr-only">Was </span>
 			<Credits cents={item.price} />
-			<span className="sr-only"> credits</span>
 		</s>
 	) : null;
 }
@@ -257,11 +255,7 @@ function Variants({
 						type="button"
 					>
 						<QualityTag quality={v.quality} />
-						<CreditsIcon className="size-3" />
-						<span className="tabular-nums">
-							<Credits cents={v.salePrice} />
-							<span className="sr-only"> credits</span>
-						</span>
+						<Credits cents={v.salePrice} />
 					</button>
 				))}
 			</div>
@@ -298,9 +292,7 @@ function ItemActions({
 					<>
 						{" "}
 						·
-						<CreditsIcon className="size-3.5" />
 						<Credits cents={item.salePrice} />
-						<span className="sr-only"> credits</span>
 					</>
 				) : null}
 			</Button>
@@ -332,7 +324,6 @@ function ItemActions({
 			>
 				<ShoppingCartIcon />
 				{affordable ? "Buy now" : "Not enough credits"} ·
-				<CreditsIcon className="size-3.5" />
 				<Credits cents={item.salePrice} />
 			</Button>
 		</div>

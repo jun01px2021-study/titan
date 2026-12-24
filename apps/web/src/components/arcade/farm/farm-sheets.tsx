@@ -25,7 +25,6 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { PacketArt } from "./farm-art-items";
 import { FarmArtDefs } from "./farm-art-parts";
@@ -145,7 +144,6 @@ export function FarmShopSheet({
 					<>
 						<span className="tf-sheet-soft">{creditsLabel}</span>
 						<span className="flex items-center gap-1.5 font-display font-extrabold text-lg tabular-nums">
-							<CreditsIcon />
 							<Credits cents={credits} />
 						</span>
 					</>
@@ -157,7 +155,9 @@ export function FarmShopSheet({
 			title="Seed Shop"
 		>
 			{note ? (
-				<p className="tf-sheet-note px-5 py-2.5 text-xs">{note}</p>
+				<p className="tf-sheet-note px-5 py-2.5 text-xs">
+					<CurrencyText>{note}</CurrencyText>
+				</p>
 			) : null}
 			<ul>
 				{items.map((item) => {
@@ -192,7 +192,6 @@ export function FarmShopSheet({
 							</div>
 							<div className="flex shrink-0 flex-col items-end gap-1.5">
 								<span className="flex items-center gap-1 font-display font-extrabold text-base tabular-nums">
-									<CreditsIcon className="size-3.5" />
 									<Credits cents={item.price} />
 								</span>
 								<Button

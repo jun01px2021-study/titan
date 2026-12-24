@@ -31,7 +31,8 @@ added the app to their own account (user install):
 Commands that show something answer with a PNG card in titan.tf's look (`src/cards`); errors,
 notices and the link commands stay text. `/rank` and `/leaderboard` have a card of their own.
 Every game command is one file in `src/game` that says what to show as blocks
-(`src/cards/panel.ts`); the card and its text version follow from them. A plain DM to the bot gets a short help card
+(`src/cards/panel.ts`); the card and its text version follow from them. A figure with a `currency`
+shows that currency's icon before it (`src/cards/currency.ts`). A plain DM to the bot gets a short help card
 listing the commands (the presence service sends it, see "Presence").
 
 ```

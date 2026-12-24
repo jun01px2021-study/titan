@@ -18,15 +18,16 @@ import { useState } from "react";
 
 import { Person } from "@/components/admin/kit/person";
 import { Panel, PanelTitle, StatTile } from "@/components/admin/kit/surface";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { formatNumberFull } from "@/lib/format";
 
 import {
 	CURRENCY_LABELS,
 	formatAmount,
-	formatSigned,
 	LEDGER_GROUP_LABELS,
 	signTone,
 } from "./exchange/ledger-format";
+import { SignedAmount } from "./exchange/signed-amount";
 
 /** Countries listed before "Show all". */
 const COUNTRIES_SHOWN = 12;
@@ -55,13 +56,13 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 					className="bg-tint"
 					hint={count(flows.entries, "ledger entry", "ledger entries")}
 					label="Came in"
-					value={formatAmount(currency, flows.in)}
+					value={<CurrencyAmount amount={flows.in} currency={currency} />}
 				/>
 				<StatTile
 					className="bg-tint"
 					hint={count(flows.players, "player", "players")}
 					label="Went out"
-					value={formatAmount(currency, flows.out)}
+					value={<CurrencyAmount amount={flows.out} currency={currency} />}
 				/>
 				<StatTile
 					className="bg-tint"
@@ -69,7 +70,7 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 					label="Net"
 					value={
 						<span className={signTone(flows.net)}>
-							{formatSigned(currency, flows.net)}
+							<SignedAmount currency={currency} delta={flows.net} />
 						</span>
 					}
 				/>
@@ -82,7 +83,7 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 				<ul className="space-y-2.5">
 					{flows.groups.map((g) => (
 						<li
-							className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8rem_1fr_7rem]"
+							className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8rem_1fr_9rem]"
 							key={g.group}
 						>
 							<span className="font-medium">
@@ -101,8 +102,9 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 								/>
 							</span>
 							<span className="col-start-2 text-muted-foreground text-xs tabular-nums sm:col-start-auto sm:text-right">
-								+{formatAmount(currency, g.in)} / −
-								{formatAmount(currency, g.out)}
+								<CurrencyAmount amount={g.in} currency={currency} sign="+" />
+								{" / "}
+								<CurrencyAmount amount={g.out} currency={currency} sign="-" />
 							</span>
 						</li>
 					))}
@@ -138,10 +140,10 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 										{formatNumberFull(r.entries)}
 									</td>
 									<td className="px-2 py-2 text-right tabular-nums">
-										{formatAmount(currency, r.in)}
+										<CurrencyAmount amount={r.in} currency={currency} />
 									</td>
 									<td className="px-2 py-2 text-right tabular-nums">
-										{formatAmount(currency, r.out)}
+										<CurrencyAmount amount={r.out} currency={currency} />
 									</td>
 									<td
 										className={cn(
@@ -149,7 +151,7 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 											signTone(r.net)
 										)}
 									>
-										{formatSigned(currency, r.net)}
+										<SignedAmount currency={currency} delta={r.net} />
 									</td>
 								</tr>
 							))}
@@ -219,13 +221,13 @@ export function CountriesPanel({
 									{formatNumberFull(c.players)}
 								</td>
 								<td className="px-2 py-1.5 text-right tabular-nums">
-									{formatAmount(currency, c.total)}
+									<CurrencyAmount amount={c.total} currency={currency} />
 								</td>
 								<td className="px-2 py-1.5 text-right tabular-nums">
-									{formatAmount(currency, c.in)}
+									<CurrencyAmount amount={c.in} currency={currency} />
 								</td>
 								<td className="px-2 py-1.5 text-right tabular-nums">
-									{formatAmount(currency, c.out)}
+									<CurrencyAmount amount={c.out} currency={currency} />
 								</td>
 								<td
 									className={cn(
@@ -233,7 +235,7 @@ export function CountriesPanel({
 										signTone(c.net)
 									)}
 								>
-									{formatSigned(currency, c.net)}
+									<SignedAmount currency={currency} delta={c.net} />
 								</td>
 							</tr>
 						))}
@@ -292,7 +294,7 @@ export function TopHoldersPanel({
 									sub={h.country}
 								/>
 								<span className="font-medium tabular-nums">
-									{formatAmount(currency, h.balance)}
+									<CurrencyAmount amount={h.balance} currency={currency} />
 								</span>
 							</Link>
 						</li>

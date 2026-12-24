@@ -3,6 +3,8 @@
 import type { MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 
+import { CurrencyText } from "@/components/core/currency-amount";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { LimitedOffersShelf } from "@/components/supply/limited-offers-shelf";
 import { countLabel, formatCredits } from "@/lib/format";
@@ -13,7 +15,7 @@ import { Shelf, ShelfCard } from "./shelf";
 const lowestNote = (minPrice: number | null) =>
 	minPrice === null
 		? "None for sale for credits"
-		: `Lowest listing ${formatCredits(minPrice)}`;
+		: `Lowest listing ${formatCredits(minPrice, { unit: true })}`;
 
 /**
  * The shelves above the grid, each only when it has something on it:
@@ -67,7 +69,11 @@ export function MarketShelves({
 						<ShelfCard
 							item={entry.item}
 							key={entry.item.id}
-							note={`Median ${formatCredits(entry.median24h)}`}
+							note={
+								<>
+									Median <Credits cents={entry.median24h} />
+								</>
+							}
 							value={countLabel(entry.volume24h, "sale")}
 						/>
 					))}
@@ -84,7 +90,11 @@ export function MarketShelves({
 							credits
 							item={entry.item}
 							key={entry.item.id}
-							note={`${countLabel(entry.wanted, "wanted", "wanted")}. ${lowestNote(entry.minPrice)}`}
+							note={
+								<CurrencyText>
+									{`${countLabel(entry.wanted, "wanted", "wanted")}. ${lowestNote(entry.minPrice)}`}
+								</CurrencyText>
+							}
 							value={`Pays ${formatCredits(entry.topOrder)}`}
 						/>
 					))}

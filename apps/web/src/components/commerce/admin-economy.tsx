@@ -24,6 +24,7 @@ import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle, StatTile } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
@@ -38,7 +39,6 @@ import { economyLedgerApi } from "./economy-paths";
 import { LedgerChartPanel } from "./exchange/ledger-chart";
 import {
 	CURRENCY_LABELS,
-	formatAmount,
 	isLedgerCurrency,
 	LEDGER_CURRENCIES,
 } from "./exchange/ledger-format";
@@ -209,7 +209,12 @@ export function EconomyDashboard() {
 											className="h-full bg-tint"
 											hint={`${formatNumberFull(h.holders)} ${h.holders === 1 ? "player holds" : "players hold"} some`}
 											label={CURRENCY_LABELS[h.currency]}
-											value={formatAmount(h.currency, h.total)}
+											value={
+												<CurrencyAmount
+													amount={h.total}
+													currency={h.currency}
+												/>
+											}
 										/>
 									</button>
 								))}

@@ -9,6 +9,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { FlatList, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	Avatar,
 	ItemThumb,
@@ -83,16 +84,16 @@ export default function ItemListingsScreen() {
 		if (balance !== undefined && balance < listing.price) {
 			showAlert(
 				"Not enough credits",
-				`${name} costs ${formatCreditsFull(listing.price)}; you have ${formatCreditsFull(balance)}.`
+				`${name} costs ${formatCreditsFull(listing.price)} credits; you have ${formatCreditsFull(balance)} credits.`
 			);
 			return;
 		}
 		showAlert(
 			"Buy item",
-			`Buy ${name} from ${listing.seller.name} for ${formatCreditsFull(listing.price)}?${
+			`Buy ${name} from ${listing.seller.name} for ${formatCreditsFull(listing.price)} credits?${
 				balance === undefined
 					? ""
-					: `\n\nBalance after: ${formatCreditsFull(balance - listing.price)}`
+					: `\n\nBalance after: ${formatCreditsFull(balance - listing.price)} credits`
 			}`,
 			[
 				{ style: "cancel", text: "Cancel" },
@@ -129,9 +130,10 @@ export default function ItemListingsScreen() {
 									{item.quality} · {itemTypeName(item.type)}
 								</Text>
 								{item.price > 0 ? (
-									<Text className="text-muted text-xs">
-										Shop price {formatCredits(item.price)}
-									</Text>
+									<View className="flex-row items-center gap-1">
+										<Text className="text-muted text-xs">Shop price</Text>
+										<CurrencyAmount amount={item.price} currency="credits" />
+									</View>
 								) : null}
 							</View>
 						</View>
@@ -161,12 +163,14 @@ export default function ItemListingsScreen() {
 								Listed {timeAgo(listing.createdAt)}
 							</Text>
 						</View>
-						<Text className="font-mono text-foreground text-sm tabular-nums">
-							{formatCredits(listing.price)}
-						</Text>
+						<CurrencyAmount
+							amount={listing.price}
+							className="font-mono text-foreground text-sm"
+							currency="credits"
+						/>
 						{me.signedIn && !own ? (
 							<Button
-								accessibilityLabel={`Buy for ${formatCredits(listing.price)} from ${listing.seller.name}`}
+								accessibilityLabel={`Buy for ${formatCredits(listing.price)} credits from ${listing.seller.name}`}
 								isDisabled={buy.isPending}
 								onPress={() => confirmBuy(listing)}
 								size="sm"

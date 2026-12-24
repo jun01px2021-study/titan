@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -280,7 +281,7 @@ export function CoinflipView({
 					if (ids.length === 0) {
 						problem = "Pick at least one item to deposit.";
 					} else if (!inRange) {
-						problem = `Deposit between ${formatCredits(cf.joinRange.min)} and ${formatCredits(cf.joinRange.max)}.`;
+						problem = `Deposit between ${formatCredits(cf.joinRange.min, { unit: true })} and ${formatCredits(cf.joinRange.max, { unit: true })}.`;
 					}
 					return (
 						<div className="flex flex-col items-end gap-1">
@@ -300,7 +301,9 @@ export function CoinflipView({
 								{submitting ? "Joining…" : "Deposit & flip"}
 							</Button>
 							{joinError && problem ? (
-								<FieldError id="coinflip-join-error">{problem}</FieldError>
+								<FieldError id="coinflip-join-error">
+									<CurrencyText>{problem}</CurrencyText>
+								</FieldError>
 							) : null}
 						</div>
 					);

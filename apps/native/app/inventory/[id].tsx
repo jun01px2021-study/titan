@@ -9,6 +9,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
 
+import { CurrencyAmount, CurrencyIcon } from "@/components/currency-amount";
 import {
 	InfoRow,
 	ItemThumb,
@@ -48,7 +49,7 @@ function ItemActions({ data }: { data: InspectResult }) {
 	const confirmSell = () =>
 		showAlert(
 			"Sell to the shop",
-			`Sell ${item.name} for ${formatCreditsFull(actions.sellPrice)}? This cannot be undone.`,
+			`Sell ${item.name} for ${formatCreditsFull(actions.sellPrice)} credits? This cannot be undone.`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
@@ -126,13 +127,14 @@ function ItemActions({ data }: { data: InspectResult }) {
 				)}
 				{actions.sellable && !item.favourite ? (
 					<Button
+						accessibilityLabel={`Sell to shop for ${formatCreditsFull(actions.sellPrice)} credits`}
 						isDisabled={sell.isPending}
 						onPress={confirmSell}
 						variant="danger-soft"
 					>
-						<Button.Label>
-							Sell to shop · {formatCredits(actions.sellPrice)}
-						</Button.Label>
+						<Button.Label>Sell to shop ·</Button.Label>
+						<CurrencyIcon currency="credits" />
+						<Button.Label>{formatCredits(actions.sellPrice)}</Button.Label>
 					</Button>
 				) : null}
 				{actions.primary === "in-game" ||
@@ -197,10 +199,28 @@ export default function InventoryItemScreen() {
 			<SectionTitle>Details</SectionTitle>
 			<View className="border-border border-t">
 				{item.price > 0 ? (
-					<InfoRow label="Shop price" value={formatCredits(item.price)} />
+					<InfoRow
+						label="Shop price"
+						value={
+							<CurrencyAmount
+								amount={item.price}
+								className="text-foreground text-sm"
+								currency="credits"
+							/>
+						}
+					/>
 				) : null}
 				{actions?.sellable ? (
-					<InfoRow label="Sells for" value={formatCredits(actions.sellPrice)} />
+					<InfoRow
+						label="Sells for"
+						value={
+							<CurrencyAmount
+								amount={actions.sellPrice}
+								className="text-foreground text-sm"
+								currency="credits"
+							/>
+						}
+					/>
 				) : null}
 				{item.count > 1 ? (
 					<InfoRow label="Copies" value={String(item.count)} />

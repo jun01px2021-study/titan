@@ -4,7 +4,6 @@ import { WON_WHO, type WonWho } from "@hype/contracts/casino-history";
 import { Badge } from "@hype/ui/components/badge";
 import { Card, CardContent } from "@hype/ui/components/card";
 import Link from "next/link";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { ItemStrip } from "@/components/items/item-tile";
 import { RememberedList } from "@/components/site/remembered-list";
@@ -76,7 +75,6 @@ export function LotteryHistory() {
 												Lottery #<Num value={l.number} />
 											</span>
 											<span className="inline-flex items-center gap-1 tabular-nums">
-												<CreditsIcon className="size-3.5" />
 												<Credits cents={l.pot} />
 											</span>
 											<span className="text-muted-foreground text-xs">

@@ -10,7 +10,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { priceLine } from "@/components/casino/stake-price";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -55,7 +54,6 @@ export function JackpotHistory({
 									<span className="font-medium">Super Jackpot #{r.round}</span>
 								</CollapsibleTrigger>
 								<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
-									<CreditsIcon className="size-4" />
 									<Credits cents={r.sum} />
 								</span>
 								<Link

@@ -292,7 +292,7 @@ export function withdrawBlock(facts: WithdrawFacts): WithdrawBlock | null {
 	const total = linesTotal(lines);
 	if (total > gems) {
 		return {
-			detail: `You can withdraw ${formatNumberFull(gems)} gems and need ${formatNumberFull(total - gems)} more.`,
+			detail: `You can withdraw ${formatNumberFull(gems)} gems and need ${formatNumberFull(total - gems)} gems more.`,
 			title: "Not enough gems to withdraw",
 		};
 	}

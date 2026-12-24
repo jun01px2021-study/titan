@@ -4,6 +4,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 
 import { staffPlayerHref } from "@/components/admin/kit/person";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 import type { AdminKeyOrder, AdminKeyPayment } from "../types";
@@ -103,7 +104,8 @@ export function RefundState({ payment }: { payment: AdminKeyPayment }) {
 	const { badge, revoked } = refundSummary(payment);
 	return (
 		<span title={refund.note}>
-			<Badge variant="destructive">{badge}</Badge> {revoked}
+			<Badge variant="destructive">{badge}</Badge>{" "}
+			<CurrencyText>{revoked}</CurrencyText>
 		</span>
 	);
 }

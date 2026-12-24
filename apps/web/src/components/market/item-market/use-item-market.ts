@@ -93,7 +93,7 @@ export function useItemMarket(
 		{
 			credits: true,
 			success: (order) =>
-				`Buy order placed. ${formatCredits(order.held)} is held until it fills or you cancel.`,
+				`Buy order placed. ${formatCredits(order.held, { unit: true })} is held until it fills or you cancel.`,
 		}
 	);
 	const cancel = useMarketAction(
@@ -108,7 +108,7 @@ export function useItemMarket(
 		{
 			credits: true,
 			success: (order) =>
-				`Buy order cancelled. ${formatCredits(order.refunded)} is back in your balance.`,
+				`Buy order cancelled. ${formatCredits(order.refunded, { unit: true })} is back in your balance.`,
 		}
 	);
 	const sellNow = useMarketAction(
@@ -123,7 +123,7 @@ export function useItemMarket(
 		{
 			credits: true,
 			success: (sold) =>
-				`${sold.label} sold for ${formatCredits(sold.price)}. ${formatCredits(sold.net)} was added to your balance.`,
+				`${sold.label} sold for ${formatCredits(sold.price, { unit: true })}. ${formatCredits(sold.net, { unit: true })} was added to your balance.`,
 		}
 	);
 

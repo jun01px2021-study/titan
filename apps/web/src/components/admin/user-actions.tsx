@@ -13,8 +13,8 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { api, errorMessage } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { balanceRequest, newBalanceKey } from "./balance-request";
 import { SimpleSelect } from "./simple-select";
@@ -62,15 +62,16 @@ export function BalanceDialog({
 	const units =
 		currency === "credits" ? Math.round(parsed * 100) : Math.trunc(parsed);
 	const valid = Number.isFinite(parsed) && units > 0 && note.trim().length >= 3;
-	const currencyLabel =
-		CURRENCIES.find((c) => c.value === currency)?.label ?? currency;
-	const amountLabel =
-		currency === "credits" ? formatCredits(units) : formatNumber(units);
 	const verb = direction === "add" ? "Add" : "Remove";
 	// The confirm button names amount, currency and recipient.
-	const submitLabel = valid
-		? `${verb} ${amountLabel} ${currencyLabel} ${direction === "add" ? "to" : "from"} ${userName}`
-		: verb;
+	const submitLabel = valid ? (
+		<span>
+			{verb} <CurrencyAmount amount={units} currency={currency} />{" "}
+			{direction === "add" ? "to" : "from"} {userName}
+		</span>
+	) : (
+		verb
+	);
 
 	const mutation = useMutation({
 		mutationFn: () =>

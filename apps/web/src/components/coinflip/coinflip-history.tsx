@@ -5,7 +5,6 @@ import { CheckIcon, EyeIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { CommentCount } from "@/components/social/comment-count";
@@ -44,7 +43,6 @@ export function CoinflipHistory({
 								<CommentCount value={cf.commentCount} />
 							</div>
 							<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
-								<CreditsIcon className="size-4" />
 								<Credits cents={cf.total} />
 							</span>
 							<Link

@@ -11,6 +11,7 @@ import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { withCurrency } from "@/components/core/currency-amount";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { drawnSpec } from "@/components/styles/style-look";
 import { GiftGlyph } from "../gift-badge";
@@ -84,7 +85,7 @@ function LineText({ text }: { text: string }) {
 	// Split with its group kept: every second part is a colour code.
 	const parts = text.split(HEX_CODES);
 	if (parts.length === 1) {
-		return text;
+		return withCurrency(text);
 	}
 	return (
 		<span>

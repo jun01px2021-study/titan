@@ -72,7 +72,7 @@ export function MarketItemPreview({
 		},
 		onSellNow: (_copy, minPrice) =>
 			toast.success(
-				`Your ${plainText(sample.item.name)} was sold for ${formatCredits(minPrice)}.`
+				`Your ${plainText(sample.item.name)} was sold for ${formatCredits(minPrice, { unit: true })}.`
 			),
 		onTrade: (listing) =>
 			toast.success(
@@ -98,7 +98,7 @@ export function MarketItemPreview({
 			onBuy={(listing) => {
 				setBought((ids) => [...ids, listing.id]);
 				toast.success(
-					`${sample.item.quality} ${plainText(sample.item.name)} was successfully purchased for ${formatCredits(listing.price)}.`
+					`${sample.item.quality} ${plainText(sample.item.name)} was successfully purchased for ${formatCredits(listing.price, { unit: true })}.`
 				);
 			}}
 			viewer={sample.viewer}

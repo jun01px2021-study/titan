@@ -34,7 +34,7 @@ export function sidesOf(
 		: { mine: offer.partner, theirs: offer.sender };
 }
 
-/** "2 items · $1.50 · 10 gems", or "nothing". */
+/** In words, for alerts and screen readers: "2 items · $1.50 credits · 10 gems", or "nothing". */
 export function describeSide(
 	side: Pick<OfferSide, "credits" | "gems" | "items">
 ): string {
@@ -45,7 +45,7 @@ export function describeSide(
 		);
 	}
 	if (side.credits > 0) {
-		parts.push(formatCredits(side.credits));
+		parts.push(`${formatCredits(side.credits)} credits`);
 	}
 	if (side.gems > 0) {
 		parts.push(

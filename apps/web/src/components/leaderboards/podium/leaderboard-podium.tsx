@@ -2,6 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { flagEmoji } from "@/components/stats/format";
@@ -156,7 +157,7 @@ function Place({ entry }: { entry: PodiumEntry }) {
 						<PlaceName href={href} name={name} steamId={steamId} />
 						<span className="sr-only">, </span>
 						<span className="podium-value">
-							<span className="podium-value-text">{value}</span>
+							<span className="podium-value-text">{withCurrency(value)}</span>
 							{badge ? (
 								<span className="podium-badge">
 									<span className="sr-only">, </span>

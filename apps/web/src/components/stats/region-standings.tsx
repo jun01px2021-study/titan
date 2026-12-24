@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 
 import { boardHref } from "./board-scope";
@@ -58,10 +59,7 @@ export function RegionStandingsStrip({
 								</span>
 							</div>
 							<p className="mt-1.5 font-display font-extrabold text-2xl tabular-nums leading-none">
-								<Num value={region.score} />{" "}
-								<span className="font-medium font-sans text-muted-foreground text-xs">
-									XP
-								</span>
+								<CurrencyAmount amount={region.score} currency="xp" />
 							</p>
 							<div
 								aria-hidden
@@ -84,7 +82,10 @@ export function RegionStandingsStrip({
 								<div>
 									<dt className="text-muted-foreground text-xs">Average XP</dt>
 									<dd className="font-medium">
-										<Num value={region.averageScore} />
+										<CurrencyAmount
+											amount={region.averageScore}
+											currency="xp"
+										/>
 									</dd>
 								</div>
 							</dl>

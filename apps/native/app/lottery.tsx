@@ -4,6 +4,7 @@ import { Button, Input } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	InfoRow,
 	ItemThumb,
@@ -18,12 +19,7 @@ import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
 import { keyedByOccurrence } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
-import {
-	formatCountdown,
-	formatCredits,
-	formatNumber,
-	plural,
-} from "@/lib/format";
+import { formatCountdown, formatNumber, plural } from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -187,9 +183,12 @@ export default function LotteryScreen() {
 				<Text className="text-muted text-xs uppercase tracking-wider">
 					Lottery #{lottery.number}
 				</Text>
-				<Text className="font-bold text-4xl text-foreground tabular-nums">
-					{formatCredits(lottery.pot)}
-				</Text>
+				<CurrencyAmount
+					amount={lottery.pot}
+					className="font-bold text-4xl text-foreground"
+					currency="credits"
+					size={36}
+				/>
 				<Text className="text-muted text-sm">
 					Draw in {formatCountdown(lottery.drawAt)}
 				</Text>
@@ -202,7 +201,16 @@ export default function LotteryScreen() {
 				<InfoRow label="Your tickets" value={formatNumber(data.myTickets)} />
 				<InfoRow label="Your chance" value={`${data.chance.toFixed(2)}%`} />
 				{data.luckycoins === null ? null : (
-					<InfoRow label="Lucky coins" value={formatNumber(data.luckycoins)} />
+					<InfoRow
+						label="Lucky coins"
+						value={
+							<CurrencyAmount
+								amount={data.luckycoins}
+								className="text-foreground text-sm"
+								currency="luckycoins"
+							/>
+						}
+					/>
 				)}
 			</View>
 

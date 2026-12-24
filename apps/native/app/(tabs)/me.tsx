@@ -6,13 +6,14 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { AppearanceSection } from "@/components/appearance";
+import { CurrencyIcon } from "@/components/currency-amount";
+import { Stat } from "@/components/stat";
 import { SteamSignInButton } from "@/components/steam-sign-in";
 import {
 	Avatar,
 	LinkRow,
 	Refresh,
 	SectionTitle,
-	Stat,
 	StateView,
 } from "@/components/ui";
 import { UpdateNotice } from "@/components/update-notice";
@@ -142,16 +143,19 @@ export default function MeScreen() {
 					<View className="flex-row gap-2 px-4">
 						<Stat
 							exact={formatCreditsFull(data.balances.credits)}
+							icon={<CurrencyIcon currency="credits" size={18} />}
 							label="Credits"
 							value={formatCredits(data.balances.credits)}
 						/>
 						<Stat
 							exact={formatNumberFull(data.balances.gems)}
+							icon={<CurrencyIcon currency="gems" size={18} />}
 							label="Gems"
 							value={formatNumber(data.balances.gems)}
 						/>
 						<Stat
 							exact={formatNumberFull(data.balances.luckycoins)}
+							icon={<CurrencyIcon currency="luckycoins" size={18} />}
 							label="Lucky coins"
 							value={formatNumber(data.balances.luckycoins)}
 						/>

@@ -5,7 +5,10 @@ import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useRef } from "react";
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityDot } from "@/components/items/item-image";
@@ -23,11 +26,11 @@ const SOURCE_TEXT = {
 	shop: "shop price",
 } as const;
 
-/** "About $12.46, from recent sales" or "No market price yet". */
+/** "About $12.46 credits, from recent sales" or "No market price yet". */
 export function valueText(entry: TradeItem): string {
 	return entry.value === null || entry.valueSource === null
 		? "No market price yet"
-		: `About ${formatCredits(entry.value)}, from ${SOURCE_TEXT[entry.valueSource]}`;
+		: `About ${formatCredits(entry.value, { unit: true })}, from ${SOURCE_TEXT[entry.valueSource]}`;
 }
 
 /** The small word on a tile that just changed: never colour alone. */
@@ -88,7 +91,11 @@ function TableTile({
 					) : null
 				}
 				className={cn(fresh && "trade-fresh", ghost && "trade-ghost")}
-				extra={<p className="text-xs opacity-80">{valueText(entry)}</p>}
+				extra={
+					<p className="text-xs opacity-80">
+						<CurrencyText>{valueText(entry)}</CurrencyText>
+					</p>
+				}
 				item={entry.item}
 				label={ghost ? `${name}, removed` : takeOff}
 				onClick={remove}
@@ -245,10 +252,7 @@ export function OfferRows({
 							{entry.value === null ? (
 								<span className="text-muted-foreground text-xs">No price</span>
 							) : (
-								<>
-									<CreditsIcon className="size-3.5" />
-									<Credits cents={entry.value} />
-								</>
+								<Credits cents={entry.value} />
 							)}
 						</span>
 					</li>
@@ -262,6 +266,7 @@ export function OfferRows({
 					<span className="flex-1 font-medium text-sm">Credits</span>
 					<CurrencyAmount
 						amount={offer.credits}
+						bare
 						className="text-sm"
 						currency="credits"
 					/>
@@ -275,6 +280,7 @@ export function OfferRows({
 					<span className="flex-1 font-medium text-sm">Gems</span>
 					<CurrencyAmount
 						amount={offer.gems}
+						bare
 						className="text-sm"
 						currency="gems"
 					/>

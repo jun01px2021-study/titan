@@ -240,6 +240,9 @@ function itemLines(
 	];
 }
 
+const creditsText = (cents: number): string =>
+	formatCredits(cents, { unit: true });
+
 /** Receipt of the draft: reward x completions = pool, + fee, = total, balance after. */
 export function receipt(
 	draft: Draft,
@@ -255,9 +258,9 @@ export function receipt(
 	const cost = playerContractCost(rewardCents, slots ?? 0);
 	let rewardProblem: string | null = null;
 	if (!onlyItems && (dollars === null || rewardCents < L.rewardMinCents)) {
-		rewardProblem = `Whole dollars from ${formatCredits(L.rewardMinCents)}, or add items`;
+		rewardProblem = `Whole dollars from ${creditsText(L.rewardMinCents)}, or add items`;
 	} else if (rewardCents > L.rewardMaxCents) {
-		rewardProblem = `Over the ${formatCredits(L.rewardMaxCents)} limit per completion`;
+		rewardProblem = `Over the ${creditsText(L.rewardMaxCents)} limit per completion`;
 	}
 	let slotsProblem: string | null = null;
 	if (slots === null || slots < L.slotsMin || slots > L.slotsMax) {
@@ -265,16 +268,16 @@ export function receipt(
 	}
 	let poolProblem: string | null = null;
 	if (cost.poolCents > L.poolMaxCents) {
-		poolProblem = `Over the ${formatCredits(L.poolMaxCents)} limit per contract`;
+		poolProblem = `Over the ${creditsText(L.poolMaxCents)} limit per contract`;
 	} else if (todayFundedCents + cost.poolCents > L.dailyFundedMaxCents) {
-		poolProblem = `Over your ${formatCredits(L.dailyFundedMaxCents)} a day limit (${formatCredits(Math.max(0, L.dailyFundedMaxCents - todayFundedCents))} left today)`;
+		poolProblem = `Over your ${creditsText(L.dailyFundedMaxCents)} a day limit (${creditsText(Math.max(0, L.dailyFundedMaxCents - todayFundedCents))} left today)`;
 	}
 	const after = balanceCents === null ? null : balanceCents - cost.totalCents;
 	const lines: ReceiptLine[] = [
 		{
 			label: "Reward per completion",
 			problem: rewardProblem,
-			value: formatCredits(rewardCents),
+			value: creditsText(rewardCents),
 		},
 		{
 			label: "Completions",
@@ -285,21 +288,21 @@ export function receipt(
 		{
 			label: "Pool (escrow)",
 			problem: poolProblem,
-			value: formatCredits(cost.poolCents),
+			value: creditsText(cost.poolCents),
 		},
 		{
-			label: `Listing fee (${L.feePercent}%, at least ${formatCredits(L.feeMinCents)})`,
+			label: `Listing fee (${L.feePercent}%, at least ${creditsText(L.feeMinCents)})`,
 			problem: null,
-			value: `+ ${formatCredits(cost.feeCents)}`,
+			value: `+ ${creditsText(cost.feeCents)}`,
 		},
-		{ label: "Total", problem: null, value: formatCredits(cost.totalCents) },
+		{ label: "Total", problem: null, value: creditsText(cost.totalCents) },
 		{
 			label: "Balance after",
 			problem:
 				after !== null && after < 0
-					? `Not enough credits: you have ${formatCredits(balanceCents ?? 0)}`
+					? `Not enough credits: you have ${creditsText(balanceCents ?? 0)}`
 					: null,
-			value: after === null ? "Sign in" : formatCredits(after),
+			value: after === null ? "Sign in" : creditsText(after),
 		},
 	];
 	return {

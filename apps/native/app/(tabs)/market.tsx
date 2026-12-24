@@ -5,6 +5,7 @@ import { Button, Input } from "heroui-native";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
+import { CurrencyAmount } from "@/components/currency-amount";
 import { ItemThumb, Refresh, StateView } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useUserId } from "@/hooks/use-me";
@@ -18,7 +19,7 @@ function ListingRow({ group }: { group: ListingGroup }) {
 	return (
 		<Pressable
 			accessibilityHint="Shows every listing of this item"
-			accessibilityLabel={`${group.item.name}, from ${formatCredits(group.minPrice)}, ${group.count} listings`}
+			accessibilityLabel={`${group.item.name}, from ${formatCredits(group.minPrice)} credits, ${group.count} listings`}
 			accessibilityRole="button"
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
@@ -38,9 +39,11 @@ function ListingRow({ group }: { group: ListingGroup }) {
 				</Text>
 			</View>
 			<View className="items-end">
-				<Text className="font-mono text-foreground text-sm tabular-nums">
-					{formatCredits(group.minPrice)}
-				</Text>
+				<CurrencyAmount
+					amount={group.minPrice}
+					className="font-mono text-foreground text-sm"
+					currency="credits"
+				/>
 				<Text className="text-muted text-xs">
 					{group.count} {group.count === 1 ? "listing" : "listings"}
 				</Text>

@@ -7,6 +7,7 @@ import { Progress } from "@hype/ui/components/progress";
 import { MedalIcon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { formatNumber } from "@/lib/format";
 
 const isPlacement = (b: SeasonBadgeDto) => b.kind.startsWith("top");
@@ -44,9 +45,16 @@ export function SeasonProfileCard({ data }: { data: PlayerSeasonsResponse }) {
 							</span>
 						</span>
 						<span className="text-muted-foreground text-xs tabular-nums">
-							{standing
-								? `${standing.rank >= 1 ? `#${formatNumber(standing.rank)} · ` : ""}${formatNumber(standing.xp)} XP`
-								: "No season XP yet"}
+							{standing ? (
+								<>
+									{standing.rank >= 1
+										? `#${formatNumber(standing.rank)} · `
+										: null}
+									<CurrencyAmount amount={standing.xp} currency="xp" />
+								</>
+							) : (
+								"No season XP yet"
+							)}
 						</span>
 					</div>
 					<Progress

@@ -30,7 +30,6 @@ import {
 	useState,
 } from "react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { ItemStrip } from "@/components/items/item-tile";
@@ -105,7 +104,6 @@ function PickedSummary({
 					</span>
 				</span>
 				<span className="inline-flex items-center gap-1 font-mono tabular-nums">
-					<CreditsIcon className="size-3.5" />
 					<Credits cents={total} />
 				</span>
 			</div>

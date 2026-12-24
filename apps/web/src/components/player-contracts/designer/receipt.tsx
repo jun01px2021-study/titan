@@ -4,6 +4,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 
+import { CurrencyText, withCurrency } from "@/components/core/currency-amount";
+
 import type { ReceiptLine } from "./draft";
 
 const STRONG = new Set(["Pool (escrow)", "Total"]);
@@ -29,7 +31,7 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 									STRONG.has(line.label) && "font-medium text-foreground"
 								)}
 							>
-								{line.label}
+								<CurrencyText>{line.label}</CurrencyText>
 							</dt>
 							<dd
 								className={cn(
@@ -38,13 +40,15 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 									line.problem && "text-warning"
 								)}
 							>
-								{line.value}
+								<CurrencyText>{line.value}</CurrencyText>
 							</dd>
 						</div>
 						{line.problem ? (
 							<p className="mt-0.5 flex items-center gap-1 text-warning text-xs">
 								<TriangleAlertIcon className="size-3 shrink-0" />
-								{line.problem}
+								<span>
+									<CurrencyText>{line.problem}</CurrencyText>
+								</span>
 							</p>
 						) : null}
 					</div>
@@ -74,13 +78,19 @@ export function ReceiptBar({ lines }: { lines: ReceiptLine[] }) {
 		>
 			<div className="flex items-center justify-between gap-3">
 				<span>
-					Total <strong className="tabular-nums">{total?.value}</strong>
+					Total{" "}
+					<strong className="tabular-nums">{withCurrency(total?.value)}</strong>
 				</span>
 				<span className="text-xs">
-					Balance after <strong className="tabular-nums">{after?.value}</strong>
+					Balance after{" "}
+					<strong className="tabular-nums">{withCurrency(after?.value)}</strong>
 				</span>
 			</div>
-			{problem ? <p className="mt-0.5 text-xs">{problem}</p> : null}
+			{problem ? (
+				<p className="mt-0.5 text-xs">
+					<CurrencyText>{problem}</CurrencyText>
+				</p>
+			) : null}
 		</div>
 	);
 }

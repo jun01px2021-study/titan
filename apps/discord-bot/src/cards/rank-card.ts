@@ -106,7 +106,7 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 			{ flexDirection: "column", marginTop: "auto" },
 			tiles([
 				{ label: "Level", value: levelText(p) },
-				{ label: "XP", value: num(p.score) },
+				{ currency: "xp", label: "XP", value: num(p.score) },
 				{ label: "Kills", value: num(p.kills) },
 				{ label: "Deaths", value: num(p.deaths) },
 				{ label: "KDR", value: p.kdr.toFixed(2) },

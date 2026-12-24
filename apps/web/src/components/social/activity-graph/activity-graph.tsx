@@ -11,6 +11,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 import type { ProfileActivity } from "@/components/social/types";
 import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 import {
@@ -166,7 +167,7 @@ export function ActivityGraph({
 					className="text-muted-foreground text-xs tabular-nums"
 					id="activity-graph-total"
 				>
-					{summaryLabel(graph, metric)}
+					{withCurrency(summaryLabel(graph, metric))}
 				</p>
 				{xp ? (
 					<ToggleGroup
@@ -265,7 +266,7 @@ export function ActivityGraph({
 					className="pointer-events-none absolute top-0 left-0 z-10 w-max max-w-[calc(100%-1rem)] rounded-md bg-foreground px-2 py-1 text-background text-xs tabular-nums shadow-md"
 					ref={tip}
 				>
-					{label}
+					{withCurrency(label)}
 				</div>
 			) : null}
 			<p aria-live="polite" className="sr-only" role="status">

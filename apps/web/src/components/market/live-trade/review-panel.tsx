@@ -1,7 +1,6 @@
 "use client";
 
 import { LockIcon } from "lucide-react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { SideWords } from "@/components/market/side-words";
 
@@ -74,7 +73,6 @@ export function ReviewPanel({
 						</div>
 						<dd className="shrink-0 text-right">
 							<span className="inline-flex items-center gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">
-								<CreditsIcon className="size-6" />
 								<Credits cents={row.value} />
 							</span>
 							<span className="block text-muted-foreground text-xs">

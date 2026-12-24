@@ -15,7 +15,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { docsUrl } from "@/components/core/docs-link";
 import { Credits } from "@/components/core/num";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
@@ -154,8 +153,7 @@ export function MysteryboxGrid({
 										>
 											<span className="inline-flex items-center">
 												Buy (
-												<CreditsIcon className="mx-0.5 size-3.5 scale-100" />
-												<Credits cents={box.price} />)
+												<Credits cents={box.price} className="ml-0.5" />)
 											</span>
 										</ConfirmButton>
 									) : (
@@ -168,8 +166,7 @@ export function MysteryboxGrid({
 										>
 											<span className="inline-flex items-center">
 												Login to Buy (
-												<CreditsIcon className="mx-0.5 size-3.5 scale-100" />
-												<Credits cents={box.price} />)
+												<Credits cents={box.price} className="ml-0.5" />)
 											</span>
 										</Link>
 									)}

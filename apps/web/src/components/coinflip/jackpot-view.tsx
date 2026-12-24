@@ -25,7 +25,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
 import { priceLine } from "@/components/casino/stake-price";
 import { Coin3D } from "@/components/core/coin/coin-3d";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { Credits } from "@/components/core/num";
@@ -123,7 +122,6 @@ function ParticipantRow({
 			</div>
 			<div className="text-right sm:w-36">
 				<p className="flex items-center justify-end gap-1 font-mono tabular-nums">
-					<CreditsIcon className="size-4" />
 					<Credits cents={p.deposit} />
 				</p>
 				<p

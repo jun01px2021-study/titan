@@ -51,7 +51,7 @@ export function attemptReport(
 	}
 	return {
 		code,
-		detail: `The prize is now ${formatCreditsFull(result.pot)}. ${left}.`,
+		detail: `The prize is now ${formatCreditsFull(result.pot, { unit: true })}. ${left}.`,
 		title: "Wrong code",
 		tone: "wrong",
 	};

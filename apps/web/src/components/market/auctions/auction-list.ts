@@ -130,15 +130,18 @@ export const myAuctions = (auctions: Auction[], now: number): Auction[] =>
 export const outbidCount = (auctions: Auction[], now: number): number =>
 	auctions.filter((a) => viewerState(a, now) === "outbid").length;
 
+/** An amount with its unit, so `CurrencyText` draws it with the coin. */
+const money = (cents: number) => formatCredits(cents, { unit: true });
+
 /** One line under the item name in "My bids" and "My auctions". */
 export function rowNote(a: Auction, state: ViewerState): string {
-	const mine = formatCredits(a.viewer?.myBid ?? 0);
-	const price = formatCredits(priceOf(a));
+	const mine = money(a.viewer?.myBid ?? 0);
+	const price = money(priceOf(a));
 	switch (state) {
 		case "leading":
 			return `Your bid of ${mine} is held`;
 		case "outbid":
-			return `Your ${mine} came back. Next bid from ${formatCredits(nextMinBid(a))}`;
+			return `Your ${mine} came back. Next bid from ${money(nextMinBid(a))}`;
 		case "won":
 			return `You paid ${price}. The item is in your inventory`;
 		case "lost":
@@ -146,9 +149,9 @@ export function rowNote(a: Auction, state: ViewerState): string {
 		case "seller":
 			return a.currentBid === null
 				? `No bids yet. Starts at ${price}`
-				: `Leading bid ${price}. You get ${formatCredits(payoutOf(a.currentBid))} after the fee`;
+				: `Leading bid ${price}. You get ${money(payoutOf(a.currentBid))} after the fee`;
 		case "sold":
-			return `Sold for ${price}. You got ${formatCredits(payoutOf(priceOf(a)))} after the fee`;
+			return `Sold for ${price}. You got ${money(payoutOf(priceOf(a)))} after the fee`;
 		case "unsold":
 			return "No bids. The item is back in your inventory, no fee";
 		case "cancelled":
@@ -170,14 +173,14 @@ export function resultText(auction: Auction, state: ViewerState): string {
 			? "Nobody bid. The item is back in your inventory, the shelf is free and there was no fee."
 			: "This auction ended without bids. The item went back to the seller.";
 	}
-	const price = formatCredits(bid);
+	const price = money(bid);
 	switch (state) {
 		case "won":
 			return `You won with ${price}. It was paid from your held credits and the item is in your inventory.`;
 		case "lost":
-			return `${winner} won with ${price}. Your last bid of ${formatCredits(auction.viewer?.myBid ?? 0)} came back when you were outbid.`;
+			return `${winner} won with ${price}. Your last bid of ${money(auction.viewer?.myBid ?? 0)} came back when you were outbid.`;
 		case "sold":
-			return `Sold to ${winner} for ${price}. You got ${formatCredits(payoutOf(bid))} after the ${AUCTION_RULES.feePct}% fee of ${formatCredits(feeOf(bid))}.`;
+			return `Sold to ${winner} for ${price}. You got ${money(payoutOf(bid))} after the ${AUCTION_RULES.feePct}% fee of ${money(feeOf(bid))}.`;
 		default:
 			return `${winner} won with ${price}.`;
 	}

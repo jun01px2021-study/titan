@@ -111,12 +111,14 @@ describe("the words of a reward", () => {
 
 	test("credits, items or both", () => {
 		expect(rewardText({ itemRewards, rewardCents: 2000 })).toBe(
-			"$20 and 2 Rare Party Hats"
+			"$20 credits and 2 Rare Party Hats"
 		);
 		expect(rewardText({ itemRewards, rewardCents: 0 })).toBe(
 			"2 Rare Party Hats"
 		);
-		expect(rewardText({ itemRewards: [], rewardCents: 2000 })).toBe("$20");
+		expect(rewardText({ itemRewards: [], rewardCents: 2000 })).toBe(
+			"$20 credits"
+		);
 		expect(heldText(0, 1)).toBe("1 item");
 	});
 

@@ -11,7 +11,6 @@ import {
 } from "react";
 
 import { ClassSilhouette } from "@/components/core/class-avatar";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { Credits } from "@/components/core/num";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
@@ -231,7 +230,6 @@ export function JackpotDraw({
 					{landed && result ? (
 						<div className="pot-winner space-y-1">
 							<p className="flex items-center justify-center gap-2 font-bold font-display text-2xl tabular-nums sm:justify-start">
-								<CreditsIcon className="size-6" />
 								<Credits cents={result.sum} />
 							</p>
 							<p className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm sm:justify-start">

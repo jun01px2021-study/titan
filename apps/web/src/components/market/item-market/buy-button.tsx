@@ -1,12 +1,10 @@
 "use client";
 
 import { buttonVariants } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import type { Listing, MarketItem } from "@/components/market/types";
 import type { MarketViewer } from "./types";
@@ -38,11 +36,9 @@ export function BuyButton({
 	size?: Size;
 	className?: string;
 }) {
-	const coin = size === "sm" ? "size-3.5" : "size-4";
 	const price = (
 		<span className="inline-flex items-center">
-			(<CreditsIcon className={cn("mr-0.5 scale-100", coin)} />
-			<Credits cents={listing.price} />)
+			(<Credits cents={listing.price} />)
 		</span>
 	);
 	if (!viewer) {

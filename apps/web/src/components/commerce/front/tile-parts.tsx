@@ -2,7 +2,6 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 
 import { OwnedChip } from "../owned-count";
@@ -38,9 +37,7 @@ export function TilePrice({
 					className
 				)}
 			>
-				<CreditsIcon className="size-[0.8em]" />
 				<Credits cents={item.salePrice} />
-				<span className="sr-only"> credits</span>
 			</span>
 			{item.sale > 0 ? (
 				<s className="text-muted-foreground text-sm tabular-nums">

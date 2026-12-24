@@ -34,7 +34,7 @@ describe("/guild", () => {
 		expect(tiles).toEqual({
 			items: [
 				{ label: "Members", value: "14 / 20" },
-				{ label: "XP", value: "1,204,500" },
+				{ currency: "xp", label: "XP", value: "1,204,500" },
 				{ label: "Playtime", value: "1,834 h" },
 				{ label: "Last week", value: "#5 of 42" },
 			],
@@ -44,11 +44,13 @@ describe("/guild", () => {
 			throw new Error("no member rows");
 		}
 		expect(members.rows[0]).toEqual({
+			currency: "xp",
 			note: "Guildmaster · Level 50",
 			rank: 1,
 			text: "Fixture Alpha",
-			values: ["354,840 XP"],
+			values: ["354,840"],
 		});
+		expect(res.embed?.description).toContain("354,840 XP");
 		expect(res.embed?.description).toContain("\\@every");
 		expect(res.embed?.description).not.toContain("](https://e.x)");
 	});
@@ -151,14 +153,14 @@ describe("/item and /market", () => {
 		]);
 		const [hero, tiles, also] = res.card?.blocks ?? [];
 		expect(hero).toMatchObject({
-			figure: { label: "Shop", value: "$15.00" },
+			figure: { currency: "credits", label: "Shop", value: "$15.00" },
 			lines: ["Rare Hat", "A hat for fixtures."],
 			name: "Fixture Hat",
 			picture: null,
 		});
 		expect(tiles).toEqual({
 			items: [
-				{ label: "Lowest listing", value: "$13.25" },
+				{ currency: "credits", label: "Lowest listing", value: "$13.25" },
 				{ label: "Listings", value: "12" },
 				{ label: "Sold in 7 days", value: "48" },
 			],
@@ -176,20 +178,20 @@ describe("/item and /market", () => {
 		expect(res.card?.title).toBe("Market");
 		const [hero, orders, sales] = res.card?.blocks ?? [];
 		expect(hero).toMatchObject({
-			figure: { label: "Lowest", value: "$13.25" },
+			figure: { currency: "credits", label: "Lowest", value: "$13.25" },
 		});
 		expect(orders).toEqual({
 			items: [
 				{ label: "Listings", value: "12" },
-				{ label: "Top buy order", value: "$12.00" },
+				{ currency: "credits", label: "Top buy order", value: "$12.00" },
 				{ label: "Buy orders", value: "3 for 7" },
 			],
 			type: "tiles",
 		});
 		expect(sales).toEqual({
 			items: [
-				{ label: "Median 24 hours", value: "$13.50" },
-				{ label: "Median 7 days", value: "$13.90" },
+				{ currency: "credits", label: "Median 24 hours", value: "$13.50" },
+				{ currency: "credits", label: "Median 7 days", value: "$13.90" },
 				{ label: "Sold 24 h / 7 d", value: "6 / 48" },
 				{ label: "7 day change", value: "-4.2%" },
 			],

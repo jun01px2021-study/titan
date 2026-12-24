@@ -17,6 +17,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FlagIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -61,8 +62,8 @@ export function CancelJobButton({
 					<DialogTitle>Cancel this contract?</DialogTitle>
 					<DialogDescription>
 						It leaves the board at once and the unpaid{" "}
-						{heldText(escrowCents, itemsHeld)} comes back to you. The listing
-						fee is kept.
+						<CurrencyText>{heldText(escrowCents, itemsHeld)}</CurrencyText>{" "}
+						comes back to you. The listing fee is kept.
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>

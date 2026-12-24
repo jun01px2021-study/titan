@@ -150,6 +150,9 @@ button:hover {
 }
 
 .stat strong {
+	display: flex;
+	gap: 5px;
+	align-items: center;
 	font-variant-numeric: tabular-nums;
 }
 

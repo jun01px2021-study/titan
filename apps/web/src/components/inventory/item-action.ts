@@ -26,7 +26,7 @@ export async function runAction(
 		const { payout } = await api.post<{ payout: number }>(`${base}/sell`);
 		return {
 			credits: true,
-			message: `${name} was successfully sold for ${formatCredits(payout)}.`,
+			message: `${name} was successfully sold for ${formatCredits(payout, { unit: true })}.`,
 		};
 	}
 	if (kind === "delete") {

@@ -25,9 +25,9 @@ import { ArrowLeftIcon, TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 
 import { AutoSlotChoicesForm, readyOptions } from "./auto-slot-choices";
 import {
@@ -75,9 +75,18 @@ function Found({ preview }: { preview: AutoSlotPreview }) {
 	return (
 		<div className="space-y-0.5 text-sm" role="status">
 			<p className="font-medium">
-				{copies.length > 0
-					? `${itemsText(copies.length)} can go into your book, +${formatNumber(xpOfCopies(copies))} XP`
-					: "Nothing to slot with these choices."}
+				{copies.length > 0 ? (
+					<>
+						{itemsText(copies.length)} can go into your book,{" "}
+						<CurrencyAmount
+							amount={xpOfCopies(copies)}
+							currency="xp"
+							sign="+"
+						/>
+					</>
+				) : (
+					"Nothing to slot with these choices."
+				)}
 			</p>
 			{kept ? <p className="text-muted-foreground text-xs">{kept}</p> : null}
 		</div>
@@ -190,7 +199,8 @@ function PreviewStep({
 		<>
 			<DialogHeader>
 				<DialogTitle>
-					{itemsText(used.length)}, +{formatNumber(xpOfCopies(used))} XP
+					{itemsText(used.length)},{" "}
+					<CurrencyAmount amount={xpOfCopies(used)} currency="xp" sign="+" />
 				</DialogTitle>
 				<DialogDescription>
 					These exact copies are used. Press one to keep it.

@@ -8,6 +8,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import type { ReactNode } from "react";
+import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
 import { QualityDot } from "@/components/items/item-image";
 
 import type { RarityDraft } from "./settings-draft";
@@ -85,6 +86,8 @@ export function ShelfSwitch({
 
 /** One column of a rarity grid. */
 interface RarityField {
+	/** Its icon stands before the heading. */
+	currency?: Currency;
 	/** Column heading. */
 	head: string;
 	key: keyof RarityDraft;
@@ -96,6 +99,7 @@ interface RarityField {
 /** Price and stock of a drop pick. */
 export const RARITY_SALE_FIELDS: RarityField[] = [
 	{
+		currency: "credits",
 		head: "Floor ($)",
 		key: "floorPrice",
 		label: "floor price (credits)",
@@ -108,7 +112,13 @@ export const RARITY_SALE_FIELDS: RarityField[] = [
 /** Delivery time and currency of a drop pick. */
 export const RARITY_DELIVERY_FIELDS: RarityField[] = [
 	{ head: "Days", key: "deliveryDays", label: "delivery days", money: false },
-	{ head: "Gem floor", key: "gemFloor", label: "gem floor", money: false },
+	{
+		currency: "gems",
+		head: "Gem floor",
+		key: "gemFloor",
+		label: "gem floor",
+		money: false,
+	},
 ];
 
 /** Static grid classes (Tailwind reads them whole), by number of fields. */
@@ -147,7 +157,12 @@ export function RarityGrid({
 			<div aria-hidden className={`${columns} text-muted-foreground text-xs`}>
 				<span>Rarity</span>
 				{fields.map((field) => (
-					<span key={field.key}>{field.head}</span>
+					<span className="flex items-center gap-1" key={field.key}>
+						{field.currency ? (
+							<CurrencyIcon className="size-3.5" currency={field.currency} />
+						) : null}
+						{field.head}
+					</span>
 				))}
 			</div>
 			{SUPPLY_DROP_QUALITIES.map((quality) => (

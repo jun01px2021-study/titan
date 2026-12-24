@@ -75,11 +75,11 @@ export function CardFace({
 	stats,
 }: {
 	actions: readonly CardAction[];
-	amount: string;
+	amount: ReactNode;
 	/** The exact figure, in the title and for screen readers. */
 	amountFull: string;
 	meter: CardMeter;
-	note?: string;
+	note?: ReactNode;
 	onNavigate?: () => void;
 	stats: readonly CardStat[];
 }) {

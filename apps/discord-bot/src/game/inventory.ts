@@ -17,7 +17,11 @@ function inventoryBlocks(inv: Items): PanelBlock[] {
 		{
 			items: [
 				{ label: "Items", value: num(inv.total) },
-				{ label: "Value", value: credits(inv.valueCents) },
+				{
+					currency: "credits",
+					label: "Value",
+					value: credits(inv.valueCents),
+				},
 				...(inv.held ? [{ label: "Held by games", value: num(inv.held) }] : []),
 			],
 			type: "tiles",
@@ -28,6 +32,7 @@ function inventoryBlocks(inv: Items): PanelBlock[] {
 			? {
 					head: "Most valuable",
 					rows: inv.top.map((it) => ({
+						currency: "credits",
 						note: it.detail ? `${it.quality}, ${it.detail}` : it.quality,
 						picture: it.image,
 						text: it.name,
@@ -104,6 +109,7 @@ export const walletCommand =
 			blocks: [
 				{
 					rows: wallet.wallets.map((w) => ({
+						currency: w.currency,
 						note: changeNote(w),
 						text: LABELS[w.currency],
 						values: [amount(w, w.balance)],

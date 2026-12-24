@@ -4,6 +4,7 @@ import type { PlayerContractSummary } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { XIcon } from "lucide-react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { rewardText, STATUS_LABEL } from "@/components/player-contracts/format";
 
 import type { EventForEdit } from "./types";
@@ -14,7 +15,7 @@ export type KnownContracts = ReadonlyMap<string, PlayerContractSummary>;
 export const knownContracts = (initial?: EventForEdit): KnownContracts =>
 	new Map((initial?.contracts ?? []).map((c) => [c.id, c]));
 
-/** "Live, $20 per completion, 3 of 5 left". */
+/** "Live, $20 credits per completion, 3 of 5 left". */
 const contractLine = (contract: PlayerContractSummary) =>
 	[
 		STATUS_LABEL[contract.status],
@@ -54,7 +55,7 @@ export function EventContractsField({
 								<p className="truncate font-medium text-sm">{name}</p>
 								{contract ? (
 									<p className="text-muted-foreground text-xs">
-										{contractLine(contract)}
+										<CurrencyText>{contractLine(contract)}</CurrencyText>
 									</p>
 								) : null}
 							</div>

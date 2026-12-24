@@ -23,6 +23,7 @@ import {
 	CollectorOpenButton,
 	useCollectorOpener,
 } from "@/components/badges/collector-window-context";
+import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
 import { Credits, LevelNum, Num } from "@/components/core/num";
 import { StatGlyph } from "@/components/stats/stat-glyphs";
 import {
@@ -56,7 +57,14 @@ export function useFeaturedStats(
 	});
 }
 
-/** A value as its unit reads: "#1,204", "2.31", "1,840 SR", "12.4K", "48%". */
+/** The stats that are a currency: the icon beside the value is the currency's. */
+const STAT_CURRENCY: Partial<Record<string, Currency>> = {
+	credits: "credits",
+	gems: "gems",
+	xp: "xp",
+};
+
+/** A value as its unit reads, for beside its `FeaturedStatIcon`: "#1,204", "2.31", "1,840 SR", "12.4K", "48%". */
 export function FeaturedValue({
 	unit,
 	value,
@@ -66,7 +74,7 @@ export function FeaturedValue({
 }): ReactNode {
 	switch (unit) {
 		case "credits":
-			return <Credits cents={value} />;
+			return <Credits bare cents={value} />;
 		case "level":
 			return <LevelNum value={value} />;
 		case "percent":
@@ -99,6 +107,10 @@ export function FeaturedStatIcon({
 	statKey: string;
 	value?: number;
 }) {
+	const currency = STAT_CURRENCY[statKey];
+	if (currency) {
+		return <CurrencyIcon className={className} currency={currency} />;
+	}
 	const glyph = FEATURED_GLYPH[statKey] ?? "achievements";
 	const group = featuredStatDef(statKey)?.group ?? "Career";
 	const icon = <StatGlyph className={className} name={glyph} />;

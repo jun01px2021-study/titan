@@ -7,6 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -80,8 +81,8 @@ function StandingPanel({
 				</p>
 				<p className="text-[13px] text-muted-foreground tabular-nums">
 					of {countLabel(rank.total, "player")}, with{" "}
-					<Num value={standing.score} /> XP. Players with the same XP share a
-					rank.
+					<CurrencyAmount amount={standing.score} currency="xp" />. Players with
+					the same XP share a rank.
 				</p>
 			</div>
 		</section>

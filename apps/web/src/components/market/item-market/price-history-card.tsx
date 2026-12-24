@@ -65,7 +65,7 @@ export function PriceHistoryCard({
 						<>
 							<p className="mt-1 flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none">
 								<Coin3D size={36} />
-								<Credits cents={picked?.median ?? summary.last} />
+								<Credits bare cents={picked?.median ?? summary.last} />
 							</p>
 							<p className="mt-2 flex min-h-5 flex-wrap items-center gap-x-2 text-sm">
 								{picked ? (

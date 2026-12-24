@@ -137,9 +137,9 @@ describe("countryPodiumEntries", () => {
 			countryPodiumEntries(rows, by).map((e) => e.value);
 		expect(values("players")).toEqual(["7 players", "2 players", "1 player"]);
 		expect(values("averageScore")).toEqual([
-			"163.1K average XP",
-			"185.3K average XP",
-			"10 average XP",
+			"163.1K XP average",
+			"185.3K XP average",
+			"10 XP average",
 		]);
 	});
 

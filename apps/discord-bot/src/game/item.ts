@@ -3,6 +3,7 @@
 // lookup for both, the same data as the item's market page.
 import type { ItemLookup } from "../backend-world";
 import type { PanelBlock } from "../cards/panel";
+import type { Figure } from "../cards/parts";
 import type { Command, CommandContext } from "../context";
 import { escapeText, notice, option } from "../interaction";
 import { credits, joinedLines, num } from "../text";
@@ -14,8 +15,11 @@ type Market = Found["market"];
 const QUERY_MAX = 64;
 const ABOUT_MAX = 90;
 
-const money = (cents: number | null) =>
-	cents === null ? "None" : credits(cents);
+/** A price under its name; "None" is no amount, so it has no icon. */
+const price = (label: string, cents: number | null): Figure =>
+	cents === null
+		? { label, value: "None" }
+		: { currency: "credits", label, value: credits(cents) };
 
 function change(pct: number | null): string {
 	if (pct === null) {
@@ -25,7 +29,7 @@ function change(pct: number | null): string {
 	return `${sign}${pct.toFixed(1)}%`;
 }
 
-function hero({ item }: Found, figure: { label: string; value: string }) {
+function hero({ item }: Found, figure: Figure) {
 	// One card line: a multi-line description keeps its lines apart (#1257).
 	const about = joinedLines(item.description, ABOUT_MAX);
 	return {
@@ -50,10 +54,10 @@ const alsoBlock = (also: string[]): PanelBlock[] =>
 function itemBlocks(found: Found): PanelBlock[] {
 	const { item, market } = found;
 	return [
-		hero(found, { label: "Shop", value: money(item.shopPrice) }),
+		hero(found, price("Shop", item.shopPrice)),
 		{
 			items: [
-				{ label: "Lowest listing", value: money(market.lowestListing) },
+				price("Lowest listing", market.lowestListing),
 				{ label: "Listings", value: num(market.listings) },
 				{ label: "Sold in 7 days", value: num(market.volume7d) },
 			],
@@ -63,9 +67,9 @@ function itemBlocks(found: Found): PanelBlock[] {
 	];
 }
 
-const sales = (m: Market) => [
-	{ label: "Median 24 hours", value: money(m.median24h) },
-	{ label: "Median 7 days", value: money(m.median7d) },
+const sales = (m: Market): Figure[] => [
+	price("Median 24 hours", m.median24h),
+	price("Median 7 days", m.median7d),
 	{
 		label: "Sold 24 h / 7 d",
 		value: `${num(m.volume24h)} / ${num(m.volume7d)}`,
@@ -76,11 +80,11 @@ const sales = (m: Market) => [
 function marketBlocks(found: Found): PanelBlock[] {
 	const { market } = found;
 	return [
-		hero(found, { label: "Lowest", value: money(market.lowestListing) }),
+		hero(found, price("Lowest", market.lowestListing)),
 		{
 			items: [
 				{ label: "Listings", value: num(market.listings) },
-				{ label: "Top buy order", value: money(market.topOrder) },
+				price("Top buy order", market.topOrder),
 				{
 					label: "Buy orders",
 					value: `${num(market.orderCount)} for ${num(market.ordersWanted)}`,

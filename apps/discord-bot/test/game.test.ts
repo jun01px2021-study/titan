@@ -42,7 +42,7 @@ describe("/profile", () => {
 		expect(text).toContain("\\[FIX\\] Fixture Guild");
 		expect(text).toContain("Playtime **142.5 h**");
 		expect(text).toContain("8,210 / 20,000 XP");
-		expect(text).toContain("11,790 XP to go");
+		expect(text).toContain("11,790 to go");
 		expect(text).toContain("Fixture event badge");
 		expect(res.buttons.map((b) => b.url)).toEqual([
 			`${SITE}/u/76561198300000001?from=discord`,

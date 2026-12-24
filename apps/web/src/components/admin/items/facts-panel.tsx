@@ -11,8 +11,8 @@ import { Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { Num } from "@/components/core/num";
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { Credits, Num } from "@/components/core/num";
+import { countLabel, formatNumber } from "@/lib/format";
 
 const ACTION_LABEL: Record<StaffItemChangeAction, string> = {
 	bulk: "Bulk edit",
@@ -56,9 +56,11 @@ export function FactsPanel({ facts }: { facts: StaffItemFacts }) {
 				<Fact
 					label="Lowest listing"
 					value={
-						facts.lowestListing === null
-							? "None"
-							: formatCredits(facts.lowestListing)
+						facts.lowestListing === null ? (
+							"None"
+						) : (
+							<Credits cents={facts.lowestListing} />
+						)
 					}
 				/>
 				<Fact label="Sold from the shop" value={<Num value={facts.sold} />} />

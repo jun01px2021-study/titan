@@ -10,7 +10,6 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
 import Link from "next/link";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import {
 	EquipButton,
@@ -65,9 +64,7 @@ function TileFooter({
 				variant="outline"
 			>
 				Sign in ·
-				<CreditsIcon className="size-3.5" />
 				<Credits cents={item.salePrice} />
-				<span className="sr-only"> credits</span>
 			</Button>
 		);
 	}
@@ -87,9 +84,7 @@ function TileFooter({
 				variant="secondary"
 			>
 				<ShoppingCartIcon />
-				<CreditsIcon className="size-3.5" />
 				<Credits cents={item.salePrice} />
-				<span className="sr-only"> credits</span>
 			</Button>
 		</div>
 	);

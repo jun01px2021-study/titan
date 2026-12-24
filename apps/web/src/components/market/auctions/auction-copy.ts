@@ -52,9 +52,9 @@ export function bidProblemText(
 		case "invalid":
 			return "Enter a bid in dollars, like 12.50.";
 		case "low":
-			return `Bid ${formatCredits(numbers.min)} or more.`;
+			return `Bid ${formatCredits(numbers.min, { unit: true })} or more.`;
 		default:
-			return `You have ${formatCredits(numbers.credits)}. This bid needs ${formatCredits(numbers.hold)}.`;
+			return `You have ${formatCredits(numbers.credits, { unit: true })}. This bid needs ${formatCredits(numbers.hold, { unit: true })}.`;
 	}
 }
 
@@ -66,10 +66,10 @@ export function startProblemText(
 ): string {
 	switch (problem) {
 		case "start-low":
-			return `Enter a start price of ${formatCredits(AUCTION_RULES.minStartCents)} or more.`;
+			return `Enter a start price of ${formatCredits(AUCTION_RULES.minStartCents, { unit: true })} or more.`;
 		case "buyout-low":
-			return `The buyout has to be ${formatCredits((start ?? 0) + minIncrement(start ?? 0))} or more: one bid above the start price.`;
+			return `The buyout has to be ${formatCredits((start ?? 0) + minIncrement(start ?? 0), { unit: true })} or more: one bid above the start price.`;
 		default:
-			return `This item can go for ${formatCredits(cap ?? 0)} at most.`;
+			return `This item can go for ${formatCredits(cap ?? 0, { unit: true })} at most.`;
 	}
 }

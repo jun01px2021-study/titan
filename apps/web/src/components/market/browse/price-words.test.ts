@@ -28,9 +28,9 @@ describe("comparePrice", () => {
 		expect(comparePrice(450, 410)).toEqual({
 			diff: 40,
 			kind: "above",
-			label: "+$0.40",
+			label: "+$0.40 credits",
 		});
-		expect(comparePrice(123_456, 100)?.label).toBe("+$1,233.56");
+		expect(comparePrice(123_456, 100)?.label).toBe("+$1,233.56 credits");
 	});
 
 	test("nothing to compare with", () => {
@@ -57,7 +57,7 @@ describe("listingCap and the cap in words", () => {
 
 	test("plain words", () => {
 		expect(capWords(1000)).toBe(
-			"The most you can ask is $20.00: twice the shop price of $10.00."
+			"The most you can ask is $20.00 credits: twice the shop price of $10.00 credits."
 		);
 		expect(capWords(0)).toContain("no upper limit");
 		// Titanium items are capped by the server from their base item.

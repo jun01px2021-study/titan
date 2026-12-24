@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { SideWords } from "@/components/market/side-words";
 import { avatarSrc } from "@/components/market/user-chip";
@@ -191,7 +190,6 @@ export function TradeSide({
 				</div>
 				<div className="shrink-0 text-right">
 					<p className="flex items-center justify-end gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">
-						<CreditsIcon className="size-6" />
 						<Credits cents={value.total} />
 					</p>
 					<p className="mt-0.5 text-muted-foreground text-xs">

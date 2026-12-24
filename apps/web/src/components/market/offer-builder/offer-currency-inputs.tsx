@@ -3,6 +3,7 @@
 import { CREDITS_FOR_GEMS_MESSAGE } from "@hype/contracts/market-limits";
 import { Input } from "@hype/ui/components/input";
 
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { LabeledField } from "@/components/core/labeled-field";
 import { formatCredits } from "@/lib/format";
 
@@ -36,7 +37,12 @@ export function OfferCurrencyInputs({
 		<div className="flex flex-wrap items-end gap-3 border-b p-2">
 			<LabeledField
 				id="trade-credits"
-				label={mine ? "Your credits ($)" : "Their credits ($)"}
+				label={
+					<>
+						<CreditsIcon className="size-3.5" />
+						{mine ? "Your credits ($)" : "Their credits ($)"}
+					</>
+				}
 			>
 				{(id) => (
 					<Input
@@ -57,7 +63,15 @@ export function OfferCurrencyInputs({
 					/>
 				)}
 			</LabeledField>
-			<LabeledField id="trade-gems" label={mine ? "Your gems" : "Their gems"}>
+			<LabeledField
+				id="trade-gems"
+				label={
+					<>
+						<GemsIcon className="size-3.5" />
+						{mine ? "Your gems" : "Their gems"}
+					</>
+				}
+			>
 				{(id) => (
 					<Input
 						className="h-7 w-32"

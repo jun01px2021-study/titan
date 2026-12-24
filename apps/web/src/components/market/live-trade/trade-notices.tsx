@@ -9,8 +9,9 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatCredits } from "@/lib/format";
 
 import { fullName, Notice, SwapRow } from "./notice-parts";
 import { changedSinceReady, clearedNotice, formatClock } from "./table-view";
@@ -37,12 +38,12 @@ function changeWords(
 	}
 	if (diff.credits) {
 		parts.push(
-			`changed credits from ${formatCredits(diff.credits[0])} to ${formatCredits(diff.credits[1])}`
+			`changed credits from ${formatCredits(diff.credits[0], { unit: true })} to ${formatCredits(diff.credits[1], { unit: true })}`
 		);
 	}
 	if (diff.gems) {
 		parts.push(
-			`changed gems from ${formatNumber(diff.gems[0])} to ${formatNumber(diff.gems[1])}`
+			`changed gems from ${countLabel(diff.gems[0], "gem")} to ${countLabel(diff.gems[1], "gem")}`
 		);
 	}
 	return parts.join(", ");
@@ -143,7 +144,10 @@ export function UrgentNotices({
 				title="Ready was cleared for both of you"
 				tone="warn"
 			>
-				<p>{clearedText} Check both sides again, then press Ready.</p>
+				<p>
+					<CurrencyText>{clearedText}</CurrencyText> Check both sides again,
+					then press Ready.
+				</p>
 				<GotIt onDismiss={onDismiss} />
 			</Notice>
 		);
@@ -197,7 +201,7 @@ export function CalmNotices({
 			{gap.level === "uneven" ? (
 				<Notice
 					icon={ScaleIcon}
-					title={`You give about ${formatCredits(gap.gap)} more than you get`}
+					title={`You give about ${formatCredits(gap.gap, { unit: true })} more than you get`}
 					tone="warn"
 				>
 					<p>

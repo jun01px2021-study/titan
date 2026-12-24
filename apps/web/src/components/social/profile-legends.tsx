@@ -202,13 +202,19 @@ export function ProfileLegends({
 				) : null}
 				{credits > 0 ? (
 					<Stat
+						currency="credits"
 						icon="coin"
 						label="Credits earned"
-						value={<Credits cents={Math.round(credits * 100)} />}
+						value={<Credits bare cents={Math.round(credits * 100)} />}
 					/>
 				) : null}
 				{gems > 0 ? (
-					<Stat icon="gem" label="Gems earned" value={n(gems)} />
+					<Stat
+						currency="gems"
+						icon="gem"
+						label="Gems earned"
+						value={n(gems)}
+					/>
 				) : null}
 				{items > 0 ? (
 					<Stat icon="items" label="Items earned" value={n(items)} />

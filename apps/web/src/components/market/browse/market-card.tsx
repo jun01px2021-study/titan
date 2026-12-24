@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
@@ -24,10 +25,10 @@ export const itemHref = (itemId: string) => `/market/${itemId}` as Route;
 /** The quiet second line: the 24 hour median, else the highest buy order. */
 export function secondLine(group: BrowseGroup): string | null {
 	if (group.median24h !== null) {
-		return `24 hour median ${formatCredits(group.median24h)}`;
+		return `24 hour median ${formatCredits(group.median24h, { unit: true })}`;
 	}
 	if (group.topOrder !== null) {
-		return `Top buy order ${formatCredits(group.topOrder)}`;
+		return `Top buy order ${formatCredits(group.topOrder, { unit: true })}`;
 	}
 	return null;
 }
@@ -109,7 +110,7 @@ export function MarketCard({
 			</div>
 			{quiet ? (
 				<p className="truncate pt-1.5 text-muted-foreground text-xs tabular-nums">
-					{quiet}
+					<CurrencyText>{quiet}</CurrencyText>
 				</p>
 			) : null}
 		</Link>

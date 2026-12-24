@@ -53,7 +53,7 @@ export function StakeItemDialog({
 				return NO_VALUE;
 			}
 			if (maxValue !== undefined && item.price > maxValue) {
-				return `Worth more than ${formatCredits(maxValue)}, the most this flip takes`;
+				return `Worth more than ${formatCredits(maxValue, { unit: true })}, the most this flip takes`;
 			}
 			return null;
 		},

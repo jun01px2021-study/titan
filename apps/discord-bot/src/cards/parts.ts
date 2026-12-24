@@ -1,5 +1,6 @@
 // Small blocks several cards are built from: one-line text, figure tiles,
 // progress bars, pictures and the place of a ranked row.
+import { type CardCurrency, ICON_WIDTH, withIcon } from "./currency";
 import { CONTENT_WIDTH, label } from "./frame";
 import { type CardNode, type Child, h, img, type Style } from "./h";
 import { COLORS, FONT } from "./theme";
@@ -56,25 +57,33 @@ const THIN = /[.,:/ ]/;
 const textWidth = (text: string) =>
 	[...text].reduce((sum, ch) => sum + (THIN.test(ch) ? 0.32 : 0.7), 0);
 
+/** A figure and the name over it. */
+export interface Figure {
+	/** The figure is an amount of this currency: its icon goes before it. */
+	currency?: CardCurrency;
+	label: string;
+	value: string;
+}
+
 /** The largest size at which every value of the row fits its tile. */
-function tileFont(values: string[]): number {
+function tileFont(items: Figure[]): number {
 	const inner =
-		(CONTENT_WIDTH - TILE_GAP * (values.length - 1)) / values.length -
+		(CONTENT_WIDTH - TILE_GAP * (items.length - 1)) / items.length -
 		TILE_PAD * 2;
-	const widest = Math.max(...values.map(textWidth), 1);
+	const widest = Math.max(
+		...items.map((t) => textWidth(t.value) + (t.currency ? ICON_WIDTH : 0)),
+		1
+	);
 	return Math.max(14, Math.min(TILE_FONT, Math.floor(inner / widest)));
 }
 
 /** Figures with their names over them, side by side over the whole width. */
-export function tiles(items: { label: string; value: string }[]): CardNode {
-	const fontSize = tileFont(items.map((t) => t.value));
-	return h(
-		{ gap: TILE_GAP },
-		...items.map((t) => tile(t.label, t.value, fontSize))
-	);
+export function tiles(items: Figure[]): CardNode {
+	const fontSize = tileFont(items);
+	return h({ gap: TILE_GAP }, ...items.map((t) => tile(t, fontSize)));
 }
 
-function tile(name: string, value: string, fontSize: number): CardNode {
+function tile({ currency, label: name, value }: Figure, fontSize: number) {
 	return h(
 		{
 			backgroundColor: COLORS.secondary,
@@ -89,13 +98,17 @@ function tile(name: string, value: string, fontSize: number): CardNode {
 			padding: `14px ${TILE_PAD}px`,
 		},
 		label(name, { fontSize: 12 }),
-		oneLine(value, {
-			color: COLORS.foreground,
-			fontFamily: FONT.display,
+		withIcon(
+			currency,
 			fontSize,
-			fontWeight: 800,
-			lineHeight: `${TILE_FONT * 1.2}px`,
-		})
+			oneLine(value, {
+				color: COLORS.foreground,
+				fontFamily: FONT.display,
+				fontSize,
+				fontWeight: 800,
+				lineHeight: `${TILE_FONT * 1.2}px`,
+			})
+		)
 	);
 }
 

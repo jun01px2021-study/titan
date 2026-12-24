@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { countLabel } from "@/lib/format";
 import { TrendChip } from "./trend-chip";
@@ -31,7 +30,6 @@ const money = (cents: number | null) =>
 		"None"
 	) : (
 		<span className="inline-flex items-center gap-1">
-			<CreditsIcon className="size-4.5" />
 			<Credits cents={cents} />
 		</span>
 	);

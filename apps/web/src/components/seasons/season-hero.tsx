@@ -5,6 +5,7 @@ import { ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
@@ -256,9 +257,11 @@ function Standing({
 					value={standing.progress * 100}
 				/>
 				<p className="text-[13px] text-white/70">
-					{frozen
-						? `${formatXp(standing.xp)} XP this season`
-						: `${formatXp(toGo)} XP to level ${formatNumberFull(standing.level + 1)}`}
+					<CurrencyText>
+						{frozen
+							? `${formatXp(standing.xp)} XP this season`
+							: `${formatXp(toGo)} XP to level ${formatNumberFull(standing.level + 1)}`}
+					</CurrencyText>
 					{!frozen && next
 						? `. ${next.name} from level ${formatNumberFull(next.from)}`
 						: ""}
