@@ -70,7 +70,10 @@ beforeEach(async () => {
 	for (const steamId of PLAYERS) {
 		sim.connect(steamId);
 	}
-	await sim.flush();
+	// Three joins at once can be in each other's way: the server then asks for
+	// one of them again.
+	await sim.drain();
+	expect(sim.state.outbox).toHaveLength(0);
 	await Promise.all(
 		PLAYERS.map((steamId) =>
 			ProfileModel.updateOne({ steamId }, { $set: { name: NAMES[steamId] } })

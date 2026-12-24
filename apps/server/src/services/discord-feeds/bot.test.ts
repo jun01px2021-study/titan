@@ -27,7 +27,9 @@ const OTHER_WEBHOOK = "https://discord.com/api/webhooks/2/other";
 const CHANNEL = "123456789012345678";
 const EVENTS_CHANNEL = "223456789012345678";
 const CHANNEL_A = "323456789012345678";
-const NOW = new Date("2026-05-01T12:00:00Z");
+const MINUTE = 60_000;
+/** Of today: the database drops a feed post 90 days after it was made. */
+const NOW = new Date(Math.floor(Date.now() / MINUTE) * MINUTE);
 const after = (ms: number) => new Date(NOW.getTime() + ms);
 
 const card = () => cardMessage({ title: "Hello", url: "/events" });
