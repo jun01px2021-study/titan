@@ -29,6 +29,7 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	"admin-orders": null,
 	"admin-rcon": null,
 	"admin-seeds": null,
+	bingo: null,
 	"birthday-gifts": null,
 	blackjack: null,
 	"bulk-jobs": null,

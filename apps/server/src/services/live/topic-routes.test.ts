@@ -41,7 +41,7 @@ const FULL_DOC: LiveDoc = {
 	challengeId: oid(0xc1),
 	chatId: oid(0xc4),
 	eventId: oid(0xe1),
-	/** Which casino table a round is of (BLACKJACK_DOC and POKER_DOC are the others). */
+	/** Which casino table a round is of (the other games have a doc of their own below). */
 	game: "roulette",
 	giveawayId: oid(0x91),
 	/** Only a guestbook post has one, and those give no hints. */
@@ -65,6 +65,7 @@ const FULL_DOC: LiveDoc = {
 };
 
 const REPLY_DOC: LiveDoc = { ...FULL_DOC, postId: oid(0xd1) };
+const BINGO_DOC: LiveDoc = { ...FULL_DOC, game: "bingo" };
 const BLACKJACK_DOC: LiveDoc = { ...FULL_DOC, game: "blackjack" };
 const POKER_DOC: LiveDoc = { ...FULL_DOC, game: "poker" };
 const TYPING_DOC: LiveDoc = { ...FULL_DOC, kind: "typing" };
@@ -107,6 +108,7 @@ describe("the table", () => {
 				for (const doc of [
 					FULL_DOC,
 					REPLY_DOC,
+					BINGO_DOC,
 					BLACKJACK_DOC,
 					POKER_DOC,
 					TYPING_DOC,

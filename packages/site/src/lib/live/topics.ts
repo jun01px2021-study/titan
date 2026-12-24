@@ -21,6 +21,7 @@ import {
 	ADMIN_RCON_KEY,
 	ADMIN_SEEDS_KEY,
 	adminGameSyncKey,
+	BINGO_KEY,
 	BIRTHDAY_GIFTS_KEY,
 	BLACKJACK_KEY,
 	BULK_JOBS_KEY,
@@ -107,6 +108,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	"admin-seeds": [{ key: ADMIN_SEEDS_KEY }],
 	// Sent, opened or returned: both sides' lists, the friends' "sent" marks
 	// and the inventory the items left or reached.
+	bingo: [{ key: BINGO_KEY }],
 	"birthday-gifts": [
 		{ key: BIRTHDAY_GIFTS_KEY },
 		{ key: INVENTORY_QUERIES_KEY },

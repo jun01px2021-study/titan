@@ -53,8 +53,11 @@ async function refund<Table extends string>(
 		.session(session)
 		.lean<HeldSeat[]>();
 	for (const seat of seats) {
-		// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
-		await returnCoins(ref(roundId), seat.userId, seat.coins, session);
+		// A free bingo card cost nothing, so there is nothing to give back.
+		if (seat.coins > 0) {
+			// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
+			await returnCoins(ref(roundId), seat.userId, seat.coins, session);
+		}
 	}
 	await CasinoTableSeatModel.updateMany(
 		{ roundId, status: "open" },

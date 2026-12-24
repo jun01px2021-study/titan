@@ -32,6 +32,7 @@ describe("zod-free contract entry points", () => {
 	for (const file of [
 		"art-contests.ts",
 		"awards.ts",
+		"bingo-rules.ts",
 		"blackjack-rules.ts",
 		"bot-exchange-limits.ts",
 		"chat-limits.ts",

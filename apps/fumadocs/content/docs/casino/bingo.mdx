@@ -1,0 +1,72 @@
+---
+title: Bingo
+description: A shared bingo draw every half hour with one free card for everybody. What cards cost, how the pot is split, and how to check a draw.
+---
+
+**Bingo** is one draw for the whole community, every half hour. Play on the
+<SiteLink href="/arcade/bingo">Bingo</SiteLink> page. Your first card in every draw is free, more
+cards cost [lucky coins](/docs/economy#lucky-coins), and the prizes are lucky coins too.
+
+## How to play
+
+1. Pick how many cards you want, **1 to 5**, and get them before the draw starts.
+2. Draws start on the hour and on the half hour. A new number comes every **4 seconds**.
+3. Your cards mark themselves. You can close the page: you still win, and you get a notification.
+
+A card has 25 cells in five columns, with a free one in the middle. The B column has numbers from 1
+to 15, I from 16 to 30, N from 31 to 45, G from 46 to 60 and O from 61 to 75.
+
+The first **full line** wins a prize. That is five cells in a row, in a column or from corner to
+corner. Then the numbers go on until somebody has the first **full card**, which wins the rest of the
+pot and ends the draw.
+
+| Rule | Detail |
+| --- | --- |
+| First card | Free in every draw |
+| Other cards | **5 lucky coins** each |
+| Cards for one player | At most 5 in a draw |
+| Players | Up to 500 in a draw |
+
+Cards for the next draw are on sale as soon as the last one is over, and at least 2 minutes before it
+starts. You can add cards until then. Cards cannot be given back.
+
+## The pot
+
+Every coin paid for cards goes into the pot. When **three or more** people play, the house adds
+**30 lucky coins**. Nothing is taken out.
+
+| Prize | Part of the pot |
+| --- | --- |
+| First full line | 25%, rounded down |
+| First full card | The rest |
+
+For example, four players have nine cards. Four are free and five cost 5 coins each, so the pot is
+25 + 30 = 55 lucky coins: 13 for the line and 42 for the full card.
+
+When more players finish on the same number, they share the prize evenly. Two cards of one player count
+once. If the coins cannot be split evenly, the players who joined the draw first get one more each.
+
+With one or two players and only free cards the pot is empty, and there is nothing to win.
+
+## In the game
+
+A minute before a draw with at least three players, the chat of our servers says how many play and
+how much is in the pot. After the draw it names the winners.
+
+## If something goes wrong
+
+The server runs the draw and saves it. When it restarts during a draw, the numbers go on where they
+should be by then, and every prize is paid once. If a draw could not start on time, it starts as soon as the
+server is back.
+
+A draw without any cards is skipped. A draw that is still open at the weekly lucky coin reset ends
+without a winner, and the coins you paid for its cards are given back.
+
+## Fairness
+
+All 75 numbers are put in their order before the first card, and the
+[provably fair](/docs/casino/provably-fair#bingo) hash of that order is on the page straight away.
+After the draw the server seed comes out, so anyone can check on the
+<SiteLink href="/arcade/bingo/fair">fairness page</SiteLink> that the order was not changed and that
+every card came from the seed. The <SiteLink href="/arcade/bingo/history">history</SiteLink> lists your
+own draws and every past one.

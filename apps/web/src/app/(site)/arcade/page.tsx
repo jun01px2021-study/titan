@@ -193,6 +193,14 @@ export default async function ArcadePage() {
 						stat={<Credits cents={overview.lottery.pot} />}
 						title="Lottery"
 					/>
+					{flags.bingo ? (
+						<GameCard
+							art="/art/site/bingo.svg"
+							description="A shared draw every half hour. Your first card is free."
+							href="/arcade/bingo"
+							title="Bingo"
+						/>
+					) : null}
 					<GameCard
 						art="/art/site/safe.svg"
 						description="Guess the 4-digit PIN for 5 lucky coins."

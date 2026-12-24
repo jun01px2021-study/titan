@@ -124,6 +124,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
  * act on other members, or publish something with a price.
  */
 export const WRITES_UNDECIDED: readonly string[] = [
+	"POST /api/casino/bingo/cards",
 	"POST /api/casino/blackjack/bets",
 	"POST /api/casino/blackjack/moves",
 	"POST /api/casino/giveaways",

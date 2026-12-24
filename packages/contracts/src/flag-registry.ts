@@ -45,6 +45,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Auction house on /market/auctions: players put their own items up for auction and bid credits, which are held until they are outbid. Off hides the pages and refuses new auctions and bids; auctions that already run still end on time and pay out.",
 	},
+	bingo: {
+		default: false,
+		description:
+			"Bingo on /arcade/bingo (18+): a draw every half hour with one free card each and more for Lucky Coins, and a line in the chat of all game servers before a draw and with its winners. Off hides the pages and gives out no cards; a draw with cards in it is still played to its end and paid.",
+	},
 	roulette: {
 		default: false,
 		description:

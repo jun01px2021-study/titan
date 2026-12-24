@@ -18,6 +18,7 @@ describe("feature flag registry", () => {
 			"botWithdrawals",
 			"wearLoadouts",
 			"auctions",
+			"bingo",
 			"roulette",
 			"blackjack",
 			"poker",
@@ -25,6 +26,7 @@ describe("feature flag registry", () => {
 		expect(FEATURE_FLAGS.botWithdrawals.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
 			auctions: false,
+			bingo: false,
 			blackjack: false,
 			botWithdrawals: true,
 			challengeNow: true,

@@ -30,6 +30,8 @@ export const LIVE_PUBLIC_TOPICS = [
 	"lottery",
 	/** The safe and its attempts. */
 	"safe",
+	/** The bingo draw. */
+	"bingo",
 	/** The roulette tables. */
 	"roulette",
 	/** The blackjack tables. */

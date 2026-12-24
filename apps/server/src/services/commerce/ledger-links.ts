@@ -58,6 +58,7 @@ const REF_PAGES: Record<string, string> = {
 /** Pages of the player's own activity, by the ref type of the entry. */
 const OWN_PAGES: Record<string, string> = {
 	AdventClaim: "/advent",
+	Bingo: "/arcade/bingo/history",
 	Blackjack: "/arcade/blackjack/history",
 	ContractRun: "/contracts",
 	FarmDefenceRun: "/arcade/farm/defence",

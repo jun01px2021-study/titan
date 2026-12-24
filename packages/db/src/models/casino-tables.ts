@@ -1,6 +1,7 @@
 // The casino tables (#848): a round of a table game and the seats in it. Made
 // for roulette and shared by the games that follow; the rules of each game are
-// in @hype/contracts (roulette-rules.ts, blackjack-rules.ts, poker-rules.ts).
+// in @hype/contracts (roulette-rules.ts, blackjack-rules.ts, poker-rules.ts,
+// bingo-rules.ts).
 //
 // A table is a stake level, not a row. An open round holds exactly the coins
 // of its open seats: they left each balance with the bet and are paid, lost or
@@ -13,13 +14,22 @@
 // A poker player keeps coins on the table between the rounds: a row of
 // CasinoTableStack. Its `coins` and the `coins` of the player's open seat are
 // together what they have at the table.
+//
+// Bingo (#220) has one table with a draw every half hour. `closesAt` is the last
+// call, then `startsAt`, then the moment the first full card is there: with the
+// order of the numbers in `result` that is all a draw needs after a restart.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-export const CASINO_TABLE_GAMES = ["roulette", "blackjack", "poker"] as const;
+export const CASINO_TABLE_GAMES = [
+	"roulette",
+	"blackjack",
+	"poker",
+	"bingo",
+] as const;
 export type CasinoTableGame = (typeof CASINO_TABLE_GAMES)[number];
 
 export const CASINO_ROUND_STATUSES = ["open", "settled", "refunded"] as const;
@@ -47,8 +57,24 @@ const casinoPokerHandSchema = new Schema(
 	{ _id: false }
 );
 
+/** How a bingo draw ended (BingoPot and BingoResult in bingo-rules.ts). */
+const casinoBingoEndSchema = new Schema(
+	{
+		full: { min: 0, required: true, type: Number },
+		/** How many numbers were out at the first full card, and at the line. */
+		fullBall: { min: 1, required: true, type: Number },
+		/** Lucky Coins the house added to the pot. */
+		house: { min: 0, required: true, type: Number },
+		line: { min: 0, required: true, type: Number },
+		lineBall: { min: 1, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
 const casinoTableRoundSchema = new Schema(
 	{
+		/** Bingo: the pot and the winning numbers, once the draw is over. */
+		bingo: { default: undefined, type: casinoBingoEndSchema },
 		/** Cards that lie open for everybody at a poker table. */
 		board: { default: undefined, type: [String] },
 		/** Goes up when a poker player sits down, leaves or changes a stack. */
@@ -60,7 +86,7 @@ const casinoTableRoundSchema = new Schema(
 		createdAt: { required: true, type: Date },
 		/** Cards of the dealer that lie open; all of them once it is settled. */
 		dealer: { default: undefined, type: [String] },
-		/** Cards taken from the top of the deck so far. */
+		/** Cards taken from the top of the deck so far; bingo cards given out. */
 		drawn: { min: 0, type: Number },
 		game: { enum: CASINO_TABLE_GAMES, required: true, type: String },
 		/**
@@ -83,6 +109,8 @@ const casinoTableRoundSchema = new Schema(
 		seatCount: { default: 0, min: 0, required: true, type: Number },
 		serverSeed: { required: true, select: false, type: String },
 		settledAt: { type: Date },
+		/** When the numbers of a bingo draw begin to come out. */
+		startsAt: { type: Date },
 		status: {
 			default: "open",
 			enum: CASINO_ROUND_STATUSES,
@@ -149,6 +177,15 @@ const casinoTableHandSchema = new Schema(
 	{ _id: false }
 );
 
+/** A bingo card: its number in the draw and its 25 cells, row by row. */
+const casinoBingoCardSchema = new Schema(
+	{
+		cells: { required: true, type: [Number] },
+		number: { min: 1, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
 /** What a poker player did in a hand (PokerSeatState in poker-rules.ts). */
 const casinoPokerSeatSchema = new Schema(
 	{
@@ -167,6 +204,8 @@ const casinoPokerSeatSchema = new Schema(
 const casinoTableSeatSchema = new Schema(
 	{
 		bets: { default: [], type: [casinoTableBetSchema] },
+		/** The cards of a bingo player. */
+		bingo: { default: undefined, type: [casinoBingoCardSchema] },
 		/** A poker hand that was shown at the end; hidden cards are in `hole`. */
 		cards: { default: undefined, type: [String] },
 		/** The sum of the bets. */

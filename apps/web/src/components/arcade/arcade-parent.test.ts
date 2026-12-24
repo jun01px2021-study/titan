@@ -13,6 +13,7 @@ describe("arcade back link", () => {
 			"jackpot",
 			"lottery",
 			"breakthesafe",
+			"bingo",
 			"roulette",
 			"blackjack",
 			"poker",

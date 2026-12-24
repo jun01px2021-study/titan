@@ -4,7 +4,7 @@ description: How every random casino result is committed in advance, which schem
 ---
 
 Every random result in the website casino (coinflips, the Super Jackpot, roulette,
-blackjack, poker, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
+blackjack, poker, bingo, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
 hash that commits to its outcome; after it ends we reveal the inputs, so you can recompute
 the hash and the result yourself. If a result were changed after the hash was published,
 the hash would no longer match.
@@ -18,6 +18,7 @@ The games use **two schemes**:
 | Roulette | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The winning number | <SiteLink href="/arcade/roulette/fair">Roulette fairness</SiteLink> |
 | Blackjack | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The order of the cards in the deck | <SiteLink href="/arcade/blackjack/fair">Blackjack fairness</SiteLink> |
 | Poker | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe), one hash for each card | The order of the cards in the deck | <SiteLink href="/arcade/poker/fair">Poker fairness</SiteLink> |
+| Bingo | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The order of all 75 numbers | <SiteLink href="/arcade/bingo/fair">Bingo fairness</SiteLink> |
 | Break the Safe | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The safe's code | <SiteLink href="/arcade/breakthesafe/fair">Break the Safe fairness</SiteLink> |
 | Lottery | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning ticket) | <SiteLink href="/arcade/lottery/fair">Lottery fairness</SiteLink> |
 | Giveaways | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning entry) | The giveaway's own page |
@@ -50,7 +51,7 @@ To check it without us, run the code on the fairness page or the examples below 
 
 ## Commit-reveal: coinflips, jackpot, Break the Safe
 
-For these games, and for roulette, blackjack and poker, the **result is chosen when the round is created**. The server publishes
+For these games, and for roulette, blackjack, poker and bingo, the **result is chosen when the round is created**. The server publishes
 
 ```text
 hash = SHA-256( fields joined with "-" )
@@ -73,6 +74,7 @@ verification page (as text, no padding added or removed):
 | Roulette | `serverSeed-publicSeed-round-pocket` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `pocket` is the winning number, `0` to `36`. |
 | Blackjack | `serverSeed-publicSeed-round-deck` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `deck` is all 312 cards in their order, two letters each: the rank (`A`, `2` to `9`, `T`, `J`, `Q`, `K`) and the suit (`s`, `h`, `d`, `c`), for example `AhTc`. |
 | Poker | `publicSeed-hand-cardHashes` | `publicSeed` is 10 digits (five pairs 01 to 99). `hand` is the number of the hand at the table. `cardHashes` are the hashes of all 52 cards in the order of the deck, joined with `-`. The hash of a card is made of `hand-position-salt-card`. |
+| Bingo | `serverSeed-publicSeed-draw-order` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `draw` is the number of the draw. `order` is all 75 numbers in the order they are called, joined with commas, for example `17,3,62`. |
 | Break the Safe | `serverSeed-publicSeed-round-code` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99, shown during the round). `round` is the safe number. `code` is the code **without leading zeros**, so code `0042` is hashed as `42`. |
 
 ### Coinflip
@@ -197,6 +199,41 @@ function verifyPoker(publicSeed, hand, cardHashes, hash, open) {
 
 The cards are dealt in the order of the deck: one to each player, starting left of the dealer
 button, a second one to each, then the five cards on the table.
+
+### Bingo
+
+The order of the numbers is part of the hash. The cards come from the same server seed: each card
+of a draw has a number, counted in the order the cards were given out. For every column the server
+takes an HMAC of the draw, the card and the letter, and picks five different numbers with it.
+
+```js
+import { createHash, createHmac } from "node:crypto";
+
+// order: the 75 numbers as the fairness page shows them, joined with commas
+function verifyBingo(serverSeed, publicSeed, draw, order, hash) {
+  const computed = createHash("sha256")
+    .update(`${serverSeed}-${publicSeed}-${draw}-${order}`)
+    .digest("hex");
+  return computed === hash;
+}
+
+// Returns the card row by row, with 0 for the free middle.
+function bingoCard(serverSeed, draw, card) {
+  const cells = Array(25).fill(0);
+  ["B", "I", "N", "G", "O"].forEach((letter, column) => {
+    const digest = createHmac("sha256", serverSeed)
+      .update(`${draw}-${card}-${letter}`)
+      .digest();
+    const left = Array.from({ length: 15 }, (_, i) => column * 15 + i + 1);
+    for (let row = 0; row < 5; row++) {
+      const at = digest.readUInt32BE(row * 4) % left.length;
+      const [number] = left.splice(at, 1);
+      cells[row * 5 + column] = row === 2 && column === 2 ? 0 : number;
+    }
+  });
+  return cells;
+}
+```
 
 ### Break the Safe
 

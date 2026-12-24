@@ -83,6 +83,7 @@ export const COLLECTION_PAGES: Readonly<
 /** Public pages the nav does not link, listed when their parent section is. */
 export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/activity": ["/feed/recent", "/feed/players", "/feed/news"],
+	"/arcade/bingo": ["/arcade/bingo/fair"],
 	"/arcade/blackjack": ["/arcade/blackjack/fair"],
 	"/arcade/breakthesafe": ["/arcade/breakthesafe/fair"],
 	"/arcade/coinflips": ["/arcade/coinflips/fair"],

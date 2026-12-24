@@ -81,6 +81,11 @@ export async function getBlockers(
 			userId,
 		}),
 		pokerTables(userId),
+		CasinoTableSeatModel.countDocuments({
+			game: "bingo",
+			status: "open",
+			userId,
+		}),
 	]);
 	const [
 		listings,
@@ -98,6 +103,7 @@ export async function getBlockers(
 		roulette,
 		blackjack,
 		poker,
+		bingo,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -119,6 +125,7 @@ export async function getBlockers(
 	push("roulette", roulette);
 	push("blackjack", blackjack);
 	push("poker", poker);
+	push("bingo", bingo);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	return found;

@@ -39,6 +39,7 @@ const admin = new mongoose.Types.ObjectId();
 /** The registry defaults: what an empty collection answers. */
 const DEFAULTS = {
 	auctions: false,
+	bingo: false,
 	blackjack: false,
 	botWithdrawals: true,
 	challengeNow: true,
@@ -89,6 +90,7 @@ describe("flag reads", () => {
 			"botWithdrawals",
 			"wearLoadouts",
 			"auctions",
+			"bingo",
 			"roulette",
 			"blackjack",
 			"poker",

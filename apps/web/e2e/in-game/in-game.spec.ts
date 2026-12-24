@@ -33,6 +33,7 @@ const PANELS = {
 } as const;
 
 const NAV_FILES = [
+	"arcade-pages",
 	"leaderboard-pages",
 	"market-pages",
 	"nav-events",

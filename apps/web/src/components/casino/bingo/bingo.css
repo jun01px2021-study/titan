@@ -1,0 +1,233 @@
+/*
+ * Bingo (#220): the balls, the board of 75 numbers and the cards. Each letter
+ * has its own colour, the same in the light and the dark look, dark enough for
+ * white text on it. The cards are paper in both looks, as cards are. A new
+ * number pops in and its cell is stamped; with reduced motion, low performance
+ * mode or the quiet look both are just there.
+ */
+@layer components {
+	.bingo-ball,
+	.bingo-head,
+	.bingo-board-row {
+		--tone: #3f6c99;
+	}
+	[data-letter="I"] {
+		--tone: #b8383b;
+	}
+	[data-letter="N"] {
+		--tone: #7a5ba6;
+	}
+	[data-letter="G"] {
+		--tone: #3a7a4d;
+	}
+	[data-letter="O"] {
+		--tone: #a5601a;
+	}
+
+	/* A ball: its colour all around, a light face with the number. */
+	.bingo-ball {
+		display: inline-flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		background: radial-gradient(
+			circle at 34% 26%,
+			color-mix(in oklab, var(--tone), white 45%),
+			var(--tone) 48%,
+			color-mix(in oklab, var(--tone), black 38%)
+		);
+		border-radius: 9999px;
+		box-shadow: 0 2px 5px rgb(0 0 0 / 0.3);
+	}
+	.bingo-ball-face {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 68%;
+		height: 68%;
+		line-height: 1;
+		color: #2a241e;
+		background: radial-gradient(circle at 38% 30%, #fff, #efe6d2);
+		border-radius: 9999px;
+	}
+	.bingo-ball-letter {
+		display: none;
+	}
+	.bingo-ball-number {
+		font-size: 0.8125rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+	.bingo-ball[data-size="lg"] {
+		width: 7rem;
+		height: 7rem;
+		box-shadow: 0 8px 18px rgb(0 0 0 / 0.35);
+	}
+	.bingo-ball[data-size="lg"] .bingo-ball-letter {
+		display: block;
+		font-size: 1rem;
+		font-weight: 800;
+		color: var(--tone);
+	}
+	.bingo-ball[data-size="lg"] .bingo-ball-number {
+		font-size: 2.25rem;
+	}
+	.bingo-pop {
+		animation: bingo-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+	}
+
+	/* All 75 numbers, a row for each letter. */
+	.bingo-board {
+		display: grid;
+		gap: 0.1875rem;
+	}
+	.bingo-board-row {
+		display: grid;
+		grid-template-columns: 1.25rem repeat(15, minmax(0, 1fr));
+		gap: 0.125rem;
+		align-items: center;
+		text-align: center;
+	}
+	.bingo-board-letter {
+		font-size: 0.8125rem;
+		font-weight: 800;
+		line-height: 1.375rem;
+		color: #fff;
+		background-color: var(--tone);
+		border-radius: 0.375rem;
+	}
+	.bingo-board-number {
+		font-size: 0.6875rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.375rem;
+		color: var(--muted-foreground);
+		background-color: var(--tint);
+		border-radius: 0.375rem;
+		transition: background-color 0.3s;
+	}
+	.bingo-board-number[data-out] {
+		font-weight: 700;
+		color: #fff;
+		background-color: var(--tone);
+	}
+
+	/* A prize; it lights up once somebody has it. */
+	.bingo-prize {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		padding: 0.625rem 0.75rem;
+		background-color: var(--tint);
+		border-radius: 0.75rem;
+	}
+	.bingo-prize[data-won] {
+		background-color: color-mix(in oklab, #e4ae48 22%, transparent);
+	}
+
+	/* The cards. */
+	.bingo-cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+		gap: 1rem;
+	}
+	.bingo-card {
+		max-width: 22rem;
+		padding: 0.625rem;
+		color: #2a241e;
+		background: linear-gradient(160deg, #fff7e2, #ecdab0);
+		border-radius: 1rem;
+		box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
+	}
+	.bingo-card[data-close] {
+		box-shadow:
+			0 0 0 3px #e4ae48,
+			0 3px 14px rgb(0 0 0 / 0.28);
+	}
+	.bingo-card[data-full] {
+		background: linear-gradient(160deg, #fbe39a, #e4ae48);
+	}
+	.bingo-grid {
+		width: 100%;
+		table-layout: fixed;
+		border-spacing: 0.1875rem;
+		border-collapse: separate;
+	}
+	.bingo-head {
+		padding: 0.125rem 0;
+		font-size: 1.125rem;
+		font-weight: 800;
+		color: #fff;
+		text-align: center;
+		background-color: var(--tone);
+		border-radius: 0.5rem;
+	}
+	.bingo-cell {
+		position: relative;
+		z-index: 0;
+		height: 2.625rem;
+		font-size: 1.0625rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		vertical-align: middle;
+		text-align: center;
+		background-color: rgb(255 255 255 / 0.65);
+		border-radius: 0.5rem;
+	}
+	/* The stamp on a number that is out. */
+	.bingo-cell[data-marked] {
+		color: #fff;
+	}
+	.bingo-cell[data-marked]::before {
+		position: absolute;
+		inset: 0.125rem;
+		z-index: -1;
+		content: "";
+		background: radial-gradient(circle at 36% 30%, #cf4f4b, #a32f32);
+		border-radius: 9999px;
+	}
+	.bingo-cell[data-line]::before {
+		background: radial-gradient(circle at 36% 30%, #4f9a62, #2f6a41);
+	}
+	.bingo-cell[data-latest]::before {
+		animation: bingo-stamp 0.35s ease-out;
+	}
+	.bingo-card-foot {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: space-between;
+		padding: 0.375rem 0.25rem 0;
+		font-size: 0.8125rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bingo-pop,
+		.bingo-cell[data-latest]::before {
+			animation: none;
+		}
+		.bingo-board-number {
+			transition: none;
+		}
+	}
+	[data-quiet] .bingo-pop,
+	[data-quiet] .bingo-cell[data-latest]::before {
+		animation: none;
+	}
+}
+
+@keyframes bingo-pop {
+	from {
+		opacity: 0;
+		transform: translateY(-1.5rem) rotate(-40deg) scale(0.6);
+	}
+}
+
+@keyframes bingo-stamp {
+	from {
+		opacity: 0;
+		transform: scale(1.7);
+	}
+}
