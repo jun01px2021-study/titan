@@ -4,6 +4,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
 	clearedStarTimes,
+	isMvmAfk,
 	MVM_RATING,
 	type MvmStarTimes,
 	MvmStarTimesBody,
@@ -16,6 +17,18 @@ import {
 /** 100, 200 … `n` × 100 seconds. */
 const clears = (n: number) =>
 	Array.from({ length: n }, (_, i) => (i + 1) * 100);
+
+describe("being AFK (#1985)", () => {
+	it("costs a player a wave or run after more than half of it", () => {
+		expect(isMvmAfk({ afkSec: 51, aliveSec: 100 })).toBe(true);
+		expect(isMvmAfk({ afkSec: 50, aliveSec: 100 })).toBe(false);
+	});
+
+	it("is not known from a plugin that does not count it", () => {
+		expect(isMvmAfk({})).toBe(false);
+		expect(isMvmAfk({ afkSec: 0, aliveSec: 0 })).toBe(false);
+	});
+});
 
 describe("star times from recorded clears", () => {
 	it("give 5, 4, 3 and 2 stars to the fastest 40, 60, 80 and 95%", () => {

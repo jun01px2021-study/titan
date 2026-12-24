@@ -199,6 +199,7 @@ export const missionRunResponse = z.object({
 				playedAt: z.string().describe("ISO time the try ended"),
 				players: z.array(
 					z.object({
+						afk: missionPlayer.shape.afk,
 						classes: missionPlayer.shape.classes,
 						stats: runStats,
 						steamId: z.string(),

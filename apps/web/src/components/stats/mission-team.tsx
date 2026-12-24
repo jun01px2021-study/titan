@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
 import { countLabel } from "@/lib/format";
 
-import { isNamed, joinedMidway } from "./mission-times";
+import { afkText, isNamed, joinedMidway } from "./mission-times";
 import { PlayerCell, SteamName } from "./player-cell";
 
 /** Icons next to a name before the rest is a number. */
@@ -37,17 +37,17 @@ export function ClassIcons({
 	);
 }
 
-/** One player: picture and name, their classes, and a note under it. */
+/** One player: picture and name, their classes, time away, and a note under it. */
 export function TeamMember({
 	fewIcons = false,
 	me,
-	member: { classes, player, steamId },
+	member: { afk, classes, player, steamId },
 	note,
 }: {
 	/** For a narrow place: the first classes only. */
 	fewIcons?: boolean;
 	me: string | null;
-	member: Pick<MissionTimePlayer, "classes" | "player" | "steamId">;
+	member: Pick<MissionTimePlayer, "afk" | "classes" | "player" | "steamId">;
 	note?: ReactNode;
 }) {
 	return (
@@ -69,7 +69,17 @@ export function TeamMember({
 					</span>
 				) : null}
 				<ClassIcons classes={classes} max={fewIcons ? FEW : undefined} />
+				{afk ? (
+					<span className="shrink-0 rounded-full bg-foreground/10 px-1.5 py-0.5 font-bold text-[10px] text-foreground leading-none">
+						AFK
+					</span>
+				) : null}
 			</div>
+			{afk ? (
+				<span className="block text-muted-foreground text-xs">
+					{afkText(afk)}
+				</span>
+			) : null}
 			{note ? (
 				<span className="block text-muted-foreground text-xs">{note}</span>
 			) : null}

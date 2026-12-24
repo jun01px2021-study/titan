@@ -139,12 +139,20 @@ const timeFields = {
 	x1000: { type: Boolean },
 };
 
+/** How long the player was away (#1985, novus only); none: nobody counted it. */
+const afkFields = {
+	afk: { type: Boolean }, // away for too much of it: it does not count for this player
+	afkSec: { type: Number }, // seconds of the fight without input
+	aliveSec: { type: Number }, // seconds of the fight the player was alive in
+};
+
 /** Per-player per-wave stats (`wave` / `novus_wave`). */
 export function waveSchema(collection: string, refs: PlayRefs) {
 	const schema = new Schema(
 		{
 			...legacyField, // id (novus_wave only; classic `wave` has no PK)
 			...timeFields,
+			...afkFields,
 			assists: { default: 0, type: Number },
 			canteens: { default: 0, type: Number },
 			cash: { default: 0, type: Number },
@@ -191,6 +199,8 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 		{
 			...legacyField,
 			...timeFields,
+			...afkFields,
+			afkWaves: { type: Number }, // won waves that do not count for this player (#1985, novus only)
 			bonusXp: { type: Number }, // XP paid for the rating, boosts included; none on dev servers (novus only, #1483)
 			class: { default: 0, type: Number }, // class (classic only)
 			classes: { default: undefined, type: [Number] }, // every class this player had in the run (#1893, novus only); none: nobody knows
@@ -214,7 +224,7 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 			time: { required: true, type: Number }, // time (seconds; novus: won waves only, no lost tries or breaks)
 			tourId: { ref: refs.tour, type: ObjectId }, // tour (classic only)
 			waves: { type: Number }, // waves of the mission (novus only)
-			wavesPlayed: { type: Number }, // the run's won waves this player was in (novus only)
+			wavesPlayed: { type: Number }, // the run's won waves that count for this player (novus only)
 		},
 		{ collection, timestamps: true }
 	);

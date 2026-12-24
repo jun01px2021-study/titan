@@ -66,6 +66,8 @@ export async function countEarlierWaves(
 
 interface Run extends TimeField {
 	_id: Id;
+	/** Away for too much of it: it pays them nothing (#1985). */
+	afk?: boolean;
 	bonusXp?: number;
 	completedAt: Date;
 	creditGrade?: MvmCreditGrade;
@@ -107,6 +109,7 @@ async function owed(
 	const share =
 		(run.wavesPlayed ?? 0) / (run.waves || Number.POSITIVE_INFINITY);
 	if (
+		run.afk ||
 		share < MVM_RATING.minWaveShare ||
 		(await dayIsPaid(run.steamId, run.completedAt, session))
 	) {

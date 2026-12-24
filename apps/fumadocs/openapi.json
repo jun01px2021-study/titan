@@ -51544,6 +51544,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"player": {
 																	"anyOf": [
@@ -51558,7 +51559,7 @@
 																	"description": "null for a SteamID with no site profile"
 																},
 																"steamId": {"type":"string"},
-																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
 															"required": ["player","steamId"],
 															"additionalProperties": false
@@ -51593,6 +51594,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"player": {
 																	"anyOf": [
@@ -51607,7 +51609,7 @@
 																	"description": "null for a SteamID with no site profile"
 																},
 																"steamId": {"type":"string"},
-																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
 															"required": ["player","steamId"],
 															"additionalProperties": false
@@ -51678,6 +51680,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"player": {
 																	"anyOf": [
@@ -51692,7 +51695,7 @@
 																	"description": "null for a SteamID with no site profile"
 																},
 																"steamId": {"type":"string"},
-																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
 															"required": ["player","steamId"],
 															"additionalProperties": false
@@ -51728,6 +51731,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"player": {
 																	"anyOf": [
@@ -51742,7 +51746,7 @@
 																	"description": "null for a SteamID with no site profile"
 																},
 																"steamId": {"type":"string"},
-																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
 															"required": ["player","steamId"],
 															"additionalProperties": false
@@ -51825,7 +51829,7 @@
 													"stars": {"description":"Absent when the run was saved without them","type":"number"},
 													"status": {"type":"string","enum":["ranked","unranked","invalid","older"],"description":"`unranked` and `invalid` runs say why; `older`: from before the ranked rules"},
 													"teamSize": {"type":"number"},
-													"unranked": {"description":"Why the run has no rank","type":"string","enum":["admin","cash","cheats","late","settings","skipped"]},
+													"unranked": {"description":"Why the run has no rank","type":"string","enum":["admin","afk","cash","cheats","late","settings","skipped"]},
 													"waves": {"description":"Waves the mission has","type":"number"},
 													"personalBest": {"description":"With `player`: their fastest ranked run of its mission and mode","type":"boolean","const":true},
 													"players": {
@@ -51833,6 +51837,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"player": {
 																	"anyOf": [
@@ -51847,7 +51852,7 @@
 																	"description": "null for a SteamID with no site profile"
 																},
 																"steamId": {"type":"string"},
-																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
 															"required": ["player","steamId"],
 															"additionalProperties": false
@@ -51918,7 +51923,7 @@
 										"stars": {"description":"Absent when the run was saved without them","type":"number"},
 										"status": {"type":"string","enum":["ranked","unranked","invalid","older"],"description":"`unranked` and `invalid` runs say why; `older`: from before the ranked rules"},
 										"teamSize": {"type":"number"},
-										"unranked": {"description":"Why the run has no rank","type":"string","enum":["admin","cash","cheats","late","settings","skipped"]},
+										"unranked": {"description":"Why the run has no rank","type":"string","enum":["admin","afk","cash","cheats","late","settings","skipped"]},
 										"waves": {"description":"Waves the mission has","type":"number"},
 										"lostTries": {"type":"number","description":"Tries of a wave the team lost"},
 										"players": {
@@ -51926,6 +51931,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 													"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 													"player": {
 														"anyOf": [
@@ -51940,7 +51946,7 @@
 														"description": "null for a SteamID with no site profile"
 													},
 													"steamId": {"type":"string"},
-													"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"},
+													"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"},
 													"finished": {"type":"boolean","description":"false: they left before the last wave was won"},
 													"rewards": {"description":"What the run gave them for new best times, players passed and first stars, and for what: \"New PR, 12.4 s faster: +500 XP\". Absent for nothing","type":"array","items":{"type":"string"}},
 													"stats": {"type":"object","properties":{"damage":{"type":"number"},"kills":{"type":"number"},"assists":{"type":"number"},"tankDamage":{"type":"number"},"healing":{"type":"number"},"cash":{"type":"number"},"deaths":{"type":"number"}},"additionalProperties":false,"description":"Only what was saved; the others are absent, never a zero"}
@@ -51958,7 +51964,7 @@
 												"properties": {
 													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
 													"playedAt": {"type":"string","description":"ISO time the try ended"},
-													"players": {"type":"array","items":{"type":"object","properties":{"classes":{"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},"stats":{"type":"object","properties":{"damage":{"type":"number"},"kills":{"type":"number"},"assists":{"type":"number"},"tankDamage":{"type":"number"},"healing":{"type":"number"},"cash":{"type":"number"},"deaths":{"type":"number"}},"additionalProperties":false,"description":"Only what was saved; the others are absent, never a zero"},"steamId":{"type":"string"}},"required":["stats","steamId"],"additionalProperties":false}},
+													"players": {"type":"array","items":{"type":"object","properties":{"afk":{"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},"classes":{"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},"stats":{"type":"object","properties":{"damage":{"type":"number"},"kills":{"type":"number"},"assists":{"type":"number"},"tankDamage":{"type":"number"},"healing":{"type":"number"},"cash":{"type":"number"},"deaths":{"type":"number"}},"additionalProperties":false,"description":"Only what was saved; the others are absent, never a zero"},"steamId":{"type":"string"}},"required":["stats","steamId"],"additionalProperties":false}},
 													"seconds": {"type":"number"},
 													"stars": {"description":"Absent when the wave was saved without them","type":"number"},
 													"wave": {"type":"number"},

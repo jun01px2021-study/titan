@@ -819,6 +819,7 @@ Payload:
         "cheats",
         "skipped",
         "admin",
+        "afk",
         "cash",
         "settings",
         "late"
@@ -893,6 +894,32 @@ Result:
 {
   "type": "object",
   "properties": {
+    "afk": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "afkSec": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "aliveSec": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "afkSec",
+          "aliveSec",
+          "steamId"
+        ]
+      }
+    },
     "best": {
       "type": [
         "number",
@@ -1024,6 +1051,7 @@ Result:
     }
   },
   "required": [
+    "afk",
     "best",
     "bestMs",
     "record",
@@ -1175,6 +1203,12 @@ Payload:
       "items": {
         "type": "object",
         "properties": {
+          "afkSec": {
+            "type": "number"
+          },
+          "aliveSec": {
+            "type": "number"
+          },
           "assists": {
             "type": "number"
           },
@@ -1256,6 +1290,7 @@ Payload:
         "cheats",
         "skipped",
         "admin",
+        "afk",
         "cash",
         "settings",
         "late"
@@ -1331,6 +1366,32 @@ Result:
 {
   "type": "object",
   "properties": {
+    "afk": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "afkSec": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "aliveSec": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "afkSec",
+          "aliveSec",
+          "steamId"
+        ]
+      }
+    },
     "best": {
       "type": [
         "number",
@@ -1389,6 +1450,7 @@ Result:
     }
   },
   "required": [
+    "afk",
     "best",
     "bestMs",
     "record",

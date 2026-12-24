@@ -177,8 +177,27 @@ export const missionTimesListResponse = z.object({
 		.describe("Every map with missions, the ones with times first"),
 });
 
+/** How long a player was away. */
+const missionAfk = z
+	.object({
+		counts: z
+			.boolean()
+			.describe(
+				"false: AFK for more than half of it, so it does not count for them"
+			),
+		of: z.number().describe("Seconds they were alive in the fight"),
+		seconds: z.number().describe("Seconds of them without input"),
+		waves: z
+			.number()
+			.optional()
+			.describe("Of a run: its won waves that do not count for them"),
+	})
+	.optional()
+	.describe("Absent when they were never AFK, or when it was not counted");
+
 /** A player of a run or a wave. */
 export const missionPlayer = z.object({
+	afk: missionAfk,
 	classes: z
 		.array(z.enum(MISSION_CLASSES))
 		.optional()
@@ -190,7 +209,9 @@ export const missionPlayer = z.object({
 	wavesPlayed: z
 		.number()
 		.optional()
-		.describe("Fewer than the run's waves: they joined midway"),
+		.describe(
+			"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway"
+		),
 });
 const missionPlayers = z.array(missionPlayer);
 

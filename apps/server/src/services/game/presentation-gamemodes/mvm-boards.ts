@@ -10,7 +10,7 @@ import type { ObjectId } from "../core/types";
 
 /** A run on a board. */
 export interface RankedRun {
-	/** The players who were in enough of its waves. */
+	/** The players who were in enough of its waves and not AFK (#1985). */
 	played: string[];
 	sessionId: ObjectId;
 	team: string[];
@@ -24,7 +24,7 @@ export interface Board extends SavedAs {
 interface RunRow extends SavedAs {
 	_id: ObjectId;
 	extended: boolean;
-	rows: { steamId: string; wavesPlayed?: number | null }[];
+	rows: { afk?: boolean; steamId: string; wavesPlayed?: number | null }[];
 	teamSize: number;
 	time: number;
 	waves?: number | null;
@@ -53,7 +53,13 @@ export async function rankedBoards(
 				extended: { $first: { $eq: ["$extendedUpgrades", true] } },
 				map: { $first: "$map" },
 				popfile: { $first: "$popfile" },
-				rows: { $push: { steamId: "$steamId", wavesPlayed: "$wavesPlayed" } },
+				rows: {
+					$push: {
+						afk: "$afk",
+						steamId: "$steamId",
+						wavesPlayed: "$wavesPlayed",
+					},
+				},
 				teamSize: { $first: "$teamSize" },
 				time: { $min: "$time" },
 				waves: { $first: "$waves" },
@@ -75,7 +81,9 @@ export async function rankedBoards(
 		const board = boards.get(key) ?? { map, popfile, runs: [] };
 		board.runs.push({
 			played: rows
-				.filter(({ wavesPlayed }) => enough(wavesPlayed, waves ?? 0))
+				.filter(
+					({ afk, wavesPlayed }) => !afk && enough(wavesPlayed, waves ?? 0)
+				)
 				.map(({ steamId }) => steamId),
 			sessionId: _id,
 			team: [...new Set(rows.map(({ steamId }) => steamId))].sort(),

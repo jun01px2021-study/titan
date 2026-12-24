@@ -6,14 +6,30 @@ import type { MissionClass, PlayerRunsSummary } from "./mission-runs";
 import type { MissionTier } from "./staff-map-pools";
 import type { PlayerRef } from "./stats";
 
+/** How long a player was away in a run or a wave (#1985). */
+export interface MissionAfk {
+	/** False: away for too much of it, so it does not count for them. */
+	counts: boolean;
+	/** The seconds they were alive in the fight; `seconds` is a part of them. */
+	of: number;
+	seconds: number;
+	/** Of a run: its won waves that do not count for them; absent without any. */
+	waves?: number;
+}
+
 /** A player of a finished run or a won wave. */
 export interface MissionTimePlayer {
+	/** Absent when they were never away, or nobody counted it. */
+	afk?: MissionAfk;
 	/** The classes they had in the run (#1893); absent when nobody knows. */
 	classes?: MissionClass[];
 	/** `null` for a SteamID with no site profile. */
 	player: PlayerRef | null;
 	steamId: string;
-	/** Waves of the run they played; fewer than `waves` means they joined midway. */
+	/**
+	 * Waves of the run that count for them; with `afk.waves` fewer than `waves`
+	 * means they joined midway.
+	 */
 	wavesPlayed?: number;
 }
 

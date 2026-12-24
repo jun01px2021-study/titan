@@ -6,6 +6,7 @@ import {
 } from "@hype/contracts/mission-times";
 
 import {
+	afkText,
 	bestTime,
 	invalidText,
 	isNamed,
@@ -178,6 +179,35 @@ describe("labels", () => {
 				x1000BestSeconds: 200,
 			})
 		).toBe("4:12.500");
+	});
+});
+
+describe("time away (#1985)", () => {
+	const afk = { counts: true, of: 660, seconds: 240 };
+
+	test("says how long, and what does not count", () => {
+		expect(afkText(afk)).toBe("4 min of 11 min");
+		expect(afkText({ ...afk, waves: 1 })).toBe(
+			"4 min of 11 min, 1 wave does not count for them"
+		);
+		expect(afkText({ ...afk, waves: 3 })).toBe(
+			"4 min of 11 min, 3 waves do not count for them"
+		);
+		expect(afkText({ counts: false, of: 90, seconds: 50, waves: 3 })).toBe(
+			"50 s of 2 min, does not count for them"
+		);
+	});
+
+	test("a wave they were AFK in is not one they missed", () => {
+		const player = {
+			afk: { ...afk, waves: 3 },
+			player: null,
+			steamId: "76561198000000001",
+		};
+		expect(joinedMidway({ ...player, wavesPlayed: 7 }, 10)).toBeNull();
+		expect(joinedMidway({ ...player, wavesPlayed: 5 }, 10)).toBe(
+			"Joined midway, 8 of 10 waves"
+		);
 	});
 });
 

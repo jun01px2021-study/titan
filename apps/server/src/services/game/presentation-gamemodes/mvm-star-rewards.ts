@@ -28,6 +28,7 @@ import {
 import { siteCtxIn } from "../core/site-ctx";
 import type { ObjectId } from "../core/types";
 import { giveChest, type PaidPlayer } from "./mvm-record-rewards";
+import { NOT_AFK } from "./mvm-times";
 
 interface StarRun extends SavedAs {
 	sessionId: ObjectId;
@@ -134,6 +135,7 @@ const bestStars = () =>
 	NovusMissionCompletionModel.aggregate<OwedRow>([
 		{
 			$match: {
+				...NOT_AFK,
 				// `bonusXp` is left out on dev servers.
 				bonusXp: { $exists: true },
 				sessionId: { $type: "objectId" },

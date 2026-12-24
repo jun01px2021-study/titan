@@ -9,6 +9,7 @@ import {
 } from "@hype/contracts/mission-times";
 import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
 
+import { NOT_AFK } from "../game/presentation-gamemodes/mvm-times";
 import {
 	INVALID,
 	missionId,
@@ -104,7 +105,7 @@ export async function playerMissionTimes(
 ): Promise<PlayerMissionTimes> {
 	const [rows, records] = await Promise.all([
 		NovusMissionCompletionModel.aggregate<BestRow>([
-			{ $match: { ...RANKED, map: { $gt: "" }, steamId } },
+			{ $match: { ...RANKED, ...NOT_AFK, map: { $gt: "" }, steamId } },
 			{ $sort: { time: 1, completedAt: 1, _id: 1 } },
 			{
 				$group: {

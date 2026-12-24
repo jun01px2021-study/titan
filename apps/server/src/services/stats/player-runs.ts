@@ -5,6 +5,7 @@ import type { PlayerRunsSummary } from "@hype/contracts/mission-runs";
 import { missionTimeGroup } from "@hype/contracts/mission-times";
 import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
 
+import { NOT_AFK } from "../game/presentation-gamemodes/mvm-times";
 import { cached, STALE_MS } from "./cache";
 import { mapKey, missionId, RANKED } from "./mission-records";
 import { runMissions, WITH_PAGE } from "./mission-run-item";
@@ -94,6 +95,8 @@ export interface PlayerRuns {
 }
 
 interface OwnRun extends Saved {
+	/** Away for too much of it: it is not one of their finished ones (#1985). */
+	afk?: boolean;
 	invalid?: unknown;
 	sessionId: Id;
 }
@@ -132,12 +135,12 @@ export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 		const [all, ranked, places, missions] = await Promise.all([
 			NovusMissionCompletionModel.find(
 				{ ...WITH_PAGE, steamId },
-				{ ...fields, invalid: 1 }
+				{ ...fields, afk: 1, invalid: 1 }
 			)
 				.limit(MAX_RUNS)
 				.lean<OwnRun[]>(),
 			NovusMissionCompletionModel.find(
-				{ ...RANKED, map: WITH_PAGE.map, steamId },
+				{ ...RANKED, ...NOT_AFK, map: WITH_PAGE.map, steamId },
 				{ ...fields, completedAt: 1, stars: 1, time: 1 }
 			)
 				.limit(MAX_RUNS)
@@ -147,6 +150,7 @@ export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 		]);
 		// A row whose `invalid` says nothing counts.
 		const counting = all.filter((run) => typeof run.invalid !== "string");
+		const finished = counting.filter((run) => !run.afk);
 		const mapsOf = (runs: readonly OwnRun[]) => [
 			...new Set(
 				runs.map(
@@ -164,9 +168,9 @@ export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 			mapsOfAll: mapsOf(all),
 			summary: {
 				bestRank: ranks.length > 0 ? Math.min(...ranks) : null,
-				missions: new Set(counting.map(missionOf)).size,
+				missions: new Set(finished.map(missionOf)).size,
 				records: ranks.filter((rank) => rank === 1).length,
-				runs: counting.length,
+				runs: finished.length,
 				stars: stars.reduce((sum, count) => sum + count, 0),
 			},
 		};

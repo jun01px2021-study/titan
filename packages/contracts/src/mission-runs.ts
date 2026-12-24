@@ -3,6 +3,7 @@
 // GET /api/stats/leaderboards/missions/runs/:id (one with all its waves).
 // What was not recorded is absent, never a zero.
 import type {
+	MissionAfk,
 	MissionInvalid,
 	MissionPlayedOn,
 	MissionTimePlayer,
@@ -51,6 +52,7 @@ export const missionRunMode = (
  */
 export const MISSION_UNRANKED_REASONS = {
 	admin: "Staff helped",
+	afk: "Everyone was AFK",
 	cash: "Cash set by command",
 	cheats: "Cheats were on",
 	late: "Started after wave 1",
@@ -184,6 +186,8 @@ export interface MissionRunPlayer extends MissionTimePlayer {
 
 /** A player in one wave. */
 export interface MissionTryPlayer {
+	/** Absent when they were never away, or nobody counted it. */
+	afk?: MissionAfk;
 	classes?: MissionClass[];
 	stats: MissionStats;
 	steamId: string;

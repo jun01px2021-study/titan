@@ -36,6 +36,21 @@ export const MVM_RATING = {
 	[key: string]: unknown;
 };
 
+/**
+ * When a wave or a run does not count for a player who was away (#1985): AFK for
+ * more than this share of the time they were alive in the fight.
+ */
+export const MVM_AFK = { share: 0.5 } as const;
+
+/** Whether a wave or a run does not count for a player. Unknown times count. */
+export const isMvmAfk = ({
+	afkSec = 0,
+	aliveSec = 0,
+}: {
+	afkSec?: number;
+	aliveSec?: number;
+}): boolean => aliveSec > 0 && afkSec / aliveSec > MVM_AFK.share;
+
 export type MvmStars = keyof typeof MVM_RATING.starBonus;
 
 /** The slowest seconds that still get 5, 4, 3 and 2 stars, in that order. */

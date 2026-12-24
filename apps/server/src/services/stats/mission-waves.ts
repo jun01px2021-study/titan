@@ -10,6 +10,8 @@ type Id = mongoose.Types.ObjectId;
 
 /** A wave row's fields that are read. */
 interface WaveRow {
+	/** They were AFK: it is no record of theirs (#1985). */
+	afk?: boolean;
 	exact?: boolean;
 	playedAt: Date;
 	sessionId: Id;
@@ -23,6 +25,7 @@ interface WaveRow {
 
 const WAVE_FIELDS = {
 	_id: 0,
+	afk: 1,
 	exact: 1,
 	playedAt: 1,
 	sessionId: 1,
@@ -129,6 +132,7 @@ export async function readBestWaves(choice: Choice): Promise<BestWave[]> {
 				...runWave(first),
 				completedAt: first.playedAt,
 				players: team
+					.filter(({ afk }) => !afk)
 					.map(({ steamId }) => ({ steamId }))
 					.sort((a, b) => a.steamId.localeCompare(b.steamId)),
 				teamSize:

@@ -25,6 +25,8 @@ import { sameGroup, type TimeField } from "./mvm-times";
 
 interface Run extends TimeField {
 	_id: mongoose.Types.ObjectId;
+	/** Away for too much of it: it pays them nothing (#1985). */
+	afk?: boolean;
 	bonusXp?: number;
 	completedAt: Date;
 	creditGrade?: MvmCreditGrade;
@@ -50,6 +52,7 @@ async function missingXp(
 		(run.wavesPlayed ?? 0) / (run.waves || Number.POSITIVE_INFINITY);
 	if (
 		missing <= 0 ||
+		run.afk ||
 		run.unranked !== "" ||
 		run.bonusXp === undefined || // a dev server's run
 		share < MVM_RATING.minWaveShare

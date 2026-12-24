@@ -63,6 +63,15 @@ export function judged({
 }
 
 /**
+ * A wave or run every player was AFK in is nobody's (#1985): it has no rank, not
+ * even when staff call it valid. Another reason stays.
+ */
+export const forNobody = (counts: Judged): Judged =>
+	counts.validUnranked === undefined
+		? { ...counts, unranked: counts.unranked || "afk" }
+		: { ...counts, validUnranked: counts.validUnranked || "afk" };
+
+/**
  * Names the reason of finished runs that were saved before the reasons. Run by
  * the hourly job `mvm-star-times`; it finds nothing once every run is done.
  */

@@ -3,9 +3,13 @@
 // Times only compare within one mission, team size and x1000 setting, and runs
 // with the extended upgrade list (#1640) only with each other.
 import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
+import { isMvmAfk } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+
+/** The rows that count for their player: not the ones they were AFK in (#1985). */
+export const NOT_AFK = { afk: { $ne: true } } as const;
 
 export interface TimeField {
 	/** The longer upgrade list was on: a group of its own. Rows without it have no value. */
@@ -132,14 +136,56 @@ export function classesByPlayer(
 	return out;
 }
 
+/** How long a player was away in a run, lost tries included (#1985). */
+export interface AwayTime {
+	afkSec: number;
+	/** Won waves that do not count for them. */
+	afkWaves: number;
+	aliveSec: number;
+}
+
+/** The players a wave or a run does not count for, and how long each was away. */
+export const awayPlayers = <
+	T extends { afkSec?: number; aliveSec?: number; steamId: string },
+>(
+	players: readonly T[]
+) =>
+	players.filter(isMvmAfk).map(({ afkSec = 0, aliveSec = 0, steamId }) => ({
+		afkSec,
+		aliveSec,
+		steamId,
+	}));
+
+/** The players whose times the server sent; the others are left out. */
+function awayTimes(
+	rows: readonly {
+		afkSec?: number;
+		aliveSec?: number;
+		steamId: string;
+	}[]
+): Map<string, Omit<AwayTime, "afkWaves">> {
+	const out = new Map<string, Omit<AwayTime, "afkWaves">>();
+	for (const { afkSec = 0, aliveSec, steamId } of rows) {
+		if (aliveSec !== undefined) {
+			const sum = out.get(steamId) ?? { afkSec: 0, aliveSec: 0 };
+			sum.afkSec += afkSec;
+			sum.aliveSec += aliveSec;
+			out.set(steamId, sum);
+		}
+	}
+	return out;
+}
+
 /**
- * The largest team of the run's won waves, each player's number of them, and
- * the classes each played in the run, lost tries included (#1893).
+ * The largest team of the run's won waves, each player's number of them without
+ * the ones they were AFK in, how long each was away, and the classes each
+ * played in the run, lost tries included (#1893).
  */
 export async function runShare(
 	ctx: EventCtx,
 	sessionId: ObjectId
 ): Promise<{
+	away: Map<string, AwayTime>;
 	classes: Map<string, number[]>;
 	teamSize: number;
 	waves: Map<string, number>;
@@ -148,6 +194,9 @@ export async function runShare(
 		{ sessionId },
 		{
 			_id: 0,
+			afk: 1,
+			afkSec: 1,
+			aliveSec: 1,
 			class: 1,
 			classes: 1,
 			steamId: 1,
@@ -158,6 +207,9 @@ export async function runShare(
 		{ session: ctx.session }
 	).lean<
 		{
+			afk?: boolean;
+			afkSec?: number;
+			aliveSec?: number;
 			class?: number;
 			classes?: number[];
 			steamId: string;
@@ -166,17 +218,25 @@ export async function runShare(
 			wave: number;
 		}[]
 	>();
-	const played = new Map<string, Set<number>>();
-	let teamSize = 0;
-	for (const row of rows.filter((r) => r.success)) {
-		teamSize = Math.max(teamSize, row.teamSize ?? 0);
-		const waves = played.get(row.steamId) ?? new Set<number>();
-		waves.add(row.wave);
-		played.set(row.steamId, waves);
+	const won = rows.filter((row) => row.success);
+	const wavesOf = (own: typeof rows) => new Set(own.map(({ wave }) => wave));
+	const waves = new Map<string, number>();
+	const away = new Map<string, AwayTime>();
+	const times = awayTimes(rows);
+	for (const [steamId, own] of Map.groupBy(won, (row) => row.steamId)) {
+		waves.set(steamId, wavesOf(own.filter((row) => !row.afk)).size);
+	}
+	for (const [steamId, time] of times) {
+		const all = wavesOf(won.filter((row) => row.steamId === steamId)).size;
+		away.set(steamId, {
+			...time,
+			afkWaves: all - (waves.get(steamId) ?? 0),
+		});
 	}
 	return {
+		away,
 		classes: classesByPlayer(rows),
-		teamSize,
-		waves: new Map([...played].map(([id, waves]) => [id, waves.size])),
+		teamSize: Math.max(0, ...won.map((row) => row.teamSize ?? 0)),
+		waves,
 	};
 }

@@ -12,6 +12,7 @@ import {
 } from "@hype/contracts/mission-runs";
 import type { PlayerRef } from "@hype/contracts/stats";
 import { mongoose, NovusWaveModel } from "@hype/db";
+import { isMvmAfk } from "@hype/game-contract";
 
 import { notFound } from "../../lib/http";
 import { cached } from "./cache";
@@ -23,7 +24,7 @@ import {
 	type SavedRunRow,
 } from "./mission-run-item";
 import { runServers } from "./mission-servers";
-import { classNames, playerCards } from "./mission-times";
+import { type AwayRow, afkOf, classNames, playerCards } from "./mission-times";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -32,7 +33,7 @@ const RUN_CACHE_MS = 60_000;
 const MAX_WAVE_ROWS = 5000;
 
 /** A saved row of a wave: one player in one try. */
-interface TryRow extends Partial<Record<MissionRunStat, unknown>> {
+interface TryRow extends AwayRow, Partial<Record<MissionRunStat, unknown>> {
 	class?: number;
 	classes?: number[];
 	exact?: boolean;
@@ -49,6 +50,9 @@ interface TryRow extends Partial<Record<MissionRunStat, unknown>> {
 
 const TRY_FIELDS = {
 	_id: 0,
+	afk: 1,
+	afkSec: 1,
+	aliveSec: 1,
 	class: 1,
 	classes: 1,
 	exact: 1,
@@ -113,6 +117,19 @@ const byDamage = (
 	(b.stats.damage ?? 0) - (a.stats.damage ?? 0) ||
 	a.steamId.localeCompare(b.steamId);
 
+const wavesOf = (rows: readonly TryRow[]): number =>
+	new Set(rows.map((row) => row.wave)).size;
+
+/** The time a player was away in all these tries; `afkWaves` do not count. */
+function awayOf(rows: readonly TryRow[], afkWaves: number): AwayRow {
+	const sum = { afkSec: 0, aliveSec: 0 };
+	for (const { afkSec, aliveSec } of rows) {
+		sum.afkSec += typeof afkSec === "number" ? afkSec : 0;
+		sum.aliveSec += typeof aliveSec === "number" ? aliveSec : 0;
+	}
+	return { ...sum, afk: isMvmAfk(sum), afkWaves };
+}
+
 /** Each try once: its rows are saved with the same moment. */
 function triesOf(
 	rows: readonly TryRow[],
@@ -137,6 +154,7 @@ function triesOf(
 				playedAt: first.playedAt.toISOString(),
 				players: team
 					.map((row) => ({
+						...afkOf(row),
 						...classesOf([row]),
 						stats: statsOf([row], recorded),
 						steamId: row.steamId,
@@ -200,10 +218,12 @@ async function readRun(
 	const earned = rewardsOf(run.status === "ranked" ? saved : []);
 	const playerOf = (steamId: string): MissionRunPlayer => {
 		const own = played.get(steamId) ?? [];
-		const won = new Set(own.filter((r) => r.success).map((r) => r.wave));
+		const won = own.filter((row) => row.success);
+		const counted = wavesOf(won.filter((row) => row.afk !== true));
 		const rewards = earned.get(steamId);
 		return {
-			...(own.length > 0 ? { wavesPlayed: won.size } : {}),
+			...(own.length > 0 ? { wavesPlayed: counted } : {}),
+			...afkOf(awayOf(own, wavesOf(won) - counted)),
 			...finished.get(steamId),
 			...classesOf(own),
 			finished: finished.has(steamId),

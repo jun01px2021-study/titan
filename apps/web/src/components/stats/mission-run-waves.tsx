@@ -21,7 +21,12 @@ import { fmt } from "./format";
 import { useMySteamId } from "./leaderboard-tables";
 import { type PlayedWave, playedWaves } from "./mission-runs";
 import { Earned, Stars, TeamMember } from "./mission-team";
-import { isNamed, joinedMidway, missionTime } from "./mission-times";
+import {
+	isNamed,
+	joinedMidway,
+	missionTime,
+	wavesThere,
+} from "./mission-times";
 
 /** Side by side on a wide page, so the numbers of a team line up. */
 const COLUMNS: Record<number, string> = {
@@ -82,7 +87,7 @@ function PlayerLine({
 	stats,
 }: {
 	me: string | null;
-	member: Pick<MissionRunPlayer, "classes" | "player" | "steamId">;
+	member: Pick<MissionRunPlayer, "afk" | "classes" | "player" | "steamId">;
 	note?: ReactNode;
 	recorded: MissionRunStat[];
 	rewards?: string[];
@@ -113,17 +118,18 @@ function playerNote(
 	player: MissionRunPlayer,
 	waves: number | undefined
 ): string | null {
-	const { finished, wavesPlayed } = player;
+	const { finished } = player;
+	const there = wavesThere(player);
 	if (finished) {
 		return (
 			joinedMidway(player, waves) ??
-			(wavesPlayed === undefined ? null : countLabel(wavesPlayed, "wave"))
+			(there === undefined ? null : countLabel(there, "wave"))
 		);
 	}
 	const played =
-		wavesPlayed === undefined || waves === undefined
+		there === undefined || waves === undefined
 			? ""
-			: `, ${wavesPlayed} of ${waves} waves`;
+			: `, ${there} of ${waves} waves`;
 	return `Left before the end${played}`;
 }
 
@@ -166,7 +172,8 @@ function Try({
 	/** Left out for a wave won at the first try. */
 	title: string | null;
 }) {
-	const memberOf = ({ classes, steamId }: MissionTryPlayer) => ({
+	const memberOf = ({ afk, classes, steamId }: MissionTryPlayer) => ({
+		afk,
 		classes,
 		player: cards.get(steamId)?.player ?? null,
 		steamId,

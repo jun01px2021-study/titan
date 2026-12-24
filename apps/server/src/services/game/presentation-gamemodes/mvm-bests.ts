@@ -13,6 +13,7 @@ import type { MvmStarTimesResponse } from "@hype/game-contract";
 
 import {
 	exactMs,
+	NOT_AFK,
 	type SavedTime,
 	sameGroup,
 	type TimeField,
@@ -67,7 +68,7 @@ const IS_EXACT = { $eq: ["$exactTime", "$time"] } as const;
 
 /** Reads the best times; every query uses the ranked times' own index. */
 async function readBests(field: TimeField, steamIds: readonly string[]) {
-	const ranked = { ...sameGroup(field), unranked: "" };
+	const ranked = { ...sameGroup(field), ...NOT_AFK, unranked: "" };
 	const won = { ...ranked, success: true };
 	const asked = { steamId: { $in: [...steamIds] } };
 	const [waves, ownWaves, mission, ownMissions] = await Promise.all([

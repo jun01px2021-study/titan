@@ -10,10 +10,12 @@ import {
 import { MVM_RECORD_REWARDS } from "@hype/game-contract";
 
 import type { ObjectId } from "../core/types";
-import { sameGroup, type TimeField } from "./mvm-times";
+import { NOT_AFK, sameGroup, type TimeField } from "./mvm-times";
 
 /** A run on a board: its team at the finish and its seconds. */
 export interface BoardRun {
+	/** The ones of the team it does not count for: they were AFK (#1985). */
+	away?: string[];
 	team: string[];
 	time: number;
 }
@@ -37,11 +39,16 @@ export const boardBefore = (
 		{
 			$group: {
 				_id: "$sessionId",
+				away: {
+					$addToSet: {
+						$cond: [{ $eq: ["$afk", true] }, "$steamId", "$$REMOVE"],
+					},
+				},
 				team: { $addToSet: "$steamId" },
 				time: { $min: "$time" },
 			},
 		},
-		{ $project: { _id: 0, team: 1, time: 1 } },
+		{ $project: { _id: 0, away: 1, team: 1, time: 1 } },
 	]).session(session);
 
 export type RecordKind = "pr" | "wr";
@@ -95,7 +102,7 @@ export function standingOf(
 ): Standing {
 	const bests = new Map<string, number>();
 	for (const run of board) {
-		for (const steamId of run.team) {
+		for (const steamId of run.team.filter((id) => !run.away?.includes(id))) {
 			bests.set(steamId, Math.min(run.time, bests.get(steamId) ?? run.time));
 		}
 	}
@@ -136,6 +143,7 @@ export async function waveRecords(
 ): Promise<Map<string, RecordKind>> {
 	const ranked = {
 		...sameGroup(field),
+		...NOT_AFK,
 		success: true,
 		unranked: "",
 		wave: won.wave,

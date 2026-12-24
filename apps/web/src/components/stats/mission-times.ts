@@ -2,6 +2,7 @@ import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import {
 	MISSION_INVALID_REASONS,
 	MISSION_TIME_GROUPS,
+	type MissionAfk,
 	type MissionBestStars,
 	type MissionBestTimes,
 	type MissionInvalid,
@@ -153,14 +154,40 @@ const STEAM_ID64 = /^\d{17}$/;
 export const isNamed = ({ player, steamId }: MissionTimePlayer): boolean =>
 	Boolean(player) || STEAM_ID64.test(steamId);
 
+/** Won waves a player was there for, the ones they were AFK in too. */
+export const wavesThere = ({
+	afk,
+	wavesPlayed,
+}: Pick<MissionTimePlayer, "afk" | "wavesPlayed">): number | undefined =>
+	wavesPlayed === undefined ? undefined : wavesPlayed + (afk?.waves ?? 0);
+
 /** "Joined midway, 7 of 10 waves"; `null` for a player of the whole run. */
 export function joinedMidway(
-	{ wavesPlayed }: MissionTimePlayer,
+	player: MissionTimePlayer,
 	waves: number | undefined
 ): string | null {
-	return wavesPlayed !== undefined && waves !== undefined && wavesPlayed < waves
-		? `Joined midway, ${wavesPlayed} of ${waves} waves`
+	const there = wavesThere(player);
+	return there !== undefined && waves !== undefined && there < waves
+		? `Joined midway, ${there} of ${waves} waves`
 		: null;
+}
+
+const MINUTE = 60;
+
+const roughTime = (seconds: number): string =>
+	seconds < MINUTE
+		? `${Math.round(seconds)} s`
+		: `${Math.round(seconds / MINUTE)} min`;
+
+/** Beside an AFK mark: "4 min of 11 min, 3 waves do not count for them". */
+export function afkText({ counts, of, seconds, waves }: MissionAfk): string {
+	const time = `${roughTime(seconds)} of ${roughTime(of)}`;
+	if (!counts) {
+		return `${time}, does not count for them`;
+	}
+	return waves
+		? `${time}, ${countLabel(waves, "wave")} ${waves === 1 ? "does" : "do"} not count for them`
+		: time;
 }
 
 /** Which extra columns a board has: only what its runs were saved with. */

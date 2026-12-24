@@ -25,7 +25,18 @@ const Clamped = (min: number, max: number) =>
 
 const MvmStat = (max: number) => Clamped(0, max).default(0);
 
+/** The longest time a wave can have: three hours, in seconds. */
+const WAVE_MAX_SEC = 10_800;
+
 export const MvmWavePlayer = z.object({
+	/**
+	 * Seconds of the fight without input while alive, from the last input on; a
+	 * bot that plays for the player is no input (#1985). Older plugins do not
+	 * count it: absent, not 0.
+	 */
+	afkSec: Clamped(0, WAVE_MAX_SEC).optional(),
+	/** Seconds of the fight the player was alive in; `afkSec` is a part of them. */
+	aliveSec: Clamped(0, WAVE_MAX_SEC).optional(),
 	assists: MvmStat(5000),
 	canteens: MvmStat(100),
 	cash: MvmStat(100_000),
@@ -92,12 +103,14 @@ export const MvmPopfile = z.string().max(1024).transform(normalizePopfile);
  * Why a run is off the ranked boards (#1443), "" when it is ranked: cheats were
  * on, waves were skipped, an admin helped, the settings were changed (Fast mode,
  * Chaos, run modifiers), or the run did not start at wave 1. Plugins from before
- * these rules send no value, and their rows stay off the ranked boards too.
+ * these rules send no value, and their rows stay off the ranked boards too. The
+ * server itself says "afk": everybody was (#1985).
  */
 export const MVM_UNRANKED_REASONS = [
 	"cheats",
 	"skipped",
 	"admin",
+	"afk",
 	"cash",
 	"settings",
 	"late",
@@ -169,6 +182,14 @@ const Versions = MvmRunVersions.optional().catch(undefined);
  * `bestMs` is null when that time was saved in whole seconds.
  */
 const TimeResult = {
+	/** The players it does not count for: AFK for too much of it (#1985). */
+	afk: z.array(
+		z.object({
+			afkSec: z.number().int(),
+			aliveSec: z.number().int(),
+			steamId: SteamId64,
+		})
+	),
 	best: z.number().nullable(),
 	bestMs: z.number().int().nullable(),
 	record: z.boolean(),
@@ -200,8 +221,8 @@ export const mvmWave = defineEvent({
 	payload: z.object({
 		...Estimate,
 		/** The same time in milliseconds (#1832); it is the one that counts. */
-		durationMs: Clamped(0, 10_800_000).optional(),
-		durationSec: Clamped(0, 10_800),
+		durationMs: Clamped(0, WAVE_MAX_SEC * 1000).optional(),
+		durationSec: Clamped(0, WAVE_MAX_SEC),
 		endTick: z.number().int().min(0).default(0),
 		/** The extended upgrade list was on (#1640): times of such runs are a group of their own. */
 		extendedUpgrades: z.boolean().optional(),

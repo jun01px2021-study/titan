@@ -8,6 +8,7 @@ import {
 	type MissionClass,
 } from "@hype/contracts/mission-runs";
 import {
+	type MissionAfk,
 	type MissionInvalid,
 	type MissionInvalidReason,
 	type MissionInvalidRun,
@@ -102,7 +103,7 @@ export function bestPerTeam(runs: readonly MissionRun[]): MissionRun[] {
 /* ---------------------------------- runs ---------------------------------- */
 
 /** A completion row's fields a run is made of. */
-export interface RunRow extends VersionRow {
+export interface RunRow extends AwayRow, VersionRow {
 	classes?: unknown;
 	completedAt: Date;
 	creditGrade?: unknown;
@@ -115,6 +116,33 @@ export interface RunRow extends VersionRow {
 	time: number;
 	waves?: unknown;
 	wavesPlayed?: unknown;
+}
+
+/** What a row says about the time its player was away (#1985). */
+export interface AwayRow {
+	afk?: unknown;
+	afkSec?: unknown;
+	afkWaves?: unknown;
+	aliveSec?: unknown;
+}
+
+/** The time a player was away; nothing when they were not, or nobody counted. */
+export function afkOf({ afk, afkSec, afkWaves, aliveSec }: AwayRow): {
+	afk?: MissionAfk;
+} {
+	if (typeof afkSec !== "number" || typeof aliveSec !== "number" || !afkSec) {
+		return {};
+	}
+	return {
+		afk: {
+			counts: afk !== true,
+			of: aliveSec,
+			seconds: afkSec,
+			...(typeof afkWaves === "number" && afkWaves > 0
+				? { waves: afkWaves }
+				: {}),
+		},
+	};
 }
 
 type NumberField = "stars" | "teamSize" | "waves";
@@ -161,9 +189,10 @@ export function toRun(
 		.map((row) => row.creditGrade)
 		.find((value) => typeof value === "string" && value !== "");
 	const players = new Map(
-		rows.map(({ classes, steamId, wavesPlayed }) => [
+		rows.map(({ classes, steamId, wavesPlayed, ...row }) => [
 			steamId,
 			{
+				...afkOf(row),
 				...classNames(classes),
 				steamId,
 				...(typeof wavesPlayed === "number" ? { wavesPlayed } : {}),
@@ -208,6 +237,10 @@ async function runsOf(
 				_id: "$sessionId",
 				rows: {
 					$push: {
+						afk: "$afk",
+						afkSec: "$afkSec",
+						afkWaves: "$afkWaves",
+						aliveSec: "$aliveSec",
 						classes: "$classes",
 						completedAt: "$completedAt",
 						creditGrade: "$creditGrade",

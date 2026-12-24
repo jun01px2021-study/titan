@@ -10,6 +10,8 @@
 // Times are in milliseconds from newer plugins (#1832), and a run with cheats or
 // staff commands is saved as invalid (#1831, ./mvm-invalid.ts). Each row keeps the
 // versions it was played on (#1845, ./mvm-versions.ts) and the server (#1893).
+// A player who was AFK for more than half of a wave or run stays in it, but it
+// does not count for them (#1985).
 // Exactly-once comes from the event id: rows are only written by the event's
 // transaction.
 import {
@@ -32,7 +34,7 @@ import { missionNamed } from "../../stats/mission-records";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
-import { judged } from "./mvm-invalid";
+import { forNobody, judged } from "./mvm-invalid";
 import { paidPlayers, payRating, rateMission } from "./mvm-rating";
 import { payRecords } from "./mvm-record-rewards";
 import { tellRecord } from "./mvm-record-told";
@@ -40,11 +42,13 @@ import { waveRecords } from "./mvm-standing";
 import { payStars } from "./mvm-star-rewards";
 import { rateWave } from "./mvm-star-times";
 import {
+	awayPlayers,
 	bestMission,
 	bestWave,
 	isExact,
 	isRecord,
 	missionSeconds,
+	NOT_AFK,
 	runShare,
 	toldBest,
 	waveSeconds,
@@ -122,7 +126,18 @@ const modsOf = (p: { mods?: string[] }) =>
 
 export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 	const sent = withVersions(payload);
-	const counts = judged(sent);
+	const seen = new Set<string>();
+	const players = sent.players.filter((pl) => {
+		if (seen.has(pl.steamId)) {
+			return false;
+		}
+		seen.add(pl.steamId);
+		return true;
+	});
+	const afk = awayPlayers(players);
+	const away = new Set(afk.map(({ steamId }) => steamId));
+	const everyone = afk.length > 0 && afk.length === players.length;
+	const counts = everyone ? forNobody(judged(sent)) : judged(sent);
 	const p = { ...sent, unranked: counts.unranked };
 	const seconds = waveSeconds(p);
 	const sessionId = await sessionFor(ctx, p.sessionKey);
@@ -130,14 +145,6 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		await countEarlierWaves(ctx, sessionId);
 	}
 	const missionId = await resolveMission(ctx, p.map, p.popfile);
-	const seen = new Set<string>();
-	const players = p.players.filter((pl) => {
-		if (seen.has(pl.steamId)) {
-			return false;
-		}
-		seen.add(pl.steamId);
-		return true;
-	});
 	const field = fieldOf(p, players.length);
 	const best = await bestWave(ctx, field, p.wave);
 	const { stars, times } = await rateWave(ctx, field, {
@@ -157,6 +164,9 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		...field,
 		...counts,
 		...versionFields(p),
+		afk: away.has(pl.steamId) || undefined,
+		afkSec: pl.afkSec,
+		aliveSec: pl.aliveSec,
 		assists: pl.assists,
 		canteens: pl.canteens,
 		cash: pl.cash,
@@ -173,7 +183,7 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		missionId,
 		mods: modsOf(p),
 		playedAt: ctx.occurredAt,
-		record: records?.get(pl.steamId),
+		record: away.has(pl.steamId) ? undefined : records?.get(pl.steamId),
 		score: pl.score,
 		serverId: ctx.server._id,
 		sessionId,
@@ -187,6 +197,7 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 	}));
 	await NovusWaveModel.insertMany(rows, { session: ctx.session });
 	ctx.audit({
+		...(afk.length > 0 ? { afk } : {}),
 		invalid: counts.invalid,
 		map: p.map,
 		sessionKey: p.sessionKey,
@@ -195,6 +206,7 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 	});
 	return {
 		...toldBest(best),
+		afk,
 		missionId: missionId ? String(missionId) : null,
 		record: p.success && isRecord({ seconds, unranked: p.unranked }, best),
 		rows: rows.length,
@@ -215,6 +227,7 @@ async function newToMission(
 	}
 	const before = await NovusMissionCompletionModel.distinct("steamId", {
 		// A row from before the rules counts as finished too.
+		...NOT_AFK,
 		$or: [{ unranked: "" }, { unranked: { $exists: false } }],
 		map: p.map,
 		popfile: p.popfile,
@@ -252,14 +265,20 @@ export async function applyMvmMissionComplete(
 	payload: MissionPayload
 ) {
 	const sent = withVersions(payload);
-	const counts = judged(sent);
+	const sessionId = await sessionFor(ctx, sent.sessionKey);
+	const players = [...new Set(sent.players)];
+	const share = await runShare(ctx, sessionId);
+	const afk = awayPlayers(
+		players.map((steamId) => ({ ...share.away.get(steamId), steamId }))
+	);
+	const away = new Set(afk.map(({ steamId }) => steamId));
+	const present = players.filter((steamId) => !away.has(steamId));
+	const everyone = afk.length > 0 && present.length === 0;
+	const counts = everyone ? forNobody(judged(sent)) : judged(sent);
 	const p = { ...sent, unranked: counts.unranked };
-	const sessionId = await sessionFor(ctx, p.sessionKey);
 	if (!counts.invalid) {
 		await countEarlierWaves(ctx, sessionId);
 	}
-	const players = [...new Set(p.players)];
-	const share = await runShare(ctx, sessionId);
 	const field = fieldOf(p, Math.max(share.teamSize, players.length));
 	const seconds = missionSeconds(p);
 	const best = await bestMission(ctx, field);
@@ -267,7 +286,7 @@ export async function applyMvmMissionComplete(
 	// Before the rows: a player who has one for this run was paid already.
 	const due = await paidPlayers(ctx, {
 		p,
-		players,
+		players: present,
 		sessionId,
 		waves: share.waves,
 	});
@@ -287,12 +306,14 @@ export async function applyMvmMissionComplete(
 		...(firstStars.get(steamId) ?? []),
 	];
 	const blueprints = await dropMissionBlueprints(ctx, paid.keys());
-	const firstTimers = await newToMission(ctx, p, players);
+	const firstTimers = await newToMission(ctx, p, present);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
 			...field,
 			...counts,
 			...versionFields(p),
+			...share.away.get(steamId),
+			afk: away.has(steamId) || undefined,
 			bonusXp:
 				ctx.server.trust === "dev" ? undefined : (paid.get(steamId) ?? 0),
 			completedAt: ctx.occurredAt,
@@ -319,12 +340,18 @@ export async function applyMvmMissionComplete(
 	await shareFirstFinish(ctx, p, firstTimers);
 	const record = isRecord({ seconds, unranked: p.unranked }, best);
 	if (record && best && due.length > 0) {
-		await tellRecord(ctx, { field, players, seconds, was: best.time });
+		await tellRecord(ctx, {
+			field,
+			players: present,
+			seconds,
+			was: best.time,
+		});
 	}
 	const rewards = players
 		.map((steamId) => ({ lines: mvmRewardLines(rewardsOf(steamId)), steamId }))
 		.filter(({ lines }) => lines.length > 0);
 	ctx.audit({
+		...(afk.length > 0 ? { afk } : {}),
 		...(blueprints.length > 0 ? { blueprints } : {}),
 		creditGrade: rating.grade,
 		invalid: counts.invalid,
@@ -337,6 +364,7 @@ export async function applyMvmMissionComplete(
 	});
 	return {
 		...toldBest(best),
+		afk,
 		blueprints,
 		bonus: [...paid].map(([steamId, xp]) => ({ steamId, xp })),
 		creditGrade: rating.grade,

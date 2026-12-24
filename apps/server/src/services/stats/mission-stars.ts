@@ -18,6 +18,7 @@ import { MVM_RATING } from "@hype/game-contract";
 
 import { notFound } from "../../lib/http";
 import { starPlansOf } from "../game/presentation-gamemodes/mvm-star-times";
+import { NOT_AFK } from "../game/presentation-gamemodes/mvm-times";
 import { cached, STALE_MS } from "./cache";
 import {
 	mapKey,
@@ -148,6 +149,7 @@ export const myMissionStars = (steamId: string): Promise<MyMissionStars> =>
 			{
 				$match: {
 					...RANKED,
+					...NOT_AFK,
 					map: { $gt: "" },
 					stars: { $type: "number" },
 					steamId,
