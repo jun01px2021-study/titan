@@ -97,7 +97,11 @@ function NameLink({ user }: { user: UserHit }) {
 			>
 				{user.name || user.steamId}
 			</PlayerLink>
-			<PlayerRole className="ms-1 align-[-0.125em]" steamId={user.steamId} />
+			<PlayerRole
+				className="ms-1 align-[-0.125em]"
+				marks="icon"
+				steamId={user.steamId}
+			/>
 		</>
 	);
 }

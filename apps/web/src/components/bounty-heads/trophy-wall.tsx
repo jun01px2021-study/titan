@@ -3,6 +3,7 @@ import type { BountyClaimRow } from "@hype/contracts/stats";
 import { cn } from "@hype/ui/lib/utils";
 
 import { Credits } from "@/components/core/num";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 import { HeadArt } from "./head-art";
@@ -36,21 +37,26 @@ export function TrophyWall({ rows }: { rows: ReturnType<typeof wallRows> }) {
 					<div className="aspect-square">
 						<HeadArt label={`The head of ${row.target.name}`} look={row.head} />
 					</div>
-					<PlayerLink
-						className="mt-1 block truncate font-semibold text-sm hover:underline"
-						steamId={row.target.steamId}
-					>
-						{row.target.name}
-					</PlayerLink>
+					{/* In a narrow tile the marks go under the name, not over it. */}
+					<div className="mt-1 flex flex-wrap items-center justify-center gap-x-1">
+						<PlayerLink
+							className="min-w-0 max-w-full truncate font-semibold text-sm hover:underline"
+							steamId={row.target.steamId}
+						>
+							{row.target.name}
+						</PlayerLink>
+						<PlayerRole marks="icon" steamId={row.target.steamId} />
+					</div>
 					<Credits cents={row.cents} className="text-sm text-success" />
-					<p className="truncate text-muted-foreground text-xs">
+					<p className="flex flex-wrap items-center justify-center gap-x-1 text-muted-foreground text-xs">
 						taken by{" "}
 						<PlayerLink
-							className="hover:underline"
+							className="min-w-0 max-w-full truncate hover:underline"
 							steamId={row.hunter.steamId}
 						>
 							{row.hunter.name}
 						</PlayerLink>
+						<PlayerRole marks="icon" steamId={row.hunter.steamId} />
 					</p>
 				</li>
 			))}

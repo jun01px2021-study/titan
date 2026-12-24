@@ -7,6 +7,8 @@ import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { UsersIcon } from "lucide-react";
 
+import { PlayerMarks } from "@/components/social/player-marks";
+
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 
 /**
@@ -23,6 +25,7 @@ export function ChannelPlayers({ players }: { players: ChatAuthor[] }) {
 					<AuthorName author={player} className="min-w-0 truncate" />
 					<RoleBadge badge={player.badge} />
 					<LevelPill author={player} />
+					<PlayerMarks player={player} />
 				</li>
 			))}
 		</ul>

@@ -73,6 +73,8 @@ const PROP = /(\w+)(?:\s*=[^,]*)?,/gu;
 const DECLARED_PROPS = /ActivityFeed: ComponentType<\{([^}]*)\}/u;
 const MARK_PROPS = /export function RoleMark\(\{([^}]*)\}/u;
 const DECLARED_MARK = /RoleMark: ComponentType<\{([^}]*)\}/u;
+const NAME_MARKS_PROPS = /export function PlayerMarks\(\{([^}]*)\}/u;
+const DECLARED_NAME_MARKS = /PlayerMarks: ComponentType<\{([^}]*)\}/u;
 const PICTURE_PROPS = /export function PlayerPicture\(\{([^}]*)\}/u;
 const NAV_MODULE =
 	/declare module "@hype\/site\/components\/site\/nav-row" \{([\s\S]*?)\n\}/u;
@@ -172,6 +174,15 @@ describe("the launcher's view of packages/site", () => {
 		const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
 		expect(real).toEqual(["className", "kind", "label"]);
 		const mine = declared.match(DECLARED_MARK);
+		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
+	});
+
+	test("the name marks' props are the ones declared (#766)", () => {
+		const marks = site("components/social/player-marks.tsx");
+		const props = marks.match(NAME_MARKS_PROPS)?.[1] ?? "";
+		const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
+		expect(real).toContain("player");
+		const mine = declared.match(DECLARED_NAME_MARKS);
 		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
 	});
 });

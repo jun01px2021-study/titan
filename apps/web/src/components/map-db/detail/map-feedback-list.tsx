@@ -5,6 +5,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { UserAvatar } from "@/components/core/user-chip";
+import { PlayerRole } from "@/components/player/player-level";
 import {
 	InfiniteEnd,
 	nextPageParam,
@@ -61,6 +62,7 @@ export function MapFeedbackList({ name }: { name: string }) {
 										<span className="truncate">
 											{row.player.name || row.player.steamId}
 										</span>
+										<PlayerRole marks steamId={row.player.steamId} />
 									</PlayerLink>
 									<span className="text-muted-foreground text-xs">
 										{row.server} · <RelativeTime date={row.at} withTitle />

@@ -70,7 +70,7 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 							</PlayerLink>{" "}
 							<PlayerLevel
 								className="align-middle"
-								marks={false}
+								marks="contributor"
 								steamId={guild.owner.steamId}
 							/>
 						</span>

@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Flag } from "@/components/core/flag";
 import { OpenSection } from "@/components/core/open-section";
 import { AwayMark } from "@/components/core/presence-dot";
+import { PlayerMarks } from "@/components/social/player-marks";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 import { countryCode, slotsLabel, slotsText } from "./channel-identity";
@@ -55,6 +56,7 @@ export function ChannelPlayersPopover({
 						<AuthorName author={player} className="min-w-0 truncate text-sm" />
 						<RoleBadge badge={player.badge} />
 						<LevelPill author={player} />
+						<PlayerMarks player={player} />
 						{player.away ? <AwayMark /> : null}
 					</li>
 				))}

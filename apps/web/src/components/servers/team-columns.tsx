@@ -37,7 +37,7 @@ function PlayerLine({ player }: { player: LivePlayer }) {
 						<span aria-hidden="true">{flagEmoji(player.country)} </span>
 						{player.name}
 					</PlayerLink>
-					<PlayerRole steamId={player.steamId} />
+					<PlayerRole marks steamId={player.steamId} />
 					{player.away ? <AwayMark /> : null}
 				</span>
 				<span className="block text-muted-foreground text-xs">

@@ -90,7 +90,7 @@ export function PersonChip({
 					<span className="truncate font-medium text-sm" style={{ color }}>
 						{person.name}
 					</span>
-					<PlayerRole steamId={person.steamId} />
+					<PlayerRole marks steamId={person.steamId} />
 					{staff ? (
 						<Badge className="h-4 px-1 text-[10px]" variant="secondary">
 							Staff

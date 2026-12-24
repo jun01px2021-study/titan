@@ -32,6 +32,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { apiGetForPage } from "@/lib/api";
 import { formatNumberFull, timeAgo } from "@/lib/format";
@@ -103,10 +104,12 @@ function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 											<AuthorName author={a} />
 											<RoleBadge badge={a.badge} />
 											<LevelPill author={a} />
+											<PlayerMarks player={a} />
 											<span className="text-muted-foreground">&</span>
 											<AuthorName author={b} />
 											<RoleBadge badge={b.badge} />
 											<LevelPill author={b} />
+											<PlayerMarks player={b} />
 										</span>
 									</div>
 								</TableCell>

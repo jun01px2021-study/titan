@@ -89,7 +89,7 @@ function PlaceName({
 				>
 					{name}
 				</PlayerLink>
-				<PlayerRole steamId={steamId} />
+				<PlayerRole marks="icon" steamId={steamId} />
 			</span>
 		);
 	}

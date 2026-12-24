@@ -17,6 +17,7 @@ import {
 	friendsPlaying,
 	useFollowingIds,
 } from "@/components/home-widgets/widgets/friends";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { countLabel } from "@/lib/format";
 
@@ -39,12 +40,15 @@ function FriendRow({ row }: { row: FriendPlaying }) {
 		<li className="flex items-center gap-3 rounded-xl bg-foreground/5 p-2.5">
 			<PlayerFace player={player} size="lg" />
 			<div className="min-w-0 flex-1">
-				<PlayerLink
-					className="block truncate font-semibold text-sm hover:underline"
-					steamId={player.steamId}
-				>
-					{player.name}
-				</PlayerLink>
+				<div className="flex items-center gap-1.5">
+					<PlayerLink
+						className="min-w-0 truncate font-semibold text-sm hover:underline"
+						steamId={player.steamId}
+					>
+						{player.name}
+					</PlayerLink>
+					<PlayerRole marks steamId={player.steamId} />
+				</div>
 				<p className="truncate text-muted-foreground text-sm">{place}</p>
 			</div>
 			<a

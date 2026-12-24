@@ -12,6 +12,7 @@ import { MicIcon } from "lucide-react";
 
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
+import { PlayerMarks } from "@/components/social/player-marks";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 import { PartyJoin } from "./party-join";
@@ -70,6 +71,7 @@ export function LfgTable({
 									<AuthorName author={party.leader} />
 									<RoleBadge badge={party.leader.badge} />
 									<LevelPill author={party.leader} />
+									<PlayerMarks player={party.leader} />
 									<a
 										className="text-muted-foreground text-xs hover:underline"
 										href={`https://steamcommunity.com/profiles/${party.leader.steamId}`}

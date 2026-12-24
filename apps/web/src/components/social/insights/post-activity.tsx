@@ -20,6 +20,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
+import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { FollowButton } from "@/components/social/follow-button";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -49,7 +50,10 @@ function Preview({ post }: { post: ActivityPost }) {
 			{post.author ? <AuthorAvatar author={post.author} size="sm" /> : null}
 			<div className="min-w-0">
 				{post.author ? (
-					<p className="font-semibold text-sm">{post.author.name}</p>
+					<p className="flex items-center gap-1.5 font-semibold text-sm">
+						<span className="min-w-0 truncate">{post.author.name}</span>
+						<PlayerRole marks steamId={post.author.steamId} />
+					</p>
 				) : null}
 				<p className="line-clamp-2 text-muted-foreground text-sm">
 					{text || "Photo"}
@@ -141,12 +145,15 @@ function ActivityBody({ post }: { post: ActivityPost }) {
 								</span>
 							</span>
 							<div className="min-w-0 flex-1">
-								<PlayerLink
-									className="block truncate font-semibold text-sm hover:underline"
-									steamId={user.steamId}
-								>
-									{user.name}
-								</PlayerLink>
+								<div className="flex items-center gap-1.5">
+									<PlayerLink
+										className="min-w-0 truncate font-semibold text-sm hover:underline"
+										steamId={user.steamId}
+									>
+										{user.name}
+									</PlayerLink>
+									<PlayerRole marks steamId={user.steamId} />
+								</div>
 								<span className="text-muted-foreground text-xs">
 									<TimeAgo date={item.at} />
 								</span>

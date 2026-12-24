@@ -104,7 +104,7 @@ function Mate({ player, live3d }: { player: LivePlayer; live3d: boolean }) {
 				className="flex max-w-full items-center justify-center gap-1"
 			>
 				<span className="lobby-mate-name">{player.name}</span>
-				<PlayerRole steamId={player.steamId} />
+				<PlayerRole marks="icon" steamId={player.steamId} />
 			</span>
 		</PlayerLink>
 	);

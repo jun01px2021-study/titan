@@ -56,7 +56,7 @@ export function UserChip({
 					steamId={user.steamId}
 				/>
 			) : (
-				<PlayerRole steamId={user.steamId} />
+				<PlayerRole marks steamId={user.steamId} />
 			)}
 		</PlayerLink>
 	);

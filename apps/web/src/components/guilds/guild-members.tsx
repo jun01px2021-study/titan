@@ -74,9 +74,9 @@ function Player({
 				{name}
 			</span>
 			{showLevel ? (
-				<PlayerLevel marks={false} steamId={steamId} />
+				<PlayerLevel marks="contributor" steamId={steamId} />
 			) : (
-				<PlayerRole steamId={steamId} />
+				<PlayerRole marks="contributor" steamId={steamId} />
 			)}
 		</PlayerLink>
 	);

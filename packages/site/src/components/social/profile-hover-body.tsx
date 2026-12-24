@@ -21,7 +21,6 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { ContributorBadge } from "./contributor-badge";
 import {
 	ContributorLevelChip,
 	contributorLevelOf,
@@ -30,6 +29,7 @@ import { DonorLevelChip, donorLevelOf } from "./donor-level-chip";
 import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
+import { PlayerMarks } from "./player-marks";
 import { RoleLevelChips, roleLevelsOf } from "./role-level-chip";
 import { RoleMark } from "./role-mark";
 import type {
@@ -83,11 +83,11 @@ function PresenceLine({ presence }: { presence: Presence }) {
 }
 
 function Identity({
-	contributor,
 	user,
+	view,
 }: {
-	contributor: ProfileView["contributor"];
 	user: AuthorSummary;
+	view: ProfileView | null;
 }) {
 	return (
 		<div className="min-w-0">
@@ -104,7 +104,7 @@ function Identity({
 					{user.name}
 				</PlayerName>
 				{user.badge ? <RoleMark kind={roleMarkOf(user.badge.kind)} /> : null}
-				<ContributorBadge contributor={contributor} />
+				{view ? <PlayerMarks player={view} /> : null}
 			</p>
 			{user.username ? (
 				<p className="truncate text-muted-foreground text-xs">
@@ -195,7 +195,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 				<FollowButton steamId={steamId} />
 			</div>
 			<div className="mt-2.5">
-				<Identity contributor={view?.contributor} user={user} />
+				<Identity user={user} view={view} />
 			</div>
 			{view ? <PresenceLine presence={view.presence} /> : null}
 			{status ? <p className="mt-2 line-clamp-2">{status}</p> : null}

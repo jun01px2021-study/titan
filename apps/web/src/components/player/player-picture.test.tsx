@@ -6,11 +6,16 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
+import {
+	AppRouterContext,
+	type AppRouterInstance,
+} from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
-import { PlayerLevel } from "@/components/player/player-level";
+import { GuildTagPress } from "@/components/guilds/guild-tag-press";
+import { PlayerLevel, ReadMarks } from "@/components/player/player-level";
 import {
 	levelSoFar,
 	setReadFlair,
@@ -203,16 +208,64 @@ describe("the guild tag beside a name (#766)", () => {
 		tag: "DEMO",
 	};
 
-	test("inside a list row it is no link, and `icon` keeps only the emblem", () => {
-		const row = renderToStaticMarkup(
-			<PlayerMarks link={false} player={{ guild }} />
+	const inApp = (node: ReactNode) =>
+		renderToStaticMarkup(
+			<AppRouterContext.Provider value={{} as AppRouterInstance}>
+				{node}
+			</AppRouterContext.Provider>
 		);
+
+	test("inside a list row it opens the guild but is no nested link, and `icon` keeps only the emblem", () => {
+		const row = inApp(<PlayerMarks link={false} player={{ guild }} />);
 		expect(row).toContain("DEMO");
 		expect(row).not.toContain("<a");
+		expect(row).toContain('role="link"');
 		expect(row).toContain('"max-sm:sr-only"');
 		expect(
-			renderToStaticMarkup(<PlayerMarks icon link={false} player={{ guild }} />)
+			inApp(<PlayerMarks icon link={false} player={{ guild }} />)
 		).toContain('"sr-only"');
+	});
+
+	test("a press opens the guild in this tab and stops the row's own link", () => {
+		const pushed: string[] = [];
+		const stopped: string[] = [];
+		const router = {
+			push: (href: string) => pushed.push(href),
+		} as unknown as AppRouterInstance;
+		const drawn: Element[] = [];
+		/** Draws the tag, and keeps the element it returned. */
+		function Probe() {
+			const tag = GuildTagPress({
+				children: "DEMO",
+				href: "/guilds/DEMO",
+				label: "Guild Demo",
+			});
+			drawn.push(tag);
+			return tag;
+		}
+		renderToStaticMarkup(
+			<AppRouterContext.Provider value={router}>
+				<Probe />
+			</AppRouterContext.Provider>
+		);
+		const press = drawn[0]?.props.onClick as (event: unknown) => void;
+		press({
+			preventDefault: () => stopped.push("default"),
+			stopPropagation: () => stopped.push("bubble"),
+		});
+		expect(pushed).toEqual(["/guilds/DEMO"]);
+		expect(stopped).toEqual(["default", "bubble"]);
+	});
+
+	test("a guild's own page keeps the Contributor mark without the tag", () => {
+		const repos = [{ commits: 3, repo: "titantf/titan" }];
+		const tag = { contributor: { repos }, guild, level: 10 };
+		const inGuild = inApp(<ReadMarks marks="contributor" tag={tag} />);
+		expect(inGuild).toContain('data-role-mark="contributor"');
+		expect(inGuild).not.toContain("DEMO");
+		const elsewhere = inApp(<ReadMarks marks tag={tag} />);
+		expect(elsewhere).toContain('data-role-mark="contributor"');
+		expect(elsewhere).toContain("DEMO");
 	});
 
 	test("a post shows it in full on phones, under the name", () => {

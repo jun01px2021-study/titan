@@ -31,7 +31,7 @@ function Who({ player }: { player: HqPlayer }) {
 			</PlayerLink>{" "}
 			<PlayerLevel
 				className="align-middle"
-				marks={false}
+				marks="contributor"
 				steamId={player.steamId}
 			/>
 		</>

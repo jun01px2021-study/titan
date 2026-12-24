@@ -152,7 +152,7 @@ export function Holder({
 			>
 				{player.name}
 			</PlayerName>
-			<PlayerRole steamId={player.steamId} />
+			<PlayerRole marks="icon" steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

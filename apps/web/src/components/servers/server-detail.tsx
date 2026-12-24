@@ -217,7 +217,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												<PlayerPicture player={p} size="sm" />
 												<Flag code={p.country} />
 												{p.name}
-												<PlayerRole steamId={p.steamId} />
+												<PlayerRole marks steamId={p.steamId} />
 												{p.away ? <AwayMark /> : null}
 											</PlayerLink>
 										</TableCell>

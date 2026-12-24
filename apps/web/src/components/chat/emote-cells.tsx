@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { formatDateTime } from "@/lib/format";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
@@ -56,6 +57,7 @@ export function Submitter({ emote }: { emote: EmoteItem }) {
 			<AuthorName author={emote.creator} className="truncate" />
 			<RoleBadge badge={emote.creator.badge} />
 			<LevelPill author={emote.creator} />
+			<PlayerMarks player={emote.creator} />
 		</span>
 	);
 }

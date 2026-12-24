@@ -52,7 +52,11 @@ function Row({
 								<span className="text-muted-foreground"> (you)</span>
 							) : null}
 						</PlayerLink>
-						<PlayerRole className="self-center" steamId={player.steamId} />
+						<PlayerRole
+							className="self-center"
+							marks="contributor"
+							steamId={player.steamId}
+						/>
 						{rank ? (
 							<span className="shrink-0 text-muted-foreground text-xs">
 								{rank}

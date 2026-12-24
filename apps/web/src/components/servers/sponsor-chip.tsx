@@ -10,16 +10,18 @@ import { cn } from "@hype/ui/lib/utils";
 import { StarIcon } from "lucide-react";
 
 import { PlayerName } from "@/components/flair/player-name";
-import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import { PlayerRole } from "@/components/player/player-level";
+import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 import type { ServerSponsor } from "./types";
 
 /**
  * "★ Sponsored by <player>" (#956, #1169): the sponsor as the feed draws a
- * player (picture, name colour and style, role mark), and their player card
- * on hover, focus or a tap (a bottom sheet on phones). A private profile's
- * card says so itself. One chip for the server list and the server page.
+ * player (picture, name colour and style, role, Contributor and guild marks),
+ * and their player card on hover, focus or a tap (a bottom sheet on phones).
+ * A private profile's card says so itself. One chip for the server list and the
+ * server page.
  */
 export function SponsorChip({
 	sponsor,
@@ -65,7 +67,7 @@ export function SponsorChip({
 					{name}
 				</PlayerName>
 			</PlayerLink>
-			<RoleBadge badge={sponsor.badge} />
+			<PlayerRole marks="icon" steamId={sponsor.steamId} />
 		</Badge>
 	);
 }

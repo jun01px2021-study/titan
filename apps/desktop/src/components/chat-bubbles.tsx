@@ -6,6 +6,7 @@ import type {
 } from "@hype/contracts/chat";
 import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { NameTagText } from "@hype/site/components/name-tags/tagged-name";
+import { PlayerMarks } from "@hype/site/components/social/player-marks";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
 import { Trash2Icon } from "lucide-react";
@@ -180,6 +181,7 @@ function NameRow({
 				<LevelChip level={author.level} />
 			)}
 			<RoleBadge badge={author.badge} />
+			<PlayerMarks player={author} />
 			{origin ? (
 				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">
 					{origin}

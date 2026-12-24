@@ -64,7 +64,7 @@ function BoardRow({ compact, row }: { compact: boolean; row: TitlesBoardRow }) {
 				<span className="flex items-center gap-1.5">
 					<PlayerLevel
 						level={player.level}
-						marks={false}
+						marks="icon"
 						rebirths={player.rebirths}
 						steamId={player.steamId}
 					/>

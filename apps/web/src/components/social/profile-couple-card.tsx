@@ -10,6 +10,7 @@ import Link from "next/link";
 
 import { AuthorAvatar, AuthorName, RoleBadge } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { TimeAgo } from "@/components/social/time-ago";
 import { togetherLabel } from "@/components/stats/couples-board";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
@@ -46,6 +47,7 @@ export function ProfileCoupleCard({
 						<p className="flex min-w-0 items-center gap-1.5 text-sm">
 							<AuthorName author={partner} className="min-w-0 truncate" />
 							<RoleBadge badge={partner.badge} />
+							<PlayerMarks player={partner} />
 						</p>
 						<p className="text-muted-foreground text-xs">
 							since <TimeAgo date={couple.since} />

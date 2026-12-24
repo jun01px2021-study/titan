@@ -85,6 +85,18 @@ declare module "@hype/site/components/social/feed" {
 	}>;
 }
 
+declare module "@hype/site/components/social/player-marks" {
+	import type { PlayerMarkFields } from "@hype/contracts/player-marks";
+	import type { ComponentType } from "react";
+
+	export const PlayerMarks: ComponentType<{
+		guildClassName?: string;
+		icon?: boolean;
+		link?: boolean;
+		player: PlayerMarkFields;
+	}>;
+}
+
 declare module "@hype/site/components/social/role-mark" {
 	import type { RoleMarkKind } from "@hype/contracts/role-marks";
 	import type { ComponentType } from "react";

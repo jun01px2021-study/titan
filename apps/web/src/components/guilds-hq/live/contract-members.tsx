@@ -106,7 +106,10 @@ function MemberRows({ contract }: { contract: GuildPickedContract }) {
 					<div className="min-w-0 flex-1">
 						<p className="flex items-center gap-1.5">
 							<span className="truncate font-medium">{member.player.name}</span>
-							<PlayerLevel marks={false} steamId={member.player.steamId} />
+							<PlayerLevel
+								marks="contributor"
+								steamId={member.player.steamId}
+							/>
 						</p>
 						<p className="text-xs">
 							<MemberState cap={contract.cap} member={member} nowMs={nowMs} />

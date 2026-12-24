@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Credits } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 function Fact({ children, label }: { children: ReactNode; label: string }) {
@@ -32,6 +33,11 @@ export function HeadFacts({
 				>
 					{head.victim.name}
 				</PlayerLink>
+				<PlayerRole
+					className="ms-1 align-[-0.125em]"
+					marks
+					steamId={head.victim.steamId}
+				/>
 			</Fact>
 			<Fact label="Bounty">
 				<Credits cents={head.amountCents} />

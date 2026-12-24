@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
 import { WeaponTile } from "@/components/balance/weapon-tile";
+import { PlayerRole } from "@/components/player/player-level";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { VoteControl } from "@/components/workshop/vote-control";
@@ -63,9 +64,16 @@ export function SuggestionByline({
 		<p className="text-muted-foreground text-xs">
 			By{" "}
 			{author.steamId ? (
-				<PlayerLink className="hover:underline" steamId={author.steamId}>
-					{author.name}
-				</PlayerLink>
+				<>
+					<PlayerLink className="hover:underline" steamId={author.steamId}>
+						{author.name}
+					</PlayerLink>
+					<PlayerRole
+						className="ms-1 align-[-0.125em]"
+						marks
+						steamId={author.steamId}
+					/>
+				</>
 			) : (
 				author.name
 			)}

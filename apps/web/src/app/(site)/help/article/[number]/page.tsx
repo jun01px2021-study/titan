@@ -120,7 +120,7 @@ export default async function HelpArticlePage({ params }: Props) {
 									<span className="inline-flex items-center gap-2 text-foreground">
 										<PersonAvatar className="size-5" person={article.author} />
 										{article.author.name}
-										<PlayerRole steamId={article.author.steamId} />
+										<PlayerRole marks steamId={article.author.steamId} />
 										<CareerLevelChip
 											level={article.author.level}
 											rebirths={article.author.rebirths}

@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { GuildEmblem } from "./emblem";
+import { GuildTagPress } from "./guild-tag-press";
 
 const CHIP =
 	"inline-flex shrink-0 items-center gap-1 rounded bg-tint-strong px-1 font-semibold text-[10px] text-muted-foreground uppercase leading-4 tracking-wide";
@@ -37,9 +38,9 @@ function Mark({ guild }: { guild: GuildTagRef }) {
  * contrast). `compact` keeps only the emblem on phones, so a name row stays
  * on one line before the name is cut (#766), and "always" keeps only the
  * emblem at every width, for a tile or a narrow list; its hover text and
- * accessible name then carry the full tag. It links to the guild page only
- * when `link` is true: pass false inside another link (leaderboard rows),
- * where links cannot nest.
+ * accessible name then carry the full tag. A press opens the guild in the same
+ * tab. Pass `link` false inside another link (leaderboard rows, name chips),
+ * where links cannot nest: the tag is then no <a>, and still opens the guild.
  */
 export function GuildTag({
 	className,
@@ -58,6 +59,7 @@ export function GuildTag({
 	const label = compact
 		? `[${guild.tag}] Guild ${guild.name}`
 		: `Guild ${guild.name}`;
+	const href = `/guilds/${encodeURIComponent(guild.tag)}`;
 	const body = (
 		<>
 			<Mark guild={guild} />
@@ -71,19 +73,10 @@ export function GuildTag({
 		</>
 	);
 	if (!link) {
-		return compact ? (
-			<span
-				aria-label={label}
-				className={cn(CHIP, className)}
-				role="img"
-				title={label}
-			>
+		return (
+			<GuildTagPress className={cn(CHIP, className)} href={href} label={label}>
 				{body}
-			</span>
-		) : (
-			<span className={cn(CHIP, className)} title={label}>
-				{body}
-			</span>
+			</GuildTagPress>
 		);
 	}
 	return (
@@ -94,7 +87,7 @@ export function GuildTag({
 				"hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
 				className
 			)}
-			href={`/guilds/${encodeURIComponent(guild.tag)}` as Route}
+			href={href as Route}
 			prefetch={false}
 			title={label}
 		>

@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { AuthorAvatar, LevelPill } from "@/components/chat/author";
 import { PartyJoin } from "@/components/chat/party-join";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -24,6 +25,7 @@ function PartyRow({ party }: { party: LfgParty }) {
 				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 					<span className="truncate">{party.leader.name}</span>
 					<LevelPill author={party.leader} />
+					<PlayerMarks player={party.leader} />
 					<span className="shrink-0">
 						· {countLabel(party.players, "player")}
 					</span>

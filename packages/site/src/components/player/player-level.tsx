@@ -22,17 +22,53 @@ function RoleSymbol({
 }
 
 /**
+ * Which marks stand beside the name (#766): true for the Contributor mark and
+ * the guild tag, "icon" for the guild's emblem without its letters (a tile or
+ * a narrow list), "contributor" for no guild tag (a guild's own pages, where
+ * everyone has the same one).
+ */
+type Marks = boolean | "contributor" | "icon";
+
+/** The marks of what was read. The tag is no <a>: most rows are a link. */
+export function ReadMarks({ marks, tag }: { marks: Marks; tag: LevelTag }) {
+	return (
+		<PlayerMarks
+			icon={marks === "icon"}
+			link={false}
+			player={marks === "contributor" ? { contributor: tag.contributor } : tag}
+		/>
+	);
+}
+
+/**
  * Only the staff or Titan+ symbol beside a name (#1502), for a row that shows
- * the level elsewhere. Read by `steamId` with the levels of the other rows.
+ * the level elsewhere, and with `marks` the Contributor mark and the guild tag
+ * after it. Read by `steamId` with the levels of the other rows.
  */
 export function PlayerRole({
 	className,
+	marks = false,
 	steamId,
 }: {
 	className?: string;
+	marks?: Marks;
 	steamId?: string | null;
 }) {
-	return <RoleSymbol className={className} tag={usePlayerLevel(steamId)} />;
+	const tag = usePlayerLevel(steamId);
+	if (!(marks && (tag?.contributor || tag?.guild))) {
+		return <RoleSymbol className={className} tag={tag} />;
+	}
+	return (
+		<span
+			className={cn(
+				"inline-flex shrink-0 items-center gap-1 empty:hidden",
+				className
+			)}
+		>
+			<RoleSymbol tag={tag} />
+			<ReadMarks marks={marks} tag={tag} />
+		</span>
+	);
 }
 
 /**
@@ -45,10 +81,8 @@ export function PlayerRole({
  * `symbol` is false for a row that draws it from its own data.
  *
  * The Contributor mark and the guild tag come after it (#766), read with the
- * levels, so a list never fetches them itself. The tag is no link here: most
- * rows are one already. `marks="icon"` keeps only the guild's emblem, for a
- * tile or a narrow list; false is for a row that draws the marks from its own
- * data and for a guild's own pages, where everyone has the same tag.
+ * levels, so a list never fetches them itself. `marks` picks which (see
+ * `Marks`); false is for a row that draws them from its own data.
  *
  * `brief` is for a row about something else (a notification, #1662): only the
  * role symbol and the level, no other mark.
@@ -67,7 +101,7 @@ export function PlayerLevel({
 	brief?: boolean;
 	className?: string;
 	level?: number | null;
-	marks?: boolean | "icon";
+	marks?: Marks;
 	rebirths?: number | null;
 	steamId?: string | null;
 	symbol?: boolean;
@@ -102,9 +136,7 @@ export function PlayerLevel({
 		>
 			{symbol ? <RoleSymbol tag={read} /> : null}
 			{chip}
-			{read && !brief ? (
-				<PlayerMarks icon={marks === "icon"} link={false} player={read} />
-			) : null}
+			{read && !brief ? <ReadMarks marks={marks} tag={read} /> : null}
 		</span>
 	) : (
 		<>
