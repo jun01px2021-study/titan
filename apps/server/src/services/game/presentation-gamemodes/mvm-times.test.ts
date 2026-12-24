@@ -104,9 +104,10 @@ describe("mvm times", () => {
 		const send = (seconds: number, extra?: Record<string, unknown>) =>
 			run(sim, "mvm.wave", wave("session-one", seconds, extra));
 		expect(await send(10, { success: false })).toMatchObject({ record: false });
-		expect(await send(20, { unranked: "cheats" })).toMatchObject({
-			record: false,
-		});
+		// In a run of its own: a wave that counts makes this run's earlier ones count.
+		expect(
+			await send(20, { sessionKey: "session-two", unranked: "cheats" })
+		).toMatchObject({ record: false });
 		expect(await send(30, { unranked: undefined })).toMatchObject({
 			record: false,
 		});
