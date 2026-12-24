@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""health-check.sh (titantf/titan#1803) with stand-ins for systemctl, journalctl, players.py and sleep.
+
+    python3 game/server/health_check_test.py
+"""
+import os, stat, subprocess, tempfile, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, "health-check.sh")
+
+STUBS = {
+    # `restart` and `start` are what the tests look for.
+    "systemctl": """case "$*" in
+  *ActiveState*) cat "$T/state" ;;
+  *ExecMainStart*) cat "$T/started" ;;
+  *) echo "systemctl $*" >> "$T/calls" ;;
+esac""",
+    # -g = the map lines; anything else = the whole console. An echo typed into the pipe comes back when the game runs.
+    "journalctl": """case "$*" in
+  *" -g "*) cat "$T/map" ;;
+  *) cat "$T/console"
+     if [ -s "$T/typed" ]; then cat "$T/typed"; [ -e "$T/alive" ] && sed 's/^echo //; s/$/ /' "$T/typed"; fi ;;
+esac
+exit 0""",
+    "python3": """echo q >> "$T/queries"
+[ "$(wc -l < "$T/queries")" -ge "$(cat "$T/answers_from")" ] && { echo 4; exit 0; }
+exit 1""",
+    "logger": 'shift 2; echo "$*" >> "$T/log"',
+    "sleep": 'echo "$1" >> "$T/slept"',
+    "awk": "echo 9000000000",
+}
+
+
+class HealthCheck(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.t = self.dir.name
+        os.mkdir(self.path("path"))
+        os.makedirs(self.path("root/bin"))
+        for name, body in STUBS.items():
+            self.program("path/" + name, body)
+        self.program("root/bin/crash-capture.sh", 'echo "capture $SERVICE_RESULT" >> "$T/calls"')
+        # A running server that never answers, with a silent console and no map load.
+        self.put(state="active\n", started="1000000\n", map="", console="", answers_from="99\n")
+
+    def path(self, name):
+        return os.path.join(self.t, name)
+
+    def program(self, name, body):
+        with open(self.path(name), "w", newline="\n") as f:
+            f.write("#!/bin/bash\n" + body + "\n")
+        os.chmod(self.path(name), stat.S_IRWXU)
+
+    def put(self, **files):
+        for name, text in files.items():
+            with open(self.path(name), "w", newline="\n") as f:
+                f.write(text)
+
+    def read(self, name):
+        try:
+            with open(self.path(name)) as f:
+                return f.read()
+        except FileNotFoundError:
+            return ""
+
+    def run_check(self, bridge=False):
+        env = dict(os.environ, T=self.t, TITAN_ROOT=self.path("root"), TITAN_ENV=self.path("none"),
+                   TITAN_CONSOLE_FIFO=self.path("fifo"), PATH=self.path("path") + os.pathsep + os.environ["PATH"])
+        reader = None
+        if bridge:
+            os.mkfifo(self.path("fifo"))
+            reader = subprocess.Popen(["bash", "-c", 'cat "$1" > "$2"', "_", self.path("fifo"), self.path("typed")])
+        try:
+            subprocess.run(["bash", SCRIPT], env=env, check=True, timeout=30)
+        finally:
+            if reader:
+                reader.kill()
+                reader.wait()
+        return self.read("calls"), self.read("log")
+
+    def assertLeftAlone(self, calls):
+        self.assertNotIn("restart", calls)
+        self.assertNotIn("start titan-tf2", calls)
+
+    def test_answers(self):
+        self.put(answers_from="1\n")
+        calls, log = self.run_check()
+        self.assertLeftAlone(calls)
+        self.assertEqual(log, "ok players=4\n")
+        self.assertEqual(self.read("slept"), "")
+
+    def test_answers_after_five_misses(self):
+        self.put(answers_from="6\n")
+        calls, log = self.run_check()
+        self.assertLeftAlone(calls)
+        self.assertIn("ok players=4 after 5 missed answers", log)
+
+    def test_hang_is_restarted_after_two_minutes(self):
+        calls, log = self.run_check()
+        self.assertEqual(calls, "capture hang\nsystemctl restart titan-tf2\n")
+        self.assertIn("HANG", log)
+        self.assertEqual(sum(int(s) for s in self.read("slept").split()), 120)
+
+    def test_hang_while_commands_are_typed(self):
+        self.put(console="status\nstats\nsm plugins info titan-mvm\nstatus\n")
+        calls, _ = self.run_check(bridge=True)
+        self.assertIn("systemctl restart titan-tf2", calls)
+
+    def test_busy_console(self):
+        self.put(console="L 12/23/2026 - 07:41:05: world triggered something\n" * 200)
+        calls, log = self.run_check()
+        self.assertLeftAlone(calls)
+        self.assertIn("wrote 200 lines", log)
+
+    def test_silent_but_the_console_answers(self):
+        self.put(alive="")
+        calls, log = self.run_check(bridge=True)
+        self.assertLeftAlone(calls)
+        self.assertIn("the console answers", log)
+
+    def test_map_load(self):
+        for line in ("---- Host_Changelevel ----", 'L 1: Loading map "cp_a"', 'L 1: Started map "cp_a" (CRC "1")'):
+            self.put(map='L 0: [titan-mapfetch.smx] map started: cp_b, next map: cp_a\n' + line + "\n")
+            calls, log = self.run_check()
+            self.assertLeftAlone(calls)
+            self.assertIn("a map is loading", log)
+
+    def test_hang_after_the_load_ended(self):
+        self.put(map='L 1: Loading map "cp_a"\nL 2: [titan-mapfetch.smx] map started: cp_a, next map: cp_b\n')
+        calls, _ = self.run_check()
+        self.assertIn("systemctl restart titan-tf2", calls)
+
+    def test_down_is_started(self):
+        for state in ("inactive", "failed"):
+            self.put(state=state + "\n", calls="")
+            calls, _ = self.run_check()
+            self.assertIn("systemctl start titan-tf2", calls)
+
+    def test_left_alone(self):
+        self.put(state="activating\n")
+        self.assertLeftAlone(self.run_check()[0])
+        self.put(state="active\n", started="8900000000\n")   # up for 100 seconds
+        self.assertLeftAlone(self.run_check()[0])
+        self.put(state="inactive\n")
+        with open(self.path("root/health-hold"), "w"):
+            pass
+        self.assertLeftAlone(self.run_check()[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

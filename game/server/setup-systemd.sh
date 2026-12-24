@@ -126,3 +126,4 @@ systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.ti
 systemctl restart titan-mapfetch.service titan-stac-watch.service
 systemctl start titan-tf2-update.timer titan-tf2-restart.path
 sh "$G/server/console-feed-install.sh" >/dev/null   # live console on titan.tf (#1748)
+sh "$G/server/health-check-install.sh" >/dev/null   # start it when down, restart it when it hangs (#1803)
