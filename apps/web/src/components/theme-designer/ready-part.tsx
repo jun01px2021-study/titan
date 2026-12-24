@@ -46,7 +46,7 @@ export function ReadyDesigns({
 				{READY_DESIGNS.map((ready) => {
 					const mine = { ...ready.look, pieces: look.pieces };
 					return (
-						<li className="w-32 shrink-0 snap-start" key={ready.name}>
+						<li className="grid w-32 shrink-0 snap-start" key={ready.name}>
 							<PickTile
 								label={ready.name}
 								onPick={() =>
