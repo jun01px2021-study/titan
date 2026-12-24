@@ -2,6 +2,7 @@
 // TRADEBOT_PAYOUTS_ENABLED is set and the start date has passed; staff deliver
 // by hand until then. Mounted by ./tradebot.ts, behind the bot's signed auth
 // and the staff role.
+import { staffReasonSchema } from "@hype/contracts/admin";
 import {
 	BOT_PAYOUT_STATES,
 	botPayoutLeftoverSchema,
@@ -9,6 +10,7 @@ import {
 	botPayoutOpenSchema,
 	botPayoutOrderSchema,
 } from "@hype/contracts/bot-exchange";
+import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -18,6 +20,7 @@ import {
 	currentUser,
 	objectId,
 	rateLimit,
+	requireRole,
 	validate,
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
@@ -26,6 +29,7 @@ import { staffActorOf } from "../lib/staff-audit";
 import type { TradebotConfig } from "../services/tradebot/config";
 import { sendTestPayoutAlert } from "../services/tradebot/payout-alert";
 import { reservedAssetIds } from "../services/tradebot/payout-order";
+import { payoutRefused } from "../services/tradebot/payout-requirements";
 import {
 	claimPayout,
 	payoutReady,
@@ -43,6 +47,8 @@ import {
 	listLeftoverOffers,
 	listOpenPayouts,
 } from "../services/tradebot/payouts-open";
+import { listGemPaymentsBehind } from "../services/tradebot/refunds";
+import { settleDebt } from "../services/tradebot/settle-debt";
 
 const digits = /^\d{1,20}$/;
 const offerId = z.string().regex(digits, "Invalid trade offer id");
@@ -141,15 +147,61 @@ export function botPayoutRoutes(config: TradebotConfig) {
 		}
 	);
 
+	routes.get(
+		"/:id/payments",
+		describe({
+			errors: [
+				{
+					code: "TOO_MANY_PAYMENTS",
+					description: "More recent gem payments than the bot can check",
+					status: 409,
+				},
+			],
+			response: z.object({
+				payments: z.array(
+					z.object({
+						orderId: z.string().nullable(),
+						receivedAt: isoDateTimeSchema,
+						tradeOfferId: z.string(),
+					})
+				),
+			}),
+			summary: "The player's recent gem payments, to read on Steam once more",
+			tags,
+		}),
+		validate("param", idParam),
+		async (c) =>
+			c.json({ payments: await listGemPaymentsBehind(c.req.valid("param").id) })
+	);
+
 	routes.post(
 		"/ready",
 		describe({
-			response: z.object({ ready: z.boolean() }),
-			summary: "Whether the bot may make the offer of a claimed withdrawal now",
+			response: z.object({
+				ready: z.boolean(),
+				refused: z.boolean().optional(),
+			}),
+			summary:
+				"Whether the bot may make the offer of a claimed withdrawal now, or (with tradeOfferId) has to take a sent one back",
 			tags,
 		}),
-		validate("json", z.object({ orderId: objectId })),
-		async (c) => c.json(await payoutReady(c.req.valid("json").orderId, config))
+		validate(
+			"json",
+			z.object({ orderId: objectId, tradeOfferId: offerId.optional() })
+		),
+		async (c) => {
+			const { orderId, tradeOfferId } = c.req.valid("json");
+			if (!tradeOfferId) {
+				return c.json(await payoutReady(orderId, config));
+			}
+			const answer = await payoutRefused(orderId, tradeOfferId);
+			if (answer.refused) {
+				c.get("log").set({
+					tradebot: { action: "bot.payout.refused", orderId, tradeOfferId },
+				});
+			}
+			return c.json(answer);
+		}
 	);
 
 	routes.post(
@@ -308,6 +360,38 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 		rateLimit({ key: "tradebot.payout-test", max: 3, windowMs: 60_000 }),
 		idempotent(),
 		async (c) => c.json(await sendTestPayoutAlert(staffActorOf(c)))
+	);
+
+	routes.post(
+		"/debts/settle",
+		describe({
+			errors: [
+				{
+					code: "DEBT_OWN",
+					description: "Somebody else has to clear it",
+					status: 403,
+				},
+				{
+					code: "NOTHING_OWED",
+					description: "The player owes nothing in this currency",
+					status: 409,
+				},
+			],
+			response: z.object({ settled: z.number() }),
+			summary: "Clear what a player still owes from payments taken back",
+			tags,
+		}),
+		requireRole("root"),
+		limit,
+		idempotent(),
+		validate(
+			"json",
+			staffReasonSchema.extend({
+				currency: z.enum(["credits", "gems"]),
+				userId: objectId,
+			})
+		),
+		async (c) => c.json(await settleDebt(c.req.valid("json"), staffActorOf(c)))
 	);
 
 	routes.post(

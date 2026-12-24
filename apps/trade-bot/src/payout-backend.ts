@@ -63,6 +63,12 @@ export interface ClaimedPayout extends Reserved {
 	payout: PayoutOrder | null;
 }
 
+/** The server's word on a withdrawal; `refused` only about a sent offer. */
+export interface PayoutAnswer {
+	ready: boolean;
+	refused?: boolean;
+}
+
 /** Withdrawals the bot sends (nothing is handed out while the server's switch is off). */
 export interface PayoutBackend {
 	claimPayout: () => Promise<ClaimedPayout>;
@@ -74,6 +80,11 @@ export interface PayoutBackend {
 	}) => Promise<void>;
 	/** Asked right before the offer is made: false = do not send. */
 	payoutReady: (input: { orderId: string }) => Promise<boolean>;
+	/** Asked while the sent offer waits: true = take it back. */
+	payoutRefused: (input: {
+		orderId: string;
+		tradeOfferId: string;
+	}) => Promise<boolean>;
 	payoutSent: (input: {
 		assetIds: string[];
 		orderId: string;

@@ -1,10 +1,12 @@
 // Who may withdraw metal (titantf/titan#1695): Steam linked, a level, time
 // played on titan servers, an account age, no ban or trade ban here or on
 // Steam, a trade reputation that is not below zero, gems that were bought or
-// earned by playing (#524), and a daily limit that grows with the level and
-// the reputation. Staff set the numbers (./withdrawal-settings). One place
-// decides, for the Bank page and for the order itself.
+// earned by playing (#524), no gems bought from the trade bot in the last days,
+// and a daily limit that grows with the level and the reputation. Staff set the
+// numbers (./withdrawal-settings). One place decides, for the Bank page and for
+// the order itself.
 import {
+	BOT_GEMS_HOLD_DAYS,
 	DAILY_REPUTATION_MAX,
 	type WithdrawalRequirementState,
 	withdrawalRequirementText,
@@ -17,6 +19,7 @@ import type {
 import {
 	BanModel,
 	ExchangeOrderModel,
+	KeyPaymentModel,
 	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
@@ -29,6 +32,7 @@ import { joinDateOrNull } from "../core/join-date";
 import { calculateLevel } from "../core/level";
 import { tradeBannedAmong } from "../core/trade-bans";
 import { tradeScoresOf } from "../market/trade-scores";
+import { owedBy } from "../tradebot/owed";
 import { SCRAP_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
 import {
@@ -42,7 +46,9 @@ import { getProfileByUserId } from "./users";
 import { getWithdrawalSettings } from "./withdrawal-settings";
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 const HOUR_S = 3600;
+const BOT_GEMS_HOLD_MS = BOT_GEMS_HOLD_DAYS * DAY_MS;
 
 export interface WithdrawalCheck {
 	/** What the withdrawal costs. */
@@ -60,12 +66,18 @@ export interface WithdrawalCheck {
 
 interface PlayerFacts {
 	banned: boolean;
+	/** When the bot paid them gems, as far back as that stops a withdrawal. */
+	botGemsAt: Date[];
 	joinedAt: Date | null;
 	/** Their open, failed and delivered withdrawals. */
 	orders: { amount: number; date: Date | null; id: string }[];
+	/** Gems of payments taken back that they had already spent. */
+	owedGems: number;
 	playSeconds: number;
 	/** Trade reputation (../market/trade-scores.ts). */
 	reputation: number;
+	/** Gem payments that were taken back: when they came, and when they went. */
+	reversed: { at: Date; from: Date }[];
 	score: number;
 	steamId: string;
 	tradeBanned: boolean;
@@ -147,6 +159,27 @@ async function loadFacts(
 		checks.flatMap((c) => (c.order ? [] : [String(c.userId)]))
 	);
 	const withdrawable = await withdrawableGemsOf([...paying], session);
+	const owed = await owedBy(userIds, session);
+	const botGems = await KeyPaymentModel.find(
+		{
+			createdAt: { $gt: new Date(now.getTime() - BOT_GEMS_HOLD_MS) },
+			product: "gems",
+			userId: { $in: userIds },
+		},
+		"createdAt userId",
+		opts
+	).lean<{ createdAt: Date; userId: ObjectId }[]>();
+	const reversed = await KeyPaymentModel.find(
+		{
+			product: "gems",
+			"refund.flaggedAt": { $gte: new Date(oldest) },
+			userId: { $in: userIds },
+		},
+		"createdAt refund.flaggedAt userId",
+		opts
+	).lean<
+		{ createdAt: Date; refund: { flaggedAt: Date }; userId: ObjectId }[]
+	>();
 
 	const profileBy = new Map(profiles.map((p) => [String(p.userId), p]));
 	const userBy = new Map(users.map((u) => [String(u._id), u]));
@@ -163,6 +196,9 @@ async function loadFacts(
 		return {
 			banned:
 				banned.has(steamId) || (user ? userMirrorBanned(user, now) : false),
+			botGemsAt: botGems
+				.filter((p) => String(p.userId) === id)
+				.map((p) => p.createdAt),
 			joinedAt:
 				joinDateOrNull(profile?.joinedAt) ?? joinDateOrNull(user?.createdAt),
 			orders: orders
@@ -172,8 +208,12 @@ async function loadFacts(
 					date: o.date ?? null,
 					id: String(o._id),
 				})),
+			owedGems: owed(id, "gems"),
 			playSeconds: secondsBy.get(steamId) ?? 0,
 			reputation: reputations.get(id) ?? 0,
+			reversed: reversed
+				.filter((p) => String(p.userId) === id)
+				.map((p) => ({ at: p.refund.flaggedAt, from: p.createdAt })),
 			score: profile?.score ?? 0,
 			steamId,
 			tradeBanned: tradeBanned.has(id),
@@ -226,19 +266,56 @@ const metIf = (met: boolean): WithdrawalRequirementState =>
 
 /**
  * Gems from other players, chance games and unknown sources never leave the
- * site. An order that does not say where its gems came from is not checked.
+ * site, and neither do gems of a payment that Steam took back, not even for
+ * an order that was placed before: one that such gems may have paid has none,
+ * also when nothing is owed, and staff decide. An order that does not say where
+ * its gems came from is not checked.
  */
 function gemsRequirement(
-	{ withdrawable }: PlayerFacts,
+	{ owedGems, reversed, withdrawable }: PlayerFacts,
 	{ gems, order }: WithdrawalCheck
 ): WithdrawalRequirement {
-	const have = order ? order.gemsWithdrawable : withdrawable;
+	const from = order ? order.gemsWithdrawable : withdrawable;
+	const mixed = reversed.some(
+		(p) => order && p.from <= order.placedAt && p.at >= order.placedAt
+	);
+	const kept = from === null ? null : Math.max(0, from - owedGems);
+	const have = mixed ? 0 : kept;
 	return {
 		have,
 		key: "gems",
 		need: gems,
 		state: have === null ? "unknown" : metIf(have >= gems),
 	};
+}
+
+/**
+ * Gems from the trade bot, and Steam can still take that trade back: no
+ * withdrawal until the days are over, listed only while it applies. An order
+ * that exists waits for what was bought before it, never for a later trade,
+ * whose gems cannot have paid it.
+ */
+function newGemsRequirement(
+	{ botGemsAt }: PlayerFacts,
+	{ order }: WithdrawalCheck,
+	now: Date
+): WithdrawalRequirement[] {
+	const until = order ? order.placedAt.getTime() : Number.POSITIVE_INFINITY;
+	const last = Math.max(
+		0,
+		...botGemsAt.map((at) => at.getTime()).filter((at) => at <= until)
+	);
+	const left = last + BOT_GEMS_HOLD_MS - now.getTime();
+	return left > 0
+		? [
+				{
+					have: Math.ceil(left / HOUR_MS),
+					key: "newGems",
+					need: BOT_GEMS_HOLD_DAYS,
+					state: "missing",
+				},
+			]
+		: [];
 }
 
 /** Requirements that still mean something at 0; any other one is off then. */
@@ -304,6 +381,7 @@ function requirementsOf(
 			state: metIf(facts.reputation >= settings.minReputation),
 		},
 		gemsRequirement(facts, check),
+		...newGemsRequirement(facts, check, now),
 		{
 			have: used,
 			key: "dailyLimit",

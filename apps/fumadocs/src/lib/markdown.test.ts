@@ -31,6 +31,15 @@ describe("toPlainMarkdown", () => {
 		).toBe("Use the [gift shop](https://titan.example/gifts).\nNext line.\n");
 	});
 
+	test("GemWithdrawals keeps the text in it: gems cannot be withdrawn", () => {
+		expect(
+			toPlainMarkdown(
+				"<GemWithdrawals>\n\nGems cannot be withdrawn.\n\n</GemWithdrawals>",
+				site
+			)
+		).toBe("Gems cannot be withdrawn.\n");
+	});
+
 	test("Steps, Tabs and Accordions are flattened", () => {
 		const out = toPlainMarkdown(
 			[

@@ -192,19 +192,21 @@ describe("what can be withdrawn", () => {
 		]);
 	});
 
-	test("a key somebody paid for by card is not offered", async () => {
-		await botHolds([key("1"), key("2")]);
-		const userId = await makeUser();
-		await ExchangeOrderModel.create({
-			amount: 1,
-			status: "pending",
-			steamId: "76561198000000009",
-			type: "Buy Keys",
-			userId,
+	for (const status of ["pending", "failed"] as const) {
+		test(`a key somebody paid for by card is not offered (${status})`, async () => {
+			await botHolds([key("1"), key("2")]);
+			const userId = await makeUser();
+			await ExchangeOrderModel.create({
+				amount: 1,
+				status,
+				steamId: "76561198000000009",
+				type: "Buy Keys",
+				userId,
+			});
+			const { items } = await withdrawStock(botConfig);
+			expect(items.map((item) => item.available)).toEqual([1]);
 		});
-		const { items } = await withdrawStock(botConfig);
-		expect(items.map((item) => item.available)).toEqual([1]);
-	});
+	}
 });
 
 describe("while the bot does not deliver", () => {

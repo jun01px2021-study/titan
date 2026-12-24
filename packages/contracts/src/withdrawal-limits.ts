@@ -20,6 +20,12 @@ export const WITHDRAWAL_DEFAULTS = {
 /** Most refined that trade reputation adds to a daily limit, at any setting. */
 export const DAILY_REPUTATION_MAX = 10;
 
+/**
+ * No withdrawal for this many days after gems were bought from the trade bot:
+ * Steam can still take a trade back in that time (#524).
+ */
+export const BOT_GEMS_HOLD_DAYS = 7;
+
 export const WITHDRAWAL_REQUIREMENT_KEYS = [
 	"steam",
 	"level",
@@ -30,6 +36,7 @@ export const WITHDRAWAL_REQUIREMENT_KEYS = [
 	"steamBan",
 	"reputation",
 	"gems",
+	"newGems",
 	"dailyLimit",
 ] as const;
 export type WithdrawalRequirementKey =
@@ -45,7 +52,10 @@ export type WithdrawalRequirementState =
 	(typeof WITHDRAWAL_REQUIREMENT_STATES)[number];
 
 export interface WithdrawalRequirementFacts {
-	/** What the player has: a level, hours, days, gems or refined. */
+	/**
+	 * What the player has: a level, hours, days, gems or refined. For `newGems`
+	 * the hours until they can withdraw again.
+	 */
 	have: number | null;
 	key: WithdrawalRequirementKey;
 	/** What it takes, in the same unit. */
@@ -67,7 +77,17 @@ export const unmetRequirementsText = (
 		)
 		.join("; ");
 
-/** Bought or earned by playing: the only gems that leave the site (#524). */
+/** 123 → "5 days and 3 hours". */
+function waitText(hours: number): string {
+	const days = Math.floor(hours / 24);
+	const rest = hours % 24;
+	return [
+		...(days > 0 ? [count(days, "day")] : []),
+		...(rest > 0 || days === 0 ? [count(rest, "hour")] : []),
+	].join(" and ");
+}
+
+/** From the trade bot or earned by playing: the only gems that leave (#524). */
 function gemsText(
 	{ state }: WithdrawalRequirementFacts,
 	have: number,
@@ -77,7 +97,7 @@ function gemsText(
 		return "It is not known where the gems of this order came from.";
 	}
 	if (have === 0) {
-		return "You have none. Gems you buy or earn by playing count.";
+		return "You have none. Gems from the trade bot and gems you earn by playing count.";
 	}
 	const some = `You have ${have.toLocaleString("en-US")}`;
 	return state === "met"
@@ -147,6 +167,11 @@ export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 			return {
 				detail: gemsText(r, have, need),
 				title: "Gems that can be withdrawn",
+			};
+		case "newGems":
+			return {
+				detail: `You bought gems from the trade bot. You can withdraw in ${waitText(have)}.`,
+				title: `No gems bought from the trade bot in the last ${count(need, "day")}`,
 			};
 		case "steamBan":
 			if (r.state === "unknown") {

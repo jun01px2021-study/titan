@@ -12,7 +12,8 @@ process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.GAME_REV_WATCHER = "false";
 
-const { ExchangeOrderModel, mongoose, SessionModel } = await import("@hype/db");
+const { ExchangeOrderModel, LedgerEntryModel, mongoose, SessionModel } =
+	await import("@hype/db");
 const { routeHarness } = await import("../testing/route-harness");
 const { createTestClient } = await import("../testing/test-client");
 
@@ -64,6 +65,32 @@ describe("POST /api/tradebot/admin/payouts/:id/approve", () => {
 		const old = await call("POST", path, { user: admin });
 		expect(old.status).toBe(403);
 		expect((await errorOf(old)).code).toBe("REAUTH_REQUIRED");
+	});
+});
+
+describe("POST /api/tradebot/admin/payouts/debts/settle", () => {
+	test("root clears what a player owes, once and with a reason", async () => {
+		const path = "/api/tradebot/admin/payouts/debts/settle";
+		const root = await makeUser("root", "root");
+		await LedgerEntryModel.create({
+			balanceAfter: 0,
+			currency: "gems",
+			delta: 0,
+			meta: { owed: 1200 },
+			reason: "exchange.bot-reversed-owed",
+			userId: oid(player.id),
+		});
+		const body = { currency: "gems", reason: "paid back", userId: player.id };
+		const settle = (user: Player, over = {}) =>
+			call("POST", path, { body: { ...body, ...over }, user });
+		expect((await settle(admin)).status).toBe(403);
+		expect((await settle(root, { reason: "" })).status).toBe(400);
+		const done = await settle(root);
+		expect(done.status).toBe(200);
+		expect(await done.json()).toEqual({ settled: 1200 });
+		const again = await settle(root);
+		expect(again.status).toBe(409);
+		expect((await errorOf(again)).code).toBe("NOTHING_OWED");
 	});
 });
 

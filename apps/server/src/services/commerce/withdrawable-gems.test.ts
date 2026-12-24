@@ -2,9 +2,18 @@
 // withdrawal takes only gems that can be withdrawn and writes how many on the
 // order, and a refund or a cancel gives each part its own gems back.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { BOT_GEMS_HOLD_DAYS } from "@hype/contracts/withdrawal-limits";
+import {
+	ExchangeOrderModel,
+	KeyPaymentModel,
+	LedgerEntryModel,
+	mongoose,
+	ServerLogModel,
+	StockModel,
+} from "@hype/db";
 
-import { ExchangeOrderModel, mongoose, StockModel } from "@hype/db";
-
+import { owedBy } from "../tradebot/owed";
+import { settleDebt } from "../tradebot/settle-debt";
 import { exchangeOverview, getStock, withdrawGems } from "./exchange";
 import { processOrders } from "./exchange-admin";
 import { cancelWithdrawal } from "./exchange-cancel";
@@ -29,6 +38,9 @@ beforeEach(async () => {
 
 const makePlayer = (gems: number, gemsWithdrawable: number) =>
 	makeUser({ gems }, { gemsWithdrawable });
+
+const CLEARED = /cleared a debt of 5000 gems .*paid back/;
+const root = { id: new mongoose.Types.ObjectId(), name: "root" };
 
 /** [all gems, the part that can be withdrawn]. */
 const partsOf = async (userId: Oid) => {
@@ -110,6 +122,206 @@ describe("the requirement", () => {
 	});
 });
 
+/** One order that exists: which of the two rules about bot gems it meets. */
+const ruleNow = async (
+	userId: Oid,
+	order: { id: string; placedAt?: Date },
+	rule: "gems" | "newGems"
+) => {
+	const [list] = await checkWithdrawals(
+		[
+			{
+				gems: 2000,
+				order: {
+					gemsWithdrawable: 2000,
+					id: order.id,
+					placedAt: order.placedAt ?? new Date(),
+				},
+				refined: 2,
+				userId,
+			},
+		],
+		new Map(),
+		new Date()
+	);
+	return list?.find((r) => r.key === rule)?.state;
+};
+
+describe("gems from the trade bot in the last 7 days", () => {
+	const HOLD = BOT_GEMS_HOLD_DAYS * 86_400_000;
+	const paid = (userId: Oid, ago: number, product = "gems") =>
+		KeyPaymentModel.collection.insertOne({
+			createdAt: new Date(Date.now() - ago),
+			orderId: new mongoose.Types.ObjectId(),
+			product,
+			tradeOfferId: crypto.randomUUID(),
+			userId,
+		});
+
+	test("no withdrawal, and the player reads when there can be one", async () => {
+		const player = await makePlayer(5000, 5000);
+		// Two hours of the wait are left.
+		await paid(player, HOLD - 2 * 3_600_000 + 60_000);
+		await expect(withdrawGems(player, 1, key())).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+			details: {
+				requirements: [{ have: 2, key: "newGems", need: BOT_GEMS_HOLD_DAYS }],
+			},
+			message: expect.stringContaining("You can withdraw in 2 hours."),
+		});
+		expect(await partsOf(player)).toEqual([5000, 5000]);
+	});
+
+	test("older ones, and credits from the bot, stop nothing", async () => {
+		const player = await makePlayer(5000, 5000);
+		await paid(player, HOLD);
+		await paid(player, 1000, "credits");
+		const { requirements } = await withdrawalRequirements(player);
+		expect(requirements.map((r) => r.key)).not.toContain("newGems");
+		await withdrawGems(player, 1, key());
+		expect(await partsOf(player)).toEqual([4000, 4000]);
+	});
+
+	test("an order waits for what was bought before it, not after", async () => {
+		const player = await makePlayer(5000, 5000);
+		const { order } = await withdrawGems(player, 2, key());
+		await paid(player, 60_000);
+		const before = new Date(Date.now() - 120_000);
+		expect(
+			await ruleNow(player, { id: order.id, placedAt: before }, "newGems")
+		).toBeUndefined();
+		expect(await ruleNow(player, order, "newGems")).toBe("missing");
+	});
+});
+
+describe("a payment that was taken back", () => {
+	/** The player had spent this much of it already. */
+	const owes = (
+		userId: Oid,
+		owed: number,
+		currency: "credits" | "gems" = "gems",
+		reason = "exchange.bot-reversed-owed"
+	) =>
+		LedgerEntryModel.create({
+			balanceAfter: 0,
+			currency,
+			delta: 0,
+			meta: { owed },
+			reason,
+			userId,
+		});
+
+	test("what is owed cannot be withdrawn", async () => {
+		const player = await makePlayer(5000, 5000);
+		await owes(player, 9000, "credits");
+		await owes(player, 4500);
+		await expect(withdrawGems(player, 1, key())).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+			details: { requirements: [{ have: 500, key: "gems", need: 1000 }] },
+		});
+		expect(await partsOf(player)).toEqual([5000, 5000]);
+	});
+
+	test("it stops an order placed before, at the check before sending", async () => {
+		const player = await makePlayer(5000, 5000);
+		const { order } = await withdrawGems(player, 2, key());
+		expect(await ruleNow(player, order, "gems")).toBe("met");
+		await owes(player, 1);
+		expect(await ruleNow(player, order, "gems")).toBe("missing");
+	});
+
+	test("it stops an order placed in between, also when nothing is owed", async () => {
+		const player = await makePlayer(5000, 5000);
+		const { order } = await withdrawGems(player, 2, key());
+		const placedAt = new Date();
+		const reversed = (from: number, to: number) =>
+			KeyPaymentModel.collection.insertOne({
+				createdAt: new Date(placedAt.getTime() + from),
+				orderId: new mongoose.Types.ObjectId(),
+				product: "gems",
+				refund: { flaggedAt: new Date(placedAt.getTime() + to), owedAmount: 0 },
+				tradeOfferId: crypto.randomUUID(),
+				userId: player,
+			});
+		const now = { id: order.id, placedAt };
+		await reversed(-9000, -5000);
+		await reversed(5000, 9000);
+		expect(await ruleNow(player, now, "gems")).toBe("met");
+		await reversed(-9000, 5000);
+		expect(await ruleNow(player, now, "gems")).toBe("missing");
+	});
+
+	test("gems that come back pay it first, and a rest stays open", async () => {
+		const player = await makePlayer(5000, 5000);
+		const { order: first } = await withdrawGems(player, 2, key());
+		const { order: second } = await withdrawGems(player, 2, key());
+		await owes(player, 500);
+		await owes(player, 3000);
+		await owes(player, 900, "credits");
+		await processOrders("refund", { orderId: first.id }, root);
+		expect(await partsOf(player)).toEqual([1000, 1000]);
+		const between = await owedBy([player]);
+		expect(between(player, "gems")).toBe(1500);
+		expect(await cancelWithdrawal(player, second.id)).toMatchObject({
+			gems: 1500,
+			refundedGems: 500,
+		});
+		expect(await partsOf(player)).toEqual([1500, 1500]);
+		const after = await owedBy([player]);
+		expect([after(player, "gems"), after(player, "credits")]).toEqual([0, 900]);
+	});
+
+	test("a card payment that was refunded counts the same", async () => {
+		const player = await makePlayer(5000, 5000);
+		await owes(player, 3000, "gems", "exchange.card-refunded-owed");
+		await owes(player, 1500);
+		await expect(withdrawGems(player, 1, key())).rejects.toMatchObject({
+			details: { requirements: [{ have: 500, key: "gems", need: 1000 }] },
+		});
+	});
+
+	test("root clears it in one currency; a later one counts again", async () => {
+		const player = await makePlayer(5000, 5000);
+		await owes(player, 700, "credits");
+		await owes(player, 3000);
+		await owes(player, 2000, "gems", "exchange.card-refunded-owed");
+		const input = {
+			currency: "gems" as const,
+			reason: "paid back",
+			userId: String(player),
+		};
+		expect(await settleDebt(input, root)).toEqual({ settled: 5000 });
+		await expect(settleDebt(input, root)).rejects.toMatchObject({
+			code: "NOTHING_OWED",
+		});
+		const owed = await owedBy([player]);
+		expect([owed(player, "gems"), owed(player, "credits")]).toEqual([0, 700]);
+		expect(
+			await ServerLogModel.countDocuments({
+				actorId: root.id,
+				message: CLEARED,
+			})
+		).toBe(1);
+		await withdrawGems(player, 1, key());
+		expect(await partsOf(player)).toEqual([4000, 4000]);
+		await owes(player, 4000);
+		await expect(withdrawGems(player, 1, key())).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+		});
+	});
+
+	test("nobody clears their own", async () => {
+		const player = await makePlayer(0, 0);
+		await owes(player, 10);
+		await expect(
+			settleDebt(
+				{ currency: "gems", reason: "mine", userId: String(player) },
+				{ id: player, name: "root" }
+			)
+		).rejects.toMatchObject({ code: "DEBT_OWN", status: 403 });
+	});
+});
+
 describe("giving gems back", () => {
 	test("a cancelled withdrawal can be withdrawn again", async () => {
 		const player = await makePlayer(5000, 2000);
@@ -122,11 +334,7 @@ describe("giving gems back", () => {
 	test("so can one that staff refunded", async () => {
 		const player = await makePlayer(5000, 2000);
 		const { order } = await withdrawGems(player, 2, key());
-		await processOrders(
-			"refund",
-			{ orderId: order.id },
-			{ id: new mongoose.Types.ObjectId(), name: "admin" }
-		);
+		await processOrders("refund", { orderId: order.id }, root);
 		expect(await partsOf(player)).toEqual([5000, 2000]);
 	});
 

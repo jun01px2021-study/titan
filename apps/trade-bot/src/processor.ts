@@ -793,8 +793,8 @@ export class OfferProcessor {
 	}
 
 	/** Post-fulfil verification (Steam rollbacks and reversed offers): ./verify-payments.ts. */
-	verifyPayments(): Promise<void> {
-		return verifyPayments({
+	async verifyPayments(): Promise<void> {
+		await verifyPayments({
 			alarm: (event, fields) => this.alarm(event, fields),
 			backend: this.backend,
 			isStopped: () => this.stopped,

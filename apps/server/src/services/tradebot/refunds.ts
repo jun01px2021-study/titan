@@ -202,6 +202,47 @@ const REVERSED_TEXT = {
 	plus: "the Titan+ months",
 } as const;
 
+const toVerify = (p: PaymentLean) => ({
+	orderId: String(p.orderId) as string | null,
+	receivedAt: p.receivedAt.toISOString(),
+	tradeOfferId: p.tradeOfferId,
+});
+
+/**
+ * The recent gem payments behind one withdrawal: the bot reads them on Steam
+ * again before it makes the offer, however short ago the last check was. More
+ * than `limit` is refused: a part of them would read as all of them.
+ */
+export async function listGemPaymentsBehind(
+	orderId: string,
+	now = new Date(),
+	limit = 50
+) {
+	const order = await ExchangeOrderModel.findById(orderId, {
+		userId: 1,
+	}).lean<{ userId: ObjectId }>();
+	if (!order) {
+		return [];
+	}
+	const payments = await KeyPaymentModel.find({
+		product: "gems",
+		receivedAt: { $gte: new Date(now.getTime() - VERIFY_WINDOW_MS) },
+		"refund.flaggedAt": { $exists: false },
+		source: "bot",
+		userId: order.userId,
+	})
+		.limit(limit + 1)
+		.lean<PaymentLean[]>();
+	if (payments.length > limit) {
+		throw new TradebotError(
+			409,
+			"TOO_MANY_PAYMENTS",
+			"Too many recent gem payments to check, so staff handle this withdrawal"
+		);
+	}
+	return payments.map(toVerify);
+}
+
 /**
  * Bot payments and donations whose trade status is due for a re-check
  * (rollback detection). `orderId` is null for a donation.
@@ -229,11 +270,7 @@ export async function listPaymentsToVerify(now = new Date(), limit = 50) {
 			.lean<{ _id: string; receivedAt: Date }[]>(),
 	]);
 	return [
-		...payments.map((p) => ({
-			orderId: String(p.orderId) as string | null,
-			receivedAt: p.receivedAt.toISOString(),
-			tradeOfferId: p.tradeOfferId,
-		})),
+		...payments.map(toVerify),
 		...donations.map((d) => ({
 			orderId: null,
 			receivedAt: d.receivedAt.toISOString(),

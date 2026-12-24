@@ -6,6 +6,7 @@ import type { OwnedItem } from "@hype/contracts/tf2-trading/items";
 import { StockModel, Tf2ItemPriceModel, TradeBotStockModel } from "@hype/db";
 
 import { clearCache } from "../../stats/cache";
+import { KEY } from "../../tf2/prices/item-prices";
 import { priceTarget } from "../../tf2/prices/price-query";
 import { setTradingDeps } from "../../tf2/trading/live-deps";
 import { createTestBoard } from "../../tf2/trading/testing/board";
@@ -28,7 +29,10 @@ export const botConfig: TradebotConfig = {
 
 const board = createTestBoard();
 
-/** A key is worth 380 scrap: 169 cents against 4 for one refined. */
+/** What a key costs in the shop: 169 cents against 4 for one refined. */
+export const KEY_SCRAP = 380;
+
+/** The shop and backpack.tf agree on the price of a key. */
 export async function openBotStock(): Promise<void> {
 	setTradingDeps(board.deps);
 	clearCache("tf2:key-scrap");
@@ -41,6 +45,7 @@ export async function openBotStock(): Promise<void> {
 		{ priceCents: 4, quantity: 1000, type: "refined" },
 		{ priceCents: 169, quantity: 10, type: "key" },
 	]);
+	await setPrice({ defindex: KEY }, KEY_SCRAP);
 }
 
 export const closeBotStock = () => setTradingDeps(null);

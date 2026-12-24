@@ -87,7 +87,7 @@ async function grantGems(
 		);
 		const balance = await credit(target.userId, "gems", gems, {
 			meta: { by: String(adminId) },
-			reason: giveaway ? "promotion.gems" : "exchange.buy",
+			reason: giveaway ? "promotion.gems" : "exchange.staff-gems",
 			ref: { id: order?._id, type: "ExchangeOrder" },
 			session,
 		});

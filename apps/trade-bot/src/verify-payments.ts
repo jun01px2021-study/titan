@@ -17,13 +17,21 @@ export interface VerifyDeps {
 	steam: Pick<SteamPort, "getExchange" | "getOffer">;
 }
 
-/** Re-check every payment the backend says is due; one trade at a time. */
-export async function verifyPayments(deps: VerifyDeps): Promise<void> {
+/**
+ * Re-check every payment the backend says is due; one trade at a time. With an
+ * `orderId`, the recent gem payments of the player who made that withdrawal.
+ * True when Steam and the backend answered for all of them.
+ */
+export async function verifyPayments(
+	deps: VerifyDeps,
+	orderId?: string
+): Promise<boolean> {
 	const { backend, log, steam } = deps;
-	const due = await backend.paymentsToVerify();
+	const due = await backend.paymentsToVerify(orderId);
+	let complete = true;
 	for (const payment of due) {
 		if (deps.isStopped()) {
-			return;
+			return false;
 		}
 		const { tradeOfferId } = payment;
 		const ctx = { orderId: payment.orderId, tradeOfferId };
@@ -51,7 +59,9 @@ export async function verifyPayments(deps: VerifyDeps): Promise<void> {
 				});
 			}
 		} catch (error) {
+			complete = false;
 			log.warn({ ...ctx, err: error }, "payment verification failed");
 		}
 	}
+	return complete;
 }

@@ -30,6 +30,7 @@ const GEM_PURCHASES = [
 	"exchange.buy",
 	"exchange.bot-gems",
 	"exchange.card-gems",
+	"exchange.staff-gems",
 ];
 
 const WHY: Record<ItemHoldReason, string> = {

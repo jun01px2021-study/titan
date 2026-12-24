@@ -19,6 +19,7 @@ import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { type AdminColumn, AdminTable } from "./admin-table";
+import { SettleDebt } from "./settle-debt";
 
 // Trade cases (#1253): every bot trade that is not simply done. Held (trade
 // hold or escrow), pending (waits for the player's offer or for Steam),
@@ -134,7 +135,13 @@ function CaseRow({ row }: { row: TradeCase }) {
 			</TableCell>
 			<TableCell className="text-right tabular-nums">
 				{row.owed ? (
-					<span className="font-medium text-destructive">{row.owed}</span>
+					<>
+						<span className="font-medium text-destructive">{row.owed}</span>
+						<SettleDebt
+							currency={row.product === "credits" ? "credits" : "gems"}
+							userId={row.userId}
+						/>
+					</>
 				) : (
 					"—"
 				)}

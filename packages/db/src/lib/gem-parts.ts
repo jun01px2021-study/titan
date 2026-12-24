@@ -16,8 +16,11 @@ type Session = ClientSession | null | undefined;
 /** Takes gems out as TF2 items: only from the withdrawable part. */
 export const GEM_WITHDRAWAL = "exchange.withdraw";
 
-/** Steam reversed the trade that bought these gems: bought gems go first. */
-const TAKES_BACK_BOUGHT = "exchange.bot-reversed";
+/** Gems of a payment that was taken back, now or as a debt: bought gems go first. */
+const TAKES_BACK_BOUGHT: ReadonlySet<string> = new Set([
+	"exchange.bot-reversed",
+	"exchange.owed-paid",
+]);
 
 const SUPPLY_REFUNDS: ReadonlySet<string> = new Set([
 	"supply.cancel",
@@ -60,11 +63,17 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	"seed.demo",
 ]);
 const WITHDRAWABLE_PREFIXES = ["game:loot:", "game:weekly-"] as const;
+/**
+ * Picked up in game, but out of a Piñata: that is bought with credits, which
+ * can be won in a game of chance.
+ */
+const PINATA_LOOT = "game:loot:pinata";
 
 /** Whether gems that came in for this reason may leave as TF2 items. */
 export const isWithdrawableSource = (reason: string): boolean =>
-	WITHDRAWABLE.has(reason) ||
-	WITHDRAWABLE_PREFIXES.some((prefix) => reason.startsWith(prefix));
+	reason !== PINATA_LOOT &&
+	(WITHDRAWABLE.has(reason) ||
+		WITHDRAWABLE_PREFIXES.some((prefix) => reason.startsWith(prefix)));
 
 export interface GemParts {
 	/** The whole balance. */
@@ -100,7 +109,7 @@ export function withdrawableAfter(
 	if (reason === GEM_WITHDRAWAL) {
 		return withdrawable + delta;
 	}
-	if (reason === TAKES_BACK_BOUGHT) {
+	if (TAKES_BACK_BOUGHT.has(reason)) {
 		return Math.max(0, withdrawable + delta);
 	}
 	return Math.min(withdrawable, gems + delta);

@@ -189,6 +189,7 @@ export async function readBotItems(
 /**
  * Keys and Refined Metal the bot still owes, by defindex: to withdrawals of
  * metal, and to orders paid by card. Neither names its copies.
+ * A failed order still counts: staff can deliver it later.
  */
 async function owedCopies(
 	session?: ClientSession
@@ -200,7 +201,7 @@ async function owedCopies(
 		{
 			$match: {
 				"items.assetId": { $exists: false },
-				status: "pending",
+				status: { $in: ["pending", "failed"] },
 				type: { $in: ["Withdraw Gems", "Buy Refined", "Buy Keys"] },
 			},
 		},

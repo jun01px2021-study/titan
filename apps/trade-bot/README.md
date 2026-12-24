@@ -102,19 +102,20 @@ Only then is the player told. The withdrawal is paid when the trade is Complete.
 Declined, expired, countered, cancelled or not confirmed (3 days) gives the gems
 back. Everything unclear goes to staff (`review`): the bot never sends twice.
 
-- **Approving** needs a Steam sign-in from the last 10 minutes, and nobody
-  approves their own withdrawal. The list shows a ban and what the player owes.
+- **Approving** needs a Steam sign-in from the last 10 minutes, never for your own
+  withdrawal. The list shows a ban and what the player owes (root can clear it).
 - **From `review` back to the bot** only when it stopped before it made an offer
   (`NOT_PREPARED`, `NO_METAL`, `BOT_ESCROW`). Staff finish every other one by
   hand and first confirm that they looked on Steam: no offer of the bot for it
   is open or accepted. That is logged with the offers known.
 - **Before each send** the bot looks for an offer with the same text since the
-  day of the order, and asks the backend once more. An offer that pays no
-  withdrawal is saved on the order and cancelled until Steam shows it closed
-  (`src/payout-leftovers.ts`; alerts `payout.leftover_accepted`,
-  `payout.leftover_in_escrow`).
-- **After a send** the bot keeps the offer id until the backend has it. Until
-  then it sends nothing else.
+  day of the order, reads the player's gem payments of the last 30 days on Steam
+  again, and asks the backend once more. An offer that pays no withdrawal is
+  saved on the order and cancelled until Steam shows it closed (alerts
+  `payout.leftover_accepted`, `payout.leftover_in_escrow`).
+- **After a send** it sends nothing else until the backend has the offer id. While
+  the offer waits for the player, the bot asks the backend about it on every look:
+  a clear no cancels it, no answer changes nothing.
 
 **Items the player chose** go the same way, behind the same locks:
 
@@ -125,8 +126,7 @@ back. Everything unclear goes to staff (`review`): the bot never sends twice.
 - An order has either `refined` or `items` (at most 50). The bot sends exactly
   those assets. If one is missing, not tradable, promised in another offer or has
   another name, it sends nothing and staff get the order (`ITEMS_GONE`).
-- `reservedAssetIds` of the backend are held for other orders: metal in that list
-  never pays a metal withdrawal.
+- Metal in the backend's `reservedAssetIds` never pays a metal withdrawal.
 
 ### Tickets from Steam chat
 

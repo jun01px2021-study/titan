@@ -333,7 +333,9 @@ export async function applyLoot(
 
 	if (rewards.length > 0) {
 		const summary = await ctx.rewards.grant(userId, rewards, {
-			reason: `loot:${payload.kind}`,
+			// A Piñata is bought with credits: its gems never leave the site (#524).
+			reason:
+				payload.source === "pinata" ? "loot:pinata" : `loot:${payload.kind}`,
 		});
 		granted.xp = summary.xp;
 		granted.cents = summary.wallet.credits ?? 0;

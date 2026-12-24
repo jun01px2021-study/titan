@@ -1,7 +1,8 @@
 // The withdrawal requirements (../commerce/withdrawal-rules, titantf/titan#1695)
 // for orders that exist already: checked again when the bot takes one and right
-// before it makes the offer, and listed for staff. An order that no longer
-// meets them is never refunded or closed here; it waits for staff.
+// before it makes the offer, asked about while that offer is open, and listed
+// for staff. An order that no longer meets them is never refunded or closed
+// here; it waits for staff, or for the bot to take the open offer back.
 //
 // Steam is asked before any transaction. When it does not answer, nothing is
 // sent: an order that lacks only that answer keeps its place in the line.
@@ -10,6 +11,7 @@ import { ExchangeOrderModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import {
+	STEAM_BAN_MAX_AGE_MS,
 	type SteamBanState,
 	steamBanState,
 	storedSteamChecks,
@@ -46,9 +48,12 @@ export const nextApproved = (
 		.lean<PayoutOrderLean>();
 
 /** Steam's bans of the order's account. May ask Steam: never in a transaction. */
-export async function steamBansOf(order: PayoutOrderLean): Promise<SteamBans> {
+export async function steamBansOf(
+	order: PayoutOrderLean,
+	maxAgeMs = SEND_MAX_AGE_MS
+): Promise<SteamBans> {
 	const steamId = order.steamId ?? "";
-	return new Map([[steamId, await steamBanState(steamId, SEND_MAX_AGE_MS)]]);
+	return new Map([[steamId, await steamBanState(steamId, maxAgeMs)]]);
 }
 
 /**
@@ -100,6 +105,35 @@ export const stillAllowed = async (
 	now: Date
 ): Promise<boolean> =>
 	(await requirementsNow(order, await steamBansOf(order), now)) === "met";
+
+/**
+ * While the sent offer waits for the player: does it have to come back? Only a
+ * requirement that is really missing says so. What could not be checked (Steam
+ * gave no answer) does not, and neither does a switch that went off: offers
+ * that are out are followed to their end.
+ */
+export async function payoutRefused(
+	orderId: string,
+	tradeOfferId: string,
+	now = new Date()
+): Promise<{ ready: false; refused: boolean }> {
+	const order = await ExchangeOrderModel.findOne({
+		_id: orderId,
+		...WITHDRAWAL,
+		"payout.state": "sent",
+		"payout.tradeOfferId": tradeOfferId,
+	}).lean<PayoutOrderLean>();
+	if (!order) {
+		return { ready: false, refused: false };
+	}
+	// The bot asks every minute: Steam's answer may be some minutes old here.
+	const steam = await steamBansOf(order, STEAM_BAN_MAX_AGE_MS);
+	const [list] = await checkWithdrawals([checkOf(order)], steam, now);
+	return {
+		ready: false,
+		refused: notMet(list).some((r) => r.state === "missing"),
+	};
+}
 
 /** One order of the staff list: what is not met, by which answer of Steam. */
 interface ListedRequirements {

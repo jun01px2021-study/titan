@@ -9,6 +9,8 @@ import type { WithdrawalCancelResult } from "@hype/contracts/exchange-hub";
 import { ExchangeOrderModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
+
+import { collectDebt } from "../tradebot/collect-debt";
 import { CommerceError } from "./errors";
 import { CANCELLABLE_WITHDRAWAL, type ExchangeOrderLean } from "./exchange";
 import { refundGemsOf, releaseStock } from "./order-settle";
@@ -32,15 +34,21 @@ export function cancelWithdrawal(
 		}
 		await releaseStock([order], session);
 		const back = refundGemsOf(order);
-		const gems =
-			back > 0
-				? await credit(userId, "gems", back, {
-						reason: "exchange.cancel",
-						ref: { id: order._id, type: "ExchangeOrder" },
-						session,
-					})
-				: await gemsOf(userId, session);
-		return { gems, id: String(order._id), refundedGems: back, replayed: false };
+		let paid = 0;
+		if (back > 0) {
+			await credit(userId, "gems", back, {
+				reason: "exchange.cancel",
+				ref: { id: order._id, type: "ExchangeOrder" },
+				session,
+			});
+			paid = await collectDebt(userId, back, session);
+		}
+		return {
+			gems: await gemsOf(userId, session),
+			id: String(order._id),
+			refundedGems: back - paid,
+			replayed: false,
+		};
 	});
 }
 

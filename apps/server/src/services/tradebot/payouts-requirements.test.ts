@@ -12,6 +12,7 @@ import {
 import {
 	BanModel,
 	ExchangeOrderModel,
+	KeyPaymentModel,
 	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
@@ -183,6 +184,17 @@ const changes: [name: string, change: (o: Order) => Promise<unknown>][] = [
 				{ _id: id },
 				{ $unset: { gemsWithdrawable: 1 } }
 			),
+	],
+	[
+		"gems bought from the bot shortly before the order",
+		({ userId }) =>
+			KeyPaymentModel.collection.insertOne({
+				createdAt: new Date(Date.now() - DAY_MS),
+				orderId: new mongoose.Types.ObjectId(),
+				product: "gems",
+				tradeOfferId: crypto.randomUUID(),
+				userId,
+			}),
 	],
 	[
 		"a lower daily limit",

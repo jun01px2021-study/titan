@@ -29,6 +29,8 @@ export class FakePayoutBackend implements PayoutBackend {
 	sentRefusal: BackendError | null = null;
 	/** The server's switch, read right before an offer is made: empty is off. */
 	readyStates = new Set<State>(["sending"]);
+	/** The server wants offers that wait for the player taken back. */
+	refuseSent = false;
 	/** Held for other withdrawals, as each answer lists them. */
 	reserved = { claim: [] as string[], open: [] as string[] };
 	/** Asset ids the bot reported as sent, by order. */
@@ -100,6 +102,11 @@ export class FakePayoutBackend implements PayoutBackend {
 	async payoutReady(input: { orderId: string }) {
 		await this.call("ready");
 		return this.readyStates.has(this.find(input.orderId).state);
+	}
+
+	async payoutRefused() {
+		await this.call("refused");
+		return this.refuseSent;
 	}
 
 	async leftoverOffers() {

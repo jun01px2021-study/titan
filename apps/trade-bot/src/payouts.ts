@@ -23,9 +23,9 @@ import type {
 	PayoutOrder,
 	UnrecordedOffer,
 } from "./payout-backend";
+import { PayoutChecks, type PayoutSenderOptions } from "./payout-checks";
 import { choose, contents, givenAssets } from "./payout-choice";
 import { isOfferOf, LeftoverOffers } from "./payout-leftovers";
-import type { AlertFn } from "./processor";
 import type { PayoutSteam, SentOffer } from "./steam-payouts";
 import {
 	FAILED_STATES,
@@ -47,27 +47,13 @@ const OFFER_MAX_AGE_MS = 3 * 24 * 60 * 60_000;
 /** Steam's clock and ours may differ by this much when looking for an offer. */
 const CLOCK_SLACK_MS = 10 * 60_000;
 
-export interface PayoutSenderOptions {
-	alert: AlertFn;
-	backend: PayoutBackend;
-	enabled: boolean;
-	logger: Logger;
-	now?: () => number;
-	/** Called after an offer was made: its items are not free any more. */
-	onOffer?: () => void;
-	/** Called before each withdrawal is sent (the idle seat leaves the game server, #1332). */
-	onWork?: () => void;
-	retryBaseMs?: number;
-	sleep?: (ms: number) => Promise<void>;
-	steam: PayoutSteam;
-}
-
 export class PayoutSender {
 	private readonly options: PayoutSenderOptions;
 	private readonly log: Logger;
 	private readonly now: () => number;
 	private readonly steam: PayoutSteam;
 	private readonly backend: PayoutBackend;
+	private readonly checks: PayoutChecks;
 	/** Offers this bot sent for a withdrawal. */
 	private readonly known = new Set<string>();
 	private readonly leftovers: LeftoverOffers;
@@ -82,6 +68,12 @@ export class PayoutSender {
 		this.now = options.now ?? Date.now;
 		this.steam = options.steam;
 		this.backend = options.backend;
+		this.checks = new PayoutChecks({
+			alarm: (event, fields) => this.alarm(event, fields),
+			isStopped: () => this.stopped,
+			options,
+			withRetry: (fn) => this.withRetry(fn),
+		});
 		this.leftovers = new LeftoverOffers({
 			alert: options.alert,
 			backend: options.backend,
@@ -243,16 +235,6 @@ export class PayoutSender {
 		await this.leftovers.run();
 	}
 
-	/** The server's last word before the offer; no answer counts as no. */
-	private async isReady(orderId: string): Promise<boolean> {
-		try {
-			return await this.withRetry(() => this.backend.payoutReady({ orderId }));
-		} catch (error) {
-			this.log.warn({ err: error, orderId }, "withdrawal not confirmed");
-			return false;
-		}
-	}
-
 	private async send(
 		payout: PayoutOrder,
 		free: OfferItem[],
@@ -291,7 +273,7 @@ export class PayoutSender {
 			return;
 		}
 		const { assetIds } = chosen;
-		if (!(await this.isReady(orderId))) {
+		if (!(await this.checks.mayOffer(orderId))) {
 			await this.release(orderId, "NOT_PREPARED");
 			return;
 		}
@@ -458,16 +440,22 @@ export class PayoutSender {
 		if (offer.state === OfferState.InEscrow) {
 			return; // it is on its way, Steam holds it
 		}
-		if (
+		const active = offer.state === OfferState.Active;
+		// Asked before staff confirm it on the phone too, not only after.
+		const open = active || offer.state === OfferState.CreatedNeedsConfirmation;
+		const expired =
 			offer.createdAt !== null &&
-			this.now() - offer.createdAt > OFFER_MAX_AGE_MS
+			this.now() - offer.createdAt > OFFER_MAX_AGE_MS;
+		if (
+			expired ||
+			(open && (await this.checks.refused(orderId, tradeOfferId)))
 		) {
 			// Settled on a later look, once Steam shows the cancelled state.
 			await this.steam.cancelSentOffer(tradeOfferId);
-			audit(this.log, "payout.cancelled", { orderId, tradeOfferId });
+			audit(this.log, "payout.cancelled", { expired, orderId, tradeOfferId });
 			return;
 		}
-		if (offer.state === OfferState.Active && !payout.active) {
+		if (active && !payout.active) {
 			await this.backend.payoutActive({ orderId, tradeOfferId });
 		}
 	}

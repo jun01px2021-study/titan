@@ -13,6 +13,7 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { notify } from "../commerce/users";
 import { declineMessage } from "./messages";
+import { openDebts } from "./owed";
 import { orderTerms } from "./products";
 import { type OrderLean, type PaymentLean, serializeHold } from "./records";
 
@@ -37,7 +38,7 @@ export interface TradeCase {
 	/** What the player is told about it. */
 	message: string;
 	orderId: string | null;
-	/** Gems or credits still owed after a reversal (the wallet stays at 0). */
+	/** Gems or credits still owed after a reversal, until staff clear it. */
 	owed: number;
 	payout: number;
 	product: string;
@@ -73,7 +74,11 @@ function orderCase(o: OrderLean): TradeCase {
 	};
 }
 
-function paymentCase(p: PaymentLean, code: string | null): TradeCase {
+function paymentCase(
+	p: PaymentLean,
+	code: string | null,
+	owed: number
+): TradeCase {
 	return {
 		at: isoOrNull(p.refund?.flaggedAt),
 		code,
@@ -81,7 +86,7 @@ function paymentCase(p: PaymentLean, code: string | null): TradeCase {
 		id: String(p._id),
 		message: p.refund?.note ?? "",
 		orderId: String(p.orderId),
-		owed: p.refund?.owedAmount ?? 0,
+		owed,
 		payout: p.payout ?? 0,
 		product: p.product ?? "plus",
 		reason: p.refund?.reason ?? null,
@@ -142,14 +147,22 @@ export async function listTradeCases(
 		.sort({ "refund.flaggedAt": -1 })
 		.limit(limit)
 		.lean<PaymentLean[]>();
-	const orders = await KeyPaymentOrderModel.find(
-		{ _id: { $in: payments.map((p) => p.orderId) } },
-		{ code: 1 }
-	).lean<{ _id: unknown; code: string }[]>();
+	const [orders, debts] = await Promise.all([
+		KeyPaymentOrderModel.find(
+			{ _id: { $in: payments.map((p) => p.orderId) } },
+			{ code: 1 }
+		).lean<{ _id: unknown; code: string }[]>(),
+		openDebts(payments.map((p) => p.userId)),
+	]);
+	const owed = new Map(debts.map((d) => [d.paymentId, d.amount]));
 	const codes = new Map(orders.map((o) => [String(o._id), o.code]));
 	return {
 		cases: payments.map((p) =>
-			paymentCase(p, codes.get(String(p.orderId)) ?? null)
+			paymentCase(
+				p,
+				codes.get(String(p.orderId)) ?? null,
+				owed.get(String(p._id)) ?? 0
+			)
 		),
 		view,
 	};

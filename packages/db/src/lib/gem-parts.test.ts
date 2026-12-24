@@ -133,7 +133,10 @@ describe("where gems come from", () => {
 			"market.listing.trade",
 			"trade.receive",
 			"casino.safe.unlocked",
+			"exchange.staff-gems",
 			"game:casino.expire",
+			"game:loot:pinata",
+			"site:loot:pinata",
 			"arcade",
 			"something.new",
 		]) {

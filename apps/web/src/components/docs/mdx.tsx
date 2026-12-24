@@ -15,6 +15,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { CodeBlock } from "./code-block";
 import { DocsTab, DocsTabs } from "./docs-tabs";
 import { Figure } from "./figure";
+import { GemWithdrawals } from "./gem-withdrawals";
 import { LauncherReleases } from "./launcher-releases";
 import { Mermaid } from "./mermaid";
 import { SponsoredPrices } from "./sponsored-prices";
@@ -233,6 +234,7 @@ export const docsMdxComponents = {
 	Card,
 	Cards,
 	Figure,
+	GemWithdrawals,
 	h2: heading("h2"),
 	h3: heading("h3"),
 	h4: heading("h4"),

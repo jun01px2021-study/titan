@@ -5,6 +5,7 @@ import type {
 	ClaimedPayout,
 	LeftoverOffer,
 	OpenPayouts,
+	PayoutAnswer,
 	PayoutBackend,
 	PayoutItem,
 	StockBackend,
@@ -158,8 +159,8 @@ export interface Backend extends DonationBackend {
 	}) => Promise<{ marked: boolean }>;
 	match: (partner: string, code: string) => Promise<MatchResult>;
 	offer: (tradeOfferId: string) => Promise<OfferRecord | null>;
-	/** Fulfilled payments due for a trade-status re-check (rollback detection). */
-	paymentsToVerify: () => Promise<PaymentToVerify[]>;
+	/** Payments due for a trade-status re-check, or those behind one withdrawal. */
+	paymentsToVerify: (orderId?: string) => Promise<PaymentToVerify[]>;
 	release: (input: {
 		orderId: string;
 		reason: string;
@@ -332,10 +333,10 @@ export class BackendClient
 		return this.request<DeclineResult>("POST", "/declined", input);
 	}
 
-	async paymentsToVerify(): Promise<PaymentToVerify[]> {
+	async paymentsToVerify(orderId?: string): Promise<PaymentToVerify[]> {
 		const res = await this.request<{ payments: PaymentToVerify[] }>(
 			"GET",
-			"/payments/verify"
+			orderId ? `/payouts/${orderId}/payments` : "/payments/verify"
 		);
 		return res.payments;
 	}
@@ -439,13 +440,18 @@ export class BackendClient
 		return res.offers;
 	}
 
+	private askPayout(input: { orderId: string; tradeOfferId?: string }) {
+		return this.request<PayoutAnswer>("POST", "/payouts/ready", input);
+	}
+
 	async payoutReady(input: { orderId: string }): Promise<boolean> {
-		const res = await this.request<{ ready: boolean }>(
-			"POST",
-			"/payouts/ready",
-			input
-		);
-		return res.ready;
+		return (await this.askPayout(input)).ready;
+	}
+
+	async payoutRefused(
+		input: Parameters<PayoutBackend["payoutRefused"]>[0]
+	): Promise<boolean> {
+		return (await this.askPayout(input)).refused === true;
 	}
 
 	async claimPayout(): Promise<ClaimedPayout> {

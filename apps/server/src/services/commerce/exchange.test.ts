@@ -175,6 +175,19 @@ describe("staff grants", () => {
 		).rejects.toMatchObject({ code: "INVALID_AMOUNT" });
 	});
 
+	test("gems that staff add cannot be withdrawn, and say so in the ledger", async () => {
+		const userId = await makeUser();
+		const target = await getProfileByUserId(userId);
+		const admin = { id: new ObjectId(), name: "root" };
+		await adminAddGems(target, 500, false, admin);
+		expect(await ledgerOf(userId, "exchange.staff-gems")).toHaveLength(1);
+		expect(await ledgerOf(userId, "exchange.buy")).toHaveLength(0);
+		expect(await profileOf(userId)).toMatchObject({
+			gems: 500,
+			gemsWithdrawable: 0,
+		});
+	});
+
 	test("adminAddCredits takes integer cents", async () => {
 		const userId = await makeUser({ credits: 50 });
 		const target = await getProfileByUserId(userId);

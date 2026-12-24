@@ -15,7 +15,7 @@ import { ENV } from "../../../env.server";
 import { hitMongo } from "../../../lib/rate-limit";
 import { tradingDeps } from "../trading/live-deps";
 import { type ListingsAnswer, readListings } from "./backpack-tf";
-import { keyScrap, PRICE_PRIORITY } from "./item-prices";
+import { KEY, keyScrap, PRICE_PRIORITY, saleKeyScrap } from "./item-prices";
 import {
 	type ListingPrice,
 	priceOfListings,
@@ -121,13 +121,15 @@ interface Asked {
 	names: number;
 	now: number;
 	row: PriceRow;
+	/** What a key counts for in a sale price; null = no sale price now. */
+	saleKey: number | null;
 	scrapPerKey: number;
 	tool: boolean;
 }
 
 async function saveAnswer(
 	answer: ListingsAnswer,
-	{ name, names, now, row, scrapPerKey, tool }: Asked
+	{ name, names, now, row, saleKey, scrapPerKey, tool }: Asked
 ): Promise<PriceRefresh> {
 	if (answer.outcome === "limited" || answer.outcome === "refused") {
 		const ms = answer.outcome === "limited" ? answer.retryMs : REFUSED_PAUSE_MS;
@@ -141,13 +143,15 @@ async function saveAnswer(
 	const listings = answer.outcome === "listings" ? answer.listings : [];
 	const wanted = { keyScrap: scrapPerKey, name, spec: row.spec, tool };
 	const price = priceOfListings(listings, wanted);
+	const salePrice =
+		saleKey === null
+			? null
+			: salePriceOfListings(listings, { ...wanted, keyScrap: saleKey });
 	const fields = answeredRow(row, price, names, now);
 	await saveRow(row.key, {
 		...fields,
 		// Only with a full answer: another name of the item may come first.
-		...(fields.fetchedAt
-			? nextSale(row, salePriceOfListings(listings, wanted), now)
-			: {}),
+		...(fields.fetchedAt ? nextSale(row, salePrice, now) : {}),
 	});
 	return { name, outcome: price ? "priced" : "unpriced" };
 }
@@ -187,6 +191,11 @@ export async function refreshNextPrice(
 		names: names.length,
 		now,
 		row,
+		// The key's own listings ask metal, and its first price needs no other.
+		saleKey:
+			spec.defindex === KEY
+				? scrapPerKey
+				: await saleKeyScrap(catalog, scrapPerKey),
 		scrapPerKey,
 		tool: catalog.item(spec.defindex)?.kind === "tool",
 	});

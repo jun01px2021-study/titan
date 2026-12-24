@@ -17,6 +17,7 @@ import { countLabel } from "@/lib/format";
 import { itemsLabel } from "../panel/view";
 import { PlayerName } from "./admin-cells";
 import { canApprove, canTakeBack } from "./admin-rules";
+import { SettleDebt } from "./settle-debt";
 
 const STATE: Record<BotPayoutState, string> = {
 	approved: "handed to the bot",
@@ -59,6 +60,12 @@ function PlayerFlags({ row }: { row: BotPayoutRow }) {
 			{row.banned ? <Badge variant="destructive">banned</Badge> : null}
 			{owed ? (
 				<div className="text-destructive text-xs">owes {owed}</div>
+			) : null}
+			{row.owed.credits > 0 ? (
+				<SettleDebt currency="credits" userId={row.userId} />
+			) : null}
+			{row.owed.gems > 0 ? (
+				<SettleDebt currency="gems" userId={row.userId} />
 			) : null}
 			{missing ? (
 				<div className="max-w-60 whitespace-normal text-destructive text-xs">

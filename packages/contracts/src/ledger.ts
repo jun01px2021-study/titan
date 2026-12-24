@@ -125,12 +125,18 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Still owed after your card payment for gems was refunded",
 	},
+	"exchange.owed-paid": { group: "exchange", text: "Paid what you owed" },
+	"exchange.owed-settled": {
+		group: "exchange",
+		text: "Staff cleared what you still owed",
+	},
 	"exchange.refund": { group: "exchange", text: "Exchange order refunded" },
 	"exchange.sell": {
 		group: "exchange",
 		out: "Converted gems to credits",
 		text: "Credits from converting gems",
 	},
+	"exchange.staff-gems": { group: "exchange", text: "Gems added by staff" },
 	"exchange.withdraw": {
 		group: "exchange",
 		text: "Withdrew gems",

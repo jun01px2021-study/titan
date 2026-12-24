@@ -203,7 +203,9 @@ interface PriceRows {
 /** The rows of these items, read at once; null while keys have no price. */
 async function readRows(
 	items: readonly ItemSpec[],
-	priority: PricePriority
+	priority: PricePriority,
+	hasOwnPrice = ({ defindex }: ItemSpec) =>
+		defindex === KEY || METAL_SCRAP.has(defindex)
 ): Promise<PriceRows | null> {
 	const scrapPerKey = await keyScrap();
 	if (scrapPerKey === null) {
@@ -212,9 +214,7 @@ async function readRows(
 	const catalog = await tradingDeps().catalog();
 	const targets = new Map<string, PriceTarget>();
 	for (const item of items) {
-		const target = currencyPrice(item.defindex, scrapPerKey)
-			? null
-			: priceTarget(catalog, item);
+		const target = hasOwnPrice(item) ? null : priceTarget(catalog, item);
 		if (target) {
 			targets.set(target.key, target);
 		}
@@ -274,9 +274,28 @@ export async function loadItemPrices(
 }
 
 /**
+ * The scrap a key counts for when the site sells an item asked for in keys:
+ * the market's price, never less than the shop's. Null without a market price
+ * young enough: nothing is sold on the shop's word alone (#524).
+ */
+export async function saleKeyScrap(
+	catalog: PriceCatalog,
+	scrapPerKey: number
+): Promise<number | null> {
+	const target = priceTarget(catalog, { defindex: KEY });
+	const row = target
+		? await Tf2ItemPriceModel.findOne({ key: target.key }).lean<PriceRow>()
+		: null;
+	const market = rowPrice(row ?? undefined, scrapPerKey, Date.now());
+	return market ? Math.max(scrapPerKey, market.scrap) : null;
+}
+
+/**
  * The scrap the site itself sells these items for (#524): stricter than the
- * prices above, which are a guide (./sale-price.ts). Never fails: what cannot
- * be priced is not sold. `toShow` is for a page that takes no orders.
+ * prices above, which are a guide (./sale-price.ts). A key sells at its own
+ * backpack.tf price like any other item, and never for less than in the shop;
+ * only metal has a fixed value. Never fails: what cannot be priced is not
+ * sold. `toShow` is for a page that takes no orders.
  */
 export async function loadSalePrices(
 	items: readonly ItemSpec[],
@@ -287,14 +306,26 @@ export async function loadSalePrices(
 		return none;
 	}
 	try {
-		const read = await readRows(items, PRICE_PRIORITY.trade);
+		const read = await readRows(
+			// The key's row is needed for every item asked for in keys (./refresh.ts).
+			[...items, { defindex: KEY }],
+			PRICE_PRIORITY.trade,
+			({ defindex }) => METAL_SCRAP.has(defindex)
+		);
 		if (!read) {
 			return none;
 		}
 		const { now, rowOf, scrapPerKey } = read;
-		return (item) =>
-			currencyPrice(item.defindex, scrapPerKey)?.scrap ??
-			saleScrapOf(rowOf(item), now, toShow);
+		// Traders count every key the same: one row for all of them.
+		const keySale = saleScrapOf(rowOf({ defindex: KEY }), now, toShow);
+		return (item) => {
+			if (item.defindex === KEY) {
+				return keySale && Math.max(scrapPerKey, keySale);
+			}
+			return (
+				METAL_SCRAP.get(item.defindex) ?? saleScrapOf(rowOf(item), now, toShow)
+			);
+		};
 	} catch {
 		return none;
 	}

@@ -7,14 +7,17 @@ import {
 	ExchangeOrderModel,
 	FeatureFlagModel,
 	KeyPaymentModel,
+	LedgerEntryModel,
 	mongoose,
 	ProfileModel,
 	ServerLogModel,
+	SteamBanCheckModel,
 	StockModel,
 } from "@hype/db";
 
 import { withdrawGems } from "../commerce/exchange";
 import { previewOrders, processOrders } from "../commerce/exchange-admin";
+import { setSteamBanReader } from "../commerce/steam-bans";
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
 import { openWithdrawals } from "../commerce/testing/open-withdrawals";
 import { clearFlagsCache } from "../core/flags";
@@ -24,6 +27,7 @@ import {
 	tradebotConfigFromEnv,
 } from "./config";
 import { PAYOUT_SENDING_MAX_MS } from "./payout-order";
+import { payoutRefused } from "./payout-requirements";
 import {
 	claimPayout,
 	payoutReady,
@@ -37,6 +41,7 @@ import {
 	takeBackPayout,
 } from "./payouts-admin";
 import { listLeftoverOffers, listOpenPayouts } from "./payouts-open";
+import { listGemPaymentsBehind } from "./refunds";
 
 setupTestDb("payouts-review");
 beforeAll(openWithdrawals);
@@ -322,13 +327,13 @@ describe("the staff list", () => {
 			reason: "test",
 			steamId: w.steamId,
 		});
-		await KeyPaymentModel.collection.insertMany(
-			[700, 300].map((owedAmount) => ({
-				orderId: new mongoose.Types.ObjectId(),
-				product: "gems",
-				refund: { owedAmount },
-				tradeId: nextId(),
-				tradeOfferId: nextId(),
+		await LedgerEntryModel.create(
+			[700, 300].map((owed) => ({
+				balanceAfter: 0,
+				currency: "gems" as const,
+				delta: 0,
+				meta: { owed },
+				reason: "exchange.bot-reversed-owed",
 				userId: w.userId,
 			}))
 		);
@@ -348,6 +353,77 @@ describe("the staff list", () => {
 			offerIds: [],
 			owed: { credits: 0, gems: 0 },
 			steamCheck: false,
+		});
+	});
+});
+
+describe("while the sent offer waits for the player", () => {
+	const sent = async () => {
+		const w = await claimed();
+		const offer = offerFor(w.id);
+		await recordPayoutSent(offer, OPEN);
+		return { ...w, offerId: offer.tradeOfferId };
+	};
+	const refused = async (orderId: string, offerId: string) =>
+		(await payoutRefused(orderId, offerId, OPEN)).refused;
+
+	test("it comes back when a requirement is missing now", async () => {
+		const w = await sent();
+		expect(await refused(w.id, w.offerId)).toBe(false);
+		await BanModel.create({
+			permanent: true,
+			reason: "test",
+			steamId: w.steamId,
+		});
+		expect(await refused(w.id, w.offerId)).toBe(true);
+		// Only the offer on the order is asked about, and nothing changes here.
+		expect(await refused(w.id, nextId())).toBe(false);
+		expect((await orderOf(w.id))?.payout?.state).toBe("sent");
+	});
+
+	test("no answer from Steam, or the switch off, leaves it out", async () => {
+		const w = await sent();
+		await SteamBanCheckModel.deleteMany({});
+		setSteamBanReader(() => Promise.reject(new Error("Steam is down")));
+		try {
+			expect(await refused(w.id, w.offerId)).toBe(false);
+		} finally {
+			await openWithdrawals();
+		}
+		await setSwitch(false);
+		expect(await refused(w.id, w.offerId)).toBe(false);
+	});
+
+	test("the bot reads the player's own recent gem payments, checked or not", async () => {
+		const w = await claimed();
+		const other = await withdrawal();
+		const DAY = 86_400_000;
+		const payment = (over: Record<string, unknown>) => ({
+			orderId: new mongoose.Types.ObjectId(),
+			product: "gems",
+			receivedAt: new Date(OPEN.getTime() - DAY),
+			source: "bot",
+			tradeOfferId: nextId(),
+			userId: w.userId,
+			verifiedAt: OPEN,
+			...over,
+		});
+		const recent = payment({});
+		await KeyPaymentModel.collection.insertMany([
+			recent,
+			payment({ product: "credits" }),
+			payment({ receivedAt: new Date(OPEN.getTime() - 40 * DAY) }),
+			payment({ refund: { flaggedAt: OPEN } }),
+			payment({ userId: other.userId }),
+		]);
+		expect(await listGemPaymentsBehind(w.id, OPEN)).toMatchObject([
+			{ tradeOfferId: recent.tradeOfferId },
+		]);
+		// More than it can list is no answer, never a part of them.
+		await KeyPaymentModel.collection.insertOne(payment({}));
+		expect(await listGemPaymentsBehind(w.id, OPEN, 2)).toHaveLength(2);
+		await expect(listGemPaymentsBehind(w.id, OPEN, 1)).rejects.toMatchObject({
+			code: "TOO_MANY_PAYMENTS",
 		});
 	});
 });

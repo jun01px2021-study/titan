@@ -19,7 +19,7 @@ const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/;
 const TITLED_OPEN = /^\s*<(Accordion|Card)\s+([^>]*)>\s*$/;
 const TAB_OPEN = /^\s*<Tab\s+([^>]*)>\s*$/;
 const DROPPED_LINE =
-	/^\s*<\/?(Steps|Step|Tabs|Accordions|Cards|LauncherReleases|SponsoredPrices)(\s[^>]*)?>\s*$|^\s*<\/(Tab|Accordion|Card)>\s*$/;
+	/^\s*<\/?(Steps|Step|Tabs|Accordions|Cards|GemWithdrawals|LauncherReleases|SponsoredPrices)(\s[^>]*)?>\s*$|^\s*<\/(Tab|Accordion|Card)>\s*$/;
 const BLANK_RUNS = /\n{3,}/g;
 const LEADING_INDENT = /^\s*/;
 

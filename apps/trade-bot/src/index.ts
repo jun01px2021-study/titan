@@ -247,6 +247,7 @@ async function main() {
 		onOffer: () => stock.changed(),
 		onWork: () => seat?.work("withdrawal"),
 		steam: steam.payouts,
+		verify: { backend, steam },
 	});
 	payouts = sender;
 	const asker = new OrderOfferSender({

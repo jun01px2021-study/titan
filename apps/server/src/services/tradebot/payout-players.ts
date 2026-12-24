@@ -1,9 +1,10 @@
 // What staff see about the player before they hand a withdrawal to the bot:
 // the name, an active ban, and what is still owed from payments taken back.
-import { BanModel, KeyPaymentModel, ProfileModel } from "@hype/db";
+import { BanModel, ProfileModel } from "@hype/db";
 import { activeBanFilter } from "@hype/db/lib/bans";
 
 import type { ObjectId } from "../commerce/types";
+import { owedBy } from "./owed";
 
 export interface PayoutPlayer {
 	banned: boolean;
@@ -17,7 +18,7 @@ export async function payoutPlayers(
 ): Promise<(order: { steamId?: string; userId: ObjectId }) => PayoutPlayer> {
 	const userIds = orders.map((o) => o.userId);
 	const steamIds = orders.flatMap((o) => (o.steamId ? [o.steamId] : []));
-	const [profiles, bans, debts] = await Promise.all([
+	const [profiles, bans, owed] = await Promise.all([
 		ProfileModel.find({ userId: { $in: userIds } }, "userId name").lean<
 			{ name?: string; userId: ObjectId }[]
 		>(),
@@ -25,35 +26,16 @@ export async function payoutPlayers(
 			activeBanFilter({ $in: steamIds }, now, "any"),
 			"steamId"
 		).lean<{ steamId: string }[]>(),
-		KeyPaymentModel.aggregate<{
-			_id: { product: string; userId: ObjectId };
-			owed: number;
-		}>([
-			{
-				$match: {
-					"refund.owedAmount": { $gt: 0 },
-					userId: { $in: userIds },
-				},
-			},
-			{
-				$group: {
-					_id: { product: "$product", userId: "$userId" },
-					owed: { $sum: "$refund.owedAmount" },
-				},
-			},
-		]),
+		owedBy(userIds),
 	]);
 	const names = new Map(profiles.map((p) => [String(p.userId), p.name ?? ""]));
 	const banned = new Set(bans.map((b) => b.steamId));
-	const owed = new Map(
-		debts.map((d) => [`${d._id.product}:${String(d._id.userId)}`, d.owed])
-	);
 	return ({ steamId, userId }) => ({
 		banned: banned.has(steamId ?? ""),
 		name: names.get(String(userId)) ?? "",
 		owed: {
-			credits: owed.get(`credits:${String(userId)}`) ?? 0,
-			gems: owed.get(`gems:${String(userId)}`) ?? 0,
+			credits: owed(userId, "credits"),
+			gems: owed(userId, "gems"),
 		},
 	});
 }

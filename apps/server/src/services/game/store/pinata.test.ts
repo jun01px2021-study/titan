@@ -198,6 +198,11 @@ describe("the total of a Piñata (#1770)", () => {
 			gems: PINATA_GEMS - 3,
 			xp: PINATA_XP - PINATA_BADGE_XP,
 		});
+		// Bought with credits, so no gem of it can be withdrawn (#524).
+		for (const id of [A, B]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two reads in order
+			expect((await profileOf(id))?.gemsWithdrawable).toBe(0);
+		}
 		// A pickup that arrives after the payout adds nothing.
 		const [late] = await grab(sim, B, "gems", 1);
 		expect(late?.code).toBe("PINATA_EMPTY");
