@@ -20,7 +20,9 @@
 //   then, overhead-view.sp), to the
 //   wearer only in third person or while taunting (in first person it would
 //   sit in their view), never to a spectator watching through the wearer's
-//   eyes; removed while they are cloaked, disguised or invisible (#1446);
+//   eyes; removed while they are cloaked, disguised or invisible (#1446). A
+//   disguised Spy has the title of the player they copy instead, for the enemy
+//   team only (#1841, disguise.sp);
 // - dimmed to alpha 170 for 3 s after dealing or taking damage, so it never
 //   hides a fight;
 // - removed on death, team change and disconnect, made again on spawn;
@@ -100,41 +102,12 @@ void Overhead_ResetClient(int client)
 	}
 }
 
-/** Cache the title's colour, gradient and size from the profile (Cache_Profile). */
-void Overhead_LoadTitle(int client)
-{
-	int percent;
-	if (!TitanAPI_GetInt(client, "profile.title.size", percent)) // none on a title of normal size, or from an older API
-	{
-		percent = TITAN_OVERHEAD_SIZE_NORMAL;
-	}
-	OverheadSize_SetPercent(client, percent);
-
-	char spec[128];
-	if (!TitanAPI_GetString(client, "profile.title.gradient", spec, sizeof(spec)))
-	{
-		spec[0] = '\0';
-	}
-	g_iOverheadGradMode[client] = Titan_ParseGradient(spec, g_iOverheadGradStops[client],
-		g_iOverheadGradCount[client], g_flOverheadGradPeriod[client]);
-
-	bool still;
-	g_bOverheadStill[client] = TitanAPI_GetBool(client, "profile.title.still", still) && still;
-
-	char hex[32];
-	if (!TitanAPI_GetString(client, "profile.title.color", hex, sizeof(hex)))
-	{
-		hex[0] = '\0';
-	}
-	int rgb[3];
-	Hud_TitleColor(hex, rgb);
-	g_iOverheadRgb[client][0] = rgb[0];
-	g_iOverheadRgb[client][1] = rgb[1];
-	g_iOverheadRgb[client][2] = rgb[2];
-}
-
 static bool Overhead_Wanted(int client)
 {
+	if (Titan_DisguiseOn(client)) // the title of the player they copy, on a bot too (#1841)
+	{
+		return Disguise_HasTitle(client) && GetClientTeam(client) >= 2 && !Hud_IsSF2() && Titan_ShowsDisguise(client);
+	}
 	return Hud_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= 2
 		&& (g_Cache[client].ranks[0] != '\0' || EventHost_Is(client)) && !Hud_IsSF2() && !Titan_IsHidden(client);
 }
@@ -142,93 +115,6 @@ static bool Overhead_Wanted(int client)
 static int Overhead_Alpha(int client)
 {
 	return GetGameTime() < g_flOverheadDimUntil[client] ? OVERHEAD_DIM_ALPHA : 255;
-}
-
-/**
- * The gradient of `client`'s title (#1343): the snapshot's, else the Titan+
- * set on the Titan+ title (an API from before #1343). Its mode
- * (TITAN_GRADIENT_*); none while the Event host role shows, or when the wearer
- * picked still colours for the title (#1678).
- */
-static int Overhead_Gradient(int client, int stops[TITAN_GRADIENT_STOPS_MAX], int &count, float &period)
-{
-	count = 0;
-	period = TITAN_SHIMMER_PERIOD;
-	if (EventHost_Is(client) || g_bOverheadStill[client])
-	{
-		return TITAN_GRADIENT_NONE;
-	}
-	int mode = g_iOverheadGradMode[client];
-	if (mode != TITAN_GRADIENT_NONE)
-	{
-		count = g_iOverheadGradCount[client];
-		period = g_flOverheadGradPeriod[client];
-		for (int i = 0; i < count; i++)
-		{
-			stops[i] = g_iOverheadGradStops[client][i];
-		}
-		return mode;
-	}
-	if (StrEqual(g_Cache[client].ranks, OVERHEAD_PLUS_TITLE))
-	{
-		return Titan_PlusGradient(stops, count, period);
-	}
-	return TITAN_GRADIENT_NONE;
-}
-
-/** The kind of gradient of `client`'s title (TITAN_GRADIENT_*). */
-static int Overhead_Shimmer(int client)
-{
-	int stops[TITAN_GRADIENT_STOPS_MAX], count;
-	float period;
-	return Overhead_Gradient(client, stops, count, period);
-}
-
-/** The colour of `client`'s title gradient now at `centre` (0 left .. 1 right) of the word. */
-void Overhead_GradientColor(int client, float centre, int rgb[3])
-{
-	int stops[TITAN_GRADIENT_STOPS_MAX], count;
-	float period;
-	int mode = Overhead_Gradient(client, stops, count, period);
-	Titan_GradientColor(mode, stops, count, period, GetGameTime(), centre, rgb);
-}
-
-/** The text over the head: the Event host role while it runs, else the worn title. */
-static void Overhead_Text(int client, char[] text, int maxlen)
-{
-	if (EventHost_Is(client))
-	{
-		strcopy(text, maxlen, EVENT_HOST_TEXT);
-	}
-	else
-	{
-		strcopy(text, maxlen, g_Cache[client].ranks);
-	}
-}
-
-/** The colour over the head: the role's blue, the shimmer now, or the title's colour, at `alpha`. */
-static void Overhead_Color(int client, int alpha, int color[4])
-{
-	int rgb[3];
-	int shimmer = Overhead_Shimmer(client);
-	if (EventHost_Is(client))
-	{
-		EventHost_Rgb(rgb);
-	}
-	else if (shimmer != TITAN_GRADIENT_NONE)
-	{
-		Overhead_GradientColor(client, 0.0, rgb);
-	}
-	else
-	{
-		rgb[0] = g_iOverheadRgb[client][0];
-		rgb[1] = g_iOverheadRgb[client][1];
-		rgb[2] = g_iOverheadRgb[client][2];
-	}
-	color[0] = rgb[0];
-	color[1] = rgb[1];
-	color[2] = rgb[2];
-	color[3] = alpha;
 }
 
 /** Remember the colour last sent to `client`'s title. */
@@ -360,12 +246,13 @@ void Overhead_OnHurt(Event event)
  */
 public Action Timer_Overhead(Handle timer)
 {
+	Titan_DisguiseTick();
 	float origin[MAXPLAYERS + 1][3];
 	bool viewer[MAXPLAYERS + 1];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		viewer[i] = Hud_IsHuman(i);
-		if (viewer[i])
+		if (IsClientInGame(i))
 		{
 			GetClientAbsOrigin(i, origin[i]);
 		}
@@ -378,12 +265,13 @@ public Action Timer_Overhead(Handle timer)
 			g_bOverheadShown[owner] = false;
 			continue;
 		}
-		g_bOverheadShown[owner] = viewer[owner] && IsPlayerAlive(owner);
+		bool copied = Titan_DisguiseOn(owner);
+		g_bOverheadShown[owner] = (viewer[owner] || copied) && IsPlayerAlive(owner);
 		if (!g_bOverheadShown[owner])
 		{
 			continue;
 		}
-		if (Titan_IsHidden(owner)) // the condition hook took it already; a net for a missed one
+		if (copied ? !Titan_ShowsDisguise(owner) : Titan_IsHidden(owner)) // the condition hook took it already; a net for a missed one
 		{
 			Overhead_Remove(owner);
 			continue;
@@ -462,8 +350,8 @@ static void Overhead_LogSent()
 		}
 		char resized[64];
 		OverheadSize_Words(owner, resized, sizeof(resized));
-		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s%s",
-			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "", shimmer, resized);
+		LogMessage("Titles: \"%s\" above %N%s was drawn for %d other players in the last minute%s%s%s",
+			g_sOverheadText[owner], owner, Titan_DisguiseOn(owner) ? " (their disguise)" : "", sent, self ? " and for the wearer in third person" : "", shimmer, resized);
 	}
 }
 

@@ -22,7 +22,8 @@
 // setting `sidePanel`, #1419), item-cards
 // (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
 // (the worn title above the head, #945; overhead-size: at any player size and
-// never over a hidden player, #1445, #1446), event-host (the Event host role over
+// never over a hidden player, #1445, #1446; overhead-look: its text and colours;
+// disguise: the title a disguised Spy copies, #1841), event-host (the Event host role over
 // the host's head while their event runs on this server, #836), building-titles
 // (the worn Building Title above the owner's Engineer buildings, #1346),
 // gravestones (a gravestone with the owner's message where they die, #255),
@@ -48,6 +49,7 @@
 #include <titan/common/worldtext>
 #include <titan/common/particle>
 #include <titan/hidden>
+#include <titan/disguise>
 #include <titan/overhead>
 #include <titan/common/shimmer>
 #include <titan/common/shimmer-letters>
@@ -72,6 +74,7 @@
 #include "titan-hud/offers.sp"
 #include "titan-hud/event-host.sp"
 #include "titan-hud/overhead.sp"
+#include "titan-hud/overhead-look.sp"
 #include "titan-hud/overhead-letters.sp"
 #include "titan-hud/overhead-size.sp"
 #include "titan-hud/overhead-view.sp"
@@ -79,6 +82,7 @@
 #include "titan-hud/unusual_data.sp"
 #include "titan-hud/unusual-pure.sp"
 #include "titan-hud/unusual.sp"
+#include "titan-hud/disguise.sp"
 #include "titan-hud/gravestones-pure.sp"
 #include "titan-hud/gravestones.sp"
 
@@ -107,6 +111,8 @@ public void OnPluginStart()
 	g_hOnPanelRefresh = new GlobalForward("TitanHud_OnPanelRefresh", ET_Ignore, Param_Cell);
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bIdle = LibraryExists("idlesystem");
+
+	Titan_DisguiseInit(Disguise_Copy, Disguise_End);
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -163,10 +169,12 @@ public void OnPluginEnd()
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	Overhead_OnConditionAdded(client, condition);
+	Titan_DisguiseOnCondition(client, condition, true);
 }
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, false);
 	Overhead_OnConditionRemoved(client, condition);
 }
 
@@ -217,6 +225,7 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	EventHost_OnDisconnect(client);
+	Titan_DisguiseReset(client);
 	Hud_ResetClient(client);
 	Overhead_ResetClient(client);
 	BTitle_ResetClient(client);

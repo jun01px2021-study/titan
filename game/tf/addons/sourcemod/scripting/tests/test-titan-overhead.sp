@@ -1,7 +1,8 @@
 // Tests of the shared overhead layout (include/titan/overhead.inc, #1445) and
 // of the hidden player rule (include/titan/hidden.inc, #1446): the gap above
 // the head is the same at every player size, sizes stay within their limits,
-// and a title, an emote and the AFK sprite never overlap. Run by
+// and a title, an emote and the AFK sprite never overlap; and of the rules for
+// the look a disguised Spy copies (#1841). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -40,6 +41,8 @@ public void OnPluginStart()
 	Tests_Run("resized titles", Test_TitleSize);
 	Tests_Run("bad title sizes", Test_BadTitleSize);
 	Tests_Run("Titan_HidesCondition", Test_Hides);
+	Tests_Run("who sees a disguise", Test_DisguiseSeen);
+	Tests_Run("disguise steps", Test_DisguiseNext);
 	Tests_End();
 }
 
@@ -185,4 +188,29 @@ void Test_Hides()
 	AssertFalse("taunting", Titan_HidesCondition(TFCond_Taunting));
 	AssertFalse("disguising", Titan_HidesCondition(TFCond_Disguising));
 	AssertFalse("ubercharged", Titan_HidesCondition(TFCond_Ubercharged));
+}
+
+void Test_DisguiseSeen()
+{
+	AssertTrue("RED Spy, BLU viewer", Titan_SeesDisguise(2, 3));
+	AssertTrue("BLU Spy, RED viewer", Titan_SeesDisguise(3, 2));
+	AssertFalse("own team", Titan_SeesDisguise(2, 2));
+	AssertFalse("spectator", Titan_SeesDisguise(2, 1));
+	AssertFalse("no team yet", Titan_SeesDisguise(3, 0));
+	AssertFalse("Spy without a team", Titan_SeesDisguise(0, 2));
+}
+
+void Test_DisguiseNext()
+{
+	AssertTrue("not disguised", Titan_DisguiseNext(false, 0, 0, 0, false, 0, 0, 0, false) == TitanDisguise_None);
+	AssertTrue("a new disguise", Titan_DisguiseNext(false, 0, 0, 0, true, 3, 2, 7, true) == TitanDisguise_Start);
+	AssertTrue("nobody to copy", Titan_DisguiseNext(false, 0, 0, 0, true, 3, 2, 0, false) == TitanDisguise_Start);
+	AssertTrue("someone to copy now", Titan_DisguiseNext(true, 3, 2, 0, true, 3, 2, 7, true) == TitanDisguise_Start);
+	AssertTrue("the same one", Titan_DisguiseNext(true, 3, 2, 7, true, 3, 2, 7, true) == TitanDisguise_Follow);
+	AssertTrue("the target died", Titan_DisguiseNext(true, 3, 2, 7, true, 3, 2, 7, false) == TitanDisguise_Keep);
+	AssertTrue("the target left", Titan_DisguiseNext(true, 3, 2, 7, true, 3, 2, 0, false) == TitanDisguise_Keep);
+	AssertTrue("another target", Titan_DisguiseNext(true, 3, 2, 7, true, 3, 2, 8, true) == TitanDisguise_Start);
+	AssertTrue("another class", Titan_DisguiseNext(true, 3, 2, 7, true, 6, 2, 7, true) == TitanDisguise_Start);
+	AssertTrue("another team", Titan_DisguiseNext(true, 3, 2, 7, true, 3, 3, 7, true) == TitanDisguise_Start);
+	AssertTrue("over", Titan_DisguiseNext(true, 3, 2, 7, false, 0, 0, 0, false) == TitanDisguise_End);
 }

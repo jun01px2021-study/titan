@@ -1,6 +1,7 @@
 // titan-hud: who sees the title over a head (overhead.sp): the wearer only from
 // outside, others within range, not from so close that it fills their screen
-// (#1615), and never a spectator watching through the wearer's eyes.
+// (#1615), and never a spectator watching through the wearer's eyes. The title a
+// disguised Spy copies is only for the enemy team (#1841).
 
 /** The wearer sees their own title only from outside: third person or a taunt. */
 static bool Overhead_ThirdPerson(int client)
@@ -20,6 +21,10 @@ static bool Overhead_InEyes(int viewer, int owner)
 /** `viewer` may see the title of `owner`, `distance` (squared) units away. */
 bool OverheadView_Sees(int owner, int viewer, float distance)
 {
+	if (Titan_DisguiseOn(owner) && !Titan_DisguiseSentTo(owner, viewer))
+	{
+		return false;
+	}
 	if (viewer == owner)
 	{
 		return Overhead_ThirdPerson(owner);

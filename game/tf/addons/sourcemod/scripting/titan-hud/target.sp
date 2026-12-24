@@ -13,7 +13,8 @@ bool Target_AnyTeam()
 	return Hud_IsSF2() || Hud_ServerTypeContains("Dodgeball") || Hud_ServerTypeContains("Jailbreak");
 }
 
-int Target_Find(int client)
+/** Whose lines `client` reads; `aimed` is the player they look at, another one when that is a disguised Spy. */
+int Target_Find(int client, int &aimed)
 {
 	int target;
 	if (!IsPlayerAlive(client))
@@ -28,6 +29,7 @@ int Target_Find(int client)
 	{
 		target = GetClientAimTarget(client, true);
 	}
+	aimed = target;
 	if (target > 0 && target <= MaxClients && IsClientInGame(target) && TF2_IsPlayerInCondition(target, TFCond_Disguised))
 	{
 		target = GetEntPropEnt(target, Prop_Send, "m_hDisguiseTarget");
@@ -52,7 +54,8 @@ public Action Timer_TargetHud(Handle timer)
 		{
 			continue;
 		}
-		int target = Target_Find(client);
+		int aimed;
+		int target = Target_Find(client, aimed);
 		g_iTarget[client] = target;
 		if (botMode || target <= 0 || target > MaxClients || !Hud_IsHuman(target) || !IsPlayerAlive(target)
 			|| !g_Cache[target].loaded || Target_IsInvisible(target))
@@ -63,18 +66,18 @@ public Action Timer_TargetHud(Handle timer)
 		{
 			continue;
 		}
-		Target_Draw(client, target);
+		Target_Draw(client, target, aimed);
 	}
 	return Plugin_Continue;
 }
 
-/** The aim text (#1615): one centred block, lower when a Hud Title stands above it. */
-void Target_Draw(int client, int target)
+/** The aim text (#1615): one centred block, lower when a Hud Title stands above it. The title over the head of `aimed` is left out. */
+void Target_Draw(int client, int target, int aimed)
 {
 	bool titled = Cards_HasTitle(client, target);
 	char level[TITAN_LEVEL_TEXT], ranks[64], afk[72], lines[TARGET_TEXT_LEN];
 	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level), _, g_Cache[target].season);
-	if (!Overhead_ShowsTo(target, client, g_Cache[target].ranks) && !(titled && Cards_TitleIs(target, g_Cache[target].ranks)))
+	if (!Overhead_ShowsTo(aimed, client, g_Cache[target].ranks) && !(titled && Cards_TitleIs(target, g_Cache[target].ranks)))
 	{
 		strcopy(ranks, sizeof(ranks), g_Cache[target].ranks);
 	}

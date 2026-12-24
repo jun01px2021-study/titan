@@ -11,7 +11,8 @@
 //   of its letters; it moves with the title at any player size. How far up or
 //   down it goes there is the effect's own (unusual_data.sp, #1725).
 // - It comes and goes with the title: hidden with a cloaked or disguised
-//   wearer, gone on death, not on a blueprint or a carried building.
+//   wearer, gone on death, not on a blueprint or a carried building. A disguised
+//   Spy has the effect of the title they copy (#1841, disguise.sp).
 // - A gravestone has two: one at the stone, one around its message, which only
 //   a player who reads the message sees. Both go with the stone.
 // - An emote or AFK sprite has its own, next to the title's: a child of the
@@ -162,19 +163,31 @@ static void Unusual_Create(int slot, int parent, const char[] system, float heig
 	SDKHook(effect, SDKHook_SetTransmit, Unusual_Transmit);
 }
 
-/** The effect of `client`'s title, which is up: made when missing, moved with the title. */
+/** The effect of `client`'s own title, its `system` and `offset`: UNUSUAL_NONE while the Event host role shows instead of it. */
+int Unusual_OwnTitle(int client, char[] system, int maxlen, float &offset)
+{
+	strcopy(system, maxlen, s_sTitleSystem[client]);
+	offset = s_flTitleOffset[client];
+	return EventHost_Is(client) ? UNUSUAL_NONE : s_iTitleKind[client];
+}
+
+/** The effect of the title over `client`, which is up: made when missing, moved with the title. */
 static void Unusual_Follow(int client)
 {
-	if (s_iTitleKind[client] == UNUSUAL_NONE || EventHost_Is(client)) // the role shows instead of the title
+	char system[UNUSUAL_SYSTEM_LEN];
+	float offset;
+	int kind = Titan_DisguiseOn(client) ? Disguise_Effect(client, system, sizeof(system), offset)
+		: Unusual_OwnTitle(client, system, sizeof(system), offset);
+	if (kind == UNUSUAL_NONE)
 	{
 		Unusual_Remove(client);
 		return;
 	}
-	float height = Unusual_Height(s_flTitleOffset[client], OverheadSize_Height(client), OverheadSize_Text(client));
+	float height = Unusual_Height(offset, OverheadSize_Height(client), OverheadSize_Text(client));
 	int effect = EntRefToEntIndex(s_iEffect[client]);
 	if (effect <= MaxClients)
 	{
-		Unusual_Create(client, client, s_sTitleSystem[client], height);
+		Unusual_Create(client, client, system, height);
 	}
 	else if (height != s_flHeight[client])
 	{
@@ -316,7 +329,7 @@ void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPL
 		{
 			Unusual_Follow(owner);
 		}
-		if (sprites && viewer[owner])
+		if (sprites && (viewer[owner] || Titan_DisguiseOn(owner)))
 		{
 			Unusual_FollowSprite(owner);
 		}

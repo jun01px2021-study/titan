@@ -12,6 +12,10 @@
 // when Titan_IsHidden(client) is false (two of them can overlap: the Dead
 // Ringer cloaks as well), and ask Titan_IsHidden before you create one.
 //
+// A disguised Spy is hidden in the same way, and shows the enemy team the titan
+// look of the player they copy instead (#1841): Titan_ShowsDisguise and
+// Titan_SeesDisguise below, and include/titan/disguise.inc, which follows it.
+//
 // Only conditions are known here. A plugin that only turns a player's render
 // alpha down sets none, so it does not count as hidden.
 #if defined _titan_hidden_included
@@ -40,4 +44,64 @@ stock bool Titan_IsHidden(int client)
 		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed)
 		|| TF2_IsPlayerInCondition(client, TFCond_StealthedUserBuffFade)
 		|| TF2_IsPlayerInCondition(client, TFCond_Disguised);
+}
+
+/** What a disguise needs now (Titan_DisguiseNext). */
+enum TitanDisguiseStep
+{
+	TitanDisguise_None,     // no disguise, and none was followed
+	TitanDisguise_Start,    // a new one: whatever was copied before goes first
+	TitanDisguise_Follow,   // the same one: the target may look different now
+	TitanDisguise_Keep,     // the target died, left, or there never was one: the last look stays
+	TitanDisguise_End,      // over: nothing of it stays
+}
+
+/**
+ * The enemy team sees the look of the player that `client` (in game) copies
+ * right now (#1841): disguised, and hidden in no other way.
+ */
+stock bool Titan_ShowsDisguise(int client)
+{
+	return IsPlayerAlive(client) && TF2_IsPlayerInCondition(client, TFCond_Disguised)
+		&& !TF2_IsPlayerInCondition(client, TFCond_Cloaked)
+		&& !TF2_IsPlayerInCondition(client, TFCond_DeadRingered)
+		&& !TF2_IsPlayerInCondition(client, TFCond_Stealthed)
+		&& !TF2_IsPlayerInCondition(client, TFCond_StealthedUserBuffFade);
+}
+
+/** The player in game that the disguised `client` copies, or 0: nobody of that team to copy, or they left. */
+stock int Titan_DisguiseTarget(int client)
+{
+	int target = GetEntPropEnt(client, Prop_Send, "m_hDisguiseTarget");
+	return target > 0 && target <= MaxClients && target != client && IsClientInGame(target) ? target : 0;
+}
+
+/**
+ * Pure rule: a player of `viewerTeam` sees the copied look on a disguised Spy
+ * of `spyTeam`. Only the enemy team does; the Spy, their team and spectators
+ * see what they always saw.
+ */
+stock bool Titan_SeesDisguise(int spyTeam, int viewerTeam)
+{
+	return spyTeam >= 2 && viewerTeam >= 2 && spyTeam != viewerTeam;
+}
+
+/**
+ * Pure rule: the next step for a player whose disguise was followed (`was`) as
+ * `wasClass` of `wasTeam`, copying `wasTarget` (a user id, 0 is nobody), and
+ * who is disguised now (`now`) as the other three, `alive` when that target
+ * is. Another class, team or target is another disguise.
+ */
+stock TitanDisguiseStep Titan_DisguiseNext(bool was, int wasClass, int wasTeam, int wasTarget,
+	bool now, int nowClass, int nowTeam, int nowTarget, bool alive)
+{
+	if (!now)
+	{
+		return was ? TitanDisguise_End : TitanDisguise_None;
+	}
+	if (!was || nowClass != wasClass || nowTeam != wasTeam || (nowTarget != 0 && nowTarget != wasTarget))
+	{
+		return TitanDisguise_Start;
+	}
+	return nowTarget != 0 && alive ? TitanDisguise_Follow : TitanDisguise_Keep;
 }

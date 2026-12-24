@@ -50,8 +50,14 @@ void OverheadSize_SetPercent(int client, int percent)
 	s_iPercent[client] = Titan_OverheadTitlePercent(percent);
 }
 
-/** The size the text over `client` is drawn at, in percent: the title's own, and the normal size for the Event host role. */
+/** The size the text over `client` is drawn at, in percent: of the title a disguised Spy copies (#1841), else of their own. */
 int OverheadSize_Percent(int client)
+{
+	return Titan_DisguiseOn(client) ? Disguise_Percent(client) : OverheadSize_OwnPercent(client);
+}
+
+/** The size of `client`'s own title in percent, and the normal size for the Event host role. */
+int OverheadSize_OwnPercent(int client)
 {
 	return EventHost_Is(client) ? TITAN_OVERHEAD_SIZE_NORMAL : s_iPercent[client];
 }
