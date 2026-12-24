@@ -10,6 +10,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { useState } from "react";
 
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -69,6 +70,7 @@ export function InterestedPeople({ state }: { state: InterestedState }) {
 									>
 										<PlayerPicture player={player} size="sm" />
 										<span className="min-w-0 truncate">{player.name}</span>
+										<PlayerLevel steamId={player.steamId} />
 									</PlayerLink>
 								</li>
 							))}
