@@ -25,11 +25,19 @@ export function Field({
 	label: string;
 }) {
 	return (
-		<div className={cn("flex min-h-8 items-center gap-3 text-sm", className)}>
+		// The label stands above the field where the step is narrow.
+		<div
+			className={cn(
+				"flex min-h-8 @[17.5rem]:flex-row flex-col @[17.5rem]:items-center @[17.5rem]:gap-3 gap-1 text-sm",
+				className
+			)}
+		>
 			<label className="w-28 shrink-0 text-muted-foreground" htmlFor={htmlFor}>
 				{label}
 			</label>
-			<div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
+			<div className="flex w-full min-w-0 @[17.5rem]:flex-1 items-center gap-1.5">
+				{children}
+			</div>
 		</div>
 	);
 }
@@ -129,14 +137,15 @@ export function ColourField({
 				value={value}
 			/>
 			<Input
-				className="h-8 w-28 font-mono text-xs"
+				className="h-8 w-24 text-xs tabular-nums"
 				id={id}
 				maxLength={9}
 				placeholder="TF2's"
 				spellCheck={false}
 				{...draft}
 			/>
-			<div className="hidden gap-1 sm:flex">
+			{/* The picker has the same swatches, for a narrow step. */}
+			<div className="@[28rem]:flex hidden gap-1">
 				{SWATCHES.map((swatch) => (
 					<button
 						aria-label={swatch.name}

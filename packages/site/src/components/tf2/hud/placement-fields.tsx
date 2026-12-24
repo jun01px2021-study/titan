@@ -48,7 +48,7 @@ function PlacementInput({
 			</label>
 			<Input
 				aria-describedby={problem ? `${id}-why` : undefined}
-				className="h-8 font-mono text-xs"
+				className="h-8 text-xs tabular-nums"
 				id={id}
 				spellCheck={false}
 				{...draft}
@@ -71,7 +71,7 @@ export function PlacementFields({
 }) {
 	const text = placementText(panel.defaults, panel.style?.placement);
 	return (
-		<div className="grid grid-cols-4 gap-1.5">
+		<div className="grid @[17.5rem]:grid-cols-4 grid-cols-2 gap-1.5">
 			{KEYS.map(({ key, name }) => (
 				<PlacementInput
 					key={key}

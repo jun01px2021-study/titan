@@ -111,8 +111,9 @@ test.describe("HUD builder", () => {
 		await page.getByRole("button", { name: "Open My HUDs" }).click();
 		await expect(inUse(page, NAME)).toBeVisible();
 
-		// Another HUD takes its place in the builder.
+		// Another HUD takes its place in the builder, which is still at its last step.
 		await tab(page, "Builder").click();
+		await tab(page, "Start").click();
 		await page.getByRole("button", { name: /^Large Print\b/u }).click();
 		await expect(nameField(page)).toHaveValue("Large Print");
 		await tab(page, "My HUDs").click();
@@ -159,15 +160,27 @@ for (const viewport of [
 		await page.setViewportSize(viewport);
 		await open(page, "huds/builder", ["no-auto-update"]);
 		await expect(board(page)).toBeVisible({ timeout: 20_000 });
-		for (const step of ["Start", "Elements", "Look", "Install"]) {
-			await tab(page, step).click();
+		const fits = async (step: string) => {
 			const wide = await page
 				.locator("[data-slot='page-body']")
 				.evaluate((el) => el.scrollWidth - el.clientWidth);
 			expect(wide, step).toBeLessThanOrEqual(1);
 			await page.screenshot({
+				animations: "disabled",
 				path: info.outputPath(`builder-${viewport.width}-${step}.png`),
 			});
+		};
+		for (const step of ["Start", "Look", "Install", "Elements"]) {
+			await tab(page, step).click();
+			await fits(step);
 		}
+		// The fields of a picked element, too.
+		await page
+			.getByRole("tabpanel", { name: "Elements" })
+			.getByRole("button")
+			.first()
+			.click();
+		await expect(page.getByText("Shown", { exact: true })).toBeVisible();
+		await fits("Element");
 	});
 }
