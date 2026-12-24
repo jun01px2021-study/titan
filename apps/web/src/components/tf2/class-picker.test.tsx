@@ -24,7 +24,8 @@ describe("the row", () => {
 		const html = renderToStaticMarkup(
 			<ClassPicker at="pyro" onPick={ignore} />
 		);
-		expect(html.match(/art\/classes\/pick\//g)).toHaveLength(9);
+		// The tags: React also adds a preload link with each picture's address.
+		expect(html.match(/<img /g)).toHaveLength(9);
 		expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
 		expect(html).toContain(">Pyro</p>");
 		expect(html).not.toContain("data-filled");
