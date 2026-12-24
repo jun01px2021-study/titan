@@ -12,7 +12,7 @@ import {
 	petFoodOf,
 } from "@hype/contracts/pets/care";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
-import { StoreItemModel } from "@hype/db";
+import { mongoose, StoreItemModel } from "@hype/db";
 
 import { inShopFilter } from "../commerce/sale-window";
 import { EMOTE_ITEMS } from "./emote-items";
@@ -22,6 +22,8 @@ import {
 	PET_EGG_ID,
 	PET_FOOD_POINT_PRICE,
 	PET_ITEMS,
+	PET_ITEMS_ON_SALE_ID,
+	putPetItemsOnSaleOnce,
 } from "./pet-items";
 
 /** What play earns at the base rate: 1 gem per 3 active minutes, $0.30 a gem. */
@@ -29,6 +31,7 @@ const CREDIT_CENTS_PER_HOUR = 600;
 const PUBLIC = join(import.meta.dir, "../../../../../apps/web/public");
 const eggs = PET_ITEMS.filter((item) => item.type === "Pet Egg");
 const foods = PET_ITEMS.filter((item) => item.type === "Pet Food");
+const onSale = () => StoreItemModel.countDocuments(inShopFilter());
 
 setupInventoryDatabase();
 
@@ -83,8 +86,34 @@ describe("pet items", () => {
 		expect(full).toBeLessThan(CREDIT_CENTS_PER_HOUR);
 	});
 
+	test("the release puts all of them on sale once; what staff retire later stays retired", async () => {
+		await StoreItemModel.deleteMany({});
+		await mongoose.connection
+			.collection<{ _id: string }>("data_migrations")
+			.deleteOne({ _id: PET_ITEMS_ON_SALE_ID });
+		await ensurePetItems();
+		await StoreItemModel.create({
+			legacyId: 1,
+			name: "Old Hat",
+			price: 100,
+			quality: "Rare",
+			retiredAt: new Date(),
+			type: "Trail",
+		});
+		expect(await putPetItemsOnSaleOnce(false)).toBe(0);
+		expect(await onSale()).toBe(0);
+		expect(await putPetItemsOnSaleOnce(true)).toBe(PET_ITEMS.length);
+		expect(await onSale()).toBe(PET_ITEMS.length);
+		await StoreItemModel.updateOne(
+			{ legacyId: PET_EGG_ID },
+			{ $set: { retiredAt: new Date() } }
+		);
+		expect(await ensurePetItems()).toBe(0);
+		expect(await putPetItemsOnSaleOnce(true)).toBe(0);
+		expect(await onSale()).toBe(PET_ITEMS.length - 1);
+	});
+
 	test("nothing is sold before staff restore it, and then it stays on sale", async () => {
-		const onSale = () => StoreItemModel.countDocuments(inShopFilter());
 		await StoreItemModel.deleteMany({});
 		expect(await ensurePetItems()).toBe(PET_ITEMS.length);
 		expect(await onSale()).toBe(0);

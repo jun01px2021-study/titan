@@ -15,6 +15,7 @@ import {
 	PET_RARITIES,
 	PET_RARITY_ODDS,
 	PET_ROLL_ODDS,
+	PET_ROLLED_PERKS,
 	type PetGenes,
 	type PetRarity,
 } from "@hype/contracts/pets/genes";
@@ -22,10 +23,13 @@ import { PET_NAME_MAX } from "@hype/contracts/pets/names";
 import {
 	PET_LEVEL_MAX,
 	PET_LEVEL_XP,
+	PET_PERK_CAP,
 	petPerks,
 } from "@hype/contracts/pets/perks";
-import { PET_SIZE_LIMITS, PET_SPECIES } from "@hype/contracts/pets/species";
-import { petPercent } from "@hype/contracts/pets/words";
+import { EGG_SPECIES, PET_SIZE_LIMITS } from "@hype/contracts/pets/species";
+import { PET_PERK_NAMES, petPercent } from "@hype/contracts/pets/words";
+
+import { PET_ITEMS } from "./services/inventory/pet-items";
 
 const page = readFileSync(
 	join(import.meta.dir, "../../fumadocs/content/docs/economy/pets.mdx"),
@@ -33,6 +37,12 @@ const page = readFileSync(
 ).replaceAll("\r\n", "\n");
 
 const row = (...cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
+
+/** What an item costs, the way the docs write credits. */
+const priceOf = (name: string): string => {
+	const cents = PET_ITEMS.find((item) => item.name === name)?.price ?? 0;
+	return `$${(cents / 100).toFixed(2)} credits`;
+};
 
 /** The XP perk of a fed pet with that perk alone. */
 const alone = (rarity: PetRarity, level: number): string => {
@@ -57,7 +67,8 @@ describe("the pets docs quote the rules", () => {
 	});
 
 	test("the rest of an egg", () => {
-		expect(page).toContain(`**${PET_SPECIES.size} species**`);
+		expect(page).toContain(`**${EGG_SPECIES.length} species**`);
+		expect(page).toContain(`costs **${priceOf("Pet Egg")}**`);
 		expect(page).toContain(`in ${PET_ROLL_ODDS.colourPct}% of the hatches`);
 		expect(page).toContain(`in ${PET_ROLL_ODDS.skinPct}% of the hatches`);
 		expect(page).toContain(
@@ -81,6 +92,13 @@ describe("the pets docs quote the rules", () => {
 		);
 	});
 
+	test("what a perk can be, and the cap", () => {
+		for (const perk of PET_ROLLED_PERKS) {
+			expect(page).toContain(`- **${PET_PERK_NAMES[perk]}**`);
+		}
+		expect(page).toContain(`more than **${petPercent(PET_PERK_CAP)}**`);
+	});
+
 	test("food", () => {
 		expect(page).toContain(`lasts **${PET_FULL_MINUTES / 60} hours** of play`);
 		expect(page).toContain(
@@ -90,6 +108,7 @@ describe("the pets docs quote the rules", () => {
 		expect(page).toContain("fills half as much again");
 		for (const { fill, name } of Object.values(PET_FOODS)) {
 			expect(page).toContain(row(name, `${fill}%`));
+			expect(page).toContain(row(name, `${fill}%`, priceOf(name)));
 		}
 	});
 

@@ -1,9 +1,13 @@
 // The Pet Egg and what pets eat (#1608), as catalogue items. The ensure job
 // writes these definitions retired: no shop sells them and no chest drops them,
-// but a copy staff give works. They go on sale when staff restore them in the
-// item manager. Existing rows (and staff edits) stay. Pets themselves are not
-// here: they are never sold (./pets/pet-def).
-import { PET_EGG_ITEM_TYPE, PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
+// but a copy staff give works. They go on sale once, when pets are public.
+// Existing rows (and staff edits) stay. Pets themselves are not here: they are
+// never sold (./pets/pet-def).
+import {
+	PET_EGG_ITEM_TYPE,
+	PET_FOOD_ITEM_TYPE,
+	PETS_PUBLIC,
+} from "@hype/contracts/pets";
 import {
 	PET_FOOD_KEYS,
 	PET_FOOD_MAX,
@@ -11,6 +15,8 @@ import {
 	type PetFoodKey,
 	petFoodFunction,
 } from "@hype/contracts/pets/care";
+import { mongoose, StoreItemModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 
@@ -71,3 +77,49 @@ export const ensurePetItems = (
 	const retiredAt = new Date();
 	return ensureReleasedItems(items.map((item) => ({ ...item, retiredAt })));
 };
+
+/** `data_migrations` marker: the egg and the foods went on sale. */
+export const PET_ITEMS_ON_SALE_ID = "pet-items-on-sale-1608";
+
+const markers = () =>
+	mongoose.connection.collection<{ _id: string; at: Date; changed: number }>(
+		"data_migrations"
+	);
+
+/**
+ * Puts the egg and the foods on sale when pets are public. It runs once: what
+ * staff retire afterwards stays retired. Returns how many went on sale.
+ */
+export async function putPetItemsOnSaleOnce(
+	open: boolean = PETS_PUBLIC
+): Promise<number> {
+	if (!open) {
+		return 0;
+	}
+	return await withTransaction(async (session) => {
+		const done = await markers().findOne(
+			{ _id: PET_ITEMS_ON_SALE_ID },
+			{ session }
+		);
+		if (done) {
+			return 0;
+		}
+		const { modifiedCount } = await StoreItemModel.updateMany(
+			{
+				legacyId: { $in: PET_ITEMS.map((item) => item.legacyId) },
+				retiredAt: { $ne: null },
+			},
+			{ $unset: { retiredAt: 1 } },
+			{ session }
+		);
+		await markers().insertOne(
+			{ _id: PET_ITEMS_ON_SALE_ID, at: new Date(), changed: modifiedCount },
+			{ session }
+		);
+		return modifiedCount;
+	});
+}
+
+/** What the ensure job runs: every pet item is there, and on sale. */
+export const releasePetItems = async (): Promise<number> =>
+	(await ensurePetItems()) + (await putPetItemsOnSaleOnce());

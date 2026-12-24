@@ -37,10 +37,11 @@ export const PET_SLOT_KEY = "pet";
 export const PET_SLOT_LABEL = "Pet";
 
 /**
- * True when players can get pets. While false the Pet slot is left out of the
- * website's loadout. Turn it on with the release of eggs and the pet pages.
+ * True when players can get pets. False hides the Pet slot, the pet pages, the
+ * docs page and the egg and food categories from everybody but staff. It does
+ * not take the egg and the foods off sale: retire them in the item manager.
  */
-export const PETS_PUBLIC: boolean = false;
+export const PETS_PUBLIC: boolean = true;
 
 /** Whether this person sees pets: staff do before players, to test them. */
 export const petsShownTo = (staff: boolean): boolean => PETS_PUBLIC || staff;
