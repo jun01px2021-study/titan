@@ -23,14 +23,22 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
+import {
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+} from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
+import {
+	type PickedPlayer,
+	PlayerField,
+} from "@/components/admin/pickers/player-field";
 import { toast } from "@/lib/toast";
 
 import { ROLE_OPTIONS, STATUS_OPTIONS } from "./application-text";
@@ -124,14 +132,12 @@ interface NewDraft {
 	message: string;
 	position: StaffPosition;
 	status: ApplicationStatus;
-	steamId: string;
 }
 
 const EMPTY: NewDraft = {
 	message: "",
 	position: "moderator",
 	status: "new",
-	steamId: "",
 };
 
 /** "Add application": staff record one for an applicant, then open it. */
@@ -140,11 +146,14 @@ export function AddApplicationButton() {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState(EMPTY);
+	const [player, setPlayer] = useState<PickedPlayer | null>(null);
+	const [missing, setMissing] = useState(false);
 	const set = (patch: Partial<NewDraft>) =>
 		setDraft((d) => ({ ...d, ...patch }));
 	const create = useCreateApplication((created) => {
 		setOpen(false);
 		setDraft(EMPTY);
+		setPlayer(null);
 		toast.success("Application added. The applicant has a ticket for it.");
 		router.push(`/admin/applications/${created.id}` as Route);
 	});
@@ -155,25 +164,30 @@ export function AddApplicationButton() {
 				busy={create.isPending}
 				description="For a player who applied outside the website. Logged in the staff log."
 				onOpenChange={setOpen}
-				onSubmit={() => create.mutate(draft)}
+				onSubmit={() => {
+					if (player) {
+						create.mutate({ ...draft, steamId: player.steamId });
+					} else {
+						setMissing(true);
+					}
+				}}
 				open={open}
 				submitLabel={create.isPending ? "Adding…" : "Add application"}
 				title="Add an application"
 			>
 				<Field>
-					<FieldLabel htmlFor={`${id}-steam`}>Applicant's SteamID</FieldLabel>
-					<Input
-						autoComplete="off"
-						id={`${id}-steam`}
-						maxLength={64}
-						onChange={(e) => set({ steamId: e.target.value })}
-						placeholder="76561198… or [U:1:…]"
-						required
-						value={draft.steamId}
+					<PlayerField
+						balances={false}
+						label="Applicant"
+						onChange={(picked) => {
+							setPlayer(picked);
+							setMissing(false);
+						}}
+						value={player}
 					/>
+					{missing ? <FieldError>Choose the applicant.</FieldError> : null}
 					<FieldDescription>
-						They must have signed in on the website once. It opens a ticket for
-						them, as if they had applied.
+						It opens a ticket for them, as if they had applied.
 					</FieldDescription>
 				</Field>
 				<Choice

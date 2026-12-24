@@ -20,13 +20,16 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Field, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useId, useState } from "react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
+import {
+	type PickedPlayer,
+	PlayerField,
+} from "@/components/admin/pickers/player-field";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 
@@ -127,14 +130,14 @@ export function AddBanAppealButton() {
 	const id = useId();
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
-	const [steamId, setSteamId] = useState("");
+	const [player, setPlayer] = useState<PickedPlayer | null>(null);
 	const [message, setMessage] = useState("");
 	const form = useFormErrors();
-	const steam = `${id}-steam`;
+	const who = `${id}-player`;
 	const text = `${id}-message`;
 	const create = useCreateBanAppeal((created) => {
 		setOpen(false);
-		setSteamId("");
+		setPlayer(null);
 		setMessage("");
 		toast.success("Appeal added.");
 		router.push(`/admin/ban-appeals/${created.number}` as Route);
@@ -147,36 +150,34 @@ export function AddBanAppealButton() {
 				description="For a banned player who wrote to staff outside the website. The player sees it on their ban page."
 				onOpenChange={setOpen}
 				onSubmit={form.onSubmit(
-					() =>
-						create.mutate({
-							message: message.trim(),
-							steamId: steamId.trim(),
-						}),
+					() => {
+						if (player) {
+							create.mutate({
+								message: message.trim(),
+								steamId: player.steamId,
+							});
+						}
+					},
 					() => ({
-						[steam]: steamId.trim() ? null : "Enter the player's SteamID.",
 						[text]: messageProblem(message),
+						[who]: player ? null : "Choose the player.",
 					})
 				)}
 				open={open}
 				submitLabel={create.isPending ? "Adding…" : "Add appeal"}
 				title="Add a ban appeal"
 			>
-				<Field>
-					<FieldLabel htmlFor={steam}>Player's SteamID</FieldLabel>
-					<Input
-						autoComplete="off"
-						id={steam}
-						maxLength={64}
-						onChange={(e) => {
-							setSteamId(e.target.value);
-							form.clear(steam);
+				<div className="space-y-1.5" id={who} tabIndex={-1}>
+					<PlayerField
+						balances={false}
+						onChange={(picked) => {
+							setPlayer(picked);
+							form.clear(who);
 						}}
-						placeholder="76561198… or [U:1:…]"
-						value={steamId}
-						{...form.invalid(steam)}
+						value={player}
 					/>
-					{form.error(steam)}
-				</Field>
+					{form.error(who)}
+				</div>
 				<MessageField
 					form={form}
 					id={text}

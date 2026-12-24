@@ -20,7 +20,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
+import {
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+} from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
@@ -28,6 +33,10 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 import { FilterChips } from "@/components/admin/kit/controls";
+import {
+	type PickedPlayer,
+	PlayerField,
+} from "@/components/admin/pickers/player-field";
 import { GemsIcon } from "@/components/core/currency-icon";
 import { toast } from "@/lib/toast";
 
@@ -39,7 +48,6 @@ interface Draft {
 	rewardGems: string;
 	server: string;
 	status: "pending" | "rejected";
-	steamId: string;
 	youtubeHandle: string;
 }
 
@@ -49,7 +57,6 @@ const EMPTY: Draft = {
 	rewardGems: "",
 	server: "",
 	status: "pending",
-	steamId: "",
 	youtubeHandle: "",
 };
 
@@ -59,7 +66,6 @@ const draftOf = (s: SponsorshipDetail): Draft => ({
 	rewardGems: s.rewardGems === null ? "" : String(s.rewardGems),
 	server: s.server,
 	status: s.status === "rejected" ? "rejected" : "pending",
-	steamId: s.sponsor.steamId ?? "",
 	youtubeHandle: s.youtubeHandle,
 });
 
@@ -74,36 +80,15 @@ const STATUS_OPTIONS = [
 function Fields({
 	draft,
 	set,
-	editing,
 	children,
 }: {
 	draft: Draft;
 	set: (patch: Partial<Draft>) => void;
-	/** The sponsor stays the same on an edit. */
-	editing: boolean;
 	children?: ReactNode;
 }) {
 	const id = useId();
 	return (
 		<div className="grid gap-4">
-			{editing ? null : (
-				<Field>
-					<FieldLabel htmlFor={`${id}-steam`}>Sponsor's SteamID</FieldLabel>
-					<Input
-						autoComplete="off"
-						id={`${id}-steam`}
-						maxLength={64}
-						onChange={(e) => set({ steamId: e.target.value })}
-						placeholder="76561198… or [U:1:…]"
-						required
-						value={draft.steamId}
-					/>
-					<FieldDescription>
-						They must have signed in on the website once. The request opens a
-						ticket for them, as if they had sent it.
-					</FieldDescription>
-				</Field>
-			)}
 			<Field>
 				<FieldLabel htmlFor={`${id}-link`}>YouTube video</FieldLabel>
 				<Input
@@ -229,9 +214,12 @@ export function AddSponsorshipButton() {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState(EMPTY);
+	const [player, setPlayer] = useState<PickedPlayer | null>(null);
+	const [missing, setMissing] = useState(false);
 	const create = useCreateSponsorship((created) => {
 		setOpen(false);
 		setDraft(EMPTY);
+		setPlayer(null);
 		toast.success("Sponsorship added. The sponsor has a ticket for it.");
 		router.push(`/admin/sponsorships/${created.id}` as Route);
 	});
@@ -242,23 +230,41 @@ export function AddSponsorshipButton() {
 				busy={create.isPending}
 				description="For a sponsor who asked outside the website. Logged in the staff log."
 				onOpenChange={setOpen}
-				onSubmit={() =>
+				onSubmit={() => {
+					if (!player) {
+						setMissing(true);
+						return;
+					}
 					create.mutate({
 						description: draft.description,
 						link: draft.link,
 						rewardGems: gemsOf(draft.rewardGems),
 						server: draft.server,
-						steamId: draft.steamId,
+						steamId: player.steamId,
 						youtubeHandle: draft.youtubeHandle,
-					})
-				}
+					});
+				}}
 				open={open}
 				submitLabel={create.isPending ? "Adding…" : "Add sponsorship"}
 				title="Add a sponsorship"
 			>
+				<Field>
+					<PlayerField
+						balances={false}
+						label="Sponsor"
+						onChange={(picked) => {
+							setPlayer(picked);
+							setMissing(false);
+						}}
+						value={player}
+					/>
+					{missing ? <FieldError>Choose the sponsor.</FieldError> : null}
+					<FieldDescription>
+						The request opens a ticket for them, as if they had sent it.
+					</FieldDescription>
+				</Field>
 				<Fields
 					draft={draft}
-					editing={false}
 					set={(patch) => setDraft((d) => ({ ...d, ...patch }))}
 				/>
 			</EditorDialog>
@@ -309,7 +315,7 @@ export function EditSponsorshipButton({
 				submitLabel={update.isPending ? "Saving…" : "Save"}
 				title="Edit sponsorship"
 			>
-				<Fields draft={draft} editing set={set}>
+				<Fields draft={draft} set={set}>
 					{approved ? null : (
 						<Field>
 							<p className="font-medium text-sm">Status</p>
