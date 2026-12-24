@@ -80,7 +80,7 @@ describe("slot, type, quality and levels", () => {
 			codeOf(() => attempt({ before: call, set: { loadoutSlot: 6 } }))
 		).toBe("ok");
 		expect(
-			codeOf(() => attempt({ before: call, set: { loadoutSlot: 99 } }))
+			codeOf(() => attempt({ before: call, set: { loadoutSlot: 9999 } }))
 		).toBe("400 ITEM_SLOT_UNKNOWN");
 		expect(
 			codeOf(() => attempt({ before: call, set: { loadoutSlot: 3 } }))
