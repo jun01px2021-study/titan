@@ -1,10 +1,10 @@
-// `items.loadout.count` (#1911): robots destroyed with a Strange loadout weapon.
+// `items.loadout.count` (#1911): what the parts of a Strange loadout weapon count.
 //
 // Run: bun test src/services/game/items/loadout-counts.test.ts (test env, see BRIEF)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
+import { ROBOTS_DESTROYED } from "@hype/contracts/strange-parts";
 import { Tf2LoadoutKillsModel } from "@hype/db";
-import { ROBOTS_DESTROYED } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
@@ -63,6 +63,16 @@ describe("items.loadout.count", () => {
 		expect(await saved()).toEqual([
 			{ counts: { "39": 2 }, defindex: SHOVEL, kills: 0 },
 			{ counts: { "39": 1035 }, defindex: ROCKET_LAUNCHER, kills: 0 },
+		]);
+	});
+
+	test("each part has its own count on the weapon", async () => {
+		const sim = await connected();
+		const DAMAGE = 82;
+		await send(sim, [robots(3), { ...robots(4200), type: DAMAGE }]);
+		await send(sim, [{ ...robots(300), type: DAMAGE }]);
+		expect(await saved()).toEqual([
+			{ counts: { "39": 3, "82": 4500 }, defindex: ROCKET_LAUNCHER, kills: 0 },
 		]);
 	});
 

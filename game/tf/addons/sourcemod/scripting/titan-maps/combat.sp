@@ -83,7 +83,7 @@ public void Event_CombatDeath(Event event, const char[] name, bool dontBroadcast
 		return;
 	}
 	Combat_AddRow(victim, killer == victim ? 0 : killer, GetClientOfUserId(event.GetInt("assister")),
-		event.GetInt("weapon_def_index"));
+		TitanTf2Loadout_KillWeapon(event, killer));
 }
 
 /** Buffers one row; killer 0 = suicide or world. `weapon`: item number of what killed. */

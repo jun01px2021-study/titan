@@ -2,16 +2,21 @@
 // them: every item with every field, looks only. A slot with a kept MvM
 // weapon in the active preset is marked, because that weapon wins.
 
+import { strangePartsOf } from "@hype/contracts/strange-parts";
 import {
 	type Loadout,
 	loadoutContract,
 } from "@hype/contracts/tf2-creations/loadout";
 import {
+	isStrangeWeapon,
 	LOADOUT_SLOTS,
-	WEAPON_SLOTS,
 } from "@hype/contracts/tf2-creations/loadout-item";
 import { spellById } from "@hype/contracts/tf2-creations/spells";
-import { GOLDEN_PAN, goldWeapon } from "@hype/contracts/tf2-items/gold";
+import {
+	GOLDEN_PAN,
+	gameDefindex,
+	goldWeapon,
+} from "@hype/contracts/tf2-items/gold";
 import { QUALITY_IDS } from "@hype/contracts/tf2-trading/item-spec";
 import { paintById } from "@hype/contracts/tf2-trading/paints";
 import { WEAPON_CLASSES, weaponClassOf } from "@hype/contracts/weapon-loadout";
@@ -21,7 +26,6 @@ import {
 	Tf2LoadoutKillsModel,
 } from "@hype/db";
 import {
-	ROBOTS_DESTROYED,
 	TF2_LOADOUT_LIST_MAX,
 	type Tf2LoadoutItem,
 	type Tf2LoadoutsResponse,
@@ -38,8 +42,6 @@ type Item = Loadout["Payload"]["items"][number];
 const NO_QUALITY = -1;
 const NO_STYLE = -1;
 const GOLD_STYLE = 1;
-/** The parts of every Strange weapon. */
-const PARTS = [ROBOTS_DESTROYED];
 /** The most a weapon in the game can show. */
 const COUNT_MAX = 2_000_000_000;
 
@@ -58,10 +60,6 @@ function gameLook(
 	return { australium: false, defindex, style: style ?? unset };
 }
 
-/** A Strange weapon: one that counts its kills. */
-const countsKills = ({ quality, slot }: Item) =>
-	quality === "strange" && WEAPON_SLOTS.includes(slot);
-
 interface Counted {
 	counts?: Record<string, number>;
 	defindex: number;
@@ -74,13 +72,13 @@ async function loadoutCounts(
 	userId: Id,
 	items: readonly Item[]
 ): Promise<Map<number, Counted>> {
-	const strange = items.filter(countsKills);
+	const strange = items.filter(isStrangeWeapon);
 	if (strange.length === 0) {
 		return new Map();
 	}
 	const rows = await Tf2LoadoutKillsModel.find(
 		{
-			defindex: { $in: strange.map((item) => gameLook(item).defindex) },
+			defindex: { $in: strange.map(gameDefindex) },
 			userId,
 		},
 		{ counts: 1, defindex: 1, kills: 1 }
@@ -94,7 +92,7 @@ function gameItem(
 	counted: ReadonlyMap<number, Counted>
 ): Tf2LoadoutItem {
 	const look = gameLook(item);
-	const strange = countsKills(item);
+	const strange = isStrangeWeapon(item);
 	const own = strange ? counted.get(look.defindex) : undefined;
 	return {
 		...look,
@@ -106,7 +104,7 @@ function gameItem(
 		paint: item.paint ?? 0,
 		paint2: item.paint === undefined ? 0 : (paintById(item.paint)?.blu ?? 0),
 		parts: strange
-			? PARTS.map((type) => ({
+			? strangePartsOf(item.parts).map((type) => ({
 					count: Math.min(own?.counts?.[type] ?? 0, COUNT_MAX),
 					type,
 				}))

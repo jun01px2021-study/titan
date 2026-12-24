@@ -16,6 +16,10 @@
 // And for the item picker's "Most worn" order (#1910):
 //
 //   GET    /worn             public  how many players wear each TF2 item
+//
+// And what the player's own loadout items counted (#1911):
+//
+//   GET    /active/counts    user  what my Strange loadout weapons counted
 
 import { loadoutPresetSchema } from "@hype/contracts/loadout-presets";
 import {
@@ -24,6 +28,7 @@ import {
 	type PresetLoadouts,
 	presetLoadoutsSchema,
 	useLoadoutSchema,
+	weaponCountsSchema,
 	wornItemsSchema,
 } from "@hype/contracts/tf2-creations/active";
 import { tfClassSchema } from "@hype/contracts/tf2-creations/common";
@@ -53,6 +58,7 @@ import {
 	savePresetLoadout,
 } from "../../services/tf2/creations/preset-loadouts";
 import type { CreationService } from "../../services/tf2/creations/service";
+import { weaponCounts } from "../../services/tf2/creations/weapon-counts";
 import {
 	WORN_ITEMS_TTL_MS,
 	wornItems,
@@ -141,6 +147,19 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 				);
 				return c.json(await answer(c));
 			}
+		)
+		.get(
+			"/active/counts",
+			describe({
+				description:
+					"Kills and Strange Parts of every Strange loadout weapon I used on Titan's servers. `defindex` is the weapon's number in the game (an Australium's is that of its gold twin), `type` TF2's number of what a part counts. A weapon that counted nothing yet is left out.",
+				response: weaponCountsSchema,
+				summary: "What my Strange loadout weapons counted",
+				tags,
+			}),
+			requireUser,
+			rateLimit(limits.read),
+			async (c) => c.json(await weaponCounts(currentUser(c).id))
 		)
 		.get(
 			"/active/presets/:preset",

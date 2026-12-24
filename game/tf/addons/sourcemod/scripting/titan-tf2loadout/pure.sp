@@ -21,6 +21,19 @@
 /** What a Strange item counts, by TF2's numbers (its kill eater score types): kills on players, "Robots Destroyed". */
 #define TF2L_KILLS  0
 #define TF2L_ROBOTS 39
+/** The Strange Parts that are no kills. The others are in Tf2L_KillCounts and Tf2L_RobotCounts. */
+#define TF2L_BUILDINGS    19
+#define TF2L_REFLECTS     20
+#define TF2L_EXTINGUISHED 32
+#define TF2L_SAPPERS      36
+#define TF2L_TANKS        61
+#define TF2L_DAMAGE       82
+#define TF2L_HEALING      84
+#define TF2L_HITS         94
+/** "Unusual-Wearing Player Kills": looked up only for a weapon with this part. */
+#define TF2L_UNUSUAL_WORN 78
+/** From this many kills on a killstreak counts as one that was ended. */
+#define TF2L_STREAK 5
 /** Above every one of those numbers. */
 #define TF2L_TYPES  1024
 /** No count goes above this: it is a whole number of 32 bits in TF2. */
@@ -72,6 +85,41 @@ enum struct Tf2Item
 	int spellCount;
 	int spellAttrs[TF2L_SPELLS];
 	float spellValues[TF2L_SPELLS];
+}
+
+/** What the Strange Parts ask about a kill on a player (#1911). */
+enum struct Tf2Kill
+{
+	/** TF2's number of the victim's class. */
+	int victimClass;
+	bool headshot;
+	bool tauntKill;
+	bool gibbed;
+	/** As in player_death: 0 none, 1 mini-crit, 2 crit. */
+	int crit;
+	bool domination;
+	bool revenge;
+	/** The killstreak the victim had. */
+	int streakEnded;
+	bool airborne;
+	bool submerged;
+	bool cloaked;
+	bool fullCharge;
+	bool burning;
+	bool taunting;
+	bool unusual;
+	/** They carried the Intelligence, or stood on a point or by a cart they could take. */
+	bool defended;
+	bool killerAlive;
+	int killerHealth;
+	int killerMaxHealth;
+	bool killerUbered;
+	bool killerBlastJumping;
+	float distance;
+	bool halloween;
+	bool fullMoon;
+	/** The round is won, and not by the victim's team. */
+	bool victory;
 }
 
 /** The loadout in use for one class. */
@@ -219,6 +267,73 @@ int Tf2L_Rank(int kills)
 bool Tf2L_IsRobotKill(bool mvm, bool bot, int team, int attackerTeam, bool feigned)
 {
 	return mvm && bot && team == 3 && attackerTeam == 2 && !feigned;
+}
+
+/** The part that counts kills on players of this class ("Scouts Killed"), 0 for none. */
+int Tf2L_ClassPart(int classType)
+{
+	static const int parts[] = { 0, 10, 11, 12, 13, 18, 14, 15, 16, 17 };
+	return classType > 0 && classType < sizeof(parts) ? parts[classType] : 0;
+}
+
+/** This kill on a player counts for the Strange Part, by TF2's own rules (CTFGameRules::PlayerKilled). */
+bool Tf2L_KillCounts(int type, const Tf2Kill kill)
+{
+	switch (type)
+	{
+		case 10, 11, 12, 13, 14, 15, 16, 17, 18: return Tf2L_ClassPart(kill.victimClass) == type;
+		case 21: return kill.headshot;
+		case 22: return kill.airborne;
+		case 23: return kill.gibbed;
+		case 27: return kill.fullMoon;
+		case 28: return kill.domination;
+		case 30: return kill.revenge;
+		case 31: return !kill.killerAlive;
+		case 33: return kill.crit == 2;
+		case 34: return kill.killerBlastJumping;
+		case 37: return kill.victimClass == 8 && kill.cloaked;
+		case 38: return kill.victimClass == 5 && kill.fullCharge;
+		case 44: return kill.killerHealth > 0 && kill.killerHealth * 10 <= kill.killerMaxHealth;
+		case 45: return kill.halloween;
+		case 47: return kill.defended;
+		case 48: return kill.submerged;
+		case 49: return kill.killerUbered;
+		case 62: return kill.killerAlive && kill.distance >= 2000.0;
+		case 67: return kill.victory;
+		case 77: return kill.tauntKill;
+		case TF2L_UNUSUAL_WORN: return kill.unusual;
+		case 79: return kill.burning;
+		case 80: return kill.streakEnded >= TF2L_STREAK;
+		case 85: return kill.killerAlive && kill.distance <= 72.0;
+		case 88: return kill.killerHealth >= kill.killerMaxHealth;
+		case 89: return kill.taunting;
+		case 93: return kill.crit == 0;
+	}
+	return false;
+}
+
+/** A robot of MvM counts for the Strange Part. The other parts for kills count players only, as in TF2. */
+bool Tf2L_RobotCounts(int type, int classType, bool giant, bool halloween)
+{
+	switch (type)
+	{
+		case TF2L_ROBOTS: return true;
+		case 40: return giant;
+		case 46: return halloween;
+		case 68: return classType == 1;
+		case 74: return classType == 8;
+	}
+	return false;
+}
+
+/** Damage as a count: whole points, `most` at most. */
+int Tf2L_Damage(float damage, int most)
+{
+	if (damage >= float(most))
+	{
+		return most;
+	}
+	return damage > 0.0 ? RoundToFloor(damage) : 0;
 }
 
 /** The quality's name as TF2 says it, for the log. */

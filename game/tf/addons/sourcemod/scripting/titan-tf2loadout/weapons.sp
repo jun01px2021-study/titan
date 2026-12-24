@@ -15,6 +15,9 @@ static int s_iGivenRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
 static bool s_bStreak[(MAXPLAYERS + 1) * TF2L_SLOTS];
 /* Its item number when it is Strange and counts kills (#1886), else -1. */
 static int s_iStrange[(MAXPLAYERS + 1) * TF2L_SLOTS];
+/* Its Strange Parts (#1911), also those it had no room to show. */
+static int s_iPartCount[(MAXPLAYERS + 1) * TF2L_SLOTS];
+static int s_iPartTypes[(MAXPLAYERS + 1) * TF2L_SLOTS][TF2L_PARTS];
 
 void Weapons_Forget(int client)
 {
@@ -25,6 +28,7 @@ void Weapons_Forget(int client)
 		s_iGivenRef[i] = INVALID_ENT_REFERENCE;
 		s_bStreak[i] = false;
 		s_iStrange[i] = -1;
+		s_iPartCount[i] = 0;
 	}
 }
 
@@ -48,6 +52,7 @@ void Weapons_Remember(int client, bool own)
 			s_iGivenRef[i] = INVALID_ENT_REFERENCE;
 			s_bStreak[i] = false;
 			s_iStrange[i] = -1;
+			s_iPartCount[i] = 0;
 		}
 	}
 }
@@ -100,17 +105,12 @@ bool Weapons_StrangeKill(int client, int defindex)
 		Items_SetKills(weapon, kills);
 	}
 	Counts_TellRank(client, defindex, kills);
+	Kills_CountParts(client, i);
 	return true;
 }
 
-/** This item number is a Strange weapon of the player's loadout, as for a kill. */
-bool Weapons_IsStrange(int client, int defindex)
-{
-	return Weapons_StrangeSlot(client, defindex) != -1;
-}
-
 /** Where (client * TF2L_SLOTS + slot) the player's Strange weapon of this item number is, -1 for none. */
-static int Weapons_StrangeSlot(int client, int defindex)
+int Weapons_StrangeSlot(int client, int defindex)
 {
 	if (!Tf2L_IsHuman(client) || defindex < 0)
 	{
@@ -126,6 +126,49 @@ static int Weapons_StrangeSlot(int client, int defindex)
 		}
 	}
 	return -1;
+}
+
+/** The same for the weapon itself (or the shield or boots); -1 when it is not a Strange one of the player's loadout. */
+int Weapons_StrangeOf(int client, int weapon)
+{
+	for (int slot = 0; weapon > MaxClients && slot < TF2L_SLOTS; slot++)
+	{
+		int i = client * TF2L_SLOTS + slot;
+		if (s_iStrange[i] != -1 && EntRefToEntIndex(s_iGivenRef[i]) == weapon)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+/** Item number of the Strange weapon at `i` (Weapons_StrangeSlot, Weapons_StrangeOf). */
+int Weapons_StrangeItem(int i)
+{
+	return s_iStrange[i];
+}
+
+/** How many Strange Parts it has, and what one of them counts. */
+int Weapons_PartCount(int i)
+{
+	return s_iPartCount[i];
+}
+
+int Weapons_PartType(int i, int part)
+{
+	return s_iPartTypes[i][part];
+}
+
+bool Weapons_HasPart(int i, int type)
+{
+	for (int part = 0; part < s_iPartCount[i]; part++)
+	{
+		if (s_iPartTypes[i][part] == type)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** The newest counts go on the parts of the player's Strange weapons. */
@@ -239,6 +282,11 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	s_iGivenRef[i] = EntIndexToEntRef(weapon);
 	s_bStreak[i] = item.killstreak > 0;
 	s_iStrange[i] = Tf2L_CountsKills(item.quality, item.slot) ? item.defindex : -1;
+	s_iPartCount[i] = s_iStrange[i] == -1 ? 0 : item.partCount;
+	for (int part = 0; part < s_iPartCount[i]; part++)
+	{
+		s_iPartTypes[i][part] = item.partTypes[part];
+	}
 	if (worn)
 	{
 		SDKCall(g_hSDKEquipWearable, client, weapon);

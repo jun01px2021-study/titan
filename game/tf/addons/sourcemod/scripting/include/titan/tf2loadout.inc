@@ -6,6 +6,8 @@
 #endif
 #define _titan_tf2loadout_included
 
+#include <sdktools>
+
 /** The weapon came from the player's TF2 loadout with a killstreak of its own: `!sheen` leaves it alone. */
 native bool TitanTf2Loadout_HasKillstreak(int client, int weapon);
 
@@ -63,6 +65,50 @@ stock bool TitanTf2Loadout_CountKill(int client, int defindex)
 {
 	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_StrangeKill") == FeatureStatus_Available
 		&& TitanTf2Loadout_StrangeKill(client, defindex);
+}
+
+/**
+ * The item number of the weapon a player_death counts for (#1911). TF2 names the weapon in the killer's hands for a kill
+ * of their sentry: that one counts for the Wrangler while they aim it, else for their wrench, as on a Strange one in TF2.
+ */
+stock int TitanTf2Loadout_KillWeapon(Event event, int killer)
+{
+	int weapon = -1;
+	if (killer > 0 && TitanTf2Loadout_IsSentryOf(event.GetInt("inflictor_entindex"), killer))
+	{
+		char classname[32];
+		weapon = GetEntPropEnt(killer, Prop_Send, "m_hActiveWeapon");
+		if (weapon != -1)
+		{
+			GetEntityClassname(weapon, classname, sizeof(classname));
+		}
+		if (!StrEqual(classname, "tf_weapon_laser_pointer"))
+		{
+			weapon = GetPlayerWeaponSlot(killer, 2);
+		}
+	}
+	return weapon == -1 ? event.GetInt("weapon_def_index") : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+}
+
+/** `inflictor` is a sentry of this player, or a rocket of one. */
+stock bool TitanTf2Loadout_IsSentryOf(int inflictor, int builder)
+{
+	if (inflictor <= MaxClients || !IsValidEntity(inflictor))
+	{
+		return false;
+	}
+	char classname[32];
+	GetEntityClassname(inflictor, classname, sizeof(classname));
+	if (StrEqual(classname, "tf_projectile_sentryrocket"))
+	{
+		inflictor = GetEntPropEnt(inflictor, Prop_Send, "m_hOwnerEntity");
+		if (inflictor <= MaxClients)
+		{
+			return false;
+		}
+		GetEntityClassname(inflictor, classname, sizeof(classname));
+	}
+	return StrEqual(classname, "obj_sentrygun") && GetEntPropEnt(inflictor, Prop_Send, "m_hBuilder") == builder;
 }
 
 /** TitanTf2Loadout_GetTaunt, false without titan-tf2loadout. */

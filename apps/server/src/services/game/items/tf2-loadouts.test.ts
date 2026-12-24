@@ -255,6 +255,36 @@ describe("the TF2 loadout in game", () => {
 		]);
 	});
 
+	test("a Strange weapon has the parts its owner picked, in their order", async () => {
+		const slug = await saved([
+			{
+				defindex: 18,
+				parts: [82, 39, 21],
+				quality: "strange",
+				slot: "primary",
+			},
+			{ defindex: 10, parts: [], quality: "strange", slot: "secondary" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		await Tf2LoadoutKillsModel.create({
+			counts: { "21": 7, "40": 9, "82": 4200 },
+			defindex: 18,
+			kills: 12,
+			userId,
+		});
+		expect((await worn()).loadouts[0]?.items).toMatchObject([
+			{
+				kills: 12,
+				parts: [
+					{ count: 4200, type: 82 },
+					{ count: 0, type: 39 },
+					{ count: 7, type: 21 },
+				],
+			},
+			{ kills: 0, parts: [] },
+		]);
+	});
+
 	test("a kept MvM weapon in the active preset wins its slot", async () => {
 		await pick(await saved([{ defindex: 18, slot: "primary" }]));
 		const row = sim.emit("items.weapon.keep", A, {

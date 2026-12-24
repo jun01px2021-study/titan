@@ -28,6 +28,10 @@ public void OnPluginStart()
 	Tests_Run("strange counts", Test_Counts);
 	Tests_Run("strange ranks", Test_Ranks);
 	Tests_Run("robots", Test_Robots);
+	Tests_Run("strange parts on robots", Test_RobotParts);
+	Tests_Run("strange parts on players", Test_KillParts);
+	Tests_Run("strange parts by class", Test_ClassParts);
+	Tests_Run("damage dealt", Test_Damage);
 	Tests_Run("hats", Test_Hats);
 	Tests_Run("drops", Test_Drops);
 	Tests_Run("off", Test_Off);
@@ -139,6 +143,128 @@ public void Test_Robots()
 	AssertTrue("a defender bot is none", !Tf2L_IsRobotKill(true, true, 2, 2, false));
 	AssertTrue("a robot's own side is none", !Tf2L_IsRobotKill(true, true, 3, 3, false));
 	AssertTrue("a feigned death is none", !Tf2L_IsRobotKill(true, true, 3, 2, true));
+}
+
+/** #1911: which Strange Parts count a robot. 1 is Scout, 8 is Spy. */
+public void Test_RobotParts()
+{
+	AssertTrue("any robot", Tf2L_RobotCounts(TF2L_ROBOTS, 6, false, false));
+	AssertTrue("a giant", Tf2L_RobotCounts(40, 6, true, false));
+	AssertTrue("a small one is no giant", !Tf2L_RobotCounts(40, 6, false, false));
+	AssertTrue("a Scout", Tf2L_RobotCounts(68, 1, false, false));
+	AssertTrue("a Heavy is no Scout", !Tf2L_RobotCounts(68, 6, false, false));
+	AssertTrue("a Spy", Tf2L_RobotCounts(74, 8, false, false));
+	AssertTrue("at Halloween", Tf2L_RobotCounts(46, 6, false, true));
+	AssertTrue("not on other days", !Tf2L_RobotCounts(46, 6, false, false));
+	AssertTrue("no player kill", !Tf2L_RobotCounts(TF2L_KILLS, 6, true, true));
+	AssertTrue("no Heavy killed", !Tf2L_RobotCounts(14, 6, true, true));
+}
+
+/** A kill nothing is special about, at half the killer's health. */
+static void PlainKill(Tf2Kill kill)
+{
+	kill.victimClass = 3;
+	kill.killerAlive = true;
+	kill.killerHealth = 100;
+	kill.killerMaxHealth = 200;
+	kill.distance = 500.0;
+}
+
+/** How many of the parts for kills count this one, its class left out. */
+static int PartsFor(const Tf2Kill kill)
+{
+	int parts = 0;
+	for (int type = 0; type < 128; type++)
+	{
+		if (Tf2L_KillCounts(type, kill) && type != Tf2L_ClassPart(kill.victimClass))
+		{
+			parts++;
+		}
+	}
+	return parts;
+}
+
+/** #1911: TF2's rules for the parts that count kills on players. */
+public void Test_KillParts()
+{
+	Tf2Kill plain;
+	PlainKill(plain);
+	AssertTrue("no crit", Tf2L_KillCounts(93, plain));
+	AssertEq("and nothing else", PartsFor(plain), 1);
+
+	Tf2Kill crit;
+	PlainKill(crit);
+	crit.crit = 2;
+	crit.headshot = true;
+	AssertTrue("critical", Tf2L_KillCounts(33, crit));
+	AssertTrue("headshot", Tf2L_KillCounts(21, crit));
+	AssertEq("both and no more", PartsFor(crit), 2);
+	crit.crit = 1;
+	AssertTrue("a mini-crit is neither", !Tf2L_KillCounts(33, crit) && !Tf2L_KillCounts(93, crit));
+
+	Tf2Kill far;
+	PlainKill(far);
+	far.distance = 2000.0;
+	AssertTrue("long distance", Tf2L_KillCounts(62, far) && !Tf2L_KillCounts(85, far));
+	far.killerAlive = false;
+	far.killerHealth = 0;
+	AssertTrue("a dead killer is not far away", !Tf2L_KillCounts(62, far));
+	AssertTrue("posthumous", Tf2L_KillCounts(31, far));
+	AssertTrue("dead is not low health", !Tf2L_KillCounts(44, far));
+	far.killerAlive = true;
+	far.distance = 72.0;
+	AssertTrue("point blank", Tf2L_KillCounts(85, far) && !Tf2L_KillCounts(62, far));
+
+	Tf2Kill health;
+	PlainKill(health);
+	health.killerHealth = 20;
+	AssertTrue("a tenth is low", Tf2L_KillCounts(44, health));
+	health.killerHealth = 21;
+	AssertTrue("more is not", !Tf2L_KillCounts(44, health));
+	health.killerHealth = 200;
+	AssertTrue("full health", Tf2L_KillCounts(88, health));
+	health.killerHealth = 199;
+	AssertTrue("nearly full is not", !Tf2L_KillCounts(88, health));
+
+	Tf2Kill streak;
+	PlainKill(streak);
+	streak.streakEnded = 4;
+	AssertTrue("a streak of four is none", !Tf2L_KillCounts(80, streak));
+	streak.streakEnded = 5;
+	AssertTrue("a streak of five is one", Tf2L_KillCounts(80, streak));
+	streak.domination = true;
+	AssertTrue("domination", Tf2L_KillCounts(28, streak) && !Tf2L_KillCounts(30, streak));
+}
+
+/** #1911: "Scouts Killed" and the like: TF2's order of the parts is not that of the classes. */
+public void Test_ClassParts()
+{
+	AssertEq("Scout", Tf2L_ClassPart(1), 10);
+	AssertEq("Sniper", Tf2L_ClassPart(2), 11);
+	AssertEq("Medic", Tf2L_ClassPart(5), 18);
+	AssertEq("Heavy", Tf2L_ClassPart(6), 14);
+	AssertEq("Engineer", Tf2L_ClassPart(9), 17);
+	AssertEq("no class", Tf2L_ClassPart(0), 0);
+	AssertEq("past the last", Tf2L_ClassPart(10), 0);
+
+	Tf2Kill kill;
+	PlainKill(kill);
+	kill.victimClass = 5;
+	kill.cloaked = true;
+	kill.fullCharge = true;
+	AssertTrue("a Medic", Tf2L_KillCounts(18, kill) && !Tf2L_KillCounts(10, kill));
+	AssertTrue("with a full charge", Tf2L_KillCounts(38, kill));
+	AssertTrue("only a Spy is a cloaked Spy", !Tf2L_KillCounts(37, kill));
+	kill.victimClass = 8;
+	AssertTrue("a cloaked Spy", Tf2L_KillCounts(37, kill) && !Tf2L_KillCounts(38, kill));
+}
+
+public void Test_Damage()
+{
+	AssertEq("whole points", Tf2L_Damage(90.9, 1000), 90);
+	AssertEq("less than one", Tf2L_Damage(0.4, 1000), 0);
+	AssertEq("healing is none", Tf2L_Damage(-20.0, 1000), 0);
+	AssertEq("never past the most", Tf2L_Damage(5000000000.0, 1000), 1000);
 }
 
 /** #1886: any quality on any item; a Strange weapon counts kills. */

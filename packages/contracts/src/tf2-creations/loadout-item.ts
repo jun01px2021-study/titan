@@ -1,13 +1,15 @@
 // One item of a saved TF2 loadout and the rules a list of them follows
 // without the item catalog: one item per weapon slot, one taunt, at most three
 // cosmetics, each item once, Australium, Festive and killstreaks only on
-// weapons, spells only where they go. The builder checks these before sending;
-// the server adds the catalog checks (the item exists for the class, in its
-// slot, with a skin, wear and effect it can have).
+// weapons, spells only where they go, Strange Parts only on Strange weapons.
+// The builder checks these before sending; the server adds the catalog checks
+// (the item exists for the class, in its slot, with a skin, wear and effect it
+// can have).
 
 import { z } from "zod";
 
 import { KILLSTREAK_EFFECTS, KILLSTREAK_SHEENS } from "../player-setting-types";
+import { MAX_STRANGE_PARTS, strangePart } from "../strange-parts";
 import { skinSchema, wearSchema } from "../tf2-items/skin";
 import { qualitySchema } from "../tf2-trading/item-spec";
 import { MAX_ITEM_SPELLS, SPELL_IDS, spellProblem } from "./spells";
@@ -40,6 +42,8 @@ const MAX_DEFINDEX = 1_000_000;
 const MAX_PAINT = 0xff_ff_ff;
 const MAX_EFFECT_ID = 100_000;
 const MAX_STYLE = 64;
+/** TF2 numbers what parts count with 10 bits. */
+const MAX_PART = 1023;
 const MAX_KILLSTREAK = 3;
 /** The lowest killstreak that shines: Specialized. */
 const SHEEN_KILLSTREAK = 2;
@@ -76,6 +80,12 @@ export const loadoutItemSchema = z
 			.optional(),
 		/** Paint as a 24 bit RGB colour, the way TF2 stores it. */
 		paint: z.number().int().min(0).max(MAX_PAINT).optional(),
+		/** A Strange weapon's parts by TF2's number (../strange-parts.ts), in the
+		 * player's order. None saved: the default ones; an empty list: no parts. */
+		parts: z
+			.array(z.number().int().min(1).max(MAX_PART))
+			.max(MAX_STRANGE_PARTS)
+			.optional(),
 		/** Any TF2 quality on any item (#1886). None: Unusual with an effect, else
 		 * Unique. A Strange weapon counts its kills on Titan's servers. */
 		quality: qualitySchema.optional(),
@@ -140,6 +150,29 @@ function killstreakProblem(item: LoadoutItem): string | undefined {
 		: "A killstreaker needs a Professional Killstreak";
 }
 
+/** A weapon that counts its kills, and what its parts say (#1886, #1911). */
+export const isStrangeWeapon = ({
+	quality,
+	slot,
+}: Pick<LoadoutItem, "quality" | "slot">): boolean =>
+	quality === "strange" && WEAPON_SLOTS.includes(slot);
+
+/** What an item says of Strange Parts it cannot have. */
+function partsProblem(item: LoadoutItem): string | undefined {
+	if (!item.parts) {
+		return;
+	}
+	if (!isStrangeWeapon(item)) {
+		return "Only Strange weapons can have Strange Parts";
+	}
+	if (new Set(item.parts).size !== item.parts.length) {
+		return "Each Strange Part goes on once";
+	}
+	return item.parts.every(strangePart)
+		? undefined
+		: "Titan's servers do not count this Strange Part";
+}
+
 /** Slot and attribute rules that need no catalog. */
 export function findLoadoutItemProblems(
 	items: readonly LoadoutItem[]
@@ -175,6 +208,7 @@ export function findLoadoutItemProblems(
 		for (const refused of [
 			killstreakProblem(item),
 			spellProblem(null, item.slot, item.spells ?? []),
+			partsProblem(item),
 		]) {
 			if (refused) {
 				problems.push({ index, message: refused });

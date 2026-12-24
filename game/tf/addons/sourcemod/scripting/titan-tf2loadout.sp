@@ -4,8 +4,9 @@
 // styles and unusual effects, and a taunt, each in any quality. In the game they
 // get it at each spawn and resupply, whatever is in their Steam backpack. A
 // Strange weapon counts its kills on players (#1886): titan-maps asks here at each
-// kill and sends it, the site keeps the count. The robots it destroys are counted
-// here (counts.sp, #1911), and a new rank is told as TF2 does.
+// kill and sends it, the site keeps the count. What its Strange Parts count
+// (robots, headshots, damage and more) is counted here (counts.sp, #1911), and a
+// new rank is told as TF2 does.
 //
 // The order in a weapon slot: a Legend's weapon (titan-legends), a weapon kept
 // from MvM (titan-robotweapons), the TF2 loadout, the player's own item. A slot
@@ -30,7 +31,8 @@
 //
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
 // each player, from the site), items (making one item), weapons, hats, give
-// (after a spawn or resupply), counts (what Strange weapons count), menu
+// (after a spawn or resupply), counts (what Strange weapons count; kills and
+// parts: when a Strange Part counts), menu
 // (!tf2loadout, also in !loadout), random (the event; random_players for one
 // player, random_pure its rules, random_data its weapons). The taunt is played
 // by titan-cosmetics (taunt_loadout.sp), which asks here.
@@ -93,6 +95,8 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/items.sp"
 #include "titan-tf2loadout/weapons.sp"
 #include "titan-tf2loadout/counts.sp"
+#include "titan-tf2loadout/kills.sp"
+#include "titan-tf2loadout/parts.sp"
 #include "titan-tf2loadout/hats.sp"
 #include "titan-tf2loadout/give.sp"
 #include "titan-tf2loadout/random.sp"
@@ -143,6 +147,8 @@ public void OnPluginStart()
 	Fetch_Start();
 	Items_Start();
 	Counts_Start();
+	Kills_Start();
+	Parts_Start();
 	Give_Start();
 	Menu_Start();
 	Random_Start();
@@ -201,14 +207,22 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 public void OnMapEnd()
 {
 	Counts_Reset();
+	Kills_Reset();
+	Parts_Reset();
 	Fetch_Reset();
 	Give_Reset();
 	Random_Reset();
 }
 
+public void OnClientPutInServer(int client)
+{
+	Parts_OnClientPutInServer(client);
+}
+
 public void OnClientDisconnect(int client)
 {
 	Counts_Forget(client);
+	Kills_Forget(client);
 	Fetch_Forget(client);
 	Give_Forget(client);
 	Random_Forget(client);
@@ -217,6 +231,12 @@ public void OnClientDisconnect(int client)
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	Weapons_OnEntityCreated(entity, classname);
+	Parts_OnEntityCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	Parts_OnEntityDestroyed(entity);
 }
 
 /** A player on the server, not a bot or SourceTV. */

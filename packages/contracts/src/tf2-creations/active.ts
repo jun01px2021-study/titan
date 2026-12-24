@@ -44,6 +44,26 @@ export const presetLoadoutsSchema = z.object({
 export type PresetLoadouts = z.infer<typeof presetLoadoutsSchema>;
 
 /**
+ * `GET …/active/counts` answers this: what the player's Strange loadout
+ * weapons counted so far on Titan's servers, whatever class or preset wears
+ * them (#1911). A weapon that counted nothing yet is left out.
+ */
+export const weaponCountsSchema = z.object({
+	weapons: z.array(
+		z.object({
+			/** The weapon's number in the game: `gameDefindex` of a loadout item. */
+			defindex: z.number().int(),
+			kills: z.number().int(),
+			/** Per Strange Part, by TF2's number of it (../strange-parts.ts). */
+			parts: z.array(
+				z.object({ count: z.number().int(), type: z.number().int() })
+			),
+		})
+	),
+});
+export type WeaponCounts = z.infer<typeof weaponCountsSchema>;
+
+/**
  * `GET …/worn` answers this: how many players wear each TF2 item in a loadout,
  * most worn first, for the order of the item picker (#1910). No player is
  * named.

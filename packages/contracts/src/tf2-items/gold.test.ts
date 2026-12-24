@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { ALWAYS_GOLD, GOLD_WEAPONS, goldWeapon } from "./gold";
+import { ALWAYS_GOLD, GOLD_WEAPONS, gameDefindex, goldWeapon } from "./gold";
 
 describe("gold weapons", () => {
 	test("a stock weapon is gold under its twin's number", () => {
@@ -14,6 +14,12 @@ describe("gold weapons", () => {
 	test("a weapon TF2 never made in gold has none", () => {
 		expect(goldWeapon(127)).toBeUndefined();
 		expect(goldWeapon(10)).toBeUndefined();
+	});
+
+	test("an Australium has its twin's number in the game, others their own", () => {
+		expect(gameDefindex({ australium: true, defindex: 18 })).toBe(205);
+		expect(gameDefindex({ defindex: 18 })).toBe(18);
+		expect(gameDefindex({ australium: true, defindex: 127 })).toBe(127);
 	});
 
 	test("each is one weapon, and none is gold by itself", () => {

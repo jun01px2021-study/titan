@@ -56,3 +56,14 @@ export function goldWeapon(defindex: number): GoldWeapon | undefined {
 	const same = sameWeapon(defindex);
 	return GOLD_WEAPONS.find((gold) => same.includes(gold.defindex));
 }
+
+/** The number a loadout's weapon has in the game, and its counts with it
+ * (#1911): an Australium has that of its gold twin. */
+export const gameDefindex = ({
+	australium,
+	defindex,
+}: {
+	australium?: boolean;
+	defindex: number;
+}): number =>
+	(australium ? goldWeapon(defindex)?.defindex : undefined) ?? defindex;

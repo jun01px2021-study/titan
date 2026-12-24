@@ -4,15 +4,18 @@
 // on players come with `maps.kills` (../maps/loadout-kills.ts), and both add
 // to the same document of a player and weapon, in the event's own transaction:
 // one event counts once however often it is sent.
+import { STRANGE_PARTS } from "@hype/contracts/strange-parts";
 import { Tf2LoadoutKillsModel } from "@hype/db";
-import { itemsLoadoutCount, ROBOTS_DESTROYED } from "@hype/game-contract";
+import { itemsLoadoutCount } from "@hype/game-contract";
 
 import { playPaysNothing } from "../core/idle-server";
 import { registerEvent } from "../core/registry";
 import { ownerOf } from "./common";
 
-/** The parts that count today; another one a newer plugin sends is left out. */
-const COUNTED: ReadonlySet<number> = new Set([ROBOTS_DESTROYED]);
+/** The parts a weapon can have; another one a newer plugin sends is left out. */
+const COUNTED: ReadonlySet<number> = new Set(
+	STRANGE_PARTS.map((part) => part.type)
+);
 
 export function registerLoadoutCountEvent(): void {
 	registerEvent(itemsLoadoutCount, async (ctx, { counts }, session) => {

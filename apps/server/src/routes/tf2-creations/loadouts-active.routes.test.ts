@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import type {
 	ActiveLoadouts,
 	PresetLoadouts,
+	WeaponCounts,
 	WornItems,
 } from "@hype/contracts/tf2-creations/active";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
@@ -179,6 +180,39 @@ describe("the loadouts a player wears in game", () => {
 			await setFlag("wearLoadouts", true, ann.id);
 			clearFlagsCache();
 		}
+	});
+});
+
+describe("what my Strange weapons counted", () => {
+	test("all of mine in one answer, nobody else's", async () => {
+		const [ann, bob] = await Promise.all([makeUser(), makeUser()]);
+		await db.Tf2LoadoutKillsModel.create([
+			{ counts: { "39": 35, "82": 4200 }, defindex: 205, userId: ann.id },
+			{ defindex: 6, kills: 2, userId: ann.id },
+			{ defindex: 6, kills: 50, userId: bob.id },
+		]);
+		const counted = await ok<WeaponCounts>(
+			await call("GET", "/active/counts", ann)
+		);
+		expect(counted.weapons).toEqual([
+			{ defindex: 6, kills: 2, parts: [] },
+			{
+				defindex: 205,
+				kills: 0,
+				parts: [
+					{ count: 35, type: 39 },
+					{ count: 4200, type: 82 },
+				],
+			},
+		]);
+	});
+
+	test("nothing yet is an empty list; signed out is refused", async () => {
+		const ann = await makeUser();
+		expect(
+			await ok<WeaponCounts>(await call("GET", "/active/counts", ann))
+		).toEqual({ weapons: [] });
+		expect((await call("GET", "/active/counts")).status).toBe(401);
 	});
 });
 

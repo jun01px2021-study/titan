@@ -172,6 +172,51 @@ describe("spells on a loadout", () => {
 	});
 });
 
+describe("Strange Parts on a loadout", () => {
+	const problems = (item: LoadoutItem) =>
+		findLoadoutItemProblems([item]).map((problem) => problem.message);
+	const strange = (parts: number[]): LoadoutItem => ({
+		defindex: 18,
+		parts,
+		quality: "strange",
+		slot: "primary",
+	});
+
+	test("up to three on a Strange weapon, in the player's order", () => {
+		for (const item of [strange([82, 39, 21]), strange([])]) {
+			expect(loadoutItemSchema.parse(item)).toEqual(item);
+			expect(problems(item)).toEqual([]);
+		}
+		expect(loadoutItemSchema.safeParse(strange([39, 40, 21, 82])).success).toBe(
+			false
+		);
+	});
+
+	test("each once, and only what Titan's servers count", () => {
+		expect(problems(strange([39, 39]))).toEqual([
+			"Each Strange Part goes on once",
+		]);
+		expect(problems(strange([39, 81]))).toEqual([
+			"Titan's servers do not count this Strange Part",
+		]);
+	});
+
+	test("nothing else has parts", () => {
+		const refused = ["Only Strange weapons can have Strange Parts"];
+		expect(problems({ defindex: 18, parts: [39], slot: "primary" })).toEqual(
+			refused
+		);
+		expect(
+			problems({
+				defindex: 378,
+				parts: [],
+				quality: "strange",
+				slot: "cosmetic",
+			})
+		).toEqual(refused);
+	});
+});
+
 describe("loadout contract", () => {
 	test("create input defaults to private and refuses unknown fields", () => {
 		const input = loadoutContract.createInput.parse({

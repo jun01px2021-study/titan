@@ -11,11 +11,6 @@ import { defineEvent } from "../registry";
 /** The most saved loadouts of one class the in-game list shows. */
 export const TF2_LOADOUT_LIST_MAX = 50;
 
-/**
- * What a Strange Part counts, by TF2's number (`kill_eater_score_types` of its
- * item schema). Kills on players are 0 and no part: they come with `maps.kills`.
- */
-export const ROBOTS_DESTROYED = 39;
 /** One `items.loadout.count`: how many rows, and how much one row adds. */
 export const LOADOUT_COUNT_ROWS_MAX = 32;
 export const LOADOUT_COUNT_ADD_MAX = 1_000_000;

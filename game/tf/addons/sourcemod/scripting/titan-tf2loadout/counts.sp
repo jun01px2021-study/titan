@@ -1,10 +1,12 @@
-// titan-tf2loadout: what the Strange weapons of a loadout count besides the
-// kills on players (#1911). Kills on players come from titan-maps, which sends
-// them to the site itself (Weapons_StrangeKill). Robots of MvM are counted
-// here, under the part "Robots Destroyed", and go to the site as totals per
-// player and weapon: every COUNTS_FLUSH seconds and before the player's
-// session ends. x1000 missions have thousands of them, so never one event
-// each, and the number on the weapon follows once a second at most.
+// titan-tf2loadout: the counts of the Strange weapons of a loadout (#1911).
+// Kills on players come from titan-maps, which sends them to the site itself
+// (Weapons_StrangeKill). What the Strange Parts count goes to the site from
+// here, as totals per player and weapon: every COUNTS_FLUSH seconds and before
+// the player's session ends. x1000 missions have thousands of robots, so never
+// one event each, and the number on the weapon follows once a second at most.
+//
+// Which part counts what: robots here, kills on players in kills.sp, the rest
+// (damage, healing, buildings, tanks) in parts.sp.
 //
 // Not counted, as on the site: bots, a player the server stands in for, idle
 // servers (titan/nopay) and robots staff brought in for a test (titan/stafftest).
@@ -47,6 +49,21 @@ void Counts_Reset()
 	}
 }
 
+/** `add` more for this Strange Part of the weapon at `i` (Weapons_StrangeSlot, Weapons_StrangeOf), when it has the part. */
+void Counts_Part(int client, int i, int type, int add = 1)
+{
+	if (add <= 0 || !Weapons_HasPart(i, type))
+	{
+		return;
+	}
+	Counts_Add(client, Weapons_StrangeItem(i), type, add);
+	s_bShow[client] = true;
+	if (s_hShow == null)
+	{
+		s_hShow = CreateTimer(COUNTS_SHOW, Counts_ShowTimer, _, TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
 /** `add` more of `type` with this Strange weapon. Returns the new count. */
 int Counts_Add(int client, int defindex, int type, int add)
 {
@@ -77,44 +94,22 @@ public void Counts_OnDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		return;
 	}
-	int defindex = event.GetInt("weapon_def_index");
-	if (Counts_IsSentryOf(event.GetInt("inflictor_entindex"), attacker))
-	{
-		// TF2 counts what a sentry destroys on its builder's wrench.
-		int wrench = GetPlayerWeaponSlot(attacker, 2);
-		defindex = wrench == -1 ? -1 : GetEntProp(wrench, Prop_Send, "m_iItemDefinitionIndex");
-	}
-	if (!Weapons_IsStrange(attacker, defindex))
+	int i = Weapons_StrangeSlot(attacker, TitanTf2Loadout_KillWeapon(event, attacker));
+	if (i == -1)
 	{
 		return;
 	}
-	Counts_Add(attacker, defindex, TF2L_ROBOTS, 1);
-	s_bShow[attacker] = true;
-	if (s_hShow == null)
+	int classType = view_as<int>(TF2_GetPlayerClass(victim));
+	bool giant = GetEntProp(victim, Prop_Send, "m_bIsMiniBoss") != 0;
+	bool halloween = TF2_IsHolidayActive(TFHoliday_Halloween);
+	for (int part = 0; part < Weapons_PartCount(i); part++)
 	{
-		s_hShow = CreateTimer(COUNTS_SHOW, Counts_ShowTimer, _, TIMER_FLAG_NO_MAPCHANGE);
-	}
-}
-
-/** `inflictor` is a sentry of this player, or a rocket of one. */
-static bool Counts_IsSentryOf(int inflictor, int builder)
-{
-	if (inflictor <= MaxClients || !IsValidEntity(inflictor))
-	{
-		return false;
-	}
-	char classname[32];
-	GetEntityClassname(inflictor, classname, sizeof(classname));
-	if (StrEqual(classname, "tf_projectile_sentryrocket"))
-	{
-		inflictor = GetEntPropEnt(inflictor, Prop_Send, "m_hOwnerEntity");
-		if (inflictor <= MaxClients)
+		int type = Weapons_PartType(i, part);
+		if (Tf2L_RobotCounts(type, classType, giant, halloween))
 		{
-			return false;
+			Counts_Part(attacker, i, type);
 		}
-		GetEntityClassname(inflictor, classname, sizeof(classname));
 	}
-	return StrEqual(classname, "obj_sentrygun") && GetEntPropEnt(inflictor, Prop_Send, "m_hBuilder") == builder;
 }
 
 public Action Counts_ShowTimer(Handle timer)
@@ -182,44 +177,62 @@ public Action Counts_FlushTimer(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Sends what added up for this player as one event, and says it in the log. */
+/** Sends what added up for this player, and says it in the log. */
 void Counts_Flush(int client)
 {
-	int length = s_hNew[client].Length;
+	ArrayList added = s_hNew[client];
 	// Without titan-api it waits: the total goes out once it is back.
-	if (length == 0 || !g_bApi || !Tf2L_IsHuman(client))
+	if (added.Length == 0 || !g_bApi || !Tf2L_IsHuman(client))
 	{
 		return;
 	}
-	JSONArray counts = new JSONArray();
-	for (int i = 0; i < length; i++)
+	for (int i = added.Length - 1; i >= 0; i--)
 	{
-		int key = s_hNew[client].Get(i, 0);
-		int add = s_hNew[client].Get(i, 1);
-		int type = Tf2L_KeyType(key);
-		int defindex = Tf2L_KeyDefindex(key);
-		char item[64];
+		int type = Tf2L_KeyType(added.Get(i, 0));
+		int defindex = Tf2L_KeyDefindex(added.Get(i, 0));
+		char item[64], what[32];
 		Items_Name(defindex, item, sizeof(item));
-		LogMessage("Strange %s (%d) of a TF2 loadout: %d more %s, %d in all", item, defindex, add,
-			type == TF2L_KILLS ? "player kills" : "robots destroyed", Fetch_CountOf(client, defindex, type)); // no name or SteamID
-		if (type == TF2L_KILLS || counts.Length >= COUNTS_ROWS_MAX)
+		FormatEx(what, sizeof(what), type == TF2L_KILLS ? "player kills" : type == TF2L_ROBOTS ? "robots destroyed" : "of part %d", type);
+		LogMessage("Strange %s (%d) of a TF2 loadout: %d more %s, %d in all", item, defindex, added.Get(i, 1), what,
+			Fetch_CountOf(client, defindex, type)); // no name or SteamID
+		if (type == TF2L_KILLS)
 		{
-			continue; // titan-maps sends the kills
+			added.Erase(i); // titan-maps sends the kills
 		}
+	}
+	while (added.Length > 0)
+	{
+		Counts_Send(client, added);
+	}
+}
+
+/** One event with as much of `added` as it takes; that much goes off the list. */
+static void Counts_Send(int client, ArrayList added)
+{
+	JSONArray counts = new JSONArray();
+	for (int i = added.Length - 1; i >= 0 && counts.Length < COUNTS_ROWS_MAX; i--)
+	{
+		int key = added.Get(i, 0);
+		int left = added.Get(i, 1);
+		int add = left < COUNTS_ADD_MAX ? left : COUNTS_ADD_MAX;
 		JSONObject row = new JSONObject();
-		row.SetInt("add", add < COUNTS_ADD_MAX ? add : COUNTS_ADD_MAX);
-		row.SetInt("defindex", defindex);
-		row.SetInt("type", type);
+		row.SetInt("add", add);
+		row.SetInt("defindex", Tf2L_KeyDefindex(key));
+		row.SetInt("type", Tf2L_KeyType(key));
 		counts.Push(row);
 		delete row;
+		if (add == left)
+		{
+			added.Erase(i);
+		}
+		else
+		{
+			added.Set(i, left - add, 1);
+		}
 	}
-	s_hNew[client].Clear();
-	if (counts.Length > 0)
-	{
-		JSONObject payload = new JSONObject();
-		payload.Set("counts", counts);
-		TitanAPI_Emit(client, TITAN_EV_ITEMS_LOADOUT_COUNT, payload, TITAN_EV_ITEMS_LOADOUT_COUNT_FLAGS);
-		delete payload;
-	}
+	JSONObject payload = new JSONObject();
+	payload.Set("counts", counts);
+	TitanAPI_Emit(client, TITAN_EV_ITEMS_LOADOUT_COUNT, payload, TITAN_EV_ITEMS_LOADOUT_COUNT_FLAGS);
+	delete payload;
 	delete counts;
 }
