@@ -18,7 +18,6 @@ import {
 import { StepPreview } from "@/components/steps/step-preview";
 
 import { startsAt } from "../hub-search";
-import { RewardTile } from "../reward-tile";
 import {
 	bonusEarned,
 	bonusGoal,
@@ -28,6 +27,7 @@ import {
 	plusWords,
 	stepSentence,
 } from "./campaign-model";
+import { LaterRewardTile } from "./later-pictures";
 import { RewardAmount } from "./reward-amount";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
@@ -233,7 +233,7 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 			>
 				{rewards.map((r) => (
 					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
-						<RewardTile reward={r} size={44} />
+						<LaterRewardTile reward={r} size={44} />
 						<span className="text-xs leading-4">
 							<RewardAmount reward={r} />
 						</span>

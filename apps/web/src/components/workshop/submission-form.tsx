@@ -44,15 +44,26 @@ import {
 	TextField,
 } from "./submission-fields";
 import { initialState, type SetField, toBody } from "./submission-form-state";
-import { ItemSections } from "./submission-item";
 import { MissionNote, MissionPicker, TypeField } from "./submission-mission";
 import { PlacementSection, placementBody } from "./submission-placement";
-import { WeaponSections } from "./submission-weapon";
 import type { WorkshopDetail, WorkshopFilters } from "./types";
 
 /* Only a YouTube link loads the player's box. */
 const SourceVideo = dynamic(() =>
 	import("./studio/source-video").then((m) => m.SourceVideo)
+);
+
+const SectionLoading = () => <Skeleton className="h-96 w-full" />;
+
+// Only one kind's own fields show, and both bring the item preview card, so
+// their code comes after the first load (the page's size limit, #966).
+const ItemSections = dynamic(
+	() => import("./submission-item").then((m) => m.ItemSections),
+	{ loading: SectionLoading }
+);
+const WeaponSections = dynamic(
+	() => import("./submission-weapon").then((m) => m.WeaponSections),
+	{ loading: SectionLoading }
 );
 
 const GEMS_REQUIRED = 10;

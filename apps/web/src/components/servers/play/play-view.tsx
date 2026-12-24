@@ -20,8 +20,6 @@ import {
 	noServer,
 	scopeRows,
 } from "../lobby/lobby-model";
-import { NoServerPanel } from "../lobby/no-server-panel";
-import { StartServerPanel } from "../lobby/play-panel";
 import { useLobbyLook } from "../lobby/use-lobby-look";
 import type { LobbyMe } from "../lobby/you-figure";
 import {
@@ -30,7 +28,6 @@ import {
 	usePlaylistLobby,
 } from "../playlists/playlist-lobby";
 import { playlistKey, playlistName } from "../playlists/playlist-model";
-import { RandomJoin } from "../random-join";
 import { isOnline } from "../server-status";
 import type { BrowserSection, ServerView } from "../types";
 import type { ListFavorites } from "../use-favorites";
@@ -38,8 +35,11 @@ import { REGIONS, serverName } from "../utils";
 import { CostsLink } from "./costs-link";
 import { FriendsPlaying } from "./friends-playing";
 import { LauncherBanner } from "./launcher-banner";
-import { LiveNow } from "./live-now";
 import { PlayHero, randomPool } from "./play-hero";
+
+// The live events are in the first HTML, their code comes after the first load.
+// No loading card: with nothing live there is nothing to show.
+const LiveNow = dynamic(() => import("./live-now").then((m) => m.LiveNow));
 
 const SectionLoading = () => <Skeleton className="h-64 w-full rounded-2xl" />;
 
@@ -51,6 +51,20 @@ const PartiesSection = dynamic(
 );
 const ServerCostsSection = dynamic(
 	() => import("./server-costs").then((m) => m.ServerCostsSection),
+	{ loading: SectionLoading }
+);
+// The hop timer is folded shut at the bottom of the page.
+const RandomJoin = dynamic(
+	() => import("../random-join").then((m) => m.RandomJoin),
+	{ loading: SectionLoading }
+);
+// The stage shows one of these only when no server can be put on it.
+const NoServerPanel = dynamic(
+	() => import("../lobby/no-server-panel").then((m) => m.NoServerPanel),
+	{ loading: SectionLoading }
+);
+const StartServerPanel = dynamic(
+	() => import("../lobby/play-panel").then((m) => m.StartServerPanel),
 	{ loading: SectionLoading }
 );
 

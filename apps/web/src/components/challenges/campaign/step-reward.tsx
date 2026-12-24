@@ -6,8 +6,8 @@ import { CheckIcon, TrophyIcon } from "lucide-react";
 
 import { PlusCrest } from "@/components/commerce/plus-crest";
 
-import { RewardTile } from "../reward-tile";
 import type { RewardView } from "../types";
+import { LaterRewardTile } from "./later-pictures";
 import { RewardAmount } from "./reward-amount";
 
 /** The small green check of a reward that was paid. */
@@ -60,10 +60,10 @@ export function StepReward({
 		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right sm:w-28">
 			<span className="relative inline-flex">
 				<span className="sm:hidden">
-					<RewardTile reward={first} size={40} tooltip={false} />
+					<LaterRewardTile reward={first} size={40} tooltip={false} />
 				</span>
 				<span className="hidden sm:inline-flex">
-					<RewardTile reward={first} size={44} tooltip={false} />
+					<LaterRewardTile reward={first} size={44} tooltip={false} />
 				</span>
 				{paid ? <Paid /> : null}
 			</span>
@@ -89,7 +89,7 @@ export function RewardWords({ rewards }: { rewards: RewardView[] }) {
 					className="flex items-center gap-3"
 					key={`${r.itemId}:${r.quantity}`}
 				>
-					<RewardTile reward={r} size={56} />
+					<LaterRewardTile reward={r} size={56} />
 					<span className="font-medium">
 						<RewardAmount reward={r} />
 					</span>
