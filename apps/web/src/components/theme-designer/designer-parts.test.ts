@@ -59,6 +59,14 @@ describe("the page in the preview", () => {
 	});
 });
 
+test("the player card fits into the box, on a page that fills it", () => {
+	const large = fitFrame({ height: 1400, width: 1400 }, "card", false);
+	expect(large).toEqual({ height: 1000, scale: 1.4, width: 1000 });
+	const phone = fitFrame({ height: 240, width: 390 }, "card", true);
+	expect(phone.scale).toBe(0.5);
+	expect(phone.height).toBe(480);
+});
+
 describe("a draft kept on the device", () => {
 	const read = (raw: unknown) => parseLocalDraft(JSON.stringify(raw));
 	test("comes back whole", () => {

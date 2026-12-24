@@ -18,7 +18,9 @@ import { useHydrated } from "@/hooks/use-hydrated";
 
 import type { PreviewPlayer } from "./preview-profile";
 import { TopBar } from "./top-bar";
+import { UndoButtons, useUndoKeys } from "./undo-buttons";
 import { type Designer, useDesigner, type Working } from "./use-designer";
+import { useSharedLink } from "./use-shared-link";
 import { useSurprise } from "./use-surprise";
 
 /** As tall as the window under the site's own bar; only the panel scrolls. */
@@ -202,6 +204,8 @@ export function ThemeDesigner() {
 	const [picked, setPicked] = useState<boolean | null>(null);
 	const designer = useDesigner();
 	useFirstParts();
+	useUndoKeys(designer.go);
+	useSharedLink(designer);
 	const { pending, surprise } = useSurprise(designer);
 	const { working } = designer;
 
@@ -256,6 +260,14 @@ export function ThemeDesigner() {
 						)
 					}
 					className={`z-10 max-lg:sticky max-lg:top-[env(safe-area-inset-top)] ${STAGE}`}
+					corner={
+						wide ? null : (
+							<UndoButtons
+								className="rounded-xl bg-popover/90 p-1 shadow-sm backdrop-blur-sm"
+								designer={designer}
+							/>
+						)
+					}
 					dark={dark}
 					flair={designer.equipped}
 					look={working.look}

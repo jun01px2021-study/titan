@@ -34,6 +34,7 @@ import { GroupToggle } from "./group-toggle";
 import { PickTile } from "./pick-tile";
 import type { PictureScene } from "./picture-crop";
 import { PicturePart } from "./picture-part";
+import { ReadyDesigns } from "./ready-part";
 import { SliderRow } from "./slider-row";
 import type { Designer, Working } from "./use-designer";
 
@@ -288,6 +289,7 @@ export function SceneTab({
 
 	return (
 		<div className="space-y-5">
+			<ReadyDesigns dark={dark} designer={designer} look={look} />
 			<ToggleGroup
 				aria-label="Kind of scene"
 				className="w-full"

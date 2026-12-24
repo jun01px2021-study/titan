@@ -9,7 +9,13 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import { CopyIcon, EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import {
+	CopyIcon,
+	EllipsisIcon,
+	LinkIcon,
+	PencilIcon,
+	Trash2Icon,
+} from "lucide-react";
 import { useRef, useState } from "react";
 
 import { DesignThumb } from "@/components/flair/theme-scene";
@@ -66,6 +72,7 @@ export function DesignRow({
 	onDelete,
 	onOpen,
 	onRename,
+	onShare,
 	readOnly,
 	status,
 }: {
@@ -78,6 +85,8 @@ export function DesignRow({
 	onDelete: () => void;
 	onOpen: () => void;
 	onRename: (name: string) => void;
+	/** Copies a link that brings the design to anyone. */
+	onShare: () => void;
 	/** Without Titan+ a design can only be opened and deleted. */
 	readOnly: boolean;
 	status: string;
@@ -154,6 +163,10 @@ export function DesignRow({
 							</DropdownMenuItem>
 						</>
 					)}
+					<DropdownMenuItem onClick={onShare}>
+						<LinkIcon aria-hidden="true" />
+						Copy link
+					</DropdownMenuItem>
 					<DropdownMenuItem onClick={onDelete} variant="destructive">
 						<Trash2Icon aria-hidden="true" />
 						Delete

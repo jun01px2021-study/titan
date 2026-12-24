@@ -27,6 +27,7 @@ import {
 	readLocalDraft,
 	writeLocalDraft,
 } from "./local-draft";
+import { type HistoryWay, LookHistory } from "./look-history";
 import { droppedLine } from "./look-parts";
 
 /** The design on the page, with the changes made so far. */
@@ -43,6 +44,7 @@ export interface Working {
 type LookChange = ThemeLook | ((old: ThemeLook) => ThemeLook);
 
 const NOTHING_WORN: FlairLoadout = {};
+const NO_STEPS = { redo: false, undo: false };
 const NO_ITEMS: ReadonlySet<string> = new Set();
 
 export const workingOf = (design: ThemeDesign): Working | null => {
@@ -117,6 +119,8 @@ export function useDesigner() {
 	const now = useRef<Working | null>(null);
 	const keeper = useRef<DraftKeeper<ThemeDesign> | null>(null);
 	const saving = useRef<boolean>(false);
+	const history = useRef(new LookHistory());
+	const [ways, setWays] = useState(NO_STEPS);
 	const opened = useRef(false);
 	/** Grows with every design put on the page. */
 	const turn = useRef(0);
@@ -124,6 +128,12 @@ export function useDesigner() {
 	const show = (next: Working | null) => {
 		now.current = next;
 		setWorking(next);
+	};
+
+	/** Notes the look that a change replaces, for undo. */
+	const note = (before: ThemeLook) => {
+		history.current.changed(before, Date.now());
+		setWays(history.current.ways);
 	};
 
 	/** Puts a design on the page; what it replaces is sent first. */
@@ -152,6 +162,8 @@ export function useDesigner() {
 				})
 			: null;
 		keeper.current = fresh;
+		history.current = new LookHistory();
+		setWays(NO_STEPS);
 		setState(null);
 		show(next);
 	};
@@ -169,6 +181,9 @@ export function useDesigner() {
 
 	const change = (part: Partial<Pick<Working, "look" | "name">>) => {
 		if (now.current) {
+			if (part.look && part.look !== now.current.look) {
+				note(now.current.look);
+			}
 			const next = { ...now.current, ...part };
 			show(next);
 			keep(next);
@@ -179,6 +194,18 @@ export function useDesigner() {
 			change({
 				look: typeof look === "function" ? look(now.current.look) : look,
 			});
+		}
+	};
+
+	/** One step back or on. */
+	const go = (way: HistoryWay) => {
+		const at = now.current;
+		const look = at && history.current.go(way, at.look);
+		if (look) {
+			const next = { ...at, look };
+			setWays(history.current.ways);
+			show(next);
+			keep(next);
 		}
 	};
 
@@ -312,6 +339,7 @@ export function useDesigner() {
 			return;
 		}
 		await keeper.current?.settle();
+		note(at.look);
 		show({ ...at, look: at.saved });
 		try {
 			const design = await designsApi.revert(at.id);
@@ -391,6 +419,7 @@ export function useDesigner() {
 		equipped,
 		failed: query.isError || mine.isError,
 		full: list !== undefined && count >= list.limit,
+		go,
 		/** For an answer that comes later: its look goes to this design only. */
 		hold,
 		limit: list?.limit ?? 5,
@@ -415,6 +444,8 @@ export function useDesigner() {
 		startFrom,
 		startNew,
 		state,
+		/** Whether there is a step to undo or redo. */
+		ways,
 		working,
 		worn: list?.worn ?? null,
 	};

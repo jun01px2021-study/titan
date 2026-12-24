@@ -9,6 +9,7 @@ import { LOADOUT_PAGES } from "@/config/loadout-pages";
 
 import { sameLook } from "./design-model";
 import { DesignsMenu } from "./designs-menu";
+import { UndoButtons } from "./undo-buttons";
 import type { Designer, Working } from "./use-designer";
 
 const HEIGHT = "h-11 lg:h-10";
@@ -111,6 +112,7 @@ export function TopBar({
 			</Button>
 			<DesignsMenu designer={designer} wide={wide} working={working} />
 			<div className="ml-auto flex shrink-0 items-center gap-2">
+				{wide ? <UndoButtons designer={designer} /> : null}
 				{wide ? (
 					<Button
 						busy={surprising}

@@ -19,6 +19,7 @@ import { ownedThemes, sameLook } from "./design-model";
 import { DesignRow } from "./design-row";
 import { draftLine } from "./draft-line";
 import { PickTile } from "./pick-tile";
+import { shareDesign } from "./share-design";
 import { type Designer, type Working, workingOf } from "./use-designer";
 
 /** The member's designs with the one on the page as it is now. */
@@ -155,6 +156,7 @@ export function DesignsMenu({
 								close();
 							}}
 							onRename={(name) => designer.rename(row, name)}
+							onShare={() => shareDesign(row)}
 							readOnly={!plus}
 							status={statusOf(row, worn)}
 						/>

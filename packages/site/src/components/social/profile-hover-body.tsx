@@ -3,6 +3,7 @@
 // What the profile hover card shows (profile-hover.tsx): who the player is,
 // their levels, a few stats and the follow / view actions. Every field comes
 // from the profile API and is left out when the player has none.
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { roleMarkOf } from "@hype/contracts/role-marks";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -156,7 +157,14 @@ function Loading() {
 	);
 }
 
-export function ProfileHoverBody({ steamId }: { steamId: string }) {
+export function ProfileHoverBody({
+	flair,
+	steamId,
+}: {
+	/** What the player tries on, instead of what they wear (/theme). */
+	flair?: FlairLoadout;
+	steamId: string;
+}) {
 	const query = useProfileView(steamId);
 	const me = useMe().data;
 	const href = `/u/${steamId}` as Route;
@@ -171,7 +179,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 		return <Loading />;
 	}
 	const { data } = query;
-	const { user } = data;
+	const user = flair ? { ...data.user, flair } : data.user;
 	const view = data.viewable === false ? null : (data as ProfileView);
 	const status = view
 		? view.statusText.trim() || plainBio(view.bio.markdown)

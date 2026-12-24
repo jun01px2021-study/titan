@@ -26,7 +26,10 @@ interface Size {
 	width: number;
 }
 
-const DEVICES: readonly { device: Device; label: string; shape: string }[] = [
+/** A picture is cropped for a screen; the player card has no crop of its own. */
+type Screen = Exclude<Device, "card">;
+
+const DEVICES: readonly { device: Screen; label: string; shape: string }[] = [
 	{ device: "desktop", label: "Desktop", shape: "aspect-video" },
 	{ device: "phone", label: "Phone", shape: "aspect-[9/19]" },
 ];
@@ -166,7 +169,7 @@ export function PictureCrop({
 	onChange: (scene: PictureScene) => void;
 	scene: PictureScene;
 }) {
-	const [touched, setTouched] = useState<Device>("desktop");
+	const [touched, setTouched] = useState<Screen>("desktop");
 	const size = usePictureSize(scene.url);
 	const zoomLabel =
 		touched === "desktop" ? "Zoom on desktop" : "Zoom on phones";
