@@ -104,10 +104,21 @@ void Colossus_Forget(int client)
 	ColossusLook_Drop(client);
 }
 
-/** The weapons ask for the attributes again, and TF2 works out the move speed again when a speed condition ends. */
+/**
+ * A weapon that was fired before remembers its speed and damage, and clearing the player's memory leaves the weapon's
+ * alone, so each weapon is cleared too. TF2 works out the move speed again when a speed condition ends.
+ */
 static void Colossus_NewSpeed(int client)
 {
 	TF2Attrib_ClearCache(client);
+	for (int i = 0; i < GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons"); i++)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if (weapon != -1)
+		{
+			TF2Attrib_ClearCache(weapon);
+		}
+	}
 	if (IsPlayerAlive(client))
 	{
 		TF2_AddCondition(client, TFCond_SpeedBuffAlly, 0.01);

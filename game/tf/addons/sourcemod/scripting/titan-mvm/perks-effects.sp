@@ -158,6 +158,15 @@ static void PerksEffects_SetAttributes(int client)
 	PerksEffects_SetAttribute(client, "patient overheal penalty", overheal, 1.0 + 0.4 * float(overheal));
 	PerksEffects_SetAttribute(client, "major move speed bonus", fleet, 1.0 + 0.07 * float(fleet));
 	TF2Attrib_ClearCache(client);
+	// a weapon that was fired before remembers its own speed and clip until it is cleared too
+	for (int i = 0; i < GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons"); i++)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if (weapon != -1)
+		{
+			TF2Attrib_ClearCache(weapon);
+		}
+	}
 	if (IsPlayerAlive(client))
 	{
 		TF2_AddCondition(client, TFCond_SpeedBuffAlly, 0.01); // TF2 works out the move speed again

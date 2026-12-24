@@ -131,7 +131,12 @@ smlog | grep -qE 'Mega Hulk has to wait (59[0-9]|58[0-9]|57[0-9]) seconds' || di
 ok "it is ten minutes from then"
 send "hk_wait 0"
 use "another one" soldier MegaHulk 1
+fire "his shovel" 2 # it remembers its speed, so the end has to make it forget
+((SWINGS * 10 >= SWINGS1 * 18)) || die "$SWINGS swings after $SWINGS1"
 expect "a plugin unload ends it" "hk_unload" "$OVER"
+fire "the same shovel" 2
+((SWINGS <= SWINGS1 + 1)) || die "still $SWINGS swings after the end, $SWINGS1 before"
+ok "the weapon in his hand is as before"
 state "his colours are back on what he wears" soldier "alive 1, scale 1\.00, health 200, speed 240, $NOPOWER, $OWN"
 use "another one" soldier MegaHulk 1
 expect "a respawn ends it" "hk_respawn soldier" "$OVER"
