@@ -257,7 +257,8 @@ export function FlairChoices({
 }) {
 	const items = listedFlairOfKind(kind, owned);
 	const worn = shownFlair(equipped)[kind];
-	const ownDesign = isOwnPieceId(worn) ? findFlairItem(worn) : undefined;
+	const ownDesign =
+		worn && isOwnPieceId(worn) ? findFlairItem(worn) : undefined;
 	const sorted = [
 		...items.filter((i) => owned.has(i.id)),
 		...items.filter((i) => !owned.has(i.id)),

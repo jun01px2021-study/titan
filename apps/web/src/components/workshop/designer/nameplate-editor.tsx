@@ -146,7 +146,7 @@ function PlateEffects({
 						className="aspect-[2/1]"
 						draw={(one) => <Plate piece={{ ...plain, motion: one }} />}
 						onPick={onMotion}
-						value={worn ? null : motion}
+						value={typeof motion === "string" ? motion : null}
 					/>
 				) : (
 					THEME_EFFECTS.filter((item) => item.group === group).map((item) => (

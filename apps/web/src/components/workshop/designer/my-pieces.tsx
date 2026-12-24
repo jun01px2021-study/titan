@@ -465,5 +465,5 @@ export function MyPieces(props: MyPiecesProps) {
 			</div>
 		);
 	}
-	return <Saved {...props} pieceKind={piece} steamId={me.user.steamId} />;
+	return <Saved {...props} pieceKind={piece} steamId={me.user.steamId ?? ""} />;
 }

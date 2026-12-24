@@ -50,8 +50,8 @@ export function DesignRow({
 	onDelete: () => void;
 	onOpen: () => void;
 	onRename: (name: string) => void;
-	/** Copies a link that brings the design to anyone. */
-	onShare: () => void;
+	/** Copies a link that brings the design to anyone; left out where there is none. */
+	onShare?: () => void;
 	/** Without Titan+ a design can only be opened and deleted. */
 	readOnly: boolean;
 	status: string;
@@ -125,10 +125,12 @@ export function DesignRow({
 							) : null}
 						</>
 					)}
-					<DropdownMenuItem onClick={onShare}>
-						<LinkIcon aria-hidden="true" />
-						Copy link
-					</DropdownMenuItem>
+					{onShare ? (
+						<DropdownMenuItem onClick={onShare}>
+							<LinkIcon aria-hidden="true" />
+							Copy link
+						</DropdownMenuItem>
+					) : null}
 					<DropdownMenuItem onClick={onDelete} variant="destructive">
 						<Trash2Icon aria-hidden="true" />
 						Delete
