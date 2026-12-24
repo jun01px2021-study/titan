@@ -457,7 +457,7 @@ test("every read is served by an index", async () => {
 		await board(ADVANCED);
 	});
 	for (const [name, count] of [
-		["novus_mission_completions", 4],
+		["novus_mission_completions", 5],
 		["novus_waves", 4],
 	] as const) {
 		const reads = readsOn(ops, name);
