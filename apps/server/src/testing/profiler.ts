@@ -9,6 +9,34 @@ import { mongoose } from "@hype/db";
  */
 const PROFILE_BYTES = 32 * 1024 * 1024;
 
+/** The comment on this file's own reads, so no caller counts them. */
+const PROBE = "profiler-probe";
+const PROBE_TRIES = 100;
+const PROBE_PAUSE_MS = 20;
+
+/**
+ * Waits until the profiler really keeps entries. Just after the profile
+ * collection is made, MongoDB now and then drops the entries of the first
+ * reads, and a check of those reads then sees none.
+ */
+async function profilerRecords(db: mongoose.mongo.Db): Promise<void> {
+	for (let i = 0; i < PROBE_TRIES; i += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: one probe after the other
+		await db.collection("profiler_probe").findOne({}, { comment: PROBE });
+		const kept = await db
+			.collection("system.profile")
+			.findOne(
+				{ "command.comment": PROBE, ns: `${db.databaseName}.profiler_probe` },
+				{ comment: PROBE }
+			);
+		if (kept) {
+			return;
+		}
+		await new Promise((resolve) => setTimeout(resolve, PROBE_PAUSE_MS));
+	}
+	throw new Error("the MongoDB profiler records nothing");
+}
+
 /** One `system.profile` entry (the fields the plan checks read). */
 export type ProfiledOp = mongoose.mongo.Document & {
 	command?: mongoose.mongo.Document;
@@ -44,13 +72,14 @@ export async function profileOps<T>(
 	await db.command({ profile: 2 });
 	let result: T;
 	try {
+		await profilerRecords(db);
 		result = await fn();
 	} finally {
 		await db.command({ profile: 0 });
 	}
 	const ops = (await db
 		.collection("system.profile")
-		.find(filter)
+		.find({ $and: [filter, { "command.comment": { $ne: PROBE } }] })
 		.toArray()) as ProfiledOp[];
 	await db.collection("system.profile").drop();
 	return { ops, result };
