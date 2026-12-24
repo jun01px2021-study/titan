@@ -1,5 +1,5 @@
 // What one class wears, as the stage dresses a merc: item picks (definition
-// index, paint, style) and the unusual effect over his head.
+// index, gold, paint, style) and the unusual effect over his head.
 
 import type { ClassLoadout } from "./contract";
 import {
@@ -10,6 +10,8 @@ import {
 
 /** One item for the stage to put on; @hype/tf-stage dresses mercs with this type. */
 export interface ItemPick {
+	/** The gold version of a weapon that has one. */
+	australium?: boolean;
 	defindex: number;
 	/** The paint colour for the merc's team, 0xRRGGBB. */
 	paint?: number;
@@ -25,6 +27,7 @@ export function toItemPicks(loadout: ClassLoadout, team: TfTeam): ItemPick[] {
 		}
 		return [
 			{
+				...(item.australium ? { australium: true } : {}),
 				defindex: item.defindex,
 				...(item.paint ? { paint: item.paint[team] } : {}),
 				...(item.style === undefined ? {} : { style: item.style }),

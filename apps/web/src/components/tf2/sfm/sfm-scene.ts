@@ -70,6 +70,7 @@ function sceneLoadout(
 	for (const pick of kitPicks(crownedKit(kit, effect))) {
 		const slot = catalogItem(catalog, pick.defindex)?.s;
 		const item = loadoutItemSchema.safeParse({
+			australium: pick.australium,
 			defindex: pick.defindex,
 			paint: pick.paint,
 			slot,

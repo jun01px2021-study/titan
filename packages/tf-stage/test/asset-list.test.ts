@@ -32,10 +32,12 @@ describe("asset list", () => {
 		expect(robots).toEqual(["/assets/tf/robots/sniper.glb"]);
 	});
 
-	test("the index files are the maps index and the BLU skin index", () => {
+	test("the index files are the maps index, the skin indexes and the gold shine", () => {
 		expect(indexFiles(BASE)).toEqual([
 			"/assets/tf/maps/index.json",
 			"/assets/tf/skins/blu.json",
+			"/assets/tf/skins/gold.json",
+			"/assets/tf/skins/cubemaps/cubemap_gold001.webp",
 		]);
 	});
 

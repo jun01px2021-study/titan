@@ -7,7 +7,7 @@
 // backdrop instead, as they do in low performance mode. While the still or the icons come, Skullet draws their
 // skeleton; a skeleton's sample card asks for neither.
 
-import { type ClassCatalog, catalogItem, type MercSpec } from "@hype/tf-stage";
+import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -22,6 +22,7 @@ import {
 
 import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
+import { kitEntry } from "../gold-items";
 import { BACKDROP } from "../merc-poster";
 import { useKitCatalog } from "../use-catalog";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
@@ -136,7 +137,7 @@ function LoadoutItems({
 					)}
 				>
 					{payload.items.map((item) => {
-						const icon = catalog ? catalogItem(catalog, item.defindex)?.i : "";
+						const icon = catalog ? kitEntry(catalog, item)?.i : "";
 						if (icon === undefined) {
 							return null;
 						}

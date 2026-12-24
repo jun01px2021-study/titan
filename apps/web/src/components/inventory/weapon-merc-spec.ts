@@ -69,8 +69,14 @@ export const hasWeaponModel = (
 
 /** The part of a pick that the stage draws, so that another skin or spell
  * does not build the player again. */
-const drawn = ({ defindex, paint, style }: ItemPick | KitItem): ItemPick => ({
+const drawn = ({
+	australium,
 	defindex,
+	paint,
+	style,
+}: ItemPick | KitItem): ItemPick => ({
+	defindex,
+	...(australium ? { australium } : {}),
 	...(paint === undefined ? {} : { paint }),
 	...(style === undefined ? {} : { style }),
 });

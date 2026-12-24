@@ -31,6 +31,7 @@ import Link from "next/link";
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/site/skullet";
 import { Backpack } from "@/components/tf2/backpack";
 import { SAMPLE_CATALOG } from "@/components/tf2/backpack-sample";
+import { sameItem } from "@/components/tf2/gold-items";
 import {
 	isCosmeticSlot,
 	isWeaponSlot,
@@ -198,7 +199,7 @@ function ItemList({
 									// The same weapon again keeps the look it had.
 									onPick(
 										items,
-										next?.defindex === saved?.defindex ? saved : next
+										next && saved && sameItem(next, saved) ? saved : next
 									)
 								}
 								pick={pick}

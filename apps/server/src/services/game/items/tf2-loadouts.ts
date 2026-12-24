@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/tf2-creations/loadout";
 import { LOADOUT_SLOTS } from "@hype/contracts/tf2-creations/loadout-item";
 import { spellById } from "@hype/contracts/tf2-creations/spells";
+import { GOLDEN_PAN, goldWeapon } from "@hype/contracts/tf2-items/gold";
 import { paintById } from "@hype/contracts/tf2-trading/paints";
 import { WEAPON_CLASSES, weaponClassOf } from "@hype/contracts/weapon-loadout";
 import { type mongoose, Tf2CreationModel } from "@hype/db";
@@ -26,11 +27,26 @@ type Id = string | mongoose.Types.ObjectId;
 type Item = Loadout["Payload"]["items"][number];
 
 const NO_STYLE = -1;
+const GOLD_STYLE = 1;
+
+/** The number and style of an item, and whether it is Australium. A stock
+ * weapon is gold only under its twin's number, and the Golden Frying Pan only
+ * with its first style set. */
+function gameLook(
+	item: Item
+): Pick<Tf2LoadoutItem, "australium" | "defindex" | "style"> {
+	const { defindex, style } = item;
+	const gold = item.australium ? goldWeapon(defindex) : undefined;
+	if (gold) {
+		return { australium: true, defindex: gold.defindex, style: GOLD_STYLE };
+	}
+	const unset = defindex === GOLDEN_PAN ? 0 : NO_STYLE;
+	return { australium: false, defindex, style: style ?? unset };
+}
 
 function gameItem(item: Item, keptWeapon: boolean): Tf2LoadoutItem {
 	return {
-		australium: item.australium ?? false,
-		defindex: item.defindex,
+		...gameLook(item),
 		festive: item.festive ?? false,
 		keptWeapon,
 		killstreak: item.killstreak ?? 0,
@@ -44,7 +60,6 @@ function gameItem(item: Item, keptWeapon: boolean): Tf2LoadoutItem {
 			const spell = spellById(id);
 			return spell ? [{ attribute: spell.attribute, value: spell.value }] : [];
 		}),
-		style: item.style ?? NO_STYLE,
 		unusual: item.unusual ?? 0,
 		wear: item.wear ?? 0,
 	};

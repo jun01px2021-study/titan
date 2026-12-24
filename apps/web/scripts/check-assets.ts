@@ -2,7 +2,7 @@
 // 200 with the right content type. The list is what the code names
 // (src/lib/asset-names.ts) plus everything the indexes it reads name, read
 // from the same origin: the item catalogs (models, second models, style
-// models, icons), the BLU skin index (textures), the maps index (GLBs, skies,
+// models, icons), the skin indexes (textures), the maps index (GLBs, skies,
 // baked light), the test conversion's effects (their sprite sheets) and each
 // tf2 conversion manifest the site can load (models and effects).
 //
@@ -23,7 +23,7 @@ import {
 	type MapsIndex,
 	mapFiles,
 	mapsIndexUrl,
-	SKIN_TEAMS,
+	SKIN_INDEXES,
 	skinFiles,
 	skinIndexUrl,
 	TF_CLASSES,
@@ -102,8 +102,8 @@ async function everyFile(): Promise<string[]> {
 			TF_CLASSES.map((cls) => getJson<ClassCatalog>(catalogUrl(base, cls)))
 		),
 		Promise.all(
-			SKIN_TEAMS.map((team) =>
-				getJson<Parameters<typeof skinFiles>[1]>(skinIndexUrl(base, team))
+			SKIN_INDEXES.map((skin) =>
+				getJson<Parameters<typeof skinFiles>[1]>(skinIndexUrl(base, skin))
 			)
 		),
 		getJson<MapsIndex>(mapsIndexUrl(base)),

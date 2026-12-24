@@ -92,6 +92,13 @@ describe("the player of the loadout page", () => {
 		expect(held(scout({ kept: { 0: 45 }, kit }))).toEqual(["double_barrel"]);
 	});
 
+	test("a picked Australium is gold in their hands", () => {
+		const kit = { primary: { australium: true, defindex: 13 } };
+		expect(scout({ kit }).items).toContainEqual(
+			expect.objectContaining({ gold: true, model: "scattergun" })
+		);
+	});
+
 	test("wears the picked hat and its effect, not the own one under it", () => {
 		const kit = { cosmetic1: { defindex: 112, unusual: 9 } };
 		const spec = scout({ kit });

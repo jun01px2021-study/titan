@@ -14,6 +14,7 @@
 //   <base>/effects.json              unusual effect names by id
 //   <base>/skins/blu.json            what BLU changes per RED material (skins.py)
 //   <base>/skins/<texture>.webp      the BLU textures it names
+//   <base>/skins/gold.json           the gold weapons' textures (gold.py)
 //   <base>/maps/index.json           the TF2 maps a scene can stand in (maps.py)
 //
 // The item data (items-<class>.json, effects.json, skins.json, taunts.json,

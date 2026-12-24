@@ -17,7 +17,7 @@ import {
 	type WeaponCopy,
 	type WeaponLoadout as WeaponLoadoutData,
 } from "@hype/contracts/weapon-loadout";
-import { type ClassCatalog, catalogItem } from "@hype/tf-stage";
+import type { ClassCatalog } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 
@@ -25,6 +25,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { ClassPicker } from "@/components/tf2/class-picker";
+import { kitEntry } from "@/components/tf2/gold-items";
 import {
 	COSMETIC_SLOTS,
 	isWeaponSlot,
@@ -147,8 +148,7 @@ function handsOf(
 	if (copy) {
 		return copy.name;
 	}
-	const picked =
-		pick && catalog ? catalogItem(catalog, pick.defindex) : undefined;
+	const picked = pick && catalog ? kitEntry(catalog, pick) : undefined;
 	return picked?.n ?? own?.name ?? "the stock weapon";
 }
 

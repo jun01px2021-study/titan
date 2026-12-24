@@ -188,6 +188,19 @@ describe("putOn: body groups only for models that are on", () => {
 	});
 });
 
+describe("putOn: gold", () => {
+	test("a gold item whose gold files are missing still goes on", async () => {
+		const realFetch = globalThis.fetch;
+		const missing = () => Promise.resolve(new Response("", { status: 404 }));
+		globalThis.fetch = missing as unknown as typeof fetch;
+		const soldier = classModel(["soldier", 0]);
+		const { load } = loader({ pan: "load" });
+		await putOn(THREE, load, "/a", soldier, [{ gold: true, model: "pan" }]);
+		globalThis.fetch = realFetch;
+		expect(itemsOn(soldier)).toBe(1);
+	});
+});
+
 describe("putOn: an item swapped while it still loads", () => {
 	test("a slow hat that fails after the swap leaves nothing behind", async () => {
 		const soldier = classModel(["soldier", 0], ["hat", 0], ["grenades", 0]);

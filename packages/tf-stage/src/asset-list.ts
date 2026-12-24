@@ -1,6 +1,6 @@
 // Every file the stage can ask the asset folder for, worked out the way the
 // stage builds its URLs (./assets): the files it names by class, and the ones
-// the indexes name (item catalogs, the BLU skin index, the maps index). The
+// the indexes name (item catalogs, the skin indexes, the maps index). The
 // live asset check (apps/web/scripts/check-assets.ts) and the manifest test
 // use it, so a file the stage can request is never only found by a page.
 // No three.js, no fetch.
@@ -21,10 +21,11 @@ import {
 	stanceUrl,
 } from "./assets";
 import type { ClassCatalog } from "./catalog";
+import { GOLD_SHINE } from "./gold";
 import { type MapsIndex, mapFileUrl, mapsIndexUrl } from "./maps";
 
-/** The teams with a skin index of their own (RED is the models' own look). */
-export const SKIN_TEAMS = ["blu"] as const;
+/** The skin indexes: BLU's (RED is the models' own look) and the gold weapons'. */
+export const SKIN_INDEXES = ["blu", "gold"] as const;
 
 /** The files of one class: model, robot models, stand poses, clips and their index, catalog. */
 export function classFiles(base: string, cls: TfClass): string[] {
@@ -39,11 +40,13 @@ export function classFiles(base: string, cls: TfClass): string[] {
 	];
 }
 
-/** The index files every page with a stage can read. */
+/** The index files every page with a stage can read, and the one reflection
+ * all gold weapons share. */
 export function indexFiles(base: string): string[] {
 	return [
 		mapsIndexUrl(base),
-		...SKIN_TEAMS.map((team) => skinIndexUrl(base, team)),
+		...SKIN_INDEXES.map((skin) => skinIndexUrl(base, skin)),
+		skinTextureUrl(base, GOLD_SHINE),
 	];
 }
 
@@ -72,7 +75,7 @@ export function catalogFiles(base: string, catalog: ClassCatalog): string[] {
 	return [...out];
 }
 
-/** The textures a team's skin index names. */
+/** The textures a skin index names. */
 export function skinFiles(
 	base: string,
 	index: { materials: Record<string, { map?: string }> }

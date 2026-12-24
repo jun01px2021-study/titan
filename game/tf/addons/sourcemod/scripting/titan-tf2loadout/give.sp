@@ -214,13 +214,14 @@ bool Give_Fits(int client, PvpOff off)
 	return off == PvpOff_Mode ? StrContains(model, "models/player/", false) == 0 : StrContains(model, "models/bots/", false) != 0;
 }
 
-/** "Rocket Launcher (205), Team Captain (378)" for the log. */
-void Give_AddName(char[] list, int maxlen, int defindex)
+/** "Rocket Launcher (205, Australium, style 1), Team Captain (378)" for the log. `entity`: the weapon, to say its gold. */
+void Give_AddName(char[] list, int maxlen, int defindex, int entity = -1)
 {
-	char name[64];
+	char name[64], gold[32];
 	Items_Name(defindex, name, sizeof(name));
+	Items_Gold(entity, gold, sizeof(gold));
 	int length = strlen(list);
-	FormatEx(list[length], maxlen - length, "%s%s (%d)", length > 0 ? ", " : "", name, defindex);
+	FormatEx(list[length], maxlen - length, "%s%s (%d%s)", length > 0 ? ", " : "", name, defindex, gold);
 }
 
 /** The taunt of the player's loadout for the class they play, -1 for none. `effect`: its particles, "" for none. */

@@ -163,6 +163,17 @@ python -I tools/tf-assets/maps.py --maps ctf_2fort
 maps in `lists/maps.txt` (its format at its top) into `maps/<id>.glb` and
 `maps/index.json`. Their options are at the top of each file.
 
+## Gold weapons
+
+```sh
+python -I tools/tf-assets/gold.py --out E:\party-tf\assets
+```
+
+Writes what the stage needs to turn a plain weapon gold: `skins/gold.json`, the
+gold textures it names, the gold reflection (`skins/cubemaps/cubemap_gold001`)
+and the gold backpack pictures. The weapons are listed at its top and in
+`packages/contracts/src/tf2-items/gold.ts`: a new Australium goes in both.
+
 ## Titan+ skin models
 
 ```sh

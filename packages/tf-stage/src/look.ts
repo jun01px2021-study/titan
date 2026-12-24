@@ -8,6 +8,7 @@
 
 import type * as Three from "three";
 
+import { goldShader, shineOf } from "./gold";
 import type { StageKit } from "./kit";
 import { fullFor, roomGain, STUDIO_LEVEL, seenLight } from "./look-level";
 import {
@@ -101,6 +102,11 @@ export function noInk(material: Three.Material): void {
 	} satisfies OutlineParameters;
 }
 
+/** The part of a twin's program name its paint and its gold give. */
+function tone(paint?: Three.Color, shine?: Three.Texture): string {
+	return `${paint ? paint.getHexString() : "plain"}${shine ? "-gold" : ""}`;
+}
+
 export interface LookRenderer {
 	dispose: () => void;
 	/** Draws the root in the look now, and again whenever it changes. */
@@ -182,9 +188,13 @@ export function createLookRenderer(
 			transparent: source.transparent,
 		});
 		const paint = paintOf(source);
+		const shine = shineOf(source);
 		twin.onBeforeCompile = (shader) => {
 			if (paint) {
 				paintShader(shader, paint);
+			}
+			if (shine) {
+				goldShader(shader, shine);
 			}
 			shader.uniforms.celRimColor = { value: rimColor };
 			shader.uniforms.celRimStrength = { value: RIM_STRENGTH };
@@ -193,8 +203,7 @@ export function createLookRenderer(
 				RIM_FRAGMENT
 			)}`;
 		};
-		twin.customProgramCacheKey = () =>
-			`cel-${paint ? paint.getHexString() : "plain"}`;
+		twin.customProgramCacheKey = () => `cel-${tone(paint, shine)}`;
 		twins.set(material, twin);
 		return twin;
 	}
@@ -234,10 +243,14 @@ export function createLookRenderer(
 				: { visible: false }
 		) satisfies OutlineParameters;
 		const paint = paintOf(source);
+		const shine = shineOf(source);
 		const v3 = (c: readonly number[]) => new THREE.Vector3(c[0], c[1], c[2]);
 		twin.onBeforeCompile = (shader) => {
 			if (paint) {
 				paintShader(shader, paint);
+			}
+			if (shine) {
+				goldShader(shader, shine);
 			}
 			Object.assign(shader.uniforms, {
 				styleAspect: frame.aspect,
@@ -274,8 +287,7 @@ export function createLookRenderer(
 				STYLE_VERTEX
 			)}`;
 		};
-		twin.customProgramCacheKey = () =>
-			`style-${id}-${paint ? paint.getHexString() : "plain"}`;
+		twin.customProgramCacheKey = () => `style-${id}-${tone(paint, shine)}`;
 		made.set(material, twin);
 		return twin;
 	}

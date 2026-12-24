@@ -21,11 +21,11 @@ import {
 	isWeaponSlot,
 	type Kit,
 	type KitItem,
-	poolFor,
 	SLOT_IDS,
 	type SlotId,
 	type WeaponSlot,
 } from "../loadout-kit";
+import { poolFor } from "../loadout-pool";
 import { canColor, PAINTS } from "../paints";
 
 export const LOADOUT_PARTS = [
@@ -138,6 +138,7 @@ const isMedal = ({ r }: CatalogEntry): boolean => r?.includes("medal") ?? false;
 function ownPick({ spec }: OwnedItem): KitItem {
 	return {
 		defindex: spec.defindex,
+		...(spec.australium ? { australium: true } : {}),
 		...(spec.killstreak ? { killstreak: spec.killstreak } : {}),
 		...(spec.paint === undefined ? {} : { paint: canColor(spec.paint) }),
 		...(spec.skin === undefined ? {} : { skin: spec.skin }),
@@ -153,8 +154,10 @@ function piecesFor(
 	slot: SlotId
 ): readonly Piece[] {
 	if (!owned) {
-		return poolFor(catalog, slot).flatMap(({ defindex, entry }) =>
-			entry.nm ? [] : { entry, item: { defindex } }
+		return poolFor(catalog, slot).flatMap(({ australium, defindex, entry }) =>
+			entry.nm
+				? []
+				: { entry, item: { defindex, ...(australium ? { australium } : {}) } }
 		);
 	}
 	const wanted = isWeaponSlot(slot) ? slot : "cosmetic";

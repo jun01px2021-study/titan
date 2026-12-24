@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type ClassCatalog, outfitFor } from "../src/catalog";
+import { ALWAYS_GOLD, type ClassCatalog, outfitFor } from "../src/catalog";
 
 const demoman: ClassCatalog = {
 	class: "demoman",
@@ -166,6 +166,42 @@ describe("outfitFor", () => {
 		).toEqual([
 			["c_claymore", true],
 			["c_claymore_sheath", undefined],
+		]);
+	});
+
+	const golden = (outfit: ReturnType<typeof outfitFor>) =>
+		outfit.items
+			.filter((item) => item.gold)
+			.map((item) => item.model.split("/").pop());
+
+	test("an Australium is gold, its sheath is not, and nor is anything else", () => {
+		const eyelander = { australium: true, defindex: 132 };
+		expect(golden(outfitFor(demoman, [eyelander], "melee"))).toEqual([
+			"c_claymore",
+		]);
+		expect(
+			golden(outfitFor(demoman, [eyelander], { only: [132], slot: "melee" }))
+		).toEqual(["c_claymore"]);
+		expect(golden(outfitFor(demoman, [{ defindex: 132 }], "melee"))).toEqual(
+			[]
+		);
+	});
+
+	test("the weapons only made in gold need no switch", () => {
+		expect(ALWAYS_GOLD).toEqual([169, 423, 1071]);
+		const pans: ClassCatalog = {
+			...demoman,
+			items: {
+				...demoman.items,
+				"1071": {
+					m: "weapons/c_models/c_frying_pan/c_frying_pan",
+					n: "Golden Frying Pan",
+					s: "melee",
+				},
+			},
+		};
+		expect(golden(outfitFor(pans, [{ defindex: 1071 }], "melee"))).toEqual([
+			"c_frying_pan",
 		]);
 	});
 

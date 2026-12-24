@@ -170,6 +170,26 @@ describe("the TF2 loadout in game", () => {
 		expect(await InventoryItemModel.countDocuments({})).toBe(0);
 	});
 
+	test("gold is gold: an Australium by its twin's number, the pan by its style", async () => {
+		const slug = await saved([
+			{ australium: true, defindex: 18, slot: "primary" },
+			{ australium: true, defindex: 10, slot: "secondary" },
+			{ defindex: 1071, slot: "melee" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		expect((await worn()).loadouts[0]?.items).toEqual([
+			{
+				...NOTHING,
+				australium: true,
+				defindex: 205,
+				slot: "primary",
+				style: 1,
+			},
+			{ ...NOTHING, defindex: 10, slot: "secondary" },
+			{ ...NOTHING, defindex: 1071, slot: "melee", style: 0 },
+		]);
+	});
+
 	test("a kept MvM weapon in the active preset wins its slot", async () => {
 		await pick(await saved([{ defindex: 18, slot: "primary" }]));
 		const row = sim.emit("items.weapon.keep", A, {

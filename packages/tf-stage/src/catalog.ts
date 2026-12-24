@@ -16,6 +16,8 @@ export interface CatalogEntry {
 	a?: string;
 	/** Body groups this item sets on the class model: { hat: 1 }. */
 	b?: Record<string, number>;
+	/** Drawn gold: set for a pick (entryFor), never in the file. */
+	gold?: true;
 	/** The holiday a cosmetic can only be worn on (items_game's
 	 * holiday_restriction): "halloween_or_fullmoon", "birthday". */
 	h?: string;
@@ -63,15 +65,21 @@ export function catalogItem(
 	return catalog.items[String(defindex)];
 }
 
-/** The entry with its style laid over. */
+/** The weapons TF2 only made in gold: the Golden Wrench, the Saxxy and the
+ * Golden Frying Pan. They are gold with nothing switched on. */
+export const ALWAYS_GOLD: readonly number[] = [169, 423, 1071];
+
+/** The entry with its style laid over, gold when the pick is. */
 export function entryFor(
 	catalog: ClassCatalog,
 	pick: ItemPick
 ): CatalogEntry | undefined {
-	const entry = catalogItem(catalog, pick.defindex);
-	if (!entry) {
+	const plain = catalogItem(catalog, pick.defindex);
+	if (!plain) {
 		return;
 	}
+	const gold = pick.australium || ALWAYS_GOLD.includes(pick.defindex);
+	const entry: CatalogEntry = gold ? { ...plain, gold: true } : plain;
 	const style = pick.style === undefined ? undefined : entry.st?.[pick.style];
 	if (!style) {
 		return entry;
@@ -102,7 +110,13 @@ export function toItems(
 	const bodygroups = setGroups(entry);
 	const out: StageItem[] = [];
 	if (entry.m) {
-		out.push({ bodygroups, model: entry.m, paint, ...(held && { held }) });
+		out.push({
+			bodygroups,
+			model: entry.m,
+			paint,
+			...(entry.gold && { gold: true }),
+			...(held && { held }),
+		});
 	}
 	if (entry.x && entry.x !== entry.m) {
 		out.push({ bodygroups, model: entry.x, paint });

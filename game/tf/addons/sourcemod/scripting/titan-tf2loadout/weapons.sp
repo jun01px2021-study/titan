@@ -101,7 +101,7 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 		}
 		if (Weapons_Put(client, slot, cls, item))
 		{
-			Give_AddName(list, maxlen, item.defindex);
+			Give_AddName(list, maxlen, item.defindex, GetPlayerWeaponSlot(client, slot));
 		}
 	}
 	Weapons_BackInHands(client, active, out);

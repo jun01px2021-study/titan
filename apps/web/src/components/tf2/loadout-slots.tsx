@@ -18,6 +18,7 @@ import {
 	Tf2NameTile,
 } from "@/components/items/tf2-item-tile";
 
+import { kitEntry } from "./gold-items";
 import { useItemLook } from "./item-look/use-item-look";
 import { type Kit, type KitItem, type SlotId, slotKind } from "./loadout-kit";
 
@@ -101,7 +102,7 @@ function useSlotItem(
 			? null
 			: { defindex: pick.defindex, kind: slotKind(slot) }
 	);
-	const item = pick && catalog?.items[String(pick.defindex)];
+	const item = pick && catalog ? kitEntry(catalog, pick) : undefined;
 	if (!item) {
 		return;
 	}

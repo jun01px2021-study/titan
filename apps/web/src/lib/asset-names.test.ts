@@ -36,6 +36,7 @@ describe("asset names", () => {
 			"/assets/tf/anims/spy.json",
 			"/assets/tf/maps/index.json",
 			"/assets/tf/skins/blu.json",
+			"/assets/tf/skins/gold.json",
 			"/assets/tf/models/props_2fort/miningcrate001.glb",
 			"/assets/tf/models/props_swamp/crate_ref.glb",
 			"/assets/tf2/spike/models__player__demo.glb",

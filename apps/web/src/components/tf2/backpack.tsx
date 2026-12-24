@@ -18,15 +18,15 @@ import {
 	Tf2NameTile,
 } from "@/components/items/tf2-item-tile";
 
+import { sameItem } from "./gold-items";
 import {
 	isWeaponSlot,
 	type KitItem,
 	nextItem,
-	poolFor,
 	SLOTS,
 	type SlotId,
-	searchPool,
 } from "./loadout-kit";
+import { poolFor, searchPool } from "./loadout-pool";
 
 /** Tiles shown before "Show more": enough to fill the panel twice. */
 const PAGE = 96;
@@ -109,16 +109,17 @@ export function Backpack({
 						</Tf2EmptyTile>
 					</button>
 				)}
-				{found.slice(0, shown).map(({ defindex, entry }) => {
-					const isStock = defindex === stock;
-					const picked = pick?.defindex === defindex;
+				{found.slice(0, shown).map((item) => {
+					const { australium, defindex, entry } = item;
+					const isStock = defindex === stock && !australium;
+					const picked = pick !== undefined && sameItem(pick, item);
 					return (
 						<button
 							aria-label={isStock ? `${entry.n} (stock)` : entry.n}
 							aria-pressed={picked}
 							className={TILE}
-							key={defindex}
-							onClick={() => onPick(nextItem(slot, defindex, pick))}
+							key={australium ? `${defindex}-gold` : defindex}
+							onClick={() => onPick(nextItem(slot, item, pick))}
 							type="button"
 						>
 							{entry.i ? (

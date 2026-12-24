@@ -73,6 +73,15 @@ class VtfTest(unittest.TestCase):
         with self.assertRaises(vtf.VtfError):
             vtf.load(make_vtf(4, 4, [bgra(RED, 0, 3)]))
 
+    def test_reads_the_sphere_map_after_the_six_faces(self):
+        faces = b"".join(bgra((n, n, n), 255, 4) for n in range(6))
+        cube = make_vtf(2, 2, [faces, bgra(RED, 255, 4)], flags=0x4000)
+        image = vtf.load_sphere(cube)
+        self.assertEqual(image.size, (2, 2))
+        self.assertEqual(image.convert("RGB").getpixel((1, 1)), RED)
+        with self.assertRaises(vtf.VtfError):
+            vtf.load_sphere(make_vtf(2, 2, [bgra(RED, 255, 4)]))
+
 
 @unittest.skipUnless(Image, "needs Pillow")
 class GlbTest(unittest.TestCase):

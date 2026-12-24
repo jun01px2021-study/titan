@@ -111,6 +111,26 @@ void Items_SetLook(int entity, const Tf2Item item)
 	}
 }
 
+/** ", Australium, style 1": what makes a weapon gold, read back from the weapon itself, for the log. */
+void Items_Gold(int entity, char[] text, int maxlen)
+{
+	text[0] = '\0';
+	if (entity <= MaxClients)
+	{
+		return;
+	}
+	Address gold = TF2Attrib_GetByDefIndex(entity, ATTR_AUSTRALIUM);
+	if (gold != Address_Null && view_as<int>(TF2Attrib_GetValue(gold)) != 0)
+	{
+		strcopy(text, maxlen, ", Australium");
+	}
+	Address style = TF2Attrib_GetByDefIndex(entity, ATTR_STYLE);
+	if (style != Address_Null)
+	{
+		Format(text, maxlen, "%s, style %d", text, RoundToNearest(TF2Attrib_GetValue(style)));
+	}
+}
+
 /** Its name in TF2's item list, for the log. */
 void Items_Name(int defindex, char[] name, int maxlen)
 {

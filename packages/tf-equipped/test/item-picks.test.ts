@@ -34,6 +34,15 @@ describe("toItemPicks", () => {
 		).toEqual([{ defindex: 1, style: 0 }]);
 	});
 
+	test("an Australium stays gold", () => {
+		expect(
+			toItemPicks(
+				{ primary: { australium: true, defindex: 205, quality: 11 } },
+				"red"
+			)
+		).toEqual([{ australium: true, defindex: 205 }]);
+	});
+
 	test("an empty loadout gives no picks", () => {
 		expect(toItemPicks(classes.scout, "red")).toEqual([]);
 	});

@@ -68,6 +68,35 @@ def _dds(name, width, height, data):
     return Image.open(io.BytesIO(header + data))
 
 
+def _image(fmt, width, height, pixels):
+    """One picture's stored bytes as an RGBA image."""
+    name, bits = _FORMATS[fmt]
+    if len(pixels) != _mip_bytes(fmt, width, height):
+        raise VtfError("image data cut short")
+    if bits is None:
+        return _dds(name, width, height, pixels).convert("RGBA")
+    if name in ("RGB", "BGR", "BGRX"):
+        return Image.frombytes("RGB", (width, height), pixels, "raw", name).convert("RGBA")
+    return Image.frombytes("RGBA", (width, height), pixels, "raw", name)
+
+
+def load_sphere(data):
+    """The sphere map of a cube texture (what `$envmap` names): the picture of
+    all its reflections at once, which TF2's older cube textures (before 7.5)
+    keep as a seventh face. The largest mip is the last thing in the file, its
+    faces one after the other. Raises VtfError when there is none."""
+    if data[:4] != b"VTF\0":
+        raise VtfError("not a VTF")
+    major, minor = struct.unpack_from("<2I", data, 4)
+    width, height, flags, frames = struct.unpack_from("<HHIH", data, 16)
+    fmt = struct.unpack_from("<i", data, 52)[0]
+    if fmt not in _FORMATS:
+        raise VtfError(f"image format {fmt}")
+    if not flags & _ENVMAP or (major, minor) >= (7, 5) or frames > 1:
+        raise VtfError("no sphere map")
+    return _image(fmt, width, height, data[-_mip_bytes(fmt, width, height) :])
+
+
 def load(data):
     """The texture's largest mip of frame 0 as an RGBA image. Raises VtfError
     for a format or layout this does not read."""
@@ -100,15 +129,4 @@ def load(data):
     # Mips run smallest to largest; each holds every frame.
     for mip in range(mips - 1, 0, -1):
         start += frames * _mip_bytes(fmt, max(1, width >> mip), max(1, height >> mip))
-    size = _mip_bytes(fmt, width, height)
-    pixels = data[start : start + size]
-    if len(pixels) != size:
-        raise VtfError("image data cut short")
-    name, bits = _FORMATS[fmt]
-    if bits is None:
-        return _dds(name, width, height, pixels).convert("RGBA")
-    if name in ("RGB", "BGR"):
-        return Image.frombytes("RGB", (width, height), pixels, "raw", name).convert("RGBA")
-    if name == "BGRX":
-        return Image.frombytes("RGB", (width, height), pixels, "raw", "BGRX").convert("RGBA")
-    return Image.frombytes("RGBA", (width, height), pixels, "raw", name)
+    return _image(fmt, width, height, data[start : start + _mip_bytes(fmt, width, height)])

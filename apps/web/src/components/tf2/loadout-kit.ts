@@ -34,6 +34,8 @@ import {
 	unusualId,
 } from "@hype/tf-stage";
 
+import { kitEntry, sameGun, sameItem } from "./gold-items";
+
 export type WeaponSlot = (typeof HELD_ORDER)[number];
 
 type CosmeticSlot = "cosmetic1" | "cosmetic2" | "cosmetic3";
@@ -89,9 +91,8 @@ export const SLOT_IDS: readonly SlotId[] = SLOTS.map((slot) => slot.id);
 
 /** A picked item: what the stage puts on, and the skin, wear, unusual effect
  * (TF2's id), killstreak (1 to 3), sheen, killstreaker (TF2's ids) and
- * Halloween spells it has. A weapon can be Australium and Festive too. */
+ * Halloween spells it has. A weapon can be Festive too. */
 export interface KitItem extends ItemPick {
-	australium?: boolean;
 	festive?: boolean;
 	killstreak?: number;
 	killstreaker?: number;
@@ -136,15 +137,32 @@ export function lookOf({ skin, unusual, wear }: KitItem): ItemLook {
 	};
 }
 
-/** The item with another skin, wear and effect. */
+/** The item with another skin, wear and effect; a skin covers the gold. */
 export function withLook(item: KitItem, look: ItemLook): KitItem {
-	const { skin: _skin, unusual: _unusual, wear: _wear, ...bare } = item;
+	const {
+		australium,
+		skin: _skin,
+		unusual: _unusual,
+		wear: _wear,
+		...bare
+	} = item;
 	return {
 		...bare,
+		...(australium && look.skin === undefined ? { australium } : {}),
 		...(look.skin === undefined ? {} : { skin: look.skin }),
 		...(look.effect === undefined ? {} : { unusual: look.effect }),
 		...(look.wear === undefined ? {} : { wear: look.wear }),
 	};
+}
+
+/** The weapon in Australium gold, which takes the place of its skin, or not. */
+export function withGold(item: KitItem, on: boolean): KitItem {
+	const { australium: _gold, ...plain } = item;
+	if (!on) {
+		return plain;
+	}
+	const { skin: _skin, wear: _wear, ...bare } = plain;
+	return { ...bare, australium: true };
 }
 
 /** The item with another killstreak, as far as its slot and tier have it. */
@@ -230,17 +248,21 @@ export function clash(a: CatalogEntry, b: CatalogEntry): boolean {
 }
 
 /** The item that takes a slot from `before`: a cosmetic keeps the paint and
- * effect of the one it replaces. */
+ * effect of the one it replaces, and a weapon its look when it turns gold or
+ * back. */
 export function nextItem(
 	slot: SlotId,
-	defindex: number,
+	{ australium = false, defindex }: ItemPick,
 	before: KitItem | undefined
 ): KitItem {
-	if (before?.defindex === defindex) {
+	const next: KitItem = { defindex, ...(australium ? { australium } : {}) };
+	if (before && sameItem(before, next)) {
 		return before;
 	}
 	if (slotKind(slot) !== "cosmetic") {
-		return { defindex };
+		const turned =
+			before && sameGun(before, next) && !before.australium === australium;
+		return turned ? { ...withGold(before, australium), defindex } : next;
 	}
 	return {
 		defindex,
@@ -265,63 +287,6 @@ export function withTaunts(
 		...catalog,
 		items: { ...catalog.items, ...Object.fromEntries(taunts) },
 	};
-}
-
-/** What the item data calls a watch and is not one: a crafting token. */
-const TOKEN = /^Slot Token/;
-
-/** Whether the builder offers an item: a hat or weapon that has a picture
- * and a model, a newer one whose model is not made yet, a watch with a picture
- * and every taunt. */
-function offered(entry: CatalogEntry): boolean {
-	if (entry.s === "pda2") {
-		return Boolean(entry.i) && !TOKEN.test(entry.n);
-	}
-	return Boolean(entry.s === "taunt" || entry.nm || (entry.m && entry.i));
-}
-
-/** One item a slot can take. */
-export interface PoolItem {
-	defindex: number;
-	entry: CatalogEntry;
-}
-
-/**
- * Everything a class can put in a slot, oldest first. TF2 lists many items
- * several times over (stock and its upgradeable twin, one medal per
- * season), so an item of the same name and model shows once.
- */
-export function poolFor(catalog: ClassCatalog, slot: SlotId): PoolItem[] {
-	const kind = slotKind(slot);
-	const wanted = kind === "weapon" ? slot : kind;
-	const seen = new Set<string>();
-	const pool: PoolItem[] = [];
-	for (const [key, entry] of Object.entries(catalog.items)) {
-		if (entry.s !== wanted || !offered(entry)) {
-			continue;
-		}
-		const twin = `${entry.n}|${entry.m ?? ""}`;
-		if (!seen.has(twin)) {
-			seen.add(twin);
-			pool.push({ defindex: Number(key), entry });
-		}
-	}
-	return pool.sort((a, b) => a.defindex - b.defindex);
-}
-
-/** The items whose name holds every word of the search. */
-export function searchPool(
-	pool: readonly PoolItem[],
-	search: string
-): readonly PoolItem[] {
-	const words = search.toLowerCase().split(" ").filter(Boolean);
-	if (words.length === 0) {
-		return pool;
-	}
-	return pool.filter(({ entry }) => {
-		const name = entry.n.toLowerCase();
-		return words.every((word) => name.includes(word));
-	});
 }
 
 /** The hat each class walks in wearing, by definition index. */
@@ -390,7 +355,6 @@ export function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
 function undrawnParts(item: KitItem, crowned: boolean): string[] {
 	return [
 		...(item.skin === undefined ? [] : ["skin"]),
-		...(item.australium ? ["Australium"] : []),
 		...(item.festive ? ["Festive"] : []),
 		...(item.unusual === undefined || crowned ? [] : ["effect"]),
 		...(item.sheen === undefined ? [] : ["sheen"]),
@@ -400,8 +364,8 @@ function undrawnParts(item: KitItem, crowned: boolean): string[] {
 }
 
 /**
- * What of a kit the 3D merc does not show yet, by name: weapon skins, gold,
- * lights, effects, sheens and killstreakers, spells, hat effects the stage has
+ * What of a kit the 3D merc does not show yet, by name: weapon skins, lights,
+ * effects, sheens and killstreakers, spells, hat effects the stage has
  * no drawing of (and any after the first), the watch, the taunt's effect, a
  * taunt he can't play (`plays` false), and items newer than the converted
  * models.
@@ -414,7 +378,7 @@ export function notDrawn(
 	const crowned = drawnEffectSlot(kit);
 	return SLOT_IDS.flatMap((slot) => {
 		const item = kit[slot];
-		const entry = item && catalogItem(catalog, item.defindex);
+		const entry = item && kitEntry(catalog, item);
 		if (!entry) {
 			return [];
 		}

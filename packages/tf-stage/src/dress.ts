@@ -6,6 +6,7 @@ import type * as Three from "three";
 
 import { itemModelUrl } from "./assets";
 import { showWornBodygroups, wearBodygroups } from "./bodygroups";
+import { goldFor } from "./gold";
 import { paintItem } from "./materials";
 import { paintForTeam } from "./team";
 import type { TeamSkin } from "./team-skins";
@@ -17,6 +18,9 @@ export interface StageItem {
 	 * TF2 shows, such as { hat: 1 } (a choice the model has no mesh for is
 	 * blank, so the group is hidden). */
 	bodygroups?: Readonly<Record<string, number>>;
+	/** The model is drawn gold: an Australium, or a weapon only made in gold
+	 * (gold.ts). */
+	gold?: boolean;
 	/** The weapon in the merc's hands, which a taunt can put away. */
 	held?: boolean;
 	/** TF2 model path under models/ without .mdl, such as
@@ -254,6 +258,7 @@ export async function putOn(
 			}
 			try {
 				const gltf = await load(itemModelUrl(base, item.model));
+				const gild = item.gold ? await goldFor(THREE, base, gltf.scene) : null;
 				await skin?.wearItem(gltf.scene);
 				paintItem(
 					THREE,
@@ -262,6 +267,7 @@ export async function putOn(
 						? undefined
 						: paintForTeam(item.paint, skin?.team ?? "red")
 				);
+				gild?.();
 				const placed = bonemerge(THREE, merc, pose, gltf.scene, item);
 				added.push(...placed);
 				if (placed.length > 0) {

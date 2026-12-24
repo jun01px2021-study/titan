@@ -9,7 +9,6 @@ import {
 	mercSpec,
 	nextItem,
 	notDrawn,
-	poolFor,
 	settledSlot,
 	slotAt,
 	slotsFor,
@@ -25,6 +24,7 @@ import {
 	readLoadout,
 	writeLoadout,
 } from "./loadout-link";
+import { poolFor } from "./loadout-pool";
 
 const CATALOG: ClassCatalog = {
 	class: "soldier",
@@ -261,14 +261,30 @@ describe("loadout kit", () => {
 
 	test("a new hat keeps paint and effect; a new weapon starts plain", () => {
 		const hat = { defindex: 378, paint: 1, style: 1, unusual: 13 };
-		expect(nextItem("cosmetic1", 378, hat)).toBe(hat);
-		expect(nextItem("cosmetic1", 999, hat)).toEqual({
+		expect(nextItem("cosmetic1", { defindex: 378 }, hat)).toBe(hat);
+		expect(nextItem("cosmetic1", { defindex: 999 }, hat)).toEqual({
 			defindex: 999,
 			paint: 1,
 			unusual: 13,
 		});
 		const gun = { defindex: 18, killstreak: 2, skin: 3, wear: 1 } as const;
-		expect(nextItem("primary", 205, gun)).toEqual({ defindex: 205 });
+		expect(nextItem("primary", { defindex: 205 }, gun)).toEqual({
+			defindex: 205,
+		});
+	});
+
+	test("a weapon keeps its look when it turns gold, but not its skin", () => {
+		const gun = { defindex: 18, killstreak: 2, skin: 3, wear: 1 } as const;
+		const gold = { australium: true, defindex: 18, killstreak: 2 };
+		expect(
+			nextItem("primary", { australium: true, defindex: 18 }, gun)
+		).toEqual(gold);
+		expect(nextItem("primary", { defindex: 18 }, gold)).toEqual({
+			defindex: 18,
+			killstreak: 2,
+		});
+		expect(withLook(gold, { skin: 3, wear: 1 })).toEqual(gun);
+		expect(withLook(gold, { effect: 701 })).toEqual({ ...gold, unusual: 701 });
 	});
 
 	test("an older link's effect never replaces a hat's own", () => {

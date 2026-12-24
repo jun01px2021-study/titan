@@ -4,6 +4,7 @@
 // of the loadout page (#1726): its skin, wear and effect, a weapon's gold,
 // lights and killstreak, its spells, its style and the paint of a cosmetic.
 
+import { goldWeapon } from "@hype/contracts/tf2-items/gold";
 import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
 import {
 	type CatalogEntry,
@@ -26,6 +27,7 @@ import {
 	lookOf,
 	type SlotId,
 	slotKind,
+	withGold,
 	withLook,
 } from "./loadout-kit";
 import { PaintRow } from "./paint-row";
@@ -99,36 +101,33 @@ export function PickDetails({
 	);
 }
 
-/** A weapon in gold, and with holiday lights. The item data does not say
- * which weapons have a gold or a lights model, so the words do. */
+/** A weapon in gold, where TF2 has it so, and with holiday lights. The item
+ * data does not say which weapons have a lights model, so the words do. */
 function FinishFields({ onChange, pick }: FieldProps) {
-	const { australium = false, festive = false, ...bare } = pick;
-	const change = (next: Pick<KitItem, "australium" | "festive">) =>
-		onChange({
-			...bare,
-			...(next.australium ? { australium: true } : {}),
-			...(next.festive ? { festive: true } : {}),
-		});
+	const { festive = false, ...bare } = pick;
+	const australium = pick.australium ?? false;
 	return (
 		<fieldset aria-label="Finish" className="min-w-0 space-y-1.5">
 			<div className="flex flex-wrap gap-1.5">
-				<Choice
-					className="h-9 px-3 font-medium text-sm"
-					on={australium}
-					onClick={() => change({ australium: !australium, festive })}
-				>
-					Australium
-				</Choice>
+				{goldWeapon(pick.defindex) ? (
+					<Choice
+						className="h-9 px-3 font-medium text-sm"
+						on={australium}
+						onClick={() => onChange(withGold(pick, !australium))}
+					>
+						Australium
+					</Choice>
+				) : null}
 				<Choice
 					className="h-9 px-3 font-medium text-sm"
 					on={festive}
-					onClick={() => change({ australium, festive: !festive })}
+					onClick={() => onChange(festive ? bare : { ...bare, festive: true })}
 				>
 					Festive
 				</Choice>
 			</div>
 			<p className="text-muted-foreground text-sm">
-				Shows on the weapons TF2 made in gold or with lights.
+				Lights show on the weapons TF2 made Festive.
 			</p>
 		</fieldset>
 	);

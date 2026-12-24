@@ -14,7 +14,7 @@ export {
 	classFiles,
 	indexFiles,
 	mapFiles,
-	SKIN_TEAMS,
+	SKIN_INDEXES,
 	skinFiles,
 } from "./asset-list";
 export {
@@ -47,6 +47,7 @@ export {
 	zoomed,
 } from "./camera";
 export {
+	ALWAYS_GOLD,
 	type CatalogEntry,
 	type ClassCatalog,
 	catalogItem,
