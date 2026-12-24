@@ -226,7 +226,7 @@ int Npc_SpawnNear(int client, int type, float pos[3])
 	SetEntityCollisionGroup(pet, PET_COLLISION_DEBRIS_TRIGGER);
 	SetEntProp(pet, Prop_Send, "m_usSolidFlags", GetEntProp(pet, Prop_Send, "m_usSolidFlags") | PET_FSOLID_NOT_SOLID);
 	SetEntProp(pet, Prop_Data, "m_takedamage", 0);
-	SetEntProp(pet, Prop_Send, "m_iTeamNum", GetClientTeam(client));
+	SetEntProp(pet, Prop_Send, "m_iTeamNum", Copy_Team(client));
 	SetEntityFlags(pet, GetEntityFlags(pet) | FL_NPC | FL_NOTARGET);
 
 	CBaseAnimating anim = view_as<CBaseAnimating>(pet);

@@ -4,8 +4,10 @@
 void Mini_Dress(int client, int pet, int type)
 {
 	char models[ACT_TOY][PLATFORM_MAX_PATH], class[32];
-	int count = 0, outfit = 0;
-	int weapon = GetPlayerWeaponSlot(client, 2);
+	int count = 0, outfit = 0, who = Copy_Who(client);
+	if (who == 0)
+		return;
+	int weapon = GetPlayerWeaponSlot(who, 2);
 	if (weapon > MaxClients)
 	{
 		int table = FindStringTable("modelprecache"), index = GetEntProp(weapon, Prop_Send, "m_iWorldModelIndex");
@@ -16,7 +18,7 @@ void Mini_Dress(int client, int pet, int type)
 				count = 1;
 		}
 	}
-	int next = GetEntPropEnt(client, Prop_Data, "m_hMoveChild");
+	int next = GetEntPropEnt(who, Prop_Data, "m_hMoveChild");
 	while (next > MaxClients && count < ACT_TOY)
 	{
 		int child = next;
@@ -39,7 +41,7 @@ void Mini_Dress(int client, int pet, int type)
 		return;
 	g_Act[client].outfit = outfit;
 	Acts_Remove(client);
-	SetEntProp(pet, Prop_Send, "m_nBody", GetEntProp(client, Prop_Send, "m_nBody")); // a hat takes the class's own hat off
+	SetEntProp(pet, Prop_Send, "m_nBody", GetEntProp(who, Prop_Send, "m_nBody")); // a hat takes the class's own hat off
 	for (int n = 0; n < count; n++)
 	{
 		if (!IsModelPrecached(models[n]) && ++g_MiniModels > ACT_MINI_MODELS)

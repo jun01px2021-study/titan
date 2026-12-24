@@ -34,7 +34,7 @@ public Action Command_Name(int client, int args)
 void ShowMain(int client)
 {
 	Access_Check(client);
-	int type = PetType(client);
+	int type = OwnPet(client);
 	Menu menu = new Menu(Main_Handler);
 	menu.SetTitle("Animal Shelter\n \n");
 	menu.AddItem("0", "Check Health");
@@ -78,7 +78,7 @@ static bool PetListed(int client, int i)
 
 static void AdoptTitle(int client, Menu menu, const char[] title)
 {
-	int type = PetType(client);
+	int type = OwnPet(client);
 	int locked = LockedPet(client);
 	if (type > 0)
 		menu.SetTitle("Animal Shelter - %s\nAdopted Pet: %s\n \n", title, g_Pet[type].name);
@@ -194,7 +194,9 @@ static void Adopt(int client, int type)
 	}
 	g_Type[client] = type;
 	g_Skin[client] = 0;
-	KillPet(client, true);
+	bool copies = Copy_Type(client) != 0; // the pet that is out belongs to a disguise: theirs comes after it
+	if (!copies)
+		KillPet(client, true);
 	if (type == 0)
 		return;
 	LogMessage("player #%d: pet %d (%s) adopted from %s Pets", GetClientUserId(client), type, g_Pet[type].name,
@@ -204,7 +206,7 @@ static void Adopt(int client, int type)
 		g_Cooldown[client] = true;
 		CreateTimer(float(g_cvCooldown.IntValue), Timer_Cooldown, GetClientUserId(client));
 	}
-	if (IsPlayerAlive(client))
+	if (IsPlayerAlive(client) && !copies)
 		SpawnPet(client);
 }
 
@@ -244,11 +246,11 @@ public int Dye_Handler(Menu menu, MenuAction action, int client, int item)
 		if (AreClientCookiesCached(client))
 			g_cColor.Set(client, info);
 		g_Dye[client] = StringToInt(info);
-		int type = PetType(client);
+		int type = OwnPet(client);
 		int pet = PetEntity(client);
 		if (type == 0 || !g_Pet[type].canBeColored)
 			PrintToChat(client, TITAN_TAG ... "Your pet cannot be permed.");
-		else if (pet != -1)
+		else if (pet != -1 && Copy_Type(client) == 0)
 			ApplyDye(client, pet);
 		ShowDye(client, GetMenuSelectionPosition());
 	}
@@ -266,7 +268,7 @@ void SkinName(int type, int n, char[] name, int maxlength)
 
 void ShowBreed(int client, int first)
 {
-	int type = PetType(client);
+	int type = OwnPet(client);
 	if (type == 0)
 	{
 		ShowMain(client);
@@ -307,9 +309,9 @@ public int Breed_Handler(Menu menu, MenuAction action, int client, int item)
 		if (AreClientCookiesCached(client))
 			g_cSkin.Set(client, info);
 		g_Skin[client] = StringToInt(info);
-		int type = PetType(client);
+		int type = OwnPet(client);
 		int pet = PetEntity(client);
-		if (type > 0 && pet != -1)
+		if (type > 0 && pet != -1 && Copy_Type(client) == 0)
 			SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
 		ShowBreed(client, GetMenuSelectionPosition());
 	}
@@ -321,7 +323,7 @@ public Action Command_Status(int client, int args)
 	if (client < 1 || !IsClientInGame(client))
 		return Plugin_Handled;
 	Access_Check(client);
-	int type = PetType(client);
+	int type = OwnPet(client);
 	int locked = LockedPet(client);
 	if (type == 0)
 	{

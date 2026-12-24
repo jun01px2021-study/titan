@@ -143,7 +143,7 @@ bool Acts_Flies(int type)
 void Acts_Start(int client, int pet, int type)
 {
 	float now = GetGameTime();
-	int acts = g_Pet[type].acts;
+	int acts = Copy_Acts(client, type);
 	g_Act[client].check = now + (acts & ACT_MINI ? 0.8 : ACT_CHECK); // the owner's cosmetics come just after a spawn
 	g_Act[client].next = now + GetRandomFloat(12.0, 20.0);
 	if (g_Pet[type].body > 0)
@@ -151,10 +151,12 @@ void Acts_Start(int client, int pet, int type)
 	if (acts & ACT_MINI)
 	{
 		char model[PLATFORM_MAX_PATH];
-		GetClientModel(client, model, sizeof model);
+		int who = Copy_Who(client);
+		if (who != 0)
+			GetClientModel(who, model, sizeof model);
 		if (StrContains(model, "models/player/") == 0)
 			Acts_Wear(client, pet, model);
-		SetEntProp(pet, Prop_Send, "m_nSkin", GetClientTeam(client) == view_as<int>(TFTeam_Red) ? 0 : 1);
+		SetEntProp(pet, Prop_Send, "m_nSkin", Copy_Team(client) == view_as<int>(TFTeam_Red) ? 0 : 1);
 	}
 	Parts_Add(client, pet, type);
 }
@@ -192,7 +194,7 @@ void Acts_Think(int client, int pet, int type, int state, float speed)
 {
 	if (g_Pet[type].parts > 0)
 		Parts_Think(client, type, state, speed);
-	int acts = g_Pet[type].acts;
+	int acts = Copy_Acts(client, type);
 	float now = GetGameTime();
 	if (now >= g_Act[client].check)
 	{
@@ -215,12 +217,12 @@ void Acts_Think(int client, int pet, int type, int state, float speed)
 /** The model for how much health the owner has left, in equal steps as the real tank has. */
 static void Hurt(int client, int pet, int type)
 {
-	int manager = GetPlayerResourceEntity();
-	int most = manager == -1 ? 0 : GetEntProp(manager, Prop_Send, "m_iMaxHealth", _, client);
+	int manager = GetPlayerResourceEntity(), who = Copy_Who(client);
+	int most = manager == -1 || who == 0 ? 0 : GetEntProp(manager, Prop_Send, "m_iMaxHealth", _, who);
 	if (most < 1)
 		return;
 	int steps = g_Pet[type].hurts + 1;
-	int hurt = steps - RoundToCeil(float(GetClientHealth(client)) / float(most) * float(steps));
+	int hurt = steps - RoundToCeil(float(GetClientHealth(who)) / float(most) * float(steps));
 	hurt = hurt < 0 ? 0 : (hurt > g_Pet[type].hurts ? g_Pet[type].hurts : hurt);
 	if (hurt == g_Act[client].hurt)
 		return;

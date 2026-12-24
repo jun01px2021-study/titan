@@ -30,6 +30,8 @@
 //   - #1861: every pet had the same place beside its owner, so big ones stood inside them. The distance goes by the
 //     size of its model times its scale and by the owner's size (pets_tf2/space.sp). One line per map with the
 //     biggest: "[pets] distance: 161 pets measured, 0 not, 60 rest further from their owner than 67 units: ...".
+//   - #1841: a disguised Spy shows their enemies the pet of the player they copy (pets_tf2/disguise.sp). One line per
+//     disguise with a pet: "[pets] Disguise: ... copies the pet of ... for the enemy team: ...".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -200,6 +202,7 @@ public void OnPluginStart()
 	CreateTimer(GetRandomFloat(28.0, 45.0), Timer_Mood, _, TIMER_REPEAT);
 	CreateTimer(3.0, Timer_Missing, _, TIMER_REPEAT);
 	LoadConfig();
+	Copy_Init();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -288,6 +291,7 @@ public void OnClientConnected(int client)
 
 public void OnClientDisconnect(int client)
 {
+	Titan_DisguiseReset(client);
 	KillPet(client, false);
 	LowPerf_Set(client, false);
 	delete g_SoundTimer[client];
@@ -313,8 +317,17 @@ bool PetExists(int type)
 	return type > 0 && type <= g_PetCount && !g_Pet[type].missing;
 }
 
-/** The saved pet of the player when it exists and the player may have it, else 0. */
+/** The pet that is out beside the player, or would be: their own, or on a disguise the one of the player they copy. */
 int PetType(int client)
+{
+	int copied = Copy_Type(client);
+	if (copied != 0)
+		return PetExists(copied) ? copied : 0;
+	return OwnPet(client);
+}
+
+/** The saved pet of the player when it exists and the player may have it, else 0. */
+int OwnPet(int client)
 {
 	int type = g_Type[client];
 	return PetExists(type) && PetAllowed(client, type) ? type : 0;
@@ -364,7 +377,7 @@ public Action Timer_Missing(Handle timer)
 	RemovePetsIfLow();
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i) || g_Type[i] == 0)
+		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0))
 			continue;
 		Access_Check(i);
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
@@ -402,4 +415,5 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/near.sp"
 #include "pets_tf2/minime.sp"
 #include "pets_tf2/pet.sp"
+#include "pets_tf2/disguise.sp"
 #include "pets_tf2/menus.sp"

@@ -62,7 +62,7 @@ static bool EnemyNear(int client, float reach)
  */
 bool Acts_Loose(int client, int type, PetMove move, const float owner[3], float step)
 {
-	if (!(g_Pet[type].acts & ACT_KICK))
+	if (!(Copy_Acts(client, type) & ACT_KICK))
 		return false;
 	float now = GetGameTime(), radius = g_Pet[type].lift > 4.0 ? g_Pet[type].lift : 4.0;
 	if (now >= g_Act[client].next || g_Act[client].until == 0.0)

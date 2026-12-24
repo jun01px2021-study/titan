@@ -58,6 +58,7 @@ int Parts_New(int client, int pet, int type, const char[] model, const char[] an
 	}
 	Parts_Anim(part, anim);
 	LowPerf_Hook(part);
+	Copy_Hook(client, part);
 	g_Act[client].part[n] = EntIndexToEntRef(part);
 	g_Act[client].shown[n] = true;
 	g_Act[client].joined[n] = false;

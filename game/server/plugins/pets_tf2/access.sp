@@ -87,7 +87,7 @@ void Access_Check(int client)
 		return;
 	Access_Read(client);
 	LowPerf_Read(client);
-	if (LockedPet(client) == 0 || PetEntity(client) == -1)
+	if (LockedPet(client) == 0 || PetEntity(client) == -1 || Copy_Type(client) != 0) // a copied pet is not theirs
 		return;
 	KillPet(client, true);
 	Access_Tell(client);

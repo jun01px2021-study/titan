@@ -3,19 +3,22 @@
 // A ground pet may be a walking NextBot instead of the flying prop (walk.sp, #1378); PetThink hands it over, and
 // the flying one is moved by move.sp and animated by anim.sp (#1606).
 // While the owner is hidden (titan/hidden.inc: cloak, Dead Ringer, invisible, disguised) the pet waits unseen and
-// silent where it was, and shows again after (#1446).
+// silent where it was, and shows again after (#1446). On a disguise the pet of the copied player takes its place, for
+// the enemy team only (disguise.sp, #1841).
 
 #include <titan/hidden>
 
 static bool g_PetHidden[MAXPLAYERS + 1];
 
-void SpawnPet(int client)
+/** Puts the player's pet beside them. `quiet`: it was only away for a while, so no puff, no sound and no hello. */
+void SpawnPet(int client, bool quiet = false)
 {
 	int type = PetType(client);
 	if (type == 0 || g_Pet[type].model[0] == '\0' || !PetRoom())
 		return;
 
-	if (g_Happiness[client] == 0)
+	quiet = quiet || Copy_Type(client) != 0;
+	if (g_Happiness[client] == 0 && Copy_Type(client) == 0)
 	{
 		g_Happiness[client] = GetRandomInt(5, 20);
 		SaveInt(g_cHappiness, client, g_Happiness[client]);
@@ -42,8 +45,8 @@ void SpawnPet(int client)
 		Acts_Start(client, pet, type);
 	}
 
-	bool hidden = Titan_IsHidden(client);
-	if (!hidden)
+	bool hidden = PetUnseen(client);
+	if (!hidden && !quiet)
 	{
 		ParticleAt("ExplosionCore_sapperdestroyed", pos);
 		IdleSound(client, pet, pos);
@@ -53,30 +56,48 @@ void SpawnPet(int client)
 	if (strlen(g_Name[client]) < 2)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
 
-	int mood = g_Happiness[client];
-	if (!g_cvMood.BoolValue || mood >= 17)
-	{
-		if (g_cvMood.BoolValue)
-			SetPetParticle(client, pet, "superrare_beams1_newstyle");
-		PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": Hi, %N!", g_Name[client], client);
-	}
-	else if (mood >= 9)
-		PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": Hi, %N.", g_Name[client], client);
-	else if (mood >= 5)
-	{
-		SetPetParticle(client, pet, "superrare_flies");
-		PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": Hey %N, I'm kind of angry...", g_Name[client], client);
-	}
-	else if (mood >= 1)
-	{
-		SetPetParticle(client, pet, "superrare_stormcloud");
-		PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": Arghhh...", g_Name[client]);
-	}
+	if (Copy_Type(client) == 0)
+		Mood(client, pet, quiet);
 
 	g_PetHidden[client] = false; // the new entities are drawn
 	PetHide(client, pet, hidden);
 	delete g_SoundTimer[client];
 	g_SoundTimer[client] = CreateTimer(10.0, Timer_Sound, GetClientUserId(client));
+}
+
+/** What the mood of their own pet shows: its particle, and unless `quiet` what it says to them. */
+static void Mood(int client, int pet, bool quiet)
+{
+	int mood = g_Happiness[client];
+	char says[64];
+	if (!g_cvMood.BoolValue || mood >= 17)
+	{
+		if (g_cvMood.BoolValue)
+			SetPetParticle(client, pet, "superrare_beams1_newstyle");
+		FormatEx(says, sizeof says, "Hi, %N!", client);
+	}
+	else if (mood >= 9)
+		FormatEx(says, sizeof says, "Hi, %N.", client);
+	else if (mood >= 5)
+	{
+		SetPetParticle(client, pet, "superrare_flies");
+		FormatEx(says, sizeof says, "Hey %N, I'm kind of angry...", client);
+	}
+	else
+	{
+		SetPetParticle(client, pet, "superrare_stormcloud");
+		strcopy(says, sizeof says, "Arghhh...");
+	}
+	if (!quiet)
+		PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": %s", g_Name[client], says);
+}
+
+/** The player went out of sight: so does the pet, now and not at its next turn. */
+void PetHideNow(int client)
+{
+	int pet = PetEntity(client);
+	if (pet != -1)
+		PetHide(client, pet, true);
 }
 
 /** Stops or starts drawing the pet and its mood particle, only when that changes. */
@@ -121,11 +142,13 @@ int NewPet(int type, const char[] classname, const float pos[3])
 /** The player's skin, size and dye on a new pet entity. */
 void PetLook(int client, int type, int pet)
 {
-	SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
+	int skin = Copy_Skin(client);
+	SetEntProp(pet, Prop_Send, "m_nSkin", skin > 0 ? skin : g_Pet[type].skin);
 	if (g_Pet[type].modelScale > 0.0)
 		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
 	SetEntityRenderMode(pet, RENDER_TRANSADD);
 	ApplyDye(client, pet);
+	Copy_Hook(client, pet);
 }
 
 void ApplyDye(int client, int pet)
@@ -133,8 +156,8 @@ void ApplyDye(int client, int pet)
 	int type = PetType(client);
 	if (type == 0 || !g_Pet[type].canBeColored)
 		return;
-	bool red = GetClientTeam(client) == view_as<int>(TFTeam_Red);
-	switch (g_Dye[client])
+	bool red = Copy_Team(client) == view_as<int>(TFTeam_Red);
+	switch (Copy_Dye(client))
 	{
 		case DYE_NONE: SetEntityRenderColor(pet, 255, 255, 255, 255);
 		case DYE_RED: SetEntityRenderColor(pet, 255, 0, 0, 255);
@@ -159,7 +182,7 @@ void PetThink(int client)
 	int type = PetType(client);
 	if (pet == -1)
 		return;
-	bool hidden = Titan_IsHidden(client);
+	bool hidden = PetUnseen(client);
 	PetHide(client, pet, hidden || Acts_Gone(client));
 	if (hidden || type == 0)
 	{
@@ -207,7 +230,7 @@ void SetPetState(int client, int pet, int type, int status)
 	{
 		float pos[3];
 		GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
-		EmitAmbientSound(g_Pet[type].soundJump, pos, pet, _, _, 0.13, g_Pet[type].pitch);
+		PetSound(client, g_Pet[type].soundJump, pos, pet, 0.13, g_Pet[type].pitch);
 	}
 }
 
@@ -220,7 +243,7 @@ void IdleSound(int client, int pet, const float pos[3])
 	char key[32], sound[PLATFORM_MAX_PATH];
 	FormatEx(key, sizeof key, "sound %d %d", type, GetRandomInt(1, g_Pet[type].sounds));
 	if (g_Text.GetString(key, sound, sizeof sound) && sound[0] != '\0')
-		EmitAmbientSound(sound, pos, pet, _, _, 0.5, g_Pet[type].pitch);
+		PetSound(client, sound, pos, pet, 0.5, g_Pet[type].pitch);
 }
 
 public Action Timer_Sound(Handle timer, int userid)
@@ -288,8 +311,8 @@ void SetPetParticle(int client, int pet, const char[] effect)
 	g_ParticleRef[client] = EntIndexToEntRef(particle);
 }
 
-/** A one-off particle effect at `pos` for everyone. */
-void ParticleAt(const char[] effect, const float pos[3])
+/** A one-off particle effect at `pos` for everyone who sees the pet of `client` (0 = for everyone). */
+void ParticleAt(const char[] effect, const float pos[3], int client = 0)
 {
 	int table = FindStringTable("ParticleEffectNames");
 	int index = table == INVALID_STRING_TABLE ? INVALID_STRING_INDEX : FindStringIndex(table, effect);
@@ -300,7 +323,13 @@ void ParticleAt(const char[] effect, const float pos[3])
 	TE_WriteFloat("m_vecOrigin[1]", pos[1]);
 	TE_WriteFloat("m_vecOrigin[2]", pos[2]);
 	TE_WriteNum("m_iParticleSystemIndex", index);
-	TE_SendToAll();
+	if (client == 0 || Copy_Type(client) == 0)
+	{
+		TE_SendToAll();
+		return;
+	}
+	int viewers[MAXPLAYERS + 1];
+	TE_Send(viewers, Copy_Viewers(client, viewers));
 }
 
 /** Removes the player's pet and particle when they still exist; never touches an entity by an old index.
@@ -316,7 +345,7 @@ void KillPet(int client, bool effect, bool ending = false)
 		{
 			float pos[3];
 			GetEntPropVector(pet, Prop_Send, "m_vecOrigin", pos);
-			ParticleAt("ExplosionCore_MidAir", pos);
+			ParticleAt("ExplosionCore_MidAir", pos, client);
 		}
 		if (!ending || !Npc_Owns(pet))
 			AcceptEntityInput(pet, "Kill");

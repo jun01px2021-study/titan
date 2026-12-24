@@ -37,7 +37,9 @@ const named = (flag: string) =>
 
 const PLUGIN = read("game/server/plugins/pets_tf2.sp");
 const ACCESS = read("game/server/plugins/pets_tf2/access.sp");
+const DISGUISE = read("game/server/plugins/pets_tf2/disguise.sp");
 const MENUS = read("game/server/plugins/pets_tf2/menus.sp");
+const SAVES = /\.Set\(|SaveInt\(/;
 /** The body of a SourcePawn function, from its signature to the closing brace. */
 const body = (source: string, signature: string): string => {
 	const start = source.indexOf(`\n${signature}\n{`);
@@ -301,7 +303,7 @@ describe("pets_tf2 checks Titan+ (#1444)", () => {
 	});
 
 	test("a pet is checked at spawn, while it is out and when it is chosen", () => {
-		expect(body(PLUGIN, "int PetType(int client)")).toContain(
+		expect(body(PLUGIN, "int OwnPet(int client)")).toContain(
 			"PetAllowed(client, type)"
 		);
 		const spawn = body(
@@ -319,6 +321,33 @@ describe("pets_tf2 checks Titan+ (#1444)", () => {
 		expect(adopt.indexOf("Access_Refuse(client, type);")).toBeGreaterThan(-1);
 		expect(adopt.indexOf("Access_Refuse(client, type);")).toBeLessThan(
 			adopt.indexOf("g_cType.Set(")
+		);
+	});
+
+	test("a disguise shows the pet of the copied player, never one they may not have (#1841)", () => {
+		const follow = body(
+			DISGUISE,
+			"void Copy_Follow(int spy, int target, bool first)"
+		);
+		expect(follow).toContain("int type = OwnPet(target);");
+		expect(body(PLUGIN, "int PetType(int client)")).toContain(
+			"return OwnPet(client);"
+		);
+		expect(MENUS).not.toContain("PetType(");
+		expect(DISGUISE).not.toMatch(SAVES);
+	});
+
+	test("the copied pet is for the enemy team, and goes with the disguise (#1841)", () => {
+		const sees = body(DISGUISE, "static bool Copy_Sees(int spy, int viewer)");
+		expect(sees).toContain("Titan_ShowsDisguise(spy)");
+		expect(sees).toContain("Titan_DisguiseSentTo(spy, viewer)");
+		for (const file of ["pet", "parts"]) {
+			expect(read(`game/server/plugins/pets_tf2/${file}.sp`)).toContain(
+				"Copy_Hook(client, "
+			);
+		}
+		expect(body(DISGUISE, "void Copy_End(int spy)")).toContain(
+			"KillPet(spy, false);"
 		);
 	});
 
