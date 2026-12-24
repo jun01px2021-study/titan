@@ -123,31 +123,24 @@ const MAKES = {
 	"weapon-reinforcement-kit": REINFORCE_KIT,
 	"weapon-repair-kit": REPAIR_KIT,
 };
-/** The item id of a recipe's blueprint here, in place of the live one. */
-const planId = (id) => `test-item-${id}-blueprint`;
+/**
+ * The live item id of each recipe's blueprint. The page gets its recipes with
+ * the HTML, so test data cannot change which blueprint a recipe asks for.
+ */
+const PLAN_IDS = {
+	"weapon-reinforcement-kit": "6b2d3cd2d41506658d2292c8",
+	"weapon-repair-kit": "6b2d3cd2d41506658d2292c7",
+};
 const plan = (number, id, legacyId, quality) =>
 	copy(number, {
 		description: "One craft on the Blueprints page uses it up.",
 		image: `art/items/${id}-blueprint.webp`,
-		itemId: planId(id),
+		itemId: PLAN_IDS[id],
 		legacyId,
 		name: `${MAKES[id].name} Blueprint`,
 		quality,
 		type: "Blueprint",
 	});
-/** The live recipes, each asking for this player's kind of blueprint. */
-const withPlans = (live) => ({
-	...live,
-	blueprints: live.blueprints.map((recipe) => ({
-		...recipe,
-		inputs: recipe.inputs.map((input) => {
-			const itemId = planId(recipe.id);
-			return input.item?.type === "Blueprint"
-				? { ...input, item: { ...input.item, itemId }, match: { itemId } }
-				: input;
-		}),
-	})),
-});
 const craftable = ({ single, type }) => single || type === "Blueprint";
 
 const defOf = ({ description, image, itemId, name, quality, type }) => ({
@@ -162,6 +155,22 @@ const defOf = ({ description, image, itemId, name, quality, type }) => ({
 const CRAFT = /^\/api\/blueprints\/([a-z-]+)\/craft$/;
 const REINFORCE = /^\/api\/inventory\/items\/([0-9a-f]{24})\/reinforce$/;
 const REPAIR = /^\/api\/inventory\/items\/([0-9a-f]{24})\/repair$/;
+
+/** The window of a blueprint: nobody buys it, and only a craft uses it up. */
+const planWindows = (plans, reads) =>
+	Object.fromEntries(
+		plans.map(({ id }) => {
+			const path = `/api/inventory/items/${id}`;
+			const { actions, ...rest } = reads[path]();
+			return [
+				path,
+				() => ({
+					...rest,
+					actions: { ...actions, primary: null, sellable: false },
+				}),
+			];
+		})
+	);
 
 /** The set for one signed-in test player. */
 export const weaponKits = (viewer, inventory) => () => {
@@ -233,10 +242,11 @@ export const weaponKits = (viewer, inventory) => () => {
 		};
 	};
 
+	const { reads } = inventory([...kits, ...plans, made]);
 	return {
 		reads: {
-			...inventory([...kits, ...plans, made]).reads,
-			"/api/blueprints": withPlans,
+			...reads,
+			...planWindows(plans, reads),
 			"/api/blueprints/me": () => ({
 				craftedToday: {},
 				history,
