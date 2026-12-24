@@ -115,6 +115,8 @@ function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 		}
 		case "MarketAuction":
 			return isObjectIdString(ref) ? `/market/auctions/${ref}` : null;
+		case "Post":
+			return isObjectIdString(ref) ? `/activity/${ref}` : null;
 		case "Vote":
 			return isObjectIdString(ref) ? `/votes/${ref}` : null;
 		case "workshop":

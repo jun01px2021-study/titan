@@ -20,6 +20,10 @@ export interface PostLean {
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
 	guildPinnedAt?: Date | null;
+	/** The highlight its author paid for lasts until then (#345). */
+	highlightedUntil?: Date | null;
+	/** Staff took its highlight away; it can't get another one. */
+	highlightRemovedAt?: Date | null;
 	homePinnedAt?: Date | null;
 	kind: PostKind;
 	/** Imported from the legacy site (its text may still be raw). */
@@ -35,6 +39,8 @@ export interface PostLean {
 	pageId?: string | null;
 	pageType?: string | null;
 	payload?: unknown;
+	/** The poll under its text (#354). */
+	pollId?: ObjectIdT | null;
 	/** The post it quotes (#789). */
 	quotedPostId?: ObjectIdT | null;
 	refId?: string | null;
@@ -44,4 +50,4 @@ export interface PostLean {
 }
 
 export const POST_FIELDS =
-	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff pageId pageType quotedPostId repostOfId";
+	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff pageId pageType quotedPostId repostOfId highlightedUntil highlightRemovedAt pollId";

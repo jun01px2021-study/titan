@@ -2,7 +2,7 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
-import type { ReactionGroup } from "@hype/contracts/forum";
+import type { PollView, ReactionGroup } from "@hype/contracts/forum";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
@@ -120,6 +120,8 @@ export interface FeedPost extends Partial<PostShares<FeedPost>> {
 	author: AuthorSummary | null;
 	canDelete: boolean;
 	canEdit: boolean;
+	/** The viewer wrote it and may highlight it for gems now (#345). */
+	canHighlight?: boolean;
 	canModerate: boolean;
 	/** The viewer may reply to and quote it (its reply setting, #788). */
 	canReply?: boolean;
@@ -135,6 +137,8 @@ export interface FeedPost extends Partial<PostShares<FeedPost>> {
 	guestbook?: Pick<AuthorSummary, "name" | "steamId"> | null;
 	/** Written on a guild's page; `only`: for its members alone. */
 	guild?: PostGuild | null;
+	/** When its highlight ends (#345); null or absent: it has none. */
+	highlightedUntil?: string | null;
 	/** Pinned to the top of the home feed by staff (#811). */
 	homePinned?: boolean;
 	html: string;
@@ -149,6 +153,8 @@ export interface FeedPost extends Partial<PostShares<FeedPost>> {
 	news: NewsItem | null;
 	/** The page whose comments it holds (#1636), such as a map's. */
 	page?: { href: string; title: string } | null;
+	/** Its poll (#354), without the votes while they are not the viewer's to see. */
+	poll?: PollView | null;
 	/** Who may reply to and quote it (#788). */
 	replyAudience?: ReplyAudience;
 	/** It is in the list because this player reposted it (#789). */

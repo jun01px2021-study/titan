@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { liveDrafts } from "@/components/social/live-drafts";
+import { pollProblem, wantedPoll } from "@/components/social/poll-draft";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -18,20 +19,6 @@ import {
 	rewardMessage,
 } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
-
-type Poll = NonNullable<ThreadDraftPart["poll"]>;
-
-/** What the poll is sent with (null: no poll). */
-function wantedPoll(poll: Poll | null): Poll | null {
-	const question = poll?.question.trim();
-	return poll && question
-		? {
-				length: poll.length,
-				options: poll.options.map((o) => o.trim()).filter(Boolean),
-				question,
-			}
-		: null;
-}
 
 /**
  * Creates the thread that is written, or saves the edited one (`editedId`),
@@ -60,9 +47,9 @@ export function useSaveThread({
 	const { locked, pinned, tagIds, title } = thread;
 	return useMutation({
 		mutationFn: () => {
-			const wanted = wantedPoll(thread.poll);
-			if (wanted && wanted.options.length < 2) {
-				return Promise.reject(new Error("A poll needs at least 2 options."));
+			const problem = pollProblem(thread.poll);
+			if (problem) {
+				return Promise.reject(new Error(problem));
 			}
 			const body = {
 				message,
@@ -77,7 +64,7 @@ export function useSaveThread({
 					{ idempotencyKey: attempt.keyFor({ body, id: editedId }) }
 				);
 			}
-			const createBody = { ...body, poll: wanted };
+			const createBody = { ...body, poll: wantedPoll(thread.poll) };
 			return api.post<CreateThreadResponse>("/api/forum/threads", createBody, {
 				idempotencyKey: attempt.keyFor(createBody),
 			});

@@ -323,6 +323,7 @@ export type ContractConformance = [
 		Check<Json<"/social/profiles/:steamId/activity", "$get">, ProfileActivity>
 	>,
 	Expect<Check<Json<"/social/levels", "$get">, LevelTags>>,
+	Expect<Check<Json<"/social/posts/:id/poll/vote", "$post">, PollView>>,
 	Expect<Check<Json<"/social/players", "$get">, PlayerCards>>,
 	Expect<Check<Json<"/social/streaks", "$get">, PlayStreaks>>,
 	// stats

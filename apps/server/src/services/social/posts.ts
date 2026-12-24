@@ -2,6 +2,7 @@
 // options in ./post-options, likes and follows in ./post-reactions, reposts in
 // ./reposts, comments in ./comments.
 
+import type { PollView } from "@hype/contracts/forum";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { cardLinkOf } from "@hype/contracts/link-cards";
 import type { NewsItem } from "@hype/contracts/news";
@@ -9,7 +10,6 @@ import {
 	POST_MAX_LENGTH,
 	type PostShares,
 	type ReplyAudience,
-	type ReplyOptions,
 	type RepostedBy,
 } from "@hype/contracts/social";
 import {
@@ -26,6 +26,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { asShown } from "../../lib/staff-buttons";
+import { createPoll } from "../forum/poll-store";
 import { guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
@@ -37,6 +38,7 @@ import {
 } from "./content-text";
 import { claimDaily, type DailyReward } from "./daily";
 import { emptyContent, SocialError } from "./errors";
+import { canHighlight, highlightEnd } from "./highlight-rules";
 import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
@@ -45,6 +47,13 @@ import type { PostLean } from "./post-fields";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
 import { loadPostPictures } from "./post-pictures";
+import {
+	type NewPostOptions,
+	type PostInGuestbook,
+	type PostOnGuild,
+	placeOf,
+} from "./post-place";
+import { loadPostPolls } from "./post-polls";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import {
 	isShareable,
@@ -60,7 +69,6 @@ import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
-type ObjectIdT = mongoose.Types.ObjectId;
 
 /** Posting rule "no duplicate content within a day", enforced server-side. */
 export const DUPLICATE_WINDOW_MS = 86_400_000;
@@ -71,6 +79,8 @@ export interface FeedPost extends PostShares<FeedPost> {
 	author: AuthorSummary | null;
 	canDelete: boolean;
 	canEdit: boolean;
+	/** The viewer may pay for its highlight now (#345). */
+	canHighlight: boolean;
 	canModerate: boolean;
 	/** The viewer may reply to and quote it (its reply setting, #788). */
 	canReply: boolean;
@@ -84,6 +94,8 @@ export interface FeedPost extends PostShares<FeedPost> {
 	guestbook: Pick<AuthorSummary, "name" | "steamId"> | null;
 	/** The guild page it was written on (null: none, or the guild is gone). */
 	guild: PostGuild | null;
+	/** Highlighted in the feed until then (#345), null when it is not. */
+	highlightedUntil: string | null;
 	/** Pinned to the top of the home feed by staff (#811). */
 	homePinned: boolean;
 	/** Sanitised HTML for user posts (empty for system posts). */
@@ -104,6 +116,8 @@ export interface FeedPost extends PostShares<FeedPost> {
 	news: NewsItem | null;
 	/** Kind "page": the page it holds the comments of (#1636), else null. */
 	page: PageLink | null;
+	/** Its poll as the viewer may see it (#354), else null. */
+	poll: PollView | null;
 	/** Who may reply to and quote it (#788). */
 	replyAudience: ReplyAudience;
 	/** In a feed: it shows because this player reposted it (#789). */
@@ -125,6 +139,8 @@ interface SerializeContext {
 	pages: Map<string, PageLink>;
 	/** Pictures behind a banner, by post id. */
 	pictures: Map<string, string>;
+	/** Polls, by post id (#354). */
+	polls: Map<string, PollView>;
 	/** Quoted posts the viewer may open, by id; null: these are the quoted posts themselves. */
 	quoted: Map<string, FeedPost> | null;
 	refs: Refs;
@@ -149,6 +165,7 @@ function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
 	return {
 		canDelete: visible && isPost && (isOwner || inTheirs || ctx.moderator),
 		canEdit: visible && isOwner && p.kind === "user",
+		canHighlight: isOwner && canHighlight(p),
 		canModerate: ctx.moderator,
 		// Legacy: owners can't report their own posts; daily raid posts can't be
 		// reported. A news post has nobody to report: players mute the bot.
@@ -228,6 +245,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 			: null,
 		guestbook: guestbookOf(p, ctx),
 		guild: postGuildOf(p, ctx.guilds),
+		highlightedUntil: highlightEnd(p)?.toISOString() ?? null,
 		homePinned: Boolean(p.homePinnedAt),
 		html,
 		id,
@@ -238,6 +256,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 		message: body,
 		news: visible ? (ctx.news.get(id) ?? null) : null,
 		page: ctx.pages.get(id) ?? null,
+		poll: ctx.polls.get(id) ?? null,
 		replyAudience: replyAudienceOf(p),
 		subscribed: ctx.subscribed.has(id),
 	};
@@ -270,6 +289,7 @@ export async function serializePosts(
 		canReply,
 		pages,
 		pictures,
+		polls,
 		trades,
 		shares,
 		quoted,
@@ -297,6 +317,7 @@ export async function serializePosts(
 		replyAllowed(posts, viewer?.id ?? null),
 		loadPageLinks(posts),
 		loadPostPictures(posts),
+		loadPostPolls(posts, viewer?.id),
 		loadPostTrades(posts),
 		loadShares(posts, viewer?.id ?? null),
 		inCard
@@ -315,6 +336,7 @@ export async function serializePosts(
 		news,
 		pages,
 		pictures,
+		polls,
 		quoted,
 		refs,
 		shares,
@@ -331,41 +353,6 @@ export async function serializePosts(
 export interface CreatePostResult {
 	postId: string;
 	reward: DailyReward | null;
-}
-
-/** The guild page a post is written on (the caller checked the membership). */
-export interface PostOnGuild {
-	guildId: ObjectIdT;
-	/** Only its members may read it. */
-	only: boolean;
-}
-
-/** The guestbook a post is written in (#1552; the caller checked the profile). */
-export interface PostInGuestbook {
-	/** Whose guestbook. */
-	guestbookOfId: ObjectIdT;
-	/** The profile is private: only its owner and staff read it. */
-	only: boolean;
-}
-
-/**
- * Who may reply and whether replies wait for approval (#788); `linkCard`
- * false: the author removed the link preview (#237); `quotedPostId`: the post
- * it quotes (#789).
- */
-export type NewPostOptions = ReplyOptions & {
-	linkCard?: boolean;
-	quotedPostId?: string;
-};
-
-/** The fields of the row that say where it was written. */
-function placeOf(on: PostOnGuild | PostInGuestbook | undefined) {
-	if (!on) {
-		return {};
-	}
-	return "guildId" in on
-		? { guildId: on.guildId, ...(on.only ? { guildOnly: true } : {}) }
-		: { guestbookOfId: on.guestbookOfId };
 }
 
 /**
@@ -413,6 +400,17 @@ export async function createPost(
 		);
 	}
 	const createdId = await withTransaction(async (session) => {
+		const pollId = options.poll
+			? await createPoll(
+					options.poll,
+					{
+						createdAt: new Date(),
+						steamId: viewer.steamId,
+						userId: authorId,
+					},
+					session
+				)
+			: null;
 		const [post] = await PostModel.create(
 			[
 				{
@@ -426,6 +424,7 @@ export async function createPost(
 						: {}),
 					...(options.approveReplies ? { approveReplies: true } : {}),
 					...(options.linkCard === false ? { linkCardOff: true } : {}),
+					...(pollId ? { pollId } : {}),
 					...(quoted ? { quotedPostId: quoted._id } : {}),
 				},
 			],
@@ -466,6 +465,12 @@ export async function createPost(
 export { POST_FIELDS, type PostLean } from "./post-fields";
 /** The author's menu options live in ./post-options. */
 export { setPostOptions } from "./post-options";
+/** Where a new post is written and what goes with it. */
+export type {
+	NewPostOptions,
+	PostInGuestbook,
+	PostOnGuild,
+} from "./post-place";
 /** Deleting a post (author or staff) lives in ./removal. */
 export { deletePost } from "./removal";
 /** The visible post, or 404 (./visible-post). */

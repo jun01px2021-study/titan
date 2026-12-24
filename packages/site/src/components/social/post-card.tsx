@@ -21,11 +21,12 @@ import {
 	type AnnouncementStyle,
 	announcementStyle,
 } from "./announcement-kinds";
+import { CardLines } from "./card-lines";
 import { dropPlace, placeUnder } from "./comment-place";
 import { DoubleTapLike } from "./double-tap-like";
-import { GuestbookLine } from "./guestbook-line";
 import { HeadlineText } from "./headline-text";
-import { HomePinnedLine, useShownPin } from "./home-pin";
+import { HIGHLIGHT_LOOK, isHighlighted } from "./highlight-mark";
+import { useShownPin } from "./home-pin";
 import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
 import { NewsClipping } from "./news/news-clipping";
@@ -38,7 +39,6 @@ import { FeedPostBody } from "./post-photos";
 import { PostQuote } from "./post-quote";
 import { PostRow } from "./post-row";
 import { RepostButton } from "./repost-button";
-import { RepostLine } from "./repost-line";
 import { offersRepost } from "./repost-shares";
 import type { FeedPost } from "./types";
 import { postCounts, useKnownCounts } from "./use-live-counts";
@@ -75,11 +75,8 @@ const CommentsSheet = dynamic(() => loadSheet().then((m) => m.CommentsSheet), {
 });
 const preloadSheet = preloadChunk(loadSheet);
 
-/* Only a guild post gets the guild's line (#741). */
-const GuildPostStrip = dynamic(
-	() => import("./guild-post-strip").then((m) => m.GuildPostStrip),
-	{ loading: () => <div aria-hidden="true" className="-mb-2 h-9" /> }
-);
+/* Few posts have a poll (#354). */
+const PostPoll = dynamic(() => import("./post-poll").then((m) => m.PostPoll));
 
 /**
  * Phones and tablets (below `lg`) read comments in a bottom sheet, as the
@@ -342,42 +339,6 @@ function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
 	);
 }
 
-/**
- * The lines over a card: "Pinned" for a staff pin, then the list's own strip.
- * On the post's own page and in its dialog no list brings one, so a post
- * pinned in its guild gets the guild's line here (#1575). A guestbook post
- * says whose guestbook it is in (#1552), but not in that guestbook. A reposted
- * post says who reposted it (#789).
- */
-function CardLines({
-	inGuestbook,
-	onPage,
-	post,
-	strip,
-}: {
-	inGuestbook: boolean;
-	onPage: boolean;
-	post: FeedPost;
-	strip: ReactNode;
-}) {
-	const visible = post.deleted === 0;
-	return (
-		<>
-			{visible && post.homePinned ? <HomePinnedLine /> : null}
-			{visible && post.repost ? (
-				<RepostLine post={post} repost={post.repost} />
-			) : null}
-			{strip}
-			{visible && onPage && post.guild?.pinned ? (
-				<GuildPostStrip post={post} />
-			) : null}
-			{visible && post.guestbook && !inGuestbook ? (
-				<GuestbookLine guestbook={post.guestbook} />
-			) : null}
-		</>
-	);
-}
-
 /** One activity-feed card: user post or system event, and the lines over it. */
 export function PostCard({
 	inGuestbook = false,
@@ -418,7 +379,8 @@ function PlainPostCard(props: CardProps) {
 		<article
 			className={cn(
 				"rounded-2xl transition-colors hover:bg-muted/50",
-				className
+				className,
+				isHighlighted(post) && HIGHLIGHT_LOOK
 			)}
 			id={`post-${post.id}`}
 		>
@@ -450,6 +412,9 @@ function PlainPostCard(props: CardProps) {
 				) : (
 					<FeedPostBody photos={false} post={post} />
 				)}
+				{visible && post.poll ? (
+					<PostPoll onEdited={props.onEdited} post={post} />
+				) : null}
 				{visible && post.linkCard ? (
 					<LinkCard className="mt-2" url={post.linkCard} />
 				) : null}

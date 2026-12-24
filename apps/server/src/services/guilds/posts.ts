@@ -35,6 +35,7 @@ import {
 } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import type { PollInput } from "../forum/poll-store";
 import {
 	type CreatePostResult,
 	createPost,
@@ -206,6 +207,7 @@ export async function createGuildPost(
 		content: string;
 		guildOnly: boolean;
 		linkCard?: boolean;
+		poll?: PollInput | null;
 		quotedPostId?: string;
 	} & ReplyOptions
 ): Promise<{ post: GuildFeedPost; reward: CreatePostResult["reward"] }> {
@@ -218,6 +220,7 @@ export async function createGuildPost(
 		{
 			approveReplies: input.approveReplies,
 			linkCard: input.linkCard,
+			poll: input.poll,
 			quotedPostId: input.quotedPostId,
 			replyAudience: input.replyAudience,
 		}

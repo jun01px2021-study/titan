@@ -13,6 +13,10 @@ export const POST_COUNTS_MAX = 50;
 /** The most SteamID64s one `GET /api/social/players` takes. */
 export const PLAYER_CARDS_MAX = 100;
 
+/** What a highlight of your own post costs (#345), and how long it lasts. */
+export const POST_HIGHLIGHT_GEMS = 1000;
+export const POST_HIGHLIGHT_HOURS = 24;
+
 /**
  * Who a post is for, as the post window asks it: everyone, only the members
  * of the writer's guild, or everyone but shown on the guild page as well.

@@ -105,6 +105,7 @@ const ALLOWED: Record<string, string> = {
 	"POST /api/social/pages/{type}/{id}/comments": "public page: comment",
 	"POST /api/social/patches/{number}/view": "view counter",
 	"POST /api/social/posts/{id}/comments": "public post: comment",
+	"POST /api/social/posts/{id}/poll/vote": "public post: own vote",
 	"POST /api/workshop/submissions/{id}/rating": "public submission: own rating",
 	"POST /api/workshop/votes/{id}/ballots": "public vote: own ballot",
 };

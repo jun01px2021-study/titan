@@ -38,19 +38,6 @@ export const FORUM_SCORE = {
 /** Max tags (forum categories) per thread (legacy select2 limit, now enforced server-side). */
 export const FORUM_MAX_TAGS = 3;
 
-/** Poll option bounds (legacy form: 2..10 options). */
-export const POLL_MIN_OPTIONS = 2;
-export const POLL_MAX_OPTIONS = 10;
-
-/** Poll durations offered by the legacy New Thread form (seconds; 0 = never expires). */
-export const POLL_DURATIONS = [
-	0, 60, 120, 300, 600, 900, 1800, 2700, 3600, 7200, 10_800, 14_400, 18_000,
-	21_600, 43_200, 86_400, 172_800, 259_200, 345_600, 432_000, 518_400, 604_800,
-	1_209_600, 1_814_400, 2_629_743, 5_259_487, 7_889_231, 10_518_975, 13_148_719,
-	15_778_463, 18_408_206, 21_037_950, 23_667_694, 26_297_438, 28_927_182,
-	31_556_926, 63_113_851, 94_670_777, 126_227_704, 157_784_630, 315_569_260,
-] as const;
-
 /* -------------------------------------------------------------------------- */
 /* ForumCategory — legacy `forum_category` (used as thread tags).             */
 /* -------------------------------------------------------------------------- */

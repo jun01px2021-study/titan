@@ -289,6 +289,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
 	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
+	"social.highlight": { group: "shop", text: "Highlighted a post" },
 	"social.temperature_of_love": {
 		group: "rewards",
 		text: "Likes on your posts",

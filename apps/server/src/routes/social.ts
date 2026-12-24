@@ -18,6 +18,7 @@ import { linkCardRoutes } from "./social/link-cards";
 import { newsRoutes } from "./social/news";
 import { pageMentionRoutes } from "./social/page-mentions";
 import { playerCardRoutes } from "./social/players";
+import { postExtraRoutes } from "./social/post-extras";
 import { profileBanRoutes } from "./social/profile-bans";
 import { profileInsightRoutes } from "./social/profile-insights";
 import { profileRoutes } from "./social/profiles";
@@ -29,6 +30,8 @@ import { streakRoutes } from "./social/streaks";
 
 export const socialRoutes = new Hono<AppEnv>()
 	.route("/", feedRoutes)
+	// Polls in posts (#354) and paid highlights (#345).
+	.route("/", postExtraRoutes)
 	// Edit history and comment edits (#908).
 	.route("/", editRoutes)
 	// Reposting a post and undoing it (#789); a quote is a post of ./feed.

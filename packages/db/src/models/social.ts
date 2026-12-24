@@ -148,6 +148,13 @@ const postSchema = new Schema(
 		guildOnly: { type: Boolean },
 		/** (new) Pinned on the guild page since then; one post per guild. */
 		guildPinnedAt: { type: Date },
+		/**
+		 * (new, #345) The highlight its author paid for lasts until then. Staff
+		 * can take it away, and the post can't be highlighted again after that.
+		 */
+		highlightedUntil: { type: Date },
+		highlightRemovedAt: { type: Date },
+		highlightRemovedById: { ref: "User", type: ObjectId },
 		/** (new, #811) Pinned to the top of the home feed by staff since then. */
 		homePinnedAt: { type: Date },
 		homePinnedById: { ref: "User", type: ObjectId },
@@ -176,6 +183,8 @@ const postSchema = new Schema(
 		pageType: { enum: COMMENT_PAGE_TYPES, type: String },
 		/** Structured payload for system posts (parsed legacy message or set by the emitting package). */
 		payload: { type: Mixed },
+		/** (new, #354) The poll under its text (./forum). Never changed. */
+		pollId: { ref: "Poll", type: ObjectId },
 		/**
 		 * (new, #1416) Set on a reply only: the feed post its conversation is
 		 * under. Every read leaves replies out unless it passes WITH_REPLIES.

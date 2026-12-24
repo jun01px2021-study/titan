@@ -2,19 +2,12 @@
 
 import type { ThreadDraftPart } from "@hype/contracts/social-limits";
 
+import { EMPTY_THREAD } from "@/components/social/poll-draft";
 import { useBoxDraft, useDraftWords } from "@/components/social/use-box-draft";
 import type { Category } from "./types";
 
 /** The box a new thread is written in (#240): New Thread and Home share it. */
 export const NEW_THREAD_BOX = "forum:new";
-
-const EMPTY_THREAD: ThreadDraftPart = {
-	locked: false,
-	pinned: false,
-	poll: null,
-	tagIds: [],
-	title: "",
-};
 
 /**
  * A new thread keeps itself while it is written (#240): text, title, tags

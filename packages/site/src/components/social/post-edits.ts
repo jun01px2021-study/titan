@@ -4,17 +4,23 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FeedPage, FeedPost } from "./types";
 
-/** What an edit changes of a post; its likes and the rest stay as they are. */
+/**
+ * What an edit, a vote (#354) or a highlight (#345) changes of a post; its
+ * likes and the rest stay as they are.
+ */
 const editedPart = (post: FeedPost) => ({
 	approveReplies: post.approveReplies,
 	attachments: post.attachments,
+	canHighlight: post.canHighlight,
 	canReply: post.canReply,
 	editedAt: post.editedAt,
 	event: post.event,
 	guild: post.guild,
+	highlightedUntil: post.highlightedUntil,
 	html: post.html,
 	linkCard: post.linkCard,
 	message: post.message,
+	poll: post.poll,
 	replyAudience: post.replyAudience,
 });
 

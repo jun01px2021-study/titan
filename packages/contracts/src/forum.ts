@@ -188,6 +188,11 @@ export interface PollView {
 	myVote: string | null;
 	options: { id: string; name: string; votes: number }[];
 	question: string;
+	/**
+	 * Of an activity post's poll (#354) while it is open and the viewer has not
+	 * voted: the options come without their votes.
+	 */
+	resultsHidden?: true;
 	totalVotes: number;
 }
 

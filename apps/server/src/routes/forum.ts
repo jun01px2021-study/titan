@@ -22,7 +22,6 @@
 //   forum.php categories        GET    /categories, GET /categories/:id (+ admin CRUD)
 //   load_markdown.php           GET    /emotes, GET /mentions?q=, POST /preview
 //   rss_forum.php               GET    /rss
-import { POLL_DURATIONS, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -83,6 +82,7 @@ import { forumInsightRoutes } from "./forum/insights";
 import { forumNotifyLevelRoutes } from "./forum/notify-level";
 import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
+import { pollChoiceShape } from "./poll-schema";
 
 /* --------------------------------- helpers -------------------------------- */
 
@@ -112,28 +112,11 @@ function requireAuthor(c: AppContext): Viewer & { steamId: string } {
 	return { ...viewer, steamId: viewer.steamId ?? currentProfile(c).steamId };
 }
 
-const pollSchema = z.object({
-	length: z
-		.number()
-		.int()
-		.refine((n) => (POLL_DURATIONS as readonly number[]).includes(n), {
-			message: "Invalid poll duration",
-		}),
-	options: z
-		.array(text(200))
-		.max(POLL_MAX_OPTIONS)
-		.transform((list) => list.filter(Boolean))
-		.refine((list) => list.length >= POLL_MIN_OPTIONS, {
-			message: `A poll needs at least ${POLL_MIN_OPTIONS} options`,
-		}),
-	question: text(300).refine(Boolean, { message: "Poll question required" }),
-});
-
 const threadSchema = z.object({
 	locked: z.boolean().optional(),
 	message: text(30_000).refine(Boolean, { message: "Content required" }),
 	pinned: z.boolean().optional(),
-	poll: pollSchema.nullish(),
+	...pollChoiceShape,
 	tagIds: z.array(objectId).max(10).default([]),
 	title: text(200).refine(Boolean, { message: "Title required" }),
 });

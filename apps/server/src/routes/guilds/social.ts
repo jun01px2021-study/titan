@@ -33,6 +33,7 @@ import {
 	pinGuildPost,
 	removeGuildPost,
 } from "../../services/guilds/posts";
+import { pollChoiceShape } from "../poll-schema";
 import { actorOf, viewerOf } from "../social/context";
 import { mutationLimit, tagParam } from "./shared";
 
@@ -102,7 +103,7 @@ export const guildSocialRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "social.post", max: 5, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", tagParam),
-		validate("json", createGuildPostSchema),
+		validate("json", createGuildPostSchema.extend(pollChoiceShape)),
 		async (c) =>
 			c.json(
 				await createGuildPost(

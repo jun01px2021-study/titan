@@ -10,39 +10,21 @@ import {
 } from "@hype/ui/components/collapsible";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, ListChecksIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { pollFields } from "@/components/social/poll-draft";
+import { PollFields } from "@/components/social/poll-fields";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { MarkdownEditor } from "./markdown-editor";
 import { MAX_TAGS, TagSelect } from "./tag-select";
 import { ThreadDrafts } from "./thread-drafts";
-import { type Category, POLL_DURATION_OPTIONS } from "./types";
+import type { Category } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
 import { NEW_THREAD_BOX, useNewThread } from "./use-new-thread";
 import { useSaveThread } from "./use-save-thread";
-
-const POLL_LENGTHS = POLL_DURATION_OPTIONS.map((option) => ({
-	label: option.label,
-	value: String(option.value),
-}));
-
-const POLL_OPTION_SLOTS = 10;
-
-type Poll = NonNullable<ThreadDraftPart["poll"]>;
-
-/** All the option fields, the filled ones first. */
-const pollFields = (poll: Poll | null): Poll => ({
-	length: poll?.length ?? 0,
-	options: Array.from(
-		{ length: POLL_OPTION_SLOTS },
-		(_slot, index) => poll?.options[index] ?? ""
-	),
-	question: poll?.question ?? "",
-});
 
 export interface ThreadFormInitial {
 	id: string;
@@ -51,56 +33,6 @@ export interface ThreadFormInitial {
 	pinned: boolean;
 	tagIds: string[];
 	title: string;
-}
-
-function PollFields({
-	onChange,
-	poll,
-}: {
-	onChange: (poll: Poll) => void;
-	poll: Poll;
-}) {
-	const { length, options, question } = poll;
-	return (
-		<div className="space-y-3 p-3 pt-0">
-			<p className="text-muted-foreground text-xs">
-				Optional. A poll needs at least 2 options.
-			</p>
-			<div className="grid gap-3 sm:grid-cols-[1fr_180px]">
-				<Input
-					aria-label="Poll question"
-					maxLength={300}
-					onChange={(e) => onChange({ ...poll, question: e.target.value })}
-					placeholder="Poll Question"
-					value={question}
-				/>
-				<OptionSelect
-					aria-label="Poll duration"
-					className="w-auto"
-					onValueChange={(next) => onChange({ ...poll, length: Number(next) })}
-					options={POLL_LENGTHS}
-					value={String(length)}
-				/>
-			</div>
-			<div className="grid gap-2 sm:grid-cols-2">
-				{options.map((value, i) => (
-					<Input
-						aria-label={`Poll option ${i + 1}`}
-						key={`opt-${i.toString()}`}
-						maxLength={200}
-						onChange={(e) =>
-							onChange({
-								...poll,
-								options: options.map((o, j) => (j === i ? e.target.value : o)),
-							})
-						}
-						placeholder={`Option ${i + 1}`}
-						value={value}
-					/>
-				))}
-			</div>
-		</div>
-	);
 }
 
 interface ThreadFormProps {
@@ -296,6 +228,7 @@ function ThreadFields({
 					</CollapsibleTrigger>
 					<CollapsibleContent>
 						<PollFields
+							className="p-3 pt-0"
 							onChange={(next) => {
 								setPoll(next);
 								onThread({ poll: next });

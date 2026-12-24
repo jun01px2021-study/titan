@@ -6,6 +6,7 @@
 // POST  /content/:kind/:id/restore     { reason } → visible again (staff removals only)
 // POST  /content/bulk                  one action on many of them, each checked and logged (#1214)
 // PUT   /posts/:id/pin                 { pinned } → on top of the home feed, or not (#811)
+// DELETE /posts/:id/highlight          takes a paid highlight away, no gems return (#345)
 
 import {
 	CONTENT_BULK_ACTIONS,
@@ -13,6 +14,7 @@ import {
 	CONTENT_BULK_REASON_ACTIONS,
 	type ContentBulkInput,
 } from "@hype/contracts/content-bulk";
+import { highlightRemovedSchema } from "@hype/contracts/post-extras";
 import { pinPostSchema } from "@hype/contracts/social";
 import {
 	STAFF_CONTENT_KINDS,
@@ -33,6 +35,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { timezoneQuery } from "../../services/core/zone-days";
+import { removeHighlight } from "../../services/social/highlight";
 import { setHomePin } from "../../services/social/home-pins";
 import {
 	staffRemoveContent,
@@ -255,4 +258,18 @@ export const socialStaffRoutes = new Hono<AppEnv>()
 					c.req.valid("json").pinned
 				)
 			)
+	)
+	.delete(
+		"/posts/:id/highlight",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: highlightRemovedSchema,
+			summary: "Remove a post's paid highlight; no gems return (mod)",
+			tags: TAGS,
+		}),
+		actionLimit(),
+		idempotent(),
+		validate("param", postParam),
+		async (c) =>
+			c.json(await removeHighlight(actorOf(c), c.req.valid("param").id))
 	);

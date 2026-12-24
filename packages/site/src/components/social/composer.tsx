@@ -23,6 +23,7 @@ import {
 	SEND_LOOK,
 	usePostDraft,
 } from "./composer-card";
+import { PollButton, useComposerPoll } from "./composer-poll";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
 import {
@@ -201,13 +202,15 @@ export function Composer({
 	const setSettings = (next: ReplySettings) => edit(next);
 	useKeptCard(session, linkCard.removed);
 	const [optionsOpen, setOptionsOpen] = useState(false);
+	const poll = useComposerPoll({ edit, off: Boolean(guestbook), words });
 	const replyOptions = changedOptions(settings);
 	const body = {
 		content,
 		...(audience === "public" ? {} : { guildOnly: audience === "guild" }),
 		...replyOptions,
 		...linkCard.choice,
-		// Left out of what is sent without a quote.
+		// These two are left out of what is sent without a poll or a quote.
+		poll: poll.body,
 		quotedPostId: quote?.postId,
 	};
 	const audienceChoice: AudienceChoice<PostAudience> | null = guild
@@ -230,6 +233,7 @@ export function Composer({
 					audience,
 					content,
 					guestbook: guestbook?.steamId,
+					poll: poll.body,
 					quote: quote?.postId,
 					...replyOptions,
 					...linkCard.choice,
@@ -251,6 +255,7 @@ export function Composer({
 			session?.posted().catch(() => undefined);
 			pictures.store.posted(sent);
 			draft.empty();
+			poll.empty();
 			setSettings(DEFAULT_REPLY_SETTINGS);
 			onPosted(post);
 			toast.success("Posted");
@@ -289,7 +294,9 @@ export function Composer({
 	}
 
 	const submit = () => {
-		if (picked !== "public" && !guestbook && !guild) {
+		if (poll.problem) {
+			toast.error(poll.problem);
+		} else if (picked !== "public" && !guestbook && !guild) {
 			guildMissing(viewerGuild, () => setAudience("public"));
 		} else if (rulesAgreementDue(agreedAt, Date.now())) {
 			setRulesMounted(true);
@@ -300,13 +307,16 @@ export function Composer({
 	};
 
 	const options = (
-		<PostOptionsButton
-			audience={audienceChoice}
-			inText={stage}
-			onChange={setSettings}
-			onOpenChange={setOptionsOpen}
-			value={settings}
-		/>
+		<>
+			<PostOptionsButton
+				audience={audienceChoice}
+				inText={stage}
+				onChange={setSettings}
+				onOpenChange={setOptionsOpen}
+				value={settings}
+			/>
+			<PollButton inText={stage} locked={create.isPending} poll={poll} />
+		</>
 	);
 
 	const send = (
@@ -320,11 +330,12 @@ export function Composer({
 		</Button>
 	);
 	const cancel =
-		(text || pictures.has) && !create.isPending ? (
+		(text || pictures.has || poll.open) && !create.isPending ? (
 			<Button
 				onClick={() => {
 					pictures.store.clear();
 					draft.empty();
+					poll.empty();
 					onCancel?.();
 				}}
 				size="sm"
@@ -360,6 +371,7 @@ export function Composer({
 			stage={
 				stage ? { above: <InGuestbook of={guestbook} />, options } : undefined
 			}
+			under={poll.fields}
 		>
 			{rulesMounted ? (
 				<PostingRulesDialog

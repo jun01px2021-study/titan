@@ -99,6 +99,7 @@ export function ComposerCard({
 	placeholder = "What's happening? Type @ to mention a player or a page",
 	quoted,
 	stage,
+	under,
 }: {
 	actions: ReactNode;
 	autoFocus?: boolean;
@@ -121,6 +122,8 @@ export function ComposerCard({
 	 * text, `options` over the bottom row.
 	 */
 	stage?: Omit<EditorStageParts, "lead">;
+	/** Between the text and its pictures: the fields of a poll (#354). */
+	under?: ReactNode;
 }) {
 	const me = useMe();
 	const { linkCard, pictures } = draft;
@@ -151,8 +154,9 @@ export function ComposerCard({
 			onChange={draft.setText}
 			onPictures={pictures.add}
 			pictures={
-				pictures.has || linkCard.preview || quoted ? (
+				under || pictures.has || linkCard.preview || quoted ? (
 					<>
+						{under}
 						{pictures.has ? (
 							<PictureStrip
 								className="pt-1"

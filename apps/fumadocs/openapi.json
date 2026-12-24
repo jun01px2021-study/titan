@@ -32074,6 +32074,7 @@
 									"approveReplies": {"type":"boolean"},
 									"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 									"linkCard": {"description":"false: the author removed the link preview before posting.","type":"boolean"},
+									"poll": {"anyOf":[{"type":"object","properties":{"length":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"options":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":400}},"question":{"type":"string","maxLength":600}},"required":["length","options","question"]},{"type":"null"}]},
 									"quotedPostId": {"type":"string","pattern":"^[a-f\\d]{24}$"}
 								},
 								"required": ["content","guildOnly"]
@@ -63855,7 +63856,14 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"content":{"type":"string","minLength":1,"maxLength":5000},"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"linkCard":{"description":"false: the author removed the link preview before posting.","type":"boolean"},"quotedPostId":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+								"properties": {
+									"content": {"type":"string","minLength":1,"maxLength":5000},
+									"approveReplies": {"type":"boolean"},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
+									"linkCard": {"description":"false: the author removed the link preview before posting.","type":"boolean"},
+									"poll": {"anyOf":[{"type":"object","properties":{"length":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"options":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":400}},"question":{"type":"string","maxLength":600}},"required":["length","options","question"]},{"type":"null"}]},
+									"quotedPostId": {"type":"string","pattern":"^[a-f\\d]{24}$"}
+								},
 								"required": ["content"]
 							}
 						}
@@ -63944,6 +63952,25 @@
 				"tags": ["social"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","minLength":1,"maxLength":2000},"replyTo":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["content"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/posts/{id}/highlight": {
+			"post": {
+				"operationId": "post_api_social_posts_id_highlight",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"highlightedUntil":{"type":"string"}},"required":["highlightedUntil"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`HIGHLIGHT_REMOVED`; `HIGHLIGHT_RUNNING`; `PRICE_CHANGED`","x-error-codes":["HIGHLIGHT_REMOVED","HIGHLIGHT_RUNNING","PRICE_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Pay gems to highlight your own post for a day",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"gems":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["gems"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -64065,6 +64092,48 @@
 				"summary": "Change who can reply to a post",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"guildOnly":{"type":"boolean"}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/posts/{id}/poll/vote": {
+			"post": {
+				"operationId": "post_api_social_posts_id_poll_vote",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string"},
+										"expired": {"type":"boolean"},
+										"expiresAt": {"type":["string","null"]},
+										"id": {"type":"string"},
+										"length": {"type":"number"},
+										"myVote": {"type":["string","null"]},
+										"options": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"votes":{"type":"number"}},"required":["id","name","votes"],"additionalProperties":false}},
+										"question": {"type":"string"},
+										"resultsHidden": {"type":"boolean","const":true},
+										"totalVotes": {"type":"number"}
+									},
+									"required": ["createdAt","expired","expiresAt","id","length","myVote","options","question","totalVotes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INVALID_OPTION`; `POLL_EXPIRED`","x-error-codes":["INVALID_OPTION","POLL_EXPIRED"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`; `NO_POLL`","x-error-codes":["NOT_FOUND","NO_POLL"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`ALREADY_VOTED`","x-error-codes":["ALREADY_VOTED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Vote on the post's poll (once)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"optionId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["optionId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -65426,6 +65495,21 @@
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"string","minLength":1,"maxLength":32,"pattern":"^[\\w.-]+$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
+			}
+		},
+		"/api/social/staff/posts/{id}/highlight": {
+			"delete": {
+				"operationId": "delete_api_social_staff_posts_id_highlight",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"highlighted":{"type":"boolean","const":false}},"required":["highlighted"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Remove a post's paid highlight; no gems return (mod)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/social/staff/posts/{id}/pin": {

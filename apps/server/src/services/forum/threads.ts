@@ -13,8 +13,6 @@ import {
 	ForumTagModel,
 	ForumThreadModel,
 	ForumViewModel,
-	PollModel,
-	PollOptionModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -34,6 +32,7 @@ import { notifyCategoryWatchers } from "./category-watch";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ObjectId, Types } from "./mongo";
 import { notifyForum, postThreadToDiscord } from "./notify";
+import { createPoll, type PollInput } from "./poll-store";
 import {
 	forumDeleteAction,
 	forumDeletedFields,
@@ -51,12 +50,6 @@ import {
 } from "./shared";
 
 /* ------------------------------ create / edit ----------------------------- */
-
-export interface PollInput {
-	length: number;
-	options: string[];
-	question: string;
-}
 
 export interface ThreadInput {
 	locked?: boolean;
@@ -92,32 +85,13 @@ export async function createThread(
 	const result = await withTransaction(async (session) => {
 		const now = new Date();
 		const threadId = new Types.ObjectId();
-		let pollId: ObjectId | undefined;
-		if (input.poll) {
-			pollId = new Types.ObjectId();
-			await PollModel.create(
-				[
-					{
-						_id: pollId,
-						createdAt: now,
-						length: input.poll.length,
-						question: input.poll.question,
-						steamId: viewer.steamId,
-						threadId,
-						userId,
-					},
-				],
-				{ session }
-			);
-			await PollOptionModel.insertMany(
-				input.poll.options.map((name, position) => ({
-					name,
-					pollId,
-					position,
-				})),
-				{ session }
-			);
-		}
+		const pollId = input.poll
+			? await createPoll(
+					input.poll,
+					{ createdAt: now, steamId: viewer.steamId, threadId, userId },
+					session
+				)
+			: undefined;
 		await ForumThreadModel.create(
 			[
 				{

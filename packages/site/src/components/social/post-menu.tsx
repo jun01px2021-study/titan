@@ -26,6 +26,7 @@ import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { useHideKind } from "./hide-kind";
+import { useHighlightMenu } from "./highlight";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
 import { NewsSettingsDialog } from "./news/news-settings-dialog";
@@ -45,6 +46,8 @@ interface MenuState {
 	/** Staff removing someone else's post. */
 	asStaff: boolean;
 	copyLink: () => void;
+	/** The paid highlight (#345): buy one, or as staff remove it. */
+	highlight: MenuAction[];
 	onDelete: () => void;
 	onEdit: () => void;
 	/** Hides posts of this kind; not offered outside the home feed (#1707). */
@@ -148,6 +151,7 @@ function postActions(
 			onSelect: m.onPin,
 			section: true,
 		}),
+		...m.highlight,
 		...when(post.canDelete, {
 			destructive: true,
 			icon: <Trash2Icon />,
@@ -173,7 +177,7 @@ export function PostMenu({
 }: {
 	post: FeedPost;
 	onDeleted?: (id: string) => void;
-	/** The post in its new version, after an edit or new options. */
+	/** The post in its new version, after an edit, new options or a highlight. */
 	onEdited?: (post: FeedPost) => void;
 	onPinned?: (pinned: boolean) => void;
 	onReported?: () => void;
@@ -232,6 +236,7 @@ export function PostMenu({
 		}
 	};
 	const pin = useHomePin(post, onPinned);
+	const highlight = useHighlightMenu(post, onEdited);
 	const hideKind = useHideKind();
 	const news = useNewsMenuActions(
 		post.news && signedIn ? post.news.bot : null,
@@ -240,6 +245,7 @@ export function PostMenu({
 	const actions = postActions(post, news, {
 		asStaff,
 		copyLink,
+		highlight: highlight.actions,
 		onDelete: () => setConfirm(true),
 		onEdit: () => setEditing(true),
 		onFewer: hideKind?.(post.kind),
@@ -268,6 +274,7 @@ export function PostMenu({
 				open={confirm}
 				title={words.title}
 			/>
+			{highlight.dialogs}
 			{options === null ? null : (
 				<PostOptionsDialog
 					onOpenChange={setOptions}

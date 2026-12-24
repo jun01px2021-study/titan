@@ -80,6 +80,7 @@ import {
 	setPostOptions,
 } from "../../services/social/posts";
 import { insightsRole } from "../../services/social/viewer";
+import { pollChoiceShape } from "../poll-schema";
 import { actorOf, viewerOf } from "./context";
 import { feedListRoutes } from "./feed-list";
 
@@ -106,7 +107,7 @@ const HOME_TTL_MS = 60_000;
 
 export const feedRoutes = new Hono<AppEnv>()
 	.route("/", feedListRoutes)
-	/** POST /posts { content, quotedPostId? } (add_post.php; a quote: #789). */
+	/** POST /posts { content, poll?, quotedPostId? } (add_post.php; a quote: #789). */
 	.post(
 		"/posts",
 		describe({ status: 201 }),
@@ -118,6 +119,7 @@ export const feedRoutes = new Hono<AppEnv>()
 			contentBody(POST_MAX_LENGTH)
 				.extend(replyOptionsSchema.shape)
 				.extend(linkCardChoiceSchema.shape)
+				.extend(pollChoiceShape)
 				.extend(quoteChoiceSchema.shape)
 		),
 		async (c) => {

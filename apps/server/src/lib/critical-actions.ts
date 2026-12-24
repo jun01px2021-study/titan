@@ -92,6 +92,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/market/posts/admin/:id/close",
 	"POST /api/social/staff/content/:kind/:id/remove",
 	"POST /api/social/staff/content/:kind/:id/restore",
+	"DELETE /api/social/staff/posts/:id/highlight",
 	"PUT /api/social/staff/posts/:id/pin",
 	"PUT /api/tf2/trading/moderation/posts/:id/visibility",
 	// Guilds, factions, player contracts and hire jobs.
