@@ -66,6 +66,71 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/admin/ad-earnings": {
+			"get": {
+				"operationId": "get_api_admin_ad_earnings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"bookings": {"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"price":{"type":"string"},"shown":{"type":"object","properties":{"game":{"type":["number","null"]},"site":{"type":["number","null"]}},"required":["game","site"],"additionalProperties":false},"siteOpened":{"type":["number","null"]},"sponsor":{"type":"string"},"startsAt":{"type":"string"},"state":{"type":"string","enum":["pending","scheduled","live","ended","removed"]}},"required":["endsAt","id","price","shown","siteOpened","sponsor","startsAt","state"],"additionalProperties":false}},
+										"countedSince": {"type":["string","null"]},
+										"figures": {"type":"array","items":{"type":"object","properties":{"cents":{"type":["number","null"]},"currency":{"type":"string"},"day":{"type":"string"},"id":{"type":"string"},"opened":{"type":["number","null"]},"payer":{"type":"string"},"place":{"type":"string"},"shown":{"type":["number","null"]},"source":{"type":"string","enum":["slot","line","message"]}},"required":["cents","currency","day","id","opened","payer","place","shown","source"],"additionalProperties":false}},
+										"from": {"type":"string"},
+										"places": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},
+										"rows": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"earned":{"anyOf":[{"type":"array","items":{"type":"object","properties":{"cents":{"type":"number"},"currency":{"type":"string"}},"required":["cents","currency"],"additionalProperties":false}},{"type":"null"}]},"opened":{"type":["number","null"]},"payer":{"type":["string","null"]},"place":{"type":"string"},"shown":{"type":["number","null"]},"source":{"type":"string","enum":["slot","line","message","server"]}},"required":["day","earned","opened","payer","place","shown","source"],"additionalProperties":false}},
+										"to": {"type":"string"}
+									},
+									"required": ["bookings","countedSince","figures","from","places","rows","to"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "What ads and sponsors showed and earned per day",
+				"parameters": [{"in":"query","name":"days","required":false,"schema":{"default":7,"type":"number"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/ad-earnings/figures": {
+			"put": {
+				"operationId": "put_api_admin_ad_earnings_figures",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"cents":{"type":["number","null"]},"currency":{"type":"string"},"day":{"type":"string"},"id":{"type":"string"},"opened":{"type":["number","null"]},"payer":{"type":"string"},"place":{"type":"string"},"shown":{"type":["number","null"]},"source":{"type":"string","enum":["slot","line","message"]}},"required":["cents","currency","day","id","opened","payer","place","shown","source"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Write down one day of an ad network's report",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cents":{"anyOf":[{"type":"integer","minimum":0,"maximum":100000000},{"type":"null"}]},"currency":{"type":"string","enum":["USD","EUR","GBP","SGD"]},"day":{"type":"string"},"opened":{"anyOf":[{"type":"integer","minimum":0,"maximum":1000000000},{"type":"null"}]},"payer":{"type":"string","minLength":1,"maxLength":60},"place":{"type":"string","maxLength":24},"shown":{"anyOf":[{"type":"integer","minimum":0,"maximum":1000000000},{"type":"null"}]},"source":{"type":"string","enum":["slot","line","message"]}},"required":["cents","currency","day","opened","payer","place","shown","source"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/ad-earnings/figures/{id}": {
+			"delete": {
+				"operationId": "delete_api_admin_ad_earnings_figures_id",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"cents":{"type":["number","null"]},"currency":{"type":"string"},"day":{"type":"string"},"id":{"type":"string"},"opened":{"type":["number","null"]},"payer":{"type":"string"},"place":{"type":"string"},"shown":{"type":["number","null"]},"source":{"type":"string","enum":["slot","line","message"]}},"required":["cents","currency","day","id","opened","payer","place","shown","source"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Remove a figure from an ad network's report",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/admin-xp": {
 			"get": {
 				"operationId": "get_api_admin_admin_xp",
@@ -7586,6 +7651,18 @@
 		},
 		"/api/chat/messages/{id}": {"delete":{"operationId":"delete_api_chat_messages_id","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["chat"],"summary":"Delete a chat message (moderators)","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"security":[{"session":[]}],"x-required-role":"mod"}},
 		"/api/chat/sponsor": {"get":{"operationId":"get_api_chat_sponsor","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"line":{"anyOf":[{"type":"object","properties":{"href":{"type":"string"},"id":{"type":"string"},"sponsor":{"type":"string"},"text":{"type":"string"}},"required":["href","id","sponsor","text"],"additionalProperties":false},{"type":"null"}]}},"required":["line"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["chat"],"summary":"The chat page's sponsor line for this viewer, or null"}},
+		"/api/chat/sponsor/count": {
+			"post": {
+				"operationId": "post_api_chat_sponsor_count",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"counted":{"type":"boolean"}},"required":["counted"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["chat"],
+				"summary": "Count the chat page's sponsor line as shown or opened",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"kind":{"type":"string","enum":["shown","opened"]}},"required":["id","kind"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/chat/stream": {"get":{"operationId":"get_api_chat_stream","responses":{"200":{"content":{"text/event-stream":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["chat"],"summary":"Live chat stream (Server-Sent Events)","parameters":[{"in":"query","name":"channel","required":true,"schema":{"type":"string","minLength":1,"maxLength":260}},{"in":"query","name":"live","required":false,"schema":{"type":"string","maxLength":64}},{"in":"query","name":"viewer","required":false,"schema":{"type":"string","const":"1"}}],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/chat/typing": {"post":{"operationId":"post_api_chat_typing","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["chat"],"summary":"Tell a channel that the viewer is typing","requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"channel":{"type":"string","minLength":1,"maxLength":260}},"required":["channel"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/chemistry": {
@@ -13922,6 +13999,7 @@
 												"feedScreenshots": {"type":"boolean","description":"Screenshots. Post when your screenshot is accepted for the site, with your name on it. Used by: site."},
 												"feedBirthday": {"type":"boolean","description":"Birthday. Post on your birthday. Your age and birth date are never shown. Used by: site."},
 												"feedAnniversaries": {"type":"boolean","description":"Wedding Anniversaries. Post on the day you got married, every year. Used by: site."},
+												"feedMedals": {"type":"boolean","description":"Medals. Post when you earn a medal. A private inventory never posts these. Used by: site."},
 												"hideRoleIcons": {"type":"boolean","description":"Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."},
 												"hideContributorLevel": {"type":"boolean","description":"Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."},
 												"hideAdminLevel": {"type":"boolean","description":"Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."},
@@ -14092,6 +14170,7 @@
 												"feedScreenshots",
 												"feedBirthday",
 												"feedAnniversaries",
+												"feedMedals",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -14296,6 +14375,7 @@
 												"feedScreenshots": {"type":"boolean","description":"Screenshots. Post when your screenshot is accepted for the site, with your name on it. Used by: site."},
 												"feedBirthday": {"type":"boolean","description":"Birthday. Post on your birthday. Your age and birth date are never shown. Used by: site."},
 												"feedAnniversaries": {"type":"boolean","description":"Wedding Anniversaries. Post on the day you got married, every year. Used by: site."},
+												"feedMedals": {"type":"boolean","description":"Medals. Post when you earn a medal. A private inventory never posts these. Used by: site."},
 												"hideRoleIcons": {"type":"boolean","description":"Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."},
 												"hideContributorLevel": {"type":"boolean","description":"Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."},
 												"hideAdminLevel": {"type":"boolean","description":"Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."},
@@ -14466,6 +14546,7 @@
 												"feedScreenshots",
 												"feedBirthday",
 												"feedAnniversaries",
+												"feedMedals",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -14659,6 +14740,7 @@
 									"feedScreenshots": {"type":"boolean","description":"Screenshots. Post when your screenshot is accepted for the site, with your name on it. Used by: site."},
 									"feedBirthday": {"type":"boolean","description":"Birthday. Post on your birthday. Your age and birth date are never shown. Used by: site."},
 									"feedAnniversaries": {"type":"boolean","description":"Wedding Anniversaries. Post on the day you got married, every year. Used by: site."},
+									"feedMedals": {"type":"boolean","description":"Medals. Post when you earn a medal. A private inventory never posts these. Used by: site."},
 									"hideRoleIcons": {"type":"boolean","description":"Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."},
 									"hideContributorLevel": {"type":"boolean","description":"Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."},
 									"hideAdminLevel": {"type":"boolean","description":"Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."},
