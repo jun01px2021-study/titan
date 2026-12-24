@@ -29,12 +29,12 @@ const OWN: FlairLoadout = {
 };
 
 describe("profile themes", () => {
-	test("8 for sale, 6 of them animated, over 5 qualities", () => {
+	test("9 for sale, 7 of them animated, over 5 qualities", () => {
 		expect(flairOfKind("theme")).toEqual([...THEME_FLAIR]);
-		expect(THEME_FLAIR).toHaveLength(8);
-		expect(THEME_FLAIR.filter((i) => i.animated)).toHaveLength(6);
+		expect(THEME_FLAIR).toHaveLength(9);
+		expect(THEME_FLAIR.filter((i) => i.animated)).toHaveLength(7);
 		expect(new Set(THEME_FLAIR.map((i) => i.quality)).size).toBe(5);
-		expect(new Set(THEME_FLAIR.map((i) => i.name)).size).toBe(8);
+		expect(new Set(THEME_FLAIR.map((i) => i.name)).size).toBe(9);
 		for (const theme of THEME_FLAIR) {
 			expect(theme.id).toStartWith("theme-");
 			expect(flairTradeable(theme)).toBe(true);

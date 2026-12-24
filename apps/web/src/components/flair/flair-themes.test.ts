@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { THEME_FLAIR } from "@hype/contracts/flair-catalog";
 
 import { flairSlug } from "@/components/flair/flair-model";
+import { launchArt } from "./living-launch";
 import { LIVING_VIEWS } from "./living-scene";
 import { layerFiles, THEME_LAYERS } from "./theme-scene";
 
@@ -127,6 +128,13 @@ describe("profile themes", () => {
 		expect(Object.keys(LIVING_VIEWS).sort()).toEqual(
 			mythic.map((theme) => flairSlug(theme.id)).sort()
 		);
+	});
+
+	test("the rocket launch has its own pictures (#1782)", () => {
+		const files = [true, false].flatMap((banner) =>
+			[true, false].flatMap((night) => Object.values(launchArt(banner, night)))
+		);
+		expect(files.filter((file) => !inPublic(file))).toEqual([]);
 	});
 
 	test("the stylesheets name every piece and only art that exists", () => {

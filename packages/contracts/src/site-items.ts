@@ -184,6 +184,7 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"hat-titan-2028",
 	"hat-titan-2029",
 	"hat-titan-2030",
+	"theme-doomsday",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

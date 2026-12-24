@@ -357,3 +357,47 @@
 	--day: url("/themes/midnight/thumb-day.webp");
 	--night: url("/themes/midnight/thumb-night.webp");
 }
+/* doomsday */
+[data-profile-theme="doomsday"] {
+	--pt-h: 40;
+	--pt-c: 0.014;
+	--pt-primary: oklch(0.45 0.15 30);
+	--pt-brand: oklch(0.68 0.19 36);
+}
+.flair-name--theme-doomsday {
+	--pt-name-1: oklch(0.44 0.17 28);
+	--pt-name-2: oklch(0.4 0.05 235);
+}
+.flair-plate--theme-doomsday {
+	--pt-paper: oklch(0.975 0.014 40);
+	--day: url("/themes/doomsday/plate-day.webp");
+	--night: url("/themes/doomsday/plate-night.webp");
+}
+.dark .flair-plate--theme-doomsday {
+	--pt-paper: oklch(0.17 0.024 20);
+}
+.dark [data-profile-theme="doomsday"] {
+	--pt-h: 20;
+	--pt-c: 0.024;
+	--pt-primary: oklch(0.82 0.12 48);
+	--pt-brand: oklch(0.7 0.19 36);
+}
+.dark .flair-name--theme-doomsday {
+	--pt-name-1: oklch(0.78 0.15 34);
+	--pt-name-2: oklch(0.93 0.07 88);
+}
+.flair-frame--theme-doomsday {
+	--day: url("/themes/doomsday/frame.webp");
+}
+.flair-backdrop--theme-doomsday {
+	--day: url("/themes/doomsday/backdrop-day.webp");
+	--night: url("/themes/doomsday/backdrop-night.webp");
+}
+.flair-banner--theme-doomsday {
+	--day: url("/themes/doomsday/banner-day.webp");
+	--night: url("/themes/doomsday/banner-night.webp");
+}
+.theme-thumb--doomsday {
+	--day: url("/themes/doomsday/thumb-day.webp");
+	--night: url("/themes/doomsday/thumb-night.webp");
+}

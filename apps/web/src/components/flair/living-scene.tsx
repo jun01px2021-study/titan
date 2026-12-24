@@ -1,10 +1,11 @@
 "use client";
 
 // The scene of a Mythic profile theme (#1782): pictures in layers that shift
-// with the pointer (with scrolling on a phone), fireworks between the sky and
-// the hill, and a clock that turns to midnight when the profile opens. What
-// moves is in living-show.ts, loaded only when the scene may move; the look is
-// in flair-theme-living.css. Until then, and with reduced motion or low
+// with the pointer (with scrolling on a phone), and what happens between them:
+// fireworks behind the hill and a clock that turns to midnight, or a rocket
+// that takes off from its pad. What moves is in living-show.ts and
+// living-launch.ts, loaded only when the scene may move; the look is in
+// flair-theme-living.css. Until then, and with reduced motion or low
 // performance mode, the theme's still picture shows instead.
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -17,22 +18,42 @@ import {
 
 import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 
-import type { LivingShow } from "./living-show";
+import type { LivingShow } from "./living-stage";
 import { useOnScreen } from "./use-on-screen";
 
 type Point = readonly [x: number, y: number];
 
+/** Where a clock's middle, its 3 o'clock and its 12 o'clock are. */
+type ClockSpot = readonly [middle: Point, three: Point, twelve: Point];
+
 /** One view of a scene: the size its layers are drawn at, and its clock. */
 interface LivingView {
-	/** The clock's middle, its 3 o'clock and its 12 o'clock, in the picture. */
-	clock: readonly [middle: Point, three: Point, twelve: Point];
+	clock?: ClockSpot;
 	size: Point;
 }
 
+interface LivingTheme {
+	banner: LivingView;
+	/** Its show is drawn in front of the land. Without: behind it. */
+	front?: true;
+	page: LivingView;
+	/** Loads what happens in the scene. */
+	show: () => Promise<{
+		createLivingShow: (
+			root: HTMLElement,
+			view: { banner: boolean }
+		) => LivingShow;
+	}>;
+}
+
 /** The themes with a living scene, by slug. */
-export const LIVING_VIEWS: Readonly<
-	Record<string, { banner: LivingView; page: LivingView }>
-> = {
+export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
+	doomsday: {
+		banner: { size: [1728, 432] },
+		front: true,
+		page: { size: [2073, 1296] },
+		show: () => import("./living-launch"),
+	},
 	midnight: {
 		banner: {
 			clock: [
@@ -50,25 +71,26 @@ export const LIVING_VIEWS: Readonly<
 			],
 			size: [2073, 1296],
 		},
+		show: () => import("./living-show"),
 	},
 };
 
-/** The layers behind the fireworks' smoke and in front of the hill. */
+/** The layers behind the land and the ones in front of it. */
 const AIR = new Set(["sky", "far"]);
-const FRONT = new Set(["near"]);
+const FRONT = new Set(["near", "cloud", "cloud-lit"]);
 
 const HOURS = Array.from({ length: 12 }, (_, hour) => hour * 30);
 
 /** A clock on the wall, drawn on a circle of radius 1 laid onto the picture. */
-function Clock({ view }: { view: LivingView }) {
-	const [[x, y], [rightX, rightY], [topX, topY]] = view.clock;
+function Clock({ at, size }: { at: ClockSpot; size: Point }) {
+	const [[x, y], [rightX, rightY], [topX, topY]] = at;
 	const lay = [rightX - x, rightY - y, x - topX, y - topY, x, y].join(" ");
 	return (
 		<svg
 			aria-hidden="true"
 			className="living-clock size-full"
 			focusable="false"
-			viewBox={`0 0 ${view.size[0]} ${view.size[1]}`}
+			viewBox={`0 0 ${size[0]} ${size[1]}`}
 		>
 			<g transform={`matrix(${lay})`}>
 				<circle className="living-clock-rim" r="1" />
@@ -121,14 +143,16 @@ export function LivingScene({
 		still
 	);
 
+	const theme = LIVING_VIEWS[slug];
+
 	useEffect(() => {
 		const node = root.current;
-		if (calm || !(onScreen && node)) {
+		if (calm || !(onScreen && node && theme)) {
 			return;
 		}
 		let left = false;
 		const play = async () => {
-			const { createLivingShow } = await import("./living-show");
+			const { createLivingShow } = await theme.show();
 			if (left) {
 				return;
 			}
@@ -141,13 +165,16 @@ export function LivingScene({
 			left = true;
 			show.current?.pause();
 		};
-	}, [banner, calm, onScreen]);
+	}, [banner, calm, onScreen, theme]);
 
-	const view = LIVING_VIEWS[slug]?.[banner ? "banner" : "page"];
-	if (!view) {
+	if (!theme) {
 		return null;
 	}
-	const [width, height] = view.size;
+	const { clock, size } = theme[banner ? "banner" : "page"];
+	const [width, height] = size;
+	const canvas = <canvas className="living-sky" />;
+	const behind = theme.front ? null : canvas;
+	const inFront = theme.front ? canvas : null;
 	const land = layers.filter((name) => !(AIR.has(name) || FRONT.has(name)));
 	return (
 		<span className="living" ref={root}>
@@ -156,11 +183,12 @@ export function LivingScene({
 				style={{ "--living-ratio": width / height } as CSSProperties}
 			>
 				{layers.includes("sky") ? layer("sky") : null}
-				<canvas className="living-sky" />
+				{behind}
 				{layers.includes("far") ? layer("far") : null}
 				<span className="living-land">
 					{land.map(layer)}
-					<Clock view={view} />
+					{clock ? <Clock at={clock} size={size} /> : null}
+					{inFront}
 				</span>
 				{layers.filter((name) => FRONT.has(name)).map(layer)}
 			</span>

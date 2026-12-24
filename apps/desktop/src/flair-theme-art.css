@@ -122,7 +122,22 @@
 	--day: url("https://titan.tf/themes/midnight/banner-day.webp");
 	--night: url("https://titan.tf/themes/midnight/banner-night.webp");
 }
-/* The bursts and the lights of flair-theme-living.css. */
+.flair-frame--theme-doomsday {
+	--day: url("https://titan.tf/themes/doomsday/frame.webp");
+}
+.flair-plate--theme-doomsday {
+	--day: url("https://titan.tf/themes/doomsday/plate-day.webp");
+	--night: url("https://titan.tf/themes/doomsday/plate-night.webp");
+}
+.flair-backdrop--theme-doomsday {
+	--day: url("https://titan.tf/themes/doomsday/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/doomsday/backdrop-night.webp");
+}
+.flair-banner--theme-doomsday {
+	--day: url("https://titan.tf/themes/doomsday/banner-day.webp");
+	--night: url("https://titan.tf/themes/doomsday/banner-night.webp");
+}
+/* The moving pictures of flair-theme-living.css. */
 :root {
 	--midnight-burst-1: url("https://titan.tf/themes/midnight/burst-1-day.webp");
 	--midnight-burst-2: url("https://titan.tf/themes/midnight/burst-2-day.webp");
@@ -132,4 +147,17 @@
 .dark {
 	--midnight-burst-1: url("https://titan.tf/themes/midnight/burst-1-night.webp");
 	--midnight-burst-2: url("https://titan.tf/themes/midnight/burst-2-night.webp");
+}
+:root {
+	--doomsday-beacons: url("https://titan.tf/themes/doomsday/card-lights.webp");
+	--doomsday-lights-a: url("https://titan.tf/themes/doomsday/frame-lights-a.webp");
+	--doomsday-lights-b: url("https://titan.tf/themes/doomsday/frame-lights-b.webp");
+	--doomsday-rocket: url("https://titan.tf/themes/doomsday/launch-day.webp");
+	--doomsday-smoke: url("https://titan.tf/themes/doomsday/launch-smoke-day.webp");
+	--doomsday-steam: url("https://titan.tf/themes/doomsday/card-steam-day.webp");
+}
+.dark {
+	--doomsday-rocket: url("https://titan.tf/themes/doomsday/launch-night.webp");
+	--doomsday-smoke: url("https://titan.tf/themes/doomsday/launch-smoke-night.webp");
+	--doomsday-steam: url("https://titan.tf/themes/doomsday/card-steam-night.webp");
 }

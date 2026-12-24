@@ -66,6 +66,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"The tower clock strikes twelve and the whole valley lights up. Fireworks burst behind the mine, string lights glow and the scene moves with you.",
 		{ animated: true, quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-doomsday",
+		"Doomsday Launch",
+		"The rocket stands on its pad in the steam and the warning lights turn red. Then the engine lights up the desert and it goes up through the clouds.",
+		{ animated: true, quality: "Mythic" }
+	),
 ];
 
 /** The kinds a theme dresses. A hat and a medal stay the player's own. */

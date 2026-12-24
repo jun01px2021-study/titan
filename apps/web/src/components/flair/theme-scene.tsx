@@ -28,6 +28,30 @@ export const THEME_LAYERS: Readonly<
 		banner: ["snow-0", "snow-1"],
 		page: ["snow-0", "snow-1", "snow-2"],
 	},
+	doomsday: {
+		banner: [
+			"sky",
+			"far",
+			"hill",
+			"flash-1",
+			"flash-2",
+			"lights-a",
+			"lights-b",
+			"cloud",
+			"cloud-lit",
+		],
+		page: [
+			"sky",
+			"far",
+			"hill",
+			"flash-1",
+			"flash-2",
+			"lights-a",
+			"lights-b",
+			"cloud",
+			"cloud-lit",
+		],
+	},
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
 	midnight: {
 		banner: [

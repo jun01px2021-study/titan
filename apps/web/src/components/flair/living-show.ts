@@ -1,8 +1,7 @@
-// What moves in a living scene (living-scene.tsx, #1782): the layers follow the
-// pointer or the scroll, and fireworks go up behind the hill. By night a burst
-// lights the buildings (two layers with that light already drawn, faded in and
-// out); by day it is coloured smoke and paper. It rests while nothing moves.
-
+// The fireworks of Midnight Over Upward (#1782), an act of living-stage.ts:
+// they go up behind the hill. By night a burst lights the buildings (two layers
+// with that light already drawn, faded in and out); by day it is coloured smoke
+// and paper.
 import {
 	cometOf,
 	haloOf,
@@ -12,11 +11,7 @@ import {
 	type Spark,
 	sparksOf,
 } from "./living-sparks";
-
-export interface LivingShow {
-	pause: () => void;
-	play: () => void;
-}
+import { createStage, type LivingShow, present } from "./living-stage";
 
 /** Seconds a rocket climbs before it bursts. */
 const CLIMB = 0.9;
@@ -48,49 +43,25 @@ const between = ([from, to]: readonly [number, number]) =>
 	from + Math.random() * (to - from);
 const pick = <T>(from: readonly T[]): T =>
 	from[Math.floor(Math.random() * from.length)] as T;
-const isNight = () => document.documentElement.classList.contains("dark");
-
-/** Waits for the pictures of the layers, so the scene never shows in parts. */
-async function pictures(layers: Iterable<Element>): Promise<void> {
-	const waits = [...layers].map((layer) => {
-		const url = getComputedStyle(layer).backgroundImage.slice(5, -2);
-		const image = new Image();
-		image.src = url;
-		return image.decode();
-	});
-	await Promise.all(waits);
-}
 
 export function createLivingShow(
 	root: HTMLElement,
 	{ banner }: { banner: boolean }
 ): LivingShow {
-	const canvas = root.querySelector("canvas");
-	const pen = canvas?.getContext("2d") ?? null;
+	const stage = createStage(root);
+	const { canvas, pen, touch } = stage;
 	const lights = [
 		root.querySelector<HTMLElement>(".theme-layer--flash-1"),
 		root.querySelector<HTMLElement>(".theme-layer--flash-2"),
 	];
-	const touch = window.matchMedia("(pointer: coarse)").matches;
 	const puffs = new Map<string, HTMLCanvasElement>();
 	const comets = new Map<string, HTMLCanvasElement>();
 	let sparks: Spark[] = [];
 	let halos: Spark[] = [];
 	let rockets: Rocket[] = [];
 	const glow = [0, 0];
-	const aim = { x: 0, y: 0 };
-	const now = { x: 0, y: 0 };
-	let night = isNight();
-	let ratio = 1;
-	let clock = 0;
 	let nextCalm = 0;
 	let nextVolley = 0;
-	let frame = 0;
-	let nap = 0;
-	let last = 0;
-	let opened = false;
-	let playing = false;
-	let ready = false;
 
 	const rocket = (at: number, kind: Kind, power = 1): Rocket => {
 		const places = PLACES[banner ? "banner" : "page"];
@@ -98,10 +69,10 @@ export function createLivingShow(
 		const tones = x < 0.5 ? WARM : COOL;
 		return {
 			at,
-			color: pick(night ? tones : DAY),
+			color: pick(stage.night ? tones : DAY),
 			kind,
 			power,
-			x: x * ratio,
+			x: x * stage.ratio,
 			y: banner ? 0.16 + Math.random() * 0.26 : 0.1 + Math.random() * 0.2,
 		};
 	};
@@ -115,7 +86,7 @@ export function createLivingShow(
 			),
 			{
 				...rocket(from + count * 0.24 + 0.5, "planet", 1.35),
-				x: ratio * (banner ? 0.82 : 0.86),
+				x: stage.ratio * (banner ? 0.82 : 0.86),
 				y: banner ? 0.32 : 0.18,
 			}
 		);
@@ -126,13 +97,13 @@ export function createLivingShow(
 	const burst = (one: Rocket) => {
 		const some = one.kind === "planet" ? 84 : 62;
 		// By day each one draws a line of smoke, so fewer do.
-		const many = some * (banner || touch ? 0.65 : 1) * (night ? 1 : 0.42);
+		const many = some * (banner || touch ? 0.65 : 1) * (stage.night ? 1 : 0.42);
 		const reach = (banner ? 0.62 : 0.36) * one.power;
-		sparks.push(...sparksOf(one, { many, night, reach }));
-		if (night) {
+		sparks.push(...sparksOf(one, { many, night: stage.night, reach }));
+		if (stage.night) {
 			halos.push(haloOf(one, reach));
 		}
-		const side = one.x < ratio / 2 ? 0 : 1;
+		const side = one.x < stage.ratio / 2 ? 0 : 1;
 		glow[side] = Math.min(1, (glow[side] ?? 0) + 0.75 * one.power);
 	};
 
@@ -155,7 +126,7 @@ export function createLivingShow(
 		const left = 1 - spark.age / spark.life;
 		const x = spark.x * tall;
 		const y = spark.y * tall;
-		if (night) {
+		if (stage.night) {
 			// It flickers just before it goes out.
 			const flicker = left < 0.35 ? 0.45 + Math.random() * 0.55 : 1;
 			by.globalAlpha = Math.min(1, left * 1.7) * flicker;
@@ -198,14 +169,14 @@ export function createLivingShow(
 		tall: number,
 		by: CanvasRenderingContext2D
 	) => {
-		const done = (clock - one.at) / CLIMB;
+		const done = (stage.clock - one.at) / CLIMB;
 		if (done < 0) {
 			return;
 		}
 		// It slows down on its way up, from behind the hill.
 		const height = 0.75 - (0.75 - one.y) * (1 - (1 - done) ** 2);
 		by.globalAlpha = 0.75 * (1 - done * 0.6);
-		by.strokeStyle = night ? "#ffe2ab" : "#ffffff";
+		by.strokeStyle = stage.night ? "#ffe2ab" : "#ffffff";
 		by.lineWidth = Math.max(1, tall * (banner ? 0.007 : 0.0024));
 		by.beginPath();
 		by.moveTo(one.x * tall, height * tall);
@@ -213,31 +184,18 @@ export function createLivingShow(
 		by.stroke();
 	};
 
-	const fit = () => {
-		if (!canvas) {
-			return;
-		}
-		const sharp = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 1.25);
-		const wide = Math.min(1600, Math.round(canvas.clientWidth * sharp));
-		const tall = Math.round((wide * canvas.clientHeight) / canvas.clientWidth);
-		if (wide > 0 && tall > 0 && canvas.width !== wide) {
-			canvas.width = wide;
-			canvas.height = tall;
-		}
-		ratio = canvas.width / canvas.height;
-	};
-
 	const move = (dt: number) => {
-		if (clock > nextVolley) {
-			volley(clock);
-		} else if (clock > nextCalm) {
-			rockets.push(rocket(clock, pick<Kind>(["peony", "willow", "ring"])));
-			nextCalm = clock + between(CALM);
+		if (stage.clock > nextVolley) {
+			volley(stage.clock);
+		} else if (stage.clock > nextCalm) {
+			const kind = pick<Kind>(["peony", "willow", "ring"]);
+			rockets.push(rocket(stage.clock, kind));
+			nextCalm = stage.clock + between(CALM);
 		}
-		for (const one of rockets.filter((r) => clock - r.at >= CLIMB)) {
+		for (const one of rockets.filter((r) => stage.clock - r.at >= CLIMB)) {
 			burst(one);
 		}
-		rockets = rockets.filter((r) => clock - r.at < CLIMB);
+		rockets = rockets.filter((r) => stage.clock - r.at < CLIMB);
 		const slow = Math.exp(-DRAG * dt);
 		for (const spark of sparks) {
 			spark.age += dt;
@@ -251,9 +209,6 @@ export function createLivingShow(
 			halo.age += dt;
 		}
 		halos = halos.filter((halo) => halo.age < halo.life);
-		const ease = 1 - Math.exp(-5 * dt);
-		now.x += (aim.x - now.x) * ease;
-		now.y += (aim.y - now.y) * ease;
 		for (const side of [0, 1]) {
 			const light = (glow[side] ?? 0) * Math.exp(-3.4 * dt);
 			glow[side] = light < 0.01 ? 0 : light;
@@ -261,12 +216,10 @@ export function createLivingShow(
 	};
 
 	const draw = () => {
-		root.style.setProperty("--living-x", now.x.toFixed(4));
-		root.style.setProperty("--living-y", now.y.toFixed(4));
 		for (const [side, light] of lights.entries()) {
 			light?.style.setProperty(
 				"opacity",
-				((glow[side] ?? 0) * (night ? 1 : 0.35)).toFixed(3)
+				((glow[side] ?? 0) * (stage.night ? 1 : 0.35)).toFixed(3)
 			);
 		}
 		if (!(pen && canvas)) {
@@ -274,7 +227,7 @@ export function createLivingShow(
 		}
 		pen.globalAlpha = 1;
 		pen.clearRect(0, 0, canvas.width, canvas.height);
-		pen.globalCompositeOperation = night ? "lighter" : "source-over";
+		pen.globalCompositeOperation = stage.night ? "lighter" : "source-over";
 		pen.lineCap = "round";
 		for (const { age, color, life, size, x, y } of halos) {
 			const wide = size * canvas.height;
@@ -296,97 +249,12 @@ export function createLivingShow(
 	};
 
 	const moving = () =>
-		sparks.length > 0 ||
-		rockets.length > 0 ||
-		glow.some((light) => light > 0) ||
-		Math.abs(aim.x - now.x) + Math.abs(aim.y - now.y) > 0.002;
+		sparks.length > 0 || rockets.length > 0 || glow.some((light) => light > 0);
 
-	const wake = () => {
-		if (!(playing && ready) || frame) {
-			return;
-		}
-		if (nap) {
-			window.clearTimeout(nap);
-			// The time slept counts, so the next rocket is not late.
-			clock += Math.min(6, (performance.now() - last) / 1000);
-			nap = 0;
-		}
-		last = performance.now();
-		frame = requestAnimationFrame(tick);
-	};
-
-	function tick(at: number) {
-		frame = 0;
-		const dt = Math.min(0.05, Math.max(0, (at - last) / 1000));
-		last = at;
-		clock += dt;
-		night = isNight();
-		move(dt);
-		draw();
-		if (moving()) {
-			frame = requestAnimationFrame(tick);
-			return;
-		}
-		last = performance.now();
-		const wait = Math.min(nextCalm, nextVolley) - clock;
-		nap = window.setTimeout(wake, Math.max(50, wait * 1000 + 20));
-	}
-
-	const onPointer = (event: PointerEvent) => {
-		if (event.pointerType === "touch") {
-			return;
-		}
-		aim.x = (event.clientX / window.innerWidth) * 2 - 1;
-		aim.y = (event.clientY / window.innerHeight) * 2 - 1;
-		wake();
-	};
-	const onScroll = () => {
-		const box = root.getBoundingClientRect();
-		const middle = (box.top + box.height / 2) / window.innerHeight;
-		aim.y = Math.max(-1, Math.min(1, middle * 2 - 1));
-		wake();
-	};
-	const resize = new ResizeObserver(fit);
-
-	const open = async () => {
-		await pictures(root.querySelectorAll(".theme-layer"));
-		ready = true;
-		fit();
-		root.dataset.ready = "";
-		volley(MIDNIGHT - CLIMB);
-		wake();
-	};
-
-	return {
-		pause: () => {
-			playing = false;
-			window.cancelAnimationFrame(frame);
-			window.clearTimeout(nap);
-			frame = 0;
-			nap = 0;
-			resize.disconnect();
-			window.removeEventListener("pointermove", onPointer);
-			window.removeEventListener("scroll", onScroll, true);
-		},
-		play: () => {
-			playing = true;
-			if (canvas) {
-				resize.observe(canvas);
-			}
-			window.addEventListener("pointermove", onPointer, { passive: true });
-			if (touch) {
-				window.addEventListener("scroll", onScroll, {
-					capture: true,
-					passive: true,
-				});
-			}
-			if (opened) {
-				wake();
-			} else {
-				opened = true;
-				// The still picture stays when a layer cannot load.
-				open().catch(() => undefined);
-			}
-		},
-	};
+	return present(root, stage, {
+		draw,
+		move,
+		open: () => volley(MIDNIGHT - CLIMB),
+		rest: () => (moving() ? 0 : Math.min(nextCalm, nextVolley) - stage.clock),
+	});
 }
