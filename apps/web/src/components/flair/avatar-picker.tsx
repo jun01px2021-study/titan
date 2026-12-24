@@ -103,7 +103,7 @@ function TitanPicture({
 		>
 			<span
 				aria-hidden="true"
-				className="relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-full md:size-40"
+				className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full md:size-36"
 			>
 				{look.bust ? (
 					// biome-ignore lint/performance/noImgElement: drawn in this browser.
@@ -260,7 +260,7 @@ export function AvatarPicker({
 					picked={tried === "steam"}
 				>
 					<PlayerPicture
-						className="size-28 md:size-40"
+						className="size-24 md:size-36"
 						player={{ avatar: saved?.steamAvatar ?? null, name }}
 					/>
 				</AvatarTile>

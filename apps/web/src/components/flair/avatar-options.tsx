@@ -61,7 +61,10 @@ export function AvatarTile({
 			onClick={onPick}
 			type="button"
 		>
-			{children}
+			{/* A worn frame and hat reach past the picture: room for them. */}
+			<span className="grid size-32 shrink-0 place-items-center md:size-52">
+				{children}
+			</span>
 			<span className="min-w-0 pr-7 sm:pr-0">
 				<span className="block font-semibold">{name}</span>
 				<span className="block text-pretty text-muted-foreground text-sm">
