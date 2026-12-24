@@ -20,17 +20,27 @@ import {
 	EnabledSwitch,
 	useAdminMutation,
 } from "./admin-shared";
+import { ContractMetaDialog, ContractsConfigCard } from "./contract-game-admin";
 import { ContractRanksAdmin } from "./contract-ranks-admin";
 import { ContractTasksDialog } from "./contract-tasks";
 import { Section, SectionEmpty } from "./section";
 
-/** The contracts players are offered: their tasks, ranks and restocking. */
+const nameOf = (c: AdminOverview["contracts"][number]) =>
+	c.name || `#${c.legacyId ?? c.id.slice(-6)}`;
+
+/**
+ * The contracts players are offered: their tasks, game settings (time limit,
+ * entry fee), limits, ranks and restocking.
+ */
 export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 	const [editing, setEditing] = useState<{
 		acceptSound: string | null;
 		id: string;
 		name: string;
 	} | null>(null);
+	const [playing, setPlaying] = useState<{ id: string; name: string } | null>(
+		null
+	);
 	const toggleContract = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
 			api.patch(`${BASE}/contracts/${id}`, { enabled }),
@@ -66,6 +76,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 					Restock empty only
 				</ReasonDialog>
 			</div>
+			<ContractsConfigCard />
 			<ContractRanksAdmin />
 			<Section title="Contracts">
 				{data.contracts.length === 0 ? (
@@ -85,9 +96,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 						<TableBody>
 							{data.contracts.map((c) => (
 								<TableRow key={c.id}>
-									<TableCell>
-										{c.name || `#${c.legacyId ?? c.id.slice(-6)}`}
-									</TableCell>
+									<TableCell>{nameOf(c)}</TableCell>
 									<TableCell className="text-right font-mono">
 										{c.maxQuantity}
 									</TableCell>
@@ -109,13 +118,22 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 													setEditing({
 														acceptSound: c.acceptSound,
 														id: c.id,
-														name: c.name || `#${c.legacyId ?? c.id.slice(-6)}`,
+														name: nameOf(c),
 													})
 												}
 												size="sm"
 												variant="outline"
 											>
 												Edit
+											</Button>
+											<Button
+												onClick={() =>
+													setPlaying({ id: c.id, name: nameOf(c) })
+												}
+												size="sm"
+												variant="outline"
+											>
+												Game settings
 											</Button>
 										</div>
 									</TableCell>
@@ -148,6 +166,17 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 						}
 					}}
 					open
+				/>
+			) : null}
+			{playing ? (
+				<ContractMetaDialog
+					contractId={playing.id}
+					name={playing.name}
+					onOpenChange={(open) => {
+						if (!open) {
+							setPlaying(null);
+						}
+					}}
 				/>
 			) : null}
 		</div>
