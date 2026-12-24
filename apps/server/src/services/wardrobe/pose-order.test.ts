@@ -22,10 +22,10 @@ describe("the order of the poses", () => {
 	test("effects stay put, the poses follow, a new one last", () => {
 		const [first = "", second = ""] = ORDER;
 		const item = (id: string) => ({ id, kind: wardrobeKindOf(id) ?? "taunt" });
-		const items = ["taunt-99999", second, "unusual-34", first, "unusual-13"];
+		const items = ["taunt-99999", second, "unusual-34", first, "unusual-33"];
 		expect(inPoseOrder(items.map(item)).map(({ id }) => id)).toEqual([
 			"unusual-34",
-			"unusual-13",
+			"unusual-33",
 			first,
 			second,
 			"taunt-99999",
