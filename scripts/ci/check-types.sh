@@ -18,6 +18,8 @@ esac
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 # The memory of the biggest check, in the log: may it run before a push (#966)?
+# The server's check took 15 GB of the runner's 16 and killed it, so its script
+# in apps/server/package.json has 2 checkers and a memory limit.
 measure=()
 [ -x /usr/bin/time ] && measure=(/usr/bin/time -f 'Biggest type check: %M KB of memory, %e s in all')
 
