@@ -27,6 +27,7 @@ import {
 } from "../components/pack-controls";
 import { PackFiles } from "../components/pack-files";
 import { PageBody } from "../components/page";
+import { ScreenshotsPanel } from "../components/screenshots-panel";
 import { type CollectionView, collectionFigures } from "../lib/collections";
 import { formatNumber } from "../lib/format";
 import { MODS, type ModInfo } from "../lib/mods";
@@ -290,6 +291,7 @@ function PackPage({
 				team={packTeam(pack.key)}
 			>
 				<PackFacts pack={pack} />
+				{pack.key === WE_ARE_TITAN ? <ScreenshotsPanel /> : null}
 				{collection ? (
 					<DownloadPanel title={`Part of ${collection.name}`}>
 						{/* The way back is the collection, so both go there. */}

@@ -27,6 +27,8 @@ const TITLES: Record<string, string> = {
 	"/servers": "Play · titan.tf",
 	"/weare": "We Are Titan · Titan",
 };
+/** A page has one title, whatever part of it (`/weare#submit`) is open. */
+const titleOf = (path: string) => TITLES[path.split("#")[0] ?? path];
 
 export function createSiteMock(
 	scenarios: ReadonlySet<string>,
@@ -44,7 +46,7 @@ export function createSiteMock(
 				emit("site://failed", "example.com");
 				return;
 			}
-			emit("site://title", TITLES[path] ?? "Scrap Baron's Profile · Titan");
+			emit("site://title", titleOf(path) ?? "Scrap Baron's Profile · Titan");
 			emit("site://loading", false);
 			if (scenarios.has("site-sign-in")) {
 				emit("site://sign-in", null);
