@@ -71,7 +71,8 @@ Like Renown's community goal, the whole community fights the legend at the front
 - Counter `legend:do:<code>`: everything else a player does on any server, at the rate of the
   shared damage table, by phase and modifier, on the legend at the front; ticks its orders.
   `legend:do:<legendId>:<code>` (#1791) hits the legend it names while that one is awake, else
-  the legend at the front.
+  the legend at the front. Servers name the legend only while `GET /legends` answers
+  `playById: true`.
 - Both counters may end with the attacker's `:<class>:<defindex>:<team>` for the ledger (#1118):
   class `scout` to `spy` in lower case, the item definition index of the weapon that hit, team
   `red` or `blu`. A part that does not read is stored as not known and the amount still counts;

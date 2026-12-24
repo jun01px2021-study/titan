@@ -45,6 +45,8 @@ export async function gameLegends(
 		legends: [],
 		news: [],
 		now: Math.floor(now.getTime() / 1000),
+		// Plays may name their legend (#1791), with or without a hunt.
+		playById: true,
 	};
 	const hunt = await latestHunt();
 	if (!hunt) {

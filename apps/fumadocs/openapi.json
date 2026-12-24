@@ -38617,6 +38617,7 @@
 											"items": {"type":"object","properties":{"at":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"text":{"type":"string"}},"required":["at","id","text"],"additionalProperties":false}
 										},
 										"now": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"playById": {"type":"boolean"},
 										"raids": {
 											"maxItems": 8,
 											"type": "array",

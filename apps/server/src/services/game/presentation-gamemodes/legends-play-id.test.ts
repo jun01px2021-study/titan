@@ -1,7 +1,8 @@
 // Play keys that name their legend (#1791): `legend:do:<legendId>:<code>
 // [:<class>:<defindex>:<team>]` hits that legend while it is awake (damage,
 // ledger rows and order ticks), else the rotation's target as a key without
-// an id does.
+// an id does. `GET /legends` says so with `playById: true`, which is what makes
+// the plugin name the legend.
 //
 // Run: bun test src/services/game/presentation-gamemodes/legends-play-id.test.ts
 import {
@@ -26,9 +27,11 @@ import {
 	LegendOrderTickModel,
 	type mongoose,
 } from "@hype/db";
+import { LegendsGameResponseSchema } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { requestLegendFold } from "../../legends/fold";
+import { gameLegends } from "../../legends/game-read";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 
@@ -176,5 +179,25 @@ describe("legend:do:<legendId>:<code>", () => {
 		});
 		expect(await damageOn(front)).toEqual({ player: 400, pool: 400 });
 		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
+	});
+});
+
+describe("GET /legends", () => {
+	test("says that plays may name their legend, with the ids that count", async () => {
+		const { beaten, front, second } = await seedHunt();
+		const res = LegendsGameResponseSchema.parse(await gameLegends());
+		expect(res.playById).toBe(true);
+		expect(res.legends.map((l) => l.id).sort()).toEqual(
+			[String(front), String(second)].sort()
+		);
+		expect(res.legends.some((l) => l.id === String(beaten))).toBe(false);
+	});
+
+	test("still says so once the hunt is over", async () => {
+		await seedHunt();
+		await LegendHuntModel.updateMany({}, { $set: { endsAt: new Date() } });
+		const res = await gameLegends(new Date(Date.now() + 1000));
+		expect(res.playById).toBe(true);
+		expect(res.legends).toEqual([]);
 	});
 });

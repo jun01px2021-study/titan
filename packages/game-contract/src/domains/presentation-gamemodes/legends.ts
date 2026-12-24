@@ -267,6 +267,12 @@ export const LegendsGameResponseSchema = z.object({
 	/** Unix seconds of this answer. */
 	now: z.number().int(),
 	/**
+	 * The API takes a legend's id in play keys, `legend:do:<legendId>:<code>`
+	 * (#1791). Servers name the legend a play was done around only while this
+	 * is true: an older API would drop those keys.
+	 */
+	playById: z.boolean().optional(),
+	/**
 	 * Raids running now or starting within 7 days, soonest first (#383): every
 	 * raid of the server asking, then other servers', at most LEGEND_RAIDS_MAX.
 	 */
