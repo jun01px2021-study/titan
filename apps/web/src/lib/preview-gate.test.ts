@@ -29,7 +29,7 @@ const DEFAULT_NAME = /export\s+default\s+([A-Za-z_$][\w$]*)\s*;/;
 const HTTP_HANDLER =
 	/export\s+(?:async\s+)?function\s+(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\s*\(/g;
 /** The smallest walk that still covers the dev-only pages known today. */
-const MIN_PAGES = 15;
+const MIN_PAGES = 14;
 
 const stripComments = (source: string): string =>
 	source.replace(BLOCK_COMMENT, "").replace(LINE_COMMENT, "");

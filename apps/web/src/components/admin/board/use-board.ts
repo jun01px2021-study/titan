@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useReportWrite } from "@/components/admin/bug-reports/use-bug-reports";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
 import {
 	BOARD_FILTER_DEFAULTS,
@@ -66,7 +67,7 @@ export function useBoardQuery({ q, source }: BoardFilters, shown: BoardShown) {
 		placeholderData: keepPreviousData,
 		queryFn: () => api.get<BoardResponse>(PATH, asked),
 		queryKey: [...BOARD_KEY, "list", asked],
-		refetchInterval: REFRESH_MS,
+		refetchInterval: livePoll(REFRESH_MS),
 	});
 }
 

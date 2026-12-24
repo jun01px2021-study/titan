@@ -102,10 +102,10 @@ describe("the /servers pages with no game server registered", () => {
 		expect(existsSync(join(SERVERS_DIR, "layout.tsx"))).toBe(false);
 		expect(existsSync(join(import.meta.dir, "switch-gate.ts"))).toBe(false);
 		const pages = pagesBelow(SERVERS_DIR);
-		// Play, a server, disconnects, parties, a new party and the seven
-		// Sponsored servers pages (landing, order, my servers, one server,
-		// billing, an invoice and its print view).
-		expect(pages.length).toBe(12);
+		// Play, a server, disconnects, parties, a new party and the eight
+		// Sponsored servers pages (landing, order, my servers, one server
+		// and its panel, billing, an invoice and its print view).
+		expect(pages.length).toBe(13);
 		for (const page of pages) {
 			const source = readFileSync(page, "utf8");
 			expect(source).not.toContain("getFeatureSwitches");

@@ -245,6 +245,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	"Quiet while a game runs": MESSAGES,
 	"message-text": "Words in a notification, not a look.",
 	Name: FACT,
+	"new-votes": MESSAGES,
 	"phone-notifications": MESSAGES,
 	"plus-url": ADDRESS,
 	SteamID: FACT,
@@ -255,6 +256,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	timezone: "Changes the hours that are written, not a look.",
 	"user-id": FACT,
 	username: TYPED,
+	"vote-results": MESSAGES,
 	// Privacy
 	"Blocked players": ACCOUNT,
 	"open-gifts": ACCOUNT,

@@ -62,9 +62,9 @@ test("the whole picture is centred with see-through sides", () => {
 
 describe("panCrop", () => {
 	test("the picture follows the finger", () => {
-		// 540 of 1920 wide is kept: half a frame is 270 of the 840 to spare.
-		const next = panCrop(START_CROP, WIDE, SQUARE, { x: 0.5, y: 0 });
-		expect(next.x).toBeCloseTo(0.5 - 540 / 840);
+		// 1080 of 1920 wide is kept: a quarter of it is 270 of the 840 to spare.
+		const next = panCrop(START_CROP, WIDE, SQUARE, { x: 0.25, y: 0 });
+		expect(next.x).toBeCloseTo(0.5 - 270 / 840);
 	});
 
 	test("stops at the edges", () => {

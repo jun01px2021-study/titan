@@ -13,6 +13,13 @@ import {
 
 const A = "https://media.example.com/a.webp";
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Waits for something the session does by itself, however busy the machine is. */
+const until = async (done: () => boolean) => {
+	for (let tries = 0; tries < 200 && !done(); tries += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: looks again after a moment
+		await settle(5);
+	}
+};
 const says = (text: string) => ({ ...NO_WORDS, text });
 
 /** A session on an account that keeps what it is sent. */
@@ -148,7 +155,7 @@ describe("a draft of a post", () => {
 		expect(session.uploading()).toBe(true);
 		expect(session.unsaved()).toBe(true);
 		uploads[0]?.(A);
-		await settle(20);
+		await until(() => !session.unsaved());
 		expect(account.get("one")?.pictures).toEqual([A]);
 		expect(session.unsaved()).toBe(false);
 	});

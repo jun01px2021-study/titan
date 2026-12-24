@@ -14,6 +14,7 @@ import {
 	useState,
 } from "react";
 
+import { isSubmitEnter } from "@/lib/keys";
 import { type Gif, gifCustomer, shareGif } from "@/lib/klipy";
 
 import { GifResults } from "./gif-results";
@@ -52,7 +53,7 @@ function GifBrowser({
 		if (event.nativeEvent.isComposing) {
 			return;
 		}
-		if (event.key === "Enter") {
+		if (isSubmitEnter(event)) {
 			event.preventDefault();
 			setQ(typed.trim());
 		} else if (event.key === "ArrowDown") {

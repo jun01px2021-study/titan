@@ -87,6 +87,7 @@ const NOT_LIVE = new Set([
  */
 const OWN_KEYS = new Set([
 	"components/admin/admin-sidebar.tsx",
+	"components/admin/board/use-board.ts",
 	"components/arcade/climb/use-climb-board.ts",
 	"components/chat/use-sponsor-line.ts",
 	"components/commerce/admin-metal-orders.tsx",
