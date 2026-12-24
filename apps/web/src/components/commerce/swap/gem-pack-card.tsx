@@ -11,12 +11,11 @@ import {
 import { CreditCardIcon } from "lucide-react";
 
 import { useIsMinor } from "@/components/age/use-minor";
-import { formatNumber } from "@/lib/format";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { formatUsd } from "../format";
 import { useCheckout } from "../polar-checkout";
 import type { CommerceMeta } from "../types";
-import { AssetIcon } from "./asset-icon";
 
 /** Gems by card (#501): shown only while the server sells a pack. */
 export function GemPackCard({
@@ -41,9 +40,12 @@ export function GemPackCard({
 			</CardHeader>
 			<CardContent className="flex flex-wrap items-center justify-between gap-3">
 				<p className="flex items-center gap-2 font-medium">
-					<AssetIcon asset="gems" />
-					{formatNumber(pack.gems)} gems for{" "}
-					{formatUsd(pack.amountCents, pack.currency)}
+					<CurrencyAmount
+						amount={pack.gems}
+						currency="gems"
+						iconClassName="size-6"
+					/>
+					for {formatUsd(pack.amountCents, pack.currency)}
 				</p>
 				<Button
 					busy={pending}
