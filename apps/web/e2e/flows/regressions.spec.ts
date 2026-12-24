@@ -37,8 +37,12 @@ test("event moderation triggers are real buttons (no span with aria-expanded)", 
 		.getByRole("button", { name: /^(Delete|Reject)$/ })
 		.first();
 	await expect(trigger).toBeVisible();
+	// A player's badge is a span with a button's role and Tab stop: it stands
+	// inside links, where a real button may not.
 	await expect(
-		page.locator("span[aria-haspopup], span[aria-expanded]")
+		page.locator(
+			"span:is([aria-haspopup], [aria-expanded]):not([role=button][tabindex='0'])"
+		)
 	).toHaveCount(0);
 	await trigger.click();
 	await expect(page.getByRole("dialog")).toBeVisible();
@@ -97,16 +101,22 @@ test("workshop status badges over thumbnails have a solid surface", async ({
 	expect(backgrounds).not.toContain("rgba(0, 0, 0, 0)");
 });
 
-test("world map geometry is server-rendered; the view switch is a link", async ({
+test("world map: the countries are in the HTML, its shapes a file of our own; the view switch is a link", async ({
 	browser,
 }) => {
 	const { api, page } = await openSession(browser, "user");
-	// The country outlines are in the HTML, not in a client JS chunk.
-	const html = await page.request.get("/worldmap");
-	expect((await html.text()).match(/<path /g)?.length ?? 0).toBeGreaterThan(
-		100
+	// The globe is drawn in the browser; the list beside it needs no script.
+	const html = await (await page.request.get("/worldmap")).text();
+	const [, list = ""] = html.split('aria-label="Players by country"');
+	const [rows] = list.split("</ol>");
+	expect(rows?.match(/<li /g)?.length ?? 0).toBeGreaterThan(0);
+	expect(rows).not.toContain("No players yet.");
+	// The outlines are a file of the site, not part of a client JS chunk.
+	const shapes = await api.get<{ features: unknown[] }>(
+		"/maps/countries-110m.json"
 	);
-	expect(api).toBeTruthy();
+	expect(shapes.status).toBe(200);
+	expect(shapes.body.features.length).toBeGreaterThan(100);
 	await page.goto("/worldmap");
 	const range = page.getByRole("navigation", { name: "Time range" });
 	await range.getByRole("link", { name: /^24H/ }).click();
@@ -121,7 +131,9 @@ test("retired Novus MvM pages redirect to renown.tf", async ({ request }) => {
 	for (const path of ["/novus", "/novus/missions/x", "/servers/novus"]) {
 		const res = await request.get(`${BASE_URL}${path}`, { maxRedirects: 0 });
 		expect(res.status(), path).toBe(307);
-		expect(res.headers().location, path).toBe("https://renown.tf");
+		expect(new URL(res.headers().location ?? "").href, path).toBe(
+			"https://renown.tf/"
+		);
 	}
 });
 

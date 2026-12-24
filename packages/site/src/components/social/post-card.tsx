@@ -455,6 +455,7 @@ function PlainPostCard(props: CardProps) {
 						aria-hidden="true"
 						className="mt-3 block overflow-hidden rounded-2xl"
 						href={event.href as Route}
+						prefetch={false}
 						tabIndex={-1}
 					>
 						<div

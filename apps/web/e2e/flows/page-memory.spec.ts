@@ -37,7 +37,9 @@ async function goTo(page: Page, path: string) {
 		next.router.push(to);
 	}, path);
 	await page.waitForURL((url) => url.pathname === path);
-	await expect(page.locator("main h1, main h2").first()).toBeVisible();
+	// The old page can stay in there, hidden, while the new one comes in.
+	const title = page.locator("main h1, main h2").filter({ visible: true });
+	await expect(title.first()).toBeVisible();
 	await page.waitForTimeout(700);
 }
 

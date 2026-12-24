@@ -216,6 +216,8 @@ test("Base UI's slider pre-hydration script carries the CSP nonce", async ({
 test("controls have accessible names (select, progress, label, scroll regions)", async ({
 	browser,
 }) => {
+	// Fifteen pages, each loaded to the end and then checked.
+	test.setTimeout(240_000);
 	const { page } = await openSession(browser, "admin");
 	const routes = [
 		"/inventory",
@@ -313,8 +315,8 @@ test("dense lists do not prefetch profile / thread routes", async ({
 		const url = new URL(req.url());
 		if (
 			headers["next-router-prefetch"] &&
-			// Not /market/orders: a tab of the page, not a row of the list.
-			/^\/(u|profiles|forum\/thread|forum\/category|market(?!\/orders$))\//.test(
+			// Not the tabs of the market page: they are no rows of the list.
+			/^\/(u|profiles|forum\/thread|forum\/category|market(?!\/(?:orders|bundles|mine)$))\//.test(
 				url.pathname
 			)
 		) {

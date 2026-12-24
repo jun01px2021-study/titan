@@ -142,10 +142,16 @@ test("it stands 16 px from the corner at every desktop width", async ({
 		await expect(plus).toBeVisible();
 		const gap = await plus.evaluate((button) => {
 			const box = button.getBoundingClientRect();
-			const root = document.documentElement;
+			// The page's corner: its edge keeps room for the scrollbar, which
+			// `clientWidth` leaves out while none shows.
+			const area = document.createElement("div");
+			area.style.cssText = "position:fixed;inset:0;visibility:hidden";
+			document.body.append(area);
+			const corner = area.getBoundingClientRect();
+			area.remove();
 			return {
-				bottom: root.clientHeight - box.bottom,
-				right: root.clientWidth - box.right,
+				bottom: corner.bottom - box.bottom,
+				right: corner.right - box.right,
 			};
 		});
 		expect(gap).toEqual({ bottom: 16, right: 16 });

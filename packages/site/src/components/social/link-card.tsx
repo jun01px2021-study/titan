@@ -153,7 +153,7 @@ function CardLink({
 	const path = ownSitePath(href);
 	if (path) {
 		return (
-			<Link className={className} href={path as Route}>
+			<Link className={className} href={path as Route} prefetch={false}>
 				{children}
 			</Link>
 		);

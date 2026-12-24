@@ -56,10 +56,15 @@ async function expectBurning(page: Page, mode: "cpu" | "gpu") {
 		)
 		.toBeGreaterThanOrEqual(25);
 	const before = await readFires(page);
-	await page.waitForTimeout(500);
-	const after = await readFires(page);
-	const still = after.filter((fire, i) => fire.picture === before[i]?.picture);
-	expect(still).toHaveLength(0);
+	// Each one moves on; a slow graphics card needs longer for all of them.
+	await expect
+		.poll(
+			async () =>
+				(await readFires(page)).filter(
+					(fire, i) => fire.picture === before[i]?.picture
+				).length
+		)
+		.toBe(0);
 }
 
 test("streak fire burns without WebGL", async ({ browser }) => {

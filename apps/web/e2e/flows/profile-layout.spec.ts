@@ -256,6 +256,8 @@ for (const view of [DESKTOP, PHONE]) {
 			await guest.page.reload();
 			await seen();
 			await guest.page.goBack();
+			// Forward while the feed still loads would break that load off.
+			await settle(guest.page);
 			await guest.page.goForward();
 			await seen();
 

@@ -84,13 +84,13 @@ export function PartiesSection() {
 				</Button>
 			</div>
 			{isPending ? (
-				<div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+				<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
 					<Skeleton className="h-14 w-full rounded-xl" />
 					<Skeleton className="h-14 w-full rounded-xl" />
 				</div>
 			) : null}
 			{!isPending && parties.length > 0 ? (
-				<ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+				<ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
 					{parties.map((party) => (
 						<PartyRow key={party.id} party={party} />
 					))}

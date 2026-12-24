@@ -48,6 +48,7 @@ export function PostHeading({ post }: { post: FeedPost }) {
 			<Link
 				className="block font-bold text-[15px] leading-5 hover:underline"
 				href={event.href as Route}
+				prefetch={false}
 			>
 				<HeadlineText kind={post.kind}>{event.title}</HeadlineText>
 			</Link>

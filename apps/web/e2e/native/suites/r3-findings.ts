@@ -4,6 +4,9 @@ import { expect, test } from "@playwright/test";
 import { seen, visit } from "../support/screen";
 import { signIn } from "../support/session";
 
+/** Any row of the market: the items for sale change with the seed. */
+const MARKET_ROW = /^\d+ listings?$/;
+
 export function r3Findings() {
 	test("pull-to-refresh lists mount (native-refresh-drops-children)", async ({
 		page,
@@ -11,7 +14,7 @@ export function r3Findings() {
 		// Every tab wraps its list in <Refresh>; on web/Android the ScrollView
 		// is the refresh control's child, so a dropped child is a blank screen.
 		for (const [path, text] of [
-			["/market", /Skull Charm/],
+			["/market", MARKET_ROW],
 			["/inventory", /Fire Trail/],
 			["/trades", /#[0-9A-F]+\b/i],
 		] as const) {
@@ -30,7 +33,7 @@ export function r3Findings() {
 			}
 		});
 		await visit(page, "/market");
-		await expect(seen(page, /Skull Charm/)).toBeVisible();
+		await expect(seen(page, MARKET_ROW)).toBeVisible();
 		await expect.poll(() => images.length).toBeGreaterThan(0);
 		expect(
 			images.filter((u) => !u.includes("/assets/images/items/")),

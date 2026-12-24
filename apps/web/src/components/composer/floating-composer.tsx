@@ -69,6 +69,20 @@ export function FloatingComposer({
 		return () => window.removeEventListener(COMPOSER_REPLY_EVENT, onReply);
 	}, [dispatch]);
 
+	// Your reply is posted and the box folds: the focus goes to the pill
+	// instead of getting lost with the box.
+	const sending = composer?.state.status === "sending";
+	const wasSending = useRef(false);
+	useEffect(() => {
+		if (wasSending.current && !(sending || open)) {
+			const at = document.activeElement;
+			if (!at || at === document.body || bar.current?.contains(at)) {
+				focusIn(bar.current, "[data-composer-pill]");
+			}
+		}
+		wasSending.current = sending;
+	}, [sending, open]);
+
 	// An empty box folds back to the pill when you tap, click or tab away. A
 	// window over the page is not away: an item picked there goes in the box.
 	useEffect(() => {

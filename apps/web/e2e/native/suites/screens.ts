@@ -68,7 +68,13 @@ export function detailScreens() {
 		["/giveaways", /Weekend trail drop/, /\/giveaways\/\w+/, /entries/i],
 		["/trades", /#[0-9A-F]+\b/i, /\/trades\/\w+/, /You give/i],
 		["/inventory", /Fire Trail/, /\/inventory\/\w+/, /Fire Trail/],
-		["/market", /Skull Charm/, /\/market\/item\/\w+/, /Skull Charm|listing/i],
+		// Any row: which items the seed puts up for sale changes with the shop.
+		[
+			"/market",
+			/^\d+ listings?$/,
+			/\/market\/item\/\w+/,
+			/Listings · cheapest/i,
+		],
 	];
 	for (const [list, row, url, text] of details) {
 		test(`detail from ${list} renders`, async ({ page }) => {

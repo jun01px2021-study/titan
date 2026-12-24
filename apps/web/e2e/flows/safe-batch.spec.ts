@@ -57,6 +57,9 @@ async function aim(page: Page, codes: number[]) {
 	});
 }
 
+/** The dial's spin and the window after it, on a slow graphics card. */
+const RESULT_MS = 15_000;
+
 async function runBatch(page: Page, size: number) {
 	await page
 		.getByRole("group", { name: "Number of random tries" })
@@ -99,7 +102,8 @@ test("safe: random tries run as one batch, at 1440 and 390", async ({
 		const noneText = page
 			.getByRole("status")
 			.filter({ hasText: "None of the 10 codes worked." });
-		await expect(noneText).toBeVisible();
+		// The dial turns to its end first.
+		await expect(noneText).toBeVisible({ timeout: RESULT_MS });
 		await noneText.scrollIntoViewIfNeeded();
 		await testInfo.attach(`${size.name}-none.png`, {
 			body: await page.screenshot(),
@@ -126,7 +130,7 @@ test("safe: random tries run as one batch, at 1440 and 390", async ({
 		const winText = page
 			.getByRole("status")
 			.filter({ hasText: "opened the safe!" });
-		await expect(winText).toBeVisible();
+		await expect(winText).toBeVisible({ timeout: RESULT_MS });
 		await winText.scrollIntoViewIfNeeded();
 		await testInfo.attach(`${size.name}-win.png`, {
 			body: await page.screenshot(),

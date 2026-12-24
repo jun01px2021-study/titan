@@ -2,7 +2,13 @@
 // client that sends what the web client sends (Origin + Idempotency-Key).
 import { randomUUID } from "node:crypto";
 
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import {
+	type Browser,
+	type BrowserContext,
+	expect,
+	type Locator,
+	type Page,
+} from "@playwright/test";
 
 import { BASE_URL, type SessionRole, storageStateFor } from "../env";
 import { monitorPage, type PageMonitor, routeDemoCdn } from "../fixtures";
@@ -86,6 +92,23 @@ export async function me(api: Api): Promise<Me> {
 		throw new Error(`/api/core/me → ${res.status}`);
 	}
 	return res.body;
+}
+
+/**
+ * Clicks until what it opens is there: a click before the page's own code runs
+ * is lost.
+ */
+export async function clickUntil(
+	button: Locator,
+	opened: Locator,
+	timeout = 20_000
+): Promise<void> {
+	await expect(async () => {
+		if (!(await opened.isVisible())) {
+			await button.click({ timeout: timeout / 2 });
+		}
+		await expect(opened).toBeVisible({ timeout: timeout / 4 });
+	}).toPass({ timeout });
 }
 
 /** Unique suffix so flows can be re-run against the same database. */

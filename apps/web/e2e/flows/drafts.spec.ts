@@ -54,8 +54,9 @@ async function start(browser: Browser, size: (typeof SIZES)[number]) {
 	return { api, page };
 }
 
+// No apostrophe in the name: `.or()` cannot read a selector with one.
 const homeBox = (page: Page) =>
-	page.getByRole("textbox", { name: /^What's happening/u });
+	page.getByRole("textbox", { name: /^What.s happening/u });
 const replyBox = (page: Page) =>
 	page.getByRole("textbox", { name: /^(?:Reply|Add a comment|Write a comm)/u });
 

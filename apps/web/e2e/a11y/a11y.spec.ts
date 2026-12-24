@@ -3,49 +3,18 @@
 // focus ring contrast, visible focus on shop cards, dialogs at 400% zoom,
 // focus kept / moved on purpose after actions, polite announcements, the
 // bell's name, picker state + keyboard tooltips, labelled fields, charts,
-// focus not hidden under the sticky bar, nav landmarks, reduced motion, the
-// editor toolbar, sortable tables, headings, reflow at 320 px, nested
-// controls, alert roles and the chat log.
+// nav landmarks, reduced motion, sortable tables, headings, reflow at 320 px,
+// nested controls, alert roles and the chat log. Where the focus lands in a
+// long page and in the reply box: a11y-focus.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
-import {
-	type Browser,
-	type BrowserContextOptions,
-	expect,
-	type Locator,
-	type Page,
-	test,
-} from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { BASE_URL, type SessionRole, storageStateFor } from "../env";
-import { forceTheme, routeDemoCdn } from "../fixtures";
-import { quietNetwork } from "../quiet-network";
+import { BASE_URL, type SessionRole } from "../env";
+import { forceTheme } from "../fixtures";
 import { loadSeedIds } from "../routes";
+import { activeInfo, session, settle } from "./kit";
 
 const ids = () => loadSeedIds().routes;
-
-async function settle(page: Page) {
-	await quietNetwork(page, 6000);
-	await page.waitForTimeout(300);
-}
-
-async function session(
-	browser: Browser,
-	role: SessionRole | "signed-out",
-	options: BrowserContextOptions = {}
-) {
-	const context = await browser.newContext({
-		baseURL: BASE_URL,
-		storageState:
-			role === "signed-out"
-				? { cookies: [], origins: [] }
-				: storageStateFor(role),
-		viewport: { height: 900, width: 1440 },
-		...options,
-	});
-	const page = await context.newPage();
-	await routeDemoCdn(page);
-	return { context, page };
-}
 
 /** WCAG contrast of two CSS colours, resolved by the browser (oklch included). */
 function contrast(page: Page, a: string, b: string): Promise<number> {
@@ -113,16 +82,9 @@ async function focusContrast(page: Page, el: Locator, bg: string) {
 const pageBackground = (page: Page) =>
 	page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-const activeInfo = (page: Page) =>
-	page.evaluate(() => {
-		const el = document.activeElement;
-		return {
-			isBody: el === document.body || el === null,
-			label: el?.getAttribute("aria-label") ?? "",
-			tag: el?.tagName.toLowerCase() ?? "",
-			text: (el?.textContent ?? "").trim().slice(0, 80),
-		};
-	});
+/** The first item card of the shop. */
+const shopCard = (page: Page) =>
+	page.locator("main .item-frame > button").first();
 
 test.describe("focus indicators (light theme)", () => {
 	test("shared button / input / shop card rings are ≥ 3:1 against the page", async ({
@@ -134,7 +96,7 @@ test.describe("focus indicators (light theme)", () => {
 		await settle(page);
 		const bg = await pageBackground(page);
 
-		const card = page.locator("main button[title]").first();
+		const card = shopCard(page);
 		await expect(card).toBeVisible();
 		const blurred = await card.screenshot();
 		await card.focus();
@@ -143,7 +105,9 @@ test.describe("focus indicators (light theme)", () => {
 		expect(Buffer.compare(blurred, focused)).not.toBe(0);
 		expect(await focusContrast(page, card, bg)).toBeGreaterThanOrEqual(3);
 
-		const search = page.getByRole("textbox").first();
+		const search = page
+			.getByRole("searchbox", { name: "Search items" })
+			.first();
 		await search.focus();
 		expect(await focusContrast(page, search, bg)).toBeGreaterThanOrEqual(3);
 
@@ -178,7 +142,7 @@ test("shop item dialog is fully reachable at 400% zoom (320×180)", async ({
 	});
 	await page.goto("/shop");
 	await settle(page);
-	await page.locator("main button[title]").first().click();
+	await shopCard(page).click();
 	const dialog = page.getByRole("dialog");
 	await expect(dialog).toBeVisible();
 	const box = await dialog.boundingBox();
@@ -197,7 +161,7 @@ test("Add to cart keeps keyboard focus while pending", async ({ browser }) => {
 	const { context, page } = await session(browser, "user");
 	await page.goto("/shop");
 	await settle(page);
-	await page.locator("main button[title]").first().click();
+	await shopCard(page).click();
 	const dialog = page.getByRole("dialog");
 	const add = dialog.getByRole("button", { name: /Add to cart/u });
 	test.skip((await add.count()) === 0, "item cannot be added to the cart");
@@ -226,7 +190,7 @@ test("notifications bell: the unread count is in its name; unread rows say so", 
 	await expect(bell).toBeVisible();
 	if (unread > 0) {
 		await bell.click();
-		await expect(page.getByText("Unread:").first()).toBeAttached();
+		await expect(page.getByLabel(/^Unread: /u).first()).toBeAttached();
 	}
 	await context.close();
 });
@@ -348,29 +312,6 @@ test("stats charts: named, data table available, secondary series ≥ 3:1", asyn
 	await context.close();
 });
 
-test("focus scrolled into view clears the sticky top bar", async ({
-	browser,
-}) => {
-	const { context, page } = await session(browser, "user", {
-		viewport: { height: 360, width: 640 },
-	});
-	await page.goto("/forum");
-	await settle(page);
-	const links = page.locator("main a[href]");
-	const n = await links.count();
-	test.skip(n < 6, "not enough content to scroll");
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-	const target = links.nth(Math.floor(n / 2));
-	await target.focus();
-	const top = await target.evaluate((el) => el.getBoundingClientRect().top);
-	const header = await page
-		.locator("header.sticky")
-		.first()
-		.evaluate((el) => el.getBoundingClientRect().bottom);
-	expect(top).toBeGreaterThanOrEqual(header - 1);
-	await context.close();
-});
-
 test("sidebars are navigation landmarks", async ({ browser }) => {
 	const user = await session(browser, "user");
 	await user.page.goto("/");
@@ -412,43 +353,6 @@ test("reduced motion: animations and smooth scrolling are switched off", async (
 	expect(style.transition).toBeLessThan(0.01);
 	expect(style.iterations).toBe("1");
 	expect(style.scroll).toBe("auto");
-	await context.close();
-});
-
-test("forum composer: one Tab stop for the toolbar; Cancel and Reply keep focus in the composer", async ({
-	browser,
-}) => {
-	const { context, page } = await session(browser, "user");
-	await page.goto(`/forum/thread/${ids()["forum/thread/[id]"]}`);
-	await settle(page);
-	// The reply box's hotbar folds open on focus, one Tab stop before Post.
-	const reply = page.getByRole("textbox", { name: /^Reply/u });
-	await reply.focus();
-	const toolbar = page.getByRole("toolbar", { name: "Formatting" }).last();
-	await expect(toolbar).toBeVisible();
-	await toolbar.getByRole("button").first().focus();
-	await page.keyboard.press("Tab");
-	expect((await activeInfo(page)).text).toBe("Post");
-
-	await reply.fill("draft");
-	await page.getByRole("button", { exact: true, name: "Cancel" }).focus();
-	await page.keyboard.press("Enter");
-	await expect(reply).toBeFocused();
-
-	// Posting with an empty composer explains inline (submit stays enabled).
-	await page.getByRole("button", { exact: true, name: "Post" }).click();
-	await expect(page.getByText("Write a reply first.")).toBeVisible();
-	await expect(reply).toBeFocused();
-
-	await reply.fill(`a11y reply ${Date.now().toString(36)}`);
-	const posted = page.waitForResponse(
-		(r) => r.url().includes("/comments") && r.request().method() === "POST"
-	);
-	await page.getByRole("button", { exact: true, name: "Post" }).click();
-	if ((await posted).status() < 300) {
-		await expect(page.locator("#hype-announcer")).toHaveText(/Reply posted|$/u);
-		await expect(reply).toBeFocused();
-	}
 	await context.close();
 });
 

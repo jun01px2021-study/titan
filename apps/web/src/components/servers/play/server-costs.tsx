@@ -220,7 +220,7 @@ export function ServerCostsSection() {
 					{monthLabel(data.month)}, in US dollars
 				</p>
 			</div>
-			<div className="grid gap-3 lg:grid-cols-2">
+			<div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
 				<RaisedPanel costs={data} />
 				<ServerList costs={data} />
 			</div>

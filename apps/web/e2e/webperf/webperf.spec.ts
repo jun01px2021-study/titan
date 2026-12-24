@@ -169,6 +169,8 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 });
 
 interface EventTiming {
+	/** From the tap to the page's own code: the main thread was busy. */
+	delay: number;
 	duration: number;
 	name: string;
 	processing: number;
@@ -184,6 +186,7 @@ test("phone drawer: no tooltip tree, kept mounted, opens within budget", async (
 		new PerformanceObserver((list) => {
 			for (const e of list.getEntries() as PerformanceEventTiming[]) {
 				w.__events.push({
+					delay: e.processingStart - e.startTime,
 					duration: e.duration,
 					name: e.name,
 					processing: e.processingEnd - e.processingStart,
@@ -199,7 +202,7 @@ test("phone drawer: no tooltip tree, kept mounted, opens within budget", async (
 	await settle(page);
 	const trigger = page.getByRole("button", { exact: true, name: "Menu" });
 	const drawer = page.locator('[data-mobile="true"][data-sidebar="sidebar"]');
-	const opens: { duration: number; processing: number }[] = [];
+	const opens: Omit<EventTiming, "name">[] = [];
 	// First open (lazy chunk, first mount) and two re-opens (kept mounted).
 	for (let i = 0; i < 3; i += 1) {
 		await page.evaluate(() => {
@@ -215,6 +218,7 @@ test("phone drawer: no tooltip tree, kept mounted, opens within budget", async (
 			)
 		).filter((e) => POINTER_EVENT_RE.test(e.name));
 		opens.push({
+			delay: Math.max(0, ...events.map((e) => e.delay)),
 			duration: Math.max(0, ...events.map((e) => e.duration)),
 			processing: Math.max(0, ...events.map((e) => e.processing)),
 		});
@@ -230,7 +234,7 @@ test("phone drawer: no tooltip tree, kept mounted, opens within budget", async (
 	const summary = opens
 		.map(
 			(o) =>
-				`${Math.round(o.duration)} ms (${Math.round(o.processing)} ms processing)`
+				`${Math.round(o.duration)} ms (${Math.round(o.delay)} ms before, ${Math.round(o.processing)} ms processing)`
 		)
 		.join(", ");
 	test.info().annotations.push({

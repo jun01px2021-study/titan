@@ -47,6 +47,8 @@ export interface SafeStage {
 
 const BASE_YAW = -0.42;
 const OPEN_ANGLE = 1.95;
+/** The longest an answer waits for the dial; a spin takes about two seconds. */
+const SPIN_LIMIT_MS = 3000;
 
 export function createStage(
 	host: HTMLElement,
@@ -135,6 +137,11 @@ export function createStage(
 		}
 	};
 
+	const skipSpin = () => {
+		now = Math.max(now, spinEnd);
+		flush();
+	};
+
 	const pose = (t: number) => {
 		const p = timeline.update(t);
 		const sway = reduced ? 0 : Math.sin(t * 0.5) * 0.05;
@@ -202,8 +209,7 @@ export function createStage(
 		if (!onScreen || document.hidden) {
 			// No frames are drawn, so the spin would never end: skip it.
 			if (pending) {
-				now = Math.max(now, spinEnd);
-				flush();
+				skipSpin();
 			}
 			return;
 		}
@@ -286,6 +292,12 @@ export function createStage(
 			return new Promise((resolve) => {
 				settle = resolve;
 				wake();
+				// A slow PC draws few frames: its result does not wait for all of them.
+				window.setTimeout(() => {
+					if (settle === resolve) {
+						skipSpin();
+					}
+				}, SPIN_LIMIT_MS);
 			});
 		},
 		spin(code) {

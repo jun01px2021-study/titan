@@ -3,6 +3,8 @@
 // stayed on its placeholder), and no request or error tells it.
 import { expect, type Page } from "@playwright/test";
 
+import { quietNetwork } from "../quiet-network";
+
 /** An idle page redraws for a clock or an answer, not many times a second. */
 const MAX_PER_SECOND = 15;
 const WINDOW_MS = 3000;
@@ -76,9 +78,8 @@ const read = (page: Page) =>
 
 /** Fails with the parts that redrew most when the idle page keeps redrawing. */
 export async function expectQuiet(page: Page): Promise<void> {
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	// Loaded first: what comes in redraws the page too.
+	await quietNetwork(page, 15_000);
 	const before = await read(page);
 	await page.waitForTimeout(WINDOW_MS);
 	const after = await read(page);

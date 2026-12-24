@@ -150,6 +150,8 @@
 			"title"
 			"card"
 			"you";
+		/* Not wider than a 320px phone, however long a name in it is. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.25rem;
 		padding: 1.5rem 1rem 1rem;
 	}

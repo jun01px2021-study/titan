@@ -11,6 +11,7 @@ import {
 } from "@playwright/test";
 
 import { forceTheme } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { type Api, openSession, runId } from "./helpers";
 
 const SHOTS =
@@ -60,9 +61,16 @@ async function pick(page: Page, root: Locator, label: string) {
 /** The post in the feed, opened in the dialog over it. */
 async function openDialog(page: Page, id: string) {
 	const card = page.locator(`main #post-${id}`);
-	await card.locator(`a[href="/activity/${id}"]`).first().click();
+	// Before the page's own code runs, the link opens the whole page instead.
+	await quietNetwork(page, 5000);
+	// A row holds its time twice, for a phone and for a desktop.
+	await card
+		.locator(`a[href="/activity/${id}"]`)
+		.filter({ visible: true })
+		.first()
+		.click();
 	const dialog = page.getByRole("dialog", { exact: true, name: "Post" });
-	await expect(dialog.locator(`#post-${id}`)).toBeVisible();
+	await expect(dialog.locator(`#post-${id}`)).toBeVisible({ timeout: 20_000 });
 	return dialog;
 }
 

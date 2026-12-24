@@ -32,7 +32,7 @@ const list = (page: Page) =>
 	page
 		.getByRole("region", { name: "Servers" })
 		.getByRole("listitem")
-		.filter({ has: page.getByRole("button", { name: /^Connect to / }) });
+		.filter({ has: page.getByRole("button", { name: /^Join, / }) });
 /** The server's name: the button after the star, which opens the server. */
 const nameOf = (row: Locator) => row.getByRole("button").nth(1).textContent();
 const first = (page: Page) => nameOf(list(page).first());

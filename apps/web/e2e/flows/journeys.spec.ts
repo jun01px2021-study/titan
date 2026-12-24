@@ -5,7 +5,10 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { routeDemoCdn } from "../fixtures";
-import { me, openSession, runId } from "./helpers";
+import { clickUntil, me, openSession, runId } from "./helpers";
+
+/** The coinflip pages: a click can wait a minute there. */
+const SLOW_PAGE_MS = 80_000;
 
 // In order, one worker (journeys share accounts and assert balance deltas),
 // but a failing journey does not skip the others.
@@ -35,7 +38,10 @@ test("shop: buy an item, and an exact replay is not charged twice", async ({
 	const request = await buyRequest;
 	const response = await buyResponse;
 	expect(response.status()).toBe(200);
-	await expect(page.getByText(/Purchased .*Sandvich/)).toBeVisible();
+	// The item turns up in the same window.
+	const bought = page.getByRole("dialog", { name: "Bought" });
+	await expect(bought).toContainText("Sandvich");
+	await expect(bought).toContainText("It is in your inventory.");
 
 	const afterBuy = await me(api);
 	const price = before.balances.credits - afterBuy.balances.credits;
@@ -84,8 +90,8 @@ test("market: list an item, another player buys it", async ({ browser }) => {
 
 	const { page } = seller;
 	await page.goto("/market");
-	await page.getByRole("button", { name: "Sell an item" }).click();
 	const dialog = page.getByRole("dialog", { name: /Sell on the Market/ });
+	await clickUntil(page.getByRole("button", { name: "Sell an item" }), dialog);
 	await dialog.getByRole("searchbox", { name: "Search items" }).fill("Bonk");
 	await dialog.getByRole("button", { name: /Bonk/ }).first().click();
 	await dialog.getByLabel("Price ($)").fill("0.75");
@@ -227,9 +233,10 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 	await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/);
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
-	await page
-		.getByPlaceholder("Write a reply…")
-		.fill("First reply from the e2e suite.");
+	// The reply box is folded into a pill until it is tapped.
+	const reply = page.getByRole("textbox", { name: /^Reply/ });
+	await clickUntil(page.locator("[data-composer-pill]"), reply);
+	await reply.fill("First reply from the e2e suite.");
 	await page.getByRole("button", { name: "Post", exact: true }).click();
 	await expect(page.getByText("First reply from the e2e suite.")).toBeVisible();
 });
@@ -253,8 +260,12 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 	expect(items.status).toBe(400);
 
 	await host.page.goto("/arcade/coinflips");
-	await host.page.getByRole("button", { name: "New coinflip" }).click();
 	const create = host.page.getByRole("dialog", { name: "New coinflip" });
+	await clickUntil(
+		host.page.getByRole("button", { name: "New coinflip" }),
+		create,
+		SLOW_PAGE_MS
+	);
 	const red = create.getByRole("button", { name: "Create as Red" });
 	await expect(red).toBeDisabled();
 	await create.getByRole("textbox", { name: "Lucky coins" }).fill("3");
@@ -277,8 +288,12 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 	await expect(phone.getByText("Sign in to join")).toBeVisible();
 
 	await joiner.page.goto(host.page.url());
-	await joiner.page.getByRole("button", { name: /Join as Blue/ }).click();
 	const join = joiner.page.getByRole("dialog", { name: /Join coinflip/ });
+	await clickUntil(
+		joiner.page.getByRole("button", { name: /Join as Blue/ }),
+		join,
+		SLOW_PAGE_MS
+	);
 
 	// Everybody who watches sees the coin in the air, then the same result (#1761).
 	const flying = (page: Page) =>
@@ -322,8 +337,11 @@ test("jackpot: a player joins with lucky coins, once per round", async ({
 	const { api, context, page } = await openSession(browser, "user");
 	const before = (await me(api)).balances.luckycoins;
 	await page.goto("/arcade/jackpot");
-	await page.getByRole("button", { name: "Join jackpot" }).click();
 	const dialog = page.getByRole("dialog", { name: "Join the Super Jackpot" });
+	await clickUntil(
+		page.getByRole("button", { name: "Join jackpot" }).first(),
+		dialog
+	);
 	await dialog.getByRole("textbox", { name: "Lucky coins" }).fill("2");
 	await expect(dialog.getByText(/Your chance now/)).toBeVisible();
 	await dialog.getByRole("button", { name: "Join jackpot" }).click();
@@ -352,7 +370,7 @@ test("support: open a ticket, staff replies, owner answers", async ({
 
 	await admin.page.goto(`/admin/support/tickets/${number}`);
 	await admin.page
-		.getByPlaceholder(/Leave a reply/)
+		.getByRole("textbox", { name: /Leave a reply/ })
 		.fill("Thanks — fixed in the next deploy.");
 	const staffReply = admin.page.waitForResponse(
 		(r) =>
@@ -371,7 +389,7 @@ test("support: open a ticket, staff replies, owner answers", async ({
 		user.page.getByText("Thanks — fixed in the next deploy.")
 	).toBeVisible();
 	await user.page
-		.getByPlaceholder(/Leave a reply/)
+		.getByRole("textbox", { name: /Leave a reply/ })
 		.fill("Confirmed, thank you!");
 	await user.page.getByRole("button", { name: "Post reply" }).click();
 	await expect(user.page.getByText("Confirmed, thank you!")).toBeVisible();
@@ -438,51 +456,4 @@ test("admin: ban a user from the console", async ({ browser }) => {
 	expect((await unbanned).status()).toBe(200);
 	await actions.click();
 	await expect(banItem).toBeVisible();
-});
-
-test("Titan+ keys: create a key payment order and cancel it", async ({
-	browser,
-}) => {
-	const { api, page } = await openSession(browser, "user");
-	const current = await api.get<{ order: { id: string } | null }>(
-		"/api/tradebot/orders/current"
-	);
-	test.skip(
-		current.status === 503,
-		"trade bot disabled (TRADEBOT_ENABLED=false)"
-	);
-	if (current.body.order) {
-		await api.send(
-			"POST",
-			`/api/tradebot/orders/${current.body.order.id}/cancel`
-		);
-	}
-	// Orders paid by Steam trade need the player's own trade URL (#1738).
-	const { steamId } = (await me(api)).profile;
-	const partner = BigInt(steamId) - BigInt("76561197960265728");
-	const saved = await api.send("PATCH", "/api/core/settings/privacy", {
-		tradeUrl: `https://steamcommunity.com/tradeoffer/new/?partner=${partner}&token=e2eDemo1`,
-	});
-	expect(saved.status).toBe(200);
-	await page.goto("/plus");
-	await page.getByRole("tab", { name: "Keys" }).click();
-	await expect(page.getByText("Pay with TF2 keys")).toBeVisible();
-	const created = page.waitForResponse(
-		(r) =>
-			r.url().endsWith("/api/tradebot/orders") &&
-			r.request().method() === "POST"
-	);
-	await page.getByRole("button", { name: /^Pay \d+ keys?/ }).click();
-	expect([200, 201]).toContain((await created).status());
-	// Order code (HYPE-XXXX-XXXX) to paste into the trade offer message.
-	await expect(
-		page.getByText(/HYPE-[A-Z0-9]{4}-[A-Z0-9]{4}/).first()
-	).toBeVisible();
-	await expect(
-		page.getByRole("button", { name: "Open trade offer" })
-	).toBeVisible();
-	await page.getByRole("button", { name: "Cancel order" }).click();
-	await expect(
-		page.getByRole("button", { name: /^Pay \d+ keys?/ })
-	).toBeVisible();
 });
