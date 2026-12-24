@@ -76,6 +76,17 @@ describe("what the picture leaves out", () => {
 		expect(notes[2]).toContain("New Hat");
 	});
 
+	test("a hat over the one built into the robot", () => {
+		const catalog: ClassCatalog = {
+			...CATALOG,
+			items: { 901: { m: "h/helm", n: "Helm", r: ["hat"], s: "cosmetic" } },
+		};
+		const notes = (botClass: Bot["botClass"]) =>
+			robotNotes(catalog, robot({ botClass, items: ["Helm"] }));
+		expect(notes("Heavyweapons")).toEqual([]);
+		expect(notes("Soldier")).toHaveLength(1);
+	});
+
 	test("the Sentry Buster has no model", () => {
 		const buster = previewOf({ ...newBot(), template: "T_TFBot_SentryBuster" });
 		expect(robotNotes(null, buster)).toHaveLength(1);

@@ -8,6 +8,7 @@ import type { TfClass } from "@hype/contracts/tf2-creations/common";
 
 import { statLines } from "@/lib/balance/stat-words";
 
+import { isLook } from "./cosmetics";
 import { isKey, type KvNode } from "./keyvalues";
 import type { Bot } from "./mission";
 import { numberOf } from "./numbers";
@@ -153,7 +154,8 @@ export const rowStats = (rows: readonly BalanceAttribute[]): ItemStat[] =>
 export interface Carried {
 	hat: boolean;
 	name: string;
-	/** What the mission changes on it, in TF2's words. */
+	/** What the mission changes on it, in TF2's words. Its paint, effect and
+	 * style are left out: they are to be seen on the robot. */
 	stats: ItemStat[];
 	/** False for a weapon its weapon limit keeps it from using. */
 	used: boolean;
@@ -212,6 +214,7 @@ export function carriedBy(
 				full.itemAttributes
 					.filter((entry) => nameKey(entry.item) === nameKey(name))
 					.flatMap((entry) => entry.attributes)
+					.filter((row) => !isLook(row))
 			),
 			used: !limit || hat || slot === null || slot === limit,
 		};

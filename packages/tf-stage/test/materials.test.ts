@@ -100,6 +100,15 @@ describe("an item's surface", () => {
 		expect(times(compiled(material), WRAPPED)).toBe(1);
 	});
 
+	test("one TF2 tints all over is painted all over, one it does not is not", () => {
+		const tinted = meshOf({ rn_tint: "#63453d" });
+		paintItem(THREE, tinted.mesh, 0xff_69_b4);
+		expect(tinted.material.color.getHex()).toBe(0xff_69_b4);
+		const plain = meshOf();
+		paintItem(THREE, plain.mesh, 0xff_69_b4);
+		expect(plain.material.color.getHex()).toBe(0xff_ff_ff);
+	});
+
 	test("tfSurface tints a masked one through its alpha, not all over", () => {
 		const masked = meshOf({ rn_mask: true, rn_tint: "#ff0000" }).material;
 		tfSurface(THREE, masked);

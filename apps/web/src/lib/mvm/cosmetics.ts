@@ -148,10 +148,13 @@ export function withLook(
 		.filter((entry) => entry.attributes.length > 0 || !isFor(entry, item));
 }
 
+/** Whether a row sets a look: a paint, an Unusual effect or a style. */
+export const isLook = ({ name }: Pick<AttributeRow, "name">): boolean =>
+	LOOK_NAMES.has(name.trim().toLowerCase());
+
 /** Whether a block only sets looks, which the Cosmetics tab has. */
 export const onlyLooks = ({ attributes }: ItemAttributes): boolean =>
-	attributes.length > 0 &&
-	attributes.every((row) => LOOK_NAMES.has(row.name.trim().toLowerCase()));
+	attributes.length > 0 && attributes.every(isLook);
 
 /** What changes on a robot that takes an item off, looks and all. */
 export const withoutCosmetic = (

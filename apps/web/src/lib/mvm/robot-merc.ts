@@ -80,6 +80,14 @@ export function robotMerc(
 		: robotSpec({ ...worn, giant: face.giant, scale: size });
 }
 
+/** The robots with a hat built into their model, which no item takes off. */
+const HATTED: ReadonlySet<TfClass> = new Set([
+	"engineer",
+	"scout",
+	"sniper",
+	"soldier",
+]);
+
 const listed = (names: readonly string[]) => names.join(", ");
 
 /** What the picture of a robot leaves out, in plain words. */
@@ -92,7 +100,8 @@ export function robotNotes(
 	if (face.look === "buster") {
 		return ["There is no 3D model of the Sentry Buster here."];
 	}
-	if (!modelClass(preview)) {
+	const cls = modelClass(preview);
+	if (!cls) {
 		return [];
 	}
 	const given = catalog ? givenItems(catalog, preview) : [];
@@ -105,6 +114,10 @@ export function robotNotes(
 			found?.entry.s === "cosmetic" &&
 			lookOf(full.itemAttributes, name).effect !== undefined
 	);
+	const overOwnHat =
+		HATTED.has(cls) &&
+		!isHuman(full.extra) &&
+		given.some(({ found }) => found?.entry.r?.includes("hat"));
 	return [
 		...(customModelOf(full.extra)
 			? ["Its custom model can't be previewed. This is its class's own."]
@@ -120,6 +133,11 @@ export function robotNotes(
 		...(flat.length > 0
 			? [
 					`Not shown, as there is no 3D model of it here: ${listed(flat.map(({ found, name }) => found?.entry.n ?? name).reverse())}.`,
+				]
+			: []),
+		...(overOwnHat
+			? [
+					"This robot's own hat is part of its model, so it stays on under the one it wears.",
 				]
 			: []),
 		...(glowing.length > 1

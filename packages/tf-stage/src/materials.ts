@@ -118,11 +118,13 @@ function applyPaintMask(
 }
 
 /** An unmasked material: alpha test or blend as marked, its own tint laid
- * over its colour. */
+ * over its colour. One TF2 tints is painted all over: the paint takes the
+ * tint's place. */
 function applyOwnLook(
 	THREE: typeof Three,
 	material: Three.MeshStandardMaterial,
-	extras: TfMaterialExtras
+	extras: TfMaterialExtras,
+	paint?: number
 ) {
 	if (extras.rn_alpha === "test") {
 		material.transparent = false;
@@ -133,7 +135,7 @@ function applyOwnLook(
 	}
 	const tint = ownTint(extras);
 	if (tint !== undefined) {
-		material.color.multiply(new THREE.Color(tint));
+		material.color.multiply(new THREE.Color(paint ?? tint));
 	}
 }
 
@@ -151,7 +153,7 @@ function paintMaterial(
 			paint ?? (own === undefined ? WHITE : Number.parseInt(own.slice(1), 16));
 		applyPaintMask(standard, new THREE.Color(tint));
 	} else {
-		applyOwnLook(THREE, standard, extras);
+		applyOwnLook(THREE, standard, extras, paint);
 	}
 }
 
@@ -167,7 +169,8 @@ function tameMaterial(material: Three.Material) {
 
 /**
  * TF2 paints an item by its texture's alpha: where alpha is high the colour
- * is multiplied by the paint, elsewhere it is left alone. Unpainted, the
+ * is multiplied by the paint, elsewhere it is left alone. A material it
+ * tints without such a mask takes the paint all over. Unpainted, the
  * material's own tint is used.
  */
 export function paintItem(

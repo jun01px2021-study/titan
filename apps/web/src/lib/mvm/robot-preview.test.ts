@@ -50,6 +50,15 @@ describe("the robot preview", () => {
 					id: "a",
 					item: "fists of steel",
 				},
+				{
+					attributes: [
+						{ id: "d", name: "set item tint RGB", value: "15132390" },
+						{ id: "e", name: "attach particle effect", value: "13" },
+						{ id: "f", name: "Item Style Override", value: "1" },
+					],
+					id: "c",
+					item: "Pyrovision",
+				},
 			],
 			items: ["Pyrovision", "Fists of Steel", "Fists of Steel"],
 			weaponRestrictions: "MeleeOnly",
