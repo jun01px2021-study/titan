@@ -333,7 +333,7 @@ static void Rating_Blueprints(JSONObject result, bool late)
 		return; // a website from before they drop
 	}
 	JSONArray rows = view_as<JSONArray>(result.Get("blueprints"));
-	char steamId[24], name[128], quality[32], color[16];
+	char steamId[24], name[128], quality[32], color[16], who[TITAN_CHAT_NAME_BYTES];
 	for (int i = 0; i < rows.Length; i++)
 	{
 		JSONObject row = view_as<JSONObject>(rows.Get(i));
@@ -348,7 +348,8 @@ static void Rating_Blueprints(JSONObject result, bool late)
 		if (client > 0)
 		{
 			TitanItems_RarityColor(quality, color, sizeof(color));
-			Titan_PrintToChatAll("%N has found: \x07%s%s", client, color, name);
+			TitanChat_StyledName(client, who, sizeof(who));
+			Titan_PrintToChatAll("%s has found: \x07%s%s", who, color, name);
 		}
 	}
 	delete rows;
