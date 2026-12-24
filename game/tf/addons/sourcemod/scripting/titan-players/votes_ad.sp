@@ -4,7 +4,7 @@
 // one each time, for players who keep the chat tips on. No open vote, nobody on
 // the server or an API that does not know the votes yet: no line. It keeps away
 // from the event line (events_ad.sp), so the two never stand under each other.
-// `!votes` opens the board.
+// `!votes` is the menu to vote (votes_menu.sp).
 
 /** Seconds the event line has to itself, before and after it. */
 #define VOTE_AD_GAP 120.0
@@ -18,7 +18,6 @@ void VotesAd_Init()
 {
 	g_cvVoteAdInterval = CreateConVar("titan_vote_ad_interval", "1800", "Seconds between the chat lines about open community votes (0 = off)", _, true, 0.0);
 	g_cvVoteAdInterval.AddChangeHook(VotesAd_OnIntervalChanged);
-	RegConsoleCmd("sm_votes", Command_Votes, "Open the community votes on titan.tf");
 	VotesAd_Schedule(g_cvVoteAdInterval.FloatValue);
 }
 
@@ -45,15 +44,6 @@ static void VotesAd_Schedule(float seconds)
 void VotesAd_OnMapStart()
 {
 	LogMessage("votes: a chat line about an open community vote every %d seconds (titan-players %s)", g_cvVoteAdInterval.IntValue, TITAN_VERSION);
-}
-
-public Action Command_Votes(int client, int args)
-{
-	if (Players_IsHuman(client))
-	{
-		Motd_OpenSite(client, "/votes");
-	}
-	return Plugin_Handled;
 }
 
 public Action Timer_VoteAd(Handle timer)

@@ -28,6 +28,7 @@ import {
 } from "../../game/challenges-contracts/contracts";
 import { trackNewRun } from "../../game/challenges-contracts/player-tracking";
 import { runSiteAction, SiteActionError } from "../../game/core/site-ctx";
+import { notOver } from "../../game/quests-law/quest-expiry";
 import { QUEST_STATUS } from "../../game/quests-law/quest-rows";
 import { pinQuest, reportQuest } from "../../game/quests-law/quests";
 import { isGuildPick } from "../../guilds/guild-picks";
@@ -218,6 +219,7 @@ export async function reportHubQuest(
 			const owner = { steamId: ctx.steamId as string, userId: ctx.userId };
 			const held = await PlayerQuestModel.findOneAndUpdate(
 				{
+					...notOver(ctx.occurredAt),
 					$or: [{ userId: owner.userId }, { steamId: owner.steamId }],
 					_id: oid(playerQuestId),
 					status: QUEST_STATUS.active,

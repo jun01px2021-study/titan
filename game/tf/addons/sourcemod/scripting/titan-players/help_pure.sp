@@ -106,7 +106,7 @@ static const char g_sHelpItemLabels[][] =
 	"!contracts: Goals with rewards", "!quests: Your daily contracts", "!missions: MvM missions",
 	// Titan+
 	"!tag: Custom chat tag", "!tcolor: Chat tag colour", "!ctrail: Custom trail",
-	"!resizeme: Resize yourself", "!ragdoll: How your kills fall", "!plus: Get Titan+"
+	"!resizeme: Resize yourself", "!ragdoll: How your kills fall", "!plus: Titan+ and its perks"
 };
 
 /** Name of part `section` (0 .. HELP_SECTIONS - 1): "Key". */

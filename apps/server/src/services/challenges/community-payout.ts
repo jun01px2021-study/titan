@@ -13,12 +13,19 @@
 // place; banned and deleted accounts keep theirs and get a "skipped" row. The
 // Legendary chest that came when the goal was met is not paid again. Weeks
 // from before this (no `rewardsByPlace`) are never touched.
+//
+// Everything is times the multiplier stored on the week (#148), never the
+// setting: a week without one pays x1.
 import {
+	COMMUNITY_GOAL,
+	COMMUNITY_REWARD_TIERS,
 	type CommunityReward,
 	type CommunityRewardSkip,
+	communityMultiplier,
 	communityRewardOwed,
 	communityRewardText,
 	communityRewardTier,
+	multiplyCommunityReward,
 } from "@hype/contracts/community-rewards";
 import {
 	placeText,
@@ -29,7 +36,6 @@ import {
 	CommunityChallengeWeekModel,
 	CommunityRewardModel,
 	type mongoose,
-	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
@@ -38,7 +44,6 @@ import {
 	pendingCommunityPoints,
 	requestCommunityFold,
 } from "../game/challenges-contracts/community-fold";
-import { CHEST_ITEM_IDS } from "../game/economy/levelup";
 import { type FoundRef, itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
 import { seasonExcludedIds } from "../progression/seasons/excluded";
@@ -46,27 +51,19 @@ import { type Place, skipsOf } from "../progression/seasons/rewards";
 import { shareCommunityPlace } from "../social/moment-events-more";
 
 import { accountsOf, completeCommunityWeek } from "./community";
+import { type ChestItems, chestItems } from "./community-chests";
 
 type Id = mongoose.Types.ObjectId;
 
 /** How long after a week's end its places wait for points sent late. */
 export const COMMUNITY_PAYOUT_GRACE_MS = 10 * 60_000;
 
-/** The chest item of each tier (the level-up chests, by legacy id). */
-export const CHEST_LEGACY_IDS: Record<SeasonChestTier, number> = {
-	epic: CHEST_ITEM_IDS.Epic,
-	legendary: CHEST_ITEM_IDS.Legendary,
-	rare: CHEST_ITEM_IDS.Rare,
-	uncommon: CHEST_ITEM_IDS.Uncommon,
-};
-
-type ChestItems = Map<SeasonChestTier, Id>;
-
 interface PayoutWeek {
 	_id: Id;
 	goal: number;
 	placesFixedAt?: Date | null;
 	progress: number;
+	rewardMultiplier?: number | null;
 	status: string;
 	week: number;
 }
@@ -88,28 +85,6 @@ export interface CommunityPayoutResult {
 	week: number;
 }
 
-/** Store item ids of the chests; throws when one is missing. */
-async function chestItems(): Promise<ChestItems> {
-	const items = await StoreItemModel.find(
-		{ legacyId: { $in: Object.values(CHEST_LEGACY_IDS) } },
-		{ _id: 1, legacyId: 1 }
-	)
-		.lean<{ _id: Id; legacyId: number }[]>()
-		.exec();
-	const out: ChestItems = new Map();
-	for (const tier of ["epic", "legendary", "rare"] as const) {
-		const item = items.find((i) => i.legacyId === CHEST_LEGACY_IDS[tier]);
-		if (!item) {
-			// The job fails and retries: no place is fixed or paid half.
-			throw new Error(
-				`Community reward chest ${CHEST_LEGACY_IDS[tier]} missing`
-			);
-		}
-		out.set(tier, item._id);
-	}
-	return out;
-}
-
 /** Give rows with points their place: ties share one, the next is skipped. */
 export function rankByPoints<T extends { points: number }>(
 	rows: readonly T[]
@@ -125,7 +100,11 @@ export function rankByPoints<T extends { points: number }>(
 }
 
 /** Fix the places of a finished week, once: a row for each player owed more. */
-async function fixPlaces(weekId: Id, now: Date): Promise<void> {
+async function fixPlaces(
+	weekId: Id,
+	multiplier: number,
+	now: Date
+): Promise<void> {
 	const excluded = new Set(
 		(await seasonExcludedIds({ fresh: true })).map(String)
 	);
@@ -162,7 +141,12 @@ async function fixPlaces(weekId: Id, now: Date): Promise<void> {
 		);
 		const owed = ranked.flatMap((h) => {
 			const tier = communityRewardTier(h.rank);
-			const reward = tier ? communityRewardOwed(tier, h.goalChestPaid) : null;
+			const reward = tier
+				? multiplyCommunityReward(
+						communityRewardOwed(tier, h.goalChestPaid),
+						multiplier
+					)
+				: null;
 			return reward && (reward.gems > 0 || reward.chests.length > 0)
 				? [{ ...h, reward }]
 				: [];
@@ -196,14 +180,24 @@ async function fixPlaces(weekId: Id, now: Date): Promise<void> {
 }
 
 /** "You finished #4 ... Your reward: ...", and what of it came before. */
-function rewardMessage(week: number, rank: number, owed: CommunityReward) {
-	const full = communityRewardTier(rank);
+function rewardMessage(
+	{ rewardMultiplier, week }: PayoutWeek,
+	rank: number,
+	owed: CommunityReward
+) {
+	const multiplier = communityMultiplier(rewardMultiplier);
+	const tier = communityRewardTier(rank);
+	const full = tier ? multiplyCommunityReward(tier, multiplier) : null;
 	const count = (r: CommunityReward | null) =>
 		(r?.chests ?? []).reduce((sum, c) => sum + c.count, 0);
-	const base = `You finished ${placeText(rank)} in the community goal of week ${week}. Your reward: ${communityRewardText(owed)}.`;
-	return count(full) > count(owed)
-		? `${base} The Legendary chest for the goal came earlier.`
-		: base;
+	const times = multiplier > 1 ? ` (x${multiplier} this week)` : "";
+	const base = `You finished ${placeText(rank)} in the community goal of week ${week}. Your reward${times}: ${communityRewardText(owed)}.`;
+	if (count(full) <= count(owed)) {
+		return base;
+	}
+	return multiplier > 1
+		? `${base} The reward for the goal came earlier: ${communityRewardText(multiplyCommunityReward(COMMUNITY_GOAL, multiplier))}.`
+		: `${base} The Legendary chest for the goal came earlier.`;
 }
 
 /** Pay one row. False when another run paid it first. */
@@ -260,7 +254,7 @@ async function payRow(
 				method: "reward",
 				notice: () => ({
 					href: "/contracts/community",
-					message: rewardMessage(week.week, rank, row),
+					message: rewardMessage(week, rank, row),
 					payload: { rank, week: week.week, weekId: String(week._id) },
 					title: `Community goal: week ${week.week}`,
 					type: "challenges.community.reward",
@@ -350,9 +344,13 @@ async function settleWeek(
 		await completeCommunityWeek(id, now);
 		week = (await readWeek(id)) ?? week;
 	}
-	const items = await chestItems();
+	const multiplier = communityMultiplier(week.rewardMultiplier);
+	// A missing chest fails the job, which retries: no place is fixed half.
+	const items = await chestItems(
+		COMMUNITY_REWARD_TIERS.map((t) => multiplyCommunityReward(t, multiplier))
+	);
 	if (!week.placesFixedAt) {
-		await fixPlaces(id, now);
+		await fixPlaces(id, multiplier, now);
 	}
 	const { errors, paid } = await payRows(week, items, now, signal);
 	if (errors.length > 0) {

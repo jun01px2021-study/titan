@@ -12,6 +12,12 @@ import { zonePlace } from "@/lib/zone";
 
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
+import {
+	type Goal,
+	goalBody,
+	newGoal,
+	ObjectiveFields,
+} from "./objective-fields";
 import { type PickedReward, RewardItems } from "./reward-items";
 
 import { Field, toRewards } from "./shared";
@@ -19,13 +25,12 @@ import { Field, toRewards } from "./shared";
 export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 	const [form, setForm] = useState({
 		description: "",
-		lawModuleId: options.modules[0]?.id ?? "",
-		map: "",
 		name: "",
-		parameters: "",
-		points: "10",
 		setId: options.sets[0]?.id ?? "",
 	});
+	const [goal, setGoal] = useState<Goal>(() =>
+		newGoal(options.modules[0]?.id ?? "")
+	);
 	const unlock = useZonedInput();
 	const [rewards, setRewards] = useState<PickedReward[]>([]);
 	const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -36,7 +41,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				"/api/challenges/factory/challenges",
 				{
 					...form,
-					points: Number(form.points) || 0,
+					...goalBody(goal),
 					rewards: toRewards(rewards),
 					unlockAt: unlock.iso,
 				}
@@ -90,54 +95,11 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 					value={form.setId}
 				/>
 			</Field>
-			<Field
-				hint="Which module detects progress for this contract."
-				htmlFor="ch-module"
-				label="Contract module"
-			>
-				<OptionSelect
-					id="ch-module"
-					onValueChange={(next) => set("lawModuleId", next)}
-					options={options.modules.map((m) => ({
-						label: m.code,
-						title: m.description,
-						value: m.id,
-					}))}
-					value={form.lawModuleId}
-				/>
-			</Field>
-			<div className="grid gap-3 sm:grid-cols-3">
-				<Field
-					hint="Times the action must be done."
-					htmlFor="ch-points"
-					label="Points"
-				>
-					<Input
-						id="ch-points"
-						min={1}
-						onChange={(e) => set("points", e.target.value)}
-						required
-						type="number"
-						value={form.points}
-					/>
-				</Field>
-				<Field htmlFor="ch-params" label="Module parameters">
-					<Input
-						id="ch-params"
-						onChange={(e) => set("parameters", e.target.value)}
-						placeholder="scout,soldier,red!SELF,alive"
-						value={form.parameters}
-					/>
-				</Field>
-				<Field htmlFor="ch-map" label="Module map">
-					<Input
-						id="ch-map"
-						onChange={(e) => set("map", e.target.value)}
-						placeholder="mvm_decoy"
-						value={form.map}
-					/>
-				</Field>
-			</div>
+			<ObjectiveFields
+				goal={goal}
+				modules={options.modules}
+				onChange={setGoal}
+			/>
 			<Field
 				hint="Leave empty to unlock now."
 				htmlFor="ch-unlock"

@@ -17,6 +17,7 @@ import { casinoRoutes } from "./casino";
 import { casinoBlackjackRoutes } from "./casino-blackjack";
 import { lotteryParticipantsRoutes } from "./casino-participants";
 import { casinoRouletteRoutes } from "./casino-roulette";
+import { challengeCardsRoutes } from "./challenge-cards";
 import { challengesRoutes } from "./challenges";
 import { chatRoutes } from "./chat";
 import { chemistryRoutes } from "./chemistry";
@@ -107,6 +108,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/forum", forumRoutes)
 	.route("/chat", chatRoutes)
 	.route("/live", liveRoutes)
+	.route("/challenge-cards", challengeCardsRoutes)
 	.route("/challenges", challengesRoutes)
 	.route("/progression", progressionRoutes)
 	.route("/events", eventsRoutes)

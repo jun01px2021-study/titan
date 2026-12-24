@@ -30,5 +30,6 @@ export const input = (
 	plusOnly: false,
 	startsAt: null,
 	task: TASK,
+	timeLimitHours: null,
 	...fields,
 });

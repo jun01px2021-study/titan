@@ -38,6 +38,7 @@ const factsOf = (code: string, quest: StoredQuest): [string, string][] => [
 	["reward", rewardWords(quest)],
 	["for", quest.plusOnly ? "Titan+ members" : "everyone"],
 	["drops", dailyFrequency(quest.dropWeight)],
+	["time limit", quest.timeLimitHours ? `${quest.timeLimitHours} h` : "none"],
 	["starts", dateWords(quest.startsAt, "at once")],
 	["ends", dateWords(quest.endsAt, "never")],
 	["pool", quest.enabled === false ? "off" : "on"],

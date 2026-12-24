@@ -60,7 +60,10 @@ shows as done, counting or locked:
 - a pack card on contracts lists the rules that each goal itself holds: maps
   and MvM waves, game modes, the class you play, your team, player counts, streak and timer
   limits;
-- a contract that needs other contracts first says which ones, and stays locked until they are done.
+- a contract that needs other contracts first says which ones, and stays locked until they are done;
+- a goal can ask for several **objectives**, for example 50 kills and 10,000 damage. It says
+  whether you must do **all** of them or **any one**, and shows your progress on each. The
+  rewards of the goal are paid once.
 
 | Rule | Detail |
 | --- | --- |
@@ -77,10 +80,46 @@ shows as done, counting or locked:
 - see your **Tracked** goals, the ones that can progress **On this map**, and
   **All packs** by category and pack;
 - see the running community goal;
-- pick a goal for its whole name, pack, progress and time left, and to **Track** or
+- pick a goal for its whole name, pack, progress, time left and objectives, and to **Track** or
   untrack it. A tracked goal shows on the right side panel on every map where it can
   progress. On other maps it stays tracked, and it comes back by itself;
+- open **Challenge cards**, the challenges other players made ([see below](#challenge-cards));
 - open the page on the website.
+
+## Challenge cards
+
+A **challenge card** is a challenge a player made: a name, one objective and a goal. In the
+`!challenges` menu, pick **Challenge cards** to make one, or to play and rate the cards of others.
+
+| Entry | Shows |
+| --- | --- |
+| Create a card | Name, objective and goal of a new card |
+| My challenges | Your own cards, and the cards you started and did not finish |
+| Trending | The cards most players started in the last 7 days, then the newest |
+| Top rated | The best rated cards |
+| Completed | The cards you finished |
+| Search | Cards by name or objective |
+
+- **Create:** the menu asks you to type the name and the goal in chat. The objective comes from the
+  same list as player bounties, like kills or damage. A card can't be changed later, only deleted.
+- **Search:** the menu says **Waiting for input... type in chat to search**. The next line you type
+  is the search, and nobody else sees it.
+- **Play:** pick a card, then **Play this card**. Points count from then on, by the same rules as
+  Campaign contracts: not on idle servers and not while a round isn't running. If you stop a card, it
+  keeps its progress.
+- **Rate:** 1 to 5 stars, once you have progress on a card. You have one rating per card and can
+  change it. You can't rate your own.
+- **No rewards:** a card gives no items, credits or XP. You can finish each card once.
+
+| Limit | |
+| --- | --- |
+| Cards you can have open | 5 |
+| New cards in 24 hours | 10 |
+| Cards you can play at once | 3 |
+| Length of a name | 3 to 32 characters |
+
+Names go through the site's word filter, and players with a mute or gag can't create cards. Staff
+can remove a card. Then it is gone for everyone, also for players who were on it.
 
 ## Event codes
 
@@ -119,9 +158,17 @@ started before 23 December 2026 pay the Legendary chest only.
 | #51 to #100 | 1 Legendary chest and 1 Rare chest |
 | #101 and below | 1 Legendary chest |
 
+Each new week also rolls one **reward multiplier**, and everything in the table is
+multiplied by it. Staff set the range. It is x1 or x1.5 unless they change it, both
+equally likely, and it never goes above x3. For the half in x1.5, every chest
+adds one chest a tier lower: a Legendary chest becomes 1 Legendary and 1 Epic chest, an Epic
+chest adds a Rare one and a Rare chest adds an Uncommon one. The multiplier is fixed when
+the week starts. The Community tab, the `!challenges` menu and the Discord post show it when
+it is above x1. Weeks that started without a multiplier pay x1.
+
 - **The goal has to be met.** If the week ends short of it, nobody is paid.
 - **You need points.** Any amount is enough for the chest.
-- **One of the Legendary chests** is the one you get when the goal is met. The rest comes a few
+- **One of the Legendary chests**, times the multiplier, is the one you get when the goal is met. The rest comes a few
   minutes after the week ends, once late points are counted. If you first help after the goal
   is met, your chest comes then too.
 - **Ties share a place**, and everyone on it gets its reward.
@@ -139,7 +186,8 @@ Discord when staff have set up the Discord webhook.
 ## How progress is tracked
 
 The game servers track goals by game events, such as kills, damage or waves. Each
-goal follows one kind of event, and can ask for more, for example a specific map.
+goal, or each objective of a goal, follows one kind of event, and can ask for more, for
+example a specific map.
 
 That map can also be an MvM mission, for example `mvm_decoy_advanced`: the goal then
 counts while that mission is running.
@@ -154,3 +202,8 @@ counts while that mission is running.
 Moderators can create event packs in the Campaign Factory: a pack has an event
 code, a number of uses, an unlock and expiry window, rewards and prerequisites, and each
 goal is bound to a LAW module. Packs ideally contain **10 goals or fewer**.
+
+**Add an objective** in the goal form makes a goal with 2 to 5 objectives. Each has its own
+name, module, points, parameters and map, and **Done with** sets whether all of them or any
+one finish the goal. Add such goals only once every game server runs a plugin version that
+knows objectives: on an older one they show, but do not count.

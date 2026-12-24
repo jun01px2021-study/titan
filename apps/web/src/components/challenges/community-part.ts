@@ -1,6 +1,7 @@
 import {
 	COMMUNITY_GOAL_REWARD,
 	COMMUNITY_REWARD_TOP,
+	communityGoalText,
 	communityPlaceReward,
 } from "@hype/contracts/community-rewards";
 
@@ -9,11 +10,16 @@ import type { CommunityPart } from "./types";
 /**
  * What the viewer's part of the community week earns, in one or two plain
  * sentences: on the community goal page and the home page's card. `byPlace`
- * is false for a week from before the rewards by place (#1406).
+ * is false for a week from before the rewards by place (#1406), which has no
+ * `multiplier` (#148) either.
  */
 export function partText(
 	you: CommunityPart,
-	{ byPlace, done }: { byPlace: boolean; done: boolean }
+	{
+		byPlace,
+		done,
+		multiplier = 1,
+	}: { byPlace: boolean; done: boolean; multiplier?: number }
 ): string {
 	const helped = you.points > 0;
 	if (!byPlace) {
@@ -26,10 +32,10 @@ export function partText(
 	}
 	if (!helped) {
 		return done
-			? `Goal reached. Help before the week ends and you still get a ${COMMUNITY_GOAL_REWARD}, and more in the top ${COMMUNITY_REWARD_TOP}.`
-			: `Play on our servers this week to earn a ${COMMUNITY_GOAL_REWARD}, and more in the top ${COMMUNITY_REWARD_TOP}.`;
+			? `Goal reached. Help before the week ends and you still get ${communityGoalText(multiplier)}, and more in the top ${COMMUNITY_REWARD_TOP}.`
+			: `Play on our servers this week to earn ${communityGoalText(multiplier)}, and more in the top ${COMMUNITY_REWARD_TOP}.`;
 	}
-	const reward = communityPlaceReward(you.rank);
+	const reward = communityPlaceReward(you.rank, multiplier);
 	if (!reward) {
 		// Points without a place: left out of the seasons by staff.
 		return "This account is left out of the places and rewards.";

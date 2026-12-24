@@ -28,7 +28,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	{
 		int index = Quest_Index(client, slot);
 		if (!g_Quest[index].used || g_Quest[index].completedLocal || !g_Quest[index].filterReady
-			|| !StrEqual(code, g_Quest[index].code))
+			|| !StrEqual(code, g_Quest[index].code) || Quest_Expired(index))
 		{
 			continue;
 		}

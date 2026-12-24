@@ -12,7 +12,7 @@
 !around|!near|Show the players ranked around you|Profile, settings and stats
 !toptime|!toptimes, !topplaytime, !mostactive|Show the players with the most time played|Profile, settings and stats
 !events|!ev, !evt, !event|Browse events|Profile, settings and stats
-!votes||Open the community votes on titan.tf|Profile, settings and stats
+!votes||Vote in the open community votes|Profile, settings and stats
 !today|!td|Open the today menu|Profile, settings and stats
 !help|!h, !helpmenu|Open the help menu|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
@@ -30,7 +30,7 @@
 !promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
 !crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
-!plus|!tplus, !don, !dono, !donate|Get Titan+, or see yours.|Profile, settings and stats
+!donate|!don, !dono|Open the Titan+ page: get it, or see yours.|Profile, settings and stats
 !dailies|!daily|Open your daily tasks and collect their gems.|Profile, settings and stats
 !lottery|!luck, !lucky, !lot|Open the lottery (18+).|Profile, settings and stats
 !giveaways|!give, !giveaway|Open the giveaways (18+).|Profile, settings and stats
@@ -168,6 +168,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !ctc||Set your Titan+ custom trail colour (hex)|Titan+
 !losttrails|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+|Titan+
 !propgun||Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop|Titan+
+!plus|!tplus|Your Titan+ and its perks, or what Titan+ gives.|Titan+
 !eff|!effects|Hide or show particle effects|Cosmetics
 !skins|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer|Cosmetics
 !bodycolor <red 0-255> <green 0-255> <blue 0-255>|!colorme, !bodyc, !colorb, !colorbody|Set your body colour: <red 0-255> <green 0-255> <blue 0-255>|Cosmetics

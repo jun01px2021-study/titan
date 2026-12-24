@@ -2,7 +2,8 @@
 // damage. The `community-challenge-pool` job puts each one in the pool once,
 // under a fixed id, so what staff change on it later (name, goal, switched
 // off) stays. The refresh job (./community.ts) picks from the pool; every
-// week pays the same rewards, so a goal has none of its own.
+// week pays the same rewards times the multiplier it rolled, so a goal has none
+// of its own.
 import {
 	CommunityChallengeModel,
 	GameCommunityLawModel,

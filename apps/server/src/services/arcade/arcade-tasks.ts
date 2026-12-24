@@ -32,6 +32,12 @@ import {
 } from "@hype/db";
 
 import { startsOnItsOwn } from "../challenges/rules";
+import {
+	OBJECTIVE_FIELDS,
+	objectiveGoal,
+	objectiveProgress,
+	objectivesOf,
+} from "../game/challenges-contracts/challenge-objectives";
 import { activeRuns } from "../game/challenges-contracts/contract-info";
 import { utcDay } from "../game/core/counters";
 import {
@@ -132,7 +138,6 @@ async function contractEntries(
 
 interface ArcadeChallenge {
 	_id: Id;
-	lawModuleId?: Id | null;
 	setId: Id;
 }
 
@@ -227,9 +232,10 @@ async function challengeEntries(
 	amounts: Map<ArcadeTaskCode, number>
 ): Promise<CounterEntryInput[]> {
 	const { session } = ctx;
+	const ids = { $in: [...codes.keys()] };
 	const challenges = await ChallengeModel.find(
-		{ lawModuleId: { $in: [...codes.keys()] } },
-		{ lawModuleId: 1, points: 1, setId: 1 },
+		{ $or: [{ lawModuleId: ids }, { "objectives.lawModuleId": ids }] },
+		{ ...OBJECTIVE_FIELDS, lawModuleId: 1, points: 1, setId: 1 },
 		{ session }
 	).lean();
 	if (challenges.length === 0) {
@@ -243,19 +249,45 @@ async function challengeEntries(
 			status: "active",
 			userId,
 		},
-		{ challengeId: 1, progress: 1 },
+		{ challengeId: 1, objectiveProgress: 1, progress: 1 },
 		{ session }
 	).lean();
+	const entry = (
+		moduleId: unknown,
+		progress: number,
+		goal: number,
+		parts: string[]
+	): CounterEntryInput[] => {
+		const code = codes.get(String(moduleId));
+		const amount = code ? (amounts.get(code) ?? 0) : 0;
+		const delta = code ? deltaFor(code, amount, progress, goal) : 0;
+		return delta > 0
+			? [{ delta, key: `challenge:${parts.join(":")}`, parts }]
+			: [];
+	};
 	return rows.flatMap((r) => {
 		const challenge = byId.get(String(r.challengeId));
-		const code = codes.get(String(challenge?.lawModuleId));
-		const amount = code ? (amounts.get(code) ?? 0) : 0;
-		const delta =
-			code && challenge
-				? deltaFor(code, amount, r.progress ?? 0, challenge.points ?? 0)
-				: 0;
+		if (!challenge) {
+			return [];
+		}
 		const id = String(r._id);
-		return delta > 0 ? [{ delta, key: `challenge:${id}`, parts: [id] }] : [];
+		// Several objectives (#248): each arcade one counts on its own.
+		const objectives = objectivesOf(challenge);
+		if (objectives.length > 0) {
+			const points = objectiveProgress(challenge, r.objectiveProgress);
+			return objectives.flatMap((objective, n) =>
+				entry(objective.lawModuleId, points[n] ?? 0, objectiveGoal(objective), [
+					id,
+					String(n),
+				])
+			);
+		}
+		return entry(
+			challenge.lawModuleId,
+			r.progress ?? 0,
+			challenge.points ?? 0,
+			[id]
+		);
 	});
 }
 

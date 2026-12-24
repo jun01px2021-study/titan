@@ -132,7 +132,7 @@ export async function eventPlace(ctx: EventCtx): Promise<PlayerPlace | null> {
  */
 export async function refuseRobotPlace(
 	ctx: EventCtx,
-	section: "challenges" | "contracts" | "quests",
+	section: "cards" | "challenges" | "contracts" | "quests",
 	entries: CounterEntryInput[],
 	ruleOf: (entry: CounterEntryInput) => unknown
 ): Promise<{ allowed: CounterEntryInput[]; refused: string[] }> {

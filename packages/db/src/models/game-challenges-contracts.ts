@@ -87,6 +87,9 @@ export const CONTRACTS_CONFIG_KEY = "contracts";
 
 const contractsConfigSchema = new Schema(
 	{
+		/** Range of the weekly community reward multiplier (#148). */
+		communityMultiplierMax: { max: 3, min: 1, type: Number },
+		communityMultiplierMin: { max: 3, min: 1, type: Number },
 		key: { default: CONTRACTS_CONFIG_KEY, type: String },
 		/** Contracts a player may run at once, and with Titan+ (#1858). */
 		places: { max: 8, min: 1, type: Number },

@@ -371,7 +371,11 @@ describe("community challenge jobs", () => {
 		expect((await completeCommunityChallenge()).completed).toBe(false);
 		await CommunityChallengeWeekModel.updateOne(
 			{ _id: week._id },
-			{ $set: { progress: week.goal, rewardsByPlace: false } }
+			{
+				$set: { progress: week.goal, rewardsByPlace: false },
+				// Such a week has no multiplier (#148): x1.
+				$unset: { rewardMultiplier: 1 },
+			}
 		);
 
 		const runs = await Promise.allSettled([

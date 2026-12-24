@@ -6,6 +6,10 @@
 // POST   /factory/challenges                staff: create a challenge
 // PATCH  /factory/sets/:id { enabled }      root: enable / disable a pack
 import { hasRole } from "@hype/auth";
+import {
+	CHALLENGE_COMPLETIONS,
+	MAX_CHALLENGE_OBJECTIVES,
+} from "@hype/contracts/challenges";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -61,17 +65,41 @@ const createSetSchema = z.object({
 	uses: z.number().int().min(0).max(1_000_000).default(0),
 });
 
-const createChallengeSchema = z.object({
-	description: z.string().trim().max(2000).default(""),
+/** One module with its rules and its goal. */
+const goalFields = {
 	lawModuleId: objectId,
 	map: z.string().trim().max(200).default(""),
-	name: z.string().trim().min(1).max(120),
 	parameters: z.string().trim().max(500).default(""),
 	points: z.number().int().min(1).max(1_000_000_000),
+};
+
+const challengeFields = {
+	description: z.string().trim().max(2000).default(""),
+	name: z.string().trim().min(1).max(120),
 	rewards: rewardsSchema,
 	setId: objectId,
 	unlockAt: optionalDate,
-});
+};
+
+/** A challenge with one module, or one with several `objectives` (#248). */
+const createChallengeSchema = z.union([
+	z.object({
+		...challengeFields,
+		completion: z.enum(CHALLENGE_COMPLETIONS).default("all"),
+		objectives: z
+			.array(
+				z.object({ ...goalFields, name: z.string().trim().min(1).max(120) })
+			)
+			.min(2)
+			.max(MAX_CHALLENGE_OBJECTIVES),
+	}),
+	z.object({
+		...challengeFields,
+		...goalFields,
+		// Never read a list that broke a rule above as a plain challenge.
+		objectives: z.never().optional(),
+	}),
+]);
 
 function staffOf(c: AppContext): Staff {
 	const user = currentUser(c);

@@ -41,6 +41,8 @@ export interface DailyDraft {
 	plusOnly: boolean;
 	/** Null: the objective stays as it is stored. */
 	task: TaskDraft | null;
+	/** Hours, as typed; empty: no time limit. */
+	timeLimitHours: string;
 	xp: string;
 }
 
@@ -78,6 +80,7 @@ export const newDraft = (
 	ownReward: false,
 	plusOnly: false,
 	task: blankTask(modules),
+	timeLimitHours: "",
 	xp: "",
 });
 
@@ -105,6 +108,7 @@ export const savedDraft = (
 	ownReward: saved.pay !== null,
 	plusOnly: saved.plusOnly,
 	task: savedTask(saved, options),
+	timeLimitHours: String(saved.timeLimitHours ?? ""),
 	xp: String(saved.pay?.xp ?? ""),
 });
 
@@ -161,6 +165,7 @@ export function dailyBody({
 		...(from === null ? {} : { ruleFrom: from }),
 		startsAt,
 		task: draft.task && !kept ? objectiveOf(draft.task) : null,
+		timeLimitHours: whole(draft.timeLimitHours),
 	};
 }
 
@@ -173,6 +178,14 @@ function goalWords(draft: DailyDraft): string | null {
 		return "Enter a whole number";
 	}
 	return goal > D.goalMax ? `At most ${formatNumberFull(D.goalMax)}` : null;
+}
+
+function timeLimitProblem({ timeLimitHours }: DailyDraft): string | null {
+	const hours = whole(timeLimitHours);
+	const fits = hours !== null && hours >= 1 && hours <= D.timeLimitHoursMax;
+	return timeLimitHours.trim() === "" || fits
+		? null
+		: `Time limit: 1 to ${D.timeLimitHoursMax} hours, or empty for none.`;
 }
 
 function rewardProblem(draft: DailyDraft): string | null {
@@ -209,5 +222,5 @@ export function dailyProblem(
 	if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
 		return "The end must be after the start.";
 	}
-	return rewardProblem(draft);
+	return timeLimitProblem(draft) ?? rewardProblem(draft);
 }

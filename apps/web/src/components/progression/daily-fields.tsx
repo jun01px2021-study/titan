@@ -1,7 +1,8 @@
 "use client";
 
 // Everything of a daily contract but its objective (#1699): the wording, the
-// difficulty, the reward, how often it drops and between which dates.
+// difficulty, the reward, the time limit, how often it drops and between which
+// dates.
 import {
 	DAILY_CONTRACT_LIMITS as D,
 	type DailyFrequency,
@@ -168,14 +169,31 @@ export function DailyFields({
 					/>
 				</Field>
 			</div>
-			<Field htmlFor={`${id}-reward`} label="Reward">
-				<OptionSelect
-					id={`${id}-reward`}
-					onValueChange={(value) => onChange({ ownReward: value === "own" })}
-					options={REWARDS}
-					value={draft.ownReward ? "own" : "usual"}
-				/>
-			</Field>
+			<div className="grid gap-4 sm:grid-cols-2">
+				<Field htmlFor={`${id}-reward`} label="Reward">
+					<OptionSelect
+						id={`${id}-reward`}
+						onValueChange={(value) => onChange({ ownReward: value === "own" })}
+						options={REWARDS}
+						value={draft.ownReward ? "own" : "usual"}
+					/>
+				</Field>
+				<Field
+					hint="Empty: no limit. It starts when a player gets the contract."
+					htmlFor={`${id}-limit`}
+					label="Time limit (hours)"
+				>
+					<Input
+						className="tabular-nums"
+						id={`${id}-limit`}
+						inputMode="numeric"
+						onChange={(e) =>
+							onChange({ timeLimitHours: e.target.value.replace(/\D/g, "") })
+						}
+						value={draft.timeLimitHours}
+					/>
+				</Field>
+			</div>
 			{draft.ownReward ? <OwnReward draft={draft} onChange={onChange} /> : null}
 			<div className="grid gap-4 sm:grid-cols-2">
 				<DateField hint="Empty: right away." label="Starts" state={starts} />

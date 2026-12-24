@@ -17,6 +17,11 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `admin.presence` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.strike` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `cards.create` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | yes |
+| `cards.delete` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | yes |
+| `cards.rate` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | yes |
+| `cards.start` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | yes |
+| `cards.stop` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | yes |
 | `casino.age.answer` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.claim` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.place` | [casino](./api/casino.md) | `casino` | yes |

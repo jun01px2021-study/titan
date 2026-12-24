@@ -69,13 +69,37 @@ static void Menu_Reward(int index, char[] out, int maxlen)
 	}
 }
 
-/** "★ Kill 10 robots as Heavy 3/10": one list line of TITAN_MENU_WIDTH. */
+/** Time left as " · 45m", " · 12h" or " · 3d"; "" without a time limit (#349). */
+static void Menu_ShortLeft(int index, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (g_Quest[index].expiresAt <= 0)
+	{
+		return;
+	}
+	int minutes = (g_Quest[index].expiresAt - Quest_Now()) / 60;
+	if (minutes >= 2880)
+	{
+		FormatEx(out, maxlen, " · %dd", minutes / 1440);
+	}
+	else if (minutes >= 60)
+	{
+		FormatEx(out, maxlen, " · %dh", minutes / 60);
+	}
+	else
+	{
+		FormatEx(out, maxlen, " · %dm", minutes < 1 ? 1 : minutes);
+	}
+}
+
+/** "★ Kill 10 robots as Heavy 3/10 · 5h": one list line of TITAN_MENU_WIDTH. */
 static void Menu_QuestLine(int index, char[] out, int maxlen)
 {
-	char progress[16], goal[16], count[40], name[QUEST_DESC_LEN];
+	char progress[16], goal[16], left[16], count[56], name[QUEST_DESC_LEN];
 	QL_Number(g_Quest[index].progress, progress, sizeof(progress));
 	QL_Number(g_Quest[index].goal, goal, sizeof(goal));
-	FormatEx(count, sizeof(count), "%s/%s", progress, goal);
+	Menu_ShortLeft(index, left, sizeof(left));
+	FormatEx(count, sizeof(count), "%s/%s%s", progress, goal, left);
 	int width = TITAN_MENU_WIDTH - strlen(count) - (g_Quest[index].pinned ? 3 : 1);
 	TitanMenu_Fit(name, sizeof(name), g_Quest[index].description, width < 12 ? 12 : width);
 	FormatEx(out, maxlen, "%s%s %s", g_Quest[index].pinned ? "★ " : "", name, count);
@@ -184,7 +208,7 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 	return 0;
 }
 
-/** One contract's page: the whole description, progress, reward and actions. */
+/** One contract's page: the whole description, progress, reward, time left and actions. */
 void Menu_ShowActions(int client, int slot)
 {
 	int index = Quest_Index(client, slot);
@@ -200,6 +224,13 @@ void Menu_ShowActions(int client, int slot)
 	Menu_Reward(index, reward, sizeof(reward));
 	FormatEx(extra, sizeof(extra), "\nProgress: %s/%s%s\nReward: %s", progress, goal, g_Quest[index].hard ? " (Hard)" : "", reward);
 	StrCat(about, sizeof(about), extra);
+	if (g_Quest[index].expiresAt > 0)
+	{
+		char time[32];
+		QL_Remaining(g_Quest[index].expiresAt - Quest_Now(), time, sizeof(time));
+		FormatEx(extra, sizeof(extra), "\nTime left: %s", time);
+		StrCat(about, sizeof(about), extra);
+	}
 
 	char info[8];
 	Menu menu = new Menu(Menu_ActionsHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);

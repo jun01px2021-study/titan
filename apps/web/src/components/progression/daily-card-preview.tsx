@@ -33,12 +33,21 @@ const NO_ACTIONS: HubActions = {
 	pending: [],
 };
 
-const cardOf = (preview: DailyContractPreview): HubContract => ({
+const HOUR = 3_600_000;
+
+/** As a player sees it right after getting it, with its whole time limit. */
+const cardOf = (
+	preview: DailyContractPreview,
+	hours: number | null | undefined,
+	nowMs: number
+): HubContract => ({
 	...BLANK,
+	deadline: hours ? new Date(nowMs + hours * HOUR).toISOString() : null,
 	hard: preview.hard,
 	id: "preview",
 	kind: "quest",
 	rewards: preview.rewards,
+	startedAt: new Date(nowMs).toISOString(),
 	tasks: [
 		{
 			goal: preview.goal,
@@ -103,7 +112,7 @@ export function DailyCardPreview({
 				<div className={cn("space-y-3", wrong && "opacity-50")}>
 					<ContractCard
 						actions={NO_ACTIONS}
-						contract={cardOf(data)}
+						contract={cardOf(data, body.timeLimitHours, nowMs)}
 						nowMs={nowMs}
 						viewer={null}
 					/>

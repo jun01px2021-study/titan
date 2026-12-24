@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { notOver } from "../game/quests-law/quest-expiry";
 import { type HeldTerms, heldQuest } from "../game/quests-law/quest-rows";
 
 interface QuestLean {
@@ -60,7 +61,11 @@ export async function activeQuests(
 	steamId: string | null
 ): Promise<ActiveQuest[]> {
 	const owner = steamId ? [{ userId }, { steamId }] : [{ userId }];
-	const rows = await PlayerQuestModel.find({ $or: owner, status: 0 })
+	const rows = await PlayerQuestModel.find({
+		...notOver(new Date()),
+		$or: owner,
+		status: 0,
+	})
 		.sort({ createdAt: 1 })
 		.limit(200)
 		.populate<{ questId: QuestLean | null }>("questId")

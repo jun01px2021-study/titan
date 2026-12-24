@@ -1,8 +1,10 @@
 "use client";
 
 import {
-	COMMUNITY_GOAL_REWARD,
-	COMMUNITY_TOP_TEXT,
+	communityGoalText,
+	communityMultiplier,
+	communityMultiplierText,
+	communityTopText,
 } from "@hype/contracts/community-rewards";
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ClockIcon, UsersIcon } from "lucide-react";
@@ -46,6 +48,7 @@ function Part({
 }) {
 	const byPlace = week.rewardsByPlace === true;
 	const done = week.status === "completed";
+	const multiplier = communityMultiplier(week.rewardMultiplier);
 	const you = data.you ?? null;
 	if (you && you.points > 0) {
 		return (
@@ -62,7 +65,9 @@ function Part({
 					) : null}
 				</p>
 				<p className="mt-1 text-muted-foreground text-xs">
-					<CurrencyText>{partText(you, { byPlace, done })}</CurrencyText>
+					<CurrencyText>
+						{partText(you, { byPlace, done, multiplier })}
+					</CurrencyText>
 				</p>
 			</>
 		);
@@ -70,7 +75,9 @@ function Part({
 	if (you) {
 		return (
 			<p className="text-muted-foreground text-xs">
-				<CurrencyText>{partText(you, { byPlace, done })}</CurrencyText>
+				<CurrencyText>
+					{partText(you, { byPlace, done, multiplier })}
+				</CurrencyText>
 			</p>
 		);
 	}
@@ -89,9 +96,11 @@ function Part({
 					and play
 				</>
 			)}{" "}
-			on our servers to help. Everyone who helps gets a {COMMUNITY_GOAL_REWARD}{" "}
-			when the goal is met.
-			{byPlace ? <CurrencyText>{` ${COMMUNITY_TOP_TEXT}`}</CurrencyText> : null}
+			on our servers to help. Everyone who helps gets{" "}
+			{communityGoalText(multiplier)} when the goal is met.
+			{byPlace ? (
+				<CurrencyText>{` ${communityTopText(multiplier)}`}</CurrencyText>
+			) : null}
 		</p>
 	);
 }
@@ -109,6 +118,9 @@ function WeekBody({
 	const percent = percentOf(week.progress, week.goal);
 	const done = week.status === "completed";
 	const left = timeLeft(week.expiresAt, now);
+	const extra = communityMultiplierText(
+		communityMultiplier(week.rewardMultiplier)
+	);
 	return (
 		<div className="flex min-h-[168px] flex-col">
 			{/* The link covers the card, so a click anywhere opens the contract. */}
@@ -146,6 +158,9 @@ function WeekBody({
 					<ClockIcon aria-hidden="true" className="size-3.5" />
 					{left ? `Week ends in ${left}` : "Week over"}
 				</span>
+				{extra ? (
+					<span className="font-semibold text-brand-text">{extra}</span>
+				) : null}
 			</p>
 			<Part data={data} signedIn={signedIn} week={week} />
 		</div>

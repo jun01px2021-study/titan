@@ -5,6 +5,10 @@
 // limit, score goal, category, class rank, level gate). Every save carries a
 // reason for the staff log.
 import {
+	COMMUNITY_MULTIPLIER_LIMIT,
+	COMMUNITY_MULTIPLIER_STEP,
+} from "@hype/contracts/community-rewards";
+import {
 	CLASS_TIERS,
 	CONTRACT_CATEGORIES,
 } from "@hype/contracts/contract-time";
@@ -71,19 +75,49 @@ function Field({
 	);
 }
 
-/** How many contracts at once and side contracts per UTC day (#1858). */
+/**
+ * How many contracts at once and side contracts per UTC day (#1858), and the
+ * range of the community week's reward multiplier (#148).
+ */
 const SETTINGS = [
-	{ key: "places", label: "Contracts at a time", max: 8, min: 1 },
-	{ key: "placesPlus", label: "With Titan+", max: 8, min: 1 },
-	{ key: "sidePerDay", label: "Side contracts per day", max: 100, min: 0 },
+	{ key: "places", label: "Contracts at a time", max: 8, min: 1, step: 1 },
+	{ key: "placesPlus", label: "With Titan+", max: 8, min: 1, step: 1 },
+	{
+		key: "sidePerDay",
+		label: "Side contracts per day",
+		max: 100,
+		min: 0,
+		step: 1,
+	},
+	{
+		key: "communityMultiplierMin",
+		label: "Community rewards from x",
+		max: COMMUNITY_MULTIPLIER_LIMIT,
+		min: 1,
+		step: COMMUNITY_MULTIPLIER_STEP,
+	},
+	{
+		key: "communityMultiplierMax",
+		label: "Community rewards to x",
+		max: COMMUNITY_MULTIPLIER_LIMIT,
+		min: 1,
+		step: COMMUNITY_MULTIPLIER_STEP,
+	},
 ] as const satisfies readonly {
 	key: keyof ContractsSettings;
 	label: string;
 	max: number;
 	min: number;
+	step: number;
 }[];
 
-const NO_DRAFT = { places: "", placesPlus: "", sidePerDay: "" };
+const NO_DRAFT = {
+	communityMultiplierMax: "",
+	communityMultiplierMin: "",
+	places: "",
+	placesPlus: "",
+	sidePerDay: "",
+};
 
 export function ContractsConfigCard() {
 	const queryClient = useQueryClient();
@@ -108,7 +142,7 @@ export function ContractsConfigCard() {
 	const filled = SETTINGS.filter(({ key }) => draft[key] !== "");
 	return (
 		<Section
-			description="How many contracts a player holds at once (Market, Side Hustle, Elite and guild picks together) and how many side contracts they can take a day. A lower number never takes a contract away. The daily count starts again at 00:00 UTC."
+			description="How many contracts a player holds at once (Market, Side Hustle, Elite and guild picks together) and how many side contracts they can take a day. A lower number never takes a contract away. The daily count starts again at 00:00 UTC. Each new community week rolls one reward multiplier in this range, in steps of 0.5; a week that has started keeps its own."
 			title="Contract limits"
 		>
 			<form
@@ -123,7 +157,7 @@ export function ContractsConfigCard() {
 					});
 				}}
 			>
-				{SETTINGS.map(({ key, label, max, min }) => (
+				{SETTINGS.map(({ key, label, max, min, step }) => (
 					<Field id={`contracts-${key}`} key={key} label={label}>
 						<Input
 							className="w-28"
@@ -132,6 +166,7 @@ export function ContractsConfigCard() {
 							min={min}
 							onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
 							placeholder={String(query.data?.[key] ?? "")}
+							step={step}
 							type="number"
 							value={draft[key]}
 						/>

@@ -1,8 +1,9 @@
 // Challenges (legacy titan/challenge/{function,pin,timer,menu}.sp):
 // - `challenges` snapshot section (≤ 96 active challenges of live sets);
 // - `challenges.pin`;
-// - `challenge:<userChallengeId>` counters: progress capped at the goal,
-//   completion + rewards + set bonus in the event transaction.
+// - `challenge:<userChallengeId>[:<objective>]` counters: progress capped at
+//   the goal, completion + rewards + set bonus in the event transaction
+//   (several objectives: ./challenge-objectives.ts).
 // `GET /challenges/catalog` is in ./challenge-catalog.ts.
 import {
 	ChallengeModel,
@@ -34,7 +35,16 @@ import type {
 	SectionLoadCtx,
 } from "../core/registry";
 import { challengeLaw } from "./bot-tasks";
-import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, moduleCodes, unix } from "./caps";
+import {
+	lawModulesOf,
+	OBJECTIVE_FIELDS,
+	objectiveProgress,
+	objectivesDone,
+	sectionObjectives,
+	type WithObjectives,
+} from "./challenge-objectives";
+import { targetsOf } from "./challenge-target";
 import {
 	type GameServerAt,
 	keepForServer,
@@ -55,7 +65,7 @@ const GAME_NAME_BYTES = 63;
 /* --------------------------------- section --------------------------------- */
 
 interface ActiveRow {
-	challenge: {
+	challenge: WithObjectives & {
 		_id: Id;
 		description?: string | null;
 		filter?: unknown;
@@ -66,7 +76,14 @@ interface ActiveRow {
 		points: number;
 		unlockAt?: Date | null;
 	};
-	row: { _id: Id; pinned: boolean; progress: number; setId: Id };
+	row: {
+		_id: Id;
+		/** Points per objective of a challenge with several (#248). */
+		objectiveProgress?: number[] | null;
+		pinned: boolean;
+		progress: number;
+		setId: Id;
+	};
 	set: {
 		_id: Id;
 		categoryId: Id;
@@ -106,7 +123,7 @@ async function activeRows(
 	const opts = session ? { session } : {};
 	const rows = await UserChallengeModel.find(
 		{ status: "active", userId },
-		{ challengeId: 1, pinned: 1, progress: 1, setId: 1 },
+		{ challengeId: 1, objectiveProgress: 1, pinned: 1, progress: 1, setId: 1 },
 		opts
 	).lean();
 	if (rows.length === 0) {
@@ -116,6 +133,7 @@ async function activeRows(
 		ChallengeModel.find(
 			{ _id: { $in: rows.map((r) => r.challengeId) } },
 			{
+				...OBJECTIVE_FIELDS,
 				description: 1,
 				filter: 1,
 				lawModuleId: 1,
@@ -159,6 +177,7 @@ async function activeRows(
 				challenge: challenge as ActiveRow["challenge"],
 				row: {
 					_id: row._id,
+					objectiveProgress: row.objectiveProgress,
 					pinned: row.pinned,
 					progress: row.progress,
 					setId: row.setId,
@@ -168,7 +187,7 @@ async function activeRows(
 		}
 	}
 	const modules = await moduleCodes(
-		out.map((r) => r.challenge.lawModuleId),
+		out.flatMap((r) => lawModulesOf(r.challenge)),
 		session
 	);
 	const byName = (a: ActiveRow, b: ActiveRow) =>
@@ -198,6 +217,12 @@ export async function loadChallengesSection(
 			const module = modules.get(String(challenge.lawModuleId)) ?? "";
 			const law = challengeLaw(challenge, module, GAME_NAME_BYTES);
 			return {
+				...sectionObjectives(
+					challenge,
+					row.objectiveProgress,
+					modules,
+					GAME_NAME_BYTES
+				),
 				categoryId: String(set.categoryId),
 				challengeId: String(challenge._id),
 				expiresAt: unix(set.expiresAt),
@@ -331,7 +356,7 @@ export async function completeChallenge(
 	});
 }
 
-/** `challenge:<userChallengeId>` handler. */
+/** `challenge:<userChallengeId>[:<objective>]` handler. */
 export async function applyChallengeCounters(
 	ctx: EventCtx,
 	entries: CounterEntryInput[],
@@ -339,7 +364,7 @@ export async function applyChallengeCounters(
 ): Promise<{ ignored: string[] }> {
 	const userId = ctx.userId as Id;
 	const steamId = ctx.steamId as string;
-	const { modules, rows } = await activeRows(
+	const active = await activeRows(
 		userId,
 		ctx.occurredAt,
 		{
@@ -349,22 +374,21 @@ export async function applyChallengeCounters(
 		},
 		ctx.session
 	);
-	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));
-	const moduleOf = ({ challenge }: ActiveRow) =>
-		modules.get(String(challenge.lawModuleId)) ?? "";
-	const paid = refuseIdleLaw(ctx, "challenges", entries, ({ parts }) => {
-		const r = byId.get(parts[0] ?? "")?.r;
-		return r && moduleOf(r);
-	});
+	const targetOf = targetsOf(active.rows, active.modules);
+	const paid = refuseIdleLaw(
+		ctx,
+		"challenges",
+		entries,
+		(entry) => targetOf(entry)?.code
+	);
 	const { allowed, refused } = await refuseByPlace(
 		ctx,
 		"challenges",
 		paid.allowed,
 		window,
-		({ parts }) => {
-			const r = byId.get(parts[0] ?? "")?.r;
-			const code = r ? moduleOf(r) : "";
-			return r && { code, filter: challengeLaw(r.challenge, code).filter };
+		(entry) => {
+			const target = targetOf(entry);
+			return target && { code: target.code, filter: target.filter() };
 		}
 	);
 	const ignored = [...paid.refused, ...refused];
@@ -373,7 +397,12 @@ export async function applyChallengeCounters(
 	// Progress writes go out in one bulkWrite (was one updateOne per entry).
 	// They are flushed before each completion and at the end, so the writes
 	// reach the database in the same order as before.
-	let pending: { _id: Id; progress: number }[] = [];
+	let pending: {
+		_id: Id;
+		set: { objectiveProgress?: number[]; progress: number };
+	}[] = [];
+	// Done in this batch: what else comes in for them has nothing to add to.
+	const finished = new Set<ActiveRow>();
 	const flush = async () => {
 		if (pending.length === 0) {
 			return;
@@ -381,48 +410,66 @@ export async function applyChallengeCounters(
 		const writes = pending;
 		pending = [];
 		await UserChallengeModel.bulkWrite(
-			writes.map(({ _id, progress }) => ({
+			writes.map(({ _id, set }) => ({
 				updateOne: {
 					filter: { _id, status: "active" },
-					update: { $set: { progress } },
+					update: { $set: set },
 				},
 			})),
 			{ ordered: true, session: ctx.session }
 		);
 	};
-	const flushThenComplete = async (r: (typeof rows)[number]) => {
+	const flushThenComplete = async (r: ActiveRow) => {
 		await flush();
 		await completeChallenge(ctx, userId, r);
 	};
 	for (const entry of allowed) {
-		const [id] = entry.parts;
-		const found =
-			entry.parts.length === 1 && isObjectId(id) ? byId.get(id) : undefined;
-		if (!(found && countsAtTime(moduleOf(found.r), ctx.occurredAt))) {
+		const target = targetOf(entry);
+		if (!(target && countsAtTime(target.code, ctx.occurredAt))) {
 			ignored.push(entry.key);
 			continue;
 		}
-		const { i, r } = found;
-		const module = moduleOf(r);
-		const goal = Math.max(0, Math.floor(r.challenge.points));
+		const { code, goal, i, n, r } = target;
+		if (finished.has(r)) {
+			continue;
+		}
+		const { challenge, row } = r;
 		const delta = clampDelta(
 			ctx,
 			entry.key,
 			entry.delta,
-			module,
+			code,
 			window,
-			goalCap(ctx.server, module, goal)
+			goalCap(ctx.server, code, goal)
 		);
-		const next = Math.min(goal, Math.floor(r.row.progress) + delta);
-		if (next >= goal) {
+		const path = `challenges.items.${i}`;
+		let needed = goal;
+		if (n === null) {
+			row.progress = Math.min(goal, Math.floor(row.progress) + delta);
+		} else {
+			const points = objectiveProgress(challenge, row.objectiveProgress);
+			points[n] = Math.min(goal, (points[n] ?? 0) + delta);
+			row.objectiveProgress = points;
+			row.progress = objectivesDone(challenge, points);
+			needed = Math.max(1, challenge.points);
+			// Kept when it completes too: the page shows what "any one" was.
+			pending.push({
+				_id: row._id,
+				set: { objectiveProgress: points, progress: row.progress },
+			});
+			hot.push([`${path}.objectives.${n}.progress`, points[n] ?? 0]);
+		}
+		if (row.progress >= needed) {
+			finished.add(r);
 			// biome-ignore lint/performance/noAwaitInLoops: completions are ordered in one transaction
 			await flushThenComplete(r);
 			touched = true;
 			continue;
 		}
-		pending.push({ _id: r.row._id, progress: next });
-		r.row.progress = next;
-		hot.push([`challenges.items.${i}.progress`, next]);
+		if (n === null) {
+			pending.push({ _id: row._id, set: { progress: row.progress } });
+		}
+		hot.push([`${path}.progress`, row.progress]);
 	}
 	await flush();
 	if (touched) {

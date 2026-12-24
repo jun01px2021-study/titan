@@ -121,7 +121,7 @@ export async function tallyRowsByVote(voteIds: ObjectId[]) {
 }
 
 /** Vote ids (of `voteIds`) where `userId` cast a normal (non-ticket) ballot. */
-async function respondedVoteIds(
+export async function respondedVoteIds(
 	voteIds: ObjectId[],
 	userId: string
 ): Promise<Set<string>> {

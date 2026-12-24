@@ -3,9 +3,13 @@
 // helpers. Names come from the list the website shows, with the same accounts
 // left out.
 import {
+	COMMUNITY_GOAL,
 	COMMUNITY_GOAL_REWARD,
 	COMMUNITY_REWARD_TOP,
+	communityMultiplier,
+	multiplyCommunityReward,
 } from "@hype/contracts/community-rewards";
+import { chestText } from "@hype/contracts/season-rewards";
 import { COMMUNITY_PAGE_TOP, type CommunityPage } from "@hype/game-contract";
 
 import { currentCommunityWeek } from "../../challenges/community";
@@ -19,8 +23,26 @@ const BY_PLACE_LINE = `More for places 1 to ${COMMUNITY_REWARD_TOP}`;
 /** The part of a community week the page is made of. */
 export interface CommunityPageWeek {
 	id: string;
+	rewardMultiplier?: number;
 	rewardsByPlace?: boolean;
 	topContributors: { points: number; user: { name: string } | null }[];
+}
+
+/**
+ * One short line per reward: the menu fits 32 characters, the plugin reads
+ * three lines. A multiplied week (#148) counts its chests and says "(x1.5)".
+ */
+function rewardLines(week: CommunityPageWeek): string[] {
+	const multiplier = communityMultiplier(week.rewardMultiplier);
+	const more = week.rewardsByPlace ? [BY_PLACE_LINE] : [];
+	if (multiplier === 1) {
+		return [COMMUNITY_GOAL_REWARD, ...more];
+	}
+	const { chests } = multiplyCommunityReward(COMMUNITY_GOAL, multiplier);
+	return [
+		...chests.map(chestText),
+		...more.map((line) => `${line} (x${multiplier})`),
+	];
 }
 
 /** The page of `week`. A place keeps its number when the account above it is gone. */
@@ -31,9 +53,7 @@ export function communityPageOf(week: CommunityPageWeek | null): CommunityPage {
 	return {
 		week: {
 			id: week.id,
-			rewards: week.rewardsByPlace
-				? [COMMUNITY_GOAL_REWARD, BY_PLACE_LINE]
-				: [COMMUNITY_GOAL_REWARD],
+			rewards: rewardLines(week),
 			top: week.topContributors
 				.slice(0, COMMUNITY_PAGE_TOP)
 				.flatMap(({ points, user }, i) =>

@@ -7,14 +7,18 @@
 // No SQL: challenges come from the `challenges` snapshot section, the weekly
 // community challenge from the bootstrap `community` server section and the
 // player's contribution from the `community` section. Progress is reported as
-// debounced hot counters (`challenge:<id>`, `community:<weekId>`); completion,
+// debounced hot counters (`challenge:<id>`, `challenge:<id>:<n>` for each of
+// several objectives, `card:<runId>`, `community:<weekId>`); completion,
 // rewards and the set bonus are server-side (notice `challenges.completed`).
 // Pins are `challenges.pin`. The quick challenges are team contract kinds now
 // (titan-missions/sidequest-quick.sp, #1370).
 //
-// Modules (titan-challenges/*.sp): globals, cache (snapshot → objectives),
+// Modules (titan-challenges/*.sp): globals, objectives (contracts that ask for
+// several things, #248), cache (snapshot → contracts),
 // community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
-// (menu of the community goal), rewards (reward lines), notices, menus, panel (titan-hud lines).
+// (menu of the community goal), rewards (reward lines), notices, cards (challenge cards players
+// make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, panel
+// (titan-hud lines).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -52,6 +56,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-challenges/globals.sp"
+#include "titan-challenges/objectives.sp"
 #include "titan-challenges/cache.sp"
 #include "titan-challenges/community.sp"
 #include "titan-challenges/community_page.sp"
@@ -61,6 +66,10 @@
 #include "titan-challenges/rewards-pure.sp"
 #include "titan-challenges/rewards.sp"
 #include "titan-challenges/notices.sp"
+#include "titan-challenges/cards.sp"
+#include "titan-challenges/cards_actions.sp"
+#include "titan-challenges/cards_create.sp"
+#include "titan-challenges/cards_menu.sp"
 #include "titan-challenges/menus.sp"
 #include "titan-challenges/panel.sp"
 
@@ -98,6 +107,7 @@ public void OnPluginStart()
 			if (IsClientInGame(client) && TitanAPI_IsPlayerLoaded(client))
 			{
 				Cache_Load(client);
+				Cards_Load(client);
 			}
 		}
 	}
@@ -109,6 +119,7 @@ public void OnPluginEnd()
 	{
 		Rewards_Flush(client);
 		Cache_Clear(client);
+		Cards_Clear(client);
 	}
 }
 
@@ -158,6 +169,8 @@ public void OnClientDisconnect(int client)
 {
 	Rewards_Flush(client);
 	Cache_Clear(client);
+	Cards_Clear(client);
+	CardsMenu_ResetClient(client);
 	Globals_ResetClient(client);
 	CommunityPage_ResetClient(client);
 	Summary_ResetClient(client);
@@ -175,6 +188,7 @@ public void TitanAPI_OnBootstrap()
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Cards_Load(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -182,6 +196,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "challenges"))
 	{
 		Cache_OnSectionUpdated(client);
+	}
+	else if (StrEqual(section, "cards"))
+	{
+		Cards_Load(client);
 	}
 	else if (StrEqual(section, "community"))
 	{
@@ -197,6 +215,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 {
 	Cache_Clear(client);
+	Cards_Clear(client);
 }
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
@@ -204,6 +223,10 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	if (StrEqual(kind, "challenges.completed"))
 	{
 		Notices_OnChallengeCompleted(client, data);
+	}
+	else if (StrEqual(kind, "cards.completed"))
+	{
+		Cards_OnCompleted(client, data);
 	}
 }
 
@@ -222,7 +245,9 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	}
 	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry)
 	{
-		Progress_CheckGoalsSoon(TitanAPI_FindClientBySteamId64(steamId64));
+		int client = TitanAPI_FindClientBySteamId64(steamId64);
+		Progress_CheckGoalsSoon(client);
+		Cards_CheckGoalsSoon(client);
 	}
 }
 
@@ -231,6 +256,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
 	Progress_OnLaw(client, code, amount, client2, extra);
+	Cards_OnLaw(client, code, amount, client2, extra);
 }
 
 /* --------------------------------- titan-hud --------------------------------- */

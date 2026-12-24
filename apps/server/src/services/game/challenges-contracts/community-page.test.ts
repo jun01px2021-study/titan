@@ -50,13 +50,31 @@ describe("communityPageOf", () => {
 	});
 
 	test("every reward fits one menu line of 32 characters", () => {
+		for (const rewardMultiplier of [undefined, 1, 1.5, 2, 2.5, 3]) {
+			const page = communityPageOf({
+				id: "week",
+				rewardMultiplier,
+				rewardsByPlace: true,
+				topContributors: [],
+			});
+			expect(CommunityPageSchema.parse(page)).toEqual(page);
+			for (const line of page.week?.rewards ?? []) {
+				expect(line.length).toBeLessThanOrEqual(32);
+			}
+		}
+	});
+
+	test("a multiplied week counts its chests and shows the multiplier", () => {
 		const page = communityPageOf({
 			id: "week",
+			rewardMultiplier: 1.5,
 			rewardsByPlace: true,
 			topContributors: [],
 		});
-		for (const line of page.week?.rewards ?? []) {
-			expect(line.length).toBeLessThanOrEqual(32);
-		}
+		expect(page.week?.rewards).toEqual([
+			"1 Legendary chest",
+			"1 Epic chest",
+			"More for places 1 to 100 (x1.5)",
+		]);
 	});
 });

@@ -10,6 +10,31 @@
 
 // ---- event types (use with TitanAPI_Emit*) ----
 
+// cards.create [progress] immediate, v1
+#define TITAN_EV_CARDS_CREATE "cards.create"
+#define TITAN_EV_CARDS_CREATE_CLASS "progress"
+#define TITAN_EV_CARDS_CREATE_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// cards.delete [progress] immediate, v1
+#define TITAN_EV_CARDS_DELETE "cards.delete"
+#define TITAN_EV_CARDS_DELETE_CLASS "progress"
+#define TITAN_EV_CARDS_DELETE_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// cards.rate [progress] immediate, v1
+#define TITAN_EV_CARDS_RATE "cards.rate"
+#define TITAN_EV_CARDS_RATE_CLASS "progress"
+#define TITAN_EV_CARDS_RATE_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// cards.start [progress] immediate, v1
+#define TITAN_EV_CARDS_START "cards.start"
+#define TITAN_EV_CARDS_START_CLASS "progress"
+#define TITAN_EV_CARDS_START_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// cards.stop [progress] immediate, v1
+#define TITAN_EV_CARDS_STOP "cards.stop"
+#define TITAN_EV_CARDS_STOP_CLASS "progress"
+#define TITAN_EV_CARDS_STOP_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // challenges.pin [progress], v1
 #define TITAN_EV_CHALLENGES_PIN "challenges.pin"
 #define TITAN_EV_CHALLENGES_PIN_CLASS "progress"
@@ -41,6 +66,7 @@
 #define TITAN_EV_TRACKING_SET_FLAGS TitanEmit_Default
 
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_CARD "card"
 #define TITAN_COUNTER_CHALLENGE "challenge"
 #define TITAN_COUNTER_COMMUNITY "community"
 #define TITAN_COUNTER_CONTRACT "contract"

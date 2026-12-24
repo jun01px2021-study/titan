@@ -37,12 +37,18 @@ public Action Command_TargetHudColor(int client, int args)
 		Plus_Reply(client, "The hex value you have provided is invalid. Use RRGGBB, or RRGGBBAA to set the opacity.");
 		return Plugin_Handled;
 	}
+	HudColor_Set(client, hex);
+	return Plugin_Handled;
+}
+
+/** `hex` is checked by the caller (HudColor_IsValid). */
+void HudColor_Set(int client, const char[] hex)
+{
 	if (!Plus_SetString(client, "hudColor", hex, "targetHudColor"))
 	{
 		Plus_Reply(client, "Your target hud color could not be saved right now.");
-		return Plugin_Handled;
+		return;
 	}
 	strcopy(g_Plus[client].hudColor, sizeof(PlusState::hudColor), hex);
 	Plus_Reply(client, "Your target hud color has been updated.");
-	return Plugin_Handled;
 }

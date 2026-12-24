@@ -87,7 +87,7 @@ export function refuseIdleCounters<E extends { key: string }>(
  */
 export function refuseIdleLaw(
 	ctx: EventCtx,
-	section: "challenges" | "community" | "contracts" | "quests",
+	section: "cards" | "challenges" | "community" | "contracts" | "quests",
 	entries: CounterEntryInput[],
 	codeOf: (entry: CounterEntryInput) => string | undefined
 ): Split<CounterEntryInput> {

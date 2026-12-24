@@ -1,7 +1,7 @@
 // titan-players — player features of the players-chat domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Settings menu, profile viewer, rank / leaderboards / top nations, the today
-// hub and events browser, the lines about open votes, the help menu, MOTD pages with game sign-in
+// hub and events browser, the lines about open votes and the menu to vote, the help menu, MOTD pages with game sign-in
 // (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
 // guild invites with an accept / decline menu (invites.sp),
@@ -87,6 +87,8 @@
 #include "titan-players/events_boosts.sp"
 #include "titan-players/events_ad.sp"
 #include "titan-players/votes_ad.sp"
+#include "titan-players/votes_menu.sp"
+#include "titan-players/votes_cast.sp"
 #include "titan-players/today_timexp.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
@@ -140,6 +142,7 @@ public void OnPluginStart()
 	Events_Init();
 	EventsAd_Init();
 	VotesAd_Init();
+	VotesMenu_Init();
 	Today_Init();
 	Help_Init();
 	HelpGuide_Init();
@@ -233,6 +236,7 @@ public void OnClientDisconnect(int client)
 	Rank_OnDisconnect(client);
 	Around_OnDisconnect(client);
 	TopTime_OnDisconnect(client);
+	VotesMenu_OnDisconnect(client);
 	Board_OnDisconnect(client);
 	Ads_OnDisconnect(client);
 	Idle_OnDisconnect(client);

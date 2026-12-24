@@ -3,7 +3,10 @@
 // what changed.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import type { DailyContractInput } from "@hype/contracts/daily-contracts";
+import {
+	type DailyContractInput,
+	dailyContractInputSchema,
+} from "@hype/contracts/daily-contracts";
 import {
 	GameQuestDefModel,
 	LawModuleModel,
@@ -113,5 +116,28 @@ describe("the editor", () => {
 		expect(off).toContain("turned off the daily contract");
 		expect(removed).toContain("removed the daily contract");
 		expect(rest).toEqual([]);
+	});
+
+	test("saves, shows and logs a time limit (#349)", async () => {
+		const id = await add();
+		const opened = async () =>
+			(await admin.dailyContractForEdit(id)).timeLimitHours;
+		expect(await opened()).toBeNull();
+		await admin.updateDailyContract(id, input({ timeLimitHours: 24 }), STAFF);
+		expect(await opened()).toBe(24);
+		await admin.updateDailyContract(id, input(), STAFF);
+		expect(await opened()).toBeNull();
+		const [, on, off] = await logged();
+		expect(on).toContain("time limit none → 24 h");
+		expect(off).toContain("time limit 24 h → none");
+	});
+
+	test("an editor from before time limits still saves", () => {
+		const { timeLimitHours: _none, ...old } = input();
+		expect(dailyContractInputSchema.parse(old).timeLimitHours).toBeNull();
+		for (const timeLimitHours of [0, 1.5, 721]) {
+			const typed = { ...old, timeLimitHours };
+			expect(dailyContractInputSchema.safeParse(typed).success).toBe(false);
+		}
 	});
 });

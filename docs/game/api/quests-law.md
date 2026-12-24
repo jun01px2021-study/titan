@@ -934,7 +934,7 @@ Result:
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
 | `mission` | `mission:m-1761140000:red`, `mission:m-1761140000:blue` | no | 50000/min + 50000, 50000000/day | Team mission contribution (`mission:<missionKey>:<red|blue>`): points this player added to its team's tally of the running mission. Audit only (summed per player in `GameMissionTally`); the rewards come from `missions.complete`. |
-| `quest` | `quest:6717a1b2c3d4e5f601234567`, `quest:drop` | yes | handler | Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced). |
+| `quest` | `quest:6717a1b2c3d4e5f601234567`, `quest:drop` | yes | handler | Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (quests whose time ran out are closed unpaid, then one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced). |
 
 ## XP reasons
 
@@ -1013,7 +1013,7 @@ Hot paths: none
 
 ### Section `quests` (private)
 
-Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.
+Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, end of the time limit, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.
 
 Hot paths: `quests.items.*.progress`
 
@@ -1037,6 +1037,18 @@ Hot paths: `quests.items.*.progress`
           },
           "description": {
             "type": "string"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4102444800
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "filter": {
             "anyOf": [
@@ -1951,6 +1963,7 @@ Hot paths: `quests.items.*.progress`
         "required": [
           "code",
           "description",
+          "expiresAt",
           "filter",
           "goal",
           "hard",

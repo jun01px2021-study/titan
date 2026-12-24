@@ -4,6 +4,7 @@ import { QUESTS } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
 import { settleFull } from "./quest-complete";
+import { expireOver } from "./quest-expiry";
 import {
 	dropPicks,
 	type HeldCount,
@@ -35,7 +36,8 @@ export interface DropResult {
  * active quest of a retired definition is replaced. Idempotent: guarded by
  * `lastDropAt`. A paused Titan+ one is left as it is and takes no slot.
  * Quests already at their goal complete first (`settleFull`), so a full one is
- * paid, not retired, and its slot is free for this drop.
+ * paid, not retired, and its slot is free for this drop. Then those whose time
+ * ran out go (#349), a paused one too.
  */
 export async function dropCheck(
 	ctx: EventCtx,
@@ -46,7 +48,8 @@ export async function dropCheck(
 	const result: DropResult = { dropped: 0, replaced: 0 };
 	const all = await loadActive(owner, session);
 	const settled = await settleFull(ctx, owner, all);
-	const active = all.filter((a) => !settled.has(String(a.pq._id)));
+	const open = all.filter((a) => !settled.has(String(a.pq._id)));
+	const active = await expireOver(ctx, owner, open, at);
 	const held = active.map((a) => a.pq.questId);
 	const member = await hasPlusAt(owner, at, session);
 	const count: HeldCount = { normal: 0, plus: 0 };
@@ -65,7 +68,7 @@ export async function dropCheck(
 			{ session }
 		);
 		if (next) {
-			await insertQuest(owner, next._id, at, session);
+			await insertQuest(owner, next, at, session);
 			held.push(next._id);
 			count[kind] += 1;
 		}
@@ -91,9 +94,9 @@ export async function dropCheck(
 			{ session, upsert: !state }
 		);
 		if (claimed.modifiedCount + claimed.upsertedCount > 0) {
-			for (const questId of picks) {
+			for (const quest of picks) {
 				// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered writes
-				await insertQuest(owner, questId, at, session);
+				await insertQuest(owner, quest, at, session);
 			}
 			result.dropped = picks.length;
 		}

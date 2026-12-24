@@ -100,14 +100,20 @@ public Action Command_TagColor(int client, int args)
 		Plus_Reply(client, "The hex value you have provided is invalid.");
 		return Plugin_Handled;
 	}
+	Tag_SetColor(client, hex);
+	return Plugin_Handled;
+}
+
+/** `hex` is checked by the caller; "" is the default colour. */
+void Tag_SetColor(int client, const char[] hex)
+{
 	if (!Plus_SetString(client, "tagColor", hex, "customTitleColor"))
 	{
 		Plus_Reply(client, "Your custom tag color could not be saved right now.");
-		return Plugin_Handled;
+		return;
 	}
 	strcopy(g_Plus[client].tagColor, sizeof(PlusState::tagColor), hex);
 	Plus_Reply(client, "Your custom tag color has been updated.");
-	return Plugin_Handled;
 }
 
 public Action Command_PrefixColor(int client, int args)
@@ -127,12 +133,18 @@ public Action Command_PrefixColor(int client, int args)
 		Plus_Reply(client, "The hex value you have provided is invalid.");
 		return Plugin_Handled;
 	}
+	Tag_SetPrefixColor(client, hex);
+	return Plugin_Handled;
+}
+
+/** `hex` is checked by the caller; "" gives the prefix its own colours. */
+void Tag_SetPrefixColor(int client, const char[] hex)
+{
 	if (!Plus_SetString(client, "prefixColor", hex, "chatPrefixColor"))
 	{
 		Plus_Reply(client, "Your chat prefix color could not be saved right now.");
-		return Plugin_Handled;
+		return;
 	}
 	strcopy(g_Plus[client].prefixColor, sizeof(PlusState::prefixColor), hex);
 	Plus_Reply(client, hex[0] == '\0' ? "Your chat prefix has its own colors again." : "Your chat prefix color has been updated.");
-	return Plugin_Handled;
 }

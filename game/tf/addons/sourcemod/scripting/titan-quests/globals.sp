@@ -31,6 +31,7 @@ enum struct QuestSlot
 	int rewardBattlepassXp;
 	bool filterReady;               // false while the filter is unknown (loaded from cache)
 	bool completedLocal;            // goal reached here; waiting for the server's completion
+	int expiresAt;                  // unix time its time limit ends, 0 = no limit (#349)
 }
 
 // One flat array per kind: index = client * QUESTS_MAX + slot.
@@ -118,4 +119,11 @@ int Quest_Now()
 {
 	int now = TitanAPI_Now();
 	return now > 0 ? now : GetTime();
+}
+
+/** Its time ran out before it was done (#349): it counts no more and pays nothing. */
+bool Quest_Expired(int index)
+{
+	return g_Quest[index].used && g_Quest[index].expiresAt > 0 && !g_Quest[index].completedLocal
+		&& Quest_Now() >= g_Quest[index].expiresAt;
 }

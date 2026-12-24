@@ -4,7 +4,7 @@
 // variable.sp; menu.sp was dead code) and is the sole owner of
 // titan/command/plus.sp (sm_t / sm_tag / sm_tcolor / sm_pcolor / sm_ctrail / sm_ctc /
 // sm_th / sm_targethud / sm_hudcolor / sm_fakeitem / sm_lt / sm_lost /
-// sm_losttrail / sm_losttrails).
+// sm_losttrail / sm_losttrails). sm_plus / sm_tplus open the menu of them all.
 //
 // No SQL: values come from the public snapshot section `plus` (customTitle,
 // customTitleColor, chatPrefixColor, trailType, trailColor, targetHudColor, lostTrails.*),
@@ -17,8 +17,8 @@
 // new: right click with a melee weapon launches a random prop (sm_propgun).
 //
 // Modules (titan-plus/*.sp): globals, effects, tag, hudcolor, trail,
-// lost_data, lost_pure, lost, lost_menu, lost_presets, disguise, fakeitem, trailgun_models, trailgun. The
-// lost trails are free for everyone in part (#1817): the unusual hat effects.
+// lost_data, lost_pure, lost, lost_menu, lost_presets, disguise, fakeitem, trailgun_models, trailgun,
+// menu. The lost trails are free for everyone in part (#1817): the unusual hat effects.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -33,6 +33,9 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/tag>
+#include <titan/common/zone>
+#include <titan/menu>
+#include <titan/site>
 #include <titan/hidden>
 #include <titan/rolemenu>
 #include <titan/disguise>
@@ -62,6 +65,7 @@
 #include "titan-plus/fakeitem.sp"
 #include "titan-plus/trailgun_models.sp"
 #include "titan-plus/trailgun.sp"
+#include "titan-plus/menu.sp"
 
 public Plugin myinfo =
 {
@@ -82,6 +86,7 @@ public void OnPluginStart()
 	FakeItem_Init();
 	Disguise_Init();
 	TrailGun_Init();
+	PlusMenu_Init();
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);

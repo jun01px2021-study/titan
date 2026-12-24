@@ -117,7 +117,7 @@ export const QUEST_DROP_KEY = "quest:drop";
 
 export const questCounterPrefix = defineCounterPrefix({
 	description:
-		"Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced).",
+		"Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (quests whose time ran out are closed unpaid, then one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced).",
 	domain: "quests-law",
 	examples: ["quest:6717a1b2c3d4e5f601234567", "quest:drop"],
 	ownedId: true,
@@ -287,6 +287,11 @@ export const QuestItemSchema = z.object({
 	/** Law module code the quest tracks (`kill`, `damage`, …). */
 	code: z.string(),
 	description: z.string(),
+	/**
+	 * When its time limit ends (null: no limit, #349). One in the past is over
+	 * and shown nowhere; it leaves the list at the next drop check.
+	 */
+	expiresAt: UnixSeconds.nullable(),
 	/** Normalised LawFilter, null when the quest has no filter. */
 	filter: LawFilterSchema.nullable(),
 	goal: z.number().int().min(1),
@@ -319,7 +324,7 @@ export type QuestsSection = z.infer<typeof QuestsSectionSchema>;
 
 export const questsSection = defineSection({
 	description:
-		"Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.",
+		"Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, end of the time limit, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.",
 	domain: "quests-law",
 	name: "quests",
 	schema: QuestsSectionSchema,

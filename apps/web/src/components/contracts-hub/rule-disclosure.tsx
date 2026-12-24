@@ -21,9 +21,12 @@ export function RuleDisclosure({ contract }: { contract: HubContract }) {
 								{task.label ?? words.sentence}
 							</p>
 							<p className="text-muted-foreground">
-								<span className="rounded bg-tint-strong px-1 py-0.5 font-semibold text-foreground">
-									{task.rule.module}
-								</span>{" "}
+								{/* None on a campaign goal with several objectives (#248). */}
+								{task.rule.module ? (
+									<span className="mr-1 rounded bg-tint-strong px-1 py-0.5 font-semibold text-foreground">
+										{task.rule.module}
+									</span>
+								) : null}
 								{task.rule.moduleDescription
 									? `${task.rule.moduleDescription}. `
 									: ""}

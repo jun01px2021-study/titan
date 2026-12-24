@@ -14,6 +14,12 @@ export type SetBucket =
 	| "completed"
 	| "expired";
 
+/** When a challenge with several objectives is done: all of them, or any one. */
+export const CHALLENGE_COMPLETIONS = ["all", "any"] as const;
+export type ChallengeCompletion = (typeof CHALLENGE_COMPLETIONS)[number];
+/** Most objectives of one challenge (#248). titan-challenges reads no more. */
+export const MAX_CHALLENGE_OBJECTIVES = 5;
+
 export interface RewardView {
 	/** A title's own colour, RRGGBB, for its preview (#1715). */
 	color?: string;
@@ -96,6 +102,8 @@ export interface CommunityWeek {
 	participants: number;
 	percent: number;
 	progress: number;
+	/** What this week's rewards are multiplied by (#148); missing: x1. */
+	rewardMultiplier?: number;
 	/**
 	 * This week pays by place when it ends (#1406, ./community-rewards).
 	 * Missing or false: a week from before that, everyone gets the same chest.
@@ -137,6 +145,8 @@ export interface RecentCommunityWeek {
 	participants?: number;
 	percent: number;
 	progress: number;
+	/** What the week's rewards were multiplied by (#148); missing: x1. */
+	rewardMultiplier?: number;
 	status: string;
 	/** The best few, first place first; only players with a profile. */
 	topContributors?: { points: number; user: UserView }[];
@@ -227,7 +237,18 @@ export interface HubStepRules {
 	timeLimit: { fromStart: boolean; seconds: number } | null;
 }
 
+/** One objective of a step that asks for several things (#248). */
+export interface HubObjective {
+	goal: number;
+	name: string;
+	progress: number;
+	/** Absent when it has no class, map, mode or time rule. */
+	rules?: HubStepRules;
+}
+
 export interface HubChallenge {
+	/** With `objectives`: do them all, or any one. */
+	completion?: ChallengeCompletion;
 	description: string | null;
 	id: string;
 	/**
@@ -236,6 +257,11 @@ export interface HubChallenge {
 	 */
 	locked: boolean;
 	name: string | null;
+	/**
+	 * Its objectives when it has several (#248): `points` is then how many of
+	 * them finish the step and `progress` how many are done. Absent: one goal.
+	 */
+	objectives?: HubObjective[];
 	/** The user has a row for this challenge (it shows in the user's tabs). */
 	owned: boolean;
 	pinned: boolean;

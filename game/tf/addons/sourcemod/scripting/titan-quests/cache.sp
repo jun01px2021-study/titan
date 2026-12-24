@@ -21,7 +21,7 @@ void Cache_Reset(int client)
 	}
 }
 
-static void Cache_ClearSlot(int client, int slot)
+void Cache_ClearSlot(int client, int slot)
 {
 	int index = Quest_Index(client, slot);
 	g_Quest[index].used = false;
@@ -38,6 +38,7 @@ static void Cache_ClearSlot(int client, int slot)
 	g_Quest[index].rewardBattlepassXp = 0;
 	g_Quest[index].filterReady = false;
 	g_Quest[index].completedLocal = false;
+	g_Quest[index].expiresAt = 0;
 	LawState_Reset(g_QuestState[index]);
 }
 
@@ -135,6 +136,7 @@ void Cache_Load(int client)
 	}
 	char id[QUEST_ID_LEN];
 	char key[48];
+	int held = 0;
 	for (int slot = 0; slot < QUESTS_MAX; slot++)
 	{
 		int index = Quest_Index(client, slot);
@@ -175,8 +177,18 @@ void Cache_Load(int client)
 		g_Quest[index].rewardXp = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "xp");
 		g_Quest[index].rewardGems = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "gems");
 		g_Quest[index].rewardBattlepassXp = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "battlepassXp");
+		g_Quest[index].expiresAt = Cache_GetInt(client, "quests.items.%d.%s", slot, "expiresAt");
+		if (changed && Quest_Expired(index))
+		{
+			// Over before it got here, or cleared by Timer_ExpireTick already: the
+			// server takes it off the list at its next drop check. The other slots
+			// keep their place, it is their path in the snapshot.
+			Cache_ClearSlot(client, slot);
+			continue;
+		}
+		held++;
 	}
-	g_iQuestCount[client] = count;
+	g_iQuestCount[client] = held;
 
 	int value;
 	g_iQuestLimit[client] = TitanAPI_GetInt(client, "quests.max", value) && value > 0 ? value : QUESTS_LIMIT_DEFAULT;

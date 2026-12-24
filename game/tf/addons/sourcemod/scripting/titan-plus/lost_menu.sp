@@ -58,7 +58,7 @@ public Action Command_LostTrails(int client, int args)
 	Format(label, sizeof(label), "Presets (%d/%d)", Lost_PresetCount(client), LOST_PRESETS_MAX);
 	menu.AddItem("presets", label);
 	menu.AddItem("copy", "Copy");
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;   // back to the Titan+ menu (menu.sp)
 	menu.Display(client, MENU_TIME_FOREVER);
 	return Plugin_Handled;
 }
@@ -68,6 +68,13 @@ public int Menu_LostTrails(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel)
+	{
+		if (item == MenuCancel_ExitBack)
+		{
+			PlusMenu_Show(client);
+		}
 	}
 	else if (action == MenuAction_Select)
 	{

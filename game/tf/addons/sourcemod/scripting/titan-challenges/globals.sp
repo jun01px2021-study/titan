@@ -20,15 +20,17 @@
 enum struct ChallengeSlot
 {
 	char id[32];
-	char key[48];          // counter key "challenge:<id>"
+	char key[48];          // counter key "challenge:<id>" (each objective has its own, objectives.sp)
 	char module[48];
 	char name[64];
 	char setId[32];
 	char setName[64];
 	char categoryId[32];
 	int index;             // position in the snapshot array (hot path index)
-	int goal;
+	int goal;              // with objectives: how many of them finish it
 	int progress;          // snapshot progress (pending counters come from titan-api)
+	int objectives;        // how many it lists, 0 = one module (#248)
+	bool anyOne;           // one done objective is enough
 	int expiresAt;         // unix seconds, 0 = never
 	bool pinned;
 	bool local;            // can progress on this map / gamemode (legacy bLocal)
@@ -125,6 +127,7 @@ void Globals_RefreshGamemode()
 		if (Challenges_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 		{
 			Cache_Load(client);
+			Cards_Load(client);
 		}
 	}
 	Community_Load();
@@ -157,6 +160,10 @@ bool Challenges_Setting(int client, const char[] key, bool fallback = true)
 /** Snapshot progress + unflushed/in-flight counter deltas. */
 int Challenges_Current(int client, ChallengeSlot slot)
 {
+	if (slot.objectives > 0)
+	{
+		return Objectives_Done(client, slot);
+	}
 	int pending = g_bApi ? TitanAPI_GetPendingCounter(client, slot.key) : 0;
 	int current = slot.progress + pending;
 	return current > slot.goal ? slot.goal : current;

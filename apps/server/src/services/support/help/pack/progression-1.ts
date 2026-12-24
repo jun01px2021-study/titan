@@ -28,7 +28,7 @@ Moderators hand out event codes at events. Enter one in the **Events** tab: that
 
 ## Community goal
 
-When a community goal is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Tied players share a place. The [Community tab](/contracts/community) of Contracts shows the goal, the progress, your place and what each place earns.
+When a community goal is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Each new week rolls a reward multiplier, x1 or x1.5 unless staff change the range, and the page shows it when it is above x1. For the half, each chest adds one chest a tier lower. Tied players share a place. The [Community tab](/contracts/community) of Contracts shows the goal, the progress, your place and what each place earns.
 
 ## In game
 
@@ -210,6 +210,7 @@ Related: [Leaderboards docs](https://titan.tf/docs/progression/leaderboards), [T
 - You can have up to **5** Daily contracts at once, or **8** with [Titan+](/plus).
 - If your Titan+ ends while you have more than 5, you keep them all and can still finish them.
 - While you have fewer than your limit, a new one arrives every **3 hours**, with a **NEW DAILY CONTRACT!** message in game.
+- Some have a **time limit**, which starts when you get the contract and also runs while you are offline. If time runs out, the contract goes away without a reward and frees its slot. \`!quests\` and the [Contracts](/contracts) page show the time left.
 - The server completes a contract for you as soon as you reach its goal, and announces it in chat.
 
 ## Rewards
@@ -247,7 +248,7 @@ Related: [Daily contracts docs](https://titan.tf/docs/progression/quests), [Batt
 		featured: false,
 		legacy: false,
 		number: 125,
-		revised: "2026-12-24T08:45:00.000Z",
+		revised: "2026-12-24T12:00:00.000Z",
 		slug: "progression-how-do-quests-work",
 		title: "How do Daily contracts work?",
 	},

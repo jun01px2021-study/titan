@@ -191,6 +191,23 @@ const inOrder = (steps: HubChallenge[]) =>
 
 const goalOf = (c: HubChallenge) => Math.max(0, Math.floor(c.points ?? 0));
 
+/** What to do, under the step's name: its objectives (#248), then its text. */
+function detailOf(c: HubChallenge): string {
+	const text = (c.description ?? "").trim();
+	if (!c.objectives) {
+		return text;
+	}
+	// One line, as the card folds a long text.
+	const list = c.objectives
+		.map(
+			(o) =>
+				`${o.name} ${o.progress.toLocaleString("en-US")}/${o.goal.toLocaleString("en-US")}`
+		)
+		.join(" · ");
+	const head = c.completion === "any" ? "Any one of" : "All of";
+	return `${head}: ${list}${text ? `\n${text}` : ""}`;
+}
+
 type PackStatus = Extract<
 	HubContract["status"],
 	"locked" | "active" | "rewarded"
@@ -258,9 +275,10 @@ function packOf(set: HubSet, info: PackInfo): HubPack {
 		steps: info.steps.map((c) => {
 			const rule = c.locked ? info.previews.get(c.id) : undefined;
 			return {
-				detail: (c.description ?? "").trim(),
+				detail: detailOf(c),
 				name: c.name,
-				preview: rule ? { goal: goalOf(c), rule } : null,
+				// Several objectives have no one rule: `detail` lists them.
+				preview: rule && !c.objectives ? { goal: goalOf(c), rule } : null,
 				rewards: itemRewards(c.rewards),
 				taskId: c.locked ? null : c.id,
 				unlockAt: c.locked ? c.unlockAt : null,

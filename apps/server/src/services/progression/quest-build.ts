@@ -27,6 +27,7 @@ export interface StoredQuest extends QuestDoc {
 	plusOnly?: boolean | null;
 	startsAt?: Date | null;
 	task?: unknown;
+	timeLimitHours?: number | null;
 }
 
 interface StoredDef {
@@ -137,6 +138,7 @@ export interface BuiltQuest {
 		reward: number;
 		startsAt: Date | null;
 		task: unknown;
+		timeLimitHours: number | null;
 	};
 }
 
@@ -173,6 +175,7 @@ export async function buildQuest(
 			reward: rewardOf(input.hard, base),
 			startsAt: input.startsAt,
 			task: objective.task,
+			timeLimitHours: input.timeLimitHours,
 		},
 	};
 }

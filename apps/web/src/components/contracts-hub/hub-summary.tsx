@@ -141,14 +141,11 @@ function SlotsRow({ hub, nowMs }: CellProps) {
 			label="Daily slots"
 			note={
 				hub.quests.max < PLUS_DAILY_SLOTS ? (
-					<>
-						No time limit.{" "}
-						<Link className="underline underline-offset-2" href="/plus">
-							{PLUS_DAILY_SLOTS} slots with Titan+
-						</Link>
-					</>
+					<Link className="underline underline-offset-2" href="/plus">
+						{PLUS_DAILY_SLOTS} slots with Titan+
+					</Link>
 				) : (
-					"Daily contracts have no time limit"
+					"With your Titan+ slots"
 				)
 			}
 			value={`${held} of ${hub.quests.max}`}

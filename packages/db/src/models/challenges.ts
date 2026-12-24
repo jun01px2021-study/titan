@@ -9,11 +9,13 @@
 //   unlockAt  = set_date + set_unlock
 //   expiresAt = set_expires > 0 ? set_date + set_unlock + set_expires : null
 //   challenge.unlockAt = challenge_date + challenge_unlock
+import { CHALLENGE_COMPLETIONS } from "@hype/contracts/challenges";
 import { COMMUNITY_GOAL_SOURCES } from "@hype/contracts/community-goals";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { challengeObjectiveSchema } from "./challenge-objectives";
 
 const { ObjectId, Mixed } = Schema.Types;
 
@@ -165,6 +167,8 @@ const challengeSchema = new Schema(
 		...legacyField, // challenge_id
 		authorId: { default: null, ref: "User", type: ObjectId }, // author (steam3 / '0')
 		authorSteamId: { default: null, type: String }, // author (denormalized)
+		/** With `objectives`: do them all, or any one. Unset: all. */
+		completion: { enum: CHALLENGE_COMPLETIONS, type: String },
 		description: { default: "", type: String }, // challenge_description (\n escaped → real newlines)
 		/** Game API: normalised LawFilter (@hype/game-contract), backfilled from parameters/map. */
 		filter: { type: Mixed },
@@ -172,6 +176,11 @@ const challengeSchema = new Schema(
 		/** Map filter for the LAW module (e.g. mvm_decoy). */
 		map: { default: "", type: String }, // challenge_module_map
 		name: { required: true, trim: true, type: String }, // challenge_name
+		/**
+		 * Two or more things to do (#248), instead of `lawModuleId` and its
+		 * rules. `points` is then how many of them finish the challenge.
+		 */
+		objectives: { default: undefined, type: [challengeObjectiveSchema] },
 		/** CSV module parameters (e.g. 'scout,soldier,red!SELF,alive'). */
 		parameters: { default: "", type: String }, // challenge_module_parameters
 		/** Target progress (required count). Always > 0 for new challenges. */
@@ -283,6 +292,8 @@ const userChallengeSchema = new Schema(
 		completedAt: { default: null, type: Date }, // challenge_completed
 		/** Unlocked with gems (#1770): the pack pays no random item (challenges/fixed-rewards.ts). */
 		fixedRewards: Boolean,
+		/** Progress per objective (#248), by its place in `Challenge.objectives`. */
+		objectiveProgress: { default: undefined, type: [Number] },
 		pinned: { default: false, type: Boolean }, // challenge_pinned
 		progress: { default: 0, min: 0, type: Number }, // challenge_progress
 		receivedAt: { default: Date.now, type: Date }, // challenge_received
@@ -424,6 +435,8 @@ const communityChallengeWeekSchema = new Schema(
 		/** When the final places were fixed for the payout by place (#1406). */
 		placesFixedAt: { default: null, type: Date },
 		progress: { default: 0, min: 0, type: Number }, // challenge_progress (written by game servers)
+		/** Rolled once when the week starts (#148); missing on older weeks: x1. */
+		rewardMultiplier: { default: 1, min: 1, type: Number },
 		/** Pays by place when it ends (#1406); false for the weeks before that. */
 		rewardsByPlace: { default: false, type: Boolean },
 		/** When its payout by place was done, or its goal was missed. */
@@ -451,42 +464,11 @@ export type CommunityChallengeWeek = InferSchemaType<
 	typeof communityChallengeWeekSchema
 >;
 
-/* -------------------------------------------------------------------------- */
-/* challenge_community_progress → CommunityChallengeContribution               */
-/* -------------------------------------------------------------------------- */
-const communityChallengeContributionSchema = new Schema(
-	{
-		...legacyField, // (no legacy PK)
-		/** Points contributed (legacy `points`, added by the game per participant). */
-		points: { default: 0, min: 0, type: Number },
-		/** Set when the week's completion reward was delivered to this participant. */
-		rewardedAt: { default: null, type: Date },
-		steamId: { required: true, type: String }, // steamid (Steam3 → SteamID64)
-		userId: { ref: "User", type: ObjectId },
-		weekId: {
-			ref: "CommunityChallengeWeek",
-			required: true,
-			type: ObjectId,
-		}, // challenge_uid
-	},
-	{ collection: "community_challenge_contributions", timestamps: true }
-);
-communityChallengeContributionSchema.plugin(legacyPlugin);
-communityChallengeContributionSchema.index(
-	{ weekId: 1, steamId: 1 },
-	{ unique: true }
-);
-communityChallengeContributionSchema.index({ weekId: 1, points: -1, _id: 1 });
-
-export const CommunityChallengeContributionModel = defineModel(
-	"CommunityChallengeContribution",
-	communityChallengeContributionSchema
-);
-export type CommunityChallengeContribution = InferSchemaType<
-	typeof communityChallengeContributionSchema
->;
-
 export { challengesLegacyTableMap } from "./challenges-legacy-map";
+export {
+	type CommunityChallengeContribution,
+	CommunityChallengeContributionModel,
+} from "./community-contributions";
 export {
 	COMMUNITY_REWARD_SKIPS,
 	COMMUNITY_REWARD_STATUSES,

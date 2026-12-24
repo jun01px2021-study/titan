@@ -22,8 +22,17 @@ export const SNAPSHOT_SECTIONS = {
 		owner: "casino",
 		visibility: "private",
 	},
+	/** Player-made challenge cards being played (#111). */
+	cards: {
+		hotPaths: ["cards.items.*.progress"],
+		owner: "challenges-contracts",
+		visibility: "private",
+	},
 	challenges: {
-		hotPaths: ["challenges.items.*.progress"],
+		hotPaths: [
+			"challenges.items.*.progress",
+			"challenges.items.*.objectives.*.progress",
+		],
 		owner: "challenges-contracts",
 		visibility: "private",
 	},
@@ -139,6 +148,7 @@ export type ServerSectionName = keyof typeof SERVER_SECTIONS;
 export const COUNTER_PREFIXES = {
 	/** Whole amounts (damage, healing, credits) for career and season stats. */
 	amount: "economy",
+	card: "challenges-contracts",
 	challenge: "challenges-contracts",
 	community: "challenges-contracts",
 	contract: "challenges-contracts",

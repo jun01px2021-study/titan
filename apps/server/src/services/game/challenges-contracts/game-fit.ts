@@ -11,6 +11,7 @@ import {
 import type { LawFilter, MapRule } from "@hype/game-contract";
 
 import { type GameSlot, gamePriority } from "../../challenges/rules";
+import { objectivesOf, type WithObjectives } from "./challenge-objectives";
 import { filterOf, type LawSource } from "./law";
 
 /**
@@ -222,7 +223,8 @@ export interface GameServerAt {
 
 /** What `keepForServer` reads of an active challenge. */
 export interface KeepRow {
-	challenge: LawSource & { lawModuleId?: unknown; name: string };
+	challenge: LawSource &
+		WithObjectives & { lawModuleId?: unknown; name: string };
 	row: { pinned: boolean };
 	set: {
 		_id: unknown;
@@ -233,10 +235,39 @@ export interface KeepRow {
 	};
 }
 
-interface Ranked<T> {
+/** How well a task fits the server and its map; lower is better. */
+interface Fit {
 	elsewhere: number;
 	fit: number;
 	narrow: number;
+}
+
+const byFit = (a: Fit, b: Fit) =>
+	a.elsewhere - b.elsewhere || a.fit - b.fit || a.narrow - b.narrow;
+
+function fitOf(
+	law: LawSource & { lawModuleId?: unknown },
+	modules: ReadonlyMap<string, string>,
+	modes: readonly GameMode[],
+	map: string
+): Fit {
+	const filter = filterOf(law);
+	const code = modules.get(String(law.lawModuleId)) ?? "";
+	const onMap = mapFit(filter, map);
+	let fit = gameFit(filter, code, modes);
+	if (onMap === false) {
+		fit = "elsewhere";
+	} else if (onMap === true && fit === "anywhere") {
+		fit = "here";
+	}
+	return {
+		elsewhere: fit === "elsewhere" ? 1 : 0,
+		fit: fitRank(fit),
+		narrow: isNarrow(filter, onMap === true) ? 1 : 0,
+	};
+}
+
+interface Ranked<T> extends Fit {
 	row: T;
 	/** Its place among its set's tasks (by name). */
 	turn: number;
@@ -289,22 +320,12 @@ export function keepForServer<T extends KeepRow>(
 		const set = String(row.set._id);
 		const turn = perSet.get(set) ?? 0;
 		perSet.set(set, turn + 1);
-		const filter = filterOf(row.challenge);
-		const code = modules.get(String(row.challenge.lawModuleId)) ?? "";
-		const onMap = mapFit(filter, map);
-		let fit = gameFit(filter, code, modes);
-		if (onMap === false) {
-			fit = "elsewhere";
-		} else if (onMap === true && fit === "anywhere") {
-			fit = "here";
-		}
-		ranked.push({
-			elsewhere: fit === "elsewhere" ? 1 : 0,
-			fit: fitRank(fit),
-			narrow: isNarrow(filter, onMap === true) ? 1 : 0,
-			row,
-			turn,
-		});
+		// With several objectives (#248): as well as the best of them fits.
+		const fits = objectivesOf(row.challenge)
+			.map((objective) => fitOf(objective, modules, modes, map))
+			.sort(byFit);
+		const fit = fits[0] ?? fitOf(row.challenge, modules, modes, map);
+		ranked.push({ ...fit, row, turn });
 	}
 	const order = (a: Ranked<T>, b: Ranked<T>) =>
 		Number(b.row.row.pinned) - Number(a.row.row.pinned) ||

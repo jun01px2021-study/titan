@@ -6,6 +6,7 @@ import { QUESTS } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
+import { expiryOf } from "./quest-expiry";
 import { offerQuest } from "./quest-offers";
 import { QUEST_STATUS, type QuestOwner } from "./quest-rows";
 import { plusWords } from "./quest-text";
@@ -26,6 +27,7 @@ interface PickedQuest {
 	description: string;
 	points: number;
 	reward: number;
+	timeLimitHours: number | null;
 }
 
 /** A random enabled quest the player does not hold (optionally of a gamemode type). */
@@ -72,7 +74,14 @@ export async function pickQuest(
 			_id: { $in: ids },
 			plusOnly: plusOnly ? true : { $ne: true },
 		},
-		{ description: 1, dropWeight: 1, filter: 1, points: 1, reward: 1 },
+		{
+			description: 1,
+			dropWeight: 1,
+			filter: 1,
+			points: 1,
+			reward: 1,
+			timeLimitHours: 1,
+		},
 		{ session }
 	)
 		.sort({ _id: 1 })
@@ -84,6 +93,7 @@ export async function pickQuest(
 				filter?: unknown;
 				points?: number;
 				reward?: number;
+				timeLimitHours?: number | null;
 			}[]
 		>();
 	const q = await offerQuest(
@@ -97,22 +107,26 @@ export async function pickQuest(
 			description: plusWords(q.description ?? "", plusOnly),
 			points: q.points ?? 0,
 			reward: q.reward ?? 0,
+			timeLimitHours: q.timeLimitHours ?? null,
 		}
 	);
 }
 
+/** Gives a player a contract; the clock of one with a time limit starts now. */
 export async function insertQuest(
 	owner: QuestOwner,
-	questId: ObjectId,
+	quest: Pick<PickedQuest, "_id" | "timeLimitHours">,
 	at: Date,
 	session: ClientSession
 ): Promise<ObjectId> {
+	const expiresAt = expiryOf(at, quest.timeLimitHours);
 	const [doc] = await PlayerQuestModel.create(
 		[
 			{
+				...(expiresAt && { expiresAt }),
 				pinned: false,
 				progress: 0,
-				questId,
+				questId: quest._id,
 				receivedAt: at,
 				status: QUEST_STATUS.active,
 				steamId: owner.steamId,
@@ -141,23 +155,23 @@ export async function dropPicks(
 	held: readonly ObjectId[],
 	{ normal, plus }: HeldCount,
 	member: boolean
-): Promise<ObjectId[]> {
+): Promise<PickedQuest[]> {
 	const limit = member ? QUESTS.maxActivePlus : QUESTS.maxActive;
 	const free = limit - normal - plus;
-	const picks: ObjectId[] = [];
+	const picks: PickedQuest[] = [];
 	if (free <= 0) {
 		return picks;
 	}
 	if (member && plus < QUESTS.plus.maxHeld) {
 		const next = await pickQuest(ctx, held, { plusOnly: true });
 		if (next) {
-			picks.push(next._id);
+			picks.push(next);
 		}
 	}
 	if (picks.length === 0 || (free > 1 && normal < QUESTS.maxActive)) {
 		const next = await pickQuest(ctx, held, { plusOnly: false });
 		if (next) {
-			picks.push(next._id);
+			picks.push(next);
 		}
 	}
 	return picks;

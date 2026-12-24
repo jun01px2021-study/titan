@@ -27,6 +27,16 @@ describe("partText", () => {
 		);
 	});
 
+	test("a multiplied week (#148) names the multiplied reward", () => {
+		const week = { byPlace: true, done: false, multiplier: 1.5 };
+		expect(partText(fourth, week)).toContain(
+			"your place earns 2 Legendary chests, 2 Epic chests and 600 gems."
+		);
+		expect(partText(none, week)).toContain(
+			"to earn 1 Legendary chest and 1 Epic chest, and more"
+		);
+	});
+
 	test("an account without a place is told so", () => {
 		expect(
 			partText({ points: 50, rank: null }, { byPlace: true, done: false })

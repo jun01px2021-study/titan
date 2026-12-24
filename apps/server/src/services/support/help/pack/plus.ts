@@ -110,7 +110,7 @@ The join message is plain text: no colour codes, and no words that are blocked i
 
 ## Changing it in game
 
-Several settings also have chat commands, such as \`!tag\`, \`!tcolor\`, \`!pcolor\`, \`!hudcolor\`, \`!ctrail\` and \`!ctc\`. See [How do I set a custom tag?](/help/article/24) and the [command list](https://titan.tf/docs/commands).
+Type \`!plus\` in game to open the Titan+ menu. It shows how long your Titan+ lasts and has a row for each setting. Several settings also have chat commands, such as \`!tag\`, \`!tcolor\`, \`!pcolor\`, \`!hudcolor\`, \`!ctrail\` and \`!ctc\`. See [How do I set a custom tag?](/help/article/24) and the [command list](https://titan.tf/docs/commands).
 
 ## Good to know
 
@@ -122,7 +122,7 @@ Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/doc
 		featured: false,
 		legacy: false,
 		number: 147,
-		revised: "2026-12-24T03:45:00.000Z",
+		revised: "2026-12-24T09:00:00.000Z",
 		slug: "plus-settings",
 		title: "How do I change my Titan+ settings?",
 	},

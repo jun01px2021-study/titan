@@ -98,6 +98,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	// Guilds, factions, player contracts and hire jobs.
 	"PATCH /api/factions/admin/:id",
 	"PATCH /api/guilds/admin/:id",
+	"POST /api/challenge-cards/admin/:id/remove",
 	"POST /api/hire/admin/jobs/:id/end",
 	"POST /api/player-contracts/admin/:id/approve",
 	"POST /api/player-contracts/admin/:id/reject",

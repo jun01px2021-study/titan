@@ -22,7 +22,7 @@ interface Split {
 /** The entries that may count where they were earned, and the keys that may not. */
 export async function refuseByPlace(
 	ctx: EventCtx,
-	section: "challenges" | "contracts" | "quests",
+	section: "cards" | "challenges" | "contracts" | "quests",
 	entries: CounterEntryInput[],
 	window: CounterWindow,
 	lawOf: (entry: CounterEntryInput) => EntryLaw | undefined

@@ -51,13 +51,11 @@ void Panel_Refresh(int client)
 /** Offer one tracked challenge to the Auto panel, `rank` as in the tracked list. */
 static void Panel_OfferSlot(int client, ChallengeSlot slot, int rank)
 {
-	char text[256];
+	char text[320];
 	text[0] = '\0';
 	if (Panel_Block(client, slot, text, sizeof(text)))
 	{
-		int current = Challenges_Current(client, slot);
-		int percent = slot.goal > 0 ? RoundToFloor(float(current) * 100.0 / float(slot.goal)) : 0;
-		TitanHud_OfferPanelLine(client, PANEL_OWNER, slot.id, rank, percent, true, text);
+		TitanHud_OfferPanelLine(client, PANEL_OWNER, slot.id, rank, Objectives_Percent(client, slot), true, text);
 	}
 }
 
@@ -80,19 +78,27 @@ static void Panel_Offer(int client)
 /** Append the block of one challenge that is still running. */
 static bool Panel_Block(int client, ChallengeSlot slot, char[] text, int maxlen)
 {
-	char progress[16], goal[16], left[32];
+	char count[256], progress[16], goal[16], left[32];
 	int now = g_bApi ? TitanAPI_Now() : GetTime();
-	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
-	Objective_Number(slot.goal, goal, sizeof(goal));
+	if (slot.objectives > 0)
+	{
+		Objectives_Panel(client, slot, count, sizeof(count));
+	}
+	else
+	{
+		Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
+		Objective_Number(slot.goal, goal, sizeof(goal));
+		FormatEx(count, sizeof(count), "%s/%s", progress, goal);
+	}
 	if (slot.expiresAt > 0 && slot.expiresAt > now)
 	{
 		Objective_TimeToString(slot.expiresAt - now, left, sizeof(left));
-		Format(text, maxlen, "%s%s\n" ... PANEL_GAP ... "%s/%s\n(%s)\n \n", text, slot.name, progress, goal, left);
+		Format(text, maxlen, "%s%s\n" ... PANEL_GAP ... "%s\n(%s)\n \n", text, slot.name, count, left);
 		return true;
 	}
 	if (slot.expiresAt == 0)
 	{
-		Format(text, maxlen, "%s%s\n" ... PANEL_GAP ... "%s/%s\n \n", text, slot.name, progress, goal);
+		Format(text, maxlen, "%s%s\n" ... PANEL_GAP ... "%s\n \n", text, slot.name, count);
 		return true;
 	}
 	return false;

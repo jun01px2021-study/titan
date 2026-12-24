@@ -58,6 +58,14 @@ export const dailyContractInputSchema = z
 		startsAt: isoDateTimeSchema.nullable(),
 		/** Null: keep the objective of the edited (or copied) contract. */
 		task: dailyTaskSchema.nullable(),
+		/** Hours to finish it, from when a player gets it (#349). Null: no limit. */
+		timeLimitHours: z
+			.number()
+			.int()
+			.min(1)
+			.max(D.timeLimitHoursMax)
+			.nullable()
+			.default(null),
 	})
 	.refine(
 		({ endsAt, startsAt }) => !(startsAt && endsAt) || endsAt > startsAt,
@@ -83,6 +91,7 @@ export const dailyContractForEditSchema = z.object({
 	startsAt: z.string().nullable(),
 	/** Null: its objective cannot be shown with the pickers of the editor. */
 	task: dailyTaskSchema.nullable(),
+	timeLimitHours: z.number().int().nullable(),
 });
 export type DailyContractForEdit = z.infer<typeof dailyContractForEditSchema>;
 

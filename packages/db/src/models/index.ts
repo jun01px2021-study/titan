@@ -22,6 +22,8 @@ export * from "./bulk-jobs";
 export * from "./casino";
 // The casino tables: roulette and blackjack (#848).
 export * from "./casino-tables";
+// Challenge cards (#111): challenges players make in the game.
+export * from "./challenge-cards";
 export * from "./challenges";
 export * from "./chat";
 export * from "./chat-player-line";

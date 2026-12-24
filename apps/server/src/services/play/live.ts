@@ -5,8 +5,11 @@
 import type { CommunityWeek } from "@hype/contracts/challenges";
 import {
 	COMMUNITY_GOAL_REWARD,
-	COMMUNITY_TOP_TEXT,
+	communityGoalText,
+	communityMultiplier,
+	communityMultiplierText,
 	communityPlaceReward,
+	communityTopText,
 } from "@hype/contracts/community-rewards";
 import type { RaidItem } from "@hype/contracts/events";
 import {
@@ -42,7 +45,7 @@ const DAY_MS = 86_400_000;
 const RAID_START_MS = 60_000;
 /** Raid servers pay double gems and XP. */
 export const RAID_MULTIPLIER = 2;
-/** The goal's reward (store item 2518, services/challenges/community.ts). */
+/** The goal's reward at x1 (store item 2518, services/challenges/community.ts). */
 export const GOAL_REWARD = COMMUNITY_GOAL_REWARD;
 /** One build of the public feed serves every reader for this long. */
 const MEMO_MS = 10_000;
@@ -115,11 +118,22 @@ export function goalPart(
 	if (Number.isFinite(ends) && ends <= now.getTime()) {
 		return null;
 	}
+	const multiplier = communityMultiplier(week.rewardMultiplier);
+	const extra = communityMultiplierText(multiplier);
+	const top = communityTopText(multiplier);
 	return {
 		...week,
-		reward: GOAL_REWARD,
+		reward: extra ? communityGoalText(multiplier) : GOAL_REWARD,
 		...(rewardItem ? { rewardItem } : {}),
-		...(week.rewardsByPlace ? { rewardTop: COMMUNITY_TOP_TEXT } : {}),
+		// The launcher shows the item's name for `reward`, so a multiplied reward
+		// is said here too.
+		...(week.rewardsByPlace
+			? {
+					rewardTop: extra
+						? `${extra} this week: everyone who helps gets ${communityGoalText(multiplier)}. ${top}`
+						: top,
+				}
+			: {}),
 	};
 }
 
@@ -217,7 +231,10 @@ export function mePart(
 			: legends?.legends.find((row) => row.slot === slot);
 	const goalRank = feed.goal ? (goal?.rank ?? null) : null;
 	const goalReward = feed.goal?.rewardsByPlace
-		? communityPlaceReward(goalRank)
+		? communityPlaceReward(
+				goalRank,
+				communityMultiplier(feed.goal.rewardMultiplier)
+			)
 		: null;
 	return {
 		goalPoints: feed.goal ? Math.max(0, goal?.points ?? 0) : 0,

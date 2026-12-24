@@ -22,6 +22,12 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { challengeLaw } from "../game/challenges-contracts/bot-tasks";
 import { moduleCodes } from "../game/challenges-contracts/caps";
+import {
+	hubObjectives,
+	lawModulesOf,
+	OBJECTIVE_FIELDS,
+	type WithObjectives,
+} from "../game/challenges-contracts/challenge-objectives";
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
@@ -62,7 +68,7 @@ const compareName = (a: { name: string }, b: { name: string }) =>
 const comparePosition = (a: ChallengeDoc, b: ChallengeDoc) =>
 	(a.position ?? 0) - (b.position ?? 0) || compareName(a, b);
 
-interface ChallengeDoc {
+interface ChallengeDoc extends WithObjectives {
 	_id: Id;
 	description?: string | null;
 	/** Titan Law filter and the legacy columns it is read from (step rules). */
@@ -83,6 +89,8 @@ interface RowDoc {
 	challengeId: Id;
 	/** Unlocked with gems (fixed-rewards.ts). */
 	fixedRewards?: boolean | null;
+	/** Points per objective of a challenge with several (#248). */
+	objectiveProgress?: number[] | null;
 	pinned: boolean;
 	progress: number;
 	setId: Id;
@@ -160,8 +168,7 @@ const datedLater = (c: Pick<ChallengeDoc, "unlockAt">, now: Date) =>
 function challengeView(
 	c: ChallengeDoc,
 	row: RowDoc | undefined,
-	rewards: Map<string, RewardView[]>,
-	now: Date
+	{ modules, now, rewardMap }: HubContext
 ): HubChallenge {
 	const locked = unlockTime(c.unlockAt) >= now.getTime();
 	// A step with an opening date shows what it asks and pays before it
@@ -182,6 +189,12 @@ function challengeView(
 		};
 	}
 	return {
+		...hubObjectives(
+			c,
+			row?.objectiveProgress,
+			modules,
+			row?.status === "completed"
+		),
 		description: unescapeNewlines(c.description ?? ""),
 		id: String(c._id),
 		locked,
@@ -190,7 +203,7 @@ function challengeView(
 		pinned: row?.pinned ?? false,
 		points: c.points,
 		progress: row?.progress ?? 0,
-		rewards: rewards.get(String(c._id)) ?? [],
+		rewards: rewardMap.get(String(c._id)) ?? [],
 		rules: stepRules(c),
 		status: (row?.status as UserChallengeStatus | undefined) ?? null,
 		unlockAt: isoOrNull(c.unlockAt),
@@ -208,6 +221,8 @@ interface HubContext {
 	events: Map<string, EventDoc>;
 	hosts: Map<string, UserView>;
 	lockedBy: Map<string, string[]>;
+	/** LAW module codes by module id. */
+	modules: Map<string, string>;
 	now: Date;
 	/** Picture of a Machine Attacks or Hellburg pack, by season key (#1557). */
 	packArt: Map<string, string>;
@@ -250,7 +265,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 	let progress = 0;
 	const challenges = list.map((c) => {
 		const row = ctx.rowByChallenge.get(String(c._id));
-		const view = challengeView(c, row, ctx.rewardMap, ctx.now);
+		const view = challengeView(c, row, ctx);
 		if (row) {
 			statuses.push(row.status as UserChallengeStatus);
 			if (!view.locked) {
@@ -329,6 +344,7 @@ export async function buildHub(
 			ChallengeModel.find(
 				{ ...STEP_IN_PLAY, setId: { $in: setIds } },
 				{
+					...OBJECTIVE_FIELDS,
 					description: 1,
 					filter: 1,
 					lawModuleId: 1,
@@ -346,6 +362,7 @@ export async function buildHub(
 				{
 					challengeId: 1,
 					fixedRewards: 1,
+					objectiveProgress: 1,
 					pinned: 1,
 					progress: 1,
 					setId: 1,
@@ -365,7 +382,7 @@ export async function buildHub(
 		]);
 
 	// Names and texts say who counts, as the game shows them (#1607).
-	const modules = await moduleCodes(stored.map((c) => c.lawModuleId));
+	const modules = await moduleCodes(stored.flatMap(lawModulesOf));
 	const challenges = stored.map((c): ChallengeDoc => {
 		const module = modules.get(String(c.lawModuleId)) ?? "";
 		const { description, name } = challengeLaw(c, module);
@@ -408,6 +425,7 @@ export async function buildHub(
 		events: new Map(events.map((e) => [String(e._id), e])),
 		hosts,
 		lockedBy,
+		modules,
 		now,
 		packArt: art,
 		rewardMap,

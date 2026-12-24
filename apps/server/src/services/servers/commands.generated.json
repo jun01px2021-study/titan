@@ -111,7 +111,7 @@
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!votes",
-		"description": "Open the community votes on titan.tf"
+		"description": "Vote in the open community votes"
 	},
 	{
 		"alias": "!td",
@@ -216,10 +216,10 @@
 		"description": "Craft new items out of items you own."
 	},
 	{
-		"alias": "!tplus, !don, !dono, !donate",
+		"alias": "!don, !dono",
 		"category": "Profile, settings and stats",
-		"command": "!plus",
-		"description": "Get Titan+, or see yours."
+		"command": "!donate",
+		"description": "Open the Titan+ page: get it, or see yours."
 	},
 	{
 		"alias": "!daily",
@@ -1276,6 +1276,12 @@
 		"category": "Titan+",
 		"command": "!propgun",
 		"description": "Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop"
+	},
+	{
+		"alias": "!tplus",
+		"category": "Titan+",
+		"command": "!plus",
+		"description": "Your Titan+ and its perks, or what Titan+ gives."
 	},
 	{
 		"alias": "!effects",

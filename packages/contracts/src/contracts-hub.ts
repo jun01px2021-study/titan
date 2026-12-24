@@ -287,7 +287,7 @@ export const HubContractSchema = z.object({
 		.optional(),
 	claimedAt: iso.nullable(),
 	completedAt: iso.nullable(),
-	/** Null: no time limit (quests). */
+	/** Null: no time limit (most quests). */
 	deadline: iso.nullable(),
 	description: z.string(),
 	/** Credits taken when dropped now, in cents. Null: cannot be dropped here. */

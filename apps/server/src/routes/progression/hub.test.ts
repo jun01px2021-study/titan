@@ -332,10 +332,30 @@ describe("admin", () => {
 			"admin"
 		);
 		expect(await put.json()).toEqual({
+			communityMultiplierMax: 1.5,
+			communityMultiplierMin: 1,
 			places: 3,
 			placesPlus: 5,
 			sidePerDay: 10,
 		});
+		// The range of the community reward multiplier (#148): halves, up to x3,
+		// and the lowest never above the highest that is stored.
+		for (const range of [
+			{ communityMultiplierMax: 1.25 },
+			{ communityMultiplierMax: 3.5 },
+			{ communityMultiplierMin: 0.5 },
+			{ communityMultiplierMin: 2 },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const bad = await send(
+				"PUT",
+				"/admin/contracts/config",
+				admin.userId,
+				{ ...range, reason: "Weekend event" },
+				"admin"
+			);
+			expect(bad.status).toBe(400);
+		}
 		const meta = {
 			author: "Titan Guild",
 			category: "class",

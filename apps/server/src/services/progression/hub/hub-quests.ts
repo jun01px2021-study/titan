@@ -1,11 +1,13 @@
 // The quests of the hub: the player's active Titan Law quests (the same
 // read as the game's `quests` snapshot section, so the site and the HUD show
-// the same quests, rewards and drop timer) with the report counts.
+// the same quests, rewards and drop timer) with the report counts. One whose
+// time ran out is left out, before the game's next drop check closes it.
 
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
 import { mongoose, QuestReportModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { isOver } from "../../game/quests-law/quest-expiry";
 import type { QuestOwner } from "../../game/quests-law/quest-rows";
 import {
 	loadQuestsSection,
@@ -60,15 +62,19 @@ export async function heldQuests(
 	now: Date
 ): Promise<{ cards: HubContract[]; quests: ContractsHub["quests"] }> {
 	const section = await loadQuestsSection(owner, profile, now);
+	const items = section.items.filter(
+		(q) => !isOver({ expiresAt: fromUnix(q.expiresAt) }, now)
+	);
 	const [descriptions, reports] = await Promise.all([
-		moduleDescriptions(section.items.map((q) => q.code)),
+		moduleDescriptions(items.map((q) => q.code)),
 		reportCounts(
-			section.items.map((q) => q.questId),
+			items.map((q) => q.questId),
 			owner
 		),
 	]);
-	const cards = section.items.map((q) =>
+	const cards = items.map((q) =>
 		questCard(q, descriptions, {
+			deadline: isoOrNull(fromUnix(q.expiresAt)),
 			reportedByMe: reports.mine.has(q.questId),
 			reports: reports.total.get(q.questId) ?? 0,
 			startedAt: isoOrNull(fromUnix(q.receivedAt)),

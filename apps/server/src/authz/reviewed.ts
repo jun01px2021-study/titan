@@ -25,6 +25,9 @@ export const KNOWN: Record<string, string> = {
 			"weapons",
 			"tf2-loadouts",
 			"guild-invites",
+			"votes",
+			"votes/:voteId",
+			"challenge-cards",
 		].map((p) => [
 			`game GET /api/game/v1/players/:steamId64/${p}`,
 			"player not present on the server (403 NOT_PRESENT)",

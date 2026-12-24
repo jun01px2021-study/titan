@@ -3,7 +3,10 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	COMMUNITY_GOAL_REWARD,
-	COMMUNITY_TOP_TEXT,
+	communityGoalText,
+	communityMultiplier,
+	communityMultiplierText,
+	communityTopText,
 } from "@hype/contracts/community-rewards";
 import { ClockIcon, UsersIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -41,13 +44,13 @@ const ItemDialog = dynamic(
 type Week = NonNullable<CommunityOverview["current"]>;
 
 /** What everyone who helped gets at 100%; more by place: CommunityTiers. */
-function chestMilestone(week: Week): CommunityMilestone {
+function chestMilestone(week: Week, multiplier: number): CommunityMilestone {
 	return {
 		kind: "crate",
 		paidToYou: false,
 		percent: 100,
 		reached: week.status === "completed",
-		reward: `${COMMUNITY_GOAL_REWARD} for everyone who helped`,
+		reward: `${multiplier > 1 ? communityGoalText(multiplier) : COMMUNITY_GOAL_REWARD} for everyone who helped`,
 	};
 }
 
@@ -91,10 +94,12 @@ function WeekPill({ week }: { week: Week }) {
 function YourPart({
 	byPlace,
 	done,
+	multiplier,
 	you,
 }: {
 	byPlace: boolean;
 	done: boolean;
+	multiplier: number;
 	you: CommunityPart | null;
 }) {
 	if (!you) {
@@ -130,7 +135,9 @@ function YourPart({
 				) : null}
 			</div>
 			<p className="mt-2 font-medium text-sm">
-				<CurrencyText>{partText(you, { byPlace, done })}</CurrencyText>
+				<CurrencyText>
+					{partText(you, { byPlace, done, multiplier })}
+				</CurrencyText>
 			</p>
 		</section>
 	);
@@ -201,6 +208,8 @@ function ThisWeek({
 	const titleId = useId();
 	const done = week.status === "completed";
 	const byPlace = week.rewardsByPlace === true;
+	const multiplier = communityMultiplier(week.rewardMultiplier);
+	const extra = communityMultiplierText(multiplier);
 	return (
 		<div className="cg-parts">
 			<section
@@ -212,6 +221,7 @@ function ThisWeek({
 					<div className="min-w-0 space-y-1.5">
 						<p className="cg-kicker">
 							<span className="cg-kicker-chip">Week {week.week}</span>
+							{extra ? <span className="cg-kicker-chip">{extra}</span> : null}
 							Community goal
 						</p>
 						<h2 className="cg-title" id={titleId}>
@@ -219,10 +229,10 @@ function ThisWeek({
 						</h2>
 						<p className="font-medium text-muted-foreground">
 							{done
-								? "Goal reached. Everyone who helped got a Legendary chest."
-								: "Play on our servers to add to it. Everyone who helps gets a Legendary chest when it reaches 100%."}
+								? `Goal reached. Everyone who helped got ${communityGoalText(multiplier)}.`
+								: `Play on our servers to add to it. Everyone who helps gets ${communityGoalText(multiplier)} when it reaches 100%.`}
 							{byPlace ? (
-								<CurrencyText>{` ${COMMUNITY_TOP_TEXT}`}</CurrencyText>
+								<CurrencyText>{` ${communityTopText(multiplier)}`}</CurrencyText>
 							) : null}
 						</p>
 					</div>
@@ -243,7 +253,7 @@ function ThisWeek({
 					}
 					className="mt-6"
 					label={`${week.challengeName}: community progress`}
-					milestones={[chestMilestone(week)]}
+					milestones={[chestMilestone(week, multiplier)]}
 					percent={percentOf(week.progress, week.goal)}
 				/>
 
@@ -258,13 +268,19 @@ function ThisWeek({
 			</section>
 
 			<div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-				<YourPart byPlace={byPlace} done={done} you={data.you ?? null} />
+				<YourPart
+					byPlace={byPlace}
+					done={done}
+					multiplier={multiplier}
+					you={data.you ?? null}
+				/>
 				<TopContributors note="" top={topOf(week)} unit="points" />
 			</div>
 
 			<CommunityTiers
 				art={art}
 				byPlace={byPlace}
+				multiplier={multiplier}
 				rank={data.you?.rank ?? null}
 			/>
 

@@ -11,6 +11,8 @@ export const DAILY_CONTRACT_LIMITS = {
 	gemsMax: 1000,
 	/** The highest goal of all; an objective that counts events ends lower. */
 	goalMax: 1_000_000,
+	/** 30 days. */
+	timeLimitHoursMax: 720,
 	xpMax: 20_000,
 } as const;
 

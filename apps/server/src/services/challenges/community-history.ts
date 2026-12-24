@@ -8,7 +8,10 @@ import type {
 	CommunityWeekPaid,
 	RecentCommunityWeek,
 } from "@hype/contracts/challenges";
-import type { CommunityReward } from "@hype/contracts/community-rewards";
+import {
+	type CommunityReward,
+	communityMultiplier,
+} from "@hype/contracts/community-rewards";
 import { SEASON_CHEST_TIERS } from "@hype/contracts/season-rewards";
 import {
 	CommunityChallengeContributionModel,
@@ -27,8 +30,8 @@ import {
 } from "../progression/seasons/excluded";
 import { cached } from "../stats/cache";
 
+import { CHEST_LEGACY_IDS } from "./community-chests";
 import { weekName } from "./community-goal";
-import { CHEST_LEGACY_IDS } from "./community-payout";
 import { percent } from "./rules";
 import { userViews } from "./views";
 
@@ -166,6 +169,7 @@ async function readRecent(): Promise<RecentCommunityWeek[]> {
 			participants: helpers.get(id)?.participants ?? 0,
 			percent: percent(w.progress, w.goal),
 			progress: w.progress,
+			rewardMultiplier: communityMultiplier(w.rewardMultiplier),
 			status: w.status,
 			topContributors: (top.get(id)?.top ?? []).flatMap((t) => {
 				const user = users.get(String(t.userId));

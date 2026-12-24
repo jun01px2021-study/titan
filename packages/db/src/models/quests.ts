@@ -40,6 +40,8 @@ const questSchema = new Schema(
 		startsAt: { type: Date },
 		/** What staff picked in the editor (`dailyTaskSchema`); `filter` is built from it. */
 		task: { type: Mixed },
+		/** Hours a player has to finish it, from when they get it (#349). Unset: no limit. */
+		timeLimitHours: { min: 1, type: Number },
 	},
 	{ collection: "quests", timestamps: true }
 );
@@ -57,6 +59,8 @@ const playerQuestSchema = new Schema(
 		...legacyField, // (no PK in legacy; left empty)
 		/** Game API: completion time (set once, by the quest handler). */
 		completedAt: { type: Date },
+		/** Its time limit ends here (#349), set when the player got it. Unset: no limit. */
+		expiresAt: { type: Date },
 		/**
 		 * The contract as the player got it (`HeldTerms`), written when staff
 		 * changed the goal, the objective or the reward: it finishes with these

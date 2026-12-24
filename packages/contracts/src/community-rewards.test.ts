@@ -1,15 +1,21 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	COMMUNITY_GOAL,
 	COMMUNITY_REWARD_GEM_BUDGET,
 	COMMUNITY_REWARD_TIERS,
 	COMMUNITY_REWARD_TOP,
-	COMMUNITY_TOP_TEXT,
+	type CommunityReward,
+	communityGoalText,
+	communityMultiplier,
+	communityMultiplierText,
 	communityPlaceReward,
 	communityPlacesText,
 	communityRewardOwed,
 	communityRewardText,
 	communityRewardTier,
+	communityTopText,
+	multiplyCommunityReward,
 } from "./community-rewards";
 
 /** Gems and chests at a rough $ value, to compare places. */
@@ -106,6 +112,71 @@ describe("what is owed when the week ends", () => {
 	});
 });
 
+describe("the week's multiplier (#148)", () => {
+	test("a week without one, or with a bad one, pays x1", () => {
+		for (const stored of [undefined, null, 0, 0.5, -2, Number.NaN, "2"]) {
+			expect(communityMultiplier(stored)).toBe(1);
+		}
+		expect(communityMultiplier(1.5)).toBe(1.5);
+	});
+
+	test("x1 changes nothing", () => {
+		for (const { chests, gems } of COMMUNITY_REWARD_TIERS) {
+			expect(multiplyCommunityReward({ chests, gems }, 1)).toEqual({
+				chests,
+				gems,
+			});
+		}
+	});
+
+	test.each([
+		[1, 1.5, "3 Legendary chests, 3 Epic chests and 1,500 gems"],
+		[26, 1.5, "1 Legendary chest, 2 Epic chests, 1 Rare chest and 75 gems"],
+		[
+			51,
+			1.5,
+			"1 Legendary chest, 1 Epic chest, 1 Rare chest and 1 Uncommon chest",
+		],
+		[101, 1.5, "1 Legendary chest and 1 Epic chest"],
+		[51, 2, "2 Legendary chests and 2 Rare chests"],
+		[1, 3, "9 Legendary chests and 3,000 gems"],
+	])("place %i at x%f earns %s", (rank, multiplier, text) => {
+		expect(communityPlaceReward(rank, multiplier)).toBe(text);
+	});
+
+	test("the goal's part and the rest add up to the place's reward", () => {
+		const counts = (...rewards: CommunityReward[]) => {
+			const out: Record<string, number> = {};
+			for (const { count, tier } of rewards.flatMap((r) => r.chests)) {
+				out[tier] = (out[tier] ?? 0) + count;
+			}
+			return out;
+		};
+		for (const multiplier of [1, 1.5, 2, 2.5, 3]) {
+			for (const tier of COMMUNITY_REWARD_TIERS) {
+				const goal = multiplyCommunityReward(COMMUNITY_GOAL, multiplier);
+				const rest = multiplyCommunityReward(
+					communityRewardOwed(tier, true),
+					multiplier
+				);
+				const whole = multiplyCommunityReward(tier, multiplier);
+				expect(counts(goal, rest)).toEqual(counts(whole));
+				expect(goal.gems + rest.gems).toBe(whole.gems);
+			}
+		}
+	});
+
+	test("the words name the multiplied reward", () => {
+		expect(communityGoalText()).toBe("a Legendary chest");
+		expect(communityGoalText(1.5)).toBe("1 Legendary chest and 1 Epic chest");
+		expect(communityMultiplierText(1)).toBeNull();
+		expect(communityMultiplierText(1.5)).toBe("Rewards x1.5");
+		expect(communityTopText(2)).toBe(
+			"Places 1 to 100 get more when the week ends, up to 6 Legendary chests and 2,000 gems."
+		);
+	});
+});
+
 test("the words", () => {
 	expect(COMMUNITY_REWARD_TIERS.map(communityPlacesText)).toEqual([
 		"#1 to #3",
@@ -115,7 +186,7 @@ test("the words", () => {
 		"#51 to #100",
 		"#101 and below",
 	]);
-	expect(COMMUNITY_TOP_TEXT).toBe(
+	expect(communityTopText()).toBe(
 		"Places 1 to 100 get more when the week ends, up to 3 Legendary chests and 1,000 gems."
 	);
 });

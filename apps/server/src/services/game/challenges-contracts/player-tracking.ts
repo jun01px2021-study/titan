@@ -24,6 +24,7 @@ import {
 } from "@hype/game-contract";
 
 import type { EventCtx, SectionLoadCtx } from "../core/registry";
+import { notOver } from "../quests-law/quest-expiry";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession | null | undefined;
@@ -53,9 +54,10 @@ interface Tracking {
 
 /** Ids of the player's open items of each kind (to drop closed ones). */
 async function openIds(userId: Id, steamId: string | null, session: Session) {
+	const live = { ...notOver(new Date()), status: QUEST_ACTIVE };
 	const quest = steamId
-		? { $or: [{ userId }, { steamId }], status: QUEST_ACTIVE }
-		: { status: QUEST_ACTIVE, userId };
+		? { ...live, $or: [{ userId }, { steamId }] }
+		: { ...live, userId };
 	const [runs, quests, challenges] = await Promise.all([
 		ContractRunModel.find(
 			{ status: { $in: [...OPEN_RUNS] }, userId },

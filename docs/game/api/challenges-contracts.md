@@ -7,6 +7,247 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `cards.create`
+
+Make a challenge card: a name, one LAW objective (`code` from `GET /challenge-cards/objectives`) and a goal in its range. The name is cleaned and checked with the site's word filter. `CARD_NAME_LENGTH`, `CARD_NAME_BLOCKED`, `CARD_OBJECTIVE` (not offered now), `CARD_GOAL` (out of range), `CARD_LIMIT` (too many open cards), `CARD_DAILY_LIMIT` (too many made in 24 hours), `CARD_NOT_ALLOWED` (muted or gagged).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | yes | 20 s | player | 1 | 6/min per player | 30 d, payload 24 h | titan-challenges |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "goal": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "code",
+    "goal",
+    "name"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "cardId",
+    "name"
+  ]
+}
+```
+
+### `cards.delete`
+
+Take the player's own card out of the browser. Players who already play it can finish it. `CARD_NOT_FOUND` when it is not theirs or already gone.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | yes | 20 s | player | 1 | 20/min per player | 30 d, payload 24 h | titan-challenges |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "cardId"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "cardId"
+  ]
+}
+```
+
+### `cards.rate`
+
+Rate a card with 1 to 5 stars: one rating per account, a new one replaces the old. `CARD_OWN` for the maker, `CARD_NOT_PLAYED` before the player has made progress on it, `CARD_NOT_FOUND` when it is gone.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | yes | 20 s | player | 1 | 20/min per player | 30 d, payload 24 h | titan-challenges |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "stars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    }
+  },
+  "required": [
+    "cardId",
+    "stars"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "stars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    }
+  },
+  "required": [
+    "cardId",
+    "stars"
+  ]
+}
+```
+
+### `cards.start`
+
+Play a card: it joins the `cards` section and counts from now on, at most 3 at once (`CARD_ACTIVE_LIMIT`). A card stopped before goes on where it was; a completed one cannot be played again (`CARD_COMPLETED`). `CARD_NOT_FOUND` when it is gone.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | yes | 20 s | player | 1 | 20/min per player | 30 d, payload 24 h | titan-challenges |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "cardId"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "cardId",
+    "name"
+  ]
+}
+```
+
+### `cards.stop`
+
+Stop playing a card. The progress is kept. `CARD_NOT_FOUND` when the player does not play it.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | yes | 20 s | player | 1 | 20/min per player | 30 d, payload 24 h | titan-challenges |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "cardId"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "cardId"
+  ]
+}
+```
+
 ### `challenges.pin`
 
 Pin or unpin one of the player's active challenges (pinned local challenges are listed on the HUD panel).
@@ -410,7 +651,8 @@ Result:
 
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
-| `challenge` | `challenge:65f1c0ffee0000000000abcd` | yes | handler | `challenge:<userChallengeId>` — law points toward one of the player's active challenges. Capped at the goal; completion grants the challenge rewards and, when the set requirement is reached, the set bonus (notice `challenges.completed`). Rate-capped per law module class (120/min count modules, 50 000/min magnitude modules; play_time 1/min, distance and distance_air 120/min). |
+| `card` | `card:65f1c0ffee0000000000abcd` | yes | handler | Progress of a challenge card the player plays (`<runId>` = `cards.items[].id`), with the same caps and refusals as `challenge`. At the goal the card is completed (notice `cards.completed`); nothing is paid. |
+| `challenge` | `challenge:65f1c0ffee0000000000abcd`, `challenge:65f1c0ffee0000000000abcd:0` | yes | handler | `challenge:<userChallengeId>` — law points toward one of the player's active challenges; `challenge:<userChallengeId>:<n>` toward its objective at `objectives.<n>` when it has several. Capped at the goal; completion grants the challenge rewards and, when the set requirement is reached, the set bonus (notice `challenges.completed`). Rate-capped per law module class (120/min count modules, 50 000/min magnitude modules; play_time 1/min, distance and distance_air 120/min). |
 | `community` | `community:65f1c0ffee0000000000abcd` | no | handler | `community:<weekId>` — law points toward the current weekly community challenge: `$inc` of the week's progress and the player's contribution in one transaction. Reaching the goal completes the week (challenges `completeCommunityChallenge`, after commit). |
 | `contract` | `contract:65f1c0ffee0000000000abcd:65f1c0ffee0000000000abce` | yes | handler | `contract:<runId>:<taskId>` — progress of one task of one of the player's active contracts. Task contracts: law points, capped at the task goal. Score contracts: qualifying hits; each hit adds the task's CP to the run score (capped at the contract goal). Completion → status `complete` (notice `contracts.completed`); rewards on `contracts.turnIn`. |
 
@@ -420,11 +662,911 @@ _None declared yet._
 
 ## Snapshot sections
 
+### Section `cards` (private)
+
+The challenge cards the player plays now, in the order they first started them (at most 3).
+
+Hot paths: `cards.items.*.progress`
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "counts": {
+                "type": "object",
+                "properties": {
+                  "blue": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "blueAlive": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "enemyTeam": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "enemyTeamAlive": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "red": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "redAlive": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "team": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "teamAlive": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "total": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "totalAlive": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "crit": {
+                "type": "boolean",
+                "const": true
+              },
+              "damageTypes": {
+                "type": "object",
+                "properties": {
+                  "any": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "none": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "gamemodes": {
+                "type": "object",
+                "properties": {
+                  "any": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "none": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "killTypes": {
+                "type": "object",
+                "properties": {
+                  "any": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "none": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maps": {
+                "type": "object",
+                "properties": {
+                  "any": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseSensitive": {
+                          "default": false,
+                          "type": "boolean"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "exact",
+                            "contains"
+                          ]
+                        },
+                        "pattern": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "wave": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "match",
+                        "pattern"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "none": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseSensitive": {
+                          "default": false,
+                          "type": "boolean"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "exact",
+                            "contains"
+                          ]
+                        },
+                        "pattern": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "wave": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "match",
+                        "pattern"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxDuration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "placement": {
+                "type": "object",
+                "properties": {
+                  "alive": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "my",
+                      "other"
+                    ]
+                  }
+                },
+                "required": [
+                  "alive",
+                  "scope"
+                ],
+                "additionalProperties": false
+              },
+              "self": {
+                "type": "object",
+                "properties": {
+                  "classes": {
+                    "maxItems": 9,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "scout",
+                        "soldier",
+                        "pyro",
+                        "demoman",
+                        "heavy",
+                        "engineer",
+                        "medic",
+                        "sniper",
+                        "spy"
+                      ]
+                    }
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "properties": {
+                      "all": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "none": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "alive",
+                      "dead"
+                    ]
+                  },
+                  "teams": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "blue",
+                        "spectator"
+                      ]
+                    }
+                  },
+                  "weaponClasses": {
+                    "type": "object",
+                    "properties": {
+                      "any": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      },
+                      "none": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "weapons": {
+                    "type": "object",
+                    "properties": {
+                      "any": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "none": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "startTimer": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "seconds": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "count",
+                  "seconds"
+                ],
+                "additionalProperties": false
+              },
+              "streak": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "onelife",
+                      "oneround"
+                    ]
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "max"
+                ],
+                "additionalProperties": false
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "classes": {
+                    "maxItems": 9,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "scout",
+                        "soldier",
+                        "pyro",
+                        "demoman",
+                        "heavy",
+                        "engineer",
+                        "medic",
+                        "sniper",
+                        "spy"
+                      ]
+                    }
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "properties": {
+                      "all": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "none": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "alive",
+                      "dead"
+                    ]
+                  },
+                  "teams": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "blue",
+                        "spectator"
+                      ]
+                    }
+                  },
+                  "weaponClasses": {
+                    "type": "object",
+                    "properties": {
+                      "any": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      },
+                      "none": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "weapons": {
+                    "type": "object",
+                    "properties": {
+                      "any": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "none": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "distance": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "robot",
+                      "human"
+                    ]
+                  },
+                  "giant": {
+                    "type": "boolean"
+                  },
+                  "model": {
+                    "type": "object",
+                    "properties": {
+                      "caseSensitive": {
+                        "type": "boolean"
+                      },
+                      "match": {
+                        "type": "string",
+                        "enum": [
+                          "exact",
+                          "contains"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 63
+                      }
+                    },
+                    "required": [
+                      "caseSensitive",
+                      "match",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "modelScale": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "name": {
+                    "type": "object",
+                    "properties": {
+                      "caseSensitive": {
+                        "type": "boolean"
+                      },
+                      "match": {
+                        "type": "string",
+                        "enum": [
+                          "exact",
+                          "contains"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "caseSensitive",
+                      "match",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "names": {
+                    "maxItems": 16,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseSensitive": {
+                          "type": "boolean"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "exact",
+                            "contains"
+                          ]
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "required": [
+                        "caseSensitive",
+                        "match",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "self": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "sameTeam": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "timer": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "seconds": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "count",
+                  "seconds"
+                ],
+                "additionalProperties": false
+              },
+              "v": {
+                "default": 1,
+                "type": "number",
+                "const": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "goal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "module": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "cardId",
+          "filter",
+          "goal",
+          "id",
+          "module",
+          "name",
+          "progress"
+        ]
+      }
+    }
+  },
+  "required": [
+    "items"
+  ]
+}
+```
+
 ### Section `challenges` (private)
 
 Active challenges of the player (≤ 96, live sets only, ordered by name), with their law module and normalised filter.
 
-Hot paths: `challenges.items.*.progress`
+Hot paths: `challenges.items.*.progress`, `challenges.items.*.objectives.*.progress`
 
 ```json
 {
@@ -436,6 +1578,886 @@ Hot paths: `challenges.items.*.progress`
       "items": {
         "type": "object",
         "properties": {
+          "completion": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ]
+          },
+          "objectives": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "filter": {
+                  "type": "object",
+                  "properties": {
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "blue": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "blueAlive": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "enemyTeam": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "enemyTeamAlive": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "red": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "redAlive": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "teamAlive": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "total": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "totalAlive": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "crit": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "damageTypes": {
+                      "type": "object",
+                      "properties": {
+                        "any": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "none": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "gamemodes": {
+                      "type": "object",
+                      "properties": {
+                        "any": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          }
+                        },
+                        "none": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "killTypes": {
+                      "type": "object",
+                      "properties": {
+                        "any": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "none": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "maps": {
+                      "type": "object",
+                      "properties": {
+                        "any": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "caseSensitive": {
+                                "default": false,
+                                "type": "boolean"
+                              },
+                              "match": {
+                                "type": "string",
+                                "enum": [
+                                  "exact",
+                                  "contains"
+                                ]
+                              },
+                              "pattern": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "wave": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "match",
+                              "pattern"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "none": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "caseSensitive": {
+                                "default": false,
+                                "type": "boolean"
+                              },
+                              "match": {
+                                "type": "string",
+                                "enum": [
+                                  "exact",
+                                  "contains"
+                                ]
+                              },
+                              "pattern": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "wave": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "match",
+                              "pattern"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "maxDuration": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "placement": {
+                      "type": "object",
+                      "properties": {
+                        "alive": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "all",
+                            "my",
+                            "other"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "alive",
+                        "scope"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "self": {
+                      "type": "object",
+                      "properties": {
+                        "classes": {
+                          "maxItems": 9,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "scout",
+                              "soldier",
+                              "pyro",
+                              "demoman",
+                              "heavy",
+                              "engineer",
+                              "medic",
+                              "sniper",
+                              "spy"
+                            ]
+                          }
+                        },
+                        "conditions": {
+                          "type": "object",
+                          "properties": {
+                            "all": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "none": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "alive",
+                            "dead"
+                          ]
+                        },
+                        "teams": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "red",
+                              "blue",
+                              "spectator"
+                            ]
+                          }
+                        },
+                        "weaponClasses": {
+                          "type": "object",
+                          "properties": {
+                            "any": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "none": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "weapons": {
+                          "type": "object",
+                          "properties": {
+                            "any": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "none": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "startTimer": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "seconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "seconds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "streak": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "onelife",
+                            "oneround"
+                          ]
+                        },
+                        "max": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "max"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "target": {
+                      "type": "object",
+                      "properties": {
+                        "classes": {
+                          "maxItems": 9,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "scout",
+                              "soldier",
+                              "pyro",
+                              "demoman",
+                              "heavy",
+                              "engineer",
+                              "medic",
+                              "sniper",
+                              "spy"
+                            ]
+                          }
+                        },
+                        "conditions": {
+                          "type": "object",
+                          "properties": {
+                            "all": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "none": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "alive",
+                            "dead"
+                          ]
+                        },
+                        "teams": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "red",
+                              "blue",
+                              "spectator"
+                            ]
+                          }
+                        },
+                        "weaponClasses": {
+                          "type": "object",
+                          "properties": {
+                            "any": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "none": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "weapons": {
+                          "type": "object",
+                          "properties": {
+                            "any": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "none": {
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "distance": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "robot",
+                            "human"
+                          ]
+                        },
+                        "giant": {
+                          "type": "boolean"
+                        },
+                        "model": {
+                          "type": "object",
+                          "properties": {
+                            "caseSensitive": {
+                              "type": "boolean"
+                            },
+                            "match": {
+                              "type": "string",
+                              "enum": [
+                                "exact",
+                                "contains"
+                              ]
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 63
+                            }
+                          },
+                          "required": [
+                            "caseSensitive",
+                            "match",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "modelScale": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "gte",
+                                "lte"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "name": {
+                          "type": "object",
+                          "properties": {
+                            "caseSensitive": {
+                              "type": "boolean"
+                            },
+                            "match": {
+                              "type": "string",
+                              "enum": [
+                                "exact",
+                                "contains"
+                              ]
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "caseSensitive",
+                            "match",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "names": {
+                          "maxItems": 16,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "caseSensitive": {
+                                "type": "boolean"
+                              },
+                              "match": {
+                                "type": "string",
+                                "enum": [
+                                  "exact",
+                                  "contains"
+                                ]
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              }
+                            },
+                            "required": [
+                              "caseSensitive",
+                              "match",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "self": {
+                          "default": false,
+                          "type": "boolean"
+                        },
+                        "sameTeam": {
+                          "default": false,
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "timer": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "seconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "seconds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "v": {
+                      "default": 1,
+                      "type": "number",
+                      "const": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "goal": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "module": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "progress": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "filter",
+                "goal",
+                "module",
+                "name",
+                "progress"
+              ]
+            }
+          },
           "categoryId": {
             "type": "string"
           },
@@ -1503,6 +3525,11 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`, `contr
                   "bonus": {
                     "type": "boolean"
                   },
+                  "bonusCents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
                   "filter": {
                     "type": "object",
                     "properties": {
@@ -2546,6 +4573,11 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`, `contr
               "properties": {
                 "bonus": {
                   "type": "boolean"
+                },
+                "bonusCents": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 },
                 "filter": {
                   "type": "object",

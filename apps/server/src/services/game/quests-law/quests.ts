@@ -4,7 +4,7 @@
 // consumable, exported for the store domain).
 //
 // PlayerQuest.status: 0 active, 1 completed, 2 retired (replaced by the drop
-// check), 3 replaced by the player.
+// check), 3 replaced by the player, 4 expired (./quest-expiry.ts).
 import {
 	GameQuestStateModel,
 	PlayerQuestModel,
@@ -17,6 +17,7 @@ import { QUESTS, type QuestSummary } from "@hype/game-contract";
 import { setTracked } from "../challenges-contracts/player-tracking";
 import type { EventCtx } from "../core/registry";
 import { settleFull } from "./quest-complete";
+import { isOver } from "./quest-expiry";
 import { insertQuest, pickQuest } from "./quest-pick";
 import {
 	hasPlusAt,
@@ -66,7 +67,9 @@ export async function replaceQuest(
 	const { session } = ctx;
 	const active = await loadActive(owner, session);
 	const wanted = String(toId(payload.playerQuestId));
-	const current = active.find((a) => String(a.pq._id) === wanted);
+	const current = active.find(
+		(a) => String(a.pq._id) === wanted && !isOver(a.pq, ctx.occurredAt)
+	);
 	if (!current) {
 		return ctx.reject("NOT_FOUND", "Not one of your active daily contracts");
 	}
@@ -116,7 +119,7 @@ export async function replaceQuest(
 			{ session }
 		);
 	}
-	const id = await insertQuest(owner, next._id, ctx.occurredAt, session);
+	const id = await insertQuest(owner, next, ctx.occurredAt, session);
 	await GameQuestStateModel.updateOne(
 		{ userId: owner.userId },
 		{

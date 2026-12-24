@@ -17,6 +17,7 @@ import { playerQuest, plusWords } from "./quest-text";
 export const QUEST_STATUS = {
 	active: 0,
 	completed: 1,
+	expired: 4,
 	replaced: 3,
 	retired: 2,
 } as const;
@@ -79,6 +80,8 @@ export interface QuestLean {
 
 interface PlayerQuestLean {
 	_id: ObjectId;
+	/** The end of its time limit (#349). Unset: no limit. */
+	expiresAt?: Date | null;
 	held?: HeldTerms | null;
 	pinned?: boolean | null;
 	progress?: number | null;
@@ -99,14 +102,24 @@ export const named = (quest: QuestLean): QuestLean =>
 		? { ...quest, description: plusWords(quest.description ?? "", true) }
 		: quest;
 
-/** Active quests of a player, oldest first (the snapshot / hot-path order). */
+/**
+ * Active quests of a player, oldest first (the snapshot / hot-path order). One
+ * whose time ran out is here until the next drop check: ./quest-expiry.ts.
+ */
 export async function loadActive(
 	owner: QuestOwner,
 	session?: ClientSession
 ): Promise<ActiveQuest[]> {
 	const rows = await PlayerQuestModel.find(
 		{ ...ownerFilter(owner), status: QUEST_STATUS.active },
-		{ held: 1, pinned: 1, progress: 1, questId: 1, receivedAt: 1 },
+		{
+			expiresAt: 1,
+			held: 1,
+			pinned: 1,
+			progress: 1,
+			questId: 1,
+			receivedAt: 1,
+		},
 		{ session }
 	)
 		.sort({ receivedAt: 1, createdAt: 1, _id: 1 })

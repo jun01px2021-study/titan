@@ -20,6 +20,7 @@ public void Progress_OnPlayerSpawn(Event event, const char[] name, bool dontBroa
 		return;
 	}
 	Community_ResetClient(client, true);
+	Objectives_Reset(client, true);
 	if (g_hSlots[client] == null)
 	{
 		return;
@@ -46,6 +47,7 @@ public void Progress_OnRound(Event event, const char[] name, bool dontBroadcast)
 			continue;
 		}
 		Community_ResetClient(client, false);
+		Objectives_Reset(client, false);
 		if (g_hSlots[client] == null)
 		{
 			continue;
@@ -58,6 +60,17 @@ public void Progress_OnRound(Event event, const char[] name, bool dontBroadcast)
 			g_hSlots[client].SetArray(i, slot, sizeof(slot));
 		}
 	}
+}
+
+/** The goal is reached: told at once (#1516); the rewards are named when the server gave them (notices.sp). */
+static void Progress_Reached(int client, ChallengeSlot slot, char[] doneHint, int maxlen)
+{
+	char line[256];
+	slot.completing = true;
+	TitanAPI_FlushCounters(client, true);
+	Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign Contract complete: '%s'. Your rewards are on the way.", slot.name);
+	Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, "");
+	Titan_HintAdd(doneHint, maxlen, line);
 }
 
 /** One law event: advance every matching local challenge and the community challenge. */
@@ -77,8 +90,22 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 		{
 			ChallengeSlot slot;
 			g_hSlots[client].GetArray(i, slot, sizeof(slot));
-			if (!slot.local || slot.completing || slot.filter < 0 || !StrEqual(slot.module, code)
-				|| (slot.expiresAt > 0 && now >= slot.expiresAt))
+			if (!slot.local || slot.completing || (slot.expiresAt > 0 && now >= slot.expiresAt))
+			{
+				continue;
+			}
+			if (slot.objectives > 0)
+			{
+				ticked = Objectives_OnLaw(client, slot, code, amount, client2, extra, challengeHint, sizeof(challengeHint)) || ticked;
+				if (Challenges_Current(client, slot) >= slot.goal)
+				{
+					Progress_Reached(client, slot, doneHint, sizeof(doneHint));
+					completed = true;
+				}
+				g_hSlots[client].SetArray(i, slot, sizeof(slot));
+				continue;
+			}
+			if (slot.filter < 0 || !StrEqual(slot.module, code))
 			{
 				continue;
 			}
@@ -96,12 +123,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 				Summary_Add(client, slot.id, "Campaign Contract", slot.name, current - before, current, slot.goal);
 				if (current >= slot.goal)
 				{
-					// Told at once (#1516); the rewards are named when the server gave them (notices.sp).
-					slot.completing = true;
-					TitanAPI_FlushCounters(client, true);
-					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign Contract complete: '%s'. Your rewards are on the way.", slot.name);
-					Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, "");
-					Titan_HintAdd(doneHint, sizeof(doneHint), line);
+					Progress_Reached(client, slot, doneHint, sizeof(doneHint));
 					completed = true;
 				}
 				else if (Progress_HintDue(client, slot.id, current - amount, current, slot.goal))
@@ -191,7 +213,7 @@ public void Progress_CheckGoals(any userid)
 	{
 		ChallengeSlot slot;
 		g_hSlots[client].GetArray(i, slot, sizeof(slot));
-		if (slot.progress >= slot.goal || !Titan_GoalWaiting(client, slot.id) || TitanAPI_GetPendingCounter(client, slot.key) != 0)
+		if (slot.progress >= slot.goal || !Titan_GoalWaiting(client, slot.id) || Objectives_Pending(client, slot) != 0)
 		{
 			continue;
 		}

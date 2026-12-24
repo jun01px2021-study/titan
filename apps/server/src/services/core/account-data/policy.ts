@@ -116,6 +116,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"casino_giveaway_items",
 	"casino_lottery_items",
 	"casino_lottery_tickets",
+	// Others play and rate a card its maker left (#111).
+	"challenge_cards",
 	"challenge_sets",
 	"challenges",
 	"coinflip_items",

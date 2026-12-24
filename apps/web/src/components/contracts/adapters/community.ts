@@ -1,5 +1,9 @@
 import type { CommunityWeek } from "@hype/contracts/challenges";
-import { COMMUNITY_GOAL_REWARD } from "@hype/contracts/community-rewards";
+import {
+	COMMUNITY_GOAL,
+	communityMultiplier,
+	multiplyCommunityReward,
+} from "@hype/contracts/community-rewards";
 
 import type {
 	CommunityMilestone,
@@ -18,6 +22,16 @@ const milestoneLines = (m: CommunityMilestone[]): ContractRewardLine[] =>
 		label: x.reward,
 	}));
 
+/** What everyone who helps gets, times the week's multiplier (#148). */
+const goalLines = (week: CommunityWeek): ContractRewardLine[] =>
+	multiplyCommunityReward(
+		COMMUNITY_GOAL,
+		communityMultiplier(week.rewardMultiplier)
+	).chests.map(({ count, tier }) => {
+		const quality = `${tier.charAt(0).toUpperCase()}${tier.slice(1)}`;
+		return { amount: count, kind: "crate", label: `${quality} chest`, quality };
+	});
+
 /**
  * The weekly community challenge that runs today (/api/challenges/community).
  * Everyone who chips in gets a Legendary chest when the goal is met; what the
@@ -34,14 +48,7 @@ export function fromCommunityWeek(week: CommunityWeek): UnifiedContract {
 		id: unifiedId("community", week.id),
 		objective: week.challengeName,
 		progress: week.progress,
-		rewards: [
-			{
-				amount: 1,
-				kind: "crate",
-				label: COMMUNITY_GOAL_REWARD,
-				quality: "Legendary",
-			},
-		],
+		rewards: goalLines(week),
 		source: "community",
 		startsAt: week.startedAt,
 		status: done ? "done" : "active",

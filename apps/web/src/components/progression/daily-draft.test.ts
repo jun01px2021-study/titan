@@ -56,6 +56,7 @@ const saved = (map: string): DailyContractForEdit => ({
 		weaponGroups: [],
 		weapons: [],
 	},
+	timeLimitHours: null,
 });
 
 describe("dailyBody", () => {
@@ -100,6 +101,39 @@ describe("dailyBody", () => {
 		expect(start.task).toBeNull();
 		const body = dailyBody({ draft: start, from: ID, start, ...NO_DATES });
 		expect(body).toMatchObject({ goal: 25, ruleFrom: ID, task: null });
+	});
+});
+
+describe("time limit (#349)", () => {
+	const draft = newDraft(options.modules);
+	const sent = (timeLimitHours: string) => {
+		const typed = { ...draft, timeLimitHours };
+		const body = dailyBody({
+			draft: typed,
+			from: null,
+			start: draft,
+			...NO_DATES,
+		});
+		return body.timeLimitHours;
+	};
+
+	test("an empty field is no limit", () => {
+		expect(sent("")).toBeNull();
+		expect(sent("24")).toBe(24);
+		const stored = { ...saved("pl_upward"), timeLimitHours: 24 };
+		expect(savedDraft(stored, options).timeLimitHours).toBe("24");
+		expect(savedDraft(saved("pl_upward"), options).timeLimitHours).toBe("");
+	});
+
+	test("is 1 to 720 hours", () => {
+		const problem = (timeLimitHours: string) =>
+			dailyProblem({ ...draft, timeLimitHours }, NO_DATES);
+		const words = "Time limit: 1 to 720 hours, or empty for none.";
+		expect(problem("1")).toBeNull();
+		expect(problem("720")).toBeNull();
+		expect(problem("0")).toBe(words);
+		expect(problem("721")).toBe(words);
+		expect(problem("9999999999")).toBe(words);
 	});
 });
 

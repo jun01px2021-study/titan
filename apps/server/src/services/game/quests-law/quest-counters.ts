@@ -17,6 +17,7 @@ import type {
 import { type BattlepassStatus, battlepassStatus } from "./battlepass";
 import { completeQuest } from "./quest-complete";
 import { dropCheck } from "./quest-drops";
+import { isOver } from "./quest-expiry";
 import {
 	type ActiveQuest,
 	hasPlusAt,
@@ -54,6 +55,10 @@ async function applyQuestEntry(
 	const index = run.shown.findIndex((s) => String(s.pq._id) === id);
 	const active = index >= 0 ? run.shown[index] : undefined;
 	if (!(isObjectIdString(id) && entry.parts.length === 1 && active?.quest)) {
+		return false;
+	}
+	// Made before its time ran out and sent just after: that still counts.
+	if (isOver(active.pq, run.window.from)) {
 		return false;
 	}
 	const goal = Math.max(1, Math.trunc(active.quest.points ?? 1));

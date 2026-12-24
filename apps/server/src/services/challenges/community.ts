@@ -2,35 +2,36 @@
 // communitychallenge_complete.php) + read models for the hub and the feed.
 import type { CommunityPart, CommunityWeek } from "@hype/contracts/challenges";
 import {
-	COMMUNITY_GOAL_REWARD,
-	COMMUNITY_TOP_TEXT,
+	communityGoalText,
+	communityMultiplier,
+	communityMultiplierText,
+	communityTopText,
 } from "@hype/contracts/community-rewards";
 import { toldTask } from "@hype/contracts/law-bots";
 import {
 	ActivityModel,
-	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
 	GameCommunityLawModel,
 	type mongoose,
 	ProfileModel,
-	StoreItemModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { contractsConfig } from "../game/challenges-contracts/config";
 import { filterOf } from "../game/challenges-contracts/law";
-import { recordFound } from "../inventory/found";
-import { grantItemToMany } from "../inventory/items";
 import {
 	seasonExcludedIds,
 	withoutExcluded,
 } from "../progression/seasons/excluded";
 import { skipsOf } from "../progression/seasons/rewards";
 
+import { goalChestItems, grantGoalReward } from "./community-chests";
 import { weekName } from "./community-goal";
 import { GOAL_FIELDS, planWeekGoal } from "./community-goal-data";
+import { rollCommunityMultiplier } from "./community-multiplier";
 import { announce } from "./discord";
 import { nextWednesday, percent } from "./rules";
 import { userViews } from "./views";
@@ -40,10 +41,6 @@ type Id = mongoose.Types.ObjectId;
 export type CommunityWeekView = CommunityWeek;
 
 const TOP_CONTRIBUTORS = 10;
-const REWARD_MESSAGE =
-	"You have received a legendary chest for participating and helping to complete this week's community goal. Next week's reward may be different.";
-/** The same in a week that also pays by place when it ends (#1406). */
-const BY_PLACE_MESSAGE = `You helped to complete this week's community goal: here is your ${COMMUNITY_GOAL_REWARD}. ${COMMUNITY_TOP_TEXT}`;
 
 /* ------------------------------- read side -------------------------------- */
 
@@ -60,6 +57,7 @@ async function toView(
 		| "expiresAt"
 		| "goal"
 		| "progress"
+		| "rewardMultiplier"
 		| "rewardsByPlace"
 		| "startedAt"
 		| "status"
@@ -102,6 +100,7 @@ async function toView(
 		participants,
 		percent: percent(week.progress, week.goal),
 		progress: week.progress,
+		rewardMultiplier: communityMultiplier(week.rewardMultiplier),
 		rewardsByPlace: week.rewardsByPlace === true,
 		startedAt: week.startedAt.toISOString(),
 		status: week.status as "active" | "completed",
@@ -170,7 +169,8 @@ export type RefreshResult =
  * Picks a random enabled challenge different from the previous one, with a
  * goal made from last week's players (./community-goal.ts); the week runs
  * until next Wednesday 00:00 UTC. Idempotent: `week` is unique, and a running
- * week short-circuits.
+ * week short-circuits. The week's reward multiplier (#148) is rolled here and
+ * stored with it: only the run that creates the week keeps its roll.
  */
 export async function refreshCommunityChallenge(
 	now = new Date()
@@ -209,6 +209,7 @@ export async function refreshCommunityChallenge(
 	const expiresAt = nextWednesday(now);
 	const { goal, numbers, source } = await planWeekGoal(picked, now, expiresAt);
 	const name = weekName(picked, goal);
+	const rewardMultiplier = rollCommunityMultiplier(await contractsConfig());
 	let weekId: Id;
 	try {
 		weekId = await withTransaction(async (session) => {
@@ -221,6 +222,7 @@ export async function refreshCommunityChallenge(
 						goalNumbers: numbers,
 						goalSource: source,
 						progress: 0,
+						rewardMultiplier,
 						rewardsByPlace: true,
 						startedAt: now,
 						status: "active",
@@ -258,8 +260,9 @@ export async function refreshCommunityChallenge(
 		}
 		throw error;
 	}
+	const extra = communityMultiplierText(rewardMultiplier);
 	announce({
-		description: `**${name} (${goal.toLocaleString("en-US")})**\nA new community goal has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
+		description: `**${name} (${goal.toLocaleString("en-US")})**\nA new community goal has started. ${extra ? `**${extra} this week!** ` : ""}Everyone who helps gets ${communityGoalText(rewardMultiplier)} when the goal is met. ${communityTopText(rewardMultiplier)}`,
 		thumbnail: "https://media2.giphy.com/media/26DNj3iQi58mrvTDW/giphy.gif",
 		title: `Community goal: week ${weekNumber}`,
 	});
@@ -337,7 +340,8 @@ async function chestRecipients(
 
 /**
  * Complete the current week when its progress reached the goal: every
- * participant gets one Legendary chest (store item 2518) and a notification,
+ * participant gets one Legendary chest (store item 2518), times the multiplier
+ * stored on the week, and a notification,
  * the week is marked completed and announced. One transaction; the week is
  * claimed with a conditional update so running twice rewards nobody twice.
  * What the better places get on top is paid when the week ends
@@ -374,6 +378,7 @@ async function completeWeek(
 		| "challengeId"
 		| "goal"
 		| "progress"
+		| "rewardMultiplier"
 		| "rewardsByPlace"
 		| "status"
 		| "week"
@@ -390,20 +395,12 @@ async function completeWeek(
 	if (current.progress < current.goal) {
 		return { completed: false, reason: "not-reached" };
 	}
-	const rewardItem = await StoreItemModel.findOne(
-		{ legacyId: COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID },
-		{ _id: 1 }
-	).lean();
-	if (!rewardItem) {
-		throw new Error(
-			`Community challenge reward item ${COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID} (Legendary chest) is missing from store_items`
-		);
-	}
+	const multiplier = communityMultiplier(current.rewardMultiplier);
+	const items = await goalChestItems(multiplier);
 	const challenge = await CommunityChallengeModel.findById(
 		current.challengeId,
 		{ name: 1, points: 1 }
 	).lean();
-	const title = `Community goal: week ${current.week}`;
 	const name = weekName(challenge, current.goal);
 
 	const result = await withTransaction(async (session) => {
@@ -421,35 +418,10 @@ async function completeWeek(
 		}
 		const list = await chestRecipients(current, session, now);
 		if (list.length > 0) {
-			// Through the item gateway: serials, history and the drops feed, and
-			// each copy's level rolled by the server like grantItems.
-			const rowIds = await grantItemToMany(list, rewardItem._id, session, {
-				activity: "community-challenge",
-				origin: "reward",
-				ref: { id: current._id, type: "CommunityChallengeWeek" },
-			});
-			// The found-items inbox: one entry and one notification each.
-			await recordFound(
-				{
-					method: "reward",
-					notice: () => ({
-						message: byPlace ? BY_PLACE_MESSAGE : REWARD_MESSAGE,
-						payload: { week: current.week, weekId: String(current._id) },
-						title,
-						type: "challenges.community.reward",
-					}),
-					recipients: list.map((r, i) => ({
-						refs: [
-							{
-								id: String(rowIds[i]),
-								itemId: rewardItem._id,
-								kind: "item" as const,
-							},
-						],
-						steamId: r.steamId,
-						userId: r.userId,
-					})),
-				},
+			await grantGoalReward(
+				list,
+				{ _id: current._id, byPlace, multiplier, week: current.week },
+				items,
 				session,
 				now
 			);
@@ -489,7 +461,7 @@ async function completeWeek(
 		return { completed: false, reason: "already" };
 	}
 	announce({
-		description: `**${name} (${current.goal.toLocaleString("en-US")})**\nThe community goal for this week has been completed. Everyone who contributed to the goal has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
+		description: `**${name} (${current.goal.toLocaleString("en-US")})**\nThe community goal for this week has been completed. ${multiplier > 1 ? `Everyone who contributed to the goal got ${communityGoalText(multiplier)} (x${multiplier} this week).` : "Everyone who contributed to the goal has been rewarded."}${byPlace ? ` ${communityTopText(multiplier)}` : ""}`,
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
 		title: `Community goal complete: week ${current.week}`,
 	});

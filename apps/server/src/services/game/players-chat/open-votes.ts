@@ -16,7 +16,12 @@ const VOTES_MAX = 5;
  */
 const ENDLESS_DAYS = 90;
 
-/** The rule of `isVotingOpen` (vote-rules.ts) as a query. */
+/** The rule of `isVotingOpen` (vote-rules.ts) as a query, without the end. */
+export const unresolvedVotes = () => ({
+	deleted: { $in: [false, null] },
+	result: { $nin: REVIEW_RESULTS.filter((result) => isResolved(result)) },
+});
+
 export const openVotes = (): Promise<OpenVotesResponse> =>
 	cached("game:votes:open", 60_000, async () => {
 		const now = Date.now();
@@ -29,8 +34,7 @@ export const openVotes = (): Promise<OpenVotesResponse> =>
 					endsAt: null,
 				},
 			],
-			deleted: { $in: [false, null] },
-			result: { $nin: REVIEW_RESULTS.filter((result) => isResolved(result)) },
+			...unresolvedVotes(),
 		})
 			.sort({ official: -1, createdAt: -1, _id: -1 })
 			.limit(VOTES_MAX)

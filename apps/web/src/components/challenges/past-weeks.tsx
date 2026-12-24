@@ -1,7 +1,11 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
-	type CommunityReward,
+	COMMUNITY_GOAL,
+	communityGoalText,
+	communityMultiplier,
+	communityMultiplierText,
 	communityRewardText,
+	multiplyCommunityReward,
 } from "@hype/contracts/community-rewards";
 import { fullNumber } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
@@ -17,11 +21,11 @@ import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
 import { weekResult } from "./past-weeks-model";
 import type { CommunityWeekPaid, RecentCommunityWeek } from "./types";
 
-/** The goal's own reward, the same for everyone who helped. */
-const GOAL_CHEST: CommunityReward = {
-	chests: [{ count: 1, tier: "legendary" }],
-	gems: 0,
-};
+/** "Week 12", or "Week 12 · Rewards x1.5" (#148). */
+function weekLabel({ rewardMultiplier, week }: RecentCommunityWeek): string {
+	const extra = communityMultiplierText(communityMultiplier(rewardMultiplier));
+	return extra ? `Week ${week} · ${extra}` : `Week ${week}`;
+}
 
 function Result({ week }: { week: RecentCommunityWeek }) {
 	const { reached, text } = weekResult(week);
@@ -80,14 +84,27 @@ function Helpers({ week }: { week: RecentCommunityWeek }) {
 	);
 }
 
-/** What the week paid: the chest for everyone, then all of it by place. */
-function Paid({ art, paid }: { art: RewardArt; paid: CommunityWeekPaid }) {
+/** What the week paid: the goal's own reward, then all of it by place. */
+function Paid({
+	art,
+	multiplier,
+	paid,
+}: {
+	art: RewardArt;
+	multiplier: number;
+	paid: CommunityWeekPaid;
+}) {
 	return (
 		<div className="space-y-3">
 			{paid.everyone ? (
 				<div className="flex items-center gap-3">
-					<CommunityRewardTiles art={art} reward={GOAL_CHEST} />
-					<p className="min-w-0">Everyone who helped got a Legendary chest.</p>
+					<CommunityRewardTiles
+						art={art}
+						reward={multiplyCommunityReward(COMMUNITY_GOAL, multiplier)}
+					/>
+					<p className="min-w-0">
+						Everyone who helped got {communityGoalText(multiplier)}.
+					</p>
 				</div>
 			) : null}
 			{paid.places ? (
@@ -137,7 +154,7 @@ export function PastWeeks({
 							<div className="flex items-start justify-between gap-3">
 								<div className="min-w-0">
 									<p className="text-muted-foreground text-xs">
-										Week {week.week}
+										{weekLabel(week)}
 									</p>
 									<h4 className="break-words font-semibold">
 										{week.challengeName}
@@ -146,7 +163,13 @@ export function PastWeeks({
 								<Result week={week} />
 							</div>
 							<Helpers week={week} />
-							{week.paid ? <Paid art={art} paid={week.paid} /> : null}
+							{week.paid ? (
+								<Paid
+									art={art}
+									multiplier={communityMultiplier(week.rewardMultiplier)}
+									paid={week.paid}
+								/>
+							) : null}
 						</li>
 					))}
 				</ol>

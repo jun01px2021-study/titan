@@ -1,6 +1,10 @@
 /** What staff set for contracts: how one plays in game, and the limits. */
 import { z } from "zod";
 
+import {
+	COMMUNITY_MULTIPLIER_LIMIT,
+	COMMUNITY_MULTIPLIER_STEP,
+} from "./community-rewards";
 import { ClassTierSchema, ContractCategorySchema } from "./contracts-hub";
 
 /**
@@ -32,8 +36,20 @@ export const contractMetaSchema = z
 	});
 export type ContractMeta = z.infer<typeof contractMetaSchema>;
 
+const communityMultiplierSchema = z
+	.number()
+	.min(1)
+	.max(COMMUNITY_MULTIPLIER_LIMIT)
+	.multipleOf(COMMUNITY_MULTIPLIER_STEP);
+
 /** `GET/PUT /api/progression/admin/contracts/config`: staff tunables. */
 export const contractsSettingsSchema = z.object({
+	/**
+	 * The range a new community week rolls its reward multiplier from (#148).
+	 * A week that has started keeps what it rolled.
+	 */
+	communityMultiplierMax: communityMultiplierSchema,
+	communityMultiplierMin: communityMultiplierSchema,
 	/** Contracts a player may run at once (#1858). */
 	places: z.number().int().min(1).max(8),
 	/** The same with Titan+. Never fewer than `places` count. */

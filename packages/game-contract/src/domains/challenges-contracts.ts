@@ -22,6 +22,7 @@ import {
 	defineSection,
 	defineServerSection,
 } from "../registry";
+import { ChallengeObjectivesShape } from "./challenge-objectives";
 
 /** Domain key. */
 export const challengesContractsDomain = "challenges-contracts" as const;
@@ -272,9 +273,12 @@ export const contractsTurnIn = defineEvent({
 
 export const challengeCounterPrefix = defineCounterPrefix({
 	description:
-		"`challenge:<userChallengeId>` — law points toward one of the player's active challenges. Capped at the goal; completion grants the challenge rewards and, when the set requirement is reached, the set bonus (notice `challenges.completed`). Rate-capped per law module class (120/min count modules, 50 000/min magnitude modules; play_time 1/min, distance and distance_air 120/min).",
+		"`challenge:<userChallengeId>` — law points toward one of the player's active challenges; `challenge:<userChallengeId>:<n>` toward its objective at `objectives.<n>` when it has several. Capped at the goal; completion grants the challenge rewards and, when the set requirement is reached, the set bonus (notice `challenges.completed`). Rate-capped per law module class (120/min count modules, 50 000/min magnitude modules; play_time 1/min, distance and distance_air 120/min).",
 	domain: "challenges-contracts",
-	examples: ["challenge:65f1c0ffee0000000000abcd"],
+	examples: [
+		"challenge:65f1c0ffee0000000000abcd",
+		"challenge:65f1c0ffee0000000000abcd:0",
+	],
 	ownedId: true,
 	prefix: "challenge",
 });
@@ -299,6 +303,7 @@ export const contractCounterPrefix = defineCounterPrefix({
 /* -------------------------------- sections --------------------------------- */
 
 export const ChallengeItemSchema = z.object({
+	...ChallengeObjectivesShape,
 	categoryId: z.string(),
 	challengeId: z.string(),
 	/** Unix seconds when the set expires (0 = never). */
@@ -307,7 +312,7 @@ export const ChallengeItemSchema = z.object({
 	goal: z.number().int().min(0),
 	/** User challenge id (the `challenge:<id>` counter key). */
 	id: z.string(),
-	/** LAW module code the challenge tracks (`LAW_*`). */
+	/** LAW module code it tracks (`LAW_*`); "" when it has `objectives`. */
 	module: z.string(),
 	name: z.string(),
 	pinned: z.boolean(),

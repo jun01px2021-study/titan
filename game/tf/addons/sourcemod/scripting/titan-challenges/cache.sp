@@ -7,6 +7,7 @@ void Cache_Clear(int client)
 {
 	delete g_hSlots[client];
 	delete g_hFilters[client];
+	delete g_hObjectives[client];
 }
 
 static void Cache_Path(int index, const char[] field, char[] out, int maxlen)
@@ -104,6 +105,18 @@ void Cache_Load(int client)
 		slot.local = false;
 
 		char path[64];
+		Cache_Path(i, "objectives", path, sizeof(path));
+		slot.objectives = TitanAPI_GetArrayLength(client, path);
+		if (slot.objectives > 0)
+		{
+			char completion[8];
+			Cache_GetString(client, i, "completion", completion, sizeof(completion));
+			slot.anyOne = StrEqual(completion, "any");
+			Objectives_Load(client, slot);
+			g_hSlots[client].PushArray(slot, sizeof(slot));
+			continue;
+		}
+		slot.objectives = 0;
 		Cache_Path(i, "filter", path, sizeof(path));
 		JSONObject filter = view_as<JSONObject>(TitanAPI_GetJSON(client, path));
 		// Loaded from cache (no live JSON): shown, but not progressed until the snapshot arrives.
@@ -139,7 +152,7 @@ static bool Cache_RuleArrived(int client, const ChallengeSlot slot)
 		return false;
 	}
 	char path[64];
-	Cache_Path(slot.index, "filter", path, sizeof(path));
+	Cache_Path(slot.index, slot.objectives > 0 ? "objectives.0.filter" : "filter", path, sizeof(path));
 	JSON filter = TitanAPI_GetJSON(client, path);
 	if (filter == null)
 	{
@@ -179,6 +192,10 @@ void Cache_OnSectionUpdated(int client)
 			return;
 		}
 		slot.progress = Cache_GetInt(client, slot.index, "progress");
+		if (slot.objectives > 0)
+		{
+			Objectives_Patch(client, slot);
+		}
 		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
 		if (slot.progress < slot.goal && !Titan_GoalWaiting(client, slot.id))
 		{

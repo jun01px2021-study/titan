@@ -1,9 +1,15 @@
 // Staff tunables of contracts (`ContractsConfig`, one document): how many
-// contracts a player holds at once and the side contract daily cap. Read by
-// `contracts.accept`, the hub and the admin page; written only by `updateContractsConfig` (admin, audited).
+// contracts a player holds at once, the side contract daily cap and the range
+// of the community week's reward multiplier (#148). Read by `contracts.accept`,
+// the hub, the community refresh job and the admin page; written only by `updateContractsConfig` (admin, audited).
 
+import {
+	DEFAULT_COMMUNITY_MULTIPLIER_MAX,
+	DEFAULT_COMMUNITY_MULTIPLIER_MIN,
+} from "@hype/contracts/community-rewards";
 import { DAY } from "@hype/contracts/contract-time";
 import type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
+import { DomainError } from "@hype/contracts/errors";
 import {
 	CONTRACTS_CONFIG_KEY,
 	ContractRunModel,
@@ -29,10 +35,20 @@ export async function contractsConfig(
 ): Promise<ContractsSettings> {
 	const doc = await ContractsConfigModel.findOne(
 		{ key: CONTRACTS_CONFIG_KEY },
-		{ places: 1, placesPlus: 1, sidePerDay: 1 },
+		{
+			communityMultiplierMax: 1,
+			communityMultiplierMin: 1,
+			places: 1,
+			placesPlus: 1,
+			sidePerDay: 1,
+		},
 		opt(session)
 	).lean<Partial<ContractsSettings>>();
 	return {
+		communityMultiplierMax:
+			doc?.communityMultiplierMax ?? DEFAULT_COMMUNITY_MULTIPLIER_MAX,
+		communityMultiplierMin:
+			doc?.communityMultiplierMin ?? DEFAULT_COMMUNITY_MULTIPLIER_MIN,
 		places: doc?.places ?? DEFAULT_CONTRACT_PLACES,
 		placesPlus: doc?.placesPlus ?? DEFAULT_CONTRACT_PLACES_PLUS,
 		sidePerDay: doc?.sidePerDay ?? DEFAULT_SIDE_CONTRACTS_PER_DAY,
@@ -41,6 +57,8 @@ export async function contractsConfig(
 
 /** What each setting is called in the staff log. */
 const SETTING_NAMES = {
+	communityMultiplierMax: "highest community reward multiplier",
+	communityMultiplierMin: "lowest community reward multiplier",
 	places: "contract places",
 	placesPlus: "contract places with Titan+",
 	sidePerDay: "side contracts per day",
@@ -54,6 +72,13 @@ export async function updateContractsConfig(
 ): Promise<ContractsSettings> {
 	const before = await contractsConfig();
 	const after = { ...before, ...patch };
+	if (after.communityMultiplierMin > after.communityMultiplierMax) {
+		throw new DomainError(
+			400,
+			"BAD_MULTIPLIER_RANGE",
+			"The lowest community reward multiplier can't be above the highest."
+		);
+	}
 	const keys = Object.keys(SETTING_NAMES) as (keyof ContractsSettings)[];
 	const changed = keys.filter((key) => after[key] !== before[key]);
 	if (changed.length === 0) {

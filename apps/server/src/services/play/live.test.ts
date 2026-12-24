@@ -159,6 +159,15 @@ describe("goalPart", () => {
 		expect(goal?.rewardTop).toStartWith("Places 1 to 100 get more");
 	});
 
+	test("a multiplied week (#148) says so, with the exact reward", () => {
+		const goal = goalPart(
+			week({ rewardMultiplier: 1.5, rewardsByPlace: true }),
+			NOW
+		);
+		expect(goal?.reward).toBe("1 Legendary chest and 1 Epic chest");
+		expect(goal?.rewardTop).toStartWith("Rewards x1.5 this week");
+	});
+
 	test("a completed or ended week, or none: no goal card", () => {
 		expect(goalPart(week({ status: "completed" }), NOW)).toBeNull();
 		expect(

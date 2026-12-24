@@ -8,7 +8,8 @@
 // counters. The SERVER completes quests, grants the rewards (XP, gems,
 // battle-pass XP), drops new quests every 3 h (checked on connect, on every
 // `quest:` batch and by the 5-minute `quest:drop` tick) and replaces retired
-// ones. Pin / replace / report are typed events.
+// ones. Pin / replace / report are typed events. One with a time limit (#349,
+// `expiresAt`) stops counting and leaves its slot here when its time runs out.
 //
 // Replaces titan/quest/* (variable, stock, function, timer, command, action,
 // pin, replace, report).
@@ -16,7 +17,8 @@
 // Modules (titan-quests/*.sp): globals, cache (snapshot → slots + compiled
 // filters), progress (Titan_OnLaw, hints, local completion), menu (!quests,
 // actions, replace), actions (pin / replace / report events and results),
-// notices (completion / drop broadcasts), timer (drop tick, round end), panel
+// notices (completion / drop broadcasts), timer (drop tick, round end, time
+// limits), panel
 // (tracked daily contracts on the titan-hud side panel, #1269, and the blocks
 // of an Auto side panel, #1419).
 //

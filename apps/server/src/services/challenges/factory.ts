@@ -8,6 +8,7 @@
 // Reward items exclude Titanium quality and are limited to the legacy picker
 // types — enforced server-side (legacy accepted any item id).
 
+import type { ChallengeCompletion } from "@hype/contracts/challenges";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -17,12 +18,13 @@ import {
 	ChallengeSetRewardModel,
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
 	LawModuleModel,
-	type mongoose,
+	mongoose,
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
+import { objectivesNeeded } from "../game/challenges-contracts/challenge-objectives";
 import { ChallengeError } from "./errors";
 import {
 	assertRewardItems,
@@ -306,16 +308,55 @@ export async function createChallengeSet(
 	}
 }
 
-export interface CreateChallengeInput {
-	description: string;
+/** One module with its rules and its goal. */
+interface GoalInput {
 	lawModuleId: string;
 	map: string;
-	name: string;
 	parameters: string;
 	points: number;
+}
+
+interface ChallengeInput {
+	description: string;
+	name: string;
 	rewards: RewardInput[];
 	setId: string;
 	unlockAt: Date | null;
+}
+
+/** A challenge has one module of its own, or several objectives (#248). */
+export type CreateChallengeInput = ChallengeInput &
+	(
+		| (GoalInput & { objectives?: undefined })
+		| {
+				completion: ChallengeCompletion;
+				objectives: (GoalInput & { name: string })[];
+		  }
+	);
+
+/** What the challenge asks for, as it is stored and for the staff log. */
+function goalOf(input: CreateChallengeInput) {
+	if (!input.objectives) {
+		const { lawModuleId, map, parameters, points } = input;
+		return {
+			fields: { lawModuleId, map, parameters, points },
+			moduleIds: [lawModuleId],
+			words: `${points} points`,
+		};
+	}
+	const { completion, objectives } = input;
+	return {
+		fields: {
+			completion,
+			objectives: objectives.map((o) => ({
+				...o,
+				lawModuleId: new mongoose.Types.ObjectId(o.lawModuleId),
+			})),
+			points: objectivesNeeded(completion, objectives.length),
+		},
+		moduleIds: [...new Set(objectives.map((o) => o.lawModuleId))],
+		words: `${completion} of ${objectives.length} objectives (${objectives.map((o) => `${o.name}: ${o.points}`).join(", ")})`,
+	};
 }
 
 export async function createChallenge(
@@ -343,11 +384,12 @@ export async function createChallenge(
 			message: "You can only add goals to campaign contracts you created.",
 		});
 	}
-	const module = await LawModuleModel.exists({
-		_id: input.lawModuleId,
+	const goal = goalOf(input);
+	const known = await LawModuleModel.countDocuments({
+		_id: { $in: goal.moduleIds },
 		code: { $nin: [...RETIRED_MODULES] },
 	});
-	if (!module) {
+	if (known !== goal.moduleIds.length) {
 		throw new ChallengeError("INVALID_INPUT", {
 			message: "Unknown goal module.",
 		});
@@ -364,14 +406,11 @@ export async function createChallenge(
 		const [challenge] = await ChallengeModel.create(
 			[
 				{
+					...goal.fields,
 					authorId: staff.isRoot ? null : staff.userId,
 					authorSteamId: staff.isRoot ? null : staff.steamId,
 					description: input.description,
-					lawModuleId: input.lawModuleId,
-					map: input.map,
 					name: input.name,
-					parameters: input.parameters,
-					points: input.points,
 					publishedAt: now,
 					setId: set._id,
 					unlockAt,
@@ -394,7 +433,7 @@ export async function createChallenge(
 		}
 		await logStaffAction(
 			actorOf(staff),
-			`created challenge "${challenge.name}" (${String(challenge._id)}) in pack "${set.name}" (code ${set.code || "none"}), ${input.points} points, rewards: ${describeRewards(rewardLines)}`,
+			`created challenge "${challenge.name}" (${String(challenge._id)}) in pack "${set.name}" (code ${set.code || "none"}), ${goal.words}, rewards: ${describeRewards(rewardLines)}`,
 			{ session }
 		);
 		return { id: String(challenge._id), name: challenge.name };

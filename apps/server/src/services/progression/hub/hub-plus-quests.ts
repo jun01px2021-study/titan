@@ -12,6 +12,7 @@ import {
 	type BattlepassStatus,
 	battlepassStatus,
 } from "../../game/quests-law/battlepass";
+import { isOver } from "../../game/quests-law/quest-expiry";
 import { droppableAt } from "../../game/quests-law/quest-pick";
 import {
 	goalOf,
@@ -33,6 +34,8 @@ const SHOWN = 12;
 
 interface LockedQuest {
 	code: string;
+	/** When a held one with a time limit goes away, paused or not (#349). */
+	deadline: Date | null;
 	id: string;
 	lockedReason: string;
 	progress: number;
@@ -43,18 +46,22 @@ interface LockedQuest {
 const number = (n: number) => n.toLocaleString("en-US");
 
 /** The Titan+ contracts the player holds and cannot go on with. */
-async function pausedQuests(owner: QuestOwner): Promise<LockedQuest[]> {
+async function pausedQuests(
+	owner: QuestOwner,
+	now: Date
+): Promise<LockedQuest[]> {
 	const active = await loadActive(owner);
 	return active.flatMap((a) => {
 		const { code, pq, quest } = a;
 		// One at its goal is paid at the next check, also without Titan+.
-		if (!(quest && isPaused(a, false)) || isFull(a)) {
+		if (!(quest && isPaused(a, false)) || isFull(a) || isOver(pq, now)) {
 			return [];
 		}
 		const progress = Math.max(0, Math.trunc(pq.progress ?? 0));
 		return [
 			{
 				code,
+				deadline: pq.expiresAt ?? null,
 				id: String(pq._id),
 				lockedReason: `Paused at ${number(progress)} of ${number(goalOf(quest))}. It goes on when you have Titan+ again.`,
 				progress,
@@ -91,6 +98,7 @@ async function plusPool(now: Date): Promise<LockedQuest[]> {
 		return [
 			{
 				code,
+				deadline: null,
 				id,
 				lockedReason: "Only for Titan+ members",
 				progress: 0,
@@ -117,7 +125,7 @@ export async function lockedPlusQuests(
 		return [];
 	}
 	const [paused, pool] = await Promise.all([
-		owner ? pausedQuests(owner) : [],
+		owner ? pausedQuests(owner, now) : [],
 		plusPool(now),
 	]);
 	const holds = new Set(paused.map((p) => String(p.quest._id)));
@@ -130,25 +138,26 @@ export async function lockedPlusQuests(
 		owner ? battlepassStatus(owner.userId, now) : visitorPass(now),
 		moduleDescriptions(locked.map((q) => q.code)),
 	]);
-	return locked.map(({ code, id, lockedReason, progress, quest, startedAt }) =>
+	return locked.map((q) =>
 		questCard(
 			{
-				code,
-				description: quest.description ?? "",
-				filter: quest.filter,
-				goal: Math.max(1, goalOf(quest)),
-				hard: isHard(quest),
-				id,
+				code: q.code,
+				description: q.quest.description ?? "",
+				filter: q.quest.filter,
+				goal: Math.max(1, goalOf(q.quest)),
+				hard: isHard(q.quest),
+				id: q.id,
 				pinned: false,
-				progress,
-				questId: String(quest._id),
-				reward: questReward(quest, pass),
+				progress: q.progress,
+				questId: String(q.quest._id),
+				reward: questReward(q.quest, pass),
 			},
 			descriptions,
 			{
-				lockedReason,
+				deadline: isoOrNull(q.deadline),
+				lockedReason: q.lockedReason,
 				plusOnly: true,
-				startedAt: isoOrNull(startedAt),
+				startedAt: isoOrNull(q.startedAt),
 				status: "locked",
 			}
 		)

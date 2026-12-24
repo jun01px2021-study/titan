@@ -97,7 +97,7 @@ export interface EntryLaw {
 /** The entries of a counter batch that may count (see the top of this file). */
 export async function refuseOutsideRound(
 	ctx: EventCtx,
-	section: "challenges" | "community" | "contracts" | "quests",
+	section: "cards" | "challenges" | "community" | "contracts" | "quests",
 	entries: CounterEntryInput[],
 	window: CounterWindow,
 	lawOf: (entry: CounterEntryInput) => EntryLaw | undefined

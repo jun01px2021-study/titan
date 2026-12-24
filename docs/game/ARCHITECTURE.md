@@ -901,6 +901,7 @@ become one event each.
   | `stat` | `stat:kills`, `stat:robotDeaths` | economy | `Profile.stats.<k> += d` |
   | `playtime` | `playtime:red\|blu\|spectator\|afk` (seconds) | players-chat (+ economy for rewards) | `ServerPlaytime` (legacy `mostactive`), weekly hours and weekly reward claims; **time-based rewards** (gems, lucky coins, time XP) derived by the economy handler from the team seconds, AFK included (§6.1) |
   | `quest` | `quest:<playerQuestId>` | quests-law | progress `+= d` capped at goal; completion and rewards; the quest drop check piggybacks here |
+  | `card` | `card:<runId>` | challenges-contracts | same caps; completes the challenge card, pays nothing (#111) |
   | `challenge` | `challenge:<userChallengeId>` | challenges-contracts | same, plus set bonus |
   | `community` | `community:<weekId>` | challenges-contracts | week progress and contribution |
   | `contract` | `contract:<runId>` or `contract:<runId>:<taskId>` | challenges-contracts | score/task progress, completion |
@@ -1610,7 +1611,7 @@ file:
 
 | Model / file | Change |
 |---|---|
-| `PlayerQuest` (progression.ts) | `pinned`, `receivedAt`, `completedAt` |
+| `PlayerQuest` (progression.ts) | `pinned`, `receivedAt`, `completedAt`, `expiresAt` (end of its time limit, #349; from `Quest.timeLimitHours`) |
 | `ContractRun` (progression.ts) | `status` (`active\|complete\|rewarded\|abandoned\|overdue`), `score`, `acceptedAt`, `completedAt`, `rewardedAt`, `offerId` |
 | `ContractTask` (progression.ts) | `lawModuleId`, `filter` (Mixed: normalised LawFilter) |
 | `BattlepassProgress` (progression.ts) | `xp` |
@@ -1658,8 +1659,9 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, passives{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (`passives`: items that work while owned, read with `TitanPassive_Owned`, #308; the URL itself only via `items.tradeLink`) |
 | `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
-| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+) |
+| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard, expiresAt}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+; an `expiresAt` in the past is over, hide it) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
+| `cards` | challenges-contracts | private | `items[{id, cardId, name, module, goal, progress, filter}]` (challenge cards being played, up to 3) |
 | `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
 | `community` | challenges-contracts | public | `weekId, contribution` |
@@ -1715,7 +1717,7 @@ is in brackets where it is not obvious.
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
-    proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs that the map in `?map=` uses, `null` without a report; what the server does with it: [CONTENT-OFF.md](CONTENT-OFF.md)), `GET /events/upcoming`, `GET /votes/open` (open community votes for titan-players' chat line, featured first, at most 5), `GET /chat/throwback` (`Cache-Control: no-store`: one random old line of the global chat for titan-chat's `!throwback`, `null` when none fits), `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `POST /chat/mentions` (`Cache-Control: no-store`: a line of this server with the players it mentions drawn by name; titan-chat prints the returned `styled` line), `GET /players/random-names`, `GET /stats/online`,
+    proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs that the map in `?map=` uses, `null` without a report; what the server does with it: [CONTENT-OFF.md](CONTENT-OFF.md)), `GET /events/upcoming`, `GET /votes/open` (open community votes for titan-players' chat line, featured first, at most 5), `GET /chat/throwback` (`Cache-Control: no-store`: one random old line of the global chat for titan-chat's `!throwback`, `null` when none fits), `GET /players/:id/votes` (private read, #117: every open vote and whether the player voted, for the `!votes` menu), `GET /players/:id/votes/:voteId` (one vote with its options; percents only once the player voted or it ended, as on the site), `POST /vote-ballot` `{steamId, voteId, optionIds}` [value] (the website's ballot: one per account, never changed; a ballot can pay credits), `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `POST /chat/mentions` (`Cache-Control: no-store`: a line of this server with the players it mentions drawn by name; titan-chat prints the returned `styled` line), `GET /players/random-names`, `GET /stats/online`,
     `GET /players/:id/guild-invites` (private read, `Cache-Control: no-store`: the player's open guild invites for titan-players' `!invites`), `POST /players/:id/guild-invites/answer` `{tag, accept}` (accept or decline one for the player on this server, through the website's guild services; 200 with a `status` and a `message` for the chat line), `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
     phrases for titan-chat's `sm_wts` line; `post: null` when they have none), `GET /players/:id/sponsor-line` (private read, `Cache-Control: no-store`: the labelled sponsor line for titan-chat, `line: null` when none runs, for Titan+ members and players under 18), `GET /players/:id/news` (the `!news` menu, `Cache-Control: no-store`: the active in-game news, each with the like count and the player's own like of the titan.tf blog post, patch note or activity post it links to; `likeable: false` for any other link), `POST /players/:id/news/:newsId/like` `{liked}` (sets or removes that like, the same `PostLike` as the button on the site; trusted server with the player on it), `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
     for titan-api's read-only HTTP native: same rules, `Cache-Control: no-store`, token auth
@@ -1760,9 +1762,7 @@ is in brackets where it is not obvious.
   - events: `quests.pin`, `quests.replace` (imm), `quests.report`,
     `missions.complete {missionKey, objectives[], winners[steamId]}` [value] (server-scoped;
     XP + random item per present winner through the kernel; ≤ 1 per 30 min per server)
-  - the quest **drop check** is server-side: it runs in the `quest:` counter handler and on
-    `session.start` (idempotent by `GameQuestState.lastDropAt`); there is no
-    `quests.dropCheck` event any more
+  - the quest **drop check** is server-side: it runs in the `quest:` counter handler and on `session.start` (idempotent by `GameQuestState.lastDropAt`) and first closes quests whose time ran out (#349); there is no `quests.dropCheck` event any more
   - counters: `quest:*`, `mission:*`
   - endpoints: `GET /law/modules`, `GET /missions/pool?gamemode=`, `GET /battlepass/:campaign`
   - exported services for other domains: `alterQuest(ctx, userId)` (used by `store.use`)
@@ -1770,9 +1770,9 @@ is in brackets where it is not obvious.
   - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (older plugins
     only, quick tasks are team contracts since #1370; server pays
     $10–30 through the kernel; capped), `contracts.accept` (imm), `contracts.abandon` (imm),
-    `contracts.turnIn` (imm) [value]
-  - counters: `challenge:*`, `community:*`, `contract:*`
-  - endpoints: `GET /challenges/catalog`, `GET /challenges/community`, `GET /contracts/offers`, `GET /contracts/offers/:id`
+    `contracts.turnIn` (imm) [value], `cards.create/start/stop/rate/delete` (imm; challenge cards, #111)
+  - counters: `card:*`, `challenge:*`, `community:*`, `contract:*`
+  - endpoints: `GET /challenges/catalog`, `GET /challenges/community`, `GET /contracts/offers`, `GET /contracts/offers/:id`, `GET /players/:id/challenge-cards`, `GET /challenge-cards/objectives`
   - jobs: `game-contracts-overdue`, `game-community-fold` (every minute; folds community
     week deltas an interrupted after-commit step left pending)
   - `community:<weekId>`: the event transaction `$inc`s only the player's contribution and

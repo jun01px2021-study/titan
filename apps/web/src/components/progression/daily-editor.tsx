@@ -107,8 +107,8 @@ function EditorForm({
 				<div className="min-w-0 space-y-4">
 					{holders > 0 ? (
 						<Note>
-							{countLabel(holders, "player")} will keep the goal and reward they
-							got.
+							{countLabel(holders, "player")} will keep the goal, reward and
+							time limit they got.
 						</Note>
 					) : null}
 					<DailyObjective

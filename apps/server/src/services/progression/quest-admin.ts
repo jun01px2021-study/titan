@@ -23,6 +23,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import type { BattlepassStatus } from "../game/quests-law/battlepass";
+import { notOver } from "../game/quests-law/quest-expiry";
 import {
 	type HeldTerms,
 	isHard,
@@ -56,7 +57,7 @@ const nameOf = (quest: StoredQuest) =>
 /** Players who hold it now, not counting those who finished or swapped it. */
 const holdersOf = (questId: string, session?: Session) =>
 	PlayerQuestModel.countDocuments(
-		{ questId, status: QUEST_STATUS.active },
+		{ ...notOver(new Date()), questId, status: QUEST_STATUS.active },
 		{ session }
 	);
 
@@ -78,6 +79,7 @@ export async function dailyContractForEdit(
 		plusOnly: quest.plusOnly ?? false,
 		startsAt: isoOrNull(quest.startsAt),
 		task: storedTask(codeOf(base), quest),
+		timeLimitHours: quest.timeLimitHours ?? null,
 	};
 }
 

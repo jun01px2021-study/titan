@@ -52,6 +52,7 @@ export async function loadQuestsSection(
 		return {
 			code,
 			description: quest?.description ?? "",
+			expiresAt: unix(pq.expiresAt),
 			filter: parseFilter(quest?.filter),
 			goal,
 			hard: isHard(quest),

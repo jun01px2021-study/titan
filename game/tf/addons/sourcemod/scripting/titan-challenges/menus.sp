@@ -74,6 +74,7 @@ void Menus_Main(int client)
 	menu.AddItem("Active", line);
 	Community_FormatLine(line, sizeof(line));
 	menu.AddItem("Community", line);
+	menu.AddItem("Cards", "Challenge cards");
 	menu.AddItem("Web", "Open on titan.tf");
 	char soon[96];
 	if (Cache_SoonLine(soon, sizeof(soon)))
@@ -96,6 +97,10 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 			char url[256];
 			g_cvWebUrl.GetString(url, sizeof(url));
 			Titan_ShowSite(client, "Campaign contracts", url);
+		}
+		else if (StrEqual(item, "Cards"))
+		{
+			CardsMenu_Main(client);
 		}
 		else if (StrEqual(item, "Community"))
 		{
@@ -348,7 +353,7 @@ static void Menus_BackToView(int client)
 
 /* ------------------------------ contract page ------------------------------- */
 
-/** One campaign contract: its whole name, pack, progress, time left and pin. */
+/** One campaign contract: its whole name, pack, progress, time left, objectives and pin. */
 void Menus_Actions(int client, const char[] id)
 {
 	ChallengeSlot slot;
@@ -357,7 +362,7 @@ void Menus_Actions(int client, const char[] id)
 		Menus_BackToView(client);
 		return;
 	}
-	char about[384], packName[128], pack[64], extra[192], progress[16], goal[16], left[48];
+	char about[480], tasks[256], packName[128], pack[64], extra[192], progress[16], goal[16], left[48];
 	Titan_WrapText(slot.name, about, sizeof(about), TITAN_MENU_WIDTH);
 	Cache_CatalogName(slot.setId, slot.setName, packName, sizeof(packName));
 	TitanMenu_Fit(pack, sizeof(pack), packName, TITAN_MENU_WIDTH - 6);
@@ -373,6 +378,8 @@ void Menus_Actions(int client, const char[] id)
 	FormatEx(extra, sizeof(extra), "\nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
 		slot.local ? "" : "\nNot on this map");
 	StrCat(about, sizeof(about), extra);
+	Objectives_Page(client, slot, tasks, sizeof(tasks));
+	StrCat(about, sizeof(about), tasks);
 
 	Menu menu = new Menu(Menus_ActionsHandler);
 	TitanMenu_SetTitle(menu, "Contracts -> Campaign contract", about);

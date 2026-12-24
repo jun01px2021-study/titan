@@ -56,7 +56,7 @@ static SitePage g_SitePages[] =
 	{ "sm_promotions sm_prom sm_promo sm_promotion", "/promotions", "Promo codes", "Use a promo code.", PageGroup_Shop, 0, 0 },
 	{ "sm_drops", "/drops", "Recent drops", "See what players found on our servers.", PageGroup_Shop, 0, 0 },
 	{ "sm_crafting sm_craft sm_blueprint sm_blueprints", "/blueprints", "Crafting", "Craft new items out of items you own.", PageGroup_Shop, 0, 0 },
-	{ "sm_plus sm_tplus sm_don sm_dono sm_donate", "/plus", "Titan+", "Get Titan+, or see yours.", PageGroup_Shop, 0, 0 },
+	{ "sm_donate sm_don sm_dono", "/plus", "Titan+", "Open the Titan+ page: get it, or see yours.", PageGroup_Shop, 0, 0 },
 
 	{ "sm_dailies sm_daily", "/dailies", "Daily tasks", "Open your daily tasks and collect their gems.", PageGroup_Play, 0, 0 },
 	{ "", "/battlepass", "Battle pass", "", PageGroup_Play, 0, 0 },
@@ -70,6 +70,7 @@ static SitePage g_SitePages[] =
 	{ "sm_guild sm_guilds", "/guilds", "Guilds", "Open the guilds: find one or see yours.", PageGroup_People, 0, 0 },
 	{ "sm_forum sm_forums", "/forum", "Forum", "Open the forum.", PageGroup_People, 0, 0 },
 	{ "sm_workshop", "/workshop", "Workshop", "Open the workshop: items made by players.", PageGroup_People, 0, 0 },
+	{ "", "/votes", "Community votes", "", PageGroup_People, 0, 0 },
 	{ "sm_weaponvote sm_weaponvotes", "/workshop/balance", "Weapon votes", "Vote on weapon changes, or suggest one.", PageGroup_People, 0, 0 },
 	{ "sm_referral sm_referrals", "/referrals", "Invite friends", "Invite friends to Titan with your own link.", PageGroup_People, 0, 0 },
 	{ "sm_achievements sm_achievement", "/u/<you>/achievements", "Achievements", "See your achievements and what comes next.", PageGroup_People, 0, 0 },

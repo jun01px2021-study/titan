@@ -51,7 +51,7 @@ public Action Command_CustomTrail(int client, int args)
 		IntToString(i, id, sizeof(id));
 		menu.AddItem(id, g_sTrailTypes[i]);
 	}
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;   // back to the Titan+ menu (menu.sp)
 	menu.Display(client, MENU_TIME_FOREVER);
 	return Plugin_Handled;
 }
@@ -62,6 +62,13 @@ public int Menu_CustomTrail(Menu menu, MenuAction action, int client, int item)
 	{
 		delete menu;
 	}
+	else if (action == MenuAction_Cancel)
+	{
+		if (item == MenuCancel_ExitBack)
+		{
+			PlusMenu_Show(client);
+		}
+	}
 	else if (action == MenuAction_Select)
 	{
 		char id[4];
@@ -69,6 +76,12 @@ public int Menu_CustomTrail(Menu menu, MenuAction action, int client, int item)
 		Trail_SetType(client, StringToInt(id));
 	}
 	return 0;
+}
+
+/** "Solid", or "Disabled" for no trail. */
+void Trail_TypeName(int type, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, type > 0 ? g_sTrailTypes[type] : "Disabled");
 }
 
 static void Trail_SetType(int client, int type)
@@ -101,10 +114,17 @@ public Action Command_CustomTrailColor(int client, int args)
 		Plus_Reply(client, "The hex value you have provided is invalid.");
 		return Plugin_Handled;
 	}
+	Trail_SetColor(client, hex);
+	return Plugin_Handled;
+}
+
+/** `hex` is checked by the caller; "" is white. */
+void Trail_SetColor(int client, const char[] hex)
+{
 	if (!Plus_SetString(client, "trailColor", hex, "trailColor"))
 	{
 		Plus_Reply(client, "Your custom trail color could not be saved right now.");
-		return Plugin_Handled;
+		return;
 	}
 	strcopy(g_Plus[client].trailColor, sizeof(PlusState::trailColor), hex);
 	Plus_Reply(client, "Your custom trail color has been updated.");
@@ -113,7 +133,6 @@ public Action Command_CustomTrailColor(int client, int args)
 	{
 		CreateTimer(0.1, Timer_CustomTrail, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	}
-	return Plugin_Handled;
 }
 
 public Action Timer_CustomTrail(Handle timer, int userid)

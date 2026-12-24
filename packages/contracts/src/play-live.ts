@@ -139,6 +139,7 @@ const playLiveGoalSchema = z.object({
 		})
 		.nullable()
 		.optional(),
+	rewardMultiplier: z.number().optional(),
 	rewardsByPlace: z.boolean().optional(),
 	rewardTop: z.string().nullable().optional(),
 	startedAt: z.string(),

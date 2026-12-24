@@ -22,6 +22,7 @@ import {
 import { bootstrapRoutes } from "./bootstrap";
 import { balanceGameRoutes } from "./domains/balance";
 import { casinoGameRoutes } from "./domains/casino";
+import { challengeCardsGameRoutes } from "./domains/challenge-cards";
 import { challengesContractsGameRoutes } from "./domains/challenges-contracts";
 import { economyGameRoutes } from "./domains/economy";
 import { farmGameRoutes } from "./domains/farm";
@@ -40,6 +41,7 @@ import { serverTemplatesGameRoutes } from "./domains/server-templates";
 import { serverThemesGameRoutes } from "./domains/server-themes";
 import { storeGameRoutes } from "./domains/store";
 import { tf2LoadoutsGameRoutes } from "./domains/tf2-loadouts";
+import { votesGameRoutes } from "./domains/votes";
 import { eventsRoutes } from "./events";
 import { motdPublicRoutes, motdTokenRoutes } from "./motd";
 import { snapshotRoutes } from "./snapshot";
@@ -76,11 +78,13 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", motdTokenRoutes)
 	.route("/", aliasRoutes)
 	.route("/", playersChatGameRoutes)
+	.route("/", votesGameRoutes)
 	.route("/", economyGameRoutes)
 	.route("/", itemsGameRoutes)
 	.route("/", tf2LoadoutsGameRoutes)
 	.route("/", storeGameRoutes)
 	.route("/", questsLawGameRoutes)
+	.route("/", challengeCardsGameRoutes)
 	.route("/", challengesContractsGameRoutes)
 	.route("/", casinoGameRoutes)
 	.route("/", serverAdminGameRoutes)

@@ -9,6 +9,7 @@ import {
 } from "@hype/contracts/whats-new";
 import { PlayerQuestModel, SectionSeenModel } from "@hype/db";
 
+import { isOver } from "../game/quests-law/quest-expiry";
 import {
 	hasPlusAt,
 	loadActive,
@@ -78,7 +79,9 @@ async function newDailies(player: NewsPlayer, since: Date): Promise<NewList> {
 	return {
 		asOf,
 		items: visible(active, member).flatMap(({ pq }) =>
-			pq.receivedAt ? [{ at: pq.receivedAt, id: String(pq._id) }] : []
+			pq.receivedAt && !isOver(pq, asOf)
+				? [{ at: pq.receivedAt, id: String(pq._id) }]
+				: []
 		),
 	};
 }

@@ -3,6 +3,7 @@ import {
 	CalendarCheckIcon,
 	FlagIcon,
 	HandshakeIcon,
+	LayersIcon,
 	ScrollIcon,
 	TargetIcon,
 } from "lucide-react";
@@ -50,6 +51,13 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			icon: HandshakeIcon,
 			minRole: "mod",
 			title: "Player hire",
+		},
+		{
+			description: "Challenge cards players made: remove bad ones",
+			href: "/admin/progression/challenge-cards",
+			icon: LayersIcon,
+			minRole: "mod",
+			title: "Challenge cards",
 		},
 	],
 	title: "Contracts",

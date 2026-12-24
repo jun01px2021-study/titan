@@ -29,6 +29,7 @@ import {
 } from "./campaign-model";
 import { LaterRewardTile } from "./later-pictures";
 import { RewardAmount } from "./reward-amount";
+import { objectiveNotes, StepObjectives } from "./step-objectives";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
 
@@ -56,7 +57,7 @@ function viewOf(step: CampaignStep): StepView {
 		detail: "",
 		goal: step.goal,
 		id: c.id,
-		notes: stepRuleNotes(c.rules),
+		notes: [...objectiveNotes(c), ...stepRuleNotes(c.rules)],
 		progress: step.progress,
 		reward: null,
 		rewardLarge: paid ? <RewardWords rewards={c.rewards} /> : null,
@@ -186,6 +187,7 @@ function StepRow({
 								/>
 							</span>
 						) : null}
+						<StepObjectives challenge={c} />
 						<RuleChips rules={c.rules} />
 					</span>
 					<StepReward

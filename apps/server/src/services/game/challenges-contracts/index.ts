@@ -8,6 +8,8 @@
 //   the event's user; others are returned in `ignored`);
 // - snapshot sections `challenges`, `contracts`, `tracking` (private),
 //   `community` (public) and the server section `community`;
+// - challenge cards (#111): events `cards.*`, counter `card`, section `cards`,
+//   all in ./cards.ts;
 // - rev watches so website / job changes reach the game;
 // - a players-chat `onPlaytime` listener: played seconds of the open contract.
 // Reads live in routes/game/domains/challenges-contracts.ts; the overdue job in ./jobs.ts.
@@ -33,6 +35,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { onPlaytime } from "../players-chat";
+import { registerCards } from "./cards";
 import {
 	applyChallengeCounters,
 	applyPin,
@@ -145,4 +148,6 @@ export function register(): void {
 		keyOf: userKey,
 		sections: ["community"],
 	});
+
+	registerCards();
 }
