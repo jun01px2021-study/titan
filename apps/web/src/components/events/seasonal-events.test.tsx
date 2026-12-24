@@ -2,9 +2,14 @@
 
 import { describe, expect, test } from "bun:test";
 import type { SeasonalEvent } from "@hype/contracts/seasonal-events";
+import {
+	defaultSantaSchedule,
+	type SantaEventView,
+	type SantaStage,
+} from "@hype/contracts/secret-santa";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { SeasonalEventsView } from "./seasonal-events";
+import { SeasonalEventsView, SeasonOnNow } from "./seasonal-events";
 
 const NOW = Date.parse("2026-12-22T12:00:00.000Z");
 
@@ -83,5 +88,48 @@ describe("SeasonalEventsView", () => {
 
 	test("says so when there are no events", () => {
 		expect(render([])).toContain("No seasonal events yet");
+	});
+});
+
+describe("SeasonOnNow, at the top of /events (#1892)", () => {
+	const santa = (stage: SantaStage): SantaEventView => ({
+		cancelReason: null,
+		id: "d".repeat(24),
+		joinedCount: 18,
+		minItemValueCents: 0,
+		schedule: defaultSantaSchedule(2026),
+		stage,
+		year: 2026,
+	});
+	const smissmas = event({
+		links: [{ href: "/secret-santa", label: "Secret Santa" }],
+	});
+	const top = (events: SeasonalEvent[], stage: SantaStage = "join") =>
+		renderToStaticMarkup(
+			<SeasonOnNow events={events} now={NOW} santa={santa(stage)} />
+		);
+
+	test("shows only what is on now", () => {
+		const html = top([
+			smissmas,
+			event({ id: "b".repeat(24), status: "past", title: "Long ago" }),
+		]);
+		expect(html).toContain("Smissmas 2026");
+		expect(html).toContain("Ends in 68 days");
+		expect(html).not.toContain("Long ago");
+	});
+
+	test("is nothing when no season is on", () => {
+		expect(top([event({ status: "past" })])).toBe("");
+		expect(top([])).toBe("");
+	});
+
+	test("says when the gifts open, on an event that links to them", () => {
+		expect(top([smissmas])).toContain(
+			"Secret Santa gifts open 25 Dec, 00:00 UTC."
+		);
+		expect(top([smissmas], "open")).toContain("Secret Santa gifts are open.");
+		expect(top([smissmas], "done")).not.toContain("Secret Santa gifts");
+		expect(top([event({})])).not.toContain("Secret Santa gifts");
 	});
 });

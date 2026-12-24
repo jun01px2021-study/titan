@@ -3,6 +3,7 @@ import {
 	groupSeasonalEvents,
 	type SeasonalEvent,
 } from "@hype/contracts/seasonal-events";
+import type { SantaEventView } from "@hype/contracts/secret-santa";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -19,6 +20,7 @@ import type { ReactNode } from "react";
 import { RedPacketArt } from "@/components/lunar-new-year/red-packet-art";
 
 import { EventBanner } from "./event-banner";
+import { SantaOpens } from "./santa-opens";
 import { seasonalCountdown, seasonalDates } from "./seasonal-dates";
 
 /**
@@ -109,11 +111,16 @@ function CurrentEvent({
 	event,
 	now,
 	priority,
+	santa,
 }: {
 	event: SeasonalEvent;
 	now: number;
 	priority: boolean;
+	santa?: SantaEventView | null;
 }) {
+	const withSanta = event.links.some(
+		({ href }) => ownSitePath(href) === "/secret-santa"
+	);
 	return (
 		<article className="overflow-hidden rounded-3xl bg-card">
 			<SeasonalArt
@@ -141,6 +148,7 @@ function CurrentEvent({
 				<div className="space-y-5">
 					<p className="text-pretty">{event.summary}</p>
 					<Links links={event.links} />
+					{santa && withSanta ? <SantaOpens event={santa} /> : null}
 				</div>
 				<Rewards rewards={event.rewards} />
 			</div>
@@ -205,17 +213,52 @@ function CardGrid({ events, now }: { events: SeasonalEvent[]; now: number }) {
 }
 
 /**
+ * What is on now, at the top of /events (#1892) and of /events/seasonal.
+ * Nothing at all when no season is on. `santa` adds the time the Secret Santa
+ * gifts open to an event that links to them.
+ */
+export function SeasonOnNow({
+	events,
+	now,
+	santa,
+}: {
+	events: readonly SeasonalEvent[];
+	now: number;
+	santa?: SantaEventView | null;
+}) {
+	const { current } = groupSeasonalEvents(events);
+	if (current.length === 0) {
+		return null;
+	}
+	return (
+		<EventSection title="On now">
+			{current.map((event, index) => (
+				<CurrentEvent
+					event={event}
+					key={event.id}
+					now={now}
+					priority={index === 0}
+					santa={santa}
+				/>
+			))}
+		</EventSection>
+	);
+}
+
+/**
  * Titan's big events (titantf/titan#144): what is on now, what comes next and
  * what has been. A section with nothing in it is left out.
  */
 export function SeasonalEventsView({
 	events,
 	now,
+	santa,
 }: {
 	events: readonly SeasonalEvent[];
 	now: number;
+	santa?: SantaEventView | null;
 }) {
-	const { current, past, upcoming } = groupSeasonalEvents(events);
+	const { past, upcoming } = groupSeasonalEvents(events);
 	if (events.length === 0) {
 		return (
 			<Empty>
@@ -230,18 +273,7 @@ export function SeasonalEventsView({
 	}
 	return (
 		<div className="space-y-10">
-			{current.length > 0 ? (
-				<EventSection title="On now">
-					{current.map((event, index) => (
-						<CurrentEvent
-							event={event}
-							key={event.id}
-							now={now}
-							priority={index === 0}
-						/>
-					))}
-				</EventSection>
-			) : null}
+			<SeasonOnNow events={events} now={now} santa={santa} />
 			{upcoming.length > 0 ? (
 				<EventSection title="Coming up">
 					<CardGrid events={upcoming} now={now} />

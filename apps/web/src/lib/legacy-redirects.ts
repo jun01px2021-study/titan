@@ -79,6 +79,15 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/patch/new", "/updates/patches"],
 	// 97 and the dotted 2.1.97 are both patch numbers.
 	["/patch/:number(\\d[\\d.]*)", "/patches/:number"],
+	// Christmas addresses people type (#1892). Before /event/:id, and before
+	// events/[id] takes the word for an event.
+	["/christmas", "/events/seasonal"],
+	["/xmas", "/events/seasonal"],
+	["/smissmas", "/events/seasonal"],
+	["/event/secret-santa", "/secret-santa"],
+	["/events/secret-santa", "/secret-santa"],
+	["/event/advent", "/advent"],
+	["/events/advent", "/advent"],
 	["/event/:id", "/events/:id"],
 	["/coinflip", "/arcade/coinflips"],
 	["/coinflips", "/arcade/coinflips"],

@@ -43,6 +43,9 @@ const SHADOWS: Record<string, string> = {
 	"/votes/my": "Yours is a tab of /votes; votes/[id] would 404 on it",
 	"/market/posts/mine":
 		"Yours is a list of the Outpost; market/posts/[id] would 404 on it",
+	"/events/advent": "Advent is its own page; events/[id] would 404 on it",
+	"/events/secret-santa":
+		"Secret Santa is its own page; events/[id] would 404 on it",
 	"/docs/community/factions": "the page was removed; docs/[...slug] 404s on it",
 };
 
@@ -137,6 +140,19 @@ describe("legacy redirects", () => {
 			(source) => served(sample(source)) && !SHADOWS[source]
 		);
 		expect(hidden).toEqual([]);
+	});
+
+	test("the Christmas addresses lead straight to their page (#1892)", () => {
+		const first = (path: string) =>
+			LEGACY_REDIRECTS.find(([source]) =>
+				sourcePattern(source).test(path)
+			)?.[1];
+		expect(first("/christmas")).toBe("/events/seasonal");
+		expect(first("/event/secret-santa")).toBe("/secret-santa");
+		expect(first("/events/secret-santa")).toBe("/secret-santa");
+		expect(first("/event/advent")).toBe("/advent");
+		expect(first("/events/advent")).toBe("/advent");
+		expect(first("/event/12")).toBe("/events/:id");
 	});
 
 	test("the retired DLC short links go to the downloads page", () => {

@@ -16,6 +16,12 @@ import type { SeasonalEventValues } from "@hype/contracts/seasonal-events";
 import { mongoose, SeasonalEventModel } from "@hype/db";
 
 export const SEASONAL_SEED_MIGRATION_ID = "seasonal-events-144";
+export const SMISSMAS_CAMPAIGN_MIGRATION_ID = "seasonal-smissmas-campaign-1892";
+
+const SMISSMAS_CAMPAIGN = {
+	href: "/contracts/campaign",
+	label: "Smissmas campaign",
+};
 
 export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 	{
@@ -25,6 +31,7 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 		links: [
 			{ href: "/advent", label: "Advent calendar" },
 			{ href: "/secret-santa", label: "Secret Santa" },
+			SMISSMAS_CAMPAIGN,
 		],
 		published: true,
 		rewards: [
@@ -141,6 +148,33 @@ export async function seedSeasonalEventsOnce(): Promise<{
 	const changed = results.reduce((sum, r) => sum + r.upsertedCount, 0);
 	await markers().updateOne(
 		{ _id: SEASONAL_SEED_MIGRATION_ID },
+		{ $setOnInsert: { at: new Date(), changed } },
+		{ upsert: true }
+	);
+	return { changed };
+}
+
+/**
+ * The Smissmas of 2026 was added without a link to its campaign (#1892). Adds
+ * it once, so a link that staff take away again stays away. Null when the step
+ * ran before.
+ */
+export async function linkSmissmasCampaignOnce(): Promise<{
+	changed: number;
+} | null> {
+	if (await markers().findOne({ _id: SMISSMAS_CAMPAIGN_MIGRATION_ID })) {
+		return null;
+	}
+	const { modifiedCount: changed } = await SeasonalEventModel.updateOne(
+		{
+			kind: "smissmas",
+			"links.href": { $ne: SMISSMAS_CAMPAIGN.href },
+			startsAt: new Date(CHRISTMAS_2026.from),
+		},
+		{ $push: { links: SMISSMAS_CAMPAIGN } }
+	);
+	await markers().updateOne(
+		{ _id: SMISSMAS_CAMPAIGN_MIGRATION_ID },
 		{ $setOnInsert: { at: new Date(), changed } },
 		{ upsert: true }
 	);

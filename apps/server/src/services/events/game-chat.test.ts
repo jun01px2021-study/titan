@@ -19,7 +19,12 @@ import {
 } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
-import { addChristmasEvent, christmasEventId } from "./christmas-event";
+import {
+	addChristmasEvent,
+	christmasEventId,
+	dressChristmasEvent,
+	FIRST_CHRISTMAS_TEXT,
+} from "./christmas-event";
 import { eventStartLine } from "./game-chat";
 import { reportLiveNow } from "./reports";
 
@@ -124,4 +129,27 @@ test("Christmas Day is added once, in December, and stays as staff leave it", as
 	await EventModel.updateOne({ _id }, { $set: { deleted: true } });
 	expect(await addChristmasEvent(now)).toBe(false);
 	expect(await EventModel.countDocuments()).toBe(1);
+});
+
+test("Christmas Day has a picture and links, and an older one gets them once", async () => {
+	const now = new Date("2026-12-24T15:00:00Z");
+	const _id = christmasEventId(2026);
+	const stored = () => EventModel.findById(_id).lean();
+	await addChristmasEvent(now);
+	const fresh = await stored();
+	expect(fresh?.banner).toEndWith("/themes/smissmas-eve/day.webp");
+	expect(fresh?.description).toContain("/secret-santa)");
+	expect(fresh?.description).toContain("/advent)");
+	expect(await dressChristmasEvent(now)).toBe(false);
+
+	const first = { banner: "", description: FIRST_CHRISTMAS_TEXT };
+	await EventModel.updateOne({ _id }, { $set: first });
+	expect(await dressChristmasEvent(now)).toBe(true);
+	expect((await stored())?.description).toBe(fresh?.description ?? "");
+	expect((await stored())?.banner).toBe(fresh?.banner ?? "");
+
+	const byStaff = { banner: "", description: "Our own words." };
+	await EventModel.updateOne({ _id }, { $set: byStaff });
+	expect(await dressChristmasEvent(now)).toBe(false);
+	expect((await stored())?.description).toBe("Our own words.");
 });

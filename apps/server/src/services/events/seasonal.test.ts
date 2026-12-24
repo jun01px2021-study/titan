@@ -29,8 +29,10 @@ import {
 	updateSeasonalEvent,
 } from "./seasonal";
 import {
+	linkSmissmasCampaignOnce,
 	SEASONAL_SEED,
 	SEASONAL_SEED_MIGRATION_ID,
+	SMISSMAS_CAMPAIGN_MIGRATION_ID,
 	seedSeasonalEventsOnce,
 } from "./seasonal-seed";
 
@@ -54,7 +56,11 @@ const smissmas: SeasonalEventValues = {
 const forgetSeed = () =>
 	mongoose.connection
 		.collection<{ _id: string }>("data_migrations")
-		.deleteOne({ _id: SEASONAL_SEED_MIGRATION_ID });
+		.deleteMany({
+			_id: {
+				$in: [SEASONAL_SEED_MIGRATION_ID, SMISSMAS_CAMPAIGN_MIGRATION_ID],
+			},
+		});
 
 beforeAll(async () => {
 	await setupGameTests(["SeasonalEvent", "ServerLog"]);
@@ -145,5 +151,21 @@ describe("the seed", () => {
 		expect(await SeasonalEventModel.countDocuments({})).toBe(
 			SEASONAL_SEED.length - 1
 		);
+	});
+
+	test("Smissmas gets the link to its campaign once (#1892)", async () => {
+		await seedSeasonalEventsOnce();
+		const saved = { kind: "smissmas" };
+		const links = async () =>
+			(await SeasonalEventModel.findOne(saved).lean())?.links.map(
+				({ href }) => href
+			);
+		const old = [{ href: "/advent", label: "Advent calendar" }];
+		await SeasonalEventModel.updateOne(saved, { $set: { links: old } });
+		expect(await linkSmissmasCampaignOnce()).toEqual({ changed: 1 });
+		expect(await links()).toEqual(["/advent", "/contracts/campaign"]);
+		await SeasonalEventModel.updateOne(saved, { $set: { links: old } });
+		expect(await linkSmissmasCampaignOnce()).toBeNull();
+		expect(await links()).toEqual(["/advent"]);
 	});
 });

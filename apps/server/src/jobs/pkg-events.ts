@@ -1,8 +1,14 @@
 // Work package: events — extra scheduled jobs owned by this package (append here).
 import { DAILY_RAID_GAMEMODES } from "@hype/db";
-import { addChristmasEvent } from "../services/events/christmas-event";
+import {
+	addChristmasEvent,
+	dressChristmasEvent,
+} from "../services/events/christmas-event";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
-import { seedSeasonalEventsOnce } from "../services/events/seasonal-seed";
+import {
+	linkSmissmasCampaignOnce,
+	seedSeasonalEventsOnce,
+} from "../services/events/seasonal-seed";
 import { raidMatches } from "../services/game/economy/boosts";
 import { liveRows } from "../services/servers/live-state/read";
 import { adventJobs } from "./pkg-advent";
@@ -84,7 +90,8 @@ const seedSeasonalEvents = defineJob({
 		if (result) {
 			ctx.log("added the first seasonal events", { ...result });
 		}
-		return result ?? { changed: 0 };
+		const linked = await linkSmissmasCampaignOnce();
+		return { changed: (result?.changed ?? 0) + (linked?.changed ?? 0) };
 	},
 	runOnStart: true,
 	schedule: "11 * * * *",
@@ -99,7 +106,8 @@ const christmasEvent = defineJob({
 		if (added) {
 			ctx.log("added Christmas Day to the events calendar");
 		}
-		return { added };
+		const dressed = await dressChristmasEvent();
+		return { added, dressed };
 	},
 	runOnStart: true,
 	schedule: "13 * * * *",

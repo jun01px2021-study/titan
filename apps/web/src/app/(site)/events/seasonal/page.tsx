@@ -1,11 +1,12 @@
 import type { SeasonalEvents } from "@hype/contracts/seasonal-events";
+import type { SantaState } from "@hype/contracts/secret-santa";
 import type { Metadata } from "next";
 
 import { EventsNav } from "@/components/events/events-nav";
 import { SeasonalEventsView } from "@/components/events/seasonal-events";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { apiGetPublic } from "@/lib/api";
+import { apiGet, apiGetPublic } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -21,7 +22,10 @@ export const metadata: Metadata = pageMetadata({
  * page wins over /events/[id].
  */
 export default async function SeasonalEventsPage() {
-	const { items } = await apiGetPublic<SeasonalEvents>("/api/events/seasonal");
+	const [{ items }, santa] = await Promise.all([
+		apiGetPublic<SeasonalEvents>("/api/events/seasonal"),
+		apiGet<SantaState>("/api/secret-santa/state").catch(() => null),
+	]);
 	return (
 		<PageContainer>
 			<JsonLd
@@ -35,7 +39,11 @@ export default async function SeasonalEventsPage() {
 				description="Titan's big events of the year, what they give and when they run. Dates are in UTC."
 				title="Seasonal events"
 			/>
-			<SeasonalEventsView events={items} now={Date.now()} />
+			<SeasonalEventsView
+				events={items}
+				now={Date.now()}
+				santa={santa?.event}
+			/>
 		</PageContainer>
 	);
 }
