@@ -13,11 +13,12 @@
 // `plus.lostTrails.copy` copies another player's lost trails. Changes apply
 // locally at once (legacy behaviour) and are rolled back from the snapshot
 // when the server rejects them. Tag entry without arguments uses titan-chat's
-// TitanChat_CaptureInput (optional dependency, §10.2).
+// TitanChat_CaptureInput (optional dependency, §10.2). The trail gun (#376) is
+// new: right click with a melee weapon launches a random prop (sm_propgun).
 //
 // Modules (titan-plus/*.sp): globals, effects, tag, hudcolor, trail,
-// lost_data, lost_pure, lost, lost_menu, disguise, fakeitem. The lost trails are free for
-// everyone in part (#1817): the unusual hat effects.
+// lost_data, lost_pure, lost, lost_menu, disguise, fakeitem, trailgun_models, trailgun. The
+// lost trails are free for everyone in part (#1817): the unusual hat effects.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,7 +40,12 @@
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
 #include <titan/chat>
+#include <titan/modes>
 #define REQUIRE_PLUGIN
+// Only for the on/off choice of the trail gun (trailgun.sp).
+#undef REQUIRE_EXTENSIONS
+#include <clientprefs>
+#define REQUIRE_EXTENSIONS
 
 #include "titan-plus/globals.sp"
 #include "titan-plus/effects.sp"
@@ -52,12 +58,14 @@
 #include "titan-plus/lost_menu.sp"
 #include "titan-plus/disguise.sp"
 #include "titan-plus/fakeitem.sp"
+#include "titan-plus/trailgun_models.sp"
+#include "titan-plus/trailgun.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Plus",
 	author = "Titan",
-	description = "Titan+ tag, custom trail, target HUD colour and lost trails",
+	description = "Titan+ tag, custom trail, target HUD colour, lost trails and trail gun",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -71,6 +79,7 @@ public void OnPluginStart()
 	Lost_Init();
 	FakeItem_Init();
 	Disguise_Init();
+	TrailGun_Init();
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -92,6 +101,7 @@ public void OnPluginStart()
 
 public void OnPluginEnd()
 {
+	TrailGun_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Plus_IsHuman(client))
@@ -106,11 +116,24 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	Trail_Precache();
+	TrailGun_OnMapStart();
+}
+
+public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
+{
+	TrailGun_Update();
+}
+
+public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3],
+	int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
+{
+	TrailGun_OnButtons(client, buttons);
 }
 
 public void OnConfigsExecuted()
 {
 	Lost_LogStart();
+	TrailGun_Update();
 }
 
 public void OnMapEnd()
@@ -156,6 +179,7 @@ public void OnClientDisconnect(int client)
 	Trail_Remove(client);
 	Lost_Remove(client);
 	Tag_CancelCapture(client);
+	TrailGun_ResetClient(client);
 	Plus_ResetClient(client);
 	Lost_Reset(client);
 }

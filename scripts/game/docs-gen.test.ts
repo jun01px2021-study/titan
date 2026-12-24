@@ -254,7 +254,6 @@ describe("Titan+ perks", () => {
 			"Round end immunity",
 			"Gravestones",
 			"Special ragdolls",
-			"Trail gun",
 			"Unusual building hats",
 			"Chroma trails",
 			"Resize player",

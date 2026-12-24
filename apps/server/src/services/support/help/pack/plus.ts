@@ -181,6 +181,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Player skins (\`!skins\`) and respawn effects (\`!re\`)
 - Lost trails with \`!lt\`: 251 unusual taunt effects and 209 special effects. The 418 unusual hat effects are free for everyone
 - 116 Titan+ pets with \`!pets\`. Another 43 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
+- Trail gun: right click with your melee weapon to launch a random prop, such as a beach ball or a pumpkin. \`!propgun\` turns it off and on. See [where it works](https://titan.tf/docs/economy/titan-plus#trail-gun)
 - Fake item messages with \`/fakeitem\`
 - All farm perks on the Idle server with \`!farmshop\`, free and without a time limit. See [The Idle server](https://titan.tf/docs/servers#farm-perks)
 
@@ -213,7 +214,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-24T09:50:00.000Z",
+		revised: "2026-12-24T10:00:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

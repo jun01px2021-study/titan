@@ -103,6 +103,14 @@ export const GAME_PERKS: Perk[] = [
 		title: "Titan+ Daily contracts",
 	},
 	{
+		art: "/art/items-256/giftapult.webp",
+		command: "!propgun",
+		description:
+			"Right click with your melee weapon to launch a random prop: beach balls, pumpkins, rubber ducks, traffic cones and more. Type the command to turn it off or on.",
+		rarity: "legendary",
+		title: "Trail gun",
+	},
+	{
 		art: "/art/tf2/tour-of-duty-ticket.webp",
 		description:
 			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",

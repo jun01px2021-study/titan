@@ -165,6 +165,7 @@ your subscription is active (reconnect to the server); "Settings" perks are set 
 | Perk | Command | Description |
 | --- | --- | --- |
 | Player skins | `!skins` | Access to player skins normal players don't have. Golden and Ice cover your hats and weapons too. "Skin Covers Weapons" in the same menu keeps your weapons as they are. Ice does not show on weapons in first person. |
+| Trail gun | `!propgun` | Right click with your melee weapon to launch a random prop, such as a beach ball or a pumpkin. See [Trail gun](#trail-gun). |
 | Reserved slots | Automatic | The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else. |
 | Trade ads | `!trade` | Your open [trade listings](/docs/economy/trade-posts#trade-ads) are shown first and more often in the chat of our servers, even when you are offline. `!trade` opens the latest one. |
 | Pets | `!pets` | Your own companion that follows you into battle. 43 pets are free for everyone, 116 need Titan+. |
@@ -189,6 +190,37 @@ your subscription is active (reconnect to the server); "Settings" perks are set 
 </Tabs>
 
 The old projectile designer was discontinued in 2020.
+
+## Trail gun
+
+Hold your **melee weapon** and **right click** to launch a random TF2 prop where you aim: beach balls,
+pumpkins, rubber ducks, bread, traffic cones, buckets, old TVs and more. `!propgun` turns it off, and
+on again. Your choice is remembered.
+
+The props are only for show. They do no damage and never get in the way of players, doors, carts or
+buildings.
+
+**Right click keeps its normal job.** The trail gun does nothing when right click already does
+something with the weapon you hold:
+
+| Class | What right click does |
+| --- | --- |
+| Spy | Cloaks, or readies the Dead Ringer. The trail gun never works for a Spy |
+| Demoman | Sets off your stickybombs, or charges with a shield. The trail gun never works for a Demoman |
+| Engineer | Picks up a building. The trail gun works when none of your own buildings is close to you |
+| Scout | Launches the ball of the Sandman or the Wrap Assassin. Other bats launch props |
+| Heavy | Punches with the other fist, also with gloves on. Other melee weapons launch props |
+
+Soldier, Pyro, Medic and Sniper can use it with every melee weapon.
+
+**Limits**
+
+- One prop every 3 seconds, and up to 3 of yours at a time. A prop disappears after 8 seconds, and
+  all of them go when the round ends.
+- A server holds up to 24 props. When it is full or very busy, right click launches nothing.
+- It waits while you are invisible, disguised, taunting, stunned, or in a bumper car.
+- It is off in Mann vs. Machine, in tournament mode, and in game modes with their own rules, such as
+  Dodgeball, Prop Hunt, Jailbreak, Deathrun, MGE, Freak Fortress, jump and surf maps, and minigames.
 
 ## Subscriber settings
 
