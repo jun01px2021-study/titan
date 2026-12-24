@@ -1,11 +1,14 @@
 ---
 title: In-game events
-description: Halloween, Christmas and other holiday events on our servers, and the bosses of Orange maps.
+description: Halloween, Christmas and other holiday events on our servers, special robots, the Overcharge Storm and the bosses of Orange maps.
 ---
 
 Our servers switch holiday events on and off by themselves, by the date in UTC. Supply drops and
 chests also change their look on holidays: see [Supplies and loot](/docs/servers/supplies#holidays).
 XP amounts on this page are before your XP boosts.
+
+[Special robots](#special-robots), the [Overcharge Storm](#overcharge-storm) and the
+[bosses on Orange maps](#bosses-on-orange-maps) come all year.
 
 | Holiday | Dates (UTC) |
 | --- | --- |
@@ -60,35 +63,127 @@ get 0.1 XP (once every 3 seconds). There are no statues on Dodgeball servers.
 
 ## Special robots
 
-All year, a special robot can join a normal round, like the ones of Mann vs Machine. It hunts both
-teams, both teams can destroy it, and it leaves the objective alone. Its name has the colour of its
-kind.
+All year, some robots are stronger than the others: **Overclocked** (blue), **Australium** (gold) and
+**Cursed** (purple). The name above a robot's head has the colour of its kind. You get XP for
+destroying one, and it counts for [contracts](/docs/progression/contracts) that ask for special
+robots.
 
-| Robot | XP for destroying it |
+They come up in two places: as part of the waves in Mann vs. Machine, and as guests in a normal
+round. The Mann vs. Machine numbers are those of Titan's own servers, not of
+[Renown](/docs/servers/game-modes#mann-vs-machine).
+
+| Compared with a normal robot | Overclocked | Australium | Cursed |
+| --- | --- | --- | --- |
+| Health | ×2 | ×4.5 | ×4.5 |
+| Damage | ×1.3 | ×1.75 | ×1.75 |
+| Size | ×1.3 | ×1.65 | ×1.65 |
+| Fires faster by | 10% | 30% | 30% |
+| Moves faster by | 0% | 15% | 15% |
+| Random powers | 0 | 0 | 2 |
+
+A giant gets at most 3 times its health and 1.5 times its damage. No special robot grows past 1.9
+times the size of a player, unless the mission made it bigger already.
+
+### Cursed powers
+
+A Cursed robot gets two different powers out of these 8. Each has the same chance, so 1 in 4 Cursed
+robots has the one you are thinking of.
+
+| Power | What it does |
 | --- | --- |
-| Overclocked | 20 |
-| Australium | 60 |
-| Cursed, with two random powers | 120 |
+| Vampiric | Heals by half the damage it deals, at most 5% of its full health per hit |
+| Regenerating | Heals 2% of its full health every second |
+| Ironclad | Takes 35% less damage and can't be knocked back |
+| Volatile | Blows up 1 second after it dies |
+| Haste | Has TF2's speed boost all the time |
+| Uber Pulse | Can't be hurt for 3 seconds, every 15 seconds |
+| Kritz Bursts | Has crits for 4 seconds, every 10 seconds |
+| Hexed | Marks you for death for 5 seconds when it hits you |
 
-- **When.** About 6 minutes after the last one left, with at least 4 players in the teams. It leaves
-  after 2 and a half minutes, or when the round ends.
-- **Health.** The more players in the teams, the more health it has. It also has more on x1000.
-- **XP.** The player who destroys it gets the XP, the assister half. You can get up to 240 XP from
-  special robots per map.
+The Volatile blast reaches 200 units, about 4 metres. In the middle it deals 25% of the robot's full
+health, at the edge half of that, and never more than 75% of your own full health. A wall between you
+and the robot stops it.
 
-They come on capture the flag, control point, king of the hill and payload maps, never while a Legend
-is there, and never on the Idle server.
+### Where they come
+
+| | Mann vs. Machine | Normal servers |
+| --- | --- | --- |
+| How they come | Any robot of a wave can be one | One joins the round, of any class |
+| How often | 15% to 30% of the robots, by wave | About 6 minutes after the last one left |
+| Overclocked | 85% | 65% |
+| Australium | 12% | 25% |
+| Cursed | 3% | 10% |
+| Who it fights | The defenders | Both teams |
+| XP limit per map | 150 | 240 |
+
+They never come on [Machine Attacks](/docs/servers/game-modes#machine-attacks) maps.
+
+**In Mann vs. Machine** the share grows with each wave, and shrinks with fewer than 6 defenders:
+
+| Share of the robots | 6 or more defenders | 4 | 2 | 1 |
+| --- | --- | --- | --- | --- |
+| Wave 1 | 15% | 12% | 9% | 7.5% |
+| Wave 5 | 21% | 16.8% | 12.6% | 10.5% |
+| Wave 11 and later | 30% | 24% | 18% | 15% |
+
+That is 1.5 points more each wave, and 10% less for each defender below 6. Sentry Busters, bosses
+with a health bar and Legends are never special robots.
+
+Special robots only come on maps with `mvm_` in the name, and not on `mvm_adventure_of_30wave` and
+`mvm_l6f`. There are none while Chaos mode (`!chaos`) is on.
+
+**On normal servers** one comes on capture the flag, control point, king of the hill and payload maps,
+with at least 4 players in the teams and at least 3 free slots on the server. The first one comes
+about 6 minutes after the map starts. It leaves after 2 and a half minutes, or when the round ends.
+It can't capture, carry or push anything. None come while a Legend is there, and never on the Idle
+server.
+
+Its health grows with the number of players in the teams:
+
+| Health on a normal server | Overclocked | Australium and Cursed |
+| --- | --- | --- |
+| 4 players | 1,080 | 2,430 |
+| 12 players | 2,040 | 4,590 |
+| 24 players | 3,480 | 7,830 |
+
+On x1000 it has 20 times as much.
+
+### XP for special robots
+
+The player who destroys the robot gets the XP, the assister half of it, rounded down.
+
+| Robot | Mann vs. Machine | Assist | Normal server | Assist |
+| --- | --- | --- | --- | --- |
+| Overclocked | 5 | 2 | 20 | 10 |
+| Australium | 15 | 7 | 60 | 30 |
+| Cursed | 30 | 15 | 120 | 60 |
+
+Kills and assists count together toward the limit: 150 XP per map in Mann vs. Machine, 240 XP per map
+on normal servers.
 
 ## Overcharge Storm
 
-About 4 times a day, an Overcharge Storm hits every server at the same moment, for 15 minutes. Chat says
-it 10 minutes and 1 minute before, and a countdown on the right of your screen shows when it starts and
-ends.
+About 4 times a day, an Overcharge Storm hits every server at the same moment, for 15 minutes. It brings
+more special robots, more of the strong kinds, and 1.5 times the XP. Chat says it 10 minutes and 1 minute
+before, and a countdown on the right of your screen shows when it starts and ends.
 
-- **Mann vs Machine.** Three times as many robots are Overclocked, Australium or Cursed, for 1.5 times
-  the XP. Machine Attacks maps do not take part.
-- **Other servers.** On maps with special robots, a new one comes every 20 seconds, up to 4 at once,
-  for 1.5 times the XP. It takes at least 4 players in the teams, and the XP limit per map stays.
+| | Mann vs. Machine | Normal servers |
+| --- | --- | --- |
+| What comes | 3 times the share of special robots, at most 60% | A new special robot every 20 seconds, up to 4 at once |
+| Where | The maps with special robots | The maps with special robots, with at least 4 players in the teams |
+
+With 6 or more defenders, the share reaches 60% from wave 5. Machine Attacks maps do not take part.
+
+In a Storm, both places have the same mix: 70% Overclocked, 22% Australium and 8% Cursed. The robots
+are as strong as outside a Storm.
+
+| Robot in a Storm | Mann vs. Machine | Assist | Normal server | Assist |
+| --- | --- | --- | --- | --- |
+| Overclocked | 7 | 3 | 30 | 15 |
+| Australium | 22 | 11 | 90 | 45 |
+| Cursed | 45 | 22 | 180 | 90 |
+
+The XP limit per map stays the same.
 
 ## Bosses on Orange maps
 
