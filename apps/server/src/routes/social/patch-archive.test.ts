@@ -10,10 +10,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import {
-	PATCH_NOTES_ARCHIVED,
-	RELEASES_URL,
-} from "@hype/contracts/release-notes";
+import { PATCH_NOTES_ARCHIVED } from "@hype/contracts/release-notes";
 
 import {
 	db,
@@ -120,7 +117,7 @@ describe("patch notes take no writes", () => {
 
 	test("the answer says where the updates are", async () => {
 		const res = await call("POST", "/patches", admin, {});
-		expect(await res.text()).toContain(RELEASES_URL);
+		expect(await res.text()).toContain("New updates are at /updates");
 	});
 
 	test("signed out 401; players and mods are refused by their role", async () => {
