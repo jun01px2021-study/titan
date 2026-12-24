@@ -107,7 +107,8 @@ for (const { name, role, size } of WALKS) {
 		// 3. Every page ends on the ban page, with the reason and the end.
 		const title = page.getByRole("heading", { name: TITLE });
 		for (const path of PAGES) {
-			await page.goto(path);
+			// The open page moves to the ban page by itself, also halfway a goto.
+			await page.goto(path).catch(() => null);
 			await expect(page, path).toHaveURL(BANNED_URL, { timeout: 30_000 });
 			await expect(title, path).toBeVisible();
 		}
