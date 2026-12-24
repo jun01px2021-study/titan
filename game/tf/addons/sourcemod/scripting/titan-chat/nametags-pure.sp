@@ -19,6 +19,12 @@
 #define NAME_TAG_CODE_ROOM 64
 
 /**
+ * Bytes for "front tag + name + back tag" on the scoreboard (#231, contract
+ * NAME_ROOM.scoreboard): the name of the engine's player_info_t, char[32].
+ */
+#define NAME_BOARD_ROOM 31
+
+/**
  * Takes each "#RRGGBB" code out of a tag, in place: the words alone, as the
  * site counts them (#1139).
  */
@@ -69,31 +75,67 @@ stock void NameTags_ColorCodes(char[] tag)
 }
 
 /**
- * Which tags fit NAME_TAG_ROOM with a `nameSize` byte name, counted in the
+ * Which tags fit `room` with a `nameSize` byte name, counted in the
  * tags' words (`frontSize`/`backSize`: bytes without colour codes, 0 when no
  * tag), as the site counts them (@hype/contracts/name-tags `fitName`, #1139).
  * Both when they fit; else the front tag alone; else the back tag alone; else
  * none. Each tag costs its length plus one space.
  */
-stock void NameTags_FitSizes(int nameSize, int frontSize, int backSize, bool &front, bool &back)
+stock void NameTags_FitSizes(int nameSize, int frontSize, int backSize, bool &front, bool &back, int room = NAME_TAG_ROOM)
 {
 	front = false;
 	back = false;
 	int frontCost = frontSize > 0 ? frontSize + 1 : -1;
 	int backCost = backSize > 0 ? backSize + 1 : -1;
-	if (frontCost > 0 && backCost > 0 && nameSize + frontCost + backCost <= NAME_TAG_ROOM)
+	if (frontCost > 0 && backCost > 0 && nameSize + frontCost + backCost <= room)
 	{
 		front = true;
 		back = true;
 	}
-	else if (frontCost > 0 && nameSize + frontCost <= NAME_TAG_ROOM)
+	else if (frontCost > 0 && nameSize + frontCost <= room)
 	{
 		front = true;
 	}
-	else if (backCost > 0 && nameSize + backCost <= NAME_TAG_ROOM)
+	else if (backCost > 0 && nameSize + backCost <= room)
 	{
 		back = true;
 	}
+}
+
+/**
+ * The name the scoreboard shows (#231) into `out`: "front name back" with the
+ * tags' words that fit NAME_BOARD_ROOM (NameTags_FitSizes), "%" as "." like the
+ * engine does in a name. False, and the name alone, when no tag shows.
+ */
+stock bool NameTags_BoardName(const char[] name, const char[] front, const char[] back, char[] out, int maxlen)
+{
+	bool showFront, showBack;
+	NameTags_FitSizes(strlen(name), strlen(front), strlen(back), showFront, showBack, NAME_BOARD_ROOM);
+	out[0] = '\0';
+	if (showFront)
+	{
+		StrCat(out, maxlen, front);
+		StrCat(out, maxlen, " ");
+	}
+	StrCat(out, maxlen, name);
+	if (showBack)
+	{
+		StrCat(out, maxlen, " ");
+		StrCat(out, maxlen, back);
+	}
+	if (!showFront && !showBack)
+	{
+		return false;
+	}
+	ReplaceString(out, maxlen, "%", ".");
+	return true;
+}
+
+/** The userID in a `userinfo` entry: the int after char name[32], low byte first. */
+stock int NameTags_EntryUserId(const char[] entry)
+{
+	int at = NAME_BOARD_ROOM + 1;
+	return (entry[at] & 0xFF) | ((entry[at + 1] & 0xFF) << 8) | ((entry[at + 2] & 0xFF) << 16) | ((entry[at + 3] & 0xFF) << 24);
 }
 
 /**

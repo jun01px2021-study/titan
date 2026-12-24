@@ -102,7 +102,7 @@ public void OnFaucetRoll(int status, JSON body, const char[] error, DataPack pac
 	roll.GetString("name", name, sizeof(name));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
 	// lootSeconds comes from the local tier table: ripext cannot read integral JSON numbers as floats.
-	Faucet_Create(pos, tier, rollId, name, g_flFaucetLootTime[tier], roll.GetBool("special"));
+	Faucet_Create(pos, tier, rollId, name, g_Faucet[tier].lootTime, roll.GetBool("special"));
 }
 
 void Faucet_Create(const float origin[3], int tier, const char[] rollId, const char[] tierName, float lootSeconds, bool special)

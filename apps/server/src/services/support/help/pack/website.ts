@@ -168,17 +168,35 @@ A single line break is kept, so you do not need empty lines between short lines.
 | Forum threads and forum comments | Everything, including spoilers, coloured text, centred text and YouTube videos |
 | Posts and comments, bios, support tickets and more | Markdown, emotes, \`!thread\` and \`!item\` |
 | Website chat | Plain text and emotes only |
+| Chat on our game servers | The text faces below |
 
 The forum only tags are \`[spoiler]\`, \`[color: red]\` (also green, orange, blue, dark or light), \`[center]\` and \`[video]\`. Close each one with its matching end tag, such as \`[/spoiler]\`.
 
 Raw HTML does not work anywhere. It shows up as plain text.
+
+## Text faces in game chat
+
+When you play on a Titan server, these shortcuts in your chat message become a text face:
+
+| Type | Shows |
+| --- | --- |
+| \`:shrug:\` | \`¯\\_(ツ)_/¯\` |
+| \`:lenny:\` | \`( ͡° ͜ʖ ͡°)\` |
+| \`:thinking:\` | \`( ͠° ͟ʖ ͡°)\` |
+| \`:tableflip:\` | \`(╯°□°)╯︵ ┻━┻\` |
+| \`:unflip:\` | \`┬─┬ ノ( ゜-゜ノ)\` |
+| \`:disapprove:\` | \`ಠ_ಠ\` |
+| \`:bear:\` | \`ʕ•ᴥ•ʔ\` |
+| \`:cool:\` | \`(⌐■_■)\` |
+| \`:cry:\` | \`(╥﹏╥)\` |
+| \`:fight:\` | \`(ง •̀_•́)ง\` |
 
 Related: [Formatting docs](https://titan.tf/docs/formatting) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,
 		number: 200,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-24T09:00:00.000Z",
 		slug: "website-formatting",
 		title: "How do I format text in posts, comments and my bio?",
 	},

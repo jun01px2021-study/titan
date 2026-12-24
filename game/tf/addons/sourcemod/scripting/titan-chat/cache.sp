@@ -341,6 +341,7 @@ void Cache_BeginBatch(bool reload)
 	s_fBatchStart = GetEngineTime();
 	if (reload)
 	{
+		NameBoard_Init();
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (IsClientInGame(client))

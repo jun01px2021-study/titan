@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FAUCET_TIERS } from "../../packages/game-contract/src";
 
 const SCRIPTING = join(
 	import.meta.dir,
@@ -34,6 +35,7 @@ const define = (name: string, source = globals) => {
 type Box = number[]; // min x y z, max x y z
 interface Row {
 	boxes: Box[];
+	lootTime?: number; // faucets only
 	maxs: number[];
 	mins: number[];
 	model: string;
@@ -41,7 +43,7 @@ interface Row {
 	slot: string;
 }
 const ROW =
-	/Supply_Row\((g_\w+(?:\[\w+\])?),\s*"([^"]*)",\s*"([^"]*)",\s*([^)]*?)\);/g;
+	/Supply_Row\((g_\w+(?:\[\w+\])?),\s*"([^"]*)",\s*"([^"]*)",\s*([^)]*?)(?:,\s*([\d.]+))?\);/g;
 const COMMENT = /\/\/[^\n]*/g;
 const STRING = /"([^"]*)"/g;
 const SPACES = /\s+/;
@@ -80,6 +82,7 @@ const rows: Row[] = [...globals.replaceAll(COMMENT, "").matchAll(ROW)].map(
 			model: m[2],
 			scale: Number(m[3]),
 			boxes,
+			lootTime: m[5] === undefined ? undefined : Number(m[5]),
 			mins: [0, 1, 2].map((k) => Math.min(...boxes.map((box) => box[k]))),
 			maxs: [3, 4, 5].map((k) => Math.max(...boxes.map((box) => box[k]))),
 		};
@@ -122,6 +125,16 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 			row(f);
 		}
 		expect(globals).toContain("Supply_Tables();");
+	});
+
+	test("a faucet row has the loot time of its tier in the contract, other rows have none", () => {
+		expect(FAUCETS.map((f) => row(f).lootTime)).toEqual(
+			FAUCET_TIERS.map((tier) => tier.lootSeconds)
+		);
+		for (const r of rows.filter((other) => !FAUCETS.includes(other.slot))) {
+			expect(r.lootTime).toBeUndefined();
+		}
+		expect(read("titan-supply/faucet.sp")).toContain("g_Faucet[tier].lootTime");
 	});
 
 	test("rows have a model, a positive scale and whole boxes, no more than a prop can have", () => {

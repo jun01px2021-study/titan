@@ -7,7 +7,8 @@
 // them: third person (titan-cosmetics), the chat prefix (titan-chat), the
 // radio volume (titan-cosmetics) and the MvM upgrade order (titan-mvm).
 // Footprints, killstreak sheen, killstreaker and the sizes have many
-// options: their row opens the menu of titan-cosmetics, which leads back here. Titan+ choices are no game settings: the
+// options: their row opens the menu of titan-cosmetics, which leads back here. The level HUD position has
+// a menu in settings_place.sp (#120). Titan+ choices are no game settings: the
 // title and the trail change through titan-plus, the colours on the website.
 // HUD hiding (m_iHideHUD) is per-life and local, as before.
 
@@ -21,7 +22,7 @@ static const char g_sHideKeys[][] = { "#hud", "#health", "#chat", "#crosshair" }
 static const char g_sHideLabels[][] = { "Hide Hud", "Hide Health", "Hide Chat", "Hide Crosshair" };
 static const int g_iHideFlags[] = { HIDEHUD_FLAG_ALL, HIDEHUD_FLAG_HEALTH, HIDEHUD_FLAG_CHAT, HIDEHUD_FLAG_CROSSHAIR };
 
-static bool g_bChanged[MAXPLAYERS + 1];
+bool g_bChanged[MAXPLAYERS + 1];
 
 void Settings_Init()
 {
@@ -53,7 +54,7 @@ public Action Command_Settings(int client, int args)
 	return Plugin_Handled;
 }
 
-static void Settings_Saved(int client)
+void Settings_Saved(int client)
 {
 	if (g_bChanged[client])
 	{
@@ -122,7 +123,7 @@ static void Settings_PlusValue(int client, int def, char[] out, int maxlen)
 	}
 }
 
-static int Settings_Value(int client, int def)
+int Settings_Value(int client, int def)
 {
 	char text[16];
 	int fallback = g_TitanSettings[def].fallback;
@@ -171,7 +172,7 @@ static bool Settings_IsServed(int client, int def)
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
 		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic",
-		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary",
+		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary", "levelHudX", "levelHudY",
 		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
@@ -282,14 +283,14 @@ void Settings_ShowPage(int client, int page, int firstItem)
 }
 
 /** Store an int in a menu as a hidden item (ITEMDRAW_IGNORE: never drawn or selectable). */
-static void PushMenuCell(Menu menu, const char[] key, int value)
+void PushMenuCell(Menu menu, const char[] key, int value)
 {
 	char info[32];
 	Format(info, sizeof(info), "%s=%d", key, value);
 	menu.AddItem(info, "", ITEMDRAW_IGNORE);
 }
 
-static int MenuCell(Menu menu, const char[] key)
+int MenuCell(Menu menu, const char[] key)
 {
 	char info[32], prefix[24];
 	Format(prefix, sizeof(prefix), "%s=", key);
@@ -444,6 +445,11 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 				// titan-mvm's menu takes the place of this one.
 				Settings_Saved(client);
 				FakeClientCommand(client, "sm_upgradeorder");
+				return 0;
+			}
+			if (Settings_IsPlace(key))
+			{
+				Settings_ShowPlace(client, MenuCell(menu, "page"), 0);
 				return 0;
 			}
 			if (Settings_OpenChoice(client, key))

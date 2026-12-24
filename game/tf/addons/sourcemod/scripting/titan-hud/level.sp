@@ -1,5 +1,6 @@
-// titan-hud: the level HUD in the top-left corner (legacy titan/hud.sp
-// Client_PostThink, first half). Setting `levelHud`: 0 off, 1 Level + XP bar,
+// titan-hud: the level HUD, in the top-left corner unless the player moved it
+// (`levelHudX` and `levelHudY`, #120; legacy titan/hud.sp Client_PostThink,
+// first half). Setting `levelHud`: 0 off, 1 Level + XP bar,
 // 2 Level + XP, 3 XP bar, 4 XP, 5 Level; `levelHudAnimation`: 0 static,
 // 1 basic, 2 inverse, 3 matrix; `levelHudPercent` adds the percentage and
 // `levelHudTitle` off leaves out the equipped title after the level (#320,
@@ -82,8 +83,32 @@ public Action Timer_LevelHud(Handle timer)
 	return Plugin_Continue;
 }
 
+// native void TitanHud_SetLevelPlace(int client, int x, int y);
+public any Native_SetLevelPlace(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client > 0 && client <= MaxClients)
+	{
+		g_Cache[client].levelHudX = GetNativeCell(2);
+		g_Cache[client].levelHudY = GetNativeCell(3);
+	}
+	return 0;
+}
+
+/** A percent of the screen as SetHudTextParams takes it: 0.0 to 1.0. */
+float Level_Fraction(int percent)
+{
+	if (percent < 0)
+	{
+		return 0.0;
+	}
+	return percent > 100 ? 1.0 : float(percent) / 100.0;
+}
+
 void Level_SetParams(int client)
 {
+	float x = Level_Fraction(g_Cache[client].levelHudX);
+	float y = Level_Fraction(g_Cache[client].levelHudY);
 	int fg[4] = { 255, 255, 255, 255 };
 	int fx[4] = { 255, 255, 255, 255 };
 	int animation = g_Cache[client].levelHudAnimation;
@@ -103,7 +128,7 @@ void Level_SetParams(int client)
 			fg[2] = g_Cache[client].hudB;
 			if (animation == 0)
 			{
-				SetHudTextParams(0.03, 0.03, 1.1, fg[0], fg[1], fg[2], 255);
+				SetHudTextParams(x, y, 1.1, fg[0], fg[1], fg[2], 255);
 				isStatic = true;
 			}
 		}
@@ -115,7 +140,7 @@ void Level_SetParams(int client)
 			fg[2] = 3;
 			if (animation == 0)
 			{
-				SetHudTextParams(0.03, 0.03, 1.1, 247, 247, 3, 255);
+				SetHudTextParams(x, y, 1.1, 247, 247, 3, 255);
 			}
 			isStatic = true;
 		}
@@ -126,22 +151,22 @@ void Level_SetParams(int client)
 			fg[2] = 50;
 			if (animation == 0)
 			{
-				SetHudTextParams(0.03, 0.03, 1.1, 50, 200, 50, 255);
+				SetHudTextParams(x, y, 1.1, 50, 200, 50, 255);
 			}
 			isStatic = true;
 		}
 	}
 	if (animation == 1)
 	{
-		SetHudTextParamsEx(0.03, 0.03, 1.1, fg, fx, 2, 0.2, 0.02, 0.02);
+		SetHudTextParamsEx(x, y, 1.1, fg, fx, 2, 0.2, 0.02, 0.02);
 	}
 	else if (animation > 1)
 	{
-		SetHudTextParamsEx(0.03, 0.03, 1.1, fx, fg, 2, 0.2, 0.02, 0.02);
+		SetHudTextParamsEx(x, y, 1.1, fx, fg, 2, 0.2, 0.02, 0.02);
 	}
 	else if (!isStatic)
 	{
-		SetHudTextParams(0.03, 0.03, 1.1, 255, 255, 255, 255);
+		SetHudTextParams(x, y, 1.1, 255, 255, 255, 255);
 	}
 }
 

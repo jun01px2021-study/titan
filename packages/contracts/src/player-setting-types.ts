@@ -356,6 +356,41 @@ export const SIZE_SETTINGS = [
 	}),
 ];
 
+/** Where the level HUD starts, in percent of the screen's width or height (#120). */
+const place = <K extends string>(
+	key: K,
+	label: string,
+	description: string
+) => ({
+	default: 3,
+	description,
+	key,
+	label,
+	max: 100,
+	min: 0,
+	step: 1,
+	type: "integer" as const,
+	unit: "%" as const,
+});
+
+/** What the level HUD shows after the level, and where it sits (#120). */
+export const LEVEL_HUD_SETTINGS = [
+	flag("levelHudPercent", "Level Hud Percent", false),
+	flag("levelHudTitle", "Level Hud Title", true, {
+		description: "Show your rank title after your level.",
+	}),
+	place(
+		"levelHudX",
+		"Level Hud Left",
+		"How far from the left edge of the screen the level HUD starts."
+	),
+	place(
+		"levelHudY",
+		"Level Hud Top",
+		"How far from the top edge of the screen the level HUD starts."
+	),
+];
+
 /** What happens while a player is AFK: #1417, #181 and #1691. */
 export const AFK_SETTINGS = [
 	flag("afkAutoplay", "AFK Autoplay", true, {

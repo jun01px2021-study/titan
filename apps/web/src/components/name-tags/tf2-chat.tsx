@@ -124,7 +124,7 @@ export function Tf2Chat({
 	);
 }
 
-/** One kill feed entry: TF2 draws it from the Steam name, so no tags. */
+/** One kill feed entry: `name` with the tags that fit (`scoreboardName`), in the team's colour. */
 export function KillFeedLine({
 	name,
 	team,

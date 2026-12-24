@@ -747,6 +747,16 @@ Payload:
             }
           ]
         },
+        "levelHudX": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "levelHudY": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
         "levelTiers": {
           "type": "integer",
           "minimum": 0,
@@ -2051,6 +2061,16 @@ Hot paths: none
     "levelHudTitle": {
       "type": "boolean"
     },
+    "levelHudX": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "levelHudY": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
     "levelTiers": {
       "type": "integer",
       "minimum": 0,
@@ -2289,6 +2309,8 @@ Hot paths: none
     "levelHudAnimation",
     "levelHudPercent",
     "levelHudTitle",
+    "levelHudX",
+    "levelHudY",
     "levelTiers",
     "levelUpNotifications",
     "levelUpSounds",

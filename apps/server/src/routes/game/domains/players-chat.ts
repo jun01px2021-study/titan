@@ -4,6 +4,9 @@
 //
 //   GET /players/:id/rank            global + national rank (fresh; refreshes the social cache)
 //   GET /players/:id/today           today hub (hours, weekly rewards, news, newest items, events)
+//   GET /players/:id/news            the `!news` items with their website likes (#341)
+//   POST /players/:id/news/:newsId/like  like or unlike the linked website post
+//                                    (trusted server, the player on it)
 //   GET /players/:id/motd-link       one-time MOTD sign-in link (GET wrapper of the foundation's
 //                                    POST /players/:id/motd-token for titan-api's read native;
 //                                    same rules: sso capability, fresh presence, never staff)
@@ -16,6 +19,7 @@
 //                                    their outdated content packs (#1442; private read)
 //   GET /events/upcoming
 //   GET /votes/open                  open community votes, featured first (#401)
+//   GET /chat/throwback              one random old line of the global chat for `!throwback` (#124)
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
 //   POST /chat/mentions              a line of this server with the players it mentions drawn by
 //                                    name (#1568); stores and tells nothing
@@ -28,14 +32,19 @@ import {
 	CHAT_MESSAGE_MAX,
 	CHAT_STYLED_MAX,
 	ChatMessagesQuery,
+	ChatThrowbackResponse,
 	CouplesTopQuery,
 	CouplesTopResponse,
 	LeaderboardPlayersQuery,
 	LeaderboardPlaytimeQuery,
 	LeaderboardPlaytimeResponse,
+	ObjectIdString,
 	OpenVotesResponse,
 	PlayerCoupleResponse,
 	PlayerLauncherResponse,
+	PlayerNewsLikeBody,
+	PlayerNewsLikeResponse,
+	PlayerNewsResponse,
 	PlayerSponsorLineResponse,
 	RandomNamesQuery,
 	SteamId64,
@@ -73,7 +82,9 @@ import {
 	upcomingEvents,
 } from "../../../services/game/players-chat/reads";
 import { refreshRank } from "../../../services/game/players-chat/section";
+import { chatThrowback } from "../../../services/game/players-chat/throwback";
 import { postBroadcastOf } from "../../../services/market/trade-post-list";
+import { playerNews, setNewsLike } from "../../../services/servers/news-likes";
 import {
 	defaultLimit,
 	type GameEnv,
@@ -121,6 +132,55 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 		perServerLimit("game.today", 120),
 		playerParam,
 		async (c) => c.json(await todayFeed(c.req.valid("param").steamId64))
+	)
+	.get(
+		"/players/:steamId64/news",
+		describe({
+			response: PlayerNewsResponse,
+			summary: "The in-game news with the website likes (!news)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.news", 300),
+		playerParam,
+		async (c) => {
+			c.header("cache-control", "no-store");
+			const body: PlayerNewsResponse = {
+				items: await playerNews(c.req.valid("param").steamId64),
+			};
+			return c.json(body);
+		}
+	)
+	.post(
+		"/players/:steamId64/news/:newsId/like",
+		describe({
+			errors: [
+				{ code: "NOT_FOUND", status: 404 },
+				{ code: "PLAYER_NOT_FOUND", status: 404 },
+				{ code: "NOT_LIKEABLE", status: 409 },
+				{ code: "NOT_PRESENT", status: 403 },
+				{ code: "FORBIDDEN_CAPABILITY", status: 403 },
+			],
+			response: PlayerNewsLikeResponse,
+			summary: "Like or unlike an in-game news post (synced with the website)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.newsLike", 120),
+		validate(
+			"param",
+			z.object({ newsId: ObjectIdString, steamId64: SteamId64 })
+		),
+		validate("json", PlayerNewsLikeBody),
+		async (c) => {
+			const { newsId, steamId64 } = c.req.valid("param");
+			// Written as the player, so only from a trusted server they are on.
+			await assertPrivateRead(c, steamId64);
+			const body: PlayerNewsLikeResponse = await setNewsLike(
+				steamId64,
+				newsId,
+				c.req.valid("json").liked
+			);
+			return c.json(body);
+		}
 	)
 	.get(
 		"/players/:steamId64/motd-link",
@@ -249,6 +309,19 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 		defaultLimit,
 		async (c) => {
 			const body: OpenVotesResponse = await openVotes();
+			return c.json(body);
+		}
+	)
+	.get(
+		"/chat/throwback",
+		describe({
+			response: ChatThrowbackResponse,
+			summary: "One random old line of the global chat, or null",
+		}),
+		perServerLimit("game.throwback", 10),
+		async (c) => {
+			c.header("cache-control", "no-store");
+			const body: ChatThrowbackResponse = await chatThrowback();
 			return c.json(body);
 		}
 	)

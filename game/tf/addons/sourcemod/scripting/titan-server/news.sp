@@ -1,17 +1,30 @@
-// titan-server: `!news` (legacy titan/news.sp). Active website news from
-// `GET /news` (v1 alias; cached 5 min in titan-api so it opens while degraded).
+// titan-server: `!news` (legacy titan/news.sp). Active in-game news from
+// `GET /players/<steamId64>/news` (#341: with the website likes), or the plain
+// `GET /news` (v1 alias; cached 5 min in titan-api) when that read fails.
 // Website text is sanitised (TitanAPI_SanitizeRemoteText). A link that is an
 // `sm_` command runs only when it is a bare allow-listed command name (no
 // arguments, no separators), never arbitrary console input; http(s) links open
-// in the MOTD. The list shows headlines and age only (#145); an item without a
-// link prints its body in chat when picked.
+// in the MOTD.
+//
+// The list shows each headline on one line (#145), under it the age and, for an
+// item that links to a titan.tf blog post, patch note or activity post, the
+// like count on the website. Picking such an item opens its page: the full
+// title, "Read it" and "Like" / "Unlike", the same like as the button on the
+// site. Any other item opens its link, or prints its body in chat.
 
 #define NEWS_CACHE_SECONDS 300
-/** Item info prefix of a news post without a link: the body follows. */
-#define NEWS_BODY_PREFIX "body:"
-#define NEWS_BODY_PREFIX_LEN 5
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define NEWS_FRESH_SECONDS 120
+#define NEWS_ID_LEN 32
+
+static JSONArray s_NewsItems[MAXPLAYERS + 1];
+/** userid the stored items were loaded for (a new player in the slot starts clean). */
+static int s_NewsUser[MAXPLAYERS + 1];
+/** The item whose page is on the player's screen ("": none). */
+static char s_NewsOpen[MAXPLAYERS + 1][NEWS_ID_LEN];
+/** userid of the player whose like is on its way in this slot (0: none). */
+static int s_NewsLiking[MAXPLAYERS + 1];
+static char s_NewsLikeId[MAXPLAYERS + 1][NEWS_ID_LEN];
 
 void News_Init()
 {
@@ -38,9 +51,29 @@ public Action Command_News(int client, int args)
 
 static void News_Load(int client, any data)
 {
+	char steamId[32], path[96];
+	if (!TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)) || steamId[0] == '\0')
+	{
+		News_LoadPlain(client);
+		return;
+	}
+	News_Wait(client);
+	// The player's own likes: always asked again, the copy is for an outage.
+	FormatEx(path, sizeof(path), "/players/%s/news", steamId);
+	TitanAPI_Get(path, null, News_OnLoaded, GetClientUserId(client) * 2 + 1, NEWS_CACHE_SECONDS);
+}
+
+/** The news without likes. */
+static void News_LoadPlain(int client)
+{
+	News_Wait(client);
+	TitanAPI_Get("/news", null, News_OnLoaded, GetClientUserId(client) * 2, NEWS_CACHE_SECONDS, 0, NEWS_FRESH_SECONDS);
+}
+
+static void News_Wait(int client)
+{
 	Titan_ShowLoading(client, "Loading the news");
 	Titan_LoadingRetry(client, News_Load);
-	TitanAPI_Get("/news", null, News_OnLoaded, GetClientUserId(client), NEWS_CACHE_SECONDS, 0, NEWS_FRESH_SECONDS);
 }
 
 /** True for a bare `sm_<name>` command (the only console input news may trigger). */
@@ -66,15 +99,23 @@ static bool News_IsAllowedCommand(const char[] link)
 	return true;
 }
 
-public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
+/** `data`: userid * 2, plus 1 for the read with likes (falls back to `/news`). */
+public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any data)
 {
-	int client = GetClientOfUserId(userId);
+	int request = data;
+	int client = GetClientOfUserId(request / 2);
 	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}
 	if (httpStatus != 200 || body == null)
 	{
+		if (request % 2 == 1)
+		{
+			// The website is older than the likes, or down: the plain list may still open.
+			News_LoadPlain(client);
+			return;
+		}
 		Titan_LoadingFailed(client, "The news did not load.");
 		return;
 	}
@@ -86,10 +127,41 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 		Titan_PrintToChat(client, "There is no news right now.");
 		return;
 	}
-	Menu menu = new Menu(News_MenuHandler, MENU_ACTIONS_DEFAULT);
-	Titan_MenuTitle(menu, "News\n \n");
-	char title[256], text[256], link[256], when[64], iso[40], label[336], info[264];
-	int now = g_bApi ? TitanAPI_Now() : GetTime();
+	delete s_NewsItems[client];
+	s_NewsItems[client] = items;
+	s_NewsUser[client] = GetClientUserId(client);
+	News_ShowList(client);
+}
+
+/** The stored items of this player, or null (loaded for another player of the slot). */
+static JSONArray News_Items(int client)
+{
+	return s_NewsUser[client] == GetClientUserId(client) ? s_NewsItems[client] : null;
+}
+
+/** `id` of a stored item: `id` (read with likes) or `_id` (plain `/news`). */
+static void News_IdOf(JSONObject item, char[] id, int maxlen)
+{
+	id[0] = '\0';
+	if (item.HasKey("id"))
+	{
+		item.GetString("id", id, maxlen);
+	}
+	else if (item.HasKey("_id"))
+	{
+		item.GetString("_id", id, maxlen);
+	}
+}
+
+/** The stored item with this id (new handle: caller deletes), or null. */
+static JSONObject News_Find(int client, const char[] id)
+{
+	JSONArray items = News_Items(client);
+	if (items == null || id[0] == '\0')
+	{
+		return null;
+	}
+	char other[NEWS_ID_LEN];
 	for (int i = 0; i < items.Length; i++)
 	{
 		JSONObject item = view_as<JSONObject>(items.Get(i));
@@ -97,36 +169,85 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 		{
 			continue;
 		}
-		title[0] = text[0] = link[0] = iso[0] = '\0';
-		item.GetString("title", title, sizeof(title));
-		item.GetString("body", text, sizeof(text));
-		item.GetString("link", link, sizeof(link));
-		item.GetString("startsAt", iso, sizeof(iso));
+		News_IdOf(item, other, sizeof(other));
+		if (StrEqual(other, id))
+		{
+			return item;
+		}
 		delete item;
-		TitanAPI_SanitizeRemoteText(title, sizeof(title));
-		TitanAPI_SanitizeRemoteText(text, sizeof(text));
-		int then = Util_ParseIsoTime(iso);
-		if (then > 0)
-		{
-			Titan_TimeAgo(then, now, when, sizeof(when));
-		}
-		else
-		{
-			strcopy(when, sizeof(when), "recently");
-		}
-		FormatEx(label, sizeof(label), "%s (%s)", title, when);
-		if (link[0] == '\0' && text[0] != '\0')
-		{
-			FormatEx(info, sizeof(info), "%s%s", NEWS_BODY_PREFIX, text);
-		}
-		else
-		{
-			strcopy(info, sizeof(info), link);
-		}
-		menu.AddItem(info, label);
 	}
-	delete items;
+	return null;
+}
+
+static bool News_Likeable(JSONObject item)
+{
+	return item.HasKey("likeable") && item.GetBool("likeable");
+}
+
+static bool News_Liked(JSONObject item)
+{
+	return item.HasKey("liked") && item.GetBool("liked");
+}
+
+static void News_Title(JSONObject item, char[] title, int maxlen)
+{
+	title[0] = '\0';
+	item.GetString("title", title, maxlen);
+	TitanAPI_SanitizeRemoteText(title, maxlen);
+}
+
+/** "3 hours ago · 5 likes" (likes only for an item with a website post). */
+static void News_Meta(JSONObject item, char[] out, int maxlen)
+{
+	char iso[40], when[64];
+	iso[0] = '\0';
+	item.GetString("startsAt", iso, sizeof(iso));
+	int then = Util_ParseIsoTime(iso);
+	if (then > 0)
+	{
+		Titan_TimeAgo(then, g_bApi ? TitanAPI_Now() : GetTime(), when, sizeof(when));
+	}
+	else
+	{
+		strcopy(when, sizeof(when), "recently");
+	}
+	if (!News_Likeable(item))
+	{
+		strcopy(out, maxlen, when);
+		return;
+	}
+	int likes = item.HasKey("likeCount") ? item.GetInt("likeCount") : 0;
+	FormatEx(out, maxlen, "%s · %d %s", when, likes, likes == 1 ? "like" : "likes");
+}
+
+static void News_ShowList(int client)
+{
+	JSONArray items = News_Items(client);
+	if (items == null)
+	{
+		Command_News(client, 0);
+		return;
+	}
+	Menu menu = new Menu(News_MenuHandler, MENU_ACTIONS_DEFAULT);
+	Titan_MenuTitle(menu, "News\n \n");
+	char title[256], shown[256], meta[128], label[400], id[NEWS_ID_LEN];
+	for (int i = 0; i < items.Length; i++)
+	{
+		JSONObject item = view_as<JSONObject>(items.Get(i));
+		if (item == null)
+		{
+			continue;
+		}
+		News_Title(item, title, sizeof(title));
+		News_Meta(item, meta, sizeof(meta));
+		News_IdOf(item, id, sizeof(id));
+		delete item;
+		TitanMenu_Fit(shown, sizeof(shown), title);
+		FormatEx(label, sizeof(label), FIT_NAME ... "\n   %s", shown, meta);
+		menu.AddItem(id, label);
+	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "news list");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -136,28 +257,22 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	{
 		case MenuAction_Select:
 		{
-			char link[264], title[256];
-			menu.GetItem(item, link, sizeof(link), _, title, sizeof(title));
-			if (strncmp(link, NEWS_BODY_PREFIX, NEWS_BODY_PREFIX_LEN) == 0)
+			char id[NEWS_ID_LEN];
+			menu.GetItem(item, id, sizeof(id));
+			JSONObject news = News_Find(client, id);
+			if (news == null)
 			{
-				Titan_PrintToChat(client, "%s", title);
-				Titan_PrintPlain(client, "%s", link[NEWS_BODY_PREFIX_LEN]);
 				Command_News(client, 0);
 			}
-			else if (News_IsAllowedCommand(link))
+			else if (News_Likeable(news))
 			{
-				FakeClientCommand(client, "%s", link);
-				Titan_PrintPlain(client, "\x0799CCFFType !news to open the list of recent news again.");
-			}
-			else if (strncmp(link, "https://", 8) == 0 || strncmp(link, "http://", 7) == 0)
-			{
-				Titan_ShowSite(client, "News", link);
-				Command_News(client, 0);
+				News_ShowItem(client, id);
 			}
 			else
 			{
-				Command_News(client, 0);
+				News_Read(client, news);
 			}
+			delete news;
 		}
 		case MenuAction_Cancel:
 		{
@@ -172,4 +287,180 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 		}
 	}
 	return 0;
+}
+
+/** Opens the item's link, or prints its body; then the list again. */
+static void News_Read(int client, JSONObject item)
+{
+	char title[256], text[256], link[256];
+	text[0] = link[0] = '\0';
+	News_Title(item, title, sizeof(title));
+	item.GetString("body", text, sizeof(text));
+	item.GetString("link", link, sizeof(link));
+	TitanAPI_SanitizeRemoteText(text, sizeof(text));
+	if (link[0] == '\0' && text[0] != '\0')
+	{
+		Titan_PrintToChat(client, "%s", title);
+		Titan_PrintPlain(client, "%s", text);
+	}
+	else if (News_IsAllowedCommand(link))
+	{
+		FakeClientCommand(client, "%s", link);
+		Titan_PrintPlain(client, "\x0799CCFFType !news to open the list of recent news again.");
+		return;
+	}
+	else if (strncmp(link, "https://", 8) == 0 || strncmp(link, "http://", 7) == 0)
+	{
+		Titan_ShowSite(client, "News", link);
+	}
+	News_ShowList(client);
+}
+
+/** An item's page: the full title, its age and likes, "Read it" and Like / Unlike. */
+static void News_ShowItem(int client, const char[] id)
+{
+	JSONObject item = News_Find(client, id);
+	if (item == null)
+	{
+		News_ShowList(client);
+		return;
+	}
+	char title[300], meta[128];
+	News_Title(item, title, sizeof(title));
+	Titan_WrapText(title, title, sizeof(title));
+	News_Meta(item, meta, sizeof(meta));
+	bool liked = News_Liked(item);
+	delete item;
+	Menu menu = new Menu(News_ItemHandler, MENU_ACTIONS_DEFAULT);
+	Titan_MenuTitle(menu, "%s\n \n%s%s", title, meta, liked ? "\nYou like this" : "");
+	menu.AddItem("read", "Read it");
+	if (s_NewsLiking[client] == GetClientUserId(client) && StrEqual(s_NewsLikeId[client], id))
+	{
+		menu.AddItem("like", "Saving...", ITEMDRAW_DISABLED);
+	}
+	else
+	{
+		menu.AddItem("like", liked ? "Unlike" : "Like");
+	}
+	menu.ExitBackButton = true;
+	menu.Display(client, MENU_TIME_FOREVER);
+	// After Display: it cancels the page that was open, which clears this.
+	strcopy(s_NewsOpen[client], sizeof(s_NewsOpen[]), id);
+}
+
+public int News_ItemHandler(Menu menu, MenuAction action, int client, int item)
+{
+	switch (action)
+	{
+		case MenuAction_Select:
+		{
+			char choice[8], id[NEWS_ID_LEN];
+			menu.GetItem(item, choice, sizeof(choice));
+			strcopy(id, sizeof(id), s_NewsOpen[client]);
+			s_NewsOpen[client][0] = '\0';
+			JSONObject news = News_Find(client, id);
+			if (news == null)
+			{
+				Command_News(client, 0);
+			}
+			else if (StrEqual(choice, "read"))
+			{
+				News_Read(client, news);
+			}
+			else
+			{
+				News_SendLike(client, id, !News_Liked(news));
+			}
+			delete news;
+		}
+		case MenuAction_Cancel:
+		{
+			s_NewsOpen[client][0] = '\0';
+			if (item == MenuCancel_ExitBack)
+			{
+				News_ShowList(client);
+			}
+		}
+		case MenuAction_End:
+		{
+			delete menu;
+		}
+	}
+	return 0;
+}
+
+static void News_SendLike(int client, const char[] id, bool liked)
+{
+	char steamId[32], path[128];
+	if (s_NewsLiking[client] == GetClientUserId(client))
+	{
+		Titan_PrintToChat(client, "Your last like is still being saved.");
+	}
+	else if (!g_bApi || GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") != FeatureStatus_Available
+		|| !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)) || steamId[0] == '\0')
+	{
+		Titan_PrintToChat(client, "Likes do not work right now. Try again later.");
+	}
+	else
+	{
+		s_NewsLiking[client] = GetClientUserId(client);
+		strcopy(s_NewsLikeId[client], sizeof(s_NewsLikeId[]), id);
+		FormatEx(path, sizeof(path), "/players/%s/news/%s/like", steamId, id);
+		JSONObject body = new JSONObject();
+		body.SetBool("liked", liked);
+		TitanAPI_Post(path, body, News_OnLiked, GetClientUserId(client));
+		delete body;
+	}
+	News_ShowItem(client, id);
+}
+
+public void News_OnLiked(int httpStatus, JSON body, const char[] error, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client == 0)
+	{
+		return;
+	}
+	s_NewsLiking[client] = 0;
+	if (!IsClientInGame(client))
+	{
+		return; // map change
+	}
+	if (httpStatus == 200 && body != null)
+	{
+		News_Saved(client, view_as<JSONObject>(body));
+	}
+	else if (httpStatus == 403)
+	{
+		Titan_PrintToChat(client, "Likes only work on official servers.");
+	}
+	else if (httpStatus == 404 || httpStatus == 409)
+	{
+		Titan_PrintToChat(client, "This news can no longer be liked.");
+	}
+	else
+	{
+		Titan_PrintToChat(client, "Your like was not saved. Try again later.");
+	}
+	// Only when the player still looks at this item: never over another menu.
+	if (StrEqual(s_NewsOpen[client], s_NewsLikeId[client]))
+	{
+		News_ShowItem(client, s_NewsLikeId[client]);
+	}
+}
+
+/** The saved like in the stored list (Get shares its data) and in chat. */
+static void News_Saved(int client, JSONObject result)
+{
+	bool liked = News_Liked(result);
+	int likes = result.HasKey("likeCount") ? result.GetInt("likeCount") : 0;
+	JSONObject item = News_Find(client, s_NewsLikeId[client]);
+	if (item != null)
+	{
+		item.SetBool("liked", liked);
+		item.SetInt("likeCount", likes);
+		delete item;
+	}
+	Titan_PrintToChat(client, "%s It has %d %s on the website now.",
+		liked ? "You like this news." : "You no longer like this news.", likes, likes == 1 ? "like" : "likes");
 }

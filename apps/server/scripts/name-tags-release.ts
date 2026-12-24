@@ -1,15 +1,15 @@
 // Release step of the name tag slot after the name (slot 60). Run once on
 // deploy, after `db:sync-indexes` and BEFORE the new server version serves
 // requests (the workshop step swaps every stored Name Dye written in the old
-// order). Safe to run again: step 1 only moves what is still in slot 3, step 2
-// records a marker in `data_migrations`.
+// order). Safe to run again: each step records a marker in `data_migrations`.
+// The server's own job `starred-name-tags` runs step 1 when this did not (#231).
 //
 //   DATABASE_URL=mongodb://… bun run --cwd apps/server name-tags:release [--dry-run]
 import { mongoose } from "@hype/db";
 
 import {
 	fixWorkshopNameDyeOrder,
-	moveStarredTagsToBackSlot,
+	moveStarredTagsOnce,
 } from "../src/services/inventory/name-tag-release";
 
 const url = process.env.DATABASE_URL;
@@ -21,13 +21,13 @@ const dryRun = process.argv.includes("--dry-run");
 
 await mongoose.connect(url, { autoIndex: false });
 try {
-	const starred = await moveStarredTagsToBackSlot({ dryRun });
+	const starred = await moveStarredTagsOnce({ dryRun });
 	const workshop = await fixWorkshopNameDyeOrder({ dryRun });
 	console.log(
 		JSON.stringify(
 			{
 				dryRun,
-				starredTags: starred,
+				starredTags: starred ?? "already done",
 				workshopNameDyes: workshop ?? "already done",
 			},
 			null,

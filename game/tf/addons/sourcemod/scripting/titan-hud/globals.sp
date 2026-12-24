@@ -6,6 +6,7 @@
 #define LAST_XP_RESET    3.5     // legacy Timer_ResetLastXP
 #define JUST_SPAWNED     5.0     // legacy Timer_ResetSpawn
 #define SUPERCHARGE_TIME 1800.0  // 30 min on the server: "ϟ" and the supercharge colour
+#define LEVEL_HUD_PLACE  3       // levelHudX and levelHudY unless moved: 3% from the left and the top (#120)
 
 bool g_bApi;
 bool g_bIdle;
@@ -43,6 +44,8 @@ enum struct HudCache
 	int levelHudAnimation;
 	bool levelHudPercent;
 	bool levelHudTitle;
+	int levelHudX;       // left edge of the level HUD, percent of the screen width (#120)
+	int levelHudY;       // top edge, percent of the screen height
 	bool hideEffects;    // "Particle Effects" off: no effects of Unusual titles (#1449)
 	bool targetHud;
 	bool targetHudSpawn;
@@ -67,6 +70,8 @@ void Hud_ResetClient(int client)
 	empty.levelHud = 1;
 	empty.levelHudAnimation = 1;
 	empty.levelHudTitle = true;
+	empty.levelHudX = LEVEL_HUD_PLACE;
+	empty.levelHudY = LEVEL_HUD_PLACE;
 	empty.targetHud = true;
 	empty.targetHudSpawn = true;
 	empty.spectators = 1;

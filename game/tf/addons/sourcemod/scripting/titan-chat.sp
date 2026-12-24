@@ -49,6 +49,7 @@
 #include "titan-chat/stocks.sp"
 #include "titan-chat/lenny_data.sp"
 #include "titan-chat/lenny.sp"
+#include "titan-chat/faces.sp"
 #include "titan-chat/cache.sp"
 #include "titan-chat/nametags-pure.sp"
 #include "titan-chat/nametags.sp"
@@ -71,6 +72,7 @@
 #include "titan-chat/couples_menus.sp"
 #include "titan-chat/couples_board.sp"
 #include "titan-chat/posts.sp"
+#include "titan-chat/throwback.sp"
 #include "titan-chat/voice.sp"
 #include "titan-chat/tips_arcade.sp"
 #include "titan-chat/discord_advert.sp"
@@ -106,6 +108,7 @@ public void OnPluginStart()
 	Sponsor_Init();
 	Bots_Init();
 	Posts_Init();
+	Throwback_Init();
 	ItemMessages_Init();
 	Bubbles_Init();
 	Voice_Init();

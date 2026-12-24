@@ -46,6 +46,8 @@ export const gameSettingsSchema = new Schema(
 		levelHudAnimation: { default: 1, type: Number }, // levelhudanimation
 		levelHudPercent: { default: false, type: Boolean }, // levelhudpercent
 		levelHudTitle: { default: true, type: Boolean }, // (new) rank title shown in the level HUD
+		levelHudX: { max: 100, min: 0, type: Number }, // (new) level HUD left edge, percent of the screen width; 3 unless moved (#120)
+		levelHudY: { max: 100, min: 0, type: Number }, // (new) level HUD top edge, percent of the screen height; 3 unless moved (#120)
 		levelTiers: { default: 1, type: Number }, // leveltiers
 		levelUpNotifications: { default: 1, type: Number }, // levelupnotifications
 		levelUpSounds: { default: true, type: Boolean }, // (new) level-up sounds and voice lines heard

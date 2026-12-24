@@ -10,6 +10,7 @@ import {
 	gameChatFit,
 	leftOutNotes,
 	NAME_ROOM,
+	scoreboardName,
 } from "@/components/name-tags/name-fit";
 import type {
 	ChatPrefix,
@@ -110,7 +111,7 @@ export function NamePreview({
 						{compact ? null : (
 							<div className="mt-3">
 								<KillFeedLine
-									name={self.name}
+									name={scoreboardName(tags, self.name)}
 									team={team}
 									victim="Sawmill Sam"
 								/>
@@ -122,7 +123,7 @@ export function NamePreview({
 						of the chat line.
 						{compact
 							? null
-							: " The kill feed and scoreboard show your Steam name only: TF2 draws them itself."}
+							: ` The kill feed and scoreboard have room for ${NAME_ROOM.scoreboard}, without colours.`}
 					</p>
 				</div>
 				<div className={cn("min-w-0 space-y-1.5", compact && "max-md:hidden")}>

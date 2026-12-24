@@ -4,10 +4,13 @@
 // spells 1 in 36). Every 3–5 min, on those maps with ≥ 4 players, rare spell
 // pickups appear at up to three spots from the shared spot finder (#948)
 // after a short show: only spots saved this map, never two close together (#129);
-// `sm_spawnspells` (root) spawns one where you stand.
+// `sm_spawnspells` (root) spawns one where you stand. Touching one plays the
+// rolling sound of the content pack to that player (#132).
 
 #define MINPLAYERS_RARESPELL 4
 #define RARESPELL_MIN_SPACING 256.0
+#define RARESPELL_ROLL_SOUND "bowling/roll.wav" // in configs/titan/content-pack.txt
+#define RARESPELL_ROLL_SECONDS 3.0              // a touch repeats every tick: once per player in this time
 
 static const char g_sSpellNames[][] =
 {
@@ -17,6 +20,7 @@ static const char g_sSpellNames[][] =
 
 float g_flRareSpellPos[3][3];
 bool g_bRareSpellPosSet[3];
+static float s_flRollSound[MAXPLAYERS + 1]; // game time of the last rolling sound
 
 void Spells_Init()
 {
@@ -32,6 +36,11 @@ void Spells_OnMapStart()
 		g_flRareSpellPos[i][2] = 0.0;
 		g_bRareSpellPosSet[i] = false;
 	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		s_flRollSound[client] = -RARESPELL_ROLL_SECONDS; // the game time starts again on a new map
+	}
+	PrecacheSound(RARESPELL_ROLL_SOUND, true);
 	PrecacheSound("player/taunt_medic_heroic.wav", true);
 	PrecacheSound("misc/halloween/gotohell.wav", true);
 	PrecacheSound("misc/halloween/strongman_bell_01.wav", true);
@@ -205,6 +214,19 @@ public Action Timer_CreateRareSpell(Handle timer, DataPack pack)
 		DispatchSpawn(spell);
 		TeleportEntity(spell, pos, NULL_VECTOR, NULL_VECTOR);
 		Titan_AttachParticle(spell, "utaunt_arcane_purple_parent");
+		SDKHook(spell, SDKHook_Touch, Spells_OnRareTouch);
 	}
 	return Plugin_Stop;
+}
+
+/** The rolling sound for the player at the pickup; TF2 then gives the spell itself. */
+public Action Spells_OnRareTouch(int spell, int client)
+{
+	if (!Seasonal_IsHuman(client) || !IsPlayerAlive(client) || GetGameTime() - s_flRollSound[client] < RARESPELL_ROLL_SECONDS)
+	{
+		return Plugin_Continue;
+	}
+	s_flRollSound[client] = GetGameTime();
+	EmitSoundToClient(client, RARESPELL_ROLL_SOUND);
+	return Plugin_Continue;
 }

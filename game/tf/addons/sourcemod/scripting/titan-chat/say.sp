@@ -335,6 +335,7 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 	strcopy(message, sizeof(message), original);
 	Chat_StripColorBytes(message);
 	Lenny_ApplyEasterEggs(message, sizeof(message));
+	Faces_Apply(message, sizeof(message));
 	if (mentions)
 	{
 		Mentions_Apply(client, message, sizeof(message), teamOnly);

@@ -1,10 +1,18 @@
 "use client";
 
 import {
+	PLAYER_SETTING_DEFAULTS,
+	type PlayerSettingKey,
+	type PlayerSettingsResponse,
+} from "@hype/contracts/player-settings";
+import { Button } from "@hype/ui/components/button";
+
+import {
 	PlayerSettingRow,
 	SaveNote,
 } from "@/components/core/player-setting-rows";
 import {
+	SettingRow,
 	SettingsCard,
 	SettingsSkeleton,
 } from "@/components/core/setting-controls";
@@ -30,6 +38,43 @@ const CARDS = [
 		title: "Launcher",
 	},
 ].map((card) => ({ ...card, keys: card.settings.map(({ key }) => key) }));
+
+/** The two settings that place the level HUD on screen (#120). */
+const PLACE_KEYS = [
+	"levelHudX",
+	"levelHudY",
+] as const satisfies readonly PlayerSettingKey[];
+
+/** Puts the level HUD back where it starts for everyone, top left. */
+function LevelHudReset({
+	data,
+	onReset,
+	pending,
+}: {
+	data: PlayerSettingsResponse;
+	onReset: () => void;
+	pending: boolean;
+}) {
+	const moved = PLACE_KEYS.some(
+		(key) => data.values[key] !== PLAYER_SETTING_DEFAULTS[key]
+	);
+	const locked = PLACE_KEYS.some((key) => data.lockedSettings.includes(key));
+	return (
+		<SettingRow
+			description={`Moves the level HUD back to ${PLAYER_SETTING_DEFAULTS.levelHudX}% from the left and ${PLAYER_SETTING_DEFAULTS.levelHudY}% from the top.`}
+			label="Reset Level Hud Position"
+		>
+			<Button
+				disabled={!moved || locked || pending}
+				onClick={onReset}
+				size="sm"
+				variant="outline"
+			>
+				Reset
+			</Button>
+		</SettingRow>
+	);
+}
 
 export function GameSettings() {
 	const { data, error, isPending, refetch } = usePlayerSettings({
@@ -82,6 +127,18 @@ export function GameSettings() {
 								value={data.values[setting.key]}
 							/>
 						))}
+					{card.id === "hud" ? (
+						<LevelHudReset
+							data={data}
+							onReset={() =>
+								save.mutate({
+									levelHudX: PLAYER_SETTING_DEFAULTS.levelHudX,
+									levelHudY: PLAYER_SETTING_DEFAULTS.levelHudY,
+								})
+							}
+							pending={save.isPending}
+						/>
+					) : null}
 				</SettingsCard>
 			))}
 		</>

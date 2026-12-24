@@ -12,6 +12,7 @@ import {
 	NAME_ROOM,
 	RANDOM_TAG,
 	sameValue,
+	scoreboardName,
 	siteListFit,
 	tagFromItem,
 	tagsOfSlots,
@@ -185,6 +186,17 @@ describe("places", () => {
 		);
 		expect(fit.need).toBeGreaterThan(NAME_ROOM.gameChat);
 		expect(shown).toEqual({ back: null, front: tags.front });
+	});
+
+	test("the scoreboard shows the tags that fit in 31 bytes (#231)", () => {
+		expect(scoreboardName(tags, "Kettle Drum")).toBe(
+			"Esquire Kettle Drum of Dustbowl"
+		);
+		expect(scoreboardName(tags, "Kettle Drums")).toBe("Esquire Kettle Drums");
+		expect(scoreboardName({ back: tags.back, front: null }, "Sam")).toBe(
+			"Sam of Dustbowl"
+		);
+		expect(scoreboardName({ back: null, front: null }, "Sam")).toBe("Sam");
 	});
 
 	test("site rows: a usual name keeps both tags, on a phone too", () => {

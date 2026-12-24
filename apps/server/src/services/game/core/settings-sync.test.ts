@@ -246,6 +246,29 @@ describe("settings from outside the game", () => {
 		).toMatchObject(normal);
 	});
 
+	test("the level HUD position follows the account and stays on screen (#120)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const top = { levelHudX: 3, levelHudY: 3 };
+		// Always sent: !settings only offers the position when the API knows it.
+		expect(await settings()).toMatchObject(top);
+		const stored = await ProfileModel.findById(profileId).lean();
+		for (const key of Object.keys(top)) {
+			expect(stored?.gameSettings ?? {}).not.toHaveProperty(key);
+		}
+		sim.emit("player.settings.set", A, {
+			patch: { levelHudX: 40, levelHudY: 100 },
+		});
+		await sim.flush();
+		const moved = { levelHudX: 40, levelHudY: 100 };
+		expect(await settings()).toMatchObject(moved);
+		// The reset of the website, and of the menu, saves the default.
+		await savePlayerSettings(profileId, top, new Date(Date.now() + 1000));
+		expect(await settings()).toMatchObject(top);
+		expect(
+			settingsBody({ gameSettings: { levelHudX: 250, levelHudY: -1 } })
+		).toMatchObject(top);
+	});
+
 	test("a choice carried over from a game server counts from when it was made (#1494)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const now = Math.floor(Date.now() / 1000);

@@ -20,6 +20,7 @@ import {
 	flag,
 	KILLSTREAK_EFFECTS,
 	KILLSTREAK_SHEENS,
+	LEVEL_HUD_SETTINGS,
 	type PlayerSetting,
 	percent,
 	pick,
@@ -140,10 +141,7 @@ export const PLAYER_SETTINGS = [
 			"Inverse",
 			"Matrix",
 		]),
-		flag("levelHudPercent", "Level Hud Percent", false),
-		flag("levelHudTitle", "Level Hud Title", true, {
-			description: "Show your rank title after your level.",
-		}),
+		...LEVEL_HUD_SETTINGS,
 		flag("strangeHud", "Strange Weapon Hud", true, {
 			description:
 				"On the Idle server, shows the rank, the kills and the next rank of the strange weapon you hold. In game: !strangehud.",

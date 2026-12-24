@@ -66,6 +66,8 @@ export const GAME_SETTINGS_SHAPE = {
 	levelHudAnimation: small,
 	levelHudPercent: flag,
 	levelHudTitle: flag,
+	levelHudX: z.number().int().min(0).max(100),
+	levelHudY: z.number().int().min(0).max(100),
 	levelTiers: small,
 	levelUpNotifications: small,
 	levelUpSounds: flag,

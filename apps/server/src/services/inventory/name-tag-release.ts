@@ -1,10 +1,12 @@
 // One-off data steps of the release that adds the name tag slot after the
-// name (scripts/name-tags-release.ts). Both are safe to run again.
+// name (scripts/name-tags-release.ts). Both are safe to run again. Step 1 also
+// runs at a deploy, once (#231, the job `starred-name-tags`).
 //
 // 1. A tag whose name has a "*" printed after the name while there was one
 //    slot. Once slot 60 exists the slot decides the side, so such a tag worn
 //    in slot 3 moves to slot 60 (when that slot of the preset is free): no
-//    player's name changes on release day.
+//    player's name changes on release day. It runs once (a marker): a starred
+//    tag a player puts before the name afterwards is their choice and stays.
 // 2. Workshop submissions stored a Name Dye's colours "blu,red" (legacy PHP);
 //    every plugin and store item reads "red,blu". The stored submissions are
 //    swapped once; a marker in `data_migrations` makes a re-run a no-op.
@@ -15,6 +17,7 @@ import {
 	StoreItemModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { moveRememberedSlot } from "./loadout";
@@ -33,8 +36,10 @@ export interface StarredMoveResult {
 /** Step 1: starred tags worn in slot 3 move to slot 60 where it is free. */
 export async function moveStarredTagsToBackSlot({
 	dryRun = false,
+	signal,
 }: {
 	dryRun?: boolean;
+	signal?: AbortSignal;
 } = {}): Promise<StarredMoveResult> {
 	const starred = await StoreItemModel.find(
 		{ name: { $regex: "\\*" }, type: { $regex: "Name Tag" } },
@@ -51,6 +56,9 @@ export async function moveStarredTagsToBackSlot({
 		skipped: 0,
 	};
 	for (const row of rows) {
+		if (signal?.aborted) {
+			break;
+		}
 		// biome-ignore lint/performance/noAwaitInLoops: one-off release step, one short transaction per row
 		const moved = await withTransaction(async (session) => {
 			const taken = await LoadoutSlotModel.exists({
@@ -97,6 +105,9 @@ export async function moveStarredTagsToBackSlot({
 	return result;
 }
 
+/** `data_migrations` marker of step 1. */
+export const STARRED_TAGS_MIGRATION_ID = "starred-name-tags-231";
+
 export const WORKSHOP_DYE_MIGRATION_ID = "workshop-name-dye-red-first";
 
 interface MigrationMarker {
@@ -107,6 +118,44 @@ interface MigrationMarker {
 
 const markers = () =>
 	mongoose.connection.collection<MigrationMarker>("data_migrations");
+
+/**
+ * Step 1, once: null when it already ran. The marker of step 2 counts too: the
+ * release script writes it after step 1, so a database it ran on had its tags
+ * moved before step 1 had a marker of its own. A run cut short (`signal`)
+ * writes no marker; the next one goes on with what is still in slot 3.
+ */
+export async function moveStarredTagsOnce({
+	dryRun = false,
+	signal,
+}: {
+	dryRun?: boolean;
+	signal?: AbortSignal;
+} = {}): Promise<StarredMoveResult | null> {
+	const done = await markers().findOne({
+		_id: { $in: [STARRED_TAGS_MIGRATION_ID, WORKSHOP_DYE_MIGRATION_ID] },
+	});
+	if (done) {
+		return null;
+	}
+	const result = await moveStarredTagsToBackSlot({ dryRun, signal });
+	if (dryRun || signal?.aborted) {
+		return result;
+	}
+	await markers()
+		.insertOne({
+			_id: STARRED_TAGS_MIGRATION_ID,
+			at: new Date(),
+			changed: result.moved,
+		})
+		.catch((error: unknown) => {
+			// Another run finished first: same result.
+			if (!isDuplicateKeyError(error)) {
+				throw error;
+			}
+		});
+	return result;
+}
 
 /** "blu,red" → "red,blu"; anything else unchanged. */
 export function swapDyeOrder(fn: string): string {

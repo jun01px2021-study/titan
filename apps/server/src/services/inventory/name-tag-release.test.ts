@@ -29,7 +29,9 @@ import {
 } from "../../testing/db";
 import {
 	fixWorkshopNameDyeOrder,
+	moveStarredTagsOnce,
 	moveStarredTagsToBackSlot,
+	STARRED_TAGS_MIGRATION_ID,
 	swapDyeOrder,
 	WORKSHOP_DYE_MIGRATION_ID,
 } from "./name-tag-release";
@@ -166,6 +168,96 @@ describe("starred tags move to the slot after the name", () => {
 		});
 		await wearing(trail._id, FRONT);
 		expect((await moveStarredTagsToBackSlot()).found).toBe(0);
+	});
+});
+
+describe("the move runs once (#231)", () => {
+	const starredTag = () =>
+		StoreItemModel.create({ name: "Name Tag: *of Dustbowl", type: "Name Tag" });
+	const slotsOf = async (userId: mongoose.Types.ObjectId) =>
+		(await LoadoutSlotModel.find({ userId }).sort({ slot: 1 }).lean()).map(
+			(row) => [row.slot, String(row.itemId)]
+		);
+	const marker = () =>
+		markers().findOne({ _id: STARRED_TAGS_MIGRATION_ID } as never);
+
+	test("moves the starred tag, leaves the plain one and writes its marker", async () => {
+		const starred = await starredTag();
+		const plain = await StoreItemModel.create({
+			name: "Name Tag: Sir",
+			type: "Name Tag",
+		});
+		const a = await wearing(starred._id, FRONT);
+		const b = await wearing(plain._id, FRONT);
+
+		expect(await moveStarredTagsOnce({ dryRun: true })).toMatchObject({
+			moved: 1,
+		});
+		expect(await marker()).toBeNull();
+		expect(await slotsOf(a)).toEqual([[FRONT, String(starred._id)]]);
+
+		expect(await moveStarredTagsOnce()).toEqual({
+			found: 1,
+			moved: 1,
+			skipped: 0,
+		});
+		expect(await slotsOf(a)).toEqual([[BACK, String(starred._id)]]);
+		expect(await slotsOf(b)).toEqual([[FRONT, String(plain._id)]]);
+		expect(await marker()).toMatchObject({ changed: 1 });
+	});
+
+	test("a second run leaves a starred tag the player put back in front", async () => {
+		const starred = await starredTag();
+		const user = await wearing(starred._id, FRONT);
+		await moveStarredTagsOnce();
+		await LoadoutSlotModel.updateOne(
+			{ slot: BACK, userId: user },
+			{ $set: { slot: FRONT } }
+		);
+
+		expect(await moveStarredTagsOnce()).toBeNull();
+		expect(await slotsOf(user)).toEqual([[FRONT, String(starred._id)]]);
+	});
+
+	test("keeps both tags when the slot after the name is taken", async () => {
+		const starred = await starredTag();
+		const other = await StoreItemModel.create({
+			name: "Name Tag: Jr.",
+			type: "Name Tag",
+		});
+		const user = await wearing(starred._id, FRONT);
+		await wearing(other._id, BACK, 0, user);
+
+		expect(await moveStarredTagsOnce()).toEqual({
+			found: 1,
+			moved: 0,
+			skipped: 1,
+		});
+		expect(await slotsOf(user)).toEqual([
+			[FRONT, String(starred._id)],
+			[BACK, String(other._id)],
+		]);
+	});
+
+	test("a run cut short writes no marker, so the next one finishes", async () => {
+		const starred = await starredTag();
+		const user = await wearing(starred._id, FRONT);
+
+		await moveStarredTagsOnce({ signal: AbortSignal.abort() });
+		expect(await marker()).toBeNull();
+		expect(await slotsOf(user)).toEqual([[FRONT, String(starred._id)]]);
+
+		await moveStarredTagsOnce();
+		expect(await slotsOf(user)).toEqual([[BACK, String(starred._id)]]);
+	});
+
+	test("does nothing where the release script already moved the tags", async () => {
+		await fixWorkshopNameDyeOrder(); // the script's last step
+		const starred = await starredTag();
+		const user = await wearing(starred._id, FRONT);
+
+		expect(await moveStarredTagsOnce()).toBeNull();
+		expect(await slotsOf(user)).toEqual([[FRONT, String(starred._id)]]);
 	});
 });
 

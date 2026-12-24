@@ -1,7 +1,8 @@
 // Tests of the name tag rules (titan-chat/nametags-pure.sp, #1139): colour
 // codes taken out or turned into chat switches, which tags fit next to the
 // name (counted in words, as the site counts them) and when the codes stay;
-// a gradient or painted tag shaded a colour per run of letters (#1357).
+// a gradient or painted tag shaded a colour per run of letters (#1357); the
+// name with its tags on the scoreboard (#231).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -28,6 +29,8 @@ public void OnPluginStart()
 	Tests_Run("NameTags_StripCodes", Test_StripCodes);
 	Tests_Run("NameTags_ColorCodes", Test_ColorCodes);
 	Tests_Run("NameTags_FitSizes", Test_FitSizes);
+	Tests_Run("NameTags_BoardName", Test_BoardName);
+	Tests_Run("NameTags_EntryUserId", Test_EntryUserId);
 	Tests_Run("NameTags_KeepCodes", Test_KeepCodes);
 	Tests_Run("Titan_GradientAt", Test_GradientAt);
 	Tests_Run("NameTags_GradientRuns", Test_GradientRuns);
@@ -74,6 +77,32 @@ void Test_FitSizes()
 	NameTags_FitSizes(32, 0, 0, front, back);
 	AssertFalse("no tags: front", front);
 	AssertFalse("no tags: back", back);
+}
+
+void Test_BoardName()
+{
+	char out[NAME_BOARD_ROOM + 1];
+	AssertTrue("both tags fit", NameTags_BoardName("Kettle Drum", "Sir", "of Dustbowl", out, sizeof(out)));
+	AssertStrEq("tag, name, tag", out, "Sir Kettle Drum of Dustbowl");
+	AssertTrue("exactly 31 bytes", NameTags_BoardName("Kettle Drum", "Esquire", "of Dustbowl", out, sizeof(out)));
+	AssertStrEq("nothing is cut at 31 bytes", out, "Esquire Kettle Drum of Dustbowl");
+	AssertTrue("32 bytes: one tag", NameTags_BoardName("Kettle Drums", "Esquire", "of Dustbowl", out, sizeof(out)));
+	AssertStrEq("the back tag is left out first", out, "Esquire Kettle Drums");
+	AssertTrue("a back tag alone", NameTags_BoardName("Kettle Drum", "", "100%", out, sizeof(out)));
+	AssertStrEq("a percent sign becomes a dot", out, "Kettle Drum 100.");
+	AssertFalse("no tags", NameTags_BoardName("Kettle Drum", "", "", out, sizeof(out)));
+	AssertStrEq("no tags: the name", out, "Kettle Drum");
+	AssertFalse("no room", NameTags_BoardName("A name of thirty-one characters", "Sir", "Jr.", out, sizeof(out)));
+	AssertStrEq("no room: the whole name", out, "A name of thirty-one characters");
+}
+
+void Test_EntryUserId()
+{
+	char entry[40];
+	strcopy(entry, sizeof(entry), "Kettle Drum");
+	entry[32] = 0xC4;
+	entry[33] = 0x09;
+	AssertEq("low byte first, high bytes unsigned", NameTags_EntryUserId(entry), 2500);
 }
 
 void Test_KeepCodes()

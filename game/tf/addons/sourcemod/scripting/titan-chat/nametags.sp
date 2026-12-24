@@ -2,13 +2,15 @@
 // (3) prints before the name, `nametagpost` (60) after it: the slot decides the
 // side. Same rule as @hype/contracts/name-tags (`tagFromItem`, `fitName`): a
 // tag is shown whole or not at all, and the name is never cut for a tag. The
-// size rules are in nametags-pure.sp.
+// size rules are in nametags-pure.sp, the scoreboard in nametags-board.sp.
 //
 // A tag with a gradient (#1343: the slot's `gradient` spec, or a `function`
 // that is one; #1357: a Paint Can's gradient, which the server puts there in
 // place of the tag's colour) prints its words a colour per run of letters
 // along the gradient, from the same spec the overhead title animates
 // (include/titan/common/shimmer.inc). A solid paint is the slot's `function`.
+
+#include "nametags-board.sp"
 
 /** The first "#RRGGBB" code in an item name (without "#"), or "". */
 static void NameTags_InlineHex(const char[] name, char[] out, int maxlen)

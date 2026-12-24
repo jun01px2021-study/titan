@@ -18391,6 +18391,8 @@
 												"levelHudAnimation": {"type":"number","enum":[0,1,2,3],"description":"Level Hud Animation. Used by: game."},
 												"levelHudPercent": {"type":"boolean","description":"Level Hud Percent. Used by: game."},
 												"levelHudTitle": {"type":"boolean","description":"Level Hud Title. Show your rank title after your level. Used by: game."},
+												"levelHudX": {"type":"integer","minimum":0,"maximum":100,"multipleOf":1,"description":"Level Hud Left. How far from the left edge of the screen the level HUD starts. Used by: game."},
+												"levelHudY": {"type":"integer","minimum":0,"maximum":100,"multipleOf":1,"description":"Level Hud Top. How far from the top edge of the screen the level HUD starts. Used by: game."},
 												"strangeHud": {"type":"boolean","description":"Strange Weapon Hud. On the Idle server, shows the rank, the kills and the next rank of the strange weapon you hold. In game: !strangehud. Used by: game."},
 												"logo": {"type":"boolean","description":"Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."},
 												"dropXp": {"type":"number","enum":[0,1,2,3],"description":"XP. Used by: game."},
@@ -18546,6 +18548,8 @@
 												"levelHudAnimation",
 												"levelHudPercent",
 												"levelHudTitle",
+												"levelHudX",
+												"levelHudY",
 												"strangeHud",
 												"logo",
 												"dropXp",
@@ -18740,6 +18744,8 @@
 												"levelHudAnimation": {"type":"number","enum":[0,1,2,3],"description":"Level Hud Animation. Used by: game."},
 												"levelHudPercent": {"type":"boolean","description":"Level Hud Percent. Used by: game."},
 												"levelHudTitle": {"type":"boolean","description":"Level Hud Title. Show your rank title after your level. Used by: game."},
+												"levelHudX": {"type":"integer","minimum":0,"maximum":100,"multipleOf":1,"description":"Level Hud Left. How far from the left edge of the screen the level HUD starts. Used by: game."},
+												"levelHudY": {"type":"integer","minimum":0,"maximum":100,"multipleOf":1,"description":"Level Hud Top. How far from the top edge of the screen the level HUD starts. Used by: game."},
 												"strangeHud": {"type":"boolean","description":"Strange Weapon Hud. On the Idle server, shows the rank, the kills and the next rank of the strange weapon you hold. In game: !strangehud. Used by: game."},
 												"logo": {"type":"boolean","description":"Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."},
 												"dropXp": {"type":"number","enum":[0,1,2,3],"description":"XP. Used by: game."},
@@ -18895,6 +18901,8 @@
 												"levelHudAnimation",
 												"levelHudPercent",
 												"levelHudTitle",
+												"levelHudX",
+												"levelHudY",
 												"strangeHud",
 												"logo",
 												"dropXp",
@@ -19072,6 +19080,8 @@
 									"levelHudAnimation": {"type":"number","enum":[0,1,2,3],"description":"Level Hud Animation. Used by: game."},
 									"levelHudPercent": {"type":"boolean","description":"Level Hud Percent. Used by: game."},
 									"levelHudTitle": {"type":"boolean","description":"Level Hud Title. Show your rank title after your level. Used by: game."},
+									"levelHudX": {"type":"integer","minimum":0,"maximum":100,"multipleOf":1,"description":"Level Hud Left. How far from the left edge of the screen the level HUD starts. Used by: game."},
+									"levelHudY": {"type":"integer","minimum":0,"maximum":100,"multipleOf":1,"description":"Level Hud Top. How far from the top edge of the screen the level HUD starts. Used by: game."},
 									"strangeHud": {"type":"boolean","description":"Strange Weapon Hud. On the Idle server, shows the rank, the kills and the next rank of the strange weapon you hold. In game: !strangehud. Used by: game."},
 									"logo": {"type":"boolean","description":"Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."},
 									"dropXp": {"type":"number","enum":[0,1,2,3],"description":"XP. Used by: game."},
@@ -19685,6 +19695,8 @@
 									"levelHudAnimation": {"type":"integer","minimum":0,"maximum":3},
 									"levelHudPercent": {"type":"boolean"},
 									"levelHudTitle": {"type":"boolean"},
+									"levelHudX": {"type":"integer","minimum":0,"maximum":100},
+									"levelHudY": {"type":"integer","minimum":0,"maximum":100},
 									"levelTiers": {"type":"integer","minimum":-1,"maximum":25},
 									"levelUpNotifications": {"type":"integer","minimum":0,"maximum":3},
 									"levelUpSounds": {"type":"boolean"},
@@ -28062,6 +28074,22 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/chat/throwback": {
+			"get": {
+				"operationId": "get_api_game_v1_chat_throwback",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"line":{"anyOf":[{"type":"object","properties":{"date":{"type":"string","maxLength":12},"name":{"type":"string","maxLength":64},"text":{"type":"string","maxLength":110}},"required":["date","name","text"],"additionalProperties":false},{"type":"null"}]}},"required":["line"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "One random old line of the global chat, or null",
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/configs/current": {
 			"get": {
 				"operationId": "get_api_game_v1_configs_current",
@@ -29517,6 +29545,60 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/news": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_news",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"body":{"type":"string"},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"likeable":{"type":"boolean"},"likeCount":{"type":"integer","minimum":0,"maximum":9007199254740991},"liked":{"type":"boolean"},"link":{"type":"string"},"startsAt":{"type":["string","null"]},"title":{"type":"string"}},
+												"required": ["body","id","likeable","likeCount","liked","link","startsAt","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The in-game news with the website likes (!news)",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/news/{newsId}/like": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_news_newsId_like",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"likeCount":{"type":"integer","minimum":0,"maximum":9007199254740991},"liked":{"type":"boolean"}},"required":["likeCount","liked"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_PRESENT`; `FORBIDDEN_CAPABILITY`","x-error-codes":["NOT_PRESENT","FORBIDDEN_CAPABILITY"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`; `PLAYER_NOT_FOUND`","x-error-codes":["NOT_FOUND","PLAYER_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_LIKEABLE`","x-error-codes":["NOT_LIKEABLE"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Like or unlike an in-game news post (synced with the website)",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"newsId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"liked":{"type":"boolean"}},"required":["liked"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}

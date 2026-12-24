@@ -100,6 +100,7 @@ enum struct SupplyModel
 	float maxs[3];
 	int count;                     // boxes in `parts`
 	float parts[SUPPLY_PARTS * 6]; // per box: mins, then maxs, at scale 1
+	float lootTime;                // seconds to break it with [RELOAD] (faucets only)
 }
 
 /** The native-size physics carrier under every supply prop: a gift box, 20.6 × 20.6 × 21.2 units, that fits inside every supply shape. */
@@ -176,7 +177,6 @@ char g_sItemDropModels[][] =
 #define FAUCET_TIER_COUNT 8
 // Faucets (index = tier), rows in Supply_Tables.
 SupplyModel g_Faucet[FAUCET_TIER_COUNT];
-float g_flFaucetLootTime[FAUCET_TIER_COUNT] = { 7.5, 9.0, 11.0, 13.0, 15.0, 20.0, 25.0, 30.0 };
 
 // Shapes of models that more than one row uses.
 #define SHAPE_BOMB "7.09 -16.1 -12.7; 11.7 -12.7 -9.3; 15.5 -9.3 9.8; 10.5 9.8 14.6; 4.28 14.6 18 0.2 0.2; 1.74 18 25 0.3 1"
@@ -184,10 +184,11 @@ float g_flFaucetLootTime[FAUCET_TIER_COUNT] = { 7.5, 9.0, 11.0, 13.0, 15.0, 20.0
 #define SHAPE_GIFT "-9.1 -8.8 -0.1 9 8.9 17; -9.8 -2.4 17 9.8 2.4 20.7; -5.5 2.4 17 4 9 19"
 #define SHAPE_BOTTLE "2.96 -18.1 -4.7; 2.59 -4.7 -3.7; 1.73 -3.7 -2.8; 0.92 -2.8 -1.4; 1.11 -1.4 4.1"
 
-static void Supply_Row(SupplyModel row, const char[] model, const char[] scale, const char[] shape)
+static void Supply_Row(SupplyModel row, const char[] model, const char[] scale, const char[] shape, float lootTime = 0.0)
 {
 	strcopy(row.model, sizeof(row.model), model);
 	strcopy(row.scale, sizeof(row.scale), scale);
+	row.lootTime = lootTime;
 	row.count = 0;
 	char part[96];
 	int at, next;
@@ -253,7 +254,7 @@ static void Supply_AddBox(SupplyModel row, float minX, float minY, float minZ, f
 	row.count++;
 }
 
-/** The supply model tables (plugin start): table, model, scale, shape at scale 1. */
+/** The supply model tables (plugin start): table, model, scale, shape at scale 1, and for a faucet its loot time. */
 void Supply_Tables()
 {
 	Supply_Row(g_SupplyDrop[HOLIDAY_NONE], "models/props_island/mannco_case_small.mdl", "2.0", "-24.6 -23.2 -23 24 23.2 23");
@@ -279,14 +280,14 @@ void Supply_Tables()
 
 	Supply_Row(g_Vault, "models/props_island/small_yeti_container01.mdl", "1.2", "-57.6 -42 0 52.8 42 98.9");
 
-	Supply_Row(g_Faucet[0], "models/props_halloween/flask_tube.mdl", "20.0", "0.92 -7.4 -1.4; 1.12 -1.4 3.2; 0.79 3.2 4.1");
-	Supply_Row(g_Faucet[1], "models/props_halloween/flask_erlenmeyer.mdl", "20.0", "3.36 -6.1 -4.5; 2.89 -4.5 -3.5; 2.26 -3.5 -2.5; 1.62 -2.5 -1.5; 1.16 -1.5 3.2; 0.8 3.2 4.1");
-	Supply_Row(g_Faucet[2], "models/props_halloween/flask_florence.mdl", "20.0", "1.88 -8.9 -7.6; 2.94 -7.6 -3.9; 1.97 -3.9 -3; 0.99 -3 -1.3; 1.12 -1.3 3.2; 0.79 3.2 4.1");
-	Supply_Row(g_Faucet[3], "models/props_halloween/flask_vial.mdl", "20.0", "3.49 -8.3 -5; 2.86 -5 -3.9; 1.93 -3.9 -3; 1.16 -3 1.7; 0.8 1.7 2.6");
-	Supply_Row(g_Faucet[4], "models/props_halloween/flask_tub.mdl", "20.0", "3.23 -6.4 0.4; 1.31 0.4 3.2; 0.79 3.2 4.1");
-	Supply_Row(g_Faucet[5], "models/props_halloween/flask_bottle.mdl", "15.0", SHAPE_BOTTLE);
-	Supply_Row(g_Faucet[6], "models/passtime/flasks/flask_bottle_red.mdl", "15.0", SHAPE_BOTTLE);
-	Supply_Row(g_Faucet[7], "models/passtime/flasks/flask_bottle_yellow.mdl", "15.0", SHAPE_BOTTLE);
+	Supply_Row(g_Faucet[0], "models/props_halloween/flask_tube.mdl", "20.0", "0.92 -7.4 -1.4; 1.12 -1.4 3.2; 0.79 3.2 4.1", 7.5);
+	Supply_Row(g_Faucet[1], "models/props_halloween/flask_erlenmeyer.mdl", "20.0", "3.36 -6.1 -4.5; 2.89 -4.5 -3.5; 2.26 -3.5 -2.5; 1.62 -2.5 -1.5; 1.16 -1.5 3.2; 0.8 3.2 4.1", 9.0);
+	Supply_Row(g_Faucet[2], "models/props_halloween/flask_florence.mdl", "20.0", "1.88 -8.9 -7.6; 2.94 -7.6 -3.9; 1.97 -3.9 -3; 0.99 -3 -1.3; 1.12 -1.3 3.2; 0.79 3.2 4.1", 11.0);
+	Supply_Row(g_Faucet[3], "models/props_halloween/flask_vial.mdl", "20.0", "3.49 -8.3 -5; 2.86 -5 -3.9; 1.93 -3.9 -3; 1.16 -3 1.7; 0.8 1.7 2.6", 13.0);
+	Supply_Row(g_Faucet[4], "models/props_halloween/flask_tub.mdl", "20.0", "3.23 -6.4 0.4; 1.31 0.4 3.2; 0.79 3.2 4.1", 15.0);
+	Supply_Row(g_Faucet[5], "models/props_halloween/flask_bottle.mdl", "15.0", SHAPE_BOTTLE, 20.0);
+	Supply_Row(g_Faucet[6], "models/passtime/flasks/flask_bottle_red.mdl", "15.0", SHAPE_BOTTLE, 25.0);
+	Supply_Row(g_Faucet[7], "models/passtime/flasks/flask_bottle_yellow.mdl", "15.0", SHAPE_BOTTLE, 30.0);
 }
 
 char g_sOddityModels[][] =

@@ -52,6 +52,15 @@ export function gameChatFit(tags: NameTags, name: string) {
 	};
 }
 
+/** The name TF2's scoreboard and kill feed draw: the tags that fit, no colours. */
+export function scoreboardName(tags: NameTags, name: string): string {
+	const parts = partsOf(tags, name);
+	const fit = fitName(parts, NAME_ROOM.scoreboard, byteLength);
+	return [fit.front && parts.front, name, fit.back && parts.back]
+		.filter(Boolean)
+		.join(" ");
+}
+
 /** "always", "wide" (hidden on a phone) or "never", per tag, for a list row. */
 export type TagShow = "always" | "wide" | "never";
 

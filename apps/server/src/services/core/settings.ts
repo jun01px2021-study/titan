@@ -155,6 +155,9 @@ export const gameSettingsSchema = z
 		levelHudAnimation: zeroTo(3),
 		levelHudPercent: z.boolean(),
 		levelHudTitle: z.boolean(),
+		// Where the level HUD starts, percent of the screen (#120).
+		levelHudX: zeroTo(100),
+		levelHudY: zeroTo(100),
 		levelTiers: z.number().int().min(-1).max(25),
 		levelUpNotifications: zeroTo(3),
 		levelUpSounds: z.boolean(),

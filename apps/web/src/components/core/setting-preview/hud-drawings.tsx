@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import type { HudDrawing } from "@/lib/setting-previews";
 
 import { iconOf } from "./icons";
+import { LevelHudPlace } from "./place-drawing";
 import {
 	Box,
 	type DrawingProps,
@@ -465,6 +466,7 @@ export const HUD_DRAWINGS: Record<HudDrawing, ComponentType<DrawingProps>> = {
 	levelHud: LevelHud,
 	levelHudAnimation: LevelHudAnimation,
 	levelHudPercent: LevelHudPercent,
+	levelHudPlace: LevelHudPlace,
 	levelHudTitle: LevelHudTitle,
 	logo: Logo,
 	mvmTimer: MvmTimer,

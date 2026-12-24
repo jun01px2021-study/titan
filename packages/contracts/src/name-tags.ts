@@ -170,11 +170,18 @@ export const byteLength = (text: string): number => encoder.encode(text).length;
  *   name block leaves the 127 byte message, "*DEAD*(TEAM)", the colour codes
  *   and a plain chat prefix their room. titan-chat uses the same number
  *   (`NAME_TAG_ROOM`, titan-chat/nametags.sp).
+ * - scoreboard: bytes. TF2's scoreboard and kill feed draw a 31 byte name
+ *   (`NAME_BOARD_ROOM`, titan-chat/nametags-pure.sp).
  * - siteList: letters, in post, chat and list rows on a wide screen.
  * - sitePhone: letters, in the same rows on a phone.
  * The profile header has no limit: it wraps.
  */
-export const NAME_ROOM = { gameChat: 48, siteList: 40, sitePhone: 32 } as const;
+export const NAME_ROOM = {
+	gameChat: 48,
+	scoreboard: 31,
+	siteList: 40,
+	sitePhone: 32,
+} as const;
 
 export interface NameParts {
 	back?: string | null;

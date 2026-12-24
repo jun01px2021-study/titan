@@ -427,7 +427,7 @@ Related: [Supply Store docs](https://titan.tf/docs/economy/supply-store), [Inven
 2. In the **Name** section, fill **Before name**, **After name**, **Name Paint** and **Chat Paint** with items you own.
 3. Check the preview. It shows your chat line for RED and BLU, and how many of the 48 characters of the chat line your tags and name use.
 
-You can wear one tag before your name and one after it, but not the same tag in both. The kill feed and scoreboard always show your Steam name, because TF2 draws them itself.
+You can wear one tag before your name and one after it, but not the same tag in both. The scoreboard and kill feed show your tags too, without colours. They have room for 31 characters: a tag that does not fit is left out, the one after your name first.
 
 ## Chat bubbles
 

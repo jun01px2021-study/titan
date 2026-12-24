@@ -27,6 +27,7 @@ import { ensureItemTagItems } from "../services/inventory/item-tag-items";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
+import { moveStarredTagsOnce } from "../services/inventory/name-tag-release";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
 import { fixPinataText } from "../services/inventory/pinata-text";
 import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
@@ -391,6 +392,28 @@ export const playtimeLooksJob = defineJob({
 });
 
 /**
+ * Name tags made for after the name (a "*" in the item name) that are still
+ * worn before it move to the slot after the name (#231), when that slot of the
+ * preset is empty. Runs until it finishes once (a marker in `data_migrations`),
+ * so a tag a player puts back in front stays there; after that every run is a
+ * single read.
+ */
+export const starredNameTagsJob = defineJob({
+	name: "starred-name-tags",
+	async run(ctx) {
+		const result = await moveStarredTagsOnce({ signal: ctx.signal });
+		if (result) {
+			ctx.log("moved starred name tags to the slot after the name", {
+				...result,
+			});
+		}
+		return result ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "31 * * * *", // hourly until it has run once
+});
+
+/**
  * Themes as sets (#1850): the pieces of a theme became items of their own. At
  * a deploy and every 5 minutes (UTC), whoever holds a theme copy from before
  * gets its five pieces, once per copy; a copy that was listed or offered then
@@ -427,5 +450,6 @@ export const inventoryJobs: Job[] = [
 	fixItemSearchNamesJob,
 	switchItemsOnJob,
 	playtimeLooksJob,
+	starredNameTagsJob,
 	themeSetsJob,
 ];

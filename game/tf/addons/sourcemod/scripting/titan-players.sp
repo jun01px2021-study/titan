@@ -49,6 +49,7 @@
 #include <tf2attributes>
 #include <titan/items>
 #include <titan/skin-copy>
+#include <titan/hud>
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"
@@ -69,6 +70,7 @@
 #include "titan-players/weekly.sp"
 #include "titan-players/party.sp"
 #include "titan-players/settings.sp"
+#include "titan-players/settings_place.sp"
 #include "titan-players/fov.sp"
 #include "titan-players/bhop.sp"
 #include "titan-players/profile.sp"

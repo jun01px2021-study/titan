@@ -1,7 +1,7 @@
 // titan-hud interface (docs/game/ARCHITECTURE.md §10.3). FROZEN: implemented by
 // titan-hud; used optionally by titan-supply, titan-challenges, titan-contracts,
 // titan-quests and titan-missions to contribute panel lines, and by
-// titan-economy to show XP gains on the level HUD.
+// titan-economy to show XP gains on the level HUD and titan-players to move it.
 #if defined _titan_hud_included
  #endinput
 #endif
@@ -42,6 +42,15 @@ native void TitanHud_OfferPanelLine(int client, const char[] owner, const char[]
  */
 native void TitanHud_AddLevelXp(int client, int milliXp);
 
+/**
+ * Move the client's level HUD now: `x` percent from the left and `y` percent
+ * from the top of the screen (0 to 100, #120). titan-players calls it for each
+ * press in !settings, so the player sees the move before the settings
+ * `levelHudX` and `levelHudY` are saved. Stores nothing. An older titan-hud
+ * lacks this native: check it with GetFeatureStatus first.
+ */
+native void TitanHud_SetLevelPlace(int client, int x, int y);
+
 /** The panel of `client` is about to be redrawn: refresh your lines now if needed. */
 forward void TitanHud_OnPanelRefresh(int client);
 
@@ -61,5 +70,6 @@ public void __pl_titan_hud_SetNTVOptional()
 	MarkNativeAsOptional("TitanHud_IsPanelAuto");
 	MarkNativeAsOptional("TitanHud_OfferPanelLine");
 	MarkNativeAsOptional("TitanHud_AddLevelXp");
+	MarkNativeAsOptional("TitanHud_SetLevelPlace");
 }
 #endif
