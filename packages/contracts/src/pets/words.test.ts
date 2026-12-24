@@ -6,9 +6,11 @@ import { petCopySchema } from "./copy-schema";
 import { type PetCopyView, petCopyView } from "./copy-view";
 import { isPublicDoc, PETS_DOC } from "./docs";
 import { PET_COLOURS, PET_EFFECTS, type PetGenes } from "./genes";
+import { PET_SPECIES } from "./species";
 import {
 	PET_COLOUR_NAMES,
 	PET_EFFECT_NAMES,
+	PET_NORMAL_SKINS,
 	petBrief,
 	petFacts,
 	petPercent,
@@ -62,6 +64,13 @@ describe("the names of genes", () => {
 		expect(new Set(PET_COLOUR_NAMES).size).toBe(PET_COLOURS.length);
 		expect(new Set(PET_EFFECT_NAMES).size).toBe(PET_EFFECTS.length);
 	});
+});
+
+test("the normal skins are those of the species", () => {
+	const special = [...PET_SPECIES.values()].filter(({ skin }) => skin !== 0);
+	expect(PET_NORMAL_SKINS).toEqual(
+		Object.fromEntries(special.map(({ id, skin }) => [id, skin]))
+	);
 });
 
 describe("what is shown of a pet", () => {

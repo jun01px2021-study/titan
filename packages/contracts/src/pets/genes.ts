@@ -7,7 +7,10 @@
 // a new perk needs no change to stored pets, and breeding (step 2) can pick
 // from the hidden values that are already there. PET_COLOURS, PET_EFFECTS,
 // PET_MOODS and PET_PERKS only ever grow at the end: a gene is a place in them.
+import { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
 import { type PetSizeLimits, type PetSpecies, petSkins } from "./species";
+
+export { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
 
 export const PET_GENE_KEYS = [
 	"colour",
@@ -51,35 +54,6 @@ export const PET_RARITY_ODDS: Readonly<Record<PetRarity, number>> = {
 	Uncommon: 270,
 };
 
-/** Tints, "RRGGBB"; the first is no tint. */
-export const PET_COLOURS = [
-	"",
-	"FF6B6B",
-	"FFA94D",
-	"FFE066",
-	"8CE99A",
-	"63E6BE",
-	"74C0FC",
-	"9775FA",
-	"F783AC",
-	"C0A080",
-	"808890",
-	"F1F3F5",
-] as const;
-
-/** Particle systems of TF2's own unusual effects; the first is none. */
-export const PET_EFFECTS = [
-	"",
-	"unusual_calmsnowfall_parent",
-	"unusual_autumnbreeze_parent",
-	"unusual_butterfly_parent_purple",
-	"unusual_aurora_parent",
-	"unusual_spaceorbit_parent",
-	"unusual_pigeons_white_parent",
-	"unusual_sizzling_parent",
-	"unusual_icrown_parent_purple",
-] as const;
-
 /** How it moves, idles and reacts. */
 export const PET_MOODS = [
 	"calm",
@@ -110,9 +84,6 @@ export type PetPerk = (typeof PET_PERKS)[number];
 export const PET_ROLLED_PERKS: readonly PetPerk[] = PET_PERKS.filter(
 	(perk) => perk !== "wear"
 );
-
-/** Size in percent of the species' own `modelscale`. */
-export const PET_SIZE_NORMAL = 100;
 
 /* --------------------------------- reading -------------------------------- */
 

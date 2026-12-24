@@ -8,15 +8,15 @@
 // scripts/item-art/cut-art-pieces.ts cuts them.
 // Pure data and functions, no zod: item tiles and the page import it.
 import { JIGSAW_PIECES } from "./art-jigsaw";
+import { ART_PATH } from "./art-path";
+
+export { ART_PATH } from "./art-path";
 
 /** `StoreItem.type` of every piece. */
 export const ART_PIECE_TYPE = "Art Piece";
 /** `StoreItem.type` of a finished artwork. */
 export const ARTWORK_TYPE = "Artwork";
 export const ART_ITEM_TYPES = [ART_PIECE_TYPE, ARTWORK_TYPE] as const;
-
-/** Where a player's jigsaws are. */
-export const ART_PATH = "/collection/art";
 
 /** Pieces of every artwork. */
 export const ART_PIECES_EACH = JIGSAW_PIECES.length;

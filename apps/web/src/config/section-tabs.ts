@@ -1,4 +1,4 @@
-import { ART_PATH } from "@hype/contracts/art-pieces";
+import { ART_PATH } from "@hype/contracts/art-path";
 
 import { INVENTORY_PAGES } from "./inventory-pages";
 import { LEDGER_PAGES } from "./ledger-pages";

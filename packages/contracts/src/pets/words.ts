@@ -2,19 +2,14 @@
 // a notification and the docs: its colours, effects and perks by name, its
 // facts as label and value, and as short lines for a card.
 //
-// Pure data and functions, no zod: web and native import this file.
+// Pure data and functions, no zod: web and native import this file. It is on
+// every page with an item card, so it does not load the list of species.
 import { formatSerial } from "../item-history-limits";
 import { quoted } from "../item-tags";
 import type { PetHunger } from "./care";
 import type { PetCopyView, PetPerkAmount } from "./copy-view";
-import {
-	PET_COLOURS,
-	PET_EFFECTS,
-	PET_SIZE_NORMAL,
-	type PetMood,
-	type PetPerk,
-} from "./genes";
-import { petSpecies } from "./species";
+import { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
+import type { PetMood, PetPerk } from "./genes";
 
 /** A name for each of PET_COLOURS, in the same order. */
 export const PET_COLOUR_NAMES = [
@@ -102,9 +97,22 @@ export const petColourName = (colour: string): string =>
 export const petEffectName = (effect: string): string =>
 	nameIn(PET_EFFECTS, PET_EFFECT_NAMES, effect);
 
+/**
+ * The skin a species normally has where that is not 0, by its number: a copy of
+ * those in ./species-rows (the test compares them).
+ */
+export const PET_NORMAL_SKINS: Readonly<Record<number, number>> = {
+	9: 7,
+	10: 6,
+	11: 11,
+	12: 15,
+	13: 3,
+	72: 2,
+};
+
 /** "Number 2"; "" for the skin its species normally has. */
 const otherSkin = ({ skin, species }: PetCopyView): string =>
-	skin === petSpecies(species)?.skin ? "" : `Number ${skin}`;
+	skin === (PET_NORMAL_SKINS[species] ?? 0) ? "" : `Number ${skin}`;
 
 export interface PetFact {
 	label: string;
