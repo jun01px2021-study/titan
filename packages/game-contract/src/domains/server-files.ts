@@ -2,7 +2,8 @@
 // plugins (titantf/titan#1076): gamedata, phrases, configs, data, extensions
 // and server settings. Staff see them on the server's Files tab.
 //
-//   POST /plugins/files   once per map: names, sizes and times, never contents
+//   POST /plugins/files   once per map, in parts: names, sizes and times,
+//                         never contents
 //
 // The plugins themselves are in `POST /plugins/report` (./server-plugins.ts).
 import { z } from "zod";
@@ -21,8 +22,10 @@ export const SERVER_FILE_ROOTS = [
 ] as const;
 export type ServerFileRoot = (typeof SERVER_FILE_ROOTS)[number];
 
-/** Most files in one report (the whole body must also fit in 64 KB). */
+/** Most files in one part (the whole body must also fit in 64 KB). */
 export const SERVER_FILES_MAX = 600;
+/** Most parts of one list. */
+export const SERVER_FILES_PARTS_MAX = 10;
 export const SERVER_FILE_PATH_MAX = 128;
 export const SERVER_FILE_LANGUAGES_MAX = 60;
 
@@ -64,11 +67,21 @@ export const ServerFileEntry = z.object({
 });
 export type ServerFileEntry = z.infer<typeof ServerFileEntry>;
 
-/** `POST /plugins/files` (server token). Replaces the last list. */
+/**
+ * `POST /plugins/files` (server token). The first part replaces the last list,
+ * the next ones add to it.
+ */
 export const ServerFilesBody = z.object({
 	files: z.array(ServerFileEntry).max(SERVER_FILES_MAX),
-	/** Files that did not fit in the report or have a name it does not take. */
+	/** Files left out, or still to come in a later part. */
 	more: z.number().int().min(0),
+	/** Missing is 0, the first part. */
+	part: z
+		.number()
+		.int()
+		.min(0)
+		.max(SERVER_FILES_PARTS_MAX - 1)
+		.optional(),
 });
 export type ServerFilesBody = z.infer<typeof ServerFilesBody>;
 

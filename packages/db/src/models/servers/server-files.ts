@@ -21,9 +21,9 @@ const reportedFile = new Schema(
 
 const serverFilesSchema = new Schema(
 	{
-		/** The last list; replaced by the next one. */
+		/** The last list, joined from its parts; replaced by the next one. */
 		files: { default: [], type: [reportedFile] },
-		/** Files the server left out of it. */
+		/** Files the server left out of it, or did not send yet. */
 		more: { default: 0, min: 0, type: Number },
 		reportedAt: { required: true, type: Date },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },

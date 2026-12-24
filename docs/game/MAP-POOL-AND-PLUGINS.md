@@ -98,10 +98,11 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   other files to `POST /plugins/files`: `gamedata/`, `translations/`,
   `configs/`, `extensions/` and `data/` below `addons/sourcemod/`, and the
   game's `cfg/`. Never contents. Staff see them on the server's **Files** tab.
-- One folder per half second, at most 600 files and about 56 KB in all; `more`
-  says how many were left out. A phrases file of another language is a language
-  on the main file, not a row. Files with a long number in the name (a SteamID,
-  a date) are not listed.
+- One folder per half second, at most 2400 files. They go in parts of at most
+  600 files and about 56 KB: part 0 replaces the last list, the next ones add
+  to it. `more` says how many were left out or are still to come. A phrases
+  file of another language is a language on the main file, not a row. Files with
+  a long number in the name (a SteamID, a date) are not listed.
 - The website drops names of files with keys or passwords before it keeps the
   list. It says who puts a file there: an upload (with "not there yet" and
   "another size"), Titan or SourceMod, or the server itself.

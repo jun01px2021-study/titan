@@ -18,6 +18,7 @@ import {
 
 import { notFound } from "../../lib/errors";
 import { STAFF_PLACE_FIELDS, staffPlace } from "./format";
+import { liveHostnames } from "./live-names";
 import { manifestFor } from "./plugin-uploads/manifest";
 
 type Id = mongoose.Types.ObjectId;
@@ -45,28 +46,33 @@ interface ServerRow {
 
 const TRANSLATED_RE = /^translations\/([^/]+)\/([^/]+)$/;
 
-/** POST /api/game/v1/plugins/files: replaces the server's last list. */
+/**
+ * POST /api/game/v1/plugins/files: the first part replaces the server's last
+ * list, the next ones add to it.
+ */
 export async function recordServerFiles(
 	serverId: Id,
-	{ files, more }: ServerFilesBody,
+	{ files, more, part = 0 }: ServerFilesBody,
 	now = new Date()
 ): Promise<void> {
+	const kept = files
+		.filter(({ path }) => !isHiddenHostPath(path))
+		.map(({ changed, languages, path, size }) => ({
+			changedAt: changed > 0 ? new Date(changed * 1000) : null,
+			languages: languages ?? [],
+			path,
+			size,
+		}));
+	if (part > 0) {
+		await ServerFilesModel.updateOne(
+			{ serverId },
+			{ $push: { files: { $each: kept } }, $set: { more, reportedAt: now } }
+		);
+		return;
+	}
 	await ServerFilesModel.updateOne(
 		{ serverId },
-		{
-			$set: {
-				files: files
-					.filter(({ path }) => !isHiddenHostPath(path))
-					.map(({ changed, languages, path, size }) => ({
-						changedAt: changed > 0 ? new Date(changed * 1000) : null,
-						languages: languages ?? [],
-						path,
-						size,
-					})),
-				more,
-				reportedAt: now,
-			},
-		},
+		{ $set: { files: kept, more, reportedAt: now } },
 		{ upsert: true }
 	);
 }
@@ -160,14 +166,18 @@ export async function serverFiles(id: string): Promise<ServerFileList> {
 	if (!server) {
 		throw notFound("Game server not found");
 	}
-	const doc = await ServerFilesModel.findOne({
-		serverId: server._id,
-	}).lean<FilesDoc>();
+	const [doc, names] = await Promise.all([
+		ServerFilesModel.findOne({ serverId: server._id }).lean<FilesDoc>(),
+		liveHostnames(),
+	]);
 	const uploads = doc ? (await manifestFor(server._id)).uploads : [];
 	return {
 		files: doc ? rowsOf(doc, uploads) : [],
 		more: doc?.more ?? 0,
 		reportedAt: doc?.reportedAt.toISOString() ?? null,
-		server: { ...staffPlace(server), id: String(server._id) },
+		server: {
+			...staffPlace(server, names.get(String(server._id))),
+			id: String(server._id),
+		},
 	};
 }

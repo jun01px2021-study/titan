@@ -6,9 +6,12 @@
 #define FILES_AFTER_MAP_START 40.0
 #define FILES_STEP 0.5
 #define FILES_AGAIN 300.0
-/** The website takes 600 files and 64 KB in one list. */
-#define FILES_MAX 600
-#define FILES_MAX_BYTES 56000
+/** Files in all, sent in parts: the website takes 600 files and 64 KB in one. */
+#define FILES_MAX 2400
+#define FILES_PART_MAX 600
+#define FILES_PART_BYTES 56000
+/** The website takes parts 0 to 9. */
+#define FILES_PARTS_MAX 10
 /** Files and folders looked at in one step: data/ can hold thousands. */
 #define FILES_MAX_SCAN 3000
 #define FILES_PATH_LEN 129
@@ -22,6 +25,7 @@ enum struct FileRow
 	int size;
 	int changed;
 	char languages[256]; // "de,fr", phrases only
+	int bytes; // About its size in the message.
 }
 
 /** In the order of the list: what is asked for most is never cut. */
@@ -35,9 +39,11 @@ static int s_FilesDepth[] = {2, 1, 3, 1, 2, 1};
 static ArrayList s_FilesRows; // FileRow
 static StringMap s_FilesMain; // phrases file name -> its row
 static int s_iFilesRoot;
-static int s_iFilesBytes;
 static int s_iFilesSeen;
 static int s_iFilesMore;
+static int s_iFilesSent; // Rows in the parts sent so far.
+static int s_iFilesPart; // The part on its way.
+static int s_iFilesList; // Counts the lists: an answer to an older one is ignored.
 
 void Files_OnMapStart()
 {
@@ -49,6 +55,7 @@ static void Files_Clear()
 {
 	delete s_FilesRows;
 	delete s_FilesMain;
+	s_iFilesList++;
 }
 
 public Action Timer_FilesStart(Handle timer)
@@ -61,8 +68,9 @@ public Action Timer_FilesStart(Handle timer)
 	s_FilesRows = new ArrayList(sizeof(FileRow));
 	s_FilesMain = new StringMap();
 	s_iFilesRoot = 0;
-	s_iFilesBytes = 0;
 	s_iFilesMore = 0;
+	s_iFilesSent = 0;
+	s_iFilesPart = 0;
 	CreateTimer(FILES_STEP, Timer_FilesStep, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Stop;
 }
@@ -80,8 +88,7 @@ public Action Timer_FilesStep(Handle timer)
 		s_iFilesRoot++;
 		return Plugin_Continue;
 	}
-	Files_Send();
-	Files_Clear();
+	Files_SendPart();
 	return Plugin_Stop;
 }
 
@@ -148,8 +155,7 @@ static void Files_Add(const char[] folder, const char[] name, const char[] path)
 		return;
 	}
 	FileRow row;
-	int bytes = strlen(path) + 64;
-	if (!Files_ValidPath(path) || s_FilesRows.Length >= FILES_MAX || s_iFilesBytes + bytes > FILES_MAX_BYTES)
+	if (!Files_ValidPath(path) || s_FilesRows.Length >= FILES_MAX)
 	{
 		s_iFilesMore++;
 		return;
@@ -167,7 +173,7 @@ static void Files_Add(const char[] folder, const char[] name, const char[] path)
 	{
 		row.changed = 0;
 	}
-	s_iFilesBytes += bytes;
+	row.bytes = strlen(path) + 64;
 	int at = s_FilesRows.PushArray(row, sizeof(row));
 	if (!translated && StrEqual(folder, "translations"))
 	{
@@ -198,8 +204,8 @@ static bool Files_AddLanguage(int at, const char[] language)
 		return false;
 	}
 	Format(row.languages, sizeof(row.languages), "%s%s%s", row.languages, row.languages[0] == '\0' ? "" : ",", language);
+	row.bytes += len + 3;
 	s_FilesRows.SetArray(at, row, sizeof(row));
-	s_iFilesBytes += len + 3;
 	return true;
 }
 
@@ -253,14 +259,23 @@ static bool Files_ValidPath(const char[] path)
 	return true;
 }
 
-static void Files_Send()
+/** Sends the next rows that fit in one message; the answer sends the part after it. */
+static void Files_SendPart()
 {
 	JSONArray files = new JSONArray();
 	FileRow row;
 	char languages[FILES_MAX_LANGUAGES][10];
-	for (int i = 0; i < s_FilesRows.Length; i++)
+	int bytes = 0;
+	int first = s_iFilesSent;
+	for (int i = first; i < s_FilesRows.Length && i - first < FILES_PART_MAX; i++)
 	{
 		s_FilesRows.GetArray(i, row, sizeof(row));
+		bytes += row.bytes;
+		if (bytes > FILES_PART_BYTES)
+		{
+			break;
+		}
+		s_iFilesSent++;
 		JSONObject entry = new JSONObject();
 		entry.SetString("path", row.path);
 		entry.SetInt("size", row.size);
@@ -281,17 +296,29 @@ static void Files_Send()
 	}
 	JSONObject body = new JSONObject();
 	body.Set("files", files);
-	body.SetInt("more", s_iFilesMore);
-	TitanAPI_Post("/plugins/files", body, Files_OnReported, files.Length);
+	// Rows of later parts count as left out until those parts are in.
+	body.SetInt("more", s_iFilesMore + s_FilesRows.Length - s_iFilesSent);
+	body.SetInt("part", s_iFilesPart);
+	TitanAPI_Post("/plugins/files", body, Files_OnReported, s_iFilesList);
 	delete files;
 	delete body;
 }
 
 public void Files_OnReported(int httpStatus, JSON body, const char[] error, any data)
 {
+	if (data != s_iFilesList)
+	{
+		return; // The map changed: a new list is on its way.
+	}
 	if (httpStatus == 200)
 	{
-		LogMessage("Files: reported %d files (%d left out)", data, s_iFilesMore);
+		int left = s_FilesRows.Length - s_iFilesSent;
+		if (left > 0 && ++s_iFilesPart < FILES_PARTS_MAX)
+		{
+			Files_SendPart();
+			return;
+		}
+		LogMessage("Files: reported %d files (%d left out)", s_iFilesSent, s_iFilesMore + left);
 	}
 	else if (httpStatus == 0 || httpStatus == 429 || httpStatus >= 500)
 	{
@@ -303,4 +330,5 @@ public void Files_OnReported(int httpStatus, JSON body, const char[] error, any 
 	{
 		LogError("titan-server: the file list was not taken (%d %s)", httpStatus, error);
 	}
+	Files_Clear();
 }

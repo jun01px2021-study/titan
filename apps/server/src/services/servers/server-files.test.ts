@@ -81,6 +81,31 @@ describe("POST /plugins/files", () => {
 		expect(next.files.map(({ path }) => path)).toEqual(["configs/rocket.cfg"]);
 	});
 
+	test("joins the parts of a long list", async () => {
+		const sim = await createSimServer(app);
+		const part = (index: number, path: string, more: number) =>
+			sim.request("POST", FILES, { files: [file(path)], more, part: index });
+		const paths = async () => {
+			const list = await serverFiles(sim.serverId);
+			return [list.more, ...list.files.map(({ path }) => path)];
+		};
+		await part(0, "gamedata/rocket.txt", 2);
+		expect(await paths()).toEqual([2, "gamedata/rocket.txt"]);
+		await part(1, "data/rocket.txt", 1);
+		// The same part twice, after an answer that got lost.
+		await part(1, "data/rocket.txt", 1);
+		await part(2, "cfg/server.cfg", 0);
+		expect(await paths()).toEqual([
+			0,
+			"cfg/server.cfg",
+			"data/rocket.txt",
+			"gamedata/rocket.txt",
+		]);
+		await part(0, "configs/rocket.cfg", 0);
+		expect(await paths()).toEqual([0, "configs/rocket.cfg"]);
+		expect((await part(10, "configs/rocket.cfg", 0)).status).toBe(400);
+	});
+
 	test("never keeps the name of a file with keys", async () => {
 		const sim = await createSimServer(app);
 		await sim.request("POST", FILES, {
