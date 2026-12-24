@@ -45,7 +45,7 @@ say "a server with 20 bots"
 printf 'hostname "contract bots"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\ntf_bot_quota 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_waitingforplayers_cancel 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
 # The Civilian's own model is not in TF2: any player model does here. The plugin does not overwrite this file.
 mkdir -p $TF/cfg/sourcemod
-printf 'titan_sidequests_random 0\ntitan_sidequests_escort_seconds 60\ntitan_sidequests_civilian_model "models/player/engineer.mdl"\n' >$TF/cfg/sourcemod/titan-missions.cfg
+printf 'titan_sidequests_random 0\ntitan_sidequests_escort_seconds 150\ntitan_sidequests_civilian_model "models/player/engineer.mdl"\n' >$TF/cfg/sourcemod/titan-missions.cfg
 chown -R tf2:tf2 $TF/cfg/server.cfg $TF/cfg/sourcemod
 : >$LOG; mkfifo $FIFO; exec 9<>$FIFO
 send() { echo "$1" >&9; }
@@ -72,7 +72,7 @@ escort() { # name, red|blue, percent of the bots that help
 	wait_new 15 'CB start' || die "$1: the escort did not start"
 	sleep 5
 	local cpu=$(used) at=$SECONDS
-	wait_new 80 'CB done' || die "$1: the escort did not end"
+	wait_new 170 'CB done' || die "$1: the escort did not end"
 	CPU=$(( ($(used) - cpu) * 10 / (SECONDS - at > 0 ? SECONDS - at : 1) )) # tenths of a percent of one core
 	new | grep -E 'CB |Contract bots|Team contract escort' | sed -E 's/^L [^[]*//' | tee "$OUT/$1.txt"
 	read -r WALKED NEAR HURT RED BLU < <(sed -nE 's/.*CB done: seconds [0-9]+, walked ([0-9]+), teammates near ([0-9]+)[.0-9]*, .* hurt ([0-9]+) by .* point RED ([0-9]+) BLU ([0-9]+) percent.*/\1 \2 \3 \4 \5/p' "$OUT/$1.txt")
@@ -111,7 +111,8 @@ escort red-none red 0
 grep -E 'Contract bots' "$OUT/red-none.txt" >/dev/null && fail "off: a bot helped" || ok "off: no bot helps, the Civilian walked $WALKED units"
 ((AFTER <= CPU + 100)) && ok "server time, in tenths of a percent of a core: $AFTER with helpers, $CPU without" || fail "the helpers take much more server time: $AFTER, $CPU without (tenths of a percent)"
 
-if cat $SM/logs/errors_*.log 2>/dev/null | grep -qE 'titan-missions|contract-bots'; then fail "plugin errors"; cut -c1-200 $SM/logs/errors_*.log | head -n 20; else ok "no plugin errors"; fi
+# This server has no website: that the goal contracts cannot be fetched is no fault here.
+if cat $SM/logs/errors_*.log 2>/dev/null | grep -vF 'Goal contract pool unavailable' | grep -E 'titan-missions|contract-bots' >/tmp/plugin-errors.txt; then fail "plugin errors"; cut -c1-200 /tmp/plugin-errors.txt | head -n 20; else ok "no plugin errors"; fi
 keep
 {
 	echo "**Bots in team contracts: escort** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r')): $( ((BAD)) && echo "$BAD wrong" || echo passed)"

@@ -141,8 +141,8 @@ static void SideQuestBots_Jobs()
 /** One of TF2's own bots, no fake client of a plugin and no robot that is neutral or that staff brought. */
 static bool SideQuestBots_IsBot(int client)
 {
-	char class[16];
-	if (!IsClientInGame(client) || !IsFakeClient(client) || g_bSqBot[client] || !GetEntityClassname(client, class, sizeof(class)) || !StrEqual(class, "tf_bot"))
+	// No look at the entity's classname: TF2 makes it "player" for its bots too.
+	if (!IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client) || g_bSqBot[client])
 	{
 		return false;
 	}
