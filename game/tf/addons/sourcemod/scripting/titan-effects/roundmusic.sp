@@ -132,6 +132,8 @@ void RoundMusic_Update(int client)
 	{
 		strcopy(g_sRoundMusicShown[client], sizeof(g_sRoundMusicShown[]), g_sRoundMusic[client]);
 		RoundMusic_Announce(client);
+		// No player details: shows that the music plays, once per track and map.
+		LogMessage("Round music started: %s", g_sRoundMusic[client]);
 	}
 	RoundMusic_Play(client);
 	if (g_fRoundMusicLength[client] > 0.0)

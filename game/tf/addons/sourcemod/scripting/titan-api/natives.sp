@@ -302,7 +302,7 @@ public any Native_GetServerInt(Handle plugin, int numParams)
 {
 	char path[PATH_LEN], value[64];
 	GetNativeString(1, path, sizeof(path));
-	if (!g_ServerFlat.GetString(path, value, sizeof(value)) || value[0] == '\0')
+	if (g_ServerFlat == null || !g_ServerFlat.GetString(path, value, sizeof(value)) || value[0] == '\0')
 	{
 		return false;
 	}
@@ -314,7 +314,7 @@ public any Native_GetServerString(Handle plugin, int numParams)
 {
 	char path[PATH_LEN], value[VALUE_LEN];
 	GetNativeString(1, path, sizeof(path));
-	if (!g_ServerFlat.GetString(path, value, sizeof(value)))
+	if (g_ServerFlat == null || !g_ServerFlat.GetString(path, value, sizeof(value)))
 	{
 		return false;
 	}

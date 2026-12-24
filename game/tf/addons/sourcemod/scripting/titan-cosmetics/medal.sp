@@ -15,6 +15,8 @@ native int TF2Econ_GetItemEquipRegionMask(int defindex);
 native int TF2Econ_GetItemEquipRegionGroupBits(int defindex);
 
 #define MEDAL_FN_LEN 32
+/* The item index of a wearable that is no TF2 item. */
+#define MEDAL_NO_ITEM 0xFFFF
 /* The rows of medal_data.sp. */
 #define MEDAL_GRADES 6
 #define MEDAL_NUMERALS 8
@@ -184,6 +186,11 @@ static void Medal_ClearOwn(int client, int item)
 			continue;
 		}
 		int other = GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex");
+		// Not a TF2 item: tf_econ_data throws on it, and the own medal would stay on.
+		if (other == MEDAL_NO_ITEM)
+		{
+			continue;
+		}
 		if ((mask & TF2Econ_GetItemEquipRegionGroupBits(other)) != 0 || (group & TF2Econ_GetItemEquipRegionMask(other)) != 0)
 		{
 			own[count++] = entity;
