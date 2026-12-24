@@ -1,6 +1,5 @@
 "use client";
 
-import type { MyMissionStars } from "@hype/contracts/mission-stars";
 import {
 	type MissionBestStars,
 	type MissionTimeMap,
@@ -9,17 +8,14 @@ import {
 } from "@hype/contracts/mission-times";
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import { Input } from "@hype/ui/components/input";
-import { useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { MapPicture } from "@/components/servers/map-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
-import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
 import { Stars } from "./mission-team";
@@ -29,6 +25,7 @@ import {
 	missionTimesHref,
 	mostStars,
 } from "./mission-times";
+import { useMyStars } from "./use-my-stars";
 
 /** Maps shown at first, and with each step. */
 const MAPS = 24;
@@ -61,22 +58,6 @@ function Card({
 				{children}
 			</div>
 		</article>
-	);
-}
-
-/** The viewer's most stars by mission; empty when signed out or not read yet. */
-function useMyStars(): ReadonlyMap<string, MissionBestStars> {
-	const me = useMe();
-	const { data } = useQuery({
-		enabled: Boolean(me.data),
-		queryFn: () =>
-			api.get<MyMissionStars>("/api/stats/leaderboards/missions/mine"),
-		queryKey: ["stats", "leaderboards", "missions", "mine"],
-		staleTime: 60_000,
-	});
-	return useMemo(
-		() => new Map(data?.items.map(({ id, stars }) => [id, stars])),
-		[data]
 	);
 }
 
@@ -156,7 +137,7 @@ export function MissionCards({
 								) : (
 									<p className="text-muted-foreground text-sm">No time yet</p>
 								)}
-								<CardStars mine={mine.get(mission.id)} mission={mission} />
+								<CardStars mine={mine?.get(mission.id)} mission={mission} />
 							</Card>
 						</li>
 					);

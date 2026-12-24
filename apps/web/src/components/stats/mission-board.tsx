@@ -29,6 +29,7 @@ import { countLabel, formatDayUtc } from "@/lib/format";
 
 import { ScopeChip } from "./board-scope-bar";
 import { MissionHeading } from "./mission-heading";
+import { MissionRewards } from "./mission-rewards";
 import { missionRunsHref } from "./mission-runs";
 import { LinkSelect, LinkSwitch } from "./mission-select";
 import { MissionServers } from "./mission-servers";
@@ -331,6 +332,7 @@ export function MissionBoard({
 							x1000={x1000}
 						/>
 					</section>
+					<MissionRewards mission={mission} missions={board.missions} />
 					{waves.length > 0 ? (
 						<section aria-labelledby="mission-waves">
 							<MissionHeading id="mission-waves">

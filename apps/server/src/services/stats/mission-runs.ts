@@ -22,6 +22,7 @@ import { missionIn } from "./mission-records";
 import {
 	missionOfRun,
 	type RunMission,
+	rewardsOf,
 	runItem,
 	runMissions,
 	runRows,
@@ -198,11 +199,16 @@ async function readPage(
 			}
 			const run = runItem(rows, mission, servers);
 			const rank = places.get(run.id);
+			const rewards =
+				wanted.player && run.status === "ranked"
+					? rewardsOf(rows).get(wanted.player)
+					: undefined;
 			return [
 				{
 					...run,
 					...(rank === undefined ? {} : { rank }),
 					...(personalBests.has(run.id) ? { personalBest: true as const } : {}),
+					...(rewards ? { rewards } : {}),
 					players: run.players.map((player) => ({
 						...player,
 						player: cards.get(player.steamId) ?? null,

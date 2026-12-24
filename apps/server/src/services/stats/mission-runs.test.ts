@@ -305,10 +305,16 @@ describe("one run", () => {
 			{ kind: "passed", passed: 3, place: 5, xp: 300 },
 		];
 		const ranked = await detail(await saveRun({ rewards }));
-		expect(ranked.players[0]?.rewards).toEqual([
+		const lines = [
 			"New PR, 12.4 s faster: +500 XP",
 			"Passed 3 players, now 5th: +300 XP",
-		]);
+		];
+		expect(ranked.players[0]?.rewards).toEqual(lines);
+		// In a list only of the player it is about.
+		const [own] = (await list({ player: ADA })).items;
+		expect(own?.rewards).toEqual(lines);
+		const [anyone] = (await list()).items;
+		expect(anyone).not.toHaveProperty("rewards");
 		const invalid = await detail(
 			await saveRun({ invalid: "staff", rewards, unranked: "admin" })
 		);

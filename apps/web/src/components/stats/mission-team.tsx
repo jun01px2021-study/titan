@@ -1,6 +1,6 @@
 // The players of a run on the MvM records pages, with TF2's own class icons.
 import type { MissionTimePlayer } from "@hype/contracts/mission-times";
-import { StarIcon } from "lucide-react";
+import { GiftIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ClassIcon } from "@/components/core/class-icon";
@@ -111,6 +111,26 @@ export function Team({
 					{countLabel(nameless, "unknown player")}
 				</li>
 			) : null}
+		</ul>
+	);
+}
+
+/** What a run gave a player and for what, "New PR, 12.4 s faster: +500 XP". */
+export function Earned({ rewards = [] }: { rewards?: string[] }) {
+	if (rewards.length === 0) {
+		return null;
+	}
+	return (
+		<ul aria-label="Rewards" className="mt-1 space-y-0.5 text-xs">
+			{rewards.map((line) => (
+				<li className="flex gap-1.5" key={line}>
+					<GiftIcon
+						aria-hidden
+						className="mt-0.5 size-3 shrink-0 text-brand-text"
+					/>
+					<span className="min-w-0 break-words">{line}</span>
+				</li>
+			))}
 		</ul>
 	);
 }

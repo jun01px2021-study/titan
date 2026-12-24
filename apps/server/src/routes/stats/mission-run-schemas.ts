@@ -141,6 +141,12 @@ export const missionRunListResponse = z.object({
 				.describe(
 					"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one"
 				),
+			rewards: z
+				.array(z.string())
+				.optional()
+				.describe(
+					"With `player`: what it gave them on top of its rating, as `rewards` of an opened run"
+				),
 		})
 	),
 	maps: z

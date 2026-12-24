@@ -20,7 +20,7 @@ import { countLabel, formatNumberFull } from "@/lib/format";
 import { fmt } from "./format";
 import { useMySteamId } from "./leaderboard-tables";
 import { type PlayedWave, playedWaves } from "./mission-runs";
-import { Stars, TeamMember } from "./mission-team";
+import { Earned, Stars, TeamMember } from "./mission-team";
 import { isNamed, joinedMidway, missionTime } from "./mission-times";
 
 /** Side by side on a wide page, so the numbers of a team line up. */
@@ -78,12 +78,14 @@ function PlayerLine({
 	member,
 	note,
 	recorded,
+	rewards,
 	stats,
 }: {
 	me: string | null;
 	member: Pick<MissionRunPlayer, "classes" | "player" | "steamId">;
 	note?: ReactNode;
 	recorded: MissionRunStat[];
+	rewards?: string[];
 	stats: MissionStats;
 }) {
 	return (
@@ -95,6 +97,7 @@ function PlayerLine({
 		>
 			<div className="min-w-0 text-sm lg:w-72 lg:shrink-0">
 				<TeamMember me={me} member={member} note={note} />
+				<Earned rewards={rewards} />
 			</div>
 			{Object.keys(stats).length > 0 ? (
 				<Numbers recorded={recorded} stats={stats} />
@@ -140,6 +143,7 @@ export function RunPlayers({
 					member={player}
 					note={playerNote(player, waves)}
 					recorded={stats}
+					rewards={player.rewards}
 					stats={player.stats}
 				/>
 			))}

@@ -1,0 +1,57 @@
+// What the pages say about the rewards of a run (#1980).
+import { describe, expect, test } from "bun:test";
+import type { MissionTimeMission } from "@hype/contracts/mission-times";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { MissionRewards } from "./mission-rewards";
+import { Earned } from "./mission-team";
+
+const mission = (id: string, tier: MissionTimeMission["tier"]) =>
+	({ id, map: "mvm_x", name: id, tier }) as MissionTimeMission;
+
+const page = (one: MissionTimeMission, missions: MissionTimeMission[]) =>
+	renderToStaticMarkup(
+		<QueryClientProvider client={new QueryClient()}>
+			<MissionRewards mission={one} missions={missions} />
+		</QueryClientProvider>
+	);
+
+describe("the rewards of a mission", () => {
+	const a = mission("a", "normal");
+	const b = mission("b", "expert");
+	const other = mission("c", "other");
+
+	test("are listed with their XP and chests", () => {
+		const html = page(a, [a, b, other]);
+		for (const text of [
+			"+500 XP",
+			"+2,000 XP and an Epic Chest",
+			"+100 XP each, up to 1,000 XP",
+			"+20 XP or +100 XP each, up to 500 XP",
+			"1st place of the week",
+			"2nd to 3rd place of the week",
+			"4th to 10th place of the week",
+			"+1,000 XP and a Rare Chest",
+			"Common Chest",
+			"5 stars on all 2 missions of this map give a Legendary Chest.",
+		]) {
+			expect(html).toContain(text);
+		}
+		// Signed out: nobody's stars.
+		expect(html).not.toContain("Still to get");
+	});
+
+	test("have no map reward for a mission alone or on none of our lists", () => {
+		expect(page(a, [a, other])).not.toContain("Legendary");
+		expect(page(other, [a, b, other])).not.toContain("Legendary");
+	});
+});
+
+test("a run says what it gave, and nothing when it gave nothing", () => {
+	const html = renderToStaticMarkup(
+		<Earned rewards={["New PR, 12.4 s faster: +500 XP"]} />
+	);
+	expect(html).toContain("New PR, 12.4 s faster: +500 XP");
+	expect(renderToStaticMarkup(<Earned />)).toBe("");
+});

@@ -11,7 +11,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 
 import { useMySteamId } from "./leaderboard-tables";
 import { missionRunHref, modeLabel, unrankedText } from "./mission-runs";
-import { Stars, Team } from "./mission-team";
+import { Earned, Stars, Team } from "./mission-team";
 import { missionTime } from "./mission-times";
 
 function Mark({
@@ -117,6 +117,7 @@ function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 					<RelativeTime date={run.completedAt} withTitle />
 					{why ? ` · ${why}` : null}
 				</p>
+				<Earned rewards={run.rewards} />
 				{/* Over the link of the whole row, so the names open their profiles. */}
 				<div className="relative z-10 w-fit max-w-full text-[13px]">
 					<Team me={me} players={players} waves={run.waves} />

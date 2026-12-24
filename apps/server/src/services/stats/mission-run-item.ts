@@ -12,7 +12,7 @@ import {
 import type { MissionTimePlayer } from "@hype/contracts/mission-times";
 import { bareMap } from "@hype/contracts/server-rotation";
 import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
-import type { MvmRunReward } from "@hype/game-contract";
+import { type MvmRunReward, mvmRewardLines } from "@hype/game-contract";
 
 import { cached } from "./cache";
 import {
@@ -40,6 +40,16 @@ export interface SavedRunRow extends RunRow {
 	unranked?: unknown;
 	x1000?: unknown;
 }
+
+/** What each player got for the run on top of its rating, in words (#1980). */
+export const rewardsOf = (
+	rows: readonly SavedRunRow[]
+): Map<string, string[]> =>
+	new Map(
+		rows.flatMap(({ rewards, steamId }) =>
+			rewards?.length ? [[steamId, mvmRewardLines(rewards)] as const] : []
+		)
+	);
 
 /** Rows of a run with a game and a mission: only those have a page. */
 export const WITH_PAGE = {

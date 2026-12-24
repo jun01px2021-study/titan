@@ -12,12 +12,12 @@ import {
 } from "@hype/contracts/mission-runs";
 import type { PlayerRef } from "@hype/contracts/stats";
 import { mongoose, NovusWaveModel } from "@hype/db";
-import { mvmRewardLines } from "@hype/game-contract";
 
 import { notFound } from "../../lib/http";
 import { cached } from "./cache";
 import {
 	missionOfRun,
+	rewardsOf,
 	runItem,
 	runRows,
 	type SavedRunRow,
@@ -149,14 +149,6 @@ function triesOf(
 		];
 	});
 }
-
-/** What each player got for the run on top of its rating, in words (#1980). */
-const rewardsOf = (rows: readonly SavedRunRow[]): Map<string, string[]> =>
-	new Map(
-		rows.flatMap(({ rewards, steamId }) =>
-			rewards?.length ? [[steamId, mvmRewardLines(rewards)] as const] : []
-		)
-	);
 
 /** The waves of the run's own mission, as they were played. */
 async function readTries(sessionId: Id, run: SavedRunRow): Promise<TryRow[]> {

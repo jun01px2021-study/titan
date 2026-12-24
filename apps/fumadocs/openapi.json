@@ -51854,7 +51854,8 @@
 														},
 														"description": "The team at the finish"
 													},
-													"rank": {"description":"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one","type":"number"}
+													"rank": {"description":"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one","type":"number"},
+													"rewards": {"description":"With `player`: what it gave them on top of its rating, as `rewards` of an opened run","type":"array","items":{"type":"string"}}
 												},
 												"required": ["completedAt","id","mission","mode","seconds","status","teamSize","players"],
 												"additionalProperties": false

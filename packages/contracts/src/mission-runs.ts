@@ -128,6 +128,11 @@ export interface MissionRunItem extends MissionPlayedOn {
 	 * best ranked run of a team has one.
 	 */
 	rank?: number;
+	/**
+	 * In a list of one player: what the run gave them on top of its rating, as
+	 * `rewards` of {@link MissionRunPlayer}.
+	 */
+	rewards?: string[];
 	/** The won waves added up; `null` when the time was not saved. */
 	seconds: number | null;
 	/** Absent when nobody knows it: older runs were saved without. */
@@ -197,7 +202,8 @@ export interface MissionRunTry {
 }
 
 /** GET /api/stats/leaderboards/missions/runs/:id. */
-export interface MissionRunDetail extends Omit<MissionRunItem, "players"> {
+export interface MissionRunDetail
+	extends Omit<MissionRunItem, "players" | "rewards"> {
 	/** Tries of a wave the team lost. */
 	lostTries: number;
 	/** The team at the finish first, the most damage first. */
