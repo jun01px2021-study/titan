@@ -79,14 +79,18 @@ export async function startPictureStore(): Promise<PictureStore> {
 }
 
 /** The page gets the players' pictures from the store, or not at all. */
-export const showStored = (page: Page, store: PictureStore): Promise<void> =>
-	page.route(`${MEDIA}/gallery/**`, (route) => {
+export async function showStored(
+	page: Page,
+	store: PictureStore
+): Promise<void> {
+	await page.route(`${MEDIA}/gallery/**`, (route) => {
 		const key = new URL(route.request().url()).pathname.slice(1);
 		const body = store.open(key);
 		return body
 			? route.fulfill({ body, contentType: "image/webp" })
 			: route.fulfill({ status: 404 });
 	});
+}
 
 const WIDTH = 1280;
 const HEIGHT = 720;
