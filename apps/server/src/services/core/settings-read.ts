@@ -95,13 +95,15 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the
 		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
-		// upgrade order (#1327) and the contract summary (#347).
+		// upgrade order (#1327), the contract summary (#347) and the level HUD's place (#120).
 		buildingHats: stored?.buildingHats ?? true,
 		contractSummary: stored?.contractSummary ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,
 		killstreakEffect: stored?.killstreakEffect ?? 0,
 		killstreakSheen: stored?.killstreakSheen ?? 0,
+		levelHudX: stored?.levelHudX ?? 3,
+		levelHudY: stored?.levelHudY ?? 3,
 		lowPerformance: stored?.lowPerformance ?? false,
 		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
 		saySounds: stored?.saySounds ?? true,

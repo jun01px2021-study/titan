@@ -117,8 +117,10 @@ ff2_lists() { # version, how the lines go on, shotgun, bat
 	listed x10 "$1" "$2"
 	listed ff2 "$1" "$2"
 	bots
-	shows x10 1 1 "damage bonus" "Soldier's Shotgun" 10 "$3"
 	shows ff2 0 2 "damage bonus" Bat 0 "$4"
+	# The Freak Fortress list has a line for every shotgun, so x10's own value shows once that list is off.
+	send 'sm_tf2x10_setmod default'; sleep 1
+	shows x10 1 1 "damage bonus" "Soldier's Shotgun" 10 "$3"
 }
 FILE=', the config file' SENT=' from titan\.tf, [1-9][0-9]* weapon keys'
 

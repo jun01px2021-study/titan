@@ -125,7 +125,8 @@ Action Timer_Show(Handle timer)
 		LogMessage("BAL %s item %d: no %s", g_sNames[g_iShowBot], item, g_sShow);
 		return Plugin_Stop;
 	}
-	LogMessage("BAL %s item %d: %s %.2f", g_sNames[g_iShowBot], item, g_sShow, TF2Attrib_GetValue(attribute));
+	// 8.57 is kept as 8.5699997, and %.2f cuts instead of rounding.
+	LogMessage("BAL %s item %d: %s %.2f", g_sNames[g_iShowBot], item, g_sShow, TF2Attrib_GetValue(attribute) + 0.001);
 	return Plugin_Stop;
 }
 
