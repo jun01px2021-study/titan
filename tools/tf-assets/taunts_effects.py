@@ -91,6 +91,12 @@ def _classes(item):
     return [class_id for class_id, _ in CLASSES if used is None or text(used, class_id) not in (None, "", "0")]
 
 
+def _prop_classes(item, classes):
+    """The classes with a prop in a taunt (a banjo, a scooter), by the class's name or its model's."""
+    props = child(child(item, "taunt"), "custom_taunt_prop_per_class")
+    return [name for name, model in CLASSES if name in classes and (text(props, name) or text(props, model))]
+
+
 def build_taunts(schema, tokens):
     """(taunts.json with the icons as the schema names them, how many taunts the schema has)."""
     prefabs = child(schema, "prefabs") or {}
@@ -105,4 +111,7 @@ def build_taunts(schema, tokens):
         if name and classes:
             icon = (text(item, "image_inventory") or "").replace("\\", "/").lower()
             taunts[defindex] = {"classes": classes, "name": name, "picture": icon or None}
+            props = _prop_classes(item, classes)
+            if props:
+                taunts[defindex]["props"] = props
     return {"items": taunts, "v": 1}, total

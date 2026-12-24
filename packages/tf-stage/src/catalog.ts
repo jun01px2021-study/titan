@@ -40,6 +40,9 @@ export interface CatalogEntry {
 	n: string;
 	/** The item is newer than the converted models: there is no 3D model yet. */
 	nm?: 1;
+	/** A taunt with a prop (a banjo, a scooter) for this class: the merc plays
+	 * it without. Read from taunts.json, never in the class's file. */
+	np?: 1;
 	/** A cosmetic that takes paint. */
 	p?: 1;
 	/** Where a cosmetic sits on the body: its own equip regions first, then

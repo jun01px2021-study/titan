@@ -173,6 +173,18 @@ class TauntsAndEffectsTest(unittest.TestCase):
         self.assertEqual((len(dance["classes"]), dance["picture"]), (9, "backpack/dance"))
         self.assertEqual(taunts["items"]["1101"], {"classes": ["spy"], "name": "Taunt: Solo", "picture": None})
 
+    def test_the_classes_with_a_prop(self):
+        prop = "models/player/items/taunts/banjo.mdl"
+        item = {"item_name": "#solo", "item_slot": "taunt", "used_by_classes": {"demoman": "1", "spy": "1", "scout": "1"}}
+
+        def props(per_class):
+            taunt = {"custom_taunt_prop_per_class": per_class}
+            taunts, _ = build_taunts({"items": {"1": {**item, "taunt": taunt}}}, TOKENS)
+            return taunts["items"]["1"].get("props")
+
+        self.assertEqual(props({"scout": prop, "demo": prop, "heavy": prop}), ["scout", "demoman"])
+        self.assertIsNone(props({}))
+
     def test_only_named_effects_once_per_team_pair(self):
         unusuals, report = build_unusuals(SCHEMA, TOKENS)
         self.assertEqual(

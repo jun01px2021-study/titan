@@ -99,6 +99,9 @@ export const tauntsFileSchema = z.object({
 			classes: z.array(z.string().min(1)).min(1),
 			name: z.string().min(1),
 			picture,
+			/** The classes that have a prop in it (a banjo, a scooter), which
+			 * the 3D merc plays without. Left out when none has. */
+			props: z.array(z.string().min(1)).optional(),
 		})
 	),
 	v: z.literal(1),

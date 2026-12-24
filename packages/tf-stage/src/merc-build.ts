@@ -5,6 +5,7 @@
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Vec3 } from "./camera";
+import { clipMoments, clipReach } from "./clip-reach";
 import {
 	type Dressed,
 	HELD_MARK,
@@ -62,6 +63,10 @@ export interface BuiltMerc {
 	height: number;
 	/** Poses again, or plays `act`, then stands the feet back on the floor. */
 	pose: (pose: MercPose, act?: MercAct | null) => void;
+	/** The outermost points he gets to over all of the clip he plays (at the
+	 * one moment he holds), items in, in model units from the floor under
+	 * his hips; none in a stand pose. */
+	reach: () => readonly Vec3[];
 	release: () => void;
 	/** The class model, feet at its parent's origin. */
 	root: Three.Object3D;
@@ -184,6 +189,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 	tameMetal(root);
 
 	let mixer: Three.AnimationMixer | null = null;
+	let playing: Three.AnimationAction | null = null;
 	let breath: Breath | null = null;
 	const merc: BuiltMerc = {
 		animate(delta, seconds) {
@@ -202,6 +208,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		pose(pose, act) {
 			mixer?.stopAllAction();
 			mixer = null;
+			playing = null;
 			breath = null;
 			restore();
 			if (act) {
@@ -232,6 +239,26 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			}
 			stand();
 		},
+		reach() {
+			const action = playing;
+			if (!action) {
+				return [];
+			}
+			const { parent } = root;
+			parent?.remove(root);
+			const now = action.time;
+			const show = (moment: number) => {
+				action.time = moment;
+				mixer?.update(0);
+			};
+			const moments = action.paused
+				? [now]
+				: clipMoments(action.getClip().duration);
+			const points = clipReach(THREE, root, moments, show);
+			show(now);
+			parent?.add(root);
+			return points;
+		},
 		release() {
 			mixer?.stopAllAction();
 			root.removeFromParent();
@@ -247,6 +274,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		const action = mixer.clipAction(dropFlyaways(clip, root)).play();
 		action.time = at;
 		action.paused = still;
+		playing = action;
 		mixer.update(0);
 	}
 

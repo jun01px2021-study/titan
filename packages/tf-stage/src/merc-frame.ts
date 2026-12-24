@@ -9,6 +9,8 @@
 //   the canvas on something (a podium block) has his feet on it, whatever
 //   his class, pose, weapon or the canvas size. Not the front of a shadow:
 //   that sat his feet a few pixels up, at the back of the block's top.
+// A taunt that gets out of the loadout's framing is seen from as far back as
+// it needs (reachFrame).
 // Plain numbers, no three.js.
 
 import type { Vec3 } from "./camera";
@@ -165,4 +167,89 @@ export function mercFrame({
 	const reach = Math.min(Math.max(ground.reach, 0), distance * 0.5);
 	const eye = (distance - reach) * tall;
 	return { position: [0, eye, distance], target: [0, eye, 0] };
+}
+
+/** How much of the canvas a reach may take, middle to edge. */
+const REACH_ROOM = 0.97;
+/** The furthest back a reach takes the camera, over where it stood: past
+ * it he would be too small to see. */
+const FURTHEST = 2.5;
+/** Halvings to the nearest frame that fits: well under a pixel. */
+const HALVINGS = 16;
+
+/** How far out from the middle of the canvas the farthest point shows, 1 at
+ * the edge: across, and up or down. */
+function shownReach(
+	{ position, target }: MercFrame,
+	points: readonly Vec3[],
+	aspect: number,
+	tall: number
+): { across: number; upright: number } {
+	const [, eye, distance] = position;
+	const length = Math.hypot(target[1] - eye, distance);
+	const tilt = (target[1] - eye) / length;
+	const level = distance / length;
+	let across = 0;
+	let upright = 0;
+	for (const [x, y, z] of points) {
+		const depth = (y - eye) * tilt + (distance - z) * level;
+		if (depth <= 0) {
+			// Beside or behind the camera.
+			across = Number.POSITIVE_INFINITY;
+			return { across, upright: across };
+		}
+		const up = (y - eye) * level - (distance - z) * tilt;
+		across = Math.max(across, Math.abs(x) / (depth * tall * aspect));
+		upright = Math.max(upright, Math.abs(up) / (depth * tall));
+	}
+	return { across, upright };
+}
+
+/** The least from 1 to FURTHEST that passes. */
+function leastBack(fits: (back: number) => boolean): number {
+	if (fits(1)) {
+		return 1;
+	}
+	let [near, far] = [1, FURTHEST];
+	for (let i = 0; i < HALVINGS; i += 1) {
+		const middle = (near + far) / 2;
+		if (fits(middle)) {
+			far = middle;
+		} else {
+			near = middle;
+		}
+	}
+	return far;
+}
+
+/**
+ * The loadout's frame (mercFrame) for a merc who gets out to `points` over a
+ * clip (clip-reach.ts), in the space he stands in, turned by `yaw`: the frame
+ * itself when they all show in it, else only as far back as they need. Room
+ * over his head comes with a higher view, so his feet stay near the bottom.
+ */
+export function reachFrame(
+	input: Omit<MercFrameInput, "ground">,
+	points: readonly Vec3[],
+	yaw: number
+): MercFrame {
+	const { aspect, fov, height } = input;
+	const tall = Math.tan((fov * Math.PI) / 360);
+	const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+	const turned = points.map(
+		([x, y, z]): Vec3 => [x * cos + z * sin, y, z * cos - x * sin]
+	);
+	const shown = (frame: MercFrame) => shownReach(frame, turned, aspect, tall);
+	const higher = (back: number) =>
+		mercFrame({ ...input, height: height * back });
+	const { position, target } = higher(
+		leastBack((back) => shown(higher(back)).upright <= REACH_ROOM)
+	);
+	const further = (back: number): MercFrame => ({
+		position: [0, position[1], position[2] * back],
+		target,
+	});
+	return further(
+		leastBack((back) => shown(further(back)).across <= REACH_ROOM)
+	);
 }

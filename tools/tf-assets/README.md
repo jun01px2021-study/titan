@@ -57,7 +57,7 @@ the free dedicated server, makes the item lists, `trade-goods.json`,
 them and keeps the last good ones when something is wrong:
 
 - `skins.json`: weapon skins and war paints, their grade, wears and weapons (`skin_data.py`, `proto_defs.py`)
-- `taunts.json`: taunts and the classes that can use them (`taunts_effects.py`)
+- `taunts.json`: taunts, the classes that can use them and those with a prop in it, which 3D does not draw yet (`taunts_effects.py`)
 - `unusuals.json`: the unusual effects of hats, weapons and taunts, a team-coloured one under its first id
 
 `live_models.py` marks a new item whose model is not on the site yet (`nm`);

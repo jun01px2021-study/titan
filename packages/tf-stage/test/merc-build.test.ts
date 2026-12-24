@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { clipMoments } from "../src/clip-reach";
 import { HELD_MARK } from "../src/dress";
 import type { StageKit } from "../src/kit";
-import { buildMerc } from "../src/merc-build";
+import { buildMerc, type MercAct } from "../src/merc-build";
 import type { Stances } from "../src/stance";
 
 const THREE = await import("three");
@@ -85,8 +86,9 @@ const stances: Stances = {
 	primary: { bip_hand_R: [0, 0, 0.2, 0.98] },
 };
 
-function build(pose: string, poses: Stances | null) {
+function build(pose: string, poses: Stances | null, act?: MercAct) {
 	return buildMerc({
+		act,
 		base: "/a",
 		gltf: classModel(),
 		items: [{ held: true, model: "weapons/c_models/c_pistol/c_pistol" }],
@@ -126,5 +128,58 @@ describe("buildMerc: the weapon in his hands", () => {
 	test("stays in his hands for a clip asked for by name", async () => {
 		const merc = await build("proud", stances);
 		expect(heldMeshes(merc.root).every((mesh) => mesh.visible)).toBe(true);
+	});
+});
+
+describe("buildMerc: how far out a clip gets", () => {
+	/** Two seconds, two units up in the middle of them. */
+	const jump = () =>
+		new THREE.AnimationClip("jump", 2, [
+			new THREE.VectorKeyframeTrack(
+				"bip_pelvis.position",
+				[0, 1, 2],
+				[0, 0, 0, 0, 2, 0, 0, 0, 0]
+			),
+		]);
+	const heights = (points: readonly (readonly number[])[]) =>
+		points.map((point) => point[1] ?? 0);
+
+	test("all of the clip counts, not the moment he starts in", async () => {
+		const act = { armed: false, clip: jump() };
+		const merc = await build("primary", stances, act);
+		// The body is a tenth of a unit tall.
+		expect(merc.height).toBeCloseTo(0.1, 5);
+		expect(Math.max(...heights(merc.reach()))).toBeCloseTo(2.1, 5);
+		expect(Math.min(...heights(merc.reach()))).toBeCloseTo(0, 5);
+		// And he is left where he was.
+		const hips = merc.root.getObjectByName("bip_pelvis");
+		expect(hips?.position.y).toBeCloseTo(0, 5);
+	});
+
+	test("a held moment is measured as he holds it", async () => {
+		const act = { armed: false, clip: jump(), hold: 0.5 };
+		const merc = await build("primary", stances, act);
+		expect(Math.max(...heights(merc.reach()))).toBeCloseTo(0.1, 5);
+	});
+
+	test("the weapon in his hands counts only while it shows", async () => {
+		const top = async (armed: boolean) => {
+			const merc = await build("primary", stances, { armed, clip: jump() });
+			return Math.max(...heights(merc.reach()));
+		};
+		expect(await top(true)).toBeGreaterThan((await top(false)) + 0.5);
+	});
+
+	test("a stand pose has none", async () => {
+		const merc = await build("primary", stances);
+		expect(merc.reach()).toEqual([]);
+	});
+
+	test("the moments run from one end of the clip to the other", () => {
+		const moments = clipMoments(2.5);
+		expect(moments[0]).toBe(0);
+		expect(moments.at(-1)).toBe(2.5);
+		expect(moments.length).toBeGreaterThan(2.5 * 10);
+		expect(clipMoments(0).every((moment) => moment === 0)).toBe(true);
 	});
 });

@@ -286,15 +286,19 @@ export function withTaunts(
 ): ClassCatalog {
 	const taunts = Object.entries(items)
 		.filter(([, taunt]) => taunt.classes.includes(cls))
-		.map(([defindex, { classes, name, picture }]): [string, CatalogEntry] => [
-			defindex,
-			{
-				n: name,
-				s: "taunt",
-				...(classes.length < TF_CLASSES.length ? { c: classes.length } : {}),
-				...(picture ? { i: picture } : {}),
-			},
-		]);
+		.map(([defindex, taunt]): [string, CatalogEntry] => {
+			const { classes, name, picture, props } = taunt;
+			return [
+				defindex,
+				{
+					n: name,
+					s: "taunt",
+					...(classes.length < TF_CLASSES.length ? { c: classes.length } : {}),
+					...(picture ? { i: picture } : {}),
+					...(props?.includes(cls) ? { np: 1 as const } : {}),
+				},
+			];
+		});
 	return {
 		...catalog,
 		items: { ...catalog.items, ...Object.fromEntries(taunts) },
@@ -378,9 +382,9 @@ function undrawnParts(item: KitItem, crowned: boolean): string[] {
 /**
  * What of a kit the 3D merc does not show yet, by name: weapon skins, lights,
  * effects, sheens and killstreakers, spells, hat effects the stage has
- * no drawing of (and any after the first), the watch, the taunt's effect, a
- * taunt he can't play (`plays` false), and items newer than the converted
- * models.
+ * no drawing of (and any after the first), the watch, the taunt's prop and
+ * effect, a taunt he can't play (`plays` false), and items newer than the
+ * converted models.
  */
 export function notDrawn(
 	catalog: ClassCatalog,
@@ -398,7 +402,10 @@ export function notDrawn(
 		if (missing || entry.nm) {
 			return [entry.n];
 		}
-		const parts = undrawnParts(item, slot === crowned);
+		const parts = [
+			...(entry.np ? ["prop"] : []),
+			...undrawnParts(item, slot === crowned),
+		];
 		return parts.length > 0 ? [`${entry.n} (${parts.join(", ")})`] : [];
 	});
 }

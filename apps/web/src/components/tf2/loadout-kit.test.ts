@@ -337,6 +337,26 @@ describe("loadout kit", () => {
 		expect(taunting()).toEqual([]);
 	});
 
+	test("a taunt's prop is named for the classes that have one", () => {
+		const items = {
+			"1172": {
+				classes: ["soldier", "heavy"],
+				name: "Victory Lap",
+				picture: null,
+				props: ["soldier"],
+			},
+		};
+		const missing = (cls: "heavy" | "soldier", unusual?: number) =>
+			notDrawn(
+				withTaunts(CATALOG, { items, v: 1 }, cls),
+				{ taunt: { defindex: 1172, unusual } },
+				true
+			);
+		expect(missing("soldier")).toEqual(["Victory Lap (prop)"]);
+		expect(missing("soldier", 3002)).toEqual(["Victory Lap (prop, effect)"]);
+		expect(missing("heavy")).toEqual([]);
+	});
+
 	test("he plays the taunt in what he wears", () => {
 		const spec = mercSpec(CATALOG, "soldier", FULL.kit, "primary", "", "blu");
 		expect(withTaunt(spec, "conga")).toEqual({

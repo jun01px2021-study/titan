@@ -9,17 +9,22 @@
 
 import type { TfClass } from "@hype/tf-equipped";
 
+import type { Vec3 } from "./camera";
 import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
-import { createCloseUp } from "./close-up";
-import { cutHead, type HeadView, headFrame } from "./head-view";
+import { cutHead, type HeadView } from "./head-view";
 import type { LightId } from "./lighting";
 import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
-import { closerFrame, mercFrame } from "./merc-frame";
+import {
+	createMercCamera,
+	FOV,
+	FRAME_HEIGHT,
+	TAUNT_HEIGHT,
+} from "./merc-camera";
 import { loadJump, type MercJump, startJump } from "./merc-jump";
 import { createMercParts } from "./merc-parts";
 import type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
-import { mercFloor, SHADOW_DEEP } from "./room";
+import { mercFloor } from "./room";
 import {
 	createStageCore,
 	prefersReducedMotion,
@@ -27,7 +32,6 @@ import {
 } from "./stage-core";
 import { createStageEffect, type PlayEffect } from "./stage-effect";
 import { createTurner } from "./turn";
-import { haloReach } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
 	/** For a cut-out picture (apps/web/scripts/wardrobe-art): no shadow and no
@@ -80,13 +84,6 @@ export interface MercStage {
 	spin: () => void;
 }
 
-/** The view frames the tallest class with a little room over his hat. */
-const FRAME_HEIGHT = 1.1;
-/** The same for a cut-out, with room for raised arms and kicks. */
-const CUTOUT_HEIGHT = 1.65;
-/** The same for a taunt: most arms and kicks stay in, and he stays big. */
-const TAUNT_HEIGHT = 1.35;
-const FOV = 24;
 /** How fast his shadow fades as he rises, over his height. */
 const SHADE_LIFT = 2;
 
@@ -113,12 +110,16 @@ export async function createMercStage(
 		jump();
 	});
 	const parts = createMercParts(core);
-	const closeUp = createCloseUp(reducedMotion);
+	const view = createMercCamera(camera, {
+		cutout: options.cutout ?? false,
+		grounded: options.grounded ?? false,
+		still: reducedMotion,
+		turns,
+	});
 	let disposed = false;
 	let token = 0;
-	/** The jump he is in, and how high the camera stands without it. */
+	/** The jump he is in. */
 	let jumping: MercJump | null = null;
-	let eye = 0;
 	/** The canvas shows an older picture than the scene. */
 	let dirty = true;
 	const effects = createStageEffect(core, {
@@ -135,6 +136,8 @@ export async function createMercStage(
 		/** His jump, loaded on the first one; null in it when he has none. */
 		jumps: ReturnType<typeof loadJump> | null;
 		pose: MercPose;
+		/** How far out his taunt gets (createMercCamera's reachOf). */
+		reach: readonly Vec3[] | null;
 		robot: MercRobot | null;
 		/** The height his view holds, for one of normal size. */
 		room: number;
@@ -201,47 +204,9 @@ export async function createMercStage(
 	/** Stands the camera where it sees him. */
 	function aim() {
 		dirty = true;
-		const scale = turntable.scale.x;
-		if (current?.head) {
-			const { distance, x, y } = headFrame(current.head, {
-				aspect: camera.aspect,
-				effect: current.unusual ? haloReach(current.built.height) : null,
-				fov: FOV,
-				scale,
-				turns,
-			});
-			camera.position.set(x, y, distance);
-			eye = y;
-			camera.lookAt(x, y, 0);
-			camera.updateProjectionMatrix();
-			return;
-		}
-		// Grounded, the front of his soles touches the bottom edge (a model
-		// without foot bones: half his footprint).
-		const soles = current
-			? (current.built.soles ?? (current.built.foot * SHADOW_DEEP) / 2)
-			: 0;
-		const reach = soles * scale;
-		const whole = mercFrame({
-			aspect: camera.aspect,
-			fov: FOV,
-			ground: options.grounded ? { reach } : undefined,
-			// A giant is framed from further back, all of him in view.
-			height:
-				(options.cutout ? CUTOUT_HEIGHT : (current?.room ?? FRAME_HEIGHT)) *
-				Math.max(1, current?.robot?.scale ?? 1),
-			width: current ? current.built.width * scale : 0,
-		});
-		const { position, target } = closerFrame(whole, {
-			aspect: camera.aspect,
-			fov: FOV,
-			height: current ? tallOf(current) : 1,
-			near: closeUp.near(),
-		});
-		camera.position.set(...position);
-		[, eye] = position;
-		camera.lookAt(...target);
-		camera.updateProjectionMatrix();
+		const { rotation, scale } = turntable;
+		const who = current && { ...current, tall: tallOf(current) };
+		view.aim(who, { scale: scale.x, yaw: rotation.y });
 	}
 
 	// A new size empties the canvas after the frame's own draw, so he is drawn
@@ -276,7 +241,7 @@ export async function createMercStage(
 		const up = lift ?? 0;
 		const rise = up * current.built.height * turntable.scale.x;
 		const follow = options.grounded ? 0 : 0.5;
-		camera.position.y = eye + rise * Math.max(follow, closeUp.near());
+		camera.position.y = view.eye() + rise * Math.max(follow, view.near());
 		floor?.shade(1 - up * SHADE_LIFT);
 	}
 
@@ -284,7 +249,7 @@ export async function createMercStage(
 	function endJump() {
 		jumping?.stop();
 		jumping = null;
-		camera.position.y = eye;
+		camera.position.y = view.eye();
 		floor?.shade(1);
 	}
 
@@ -322,14 +287,16 @@ export async function createMercStage(
 			return;
 		}
 		const yaw = turner.step(delta);
-		if (closeUp.step(delta)) {
+		const turned = yaw !== turntable.rotation.y;
+		turntable.rotation.y = yaw;
+		// How far back a taunt needs the camera changes as he turns.
+		if (view.step(delta) || (turned && current?.reach)) {
 			aim();
 		}
 		// Holding still, the same picture is not drawn over and over.
-		if (reducedMotion && !dirty && yaw === turntable.rotation.y) {
+		if (reducedMotion && !dirty && !turned) {
 			return;
 		}
-		turntable.rotation.y = yaw;
 		if (current) {
 			if (jumping) {
 				jumpOn(delta);
@@ -348,6 +315,18 @@ export async function createMercStage(
 		entry.built.release();
 	}
 
+	/** The height the picture leaves for him, before an effect adds to it. */
+	function roomOf(spec: MercSpec) {
+		return spec.act?.taunt ? TAUNT_HEIGHT : FRAME_HEIGHT;
+	}
+
+	/** How far a taunt takes him from his spot; null when he stays on it. */
+	function reachOf(built: BuiltMerc, spec: MercSpec, robot: MercRobot | null) {
+		return spec.act?.taunt
+			? view.reachOf(built, tallOf({ cls: spec.cls, robot }))
+			: null;
+	}
+
 	/** Puts a built merc on the turntable in place of the one before. */
 	function show(built: BuiltMerc, spec: MercSpec, robot: MercRobot | null) {
 		endJump();
@@ -356,6 +335,8 @@ export async function createMercStage(
 		}
 		const yaw = spec.yaw ?? CLASS_YAW[spec.cls] ?? STAGE_YAW;
 		const head = spec.view === "head" ? cutHead(THREE, built, yaw) : null;
+		const before = view.seen();
+		turntable.rotation.y = yaw;
 		turntable.add(built.root);
 		current = {
 			built,
@@ -363,8 +344,9 @@ export async function createMercStage(
 			head,
 			jumps: null,
 			pose: spec.act ? "idle" : (spec.pose ?? "primary"),
+			reach: head ? null : reachOf(built, spec, robot),
 			robot,
-			room: spec.act?.taunt ? TAUNT_HEIGHT : FRAME_HEIGHT,
+			room: roomOf(spec),
 			unusual: false,
 		};
 		place();
@@ -381,6 +363,9 @@ export async function createMercStage(
 			if (!(options.grounded || head)) {
 				current.room = Math.max(current.room, shown.room ?? 0);
 			}
+			aim();
+		}
+		if (view.moveFrom(before)) {
 			aim();
 		}
 		turner.setYaw(yaw);
@@ -456,7 +441,7 @@ export async function createMercStage(
 		},
 		jump,
 		setCloseUp(close) {
-			closeUp.set(close);
+			view.setCloseUp(close);
 			aim();
 		},
 		setLight(light) {
@@ -467,11 +452,16 @@ export async function createMercStage(
 		setPose(pose) {
 			if (current && !current.head) {
 				endJump();
+				const before = view.seen();
 				current.pose = pose;
 				current.jumps = null;
+				current.reach = null;
 				current.room = FRAME_HEIGHT;
 				current.built.pose(pose);
 				place();
+				if (view.moveFrom(before)) {
+					aim();
+				}
 			}
 		},
 		setYaw: turner.setYaw,

@@ -129,6 +129,7 @@ function shapes(pictureBase: string | null) {
 		classes: z.array(z.enum(TF2_CLASSES)).min(1).max(TF2_CLASSES.length),
 		name,
 		picture: picture.nullable(),
+		props: z.array(z.enum(TF2_CLASSES)).max(TF2_CLASSES.length).optional(),
 	});
 	return { classItem, legacySkin, skin, taunt, tradeGood };
 }
