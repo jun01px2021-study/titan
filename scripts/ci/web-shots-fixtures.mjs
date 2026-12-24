@@ -26,6 +26,7 @@ import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
 import { MIXED_LOOK, theme } from "./web-shots-theme.mjs";
 import { designer } from "./web-shots-theme-designer.mjs";
+import { themeSeen } from "./web-shots-theme-seen.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
@@ -408,6 +409,7 @@ export const FIXTURES = {
 	"theme-designer-ended": designer(TEST_VIEWER, { plus: false }),
 	"theme-designer-five": designer(TEST_VIEWER, { count: 5 }),
 	"theme-mixed": theme(TEST_VIEWER, inventory, MIXED_LOOK),
+	"theme-seen": themeSeen(TEST_VIEWER),
 	tickets: tickets(TEST_VIEWER),
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),

@@ -15,7 +15,7 @@ const NIGHT = {
 	page: "#10161e",
 	text: "#ecf2f8",
 };
-const LOOKS = [
+export const LOOKS = [
 	{
 		day: {
 			button: "#7a3b1d",
@@ -94,7 +94,13 @@ const LOOKS = [
 		scene: { id: "autumn", kind: "drawn" },
 	},
 ];
-const NAMES = ["Smissmas", "Mint", "2Fort nights", "Mint 2", "Smissmas 2"];
+export const NAMES = [
+	"Smissmas",
+	"Mint",
+	"2Fort nights",
+	"Mint 2",
+	"Smissmas 2",
+];
 
 const design = (i) => ({
 	draft: null,
