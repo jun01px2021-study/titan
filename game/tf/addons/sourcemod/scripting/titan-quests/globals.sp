@@ -10,6 +10,7 @@
 #define QUESTS_DROP_SECONDS 10800
 #define QUEST_ID_LEN 25
 #define QUEST_DESC_LEN 128
+#define QUEST_RARITY_LEN 16
 
 #define QUEST_SOUND_TICK "ui/quest_status_tick_novice.wav"
 #define QUEST_SOUND_COMPLETE "ui/quest_status_tick_novice_complete.wav"
@@ -26,6 +27,7 @@ enum struct QuestSlot
 	int progress;                   // snapshot progress + unflushed local progress
 	bool pinned;
 	bool hard;
+	char rarity[QUEST_RARITY_LEN];  // "Rare", in place of hard; "" = none (#193)
 	int rewardXp;
 	int rewardGems;
 	int rewardBattlepassXp;

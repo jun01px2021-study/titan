@@ -10,6 +10,7 @@ import { HubRewardSchema, LawRuleSchema } from "./contracts-hub";
 import {
 	DAILY_CONTRACT_LIMITS as D,
 	DAILY_FREQUENCIES,
+	DAILY_RARITIES,
 	DAILY_SCOPES,
 } from "./daily-contract-rules";
 import { isoDateTimeSchema } from "./dates";
@@ -43,6 +44,7 @@ export const dailyContractInputSchema = z
 		endsAt: isoDateTimeSchema.nullable(),
 		frequency: z.enum(DAILY_FREQUENCIES),
 		goal: z.number().int().min(1).max(D.goalMax),
+		/** Counts only without a `rarity`. */
 		hard: z.boolean(),
 		/** Null: the usual reward of its difficulty. */
 		pay: dailyPaySchema
@@ -50,6 +52,8 @@ export const dailyContractInputSchema = z
 			.nullable(),
 		/** Only for Titan+ members (#370); it pays more than `pay` says. */
 		plusOnly: z.boolean().default(false),
+		/** Null: none (#193). It drops less often and pays more than `pay` says. */
+		rarity: z.enum(DAILY_RARITIES).nullable().default(null),
 		/** The contract this one is a copy of, or the one being edited. */
 		ruleFrom: z
 			.string()
@@ -77,6 +81,10 @@ export const dailyContractInputSchema = z
 	.refine(({ plusOnly, scope }) => scope === "player" || !plusOnly, {
 		message: "A group contract is for everyone, not only for Titan+ members",
 		path: ["plusOnly"],
+	})
+	.refine(({ rarity, scope }) => scope === "player" || rarity === null, {
+		message: "A group contract does not drop, so it has no rarity",
+		path: ["rarity"],
 	});
 export type DailyContractInput = z.output<typeof dailyContractInputSchema>;
 /** The same as the website sends it: dates as ISO text. */
@@ -95,6 +103,7 @@ export const dailyContractForEditSchema = z.object({
 	id: z.string(),
 	pay: dailyPaySchema.nullable(),
 	plusOnly: z.boolean(),
+	rarity: z.enum(DAILY_RARITIES).nullable(),
 	scope: z.enum(DAILY_SCOPES),
 	startsAt: z.string().nullable(),
 	/** Null: its objective cannot be shown with the pickers of the editor. */
@@ -108,6 +117,7 @@ export const dailyContractPreviewSchema = z.object({
 	description: z.string(),
 	goal: z.number().int(),
 	hard: z.boolean(),
+	rarity: z.enum(DAILY_RARITIES).nullable(),
 	/** Without an open battle pass. */
 	rewards: z.array(HubRewardSchema),
 	/** With an open battle pass. */

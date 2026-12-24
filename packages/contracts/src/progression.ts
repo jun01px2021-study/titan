@@ -2,6 +2,7 @@
  * Progression API contracts (`/api/progression/*`: quests, contracts, dailies,
  * battle pass, seasons), shared by the server, web and native.
  */
+import type { DailyRarity } from "./daily-contract-rules";
 import type { DailyQuote } from "./daily-quotes";
 import type { PageResult } from "./pagination";
 import type { SeasonBoardStat, SeasonStats } from "./progression-season-stats";
@@ -18,6 +19,8 @@ export interface QuestSummary {
 	/** Only for Titan+ members (#370). */
 	plusOnly?: boolean;
 	points: number;
+	/** Its rarity (#193), in place of `hard`; absent: none. */
+	rarity?: DailyRarity;
 	reward: number;
 	/** Who fills it together (#196); absent: every player their own. */
 	scope?: "party" | "server" | "team";

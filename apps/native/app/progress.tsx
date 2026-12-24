@@ -281,6 +281,7 @@ export default function ProgressScreen() {
 									{quest.description}
 								</Text>
 								{quest.hard ? <Pill>Hard</Pill> : null}
+								{quest.rarity ? <Pill>{quest.rarity}</Pill> : null}
 							</View>
 							<ProgressBar
 								goal={quest.points}

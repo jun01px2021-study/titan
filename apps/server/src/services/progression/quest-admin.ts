@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { HubReward } from "@hype/contracts/contracts-hub";
 import {
 	dailyFrequency,
+	dailyRarity,
 	dailyScope,
 } from "@hype/contracts/daily-contract-rules";
 import type {
@@ -76,11 +77,12 @@ export async function dailyContractForEdit(
 		endsAt: isoOrNull(quest.endsAt),
 		frequency: dailyFrequency(quest.dropWeight),
 		goal: quest.points ?? 0,
-		hard: isHard({ reward: quest.reward }),
+		hard: isHard(quest),
 		holders,
 		id: String(quest._id),
 		pay: quest.pay ?? null,
 		plusOnly: quest.plusOnly ?? false,
+		rarity: dailyRarity(quest.rarity),
 		scope: dailyScope(quest.scope),
 		startsAt: isoOrNull(quest.startsAt),
 		task: storedTask(codeOf(base), quest),
@@ -118,6 +120,7 @@ export async function previewDailyContract(
 		description: plusWords(shown.description, quest.plusOnly),
 		goal: quest.points,
 		hard: isHard(quest),
+		rarity: quest.rarity,
 		rewards: rewards(NO_PASS),
 		rewardsWithPass: rewards(OPEN_PASS),
 		rule: ruleOf(def.code, shown.filter, await moduleDescriptions([def.code])),
@@ -154,6 +157,7 @@ const termsOf = (code: string, quest: StoredQuest): HeldTerms => ({
 	pay: quest.pay ?? null,
 	...(quest.plusOnly && { plusOnly: true }),
 	points: quest.points ?? 0,
+	...(quest.rarity && { rarity: quest.rarity }),
 	reward: quest.reward ?? 0,
 });
 

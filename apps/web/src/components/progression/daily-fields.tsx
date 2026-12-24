@@ -1,17 +1,24 @@
 "use client";
 
 // Everything of a daily contract but its objective (#1699): the wording, the
-// difficulty, the reward, the time limit, how often it drops and between which
-// dates.
+// difficulty or rarity, the reward, the time limit, how often it drops and
+// between which dates.
 import {
 	DAILY_CONTRACT_LIMITS as D,
+	DAILY_RARITIES,
+	DAILY_RARITY_RULES,
 	DAILY_SCOPE_LABELS,
 	type DailyFrequency,
+	type DailyRarity,
 	type DailyScope,
+	dailyRarity,
 } from "@hype/contracts/daily-contract-rules";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { OptionSelect } from "@hype/ui/components/option-select";
+import {
+	OptionSelect,
+	type PickOption,
+} from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useId } from "react";
@@ -26,10 +33,22 @@ import type { DailyDraft } from "./daily-draft";
 type OnChange = (patch: Partial<DailyDraft>) => void;
 type DateState = ReturnType<typeof useZonedInput>;
 
-const DIFFICULTIES = [
+type Difficulty = "hard" | "normal" | DailyRarity;
+
+const DIFFICULTIES: PickOption<Difficulty>[] = [
 	{ label: "Normal", value: "normal" },
 	{ label: "Hard", value: "hard" },
-] as const;
+];
+
+/** What a rarity does, from its rules: "1.5 times the reward, 25% of the chance". */
+const RARITIES = DAILY_RARITIES.map((rarity): PickOption<Difficulty> => {
+	const { dropWeight, rewardFactor } = DAILY_RARITY_RULES[rarity];
+	return {
+		label: rarity,
+		note: `${rewardFactor} times the reward, ${Math.round(dropWeight * 100)}% of the chance`,
+		value: rarity,
+	};
+});
 
 const REWARDS = [
 	{ label: "The usual reward of its difficulty", value: "usual" },
@@ -175,6 +194,8 @@ export function DailyFields({
 }) {
 	const id = useId();
 	const group = draft.scope !== "player";
+	// A group contract does not drop, so it has no rarity.
+	const rarity = group ? null : draft.rarity;
 	return (
 		<>
 			<Field
@@ -194,12 +215,17 @@ export function DailyFields({
 				/>
 			</Field>
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Field htmlFor={`${id}-hard`} label="Difficulty">
+				<Field
+					htmlFor={`${id}-hard`}
+					label={group ? "Difficulty" : "Difficulty or rarity"}
+				>
 					<OptionSelect
 						id={`${id}-hard`}
-						onValueChange={(value) => onChange({ hard: value === "hard" })}
-						options={DIFFICULTIES}
-						value={draft.hard ? "hard" : "normal"}
+						onValueChange={(value) =>
+							onChange({ hard: value === "hard", rarity: dailyRarity(value) })
+						}
+						options={group ? DIFFICULTIES : [...DIFFICULTIES, ...RARITIES]}
+						value={rarity ?? (draft.hard ? "hard" : "normal")}
 					/>
 				</Field>
 				{group ? null : (
@@ -214,7 +240,15 @@ export function DailyFields({
 				)}
 			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Field htmlFor={`${id}-reward`} label="Reward">
+				<Field
+					hint={
+						rarity
+							? "The rarity pays more than this: the card shows how much."
+							: undefined
+					}
+					htmlFor={`${id}-reward`}
+					label="Reward"
+				>
 					<OptionSelect
 						id={`${id}-reward`}
 						onValueChange={(value) => onChange({ ownReward: value === "own" })}

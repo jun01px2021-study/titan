@@ -132,6 +132,39 @@ describe("the editor", () => {
 		expect(off).toContain("time limit 24 h → none");
 	});
 
+	test("saves, shows and logs a rarity (#193)", async () => {
+		const id = await add({ hard: true });
+		const rare = input({ hard: true, rarity: "Rare" });
+		const card = await admin.previewDailyContract(rare);
+		expect(card).toMatchObject({ hard: false, rarity: "Rare" });
+		expect(card.rewards).toEqual([
+			{ amount: 3000, kind: "xp" },
+			{ amount: 150, kind: "gems" },
+		]);
+		await admin.updateDailyContract(id, rare, STAFF);
+		expect(await admin.dailyContractForEdit(id)).toMatchObject({
+			hard: false,
+			rarity: "Rare",
+		});
+		await admin.updateDailyContract(id, input(), STAFF);
+		expect((await admin.dailyContractForEdit(id)).rarity).toBeNull();
+		const [, on, off] = await logged();
+		expect(on).toContain("difficulty hard → rare");
+		expect(off).toContain("difficulty rare → normal");
+	});
+
+	test("a group contract has no rarity, and an older editor sends none", async () => {
+		const group = input({ rarity: "Rare", scope: "server" });
+		await expect(admin.createDailyContract(group, STAFF)).rejects.toMatchObject(
+			{ code: "GROUP_RARITY", status: 400 }
+		);
+		expect(dailyContractInputSchema.safeParse(group).success).toBe(false);
+		const { rarity: _none, ...old } = input();
+		expect(dailyContractInputSchema.parse(old).rarity).toBeNull();
+		const unknown = { ...old, rarity: "Mythic" };
+		expect(dailyContractInputSchema.safeParse(unknown).success).toBe(false);
+	});
+
 	test("an editor from before time limits still saves", () => {
 		const { timeLimitHours: _none, ...old } = input();
 		expect(dailyContractInputSchema.parse(old).timeLimitHours).toBeNull();

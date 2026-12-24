@@ -46,6 +46,7 @@ const cardOf = (
 	hard: preview.hard,
 	id: "preview",
 	kind: "quest",
+	...(preview.rarity && { rarity: preview.rarity }),
 	rewards: preview.rewards,
 	startedAt: new Date(nowMs).toISOString(),
 	tasks: [

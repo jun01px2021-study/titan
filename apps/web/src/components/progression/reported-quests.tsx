@@ -19,6 +19,7 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { QualityChip } from "@/components/items/history/history-parts";
 import { Highlight } from "@/components/site/highlight";
 import {
 	InfiniteEnd,
@@ -178,6 +179,12 @@ export function ReportedQuests({
 									<span className="ml-2 align-middle">
 										<HardBadge />
 									</span>
+								) : null}
+								{q.rarity ? (
+									<QualityChip
+										className="ml-2 align-middle"
+										quality={q.rarity}
+									/>
 								) : null}
 							</span>
 							<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">

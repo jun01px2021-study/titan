@@ -1,8 +1,10 @@
 /**
  * The rules of a daily contract that staff make on the website (#1699),
  * without zod so the editor can read them: the limits of every number, how
- * often one drops, and the goal range. The server checks all of it again.
+ * often one drops, its rarity, and the goal range. The server checks all of it
+ * again.
  */
+import type { ItemQuality } from "./items";
 import type { PlayerContractLawClass } from "./player-contract-rules";
 
 export const DAILY_CONTRACT_LIMITS = {
@@ -63,3 +65,37 @@ export function dailyFrequency(
 	}
 	return w > 1 ? "often" : "normal";
 }
+
+/**
+ * The rarity of a daily contract (`Quest.rarity`, #193), lowest first, with the
+ * names and colours of item rarities. Most have none. One with a rarity has it
+ * in place of Normal or Hard.
+ */
+export const DAILY_RARITIES = [
+	"Uncommon",
+	"Rare",
+	"Epic",
+	"Legendary",
+] as const satisfies readonly ItemQuality[];
+export type DailyRarity = (typeof DAILY_RARITIES)[number];
+
+/**
+ * `dropWeight`: its chance of a drop next to the same contract without a
+ * rarity, on top of `DAILY_DROP_WEIGHT`. `rewardFactor`: how many times the
+ * reward it pays, a Normal one's or its own `pay`, rounded up.
+ */
+export const DAILY_RARITY_RULES: Record<
+	DailyRarity,
+	{ dropWeight: number; rewardFactor: number }
+> = {
+	Epic: { dropWeight: 0.1, rewardFactor: 2 },
+	Legendary: { dropWeight: 0.04, rewardFactor: 2.5 },
+	Rare: { dropWeight: 0.25, rewardFactor: 1.5 },
+	Uncommon: { dropWeight: 0.5, rewardFactor: 1.25 },
+};
+
+/** A stored rarity; null for none, and for a name nobody knows. */
+export const dailyRarity = (
+	rarity: string | null | undefined
+): DailyRarity | null =>
+	DAILY_RARITIES.find((known) => known === rarity) ?? null;

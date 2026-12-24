@@ -16,6 +16,7 @@ import {
 	type QuestOwner,
 	questLimit,
 	questReward,
+	rarityField,
 	visible,
 } from "./quest-rows";
 import { MS, unix } from "./quest-values";
@@ -61,6 +62,7 @@ export async function loadQuestsSection(
 			pinned: pq.pinned ?? false,
 			progress: Math.min(goal, Math.max(0, Math.trunc(pq.progress ?? 0))),
 			questId: String(pq.questId),
+			...rarityField(quest),
 			receivedAt: unix(pq.receivedAt),
 			reward: questReward(quest, bp),
 		};

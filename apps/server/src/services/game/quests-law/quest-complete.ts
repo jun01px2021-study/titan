@@ -15,6 +15,7 @@ import {
 	QUEST_STATUS,
 	type QuestOwner,
 	questReward,
+	rarityField,
 } from "./quest-rows";
 
 const MILLI_XP = 1000;
@@ -98,6 +99,7 @@ export async function completeQuest(
 		milestone,
 		playerQuestId: String(a.pq._id),
 		questId: String(a.pq.questId),
+		...rarityField(a.quest),
 		xp: summary.xp,
 	});
 }

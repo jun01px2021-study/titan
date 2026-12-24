@@ -44,6 +44,7 @@ const saved = (map: string): DailyContractForEdit => ({
 	id: ID,
 	pay: { battlepassXp: 5, gems: 10, xp: 100 },
 	plusOnly: true,
+	rarity: null,
 	scope: "player",
 	startsAt: null,
 	task: {
@@ -94,6 +95,25 @@ describe("dailyBody", () => {
 		expect(
 			dailyContractInputSchema.safeParse({ ...body, plusOnly: true }).success
 		).toBe(false);
+	});
+
+	test("a rarity goes back as it was saved, but never for a group (#193)", () => {
+		const start = savedDraft(
+			{ ...saved("pl_upward"), hard: false, rarity: "Epic" },
+			options
+		);
+		const sent = (scope: "player" | "server") =>
+			dailyBody({
+				draft: { ...start, scope },
+				from: ID,
+				start,
+				...NO_DATES,
+			});
+		expect(sent("player")).toMatchObject({ hard: false, rarity: "Epic" });
+		expect(sent("server").rarity).toBeNull();
+		expect(dailyContractInputSchema.safeParse(sent("server")).success).toBe(
+			true
+		);
 	});
 
 	test("another class sends the whole objective", () => {

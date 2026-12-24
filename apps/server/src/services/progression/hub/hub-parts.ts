@@ -8,6 +8,7 @@ import type {
 	LawFilter,
 	LawRule,
 } from "@hype/contracts/contracts-hub";
+import type { DailyRarity } from "@hype/contracts/daily-contract-rules";
 import { LawModuleModel, StoreItemModel } from "@hype/db";
 import {
 	lawModuleClass,
@@ -75,6 +76,7 @@ export interface QuestFacts {
 	pinned: boolean;
 	progress: number;
 	questId: string;
+	rarity?: DailyRarity;
 	reward: QuestReward;
 }
 
@@ -103,6 +105,7 @@ export const questCard = (
 	offerEndsAt: null,
 	pinned: q.pinned,
 	playedSeconds: null,
+	...(q.rarity && { rarity: q.rarity }),
 	reportedByMe: false,
 	reports: 0,
 	rewards: questRewards(q.reward),

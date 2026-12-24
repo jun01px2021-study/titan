@@ -3,6 +3,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { Progress } from "@hype/ui/components/progress";
 import type { ReactNode } from "react";
 
+import { QualityChip } from "@/components/items/history/history-parts";
 import { Highlight } from "@/components/site/highlight";
 import { formatNumber } from "@/lib/format";
 
@@ -44,6 +45,12 @@ export function QuestRow({
 							<span className="ml-2 align-middle">
 								<HardBadge />
 							</span>
+						) : null}
+						{quest.rarity ? (
+							<QualityChip
+								className="ml-2 align-middle"
+								quality={quest.rarity}
+							/>
 						) : null}
 						{quest.plusOnly ? (
 							<Badge className="ml-2 align-middle" variant="secondary">

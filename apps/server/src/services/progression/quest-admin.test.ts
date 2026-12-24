@@ -187,6 +187,29 @@ describe("a player who holds the contract", () => {
 		expect((await PlayerQuestModel.findById(old).lean())?.status).toBe(1);
 	});
 
+	test("keeps its reward when staff give or take a rarity (#193)", async () => {
+		const id = await add();
+		const sim = await joined();
+		const plain = await hold(id);
+		await admin.updateDailyContract(id, input({ rarity: "Rare" }), STAFF);
+		const rare = await hold(id);
+		await admin.updateDailyContract(id, input({ rarity: "Epic" }), STAFF);
+		const items = await inGame(sim);
+		const itemOf = (held: string) => items.find((q) => q.id === held);
+		expect(itemOf(plain)).toMatchObject({ reward: { gems: 100 } });
+		expect(itemOf(plain)).not.toHaveProperty("rarity");
+		expect(itemOf(rare)).toMatchObject({
+			rarity: "Rare",
+			reward: { gems: 150 },
+		});
+		const onSite = await lists.activeQuests(String(STAFF.id), A);
+		expect(onSite.map((q) => q.rarity)).toEqual([undefined, "Rare"]);
+
+		const gems = (await profileOf())?.gems ?? 0;
+		await count(sim, rare, 25);
+		expect(((await profileOf())?.gems ?? 0) - gems).toBe(150);
+	});
+
 	test("keeps the first terms after a second change", async () => {
 		const id = await add();
 		await joined();

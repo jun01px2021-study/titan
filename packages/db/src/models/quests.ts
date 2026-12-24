@@ -2,15 +2,13 @@
 //
 // Legacy tables: quest, quest_inventory, quest_report. Their migration map is
 // `progressionLegacyTableMap` in progression.ts.
+import { DAILY_RARITIES } from "@hype/contracts/daily-contract-rules";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 
 const { ObjectId, Mixed } = Schema.Types;
-
-/** `quest_reward` value that marks a quest as HARD in the UI. */
-export const HARD_QUEST_REWARD = 10;
 
 /* -------------------------------------------------------------------------- */
 /* quest → Quest                                                              */
@@ -33,6 +31,11 @@ const questSchema = new Schema(
 		/** Only for Titan+ members (#370). */
 		plusOnly: { default: false, type: Boolean },
 		points: { default: 0, min: 0, type: Number }, // quest_points (goal)
+		/**
+		 * Its rarity (#193): it drops less often and pays more. Null: none, as on
+		 * every row from before this field.
+		 */
+		rarity: { default: null, enum: [...DAILY_RARITIES, null], type: String },
 		/** Removed by staff: never listed or dropped again, held copies stay. */
 		removedAt: { type: Date },
 		reward: { default: 0, type: Number }, // quest_reward (10 = HARD)

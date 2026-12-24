@@ -33,8 +33,18 @@ static void Notices_Completed(int client, JSONObject data)
 	char description[QUEST_DESC_LEN];
 	data.GetString("description", description, sizeof(description));
 	TitanAPI_SanitizeRemoteText(description, sizeof(description));
-	char title[QUEST_DESC_LEN + 8];
-	Format(title, sizeof(title), "%s%s", description, data.GetBool("hard") ? " (HARD)" : "");
+	char rarity[QUEST_RARITY_LEN], tag[24];
+	if (data.GetBool("hard"))
+	{
+		strcopy(tag, sizeof(tag), " (HARD)");
+	}
+	else if (data.HasKey("rarity") && data.GetString("rarity", rarity, sizeof(rarity)))
+	{
+		TitanAPI_SanitizeRemoteText(rarity, sizeof(rarity));
+		FormatEx(tag, sizeof(tag), " (%s)", rarity);
+	}
+	char title[QUEST_DESC_LEN + 24];
+	Format(title, sizeof(title), "%s%s", description, tag);
 
 	char name[TITAN_CHAT_NAME_BYTES];
 	QL_FormatName(client, name, sizeof(name));

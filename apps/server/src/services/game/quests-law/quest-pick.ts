@@ -36,6 +36,7 @@ interface PickedQuest {
 	_id: ObjectId;
 	description: string;
 	points: number;
+	rarity: string | null;
 	reward: number;
 	timeLimitHours: number | null;
 }
@@ -89,6 +90,7 @@ export async function pickQuest(
 			dropWeight: 1,
 			filter: 1,
 			points: 1,
+			rarity: 1,
 			reward: 1,
 			timeLimitHours: 1,
 		},
@@ -102,6 +104,7 @@ export async function pickQuest(
 				dropWeight?: number | null;
 				filter?: unknown;
 				points?: number;
+				rarity?: string | null;
 				reward?: number;
 				timeLimitHours?: number | null;
 			}[]
@@ -116,6 +119,7 @@ export async function pickQuest(
 			_id: q._id,
 			description: plusWords(q.description ?? "", plusOnly),
 			points: q.points ?? 0,
+			rarity: q.rarity ?? null,
 			reward: q.reward ?? 0,
 			timeLimitHours: q.timeLimitHours ?? null,
 		}

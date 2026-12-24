@@ -3,6 +3,7 @@
 import {
 	DAILY_SCOPE_LABELS,
 	dailyFrequency,
+	dailyRarity,
 	dailyScope,
 } from "@hype/contracts/daily-contract-rules";
 import {
@@ -42,12 +43,17 @@ function forWords({ plusOnly, scope }: StoredQuest): string {
 	return plusOnly ? "Titan+ members" : "everyone";
 }
 
+/** Its rarity (#193), which takes the place of hard and normal. */
+const difficultyWords = (quest: StoredQuest): string =>
+	dailyRarity(quest.rarity)?.toLowerCase() ??
+	(isHard(quest) ? "hard" : "normal");
+
 /** Every fact of a contract, in the order staff fill them in. */
 const factsOf = (code: string, quest: StoredQuest): [string, string][] => [
 	["words", `"${quest.description ?? ""}"`],
 	["objective", objectiveWords(code, quest)],
 	["goal", number(quest.points ?? 0)],
-	["difficulty", isHard({ reward: quest.reward }) ? "hard" : "normal"],
+	["difficulty", difficultyWords(quest)],
 	["reward", rewardWords(quest)],
 	["for", forWords(quest)],
 	["drops", dailyFrequency(quest.dropWeight)],

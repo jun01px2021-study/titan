@@ -25,6 +25,7 @@ import {
 	type QuestLean,
 	type QuestOwner,
 	questReward,
+	rarityField,
 } from "../../game/quests-law/quest-rows";
 import { canBeDone } from "../../game/quests-law/quest-text";
 import { moduleDescriptions, questCard } from "./hub-parts";
@@ -76,7 +77,15 @@ async function pausedQuests(
 async function plusPool(now: Date): Promise<LockedQuest[]> {
 	const rows = await QuestModel.find(
 		{ ...droppableAt(now), plusOnly: true },
-		{ description: 1, filter: 1, pay: 1, plusOnly: 1, points: 1, reward: 1 }
+		{
+			description: 1,
+			filter: 1,
+			pay: 1,
+			plusOnly: 1,
+			points: 1,
+			rarity: 1,
+			reward: 1,
+		}
 	)
 		.sort({ reward: 1, _id: 1 })
 		.limit(100)
@@ -150,6 +159,7 @@ export async function lockedPlusQuests(
 				pinned: false,
 				progress: q.progress,
 				questId: String(q.quest._id),
+				...rarityField(q.quest),
 				reward: questReward(q.quest, pass),
 			},
 			descriptions,

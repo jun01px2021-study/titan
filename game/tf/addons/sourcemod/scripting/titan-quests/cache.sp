@@ -33,6 +33,7 @@ void Cache_ClearSlot(int client, int slot)
 	g_Quest[index].progress = 0;
 	g_Quest[index].pinned = false;
 	g_Quest[index].hard = false;
+	g_Quest[index].rarity[0] = '\0';
 	g_Quest[index].rewardXp = 0;
 	g_Quest[index].rewardGems = 0;
 	g_Quest[index].rewardBattlepassXp = 0;
@@ -174,6 +175,8 @@ void Cache_Load(int client)
 		g_Quest[index].completedLocal = g_Quest[index].progress >= g_Quest[index].goal;
 		g_Quest[index].pinned = Cache_Tracked(client, slot, id);
 		g_Quest[index].hard = Cache_GetBool(client, slot, "hard");
+		Cache_GetString(client, slot, "rarity", g_Quest[index].rarity, QUEST_RARITY_LEN);
+		TitanAPI_SanitizeRemoteText(g_Quest[index].rarity, QUEST_RARITY_LEN);
 		g_Quest[index].rewardXp = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "xp");
 		g_Quest[index].rewardGems = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "gems");
 		g_Quest[index].rewardBattlepassXp = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "battlepassXp");

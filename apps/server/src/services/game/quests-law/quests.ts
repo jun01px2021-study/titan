@@ -21,10 +21,12 @@ import { isOver } from "./quest-expiry";
 import { insertQuest, pickQuest } from "./quest-pick";
 import {
 	hasPlusAt,
+	isHard,
 	isPlusOnly,
 	loadActive,
 	QUEST_STATUS,
 	type QuestOwner,
+	rarityField,
 } from "./quest-rows";
 import { type Id, MS, toId } from "./quest-values";
 
@@ -132,9 +134,10 @@ export async function replaceQuest(
 	const quest: QuestSummary = {
 		description: next.description,
 		goal: Math.max(1, Math.trunc(next.points)),
-		hard: next.reward === QUESTS.hardReward,
+		hard: isHard(next),
 		id: String(id),
 		questId: String(next._id),
+		...rarityField(next),
 	};
 	ctx.notice(owner.steamId, "quests.replaced", quest);
 	return {

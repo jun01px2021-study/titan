@@ -3,6 +3,7 @@
 // the quest around it. Errors read as sentences for staff.
 import {
 	DAILY_DROP_WEIGHT,
+	type DailyRarity,
 	type DailyScope,
 	dailyGoalRange,
 } from "@hype/contracts/daily-contract-rules";
@@ -33,6 +34,7 @@ export interface StoredQuest extends QuestDoc {
 	filter?: unknown;
 	pay?: QuestReward | null;
 	plusOnly?: boolean | null;
+	rarity?: string | null;
 	scope?: string | null;
 	startsAt?: Date | null;
 	task?: unknown;
@@ -144,6 +146,7 @@ export interface BuiltQuest {
 		pay: QuestReward | null;
 		plusOnly: boolean;
 		points: number;
+		rarity: DailyRarity | null;
 		reward: number;
 		scope: DailyScope;
 		startsAt: Date | null;
@@ -188,6 +191,12 @@ function assertGroupRule(input: DailyContractInput, filter: unknown): void {
 			"A group contract is for everyone, not only for Titan+ members."
 		);
 	}
+	if (input.rarity) {
+		throw groupError(
+			"GROUP_RARITY",
+			"A group contract does not drop, so it has no rarity."
+		);
+	}
 	const rule = LawFilterSchema.safeParse(filter ?? {});
 	if (!rule.success || isPersonalRule(rule.data)) {
 		throw groupError(
@@ -228,7 +237,9 @@ export async function buildQuest(
 			pay: input.pay,
 			plusOnly: input.plusOnly,
 			points: input.goal,
-			reward: rewardOf(input.hard, base),
+			rarity: input.rarity,
+			// A rarity takes the place of Hard, so it is stored as a Normal one.
+			reward: rewardOf(input.hard && !input.rarity, base),
 			scope: input.scope,
 			startsAt: input.startsAt,
 			task: objective.task,

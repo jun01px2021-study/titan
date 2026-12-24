@@ -125,14 +125,14 @@ static void Menu_ShortLeft(int index, char[] out, int maxlen)
 	}
 }
 
-/** "★ Kill 10 robots as Heavy 3/10 · 5h": one list line of TITAN_MENU_WIDTH. */
+/** "★ Kill 10 robots 3/10 · 5h · Rare": one list line of TITAN_MENU_WIDTH. */
 void Menu_QuestLine(int index, char[] out, int maxlen)
 {
-	char progress[16], goal[16], left[16], count[56], name[QUEST_DESC_LEN];
+	char progress[16], goal[16], left[16], count[72], name[QUEST_DESC_LEN];
 	QL_Number(g_Quest[index].progress, progress, sizeof(progress));
 	QL_Number(g_Quest[index].goal, goal, sizeof(goal));
 	Menu_ShortLeft(index, left, sizeof(left));
-	FormatEx(count, sizeof(count), "%s/%s%s", progress, goal, left);
+	FormatEx(count, sizeof(count), "%s/%s%s%s%s", progress, goal, left, g_Quest[index].rarity[0] != '\0' ? " · " : "", g_Quest[index].rarity);
 	int width = TITAN_MENU_WIDTH - strlen(count) - (g_Quest[index].pinned ? 3 : 1);
 	TitanMenu_Fit(name, sizeof(name), g_Quest[index].description, width < 12 ? 12 : width);
 	FormatEx(out, maxlen, "%s%s %s", g_Quest[index].pinned ? "★ " : "", name, count);
@@ -269,12 +269,20 @@ void Menu_ShowActions(int client, int slot)
 		Menu_BackToList(client);
 		return;
 	}
-	char about[384], reward[64], progress[16], goal[16], extra[160];
+	char about[384], reward[64], progress[16], goal[16], tag[24], extra[160];
 	Titan_WrapText(g_Quest[index].description, about, sizeof(about), TITAN_MENU_WIDTH);
 	QL_Number(g_Quest[index].progress, progress, sizeof(progress));
 	QL_Number(g_Quest[index].goal, goal, sizeof(goal));
 	Menu_Reward(index, reward, sizeof(reward));
-	FormatEx(extra, sizeof(extra), "\nProgress: %s/%s%s\nReward: %s", progress, goal, g_Quest[index].hard ? " (Hard)" : "", reward);
+	if (g_Quest[index].hard)
+	{
+		strcopy(tag, sizeof(tag), " (Hard)");
+	}
+	else if (g_Quest[index].rarity[0] != '\0')
+	{
+		FormatEx(tag, sizeof(tag), " (%s)", g_Quest[index].rarity);
+	}
+	FormatEx(extra, sizeof(extra), "\nProgress: %s/%s%s\nReward: %s", progress, goal, tag, reward);
 	StrCat(about, sizeof(about), extra);
 	if (g_Quest[index].expiresAt > 0)
 	{

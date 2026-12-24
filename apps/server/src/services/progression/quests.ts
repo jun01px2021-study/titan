@@ -15,7 +15,6 @@ export type {
 
 import {
 	GameQuestDefModel,
-	HARD_QUEST_REWARD,
 	PlayerQuestModel,
 	QuestModel,
 	QuestReportModel,
@@ -23,7 +22,12 @@ import {
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { notOver } from "../game/quests-law/quest-expiry";
-import { type HeldTerms, heldQuest } from "../game/quests-law/quest-rows";
+import {
+	type HeldTerms,
+	heldQuest,
+	isHard,
+	rarityField,
+} from "../game/quests-law/quest-rows";
 
 interface QuestLean {
 	_id: mongoose.Types.ObjectId;
@@ -33,6 +37,7 @@ interface QuestLean {
 	filter?: unknown;
 	plusOnly?: boolean | null;
 	points?: number | null;
+	rarity?: string | null;
 	reward?: number | null;
 	scope?: string | null;
 	startsAt?: Date | null;
@@ -49,11 +54,12 @@ function scopeOf({ scope }: QuestLean): Pick<QuestSummary, "scope"> {
 export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 	description: q.description ?? "",
 	enabled: q.enabled ?? false,
-	hard: q.reward === HARD_QUEST_REWARD,
+	hard: isHard(q),
 	id: String(q._id),
 	points: q.points ?? 0,
 	reward: q.reward ?? 0,
 	...(q.plusOnly && { plusOnly: true }),
+	...rarityField(q),
 	...scopeOf(q),
 	...((q.startsAt || q.endsAt) && {
 		endsAt: isoOrNull(q.endsAt),

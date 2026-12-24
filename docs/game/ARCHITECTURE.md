@@ -1660,7 +1660,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, passives{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (`passives`: items that work while owned, read with `TitanPassive_Owned`, #308; the URL itself only via `items.tradeLink`) |
 | `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
-| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard, expiresAt}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+; an `expiresAt` in the past is over, hide it) |
+| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard, rarity, expiresAt}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`rarity`: Uncommon to Legendary in place of `hard`, absent when none; `max`: 5 slots, 8 with Titan+; an `expiresAt` in the past is over, hide it) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `groupQuests` | quests-law | private | `day, items[{id, mine, mineRed, mineBlue, party, paid, reward}], partyEndsAt` (the player's own part of the group contracts, #196) |
 | `cards` | challenges-contracts | private | `items[{id, cardId, name, module, goal, progress, filter}]` (challenge cards being played, up to 3) |

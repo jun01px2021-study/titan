@@ -28,6 +28,7 @@ export const input = (
 	hard: false,
 	pay: null,
 	plusOnly: false,
+	rarity: null,
 	scope: "player",
 	startsAt: null,
 	task: TASK,

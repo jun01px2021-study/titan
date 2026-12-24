@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { QualityDot } from "@/components/items/item-image";
+
 import type { ClassTier, ContractKind, HubContract } from "./types";
 
 const DARK_INK = "oklch(0.21 0.02 245)";
@@ -99,14 +101,14 @@ export const kindLabel = (
 
 /**
  * The folder tab at the top of a card. Needs `kindVars` on a parent. A team
- * contract (#1251) reads "Team" with the team icon instead of its kind.
+ * contract (#1251) reads "Team" with the team icon instead of its kind. A daily
+ * contract with a rarity (#193) says it after its kind, in place of "Hard".
  */
 export function KindTab({
 	contract,
 	className,
 }: {
-	contract: Pick<HubContract, "hard" | "kind" | "tier"> &
-		Partial<Pick<HubContract, "team">>;
+	contract: Pick<HubContract, "hard" | "kind" | "rarity" | "team" | "tier">;
 	className?: string;
 }) {
 	const Icon = contract.team ? UsersIcon : KIND[contract.kind].Icon;
@@ -120,6 +122,15 @@ export function KindTab({
 			<Icon aria-hidden="true" className="size-3.5" />
 			{kindLabel(contract)}
 			{contract.hard ? <span className="opacity-80">· Hard</span> : null}
+			{contract.rarity ? (
+				<>
+					<QualityDot
+						className="ring-(--kind-ink) ring-1"
+						quality={contract.rarity}
+					/>
+					{contract.rarity}
+				</>
+			) : null}
 		</span>
 	);
 }

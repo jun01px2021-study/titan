@@ -14,6 +14,7 @@ import {
 	QUEST_REPORT_REASONS,
 } from "./contract-time";
 import { HubViewResultSchema } from "./contracts-hub-view-schema";
+import { DAILY_RARITIES } from "./daily-contract-rules";
 
 export type {
 	ClassTier,
@@ -305,8 +306,7 @@ export const HubContractSchema = z.object({
 		.optional(),
 	/**
 	 * After the deadline an unfinished run stays open until here, then the late
-	 * fee is charged and the run ends. Null: no late fee (side contracts,
-	 * quests, finished runs).
+	 * fee is charged and the run ends. Null: no late fee.
 	 */
 	graceEndsAt: iso.nullable(),
 	/**
@@ -336,13 +336,14 @@ export const HubContractSchema = z.object({
 	pack: HubPackSchema.optional(),
 	pinned: z.boolean(),
 	/**
-	 * Seconds played on Titan servers since `startedAt` (AFK time included).
-	 * Null: not tracked (quests, runs from before tracking); the estimate then
-	 * uses the wall clock and says so.
+	 * Seconds on Titan servers since `startedAt`, AFK included. Null: not
+	 * tracked (quests, old runs); the estimate then uses the wall clock.
 	 */
 	playedSeconds: z.number().int().min(0).nullable(),
 	/** Quests: locked because the viewer has no Titan+ (#370). */
 	plusOnly: z.boolean().optional(),
+	/** Quests: its rarity (#193), in place of `hard`. Absent: none. */
+	rarity: z.enum(DAILY_RARITIES).optional(),
 	/** Quests: has the viewer filed a report on it. */
 	reportedByMe: z.boolean(),
 	/** Quests: reports from all players. */
@@ -354,9 +355,8 @@ export const HubContractSchema = z.object({
 	status: ContractStatusSchema,
 	tasks: z.array(HubTaskSchema),
 	/**
-	 * A team contract (#1251, a side quest a game server ran) the viewer helped
-	 * win: shown with a Team badge, `rewards` is the XP it paid them. Absent on
-	 * every other card.
+	 * A team contract (#1251) the viewer helped win: shown with a Team badge,
+	 * `rewards` is the XP it paid them. Absent on every other card.
 	 */
 	team: z.boolean().optional(),
 	/** Class contracts only. */

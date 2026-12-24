@@ -2,6 +2,11 @@
 // goal, which ones the game shows and what they pay. Shared by ./quests.ts
 // (snapshot, drop check, counters, events) and ./quest-complete.ts.
 import {
+	DAILY_RARITY_RULES,
+	type DailyRarity,
+	dailyRarity,
+} from "@hype/contracts/daily-contract-rules";
+import {
 	GameQuestDefModel,
 	PlayerQuestModel,
 	ProfileModel,
@@ -45,6 +50,8 @@ export interface HeldTerms {
 	/** Set when it was only for Titan+ members (#370). */
 	plusOnly?: boolean;
 	points: number;
+	/** Set when it had a rarity (#193). */
+	rarity?: string;
 	reward: number;
 }
 
@@ -60,11 +67,13 @@ export function heldQuest<
 		return { code, quest: playerQuest(code, quest) };
 	}
 	const { code: kept, ...terms } = held;
-	// One that became a Titan+ contract later stays a normal one for them.
+	// One that became a Titan+ contract, or got a rarity, later stays a normal
+	// one for them.
 	const plusOnly = held.plusOnly ?? false;
+	const rarity = held.rarity ?? null;
 	return {
 		code: kept,
-		quest: playerQuest(kept, { ...quest, ...terms, plusOnly }),
+		quest: playerQuest(kept, { ...quest, ...terms, plusOnly, rarity }),
 	};
 }
 
@@ -75,6 +84,7 @@ export interface QuestLean {
 	pay?: QuestReward | null;
 	plusOnly?: boolean | null;
 	points?: number | null;
+	rarity?: string | null;
 	reward?: number | null;
 }
 
@@ -135,6 +145,7 @@ export async function loadActive(
 				pay: 1,
 				plusOnly: 1,
 				points: 1,
+				rarity: 1,
 				reward: 1,
 			},
 			{ session }
@@ -223,28 +234,41 @@ export const visible = (active: ActiveQuest[], member: boolean) => {
 	].slice(0, QUESTS.maxActivePlus);
 };
 
-export const isHard = (q: Pick<QuestLean, "reward"> | null) =>
-	q?.reward === QUESTS.hardReward;
+/** The HARD flag. A rarity takes its place (#193), so one with both is not. */
+export const isHard = (q: Pick<QuestLean, "rarity" | "reward"> | null) =>
+	!dailyRarity(q?.rarity) && q?.reward === QUESTS.hardReward;
 
-const morePay = (amount: number) =>
-	Math.ceil(amount * QUESTS.plus.rewardFactor);
+/** `rarity` for the game and the website; nothing for a quest without one. */
+export function rarityField(q: Pick<QuestLean, "rarity"> | null): {
+	rarity?: DailyRarity;
+} {
+	const rarity = dailyRarity(q?.rarity);
+	return rarity ? { rarity } : {};
+}
 
 /**
- * What a quest pays: `usualReward`, and `QUESTS.plus.rewardFactor` times that
- * for one only Titan+ members get (#370).
+ * What a quest pays: `usualReward`, times `QUESTS.plus.rewardFactor` for one
+ * only Titan+ members get (#370), and times the factor of its rarity (#193). A
+ * rarity counts from a Normal quest, whatever `reward` says.
  */
 export function questReward(
-	quest: Pick<QuestLean, "pay" | "plusOnly" | "reward"> | null,
+	quest: Pick<QuestLean, "pay" | "plusOnly" | "rarity" | "reward"> | null,
 	bp: BattlepassStatus
 ): QuestReward {
-	const reward = usualReward(quest, bp);
-	return quest?.plusOnly
-		? {
-				battlepassXp: morePay(reward.battlepassXp),
-				gems: morePay(reward.gems),
-				xp: morePay(reward.xp),
-			}
-		: reward;
+	const rarity = dailyRarity(quest?.rarity);
+	const reward = usualReward(
+		quest && rarity ? { ...quest, reward: QUESTS.normalReward } : quest,
+		bp
+	);
+	const factor =
+		(quest?.plusOnly ? QUESTS.plus.rewardFactor : 1) *
+		(rarity ? DAILY_RARITY_RULES[rarity].rewardFactor : 1);
+	const pay = (amount: number) => Math.ceil(amount * factor);
+	return {
+		battlepassXp: pay(reward.battlepassXp),
+		gems: pay(reward.gems),
+		xp: pay(reward.xp),
+	};
 }
 
 /**
