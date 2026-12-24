@@ -11,6 +11,7 @@ import { useCallback } from "react";
 
 import { Num } from "@/components/core/num";
 import { profileHref } from "@/components/site/user-chip";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
@@ -93,6 +94,7 @@ function BossBody({
 	set: (next: Partial<BossState>) => void;
 	state: BossState;
 }) {
+	const hydrated = useHydrated();
 	const { data, isError, isFetched } = useQuery({
 		queryFn: () =>
 			api.get<LegendBossStats>(`/api/legends/stats/${legend.slot}`),
@@ -101,6 +103,12 @@ function BossBody({
 		refetchIntervalInBackground: false,
 		retry: 1,
 	});
+	// The fight news above reads the same stats, and may have them before this
+	// part (in its own Suspense) hydrates: the first draw waits, like the
+	// server's (React #418).
+	if (!hydrated) {
+		return <div aria-busy="true" className="rotl-boss-wait" />;
+	}
 	if (isError) {
 		return <p className="rotl-board-empty">The stats did not load.</p>;
 	}
