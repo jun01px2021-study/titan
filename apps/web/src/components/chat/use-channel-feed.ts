@@ -21,6 +21,7 @@ import {
 	liveTypists,
 	type Typist,
 } from "./chat-stream";
+import { AWAY_LINES, keepNewest, READING_LINES } from "./feed-limit";
 import { withoutAuthors } from "./message-groups";
 import {
 	byTime,
@@ -33,7 +34,7 @@ import {
 } from "./message-list";
 import { catchUpAfter, mergeLines } from "./unread";
 import { type ChatStreamHandlers, useChatStream } from "./use-chat-stream";
-import { useUnread } from "./use-unread";
+import { isAway, useUnread } from "./use-unread";
 
 /** Poll interval while the tab is visible (only while the stream is down). */
 export const POLL_MS = 3000;
@@ -98,6 +99,28 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	const readyRef = useRef<boolean>(false);
 	/** The catch-up read in flight: a second request joins it. */
 	const catching = useRef<Promise<void> | null>(null);
+
+	// A channel left open keeps its newest lines only (#1819). Not while someone
+	// reads further up: what they look at stays.
+	useEffect(() => {
+		const away = isAway();
+		if (loadingOlder || !(away || atBottom())) {
+			return;
+		}
+		const kept = keepNewest(entries, away ? AWAY_LINES : READING_LINES);
+		if (!kept) {
+			return;
+		}
+		for (const id of kept.dropped) {
+			seen.current.delete(id);
+		}
+		if (kept.before) {
+			cursor.current.before = kept.before;
+			setHasMore(true);
+		}
+		const gone = new Set(kept.dropped);
+		setEntries((prev) => prev.filter((e) => !gone.has(e.id)));
+	}, [atBottom, entries, loadingOlder]);
 
 	// Typing notices expire on their own.
 	useEffect(() => {
