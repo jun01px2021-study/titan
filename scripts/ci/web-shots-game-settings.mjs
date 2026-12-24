@@ -1,0 +1,114 @@
+// Test data of a player's game settings for the Web shots workflow, the set
+// "game-settings" of web-shots-fixtures.mjs: /settings/game with the defaults of
+// @hype/contracts/player-settings and a level HUD moved to 40%, 6%. A change is
+// kept for that one page and never reaches titan.tf.
+
+const WORDS = /\s+/;
+const all = (names, value) =>
+	Object.fromEntries(names.split(WORDS).map((name) => [name, value]));
+
+const ON = `afkAutoplay afkServerOffer autoUpdateContent botChat buildingHats bunnyHop
+challengeNotifications chatBubbles connectNotifications contractSummary
+feedAchievements feedAdvent feedAnniversaries feedBattlepass feedBirthday
+feedBounties feedCards feedClimb feedCoinflips feedCollection feedCommunity
+feedContracts feedCrafting feedDrops feedFlair feedGuildFounded
+feedGuildJoins feedGuildOwner feedJackpots feedLevels feedLoadouts
+feedMissions feedPacks feedPlaytime feedPurchases feedRebirths
+feedReputation feedSanta feedScreenshots feedSeasons feedThreads feedTitles
+feedTrades feedUnusuals feedWeapons feedWeddings feedWorkshop globalChat
+gravestones helpMenu itemNotifications jobProgress jobStats levelHudTitle
+levelUpSounds logo lootSounds missionProgress missionStats missions
+mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
+othersFlair questNotifications roundNotifications saySounds saySoundsChat
+seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
+supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
+unreadNotifications voiceChat waveNotifications`;
+
+const OFF = `autoConvert autoSeed fullWidth glow hideAdminLevel hideChat
+hideContributorLevel hideEffects hideRoleIcons hideSprays levelHudPercent
+lowPerformance mute navDock navbarInverse privateInventory privateProfile
+pyroVision quietLook reloadConsumable respawnEffectUntilDeath
+shortChatPrefix skipChestRoll thirdPerson undercover`;
+
+const VALUES = {
+	...all(ON, true),
+	...all(OFF, false),
+	accent: "grey",
+	appearance: "system",
+	bodySize: 0,
+	chatPrefix: 1,
+	chatPrefixColor: "",
+	customTitle: "",
+	customTitleBlu: "",
+	customTitleBluColor: "",
+	customTitleColor: "",
+	customTitleRed: "",
+	customTitleRedColor: "",
+	dropGems: 1,
+	dropLucky: 1,
+	dropXp: 1,
+	footprints: 0,
+	fov: 0,
+	friendsList: "everyone",
+	handSize: 0,
+	headSize: 0,
+	joinMessage: "",
+	killstreakAmount: 0,
+	killstreakEffect: 0,
+	killstreakSheen: 0,
+	launchOptions: "",
+	levelHud: 1,
+	levelHudAnimation: 1,
+	levelHudX: 40,
+	levelHudY: 6,
+	levelUpNotifications: 1,
+	loadoutPreset: 0,
+	mvmTimerClock: 0,
+	mvmUpgradeOrder: "",
+	nameColor: "",
+	navbar: "grey",
+	navbarIntensity: 600,
+	panelInterval: 8,
+	panelMode: 0,
+	privateMessages: "everyone",
+	radioVolume: 100,
+	reanimators: 1,
+	sidePanel: 1,
+	spectators: 1,
+	targetHudColor: "",
+	torsoSize: 0,
+	tradeOffersSteam: "unlisted",
+	tradeOffersTitan: "unlisted",
+	trailColor: "",
+	trailType: 0,
+	volume: 100,
+	walletLeather: 0,
+};
+
+const PATH = "/api/core/player-settings";
+const WRITE = /^\/api\/core\/player-settings$/;
+
+/** The game settings of one signed-in test player. */
+export const gameSettings = (viewer) => () => {
+	let values = VALUES;
+	const read = () => ({
+		lockedOptions: {},
+		lockedSettings: [],
+		saved: ["levelHudX", "levelHudY"],
+		updatedAt: {},
+		values,
+	});
+	return {
+		reads: { "/api/core/viewer": () => viewer, [PATH]: read },
+		writes: [
+			{
+				answer: (_, sent) => {
+					values = { ...values, ...sent };
+					return read();
+				},
+				method: "PATCH",
+				path: WRITE,
+			},
+		],
+	};
+};

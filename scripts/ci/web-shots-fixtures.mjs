@@ -17,6 +17,7 @@ import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { contractsEmpty } from "./web-shots-contracts.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
+import { gameSettings } from "./web-shots-game-settings.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
@@ -399,6 +400,7 @@ export const FIXTURES = {
 	"contracts-empty": contractsEmpty(TEST_VIEWER),
 	equip: equip(TEST_VIEWER),
 	"event-host": eventHost,
+	"game-settings": gameSettings(TEST_VIEWER),
 	inventory: () => inventory(),
 	"legends-place": legendsPlace,
 	"look-designer": lookDesigner(TEST_VIEWER),
