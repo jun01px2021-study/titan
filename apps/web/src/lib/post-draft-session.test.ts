@@ -109,9 +109,10 @@ describe("a draft of a post", () => {
 		session.write(says("Hel"));
 		session.write(says("Hello"));
 		expect(session.unsaved()).toBe(true);
+		await until(() => !session.unsaved());
+		expect(session.unsaved()).toBe(false);
 		await settle(20);
 		expect(calls).toEqual(["save Hello"]);
-		expect(session.unsaved()).toBe(false);
 	});
 
 	test("an empty window saves nothing, one from the list saves only changes", async () => {
