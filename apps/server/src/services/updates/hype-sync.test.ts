@@ -73,7 +73,7 @@ async function user(role: string) {
 const rows = () => UpdateEntryModel.find({}).sort({ date: 1 }).lean();
 
 describe("syncHypeRecords", () => {
-	test("published blog posts and patch notes, not the hidden ones", async () => {
+	test("published blog posts, not the hidden ones; patch notes are moved, not synced", async () => {
 		const blog = await BlogPostModel.create({
 			banner: "https://cdn.titan.tf/blog/winter.png",
 			content: "# Winter\n\nSnow is falling on every map this month.",
@@ -82,28 +82,22 @@ describe("syncHypeRecords", () => {
 			visible: true,
 		});
 		await BlogPostModel.create({ title: "Draft", visible: false });
-		const patch = await PatchModel.create({
+		await PatchModel.create({
 			content: "## Changes\n\n- Faster loadouts",
 			number: "4.2",
 			publishedAt: day("2026-12-01"),
 			title: "Harvest Moon",
 			visible: true,
 		});
-		await PatchModel.create({
-			number: "4.3",
-			title: "Patch 4.3",
-			visible: true,
-			publishedAt: day("2026-12-02"),
-		});
 
 		const result = await syncHypeRecords(NOW);
 		expect(result).toEqual({
-			created: 3,
+			created: 1,
 			removed: 0,
 			unchanged: 0,
 			updated: 0,
 		});
-		const [blogRow, patchRow, plainPatch] = await rows();
+		const [blogRow] = await rows();
 		expect(blogRow).toMatchObject({
 			body: null,
 			cover: {
@@ -121,13 +115,6 @@ describe("syncHypeRecords", () => {
 			summary: "Snow is falling on every map this month.",
 			type: "blog",
 		});
-		expect(patchRow).toMatchObject({
-			ref: { id: String(patch._id), kind: "patch", path: "/patches/4.2" },
-			summary: "Faster loadouts.",
-			title: "Patch 4.2: Harvest Moon",
-			type: "patch",
-		});
-		expect(plainPatch?.title).toBe("Patch 4.3");
 	});
 
 	test("events: staff or system hosted and started; not players', future or pending ones", async () => {

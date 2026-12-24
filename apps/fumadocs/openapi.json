@@ -57853,7 +57853,7 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"cover":{"anyOf":[{"type":"object","properties":{"alt":{"type":"string"},"url":{"type":"string"}},"required":["alt","url"],"additionalProperties":false},{"type":"null"}]},"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"id":{"type":"string"},"major":{"type":"boolean"},"slug":{"type":"string"},"source":{"type":"object","properties":{"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","legacy"]}},"required":["kind"],"additionalProperties":false},"summary":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},
+												"properties": {"cover":{"anyOf":[{"type":"object","properties":{"alt":{"type":"string"},"url":{"type":"string"}},"required":["alt","url"],"additionalProperties":false},{"type":"null"}]},"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"id":{"type":"string"},"major":{"type":"boolean"},"slug":{"type":"string"},"source":{"type":"object","properties":{"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","legacy"]}},"required":["kind"],"additionalProperties":false},"summary":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},
 												"required": ["cover","date","href","id","major","slug","source","summary","title","type"],
 												"additionalProperties": false
 											}
@@ -57894,7 +57894,7 @@
 										"id": {"type":"string"},
 										"major": {"type":"boolean"},
 										"slug": {"type":"string"},
-										"source": {"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","legacy"]},"url":{"type":"string"}},"required":["id","kind","url"],"additionalProperties":false},
+										"source": {"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","legacy"]},"url":{"type":"string"}},"required":["id","kind","url"],"additionalProperties":false},
 										"summary": {"type":"string"},
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo"]},

@@ -44,9 +44,9 @@ export const updatesSteamJob = defineJob({
 });
 
 /**
- * Update rows of hype's own blog posts, patch notes, events and seasonal
- * pages. Runs a few seconds after one of those records changes (job stream
- * trigger, jobs/stream/triggers.ts); the schedule is the backstop.
+ * Update rows of hype's own blog posts, events and seasonal pages. Runs a few
+ * seconds after one of those records changes (job stream trigger,
+ * jobs/stream/triggers.ts); the schedule is the backstop.
  */
 export const updatesHypeSyncJob = defineJob({
 	name: "updates-hype-sync",

@@ -61,7 +61,9 @@ export default defineConfig({
 	// workshop-creator-copies gives creators the missing copy of their accepted
 	// Workshop item (#473, rerunnable, dry run by default);
 	// backfill-title-history writes the past holders of the daily titles (#843,
-	// rerunnable, dry run by default).
+	// rerunnable, dry run by default);
+	// move-updates moves the old patch notes and the in-game news into the one
+	// list of updates (#1962, rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -81,6 +83,7 @@ export default defineConfig({
 		"give-item": "./src/scripts/give-item.ts",
 		"held-steps": "./src/scripts/held-steps.ts",
 		index: "./src/index.ts",
+		"move-updates": "./src/scripts/move-updates.ts",
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
 		"pay-episode-bonus": "./src/scripts/pay-episode-bonus.ts",
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",

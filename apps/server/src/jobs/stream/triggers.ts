@@ -19,7 +19,6 @@ import {
 	MapAddModel,
 	type mongoose,
 	NotificationModel,
-	PatchModel,
 	SecretSantaEventModel,
 	WorkshopPublishModel,
 } from "@hype/db";
@@ -152,12 +151,11 @@ const seedingAlerts: TriggerRule = {
 };
 
 /**
- * Updates hub: a blog post, patch note, event, calendar post, Advent calendar or Secret
- * Santa round was created, changed or removed; its update row follows.
+ * Updates hub: a blog post, event, calendar post, Advent calendar or Secret Santa
+ * round was created, changed or removed; its update row follows.
  */
 const updatesSources: TriggerRule[] = [
 	BlogPostModel,
-	PatchModel,
 	EventModel,
 	CalendarPostModel,
 	AdventCalendarModel,

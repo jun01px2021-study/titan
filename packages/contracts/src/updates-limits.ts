@@ -55,6 +55,7 @@ export const UPDATE_SOURCE_KINDS = [
 	"hype-patches",
 	"hype-events",
 	"hype-pages",
+	"in-game",
 	"legacy",
 ] as const;
 export type UpdateSourceKind = (typeof UPDATE_SOURCE_KINDS)[number];
@@ -65,6 +66,7 @@ export const UPDATE_SOURCE_LABELS: Record<UpdateSourceKind, string> = {
 	"hype-events": "Events",
 	"hype-pages": "titan.tf",
 	"hype-patches": "Patch notes",
+	"in-game": "titan.tf",
 	legacy: "Old titan.tf",
 	steam: "Steam group",
 };

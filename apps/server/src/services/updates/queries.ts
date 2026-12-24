@@ -89,20 +89,29 @@ export function toCard(
 }
 
 /**
- * Every public read of the hub: an entry needs a real date. A missing or 0
- * date ("1 Jan 1970") is an unset record, never a public one.
+ * Every public read of the hub: shown, with a real date that has come. A
+ * missing or 0 date ("1 Jan 1970") is an unset record, never a public one.
  */
-const DATED = { date: { $gt: new Date(0) } };
+const publicRows = (now = new Date()) => ({
+	date: { $gt: new Date(0), $lte: now },
+	hidden: { $ne: true },
+});
+
+const isPublicRow = (row: Pick<LeanRow, "date" | "hidden">): boolean => {
+	const time = row.date?.getTime() ?? 0;
+	return !row.hidden && time > 0 && time <= Date.now();
+};
 
 /** The filter of a hub query (search excluded). */
 function filterOf(query: Pick<UpdatesQuery, "type" | "year">) {
-	const filter: Record<string, unknown> = { ...DATED };
+	const shown = publicRows();
+	const filter: Record<string, unknown> = { ...shown };
 	if (query.type) {
 		filter.type = query.type;
 	}
 	if (query.year) {
 		filter.date = {
-			...DATED.date,
+			...shown.date,
 			$gte: new Date(Date.UTC(query.year, 0, 1)),
 			$lt: new Date(Date.UTC(query.year + 1, 0, 1)),
 		};
@@ -149,18 +158,18 @@ export async function listUpdates(query: UpdatesQuery) {
 export async function updateFacets(): Promise<UpdatesFacets> {
 	const [types, years, typeYears] = await Promise.all([
 		UpdateEntryModel.aggregate<{ _id: UpdateType; count: number }>([
-			{ $match: DATED },
+			{ $match: publicRows() },
 			{ $group: { _id: "$type", count: { $sum: 1 } } },
 		]),
 		UpdateEntryModel.aggregate<{ _id: number; count: number }>([
-			{ $match: DATED },
+			{ $match: publicRows() },
 			{ $group: { _id: { $year: "$date" }, count: { $sum: 1 } } },
 		]),
 		UpdateEntryModel.aggregate<{
 			_id: { type: UpdateType; year: number };
 			count: number;
 		}>([
-			{ $match: DATED },
+			{ $match: publicRows() },
 			{
 				$group: {
 					_id: { type: "$type", year: { $year: "$date" } },
@@ -200,7 +209,7 @@ async function neighbours(row: LeanRow) {
 	const fields = "slug title date type ref.kind ref.path";
 	const [prev, next] = await Promise.all([
 		UpdateEntryModel.findOne({
-			...DATED,
+			...publicRows(),
 			$or: [
 				{ date: { $lt: row.date } },
 				{ _id: { $lt: row._id }, date: row.date },
@@ -210,7 +219,7 @@ async function neighbours(row: LeanRow) {
 			.select(fields)
 			.lean(),
 		UpdateEntryModel.findOne({
-			...DATED,
+			...publicRows(),
 			$or: [
 				{ date: { $gt: row.date } },
 				{ _id: { $gt: row._id }, date: row.date },
@@ -277,7 +286,7 @@ async function refContent(
 /** One entry, or null. */
 export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 	const row = await leanEntry(slug);
-	if (!row || (row.date?.getTime() ?? 0) <= 0) {
+	if (!(row && isPublicRow(row))) {
 		return null;
 	}
 	const ref = row.ref ?? null;
@@ -322,7 +331,7 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 
 /** The newest entries for the RSS feed. */
 export async function rssEntries() {
-	const rows = await UpdateEntryModel.find(DATED)
+	const rows = await UpdateEntryModel.find(publicRows())
 		.sort({ date: -1, _id: -1 })
 		.limit(UPDATES_RSS_LIMIT)
 		.select("slug title summary date ref.kind ref.path")
@@ -337,7 +346,7 @@ export async function rssEntries() {
 
 /** Every entry's slug and last change, for the sitemap. */
 export async function sitemapEntries() {
-	const rows = await UpdateEntryModel.find(DATED)
+	const rows = await UpdateEntryModel.find(publicRows())
 		.sort({ date: -1, _id: -1 })
 		.select("slug updatedAt date ref.kind ref.path")
 		.lean();

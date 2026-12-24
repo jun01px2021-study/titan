@@ -3,8 +3,12 @@
 // One row per update in the site's whole history: Steam group announcements,
 // hype's own blog posts, patch notes and events, the seasonal pages (Advent,
 // Secret Santa, Return of the Legends) and, once Security lifts the hold,
-// the old site's news. Rows from hype records do not copy them: `ref` points
-// at the record and the entry page shows the record's own content.
+// the old site's news. Rows of blog posts and events do not copy them: `ref`
+// points at the record and the entry page shows the record's own content.
+//
+// This collection is becoming the one place for every update (#1962): the old
+// patch notes and the in-game news are moved into it with their own text
+// (services/updates/move.ts), and `game` says when an update shows in game.
 import {
 	UPDATE_BODY_FORMAT,
 	UPDATE_MEDIA_KINDS,
@@ -15,6 +19,8 @@ import {
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
+
+const { ObjectId } = Schema.Types;
 
 const updateSourceSchema = new Schema(
 	{
@@ -59,11 +65,22 @@ const updateRefSchema = new Schema(
 	{ _id: false }
 );
 
+/** The stretch an update shows in the games (`startsAt` <= now < `endsAt`). */
+const updateGameSchema = new Schema(
+	{
+		endsAt: { required: true, type: Date },
+		startsAt: { required: true, type: Date },
+		/** When the game chat told it; unset: not yet. */
+		toldAt: { type: Date },
+	},
+	{ _id: false }
+);
+
 const updateEntrySchema = new Schema(
 	{
 		/** Display name of the poster at the source (Steam byline), if any. */
 		author: { default: null, type: String },
-		/** Source text in the site's rich text format; null when `ref` is set. */
+		/** Text in the site's rich text format; null when `ref` holds the text. */
 		body: {
 			type: new Schema(
 				{
@@ -79,12 +96,25 @@ const updateEntrySchema = new Schema(
 				{ _id: false }
 			),
 		},
+		/** Who wrote it here (staff); unset for imported rows. */
+		createdBy: { ref: "User", type: ObjectId },
 		/** Original publish time (the timeline sorts on it). */
 		date: { required: true, type: Date },
 		/** Last edit at the source, when there was one. */
 		editedAt: { type: Date },
+		/** Activity post that carries its likes and comments. */
+		feedPostId: { ref: "Post", type: ObjectId },
+		game: { type: updateGameSchema },
+		/** Not public: a draft, or taken down by staff. */
+		hidden: { type: Boolean },
+		/** Where "read more" goes. */
+		link: { type: String },
 		major: { default: false, type: Boolean },
 		media: { default: [], type: [updateMediaSchema] },
+		/** When it was moved here from an older list (#1962). Never news again. */
+		movedAt: { type: Date },
+		/** Number of an old patch note (/patches/<number> leads here). */
+		patchNumber: { type: String },
 		ref: { type: updateRefSchema },
 		/** URL segment, never changes once set. */
 		slug: { required: true, type: String },
@@ -95,6 +125,7 @@ const updateEntrySchema = new Schema(
 		type: { enum: UPDATE_TYPES, required: true, type: String },
 		/** Videos found in the body, in order, with what the host allows. */
 		videos: { default: [], type: [updateVideoSchema] },
+		viewCount: { default: 0, min: 0, type: Number },
 	},
 	{ collection: "updates", timestamps: true, versionKey: false }
 );
@@ -104,6 +135,11 @@ updateEntrySchema.index({ "source.kind": 1, "source.id": 1 }, { unique: true });
 // Timeline, filters and prev/next (year = a date range).
 updateEntrySchema.index({ date: -1, _id: -1 });
 updateEntrySchema.index({ type: 1, date: -1, _id: -1 });
+// Old patch note addresses.
+updateEntrySchema.index(
+	{ patchNumber: 1 },
+	{ partialFilterExpression: { patchNumber: { $exists: true } }, unique: true }
+);
 // Hub search: whole words, the title weighs most.
 updateEntrySchema.index(
 	{ "body.text": "text", summary: "text", title: "text" },

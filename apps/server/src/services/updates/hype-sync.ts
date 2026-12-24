@@ -1,11 +1,11 @@
-// Update rows for hype's own records: blog posts, patch notes, the site's own
-// events (hosted by staff or by the system; players' community events are
-// not site updates),
-// the Advent calendars, the Secret Santa rounds and the Return of the Legends
-// page. Rows only point at the records (`ref`); the entry page shows the
+// Update rows for hype's own records: blog posts, the site's own events
+// (hosted by staff or by the system; players' community events are not site
+// updates), the Advent calendars, the Secret Santa rounds and the Return of the
+// Legends page. Rows only point at the records (`ref`); the entry page shows the
 // record's own content, so nothing drifts. A sweep: rows of records that are
 // gone, hidden or unpublished are removed. Runs when one of those
 // collections changes (jobs/stream/triggers.ts) and on a backstop schedule.
+// The old patch notes are not swept: they are moved here once (./move.ts).
 import type { UpdateSourceKind } from "@hype/contracts/updates-limits";
 import {
 	AdventCalendarModel,
@@ -47,16 +47,6 @@ const STAFF_ROLES = ["mod", "admin", "root"];
 const cover = (banner: string | undefined, alt: string) =>
 	banner && SAFE_COVER_RE.test(banner) ? { alt, url: banner } : null;
 
-/** "Patch 4.2: Harvest Moon"; a title that already names the patch is kept. */
-function patchTitle(number: string, name: string | undefined): string {
-	if (!name) {
-		return `Patch ${number}`;
-	}
-	return name.toLowerCase().startsWith(`patch ${number}`.toLowerCase())
-		? name
-		: `Patch ${number}: ${name}`;
-}
-
 const base = {
 	author: null,
 	body: null,
@@ -83,29 +73,6 @@ async function blogRows(): Promise<Row[]> {
 			summary: markdownSummary(b.content, title),
 			title,
 			type: "blog",
-		};
-	});
-}
-
-async function patchRows(): Promise<Row[]> {
-	const patches = await PatchModel.find(PUBLISHED)
-		.select("number title content banner publishedAt")
-		.lean();
-	return patches.map((p) => {
-		const id = String(p._id);
-		const name = p.title?.trim();
-		const title = patchTitle(p.number, name);
-		const path = `/patches/${encodeURIComponent(p.number)}`;
-		return {
-			...base,
-			cover: cover(p.banner, title),
-			date: p.publishedAt,
-			major: hypeMajor(title),
-			ref: { id, kind: "patch", path, title },
-			source: { id, kind: "hype-patches", url: path },
-			summary: markdownSummary(p.content, title),
-			title,
-			type: "patch",
 		};
 	});
 }
@@ -278,19 +245,16 @@ export interface HypeSyncResult extends UpsertCounts {
 export async function syncHypeRecords(
 	now = new Date()
 ): Promise<HypeSyncResult> {
-	const [blogs, patches, events, calendar, seasonal, legends] =
-		await Promise.all([
-			blogRows(),
-			patchRows(),
-			eventRows(now),
-			calendarRows(),
-			seasonalRows(now),
-			legendsRow(),
-		]);
+	const [blogs, events, calendar, seasonal, legends] = await Promise.all([
+		blogRows(),
+		eventRows(now),
+		calendarRows(),
+		seasonalRows(now),
+		legendsRow(),
+	]);
 	const pages = legends ? [...seasonal, legends] : seasonal;
 	const groups: [UpdateSourceKind, Row[]][] = [
 		["hype-blog", blogs],
-		["hype-patches", patches],
 		["hype-events", [...events, ...calendar]],
 		["hype-pages", pages],
 	];
