@@ -16,6 +16,8 @@ const PROFILE = "https://titan.tf/api/social/profiles";
 const BADGES = ["adminBadge", "contributor", "donor"];
 const FEED_CARDS = 12;
 const WAIT_MS = 20_000;
+const HOVERS = 4;
+const HOVER_MS = 6000;
 /** The level bar, the featured stats and the frame come after the card. */
 const DRAWN_MS = 4000;
 
@@ -55,10 +57,19 @@ const badgesOf = (card) =>
 
 /** Hovers a player, reads the card's badges and takes the picture. */
 async function openCard(page, player, take) {
-	await player.scrollIntoViewIfNeeded();
-	await player.hover();
 	const card = page.locator(CARD);
-	await card.getByText("View profile").waitFor({ timeout: WAIT_MS });
+	const open = card.getByText("View profile");
+	// A picture that loads above the player moves the player from the pointer.
+	for (let left = HOVERS; left > 0 && !(await open.isVisible()); left -= 1) {
+		await page.mouse.move(1, 1);
+		await player.scrollIntoViewIfNeeded();
+		await player.hover();
+		await open.waitFor({ timeout: HOVER_MS }).catch(() => null);
+	}
+	if (!(await open.isVisible())) {
+		const shown = (await card.count()) ? await card.innerText() : "nothing";
+		throw new Error(`the card did not open, it shows: ${shown}`);
+	}
 	await sleep(DRAWN_MS);
 	const badges = await badgesOf(card);
 	await take();
