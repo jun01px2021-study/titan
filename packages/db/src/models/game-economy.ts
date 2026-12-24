@@ -6,6 +6,7 @@
 // - GameSupplyRoll: server-side roll tickets for supply faucets
 //   (`GET /api/game/v1/supply/faucet`); `economy.loot {kind:"faucet"}` claims
 //   them once per player. TTL on `expiresAt`.
+// - GamePinata: the pieces a used Piñata still holds (#1770).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -64,6 +65,36 @@ export const GameSupplyRollModel = defineModel(
 	gameSupplyRollSchema
 );
 export type GameSupplyRoll = InferSchemaType<typeof gameSupplyRollSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* GamePinata: one used Piñata and the pieces nobody picked up yet (#1770,     */
+/* services/game/economy/pinata.ts). Ten minutes after it was hung the rest is */
+/* paid to its user and the record keeps what that was.                        */
+/* -------------------------------------------------------------------------- */
+const gamePinataSchema = new Schema(
+	{
+		/** The `store.consume` event that hung it. */
+		consumeEventId: { required: true, type: String, unique: true },
+		/** TTL, set when it is settled: an unpaid one never expires. */
+		expiresAt: { default: null, type: Date },
+		gemsLeft: { min: 0, required: true, type: Number },
+		hungAt: { required: true, type: Date },
+		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		/** When the rest is paid out. */
+		settleAt: { required: true, type: Date },
+		settledAt: { default: null, type: Date },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+		xpBadgesLeft: { min: 0, required: true, type: Number },
+	},
+	{ collection: "game_pinatas", timestamps: true }
+);
+gamePinataSchema.index({ serverId: 1, hungAt: -1 });
+gamePinataSchema.index({ settledAt: 1, settleAt: 1 });
+gamePinataSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const GamePinataModel = defineModel("GamePinata", gamePinataSchema);
+export type GamePinata = InferSchemaType<typeof gamePinataSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* Legacy table map (consumed by the migration tooling).                       */

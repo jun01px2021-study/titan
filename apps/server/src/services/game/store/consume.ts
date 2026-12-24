@@ -7,7 +7,8 @@
 // other preset by inventory `pruneLoadout`) and applies the server-side part of the effect:
 // grants through the reward kernel (Stack of Chests, Basket of Eggs), the
 // quest replace reset (Quest Alter), the waiting Golden Key (#1050), the
-// server's Party Pack XP boost (#1065), the Contract Booster (#1066) and the
+// server's Party Pack XP boost (#1065), the Piñata's record of its fixed total
+// (#1770), the Contract Booster (#1066) and the
 // MvM Tour Ticket's mission-complete bonus (#295) and the Giftapult's gift to
 // a random other player (#276, ./giftapult) and the Halloween spell that stays
 // on for the session (#1681, ./spells). MvM-only items are refused off MvM
@@ -15,6 +16,7 @@
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
 import { plainText } from "@hype/contracts/colour-codes";
+import { PINATA_FUNCTION } from "@hype/contracts/pinata";
 import { pluralName } from "@hype/contracts/plural";
 import {
 	GameEventModel,
@@ -62,7 +64,12 @@ import {
 import { GameRejection } from "../core/errors";
 import type { EventCtx, PlausibilityCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import { PARTY_PACK_FUNCTION, startPartyPack } from "../economy";
+import {
+	hangPinata,
+	PARTY_PACK_FUNCTION,
+	startPartyPack,
+	unhangPinata,
+} from "../economy";
 import { aimGiftapult, fireGiftapult, type GiftapultShot } from "./giftapult";
 import { grantToServer } from "./grants";
 import {
@@ -118,6 +125,10 @@ export async function applyConsume(
 	// Party Pack (#1065): one live per server (PARTY_PACK_ACTIVE, not spent).
 	if (fn === PARTY_PACK_FUNCTION) {
 		await startPartyPack(ctx, owner);
+	}
+	// Piñata (#1770): the pieces it holds, picked up one by one (economy.loot).
+	if (fn === PINATA_FUNCTION) {
+		await hangPinata(ctx, owner);
 	}
 	// Contract Booster (#1066): CONTRACT_NONE / CONTRACT_PLAYER_JOB /
 	// CONTRACT_BOOST_ACTIVE are refused here, before the unit is spent.
@@ -307,6 +318,8 @@ export async function applyUndelivered(
 	if (already) {
 		ctx.reject("ALREADY_REFUNDED", "This consumable was already refunded");
 	}
+	// A Piñata that did not hang gives no loot; one that gave some stays spent.
+	await unhangPinata(ctx, payload.consumeEventId);
 	const { itemId } = consume.result.item;
 	const [inventoryId] = await grantItems(owner, itemId, 1, ctx.session, {
 		cause: {

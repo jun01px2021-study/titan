@@ -1,27 +1,16 @@
 // Reward kernel (ARCHITECTURE.md §10.5): every grant goes through
 // `ctx.rewards.grant(...)` in the event transaction, with its wallet lines, hot
 // values, notices and server budgets. No domain writes balances or items itself.
-import {
-	GamePlayerStateModel,
-	mongoose,
-	ProfileModel,
-	StoreItemModel,
-} from "@hype/db";
+import { mongoose, ProfileModel, StoreItemModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
-import { progressInLevel } from "@hype/game-contract";
 import { ENV } from "../../../env.server";
-import {
-	careerHotValues,
-	careerXpOf,
-	raiseCareerXp,
-} from "../../core/career-xp";
+import { careerHotValues, raiseCareerXp } from "../../core/career-xp";
 import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
 import type { XpLedgerLine } from "../../core/xp-ledger";
 import { itemRefs } from "../../inventory/found";
 import { grantItems } from "../../inventory/items";
-import { addSeasonXp } from "../../progression/seasons/xp";
 import { GameRejection } from "./errors";
 import {
 	addGameFound,
@@ -34,6 +23,7 @@ import { gameItemCause } from "./item-cause";
 import { playCents, welcomeCreditPct } from "./play-credits";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
+import { exactXp, grantSeasonXp, settleXp, type XpUser } from "./xp-settle";
 
 export type Reward =
 	| { kind: "credits"; cents: number }
@@ -46,8 +36,12 @@ export type Reward =
 	 * how it reached the player (default: from the grant reason, ./found).
 	 */
 	| { kind: "item"; itemRef: string; qty: number; found?: FoundVia }
-	/** Base milli-XP; boosts from the registered XP boost providers, then rebirth. */
-	| { kind: "xp"; baseMilliXp: number; reason: string }
+	/**
+	 * Base milli-XP; boosts from the registered XP boost providers, then rebirth.
+	 * `exact`: this much XP and no more, whatever boosts the player has (what a
+	 * bought item promises, #1770).
+	 */
+	| { kind: "xp"; baseMilliXp: number; exact?: boolean; reason: string }
 	| { kind: "battlepassXp"; amount: number }
 	/** `found`: how it reached the player (default: a reward, ./found). */
 	| { kind: "chest"; tier?: string; found?: FoundVia };
@@ -188,48 +182,16 @@ async function resolveItem(ref: string, ctx: EventCtx) {
 	return item._id as ObjectId;
 }
 
-interface GrantUser {
-	country: string | null;
-	rebirths: number;
-	steamId: string;
-	userId: ObjectId;
+interface GrantUser extends XpUser {
 	welcomePct: number;
 }
 
-/**
- * The XP without the rebirth boost also goes to the player's season XP (never
- * to a wallet, never through the level-up hooks); the `season` section's hot
- * paths follow.
- */
-async function grantSeasonXp(ctx: EventCtx, user: GrantUser, xp: number) {
-	const season = await addSeasonXp({
-		country: user.country,
-		now: ctx.receivedAt,
-		session: ctx.session,
-		steamId: user.steamId,
-		userId: user.userId,
-		xp,
-	});
-	if (!season) {
-		return;
-	}
-	const p = progressInLevel(season.xp);
-	ctx.hot(user.steamId, "season.xp", season.xp);
-	ctx.hot(user.steamId, "season.level", p.level);
-	ctx.hot(user.steamId, "season.xpIntoLevel", p.xpIntoLevel);
-	ctx.hot(user.steamId, "season.xpForNextLevel", p.xpForNextLevel);
-}
-
-async function grantXp(
+/** The XP of a grant with every registered boost, before the rebirth boost. */
+async function boostedMilliXp(
 	ctx: EventCtx,
 	user: GrantUser,
-	reward: Extract<Reward, { kind: "xp" }>,
-	summary: GrantSummary,
-	line: XpLedgerLine
-) {
-	if (!(Number.isSafeInteger(reward.baseMilliXp) && reward.baseMilliXp >= 0)) {
-		throw new GameRejection("INVALID_REWARD", "baseMilliXp must be >= 0");
-	}
+	reward: Extract<Reward, { kind: "xp" }>
+): Promise<number> {
 	let multiplier = 1;
 	for (const provider of suspendXpBoosts ? [] : boostProviders) {
 		// biome-ignore lint/performance/noAwaitInLoops: providers compose in order
@@ -243,8 +205,25 @@ async function grantXp(
 			multiplier *= m;
 		}
 	}
-	const milliXp = Math.floor(reward.baseMilliXp * multiplier);
-	const settled = await settleXp(ctx, user, milliXp);
+	return Math.floor(reward.baseMilliXp * multiplier);
+}
+
+async function grantXp(
+	ctx: EventCtx,
+	user: GrantUser,
+	reward: Extract<Reward, { kind: "xp" }>,
+	summary: GrantSummary,
+	line: XpLedgerLine
+) {
+	if (!(Number.isSafeInteger(reward.baseMilliXp) && reward.baseMilliXp >= 0)) {
+		throw new GameRejection("INVALID_REWARD", "baseMilliXp must be >= 0");
+	}
+	const milliXp = reward.exact
+		? reward.baseMilliXp
+		: await boostedMilliXp(ctx, user, reward);
+	const settled = reward.exact
+		? exactXp(milliXp)
+		: await settleXp(ctx, user, milliXp);
 	if (settled.seasonXp > 0) {
 		await grantSeasonXp(ctx, user, settled.seasonXp);
 	}
@@ -253,6 +232,7 @@ async function grantXp(
 	}
 	const career = await raiseCareerXp({
 		carryMilli: settled.carryMilli,
+		flat: reward.exact,
 		line,
 		milliXp,
 		rebirths: user.rebirths,
@@ -287,40 +267,6 @@ async function grantXp(
 			});
 		}
 	}
-}
-
-/**
- * Whole career and season XP of a grant, with the milli-XP left of each kept
- * for the next one. Without a rebirth both are the same number and share one
- * remainder; the season's own remainder starts at the first rebirth.
- */
-async function settleXp(ctx: EventCtx, user: GrantUser, milliXp: number) {
-	const state = await GamePlayerStateModel.findOne(
-		{ steamId: user.steamId },
-		{ accrual: 1 },
-		{ session: ctx.session }
-	).lean<{ accrual?: Record<string, number> }>();
-	const carryMilli = state?.accrual?.xpMilli ?? 0;
-	const career = careerXpOf(milliXp, user.rebirths, carryMilli);
-	const season =
-		user.rebirths > 0
-			? careerXpOf(milliXp, 0, state?.accrual?.seasonXpMilli ?? carryMilli)
-			: career;
-	await GamePlayerStateModel.updateOne(
-		{ steamId: user.steamId },
-		{
-			$set: {
-				"accrual.xpMilli": career.restMilli,
-				...(user.rebirths > 0
-					? { "accrual.seasonXpMilli": season.restMilli }
-					: {}),
-				userId: user.userId,
-			},
-			$setOnInsert: { steamId: user.steamId },
-		},
-		{ session: ctx.session, upsert: true }
-	);
-	return { carryMilli, careerXp: career.xp, seasonXp: season.xp };
 }
 
 /** A reward kind implemented by a domain handler (battle-pass XP, chests). */

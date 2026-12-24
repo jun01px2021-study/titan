@@ -1,11 +1,10 @@
 // titan-consumables: the Piñata (titantf/titan#935). A stock jack-o'-lantern
 // (unscaled, so its hitboxes match what players see, #925) hangs where the
 // user aims, at most PINATA_REACH away. Anyone can hit it; after PINATA_HEALTH
-// damage it breaks with confetti and a party horn and spills the loot of a
-// landed supply chest for everyone nearby (titan-supply's
-// TitanSupply_SpillChestLoot: gems, gold, XP badges, crumpkins at Halloween,
-// each an ordinary `economy.loot` under the normal hourly caps; its gems give
-// gems or XP, never Lucky Coins, #1770). Left alone
+// damage it breaks with confetti and a party horn and spills the same total
+// every time for everyone nearby (titan-supply's TitanSupply_SpillChestLoot:
+// 8 gems, 6 XP badges of 200 XP, 3 gold bars for show, #1770). The server
+// counts the pieces and pays what nobody picks up to the user. Left alone
 // for PINATA_LIFETIME seconds it bursts by itself. One live piñata per server.
 // Refused (not spent) while dead, while one hangs, without a clear spot (wall,
 // player in the way), when titan-supply is not loaded and during the server
@@ -18,6 +17,8 @@
 #define PINATA_HIT_MAX 150.0   // one hit takes at most this much (crits, stickies)
 #define PINATA_REACH 300.0
 #define PINATA_LIFETIME 120.0
+#define PINATA_GAP 160         // least seconds between two: the pieces of the one before are gone
+#define PINATA_TOTAL "8 gems and 1,200 XP" // packages/contracts/src/pinata.ts: change both together
 #define PINATA_ANNOTATION 9351 // show_annotation id
 #define PINATA_BREAK_SOUND "ui/itemcrate_smash_ultrarare_short.wav"
 
@@ -37,6 +38,14 @@ void Pinata_Precache()
 static bool Pinata_Available()
 {
 	return GetFeatureStatus(FeatureType_Native, PINATA_NATIVE) == FeatureStatus_Available;
+}
+
+/** Seconds until another may hang: the server cooldown, at least PINATA_GAP. */
+static int Pinata_CooldownLeft()
+{
+	int left = Cons_CooldownLeft(s_iPinataAt, g_cvPinataCooldown);
+	int gap = s_iPinataAt == 0 ? 0 : s_iPinataAt + PINATA_GAP - GetTime();
+	return gap > left ? gap : left;
 }
 
 static int Pinata_Live()
@@ -99,9 +108,9 @@ bool Pinata_CheckUsable(int client)
 	{
 		Titan_PrintPlain(client, "\x07FF4040A Piñata is already hanging on this server. Break it first! The item was not consumed.");
 	}
-	else if (Cons_CooldownLeft(s_iPinataAt, g_cvPinataCooldown) > 0)
+	else if (Pinata_CooldownLeft() > 0)
 	{
-		Cons_PrintCooldown(client, "Piñata", Cons_CooldownLeft(s_iPinataAt, g_cvPinataCooldown));
+		Cons_PrintCooldown(client, "Piñata", Pinata_CooldownLeft());
 	}
 	else if (!Pinata_Spot(client, spot))
 	{
@@ -119,7 +128,7 @@ bool Pinata_Apply(int client)
 {
 	float spot[3];
 	if (!IsPlayerAlive(client) || !Pinata_Available() || Pinata_Live() > MaxClients
-		|| Cons_CooldownLeft(s_iPinataAt, g_cvPinataCooldown) > 0 || !Pinata_Spot(client, spot) || !Cons_CanSpawnEntity())
+		|| Pinata_CooldownLeft() > 0 || !Pinata_Spot(client, spot) || !Cons_CanSpawnEntity())
 	{
 		return false;
 	}
@@ -153,7 +162,7 @@ bool Pinata_Apply(int client)
 	EmitGameSoundToAll(PARTY_HORN, pinata);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s hung a \x07E040A0Piñata\x01: break it open for supply loot!", name);
+	Titan_PrintPlainAll("%s hung a \x07E040A0Piñata\x01: break it open for %s!", name, PINATA_TOTAL);
 	LogMessage("Piñata: %L hung one at %.0f %.0f %.0f", client, spot[0], spot[1], spot[2]);
 	return true;
 }
@@ -205,7 +214,7 @@ public Action Timer_PinataBursts(Handle timer, int serial)
 	return Plugin_Stop;
 }
 
-/** Confetti, a party horn and the supply chest loot; `breaker` 0 = it burst by itself. */
+/** Confetti, a party horn and its loot; `breaker` 0 = it burst by itself. */
 static void Pinata_Break(int breaker)
 {
 	int pinata = Pinata_Live();
@@ -227,12 +236,12 @@ static void Pinata_Break(int breaker)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(breaker, name, sizeof(name));
-		Titan_PrintPlainAll("%s broke the \x07E040A0Piñata\x01%s", name, spilled ? ": supply loot everywhere!" : "!");
+		Titan_PrintPlainAll("%s broke the \x07E040A0Piñata\x01%s", name, spilled ? ": " ... PINATA_TOTAL ... " to grab!" : "!");
 		LogMessage("Piñata: %L broke it (loot %s)", breaker, spilled ? "spilled" : "not spilled");
 	}
 	else
 	{
-		Titan_PrintPlainAll("The \x07E040A0Piñata\x01 burst by itself%s", spilled ? ": supply loot everywhere!" : "!");
+		Titan_PrintPlainAll("The \x07E040A0Piñata\x01 burst by itself%s", spilled ? ": " ... PINATA_TOTAL ... " to grab!" : "!");
 		LogMessage("Piñata: burst by itself after %.0f seconds (loot %s)", PINATA_LIFETIME, spilled ? "spilled" : "not spilled");
 	}
 }

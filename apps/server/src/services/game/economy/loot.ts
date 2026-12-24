@@ -3,6 +3,7 @@
 // hourly caps per kind and grants through the reward kernel. Legacy sources:
 // `titan/loot/{gem,badge,drop,item,fragment,crumpkin}.sp`,
 // `titan/loot/supply/{chest,faucet}.sp`, `OnEntityDestroyed` in `titan/event.sp`.
+import { PINATA_BADGE_XP } from "@hype/contracts/pinata";
 import {
 	GameEventModel,
 	GamePlayerStateModel,
@@ -27,6 +28,7 @@ import type { Reward } from "../core/rewards";
 import type { ObjectId } from "../core/types";
 import { luckyPerCoin, serverBoostState } from "./boosts";
 import { isWeekend, localTime } from "./clock";
+import { claimPinataPiece } from "./pinata";
 import { gemsOfOneDrop } from "./playtime";
 
 const HOUR_MS = 3_600_000;
@@ -38,7 +40,15 @@ const ALLOWED_SOURCES: Readonly<Record<LootKind, readonly LootSource[]>> = {
 	fragment: ["supplyDrop", "supplyChest"],
 	gems: ["death", "supplyDrop", "supplyChest", "vault", "drop", "pinata"],
 	item: ["drop", "timer"],
-	xpBadge: ["death", "supplyDrop", "supplyChest", "faucet", "vault", "drop"],
+	xpBadge: [
+		"death",
+		"supplyDrop",
+		"supplyChest",
+		"faucet",
+		"vault",
+		"drop",
+		"pinata",
+	],
 	xpVial: ["death", "drop", "supplyDrop"],
 };
 
@@ -115,6 +125,9 @@ async function enforceHourlyCap(
 	};
 	if (key.includes(":")) {
 		filter["payload.source"] = payload.source;
+	} else {
+		// The pieces of a Piñata are limited by the Piñata itself (#1770).
+		filter["payload.source"] = { $ne: "pinata" };
 	}
 	// Includes this event: its GameEvent row is inserted first in the transaction.
 	const count = await GameEventModel.countDocuments(filter, {
@@ -172,12 +185,7 @@ const badgeXp = (): Reward => ({
 	reason: "loot:xpBadge",
 });
 
-async function gemPickup(
-	ctx: EventCtx,
-	payload: LootPayload,
-	rewards: Reward[],
-	granted: Granted
-) {
+async function gemPickup(ctx: EventCtx, rewards: Reward[], granted: Granted) {
 	const local = localTime(ctx.occurredAt, ctx.server.region);
 	// Legacy `Hook_GemTouch`: 50 % a full (boosted) gem drop, else one lucky coin.
 	if (randomInt(0, 2) === 0) {
@@ -189,13 +197,34 @@ async function gemPickup(
 		const gems = await gemsOfOneDrop(ctx, player?.accrual?.adsSeenAt);
 		granted.gems = gems;
 		rewards.push({ amount: gems, kind: "gems" });
-	} else if (payload.source === "pinata") {
-		// A Piñata is bought in the shop, and Lucky Coins only come from playing (#1770).
-		rewards.push(badgeXp());
 	} else {
 		granted.luckycoins = luckyPerCoin(local);
 		rewards.push({ amount: granted.luckycoins, kind: "luckycoins" });
 	}
+}
+
+/**
+ * One piece of a Piñata (#1770). It is bought in the shop, so nothing is
+ * rolled: one gem or a badge of fixed XP, and never more pieces than it holds.
+ */
+async function pinataPiece(
+	ctx: EventCtx,
+	kind: "gems" | "xpBadge",
+	rewards: Reward[],
+	granted: Granted
+): Promise<void> {
+	await claimPinataPiece(ctx, kind);
+	if (kind === "gems") {
+		granted.gems = 1;
+		rewards.push({ amount: 1, kind: "gems" });
+		return;
+	}
+	rewards.push({
+		baseMilliXp: PINATA_BADGE_XP * 1000,
+		exact: true,
+		kind: "xp",
+		reason: "loot:xpBadge",
+	});
 }
 
 async function faucetLoot(
@@ -390,10 +419,16 @@ async function collectLoot(
 		case "item":
 			return await itemLoot(ctx, payload, rewards, granted);
 		case "gems":
-			await gemPickup(ctx, payload, rewards, granted);
+			await (payload.source === "pinata"
+				? pinataPiece(ctx, payload.kind, rewards, granted)
+				: gemPickup(ctx, rewards, granted));
 			return;
 		case "xpBadge":
-			rewards.push(badgeXp());
+			if (payload.source === "pinata") {
+				await pinataPiece(ctx, payload.kind, rewards, granted);
+			} else {
+				rewards.push(badgeXp());
+			}
 			return;
 		case "xpVial": {
 			const r = randomInt(1, 101);
@@ -431,7 +466,7 @@ export async function applyLoot(
 			`${payload.kind} loot cannot come from ${payload.source}`
 		);
 	}
-	if (payload.kind !== "faucet") {
+	if (payload.kind !== "faucet" && payload.source !== "pinata") {
 		await enforceHourlyCap(ctx, payload);
 	}
 	const granted = emptyGranted();

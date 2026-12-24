@@ -2,6 +2,7 @@
 // ledger `reason` as a group and a sentence, and the response shapes. Zod-free.
 import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
+import { SITE_REWARD_LEDGER_REASONS } from "./site-reward-ledger";
 
 /**
  * The wallets players see. Daily tokens are retired (#1000): `profile.tokens`
@@ -62,6 +63,7 @@ export interface LedgerReasonRule {
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...COIN_GAME_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
+	...SITE_REWARD_LEDGER_REASONS,
 	admin: { group: "staff", text: "Balance adjusted by staff" },
 	"advent.door": { group: "rewards", text: "Advent Calendar door" },
 	"advent.keepsake": {
@@ -255,12 +257,6 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
 	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
-	"site:contracts.campaignFeeReturn": {
-		group: "rewards",
-		text: "Contract drop fee returned",
-	},
-	"site:levelUp": { group: "rewards", text: "Level up reward" },
-	"site:partner.xp": { group: "rewards", text: "XP from a partner server" },
 	"social.temperature_of_love": {
 		group: "rewards",
 		text: "Likes on your posts",

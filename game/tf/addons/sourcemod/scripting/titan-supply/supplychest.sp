@@ -143,13 +143,13 @@ public void Hook_SupplyChestLanded(int parent)
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
 	Supply_LootPoint(parent, loot);
-	SupplyChest_Spill(loot, SOURCE_SUPPLYCHEST);
+	SupplyChest_Spill(loot);
 }
 
-/** The loot a landed chest spills (also the Piñata of titan-consumables, #935); `source` is for the gems. */
-void SupplyChest_Spill(const float loot[3], int source)
+/** The loot a landed chest spills. */
+void SupplyChest_Spill(const float loot[3])
 {
-	Floor_SpawnGems(loot, GetRandomInt(5, 10), source);
+	Floor_SpawnGems(loot, GetRandomInt(5, 10), SOURCE_SUPPLYCHEST);
 	Floor_SpawnGold(loot, GetRandomInt(1, 5));
 	Floor_SpawnBadges(loot, GetRandomInt(1, 5), SOURCE_SUPPLYCHEST);
 	if (Util_Holiday() == HOLIDAY_HALLOWEEN)
@@ -158,7 +158,10 @@ void SupplyChest_Spill(const float loot[3], int source)
 	}
 }
 
-/** TitanSupply_SpillChestLoot(pos): the Piñata of titan-consumables (#935). */
+/**
+ * TitanSupply_SpillChestLoot(pos): the Piñata of titan-consumables (#935), a
+ * fixed total (#1770). The server pays what is not picked up to its user.
+ */
 public any Native_SpillChestLoot(Handle plugin, int numParams)
 {
 	if (!Titan_CanSpawnEntity() || !Util_IsRoundActive())
@@ -167,7 +170,9 @@ public any Native_SpillChestLoot(Handle plugin, int numParams)
 	}
 	float pos[3];
 	GetNativeArray(1, pos, sizeof(pos));
-	SupplyChest_Spill(pos, SOURCE_PINATA);
+	Floor_SpawnGems(pos, PINATA_GEMS, SOURCE_PINATA);
+	Floor_SpawnGold(pos, PINATA_GOLD);
+	Floor_SpawnBadges(pos, PINATA_BADGES, SOURCE_PINATA);
 	return true;
 }
 

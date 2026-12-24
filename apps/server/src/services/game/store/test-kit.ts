@@ -25,6 +25,7 @@ export const STORE_MODELS = [
 	"CartItem",
 	"CheatCode",
 	"CheatCodeLock",
+	"GamePinata",
 	"GameStoreRefund",
 	"LoadoutSlot",
 	"PartyPack",

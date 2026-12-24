@@ -1,9 +1,9 @@
 // Natives of titan-supply (docs/game/ARCHITECTURE.md §10.1 "titan-supply").
 // Consumables batch 3 of titan-consumables (titantf/titan#935): the Medal
-// Shower drops ordinary floor XP badges and the Piñata spills the loot of a
-// landed supply chest. Every pickup is an ordinary `economy.loot` under the
-// normal hourly caps. Optional dependency: include with REQUIRE_PLUGIN
-// undefined and guard calls with
+// Shower drops ordinary floor XP badges, each an ordinary `economy.loot` under
+// the normal hourly caps, and the Piñata spills a fixed total the server
+// counts. Optional dependency: include with REQUIRE_PLUGIN undefined and guard
+// calls with
 // GetFeatureStatus(FeatureType_Native, "TitanSupply_DropXpBadges").
 #if defined _titan_supply_included
  #endinput
@@ -20,10 +20,9 @@
 native bool TitanSupply_DropXpBadges(const float pos[3], int count);
 
 /**
- * Spill the loot of a landed supply chest from `pos` (gems, gold, XP badges,
- * crumpkins at Halloween); its gems report source `pinata` and never give
- * Lucky Coins. False when no round is running or there is no room for one more
- * entity.
+ * Spill the loot of a Piñata from `pos`: always 8 gems, 6 XP badges of 200 XP
+ * and 3 gold bars (source `pinata`). False when no round is running or there is
+ * no room for one more entity.
  */
 native bool TitanSupply_SpillChestLoot(const float pos[3]);
 

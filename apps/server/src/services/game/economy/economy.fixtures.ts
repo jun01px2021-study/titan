@@ -27,9 +27,10 @@ let app: App;
 /** Boots the game app once and clears the game data, boost and read caches before each test (register at the top level). */
 export function setupEconomyTests(): void {
 	beforeAll(async () => {
-		app = await setupGameTests(["GameOdditySpawn", "GameSupplyRoll"], {
-			rewardPlugins: true,
-		});
+		app = await setupGameTests(
+			["GameOdditySpawn", "GamePinata", "GameSupplyRoll"],
+			{ rewardPlugins: true }
+		);
 	}, 120_000);
 
 	beforeEach(async () => {

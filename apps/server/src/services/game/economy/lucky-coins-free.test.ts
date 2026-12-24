@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PINATA_GEMS } from "@hype/contracts/pinata";
+import { GamePinataModel } from "@hype/db";
 import type { LootResult } from "@hype/game-contract";
 import {
 	A,
@@ -51,11 +53,23 @@ const TEST_CODE =
 	/(?:\.test\.ts|test-helpers\.ts|\.fixtures\.ts|\/testing\.ts)$/u;
 
 describe("Lucky Coins only come from playing (#1770)", () => {
-	test("the gems of a Piñata give gems or XP, never coins", async () => {
+	test("the gems of a Piñata give one gem each, never coins", async () => {
 		const sim = await simServer();
 		await joined(sim, A);
-		const before = (await profileOf(A))?.luckycoins ?? 0;
-		const rows = Array.from({ length: 30 }, () =>
+		const player = await profileOf(A);
+		const before = player?.luckycoins ?? 0;
+		const now = Date.now();
+		await GamePinataModel.create({
+			consumeEventId: "lucky-coins-free",
+			gemsLeft: PINATA_GEMS,
+			hungAt: new Date(now - 10_000),
+			serverId: sim.serverId,
+			settleAt: new Date(now + 600_000),
+			steamId: A,
+			userId: player?.userId,
+			xpBadgesLeft: 0,
+		});
+		const rows = Array.from({ length: PINATA_GEMS }, () =>
 			loot(sim, A, { kind: "gems", source: "pinata" })
 		);
 		const { results } = await sim.flush();
@@ -64,7 +78,8 @@ describe("Lucky Coins only come from playing (#1770)", () => {
 			expect(result?.status).toBe("applied");
 			const granted = (result?.result as LootResult | undefined)?.granted;
 			expect(granted?.luckycoins).toBe(0);
-			expect((granted?.gems ?? 0) > 0 !== (granted?.xp ?? 0) > 0).toBe(true);
+			expect(granted?.gems).toBe(1);
+			expect(granted?.xp).toBe(0);
 		}
 		expect((await profileOf(A))?.luckycoins ?? 0).toBe(before);
 	});

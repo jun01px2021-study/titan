@@ -4,6 +4,7 @@
 // consumable waits until its function is in the game contract's
 // CONSUMABLE_FUNCTIONS, which ships with the plugin that handles it. So the
 // item goes on sale with the game deploy and never before.
+import { PINATA_FUNCTION, PINATA_TEXT } from "@hype/contracts/pinata";
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
@@ -215,11 +216,10 @@ export const MEDAL_SHOWER: ReleasedItemDef = {
 	type: "Consumable",
 };
 
-/** Piñata (#935): loot for everyone nearby, priced with the Party Pack. */
+/** Piñata (#935): a fixed total for everyone nearby (#1770), priced with the Party Pack. */
 export const PINATA: ReleasedItemDef = {
-	description:
-		"Puts up a piñata. When anyone breaks it, it spills the loot of a supply chest (gems, gold and XP badges) for everyone nearby. Not usable in MvM, Attack on Teufort or Dodgeball.",
-	function: "Item_Pinata",
+	description: PINATA_TEXT,
+	function: PINATA_FUNCTION,
 	image: "art/items/pinata.webp",
 	legacyId: PINATA_ID,
 	name: "Piñata",

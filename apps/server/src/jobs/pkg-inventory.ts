@@ -27,6 +27,7 @@ import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
+import { fixPinataText } from "../services/inventory/pinata-text";
 import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
@@ -145,6 +146,10 @@ export const ensureReleasedItemsJob = defineJob({
 		if (cashPacks > 0) {
 			ctx.log("set the MvM Cash Pack text to 500 credits", { cashPacks });
 		}
+		const pinatas = await fixPinataText();
+		if (pinatas > 0) {
+			ctx.log("set the Piñata text to its fixed total", { pinatas });
+		}
 		const weatherMachines = await fixWeatherMachineText();
 		if (weatherMachines > 0) {
 			ctx.log("added the themes to the Weather Machine text", {
@@ -197,6 +202,7 @@ export const ensureReleasedItemsJob = defineJob({
 			covers,
 			dated,
 			durations,
+			pinatas,
 			renamed,
 			spectatorTags,
 			stockings,

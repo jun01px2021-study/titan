@@ -51,6 +51,7 @@ export {
 	PARTY_PACK_SECONDS,
 	startPartyPack,
 } from "./party-pack";
+export { hangPinata, unhangPinata } from "./pinata";
 export { applyPlaytimeRewards, type PlaytimeRewardSummary } from "./playtime";
 
 // Daily tokens are retired (#1000): stored, but not sent to the game.

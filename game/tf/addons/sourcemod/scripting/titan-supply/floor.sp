@@ -224,7 +224,9 @@ void Floor_SpawnBadges(const float origin[3], int count, int source)
 
 public Action Hook_BadgeTouch(int entity, int client)
 {
-	if (!Floor_CanPickup(entity, client) || Loot_MedalsPaused(client))
+	// The hourly badge limit does not count the pieces of a Piñata (#1770).
+	if (!Floor_CanPickup(entity, client)
+		|| (g_iLootSource[entity] != SOURCE_PINATA && Loot_MedalsPaused(client)))
 	{
 		return Plugin_Handled;
 	}

@@ -42,7 +42,7 @@
 #define SOURCE_FAUCET 4
 #define SOURCE_DROP 5
 #define SOURCE_TIMER 6
-#define SOURCE_PINATA 7 // its gems never hold a Lucky Coin (#1770)
+#define SOURCE_PINATA 7 // 1 gem or 200 XP a piece, from the Piñata's fixed total (#1770)
 #define SOURCE_COUNT 8
 
 char g_sSourceNames[SOURCE_COUNT][] =
@@ -56,6 +56,14 @@ char g_sSourceNames[SOURCE_COUNT][] =
 	"timer",
 	"pinata"
 };
+
+/**
+ * What every Piñata spills (#1770): always the same, never rolled. Same numbers
+ * as packages/contracts/src/pinata.ts, which the shop shows: change both together.
+ */
+#define PINATA_GEMS 8
+#define PINATA_GOLD 3
+#define PINATA_BADGES 6
 
 /** Holidays that change models (legacy g_bIsEventActive). */
 #define HOLIDAY_NONE 0
