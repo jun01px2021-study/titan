@@ -119,11 +119,14 @@ export function MapPage({
 			)}
 			<MapActivity byHour={detail.byHour} daily={detail.daily} />
 			{quiet ? null : (
-				<div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
-					<MapClasses byClass={detail.byClass} />
-					<MapTopPlayers players={detail.topPlayers} />
-					<div className="min-w-0 md:col-span-2 lg:col-span-1">
-						<MapRecords records={detail.records} />
+				// Columns by the room beside the sidebar, not by the screen.
+				<div className="@container">
+					<div className="grid @2xl:grid-cols-2 @5xl:grid-cols-3 items-start gap-4">
+						<MapClasses byClass={detail.byClass} />
+						<MapTopPlayers players={detail.topPlayers} />
+						<div className="@2xl:col-span-2 @5xl:col-span-1 min-w-0">
+							<MapRecords records={detail.records} />
+						</div>
 					</div>
 				</div>
 			)}
