@@ -86,7 +86,8 @@ const badgeYearSchema = z
  * server from the legacy roster (never taken from a request).
  * `theme` is the look of the page; `themeOver` names the kinds it covers
  * whose own piece shows on top of it. `own` is the design of a Titan+ member's own
- * theme, there while `theme` is "theme-own".
+ * theme, there while `theme` is "theme-own". `siteTheme` is the look of the
+ * whole website, for the player who wears it only (#1784).
  */
 export const flairLoadoutSchema = z
 	.object({
@@ -100,6 +101,7 @@ export const flairLoadoutSchema = z
 		nameStyle: z.string().optional(),
 		nameplate: z.string().optional(),
 		own: ownThemeSchema.optional(),
+		siteTheme: z.string().optional(),
 		theme: z.string().optional(),
 		themeOver: z.array(flairKindSchema).optional(),
 	})

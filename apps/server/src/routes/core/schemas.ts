@@ -46,7 +46,7 @@ export const meResponse = z.object({
 	flair: flairLoadoutSchema
 		.nullable()
 		.optional()
-		.describe("Worn flair ids by kind (hat, frame, backdrop); null without"),
+		.describe("Worn flair ids by kind (hat, frame, siteTheme); null without"),
 	inGame: z
 		.boolean()
 		.optional()

@@ -3,10 +3,10 @@
 // players' flair". Tested in flair-model.test.ts.
 import {
 	cleanLoadout,
-	FLAIR_KINDS,
 	type FlairKind,
 	type FlairLoadout,
 	findFlairItem,
+	isEmptyLoadout,
 	wearFlair,
 } from "@hype/contracts/flair-catalog";
 import { flairSlug, wornDesign, wornTheme } from "@hype/contracts/flair-worn";
@@ -32,9 +32,7 @@ export function wornFlair(
 	raw: FlairLoadout | null | undefined
 ): FlairLoadout | null {
 	const loadout = cleanLoadout(raw);
-	return FLAIR_KINDS.some((kind) => loadout[kind] !== undefined)
-		? loadout
-		: null;
+	return isEmptyLoadout(loadout) ? null : loadout;
 }
 
 /** True when a theme dresses the profile: one of the shop's or their own. */

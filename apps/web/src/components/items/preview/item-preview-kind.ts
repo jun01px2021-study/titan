@@ -8,11 +8,7 @@ import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { robotHeadLookOf } from "@hype/contracts/robot-heads";
-import {
-	SITE_ITEM_TYPE,
-	SITE_THEME_TYPE,
-	siteItemOfFunction,
-} from "@hype/contracts/site-items";
+import { isSiteLookType, siteItemOfFunction } from "@hype/contracts/site-items";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 
 import { isSoundItemType, itemSound } from "@/lib/item-sounds";
@@ -131,7 +127,7 @@ function ownPreviewKind(
 	type: string,
 	fn: string
 ): ItemPreviewKind | null {
-	if (type === SITE_ITEM_TYPE || type === SITE_THEME_TYPE) {
+	if (isSiteLookType(type)) {
 		return siteItemOfFunction(fn) ? "site" : "none";
 	}
 	if (isAfkSpriteItemType(type)) {
@@ -193,8 +189,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		t === "Trail" ||
 		t === "Emote" ||
 		isTitleItemType(t) ||
-		t === SITE_ITEM_TYPE ||
-		t === SITE_THEME_TYPE ||
+		isSiteLookType(t) ||
 		t === ROBOT_HEAD_TYPE ||
 		t.includes("Name Tag") ||
 		itemEffectOf(t) !== null

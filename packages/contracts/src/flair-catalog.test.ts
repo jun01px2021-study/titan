@@ -47,9 +47,9 @@ import { flairBlurb } from "./flair-words";
 import { ITEM_QUALITIES } from "./items";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
-/** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783). */
+/** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783), and the site themes (#1784). */
 const FLAIR_FILE_RE =
-	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|theme-lettering|theme-look|theme-parts|theme-scenery)$/;
+	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|site-themes|theme-lettering|theme-look|theme-parts|theme-scenery)$/;
 
 /** Items on sale or earned by a goal: not a season or event item, a medal or a birthday hat. */
 const regular = (i: FlairItem) =>
@@ -59,7 +59,9 @@ const regular = (i: FlairItem) =>
 	i.source.kind !== "event";
 
 /** The sold kinds with items to earn too: all but the themes. */
-const SINGLE_KINDS = SOLD_FLAIR_KINDS.filter((kind) => kind !== "theme");
+const SINGLE_KINDS = SOLD_FLAIR_KINDS.filter(
+	(kind) => kind !== "theme" && kind !== "siteTheme"
+);
 
 describe("flair catalogue", () => {
 	test("ids are unique, short and found by id", () => {
@@ -71,7 +73,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (199 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (201 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -84,10 +86,11 @@ describe("flair catalogue", () => {
 			hat: 42,
 			nameStyle: 15,
 			nameplate: 39,
+			siteTheme: 2,
 			theme: 9,
 		});
-		expect(FLAIR).toHaveLength(220);
-		expect(FLAIR.filter(regular)).toHaveLength(199);
+		expect(FLAIR).toHaveLength(222);
+		expect(FLAIR.filter(regular)).toHaveLength(201);
 	});
 
 	test("items are spread over every source", () => {
@@ -104,7 +107,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 167,
+			shop: 169,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
@@ -136,7 +139,12 @@ describe("flair catalogue", () => {
 		});
 		expect(flairShopCents("Mythic")).toBe(60_000);
 		for (const i of flairOfSource("shop")) {
-			expect(flairPriceCents(i)).toBe(flairShopCents(i.quality));
+			// A site theme is a whole look: it costs what a theme's bundle does.
+			expect(flairPriceCents(i)).toBe(
+				i.kind === "siteTheme"
+					? themeBundleCents(i.quality)
+					: flairShopCents(i.quality)
+			);
 		}
 	});
 
@@ -355,6 +363,13 @@ describe("flair catalogue", () => {
 		expect(cleanLoadout({ badge: "hat-party", badgeYear: 2020 })).toEqual({});
 	});
 
+	test("a site theme alone is nothing other players see (#1784)", () => {
+		expect(isEmptyLoadout({ siteTheme: "site-mann-co" })).toBe(true);
+		expect(
+			isEmptyLoadout({ hat: "hat-party", siteTheme: "site-mann-co" })
+		).toBe(false);
+	});
+
 	test("only shop items can ever be traded or refunded", () => {
 		for (const i of FLAIR) {
 			expect(flairTradeable(i)).toBe(i.source.kind === "shop");
@@ -370,7 +385,7 @@ describe("flair catalogue", () => {
 		}
 	});
 
-	test("the catalogue modules stay zod free (flair files, the site item lists, own themes, ./number-format and a type import of ./items only)", () => {
+	test("the catalogue modules stay zod free (flair files, the site item lists, the themes, ./number-format and a type import of ./items only)", () => {
 		const seen = new Set<string>();
 		const walk = (file: string) => {
 			if (seen.has(file)) {
@@ -406,11 +421,13 @@ describe("flair catalogue", () => {
 			"./flair-items-profile.ts",
 			"./flair-legacy.ts",
 			"./flair-legends.ts",
+			"./flair-site-themes.ts",
 			"./flair-source.ts",
 			"./flair-themes.ts",
 			"./flair-titan-birthday.ts",
 			"./site-items.ts",
 			"./site-look-kinds.ts",
+			"./site-themes.ts",
 			"./theme-lettering.ts",
 			"./theme-look.ts",
 			"./theme-parts.ts",

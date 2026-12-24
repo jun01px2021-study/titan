@@ -57,7 +57,12 @@ import {
 	SHEET_ROW,
 } from "./menu-places";
 import { MyMarks } from "./my-marks";
-import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
+import {
+	SiteThemeRow,
+	ThemePill,
+	ThemeSnowRow,
+	ThemeSubmenu,
+} from "./theme-options";
 
 const AvatarPicker = dynamic(
 	() => import("@/components/flair/avatar-picker").then((m) => m.AvatarPicker),
@@ -376,6 +381,7 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						<span className="font-medium text-sm">Theme</span>
 						<ThemePill />
 					</div>
+					<SiteThemeRow />
 					<ThemeSnowRow />
 					<DisplaySwitchRows />
 					<div className="flex flex-col gap-2">

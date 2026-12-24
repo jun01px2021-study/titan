@@ -258,7 +258,7 @@ export interface Account {
 	balances: Record<string, number>;
 	/** The ban that locks the account out (#835); null or absent without one. */
 	ban?: MeBan | null;
-	/** Worn hat, frame and backdrop (#1604); absent without any or from an older server. */
+	/** Worn hat, frame, backdrop (#1604) and site theme (#1784); absent without any or from an older server. */
 	flair?: FlairLoadout | null;
 	level: number;
 	/** 0 to 1 inside the level; null from an older server. */

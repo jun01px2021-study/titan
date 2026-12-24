@@ -24,7 +24,12 @@ export function useWearFlair(id: string) {
 		}
 		try {
 			await equip.mutateAsync({ itemId: id, kind });
-			toast.success("Equipped", { description: "It shows on your profile." });
+			toast.success("Equipped", {
+				description:
+					kind === "siteTheme"
+						? "It shows on every page of the website, only for you."
+						: "It shows on your profile.",
+			});
 		} catch {
 			// useMyFlair already said what went wrong.
 		}

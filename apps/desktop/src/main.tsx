@@ -14,6 +14,7 @@ import { SeasonParticles } from "./components/season-particles";
 import { TitleTooltips } from "./components/title-tooltips";
 import { startLite } from "./lib/lite";
 import { startOthersFlair } from "./lib/others-flair";
+import { startSiteTheme } from "./lib/site-theme";
 import { initTheme, useTheme } from "./lib/theme";
 import { startViewRestore } from "./lib/view-restore";
 import { installLauncherPlatform } from "./site/platform";
@@ -41,6 +42,7 @@ function ThemedToaster() {
 // First thing: no native right-click menu, ever (components/context-menu.tsx).
 blockNativeMenu();
 initTheme();
+startSiteTheme();
 startOthersFlair();
 startLite();
 // Before anything renders: the website's parts are on every page (#1604).

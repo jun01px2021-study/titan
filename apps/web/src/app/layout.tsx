@@ -1,4 +1,5 @@
 import { INGAME_HEADER } from "@hype/contracts/ingame";
+import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
@@ -15,6 +16,7 @@ import {
 	ingameLook,
 	LEGACY_TEAM_COOKIE,
 	LOOK_COOKIE,
+	type Look,
 	lookAttributes,
 	parseLook,
 } from "@/lib/accent";
@@ -45,16 +47,29 @@ const BARE_PATH = /^\/welcome(?:[/?#]|$)/;
 const BARE_THEME_SCRIPT =
 	'try{var t=localStorage.getItem("theme");if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches)){var d=document.documentElement;d.classList.remove("dark");d.style.colorScheme="light"}}catch(e){}';
 
-/** The site around every other page: client providers and panel links. */
-async function SiteShell({
-	children,
-	ingame,
-	nonce,
-}: Readonly<{ children: ReactNode; ingame: boolean; nonce?: string }>) {
+/** What the client providers start from. A bare page has none of them. */
+const loadShell = async () => {
 	const [initialMe, initialSwitches] = await Promise.all([
 		loadInitialMe(),
 		getFeatureSwitches(),
 	]);
+	return { initialMe, initialSwitches };
+};
+
+/** The site around every other page: client providers and panel links. */
+function SiteShell({
+	children,
+	ingame,
+	initialMe,
+	initialSwitches,
+	nonce,
+}: Readonly<
+	Awaited<ReturnType<typeof loadShell>> & {
+		children: ReactNode;
+		ingame: boolean;
+		nonce?: string;
+	}
+>) {
 	return (
 		<>
 			{ingame ? <IngameLinks /> : null}
@@ -122,7 +137,15 @@ export default async function RootLayout({
 		cookieStore.get(LOOK_COOKIE)?.value,
 		cookieStore.get(LEGACY_TEAM_COOKIE)?.value
 	);
-	const look = ingame ? ingameLook(saved) : saved;
+	const shell = bare ? null : await loadShell();
+	// The site theme (#1784) is the account's: right on a new device too, and
+	// gone once signed out. The cookie's stands in where the account is unknown.
+	const me = shell?.initialMe;
+	const worn: Look =
+		me === undefined
+			? saved
+			: { ...saved, siteTheme: siteThemeOfItem(me?.flair?.siteTheme) };
+	const look = ingame ? ingameLook(worn) : worn;
 	const fonts = `${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`;
 	const navbar = navbarStyle(look.navbar);
 	return (
@@ -166,12 +189,12 @@ export default async function RootLayout({
 				)}
 			</head>
 			<body className="min-h-svh antialiased">
-				{bare ? (
-					children
-				) : (
-					<SiteShell ingame={ingame} nonce={nonce}>
+				{shell ? (
+					<SiteShell {...shell} ingame={ingame} nonce={nonce}>
 						{children}
 					</SiteShell>
+				) : (
+					children
 				)}
 			</body>
 		</html>

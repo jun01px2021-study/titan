@@ -1,10 +1,13 @@
 "use client";
 
 import { findFlairItem } from "@hype/contracts/flair-catalog";
+import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
 
 import { FlairPicture } from "@/components/flair/flair-preview";
 import { ThemeThumb } from "@/components/flair/theme-scene";
+import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { useMe } from "@/hooks/use-me";
 
 /**
@@ -28,10 +31,14 @@ export function SiteLookArt({ id, name }: { id: string; name: string }) {
 		return null;
 	}
 	// A theme's own picture fills the box; a look is drawn as it is worn.
-	const art =
-		item.kind === "theme" ? (
-			<ThemeThumb className="size-full" id={id} />
-		) : (
+	const siteTheme = siteThemeOfItem(id);
+	let art: ReactNode;
+	if (siteTheme) {
+		art = <SiteThemeThumb className="size-full" theme={siteTheme} />;
+	} else if (item.kind === "theme") {
+		art = <ThemeThumb className="size-full" id={id} />;
+	} else {
+		art = (
 			<span
 				aria-hidden="true"
 				className={cn(
@@ -46,6 +53,7 @@ export function SiteLookArt({ id, name }: { id: string; name: string }) {
 				/>
 			</span>
 		);
+	}
 	return name ? (
 		<span aria-label={name} className={BOX} role="img">
 			{art}

@@ -10,6 +10,7 @@ import {
 	siteFlairImage,
 	siteItemFunction,
 	siteItemLegacyId,
+	WEBSITE_THEME_TYPE,
 } from "./site-items";
 import {
 	SITE_LOOK_KINDS,
@@ -60,6 +61,7 @@ describe("the one list of site look kinds (#1781)", () => {
 			expect(siteKindOf(item)).toBe("hat");
 		}
 		expect(siteKindOf({ type: SITE_THEME_TYPE })).toBe("theme");
+		expect(siteKindOf({ type: WEBSITE_THEME_TYPE })).toBe("siteTheme");
 		for (const { image, kind } of WARDROBE) {
 			expect(siteKindOf({ image, type })).toBe(kind);
 			const [plain] = image.split("?");

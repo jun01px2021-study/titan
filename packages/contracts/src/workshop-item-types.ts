@@ -7,10 +7,6 @@
 // not compile until someone decides. workshop-item-types.test.ts asks the same of
 // the types that are never sold.
 //
-// Site Themes (#1784) are not here yet. They would be one entry in
-// SHOP_CATEGORIES (./shop-categories), one in ITEM_TYPES (./item-types) and one
-// below, next to "Profile Theme".
-//
 // Pure data: web and the server import this file.
 import { SHOP_ITEM_TYPES, type ShopItemType } from "./item-types";
 
@@ -142,6 +138,15 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 		how: "form",
 		picture: "The hat, pose or other look as it is worn on the website.",
 		staffStep: "Staff build the look into the website first.",
+	},
+	"Site Theme": {
+		file: {
+			help: "Optional: a link to your drawings or files of its parts.",
+			required: false,
+		},
+		how: "form",
+		picture: "A page of the website with the whole theme on it.",
+		staffStep: "Staff build the theme into the website first.",
 	},
 	"Spawn Music": DESIGNER,
 	"Spectator Tag": DESIGNER,

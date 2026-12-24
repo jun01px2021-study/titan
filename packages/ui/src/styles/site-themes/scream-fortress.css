@@ -1,10 +1,16 @@
 /*
- * Scream Fortress (Epic): Halloween at Mann Manor. By night a deep purple sky
- * with bone white print; by day the fog around the house. The pumpkin lantern
- * is the one warm colour.
+ * Scream Fortress (Epic): the poster of a matinee monster film. By night
+ * poster violet with pumpkin orange; by day the same poster on pale violet
+ * stock.
  *
- * Colours only so far. Its fog, scene and card art are still to be drawn, so
- * it is not launched (packages/contracts/src/site-themes.ts).
+ * Art: the boarded wall of a haunted house on the page; Mann Manor on its hill
+ * under MONOCULUS, with a bare tree and a carved pumpkin, cut out like a block
+ * print; a pumpkin's teeth under the page title and while a page loads; a web
+ * in a card's corner; iron railings at the foot of the menu; badges cut like
+ * headstones. Display type is as wide and as black as the title of the film.
+ *
+ * It moves twice: fog creeps along the foot of the window, and one candle
+ * flickers in the manor's windows, the pumpkin and the eye.
  */
 :root[data-site-theme="scream-fortress"]:not([data-staff-console]) {
 	--background: oklch(0.918 0.028 308);
@@ -42,6 +48,67 @@
 	--sidebar-accent-foreground: oklch(0.265 0.085 300);
 	--sidebar-border: oklch(0.265 0.085 300 / 22%);
 	--sidebar-ring: oklch(0.475 0.125 45);
+
+	/* The art, cut out of this theme's ink. */
+	--radius: 0.5rem;
+	/* The boarded wall: a gap every 96px, and boards of two lengths. */
+	--site-grid-ink-strong: oklch(0.265 0.085 300 / 4%);
+	--site-paper:
+		linear-gradient(90deg, var(--site-grid-ink-strong) 1px, transparent 1px),
+		conic-gradient(
+			from 90deg at 50% calc(100% - 1px),
+			var(--site-grid-ink-strong) 90deg,
+			transparent 0
+		),
+		conic-gradient(
+			from 180deg at 50% calc(100% - 1px),
+			var(--site-grid-ink-strong) 90deg,
+			transparent 0
+		);
+	--site-paper-size: 96px 96px, 192px 416px, 192px 672px;
+	/* Mann Manor, MONOCULUS, a tree and a pumpkin; then what is lit in them. */
+	--site-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cmask id='c'%3E%3Cpath fill='white' d='M0 0h640v440H0z'/%3E%3Cpath fill='black' d='M516 384a56 39 0 1 0 112 0a56 39 0 1 0 -112 0z'/%3E%3C/mask%3E%3Cmask id='f'%3E%3Cpath fill='white' d='M0 0h640v440H0z'/%3E%3Cpath fill='black' d='M544 377l11-15 10 15zM579 377l10-15 11 15zM539 387l11 4 7-4 7 5 8-5 8 5 7-5 7 4 11-4c-4 17-16 22-33 22s-29-5-33-22z'/%3E%3C/mask%3E%3Cg mask='url(%23c)'%3E%3Cpath d='M0 440V404C90 396 150 372 230 356C330 336 430 334 520 352C580 364 620 372 640 374V440z'/%3E%3Cpath fill-rule='evenodd' d='M262 356V258h-8l24-44h8v-34h18v34h26v-24h-8l28-48h58v-14h-8l40-76 40 76h-8v86h26l22 44h-8v98zM278 279a7 7 0 0 1 14 0v19h-14zM302 279a7 7 0 0 1 14 0v19h-14zM346 217a7 7 0 0 1 14 0v21h-14zM376 217a7 7 0 0 1 14 0v21h-14zM342 166a6 6 0 0 1 12 0v14h-12zM380 166a6 6 0 0 1 12 0v14h-12zM431 161a9 9 0 0 1 18 0v21h-18zM433 239a7 7 0 0 1 14 0v21h-14zM480 279a7 7 0 0 1 14 0v19h-14zM356 318a12 12 0 0 1 24 0v34h-24z'/%3E%3Cpath d='M439 54V22h2v32zM426 32h22v-4l8 5-8 5v-4h-22z'/%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='12' d='M112 404C120 340 106 300 118 246'/%3E%3Cpath stroke-width='6' d='M113 318C92 292 72 288 54 262M114 290C140 264 150 242 176 232'/%3E%3Cpath stroke-width='4' d='M118 250C112 224 98 212 94 186M118 252C130 226 134 208 131 180M74 285C62 287 50 285 40 291M152 247C153 233 160 220 158 206M100 208C88 203 80 191 68 189'/%3E%3C/g%3E%3C/g%3E%3Cpath fill-rule='evenodd' d='M142 112a58 58 0 1 0 116 0a58 58 0 1 0 -116 0zM189 118a27 27 0 1 0 54 0a27 27 0 1 0 -54 0z'/%3E%3Cpath d='M216 97q8 21 0 42q-8-21 0-42zM150 132C126 150 112 134 88 152C64 170 52 156 30 168C48 140 66 144 84 130C106 112 122 126 144 104z'/%3E%3Cpath mask='url(%23f)' d='M524 384a24 30 0 1 0 48 0a24 30 0 1 0 -48 0zM572 384a24 30 0 1 0 48 0a24 30 0 1 0 -48 0zM546 383a26 33 0 1 0 52 0a26 33 0 1 0 -52 0zM566 352q1-14 13-19l7 6q-9 4-9 13z'/%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.265 0.085 300 / 10%);
+	--site-lights: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cpath d='M278 279a7 7 0 0 1 14 0v19h-14zM302 279a7 7 0 0 1 14 0v19h-14zM346 217a7 7 0 0 1 14 0v21h-14zM376 217a7 7 0 0 1 14 0v21h-14zM342 166a6 6 0 0 1 12 0v14h-12zM380 166a6 6 0 0 1 12 0v14h-12zM431 161a9 9 0 0 1 18 0v21h-18zM433 239a7 7 0 0 1 14 0v21h-14zM480 279a7 7 0 0 1 14 0v19h-14zM544 377l11-15 10 15zM579 377l10-15 11 15zM539 387l11 4 7-4 7 5 8-5 8 5 7-5 7 4 11-4c-4 17-16 22-33 22s-29-5-33-22z'/%3E%3Cpath fill-rule='evenodd' d='M189 118a27 27 0 1 0 54 0a27 27 0 1 0 -54 0zM216 97q8 21 0 42q-8-21 0-42z'/%3E%3C/svg%3E");
+	--site-lights-ink: oklch(0.72 0.17 54 / 24%);
+	--site-lights-motion: site-theme-candle 9s ease-in-out infinite;
+	/* Fog in flat ribbons, 12px a second. */
+	--site-air:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='22' d='M60 262h360M560 262h250M900 262h230'/%3E%3Cpath stroke-width='18' d='M130 242h210M620 242h320M1010 242h90'/%3E%3Cpath stroke-width='12' d='M190 227h300M700 227h130M860 227h190'/%3E%3Cpath stroke-width='7' d='M90 196h120M330 204h90M560 190h170M980 198h150'/%3E%3C/g%3E%3C/svg%3E")
+		0 100% / 1200px 300px repeat-x;
+	--site-air-ink: oklch(0.985 0.008 308 / 45%);
+	--site-air-tile: 1200px;
+	--site-air-motion: site-theme-drift 100s linear infinite;
+	/* The widest, blackest lettering. */
+	--site-display-stretch: 125%;
+	--site-title-weight: 900;
+	--site-card-title-stretch: 116%;
+	--site-card-title-weight: 800;
+	/* The pumpkin's teeth. */
+	--site-title-mark:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='M0 0h14L7 8z'/%3E%3C/svg%3E")
+		0 0 / 14px 8px round no-repeat;
+	--site-title-mark-ink: var(--brand-text);
+	--site-title-mark-height: 8px;
+	--site-title-mark-gap: 0.5rem;
+	--site-tooth-ink: color-mix(in oklab, var(--foreground) 13%, transparent);
+	--site-skeleton-art:
+		linear-gradient(135deg, var(--site-tooth-ink) 25%, transparent 25%),
+		linear-gradient(225deg, var(--site-tooth-ink) 25%, transparent 25%);
+	--site-skeleton-size: 14px 14px;
+	--site-track-art: linear-gradient(
+		135deg,
+		var(--site-tooth-ink) 50%,
+		transparent 50%
+	);
+	--site-track-size: 8px 100%;
+	/* A web in a card's corner, railings at the foot of the menu. */
+	--site-web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath fill='none' stroke='%232d1a4a' stroke-opacity='.24' d='M64 0L10.3 31M64 0L33 53.7M44 0Q48.5 4.1 46.7 10Q52.7 11.3 54 17.3Q59.9 15.5 64 20M28 0Q36.2 7.5 32.8 18Q43.6 20.4 46 31.2Q56.5 27.8 64 36M12 0Q23.8 10.8 19 26Q34.6 29.4 38 45Q53.2 40.2 64 52'/%3E%3C/svg%3E");
+	--site-card-art: var(--site-web) 100% 0 / 64px 64px no-repeat;
+	--site-railings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='84'%3E%3Cpath fill='%232d1a4a' fill-opacity='.13' d='M10 0l4 11-3 5v14h9v3h-9v35h9v3h-9v13H9V71H0v-3h9V33H0v-3h9V16l-3-5z'/%3E%3C/svg%3E");
+	--site-rail-art: var(--site-railings) 0 100% / 20px 84px repeat-x;
+	/* Headstones. */
+	--site-badge-radius: 0.625rem 0.625rem 2px 2px;
 }
 
 .dark[data-site-theme="scream-fortress"]:not([data-staff-console]) {
@@ -80,4 +147,32 @@
 	--sidebar-accent-foreground: oklch(0.945 0.022 95);
 	--sidebar-border: oklch(0.945 0.022 95 / 18%);
 	--sidebar-ring: oklch(0.79 0.15 60);
+
+	--site-grid-ink-strong: oklch(0.945 0.022 95 / 6%);
+	--site-scene-ink: oklch(0.945 0.022 95 / 11%);
+	--site-lights-ink: oklch(0.755 0.165 56 / 20%);
+	--site-air-ink: oklch(0.945 0.022 95 / 5%);
+	--site-web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath fill='none' stroke='%23f3efe0' stroke-opacity='.22' d='M64 0L10.3 31M64 0L33 53.7M44 0Q48.5 4.1 46.7 10Q52.7 11.3 54 17.3Q59.9 15.5 64 20M28 0Q36.2 7.5 32.8 18Q43.6 20.4 46 31.2Q56.5 27.8 64 36M12 0Q23.8 10.8 19 26Q34.6 29.4 38 45Q53.2 40.2 64 52'/%3E%3C/svg%3E");
+	--site-railings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='84'%3E%3Cpath fill='%23f3efe0' fill-opacity='.09' d='M10 0l4 11-3 5v14h9v3h-9v35h9v3h-9v13H9V71H0v-3h9V33H0v-3h9V16l-3-5z'/%3E%3C/svg%3E");
+}
+
+/* A candle in a draught: it dips, it never blinks. */
+@keyframes site-theme-candle {
+	0%,
+	34%,
+	78%,
+	100% {
+		opacity: 1;
+	}
+	12%,
+	58% {
+		opacity: 0.62;
+	}
+	20%,
+	66% {
+		opacity: 0.9;
+	}
+	26% {
+		opacity: 0.7;
+	}
 }

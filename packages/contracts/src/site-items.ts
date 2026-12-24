@@ -13,6 +13,9 @@ export const SITE_ITEM_TYPE = "Site Look";
 /** The stored item type of a whole profile look (#1616). */
 export const SITE_THEME_TYPE = "Profile Theme";
 
+/** The stored item type of a look of the whole website (#1784). */
+export const WEBSITE_THEME_TYPE = "Site Theme";
+
 /**
  * Every stored type worn on the website (#1781). The shop lists them all in
  * its Site Look category, one chip per kind, and none has a level. A new one
@@ -21,6 +24,7 @@ export const SITE_THEME_TYPE = "Profile Theme";
 export const SITE_LOOK_TYPES: readonly string[] = [
 	SITE_ITEM_TYPE,
 	SITE_THEME_TYPE,
+	WEBSITE_THEME_TYPE,
 ];
 
 /** Whether an item of this stored type is worn on the website. */
@@ -40,6 +44,7 @@ export const SITE_ITEM_KINDS = [
 	"banner",
 	"nameStyle",
 	"theme",
+	"siteTheme",
 	"stance",
 	"taunt",
 	"avatar",
@@ -250,6 +255,9 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...themePieces("titan"),
 	...themePieces("midnight"),
 	...themePieces("doomsday"),
+	// Site themes (#1784); one more goes here when it is launched.
+	"site-mann-co",
+	"site-drawing-board",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

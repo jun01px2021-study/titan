@@ -14,6 +14,7 @@ import { flairListed } from "@hype/contracts/flair-birthday";
 import {
 	FLAIR,
 	FLAIR_KIND_LABEL,
+	type FlairKind,
 	findFlairItem,
 	flairPriceCents,
 	flairTradeable,
@@ -31,6 +32,7 @@ import {
 	siteItemIds,
 	siteItemLegacyId,
 	siteItemOfLegacyId,
+	WEBSITE_THEME_TYPE,
 } from "@hype/contracts/site-items";
 import {
 	findWardrobeItem,
@@ -59,6 +61,12 @@ const WARDROBE_QUALITY: Record<WardrobeKind, CatalogItemDef["quality"]> = {
 	unusual: "Epic",
 };
 
+/** Whole looks have a stored type of their own (#1616, #1784). */
+const TYPE_OF_KIND: Partial<Record<FlairKind, string>> = {
+	siteTheme: WEBSITE_THEME_TYPE,
+	theme: SITE_THEME_TYPE,
+};
+
 function flairDef(id: string): CatalogItemDef[] {
 	const item = findFlairItem(id);
 	const earned = item !== undefined && !flairTradeable(item);
@@ -77,8 +85,7 @@ function flairDef(id: string): CatalogItemDef[] {
 			name: plainText(item.name),
 			price,
 			quality: item.quality as CatalogItemDef["quality"],
-			// A whole profile look has a shop category of its own (#1616).
-			type: item.kind === "theme" ? SITE_THEME_TYPE : SITE_ITEM_TYPE,
+			type: TYPE_OF_KIND[item.kind] ?? SITE_ITEM_TYPE,
 		},
 	];
 }

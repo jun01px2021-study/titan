@@ -25,6 +25,7 @@ import {
 } from "@/components/site/shell-column";
 import { SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
+import { SiteThemeTry } from "@/components/site-themes/site-theme-try";
 import { NewPostButton } from "@/components/social/new-post-button";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
@@ -146,6 +147,8 @@ export default async function SiteLayout({
 						<PresenceHeartbeat />
 						<NotifyLayer />
 						<LookSync />
+						{/* The countdown while a site theme is tried on (#1784). */}
+						<SiteThemeTry />
 						<SeenBadges />
 						<SeasonalLayer />
 						{/* The launcher keeps its own sound settings; the game panel has none. */}

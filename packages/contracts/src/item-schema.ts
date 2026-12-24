@@ -77,6 +77,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Own it to play it: type its word in the game chat and everyone on the server hears it. No slot needed.",
 	"Site Look":
 		"Wear it on the website: open your Loadout and pick it there. It stays yours to wear for as long as you hold a copy.",
+	"Site Theme":
+		"Equip it to give the whole website its look: colours, paper, headings and art on every page, in the light and in the dark. Only you see it. Take it off and the normal look is back.",
 	"Spawn Music":
 		"Equip it to loop its music for you while you are in your team's spawn room in game. It stops when you leave.",
 	"Spectator Tag":

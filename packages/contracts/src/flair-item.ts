@@ -7,6 +7,7 @@ import {
 	EARNED_SOURCES,
 	type FlairSource,
 	flairShopCents,
+	themeBundleCents,
 } from "./flair-source";
 import type { ItemQuality } from "./items";
 import { siteKindWords } from "./site-look-kinds";
@@ -21,6 +22,8 @@ export const FLAIR_KINDS = [
 	"nameStyle",
 	// A whole profile look: ./flair-themes.
 	"theme",
+	// A look of the whole website, for its wearer only: ./flair-site-themes.
+	"siteTheme",
 	"badge",
 ] as const;
 export type FlairKind = (typeof FLAIR_KINDS)[number];
@@ -37,6 +40,13 @@ export const isSoldFlairKind = (kind: FlairKind): kind is SoldFlairKind =>
 
 export const SOLD_FLAIR_KINDS: readonly SoldFlairKind[] =
 	FLAIR_KINDS.filter(isSoldFlairKind);
+
+/**
+ * True for a look other players can see. A site theme changes the website for
+ * the player who wears it, and nobody else.
+ */
+export const isSeenByOthers = (kind: FlairKind): boolean =>
+	kind !== "siteTheme";
 
 /** One item of a kind, in plain words. */
 export const FLAIR_KIND_LABEL: Record<FlairKind, string> = {
@@ -105,6 +115,10 @@ const sourceOf = (
 	}
 	if (!isSoldFlairKind(kind)) {
 		return { kind: "legacy" };
+	}
+	if (kind === "siteTheme") {
+		// A whole look, so it costs what the whole set of a profile theme costs.
+		return { cents: themeBundleCents(quality), kind: "shop" };
 	}
 	return EARNED_SOURCES[id] ?? { cents: flairShopCents(quality), kind: "shop" };
 };

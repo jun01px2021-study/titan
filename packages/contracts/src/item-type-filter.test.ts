@@ -17,6 +17,7 @@ import {
 	SITE_LOOK_TYPES,
 	SITE_THEME_TYPE,
 	siteFlairImage,
+	WEBSITE_THEME_TYPE,
 } from "./site-items";
 
 const HATS = kindFilter("hat");
@@ -30,6 +31,10 @@ describe("the one type filter (#1781)", () => {
 	test("everything worn on the site is under Site Look and under its kind", () => {
 		expect(itemFilterKeys(hat)).toEqual([SITE_ITEM_TYPE, HATS]);
 		expect(itemFilterKeys(theme)).toEqual([SITE_ITEM_TYPE, THEMES]);
+		expect(itemFilterKeys({ type: WEBSITE_THEME_TYPE })).toEqual([
+			SITE_ITEM_TYPE,
+			kindFilter("siteTheme"),
+		]);
 		expect(itemFilterKeys({ type: "Trail" })).toEqual(["Trail"]);
 		expect(itemFilterKeys({ type: "" })).toEqual([]);
 		for (const type of SITE_LOOK_TYPES) {
@@ -50,6 +55,7 @@ describe("the one type filter (#1781)", () => {
 	test("old links and other cases ask for the same", () => {
 		expect(typeFilterOf("Profile Theme")).toBe(THEMES);
 		expect(typeFilterOf("profile theme")).toBe(THEMES);
+		expect(typeFilterOf("Site Theme")).toBe("Site Look.siteTheme");
 		expect(typeFilterOf("site look.namestyle")).toBe("Site Look.nameStyle");
 		expect(typeFilterOf("Battle Cry")).toBe("Battle Call");
 		expect(typeFilterOf("Custom Weapon")).toBe("Weapon");

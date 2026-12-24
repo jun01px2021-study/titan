@@ -23,14 +23,24 @@ function mockBracket(scenarios: ReadonlySet<string>) {
 	return scenarios.has("age-under16") ? "under16" : "18plus";
 }
 
+/**
+ * What the account wears. `worn-look`: dressed up (#1604); the chat's players in
+ * site/mock-api.ts. `site-theme`: a site theme (#1784).
+ */
+function mockFlair(scenarios: ReadonlySet<string>): Account["flair"] {
+	if (scenarios.has("site-theme")) {
+		return { siteTheme: "site-mann-co" };
+	}
+	return scenarios.has("worn-look")
+		? { backdrop: "backdrop-dusk", frame: "frame-ring", hat: "hat-party" }
+		: null;
+}
+
 /** The account; `staff` makes it a moderator. */
 export const createMockMe = (scenarios: ReadonlySet<string>): Account => ({
 	age: { bracket: mockBracket(scenarios) },
 	balances: mockBalances(scenarios),
-	// `worn-look`: dressed up (#1604); the chat's players in site/mock-api.ts.
-	flair: scenarios.has("worn-look")
-		? { backdrop: "backdrop-dusk", frame: "frame-ring", hat: "hat-party" }
-		: null,
+	flair: mockFlair(scenarios),
 	level: 42,
 	levelProgress: 0.64,
 	// `playing` (mock-game.ts): in a game on the first mock server (#758).

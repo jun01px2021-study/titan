@@ -10,6 +10,7 @@ import {
 	flairSourceText,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
+import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -25,6 +26,7 @@ import { ProfileBanner } from "@/components/flair/profile-banner";
 import { DesignThumb, ThemeThumb } from "@/components/flair/theme-scene";
 import { ThemeScope } from "@/components/flair/theme-scope";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { PlayerCard } from "@/components/social/player-card";
 
 /*
@@ -241,6 +243,21 @@ function PreviewCard({
 	);
 }
 
+/** The box of a look that has nothing to show yet. */
+const EmptySwatch = () => (
+	<span className="block h-12 rounded-md bg-gradient-to-br from-muted to-background" />
+);
+
+/** A site theme's own small page (#1784). */
+function SiteThemeSwatch({ item }: { item?: FlairItem }) {
+	const theme = siteThemeOfItem(item?.id);
+	return theme ? (
+		<SiteThemeThumb className="h-12 rounded-md" theme={theme} />
+	) : (
+		<EmptySwatch />
+	);
+}
+
 /**
  * A small picture of one item (or of "none") inside its tile. `owner` is the
  * viewer, so "Show other players' flair" never hides the tiles.
@@ -334,8 +351,10 @@ export function Swatch({
 			return item ? (
 				<ThemeThumb className="h-12 rounded-md" id={item.id} />
 			) : (
-				<span className="block h-12 rounded-md bg-gradient-to-br from-muted to-background" />
+				<EmptySwatch />
 			);
+		case "siteTheme":
+			return <SiteThemeSwatch item={item} />;
 		default:
 			return null;
 	}

@@ -12,7 +12,11 @@ import { SHOP_ITEM_TYPES } from "./item-types";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
-import { SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
+import {
+	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
+	WEBSITE_THEME_TYPE,
+} from "./site-items";
 
 /**
  * The types of the live catalogue on 23 Dec 2026 (`GET /api/items/catalog`), and
@@ -95,6 +99,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 				SITE_ITEM_TYPE,
 				SITE_THEME_TYPE,
 				TITLE_ITEM_TYPE,
+				WEBSITE_THEME_TYPE,
 			])
 		).toEqual([]);
 	});

@@ -48,6 +48,12 @@ function motionHook(kind: FlairItem["kind"]): string {
 }
 
 /**
+ * A site theme is drawn by its style sheet, not by a component:
+ * site-themes.contrast.test.ts in @hype/ui looks at its art and its motion.
+ */
+const DRAWN_IN_CSS = new Set<FlairItem["kind"]>(["siteTheme"]);
+
+/**
  * Kinds the site does not draw yet: eng/legacy-medal shipped the medals on the server and in
  * the catalogue only, so a medal has no art to move. Once it is drawn, take it out of here.
  */
@@ -81,13 +87,14 @@ describe("animated flair", () => {
 	test("every kind has items that move", () => {
 		const kinds = new Set(FLAIR.filter((i) => i.animated).map((i) => i.kind));
 		for (const kind of new Set(FLAIR.map((i) => i.kind))) {
-			expect(kinds.has(kind)).toBe(true);
+			expect(kinds.has(kind) || DRAWN_IN_CSS.has(kind)).toBe(true);
 		}
 	});
 
 	test("every item marked animated is drawn with its motion hook", () => {
 		for (const item of FLAIR.filter(
-			(i) => i.animated && !NOT_DRAWN_YET.has(i.kind)
+			(i) =>
+				i.animated && !NOT_DRAWN_YET.has(i.kind) && !DRAWN_IN_CSS.has(i.kind)
 		)) {
 			const html = drawn(item);
 			expect({

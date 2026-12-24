@@ -59,7 +59,8 @@ describe("avatar backdrops", () => {
 	});
 
 	test("every kind has at least one moving item", () => {
-		for (const kind of FLAIR_KINDS) {
+		// The first site themes on sale are still ones (#1784).
+		for (const kind of FLAIR_KINDS.filter((k) => k !== "siteTheme")) {
 			expect(flairOfKind(kind).some((i) => i.animated)).toBe(true);
 		}
 	});

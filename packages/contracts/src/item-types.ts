@@ -95,6 +95,9 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Say Sound": staff("A sound of TF2 itself, so it needs no new file."),
 	"Signature Name Tag": staff("A Name Tag signed by a member of the team."),
 	"Site Look": made("looks", null),
+	"Site Theme": staff(
+		"Its look is built into the website: send your idea with the normal form."
+	),
 	"Spawn Music": made("sounds", "spawn-music"),
 	"Spectator Tag": made("chat", "spectator-tag"),
 	"Strange Count Transfer Tool": staff(

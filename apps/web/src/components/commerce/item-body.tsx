@@ -7,6 +7,7 @@ import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
+import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -47,6 +48,7 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { PaintShopNote } from "@/components/paint/paint-shop-note";
+import { TrySiteThemeButton } from "@/components/site-themes/try-site-theme-button";
 import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
 import { mostAffordable } from "@/lib/amount";
@@ -138,6 +140,7 @@ export function ItemBody({
 	const [previewing, setPreviewing] = useState(false);
 	const shown = previewing && preview.kind !== "none";
 	const theme = themeOf(item);
+	const siteTheme = siteThemeOfItem(siteItemOfLegacyId(item.legacyId)?.id);
 	return (
 		<div className="grid gap-4">
 			<ItemHeading as={heading} item={item} />
@@ -162,6 +165,9 @@ export function ItemBody({
 					label="Try the whole set on my profile"
 					theme={theme}
 				/>
+			) : null}
+			{siteTheme ? (
+				<TrySiteThemeButton className="w-full" theme={siteTheme} />
 			) : null}
 			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />

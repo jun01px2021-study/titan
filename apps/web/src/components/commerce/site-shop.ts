@@ -2,10 +2,11 @@
 // credits (@hype/contracts/flair-catalog) and the Wardrobe's cosmetics
 // (@hype/contracts/wardrobe-catalog). Each is an ordinary shop item of the
 // type "Site Look" since #1335, a profile theme one of "Profile Theme"
-// (#1616), both in @hype/contracts/site-items and in the shop's one Site Look
-// category (#1781): the catalogue API lists and sells them. This list gives
-// the category its kind chips and the Loadout's locked tiles the shop item
-// they open (lookItemId in ./shop-filters).
+// (#1616), a site theme one of "Site Theme" (#1784), all in
+// @hype/contracts/site-items and in the shop's one Site Look category (#1781):
+// the catalogue API lists and sells them. This list gives the category its
+// kind chips and the Loadout's locked tiles the shop item they open
+// (lookItemId in ./shop-filters).
 //
 // Only items with a price are here. Earned Flair (play time, battle pass,
 // achievements, contracts), season rewards, event rewards, birthday hats and

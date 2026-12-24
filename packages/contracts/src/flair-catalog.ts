@@ -5,7 +5,8 @@
 // an avatar frame, an avatar backdrop, a nameplate behind the name in lists, a
 // profile effect, a profile banner, a name style and a medal next to the name.
 // A profile theme (./flair-themes) is the page itself: a scene, colours and a
-// moving effect. Its matching pieces are items like any other.
+// moving effect. Its matching pieces are items like any other. A site theme
+// (./flair-site-themes) changes the whole website, for its wearer only.
 // Art is drawn in CSS and inline SVG by the web app
 // (apps/web/src/components/flair), or is a picture of its own per item (the
 // drawn looks, ./flair-drawing); this list holds ids, names and how to get
@@ -31,10 +32,16 @@
 import { BIRTHDAY_FLAIR } from "./flair-birthday";
 import { DRAWN_FRAMES } from "./flair-drawn-frames";
 import { DRAWN_PLATES } from "./flair-drawn-plates";
-import { FLAIR_KINDS, type FlairItem, type FlairKind } from "./flair-item";
+import {
+	FLAIR_KINDS,
+	type FlairItem,
+	type FlairKind,
+	isSeenByOthers,
+} from "./flair-item";
 import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import { SITE_THEME_FLAIR } from "./flair-site-themes";
 import type { FlairSourceKind } from "./flair-source";
 import {
 	COMING_FLAIR,
@@ -47,6 +54,7 @@ import { cleanOwnTheme, OWN_THEME_ID, type OwnTheme } from "./theme-look";
 
 export * from "./flair-item";
 export * from "./flair-legacy";
+export * from "./flair-site-themes";
 export * from "./flair-source";
 export * from "./flair-themes";
 
@@ -59,6 +67,7 @@ export const FLAIR: readonly FlairItem[] = [
 	...TITAN_BIRTHDAY_FLAIR,
 	...THEME_FLAIR,
 	...THEME_PIECE_FLAIR,
+	...SITE_THEME_FLAIR,
 ];
 
 /** Longest item id (request validation). */
@@ -285,6 +294,11 @@ export const takeOffFlairSet = (
 		equipped
 	);
 
-/** True when nothing is equipped. */
+/** True when nothing is worn that other players can see. */
 export const isEmptyLoadout = (loadout: FlairLoadout | null | undefined) =>
-	!loadout || FLAIR_KINDS.every((kind) => loadout[kind] === undefined);
+	!(
+		loadout &&
+		FLAIR_KINDS.some(
+			(kind) => isSeenByOthers(kind) && loadout[kind] !== undefined
+		)
+	);

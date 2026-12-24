@@ -2,9 +2,15 @@
  * Australium (Legendary): the case an Australium weapon comes in. By night dark
  * gunmetal, by day brushed steel, and in both the gold is the only colour.
  *
- * Colours only so far. The gold that catches the light and the metal's own
- * edges are still to be drawn, so it is not launched
- * (packages/contracts/src/site-themes.ts).
+ * Art: brushed metal on the page; the open case with a Golden Frying Pan and
+ * three bars of Australium; three hallmarks and a gold line under the page
+ * title; screws in a card's corners and a gold edge at its foot; a gold rail
+ * down the menu; the knurling of a grip while a page loads. Display type is
+ * stamped: upright, heavy and narrower than the site's.
+ *
+ * Light moves over it, three times: a reflection crosses the glass of the case,
+ * the whole window, and a gleam runs over the gold on the plate and under the
+ * page title.
  */
 :root[data-site-theme="australium"]:not([data-staff-console]) {
 	--background: oklch(0.895 0.004 110);
@@ -42,6 +48,103 @@
 	--sidebar-accent-foreground: oklch(0.225 0.008 100);
 	--sidebar-border: oklch(0.225 0.008 100 / 20%);
 	--sidebar-ring: oklch(0.455 0.093 88);
+
+	/* The art: this theme's ink for the metal, gold for its edges. */
+	--radius: 0.25rem;
+	/* Brushed metal. */
+	--site-grid-ink: oklch(0.225 0.008 100 / 3%);
+	--site-grid-ink-strong: oklch(0.225 0.008 100 / 5%);
+	--site-paper: repeating-linear-gradient(
+		0deg,
+		var(--site-grid-ink) 0 1px,
+		transparent 1px 3px,
+		var(--site-grid-ink-strong) 3px 4px,
+		transparent 4px 9px,
+		var(--site-grid-ink) 9px 10px,
+		transparent 10px 12px
+	);
+	--site-paper-size: 100% 240px;
+	/* The case, and the gold in it: the Golden Frying Pan and three bars. */
+	--site-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cg fill='none' stroke='%23000' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M62 70h516a22 22 0 0 1 22 22v286a22 22 0 0 1-22 22H62a22 22 0 0 1-22-22V92a22 22 0 0 1 22-22z'/%3E%3Cpath d='M40 138l68-68M532 70l68 68M600 332l-68 68M108 400l-68-68'/%3E%3Cpath d='M118 92h404l56 56v174l-56 56H118l-56-56V148z'/%3E%3Cpath d='M262 70V52a14 14 0 0 1 14-14h88a14 14 0 0 1 14 14v18M278 70V58a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6v12'/%3E%3Cpath d='M150 390h44v28h-44zM446 390h44v28h-44zM164 398h16M460 398h16'/%3E%3Cpath d='M344 214h172a21 21 0 0 1 0 42H344A114 114 0 1 1 344 214z'/%3E%3Cpath d='M380 120h150v58H380zM404 142h102M422 156h66'/%3E%3C/g%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M58 92a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM574 92a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM574 378a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM58 378a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM386 128a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM520 128a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM520 170a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM386 170a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath d='M166 235a66 66 0 1 0 132 0a66 66 0 1 0 -132 0zM176 235a56 56 0 0 1 56-56'/%3E%3C/g%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.225 0.008 100 / 12%);
+	--site-lights: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cpath fill-rule='evenodd' d='M132 235a100 100 0 1 0 200 0a100 100 0 1 0 -200 0zM148 235a84 84 0 1 0 168 0a84 84 0 1 0 -168 0z'/%3E%3Cpath fill-rule='evenodd' d='M329 221l38 5h148a9 9 0 0 1 0 18H367l-38 5zM503 235a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z'/%3E%3Cpath d='M366 360l10-34h50l10 34zM446 360l10-34h50l10 34zM406 320l10-34h50l10 34z'/%3E%3C/svg%3E");
+	--site-lights-ink: oklch(0.83 0.158 92 / 60%);
+	--site-shine-ink: oklch(0.985 0.05 98 / 85%);
+	/* Four times as wide as the plate: the gleam is in the middle, so the gold
+	   is even at both ends of its run. */
+	--site-lights-fill:
+		linear-gradient(
+			105deg,
+			var(--site-lights-ink) 46%,
+			var(--site-shine-ink) 49% 51%,
+			var(--site-lights-ink) 54%
+		)
+		100% 0 / 400% 100%;
+	--site-lights-motion: site-theme-gleam 12s ease-in-out infinite;
+	/* The glass: a broad reflection and a thin one, across in 40 seconds. */
+	--site-air:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2400 800' preserveAspectRatio='none'%3E%3Cpath d='M900 0h150L650 800H500zM1090 0h36L726 800h-36z'/%3E%3C/svg%3E")
+		0 0 / 2400px 100% repeat-x;
+	--site-air-ink: oklch(1 0 0 / 35%);
+	--site-air-tile: 2400px;
+	--site-air-motion: site-theme-drift 40s linear infinite;
+	/* Stamped lettering. */
+	--site-display-stretch: 96%;
+	--site-title-weight: 760;
+	--site-card-title-stretch: 94%;
+	--site-card-title-weight: 680;
+	/* Three hallmarks and a gold line. */
+	--site-title-mark:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='8'%3E%3Cpath d='M4 0l4 4-4 4-4-4zM17 0l4 4-4 4-4-4zM30 0l4 4-4 4-4-4z'/%3E%3C/svg%3E")
+		0 50% / 38px 8px no-repeat,
+		linear-gradient(#000 0 0) 100% 50% / calc(100% - 46px) 2px no-repeat;
+	--site-title-mark-ink:
+		linear-gradient(
+			105deg,
+			var(--brand-text) 46%,
+			var(--brand) 49% 51%,
+			var(--brand-text) 54%
+		)
+		100% 0 / 400% 100%;
+	--site-title-mark-height: 8px;
+	--site-title-mark-gap: 0.5rem;
+	--site-title-mark-motion: site-theme-gleam 12s ease-in-out infinite;
+	/* Screws in a card's corners, a gold edge at its foot and down the menu. */
+	--site-gold: linear-gradient(var(--brand) 0 0);
+	--site-screw-ink: color-mix(in oklab, var(--foreground) 34%, transparent);
+	--site-screw: radial-gradient(
+		circle,
+		var(--site-screw-ink) 1.75px,
+		transparent 2.25px
+	);
+	--site-card-art:
+		var(--site-screw) 5px 5px / 6px 6px no-repeat,
+		var(--site-screw) calc(100% - 5px) 5px / 6px 6px no-repeat,
+		var(--site-screw) 5px calc(100% - 6px) / 6px 6px no-repeat,
+		var(--site-screw) calc(100% - 5px) calc(100% - 6px) / 6px 6px no-repeat,
+		var(--site-gold) 0 100% / 100% 2px no-repeat;
+	--site-rail-art:
+		var(--site-gold) 100% 0 / 2px 100% no-repeat,
+		var(--site-gold) calc(100% - 5px) 0 / 1px 100% no-repeat;
+	/* The knurling of a grip while loading, coarser on a progress track. */
+	--site-skeleton-art: repeating-linear-gradient(
+		90deg,
+		var(--site-screw-ink) 0 1px,
+		transparent 1px 4px
+	);
+	--site-skeleton-size: auto;
+	--site-track-art: linear-gradient(
+		90deg,
+		var(--site-screw-ink) 1px,
+		transparent 1px
+	);
+	--site-track-size: 5px 100%;
+	/* A badge is a plate with a thick foot; a button has a polished top. */
+	--site-badge-radius: 5px;
+	--site-badge-ink: color-mix(in oklab, currentcolor 46%, transparent);
+	--site-badge-line: inset 0 -2px 0 0 var(--site-badge-ink);
+	--site-polish: linear-gradient(oklch(1 0 0 / 42%) 0 0);
+	--site-button-line: var(--site-polish) 0 0 / 100% 1px no-repeat;
 }
 
 .dark[data-site-theme="australium"]:not([data-staff-console]) {
@@ -80,4 +183,30 @@
 	--sidebar-accent-foreground: oklch(0.945 0.012 98);
 	--sidebar-border: oklch(0.945 0.012 98 / 16%);
 	--sidebar-ring: oklch(0.845 0.155 93);
+
+	--site-grid-ink: oklch(0.945 0.012 98 / 2.5%);
+	--site-grid-ink-strong: oklch(0.945 0.012 98 / 4%);
+	--site-scene-ink: oklch(0.945 0.012 98 / 13%);
+	--site-lights-ink: oklch(0.845 0.155 93 / 11%);
+	--site-shine-ink: oklch(0.845 0.155 93 / 19%);
+	--site-air-ink: oklch(0.945 0.012 98 / 3%);
+	--site-title-mark-ink:
+		linear-gradient(
+			105deg,
+			var(--brand) 46%,
+			var(--foreground) 49% 51%,
+			var(--brand) 54%
+		)
+		100% 0 / 400% 100%;
+}
+
+/* The gleam rests, then runs once. */
+@keyframes site-theme-gleam {
+	0%,
+	70% {
+		background-position: 100% 0;
+	}
+	100% {
+		background-position: 0 0;
+	}
 }

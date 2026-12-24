@@ -20,7 +20,7 @@ import {
 } from "@/components/chat/author";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { UserChip } from "@/components/core/user-chip";
-import { FlairPreview } from "@/components/flair/flair-preview";
+import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { FlairSettingsView } from "@/components/flair/flair-settings";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
@@ -122,6 +122,8 @@ function ItemCard({ item, owner }: { item: FlairItem; owner: Sample }) {
 				}}
 			/>
 		);
+	} else if (item.kind === "siteTheme") {
+		body = <FlairPicture item={item} kind={item.kind} owner={owner.steamId} />;
 	} else if (item.kind === "banner" || item.kind === "effect") {
 		body = (
 			<ProfileBanner

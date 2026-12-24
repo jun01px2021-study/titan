@@ -16,7 +16,8 @@ import { defineModel } from "../lib/model";
  * legacy roster by that same equip. `theme` is a whole profile look (#1616)
  * and `themeOver` the kinds whose own piece shows on top of it. `own` is the
  * worn design of a Titan+ member's own theme (#1783), a copy of the saved one
- * in ./theme-designs.ts.
+ * in ./theme-designs.ts. `siteTheme` is the look of the whole website for
+ * the player who wears it (#1784).
  */
 export const flairLoadoutSchema = new Schema(
 	{
@@ -30,6 +31,7 @@ export const flairLoadoutSchema = new Schema(
 		nameStyle: { type: String },
 		nameplate: { type: String },
 		own: { type: Schema.Types.Mixed },
+		siteTheme: { type: String },
 		theme: { type: String },
 		themeOver: { default: undefined, type: [String] },
 	},

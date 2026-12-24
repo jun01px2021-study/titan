@@ -31,6 +31,7 @@ export const LOOK_GROUPS: { slots: LookSlot[]; title: string }[] = [
 		slots: [flair("theme"), flair("banner"), flair("effect")],
 		title: "Profile page",
 	},
+	{ slots: [flair("siteTheme")], title: "Website" },
 ];
 
 /** What a slot holds, in the site's own words; a medal has no shop kind. */

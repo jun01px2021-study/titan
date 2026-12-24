@@ -8,6 +8,8 @@
 // Viewer.
 /** Viewer summary of `GET /api/core/viewer` (user, profile, balances, unread count). */
 export const ME_QUERY_KEY = ["core", "me"] as const;
+/** The viewer's own Flair (`GET /api/flair/mine`): what they own and wear. */
+export const MY_FLAIR_QUERY_KEY = ["flair", "mine"] as const;
 /**
  * Every notification list (the centre, its summary, the bell popover): a new,
  * read or viewed notification refreshes them with the viewer summary.

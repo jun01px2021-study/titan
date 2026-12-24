@@ -3,6 +3,7 @@
 import type { FlairMine } from "@hype/contracts/flair";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
+import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { findWardrobeItem } from "@hype/contracts/wardrobe-catalog";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -11,6 +12,7 @@ import { tryOn } from "@/components/flair/flair-model";
 import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { ThemeThumb } from "@/components/flair/theme-scene";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
+import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { WardrobeFigure } from "@/components/wardrobe/wardrobe-figure";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -90,9 +92,19 @@ export function SiteLookPreview({
 	const piece =
 		ref?.source === "wardrobe" ? findWardrobeItem(ref.id) : undefined;
 	const effect = piece && !compact ? unusualEffectOf(piece) : undefined;
+	// It is on no profile: a page of the website shows it.
+	const siteTheme = siteThemeOfItem(flair?.id);
 	return (
 		<div className={className}>
-			{flair ? <FlairTryOn compact={compact} item={flair} /> : null}
+			{siteTheme ? (
+				<SiteThemeThumb
+					className="aspect-[8/5] w-full rounded-lg"
+					theme={siteTheme}
+				/>
+			) : null}
+			{flair && !siteTheme ? (
+				<FlairTryOn compact={compact} item={flair} />
+			) : null}
 			{piece && effect ? <UnusualStage effect={effect} item={piece} /> : null}
 			{piece && !effect ? (
 				<div className="aspect-[4/3]">

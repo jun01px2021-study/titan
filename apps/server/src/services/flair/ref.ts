@@ -39,11 +39,20 @@ export function wornFlair(
 
 /**
  * Public flair of a profile row: known ids of the right kind only, `null`
- * when nothing is worn (so rows without flair stay as small as before).
+ * when nothing is worn (so rows without flair stay as small as before). A site
+ * theme (#1784) is left out: it changes the website of its wearer only.
  */
 export function flairRefOf(
 	profile: FlairRow | null | undefined
 ): FlairLoadout | null {
-	const loadout = wornFlair(profile);
+	const { siteTheme: _, ...loadout } = wornFlair(profile);
 	return isEmptyLoadout(loadout) ? null : loadout;
+}
+
+/** The same for the player's own account: with the site theme they wear. */
+export function ownFlairRefOf(
+	profile: FlairRow | null | undefined
+): FlairLoadout | null {
+	const loadout = wornFlair(profile);
+	return loadout.siteTheme || !isEmptyLoadout(loadout) ? loadout : null;
 }

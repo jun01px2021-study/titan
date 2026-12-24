@@ -153,6 +153,14 @@ describe("flair model", () => {
 		});
 	});
 
+	test("a site theme goes on beside the rest of the look (#1784)", () => {
+		const worn = { hat: "hat-party", theme: "theme-mvm" };
+		expect(tryOn(worn, { id: "site-mann-co", kind: "siteTheme" })).toEqual({
+			...worn,
+			siteTheme: "site-mann-co",
+		});
+	});
+
 	test("trying a theme on, off, or a piece on top of it", () => {
 		const worn = { frame: "frame-ring" };
 		const themed = { frame: "frame-ring", theme: "theme-mvm" };

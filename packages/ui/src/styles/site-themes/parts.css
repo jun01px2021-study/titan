@@ -4,9 +4,10 @@
  * Every property left out falls back to the site's own look, so a theme that
  * has only colours changes no shape, type or background.
  *
- * All of it is still: nothing here moves, so low performance mode and reduced
- * motion need no other version. The quiet look (`data-quiet`) takes a theme's
- * colours and none of its art.
+ * What moves is only what a theme names in a `--site-*-motion` property, and
+ * all of it starts in one place, "Motion" below. Low performance mode and
+ * reduced motion never get there, so they see each layer drawn and still. The
+ * quiet look (`data-quiet`) takes a theme's colours and none of its art.
  *
  * Rules that fill something sit in the components layer, so a `bg-*` utility
  * on the same element still wins. The others are outside the layers, because
@@ -19,11 +20,42 @@
 	background-size: var(--site-paper-size, auto);
 }
 
-/* The plate: one line drawing in the corner behind the page, on a window wide
+/* The air: what lies between the paper and the plate, over the whole window, on
+   a phone too. `far` is behind `air`. Each is a mask that repeats every
+   `-tile` pixels and starts one tile to the left of the window: there it can
+   move by a tile without a gap and without making the page wider. */
+:root[data-site-theme]:not([data-staff-console], [data-quiet])::before,
+:root[data-site-theme]:not([data-staff-console], [data-quiet])::after {
+	position: fixed;
+	inset: 0;
+	left: calc(-1 * var(--site-layer-tile));
+	z-index: -10;
+	pointer-events: none;
+	content: "";
+	background: var(--site-layer-ink);
+	-webkit-mask: var(--site-layer);
+	mask: var(--site-layer);
+}
+:root[data-site-theme]:not([data-staff-console], [data-quiet])::before {
+	--site-layer: var(--site-air, none);
+	--site-layer-ink: var(--site-air-ink, transparent);
+	--site-layer-tile: var(--site-air-tile, 0px);
+}
+:root[data-site-theme]:not([data-staff-console], [data-quiet])::after {
+	--site-layer: var(--site-far, none);
+	--site-layer-ink: var(--site-far-ink, transparent);
+	--site-layer-tile: var(--site-far-tile, 0px);
+	z-index: -11;
+}
+
+/* The plate: one drawing in the corner behind the page, on a window wide
    enough to have a corner to spare. A player's own page background lies over
-   it. The drawing is a mask, so its lines are always this theme's ink. */
+   it. The drawing is a mask, so its lines are always this theme's ink. The
+   lights are a second mask in the same place, for what burns, shines or moves
+   on its own. */
 @media (min-width: 64rem) {
-	:root[data-site-theme]:not([data-staff-console], [data-quiet]) body::before {
+	:root[data-site-theme]:not([data-staff-console], [data-quiet]) body::before,
+	:root[data-site-theme]:not([data-staff-console], [data-quiet]) body::after {
 		position: fixed;
 		right: 1.5rem;
 		bottom: 1.5rem;
@@ -35,6 +67,11 @@
 		background: var(--site-scene-ink, transparent);
 		-webkit-mask: var(--site-scene, none) 50% 50% / contain no-repeat;
 		mask: var(--site-scene, none) 50% 50% / contain no-repeat;
+	}
+	:root[data-site-theme]:not([data-staff-console], [data-quiet]) body::after {
+		background: var(--site-lights-fill, var(--site-lights-ink, transparent));
+		-webkit-mask: var(--site-lights, none) 50% 50% / contain no-repeat;
+		mask: var(--site-lights, none) 50% 50% / contain no-repeat;
 	}
 }
 
@@ -59,9 +96,7 @@
 	-webkit-mask: var(--site-title-mark, none);
 	mask: var(--site-title-mark, none);
 }
-:is([data-site-theme="mann-co"], [data-site-theme="drawing-board"]):where(
-		:not([data-staff-console], [data-quiet])
-	)
+[data-site-theme]:where(:not([data-staff-console], [data-quiet]))
 	[data-slot="card-title"] {
 	font-family: var(--font-mona-sans, inherit), var(--font-hanken), sans-serif;
 	font-weight: var(--site-card-title-weight, 500);
@@ -136,6 +171,42 @@
 	}
 }
 
+/* Motion, and the only place that starts it. A layer that moves across the
+   window moves by one tile, so its end is its start. */
+@media (prefers-reduced-motion: no-preference) {
+	:root[data-site-theme]:not(
+		[data-staff-console],
+		[data-quiet],
+		[data-lite]
+	)::before {
+		animation: var(--site-air-motion, none);
+	}
+	:root[data-site-theme]:not(
+		[data-staff-console],
+		[data-quiet],
+		[data-lite]
+	)::after {
+		animation: var(--site-far-motion, none);
+	}
+	:root[data-site-theme]:not([data-staff-console], [data-quiet], [data-lite])
+		body::before {
+		animation: var(--site-scene-motion, none);
+	}
+	:root[data-site-theme]:not([data-staff-console], [data-quiet], [data-lite])
+		body::after {
+		animation: var(--site-lights-motion, none);
+	}
+	[data-site-theme]:where(:not([data-staff-console], [data-quiet], [data-lite]))
+		[data-slot="page-title"]::after {
+		animation: var(--site-title-mark-motion, none);
+	}
+}
+@keyframes site-theme-drift {
+	to {
+		transform: translateX(var(--site-layer-tile));
+	}
+}
+
 /* Another player's profile keeps its own theme, and a printed page its white
    sheet: inside them the art and the corners are the site's again. `:where`,
    so whatever a profile theme sets itself wins. */
@@ -155,6 +226,7 @@
 	--site-title-mark-gap: initial;
 	--site-title-mark-height: initial;
 	--site-title-mark-ink: initial;
+	--site-title-mark-motion: initial;
 	--site-title-weight: initial;
 	--site-track-art: initial;
 	--site-track-size: initial;

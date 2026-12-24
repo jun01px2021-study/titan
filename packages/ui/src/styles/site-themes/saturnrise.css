@@ -2,9 +2,14 @@
  * Saturnrise (Mythic): the view from Titan. By day the moon's peach haze with
  * petrol blue ink; by night its methane sea, with the sand colour of the rings.
  *
- * Colours only so far. The living scene (Saturn moving slowly behind the page)
- * is still to be drawn, so it is not launched
- * (packages/contracts/src/site-themes.ts).
+ * Art: the dunes of Titan on the page; Saturn behind it, engraved in bands with
+ * the Cassini gap in its rings, and a moon on its way round; stars by night and
+ * high cloud by day; a planet with its ring under the page title; orbits in a
+ * card's corner; the layers of the haze at the foot of the menu; ripples of the
+ * sea while a page loads. Corners are round, display type is slender.
+ *
+ * Everything in the sky moves: Saturn rises and tilts, the moon goes round it
+ * and behind it, the stars turn and the haze drifts.
  */
 :root[data-site-theme="saturnrise"]:not([data-staff-console]) {
 	--background: oklch(0.905 0.047 58);
@@ -42,6 +47,89 @@
 	--sidebar-accent-foreground: oklch(0.275 0.052 215);
 	--sidebar-border: oklch(0.275 0.052 215 / 20%);
 	--sidebar-ring: oklch(0.43 0.077 210);
+
+	/* The art. */
+	--radius: 1.125rem;
+	/* The dunes of Titan. */
+	--site-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56'%3E%3Cpath fill='none' stroke='%230f3a43' stroke-opacity='.05' d='M0 14q60-16 120 0t120 0M0 42q30 9 60 0t60 0 60 0 60 0'/%3E%3C/svg%3E");
+	--site-paper-size: 240px 56px;
+	/* Saturn, up and over in 80 seconds and back again. */
+	--site-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Cg transform='translate(376 214) rotate(-16)'%3E%3CclipPath id='g'%3E%3Ccircle r='118'/%3E%3C/clipPath%3E%3Cmask id='h'%3E%3Cpath fill='white' d='M-320-320h640v640h-640z'/%3E%3Cpath fill='black' d='M-246 0A246 68 0 0 0 246 0z'/%3E%3Cpath fill='white' d='M-134 0A134 34 0 0 0 134 0z'/%3E%3C/mask%3E%3Cmask id='r'%3E%3Cpath fill='white' d='M-320-320h640v640h-640z'/%3E%3Cpath fill='black' d='M-124 0A124 124 0 0 1 124 0z'/%3E%3C/mask%3E%3Cg mask='url(%23h)'%3E%3Cpath clip-path='url(%23g)' d='M-120 -118h240v20h-240zM-120 -90h240v12h-240zM-120 -72h240v26h-240zM-120 -39h240v8h-240zM-120 -24h240v34h-240zM-120 44h240v14h-240zM-120 64h240v24h-240zM-120 94h240v8h-240zM-120 106h240v12h-240z'/%3E%3C/g%3E%3Cpath mask='url(%23r)' fill-rule='evenodd' d='M-240 0a240 64 0 1 0 480 0a240 64 0 1 0 -480 0zM-234 0a234 62.4 0 1 0 468 0a234 62.4 0 1 0 -468 0zM-228 0a228 60.8 0 1 0 456 0a228 60.8 0 1 0 -456 0zM-194 0a194 51.5 0 1 0 388 0a194 51.5 0 1 0 -388 0zM-184 0a184 48.8 0 1 0 368 0a184 48.8 0 1 0 -368 0zM-148 0a148 38.8 0 1 0 296 0a148 38.8 0 1 0 -296 0zM-142 0a142 37 0 1 0 284 0a142 37 0 1 0 -284 0zM-139 0a139 36 0 1 0 278 0a139 36 0 1 0 -278 0z'/%3E%3C/g%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.275 0.052 215 / 12%);
+	--site-scene-motion: site-theme-saturn 80s ease-in-out infinite alternate;
+	/* The moon: with Saturn, and once round it in 48 seconds. */
+	--site-lights: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 440'%3E%3Ccircle cx='275.8' cy='310.7' r='8'/%3E%3C/svg%3E");
+	--site-lights-ink: oklch(0.43 0.077 210 / 15%);
+	--site-lights-motion:
+		site-theme-saturn 80s ease-in-out infinite alternate,
+		site-theme-moon 48s linear infinite;
+	/* The haze along the horizon, and high cloud far above it. */
+	--site-air:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='320'%3E%3Cpath fill-opacity='.45' d='M0 196q200-44 400 0t400 0 400 0 400 0V320H0z'/%3E%3Cpath fill-opacity='.6' d='M0 252q200-30 400 0t400 0 400 0 400 0V320H0z'/%3E%3C/svg%3E")
+		0 100% / 1600px 320px repeat-x;
+	--site-air-ink: oklch(0.97 0.03 66 / 45%);
+	--site-air-tile: 1600px;
+	--site-air-motion: site-theme-drift 160s linear infinite;
+	--site-far:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cpath d='M60 120q310-16 620 0q-310 16 -620 0zM820 74q260-12 520 0q-260 12 -520 0zM420 236q350-18 700 0q-350 18 -700 0zM1010 330q240-14 480 0q-240 14 -480 0zM120 430q280-16 560 0q-280 16 -560 0zM760 520q320-18 640 0q-320 18 -640 0zM80 660q230-12 460 0q-230 12 -460 0zM900 740q280-16 560 0q-280 16 -560 0z'/%3E%3C/svg%3E")
+		0 0 / 1600px 900px;
+	--site-far-ink: oklch(0.97 0.03 66 / 40%);
+	--site-far-tile: 1600px;
+	--site-far-motion: site-theme-drift 320s linear infinite;
+	/* Slender lettering. */
+	--site-display-stretch: 88%;
+	--site-title-weight: 480;
+	--site-card-title-stretch: 90%;
+	--site-card-title-weight: 520;
+	/* A planet and its ring, seen from the side. */
+	--site-title-mark:
+		radial-gradient(circle, #000 4.5px, transparent 5px) 18% 50% / 11px 11px
+		no-repeat,
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3Q50 0 100 3Q50 6 0 3z'/%3E%3C/svg%3E")
+		0 50% / 100% 4px no-repeat;
+	--site-title-mark-ink: var(--brand-text);
+	--site-title-mark-height: 11px;
+	--site-title-mark-gap: 0.375rem;
+	/* Orbits in a card's corner, the layers of the haze in the menu. */
+	--site-orbit-ink: color-mix(in oklab, var(--foreground) 15%, transparent);
+	--site-card-art:
+		radial-gradient(
+			circle at 100% 100%,
+			transparent 51.5px,
+			var(--site-orbit-ink) 52px 53px,
+			transparent 53.5px 77.5px,
+			var(--site-orbit-ink) 78px 79px,
+			transparent 79.5px 111.5px,
+			var(--site-orbit-ink) 112px 113px,
+			transparent 113.5px
+		)
+		100% 100% / 114px 114px no-repeat;
+	--site-haze-ink: color-mix(in oklab, var(--foreground) 5%, transparent);
+	--site-rail-art: linear-gradient(
+		0deg,
+		var(--site-haze-ink) 0 36px,
+		transparent 36px 46px,
+		var(--site-haze-ink) 46px 70px,
+		transparent 70px 88px,
+		var(--site-haze-ink) 88px 102px,
+		transparent 102px 130px,
+		var(--site-haze-ink) 130px 137px,
+		transparent 137px
+	);
+	/* Ripples while loading, stars for progress. */
+	--site-skeleton-art: radial-gradient(
+		circle at 50% 100%,
+		transparent 9px,
+		var(--site-orbit-ink) 9.5px 10.5px,
+		transparent 11px
+	);
+	--site-skeleton-size: 24px 12px;
+	--site-track-art: radial-gradient(
+		circle,
+		var(--site-orbit-ink) 1.5px,
+		transparent 2px
+	);
+	--site-track-size: 14px 100%;
 }
 
 .dark[data-site-theme="saturnrise"]:not([data-staff-console]) {
@@ -80,4 +168,130 @@
 	--sidebar-accent-foreground: oklch(0.94 0.026 76);
 	--sidebar-border: oklch(0.94 0.026 76 / 18%);
 	--sidebar-ring: oklch(0.83 0.088 72);
+
+	--site-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56'%3E%3Cpath fill='none' stroke='%23f3e8d6' stroke-opacity='.05' d='M0 14q60-16 120 0t120 0M0 42q30 9 60 0t60 0 60 0 60 0'/%3E%3C/svg%3E");
+	--site-scene-ink: oklch(0.83 0.088 72 / 9%);
+	--site-lights-ink: oklch(0.83 0.088 72 / 19%);
+	--site-air-ink: oklch(0.83 0.088 72 / 4%);
+	/* The haze opens at night: stars. */
+	--site-far:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='640'%3E%3Cpath d='M52.6 558.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM481.5 23.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM723.5 591.1a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM467.9 182.9a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM748.9 344.6a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM728.1 28.7a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM604.7 183.3a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM609.9 125.3a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM486.1 293.1a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM136.5 360.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM336.5 289.3a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM885.3 193.4a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM235.7 529.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM594.4 367.5a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM823.6 176.2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM276 26a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM225 247a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM138.4 25.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM417 603.9a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM556 521.7a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM339.9 70.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM826.9 504.7a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM859 34.7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM534.5 364.3a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM239.6 136a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM714.8 216.4a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM237.5 467.1a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM62.9 418.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM351.8 380a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM423.4 266.3a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM100.7 282.2a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM384.2 139a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM633.4 55.3a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM298.4 143.7a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM51 169.4a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM766.8 413.3a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM221.3 306a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM319.2 557a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM888.8 529.4a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM612 499.9a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM536.5 428.7a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM26.8 329.8a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM189.1 591.1a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM215.4 10a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0zM10.5 244.5a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM709.3 291.7a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0z'/%3E%3C/svg%3E")
+		0 0 / 900px 640px;
+	--site-far-ink: oklch(0.83 0.088 72 / 40%);
+	--site-far-tile: 900px;
+}
+
+/* `translate` and `rotate`, so the moon's `transform` adds to them. */
+@keyframes site-theme-saturn {
+	from {
+		rotate: 2deg;
+		translate: 2% 9%;
+	}
+	to {
+		rotate: -3deg;
+		translate: -6% -5%;
+	}
+}
+/* Round the rings from where the moon is drawn; out of sight behind Saturn. */
+@keyframes site-theme-moon {
+	from {
+		opacity: 1;
+		transform: translate(0, 0);
+	}
+	4.17% {
+		opacity: 1;
+		transform: translate(-8.85%, 1.04%);
+	}
+	8.33% {
+		opacity: 1;
+		transform: translate(-16.02%, 0.51%);
+	}
+	12.5% {
+		opacity: 1;
+		transform: translate(-21.04%, -1.56%);
+	}
+	16.67% {
+		opacity: 1;
+		transform: translate(-23.56%, -5.01%);
+	}
+	20.83% {
+		opacity: 1;
+		transform: translate(-23.4%, -9.62%);
+	}
+	25% {
+		opacity: 1;
+		transform: translate(-20.58%, -15.08%);
+	}
+	29.17% {
+		opacity: 1;
+		transform: translate(-15.29%, -21%);
+	}
+	33.33% {
+		opacity: 1;
+		transform: translate(-7.9%, -26.99%);
+	}
+	37.5% {
+		opacity: 0;
+		transform: translate(1.11%, -32.64%);
+	}
+	41.67% {
+		opacity: 0;
+		transform: translate(11.1%, -37.56%);
+	}
+	45.83% {
+		opacity: 0;
+		transform: translate(21.41%, -41.42%);
+	}
+	50% {
+		opacity: 1;
+		transform: translate(31.32%, -43.96%);
+	}
+	54.17% {
+		opacity: 1;
+		transform: translate(40.17%, -45%);
+	}
+	58.33% {
+		opacity: 1;
+		transform: translate(47.34%, -44.47%);
+	}
+	62.5% {
+		opacity: 1;
+		transform: translate(52.36%, -42.4%);
+	}
+	66.67% {
+		opacity: 1;
+		transform: translate(54.88%, -38.95%);
+	}
+	70.83% {
+		opacity: 1;
+		transform: translate(54.72%, -34.34%);
+	}
+	75% {
+		opacity: 1;
+		transform: translate(51.9%, -28.88%);
+	}
+	79.17% {
+		opacity: 1;
+		transform: translate(46.61%, -22.96%);
+	}
+	83.33% {
+		opacity: 1;
+		transform: translate(39.22%, -16.97%);
+	}
+	87.5% {
+		opacity: 1;
+		transform: translate(30.21%, -11.32%);
+	}
+	91.67% {
+		opacity: 1;
+		transform: translate(20.22%, -6.4%);
+	}
+	95.83% {
+		opacity: 1;
+		transform: translate(9.91%, -2.54%);
+	}
+	to {
+		opacity: 1;
+		transform: translate(0, 0);
+	}
 }

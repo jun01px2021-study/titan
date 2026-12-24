@@ -1,6 +1,6 @@
 "use client";
 
-import { parseSiteTheme } from "@hype/contracts/site-themes";
+import { parseSiteTheme, type SiteThemeId } from "@hype/contracts/site-themes";
 import { useCallback, useSyncExternalStore } from "react";
 
 import {
@@ -29,10 +29,16 @@ function subscribe(listener: () => void) {
 	};
 }
 
+const SITE_THEME_ATTRIBUTE = "data-site-theme";
+
+/** A site theme that is only tried on (#1784), over the worn one. */
+let tried: { shown: SiteThemeId; worn: SiteThemeId | null } | null = null;
+
 // One string per state, so useSyncExternalStore sees a stable snapshot.
 const readKey = () => {
 	const { dataset } = document.documentElement;
-	return `${parseAccent(dataset.accent)}|${parseDepth(dataset.depth)}|${"fullWidth" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}|${"navDock" in dataset ? 1 : 0}|${parseLite(dataset.liteChoice)}|${"lite" in dataset ? 1 : 0}|${parseSiteTheme(dataset.siteTheme) ?? ""}`;
+	const siteTheme = tried ? tried.worn : parseSiteTheme(dataset.siteTheme);
+	return `${parseAccent(dataset.accent)}|${parseDepth(dataset.depth)}|${"fullWidth" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}|${"navDock" in dataset ? 1 : 0}|${parseLite(dataset.liteChoice)}|${"lite" in dataset ? 1 : 0}|${siteTheme ?? ""}`;
 };
 // The default look has no nav colour and no site theme: those parts are empty
 // and 0.
@@ -82,6 +88,11 @@ export function applyLook(next: Look) {
 			root.setAttribute(name, value);
 		}
 	}
+	// The page keeps the theme that is tried on; the one below it changed.
+	if (tried) {
+		tried = { ...tried, worn: next.siteTheme };
+		root.setAttribute(SITE_THEME_ATTRIBUTE, tried.shown);
+	}
 	const properties = navbarProperties(next.navbar);
 	for (const name of NAVBAR_PROPERTIES) {
 		const value = properties[name];
@@ -95,6 +106,22 @@ export function applyLook(next: Look) {
 	document.cookie = `${LOOK_COOKIE}=${encodeURIComponent(serializeLook(next))}; path=/; max-age=${LOOK_COOKIE_MAX_AGE}; samesite=lax`;
 	for (const listener of listeners) {
 		listener();
+	}
+}
+
+/**
+ * Shows a site theme on this page without wearing it (null: back to the worn
+ * one). Neither the look nor the cookie knows of it, so nothing saves it and a
+ * reload ends it. How long it stays: components/site-themes/try-store.ts.
+ */
+export function showSiteTheme(theme: SiteThemeId | null) {
+	const worn = readLook().siteTheme;
+	const shown = theme ?? worn;
+	tried = theme ? { shown: theme, worn } : null;
+	if (shown) {
+		document.documentElement.setAttribute(SITE_THEME_ATTRIBUTE, shown);
+	} else {
+		document.documentElement.removeAttribute(SITE_THEME_ATTRIBUTE);
 	}
 }
 

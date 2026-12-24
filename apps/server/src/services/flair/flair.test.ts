@@ -22,7 +22,7 @@ import { loadAuthors as loadSocialAuthors } from "../social/authors";
 import { playerRef, profilesByUserIds } from "../stats/player-ref";
 import { equipFlair, equipFlairSet, getMyFlair } from "./flair";
 import { ownsFlair } from "./ownership";
-import { flairRefOf } from "./ref";
+import { flairRefOf, ownFlairRefOf } from "./ref";
 
 setupTestDb("flair");
 
@@ -321,6 +321,17 @@ describe("player refs", () => {
 		expect(flairRefOf({ flair: {} })).toBeNull();
 		expect(flairRefOf({})).toBeNull();
 		expect(flairRefOf(null)).toBeNull();
+	});
+
+	test("a site theme is in the player's own ref only (#1784)", () => {
+		const siteTheme = "site-mann-co";
+		const both = { flair: { hat: "hat-party", siteTheme } };
+		expect(flairRefOf(both)).toEqual({ hat: "hat-party" });
+		expect(ownFlairRefOf(both)).toEqual({ hat: "hat-party", siteTheme });
+		expect(flairRefOf({ flair: { siteTheme } })).toBeNull();
+		expect(ownFlairRefOf({ flair: { siteTheme } })).toEqual({ siteTheme });
+		expect(ownFlairRefOf({ flair: { siteTheme: "site-nope" } })).toBeNull();
+		expect(ownFlairRefOf(null)).toBeNull();
 	});
 
 	test("every builder returns the equipped ids", async () => {

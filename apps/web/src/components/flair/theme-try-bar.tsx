@@ -11,6 +11,7 @@ import { useMyBundle } from "@/components/commerce/bundles/use-bundles";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { ThemeThumb } from "@/components/flair/theme-scene";
+import { TRY_THUMB, TryBar } from "./try-bar";
 import { useMyFlair } from "./use-my-flair";
 import { WearButton, WearSetButton } from "./wear-button";
 
@@ -48,33 +49,25 @@ export function ThemeTryBar({ id, steamId }: { id: string; steamId: string }) {
 	const owned = new Set(mine.data?.owned);
 	const whole = set.every((piece) => owned.has(piece));
 	return (
-		<section
-			aria-label="Trying a profile theme"
-			className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-2xl bg-popover p-3 text-popover-foreground shadow-2xl md:bottom-6"
+		<TryBar
+			label="Trying a profile theme"
+			name={plainText(item.name)}
+			note="The whole set. Only you see this until you wear it."
+			thumb={<ThemeThumb className={TRY_THUMB} id={id} />}
 		>
-			<ThemeThumb className="h-12 w-19 shrink-0 rounded-lg" id={id} />
-			{/* The buttons go under the words where both do not fit. */}
-			<div className="min-w-40 flex-1">
-				<p className="truncate font-semibold text-sm">{plainText(item.name)}</p>
-				<p className="text-muted-foreground text-xs">
-					The whole set. Only you see this until you wear it.
-				</p>
-			</div>
-			<div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">
-				<Button
-					nativeButton={false}
-					render={<Link href={`/u/${steamId}` as Route} scroll={false} />}
-					variant="ghost"
-				>
-					Close
-				</Button>
-				{whole ? <WearSetButton ids={set} /> : null}
-				{!whole && owned.has(id) ? (
-					<WearButton id={id} variant="outline" />
-				) : null}
-				{/* A theme that is not out yet has no bundle to get. */}
-				{whole || mine.isPending || item.event ? null : <GetTheSet id={id} />}
-			</div>
-		</section>
+			<Button
+				nativeButton={false}
+				render={<Link href={`/u/${steamId}` as Route} scroll={false} />}
+				variant="ghost"
+			>
+				Close
+			</Button>
+			{whole ? <WearSetButton ids={set} /> : null}
+			{!whole && owned.has(id) ? (
+				<WearButton id={id} variant="outline" />
+			) : null}
+			{/* A theme that is not out yet has no bundle to get. */}
+			{whole || mine.isPending || item.event ? null : <GetTheSet id={id} />}
+		</TryBar>
 	);
 }

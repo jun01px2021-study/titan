@@ -64,6 +64,8 @@ export const SHOP_CATEGORIES = [
 	"Site Look",
 	// A whole profile look in one item (./flair-themes, #1616).
 	"Profile Theme",
+	// A look of the whole website (./flair-site-themes, #1784).
+	"Site Theme",
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];

@@ -13,6 +13,7 @@ import {
 	siteFlairOfImage,
 	siteItemOfFunction,
 	siteItemOfLegacyId,
+	WEBSITE_THEME_TYPE,
 } from "./site-items";
 
 export interface SiteLookKind {
@@ -35,6 +36,13 @@ export const SITE_LOOK_KINDS: readonly SiteLookKind[] = [
 		plural: "Profile themes",
 		prefix: "theme-",
 		slot: "Profile theme",
+	},
+	{
+		id: "siteTheme",
+		label: "Site theme",
+		plural: "Site themes",
+		prefix: "site-",
+		slot: "Site theme",
 	},
 	{
 		id: "hat",
@@ -137,6 +145,7 @@ export const siteKindOfId = (
 /** Stored types whose items are all of one kind. */
 const KIND_OF_TYPE: Readonly<Record<string, SiteItemKind>> = {
 	[SITE_THEME_TYPE]: "theme",
+	[WEBSITE_THEME_TYPE]: "siteTheme",
 };
 
 // The address may end in the number of the drawing (./wardrobe-art).

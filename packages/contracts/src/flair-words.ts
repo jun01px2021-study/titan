@@ -88,6 +88,16 @@ const WORDS: Readonly<Record<string, string>> = {
 	"plate-teleporter": "Tested on bread first. The bread has concerns.",
 	"plate-upward": "Built next to a cliff. Every match finds out.",
 	"plate-viaduct": "Bring gloves. The point is outside.",
+	"site-australium":
+		"Everything is solid Australium, and the panels catch the light. Weighs more than the Heavy.",
+	"site-drawing-board":
+		"The website on graph paper: pencil lines, a Sentry Gun plan and blueprint blue at night.",
+	"site-mann-co":
+		"The website as the Mann Co. Catalog: kraft paper, stamped headings and order lines. No refunds.",
+	"site-saturnrise":
+		"The view from Titan on every page: the ringed planet stands over the methane sea and the haze drifts by.",
+	"site-scream-fortress":
+		"The website after dark at Mann Manor: MONOCULUS in the sky, fog on the ground and a pumpkin that flickers.",
 };
 
 /** An item in a line, for tiles, dialogs and item descriptions. */

@@ -11,12 +11,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { setReadFlair } from "@/components/player/player-levels";
+import { showWornSiteTheme } from "@/components/site-themes/use-wear-site-theme";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
-import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import { ME_QUERY_KEY, MY_FLAIR_QUERY_KEY } from "@/lib/live/query-keys";
 import type { Me } from "@/lib/types";
 
-export const FLAIR_QUERY_KEY = ["flair", "mine"] as const;
+export const FLAIR_QUERY_KEY = MY_FLAIR_QUERY_KEY;
 
 interface FlairPick {
 	itemId: string | null;
@@ -49,6 +50,12 @@ const FLAIR_VIEWS = [
 		queryKey: FLAIR_QUERY_KEY,
 		saved: keepSaved,
 		show: showEquipped,
+	}),
+	// A site theme is on the page itself (LookSync), so it changes on the press.
+	instantView<Me | null, FlairPick, FlairEquipResult>({
+		queryKey: ME_QUERY_KEY,
+		show: (me, { itemId, kind }) =>
+			kind === "siteTheme" ? showWornSiteTheme(me, itemId) : me,
 	}),
 ];
 const SET_VIEWS = [

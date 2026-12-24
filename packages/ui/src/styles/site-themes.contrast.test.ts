@@ -26,6 +26,8 @@ const parts = read(PARTS);
 
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const DECLARATION = /^\t--([\w-]+):\s*([\s\S]*?);$/gm;
+const FRAMES = /site-theme-[a-z]+/g;
+const MOVING_RULE = /[^{}]+\{\s*animation: [^}]+\}/g;
 const IMPORT = /@import "\.\/site-themes\/(.+?)";/g;
 
 /** What a selector of a theme file sets, by name, comments left out. */
@@ -106,6 +108,32 @@ function layer(set: Map<string, string>, name: string, surface: string) {
 	return over(toLinear(lch), alpha, colour(set, surface));
 }
 
+/** What the plate is drawn with: its lines, its lights and their gleam. */
+const PLATE = ["site-scene-ink", "site-lights-ink", "site-shine-ink"] as const;
+
+/**
+ * The page where an ink of the art lies on it: on the page alone, and where the
+ * air (fog, glass, haze) moves behind it.
+ */
+function artOnPage(
+	set: Map<string, string>,
+	inks: readonly string[]
+): number[][] {
+	const add = (surface: number[], name: string) => {
+		const { alpha, lch } = parsed(set, name);
+		return over(toLinear(lch), alpha, surface);
+	};
+	const page = colour(set, "background");
+	const grounds = set.has("site-air-ink")
+		? [page, add(page, "site-air-ink")]
+		: [page];
+	const drawn = inks.filter((name) => set.has(name));
+	return grounds.flatMap((ground) => [
+		ground,
+		...drawn.map((name) => add(ground, name)),
+	]);
+}
+
 const PAGE = ["background", "card", "popover"] as const;
 const SURFACES = [...PAGE, "secondary", "muted", "accent"] as const;
 const MENU = ["sidebar", "sidebar-accent"] as const;
@@ -134,6 +162,33 @@ describe("site theme files", () => {
 		for (const { light, own } of themes) {
 			for (const name of ["chart-2", "chart-3", "chart-4", "hairline"]) {
 				expect(light.has(name) || own.has(name)).toBe(false);
+			}
+		}
+	});
+
+	test("only parts.css starts a motion, never in low performance mode", () => {
+		for (const { css } of themes) {
+			expect(css).not.toContain("animation:");
+		}
+		const started = parts.indexOf("prefers-reduced-motion: no-preference");
+		expect(started).toBeGreaterThan(0);
+		expect(parts.indexOf("animation:")).toBeGreaterThan(started);
+		const rules = parts.match(MOVING_RULE) ?? [];
+		expect(rules.length).toBe(5);
+		for (const rule of rules) {
+			expect(rule).toContain("[data-lite]");
+			expect(rule).toContain("[data-quiet]");
+			expect(rule).toContain("[data-staff-console]");
+		}
+	});
+
+	test("every motion has its keyframes", () => {
+		for (const { css, light } of themes) {
+			for (const [name, value] of light) {
+				const frames = name.endsWith("-motion") ? value.match(FRAMES) : [];
+				for (const frame of frames ?? []) {
+					expect(`${parts}${css}`).toContain(`@keyframes ${frame} {`);
+				}
 			}
 		}
 	});
@@ -228,13 +283,19 @@ for (const { name, set } of modes) {
 		});
 
 		test("text is AA where it crosses a line of the art", () => {
-			for (const ink of ["site-scene-ink", "site-grid-ink-strong"]) {
-				if (set.has(ink)) {
-					const line = layer(set, ink, "background");
-					for (const text of ["foreground", "muted-foreground"]) {
-						const contrast = ratio(colour(set, text), line);
-						expect(contrast).toBeGreaterThanOrEqual(4.5);
-					}
+			for (const line of artOnPage(set, ["site-grid-ink-strong", ...PLATE])) {
+				for (const text of ["foreground", "muted-foreground"]) {
+					const contrast = ratio(colour(set, text), line);
+					expect(contrast).toBeGreaterThanOrEqual(4.5);
+				}
+			}
+		});
+
+		test("text stays readable over the far layer: stars of 2px, cloud", () => {
+			for (const dot of artOnPage(set, ["site-far-ink"])) {
+				for (const text of ["foreground", "muted-foreground"]) {
+					const contrast = ratio(colour(set, text), dot);
+					expect(contrast).toBeGreaterThanOrEqual(3);
 				}
 			}
 		});

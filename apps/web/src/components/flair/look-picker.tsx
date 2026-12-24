@@ -42,6 +42,7 @@ import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemView } from "@/components/commerce/use-item-view";
 import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
+import { SiteThemePreview } from "@/components/site-themes/site-theme-preview";
 import {
 	FlairPicture,
 	FlairPreview,
@@ -181,6 +182,59 @@ function NoteBar({
  */
 const PREVIEW_PLACE = "contents max-md:hidden";
 const THEME_PLACE = "max-md:hidden md:grid md:min-h-[310px] md:content-center";
+
+/** What a slot shows above its tiles: a page of the site, or the profile. */
+function SlotPreview({
+	kind,
+	equipped,
+	trying,
+	note,
+	self,
+}: {
+	kind: FlairKind;
+	equipped: FlairLoadout;
+	trying: { kind: FlairKind; id: string | null } | undefined;
+	note: LockedNote | null;
+	self: FlairSelf;
+}) {
+	const shown = tryOn(equipped, trying);
+	if (kind !== "siteTheme") {
+		return (
+			<div className={kind === "theme" ? THEME_PLACE : PREVIEW_PLACE}>
+				<FlairPreview loadout={shown} self={self} />
+			</div>
+		);
+	}
+	// On a phone nothing is pointed at: the locked theme pressed last is it.
+	const asked =
+		!trying && note?.itemId
+			? siteItemOfLegacyId(Number(note.itemId))?.id
+			: undefined;
+	return <SiteThemePreview itemId={asked ?? shown.siteTheme} />;
+}
+
+/** The line under the title: the slot, and where it shows. */
+function slotLine(slot: LookSlot): string {
+	return `${slotLabel(slot)} · ${slot.kind === "siteTheme" ? "Website" : "Profile look"}`;
+}
+
+/** The line under the tiles of a slot, and its first words with a mouse. */
+function hintsOf(
+	kind: FlairKind,
+	covered: boolean
+): { hint: string; mouseHint?: string } {
+	if (kind === "siteTheme") {
+		return { hint: "Only you see it. Locked items say how to get them." };
+	}
+	return covered
+		? {
+				hint: "Your profile theme brings its own. Pick an item to wear it on top.",
+			}
+		: {
+				hint: "Locked items say how to get them.",
+				mouseHint: "Point at an item to try it on.",
+			};
+}
 
 /**
  * The tiles of one flair kind in the picker: the empty slot, then the items
@@ -351,9 +405,13 @@ export function LookPicker({
 		const { kind } = slot;
 		body = (
 			<>
-				<div className={kind === "theme" ? THEME_PLACE : PREVIEW_PLACE}>
-					<FlairPreview loadout={tryOn(equipped, trying)} self={self} />
-				</div>
+				<SlotPreview
+					equipped={equipped}
+					kind={kind}
+					note={note}
+					self={self}
+					trying={trying}
+				/>
 				<FlairChoices
 					equipped={equipped}
 					kind={kind}
@@ -369,16 +427,7 @@ export function LookPicker({
 				/>
 				{kind === "theme" ? <DesignLink /> : null}
 				<NoteBar
-					hint={
-						themeHides(equipped, kind)
-							? "Your profile theme brings its own. Pick an item to wear it on top."
-							: "Locked items say how to get them."
-					}
-					mouseHint={
-						themeHides(equipped, kind)
-							? undefined
-							: "Point at an item to try it on."
-					}
+					{...hintsOf(kind, themeHides(equipped, kind))}
 					note={openNote(note, owned)}
 					onBuy={shopItem.open}
 				/>
@@ -426,7 +475,7 @@ export function LookPicker({
 					<DialogHeader>
 						<DialogTitle>Select item to wear</DialogTitle>
 						<DialogDescription>
-							{slot ? `${slotLabel(slot)} · Profile look` : null}
+							{slot ? slotLine(slot) : null}
 						</DialogDescription>
 					</DialogHeader>
 				)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect } from "react";
 
@@ -147,12 +148,30 @@ function AccountLook() {
 }
 
 /**
+ * The site theme the viewer wears (#1784) on <html>: put on, taken off, sold
+ * or traded away, on this device or another. The page came with it from the
+ * server (app/layout.tsx); signed out there is none.
+ */
+function useWornSiteTheme() {
+	const { data: me } = useMe();
+	const worn =
+		me === undefined ? undefined : siteThemeOfItem(me?.flair?.siteTheme);
+	useEffect(() => {
+		const current = readLook();
+		if (worn !== undefined && worn !== current.siteTheme) {
+			applyLook({ ...current, siteTheme: worn });
+		}
+	}, [worn]);
+}
+
+/**
  * Keeps this browser's look in step with the account. It runs when the
  * account's values arrive or change, with the saves still in flight counted
  * in, so a pick made here stays, and goes back when its save is refused.
  */
 export function LookSync() {
 	const { data: me } = useMe();
+	useWornSiteTheme();
 	return me ? (
 		<>
 			<AccountLook />

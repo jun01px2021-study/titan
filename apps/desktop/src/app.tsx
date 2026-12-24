@@ -36,6 +36,7 @@ import { useNoticePage } from "./lib/notices";
 import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { signInErrorText } from "./lib/sign-in-error";
 import { useSearchKey } from "./lib/site-search";
+import { useSiteTheme } from "./lib/site-theme";
 import { dismissSplash } from "./lib/splash";
 import { call, errorMessage } from "./lib/tauri";
 import { useTwoStepWatch } from "./lib/two-step-watch";
@@ -131,6 +132,7 @@ export function App() {
 	useContentProgressListener();
 	useFavoritesListener();
 	useAccountSettings();
+	useSiteTheme();
 	useLiveUpdates();
 	useConnectionWatch();
 	useGameRunWatch();

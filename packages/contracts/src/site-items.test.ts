@@ -26,6 +26,7 @@ import {
 	siteItemOfLegacyId,
 	siteLegacyIdAt,
 	siteLegacyIdIndex,
+	WEBSITE_THEME_TYPE,
 } from "./site-items";
 import { WARDROBE } from "./wardrobe-catalog";
 
@@ -74,6 +75,12 @@ describe("site items", () => {
 		expect(
 			siteItemLegacyId({ id: "name-theme-doomsday", source: "flair" })
 		).toBe(10_016);
+		expect(siteItemLegacyId({ id: "site-mann-co", source: "flair" })).toBe(
+			10_017
+		);
+		expect(
+			siteItemLegacyId({ id: "site-drawing-board", source: "flair" })
+		).toBe(10_018);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);
@@ -118,5 +125,6 @@ describe("site items", () => {
 	test("are a category of the shop", () => {
 		expect(SHOP_CATEGORIES).toContain(SITE_ITEM_TYPE);
 		expect(SHOP_CATEGORIES).toContain(SITE_THEME_TYPE);
+		expect(SHOP_CATEGORIES).toContain(WEBSITE_THEME_TYPE);
 	});
 });

@@ -30,6 +30,7 @@ import {
 const KIND_NOTE: Partial<Record<FlairKind, string>> = {
 	backdrop:
 		"Shows behind your in-game look when that is your avatar. A Steam picture covers it.",
+	siteTheme: "A look for the whole website. Only you see it.",
 	theme:
 		"One item for your whole profile: scene, colors, banner, frame and name. What you wear on top of it stays on.",
 };

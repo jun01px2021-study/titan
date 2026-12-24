@@ -60,8 +60,8 @@ const nextConfig: NextConfig = {
 				source,
 			})),
 			// Country flags, the landing art (the join MOTD's hero, #1262), the
-			// group photo (#1471), the profile themes (#1616) and their fonts
-			// (#1835): kept a day, then
+			// group photo (#1471), the profile themes (#1616), their fonts
+			// (#1835) and the site themes' pictures (#1784): kept a day, then
 			// refreshed in the background, instead of a revalidation on every page
 			// load and every join.
 			...[
@@ -70,6 +70,7 @@ const nextConfig: NextConfig = {
 				"/fonts/theme/:path*",
 				"/landing/:path*",
 				"/looks/:path*",
+				"/site-themes/:path*",
 				"/themes/:path*",
 			].map((source) => ({
 				headers: [

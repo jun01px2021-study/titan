@@ -7,6 +7,7 @@ import {
 	FLAIR,
 	findFlairItem,
 	flairTradeable,
+	SITE_THEME_FLAIR,
 	THEME_FLAIR,
 } from "@hype/contracts/flair-catalog";
 import {
@@ -16,6 +17,7 @@ import {
 	SITE_THEME_TYPE,
 	SITE_WARDROBE_IDS,
 	siteItemLegacyId,
+	WEBSITE_THEME_TYPE,
 } from "@hype/contracts/site-items";
 import { siteKindOf } from "@hype/contracts/site-look-kinds";
 import {
@@ -58,10 +60,20 @@ const SECRET = FLAIR.filter(
 	(item) => item.event !== undefined || (item.birthday ?? 0) > 2026
 );
 
-/** Whole profile looks: a stored type of their own (#1616). */
-const THEMES = new Set(
-	THEME_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
-);
+const legacyIdsOf = (items: readonly { id: string }[]) =>
+	new Set(items.map(({ id }) => siteItemLegacyId({ id, source: "flair" })));
+
+/** Whole looks of the profile (#1616) and of the website (#1784). */
+const THEMES = legacyIdsOf(THEME_FLAIR);
+const SITE_THEMES = legacyIdsOf(SITE_THEME_FLAIR);
+
+/** The stored type a look has to have: whole looks have their own. */
+function typeOf(legacyId: number): string {
+	if (THEMES.has(legacyId)) {
+		return SITE_THEME_TYPE;
+	}
+	return SITE_THEMES.has(legacyId) ? WEBSITE_THEME_TYPE : SITE_ITEM_TYPE;
+}
 
 async function player(credits = 0) {
 	const userId = await makeUser({ credits });
@@ -94,9 +106,7 @@ describe("the catalogue", () => {
 		const defs = siteItemDefs();
 		expect(defs).toHaveLength(SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length);
 		for (const def of defs) {
-			expect(def.type).toBe(
-				THEMES.has(def.legacyId) ? SITE_THEME_TYPE : SITE_ITEM_TYPE
-			);
+			expect(def.type).toBe(typeOf(def.legacyId));
 			expect(def.price > 0).toBe(!EARNED.has(def.legacyId));
 			expect(def.locked ?? false).toBe(EARNED.has(def.legacyId));
 			expect(def.name.length).toBeGreaterThan(0);
@@ -134,6 +144,12 @@ describe("the catalogue", () => {
 		expect(themes.total).toBe(THEMES.size);
 		const old = await listCatalog({ ...query, category: SITE_THEME_TYPE });
 		expect(old.total).toBe(THEMES.size);
+		const website = await listCatalog({
+			...query,
+			category: SITE_ITEM_TYPE,
+			kind: "siteTheme",
+		});
+		expect(website.total).toBe(SITE_THEMES.size);
 		const hats = await listCatalog({
 			...query,
 			category: SITE_ITEM_TYPE,
@@ -196,6 +212,25 @@ describe("owning a look", () => {
 			frame: "frame-laurel",
 			hat: "hat-crown",
 		});
+	});
+
+	test("a site theme sold gives the wearer the normal website back (#1784)", async () => {
+		await ensureSiteItems();
+		const p = await player();
+		const theme = "site-mann-co";
+		await expect(
+			equipFlair(p.steamId, "siteTheme", theme)
+		).rejects.toMatchObject({ code: "FLAIR_NOT_OWNED" });
+		const { _id } = await storeItem(theme, "flair");
+		const [copy] = await grantItems(p, _id, 1, undefined, {
+			cause: { origin: "shop" },
+		});
+		await equipFlair(p.steamId, "siteTheme", theme);
+		expect((await getMyFlair(p.steamId)).equipped).toEqual({
+			siteTheme: theme,
+		});
+		await sellItem(p, copy ?? "");
+		expect((await getMyFlair(p.steamId)).equipped).toEqual({});
 	});
 
 	test("earned Flair stays on when an item leaves", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { siteThemeItemId, siteThemeOfItem } from "@hype/contracts/site-themes";
 import {
 	DropdownMenuCheckboxItem,
 	DropdownMenuRadioGroup,
@@ -12,6 +13,7 @@ import {
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	CircleSlashIcon,
 	HistoryIcon,
 	LightbulbOffIcon,
 	type LucideIcon,
@@ -22,6 +24,12 @@ import {
 	SunIcon,
 } from "lucide-react";
 
+import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
+import {
+	useOwnedSiteThemes,
+	useWearSiteTheme,
+} from "@/components/site-themes/use-wear-site-theme";
+import { useMe } from "@/hooks/use-me";
 import { useMode } from "@/hooks/use-mode";
 import { useSeason, useSnowSetting } from "@/hooks/use-seasonal-theme";
 import type { ModeId } from "@/lib/mode";
@@ -58,6 +66,63 @@ function useSnowOption(): [boolean, (enabled: boolean) => void] | null {
 		: null;
 }
 
+/** The value of "No site theme" in the menu's list. */
+const NO_THEME = "none";
+
+/** The site themes the player owns (#1784) and the one worn; none owned: null. */
+function useSiteThemeOption() {
+	const owned = useOwnedSiteThemes();
+	const { data: me } = useMe();
+	const { mutate } = useWearSiteTheme();
+	return owned && owned.length > 0
+		? {
+				choose: (id: string) =>
+					mutate(id === NO_THEME ? null : siteThemeItemId(id)),
+				owned,
+				value: siteThemeOfItem(me?.flair?.siteTheme) ?? NO_THEME,
+			}
+		: null;
+}
+
+/** Desktop: the owned site themes, next to the free themes. */
+function SiteThemeItems({
+	option: { choose, owned, value },
+}: {
+	option: NonNullable<ReturnType<typeof useSiteThemeOption>>;
+}) {
+	return (
+		<>
+			<DropdownMenuSeparator />
+			<DropdownMenuRadioGroup
+				aria-label="Site theme"
+				onValueChange={choose}
+				value={value}
+			>
+				<DropdownMenuRadioItem
+					className="gap-2.5 rounded-lg py-1.5 [&_svg]:text-muted-foreground"
+					value={NO_THEME}
+				>
+					<CircleSlashIcon />
+					No site theme
+				</DropdownMenuRadioItem>
+				{owned.map(({ id, name }) => (
+					<DropdownMenuRadioItem
+						className="gap-2.5 rounded-lg py-1.5 [&_svg]:text-muted-foreground"
+						key={id}
+						value={id}
+					>
+						<SiteThemeThumb
+							className="-ml-1 h-4 w-6 shrink-0 rounded-[3px]"
+							theme={id}
+						/>
+						{name}
+					</DropdownMenuRadioItem>
+				))}
+			</DropdownMenuRadioGroup>
+		</>
+	);
+}
+
 /** Desktop: the "Theme" submenu of the account and Explore menus. */
 export function ThemeSubmenu({
 	rowClassName,
@@ -67,6 +132,7 @@ export function ThemeSubmenu({
 	tileClassName: string;
 }) {
 	const { choose, value } = useThemeOption();
+	const siteThemes = useSiteThemeOption();
 	const snow = useSnowOption();
 	return (
 		<DropdownMenuSub>
@@ -76,7 +142,10 @@ export function ThemeSubmenu({
 				</span>
 				Theme
 			</DropdownMenuSubTrigger>
-			<DropdownMenuSubContent className="w-44 p-1.5" sideOffset={6}>
+			<DropdownMenuSubContent
+				className={cn("p-1.5", siteThemes ? "w-52" : "w-44")}
+				sideOffset={6}
+			>
 				<DropdownMenuRadioGroup
 					onValueChange={(next) => {
 						const option = THEMES.find((theme) => theme.id === next);
@@ -97,6 +166,7 @@ export function ThemeSubmenu({
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>
+				{siteThemes ? <SiteThemeItems option={siteThemes} /> : null}
 				{snow ? (
 					<>
 						<DropdownMenuSeparator />
@@ -135,6 +205,44 @@ export function ThemePill() {
 					<option.icon aria-hidden="true" />
 				</button>
 			))}
+		</div>
+	);
+}
+
+/** Phone: the owned site themes under the theme pill, or nothing. */
+export function SiteThemeRow() {
+	const option = useSiteThemeOption();
+	if (!option) {
+		return null;
+	}
+	const { choose, owned, value } = option;
+	return (
+		<div className="flex items-center justify-between gap-2">
+			<span className="shrink-0 font-medium text-sm">Site theme</span>
+			<div className="flex flex-wrap justify-end gap-2">
+				{[{ id: NO_THEME, name: "No site theme" } as const, ...owned].map(
+					({ id, name }) => (
+						<button
+							aria-label={name}
+							aria-pressed={value === id}
+							className={cn(
+								"grid h-9 w-14 place-items-center overflow-hidden rounded-lg bg-background/70 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-background/45 [&_svg]:size-4",
+								value === id &&
+									"ring-2 ring-foreground ring-offset-2 ring-offset-muted"
+							)}
+							key={id}
+							onClick={() => choose(id)}
+							type="button"
+						>
+							{id === NO_THEME ? (
+								<CircleSlashIcon aria-hidden="true" />
+							) : (
+								<SiteThemeThumb className="size-full" theme={id} />
+							)}
+						</button>
+					)
+				)}
+			</div>
 		</div>
 	);
 }

@@ -15,8 +15,9 @@
 					"nameStyle": {"type":"string"},
 					"nameplate": {"type":"string"},
 					"own": {"$ref":"#/components/schemas/OwnTheme"},
+					"siteTheme": {"type":"string"},
 					"theme": {"type":"string"},
-					"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
+					"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}}
 				},
 				"additionalProperties": false
 			},
@@ -17090,6 +17091,7 @@
 								"AFK Sprite",
 								"Site Look",
 								"Profile Theme",
+								"Site Theme",
 								"Naming Tag",
 								"Description Tag",
 								"Strangifier",
@@ -17101,7 +17103,7 @@
 							]
 						}
 					},
-					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","stance","taunt","avatar","unusual","tool","paint"]}},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","stance","taunt","avatar","unusual","tool","paint"]}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":60,"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"order","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10}},
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
@@ -18053,7 +18055,7 @@
 											"description": "Set while a ban locks the account out (403 BANNED on every other route)"
 										},
 										"contributor": {"description":"The Contributor mark beside the player's name; null without","anyOf":[{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},{"type":"null"}]},
-										"flair": {"description":"Worn flair ids by kind (hat, frame, backdrop); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+										"flair": {"description":"Worn flair ids by kind (hat, frame, siteTheme); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 										"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
@@ -20417,7 +20419,7 @@
 													"description": "Set while a ban locks the account out (403 BANNED on every other route)"
 												},
 												"contributor": {"description":"The Contributor mark beside the player's name; null without","anyOf":[{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},{"type":"null"}]},
-												"flair": {"description":"Worn flair ids by kind (hat, frame, backdrop); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+												"flair": {"description":"Worn flair ids by kind (hat, frame, siteTheme); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
@@ -24441,7 +24443,7 @@
 				},
 				"tags": ["flair"],
 				"summary": "Wear a flair item you own, or take one off",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},"kind":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}},"required":["itemId","kind"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},"kind":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}},"required":["itemId","kind"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -24458,7 +24460,7 @@
 				},
 				"tags": ["flair"],
 				"summary": "Wear a whole set of flair you own, or take it off",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemIds":{"minItems":1,"maxItems":9,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"on":{"type":"boolean"}},"required":["itemIds","on"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemIds":{"minItems":1,"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"on":{"type":"boolean"}},"required":["itemIds","on"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -24485,7 +24487,7 @@
 													"birthday": {"type":["number","null"]},
 													"blurb": {"type":"string"},
 													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]},
+													"kind": {"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]},
 													"name": {"type":"string"},
 													"priceCents": {"type":["number","null"]},
 													"quality": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]},

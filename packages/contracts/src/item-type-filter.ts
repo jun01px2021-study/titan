@@ -11,7 +11,12 @@ import {
 } from "./consumable-kinds";
 import { PRESENT_TYPE } from "./gift-wrap";
 import { itemFilterType, itemTypeName } from "./item-type-names";
-import { isSiteLookType, SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
+import {
+	isSiteLookType,
+	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
+	WEBSITE_THEME_TYPE,
+} from "./site-items";
 import {
 	SITE_LOOK_KINDS,
 	type SiteLookFields,
@@ -60,6 +65,7 @@ const KIND_OF_FILTER: ReadonlyMap<string, FilterKind> = new Map(
 /** Stored types that were a filter of their own before they were a kind. */
 const KIND_OF_OLD_FILTER: ReadonlyMap<string, string> = new Map([
 	[SITE_THEME_TYPE.toLowerCase(), kindFilter("theme")],
+	[WEBSITE_THEME_TYPE.toLowerCase(), kindFilter("siteTheme")],
 	...CONSUMABLE_KINDS.flatMap(({ id, types }) =>
 		types.map((type): [string, string] => [
 			type.toLowerCase(),
