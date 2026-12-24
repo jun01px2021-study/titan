@@ -177,6 +177,13 @@ test("the score shows on the Trade Outpost and in the trade window", async () =>
 	await page.goto(`/trading/new?${query}`);
 	await expect(page.getByText(/^Trade score/).first()).toBeAttached();
 	await shoot(page, "05-player-trade-window");
+	// A small demo has no trade posts, so the rated player makes one.
+	const post = await api.send("POST", "/api/market/posts", {
+		hasCredits: 0.5,
+		notes: "Open to offers.",
+		wants: [{ kind: "offers" }],
+	});
+	expect(post.status).toBe(201);
 	await page.goto("/outpost?kind=titan");
 	await expect(page.getByText(/^Trade score/).first()).toBeAttached();
 	await shoot(page, "06-player-trade-outpost");
@@ -220,7 +227,7 @@ test("staff give a trade ban with a reason and a length", async () => {
 test("the player reads why and until when, and appeals once", async () => {
 	const { api, page } = people.player;
 	await page.goto("/trade-ban");
-	await expect(page.getByText(BAN_REASON)).toBeVisible();
+	await expect(page.getByText(BAN_REASON).first()).toBeVisible();
 	await page.getByLabel("Appeal this trade ban").fill(APPEAL);
 	await shoot(page, "12-player-trade-ban");
 	await page.getByRole("button", { name: "Send appeal" }).click();
@@ -252,7 +259,7 @@ test("staff answer the appeal", async () => {
 	await expect(page.getByText(APPEAL)).toHaveCount(0);
 
 	await people.player.page.goto("/trade-ban");
-	await expect(people.player.page.getByText(ANSWER)).toBeVisible();
+	await expect(people.player.page.getByText(ANSWER).first()).toBeVisible();
 	await shoot(people.player.page, "16-player-appeal-answered");
 });
 
@@ -266,7 +273,12 @@ test("an open withdrawal names what its player does not meet", async () => {
 	await expect(page.getByRole("heading").first()).toBeVisible();
 	await shoot(page, "18-staff-requirement-settings");
 	await page.goto("/admin/logs");
-	await expect(page.getByText(/trade ban/i).first()).toBeVisible();
+	await expect(
+		page
+			.getByText(/trade ban/i)
+			.filter({ visible: true })
+			.first()
+	).toBeVisible();
 	await shoot(page, "19-staff-log");
 	await page.goto(`/u/${partnerSteamId}`);
 	await expect(page.getByText(/^Trade score/).first()).toBeAttached();
