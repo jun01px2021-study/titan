@@ -376,8 +376,8 @@ char g_sUnusualSystems[][] =
 	"utaunt_winterwisp_purple_parent",
 	"utaunt_winterwisp_teamcolor_red",
 	"utaunt_ornamental_orb_parent",
-	"utaunt_frost_whirlwind6_aurora_parent",
-	"utaunt_frost_whirlwind6_teamcolor_red",
+	"utaunt_frost_whirlwind11_aurora_parent",
+	"utaunt_frost_whirlwind11_teamcolor_red",
 	"utaunt_spiralcool_purple_parent",
 	"utaunt_spiralcool_orange_parent",
 	"utaunt_spiralcool_green_parent",
@@ -961,8 +961,8 @@ float g_flUnusualOffsets[] =
 	12.0, // utaunt_winterwisp_purple_parent
 	12.0, // utaunt_winterwisp_teamcolor_red
 	-34.0, // utaunt_ornamental_orb_parent
-	-9.0, // utaunt_frost_whirlwind6_aurora_parent
-	-9.0, // utaunt_frost_whirlwind6_teamcolor_red
+	-3.0, // utaunt_frost_whirlwind11_aurora_parent
+	-3.0, // utaunt_frost_whirlwind11_teamcolor_red
 	-24.0, // utaunt_spiralcool_purple_parent
 	-22.0, // utaunt_spiralcool_orange_parent
 	-23.0, // utaunt_spiralcool_green_parent

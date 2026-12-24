@@ -79,9 +79,9 @@ utaunt_fish_parent|1|22|70|0
 utaunt_flowerrain_purple_parent|-98|-6|49|21
 utaunt_flowerrain_teamcolor_blue|-99|-6|49|21
 utaunt_flowerrain_teamcolor_red|-99|-5|49|22
-utaunt_frost_whirlwind6_aurora_parent|1|17|99|0
-utaunt_frost_whirlwind6_teamcolor_blue|1|17|98|0
-utaunt_frost_whirlwind6_teamcolor_red|1|17|98|0
+utaunt_frost_whirlwind11_aurora_parent|1|4|101|0
+utaunt_frost_whirlwind11_teamcolor_blue|1|4|99|0
+utaunt_frost_whirlwind11_teamcolor_red|1|4|99|0
 utaunt_gifts_teamcolor_blue|1|22|58|0
 utaunt_gifts_teamcolor_red|1|22|58|0
 utaunt_glitter_parent_gold|-7|7|14|0

@@ -6,7 +6,7 @@
 // the plugin tables titan-plus/lost_data.sp and titan-cosmetics/respawn_data.sp.
 // Do not edit by hand.
 
-/** Lost-trail particles for the five attachment points: every unusual hat and taunt effect. */
+/** Lost-trail particles for the six attachment points: every unusual hat and taunt effect. */
 export const LOST_TRAIL_PARTICLES = [
 	"unusual_gildedsnowflakes_parent_white",
 	"unusual_gildedsnowflakes_teamcolor_blue",
@@ -431,9 +431,9 @@ export const LOST_TRAIL_PARTICLES = [
 	"utaunt_winterwisp_teamcolor_blue",
 	"utaunt_winterwisp_teamcolor_red",
 	"utaunt_ornamental_orb_parent",
-	"utaunt_frost_whirlwind6_aurora_parent",
-	"utaunt_frost_whirlwind6_teamcolor_blue",
-	"utaunt_frost_whirlwind6_teamcolor_red",
+	"utaunt_frost_whirlwind11_aurora_parent",
+	"utaunt_frost_whirlwind11_teamcolor_blue",
+	"utaunt_frost_whirlwind11_teamcolor_red",
 	"utaunt_spiralcool_purple_parent",
 	"utaunt_spiralcool_orange_parent",
 	"utaunt_spiralcool_green_parent",
@@ -910,9 +910,9 @@ export const RESPAWN_EFFECTS_PLUS = [
 	"utaunt_winterwisp_teamcolor_blue",
 	"utaunt_winterwisp_teamcolor_red",
 	"utaunt_ornamental_orb_parent",
-	"utaunt_frost_whirlwind6_aurora_parent",
-	"utaunt_frost_whirlwind6_teamcolor_blue",
-	"utaunt_frost_whirlwind6_teamcolor_red",
+	"utaunt_frost_whirlwind11_aurora_parent",
+	"utaunt_frost_whirlwind11_teamcolor_blue",
+	"utaunt_frost_whirlwind11_teamcolor_red",
 	"utaunt_spiralcool_purple_parent",
 	"utaunt_spiralcool_orange_parent",
 	"utaunt_spiralcool_green_parent",

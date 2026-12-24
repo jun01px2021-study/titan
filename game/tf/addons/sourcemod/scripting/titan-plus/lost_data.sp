@@ -5,7 +5,7 @@
 // effects. The server allow-lists the same values (@hype/game-contract
 // unusual-lists.ts, written by the same run).
 
-// Particles of the five attachment points: 418 hat effects (newest
+// Particles of the six attachment points: 418 hat effects (newest
 // first, then particles the game ships outside the schema), from
 // g_iLostTauntFrom[0] on 251 taunt effects (newest first).
 int g_iLostTauntFrom[] =
@@ -438,9 +438,9 @@ char g_sLostParticles[][] =
 	"utaunt_winterwisp_teamcolor_blue",
 	"utaunt_winterwisp_teamcolor_red",
 	"utaunt_ornamental_orb_parent",
-	"utaunt_frost_whirlwind6_aurora_parent",
-	"utaunt_frost_whirlwind6_teamcolor_blue",
-	"utaunt_frost_whirlwind6_teamcolor_red",
+	"utaunt_frost_whirlwind11_aurora_parent",
+	"utaunt_frost_whirlwind11_teamcolor_blue",
+	"utaunt_frost_whirlwind11_teamcolor_red",
 	"utaunt_spiralcool_purple_parent",
 	"utaunt_spiralcool_orange_parent",
 	"utaunt_spiralcool_green_parent",
