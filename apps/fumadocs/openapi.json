@@ -20547,6 +20547,17 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/plugins/files": {
+			"post": {
+				"operationId": "post_api_game_v1_plugins_files",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Report the gamedata, phrases, configs and other files of the calling server",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"files":{"maxItems":600,"type":"array","items":{"type":"object","properties":{"changed":{"type":"integer","minimum":0,"maximum":9007199254740991},"languages":{"maxItems":60,"type":"array","items":{"type":"string"}},"path":{"type":"string"},"size":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["changed","path","size"]}},"more":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["files","more"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/plugins/report": {
 			"post": {
 				"operationId": "post_api_game_v1_plugins_report",
@@ -41051,6 +41062,37 @@
 				},
 				"tags": ["servers"],
 				"summary": "The plugins of one game server, and which are off and where",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/plugins/{id}/files": {
+			"get": {
+				"operationId": "get_api_servers_admin_plugins_id_files",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"files": {"type":"array","items":{"type":"object","properties":{"changedAt":{"type":["string","null"]},"kind":{"type":"string","enum":["cfg","configs","data","extensions","gamedata","translations"]},"languages":{"type":"array","items":{"type":"string"}},"origin":{"type":"string","enum":["server","titan","upload"]},"path":{"type":"string"},"size":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"state":{"type":"string","enum":["different","here","missing"]},"upload":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["changedAt","kind","languages","origin","path","size","state","upload"],"additionalProperties":false}},
+										"more": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"reportedAt": {"type":["string","null"]},
+										"server": {"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","id"],"additionalProperties":false}
+									},
+									"required": ["files","more","reportedAt","server"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "The gamedata, phrases, configs and other files of one game server",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"

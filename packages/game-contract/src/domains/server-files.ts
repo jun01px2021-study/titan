@@ -1,0 +1,76 @@
+// Domain contract: server-admin, the files each game server has besides its
+// plugins (titantf/titan#1076): gamedata, phrases, configs, data, extensions
+// and server settings. Staff see them on the server's Files tab.
+//
+//   POST /plugins/files   once per map: names, sizes and times, never contents
+//
+// The plugins themselves are in `POST /plugins/report` (./server-plugins.ts).
+import { z } from "zod";
+
+/**
+ * The folders of a report. All are below `addons/sourcemod/`, except `cfg`,
+ * which is the game's own settings folder.
+ */
+export const SERVER_FILE_ROOTS = [
+	"cfg",
+	"configs",
+	"data",
+	"extensions",
+	"gamedata",
+	"translations",
+] as const;
+export type ServerFileRoot = (typeof SERVER_FILE_ROOTS)[number];
+
+/** Most files in one report (the whole body must also fit in 64 KB). */
+export const SERVER_FILES_MAX = 600;
+export const SERVER_FILE_PATH_MAX = 128;
+export const SERVER_FILE_LANGUAGES_MAX = 60;
+
+/** Letters, digits, `_ . + -`, one to five parts, no part starting with a dot. */
+const PATH_TAIL_RE =
+	/^[A-Za-z0-9_+-][A-Za-z0-9_.+-]*(?:\/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*){0,4}$/;
+const LANGUAGE_RE = /^[a-z][a-z0-9_-]{1,7}$/;
+
+/** The folder a path starts with; null when it is none of a report. */
+export const serverFileRoot = (path: string): ServerFileRoot | null =>
+	SERVER_FILE_ROOTS.find((root) => path.startsWith(`${root}/`)) ?? null;
+
+export function isServerFilePath(path: string): boolean {
+	const root = serverFileRoot(path);
+	return (
+		root !== null &&
+		path.length <= SERVER_FILE_PATH_MAX &&
+		PATH_TAIL_RE.test(path.slice(root.length + 1))
+	);
+}
+
+/** A language folder of `translations/`, as SourceMod names it. */
+const Language = z
+	.string()
+	.refine((code) => LANGUAGE_RE.test(code), "Not a language");
+
+/** One file of a report. */
+export const ServerFileEntry = z.object({
+	/** When the file last changed, in seconds since 1970. */
+	changed: z.number().int().min(0),
+	/**
+	 * Phrases only: the languages that also have this file
+	 * (`translations/de/x.phrases.txt` is `de` on `translations/x.phrases.txt`).
+	 */
+	languages: z.array(Language).max(SERVER_FILE_LANGUAGES_MAX).optional(),
+	path: z.string().refine(isServerFilePath, "Not a file of a reported folder"),
+	/** Bytes. */
+	size: z.number().int().min(0),
+});
+export type ServerFileEntry = z.infer<typeof ServerFileEntry>;
+
+/** `POST /plugins/files` (server token). Replaces the last list. */
+export const ServerFilesBody = z.object({
+	files: z.array(ServerFileEntry).max(SERVER_FILES_MAX),
+	/** Files that did not fit in the report or have a name it does not take. */
+	more: z.number().int().min(0),
+});
+export type ServerFilesBody = z.infer<typeof ServerFilesBody>;
+
+export const ServerFilesResponse = z.object({ ok: z.literal(true) });
+export type ServerFilesResponse = z.infer<typeof ServerFilesResponse>;

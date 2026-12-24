@@ -1,5 +1,5 @@
-// The plugins of each game server (titantf/titan#690): mods see what each
-// server last reported and what is off. Nothing is switched here: a plugin goes
+// The plugins of each game server (titantf/titan#690) and its other files
+// (titantf/titan#1076): mods see what each server last reported and what is off. Nothing is switched here: a plugin goes
 // on or off in the All servers template, a template or a server's exceptions
 // (./configs, ./templates, titantf/titan#1746).
 import { Hono } from "hono";
@@ -12,6 +12,7 @@ import {
 	listPluginServers,
 	serverPlugins,
 } from "../../../services/servers/plugins";
+import { serverFiles } from "../../../services/servers/server-files";
 import { idParam } from "./shared";
 
 const STATUSES = ["running", "failed", "disabled"] as const;
@@ -47,6 +48,30 @@ const pluginsResponse = z.object({
 	),
 	server: summaryResponse,
 });
+const filesResponse = z.object({
+	files: z.array(
+		z.object({
+			changedAt: z.string().nullable(),
+			kind: z.enum([
+				"cfg",
+				"configs",
+				"data",
+				"extensions",
+				"gamedata",
+				"translations",
+			]),
+			languages: z.array(z.string()),
+			origin: z.enum(["server", "titan", "upload"]),
+			path: z.string(),
+			size: z.number().int(),
+			state: z.enum(["different", "here", "missing"]),
+			upload: z.object({ id: z.string(), name: z.string() }).nullable(),
+		})
+	),
+	more: z.number().int(),
+	reportedAt: z.string().nullable(),
+	server: z.object({ ...staffPlaceShape, id: z.string() }),
+});
 
 export const pluginRoutes = new Hono<AppEnv>()
 	.get(
@@ -67,4 +92,15 @@ export const pluginRoutes = new Hono<AppEnv>()
 		requireRole("mod"),
 		validate("param", idParam),
 		async (c) => c.json(await serverPlugins(c.req.valid("param").id))
+	)
+	.get(
+		"/plugins/:id/files",
+		describe({
+			response: filesResponse,
+			summary:
+				"The gamedata, phrases, configs and other files of one game server",
+		}),
+		requireRole("mod"),
+		validate("param", idParam),
+		async (c) => c.json(await serverFiles(c.req.valid("param").id))
 	);

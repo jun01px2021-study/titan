@@ -4,6 +4,8 @@
 // middleware; each server reads and writes only its own record.
 //
 //   POST /plugins/report   at every map start: what SourceMod loaded
+//   POST /plugins/files    once per map: names, sizes and times of the other
+//                          files (titantf/titan#1076, domains/server-files.ts)
 //   GET  /plugins/wanted   the plugins staff switched off (ETag/304), with the
 //                          server's template (services/servers/templates)
 //   GET  /plugins/uploads, /plugins/uploads/files/:sha, POST /plugins/uploads/state
@@ -17,6 +19,8 @@ import {
 	PluginUploadStateBody,
 	PluginUploadStateResponse,
 	PluginWantedResponse,
+	ServerFilesBody,
+	ServerFilesResponse,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 
@@ -31,6 +35,7 @@ import {
 	recordPluginReport,
 	wantedPlugins,
 } from "../../../services/servers/plugins";
+import { recordServerFiles } from "../../../services/servers/server-files";
 import { type GameEnv, gameServer, perServerLimit } from "../auth";
 import { jsonWithEtag } from "../etag";
 
@@ -48,6 +53,21 @@ export const serverPluginsGameRoutes = new Hono<GameEnv>()
 			const { plugins, template } = c.req.valid("json");
 			await recordPluginReport(gameServer(c)._id, plugins, template);
 			return c.json(PluginReportResponse.parse({ ok: true }));
+		}
+	)
+	.post(
+		"/plugins/files",
+		describe({
+			response: ServerFilesResponse,
+			summary:
+				"Report the gamedata, phrases, configs and other files of the calling server",
+			tags: ["game"],
+		}),
+		perServerLimit("game.plugins.files", 30),
+		validate("json", ServerFilesBody),
+		async (c) => {
+			await recordServerFiles(gameServer(c)._id, c.req.valid("json"));
+			return c.json(ServerFilesResponse.parse({ ok: true }));
 		}
 	)
 	.get(

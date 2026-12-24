@@ -92,6 +92,23 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   `Plugins: the report did not arrive (...)`,
   `Plugins: <file> is off`, `Plugins: <file> is on again`.
 
+## File list (`titan-server/filereport.sp`, #1076)
+
+- 40 s after a map starts the server sends the names, sizes and times of its
+  other files to `POST /plugins/files`: `gamedata/`, `translations/`,
+  `configs/`, `extensions/` and `data/` below `addons/sourcemod/`, and the
+  game's `cfg/`. Never contents. Staff see them on the server's **Files** tab.
+- One folder per half second, at most 600 files and about 56 KB in all; `more`
+  says how many were left out. A phrases file of another language is a language
+  on the main file, not a row. Files with a long number in the name (a SteamID,
+  a date) are not listed.
+- The website drops names of files with keys or passwords before it keeps the
+  list. It says who puts a file there: an upload (with "not there yet" and
+  "another size"), Titan or SourceMod, or the server itself.
+- A list that did not arrive (0, 429 or 5xx) is made again after 5 minutes.
+- Log lines: `Files: reported N files (M left out)`,
+  `Files: the list did not arrive (...)`.
+
 ## Uploaded plugins (#1749)
 
 Admins upload a plugin, alone or with its gamedata, phrases, configs and data

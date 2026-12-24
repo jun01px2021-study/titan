@@ -143,6 +143,7 @@ export * from "./servers/mission-loads";
 // Plugins admins upload, and how they stand on each server (titantf/titan#1749).
 export * from "./servers/plugin-uploads";
 export * from "./servers/server-console";
+export * from "./servers/server-files";
 export * from "./servers/server-plugins";
 // Server templates: pool, plugin pack and settings for many servers (#690).
 export * from "./servers/server-templates";

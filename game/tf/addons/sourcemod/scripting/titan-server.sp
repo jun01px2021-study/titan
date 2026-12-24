@@ -103,6 +103,7 @@
 #include "titan-server/mapvotes.sp"
 #include "titan-server/plugins.sp"
 #include "titan-server/pluginreport.sp"
+#include "titan-server/filereport.sp"
 #include "titan-server/template.sp"
 #include "titan-server/edicts.sp"
 #include "titan-server/botquota.sp"
@@ -224,6 +225,7 @@ public void OnMapStart()
 	GameEvents_OnMapStart();
 	MapPool_OnMapStart();
 	Plugins_OnMapStart();
+	Files_OnMapStart();
 	Edicts_OnMapStart();
 	BotQuota_OnMapStart();
 	TeamGuard_OnMapStart();

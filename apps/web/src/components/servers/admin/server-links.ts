@@ -15,10 +15,12 @@ export const ALL_SETTINGS_HREF =
 export const modeHref = (id: string) =>
 	`${TEMPLATES_HREF}/modes/${id}` as Route;
 
-/** One game server: what it runs, its exceptions and its console. */
+/** One game server: what it runs, its exceptions, its files and its console. */
 export const serverHref = (id: string) => `/admin/servers/${id}` as Route;
 export const exceptionsHref = (id: string) =>
 	`${serverHref(id)}/exceptions` as Route;
+export const serverFilesHref = (id: string) =>
+	`${serverHref(id)}/files` as Route;
 
 /** Where a config is edited; the list of templates for a key that is none. */
 export function configHref(key: string): Route {

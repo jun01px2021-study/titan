@@ -1802,7 +1802,7 @@ is in brackets where it is not obvious.
     [admin] (rules in §9.3 item 7)
   - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`,
     `POST /server/staff-alert` (the host's scripts tell staff, official servers only), `POST /server/console` (the host's service sends new console lines, #1748), plus
-    heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`, plugins uploaded in the portal `GET /plugins/uploads`, `GET /plugins/uploads/files/:sha` and `POST /plugins/uploads/state` (the host's script, #1749), server templates `GET /configs/current?map=` (docs/game/MAP-POOL-AND-PLUGINS.md), the theme of its map `POST /themes/report` (#330), the theme presets of staff `GET /themes/presets`, `POST /themes/presets/save`, `POST /themes/presets/delete` and `POST /themes/every` (#1857)
+    heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`, its other files `POST /plugins/files` (#1076), plugins uploaded in the portal `GET /plugins/uploads`, `GET /plugins/uploads/files/:sha` and `POST /plugins/uploads/state` (the host's script, #1749), server templates `GET /configs/current?map=` (docs/game/MAP-POOL-AND-PLUGINS.md), the theme of its map `POST /themes/report` (#330), the theme presets of staff `GET /themes/presets`, `POST /themes/presets/save`, `POST /themes/presets/delete` and `POST /themes/every` (#1857)
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert
     pick, ETag/304) and `GET /players/:steamId64/favorite-servers` (website favourites of a
