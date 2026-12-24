@@ -117,7 +117,7 @@ function faceMaterial(value, paint, pip, seed) {
 }
 
 /** A die of side 1. `up`, `front` and `side` are the values on +Y, +Z, +X. */
-function die({ front, paint, pip = "#f1e6cd", side, up }, seed) {
+export function die({ front, paint, pip = "#f1e6cd", side, up }, seed) {
 	const faces = [side, 7 - side, up, 7 - up, front, 7 - front];
 	return new Mesh(
 		new RoundedBoxGeometry(1, 1, 1, 5, 0.12),

@@ -24,6 +24,12 @@ import { chaosRtd, sameRtd } from "./dice-scene.js";
 import { dudNuke } from "./dud-nuke-scene.js";
 import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
+import {
+	callOfSentry,
+	launchpad,
+	riseFromTheDead,
+	shield,
+} from "./field-items-scene.js";
 import { floss } from "./floss-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
@@ -64,6 +70,12 @@ import { mvmCashPack } from "./mvm-cash-pack-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
 import { pinata } from "./pinata-scene.js";
+import {
+	cashMagnet,
+	luckyRtd,
+	struckByLightning,
+	teamCriticals,
+} from "./power-items-scene.js";
 import {
 	ragdollAsh,
 	ragdollBurning,
@@ -111,6 +123,8 @@ const items: Record<string, ItemArt> = {
 	"bank-note": bankNote,
 	"bounty-balloon": bountyBalloon,
 	"bounty-head": bountyHead,
+	"call-of-sentry": callOfSentry,
+	"cash-magnet": cashMagnet,
 	"change-class": changeClass,
 	"chaos-rtd": chaosRtd,
 	"chat-megaphone": chatMegaphone,
@@ -139,6 +153,8 @@ const items: Record<string, ItemArt> = {
 	"legend-egg-5": legendEgg5,
 	"legend-egg-6": legendEgg6,
 	"legend-egg-7": legendEgg7,
+	launchpad,
+	"lucky-rtd": luckyRtd,
 	"map-ballot": mapBallot,
 	"medal-shower": medalShower,
 	"mvm-cash-pack": mvmCashPack,
@@ -164,9 +180,13 @@ const items: Record<string, ItemArt> = {
 	"ragdoll-shatter": ragdollShatter,
 	"random-teleport": randomTeleport,
 	"red-packet": redPacket,
+	"rise-from-the-dead": riseFromTheDead,
 	"same-rtd": sameRtd,
+	shield,
 	"simon-says": simonSays,
 	"slender-disc": slenderDisc,
+	"struck-by-lightning": struckByLightning,
+	"team-criticals": teamCriticals,
 	"title-resizer": titleResizer,
 	"trivia-blitz": triviaBlitz,
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
