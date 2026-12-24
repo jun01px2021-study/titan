@@ -380,11 +380,11 @@ export function readyStep(
 }
 
 /** The server where the player plays what they asked for already. */
-export const playingIt = (
-	servers: Servers,
+export const playingIt = <S extends ChallengeServer>(
+	servers: ReadonlyMap<string, S>,
 	target: PlaceTarget,
 	steamId: string
-): ChallengeServer | null =>
+): S | null =>
 	[...servers.values()].find(
 		(server) =>
 			server.playing.has(steamId) && placeFits(target, placeNow(server))

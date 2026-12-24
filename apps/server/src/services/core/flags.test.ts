@@ -41,6 +41,7 @@ const DEFAULTS = {
 	auctions: false,
 	blackjack: false,
 	botWithdrawals: true,
+	challengeNow: true,
 	crossServerChat: true,
 	poker: false,
 	roulette: false,
@@ -83,6 +84,7 @@ describe("flag reads", () => {
 		await FeatureFlagModel.create({ enabled: true, key: "retired" });
 		expect(await getFlags()).toEqual(DEFAULTS);
 		expect((await listFlags()).map((f) => f.key)).toEqual([
+			"challengeNow",
 			"crossServerChat",
 			"botWithdrawals",
 			"wearLoadouts",
