@@ -297,7 +297,7 @@ The rules are in `titan-missions/sidequest-afk.sp` and `sidequest-afk-rules.sp`.
   start, and a running one is called off: nobody is paid and it is a loss for nobody. A race needs
   both teams; a co-op contract and a goal contract stop only when every player is AFK.
 - AFK players do not count toward the players a contract needs, and nobody waits for their answer
-  or for them to reach the extraction point. The size of a goal contract's goal still counts them.
+  or for them to reach the extraction point. A goal contract's goal skips them too (`afkHumans`).
 
 ## Contributors and reward
 

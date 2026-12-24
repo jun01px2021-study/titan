@@ -364,6 +364,7 @@ void Run_Complete(int team)
 	result.SetString("mode", g_bScoring ? "scoring" : "single");
 	result.Set("objectives", objectives);
 	result.SetInt("peakHumans", g_iGoalHumans);
+	result.SetInt("afkHumans", g_iPeakAfk); // #1957: the server takes them off the players it saw
 	Contract_SendEnd(CONTRACT_GOAL, g_sMissionKey, teamName, true, g_iStartedAt, winners, count, result);
 	if (g_bContractForced)
 	{

@@ -16,7 +16,7 @@ void SideQuestRole_Init()
 {
 	HookEvent("player_hurt", SideQuestRole_OnHurt);
 	CreateTimer(1.0, SideQuestRole_InputTimer, _, TIMER_REPEAT);
-	LogMessage("Team contract roles: AFK players get none and hand theirs over, and a team that is all AFK stops the contract with no loss (#1957)");
+	LogMessage("Team contract roles: AFK players get none and hand theirs over, and a team that is all AFK stops the contract with no loss; goals do not count them (#1957)");
 }
 
 void SideQuestRole_OnMapStart()

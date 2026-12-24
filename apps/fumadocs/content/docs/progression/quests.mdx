@@ -203,8 +203,8 @@ goes.
 
 ### The goal scales with the players
 
-Goals follow the number of **players on RED or BLU** (bots, spectators and SourceTV do not
-count). Each objective is tuned for **12 players** and scales between half and double:
+Goals follow the number of **players on RED or BLU** who are not AFK (bots, spectators and
+SourceTV do not count either). Each objective is tuned for **12 players** and scales between half and double:
 
 - Objective goal = objective points × players ÷ 12, rounded (halves round up), at least 1.
 - Playing-to score of a scoring contract = **10 × players**.
@@ -221,7 +221,7 @@ count). Each objective is tuned for **12 players** and scales between half and d
 ### The goal only goes up
 
 The goal is set when the contract starts. Every **30 seconds** it is checked again with the most
-players seen during the contract so far: if more players joined, the goal rises and the screen
-says "More players joined: goal raised to 75". Players leaving never lower it, so emptying the
+players seen during the contract so far: if more players play, the goal rises and the screen
+says "More players are playing: goal raised to 75". Players leaving never lower it, so emptying the
 server does not make a contract easier. The contract panel always shows the goal and the player
 count it is based on, for example "Goal 75 (18 players)".

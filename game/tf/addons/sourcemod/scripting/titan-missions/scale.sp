@@ -1,15 +1,21 @@
 // Goal scaling (MISSION_SCALE in packages/game-contract, stocks and constants
-// from <titan/events/quests-law>): the goals follow the humans on RED/BLU.
+// from <titan/events/quests-law>): the goals follow the humans on RED/BLU who
+// are not AFK (#1957).
 // They are set when the mission starts and can only go up: the 1 s tick keeps
 // the peak humans of the run, and every TITAN_MISSION_SCALE_RAISE_INTERVAL_SECONDS
 // a higher peak raises the goals (announced once per raise). Players leaving
 // never lower them. missions.complete reports the final goals and the humans
 // they are based on; the server checks them against its own session peak.
 
-/** Humans on RED or BLU (in Slender only those in the round): no bots, spectators, SourceTV, replay or unassigned. */
+/**
+ * Humans on RED or BLU who play (in Slender only those in the round): no bots,
+ * spectators, SourceTV, replay or unassigned. Keeps the most AFK ones seen in
+ * g_iPeakAfk: the server takes them off its own head-count (#1957).
+ */
 int Scale_CountTeamHumans()
 {
 	int count = 0;
+	int afk = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client) || !SlenderGoal_Counts(client))
@@ -19,8 +25,19 @@ int Scale_CountTeamHumans()
 		int team = GetClientTeam(client);
 		if (team == view_as<int>(TFTeam_Red) || team == view_as<int>(TFTeam_Blue))
 		{
-			count++;
+			if (TitanAfk_Is(client))
+			{
+				afk++;
+			}
+			else
+			{
+				count++;
+			}
 		}
+	}
+	if (afk > g_iPeakAfk)
+	{
+		g_iPeakAfk = afk;
 	}
 	return count;
 }
@@ -75,6 +92,7 @@ static void Scale_LogGoal(const char[] change, int humans)
 /** Mission start (after the draw): goals for the humans on the teams now. */
 void Scale_Start()
 {
+	g_iPeakAfk = 0;
 	g_iPeakHumans = Scale_CountTeamHumans();
 	Scale_Apply(g_iPeakHumans);
 	g_flNextRaise = GetEngineTime() + float(TITAN_MISSION_SCALE_RAISE_INTERVAL_SECONDS);
@@ -85,6 +103,7 @@ void Scale_Reset()
 {
 	g_iGoalHumans = 0;
 	g_iPeakHumans = 0;
+	g_iPeakAfk = 0;
 	g_flNextRaise = 0.0;
 }
 
@@ -125,6 +144,6 @@ void Scale_Tick()
 	char number[16];
 	char text[96];
 	QL_Number(after, number, sizeof(number));
-	Format(text, sizeof(text), "More players joined: goal raised to %s", number);
+	Format(text, sizeof(text), "More players are playing: goal raised to %s", number);
 	Hud_CenterAll(text);
 }
