@@ -71,34 +71,40 @@ function Seats({ row }: { row: Row }) {
 	} else if (bots > 0) {
 		note = `${bots} ${bots === 1 ? "bot" : "bots"}`;
 	}
+	const { players } = row.server;
+	/* In a narrow list the two parts are cells of the row itself: the faces take
+	 * its whole width, on a line of their own under the count. */
 	return (
-		<div className="min-w-0 space-y-1.5">
-			<div className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
-				<span className="whitespace-nowrap">
-					<span className="font-semibold">{humans}</span>
-					<span className="text-muted-foreground"> / {slots}</span>
-				</span>
-				{note ? (
-					<span
-						className={cn(
-							"truncate text-xs",
-							full ? "font-medium text-foreground" : "text-muted-foreground"
-						)}
-					>
-						{note}
+		<div className="@3xl:order-3 @3xl:block contents min-w-0 @3xl:space-y-1.5">
+			<div className="min-w-0 space-y-1.5">
+				<div className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
+					<span className="whitespace-nowrap">
+						<span className="font-semibold">{humans}</span>
+						<span className="text-muted-foreground"> / {slots}</span>
 					</span>
-				) : null}
+					{note ? (
+						<span
+							className={cn(
+								"truncate text-xs",
+								full ? "font-medium text-foreground" : "text-muted-foreground"
+							)}
+						>
+							{note}
+						</span>
+					) : null}
+				</div>
+				<SeatMeter row={row} tone="mode" />
 			</div>
-			<SeatMeter row={row} tone="mode" />
-			{/* A phone shows the count alone. */}
-			<div className="hidden md:block">
-				<PlayerIcons
-					bots={bots}
-					className="gap-2"
-					max={MAX_FACES}
-					players={row.server.players}
-				/>
-			</div>
+			{players.length + bots > 0 ? (
+				<div className="order-1 col-span-full">
+					<PlayerIcons
+						bots={bots}
+						className="gap-2"
+						max={MAX_FACES}
+						players={players}
+					/>
+				</div>
+			) : null}
 		</div>
 	);
 }
@@ -108,9 +114,12 @@ function Badges({ row }: { row: Row }) {
 	const { sponsor } = row.server;
 	return (
 		<>
-			{/* #1191: wide enough for a name plus its status tag ("is AFK"); the row wraps, so a phone gets the full width */}
+			{/* #1191: wide enough for a name plus its status tag ("is AFK"). A narrow list has it on its own line (SponsorLine). */}
 			{sponsor ? (
-				<SponsorChip className="max-w-full sm:max-w-80" sponsor={sponsor} />
+				<SponsorChip
+					className="@3xl:inline-flex hidden max-w-80"
+					sponsor={sponsor}
+				/>
 			) : null}
 			{row.server.featured ? (
 				<Badge
@@ -144,6 +153,16 @@ function Badges({ row }: { row: Row }) {
 			) : null}
 		</>
 	);
+}
+
+/** The sponsor in a narrow list: a line across the row, as the name's column is
+ * too small for the chip. */
+function SponsorLine({ sponsor }: { sponsor: Row["server"]["sponsor"] }) {
+	return sponsor ? (
+		<div className="col-span-full flex @3xl:hidden min-w-0">
+			<SponsorChip sponsor={sponsor} />
+		</div>
+	) : null;
 }
 
 /** One server: where, what is on, who is on it, your ping, and the way in. */
@@ -282,9 +301,9 @@ export function ServerRow({
 				)}
 			</div>
 
-			<div className="@3xl:order-3 min-w-0">
-				{dead ? null : <Seats row={row} />}
-			</div>
+			<SponsorLine sponsor={server.sponsor} />
+
+			{dead ? <div className="@3xl:order-3" /> : <Seats row={row} />}
 
 			<div className="@3xl:order-5 flex items-center justify-end gap-1">
 				<ConnectButton
