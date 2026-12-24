@@ -214,6 +214,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/me/profile-sections",
 	"POST /api/media/uploads",
 	"DELETE /api/media/uploads/:id",
+	"POST /api/mileage/rewards/:itemId/claim",
 	"DELETE /api/page-background",
 	"PUT /api/page-background",
 	"PUT /api/pets/:id/name",

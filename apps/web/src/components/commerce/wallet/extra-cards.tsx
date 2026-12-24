@@ -18,6 +18,7 @@ import { formatNumberFull } from "@/lib/format";
 import type { Me } from "@/lib/types";
 
 import { useColouredGemCard } from "../coloured-gems/coloured-gem-card";
+import { useMileageCard } from "./mileage-card";
 import type { PocketCard } from "./pocket-wallet";
 import { CardFace, type CardStat, SparkStat } from "./wallet-card-body";
 
@@ -138,8 +139,8 @@ function xpCard(
 }
 
 /**
- * The coloured gems and XP cards that follow the currency cards in the wallet. Signed out it
- * reads 0; a figure still loading reads "—".
+ * The coloured gems, XP and Mileage cards that follow the currency cards in the
+ * wallet. Signed out they read 0; a figure still loading reads "—".
  */
 export function useExtraCards(
 	me: Me | null | undefined,
@@ -154,5 +155,6 @@ export function useExtraCards(
 		staleTime: 5 * 60_000,
 	});
 	const colouredGems = useColouredGemCard(me, onNavigate);
-	return [colouredGems, xpCard(me, activity.data, onNavigate)];
+	const mileage = useMileageCard(me, onNavigate);
+	return [colouredGems, xpCard(me, activity.data, onNavigate), mileage];
 }

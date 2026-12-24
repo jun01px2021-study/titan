@@ -9,8 +9,8 @@
 // row when it pays the item (../game/challenges-contracts/payout.ts), and the
 // copy comes with a notification. Every other earned look (#438: battle pass,
 // achievement, contracts, birthday, event) becomes a copy without one. A look
-// that hours gave (../flair/playtime-looks.ts) stays a row: a copy of it could
-// be sold like a bought one.
+// that hours gave or Mileage claimed (../flair/kept-looks.ts) stays a row: a
+// copy of it could be sold like a bought one.
 import { plainText } from "@hype/contracts/colour-codes";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import type { ItemSource } from "@hype/contracts/item-source";
@@ -23,7 +23,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { notify } from "../core/notifications";
-import { FREE_LOOK_ROWS } from "../flair/playtime-looks";
+import { KEPT_LOOK_ROWS } from "../flair/kept-looks";
 import { type ClientSession, grantItems, type Owner } from "./items";
 import { siteStoreItems } from "./site-items";
 
@@ -134,7 +134,7 @@ export async function itemiseEarnedFlair(
 	const storeItemId = items.get(itemId);
 	const row = await FlairUnlockModel.findOne(
 		{
-			$nor: [FREE_LOOK_ROWS],
+			$nor: KEPT_LOOK_ROWS,
 			itemId,
 			itemisedAt: null,
 			steamId: owner.steamId,
@@ -190,7 +190,7 @@ export async function itemiseFlairUnlocks(steamId?: string): Promise<number> {
 	while (done < BATCH) {
 		// biome-ignore lint/performance/noAwaitInLoops: page after page, so rows that must wait never hold up the ones behind them
 		const rows: FlairRow[] = await FlairUnlockModel.find({
-			$nor: [FREE_LOOK_ROWS],
+			$nor: KEPT_LOOK_ROWS,
 			itemId: { $in: [...items.keys()] },
 			itemisedAt: null,
 			...(after ? { _id: { $gt: after } } : {}),

@@ -267,6 +267,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/medals/players/:steamId",
 	"GET /api/medals/progress",
 	"GET /api/media/uploads/status",
+	"GET /api/mileage",
+	"GET /api/mileage/entries",
 	"GET /api/openapi.json",
 	"GET /api/page-background",
 	"GET /api/pets",

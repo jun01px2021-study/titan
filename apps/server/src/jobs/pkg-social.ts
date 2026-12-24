@@ -14,6 +14,7 @@ import { followOwnerOfNewPlayers } from "../services/social/owner-follow";
 import { rollUpProfileInsights } from "../services/social/profile-insights/rollup";
 import { birthdayGiftJobs } from "./birthday-gifts";
 import { discordFeedJobs } from "./discord-feeds";
+import { mileageJobs } from "./mileage";
 import { triggerJobs } from "./queue/store";
 import { defineJob, type Job } from "./types";
 
@@ -174,5 +175,6 @@ export const socialJobs: Job[] = [
 	profileInsightsJob,
 	weddingAnniversariesJob,
 	...birthdayGiftJobs,
+	...mileageJobs,
 	...discordFeedJobs,
 ];

@@ -17,8 +17,8 @@ import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, type mongoose, ProfileModel } from "@hype/db";
 
 import { heldSiteItems } from "../inventory/site-items";
+import { isKeptLookRow } from "./kept-looks";
 import { heldLegacyBadges, type LegacyBadge } from "./legacy";
-import { isFreeLookRow } from "./playtime-looks";
 
 /** True for an id that a stored unlock may grant (known, and not a medal). */
 const unlockable = (itemId: string): boolean => {
@@ -80,7 +80,7 @@ export async function ownsFlair(
  * Every flair item id the player owns, and their medal with its year: the
  * stored unlocks, the copies in their inventory and the roster entry, a fixed
  * number of queries whatever the count (unknown ids dropped). `kept`: those a
- * player got for hours and has no copy of (./playtime-looks.ts), so the
+ * player got for hours or Mileage and has no copy of (./kept-looks.ts), so the
  * inventory's grid cannot list them.
  */
 export async function ownedFlairIds(
@@ -92,8 +92,8 @@ export async function ownedFlairIds(
 	const [rows, badges, held] = await Promise.all([
 		FlairUnlockModel.find(
 			{ itemisedAt: null, steamId },
-			{ itemId: 1, priceCents: 1 }
-		).lean<{ itemId: string; priceCents?: number | null }[]>(),
+			{ itemId: 1, priceCents: 1, source: 1 }
+		).lean<{ itemId: string; priceCents?: number | null; source?: string }[]>(),
 		heldLegacyBadges(steamId),
 		userIdOf(steamId).then((userId) =>
 			userId ? heldSiteItems(userId, "flair") : new Set<string>()
@@ -107,7 +107,7 @@ export async function ownedFlairIds(
 		ids.add(badge.id);
 	}
 	const kept = rows
-		.filter((row) => isFreeLookRow(row) && !held.has(row.itemId))
+		.filter((row) => isKeptLookRow(row) && !held.has(row.itemId))
 		.map((row) => row.itemId);
 	// `badge` is the roster entry's own medal, else the Titan 3 one.
 	return { badge: badges[0] ?? null, ids, kept };

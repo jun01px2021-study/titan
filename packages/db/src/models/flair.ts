@@ -49,7 +49,8 @@ export const flairLoadoutSchema = new Schema(
  * ./season.ts, or an item earned by finishing contracts, ./earn.ts),
  * "birthday" (./birthday.ts) or another earned source ("battlepass",
  * "achievement": ./earn.ts), or "playtime": hours gave looks until #438, and
- * ./playtime-looks.ts gave the last ones. Tests and admins may seed rows
+ * ./playtime-looks.ts gave the last ones. "mileage" was claimed for loyalty
+ * points (#326, services/mileage/claim.ts). Tests and admins may seed rows
  * without one. Medals are never stored here: ./ownership.ts ignores a row
  * that names one.
  */

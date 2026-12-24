@@ -18,6 +18,7 @@ import {
 	LibraryBigIcon,
 	LibraryIcon,
 	MedalIcon,
+	MilestoneIcon,
 	PackageIcon,
 	PackageOpenIcon,
 	PackageSearchIcon,
@@ -240,6 +241,12 @@ export const economyNavGroup: NavGroup = {
 					href: "/inventory/search",
 					icon: PackageSearchIcon,
 					title: "Find items",
+				},
+				{
+					auth: true,
+					href: "/mileage",
+					icon: MilestoneIcon,
+					title: "Mileage",
 				},
 				{
 					auth: true,

@@ -134,6 +134,8 @@ export * from "./medal-grants";
 export * from "./media-uploads";
 // Titan 3 numbers (user.titan3Number): the counter document.
 export * from "./member-numbers";
+// Loyalty points for days played (#326).
+export * from "./mileage";
 export * from "./nav-layout";
 // The network Overcharge Storms (#1973).
 export * from "./network-storms";

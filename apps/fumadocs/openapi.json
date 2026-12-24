@@ -38504,6 +38504,75 @@
 				"description": "enabled is false when the server has no media bucket or no limit for all pictures together: the site then offers the link box only."
 			}
 		},
+		"/api/mileage": {
+			"get": {
+				"operationId": "get_api_mileage",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"anniversary": {"anyOf":[{"type":"object","properties":{"day":{"type":"string"},"open":{"type":"boolean"},"points":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"years":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["day","open","points","years"],"additionalProperties":false},{"type":"null"}]},
+										"balance": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"earned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"rewards": {"type":"array","items":{"type":"object","properties":{"cost":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"itemId":{"type":"string"},"owned":{"type":"boolean"}},"required":["cost","itemId","owned"],"additionalProperties":false}},
+										"spent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"today": {"type":"object","properties":{"minutes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paid":{"type":"boolean"}},"required":["minutes","paid"],"additionalProperties":false}
+									},
+									"required": ["anniversary","balance","earned","rewards","spent","today"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["mileage"],
+				"summary": "Your Mileage: balance, today, next anniversary and rewards",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/mileage/entries": {
+			"get": {
+				"operationId": "get_api_mileage_entries",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"balanceAfter":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"createdAt":{"type":"string"},"day":{"type":["string","null"]},"delta":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"itemId":{"type":["string","null"]},"kind":{"type":"string","enum":["day","anniversary","reward"]},"years":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},"required":["balanceAfter","createdAt","day","delta","id","itemId","kind","years"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]}},"required":["items","nextCursor"],"additionalProperties":false}}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["mileage"],
+				"summary": "Every change of your Mileage, newest first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/mileage/rewards/{itemId}/claim": {
+			"post": {
+				"operationId": "post_api_mileage_rewards_itemId_claim",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"balance":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"cost":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"itemId":{"type":"string"},"replayed":{"type":"boolean"}},"required":["balance","cost","itemId","replayed"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_ENOUGH_MILEAGE`; `IDEMPOTENCY_KEY_REQUIRED`","x-error-codes":["NOT_ENOUGH_MILEAGE","IDEMPOTENCY_KEY_REQUIRED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MILEAGE_REWARD_NOT_FOUND`","x-error-codes":["MILEAGE_REWARD_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MILEAGE_REWARD_OWNED`","x-error-codes":["MILEAGE_REWARD_OWNED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["mileage"],
+				"summary": "Claim a look for Mileage",
+				"parameters": [{"in":"path","name":"itemId","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/oauth-apps": {
 			"get": {
 				"operationId": "get_api_oauth_apps",
