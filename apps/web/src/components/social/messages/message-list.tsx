@@ -101,16 +101,18 @@ export function MessageList({
 		>
 			<div className="pt-3">
 				{older}
-				<ul aria-live="polite">
-					{shown.map((message, i) => (
-						<MessageRow
-							key={message.id}
-							last={endsRun(message, shown[i + 1])}
-							message={message}
-							name={name}
-						/>
-					))}
-				</ul>
+				<div aria-live="polite" aria-relevant="additions" role="log">
+					<ul>
+						{shown.map((message, i) => (
+							<MessageRow
+								key={message.id}
+								last={endsRun(message, shown[i + 1])}
+								message={message}
+								name={name}
+							/>
+						))}
+					</ul>
+				</div>
 			</div>
 		</section>
 	);

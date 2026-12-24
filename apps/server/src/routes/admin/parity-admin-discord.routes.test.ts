@@ -77,8 +77,8 @@ describe("Discord announcements (parity2-blog-patch-discord-announce-missing)", 
 		expect(webhook.posted).toHaveLength(1);
 	});
 
-	test("a refused announcement goes out on the next publish", async () => {
-		webhook.status = 404;
+	test("an announcement Discord calls invalid goes out on the next publish", async () => {
+		webhook.status = 400;
 		const created = await call("POST", "/api/social/blog", {
 			body: blogBody(true),
 			user: staff.admin,

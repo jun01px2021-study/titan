@@ -43,6 +43,8 @@ const NO_FLAIR_ALLOWED: Record<string, string> = {
 };
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
+	"apps/web/src/app/connect/authorize/consent-form.tsx":
+		"what an app is about to receive: the picture file alone, without flair",
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
 	"apps/web/src/components/admin/people/player-header.tsx": "staff tool",
 	"apps/web/src/components/admin/search/admin-search-results.tsx": "staff tool",

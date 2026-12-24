@@ -76,7 +76,7 @@ test.beforeEach(() => {
 });
 
 test.afterAll(async () => {
-	await session?.context.close();
+	await session.context.close();
 });
 
 const rail = (page: Page) => page.locator("#site-rail");

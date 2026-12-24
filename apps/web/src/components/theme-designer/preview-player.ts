@@ -14,7 +14,7 @@ export function previewPlayerOf(me: Me | null | undefined): PreviewPlayer {
 	const profile = me?.profile;
 	return profile
 		? {
-				avatar: profile.avatar ?? "",
+				avatar: profile.avatar,
 				name: profile.name,
 				nameColor: profile.nameColor,
 				steamId: profile.steamId,

@@ -31,6 +31,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"help/article/[number]/edit": EDITOR,
 	"market/auctions/[id]": "an auction ends within days: the Market's own card",
 	"market/posts/[id]/edit": EDITOR,
+	"messages/[steamId]": OWN,
 	"outpost/[id]": "a trade closes within days: the Outpost's own card",
 	"profiles/[key]": REDIRECT,
 	"servers/sponsored/invoices/[number]": OWN,

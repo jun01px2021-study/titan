@@ -63,8 +63,8 @@ export function MessageComposer({
 		<form className="px-4 pt-2 pb-4" onSubmit={submit}>
 			{draft.length >= NEAR_LIMIT ? (
 				<p
-					aria-live="polite"
 					className="px-4 pb-1 text-right text-muted-foreground text-xs tabular-nums"
+					role="status"
 				>
 					{draft.length} of {PRIVATE_MESSAGE_MAX} characters
 				</p>
