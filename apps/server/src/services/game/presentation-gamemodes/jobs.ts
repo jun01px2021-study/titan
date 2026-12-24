@@ -9,10 +9,12 @@ import { topUpDefeatLootOnce } from "../../legends/loot-topup";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
 import { nameOldRuns } from "../../stats/old-runs";
+import { syncRecordHolders } from "../../titles/record-holder";
 import { nameInvalidRuns } from "./mvm-invalid";
 import { rateAgain } from "./mvm-rate-again";
 import { payOwedStars } from "./mvm-star-rewards";
 import { updateStarTimes } from "./mvm-star-times";
+import { payWeeklyRanks } from "./mvm-weekly-ranks";
 import { retimeRuns } from "./mvm-won-times";
 import { restoreRuns } from "./mvm-wronged-runs";
 
@@ -136,10 +138,33 @@ export const mvmStarTimesJob = defineJob({
 	schedule: "40 * * * *",
 });
 
+/**
+ * `mvm-records` (every 10 min): gives the title "Record Holder" to who holds a
+ * best time and takes it from who no longer does (services/titles/
+ * record-holder.ts), and pays the places of the week that ended on Monday
+ * (./mvm-weekly-ranks.ts), #1980.
+ */
+export const mvmRecordsJob = defineJob({
+	name: "mvm-records",
+	async run(ctx) {
+		const now = new Date();
+		const result = {
+			...(await syncRecordHolders(now, ctx.signal)),
+			...(await payWeeklyRanks(now, ctx.signal)),
+		};
+		if (Object.values(result).some((n) => n > 0)) {
+			ctx.log("mvm records", { ...result });
+		}
+		return result;
+	},
+	schedule: "6-59/10 * * * *",
+});
+
 export const presentationGamemodesGameJobs: Job[] = [
 	legendsFoldJob,
 	legendsSettleJob,
 	legendsLootJob,
 	legendsBadgesJob,
 	mvmStarTimesJob,
+	mvmRecordsJob,
 ];

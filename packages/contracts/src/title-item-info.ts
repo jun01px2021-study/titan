@@ -20,6 +20,7 @@ import {
 	type FixedTitleKey,
 	isLegendTitleKey,
 	modeCampaignOf,
+	RECORD_HOLDER_TITLE_KEY,
 	titleKeyFamily,
 } from "./title-keys";
 import { REGION_OWNER_XP_BOOST_PCT, titleDef } from "./titles-catalog";
@@ -267,6 +268,12 @@ function keyedDescription(key: string): string | null {
 	}
 	if (key.startsWith(RANK_PREFIX)) {
 		return rankDescription(key.slice(RANK_PREFIX.length));
+	}
+	if (key === RECORD_HOLDER_TITLE_KEY) {
+		return lines(
+			"Title of the players who hold the best time of an MvM mission, for as long as it stands.",
+			"finish a ranked mission faster than every other player. Each team size, x1000 and the longer upgrade list have a best time of their own."
+		);
 	}
 	if (isLegendTitleKey(key)) {
 		return lines(

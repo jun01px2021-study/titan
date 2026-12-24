@@ -256,6 +256,9 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
 	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
+	// Given later by the website: a run that counts again, the places of a week.
+	"site:mvmRating": { group: "rewards", text: "MvM mission rating bonus" },
+	"site:mvmRecord": { group: "rewards", text: "MvM record bonus" },
 	"social.award": { group: "shop", text: "Gave an award" },
 	"social.highlight": { group: "shop", text: "Highlighted a post" },
 	"social.temperature_of_love": {

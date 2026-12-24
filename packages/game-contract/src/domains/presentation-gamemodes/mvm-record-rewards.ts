@@ -17,6 +17,21 @@ export const MVM_RECORD_REWARDS = {
 	stars: { 2: "Common", 3: "Uncommon", 4: "Rare", 5: "Epic" },
 	/** Each wave the player had a new best time in, up to `most` in one run. */
 	waves: { most: 0.25, pr: 0.01, wr: 0.05 },
+	/**
+	 * The best places of each board at the end of a week (Monday 00:00 UTC), by
+	 * the ranked runs of that week. A board needs `minPlayers`, and a player is
+	 * paid for their best `most` boards. No week before `firstWeek` pays.
+	 */
+	weekly: {
+		firstWeek: "2026-12-28",
+		minPlayers: 5,
+		most: 5,
+		places: [
+			{ chest: "Epic", to: 1, xp: 1 },
+			{ chest: "Rare", to: 3, xp: 0.5 },
+			{ chest: "Uncommon", to: 10, xp: 0.25 },
+		],
+	},
 	/** A new best time of everyone, which beats the time of other players. */
 	wr: { chest: "Epic", xp: 1 },
 } as const;
@@ -72,6 +87,10 @@ export function mvmRecordShare(reward: MvmRunReward): number {
 	}
 }
 
+/** What a place at the end of the week pays, or undefined below the last one. */
+export const mvmWeeklyReward = (place: number) =>
+	MVM_RECORD_REWARDS.weekly.places.find(({ to }) => place <= to);
+
 const many = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
 /** "1 and 2", "1, 2 and 3". */
@@ -120,7 +139,10 @@ function doneFor(reward: MvmRunReward): string {
 const VOWEL_FIRST = /^[AEIOU]/;
 
 /** What it gave: "+500 XP and an Epic Chest". */
-function gave({ chest, xp }: MvmRunReward): string {
+export function mvmRewardText({
+	chest,
+	xp,
+}: Pick<MvmRunReward, "chest" | "xp">): string {
 	const article = VOWEL_FIRST.test(chest ?? "") ? "an" : "a";
 	return [
 		...(xp ? [`+${Math.round(xp).toLocaleString("en-US")} XP`] : []),
@@ -142,7 +164,7 @@ export function mvmRewardLines(rewards: readonly MvmRunReward[]): string[] {
 					]
 				: [];
 		}
-		const got = gave(reward);
+		const got = mvmRewardText(reward);
 		return [got ? `${doneFor(reward)}: ${got}` : doneFor(reward)];
 	});
 	return lines;

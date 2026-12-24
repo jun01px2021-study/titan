@@ -145,6 +145,9 @@ export function assertTitleKey(key: string): string {
 	return key;
 }
 
+/** The title of the players who hold a mission's best time (#1980). */
+export const RECORD_HOLDER_TITLE_KEY = "leaderboard.record-holder";
+
 /** The key of the Titan+ title. */
 export const PLUS_TITLE_KEY = "plus" satisfies FixedTitleKey;
 

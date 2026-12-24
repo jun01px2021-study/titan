@@ -89,7 +89,7 @@ const toScored = (
 });
 
 /** Profiles of these players, without the banned ones, keyed like the input. */
-async function eligibleProfiles(
+export async function eligibleProfiles(
 	keys: string[],
 	by: "steamId" | "userId",
 	now: Date
