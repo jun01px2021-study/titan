@@ -56,7 +56,7 @@ mod tests {
             data: "AAECAw==".to_owned(),
             family: "TF2 Build",
         };
-        assert_eq!(read(tf.path()), [build.clone()]);
+        assert_eq!(read(tf.path()), std::slice::from_ref(&build));
 
         // Too large to be the font it should be.
         std::fs::File::create(resource.join("tf2secondary.ttf"))
