@@ -216,7 +216,7 @@ Config file: `cfg/sourcemod/titan-missions.cfg`.
 | `titan_sidequests_quick_seconds` | `60` | 0 … 1800 | Seconds on the clock of every quick contract: words, maths, class, taunt, build, kill, pack and memory (0: titan_sidequests_seconds). |
 | `titan_sidequests_line_crossings` | `0` | 0 … 20 | Enemy crossings that fail hold the line (0: 3, and 1 on MvM). |
 | `titan_sidequests_crits_cond` | `0` | 0 … 2 | Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere. |
-| `titan_sidequests_npc_damage_cap` | `12` | 0 … 100 | Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off). |
+| `titan_sidequests_npc_damage_cap` | `4` | 0 … 100 | Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off). |
 | `titan_sidequests_npc_hit_cap` | `10` | 0 … 100 | Most damage one hit does to the Civilian and the quest Engineers, in percent of their max health (0 turns the cap off). |
 | `titan_sidequests_markers` | `1` | 0 … 1 | Team contract markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay). |
 | `titan_sidequests_last_robots` | `3` | 0 … 8 | MvM: mark each robot for RED when this many or fewer are left in the wave (0 off). |

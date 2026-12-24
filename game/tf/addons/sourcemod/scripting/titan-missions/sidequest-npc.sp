@@ -18,10 +18,10 @@ float g_flSqNpcWindowHurt[SQ_MAX_NPCS]; // damage taken in that window
 
 // The Civilian and the Engineers must not drop in the first seconds, also on
 // x1000 servers where one hit does thousands of damage (#1091, from Renown #285):
-// a short Uber at spawn, then at most a share of their max health a hit and a second.
+// a short Uber at spawn, then at most a share of their max health a hit and a second (over 30 s in all).
 // The Civilian is 1.25 times size, like Renown's Courier (renowntf/renown#87).
 #define SQ_NPC_START_UBER 8.0
-#define SQ_NPC_HURT_FLOOR 20.0
+#define SQ_NPC_HURT_FLOOR 15.0
 #define SQ_CIVILIAN_SCALE 1.25
 /** The default of titan_sidequests_civilian_model (sidequest-state.sp). */
 #define SQ_CIVILIAN_MODEL "models/player/civilian/civilian_engineer.mdl"
@@ -33,7 +33,7 @@ ConVar g_cvSqNpcHitShare;
 
 void SideQuestNpc_Init()
 {
-	g_cvSqNpcHurtShare = CreateConVar("titan_sidequests_npc_damage_cap", "12", "Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off).", _, true, 0.0, true, 100.0);
+	g_cvSqNpcHurtShare = CreateConVar("titan_sidequests_npc_damage_cap", "4", "Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off).", _, true, 0.0, true, 100.0);
 	g_cvSqNpcHitShare = CreateConVar("titan_sidequests_npc_hit_cap", "10", "Most damage one hit does to the Civilian and the quest Engineers, in percent of their max health (0 turns the cap off).", _, true, 0.0, true, 100.0);
 }
 

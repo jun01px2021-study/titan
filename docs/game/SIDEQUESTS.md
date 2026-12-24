@@ -333,8 +333,8 @@ team's contributors are paid.
 | `titan_sidequests_quick_seconds` | `60` | The clock of every quick task. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
-| `titan_sidequests_npc_damage_cap` | `12` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
-| `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
+| `titan_sidequests_npc_damage_cap` | `4` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 15 HP); 0 turns the cap off (#1091). |
+| `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 15 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_bots` | `0` | PvP: percent of each team's bots that help with the running contract; 0 none ([contract bots](SIDEQUESTS-BOTS.md), #1960). |
 | `titan_sidequests_bots_kinds` | `escort` | PvP: the contracts that bots help with, ids with commas between them, or `all`; a kind goes in when its server test passed (#1960). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
@@ -432,7 +432,7 @@ reach a zone fast.
 - The Civilian and the Engineers spawn with 8 seconds of Uber (the server log says
   `team contract: the Civilian starts with 8 s of Uber`) and take at most
   `titan_sidequests_npc_hit_cap` percent of their health a hit and
-  `titan_sidequests_npc_damage_cap` percent a second (#1091), so one crit rocket cannot end
+  `titan_sidequests_npc_damage_cap` percent a second (#1091), so they stand for at least 30 seconds even under steady fire and one crit rocket cannot end
   the quest at once. Only the NPCs are capped; players and robots are not.
 - They never start within 900 units of a living enemy (robots count) or in an enemy's line
   of sight. When the map has no such spot after 6 tries, escort or protect is skipped with

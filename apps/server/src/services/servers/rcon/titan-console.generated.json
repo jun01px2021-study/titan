@@ -1307,7 +1307,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "12",
+			"default": "4",
 			"description": "Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off).",
 			"max": "100",
 			"min": "0",
