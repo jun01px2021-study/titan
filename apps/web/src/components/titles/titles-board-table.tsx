@@ -65,6 +65,7 @@ export function TitlesBoardTable({ rows }: { rows: TitlesBoardRow[] }) {
 			columns={columns(me)}
 			defaultSort={{ id: "place" }}
 			empty="Nobody has earned a title yet."
+			name="titles"
 			pageSize={50}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}

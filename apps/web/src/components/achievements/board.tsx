@@ -1,7 +1,10 @@
 "use client";
 
+import { ListReset } from "@hype/ui/components/list-reset";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { type CSSProperties, useMemo, useState } from "react";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
+import { type CSSProperties, useMemo } from "react";
 import { Num } from "@/components/core/num";
 import { fmtDate } from "@/components/social/content-cards";
 import type { ProfileView } from "@/components/social/types";
@@ -22,6 +25,11 @@ import { ServicePatch } from "./service-patch";
 import { useStruckToasts } from "./struck";
 
 type Filter = "all" | "struck" | "togo";
+
+/** What the tab keeps for the next visit (#1623). */
+const ACHIEVEMENT_LIST = defineList<{ show: Filter }>("achievements", {
+	show: oneOf(["all", "struck", "togo"], "all"),
+});
 
 /** The years a patch exists for, as shown on the ladder. */
 const LADDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -178,7 +186,9 @@ function ServicePanel({ service, own }: { service: Service; own: boolean }) {
  * Styles: `.ach-*` in achievements.css.
  */
 export function AchievementsBoard({ profile }: { profile: ProfileView }) {
-	const [filter, setFilter] = useState<Filter>("all");
+	const { changed, pending, reset, set, values } =
+		useListMemory(ACHIEVEMENT_LIST);
+	const filter = values.show;
 	const states = useMemo(() => achievementStates(profile), [profile]);
 	const service = useMemo(
 		() => serviceOf(profile.enlisted),
@@ -196,7 +206,7 @@ export function AchievementsBoard({ profile }: { profile: ProfileView }) {
 	const none = states.every((s) => !shown(s));
 
 	return (
-		<div className="ach space-y-6">
+		<div className="ach space-y-6" {...pending}>
 			<ServicePanel own={profile.isOwner} service={service} />
 
 			<header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
@@ -232,13 +242,16 @@ export function AchievementsBoard({ profile }: { profile: ProfileView }) {
 				</div>
 			</header>
 
-			<Tabs onValueChange={(v) => setFilter(v as Filter)} value={filter}>
-				<TabsList aria-label="Show">
-					<TabsTrigger value="all">Everything</TabsTrigger>
-					<TabsTrigger value="struck">Struck</TabsTrigger>
-					<TabsTrigger value="togo">Still to go</TabsTrigger>
-				</TabsList>
-			</Tabs>
+			<div className="flex flex-wrap items-center gap-2">
+				<Tabs onValueChange={(v) => set({ show: v as Filter })} value={filter}>
+					<TabsList aria-label="Show">
+						<TabsTrigger value="all">Everything</TabsTrigger>
+						<TabsTrigger value="struck">Struck</TabsTrigger>
+						<TabsTrigger value="togo">Still to go</TabsTrigger>
+					</TabsList>
+				</Tabs>
+				<ListReset changed={changed} onReset={reset} />
+			</div>
 
 			{none ? (
 				<p className="rounded-2xl bg-tint px-4 py-10 text-center text-muted-foreground text-sm">

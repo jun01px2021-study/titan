@@ -89,6 +89,7 @@ export function PlaytimeTable({
 			columns={columns}
 			defaultSort={{ desc: false, id: "rank" }}
 			empty={empty}
+			name="playtime"
 			pageSize={25}
 			rowClassName={minePlaytime(me)}
 			rowKey={(r) => r.steamId}
@@ -122,6 +123,7 @@ export function RichestTable({ rows }: { rows: RichestRow[] }) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "total" }}
 			empty="No players to show yet."
+			name="richest"
 			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}

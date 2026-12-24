@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@hype/ui/components/input";
+import { ListReset } from "@hype/ui/components/list-reset";
 import {
 	Table,
 	TableBody,
@@ -17,6 +18,7 @@ import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { formatNumber } from "@/lib/format";
 
 import { LinkedRow } from "./linked-row";
+import { type SortState, useTableSort } from "./use-table-sort";
 
 export interface Column<T> {
 	align?: "left" | "right" | "center";
@@ -27,8 +29,6 @@ export interface Column<T> {
 	/** Sort key; omit for unsortable columns. */
 	sort?: (row: T) => number | string | null;
 }
-
-type SortState = { id: string; desc?: boolean } | null;
 
 /** `aria-sort` of a header: only on sortable columns, "none" until sorted. */
 export function ariaSort(
@@ -52,9 +52,11 @@ export function statusText(rows: number, page: number, pages: number): string {
 
 /**
  * Dense client-side table replacing the legacy jQuery DataTables: column
- * sorting, optional text filter and an endless reveal of the rows.
+ * sorting (kept for the next visit), optional text filter and an endless
+ * reveal of the rows.
  */
 export function DataTable<T>({
+	name,
 	rows,
 	columns,
 	rowKey,
@@ -68,6 +70,8 @@ export function DataTable<T>({
 	caption,
 	noun = "rows",
 }: {
+	/** Unique on the site, a-z, 0-9 and dashes: its order is saved under it. */
+	name: string;
 	rows: T[];
 	columns: Column<T>[];
 	rowKey: (row: T, index: number) => string;
@@ -88,7 +92,11 @@ export function DataTable<T>({
 	/** What a row is, for "Show more {noun}" and "That's all N {noun}." */
 	noun?: string;
 }) {
-	const [sort, setSort] = useState(defaultSort ?? null);
+	const { changed, pending, reset, sort, toggle } = useTableSort(
+		name,
+		columns,
+		defaultSort ?? null
+	);
 	const [query, setQuery] = useState("");
 
 	const filtered = useMemo(() => {
@@ -127,12 +135,8 @@ export function DataTable<T>({
 	);
 	const visible = filtered.slice(0, reveal.shown);
 
-	const toggle = (id: string) => {
-		setSort((s) => (s?.id === id ? { desc: !s.desc, id } : { desc: true, id }));
-	};
-
 	return (
-		<div className="space-y-2">
+		<div className="space-y-2" {...pending}>
 			{search ? (
 				<div className="relative max-w-xs">
 					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -239,6 +243,8 @@ export function DataTable<T>({
 					</TableBody>
 				</Table>
 			</div>
+			{/* Under the table, so a click on a header does not move the headers. */}
+			<ListReset changed={changed} onReset={reset} />
 			{/* Filter / sort changes are announced. */}
 			<p aria-atomic="true" className="sr-only" role="status">
 				{statusText(filtered.length, 0, 1)}

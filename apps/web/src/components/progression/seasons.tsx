@@ -289,6 +289,7 @@ export function SeasonTable({
 			columns={columns}
 			defaultSort={{ id: "rank" }}
 			empty={seasonEmptyLine(stat)}
+			name="season"
 			pageSize={100}
 			rowClassName={(r) =>
 				r.player.steamId === highlight ? "bg-muted/60" : undefined

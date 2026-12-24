@@ -113,6 +113,7 @@ export function ServerSessions({ s }: { s: StatisticsData["servers"] }) {
 					caption="Sessions per server"
 					columns={sessionColumns}
 					defaultSort={{ desc: true, id: "s-all" }}
+					name="server-sessions"
 					pageSize={50}
 					rowKey={(r) => r.ip}
 					rows={s.table}
@@ -127,6 +128,7 @@ export function ServerSessions({ s }: { s: StatisticsData["servers"] }) {
 							caption={title}
 							columns={usageColumns}
 							defaultSort={{ desc: true, id: "sessions" }}
+							name="server-usage"
 							pageSize={20}
 							rowKey={(r) => r.ip}
 							rows={s[key]}

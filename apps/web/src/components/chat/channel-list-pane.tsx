@@ -2,12 +2,15 @@
 
 import type { ChatChannel } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 
 import { Inbox } from "@/components/social/messages/inbox";
 
 import { ChannelFilterMenu } from "./channel-filter-menu";
 import {
+	CHANNEL_FILTERS,
 	type ChannelFilter,
 	filterChannels,
 	filterCounts,
@@ -15,6 +18,14 @@ import {
 import { ChannelList } from "./channel-list";
 import { SearchPill } from "./search-pill";
 import { useChatChannels } from "./use-chat-channels";
+
+/** What the pane keeps for the next visit (#1623). */
+const CHANNEL_LIST = defineList<{ show: ChannelFilter }>("chat-channels", {
+	show: oneOf(
+		CHANNEL_FILTERS.map(({ id }) => id),
+		"all"
+	),
+});
 
 const EMPTY_TEXT: Record<ChannelFilter, string> = {
 	all: "No channels right now. Try again in a minute.",
@@ -99,7 +110,8 @@ export function ChannelListPane({
 	playersFirst: boolean;
 }) {
 	const [search, setSearch] = useState("");
-	const [filter, setFilter] = useState<ChannelFilter>("all");
+	const { pending, reset, set, values } = useListMemory(CHANNEL_LIST);
+	const filter = values.show;
 	const q = useDeferredValue(search.trim());
 	const channels = useChatChannels(q);
 	const all = channels.data?.channels ?? [];
@@ -111,7 +123,7 @@ export function ChannelListPane({
 	);
 
 	return (
-		<div className="flex h-full flex-col">
+		<div className="flex h-full flex-col" {...pending}>
 			<div className="space-y-3 px-4 pb-3 md:pt-5">
 				<div className="flex items-center justify-between gap-3">
 					{/* The page's h1 is chat-shell.tsx's (this pane is hidden on a phone in a conversation). */}
@@ -120,7 +132,7 @@ export function ChannelListPane({
 					</h2>
 					<ChannelFilterMenu
 						counts={filterCounts(all)}
-						onChange={setFilter}
+						onChange={(show) => set({ show })}
 						value={filter}
 					/>
 				</div>
@@ -137,11 +149,7 @@ export function ChannelListPane({
 				<ChannelList
 					activeId={activeId}
 					empty={
-						<EmptyList
-							filter={filter}
-							onShowAll={() => setFilter("all")}
-							searching={q !== ""}
-						/>
+						<EmptyList filter={filter} onShowAll={reset} searching={q !== ""} />
 					}
 					onSelect={onSelect}
 					query={channels}

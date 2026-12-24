@@ -6,6 +6,7 @@ import {
 	ROBOT_HEAD_LOOKS,
 	ROBOT_HEAD_MODEL_DIR,
 } from "@hype/contracts/robot-heads";
+import { Group } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { pack } from "./cash-piles-scene.js";
 
@@ -15,17 +16,8 @@ const BLU = 1;
 /** Seen from the front and a little above, like the shop's other items. */
 const FACING = { x: 0.12, y: -0.5, z: 0 };
 
-/** The Engineer robot's dome lies on its back in its file: stood up here. */
-const POSES = {
-	"models__bots__bot_worker__bot_worker_head_gib.glb": {
-		x: -0.95,
-		y: -0.25,
-		z: 1.05,
-	},
-};
-
-/** The head with its BLU materials, never culled on stale bounds. */
-async function loadHead(file) {
+/** The head with its BLU materials, never culled on stale bounds, turned upright. */
+async function loadHead(file, upright = [0, 0, 0]) {
 	const gltf = await new GLTFLoader().loadAsync(
 		`/remote/titan.tf${ROBOT_HEAD_MODEL_DIR}${file}`
 	);
@@ -46,17 +38,18 @@ async function loadHead(file) {
 			}
 		})
 	);
-	return gltf.scene;
+	gltf.scene.rotation.set(...upright);
+	return new Group().add(gltf.scene);
 }
 
 /** One item per head picture, by the picture's name. */
 export const robotHeads = Object.fromEntries(
-	ROBOT_HEAD_LOOKS.map(({ giant, model, name }) => [
+	ROBOT_HEAD_LOOKS.map(({ giant, model, name, pose }) => [
 		name,
-		pack(() => loadHead(model), {
+		pack(() => loadHead(model, pose), {
 			// Above 0.86 the camera's perspective cuts the chins off.
 			fit: giant ? 0.86 : 0.68,
-			pose: POSES[model] ?? FACING,
+			pose: FACING,
 		}),
 	])
 );

@@ -163,6 +163,7 @@ describe("stats", () => {
 					{ cell: () => "x", header: "Other", id: "o" },
 				]}
 				defaultSort={{ desc: true, id: "n" }}
+				name="test"
 				rowKey={(r) => String(r.n)}
 				rows={[{ n: 1 }, { n: 2 }]}
 			/>

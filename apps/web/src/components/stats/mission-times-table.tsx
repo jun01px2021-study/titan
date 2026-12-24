@@ -250,6 +250,7 @@ export function MissionTimesTable({
 			columns={columns}
 			defaultSort={{ desc: false, id: "rank" }}
 			empty={empty}
+			name="mission-times"
 			noun={invalid.length > 0 ? "runs" : "teams"}
 			// Runs that do not count are last: they must not wait for more rows.
 			pageSize={invalid.length > 0 ? 50 : 25}
@@ -292,6 +293,7 @@ export function MissionOlderTable({
 			caption={caption}
 			columns={columns}
 			defaultSort={{ desc: false, id: "time" }}
+			name="mission-times-older"
 			noun="teams"
 			rowKey={(r) => r.players.map((player) => player.steamId).join()}
 			rows={rows}
@@ -348,6 +350,7 @@ export function MissionWavesTable({
 			caption={caption}
 			columns={columns}
 			defaultSort={{ desc: false, id: "wave" }}
+			name="mission-waves"
 			noun="waves"
 			rowKey={(r) => String(r.wave)}
 			rows={rows}

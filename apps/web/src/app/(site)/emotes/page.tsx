@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { EmotesManager } from "@/components/chat/emotes-manager";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { apiGetForPage } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -38,7 +39,9 @@ export default async function EmotesPage() {
 				description="Use them anywhere as :name: in chat, posts and the forum."
 				title="Emotes"
 			/>
-			<EmotesManager initial={data} signedIn={signedIn} />
+			<RememberedList choices="sort" name="emotes">
+				<EmotesManager initial={data} signedIn={signedIn} />
+			</RememberedList>
 		</PageContainer>
 	);
 }

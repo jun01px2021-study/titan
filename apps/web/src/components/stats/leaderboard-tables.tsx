@@ -207,6 +207,7 @@ export function OverallAroundTable({
 			caption={`Players around you${where}`}
 			columns={columns}
 			defaultSort={{ desc: false, id: "rank" }}
+			name="overall-around"
 			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
@@ -261,6 +262,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 					? `No players${where} yet. Players join a region through the country on their profile.`
 					: "No players yet."
 			}
+			name="overall"
 			pageSize={100}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
@@ -368,6 +370,7 @@ export function ActivityTable({ rows, where = "" }: BoardProps<ActivityRow>) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "score" }}
 			empty={`No activity${where} yet.`}
+			name="activity"
 			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
@@ -407,6 +410,7 @@ export function CasinoTable({ rows, where = "" }: BoardProps<CasinoRow>) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "wins" }}
 			empty={`No players${where} yet.`}
+			name="arcade"
 			pageSize={100}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
@@ -436,6 +440,7 @@ export function DodgeballTable({ rows, where = "" }: BoardProps<DodgeballRow>) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "sr2" }}
 			empty={`No dodgeball players${where} yet.`}
+			name="dodgeball"
 			pageSize={100}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}

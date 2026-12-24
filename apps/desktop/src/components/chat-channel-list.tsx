@@ -24,6 +24,8 @@ import {
 	InputGroupAddon,
 	InputGroupInput,
 } from "@hype/ui/components/input-group";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { cn } from "cn";
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -41,6 +43,14 @@ const STATE_DOT: Record<ChannelState, string> = {
 	playing: "bg-success",
 	unavailable: "bg-muted-foreground/30",
 };
+
+/** What the pane keeps for the next visit (#1623). */
+const CHANNEL_LIST = defineList<{ show: ChannelFilter }>("chat-channels", {
+	show: oneOf(
+		CHANNEL_FILTERS.map(({ id }) => id),
+		"all"
+	),
+});
 
 const EMPTY_TEXT: Record<ChannelFilter, string> = {
 	all: "No channels right now. Try again in a minute.",
@@ -179,7 +189,8 @@ export function ChannelList({
 	selected: string | null;
 }) {
 	const [search, setSearch] = useState("");
-	const [filter, setFilter] = useState<ChannelFilter>("all");
+	const { reset, set, values } = useListMemory(CHANNEL_LIST);
+	const filter = values.show;
 	const q = useDeferredValue(search.trim());
 	const shown = filterChannels(
 		channels.filter((c) => matchesChannel(c, q)),
@@ -194,7 +205,7 @@ export function ChannelList({
 					</h2>
 					<FilterMenu
 						counts={filterCounts(channels)}
-						onChange={setFilter}
+						onChange={(show) => set({ show })}
 						value={filter}
 					/>
 				</div>
@@ -221,11 +232,7 @@ export function ChannelList({
 								: EMPTY_TEXT[filter]}
 						</p>
 						{filter === "all" ? null : (
-							<Button
-								onClick={() => setFilter("all")}
-								size="sm"
-								variant="outline"
-							>
+							<Button onClick={reset} size="sm" variant="outline">
 								Show all channels
 							</Button>
 						)}

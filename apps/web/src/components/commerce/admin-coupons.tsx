@@ -12,6 +12,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
 	Table,
@@ -21,6 +22,8 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import {
 	keepPreviousData,
 	useInfiniteQuery,
@@ -78,6 +81,23 @@ const SORT_OPTIONS: { label: string; value: CouponSort }[] = [
 	{ label: "Oldest first", value: "oldest" },
 	{ label: "Code A to Z", value: "code" },
 ];
+
+/** What the list keeps for the next visit (#1623). */
+const COUPON_LIST = defineList<{
+	kind: CouponKind | "";
+	sort: CouponSort;
+	state: CouponState | "";
+}>("admin-coupons", {
+	kind: oneOf(
+		KIND_OPTIONS.map(({ value }) => value),
+		""
+	),
+	sort: oneOf(
+		SORT_OPTIONS.map(({ value }) => value),
+		"newest"
+	),
+	state: oneOf(["", ...STATES], ""),
+});
 
 /** Layout only, never shown: a usual first page of codes. */
 const SAMPLE_PAGE: PageResult<AdminCoupon> = {
@@ -159,9 +179,8 @@ function ToggleButton({ coupon }: { coupon: AdminCoupon }) {
 export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 	const [search, setSearch] = useState("");
 	const [q, setQ] = useState("");
-	const [state, setState] = useState<CouponState | "">("");
-	const [kind, setKind] = useState<CouponKind | "">("");
-	const [sort, setSort] = useState<CouponSort>("newest");
+	const { changed, pending, reset, set, values } = useListMemory(COUPON_LIST);
+	const { kind, sort, state } = values;
 	const [editing, setEditing] = useState<AdminCoupon | null>(null);
 	useEffect(() => {
 		const timer = setTimeout(() => {
@@ -193,7 +212,7 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 	};
 
 	return (
-		<Card size="sm">
+		<Card size="sm" {...pending}>
 			<CardHeader>
 				<CardTitle>Codes</CardTitle>
 				<CardDescription>
@@ -213,7 +232,7 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 					<div className="w-40">
 						<OptionSelect
 							aria-label="State"
-							onValueChange={(next) => setState(next as CouponState | "")}
+							onValueChange={(next) => set({ state: next as CouponState | "" })}
 							options={[
 								{ label: "Any state", value: "" },
 								...STATES.map((s) => ({ label: STATE_LABEL[s], value: s })),
@@ -224,12 +243,17 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 					<div className="w-48">
 						<OptionSelect
 							aria-label="Kind"
-							onValueChange={(next) => setKind(next as CouponKind | "")}
+							onValueChange={(next) => set({ kind: next as CouponKind | "" })}
 							options={KIND_OPTIONS}
 							value={kind}
 						/>
 					</div>
-					<SortSelect onChange={setSort} options={SORT_OPTIONS} value={sort} />
+					<SortSelect
+						onChange={(next) => set({ sort: next })}
+						options={SORT_OPTIONS}
+						value={sort}
+					/>
+					<ListReset changed={changed} onReset={reset} />
 				</div>
 				<QueryView
 					data={data}

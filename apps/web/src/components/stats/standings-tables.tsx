@@ -195,6 +195,7 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 				empty="No country has players yet. A country appears once a player with that country on their profile has signed in."
 				// A new ranking starts from its own order again.
 				key={by}
+				name="countries"
 				pageSize={100}
 				rowKey={(r) => r.code ?? r.name}
 				rows={placed}

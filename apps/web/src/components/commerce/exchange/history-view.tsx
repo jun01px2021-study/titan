@@ -19,6 +19,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { RememberedList } from "@/components/site/remembered-list";
 import { SubNav } from "@/components/site/sub-nav";
 import type { LedgerView } from "@/config/ledger-pages";
 import { api } from "@/lib/api-client";
@@ -210,6 +211,18 @@ function ItemRows({
 	);
 }
 
+/** The filters an address asks for; the item rows have no currency. */
+function viewFilters(params: HistoryParams, view: LedgerView): HistoryFilters {
+	const read = readFilters(params);
+	return view === "items"
+		? {
+				...read,
+				currency: "",
+				kind: isItemLedgerGroup(read.kind) ? read.kind : "",
+			}
+		: read;
+}
+
 /**
  * One player's ledger (XP, every wallet, and items) with filters, a balance
  * chart and CSV: /bank/history for the player,
@@ -239,16 +252,7 @@ export function HistoryView({
 }) {
 	const router = useRouter();
 	const { items } = scope;
-	const [filters, setFilters] = useState<HistoryFilters>(() => {
-		const read = readFilters(initial);
-		return view === "items"
-			? {
-					...read,
-					currency: "" as const,
-					kind: isItemLedgerGroup(read.kind) ? read.kind : "",
-				}
-			: read;
-	});
+	const [filters, setFilters] = useState(() => viewFilters(initial, view));
 	const [chartCurrency, setChartCurrency] = useState<LedgerCurrency>(
 		() => filters.currency || "credits"
 	);
@@ -273,6 +277,16 @@ export function HistoryView({
 		router.replace(`${page}${qs ? `?${qs}` : ""}` as Route, {
 			scroll: false,
 		});
+	};
+	/** The view of an address: the kept filters, or none (#1623). */
+	const show = (href: string) => {
+		const params = new URL(href, window.location.origin).searchParams;
+		const next = viewFilters(Object.fromEntries(params), view);
+		setFilters(next);
+		if (next.currency) {
+			setChartCurrency(next.currency);
+		}
+		router.replace(href as Route, { scroll: false });
 	};
 	const filtered = Boolean(
 		(view === "wallet" && filters.currency) ||
@@ -372,30 +386,37 @@ export function HistoryView({
 					scroll={false}
 				/>
 			) : null}
-			<HistoryFilterForm
-				currencies={view === "wallet"}
-				filters={filters}
-				invalidRange={invalidRange}
-				kinds={view === "items" ? ITEM_LEDGER_GROUPS : undefined}
-				onChange={update}
-			/>
-			{view === "items" && items ? (
-				<ItemRows
-					empty={items.empty}
-					filtered={filtered}
-					filters={filters}
-					ledgerApi={scope.api}
-				/>
-			) : (
-				<WalletRows
-					chartCurrency={chartCurrency}
-					filtered={filtered}
+			<RememberedList
+				choices={view === "items" ? "kind" : "currency kind"}
+				go={show}
+				linkedBy="from to"
+				name={view === "items" ? "ledger-items" : "ledger"}
+			>
+				<HistoryFilterForm
+					currencies={view === "wallet"}
 					filters={filters}
 					invalidRange={invalidRange}
-					onChartCurrency={setChartCurrency}
-					scope={scope}
+					kinds={view === "items" ? ITEM_LEDGER_GROUPS : undefined}
+					onChange={update}
 				/>
-			)}
+				{view === "items" && items ? (
+					<ItemRows
+						empty={items.empty}
+						filtered={filtered}
+						filters={filters}
+						ledgerApi={scope.api}
+					/>
+				) : (
+					<WalletRows
+						chartCurrency={chartCurrency}
+						filtered={filtered}
+						filters={filters}
+						invalidRange={invalidRange}
+						onChartCurrency={setChartCurrency}
+						scope={scope}
+					/>
+				)}
+			</RememberedList>
 		</PageContainer>
 	);
 }

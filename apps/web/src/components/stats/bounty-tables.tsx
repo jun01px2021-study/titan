@@ -90,6 +90,7 @@ export function WantedTable({ rows }: { rows: BountyTargetRow[] }) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "reward" }}
 			empty="No open bounties right now. Type !bounty on a server to place one."
+			name="wanted"
 			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
@@ -144,6 +145,7 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "collected" }}
 			empty="Nobody has collected a bounty yet."
+			name="bounty-hunters"
 			pageSize={25}
 			rowClassName={mine(me)}
 			rowKey={(r) => r.player.steamId}
@@ -207,6 +209,7 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 			columns={columns}
 			defaultSort={{ desc: true, id: "when" }}
 			empty="No bounty has been collected yet."
+			name="bounty-claims"
 			pageSize={15}
 			rowKey={(r) => `${r.hunter.steamId}-${r.target.steamId}-${r.claimedAt}`}
 			rows={rows}

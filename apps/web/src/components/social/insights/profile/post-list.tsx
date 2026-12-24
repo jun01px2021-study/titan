@@ -26,6 +26,7 @@ import { useSearchText } from "@/components/admin/content/use-search-text";
 import { FilterChips, SearchField } from "@/components/admin/kit/controls";
 import { longDay } from "@/components/admin/overview/format";
 import { Num } from "@/components/core/num";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { TimeAgo } from "@/components/social/time-ago";
 
 import { PickMenu } from "../pick-menu";
@@ -237,6 +238,7 @@ export function InsightPostList({
 					title="Sort"
 					value={state.sort}
 				/>
+				<RememberedReset />
 			</div>
 			<Rows onPick={open} state={state} />
 		</div>

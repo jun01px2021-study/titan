@@ -4,6 +4,9 @@ import type { MapAdminFilter } from "@hype/contracts/maps-admin";
 import { Button } from "@hype/ui/components/button";
 import { Card } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
+import { ListReset } from "@hype/ui/components/list-reset";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +27,14 @@ const FILTERS: { label: string; value: MapAdminFilter }[] = [
 	{ label: "Capture failed", value: "failed" },
 ];
 
+/** What the list keeps for the next visit (#1623). */
+const MAP_ADMIN_LIST = defineList<{ show: MapAdminFilter }>("admin-map-db", {
+	show: oneOf(
+		FILTERS.map(({ value }) => value),
+		"all"
+	),
+});
+
 const WIDE = "(min-width: 1024px)";
 
 /**
@@ -32,7 +43,9 @@ const WIDE = "(min-width: 1024px)";
  * /api/admin/maps routes it says so and stays out of the way.
  */
 export function MapDbAdmin({ role }: { role: string }) {
-	const [filter, setFilter] = useState<MapAdminFilter>("all");
+	const { changed, pending, reset, set, values } =
+		useListMemory(MAP_ADMIN_LIST);
+	const filter = values.show;
 	const [search, setSearch] = useState("");
 	const q = useDebouncedValue(search, 300);
 	const [selected, setSelected] = useState<string | null>(null);
@@ -61,6 +74,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 			aria-labelledby="map-db-title"
 			className="gap-4 overflow-visible px-4"
 			role="region"
+			{...pending}
 		>
 			<div className="space-y-1">
 				<h2
@@ -119,7 +133,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 												: "bg-tint hover:bg-tint-strong"
 										)}
 										key={f.value}
-										onClick={() => setFilter(f.value)}
+										onClick={() => set({ show: f.value })}
 										type="button"
 									>
 										{f.label}
@@ -132,6 +146,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 								);
 							})}
 						</fieldset>
+						<ListReset changed={changed} onReset={reset} />
 						<div className="lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto">
 							<ListBody
 								list={list}

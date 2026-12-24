@@ -8,9 +8,11 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import Link from "next/link";
-import { useState } from "react";
 
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
@@ -34,6 +36,14 @@ const FILTERS: [Filter, string][] = [
 	["closed", "Closed"],
 ];
 
+/** What the page keeps for the next visit (#1623). */
+const MY_POSTS_LIST = defineList<{ status: Filter }>("my-trade-posts", {
+	status: oneOf(
+		FILTERS.map(([value]) => value),
+		"all"
+	),
+});
+
 const EMPTY_TEXT: Record<Filter, string> = {
 	all: "You have not made a trade post yet. Post what you have and what you want for it.",
 	closed: "None of your posts is closed.",
@@ -43,7 +53,8 @@ const EMPTY_TEXT: Record<Filter, string> = {
 
 /** The caller's own posts in every state, newest first, with a quick bump on the open ones. */
 export function MyPosts({ initial }: { initial?: TradePostPage }) {
-	const [filter, setFilter] = useState<Filter>("all");
+	const { changed, pending, reset, set, values } = useListMemory(MY_POSTS_LIST);
+	const filter = values.status;
 	const { items, query } = useCursorList<TradePost>({
 		initial: filter === "all" ? initial : undefined,
 		params: filter === "all" ? undefined : { status: filter },
@@ -51,16 +62,22 @@ export function MyPosts({ initial }: { initial?: TradePostPage }) {
 		queryKey: [...POSTS_KEY, "mine", filter],
 	});
 	return (
-		<div className="space-y-4">
-			<Tabs onValueChange={(v) => setFilter(v as Filter)} value={filter}>
-				<TabsList>
-					{FILTERS.map(([value, label]) => (
-						<TabsTrigger key={value} value={value}>
-							{label}
-						</TabsTrigger>
-					))}
-				</TabsList>
-			</Tabs>
+		<div className="space-y-4" {...pending}>
+			<div className="flex flex-wrap items-center gap-2">
+				<Tabs
+					onValueChange={(v) => set({ status: v as Filter })}
+					value={filter}
+				>
+					<TabsList>
+						{FILTERS.map(([value, label]) => (
+							<TabsTrigger key={value} value={value}>
+								{label}
+							</TabsTrigger>
+						))}
+					</TabsList>
+				</Tabs>
+				<ListReset changed={changed} onReset={reset} />
+			</div>
 			<QueryState
 				empty={
 					<Empty className="rounded-xl bg-card">

@@ -13,12 +13,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { BarChart3Icon, ChevronRightIcon, HeartIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
@@ -34,6 +37,11 @@ const SORT_LABEL: Record<PostActivitySort, string> = {
 	newest: "Newest",
 	oldest: "Oldest",
 };
+
+/** What the list keeps for the next visit (#1623). */
+const ACTIVITY_LIST = defineList<{ sort: PostActivitySort }>("post-activity", {
+	sort: oneOf(["newest", "oldest"], "newest"),
+});
 
 /** The post or reply the list is about; `html` or its plain `text`. */
 export type ActivityPost = Pick<FeedPost, "id" | "likeCount"> &
@@ -84,7 +92,8 @@ function Row({
 }
 
 function ActivityBody({ post }: { post: ActivityPost }) {
-	const [sort, setSort] = useState<PostActivitySort>("newest");
+	const { changed, reset, set, values } = useListMemory(ACTIVITY_LIST);
+	const { sort } = values;
 	const activity = usePostActivity(post.id, sort, true);
 	const pages = activity.data?.pages ?? [];
 	const [first] = pages;
@@ -92,11 +101,12 @@ function ActivityBody({ post }: { post: ActivityPost }) {
 	const ownInsights: string = insightsHref(post.id);
 	return (
 		<div className="space-y-3">
-			<div className="flex justify-end">
+			<div className="flex justify-end gap-2">
+				<ListReset changed={changed} onReset={reset} />
 				<PickMenu
 					align="end"
 					labels={SORT_LABEL}
-					onChange={setSort}
+					onChange={(next) => set({ sort: next })}
 					title="Sort"
 					value={sort}
 				/>

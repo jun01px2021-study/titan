@@ -106,6 +106,8 @@ function BoardTable<Row extends { player: PlayerRef; rank: number }>({
 			columns={[rank<Row>(), player<Row>(me), ...columns]}
 			defaultSort={{ id: "rank" }}
 			empty={empty}
+			key={game}
+			name={`arcade-${game}`}
 			noun="players"
 			pageSize={25}
 			rowClassName={mine(me)}

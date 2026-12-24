@@ -12,7 +12,10 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import Link from "next/link";
 import { useState } from "react";
 import { ListToolbar } from "@/components/site/list-controls";
@@ -33,10 +36,19 @@ const SAMPLE: EmotesResponse = {
 	waiting: [],
 };
 
+/** One order with the emotes page, kept for the next visit (#1623). */
+const EMOTE_LIST = defineList<{ sort: EmoteSort }>("emotes", {
+	sort: oneOf(
+		EMOTE_SORT_OPTIONS.map(({ value }) => value),
+		"popular"
+	),
+});
+
 /** The emote gallery with its search and order kept here, not in the address. */
 export function EmotesPanel({ data }: { data: EmotesResponse }) {
 	const [q, setQ] = useState("");
-	const [sort, setSort] = useState<EmoteSort>("popular");
+	const { changed, reset, set, values } = useListMemory(EMOTE_LIST);
+	const { sort } = values;
 	return (
 		<EmotesBody
 			data={data}
@@ -72,10 +84,11 @@ export function EmotesPanel({ data }: { data: EmotesResponse }) {
 					<OptionSelect
 						aria-label="Sort"
 						className="min-w-32"
-						onValueChange={setSort}
+						onValueChange={(next) => set({ sort: next })}
 						options={EMOTE_SORT_OPTIONS}
 						value={sort}
 					/>
+					<ListReset changed={changed} onReset={reset} />
 				</ListToolbar>
 			)}
 		/>
