@@ -38,6 +38,7 @@ import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponEditor } from "@/components/balance/weapon-editor";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { api, errorMessage } from "@/lib/api-client";
+import { statWords } from "@/lib/balance/stat-words";
 import { toast } from "@/lib/toast";
 
 import { SuggestionStatus } from "./suggestion-parts";
@@ -53,11 +54,12 @@ const SearchPicker = dynamic(
 
 const suggestionHref = (id: string) => `/workshop/balance/${id}` as Route;
 
-const rowOf = ({ attributes, id, name }: BalanceWeapon) => ({
+/** Without the item number: the search finds it, players do not need it. */
+const rowOf = ({ attributes, name }: BalanceWeapon) => ({
 	group: "",
 	label: name,
-	means: attributes.map((row) => row.name).join(", "),
-	name: id,
+	means: attributes.map(statWords).join(" · "),
+	name,
 });
 
 const iconOf = ({ id }: BalanceWeapon) => (
@@ -250,7 +252,10 @@ export function SuggestForm({
 			searchIndex(weapons, ({ attributes, keys, name }) => ({
 				label: name,
 				name,
-				words: [...keys, ...attributes.map((row) => row.name)].join(" "),
+				words: [
+					...keys,
+					...attributes.flatMap((row) => [row.name, statWords(row)]),
+				].join(" "),
 			})),
 		[weapons]
 	);

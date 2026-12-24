@@ -27,7 +27,7 @@ import { Input } from "@hype/ui/components/input";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 
-import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 
 import { useDialogTarget } from "../staff-list-parts";
 import { useAcceptSuggestion, useDeclineSuggestion } from "./balance-queries";

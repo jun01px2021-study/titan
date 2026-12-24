@@ -33,6 +33,9 @@ const faster = [
 	{ name: "damage bonus", value: "11" },
 ];
 
+/** "tf_weapon_bat", "Sapper (736)": the game's words, not a player's. */
+const GAME_NAME = /tf_|_|\(\d+\)|^\d+$|^\s*$/;
+
 for (const list of BALANCE_LIST_IDS) {
 	describe(list, () => {
 		test("every key is one weapon's, every weapon has its own name", () => {
@@ -42,6 +45,12 @@ for (const list of BALANCE_LIST_IDS) {
 			expect(new Set(weapons.map(({ name }) => name)).size).toBe(
 				weapons.length
 			);
+		});
+
+		test("weapons have names players know", () => {
+			expect(
+				balanceBase(list).filter(({ name }) => GAME_NAME.test(name))
+			).toEqual([]);
 		});
 
 		test("what a weapon has today may stay, and fits the game", () => {

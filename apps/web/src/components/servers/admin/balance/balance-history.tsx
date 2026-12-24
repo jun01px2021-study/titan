@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
-import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { ConfirmButton } from "@/components/core/confirm-button";
 

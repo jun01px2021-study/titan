@@ -6,6 +6,7 @@ import x10 from "./base/x10.json";
 import x1000 from "./base/x1000.json";
 import x1000Mvm from "./base/x1000-mvm.json";
 import type { BalanceListId, BalanceWeapon } from "./lists";
+import { WEAPON_NAMES } from "./names";
 
 const LINES: Record<BalanceListId, readonly string[]> = {
 	ff2,
@@ -18,14 +19,15 @@ const LINES: Record<BalanceListId, readonly string[]> = {
 function read(line: string): BalanceWeapon {
 	const [name = "", keys = "", ...attributes] = line.split(" | ");
 	const ids = keys.split(",");
+	const id = ids[0] ?? "";
 	return {
 		attributes: attributes.map((row) => {
 			const at = row.lastIndexOf("=");
 			return { name: row.slice(0, at), value: row.slice(at + 1) };
 		}),
-		id: ids[0] ?? "",
+		id,
 		keys: ids,
-		name,
+		name: WEAPON_NAMES[id] ?? name,
 	};
 }
 

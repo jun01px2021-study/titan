@@ -2,7 +2,6 @@
  * The share card of a suggested weapon change (#1706): the weapon, what
  * changes on it, who suggested it and the votes. Null when there is none.
  */
-import { diffText } from "@hype/contracts/balance/changes";
 import { BALANCE_LISTS, isBanList } from "@hype/contracts/balance/lists";
 import {
 	type BalanceSuggestion,
@@ -10,6 +9,7 @@ import {
 } from "@hype/contracts/balance/suggestions";
 
 import { modeCover } from "@/components/servers/modes";
+import { changeLine } from "@/lib/balance/stat-words";
 
 import type { DetailCardModel } from "./detail-card";
 import { cardRead } from "./read";
@@ -34,7 +34,7 @@ export async function loadBalance(
 	}
 	const { after, author, before, downvotes, list, upvotes, weapon } =
 		suggestion;
-	const text = suggestedChanges(before, after).map(diffText).join(", ");
+	const text = suggestedChanges(before, after).map(changeLine).join(", ");
 	return {
 		alt: clampText(
 			`A suggested change to the ${weapon.name} on Titan's ${BALANCE_LISTS[list].where}: ${text}`,

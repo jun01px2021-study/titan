@@ -30,7 +30,7 @@ import type {
 } from "@/components/admin/kit/list-tools-rows";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
-import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { countLabel } from "@/lib/format";

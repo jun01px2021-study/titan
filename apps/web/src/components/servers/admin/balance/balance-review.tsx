@@ -22,7 +22,7 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { useId, useState } from "react";
 
-import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { countLabel } from "@/lib/format";
 
