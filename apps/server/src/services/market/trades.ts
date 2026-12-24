@@ -22,6 +22,14 @@ import {
 import { executeOffer, TradeInvalid } from "./trade-execute";
 import { notifyTrade } from "./trade-notify";
 import { markPostTraded } from "./trade-post-offers";
+import {
+	assertTradeTax,
+	isTradeTaxChanged,
+	senderLoses,
+	type TradeTaxChanged,
+	taxChangedMessage,
+	taxEndedMessage,
+} from "./trade-tax";
 import type { OfferLean } from "./trade-views";
 import { transferAllowedEffect } from "./transfer-guard";
 
@@ -79,8 +87,8 @@ const ownRecentTransition = Effect.fnUntraced(function* (
 	return transition;
 });
 
-/** Validation failed: void the offer (status 5) and tell the sender. */
-const voidOffer = (actor: Actor, offerId: Id) =>
+/** The offer cannot go through: void it (status 5) and tell the sender why. */
+const voidOffer = (actor: Actor, offerId: Id, message = INVALID_MESSAGE) =>
 	transaction((session) =>
 		Effect.gen(function* () {
 			const at = yield* now;
@@ -100,17 +108,40 @@ const voidOffer = (actor: Actor, offerId: Id) =>
 					offer,
 					[offer.senderId],
 					"trade.invalid",
-					INVALID_MESSAGE,
+					message,
 					session
 				);
 			}
 		})
 	);
 
-/** accept_offer.php — partner accepts; swaps items and currencies atomically. */
+/**
+ * The trade tax changed since the offer was sent (#147). The offer takes the
+ * new percent and stays open, so the partner can accept the new numbers. Only
+ * when the sender would get less than they agreed to does it end.
+ */
+const repriceOffer = (actor: Actor, offerId: Id, change: TradeTaxChanged) =>
+	senderLoses(change)
+		? voidOffer(actor, offerId, taxEndedMessage(change.percent))
+		: fromPromise(() =>
+				TradeOfferModel.updateOne(
+					{
+						_id: toObjectId(offerId),
+						partnerId: actor.userId,
+						status: "pending",
+					},
+					{ $set: { taxPercent: change.percent } }
+				)
+			);
+
+/**
+ * accept_offer.php — partner accepts; swaps items and currencies atomically.
+ * `seenTax` is the trade tax the partner saw on the offer, in percent.
+ */
 export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 	actor: Actor,
-	offerId: Id
+	offerId: Id,
+	seenTax = 0
 ) {
 	const accepted = transaction((session) =>
 		Effect.gen(function* () {
@@ -155,6 +186,10 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 				now: at,
 				session,
 			});
+			yield* tryFromPromise(
+				() => assertTradeTax(offer, seenTax, session),
+				isTradeTaxChanged
+			);
 			yield* tryFromPromise(() => executeOffer(offer, session), isTradeVoiding);
 			yield* fromPromise(() => markPostTraded(offer, session));
 			yield* notifyTrade(
@@ -177,6 +212,12 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 				voidOffer(actor, offerId),
 				marketFail(409, "TRADE_INVALID", "This trade offer is no longer valid.")
 			)
+		),
+		Effect.catchIf(isTradeTaxChanged, (change) =>
+			Effect.andThen(
+				repriceOffer(actor, offerId, change),
+				marketFail(409, "TRADE_TAX_CHANGED", taxChangedMessage(change))
+			)
 		)
 	);
 	// Committed, and accepted by this request (not a retry of an earlier one).
@@ -189,8 +230,10 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 
 export const acceptOffer = (
 	actor: Actor,
-	offerId: Id
-): Promise<OfferTransition> => runPromise(acceptOfferEffect(actor, offerId));
+	offerId: Id,
+	seenTax = 0
+): Promise<OfferTransition> =>
+	runPromise(acceptOfferEffect(actor, offerId, seenTax));
 
 /** decline_offer.php — partner declines; sender is notified. */
 export const declineOfferEffect = Effect.fn("market.declineOffer")(function* (

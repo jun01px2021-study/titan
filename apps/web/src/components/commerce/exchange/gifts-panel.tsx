@@ -1,5 +1,6 @@
 "use client";
 
+import { afterTradeTax } from "@hype/contracts/trade-tax-limits";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { SendIcon } from "lucide-react";
@@ -10,6 +11,7 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { ItemTile } from "@/components/items/item-tile";
 import { describeSide } from "@/components/market/offer-summary";
 import { SideWords } from "@/components/market/side-words";
+import { TradeTaxNote } from "@/components/market/trade-tax-note";
 import type { OfferSide, TradeOffer } from "@/components/market/types";
 import {
 	MARKET_KEY,
@@ -62,17 +64,26 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 	const invalidateCommerce = useInvalidateCommerce();
 	const received = offer.role === "partner";
 	const other = received ? offer.sender : offer.partner;
-	const what = describeSide(offer.sender);
+	const { taxPercent = 0 } = offer;
+	// What arrives: the trade tax (#147) comes off the credits and gems.
+	const arrives = afterTradeTax(offer.sender, taxPercent);
+	const taxed =
+		taxPercent > 0 && (offer.sender.credits > 0 || offer.sender.gems > 0);
 	const action = useMarketAction(
 		(kind: "accept" | "decline" | "cancel", attempt) =>
-			api.post(`/api/market/trades/${offer.id}/${kind}`, undefined, attempt),
+			api.post(
+				`/api/market/trades/${offer.id}/${kind}`,
+				// The tax on this row: another one now is refused, not taken.
+				kind === "accept" ? { taxPercent } : undefined,
+				attempt
+			),
 		{
 			onSuccess: () => {
 				invalidateCommerce();
 			},
 			success: (_data, kind) =>
 				({
-					accept: `You accepted ${what} from ${other.user.name}.`,
+					accept: `You accepted ${describeSide(arrives)} from ${other.user.name}.`,
 					cancel: "The offer was cancelled. Nothing was sent.",
 					decline: "The gift was declined. Nothing changed.",
 				})[kind],
@@ -90,6 +101,11 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 				<p className="font-medium text-sm">
 					<SideWords side={offer.sender} />
 				</p>
+				<TradeTaxNote
+					amounts={offer.sender}
+					percent={taxPercent}
+					receiver={received ? "You get" : "They get"}
+				/>
 				{offer.sender.items.length > 0 ? (
 					<div className="flex flex-wrap gap-1">
 						{offer.sender.items.slice(0, 8).map((entry) => (
@@ -118,9 +134,10 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 							confirmLabel="Accept gift"
 							description={
 								<>
-									You receive <SideWords side={offer.sender} />. Nothing leaves
-									your account. It arrives right away and cannot be sent back
-									from here.
+									You receive <SideWords side={arrives} />
+									{taxed ? ` after the ${taxPercent}% trade tax` : null}.
+									Nothing leaves your account. It arrives right away and cannot
+									be sent back from here.
 								</>
 							}
 							onConfirm={() => action.mutate("accept")}

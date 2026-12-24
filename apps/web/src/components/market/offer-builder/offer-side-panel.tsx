@@ -8,6 +8,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { PetBriefs } from "@/components/pets/pet-brief";
 
+import { TradeTaxNote } from "../trade-tax-note";
 import type { InventoryEntry, MarketUser } from "../types";
 import { UserChip } from "../user-chip";
 import { hasAmount, type SideDraft, sideCount } from "./offer-draft";
@@ -41,6 +42,7 @@ export function OfferSidePanel({
 	user,
 	entries,
 	side,
+	taxPercent,
 	onRemove,
 	onClearCredits,
 	onClearGems,
@@ -50,6 +52,8 @@ export function OfferSidePanel({
 	onClearGems: () => void;
 	onRemove: (id: string) => void;
 	side: SideDraft;
+	/** The trade tax on what this side gives, in percent. */
+	taxPercent?: number;
 	title: string;
 	user: MarketUser | null;
 }) {
@@ -120,6 +124,14 @@ export function OfferSidePanel({
 					</span>
 				) : null}
 			</section>
+			<TradeTaxNote
+				amounts={{
+					credits: credits ? Math.round(Number(side.credits) * 100) : 0,
+					gems: gems ? Number(side.gems) : 0,
+				}}
+				percent={taxPercent}
+				receiver={user ? "You get" : "They get"}
+			/>
 			<PetBriefs entries={entries} />
 		</div>
 	);

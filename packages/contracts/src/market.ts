@@ -17,6 +17,7 @@ import {
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
 import { ownTradeRatingSchema } from "./trade-reputation";
+import { tradeTaxPercentSchema } from "./trade-tax";
 
 export {
 	LISTING_PRICE_MULTIPLIER,
@@ -93,6 +94,8 @@ export const sendOfferSchema = tradePartnerQuerySchema.extend({
 	// May be empty for an offer that asks for nothing ("Send"): the server
 	// then requires that the partner lets anyone send them gifts.
 	secret: z.string().trim().max(64).default(""),
+	/** The tax the sender saw (#147); must be right when they ask for credits or gems. */
+	taxPercent: tradeTaxPercentSchema.optional(),
 	theirCredits: dollarAmountSchema.default(0),
 	theirGems: z.number().int().min(0).max(1e12).default(0),
 	theirItems: z.array(marketId).max(ITEM_IDS_MAX).default([]),
@@ -348,6 +351,8 @@ export const tradeOfferSchema = z.object({
 	role: z.enum(["sender", "partner"]),
 	sender: offerSideSchema,
 	status: z.enum(TRADE_STATUSES),
+	/** Tax on the credits and gems, paid by who receives them (#147); none: no tax. */
+	taxPercent: tradeTaxPercentSchema.optional(),
 });
 export type TradeOffer = z.infer<typeof tradeOfferSchema>;
 
@@ -384,6 +389,8 @@ export const partnerInventorySchema = z.object({
 	canRequestGems: z.boolean(),
 	items: z.array(inventoryEntrySchema),
 	partner: marketUserSchema,
+	/** The trade tax of an offer sent now, in percent (#147). */
+	taxPercent: tradeTaxPercentSchema.optional(),
 });
 export type PartnerInventory = z.infer<typeof partnerInventorySchema>;
 

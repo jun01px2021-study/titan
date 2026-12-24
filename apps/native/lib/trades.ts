@@ -1,5 +1,6 @@
 // Pure view logic for trade offers (bun-tested).
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
+import { afterTradeTax, tradeTaxOf } from "@hype/contracts/trade-tax-limits";
 
 import { formatCredits, formatNumber } from "./format";
 
@@ -53,6 +54,30 @@ export function describeSide(
 		);
 	}
 	return parts.length > 0 ? parts.join(" · ") : "nothing";
+}
+
+/**
+ * What is left of a side's credits and gems after the trade tax (#147):
+ * "$0.95 credits after 5% tax", or null when no tax is taken.
+ */
+export function taxNote(
+	side: Pick<OfferSide, "credits" | "gems">,
+	percent = 0
+): string | null {
+	const tax = tradeTaxOf(side, percent);
+	return tax.credits > 0 || tax.gems > 0
+		? `${describeSide({ ...afterTradeTax(side, percent), items: [] })} after ${percent}% tax`
+		: null;
+}
+
+/** The question before accepting, with what the viewer gets after the tax. */
+export function acceptQuestion(offer: TradeOffer): string {
+	const { mine, theirs } = sidesOf(offer);
+	const get = describeSide(afterTradeTax(theirs, offer.taxPercent));
+	const taxed = taxNote(theirs, offer.taxPercent)
+		? ` after ${offer.taxPercent}% tax`
+		: "";
+	return `You give ${describeSide(mine)} and get ${get}${taxed}. This cannot be undone.`;
 }
 
 export const STATUS_LABEL: Record<TradeOffer["status"], string> = {

@@ -6,6 +6,7 @@
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import type { SantaIncomingView } from "@hype/contracts/secret-santa";
+import { afterTradeTax } from "@hype/contracts/trade-tax-limits";
 import { BirthdayGiftModel, InventoryItemModel, type mongoose } from "@hype/db";
 import { formatCredits } from "@hype/db/lib/wallet";
 import type { GameGift, GameGiftKind } from "@hype/game-contract";
@@ -215,6 +216,10 @@ const sideWords = (side: OfferSide): string =>
 		...(side.gems > 0 ? [`${side.gems} gems`] : []),
 	].join(", ");
 
+/** What the player gets from a gift offer: after the trade tax (#147). */
+const giftWords = ({ sender, taxPercent = 0 }: TradeOffer): string =>
+	`${sideWords(afterTradeTax(sender, taxPercent))}${taxPercent > 0 ? ` after ${taxPercent}% tax` : ""}`;
+
 const offer: GiftSource = {
 	list: async (owner, now) => {
 		const { items } = await listOffers(
@@ -230,7 +235,7 @@ const offer: GiftSource = {
 				from: o.sender.user.name,
 				id: o.id,
 				kind: "offer",
-				label: `Gift: ${sideWords(o.sender)}`,
+				label: `Gift: ${giftWords(o)}`,
 			}));
 	},
 	open: async (owner, id) => {
@@ -242,11 +247,11 @@ const offer: GiftSource = {
 			return null;
 		}
 		if (!already) {
-			await acceptOffer(owner, id);
+			await acceptOffer(owner, id, found.taxPercent);
 		}
 		return {
 			already,
-			contents: sideWords(found.sender),
+			contents: giftWords(found),
 			from: found.sender.user.name,
 			note: found.message,
 		};

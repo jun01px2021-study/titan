@@ -1,7 +1,9 @@
 // The swap of an accepted trade offer (accept_offer.php): every item changes
 // owner through the item gateway (one `traded` history entry per item, in
-// this transaction), then credits and gems move. Split out of ./trades.ts.
+// this transaction), then credits and gems move, and whoever received them
+// pays the trade tax of the offer (#147). Split out of ./trades.ts.
 import { tradesCreditsForGems } from "@hype/contracts/market-limits";
+import { tradeTaxOf } from "@hype/contracts/trade-tax-limits";
 import { TradeItemModel } from "@hype/db";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
@@ -9,6 +11,7 @@ import { handOver, pruneLoadout } from "../inventory";
 import { originOfTradeGift, TRADE_GIFT_VIA } from "../inventory/item-origin";
 
 import type { ObjectId, Session } from "./common";
+import { offerAmounts, offerTaxPercent } from "./trade-tax";
 import type { OfferLean } from "./trade-views";
 
 /**
@@ -69,7 +72,12 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 	// Traded items leave their owner: unequip the last copies on both sides.
 	await pruneLoadout(offer.senderId, { session });
 	await pruneLoadout(offer.partnerId, { session });
-	// Debit both sides first (guarded: never negative), then credit.
+	// What each side pays for what the other one gave: a row of its own.
+	const percent = offerTaxPercent(offer);
+	const amounts = offerAmounts(offer);
+	const senderTax = tradeTaxOf(amounts.partner, percent);
+	const partnerTax = tradeTaxOf(amounts.sender, percent);
+	// Debit both sides first (guarded: never negative), then credit, then tax.
 	const moves: [ObjectId, Record<string, number>, string][] = [
 		[
 			offer.senderId,
@@ -90,6 +98,16 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 			offer.partnerId,
 			{ credits: offer.money, gems: offer.gems },
 			"trade.receive",
+		],
+		[
+			offer.senderId,
+			{ credits: -senderTax.credits, gems: -senderTax.gems },
+			"trade.tax",
+		],
+		[
+			offer.partnerId,
+			{ credits: -partnerTax.credits, gems: -partnerTax.gems },
+			"trade.tax",
 		],
 	];
 	for (const [userId, deltas, reason] of moves) {

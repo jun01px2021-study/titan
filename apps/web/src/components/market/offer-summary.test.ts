@@ -43,4 +43,13 @@ describe("acceptSummary", () => {
 		expect(s.oneSided).toBe(true);
 		expect(s.get).toBe("nothing");
 	});
+
+	test("what the viewer gets is after the trade tax", () => {
+		const taxed = offer("partner", side("s", 1, 1000, 10), side("p", 0, 200));
+		expect(acceptSummary({ ...taxed, taxPercent: 5 })).toEqual({
+			get: "1 item, $9.50 credits and 10 Gems",
+			give: "$2.00 credits",
+			oneSided: false,
+		});
+	});
 });

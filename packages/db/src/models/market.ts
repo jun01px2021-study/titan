@@ -230,6 +230,11 @@ const tradeOfferSchema = new Schema(
 			required: true,
 			type: String,
 		}, // status (see LEGACY_TRADE_STATUS)
+		/**
+		 * Percent of the credits and gems that whoever receives them pays (new,
+		 * #147). Fixed when the offer is sent; missing on older rows = 0.
+		 */
+		taxPercent: { default: 0, min: 0, type: Number },
 	},
 	{ collection: "trade_offers", timestamps: { createdAt: false } }
 );

@@ -58,6 +58,7 @@ export function OfferBuilder({
 		mine: myInv,
 		theirs: theirInv,
 	} = useOfferInventories(partnerRef, secret, post);
+	const taxPercent = theirInv.data?.taxPercent ?? 0;
 
 	const entriesOf = (side: Side) =>
 		draft[side].items.flatMap((id) => byId.get(id) ?? []);
@@ -68,7 +69,10 @@ export function OfferBuilder({
 	const attempt = useAttemptKey();
 	const send = useMarketAction(
 		() => {
-			const body = sendOfferBody(draft, message, partnerRef, secret, gift);
+			const body = {
+				...sendOfferBody(draft, message, partnerRef, secret, gift),
+				taxPercent,
+			};
 			return sendOfferRequest(body, attempt.keyFor(body), post);
 		},
 		{
@@ -97,6 +101,7 @@ export function OfferBuilder({
 					onClearGems={() => setAmount("mine", "gems", "")}
 					onRemove={(id) => remove("mine", id)}
 					side={draft.mine}
+					taxPercent={taxPercent}
 					title="You"
 					user={null}
 				/>
@@ -107,6 +112,7 @@ export function OfferBuilder({
 					onClearGems={() => setAmount("theirs", "gems", "")}
 					onRemove={(id) => remove("theirs", id)}
 					side={draft.theirs}
+					taxPercent={taxPercent}
 					title={partner.name}
 					user={partner}
 				/>

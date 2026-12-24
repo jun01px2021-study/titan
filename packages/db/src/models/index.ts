@@ -262,6 +262,7 @@ export * from "./tournaments";
 export * from "./trade-bans";
 export * from "./trade-posts";
 export * from "./trade-ratings";
+export * from "./trade-tax";
 export * from "./tradebot";
 // Black vs White, the tug of war scored by XP (#380).
 export * from "./tug-of-war";

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
+import { TRADE_TAX_NAV_ITEM } from "@/components/market/admin/trade-tax-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
 
 /** Balances, trades and what comes in. */
@@ -49,6 +50,7 @@ export const MONEY_NAV: AdminNavGroup = {
 			title: "Whole economy",
 		},
 		TRADE_CLOSES_NAV_ITEM,
+		TRADE_TAX_NAV_ITEM,
 		{
 			description: "Earned by reports and Workshop items, spent on Titan+",
 			href: "/admin/commerce/tickets",

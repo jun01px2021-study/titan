@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { afterTradeTax } from "@hype/contracts/trade-tax-limits";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -19,6 +20,7 @@ import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
 import { acceptSummary } from "./offer-summary";
 import { SideWords } from "./side-words";
+import { TradeTaxNote } from "./trade-tax-note";
 import type { OfferSide, TradeOffer, TradeStatus } from "./types";
 import { useMarketAction } from "./use-market-action";
 import { UserChip } from "./user-chip";
@@ -54,10 +56,12 @@ function SideColumn({
 	side,
 	gives,
 	label,
+	taxPercent,
 }: {
 	side: OfferSide;
 	gives: boolean;
 	label: string;
+	taxPercent?: number;
 }) {
 	const count = side.items.length;
 	return (
@@ -95,6 +99,11 @@ function SideColumn({
 					</HistoryTileLink>
 				))}
 			</div>
+			<TradeTaxNote
+				amounts={side}
+				percent={taxPercent}
+				receiver={gives ? "They get" : "You get"}
+			/>
 			<PetBriefs entries={side.items} />
 			<p
 				className={cn(
@@ -108,6 +117,30 @@ function SideColumn({
 					: `${gives ? "−" : "+"} ${count} ${count === 1 ? "item" : "items"}`}
 			</p>
 		</div>
+	);
+}
+
+/** What an accept moves, with the trade tax (#147) off what comes in. */
+function AcceptTerms({
+	mine,
+	oneSided,
+	taxPercent = 0,
+	theirs,
+}: {
+	mine: OfferSide;
+	oneSided: boolean;
+	taxPercent?: number;
+	theirs: OfferSide;
+}) {
+	const taxed = taxPercent > 0 && (theirs.credits > 0 || theirs.gems > 0);
+	return (
+		<>
+			You give <SideWords side={mine} /> · You get{" "}
+			<SideWords side={afterTradeTax(theirs, taxPercent)} />
+			{taxed ? ` after the ${taxPercent}% trade tax.` : "."}
+			{oneSided ? " You receive nothing in return." : null} Items move
+			immediately and can't be returned.
+		</>
 	);
 }
 
@@ -126,7 +159,12 @@ export function OfferCard({
 	const summary = acceptSummary(offer);
 	const action = useMarketAction(
 		(kind: "accept" | "decline" | "cancel", attempt) =>
-			api.post(`/api/market/trades/${offer.id}/${kind}`, undefined, attempt),
+			api.post(
+				`/api/market/trades/${offer.id}/${kind}`,
+				// The tax on this card: another one now is refused, not taken.
+				kind === "accept" ? { taxPercent: offer.taxPercent ?? 0 } : undefined,
+				attempt
+			),
 		{
 			success: (_d, kind) =>
 				({
@@ -192,14 +230,12 @@ export function OfferCard({
 								busy={action.isPending}
 								confirmLabel="Accept trade"
 								description={
-									<>
-										You give <SideWords side={mine} /> · You get{" "}
-										<SideWords side={theirs} />.
-										{summary.oneSided
-											? " You receive nothing in return."
-											: null}{" "}
-										Items move immediately and can't be returned.
-									</>
+									<AcceptTerms
+										mine={mine}
+										oneSided={summary.oneSided}
+										taxPercent={offer.taxPercent}
+										theirs={theirs}
+									/>
 								}
 								destructive={summary.oneSided}
 								onConfirm={() => action.mutate("accept")}
@@ -232,9 +268,19 @@ export function OfferCard({
 				</div>
 			</header>
 			<div className="flex flex-col gap-4 p-3 sm:flex-row">
-				<SideColumn gives label="You give" side={mine} />
+				<SideColumn
+					gives
+					label="You give"
+					side={mine}
+					taxPercent={offer.taxPercent}
+				/>
 				<div className="hidden w-px bg-border sm:block" />
-				<SideColumn gives={false} label="You get" side={theirs} />
+				<SideColumn
+					gives={false}
+					label="You get"
+					side={theirs}
+					taxPercent={offer.taxPercent}
+				/>
 			</div>
 			<footer className="space-y-2 border-t px-3 py-2 text-sm">
 				{offer.message ? (

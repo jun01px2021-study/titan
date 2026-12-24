@@ -1,3 +1,5 @@
+import { afterTradeTax } from "@hype/contracts/trade-tax-limits";
+
 import { formatCredits, formatNumber } from "@/lib/format";
 
 import type { OfferSide, TradeOffer } from "./types";
@@ -28,14 +30,15 @@ const isEmpty = (side: OfferSide) =>
 	side.items.length === 0 && side.credits <= 0 && side.gems <= 0;
 
 /**
- * What the viewer gives and gets when they accept `offer` (accepting moves
- * items irreversibly). `oneSided` is true when the viewer receives nothing.
+ * What the viewer gives and gets, after the trade tax, when they accept
+ * `offer` (accepting moves items irreversibly). `oneSided` is true when the
+ * viewer receives nothing.
  */
 export function acceptSummary(offer: TradeOffer) {
 	const mine = offer.role === "sender" ? offer.sender : offer.partner;
 	const theirs = offer.role === "sender" ? offer.partner : offer.sender;
 	return {
-		get: describeSide(theirs),
+		get: describeSide(afterTradeTax(theirs, offer.taxPercent)),
 		give: describeSide(mine),
 		oneSided: isEmpty(theirs),
 	};

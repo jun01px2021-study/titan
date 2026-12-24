@@ -19,6 +19,7 @@ import {
 	tradeUrlSchema,
 } from "@hype/contracts/market";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
+import { acceptOfferSchema } from "@hype/contracts/trade-tax";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -247,6 +248,9 @@ export const marketTradeRoutes = new Hono<AppEnv>()
 	.post(
 		"/trades/:id/accept",
 		describe({
+			description:
+				"Send the `taxPercent` of the offer the player saw. When the trade tax is another one now, nothing moves and `message` has the new numbers.",
+			errors: [{ code: "TRADE_TAX_CHANGED", status: 409 }],
 			response: offerTransitionSchema,
 			summary: "Accept a trade offer (partner only)",
 		}),
@@ -254,11 +258,16 @@ export const marketTradeRoutes = new Hono<AppEnv>()
 		buyLimit,
 		idempotent(),
 		validate("param", idParam),
+		validate("json", acceptOfferSchema),
 		async (c) =>
 			c.json(
 				await runEffect(
 					c,
-					acceptOfferEffect(actorOf(c), c.req.valid("param").id)
+					acceptOfferEffect(
+						actorOf(c),
+						c.req.valid("param").id,
+						c.req.valid("json").taxPercent
+					)
 				)
 			)
 	)

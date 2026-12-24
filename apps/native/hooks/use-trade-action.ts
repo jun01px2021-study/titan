@@ -15,6 +15,8 @@ import { useApiMutation } from "./use-api-mutation";
 interface Vars {
 	action: TradeAction;
 	id: string;
+	/** The trade tax on the offer the player sees; accepting needs it (#147). */
+	taxPercent?: number;
 }
 
 const MESSAGES: Record<TradeAction, string> = {
@@ -55,7 +57,8 @@ export function useTradeAction() {
 			);
 			return saved;
 		},
-		request: ({ action, id }) => ({
+		request: ({ action, id, taxPercent = 0 }) => ({
+			...(action === "accept" ? { body: { taxPercent } } : {}),
 			method: "POST",
 			path: paths.tradeAction(id, action),
 		}),

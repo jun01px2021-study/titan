@@ -44,6 +44,7 @@ import {
 import { requireOfferPartner } from "./gift-partner";
 import { shareTradePost } from "./trade-post-news";
 import type { PostLean } from "./trade-post-views";
+import { tradeTaxPercent } from "./trade-tax";
 import { type OfferLean, tradeRef } from "./trade-views";
 
 /** The part of a send-offer input that decides the partner. */
@@ -204,7 +205,8 @@ export async function postOfferContext(
 	post: PostLean,
 	viewerId: Id
 ): Promise<TradePostOfferContext> {
-	const [state, profile, rows] = await Promise.all([
+	const [taxPercent, state, profile, rows] = await Promise.all([
+		tradeTaxPercent(),
 		offerStateOf(post, viewerId),
 		posterProfile(post.userId),
 		InventoryItemModel.find(
@@ -251,6 +253,7 @@ export async function postOfferContext(
 		partner: profile ? toUserSummary(profile) : unknownUser(post.userId),
 		postId: String(post._id),
 		state,
+		taxPercent,
 	};
 }
 

@@ -55,6 +55,7 @@
 //   GET    /ledger/:id, /ledger/:id/chart  admin  any player's ledger, see ./admin/ledger.ts
 //   GET    /economy, /economy/ledger       admin  the whole economy, by country, see ./admin/economy.ts
 //   GET, PUT /withdrawals/settings       admin  what a player needs to withdraw metal (#1695), see ./admin/withdrawals.ts
+//   GET, PUT /trade-tax                  admin  the tax on player trades (#147), see ./admin/trade-tax.ts
 //   GET    /trade-closes                 admin  how Outpost posts closed, per week, see ./admin/trade-closes.ts
 //   GET    /email                        admin   staff email (handle@titan.tf → own inbox, Cloudflare Email Routing)
 //   PUT|DELETE /email/me, POST /email/me/sync|resend           admin  own address
@@ -112,6 +113,7 @@ import { ticketAdminRoutes } from "./admin/tickets";
 import { tradeBanRoutes } from "./admin/trade-bans";
 import { tradeClosesAdminRoutes } from "./admin/trade-closes";
 import { tradeRatingRoutes } from "./admin/trade-ratings";
+import { tradeTaxAdminRoutes } from "./admin/trade-tax";
 import { usersRoutes } from "./admin/users";
 import { withdrawalAdminRoutes } from "./admin/withdrawals";
 import { workshopReviewRoutes } from "./admin/workshop-reviews";
@@ -192,5 +194,6 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", economyAdminRoutes)
 	.route("/", ticketAdminRoutes)
 	.route("/", tradeClosesAdminRoutes)
+	.route("/", tradeTaxAdminRoutes)
 	.route("/", withdrawalAdminRoutes)
 	.route("/", emailRoutes);

@@ -71,6 +71,20 @@ At least one side must contain something. Both players must own every item and h
 enough credits and gems **when the offer is sent and again when it is accepted**. Nothing
 is held back while an offer is pending.
 
+### Trade tax
+
+Titan can take a tax from the **credits and gems** in a trade. It is off unless an offer shows it.
+Items are never taxed.
+
+- Whoever gets the credits or gems pays it: you receive the amount minus the tax. The tax is rounded
+  down, so a part of a cent or a gem is never taken.
+- You see the percentage and what is left before you send an offer and before you accept one, on
+  the website, in the app and in `!gifts`.
+- An offer keeps the tax it was sent with. If the tax changes before you accept, nothing moves and
+  you see the new numbers first. If the sender would get less than they asked for, the offer ends
+  and they can send a new one.
+- The tax is a line of its own in your balance history: **Tax on a trade**.
+
 A new account with [welcome credits](/docs/economy#welcome-credits) can't give credits away in
 a trade for its first 7 days. It can receive them.
 
@@ -93,7 +107,7 @@ stateDiagram-v2
 | Declined | The partner declined. The sender is notified. |
 | Cancelled | The sender cancelled the offer |
 | Expired | Offers expire **14 days** after creation. Both sides are notified. |
-| Ended | The offer became invalid when the partner tried to accept it: an item no longer exists, or a side no longer has enough credits or gems. The sender is notified. |
+| Ended | The offer became invalid when the partner tried to accept it: an item no longer exists, or a side no longer has enough credits or gems. It also ends when a higher [trade tax](#trade-tax) would give the sender less. The sender is notified. |
 
 Traded items arrive unfavourited and are taken out of the previous owner's loadout. Only
 items in your inventory can be traded. An item that a

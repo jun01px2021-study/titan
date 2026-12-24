@@ -22,17 +22,30 @@ import { showAlert } from "@/lib/dialog";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 import {
-	describeSide,
+	acceptQuestion,
 	STATUS_LABEL,
 	sidesOf,
 	type TradeAction,
+	taxNote,
 	tradeActions,
 } from "@/lib/trades";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-function SideList({ side, title }: { side: OfferSide; title: string }) {
+function SideList({
+	receiver,
+	side,
+	taxPercent,
+	title,
+}: {
+	/** "You get" or "They get", before what is left after the tax. */
+	receiver: string;
+	side: OfferSide;
+	taxPercent?: number;
+	title: string;
+}) {
+	const tax = taxNote(side, taxPercent);
 	return (
 		<View>
 			<SectionTitle>{title}</SectionTitle>
@@ -80,6 +93,11 @@ function SideList({ side, title }: { side: OfferSide; title: string }) {
 						}
 					/>
 				) : null}
+				{tax ? (
+					<Text className="px-4 py-3 text-muted text-sm">
+						{receiver} {tax}
+					</Text>
+				) : null}
 				{side.items.length === 0 && side.credits === 0 && side.gems === 0 ? (
 					<Text className="px-4 py-3 text-muted text-sm">Nothing</Text>
 				) : null}
@@ -119,14 +137,19 @@ export default function TradeScreen() {
 	const { mine, theirs } = sidesOf(data);
 	const confirm = (kind: TradeAction) => {
 		const body: Record<TradeAction, string> = {
-			accept: `You give ${describeSide(mine)} and get ${describeSide(theirs)}. This cannot be undone.`,
+			accept: acceptQuestion(data),
 			cancel: "Withdraw this offer?",
 			decline: `Decline ${theirs.user.name}'s offer?`,
 		};
 		showAlert(LABELS[kind], body[kind], [
 			{ style: "cancel", text: "Back" },
 			{
-				onPress: () => action.mutate({ action: kind, id: data.id }),
+				onPress: () =>
+					action.mutate({
+						action: kind,
+						id: data.id,
+						taxPercent: data.taxPercent,
+					}),
 				style: kind === "accept" ? "default" : "destructive",
 				text: kind === "accept" ? "Accept" : "Confirm",
 			},
@@ -173,8 +196,18 @@ export default function TradeScreen() {
 					</Text>
 				</View>
 			) : null}
-			<SideList side={mine} title="You give" />
-			<SideList side={theirs} title="You get" />
+			<SideList
+				receiver="They get"
+				side={mine}
+				taxPercent={data.taxPercent}
+				title="You give"
+			/>
+			<SideList
+				receiver="You get"
+				side={theirs}
+				taxPercent={data.taxPercent}
+				title="You get"
+			/>
 			{actions.length > 0 ? (
 				<View className="gap-2 px-4 pt-6">
 					{actions.map((kind) => (

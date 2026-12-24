@@ -28,6 +28,7 @@ import {
 	TRADE_POST_STATUSES,
 	TRADE_POST_WANT_KINDS,
 } from "./trade-post-limits";
+import { tradeTaxPercentSchema } from "./trade-tax";
 
 export {
 	TRADE_POST_BROADCAST_MINUTES,
@@ -117,6 +118,8 @@ export const sendPostOfferSchema = z.object({
 	myGems: gemsAmount.default(0),
 	/** The service refuses more than TRADE_MAX_ITEMS_PER_SIDE. */
 	myItems: z.array(postId).max(ITEM_IDS_MAX).default([]),
+	/** As in `sendOfferSchema` (#147). */
+	taxPercent: tradeTaxPercentSchema.optional(),
 	theirCredits: dollarAmountSchema.default(0),
 	theirGems: gemsAmount.default(0),
 	theirItems: z.array(postId).max(TRADE_POST_MAX_HAS).default([]),
@@ -247,6 +250,8 @@ export const tradePostOfferContextSchema = z.object({
 	partner: marketUserSchema,
 	postId: z.string(),
 	state: z.enum(TRADE_POST_OFFER_STATES),
+	/** The trade tax of an offer sent now, in percent (#147). */
+	taxPercent: tradeTaxPercentSchema.optional(),
 });
 export type TradePostOfferContext = z.infer<typeof tradePostOfferContextSchema>;
 

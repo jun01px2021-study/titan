@@ -315,6 +315,13 @@ export function TradeFaq() {
 					pending 2 weeks after creation, it is automatically cancelled.
 				</AccordionContent>
 			</AccordionItem>
+			<AccordionItem value="tax">
+				<AccordionTrigger>Is there a tax on trades?</AccordionTrigger>
+				<AccordionContent>
+					Items are never taxed. Credits and gems can be: the offer then shows
+					the tax and what you get after it, before you accept.
+				</AccordionContent>
+			</AccordionItem>
 			<AccordionItem value="escrow">
 				<AccordionTrigger>
 					Are my items held while an offer is pending?

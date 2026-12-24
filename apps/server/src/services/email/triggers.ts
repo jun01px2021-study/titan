@@ -19,6 +19,7 @@ import {
 import { copyDetail, copyName, type WordedCopy } from "../inventory/copy-words";
 import { inventoryCopies, withCopy } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
+import { amountsFor } from "../market/trade-tax";
 import { type OfferLean, tradeRef } from "../market/trade-views";
 import { queueEmail } from "./queue";
 import type { EnqueueEmailInput } from "./types";
@@ -228,8 +229,7 @@ function tradeSide(
 	rows: readonly TradeItemLean[],
 	store: Map<string, ItemLean>,
 	copies: ReadonlyMap<string, ItemCopyView>,
-	credits: number,
-	gems: number
+	{ credits, gems }: { credits: number; gems: number }
 ) {
 	return [
 		...rows.flatMap((r) => {
@@ -255,6 +255,7 @@ type OfferRecord = Pick<
 	| "partnerId"
 	| "partnerMoney"
 	| "senderId"
+	| "taxPercent"
 >;
 
 const STEAM_ID64 = /^\d{17}$/;
@@ -277,6 +278,7 @@ async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
 			partnerId: 1,
 			partnerMoney: 1,
 			senderId: 1,
+			taxPercent: 1,
 		})
 		.lean<OfferRecord>();
 	if (!offer) {
@@ -300,19 +302,18 @@ async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
 	]);
 	const bySender = (r: TradeItemLean) =>
 		String(r.ownerId) === String(offer.senderId);
+	const amounts = amountsFor(offer, viewer);
 	const senderSide = tradeSide(
 		rows.filter(bySender),
 		store,
 		copies,
-		offer.money,
-		offer.gems
+		amounts.sender
 	);
 	const partnerSide = tradeSide(
 		rows.filter((r) => !bySender(r)),
 		store,
 		copies,
-		offer.partnerMoney,
-		offer.partnerGems
+		amounts.partner
 	);
 	const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 	return {

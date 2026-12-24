@@ -36,6 +36,7 @@ import { copyHold, loadOwnerHold } from "./item-hold";
 import { loadMoveRefusals, withHold } from "./item-refusals";
 import { shareByKind } from "./kind-share";
 import { titanOfferAccess } from "./offer-rules";
+import { tradeTaxPercent } from "./trade-tax";
 
 export type TradeInventoryItem = InventoryEntry;
 
@@ -351,6 +352,7 @@ export const partnerInventoryEffect = Effect.fn("market.partnerInventory")(
 				viewerId
 			),
 			partner: check.partner,
+			taxPercent: yield* fromPromise(() => tradeTaxPercent()),
 		};
 		return inventory;
 	}

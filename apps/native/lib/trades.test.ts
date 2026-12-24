@@ -2,7 +2,14 @@
 import { describe, expect, test } from "bun:test";
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 
-import { describeSide, STATUS_AFTER, sidesOf, tradeActions } from "./trades";
+import {
+	acceptQuestion,
+	describeSide,
+	STATUS_AFTER,
+	sidesOf,
+	taxNote,
+	tradeActions,
+} from "./trades";
 
 const user = (name: string) => ({
 	avatar: "",
@@ -56,5 +63,19 @@ describe("sidesOf / describeSide", () => {
 		expect(describeSide(offer.sender)).toBe("2 items · $1.50 credits");
 		expect(describeSide(offer.partner)).toBe("1 gem");
 		expect(describeSide(side("x"))).toBe("nothing");
+	});
+
+	test("the trade tax is in the note and in the question", () => {
+		expect(taxNote(offer.sender, 0)).toBeNull();
+		expect(taxNote(offer.sender, 10)).toBe("$1.35 credits after 10% tax");
+		// 10% of one gem is less than a gem: nothing is taken.
+		expect(taxNote(offer.partner, 10)).toBeNull();
+		const received = { ...offer, role: "partner" } as unknown as TradeOffer;
+		expect(acceptQuestion({ ...received, taxPercent: 10 })).toBe(
+			"You give 1 gem and get 2 items · $1.35 credits after 10% tax. This cannot be undone."
+		);
+		expect(acceptQuestion(received)).toBe(
+			"You give 1 gem and get 2 items · $1.50 credits. This cannot be undone."
+		);
 	});
 });

@@ -304,6 +304,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		text: "Received in a trade",
 		trading: true,
 	},
+	"trade.tax": { group: "trades", text: "Tax on a trade", trading: true },
 	"vote.payout": { group: "rewards", text: "Workshop vote payout" },
 	"wardrobe.price-back": {
 		group: "shop",

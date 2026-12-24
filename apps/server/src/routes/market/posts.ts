@@ -383,6 +383,7 @@ export const tradePostRoutes = new Hono<AppEnv>()
 					partner: "",
 					postId: c.req.valid("param").id,
 					secret: "",
+					taxPercent: body.taxPercent,
 					theirCredits: parseDollars(body.theirCredits),
 					theirGems: body.theirGems,
 					theirItems: body.theirItems,

@@ -32,6 +32,7 @@ import { assertCopiesMayLeave } from "./item-hold";
 import type { ItemMove } from "./tradable";
 import { notifyTrade } from "./trade-notify";
 import { resolveOfferPartner } from "./trade-post-offers";
+import { tradeTaxPercent } from "./trade-tax";
 import { transferAllowedEffect } from "./transfer-guard";
 
 export interface SendOfferInput {
@@ -45,6 +46,8 @@ export interface SendOfferInput {
 	/** Trade post the offer is made from (set only by the post offer route). */
 	postId?: string;
 	secret: string;
+	/** The trade tax the sender saw (#147); nothing = no tax. */
+	taxPercent?: number;
 	theirCredits: number;
 	theirGems: number;
 	theirItems: string[];
@@ -225,6 +228,19 @@ const createOffer = Effect.fnUntraced(function* (
 				receivers: [{ steamId: check.profile.steamId, userId: partnerId }],
 				session,
 			});
+			// The offer keeps this percent. A sender who asks for credits or gems
+			// pays it, so they must have seen the same number.
+			const taxPercent = yield* fromPromise(() => tradeTaxPercent(session));
+			if (
+				(input.theirCredits > 0 || input.theirGems > 0) &&
+				taxPercent !== (input.taxPercent ?? 0)
+			) {
+				return yield* marketFail(
+					409,
+					"TRADE_TAX_CHANGED",
+					`The trade tax is ${taxPercent}% now. Check what you get and send the offer again.`
+				);
+			}
 			// Sequential: operations on one transaction session must not overlap.
 			const move = input.gift ? "gift" : "trade";
 			const myRows = yield* ownedItems(
@@ -257,6 +273,7 @@ const createOffer = Effect.fnUntraced(function* (
 							...(requestId ? { requestId } : {}),
 							senderId,
 							senderSteamId: actor.steamId ?? undefined,
+							taxPercent,
 						},
 					],
 					{ session }

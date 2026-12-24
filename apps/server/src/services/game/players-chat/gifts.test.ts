@@ -2,8 +2,13 @@
 // once however often the request comes, and the presence and value rules.
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
-import { StoreItemModel, TradeOfferModel } from "@hype/db";
-import { credit } from "@hype/db/lib/wallet";
+import {
+	StoreItemModel,
+	TRADE_TAX_SETTINGS_KEY,
+	TradeOfferModel,
+	TradeTaxSettingsModel,
+} from "@hype/db";
+import { credit, getBalances } from "@hype/db/lib/wallet";
 import type {
 	GameGift,
 	GameGiftOpenResult,
@@ -207,6 +212,37 @@ test("only an offer that asks for nothing back is a gift", async () => {
 	});
 	expect((await open(sim, to, pick)).body.status).toBe("already");
 	expect(await inventoryOf(to)).toHaveLength(1);
+});
+
+test("a gift with credits shows what is left after the trade tax", async () => {
+	const [from, to] = await Promise.all([makePlayer(), makePlayer()]);
+	await credit(from.userId, "credits", 1000, { reason: "test" });
+	await TradeTaxSettingsModel.create({
+		key: TRADE_TAX_SETTINGS_KEY,
+		percent: 10,
+	});
+	try {
+		const sent = await sendOffer(from, {
+			message: "",
+			myCredits: 1000,
+			myGems: 0,
+			myItems: [],
+			partner: to.userId,
+			secret: await getOrCreateSecret(to.userId),
+			theirCredits: 0,
+			theirGems: 0,
+			theirItems: [],
+		});
+		const sim = await serverWith(to);
+		const [gift] = (await list(sim, to)).body.items;
+		expect(gift?.label).toContain("$9.00");
+		expect(gift?.label).toContain("after 10% tax");
+		const pick = { id: String(sent.id), kind: "offer" } as const;
+		expect((await open(sim, to, pick)).body.contents).toContain("$9.00");
+		expect((await getBalances(to.userId))?.credits).toBe(900);
+	} finally {
+		await TradeTaxSettingsModel.deleteMany({});
+	}
 });
 
 test("the Secret Santa parcel shows from opening day and opens once", async () => {

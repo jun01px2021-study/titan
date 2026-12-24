@@ -43,6 +43,7 @@ import {
 	unknownUser,
 } from "./common";
 import { inRatingWindow, isRealTrade } from "./trade-rating-rules";
+import { offerTaxPercent } from "./trade-tax";
 
 /** Lean trade offer document as read by the trade services. */
 export interface OfferLean {
@@ -65,6 +66,8 @@ export interface OfferLean {
 	senderId: ObjectId;
 	senderSteamId?: string | null;
 	status: TradeStatus;
+	/** Tax on the credits and gems (#147, ./trade-tax.ts); missing = 0. */
+	taxPercent?: number | null;
 }
 
 /** Short public reference: the legacy id, or the last 6 hex chars. */
@@ -117,6 +120,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 	return offers.map((o): OfferView => {
 		const rows = byTrade.get(String(o._id)) ?? [];
 		const mine = rated.get(String(o._id));
+		const taxPercent = offerTaxPercent(o);
 		const gave = (ownerId: ObjectId) =>
 			rows.some((r) => String(r.ownerId) === String(ownerId));
 		const canRate =
@@ -160,6 +164,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			role: String(o.senderId) === String(viewerId) ? "sender" : "partner",
 			sender: side(o.senderId, o.money, o.gems),
 			status: o.status,
+			...(taxPercent > 0 ? { taxPercent } : {}),
 		};
 	});
 });
