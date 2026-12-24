@@ -17,11 +17,12 @@ import { SponsoredPrices } from "@/components/sponsored-prices";
 /**
  * Callouts as the site draws a notice: a soft fill in the callout's colour,
  * no outline and no side bar (the site is borderless, surfaces read by fill).
+ * Links in it are underlined ink: blue on the tint is too faint in light mode.
  */
 function Callout({ className, ...props }: ComponentProps<typeof BaseCallout>) {
 	return (
 		<BaseCallout
-			className={`border-0 bg-[color-mix(in_oklab,var(--callout-color)_12%,var(--color-fd-card))] ps-3 [&>[role=none]]:hidden ${className ?? ""}`}
+			className={`border-0 [--tw-prose-links:var(--color-fd-foreground)] bg-[color-mix(in_oklab,var(--callout-color)_12%,var(--color-fd-card))] ps-3 [&>[role=none]]:hidden ${className ?? ""}`}
 			{...props}
 		/>
 	);

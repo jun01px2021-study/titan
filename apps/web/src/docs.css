@@ -192,6 +192,8 @@
 	.docs-callout {
 		--callout: var(--brand);
 		--callout-ink: var(--brand-text);
+		/* Ink, still underlined: an accent colour on the tint is too faint. */
+		--tw-prose-links: var(--foreground);
 		display: flex;
 		gap: 0.75rem;
 		padding: 1rem;
