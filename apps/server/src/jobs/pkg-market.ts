@@ -3,6 +3,7 @@ import { askPausedSellers } from "../services/market/mysterybox-show";
 import { expireOffers } from "../services/market/trades";
 import { closeAuctionsJob } from "./market-auctions";
 import { expireBuyOrdersJob, marketDailyBucketsJob } from "./market-exchange";
+import { outpostAutoBumpJob } from "./outpost-auto-bump";
 import { tf2ItemPricesJob } from "./tf2-item-prices";
 import { tf2ListingsSweepJob } from "./tf2-listings-sweep";
 import { tradePostsSweepJob } from "./trade-posts-sweep";
@@ -42,6 +43,7 @@ export const marketJobs: Job[] = [
 	askPausedBundleSellersJob,
 	tradePostsSweepJob,
 	tf2ListingsSweepJob,
+	outpostAutoBumpJob,
 	tf2ItemPricesJob,
 	expireBuyOrdersJob,
 	marketDailyBucketsJob,

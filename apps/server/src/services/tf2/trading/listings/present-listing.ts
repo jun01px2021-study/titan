@@ -6,7 +6,9 @@ import { formatPrice, type Price } from "@hype/contracts/tf2-trading/price";
 import type { Tf2ListingDoc } from "@hype/db";
 
 import type { PriceOf } from "../../prices/item-prices";
+import { ownsPost } from "../access";
 import { presentItem, presentOwnedItem } from "../items/present-item";
+import { isLive } from "../posts/post-store";
 import { type PostContext, presentPost } from "../posts/present";
 
 /**
@@ -36,6 +38,17 @@ function presentWant(stored: StoredWant, priceOf: PriceOf): Want {
 	return { kind: "offers", text: stored.text ?? "" };
 }
 
+/** The auto-bump switch, for the owner of a live listing when it is on. */
+function autoBumpOf(
+	listing: Tf2ListingDoc,
+	{ plusNow, viewer }: PostContext
+): Pick<Listing, "autoBump"> {
+	if (!(listing.autoBump && isLive(listing) && ownsPost(listing, viewer))) {
+		return {};
+	}
+	return { autoBump: plusNow ? "on" : "paused" };
+}
+
 export function presentListing(
 	listing: Tf2ListingDoc,
 	context: PostContext
@@ -43,6 +56,7 @@ export function presentListing(
 	const { priceOf } = context;
 	return {
 		...presentPost(listing, context),
+		...autoBumpOf(listing, context),
 		haves: listing.haves.map((item) =>
 			presentOwnedItem(item, priceOf(item.spec))
 		),

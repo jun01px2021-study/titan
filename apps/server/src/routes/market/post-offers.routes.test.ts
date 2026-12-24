@@ -173,7 +173,7 @@ describe("offers and reports over HTTP", () => {
 		).toBe(401);
 	});
 
-	test("bump over HTTP: 409 with Retry-After inside the 60 minutes", async () => {
+	test("bump over HTTP: 409 with Retry-After inside the 30 minutes", async () => {
 		const owner = await makeUser();
 		const { post } = await makePost(owner);
 		const early = await call("POST", `/market/posts/${post.id}/bump`, {
@@ -181,7 +181,7 @@ describe("offers and reports over HTTP", () => {
 		});
 		expect(early.status).toBe(409);
 		expect(await codeOf(early)).toBe("BUMP_COOLDOWN");
-		expect(Number(early.headers.get("retry-after"))).toBeGreaterThan(3000);
+		expect(Number(early.headers.get("retry-after"))).toBeGreaterThan(1500);
 		await TradePostModel.updateOne(
 			{ _id: post.id },
 			{ $set: { bumpedAt: new Date(Date.now() - 61 * 60_000) } }

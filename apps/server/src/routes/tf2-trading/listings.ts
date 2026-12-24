@@ -4,14 +4,18 @@
 //   GET    /            the board (public): item filters, q, side=have|want|any
 //   POST   /            post a listing (haves from the caller's own backpack)
 //   PATCH  /:id         edit the caller's live listing
+//   GET    /usage       the caller's live listings against their limit
+//   PUT    /:id/auto-bump  auto-bump on (Titan+) or off
 //   + the shared post routes (post-routes.ts)
 
+import { autoBumpBodySchema } from "@hype/contracts/outpost-bump";
 import {
 	listingBrowseSchema,
 	listingInputSchema,
 	listingPageSchema,
 	listingSchema,
 	listingUpdateSchema,
+	listingUsageSchema,
 } from "@hype/contracts/tf2-trading/listing";
 import { cursorWindow } from "@hype/contracts/tf2-trading/query";
 import type { Tf2ListingDoc } from "@hype/db";
@@ -21,6 +25,10 @@ import { type AppEnv, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { resolveSearch } from "../../services/tf2/trading/items/search";
+import {
+	listingUsage,
+	setListingAutoBump,
+} from "../../services/tf2/trading/listings/auto-bump";
 import {
 	createListing,
 	listingBrowseFilter,
@@ -40,6 +48,7 @@ import {
 import { assertMayPost } from "./may-post";
 import { addPostRoutes } from "./post-routes";
 import {
+	actorOf,
 	idParam,
 	listingCreateLimit,
 	readLimit,
@@ -129,6 +138,51 @@ const routes = new Hono<AppEnv>()
 				owner,
 				listing,
 				c.req.valid("json")
+			);
+			return c.json(await presentOne(updated, presentListing, owner));
+		}
+	)
+	.get(
+		"/usage",
+		describe({
+			response: listingUsageSchema,
+			summary: "The caller's live listings against the most they can have",
+		}),
+		requireUser,
+		readLimit,
+		async (c) =>
+			c.json(await listingUsage(actorOf(c).userId, tradingDeps().now()))
+	)
+	.put(
+		"/:id/auto-bump",
+		describe({
+			errors: [
+				{ code: "PLUS_REQUIRED", status: 403 },
+				{ code: "POST_CLOSED", status: 409 },
+			],
+			response: listingSchema,
+			summary: "Switch auto-bump of the caller's listing on (Titan+) or off",
+		}),
+		requireUser,
+		writeLimit,
+		idempotent(),
+		validate("param", idParam),
+		validate("json", autoBumpBodySchema),
+		async (c) => {
+			const { on } = c.req.valid("json");
+			if (on) {
+				await assertMayPost(c);
+			}
+			const owner = actorOf(c);
+			const listing = await loadOwnPost<Tf2ListingDoc>(
+				"listing",
+				c.req.valid("param").id,
+				owner
+			);
+			const updated = await setListingAutoBump(
+				listing,
+				on,
+				tradingDeps().now()
 			);
 			return c.json(await presentOne(updated, presentListing, owner));
 		}

@@ -5,6 +5,7 @@
 // which stay in the inventory and are checked again on every read. Credits
 // are integer cents. Value moves only through a TradeOffer tagged with
 // `postId` (./market.ts).
+import { OUTPOST_MAX_OPEN_PLUS } from "@hype/contracts/outpost-limits";
 import { SOLD_VIA, SOLD_VIA_TEXT_MAX } from "@hype/contracts/trade-close";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -49,6 +50,8 @@ const tradePostSchema = new Schema(
 	{
 		/** Others may open a trade offer from this post (per-post opt-in). */
 		allowOffers: { default: true, type: Boolean },
+		/** The Titan+ auto-bump switch (#1368); unset is off. */
+		autoBump: { type: Boolean },
 		bumpCount: { default: 0, min: 0, type: Number },
 		/** Board order. Set on create and on every bump. */
 		bumpedAt: { default: Date.now, required: true, type: Date },
@@ -72,10 +75,10 @@ const tradePostSchema = new Schema(
 		itemIds: { default: [], type: [ObjectId] },
 		notes: { default: "", maxlength: 500, type: String },
 		/**
-		 * 0..9 while the post is open, unset once it closes. The unique index
-		 * below makes "10 open posts per player" hold under concurrent creates.
+		 * 0..59 while the post is open, unset once it closes. The unique index
+		 * below makes the open post limit hold under concurrent creates.
 		 */
-		slot: { max: 9, min: 0, type: Number },
+		slot: { max: OUTPOST_MAX_OPEN_PLUS - 1, min: 0, type: Number },
 		/** The owner's answer to "Where did it sell?" (closedReason "owner"). */
 		soldVia: { enum: SOLD_VIA, type: String },
 		/** Their words when the answer is "other". */
@@ -99,7 +102,7 @@ const tradePostSchema = new Schema(
 	{ collection: "trade_posts", timestamps: true }
 );
 tradePostSchema.index({ code: 1 }, { unique: true });
-// At most one open post per (player, slot): the 10 open posts limit.
+// At most one open post per (player, slot): the open post limit.
 tradePostSchema.index(
 	{ userId: 1, slot: 1 },
 	{ partialFilterExpression: { slot: { $exists: true } }, unique: true }
@@ -119,6 +122,11 @@ tradePostSchema.index({ steamId: 1, status: 1, bumpedAt: -1, _id: -1 });
 // Sweep: open posts past their expiry, and the walk over open posts in _id order.
 tradePostSchema.index({ status: 1, expiresAt: 1 });
 tradePostSchema.index({ status: 1, _id: 1 });
+// The auto-bump job: posts with the switch on, by their last bump.
+tradePostSchema.index(
+	{ autoBump: 1, status: 1, bumpedAt: 1 },
+	{ partialFilterExpression: { autoBump: true } }
+);
 // Admin counts: what closed since a date.
 tradePostSchema.index({ status: 1, closedAt: -1 });
 

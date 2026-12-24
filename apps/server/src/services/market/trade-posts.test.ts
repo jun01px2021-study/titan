@@ -4,6 +4,7 @@
 // game line in trade-post-board.test.ts.
 //   bun test apps/server/src/services/market/trade-posts.test.ts
 import { describe, expect, test } from "bun:test";
+import { TRADE_POST_MAX_OPEN } from "@hype/contracts/trade-post-limits";
 import {
 	InventoryItemModel,
 	LedgerEntryModel,
@@ -76,10 +77,10 @@ describe("creating a post", () => {
 		expect(post.wants[1]?.amount).toBe(1500);
 		expect(post.notes).toBe("Clean, no paint.\n\nAdd me in game.");
 		expect(post.offerCount).toBe(0);
-		// 14 days from the post, next bump in 60 minutes.
+		// 14 days from the post, next bump in 30 minutes.
 		const bumped = new Date(post.bumpedAt).getTime();
 		expect(new Date(post.expiresAt).getTime() - bumped).toBe(14 * DAY);
-		expect(new Date(post.nextBumpAt).getTime() - bumped).toBe(HOUR);
+		expect(new Date(post.nextBumpAt).getTime() - bumped).toBe(HOUR / 2);
 		// Nothing moved or was locked.
 		expect(await balanceOf(poster)).toEqual({ credits: 5000, gems: 40 });
 		expect(await LedgerEntryModel.countDocuments({})).toBe(0);
@@ -201,10 +202,10 @@ describe("creating a post", () => {
 });
 
 describe("limits", () => {
-	test("10 open posts per player; closing one frees a slot", async () => {
+	test("30 open posts per player; closing one frees a slot", async () => {
 		const poster = await makeUser("poster", { gems: 100 });
 		const posts: Awaited<ReturnType<typeof createPost>>[] = [];
-		for (let i = 0; i < 10; i += 1) {
+		for (let i = 0; i < TRADE_POST_MAX_OPEN; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential creates
 			posts.push(await createPost(poster, input({ hasGems: 1 })));
 		}
@@ -212,7 +213,11 @@ describe("limits", () => {
 			createPost(poster, input({ hasGems: 1 }))
 		).rejects.toMatchObject({ code: "POST_LIMIT" });
 		const usage = await postUsage(poster.userId);
-		expect(usage).toMatchObject({ maxOpenPosts: 10, openPosts: 10 });
+		expect(usage).toMatchObject({
+			maxOpenPosts: TRADE_POST_MAX_OPEN,
+			openPosts: TRADE_POST_MAX_OPEN,
+			plus: false,
+		});
 		const [first] = posts;
 		if (!first) {
 			throw new Error("no post");
@@ -225,12 +230,13 @@ describe("limits", () => {
 				status: "open",
 				userId: poster.userId,
 			})
-		).toBe(10);
+		).toBe(TRADE_POST_MAX_OPEN);
 	});
 
-	test("concurrent creates never exceed 10 open posts", async () => {
+	test("concurrent creates never exceed the open posts limit", async () => {
 		const poster = await makeUser("poster", { gems: 100 });
-		for (let i = 0; i < 8; i += 1) {
+		const before = TRADE_POST_MAX_OPEN - 2;
+		for (let i = 0; i < before; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential creates
 			await createPost(poster, input({ hasGems: 1 }));
 		}
@@ -241,13 +247,13 @@ describe("limits", () => {
 			status: "open",
 			userId: poster.userId,
 		}).lean();
-		// Two slots were free: never more than 10 open, every slot used once,
+		// Two slots were free: never more than the limit, every slot used once,
 		// and every create that reported success is on the board.
-		expect(open.length).toBeLessThanOrEqual(10);
-		expect(open.length).toBeGreaterThanOrEqual(9);
+		expect(open.length).toBeLessThanOrEqual(TRADE_POST_MAX_OPEN);
+		expect(open.length).toBeGreaterThan(before);
 		expect(new Set(open.map((p) => p.slot)).size).toBe(open.length);
 		expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(
-			open.length - 8
+			open.length - before
 		);
 	});
 
@@ -311,7 +317,7 @@ describe("limits", () => {
 });
 
 describe("bumps", () => {
-	test("one bump per 60 minutes; a bump moves the post up and renews the expiry", async () => {
+	test("one bump per 30 minutes; a bump moves the post up and renews the expiry", async () => {
 		const poster = await makeUser("poster");
 		const a = await createPost(
 			poster,
@@ -321,17 +327,17 @@ describe("bumps", () => {
 		const b = await createPost(
 			poster,
 			input({ hasItems: [(await ownItem(poster, "Hat B")).inv] }),
-			new Date("2026-12-01T10:30:00Z")
+			new Date("2026-12-01T10:20:00Z")
 		);
 		expect(
 			(await listBoard({ limit: 20, sort: "bumped" }, null)).items[0]?.id
 		).toBe(b.id);
-		// 59 minutes after posting: too early.
+		// 29 minutes after posting: too early.
 		await expect(
-			bumpPost(poster, a.id, new Date("2026-12-01T10:59:00Z"))
+			bumpPost(poster, a.id, new Date("2026-12-01T10:29:00Z"))
 		).rejects.toMatchObject({
 			code: "BUMP_COOLDOWN",
-			details: { nextBumpAt: "2026-12-01T11:00:00.000Z" },
+			details: { nextBumpAt: "2026-12-01T10:30:00.000Z" },
 			retryAfterSeconds: 60,
 		});
 		const bumpedAt = new Date("2026-12-01T11:00:00Z");
@@ -346,7 +352,7 @@ describe("bumps", () => {
 		const newest = await listBoard({ limit: 20, sort: "newest" }, null);
 		expect(newest.items.map((p) => p.id)).toEqual([b.id, a.id]);
 		await expect(
-			bumpPost(poster, a.id, new Date("2026-12-01T11:30:00Z"))
+			bumpPost(poster, a.id, new Date("2026-12-01T11:20:00Z"))
 		).rejects.toMatchObject({ code: "BUMP_COOLDOWN" });
 	});
 

@@ -18,6 +18,7 @@ const WORDS: Readonly<Record<string, string | undefined>> = {
 	OFFER_NOT_ALLOWED:
 		"Trades here are items, keys and metal only. Take out money, gift cards, crypto and site currency.",
 	OWN_CONTENT: "You can't report your own post.",
+	PLUS_REQUIRED: "Auto-bump needs Titan+.",
 	POST_CLOSED: "This trade is closed.",
 	POST_HIDDEN: "A moderator hid this trade.",
 	STEAM_ACCOUNT_REQUIRED: "Link your Steam account to trade here.",

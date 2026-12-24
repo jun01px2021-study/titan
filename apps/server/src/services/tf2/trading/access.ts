@@ -3,9 +3,9 @@
 // security pass reviews this module and wires sign-in, roles and rate limits
 // around the services. Each decision is marked SECURITY PASS.
 //
-// The board treats every signed-in trader the same: no fees, no paid bumps,
-// no Titan+ perks. Moderators (hype role mod and up) may read hidden posts
-// and decide on reports.
+// The board has no fees and no paid bumps. Titan+ gives more open listings
+// and auto-bump (services/core/outpost-plan.ts), never access. Moderators
+// (hype role mod and up) may read hidden posts and decide on reports.
 
 import { hasRole } from "@hype/auth";
 

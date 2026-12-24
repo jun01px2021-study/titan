@@ -23,6 +23,7 @@ import {
 	itemAttributes,
 	listTrades,
 	myTrades,
+	tradeUsage,
 } from "@/lib/tf2/trading";
 
 import { hasLook } from "./outpost-address";
@@ -96,6 +97,14 @@ export function useMyTrades(state: PostState, enabled: boolean) {
 		queryFn: ({ pageParam }) =>
 			myTrades({ cursor: pageParam ?? undefined, state }),
 		queryKey: [...TRADES_KEY, "mine", state],
+	});
+}
+
+/** Your open trades against the limit, and whether you have Titan+. */
+export function useTradeUsage() {
+	return useQuery({
+		queryFn: tradeUsage,
+		queryKey: [...TRADES_KEY, "usage"],
 	});
 }
 

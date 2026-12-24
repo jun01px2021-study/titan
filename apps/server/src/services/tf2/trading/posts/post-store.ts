@@ -108,7 +108,8 @@ function limitReached(kind: PostKind, max: number): Tf2TradingError {
 	);
 }
 
-function countLive(kind: PostKind, ownerId: string): Promise<number> {
+/** How many live posts of a kind this trader has. */
+export function countLive(kind: PostKind, ownerId: string): Promise<number> {
 	return Tf2TradePostModel.countDocuments(
 		asFilter<Tf2PostDoc>({ kind, ownerId, status: LIVE_FILTER })
 	);

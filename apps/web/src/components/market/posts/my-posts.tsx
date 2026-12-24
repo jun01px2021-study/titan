@@ -17,6 +17,7 @@ import Link from "next/link";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
 import { LoadMore, useCursorList } from "../use-cursor-list";
+import { PostAutoBump } from "./auto-bump";
 import { BumpButton } from "./post-actions";
 import { PostCard } from "./post-card";
 import {
@@ -112,7 +113,12 @@ export function MyPosts({ initial }: { initial?: TradePostPage }) {
 							<PostCard
 								actions={
 									<>
-										{post.status === "open" ? <BumpButton post={post} /> : null}
+										{post.status === "open" ? (
+											<>
+												<PostAutoBump post={post} />
+												<BumpButton post={post} />
+											</>
+										) : null}
 										<Link
 											aria-label="Open this post"
 											className={buttonVariants({

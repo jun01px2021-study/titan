@@ -1,10 +1,12 @@
 // What listings and classifieds orders have in common: owner, status,
 // bumping, moderation and the free text they carry. Both kinds are "posts"
-// on the board. There are no fees, paid bumps or Titan+ perks: every trader
-// gets the same caps and the same bump cooldown.
+// on the board. There are no fees and no paid bumps, and the bump cooldown is
+// the same for everyone. Titan+ gives more open listings and auto-bump
+// (../outpost-limits.ts).
 
 import { z } from "zod";
 
+import { OUTPOST_BUMP_MINUTES } from "../outpost-limits";
 import { objectIdSchema, steamId64Schema } from "../tf2-shared/ids";
 import { plainTextSchema } from "../tf2-shared/plain-text";
 import { itemFilterSchema } from "./item-spec";
@@ -26,7 +28,7 @@ export const POST_CLOSE_REASONS = ["owner", "items_gone"] as const;
 export type PostCloseReason = (typeof POST_CLOSE_REASONS)[number];
 
 /** A post can be bumped once per this period. */
-export const BUMP_COOLDOWN_MS = 30 * 60 * 1000;
+export const BUMP_COOLDOWN_MS = OUTPOST_BUMP_MINUTES * 60_000;
 
 /**
  * Free text a trader writes (notes, wanted offers, comments): plain text

@@ -33,7 +33,7 @@ import { SideTotal } from "./item-price";
 import { ReportDialog } from "./report-dialog";
 import { TradeItem, TradeSide, WantTile } from "./trade-items";
 import { KindBadge } from "./trade-kind";
-import { TradeOwnerActions } from "./trade-owner-actions";
+import { TradeAutoBump, TradeOwnerActions } from "./trade-owner-actions";
 import { TraderChip } from "./trader-chip";
 import type { Bookmarks } from "./use-bookmarks";
 
@@ -228,6 +228,7 @@ export function TradeRow({
 						{listing.note}
 					</p>
 				) : null}
+				{mine ? <TradeAutoBump listing={listing} /> : null}
 				<button
 					aria-controls={talking ? threadId : undefined}
 					aria-expanded={talking}

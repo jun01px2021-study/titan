@@ -1,17 +1,19 @@
 // Trade post limits without zod, for client bundles (`@hype/contracts/trade-posts`
 // re-exports them next to its schemas).
 
+import { OUTPOST_BUMP_MINUTES, OUTPOST_MAX_OPEN } from "./outpost-limits";
+
 /** Items a player can put on the Has side of one post. */
 export const TRADE_POST_MAX_HAS = 16;
 /** Wanted things on one post (items, credits, gems, "offers"). */
 export const TRADE_POST_MAX_WANTS = 16;
 export const TRADE_POST_NOTES_MAX = 500;
-/** Open posts one player can have at a time. */
-export const TRADE_POST_MAX_OPEN = 10;
+/** Open posts one player can have at a time (more with Titan+: ./outpost-limits). */
+export const TRADE_POST_MAX_OPEN = OUTPOST_MAX_OPEN;
 /** Open posts of one player that may show the same inventory item. */
 export const TRADE_POST_MAX_POSTS_PER_ITEM = 2;
 /** One bump per post in this many minutes. Bumps are free and cannot be bought. */
-export const TRADE_POST_BUMP_MINUTES = 60;
+export const TRADE_POST_BUMP_MINUTES = OUTPOST_BUMP_MINUTES;
 /** A post closes after this many days without a bump. */
 export const TRADE_POST_EXPIRY_DAYS = 14;
 /** Largest credits amount on a post, in cents ($100,000). */

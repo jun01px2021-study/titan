@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 
+import { AUTO_BUMP_STATES, OUTPOST_MAX_OPEN } from "../outpost-limits";
 import { itemSpecSchema } from "./item-spec";
 import { assetIdSchema, describedItemSchema, ownedItemSchema } from "./items";
 import {
@@ -20,8 +21,8 @@ export const MAX_LISTING_WANTS = 20;
 export const MAX_OFFERS_TEXT = 80;
 /** The most of one item a want may ask for, as in 100,000 keys. */
 export const MAX_WANT_QUANTITY = 100_000;
-/** Live listings one trader may have at once. */
-export const MAX_LIVE_LISTINGS = 25;
+/** Live listings one trader may have at once (more with Titan+: ../outpost-limits). */
+export const MAX_LIVE_LISTINGS = OUTPOST_MAX_OPEN;
 
 const offersWant = z.strictObject({
 	kind: z.literal("offers"),
@@ -80,11 +81,22 @@ export const listingUpdateSchema = listingInputSchema
 export type ListingUpdate = z.infer<typeof listingUpdateSchema>;
 
 export const listingSchema = postSchema.extend({
+	/** Auto-bump, for the owner of a live listing only; absent when it is off. */
+	autoBump: z.enum(AUTO_BUMP_STATES).optional(),
 	haves: z.array(ownedItemSchema),
 	tradeOfferUrl: z.string(),
 	wants: z.array(wantSchema),
 });
 export type Listing = z.infer<typeof listingSchema>;
+
+/** `GET /listings/usage`: the caller's live listings against their limit. */
+export const listingUsageSchema = z.object({
+	maxOpen: z.number().int(),
+	open: z.number().int(),
+	/** The caller has Titan+ now: the higher limit, and auto-bump. */
+	plus: z.boolean(),
+});
+export type ListingUsage = z.infer<typeof listingUsageSchema>;
 
 /**
  * Which side of a listing the item filter looks at, as the Outpost search

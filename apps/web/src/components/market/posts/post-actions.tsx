@@ -1,5 +1,6 @@
 "use client";
 
+import { OUTPOST_BUMP_MINUTES } from "@hype/contracts/outpost-limits";
 import type { CloseAnswer } from "@hype/contracts/trade-close";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { ArrowUpToLineIcon, PencilIcon, ShieldXIcon } from "lucide-react";
@@ -13,6 +14,7 @@ import { ReportContentDialog } from "@/components/support/report-content-dialog"
 import { api } from "@/lib/api-client";
 
 import { useMarketAction } from "../use-market-action";
+import { PostAutoBump, useMinutesUntil } from "./auto-bump";
 import { SoldDialog } from "./sold-dialog";
 import {
 	postHref,
@@ -22,26 +24,8 @@ import {
 } from "./types";
 
 /**
- * Whole minutes until `iso`, refreshed every 15 s. Null until mounted, so the
- * server HTML and the first client render agree (the clock differs).
- */
-function useMinutesUntil(iso: string): number | null {
-	const [minutes, setMinutes] = useState<number | null>(null);
-	useEffect(() => {
-		const update = () =>
-			setMinutes(
-				Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 60_000))
-			);
-		update();
-		const timer = setInterval(update, 15_000);
-		return () => clearInterval(timer);
-	}, [iso]);
-	return minutes;
-}
-
-/**
  * "Bump to the top", or the minutes until the next bump is allowed (one per
- * post every 60 minutes; the server decides, this only saves a failed click).
+ * post every 30 minutes; the server decides, this only saves a failed click).
  */
 export function BumpButton({ post }: { post: TradePost }) {
 	const wait = useMinutesUntil(post.nextBumpAt);
@@ -105,9 +89,10 @@ export function OwnerActions({ post }: { post: TradePost }) {
 					title="Close this trade post?"
 				/>
 			</div>
+			<PostAutoBump post={post} />
 			<p className="text-muted-foreground text-xs">
-				One bump per post every 60 minutes. Bumps are free and cannot be bought.
-				A post closes after 14 days without a bump.
+				One bump per post every {OUTPOST_BUMP_MINUTES} minutes, free for
+				everyone. A post closes after 14 days without a bump.
 			</p>
 		</div>
 	);

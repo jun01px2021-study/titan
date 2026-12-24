@@ -18,6 +18,7 @@ import {
 	TRADE_STATUSES,
 } from "./market";
 import { ITEM_IDS_MAX, TRADE_MESSAGE_MAX } from "./market-limits";
+import { AUTO_BUMP_STATES } from "./outpost-limits";
 import {
 	TRADE_POST_CLOSE_REASONS,
 	TRADE_POST_MAX_GEMS,
@@ -175,6 +176,8 @@ export type TradePostWant = z.infer<typeof tradePostWantSchema>;
 
 export const tradePostSchema = z.object({
 	allowOffers: z.boolean(),
+	/** Auto-bump, for the owner of an open post only; absent when it is off. */
+	autoBump: z.enum(AUTO_BUMP_STATES).optional(),
 	bumpedAt: z.string(),
 	closedAt: z.string().nullable(),
 	closedReason: z.enum(TRADE_POST_CLOSE_REASONS).nullable(),
@@ -264,6 +267,8 @@ export const tradePostUsageSchema = z.object({
 	maxOpenPosts: z.number(),
 	maxPostsPerItem: z.number(),
 	openPosts: z.number(),
+	/** The caller has Titan+ now: the higher limit, and auto-bump. */
+	plus: z.boolean(),
 });
 export type TradePostUsage = z.infer<typeof tradePostUsageSchema>;
 

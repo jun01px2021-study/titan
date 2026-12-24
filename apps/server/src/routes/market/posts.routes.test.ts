@@ -51,6 +51,7 @@ describe("who may call what", () => {
 			["POST", "/market/posts", { wants: [{ kind: "offers" }] }],
 			["PATCH", `/market/posts/${post.id}`, { wants: [{ kind: "offers" }] }],
 			["POST", `/market/posts/${post.id}/bump`],
+			["PUT", `/market/posts/${post.id}/auto-bump`, { on: true }],
 			["POST", `/market/posts/${post.id}/close`],
 			["POST", `/market/posts/${post.id}/offers`, { myGems: 1 }],
 			["POST", `/market/posts/admin/${post.id}/close`, { reason: "spam ad" }],

@@ -7,6 +7,7 @@ import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
 import type { Post, Trader } from "@hype/contracts/tf2-trading/posts";
 import { ProfileModel, type Tf2ListingDoc, type Tf2PostDoc } from "@hype/db";
 
+import { outpostPlan } from "../../../core/outpost-plan";
 import { pageCommentCounts } from "../../../social/page-counts";
 import { loadItemPrices, type PriceOf } from "../../prices/item-prices";
 import { isModerator, ownsPost, type TradingActor } from "../access";
@@ -61,6 +62,8 @@ export function traderSummary(
 export interface PostContext {
 	/** Comments by post id; a post without any is not in it. */
 	comments: ReadonlyMap<string, number>;
+	/** The reader has Titan+ (looked up only for an own post with auto-bump on). */
+	plusNow: boolean;
 	/** What an item on these trades is worth, where it is known (#1375). */
 	priceOf: PriceOf;
 	traders: Traders;
@@ -89,20 +92,32 @@ function tradedItems(posts: readonly Tf2PostDoc[]): ItemSpec[] {
 	});
 }
 
+/** Whether the reader has Titan+, asked only when a switch of theirs is on. */
+async function readerHasPlus(
+	posts: readonly Tf2PostDoc[],
+	viewer: TradingActor | null
+): Promise<boolean> {
+	if (!(viewer && posts.some((p) => p.autoBump && ownsPost(p, viewer)))) {
+		return false;
+	}
+	return (await outpostPlan(viewer.userId, new Date())).plus;
+}
+
 /** These posts' owners, comment counts and item prices, read at once. */
 export async function loadPostContext(
 	posts: readonly Tf2PostDoc[],
 	viewer: TradingActor | null
 ): Promise<PostContext> {
-	const [traders, priceOf, comments] = await Promise.all([
+	const [traders, priceOf, comments, plusNow] = await Promise.all([
 		loadFaces(posts.map((post) => post.ownerId)),
 		loadItemPrices(tradedItems(posts)),
 		pageCommentCounts(
 			"trade",
 			posts.map((post) => post._id.toString())
 		),
+		readerHasPlus(posts, viewer),
 	]);
-	return { comments, priceOf, traders, viewer };
+	return { comments, plusNow, priceOf, traders, viewer };
 }
 
 /** The fields every post has in API responses. */

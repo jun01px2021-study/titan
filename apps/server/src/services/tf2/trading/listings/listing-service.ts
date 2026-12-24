@@ -10,7 +10,6 @@ import {
 	type ListingUpdate,
 	MAX_LISTING_HAVES,
 	MAX_LISTING_WANTS,
-	MAX_LIVE_LISTINGS,
 	MAX_OFFERS_TEXT,
 	type Want,
 	type WantInput,
@@ -18,6 +17,7 @@ import {
 import { MAX_NOTE_LENGTH } from "@hype/contracts/tf2-trading/posts";
 import { type Tf2ListingDoc, Tf2ListingModel } from "@hype/db";
 
+import { outpostPlan } from "../../../core/outpost-plan";
 import type { SteamActor } from "../access";
 import type { Catalog } from "../catalog/catalog";
 import type { TradingDeps } from "../deps";
@@ -127,7 +127,8 @@ export async function createListing(
 	assertListingText(input);
 	assertOwnOfferLink(input.tradeOfferUrl, owner.steamId);
 	const wants = resolveWants(await deps.catalog(), input.wants);
-	await assertUnderLiveCap("listing", owner.userId, MAX_LIVE_LISTINGS);
+	const { maxOpen } = await outpostPlan(owner.userId, deps.now());
+	await assertUnderLiveCap("listing", owner.userId, maxOpen);
 	const haves = await resolveHaves(deps, owner, input.haves);
 	const now = deps.now();
 	const created = (
@@ -142,7 +143,7 @@ export async function createListing(
 			wants,
 		})
 	).toObject<Tf2ListingDoc>();
-	await enforceLiveCap(created, MAX_LIVE_LISTINGS);
+	await enforceLiveCap(created, maxOpen);
 	// Two listings sent at once both pass the clash check; the later one goes.
 	const clash = await findClash(
 		owner.userId,

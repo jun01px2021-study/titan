@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	TRADE_POST_MAX_OPEN,
-	TRADE_POST_NOTES_MAX,
-} from "@hype/contracts/trade-post-limits";
+import { OUTPOST_MAX_OPEN_PLUS } from "@hype/contracts/outpost-limits";
+import { TRADE_POST_NOTES_MAX } from "@hype/contracts/trade-post-limits";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -29,8 +27,10 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 
 import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
+import { usePostUsage } from "./auto-bump";
 import { BOARD_HREF, MY_POSTS_HREF } from "./board-query";
 import { HasItems } from "./has-items";
+import { ListingsUsed } from "./listings-used";
 import { PostCard } from "./post-card";
 import {
 	draftErrors,
@@ -41,11 +41,9 @@ import {
 	type PostDraft,
 } from "./post-draft";
 import {
-	POSTS_KEY,
 	postHref,
 	type TradePost,
 	type TradePostBody,
-	type TradePostUsage,
 	type TradePostUser,
 } from "./types";
 import { AmountField, WantsEditor } from "./wants-editor";
@@ -124,10 +122,7 @@ export function PostForm({
 		queryFn: () => api.get<Items<InventoryEntry>>("/api/market/inventory"),
 		queryKey: [...MARKET_KEY, "inventory"],
 	});
-	const usage = useQuery({
-		queryFn: () => api.get<TradePostUsage>("/api/market/posts/usage"),
-		queryKey: [...POSTS_KEY, "usage"],
-	});
+	const usage = usePostUsage();
 	const byId = useMemo(
 		() =>
 			new Map((inventory.data?.items ?? []).map((e) => [e.inventoryItemId, e])),
@@ -183,8 +178,9 @@ export function PostForm({
 				<EmptyHeader>
 					<EmptyTitle>You have {openPosts} open trade posts</EmptyTitle>
 					<EmptyDescription>
-						That is the most a player can have at once. Close one of them to
-						post another.
+						{usage.data.plus
+							? "That is the most a player can have at once. Close one of them to post another."
+							: `Close one of them to post another. With Titan+ you can have ${OUTPOST_MAX_OPEN_PLUS} at once.`}
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>
@@ -402,12 +398,13 @@ export function PostForm({
 							Cancel
 						</Link>
 					)}
-					{initialPost ? null : (
-						<span className="text-muted-foreground text-xs tabular-nums">
-							{openPosts} of {usage.data?.maxOpenPosts ?? TRADE_POST_MAX_OPEN}{" "}
-							open posts used
-						</span>
-					)}
+					{!initialPost && usage.data ? (
+						<ListingsUsed
+							max={usage.data.maxOpenPosts}
+							open={openPosts}
+							plus={usage.data.plus}
+						/>
+					) : null}
 				</div>
 			</Step>
 		</form>

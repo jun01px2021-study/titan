@@ -81,7 +81,7 @@ export const TRADING_LIMITS = {
 		max: 40,
 		windowMs: HOUR_MS,
 	},
-	/** New listings: the live cap (25) is reached in a few hours, not at once. */
+	/** New listings: the live cap (30, 60 with Titan+) is reached in a few hours, not at once. */
 	listingCreate: {
 		key: "tf2.trading.listing.create",
 		max: 10,

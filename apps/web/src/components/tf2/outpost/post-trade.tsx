@@ -15,6 +15,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { ListingsUsed } from "@/components/market/posts/listings-used";
 import { createTrade } from "@/lib/tf2/trading";
 
 import { BackpackItems } from "./backpack-items";
@@ -33,7 +34,7 @@ import {
 import { Slot, SlotGrid } from "./slot-grid";
 import { tradeError } from "./trade-errors";
 import { TradeItem } from "./trade-items";
-import { refreshTrades } from "./use-trades";
+import { refreshTrades, useTradeUsage } from "./use-trades";
 import { WantDialog } from "./want-dialog";
 import { WantOptions } from "./want-options";
 
@@ -96,6 +97,7 @@ export function PostTrade({
 	/** The slot of the wanted item being changed. */
 	const [changing, setChanging] = useState<number | null>(null);
 	const changed = changing === null ? undefined : draft.wants[changing];
+	const usage = useTradeUsage();
 	const post = useMutation({
 		mutationFn: createTrade,
 		onError: (error) =>
@@ -260,13 +262,20 @@ export function PostTrade({
 					</div>
 				</div>
 				<FieldProblem id="trade-post-problem">{failed}</FieldProblem>
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap items-center gap-2">
 					<Button busy={post.isPending} type="submit">
 						Post trade
 					</Button>
 					<Button onClick={onCancel} type="button" variant="secondary">
 						Cancel
 					</Button>
+					{usage.data ? (
+						<ListingsUsed
+							max={usage.data.maxOpen}
+							open={usage.data.open}
+							plus={usage.data.plus}
+						/>
+					) : null}
 				</div>
 			</form>
 			{/* Outside the form: a picker's own form must not post the trade. */}

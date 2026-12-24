@@ -23,8 +23,8 @@ export const RECHECK_MS = 30 * MINUTE_MS;
 export const GONE_CONFIRM_MS = 10 * MINUTE_MS;
 /** Steam not answering this many traders in a run ends the run. */
 const MAX_UNAVAILABLE = 3;
-/** Listings looked through for SWEEP_OWNERS traders (25 live ones each). */
-const QUEUE_LIMIT = 500;
+/** Listings looked through for SWEEP_OWNERS traders (up to 60 live ones each). */
+const QUEUE_LIMIT = 1200;
 
 type SweptListing = Pick<
 	Tf2ListingDoc,

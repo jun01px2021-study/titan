@@ -20,6 +20,7 @@ import type {
 	Listing,
 	ListingInput,
 	ListingSide,
+	ListingUsage,
 	PostState,
 	Quality,
 	Report,
@@ -100,6 +101,16 @@ export function closeTrade(id: string, answer: CloseAnswer): Promise<Listing> {
 /** Back to the top of the board, once per 30 minutes. */
 export function bumpTrade(id: string): Promise<BumpResult> {
 	return api.post<BumpResult>(`${listing(id)}/bump`);
+}
+
+/** Bumped by itself on the cooldown, for Titan+ members; off for anyone. */
+export function setAutoBump(id: string, on: boolean): Promise<Listing> {
+	return api.put<Listing>(`${listing(id)}/auto-bump`, { on });
+}
+
+/** Your open trades against the most you can have. */
+export function tradeUsage(): Promise<ListingUsage> {
+	return api.get<ListingUsage>(`${LISTINGS}/usage`);
 }
 
 /** Every trade id the signed-in trader bookmarked. */

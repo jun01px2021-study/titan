@@ -8,7 +8,8 @@
 //   POST   /                    create a post
 //   GET    /:ref                one post by id or share code (+ offers for the owner)
 //   PATCH  /:id                 replace the caller's open post
-//   POST   /:id/bump            put it on top (once per 60 minutes, free)
+//   POST   /:id/bump            put it on top (once per 30 minutes, free)
+//   PUT    /:id/auto-bump       auto-bump on (Titan+) or off
 //   POST   /:id/close           close it (body: where it sold, optional)
 //   GET    /:id/offer-context   what an offer from this post may contain
 //   POST   /:id/offers          send a trade offer from this post
@@ -21,6 +22,7 @@
 import { hasRole } from "@hype/auth";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import { idResultSchema, TRADE_MESSAGE_MAX } from "@hype/contracts/market";
+import { autoBumpBodySchema } from "@hype/contracts/outpost-bump";
 import { closeAnswerSchema } from "@hype/contracts/trade-close-schema";
 import {
 	sendPostOfferSchema,
@@ -76,6 +78,7 @@ import {
 	type PostInput,
 	type PostWantInput,
 	postUsage,
+	setAutoBump,
 } from "../../services/market/trade-post-write";
 import { sendOffer } from "../../services/market/trades";
 import { assertNotBanned } from "../chat/context";
@@ -304,7 +307,7 @@ export const tradePostRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [{ code: "BUMP_COOLDOWN", status: 409 }],
 			response: tradePostSchema,
-			summary: "Bump the caller's post to the top (once per 60 minutes, free)",
+			summary: "Bump the caller's post to the top (once per 30 minutes, free)",
 		}),
 		requireUser,
 		writeLimit,
@@ -315,6 +318,31 @@ export const tradePostRoutes = new Hono<AppEnv>()
 			const body: TradePost = await bumpPost(
 				actorOf(c),
 				c.req.valid("param").id
+			);
+			return c.json(body);
+		}
+	)
+	.put(
+		"/:id/auto-bump",
+		describe({
+			errors: [
+				{ code: "PLUS_REQUIRED", status: 403 },
+				{ code: "POST_CLOSED", status: 409 },
+			],
+			response: tradePostSchema,
+			summary: "Switch auto-bump of the caller's post on (Titan+) or off",
+		}),
+		requireUser,
+		writeLimit,
+		idempotent(),
+		validate("param", idParam),
+		validate("json", autoBumpBodySchema),
+		async (c) => {
+			assertNotBanned(c);
+			const body: TradePost = await setAutoBump(
+				actorOf(c),
+				c.req.valid("param").id,
+				c.req.valid("json").on
 			);
 			return c.json(body);
 		}

@@ -33,6 +33,7 @@ export const BUMP_COOLDOWN_MS = TRADE_POST_BUMP_MINUTES * 60_000;
 export interface PostLean {
 	_id: ObjectId;
 	allowOffers?: boolean;
+	autoBump?: boolean;
 	bumpedAt: Date;
 	closedAt?: Date | null;
 	closedReason?: TradePostCloseReason | null;
@@ -164,6 +165,9 @@ export async function toPostViews(
 		const card = cards.get(String(p.userId));
 		return {
 			allowOffers: p.allowOffers !== false,
+			...(isOwner && p.autoBump && p.status === "open"
+				? { autoBump: card?.plus ? ("on" as const) : ("paused" as const) }
+				: {}),
 			bumpedAt: p.bumpedAt.toISOString(),
 			closedAt: p.closedAt ? p.closedAt.toISOString() : null,
 			closedReason: p.closedReason ?? null,

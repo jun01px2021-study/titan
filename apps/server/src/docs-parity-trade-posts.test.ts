@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { OUTPOST_MAX_OPEN_PLUS } from "@hype/contracts/outpost-limits";
 import {
 	TRADE_POST_BROADCAST_MINUTES,
 	TRADE_POST_BUMP_MINUTES,
@@ -42,6 +43,7 @@ describe("docs: economy/trade-posts.mdx", () => {
 			`| Wants | Up to **${TRADE_POST_MAX_WANTS}** things`,
 			`up to **${TRADE_POST_NOTES_MAX}** characters`,
 			`At most **${TRADE_POST_MAX_OPEN}** open posts per player`,
+			`**${OUTPOST_MAX_OPEN_PLUS}** with [Titan+]`,
 			`at most **${TRADE_POST_MAX_POSTS_PER_ITEM}** of your open posts`,
 			`once every **${TRADE_POST_BUMP_MINUTES} minutes**`,
 			`not bumped for **${TRADE_POST_EXPIRY_DAYS} days**`,

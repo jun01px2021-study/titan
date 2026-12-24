@@ -174,6 +174,20 @@ export const WEBSITE_PERKS: Perk[] = [
 		title: "100 emote slots",
 	},
 	{
+		art: "/art/tf2/store-package.webp",
+		description:
+			"Have 60 open listings on the Outpost for titan.tf items and 60 for TF2 items, instead of 30 of each. If your Titan+ ends, the open ones stay open.",
+		rarity: "epic",
+		title: "60 open listings",
+	},
+	{
+		art: "/art/drawn/horn.webp",
+		description:
+			"Switch on auto-bump for a listing and it goes back to the top of the Outpost every 30 minutes, also while you are offline.",
+		rarity: "legendary",
+		title: "Auto-bump",
+	},
+	{
 		art: "/art/tf2/paint-australium-gold.webp",
 		description:
 			"Customize the color of your name that appears across the website.",

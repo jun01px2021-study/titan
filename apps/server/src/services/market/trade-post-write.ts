@@ -1,14 +1,14 @@
-// Trade posts: create, edit, bump, close. A post holds nothing (no item is
+// Trade posts: create, edit, bump, auto-bump switch, close. A post holds nothing (no item is
 // locked, no credits or gems move here); these writes only touch the
 // `trade_posts` collection. What a post stores is built in
 // ./trade-post-fields.ts.
+import { OUTPOST_MAX_OPEN_PLUS } from "@hype/contracts/outpost-limits";
 import {
 	type CloseAnswer,
 	closeAnswerFields,
 } from "@hype/contracts/trade-close";
 import {
 	TRADE_POST_EXPIRY_DAYS,
-	TRADE_POST_MAX_OPEN,
 	TRADE_POST_MAX_POSTS_PER_ITEM,
 	type TradePostCloseReason,
 } from "@hype/contracts/trade-post-limits";
@@ -18,6 +18,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { outpostPlan } from "../core/outpost-plan";
 import { assertNotTradeBanned } from "../core/trade-bans";
 import {
 	type Actor,
@@ -43,7 +44,7 @@ export const POST_EXPIRY_MS = TRADE_POST_EXPIRY_DAYS * 86_400_000;
 const CODE_ALPHABET = "bcdfghjkmnpqrstvwxz23456789";
 const CODE_LENGTH = 7;
 const CREATE_ATTEMPTS = 5;
-const SLOTS = Array.from({ length: TRADE_POST_MAX_OPEN }, (_, n) => n);
+const SLOTS = Array.from({ length: OUTPOST_MAX_OPEN_PLUS }, (_, n) => n);
 
 /** Short share code: 7 characters without vowels (no accidental words). */
 export const newPostCode = (): string =>
@@ -115,13 +116,14 @@ export async function createPost(
 			const id = await withTransaction(async (session) => {
 				await assertTransferAllowed({ actor, kind: "trade", now, session });
 				const open = await openPostsOf(userId, session);
+				const { maxOpen } = await outpostPlan(userId, now, session);
 				const taken = new Set(open.map((p) => p.slot));
 				const slot = SLOTS.find((n) => !taken.has(n));
-				if (open.length >= TRADE_POST_MAX_OPEN || slot === undefined) {
+				if (open.length >= maxOpen || slot === undefined) {
 					throw new MarketError(
 						409,
 						"POST_LIMIT",
-						`You can have at most ${TRADE_POST_MAX_OPEN} open trade posts. Close one first.`
+						`You can have at most ${maxOpen} open trade posts. Close one first.`
 					);
 				}
 				const fields = await postFields(actor, input, session);
@@ -210,7 +212,7 @@ export async function editPost(
 }
 
 /**
- * Put the caller's post on top of the board. One bump per post per 60
+ * Put the caller's post on top of the board. One bump per post per 30
  * minutes, enforced by the conditional update (two bumps at once: one wins).
  * Bumps are free; there is no paid or staff bump.
  */
@@ -262,6 +264,46 @@ export async function bumpPost(
 	);
 }
 
+/**
+ * Auto-bump of the caller's open post on or off. On needs Titan+; off is
+ * always allowed. The job that bumps is ./outpost-auto-bump.ts.
+ */
+export async function setAutoBump(
+	actor: Actor,
+	postId: Id,
+	on: boolean,
+	now = new Date()
+): Promise<TradePost> {
+	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
+	const current = await TradePostModel.findOne(filter, {
+		status: 1,
+	}).lean<Pick<PostLean, "_id" | "status">>();
+	if (!current) {
+		throw new MarketError(404, "NOT_FOUND", NOT_FOUND);
+	}
+	if (current.status !== "open") {
+		throw new MarketError(409, "POST_CLOSED", CLOSED);
+	}
+	if (on) {
+		await assertNotTradeBanned({ userId: actor.userId }, [], now);
+		if (!(await outpostPlan(actor.userId, now)).plus) {
+			throw new MarketError(
+				403,
+				"PLUS_REQUIRED",
+				"Auto-bump is a Titan+ perk."
+			);
+		}
+	}
+	const res = await TradePostModel.updateOne(
+		{ ...filter, status: "open" },
+		on ? { $set: { autoBump: true } } : { $unset: { autoBump: 1 } }
+	);
+	if (res.matchedCount !== 1) {
+		throw new MarketError(409, "POST_CLOSED", CLOSED);
+	}
+	return readOwn(actor, filter._id);
+}
+
 /** The update that closes an open post and frees its slot. */
 export const closeUpdate = (
 	reason: TradePostCloseReason,
@@ -292,14 +334,18 @@ export async function closePost(
 
 /** The caller's use of the posting limits (new post form). */
 export async function postUsage(userId: Id): Promise<TradePostUsage> {
-	const open = await openPostsOf(toObjectId(userId));
+	const [open, plan] = await Promise.all([
+		openPostsOf(toObjectId(userId)),
+		outpostPlan(userId, new Date()),
+	]);
 	return {
 		itemUse: [...itemUseOf(open)].map(([inventoryItemId, posts]) => ({
 			inventoryItemId,
 			posts,
 		})),
-		maxOpenPosts: TRADE_POST_MAX_OPEN,
+		maxOpenPosts: plan.maxOpen,
 		maxPostsPerItem: TRADE_POST_MAX_POSTS_PER_ITEM,
 		openPosts: open.length,
+		plus: plan.plus,
 	};
 }

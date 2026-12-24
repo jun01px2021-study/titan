@@ -19,6 +19,8 @@ export const TF2_TRADING_ERROR_CODES = [
 	"BUMP_COOLDOWN",
 	/** The trader has the most live posts of this kind allowed. */
 	"LIMIT_REACHED",
+	/** Auto-bump is for Titan+ members. */
+	"PLUS_REQUIRED",
 	/** An asset is already in another live listing of its owner. */
 	"ASSET_ALREADY_LISTED",
 	/** An asset already has a live sell order. */
