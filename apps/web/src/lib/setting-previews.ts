@@ -289,6 +289,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	levelUpSounds: SOUND,
 	loadoutPreset: "Picks a loadout; the Loadout page draws what is in it.",
 	lootSounds: SOUND,
+	music: SOUND,
 	mute: SOUND,
 	mvmAutoUpgrade: PLAY,
 	mvmUpgradeOrder: PLAY,

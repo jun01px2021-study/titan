@@ -88,8 +88,8 @@ static int RoundStart_RandomOwner()
 
 static bool RoundStart_Wants(int client)
 {
-	return Effects_IsHuman(client) && g_Settings[client].roundStartMusic && !g_Settings[client].mute
-		&& g_Settings[client].volume > 0.0;
+	return Effects_IsHuman(client) && g_Settings[client].music && g_Settings[client].roundStartMusic
+		&& !g_Settings[client].mute && g_Settings[client].volume > 0.0;
 }
 
 static void RoundStart_Play(int owner)

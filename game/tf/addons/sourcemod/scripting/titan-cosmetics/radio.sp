@@ -8,6 +8,7 @@
 // !settings -> Sounds and the website. A change reaches the playing song at
 // once (SND_CHANGEVOL). It never goes to 0: the engine may drop a silent
 // sound, and the next volume change would restart the song. Stop is the mute.
+// It does not play while Server Music (`music`, !music of titan-effects) is off.
 
 #define RADIO_VOLUME_MIN 10
 #define RADIO_VOLUME_MAX 100
@@ -105,9 +106,30 @@ void Radio_SetVolume(int client, int percent)
 	Radio_ApplyVolume(client, percent);
 }
 
+/** Server Music (titantf/titan#218), on unless the player turned it off. */
+bool Radio_MusicOn(int client)
+{
+	int value;
+	return !g_bApi || !TitanAPI_GetSetting(client, "music", value) || value != 0;
+}
+
+/** !music or !settings of titan-effects: a playing song stops at once. */
+public void TitanEffects_OnMusicChanged(int client, bool on)
+{
+	if (!on)
+	{
+		Radio_Stop(client);
+	}
+}
+
 /** The `settings` section changed (website or another server): follow it. */
 void Radio_OnSettings(int client)
 {
+	if (!Radio_MusicOn(client))
+	{
+		Radio_Stop(client);
+		return;
+	}
 	int before = g_iRadioVolume[client];
 	int now = Radio_GetVolume(client);
 	if (now != before)
@@ -192,10 +214,18 @@ void Radio_Stop(int client)
 	delete g_hRadioTimer[client];
 }
 
-void Radio_Start(int client)
+/** Plays a song in a moment; false (and says why) while Server Music is off. */
+bool Radio_Start(int client)
 {
 	delete g_hRadioTimer[client];
+	if (!Radio_MusicOn(client))
+	{
+		g_iRadioForced[client] = -1;
+		Cosmetics_Reply(client, "Server Music is off. Type !music to turn it on.");
+		return false;
+	}
 	g_hRadioTimer[client] = CreateTimer(0.1, Timer_PlayRadio, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	return true;
 }
 
 public int Menu_Radio(Menu menu, MenuAction action, int client, int item)
@@ -216,10 +246,9 @@ public int Menu_Radio(Menu menu, MenuAction action, int client, int item)
 				Radio_Stop(client);
 				Cosmetics_Reply(client, "Radio stopped.");
 			}
-			else
+			else if (Radio_Start(client))
 			{
 				Cosmetics_Reply(client, "Tuning in..");
-				Radio_Start(client);
 			}
 			CreateTimer(0.2, Timer_RadioMenu, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 		}

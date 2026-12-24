@@ -7,6 +7,8 @@
 #define REM_DIR_FORMAT "Titan2.1/Content/Items/24/%s.mp3"
 
 Handle g_hRemHud;
+/** The last REM played on this map; "" = none (Rem_Silence). */
+static char s_sRemPlayed[PLATFORM_MAX_PATH];
 
 // titan-consumables: whose Encore Ticket counts at this round end (0 = none); clears it.
 native int TitanConsumables_TakeEncore();
@@ -17,6 +19,20 @@ void Rem_Init()
 	HookEvent("teamplay_round_win", Event_Rem);
 	HookEvent("mvm_mission_complete", Event_Rem);
 	HookEvent("teamplay_broadcast_audio", Event_RemBlockAnnouncer, EventHookMode_Pre);
+}
+
+void Rem_OnMapStart()
+{
+	s_sRemPlayed[0] = '\0';
+}
+
+/** Stops the round-end music for one player (Server Music turned off, #218). */
+void Rem_Silence(int client)
+{
+	if (s_sRemPlayed[0] != '\0')
+	{
+		StopSound(client, SNDCHAN_AUTO, s_sRemPlayed);
+	}
 }
 
 static bool Rem_Has(int client)
@@ -117,6 +133,7 @@ static bool Rem_Play(int client, bool encore = false)
 	TitanItems_RarityColor(g_sRemQuality[client][slot], color, sizeof(color));
 	char sound[PLATFORM_MAX_PATH];
 	Format(sound, sizeof(sound), REM_DIR_FORMAT, g_sRem[client][slot]);
+	strcopy(s_sRemPlayed, sizeof(s_sRemPlayed), sound);
 	char message[512], name[TITAN_CHAT_NAME_BYTES], prefix[16];
 	TitanChat_StyledName(client, name, sizeof(name), C_WHITE);
 	if (encore)
@@ -137,7 +154,10 @@ static bool Rem_Play(int client, bool encore = false)
 			ShowSyncHudText(i, g_hRemHud, "%sPlaying %N's REM\n%s", prefix, client, remName);
 		}
 		Effects_PrintItemMessage(i, message);
-		Sound_ToClient(sound, i);
+		if (g_Settings[i].music)
+		{
+			Sound_ToClient(sound, i);
+		}
 	}
 	// One line per REM in the SourceMod log, no player details: shows that round-end REMs play (titantf/titan#118).
 	LogMessage("Played REM %s at round end%s", g_sRem[client][slot], encore ? " (encore)" : "");

@@ -900,6 +900,21 @@ Payload:
             }
           ]
         },
+        "music": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "mute": {
           "anyOf": [
             {
@@ -2153,6 +2168,9 @@ Hot paths: none
     "missions": {
       "type": "boolean"
     },
+    "music": {
+      "type": "boolean"
+    },
     "mute": {
       "type": "boolean"
     },
@@ -2371,6 +2389,7 @@ Hot paths: none
     "missionProgress",
     "missionStats",
     "missions",
+    "music",
     "mute",
     "mvmAutoUpgrade",
     "mvmTimer",

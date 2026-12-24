@@ -155,6 +155,23 @@ void Dispenser_Stop(int entity)
 	g_iDispRef[entity] = INVALID_ENT_REFERENCE;
 }
 
+/** Stops every playing theme for one player only (Server Music turned off, #218). */
+void Dispenser_Silence(int client)
+{
+	for (int entity = MaxClients + 1; entity < TITAN_ENTITY_SLOTS; entity++)
+	{
+		if (g_iDispRef[entity] == INVALID_ENT_REFERENCE || g_sDispSound[entity][0] == '\0' || !IsValidEntity(entity))
+		{
+			continue;
+		}
+		Sound_Precache(g_sDispSound[entity]);
+		for (int i = 0; i < DISPENSER_STOPS; i++)
+		{
+			EmitSoundToClient(client, g_sDispSound[entity], entity, SNDCHAN_DISPENSER, _, SND_STOP);
+		}
+	}
+}
+
 void Dispenser_StopAll()
 {
 	for (int i = MaxClients + 1; i < TITAN_ENTITY_SLOTS; i++)

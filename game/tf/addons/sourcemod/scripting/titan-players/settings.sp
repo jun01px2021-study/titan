@@ -173,7 +173,7 @@ static bool Settings_IsServed(int client, int def)
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
-		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic",
+		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "music",
 		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary", "levelHudX", "levelHudY",
 		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars"
 	};
@@ -393,10 +393,10 @@ static void Settings_Select(int client, const char[] key)
 		return;
 	}
 	int value = TitanSettings_Next(client, def, Settings_Value(client, def));
-	if (StrEqual(key, "radioVolume"))
+	if (StrEqual(key, "radioVolume") || StrEqual(key, "music"))
 	{
-		// titan-cosmetics owns the radio: its command stores the value and changes the playing song.
-		FakeClientCommand(client, "sm_radiovolume %d", value);
+		// The plugin that plays it stores the value and changes what is playing at once.
+		FakeClientCommand(client, "%s %d", StrEqual(key, "music") ? "sm_music" : "sm_radiovolume", value);
 		return;
 	}
 	if (StrEqual(key, "thirdPerson"))

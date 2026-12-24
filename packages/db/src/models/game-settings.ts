@@ -59,6 +59,7 @@ export const gameSettingsSchema = new Schema(
 		missionProgress: { default: true, type: Boolean }, // missionprogress
 		missionStats: { default: true, type: Boolean }, // missionstats
 		missions: { default: true, type: Boolean }, // missions
+		music: { type: Boolean }, // (new) music Titan plays and !radio, on unless turned off (#218)
 		mute: { default: false, type: Boolean }, // mute
 		mvmAutoUpgrade: { type: Boolean }, // (new) MvM auto-upgrade, on unless turned off; no default here, so only a choice is stored (#1327)
 		mvmTimer: { type: Boolean }, // (new) MvM run timer in the center panel, on unless turned off (#1653)

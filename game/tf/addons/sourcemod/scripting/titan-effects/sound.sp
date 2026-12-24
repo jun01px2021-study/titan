@@ -64,7 +64,7 @@ void Sound_Voice(const char[] sound, int speaker, const char[] fallback = "")
 	}
 }
 
-/** A sound attached to `entity` (body channel) for everyone. */
+/** Taunt and Ubercharge Music, attached to `entity`, for everyone with Server Music on. */
 void Sound_Body(const char[] sound, int entity, const char[] fallback = "")
 {
 	Sound_Precache(sound);
@@ -74,7 +74,7 @@ void Sound_Body(const char[] sound, int entity, const char[] fallback = "")
 		{
 			continue;
 		}
-		if (!g_Settings[i].mute)
+		if (!g_Settings[i].mute && g_Settings[i].music)
 		{
 			EmitSoundToClient(i, sound, entity, _, _, _, g_Settings[i].volume, 100);
 		}
@@ -91,7 +91,7 @@ void Sound_Dispenser(const char[] sound, int entity)
 	Sound_Precache(sound);
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Effects_IsHuman(i) && !g_Settings[i].mute)
+		if (Effects_IsHuman(i) && !g_Settings[i].mute && g_Settings[i].music)
 		{
 			EmitSoundToClient(i, sound, entity, SNDCHAN_DISPENSER, _, _, g_Settings[i].volume, 100);
 		}

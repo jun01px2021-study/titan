@@ -309,6 +309,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "mute", "Custom Item Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "volume", "Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 0, 100, 10, "%", 0, 0, "", 0 },
 	{ "radioVolume", "Radio Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 10, 100, 10, "%", 0, 0, "", 0 },
+	{ "music", "Server Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "levelUpSounds", "Level Up Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "lootSounds", "Loot Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "saySounds", "Say Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },

@@ -127,7 +127,7 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("player-settings.ts imports only ./feed-settings, ./player-setting-types, ./plus-chat-settings and ./site-choice-settings (none imports zod)", () => {
+	test("player-settings.ts imports only ./feed-settings, ./player-setting-types, ./plus-chat-settings, ./site-choice-settings and ./sound-settings (none imports zod)", () => {
 		const source = readFileSync(
 			new URL("player-settings.ts", import.meta.url),
 			"utf8"
@@ -138,6 +138,7 @@ describe("zod-free contract entry points", () => {
 			"./player-setting-types",
 			"./plus-chat-settings",
 			"./site-choice-settings",
+			"./sound-settings",
 		]);
 	});
 

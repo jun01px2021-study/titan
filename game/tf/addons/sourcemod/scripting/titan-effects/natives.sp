@@ -10,6 +10,7 @@ void Natives_Register()
 	CreateNative("TitanEffects_SetRoyaleEmote", Native_SetRoyaleEmote);
 	CreateNative("TitanEffects_GetRoyaleEmote", Native_GetRoyaleEmote);
 	CreateNative("TitanEffects_PlayEntranceTheme", Native_PlayEntranceTheme);
+	Music_CreateForward();
 }
 
 static int Native_Client(int param)

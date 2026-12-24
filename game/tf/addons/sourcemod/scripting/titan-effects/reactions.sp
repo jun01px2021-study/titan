@@ -29,8 +29,7 @@ public Action Hook_TauntReaction(int clients[MAXPLAYERS], int &numClients, char 
 		if (itemId >= 1425 && itemId <= 1427)
 		{
 			Format(sound, sizeof(sound), TAUNT_DIR_FORMAT, g_sTaunt[entity]);
-			Sound_Precache(sound);
-			EmitSoundToAll(sound, entity, SNDCHAN_BODY, _, _, 1.0, 100);
+			Sound_Body(sound, entity, sample); // the taunt's own music for who does not hear ours
 			return Plugin_Handled;
 		}
 		return Plugin_Continue;

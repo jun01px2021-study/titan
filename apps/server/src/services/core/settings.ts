@@ -171,6 +171,8 @@ export const gameSettingsSchema = z
 		missionProgress: z.boolean(),
 		missionStats: z.boolean(),
 		missions: z.boolean(),
+		// Music Titan plays and !radio, on unless the player turns it off (#218)
+		music: z.boolean(),
 		// Sounds: `mute` = custom item sounds off; volume in percent (legacy 0.0–1.0)
 		mute: z.boolean(),
 		// MvM auto-upgrade in upgrade stations, on unless the player turns it off (#817, #1327)

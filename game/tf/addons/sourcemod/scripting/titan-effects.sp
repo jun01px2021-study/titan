@@ -80,6 +80,7 @@
 #include "titan-effects/roundstart.sp"
 #include "titan-effects/roundmusic.sp"
 #include "titan-effects/volume.sp"
+#include "titan-effects/music.sp"
 #include "titan-effects/natives.sp"
 
 public Plugin myinfo =
@@ -120,6 +121,7 @@ public void OnPluginStart()
 	RoundStart_Init();
 	RoundMusic_Init();
 	Volume_Init();
+	Music_Init();
 	Disguise_Init();
 	Worn_Init();
 }
@@ -190,6 +192,7 @@ public void OnMapStart()
 	PrecacheSound(SOUND_SPRAY, true);
 	Entrance_OnMapStart();
 	Dispenser_OnMapStart();
+	Rem_OnMapStart();
 	SpawnMusic_OnMapStart();
 	UpgradeMusic_OnMapStart();
 	RoundStart_OnMapStart();
@@ -258,12 +261,17 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
 	if (StrEqual(section, "loadout") || StrEqual(section, "settings"))
 	{
+		bool music = g_Settings[client].music;
 		Cache_Load(client);
 		Trail_OnLoadoutChanged(client);
 		UpgradeMusic_OnLoadoutChanged(client);
 		RoundStart_OnLoadoutChanged(client);
 		SpawnMusic_OnLoadoutChanged(client);
 		RoundMusic_OnLoadoutChanged(client);
+		if (music && !g_Settings[client].music)
+		{
+			Music_Silence(client);
+		}
 	}
 }
 

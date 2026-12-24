@@ -46,6 +46,13 @@ native int TitanEffects_HeadSprite(int client, char[] unusual, int maxlen);
 native void TitanEffects_EnlargeEmote(int client, float seconds);
 
 /**
+ * The player turned Server Music on or off with !music or !settings
+ * (titantf/titan#218). A change on the website comes as the `settings` section
+ * update instead (TitanAPI_OnPlayerSectionUpdated).
+ */
+forward void TitanEffects_OnMusicChanged(int client, bool on);
+
+/**
  * Put a TF2 effect around every emote of the client, from the one that is up now
  * (the Royale Emotes of titan-consumables, titantf/titan#287): a number of
  * <titan/royale-emote>, ROYALE_RANDOM for a new one with each emote, or ROYALE_NONE

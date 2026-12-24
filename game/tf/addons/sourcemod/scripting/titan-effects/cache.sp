@@ -12,6 +12,7 @@ void Cache_Reset(int client)
 	g_Settings[client].seasonalMusic = false; // until the settings say otherwise: some players turned it off
 	g_Settings[client].entranceThemes = false; // the same
 	g_Settings[client].roundStartMusic = false; // the same
+	g_Settings[client].music = false; // the same (#218)
 	g_Settings[client].volume = 1.0;
 	for (int i = 0; i < EFFECT_SLOTS; i++)
 	{
@@ -127,6 +128,7 @@ void Cache_Load(int client)
 	g_Settings[client].seasonalMusic = Cache_Setting(client, "seasonalMusic", true);
 	g_Settings[client].entranceThemes = Cache_Setting(client, "entranceThemes", true);
 	g_Settings[client].roundStartMusic = Cache_Setting(client, "roundStartMusic", true);
+	g_Settings[client].music = Cache_Setting(client, "music", true);
 	int volume = 100;
 	if (TitanAPI_GetSetting(client, "volume", volume))
 	{

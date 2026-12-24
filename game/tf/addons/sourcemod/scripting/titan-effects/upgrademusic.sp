@@ -128,7 +128,7 @@ static bool UpgradeMusic_Track(int client, char[] sound, int maxlen, float &leng
 {
 	sound[0] = '\0';
 	length = 0.0;
-	if (g_Settings[client].mute || !Voice_IsSafeName(g_sUpgradeMusic[client]))
+	if (!g_Settings[client].music || g_Settings[client].mute || !Voice_IsSafeName(g_sUpgradeMusic[client]))
 	{
 		return false;
 	}

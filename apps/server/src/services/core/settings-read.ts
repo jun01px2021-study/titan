@@ -79,12 +79,13 @@ function sizesOf(
 	};
 }
 
-/** The sounds of other players and of the season: heard until turned off. */
+/** What the player hears of the servers: all of it until they turn it off. */
 function soundsOf(
 	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
 ) {
 	return {
 		entranceThemes: stored?.entranceThemes ?? true,
+		music: stored?.music ?? true,
 		roundStartMusic: stored?.roundStartMusic ?? true,
 		saySounds: stored?.saySounds ?? true,
 		saySoundsChat: stored?.saySoundsChat ?? true,
@@ -105,6 +106,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...sizesOf(stored),
 		...soundsOf(stored),
 		...petOf(stored),
+		...soundsOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the

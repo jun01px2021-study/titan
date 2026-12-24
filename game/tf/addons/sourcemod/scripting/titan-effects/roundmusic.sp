@@ -104,7 +104,7 @@ static bool RoundMusic_RoundRuns()
 /** `client` has one, wants to hear it and is in the fight. */
 static bool RoundMusic_MayPlay(int client)
 {
-	return g_sRoundMusic[client][0] != '\0' && !g_Settings[client].mute && g_Settings[client].volume > 0.0
+	return g_sRoundMusic[client][0] != '\0' && g_Settings[client].music && !g_Settings[client].mute && g_Settings[client].volume > 0.0
 		&& IsPlayerAlive(client) && GetClientTeam(client) > 1 && RoundMusic_RoundRuns()
 		&& !UpgradeMusic_IsPlaying(client) && !RoundStart_IsPlaying(client)
 		&& !SpawnMusic_InOwnSpawn(client);

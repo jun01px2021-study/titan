@@ -79,6 +79,7 @@ export const GAME_SETTINGS_SHAPE = {
 	missionProgress: flag,
 	missionStats: flag,
 	missions: flag,
+	music: flag,
 	mute: flag,
 	mvmAutoUpgrade: flag,
 	mvmTimer: flag,

@@ -140,6 +140,10 @@ void SpawnMusic_OnLoadoutChanged(int client)
 /** The track to play to `client`: their equipped Spawn Music, else the season's. */
 static bool SpawnMusic_Track(int client, SpawnMusicTrack track)
 {
+	if (!g_Settings[client].music)
+	{
+		return false;
+	}
 	if (g_Settings[client].mute || !Voice_IsSafeName(g_sSpawnMusic[client]))
 	{
 		return SpawnMusic_SeasonalTrack(client, track);
