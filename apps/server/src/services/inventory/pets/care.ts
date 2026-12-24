@@ -15,6 +15,7 @@ import { InventoryItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { InventoryError, itemNotFound } from "../errors";
+import { changePet } from "../item-gateway-pet";
 import type { ItemEnd } from "../item-history";
 import {
 	type ClientSession,
@@ -128,11 +129,7 @@ export function feedPet(
 				},
 				tx
 			);
-			await InventoryItemModel.updateOne(
-				{ _id: row._id, userId: owner.userId },
-				{ $set: { "pet.food": after } },
-				{ session: tx }
-			);
+			await changePet(row._id, owner.userId, { food: after }, tx);
 			return {
 				favourite: food === liked,
 				hunger: { after: petHunger(after), before: petHunger(row.pet.food) },
@@ -175,11 +172,7 @@ export function renamePet(
 		async (tx) => {
 			const row = await petOf(owner, petId, tx);
 			const name = allowedName(rawName);
-			await InventoryItemModel.updateOne(
-				{ _id: row._id, userId: owner.userId },
-				{ $set: { "pet.name": name } },
-				{ session: tx }
-			);
+			await changePet(row._id, owner.userId, { name }, tx);
 			return await viewOf(owner, row._id, tx);
 		},
 		{ session }

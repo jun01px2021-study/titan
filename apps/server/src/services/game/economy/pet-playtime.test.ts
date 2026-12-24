@@ -75,9 +75,10 @@ describe("a minute with a pet", () => {
 
 		report(sim, { red: 240 }, window);
 		await sim.flush();
-		// The report itself was taken: only the pet's clock had passed it.
+		// The report was taken for the 30 seconds a session may be over its time
+		// (../players-chat/playtime.ts); the pet's clock had passed all of it.
 		const day = await GamePlaytimeDayModel.findOne({ steamId: A }).lean();
-		expect(day?.total).toBe(480);
+		expect(day?.total).toBe(270);
 		expect((await storedPet(pet.id)).xp).toBe(4);
 	});
 

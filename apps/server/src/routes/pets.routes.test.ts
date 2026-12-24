@@ -4,6 +4,7 @@
 //
 // Run: bun test src/routes/pets.routes.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { PET_EGG_ITEM_TYPE, PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
 import type {
 	FeedPetResponse,
@@ -42,7 +43,6 @@ type User = Awaited<ReturnType<typeof makeUser>>;
 
 let owner: User;
 let other: User;
-let keys = 0;
 
 const asPlayer = (user: User) => ({
 	name: user.name,
@@ -72,12 +72,11 @@ async function send<T>(
 	body: unknown,
 	{ key, user }: { key?: string; user?: User } = {}
 ) {
-	keys += 1;
 	const res = await app.request(path, {
 		body: JSON.stringify(body),
 		headers: {
 			"content-type": "application/json",
-			"idempotency-key": key ?? `pets-test-key-${keys}`,
+			"idempotency-key": key ?? randomUUID(),
 			origin,
 			...(user ? { cookie: user.cookie } : {}),
 		},
@@ -122,7 +121,7 @@ describe("POST /api/pets/hatch", () => {
 				userId: asPlayer(owner).userId,
 			});
 		const before = await pets();
-		const once = { key: "pets-hatch-retry", user: owner };
+		const once = { key: randomUUID(), user: owner };
 		const first = await send<HatchPetResponse>(
 			"POST",
 			"/api/pets/hatch",

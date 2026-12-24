@@ -11,8 +11,9 @@
 // with a pet. One AFK second in a report takes it away.
 import { petFoodAfter, petHunger } from "@hype/contracts/pets/care";
 import { petLevel } from "@hype/contracts/pets/perks";
-import { GamePlayerStateModel, InventoryItemModel } from "@hype/db";
+import { GamePlayerStateModel, type mongoose } from "@hype/db";
 
+import { changePet } from "../../inventory/item-gateway-pet";
 import type { PetRow } from "../../inventory/pets/views";
 import { activeSecondsOf } from "../../welcome-boost/start";
 import type { EventCtx } from "../core/registry";
@@ -81,7 +82,7 @@ async function takeMinutes(
 /** The pet after `minutes` of play; the game hears of it when it matters. */
 async function growPet(
 	ctx: EventCtx,
-	steamId: string,
+	{ steamId, userId }: { steamId: string; userId: mongoose.Types.ObjectId },
 	row: PetRow,
 	minutes: number
 ): Promise<PetRow["pet"]> {
@@ -91,10 +92,11 @@ async function growPet(
 		food: petFoodAfter(pet.food, minutes),
 		xp: pet.xp + minutes,
 	};
-	await InventoryItemModel.updateOne(
-		{ _id: row._id },
-		{ $inc: { "pet.xp": minutes }, $set: { "pet.food": grown.food } },
-		{ session: ctx.session }
+	await changePet(
+		row._id,
+		userId,
+		{ food: grown.food, xp: minutes },
+		ctx.session
 	);
 	if (
 		petLevel(grown.xp) !== petLevel(pet.xp) ||
@@ -125,7 +127,7 @@ export async function countPetPlay(
 	if (minutes === 0) {
 		return;
 	}
-	const pet = await growPet(ctx, steamId, row, minutes);
+	const pet = await growPet(ctx, { steamId, userId }, row, minutes);
 	if (afk === 0) {
 		await petPresent(
 			ctx,

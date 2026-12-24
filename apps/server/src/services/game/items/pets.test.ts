@@ -160,7 +160,7 @@ describe("GET players/:id/pets", () => {
 		expect(res.status).toBe(200);
 		const body = await res.json();
 		// Exactly the contract: nothing left out and nothing more.
-		expect(PlayerPetsResponse.parse(body)).toEqual(body);
+		expect(PlayerPetsResponse.parse(body) as unknown).toEqual(body);
 		return PlayerPetsResponse.parse(body);
 	}
 

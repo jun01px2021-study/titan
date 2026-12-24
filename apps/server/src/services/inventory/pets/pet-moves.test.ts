@@ -37,7 +37,7 @@ import {
 	setupHistoryDb,
 } from "../history-test-helpers";
 import { awardHeldItems, holdItems, releaseHeldItems } from "../holds";
-import { equipItem } from "../loadout";
+import { equipItem, unequipSlot } from "../loadout";
 import { givePet, testPet } from "./testing";
 
 setupHistoryDb();
@@ -67,8 +67,20 @@ const staked = async ({ from, id }: Move, refType: string) => {
 	return ref;
 };
 
+/** A worn pet is refused as a gift or a present (#1899): then take it off. */
+async function refusedWhileWorn(from: Player, give: () => Promise<unknown>) {
+	await expect(give()).rejects.toThrow("Unequip it first");
+	await unequipSlot(from, 0, PET_SLOT_ID);
+	// The other preset still wears it.
+	await expect(give()).rejects.toThrow("Unequip it first");
+	await unequipSlot(from, 1, PET_SLOT_ID);
+}
+
 /** Send the pet as a birthday gift and give what is in it to `receiver`. */
 async function birthdayGift({ from, id, to }: Move, receiver: Player) {
+	await refusedWhileWorn(from, () =>
+		assertGiftContents(from.userId, { items: [id] })
+	);
 	const giftId = new mongoose.Types.ObjectId();
 	await withTransaction(async (session) => {
 		const checked = await assertGiftContents(
@@ -104,6 +116,7 @@ async function wrap({ from, id }: Move): Promise<void> {
 		legacyId: GIFT_WRAP_ID,
 	}).orFail();
 	await giveCopy(from, paper._id);
+	await refusedWhileWorn(from, () => wrapItem(from, id));
 	await wrapItem(from, id);
 }
 

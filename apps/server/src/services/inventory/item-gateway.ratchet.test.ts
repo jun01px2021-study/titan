@@ -127,6 +127,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 		reason: "the gateway for copies held in a gift parcel (Secret Santa)",
 		writes: ["InventoryItemModel.deleteMany", "InventoryItemModel.insertMany"],
 	},
+	"services/inventory/item-gateway-pet.ts": {
+		reason:
+			"the gateway for the pet on a copy: its food, its name and its XP, in place (#1608); no owner change, create or delete",
+		writes: ["InventoryItemModel.updateOne"],
+	},
 	"services/inventory/item-gateway-strange.ts": {
 		reason:
 			"the gateway for the kill count of a Strange copy: adds kills, or sets the count to 0 when they move to another copy, in place (#316, #1358); no owner change, create or delete",

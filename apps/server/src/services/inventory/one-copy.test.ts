@@ -28,6 +28,8 @@ const NO_COPY_SENT = [
 	"services/inventory/item-details.ts",
 	// The name of an item that was just sold or deleted.
 	"services/inventory/items.ts",
+	// How many pet foods and eggs of each kind the player has.
+	"services/inventory/pets/stock.ts",
 ];
 
 test("no server list sends a player's copy without its details", () => {
