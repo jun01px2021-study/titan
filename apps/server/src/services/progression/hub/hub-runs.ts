@@ -4,10 +4,8 @@
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
 
 import { bannerImage } from "@hype/contracts/challenges";
-import type {
-	ContractsSettings,
-	HubContract,
-} from "@hype/contracts/contracts-hub";
+import type { HubContract } from "@hype/contracts/contracts-hub";
+import type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
 import { contractWords } from "@hype/contracts/law-words";
 import {
 	ChallengeCategoryModel,
@@ -279,8 +277,10 @@ const ENDED_STATUSES = CONTRACT_RUN_STATUSES.filter(
 	(status) => !(OPEN_STATUSES as readonly string[]).includes(status)
 );
 
+type RunStatus = (typeof CONTRACT_RUN_STATUSES)[number];
+
 /** Runs of a player in these statuses, newest first. */
-const runsOf = (userId: Id, statuses: readonly string[], limit?: number) => {
+const runsOf = (userId: Id, statuses: readonly RunStatus[], limit?: number) => {
 	const query = ContractRunModel.find(
 		{
 			acceptedAt: { $ne: null },

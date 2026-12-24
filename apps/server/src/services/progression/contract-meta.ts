@@ -4,7 +4,7 @@
 // could not be made. Runs already started keep the category they were
 // accepted with (`ContractRun.category`); the time limit of a running
 // contract follows the meta, as in game.
-import type { ContractMeta } from "@hype/contracts/contracts-hub";
+import type { ContractMeta } from "@hype/contracts/contracts-hub-staff";
 import { DomainError } from "@hype/contracts/errors";
 import { ContractModel, GameContractMetaModel, mongoose } from "@hype/db";
 import { DEFAULT_CONTRACT_TIME_LIMIT_SECONDS } from "@hype/game-contract";

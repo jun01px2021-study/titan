@@ -69,7 +69,7 @@ export function useCampaignScroll(
 	/** One to go to as soon as the list has it. */
 	const wanted = useRef<string | null>(null);
 	/** Back or Forward changed the address. */
-	const popped = useRef(false);
+	const popped = useRef<boolean>(false);
 
 	const go = useCallback(
 		(id: string, offset: number, smooth: boolean) => {

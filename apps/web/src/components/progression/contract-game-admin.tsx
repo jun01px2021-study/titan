@@ -11,7 +11,7 @@ import {
 import type {
 	ContractMeta,
 	ContractsSettings,
-} from "@hype/contracts/contracts-hub";
+} from "@hype/contracts/contracts-hub-staff";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,

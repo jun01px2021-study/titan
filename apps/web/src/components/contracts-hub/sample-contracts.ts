@@ -104,6 +104,7 @@ export function sideAndClass(at: At): HubContract[] {
 		{
 			...BLANK,
 			deadline: at(7 * MINUTE + 40_000),
+			dropFeeCents: 0,
 			id: "side-point",
 			kind: "side",
 			lastProgressAt: at(-4 * MINUTE),
