@@ -124,12 +124,12 @@ for (const size of SIZES) {
 
 		// After a reload it is still a thread.
 		await page.reload();
-		await expect(form.getByLabel("Thread title")).toHaveValue(title);
+		await expect(form.getByLabel("Thread title")).toHaveValue(title, SIGNED_IN);
 		await expect(form).toContainText(words);
 
 		// The New Thread page goes on with it, and so does Home.
 		await page.goto("/forum/new");
-		await expect(page.getByLabel("Title")).toHaveValue(title);
+		await expect(page.getByLabel("Title")).toHaveValue(title, SIGNED_IN);
 		await page.goto("/");
 		await form.getByRole("button", { name: "Create Thread" }).click();
 		await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/u);
