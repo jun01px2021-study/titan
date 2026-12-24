@@ -97,7 +97,7 @@ export function createHudsMock({
 			.toLowerCase()
 			.replace(NOT_FOLDER, "-")
 			.replace(EDGE_DASHES, "");
-		const folder = `${slug || "titan"}-hud`;
+		const folder = slug ? `${slug}-hud` : "titan-hud";
 		const taken = new Set(custom.get().map((e) => e.name));
 		let free = folder;
 		for (let n = 2; taken.has(free); n += 1) {
