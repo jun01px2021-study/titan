@@ -85,7 +85,10 @@ describe("crossing the number", () => {
 		await count(id, 1, 21);
 		expect(await watch(1)).toMatchObject({ open: 1, opened: 1, posted: 1 });
 		expect(posted()).toContain("HK Hub");
-		expect(posted()).toContain("21 players on pl_upward, more than the 20 set");
+		// Discord text: the map's "_" is escaped, and once more in the JSON.
+		expect(posted()).toContain(
+			"21 players on pl\\\\_upward, more than the 20 set"
+		);
 		await count(id, 2, 24);
 		expect(await watch(2)).toMatchObject({ open: 1, posted: 0 });
 		// Long after the hourly limit of the other alerts.

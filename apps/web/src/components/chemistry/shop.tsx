@@ -91,8 +91,8 @@ export function BuySet() {
 						/>
 						{balance < gems * amount ? (
 							<p className="w-full text-muted-foreground text-xs">
-								You have {formatNumber(balance)} gems, not enough for{" "}
-								{amount > 1 ? `${amount} sets` : "a set"}.
+								You have <CurrencyAmount amount={balance} currency="gems" />,
+								not enough for {amount > 1 ? `${amount} sets` : "a set"}.
 							</p>
 						) : null}
 					</div>

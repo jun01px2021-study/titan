@@ -7,6 +7,7 @@ import { MinusIcon, PlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { clampAmount, type Hold, startHold } from "@/lib/amount";
+import { isSubmitEnter } from "@/lib/keys";
 
 const NOT_DIGITS = /\D/gu;
 
@@ -49,7 +50,7 @@ export function AmountControl({
 	// Presses can come faster than the page draws: count from here.
 	const latest = useRef(value);
 	const hold = useRef<Hold | null>(null);
-	const held = useRef(false);
+	const held = useRef<boolean>(false);
 	useEffect(() => {
 		latest.current = value;
 	}, [value]);
@@ -151,7 +152,7 @@ export function AmountControl({
 						if (e.key === "ArrowUp" || e.key === "ArrowDown") {
 							e.preventDefault();
 							pick(latest.current + (e.key === "ArrowUp" ? 1 : -1));
-						} else if (e.key === "Enter") {
+						} else if (isSubmitEnter(e)) {
 							setTyped(null);
 						}
 					}}
