@@ -16,6 +16,7 @@ import {
 	QUEST_STATUS,
 	visible,
 } from "../game/quests-law/quest-rows";
+import { arcadeNews, lotteryResults, santaGift } from "./arcade-lists";
 import {
 	type NewList,
 	newCampaigns,
@@ -27,7 +28,7 @@ import {
 	newBattlepasses,
 	newEvents,
 	newGiveaways,
-	newInArcade,
+	newUpdates,
 } from "./more-lists";
 import {
 	adventDoor,
@@ -87,7 +88,7 @@ const LISTS: Record<
 > = {
 	advent: adventDoor,
 	answers: newAnswers,
-	arcade: newInArcade,
+	arcade: arcadeNews,
 	battlepass: newBattlepasses,
 	bought: newBought,
 	campaign: newCampaigns,
@@ -97,13 +98,16 @@ const LISTS: Record<
 	events: newEvents,
 	giveaways: newGiveaways,
 	guilds: guildNews,
+	lottery: lotteryResults,
 	offers: newOffers,
 	orders: expiredOrders,
 	outpost: outpostNews,
+	santa: santaGift,
 	shop: newInShop,
 	sold: newSold,
 	supply: newInSupplyStore,
 	tickets: ticketsToRedeem,
+	updates: newUpdates,
 	votes: newVotes,
 	workshop: workshopNews,
 };

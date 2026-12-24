@@ -22,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { type FortuneApi, type FortuneSend, fortuneApi } from "./fortune-api";
 import { replayFailureText, withReplay } from "./fortune-replay";
@@ -205,6 +206,7 @@ export const checkInNote = (result: { spins: number }): string =>
 	`Checked in: ${countLabel(result.spins, "bonus spin")}.`;
 
 export function useFortuneActions() {
+	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const onBuilt = (result: FortuneBuildResult) => {
 		if (result.reward) {
@@ -246,8 +248,11 @@ export function useFortuneActions() {
 		onBuilt,
 		true
 	);
-	const checkIn = useFortuneAction((_: undefined, send: FortuneSend) =>
-		call((game) => game.checkIn(send))
+	const checkIn = useFortuneAction(
+		(_: undefined, send: FortuneSend) => call((game) => game.checkIn(send)),
+		() => {
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
+		}
 	);
 
 	return {

@@ -56,7 +56,7 @@ export async function eventView(
 }
 
 /** Opening day has come and the final match has run: secrets are out. */
-const revealed = (event: EventDoc, now: Date): boolean =>
+export const revealed = (event: EventDoc, now: Date): boolean =>
 	event.status === "active" &&
 	Boolean(event.finalizedAt) &&
 	now.getTime() >= event.opensAt.getTime();

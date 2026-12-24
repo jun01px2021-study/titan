@@ -1,11 +1,12 @@
-// What is new for everybody in the Battle Passes, the arcade and the events
-// (#1559): the same kind of lists as ./lists.ts.
+// What is new for everybody in the Battle Passes, the arcade, the events and
+// the updates (#1559): the same kind of lists as ./lists.ts.
 import {
 	CampaignModel,
 	EventModel,
 	GiveawayModel,
 	LotteryModel,
 	type mongoose,
+	UpdateEntryModel,
 } from "@hype/db";
 
 import { VISIBLE } from "../events/access";
@@ -111,4 +112,20 @@ export const newEvents = list("events", async (now) => {
 				id: String(row._id),
 			};
 		});
+});
+
+/**
+ * Blog posts, patch notes and the other entries of the Updates page. Events
+ * there are left out: the Events counter has them. An entry written up later
+ * is new from the day it came to the page.
+ */
+export const newUpdates = list("updates", async (now) => {
+	const rows = await UpdateEntryModel.find(
+		{ date: { $gt: oldestNews(now), $lte: now }, type: { $ne: "event" } },
+		{ createdAt: 1, date: 1 }
+	).lean<{ _id: Id; createdAt?: Date; date: Date }[]>();
+	return rows.map(({ _id, createdAt, date }) => ({
+		at: createdAt && createdAt > date ? createdAt : date,
+		id: String(_id),
+	}));
 });

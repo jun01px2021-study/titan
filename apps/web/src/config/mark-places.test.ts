@@ -16,11 +16,14 @@ describe("the row that carries a mark (#1869)", () => {
 	test("a page with its own row keeps its mark", () => {
 		expect(placeOfMark("/contracts/market")).toBe("/contracts/market");
 		expect(placeOfMark("/guilds")).toBe("/guilds");
+		expect(placeOfMark("/arcade/farm")).toBe("/arcade/farm");
+		expect(placeOfMark("/updates")).toBe("/updates");
 	});
 
 	test("a page without one marks the row above it", () => {
 		expect(placeOfMark("/contracts/daily")).toBe("/contracts");
 		expect(placeOfMark("/dailies")).toBe("/contracts");
 		expect(placeOfMark("/advent")).toBe("/events");
+		expect(placeOfMark("/secret-santa")).toBe("/events");
 	});
 });

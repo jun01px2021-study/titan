@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api-client";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { ECONOMY_QUERY_KEYS, livePoll } from "@/lib/query-policy";
 
 export const SANTA_KEY = ["secret-santa"] as const;
@@ -44,7 +45,10 @@ export function useSantaActions() {
 	return {
 		open: useMutation({
 			mutationFn: () => api.post<SantaState>(`${BASE}/parcel/open`),
-			onSuccess: moved,
+			onSuccess: (state) => {
+				moved(state);
+				client.invalidateQueries({ queryKey: NEWS_KEY });
+			},
 		}),
 		unwrap: useMutation({
 			mutationFn: () => api.delete<SantaState>(`${BASE}/gift`),

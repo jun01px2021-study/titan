@@ -15,7 +15,11 @@ export default function LotteryLayout({ children }: { children: ReactNode }) {
 				<CasinoSubNav
 					links={[
 						{ href: "/arcade/lottery", label: "Current" },
-						{ href: "/arcade/lottery/history", label: "History" },
+						{
+							href: "/arcade/lottery/history",
+							label: "History",
+							sections: ["lottery"],
+						},
 						{ href: "/arcade/lottery/fair", label: "Provably fair" },
 					]}
 				/>

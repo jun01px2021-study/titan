@@ -5,6 +5,7 @@ import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import { NewBadge } from "@/components/site/new-badge";
+import { TodoMark } from "@/components/site/section-count";
 
 import { CropArt } from "./farm-art-crops";
 import { PlotArt } from "./farm-art-land";
@@ -23,6 +24,10 @@ export function FarmTeaser() {
 				<NewBadge className="tf-teaser-new" id="titan-farm" look="plain" />
 				<h2 className="font-display font-extrabold text-3xl uppercase leading-[0.95]">
 					Titan Farm
+					<TodoMark
+						className="ml-2 align-middle"
+						kinds={["farm-check-in", "farm-harvest", "farm-water"]}
+					/>
 				</h2>
 				<p className="tf-teaser-text text-sm">
 					Plant a seed, water it with the drips that fill your tank every few

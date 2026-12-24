@@ -9,10 +9,13 @@
  */
 import "./farm-belt.css";
 
+import { NEWS_TODO } from "@hype/contracts/whats-new";
 import { XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Num } from "@/components/core/num";
+import { RowCount } from "@/components/site/nav-row";
+import { TodoMark } from "@/components/site/section-count";
 import { formatNumber } from "@/lib/format";
 import { BucketArt, PacketArt } from "./farm-art-items";
 import { Tf2ItemArt } from "./farm-art-tf2";
@@ -62,14 +65,15 @@ function beltMode(
 function Slot({
 	label,
 	count,
-	flag,
+	waits,
 	onClick,
 	children,
 	expanded,
 }: {
 	label: string;
 	count?: string;
-	flag?: boolean;
+	/** Why this tool is marked: something waits behind it (#1869). */
+	waits?: string;
 	onClick: () => void;
 	children: ReactNode;
 	expanded?: boolean;
@@ -79,7 +83,6 @@ function Slot({
 			aria-expanded={expanded}
 			aria-haspopup="dialog"
 			className="tf-slot"
-			data-flag={flag ? "" : undefined}
 			onClick={onClick}
 			type="button"
 		>
@@ -89,6 +92,9 @@ function Slot({
 			<span className="tf-slot-label">{label}</span>
 			{count ? (
 				<span className="tf-slot-count tabular-nums">{count}</span>
+			) : null}
+			{waits ? (
+				<RowCount claim className="tf-mark" count={0} why={[waits]} />
 			) : null}
 		</button>
 	);
@@ -296,6 +302,12 @@ export function FarmBelt({
 							</span>
 							<span className="tf-act-sub">{sub}</span>
 						</span>
+						{mode === "plant" ? null : (
+							<TodoMark
+								className="tf-mark"
+								kinds={mode === "harvest" ? ["farm-harvest"] : ["farm-water"]}
+							/>
+						)}
 					</button>
 					{mode === "water" ? (
 						<fieldset className="tf-amounts">
@@ -326,7 +338,11 @@ export function FarmBelt({
 					>
 						<Tf2ItemArt className="size-full" item="friends" />
 					</Slot>
-					<Slot flag={!checkedIn} label="Daily" onClick={() => onOpen("daily")}>
+					<Slot
+						label="Daily"
+						onClick={() => onOpen("daily")}
+						waits={checkedIn ? undefined : NEWS_TODO["farm-check-in"].text}
+					>
 						<Tf2ItemArt className="size-full" item="daily" />
 					</Slot>
 				</div>

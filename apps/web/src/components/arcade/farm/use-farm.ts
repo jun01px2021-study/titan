@@ -29,6 +29,7 @@ import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 export { countdown, useSecondsSince } from "@/hooks/use-countdown";
@@ -73,6 +74,8 @@ function useFarmAction<
 		},
 		onSuccess: (result, vars) => {
 			queryClient.setQueryData(FARM_KEY, result.state);
+			// The farm's "!" in the menu goes with what it was there for.
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			invalidateMe();
 			onDone(result, vars);
 			showPlayReward(result.play);

@@ -35,6 +35,7 @@ import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
@@ -47,6 +48,14 @@ export const metadata: Metadata = pageMetadata({
 	path: "/arcade",
 	title: "Arcade",
 });
+
+/** What a game's card can wait for (#1869), by the page it opens. */
+const CARD_TODO = [
+	"farm-check-in",
+	"farm-harvest",
+	"farm-water",
+	"fortune-check-in",
+] as const;
 
 function GameCard({
 	href,
@@ -71,6 +80,17 @@ function GameCard({
 					<CardTitle className="font-display font-extrabold text-lg uppercase leading-tight">
 						{title}
 						<NewHere className="ml-2 align-middle" id={href} />
+						<TodoMark
+							className="ml-2 align-middle"
+							id={href}
+							kinds={CARD_TODO}
+						/>
+						{href === "/arcade/lottery" ? (
+							<SectionCount
+								className="ml-2 align-middle"
+								sections={["lottery"]}
+							/>
+						) : null}
 					</CardTitle>
 					<CardDescription>
 						<CurrencyText>{description}</CurrencyText>

@@ -27,6 +27,8 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
+import { TodoMark } from "@/components/site/section-count";
+
 import { fortuneSymbolSrc } from "./fortune-art";
 import { FortunePic } from "./fortune-board";
 import { clock, cssVars } from "./fortune-hooks";
@@ -383,6 +385,7 @@ export function FortuneMachine({
 						type="button"
 					>
 						Daily bonus: +{checkIn.spins} spins
+						<TodoMark className="ml-2" kinds={["fortune-check-in"]} />
 					</button>
 				)}
 				<button className="ff-link" onClick={onPays} type="button">

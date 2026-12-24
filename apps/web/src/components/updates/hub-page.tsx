@@ -12,6 +12,7 @@ import { AdSlot } from "@/components/ads/ad-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
+import { SectionVisit } from "@/components/site/section-visit";
 import { UPDATES_PAGES } from "@/config/updates-pages";
 import { apiGetPublic } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -138,12 +139,14 @@ export async function UpdatesHub({
 			{type === "blog" ? <HubDrafts /> : null}
 			{type === "patch" ? <ReleasesNotice className="mb-6" /> : null}
 			<RememberedList choices="sort year" name="updates">
-				<HubResults
-					data={data}
-					facets={facets}
-					params={params}
-					words={searchWords(params.q)}
-				/>
+				<SectionVisit section={type ? null : "updates"}>
+					<HubResults
+						data={data}
+						facets={facets}
+						params={params}
+						words={searchWords(params.q)}
+					/>
+				</SectionVisit>
 			</RememberedList>
 			<AdSlot />
 		</PageContainer>

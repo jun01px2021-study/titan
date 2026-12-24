@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { Highlight } from "@/components/site/highlight";
+import { NewHere } from "@/components/site/section-visit";
 import { formatDayUtc } from "@/lib/format";
 
 import { CoverImage } from "./cover-image";
@@ -77,6 +78,7 @@ export function UpdateCard({
 				<div className="flex flex-wrap items-center gap-1.5">
 					{major ? <MajorBadge /> : null}
 					<TypeChip type={item.type} />
+					<NewHere id={item.id} />
 					{post ? (
 						<ViewerDate
 							at={item.date}

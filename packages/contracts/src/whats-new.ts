@@ -17,14 +17,17 @@ export const NEWS_SECTIONS = [
 	"outpost",
 	"battlepass",
 	"arcade",
+	"lottery",
 	"giveaways",
 	"events",
 	"advent",
+	"santa",
 	"dailies",
 	"guilds",
 	"orders",
 	"workshop",
 	"votes",
+	"updates",
 ] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
@@ -44,13 +47,16 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	events: "/events",
 	giveaways: "/arcade/giveaways",
 	guilds: "/guilds",
+	lottery: "/arcade/lottery",
 	offers: "/trading",
 	orders: "/market/orders",
 	outpost: "/outpost",
+	santa: "/secret-santa",
 	shop: "/shop",
 	sold: "/market/orders",
 	supply: "/supply",
 	tickets: "/inventory/tickets",
+	updates: "/updates",
 	votes: "/votes",
 	workshop: "/workshop/mine",
 };
@@ -69,7 +75,8 @@ export const NEWS_LABEL: Record<
 		title: "Answers to your offers",
 	},
 	arcade: {
-		description: "New games and lottery rounds.",
+		description:
+			"New games and lottery rounds, your farm and the daily bonus in Fort Fortune.",
 		title: "Arcade",
 	},
 	battlepass: {
@@ -110,6 +117,10 @@ export const NEWS_LABEL: Record<
 			"Guild invites, requests to join your guild and last week's results.",
 		title: "Guilds",
 	},
+	lottery: {
+		description: "Results of lotteries you had tickets in.",
+		title: "Lottery results",
+	},
 	offers: {
 		description: "Offers other players sent you, until you answer them.",
 		title: "Trade offers",
@@ -121,6 +132,10 @@ export const NEWS_LABEL: Record<
 	outpost: {
 		description: "New comments on your trades, and trade posts about to end.",
 		title: "The Outpost",
+	},
+	santa: {
+		description: "Your gift, once you can open it.",
+		title: "Secret Santa",
 	},
 	shop: {
 		description: "Items added to the shop.",
@@ -137,6 +152,10 @@ export const NEWS_LABEL: Record<
 	tickets: {
 		description: "Enough reward tickets for Titan+ time.",
 		title: "Titan+",
+	},
+	updates: {
+		description: "New blog posts, patch notes and announcements.",
+		title: "Updates",
 	},
 	votes: {
 		description: "New community votes you can answer.",
@@ -162,13 +181,16 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	events: ["new event", "new events"],
 	giveaways: ["new giveaway", "new giveaways"],
 	guilds: ["new guild result", "new guild results"],
+	lottery: ["lottery result", "lottery results"],
 	offers: ["new trade offer", "new trade offers"],
 	orders: ["buy order that ran out", "buy orders that ran out"],
 	outpost: ["trade with new comments", "trades with new comments"],
+	santa: ["new gift", "new gifts"],
 	shop: ["new item in the shop", "new items in the shop"],
 	sold: ["item sold", "items sold"],
 	supply: ["new Supply Store offer", "new Supply Store offers"],
 	tickets: ["new reward", "new rewards"],
+	updates: ["new update", "new updates"],
 	votes: ["new vote", "new votes"],
 	workshop: ["submission with news", "submissions with news"],
 };
@@ -178,10 +200,15 @@ export const NEWS_TODO_KINDS = [
 	"advent-door",
 	"contract-reward",
 	"daily-reward",
+	"farm-check-in",
+	"farm-harvest",
+	"farm-water",
+	"fortune-check-in",
 	"guild-invite",
 	"guild-request",
 	"mission-changes",
 	"post-ending",
+	"santa-gift",
 	"titan-plus",
 	"trade-offer",
 	"weekly-reward",
@@ -196,6 +223,22 @@ export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
 		text: "A contract reward is ready",
 	},
 	"daily-reward": { href: "/dailies", text: "Your daily reward is ready" },
+	"farm-check-in": {
+		href: "/arcade/farm",
+		text: "Your daily farm check-in is open",
+	},
+	"farm-harvest": {
+		href: "/arcade/farm",
+		text: "Your crop is ready to harvest",
+	},
+	"farm-water": {
+		href: "/arcade/farm",
+		text: "Your water tank is full: water your crop",
+	},
+	"fortune-check-in": {
+		href: "/arcade/fortune",
+		text: "Your daily bonus in Fort Fortune is ready",
+	},
 	"guild-invite": { href: "/guilds", text: "A guild invited you" },
 	"guild-request": {
 		href: "/guilds",
@@ -208,6 +251,10 @@ export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
 	"post-ending": {
 		href: "/outpost",
 		text: "A trade post of yours ends soon",
+	},
+	"santa-gift": {
+		href: "/secret-santa",
+		text: "Your Secret Santa gift is ready to open",
 	},
 	"titan-plus": {
 		href: "/inventory/tickets",

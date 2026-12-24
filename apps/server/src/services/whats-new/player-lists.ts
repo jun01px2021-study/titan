@@ -36,6 +36,8 @@ const LIMIT = 200;
 const CALENDAR_TTL_MS = 60_000;
 
 export interface NewsPlayer {
+	/** The age answer on the account: games of chance are for 18 and over. */
+	ageBracket?: unknown;
 	/** When the account was made: a new player starts at zero. */
 	createdAt?: Date | string | null;
 	id: string;

@@ -10,6 +10,7 @@ import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { Credits, Num } from "@/components/core/num";
+import { TodoMark } from "@/components/site/section-count";
 import { useShownZone } from "@/hooks/use-viewer-zone";
 import { toast } from "@/lib/toast";
 
@@ -223,6 +224,7 @@ export function GiftDesk({
 	const shelf =
 		opening && (viewer.incoming || viewer.entry?.state === "matched") ? (
 			<Panel
+				aside={<TodoMark kinds={["santa-gift"]} />}
 				title={
 					event.stage === "done" ? "What you received" : "Your gift from Santa"
 				}
