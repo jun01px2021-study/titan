@@ -50,6 +50,23 @@
 		.drawer-on-phone[data-ending-style] {
 			transition-duration: var(--panel-close-dur);
 		}
+		/* Only the top drawer shows (#1867): one with another window open over
+		   it waits below the screen, and comes back when that one closes. It
+		   stays open, so it keeps its scroll position. Base UI marks it, at
+		   any depth, and draws one backdrop for them all. The 3rem clears a
+		   drawer's shadow. A sheet fades, as when it closes. */
+		.drawer-on-phone[data-nested-dialog-open],
+		.bottom-sheet[data-nested-dialog-open] {
+			transform: translateY(
+				calc(100% + var(--sheet-lift, var(--sheet-gap-bottom)) + 3rem)
+			);
+			transition-duration: var(--panel-close-dur);
+		}
+		.motion-sheet[data-nested-dialog-open] {
+			opacity: 0;
+			translate: 0 2.5rem;
+			transition-duration: var(--panel-close-dur);
+		}
 		/* A pull on the header moves the drawer, not the page. */
 		.drawer-on-phone [data-slot$="-header"] {
 			touch-action: none;

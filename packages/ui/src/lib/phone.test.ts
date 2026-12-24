@@ -38,3 +38,36 @@ describe("the phone width", () => {
 		expect(dialog).toContain('drawer && "max-md:hidden"');
 	});
 });
+
+// A shorter drawer over a taller one showed two handles and two close buttons
+// (#1867). Base UI marks a window that has another one open over it.
+describe("a drawer with another one open over it", () => {
+	const COVERED = "[data-nested-dialog-open]";
+	const WINDOWS = {
+		"alert-dialog.tsx": "drawer-on-phone",
+		"bottom-sheet.tsx": "bottom-sheet",
+		"dialog.tsx": "drawer-on-phone",
+		"sheet.tsx": "motion-sheet",
+	};
+	const css = read("packages/ui/src/styles/drawer-phone.css");
+
+	test("is out of sight, on a phone only", () => {
+		const phone = css.slice(
+			css.indexOf(`@media ${PHONE_QUERY}`),
+			css.indexOf(`@media (min-width: ${PHONE_WIDTH}px)`)
+		);
+		for (const name of new Set(Object.values(WINDOWS))) {
+			expect(phone).toContain(`.${name}${COVERED}`);
+		}
+		expect(css.split(COVERED).length).toBe(phone.split(COVERED).length);
+	});
+
+	test("every window has the class, and no second backdrop", () => {
+		for (const [file, name] of Object.entries(WINDOWS)) {
+			const source = read(`packages/ui/src/components/${file}`);
+			expect(source).toMatch(new RegExp(`["\\s]${name}["\\s]`));
+			// Base UI leaves out the backdrop of a window over another one.
+			expect(source).not.toContain("forceRender");
+		}
+	});
+});

@@ -1,6 +1,8 @@
 // What is written in a text box of the site is still there after a reload
 // (#240): Home, a guestbook, the comments of a post, a new forum thread and a
 // reply in the forum. Desktop and phone.
+import { randomUUID } from "node:crypto";
+
 import {
 	type Browser,
 	expect,
@@ -267,3 +269,56 @@ test("Save draft on Home puts the post in the list", async ({ browser }) => {
 		.click();
 	await expect.poll(texts).not.toContain(words);
 });
+
+// The list of drafts is taller than the question over it (#1867).
+for (const size of SIZES) {
+	test(`only the top drawer shows on a phone (${size.width})`, async ({
+		browser,
+	}) => {
+		const { api, page } = await start(browser, size);
+		const saved = await Promise.all(
+			Array.from({ length: 8 }, (_, index) =>
+				api.send("PUT", `/api/social/drafts/${randomUUID()}`, {
+					cardOff: null,
+					guestbookSteamId: null,
+					kind: "thread",
+					pictures: [],
+					text: `Draft ${index} ${runId()}`,
+				})
+			)
+		);
+		expect(saved.every(({ status }) => status === 200)).toBe(true);
+		await page.goto("/forum/new");
+		// The button is only there once the form keeps what is typed.
+		await expect(
+			page.getByRole("button", { name: "Save draft" })
+		).toBeVisible();
+		await page.getByRole("button", { exact: true, name: "Drafts" }).click();
+		// By its slot: a covered window has no role for assistive technology.
+		const list = page.locator('[data-slot="dialog-content"]');
+		const top = async () => Math.round((await list.boundingBox())?.y ?? -1);
+		const scrolled = () => list.evaluate((el) => el.scrollTop);
+		const remove = list.getByRole("button", { name: "Delete draft" }).last();
+		// This also waits until the window has stopped moving.
+		await remove.scrollIntoViewIfNeeded();
+		const place = await top();
+		await remove.click();
+		const question = page.getByRole("alertdialog");
+		await expect(question).toBeInViewport({ ratio: 1 });
+		await expect(page.locator(".motion-backdrop")).toHaveCount(1);
+		const scroll = await scrolled();
+		if (size.width === PHONE_WIDTH) {
+			expect(scroll).toBeGreaterThan(0);
+			await expect.poll(top).toBeGreaterThanOrEqual(size.height);
+		} else {
+			expect(await top()).toBe(place);
+		}
+
+		await question.getByRole("button", { name: "Cancel" }).click();
+		await expect(question).toBeHidden();
+		await expect.poll(top).toBe(place);
+		expect(await scrolled()).toBe(scroll);
+		await expect(remove).toBeFocused();
+		await emptyBoxes(api);
+	});
+}
