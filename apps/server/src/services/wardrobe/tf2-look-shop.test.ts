@@ -82,7 +82,7 @@ describe("a TF2 look", () => {
 	});
 
 	test("two players at once share one store item", async () => {
-		const id = "unusual-55";
+		const id = "unusual-57";
 		const users = await Promise.all([
 			makeUser({ credits: 50_000 }),
 			makeUser({ credits: 50_000 }),
