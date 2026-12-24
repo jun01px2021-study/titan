@@ -1,0 +1,155 @@
+# Tells us when Slender Fortress gets new commits or releases upstream (#1737).
+# titan builds its own fork (game/server/plugins/slender/README.md); this only
+# reports and merges nothing. One report per new state of upstream's branches
+# and releases: the first opens an issue, the next ones are comments on it while
+# it is open. A day without a change writes nothing. The state is kept in the
+# reports themselves.
+name: Slender Fortress upstream
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: slender-upstream
+  cancel-in-progress: false
+
+jobs:
+  look:
+    if: github.repository == 'titantf/titan' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const UP = { owner: "Mentrillum", repo: "Slender-Fortress-Modified-Versions" };
+            const WEB = `https://github.com/${UP.owner}/${UP.repo}`;
+            const TITLE = "Slender Fortress: new upstream commits or releases to look at";
+            const MARK = /^<!-- slender-upstream:([A-Za-z0-9+/=]+) -->/;
+            const BOT = "github-actions[bot]";
+            const COMMITS = 15;
+            const { owner, repo } = context.repo;
+
+            // Upstream's words are shown as code: no mention, link or HTML of theirs works here.
+            const code = (text, max = 90) => {
+              const line = String(text ?? "").split("\n")[0].replace(/[`\p{Cc}]/gu, "").trim();
+              return `\`${(line.length > max ? `${line.slice(0, max)}...` : line) || "(empty)"}\``;
+            };
+
+            // What upstream has now.
+            const branches = await github.paginate(github.rest.repos.listBranches, { ...UP, per_page: 100 });
+            const releases = await github.paginate(github.rest.repos.listReleases, { ...UP, per_page: 100 });
+            if (branches.length === 0) throw new Error("upstream lists no branch");
+            const now = {
+              branches: Object.fromEntries(branches.map((b) => [b.name, b.commit.sha])),
+              releases: releases.map((r) => r.id),
+            };
+
+            // What the last report covered: only reports this workflow wrote count.
+            const stateOf = (item) => {
+              const mark = item.user?.login === BOT ? MARK.exec(item.body ?? "") : null;
+              return mark ? JSON.parse(Buffer.from(mark[1], "base64").toString("utf8")) : null;
+            };
+            const issue = (await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "all", creator: BOT, sort: "created", direction: "desc", per_page: 100,
+            })).find((i) => !i.pull_request && stateOf(i));
+            let last = issue ? stateOf(issue) : null;
+            if (issue) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: issue.number, per_page: 100,
+              });
+              for (const comment of comments) last = stateOf(comment) ?? last;
+            }
+
+            // The first run reports what came after the version the fork starts from.
+            const pin = await github.rest.repos.getContent({
+              owner, repo, path: "game/server/plugins/slender/fork.env", ref: context.sha,
+            });
+            const base = /^SF2_UPSTREAM_COMMIT=([0-9a-f]{40})\r?$/m
+              .exec(Buffer.from(pin.data.content, "base64").toString("utf8"))?.[1];
+            if (!base) throw new Error("fork.env has no SF2_UPSTREAM_COMMIT");
+
+            const parts = [];
+            for (const [name, sha] of Object.entries(now.branches)) {
+              const from = last?.branches[name] ?? base;
+              if (from === sha) continue;
+              const title = `**Branch ${code(name)}**`;
+              let diff;
+              try {
+                diff = (await github.rest.repos.compareCommitsWithBasehead({
+                  ...UP, basehead: `${from}...${sha}`, per_page: 100,
+                })).data;
+              } catch (err) {
+                if (err.status !== 404) throw err;
+              }
+              if (!diff) {
+                parts.push(`${title}: rewritten, now at [${sha.slice(0, 8)}](${WEB}/commit/${sha}).`);
+                continue;
+              }
+              if (diff.ahead_by === 0) {
+                parts.push(`${title}: moved back to an older commit, [${sha.slice(0, 8)}](${WEB}/commit/${sha}).`);
+                continue;
+              }
+              // One page holds the oldest 100 commits; a longer list is on the compare page.
+              const whole = diff.commits.length === diff.ahead_by;
+              const shown = whole ? diff.commits.slice(-COMMITS).reverse() : [];
+              const rest = diff.ahead_by - shown.length;
+              const what = last?.branches[name] ? "new since the last report" : "that our version does not have";
+              parts.push([
+                `${title}: ${diff.ahead_by} commit${diff.ahead_by === 1 ? "" : "s"} ${what} ([compare](${WEB}/compare/${from}...${sha}))`,
+                ...shown.map((c) => `- ${c.commit.committer?.date?.slice(0, 10) ?? ""} ${c.sha.slice(0, 8)} ${code(c.commit.message)}`),
+                ...(rest > 0 && shown.length > 0 ? [`- and ${rest} older`] : []),
+              ].join("\n"));
+            }
+            for (const name of Object.keys(last?.branches ?? {})) {
+              if (!(name in now.branches)) parts.push(`**Branch ${code(name)}**: deleted.`);
+            }
+            const known = new Set(last?.releases ?? []);
+            // Without an earlier report: the releases that hold a commit our version does not have.
+            const since = last ? 0 : Date.parse(
+              (await github.rest.repos.getCommit({ ...UP, ref: base })).data.commit.committer.date
+            );
+            for (const r of releases) {
+              if (known.has(r.id) || Date.parse(r.published_at ?? r.created_at) < since) continue;
+              if (!last) {
+                const { data } = await github.rest.repos.compareCommitsWithBasehead({
+                  ...UP, basehead: `${base}...${r.tag_name}`, per_page: 1,
+                });
+                if (data.ahead_by === 0) continue;
+              }
+              parts.push(`**Release ${code(r.tag_name)}** ${code(r.name)}, ${(r.published_at ?? r.created_at).slice(0, 10)} ([page](${WEB}/releases/tag/${encodeURIComponent(r.tag_name)}))`);
+            }
+            if (parts.length === 0) {
+              core.info("nothing new upstream");
+              return;
+            }
+
+            const mark = `<!-- slender-upstream:${Buffer.from(JSON.stringify(now)).toString("base64")} -->`;
+            const news = parts.join("\n\n").slice(0, 40_000);
+            if (issue?.state === "open") {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: `${mark}\nNew upstream since the last report:\n\n${news}`,
+              });
+              core.notice(`reported in #${issue.number}`);
+              return;
+            }
+            const made = await github.rest.issues.create({
+              owner, repo, title: TITLE,
+              labels: ["type:chore", "priority:low", "area:plugins"],
+              body: [
+                mark,
+                `Slender Fortress changed upstream. Nothing was merged: titan keeps building the commit pinned in \`game/server/plugins/slender/fork.env\`.`,
+                "",
+                news,
+                "",
+                "**Done when.** Someone looked at it and either took what we want into the fork's `titan` branch (steps in `game/server/plugins/slender/README.md`) or wrote here why not. While this issue is open, later changes come as comments; after it is closed, the next change opens a new one.",
+              ].join("\n"),
+            });
+            core.notice(`opened #${made.data.number}`);

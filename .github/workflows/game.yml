@@ -39,8 +39,9 @@ jobs:
           SPCOMP=$PWD/.sm/addons/sourcemod/scripting/spcomp64
           SM_INCLUDE=$PWD/.sm/addons/sourcemod/scripting/include
           scripts/game/compile.sh --each-standalone --version "0.0.0-ci" --commit "${{ github.sha }}"
-      # Slender Fortress (vendored upstream source, titantf/titan#43): its own
-      # build, warnings printed but not errors.
+      # Slender Fortress (titantf/titan#43): its own build from titan's fork at the
+      # commit in game/server/plugins/slender/fork.env (#1737), warnings printed
+      # but not errors.
       - name: Compile Slender Fortress (SM 1.12)
         run: game/scripts/compile-sf2.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/sf2.smx
       # Ultimate Mapchooser (vendored upstream source with UMC_DEBUG 0,
@@ -112,6 +113,8 @@ jobs:
       - name: MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - run: bun install --frozen-lockfile
+      # The tests of our Slender Fortress changes read its source (#1737).
+      - run: game/scripts/fetch-sf2.sh
       # titan-api in real SQLite (every SQL statement, the r4 fixes) + source pins.
       - run: bun run game:test
       - run: bun run --cwd packages/game-contract check

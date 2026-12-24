@@ -79,6 +79,9 @@ game/**/*.exe
 game/**/*.smx
 !game/tf/addons/sourcemod/plugins/*.smx
 !game/tf/addons/sourcemod/plugins/disabled/*.smx
+# Slender Fortress source from titan's fork: game/scripts/fetch-sf2.sh (#1737)
+game/server/plugins/slender/source/
+game/server/plugins/slender/source.new/
 # Compiled game plugins (scripts/game/compile.sh output)
 build/game/
 # Playwright e2e (apps/web/e2e): screenshots, sessions, seed ids, reports

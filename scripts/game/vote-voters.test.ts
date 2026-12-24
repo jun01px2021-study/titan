@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SLENDER } from "./slender-source";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const TITAN = "tf/addons/sourcemod/scripting";
@@ -50,11 +51,9 @@ const VOTERS: Record<string, [file: string, name: string][]> = {
 		[`${PLUGINS}/mvm_speedmode/vote.sp`, "Vote_Start"],
 		[`${PLUGINS}/mvm_speedmode.sp`, "Player_IsDefender"],
 	],
-	[`${PLUGINS}/slender/sf2.sp`]: [
-		[`${PLUGINS}/slender/sf2.sp`, "Timer_RoundStart"],
-	],
-	[`${PLUGINS}/slender/sf2/specialround.sp`]: [
-		[`${PLUGINS}/slender/sf2/specialround.sp`, "SpecialCreateVote"],
+	[`${SLENDER}/sf2.sp`]: [[`${SLENDER}/sf2.sp`, "Timer_RoundStart"]],
+	[`${SLENDER}/sf2/specialround.sp`]: [
+		[`${SLENDER}/sf2/specialround.sp`, "SpecialCreateVote"],
 	],
 	[`${PLUGINS}/umc/umc-core.sp`]: [
 		[`${PLUGINS}/umc/include/umc_utils.inc`, "GetClientsWithFlags"],
@@ -85,16 +84,13 @@ describe("bots in votes (#1733)", () => {
 	});
 
 	test("Slender: no special round vote without voters, and Nightmare asks people only", () => {
-		const vote = body(
-			`${PLUGINS}/slender/sf2/specialround.sp`,
-			"SpecialCreateVote"
-		);
+		const vote = body(`${SLENDER}/sf2/specialround.sp`, "SpecialCreateVote");
 		expect(vote.indexOf("if (total == 0)")).toBeGreaterThan(0);
 		expect(vote.indexOf("if (total == 0)")).toBeLessThan(
 			vote.indexOf("NativeVotes_Display(")
 		);
-		expect(
-			body(`${PLUGINS}/slender/sf2/menus.sp`, "Menu_VoteDifficulty")
-		).toMatch(NO_BOTS);
+		expect(body(`${SLENDER}/sf2/menus.sp`, "Menu_VoteDifficulty")).toMatch(
+			NO_BOTS
+		);
 	});
 });

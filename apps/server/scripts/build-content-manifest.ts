@@ -19,7 +19,8 @@
 //                       mode-packs.ts, or all of them with the key `all`: its
 //                       maps, plus the assets its plugins and configs under
 //                       <dir> and its plugin sources and file lists in this
-//                       repo's game/ name (mode-sf2: slender/). Maps the root
+//                       repo's game/ name. mode-sf2 needs the source that
+//                       game/scripts/fetch-sf2.sh fetches first. Maps the root
 //                       lacks stay as published, and so do all other files of
 //                       mode-mvm.
 //                       Also left out of the folder packs of the same run.
@@ -271,7 +272,7 @@ async function scanModePack(
 		!(options.dryRun || options.allowMissing)
 	) {
 		throw new Error(
-			`${pack.key}: plugins or configs are missing under ${sourcemod}, so its assets would be incomplete (pass --allow-missing to publish anyway)`
+			`${pack.key}: plugins or configs are missing under ${sourcemod}, so its assets would be incomplete (game/scripts/fetch-sf2.sh gets slender/source/; pass --allow-missing to publish anyway)`
 		);
 	}
 	return [

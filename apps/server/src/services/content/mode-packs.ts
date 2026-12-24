@@ -169,7 +169,8 @@ export const MODE_PACKS: readonly ModePack[] = [
 		mapPrefixes: [],
 		name: "Slender Fortress",
 		plugins: [],
-		sources: ["slender/"],
+		// Not in git: game/scripts/fetch-sf2.sh gets it from titan's fork (#1737).
+		sources: ["slender/source/"],
 	},
 	{
 		// The maps of mode-sf2, a pack of their own (#1541).

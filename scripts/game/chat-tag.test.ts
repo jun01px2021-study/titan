@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SLENDER } from "./slender-source";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const read = (rel: string) => readFileSync(join(GAME, rel), "utf8");
@@ -285,7 +286,7 @@ describe("the Legends tag and credit amounts (#1717)", () => {
 // Every line that names a player shows the name loadout (#1729), put in at one place for all plugins.
 describe("player names in other plugins' lines", () => {
 	const swap = read("server/plugins/titan-chattag/names.sp");
-	const slender = read("server/plugins/slender/include/morecolors.inc");
+	const slender = read(`${SLENDER}/include/morecolors.inc`);
 
 	test("titan-chattag styles them, lines with our own tag keep theirs", () => {
 		expect(plugin).toContain(

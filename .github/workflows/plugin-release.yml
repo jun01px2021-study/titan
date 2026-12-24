@@ -23,6 +23,8 @@ on:
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
+      - game/scripts/compile-sf2.sh
+      - game/scripts/fetch-sf2.sh
       - game/scripts/plugin-release.sh
       - game/scripts/release_version.py
       - game/scripts/vendor.sh

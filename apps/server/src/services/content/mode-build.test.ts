@@ -79,11 +79,16 @@ describe("MODE_PACKS", () => {
 				await access(join(MAP_CONFIGS, path));
 			}
 		}
-		for (const path of MODE_PACKS.flatMap((mode) => mode.sources ?? [])) {
+		// Slender Fortress comes from titan's fork (game/scripts/fetch-sf2.sh,
+		// #1737), so its folder is not in a plain checkout; its pin is.
+		const [slender] = selectModePacks("mode-sf2");
+		expect(slender?.sources).toEqual(["slender/source/"]);
+		await access(join(PLUGIN_SOURCES, "slender/fork.env"));
+		const others = MODE_PACKS.filter((mode) => mode !== slender);
+		for (const path of others.flatMap((mode) => mode.sources ?? [])) {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 			await access(join(PLUGIN_SOURCES, path));
 		}
-		expect(selectModePacks("mode-sf2")[0]?.sources).toEqual(["slender/"]);
 		expect(selectModePacks("maps-slender")[0]).toMatchObject({
 			configs: [],
 			mapPrefixes: ["slender_"],

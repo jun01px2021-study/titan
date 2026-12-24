@@ -4,8 +4,10 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 
 ## On the servers
 
-- Plugin: Slender Fortress Modified 1.8.0 Alpha 2.73d, built from `game/server/plugins/slender`
-  (source, versions and what it needs: `game/server/plugins/slender/README.md`).
+- Plugin: Slender Fortress Modified 1.8.0 Alpha 2.73d with our changes, built from our fork
+  [titantf/Slender-Fortress-Modified-Versions](https://github.com/titantf/Slender-Fortress-Modified-Versions)
+  (branch `titan`) at the commit in `game/server/plugins/slender/fork.env`. Versions, how to change the
+  plugin and what it needs: `game/server/plugins/slender/README.md`.
 - Vote: the `Slender Fortress` group of `game/custom/hub/umc_mapcycle.txt` puts one `slender_` map in
   every end-of-map vote (`maps_invote`; where a map pool runs, the options come from
   `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds 60 maps: the newest version of each

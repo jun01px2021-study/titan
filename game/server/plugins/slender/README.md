@@ -1,26 +1,34 @@
-# Slender Fortress (vendored source)
+# Slender Fortress
 
-Slender Fortress Modified Versions by Mentrillum (Kenzzer, KitRifty), GPL-3.0 (`LICENSE`), for the
-Slender Fortress mode of the Multi-Mod server (titantf/titan#43).
+The source of the Slender Fortress mode of the Multi-Mod server (titantf/titan#43) is on our fork,
+[titantf/Slender-Fortress-Modified-Versions](https://github.com/titantf/Slender-Fortress-Modified-Versions),
+branch `titan` (titantf/titan#1737). It is Slender Fortress Modified Versions by Mentrillum (Kenzzer,
+KitRifty), GPL-3.0. What we changed: the fork's README, or the
+[comparison with upstream](https://github.com/titantf/Slender-Fortress-Modified-Versions/compare/7bc3ade024d3248aa8f0444a57f717e89e41a031...titan).
 
-| Part | Version | Upstream | Files here |
+| Part | Version | From | Where |
 |---|---|---|---|
-| Slender Fortress | 1.8.0 Alpha 2.73d, tag `v1.8.0alpha2.73d` (commit 7bc3ade0), the newest release | https://github.com/Mentrillum/Slender-Fortress-Modified-Versions | `sf2.sp`, `sf2/`, `include/sf2.inc`, `include/sf2/` |
+| Slender Fortress and More Colors include | 1.8.0 Alpha 2.73d (commit 7bc3ade0) with our changes | the fork, at `SF2_COMMIT` of `fork.env` | `source/`, fetched, not in git |
 | CBaseNPC includes | 1.15.4.126 | https://github.com/TF2-DMB/CBaseNPC | `include/cbasenpc.inc`, `include/cbasenpc/` |
 | CollisionHook include | 1.4.0.102 | https://github.com/voided/CollisionHook | `include/collisionhook.inc` |
-| More Colors include | 1.9.1 (commit 5fd5e7a) | https://github.com/DoctorMcKay/sourcemod-plugins | `include/morecolors.inc` |
 
-The SF2 files are the release's `addons/sourcemod/scripting`, unchanged except one line taken from
-upstream master after the release (286b382, 29 Aug 2025): `sf2/npc.sp` creates the boss with
-`new CBaseNPC()`, as the CBaseNPC 1.15 include expects. Ours (titantf/titan#1729): `include/morecolors.inc`
-puts `[SF2]` on every chat line but the authors' credits and the round lines to one player
-(`CPrintToChatRound`: camping warning, stolen credits, forced in, no pages in grace, ghost mode timeout), and sends it through the message hooks, so
-`titan-chattag` writes the titan.tf tag and the players' name loadouts; two lines that used `PrintToChat`
-use `CPrintToChat`.
+`game/scripts/fetch-sf2.sh` fetches exactly the pinned commit into `source/` and keeps it while the pin
+is the same. `game/scripts/compile-sf2.sh` (CI, the plugin releases and `game/server/setup-addons.sh`) runs
+it and builds, never from `server/plugins/*.sp` like the other server plugins. Run it by hand before
+`bun run game:test` and before a build of the launcher pack `mode-sf2`: both read the source. The extension
+builds the includes belong to are pinned by sha256 in `setup-addons.sh`; the extension, include and
+gamedata versions move together.
 
-Built by `game/scripts/compile-sf2.sh` (CI and `game/server/setup-addons.sh`), never from
-`server/plugins/*.sp` like the other server plugins. The extension builds the includes belong to are
-pinned by sha256 in `setup-addons.sh`; the extension, include and gamedata versions move together.
+## Change the plugin
+
+1. Commit to the branch `titan` of the fork; its own build must pass. Never force-push it: a commit
+   pinned here must stay on it.
+2. Put the full id of that commit in `SF2_COMMIT` of `fork.env` and push titan. That push makes a new plugin
+   release. Going back is the same step with the older id.
+
+`.github/workflows/slender-upstream.yml` looks at upstream once a day and reports new commits and releases
+in an issue. It merges nothing: to take something, merge or cherry-pick it on the fork, set
+`SF2_UPSTREAM_COMMIT` when the fork moves to a newer upstream version, then step 2.
 
 What it needs on the server, all required (the plugin does not load without them):
 

@@ -57,6 +57,9 @@ jobs:
           for key in core mode-mvm; do
             curl -fsS --retry 3 -o "live/$key.json" "https://titan.tf/api/content/packs/$key/manifest"
           done
+      # Its source names the mode's own pages, traps and music (mode-sf2, #1737).
+      - name: Fetch the Slender Fortress source
+        run: game/scripts/fetch-sf2.sh
       - name: Fetch the packs' files from FastDL
         run: |
           set -euo pipefail

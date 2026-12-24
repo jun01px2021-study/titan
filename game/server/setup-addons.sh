@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Add-ons from upstream releases, pinned by sha256: StAC, Machine Attacks weapon bans, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling, Deathrun Rebalance and
-# Slender Fortress (CBaseNPC, CollisionHook; the plugin is built from this repo). CBaseNPC also makes pets walk.
+# Slender Fortress (CBaseNPC, CollisionHook; the plugin is built from titantf's fork). CBaseNPC also makes pets walk.
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
@@ -133,13 +133,15 @@ addons_fetch() {
 	fi
 	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.129
 	# (titantf fork of TF2-DMB 1.15.4.126, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
-	# release of 3 Dec 2026). The plugin itself is built from game/server/plugins/slender. With CBASENPC_HOLD=0
+	# release of 3 Dec 2026). The plugin itself is built from titantf's fork, fetched here at the commit in
+	# game/server/plugins/slender/fork.env (#1737). With CBASENPC_HOLD=0
 	# every server fetches CBaseNPC, for the walking pets (#1378).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] || [[ $CBASENPC_HOLD == 0 ]]; then
 		S_NPC=$(pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.129/cbasenpc1.15.4.129_linux.tar.gz 73fe6338de4e84fe239e4167fa69998e265b47bf32172e7926dca75aa3367b9d) || exit 1
 	fi
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		S_CH=$(pinned https://github.com/voided/CollisionHook/releases/download/v1.4.0.102/collisionhook-1.4.0.102-sm1.12-linux.tar.gz b1db85aec6ffe8138b8fe5fec64faa039ddb76a3c23ac9df04f28f6e454d4e24) || exit 1
+		bash "$G/scripts/fetch-sf2.sh" >>"$LOG" 2>&1 || { say "Slender Fortress source FAILED (see $LOG)"; exit 1; }
 	fi
 	addons_dances fetch
 }
@@ -340,7 +342,7 @@ addons_install() {
 		as_tf2 rm -f "$SM/extensions/cbasenpc.ext.2.tf2.so"
 	fi
 	# Slender Fortress (S_CH, with CBaseNPC above; titantf/titan#43): map-cfg/slender/slender_.cfg loads
-	# disabled/slender/sf2, built here from game/server/plugins/slender by game/scripts/compile-sf2.sh. SourceMod
+	# disabled/slender/sf2, built here from titantf's fork (game/server/plugins/slender) by game/scripts/compile-sf2.sh. SourceMod
 	# loads the cbasenpc and collisionhook extensions when sf2 asks for them; their gamedata comes with them
 	# (cbasenpc.txt is also this repo's copy of the same file, which setup.sh puts over it). configs/sf2 (boss
 	# profiles, packs, class stats, special rounds, restricted weapons), sf2.phrases.txt and gamedata/sf2.txt are

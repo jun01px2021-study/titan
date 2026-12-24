@@ -4,15 +4,15 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SLENDER } from "./slender-source";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 
 const SCRIPTING = "tf/addons/sourcemod/scripting";
-const MODE = "server/plugins/slender";
 const ours = read(`${SCRIPTING}/include/titan/slender.inc`);
-const theirs = read(`${MODE}/include/sf2.inc`);
+const theirs = read(`${SLENDER}/include/sf2.inc`);
 
 const COMMENT = /\/\/.*$/gmu;
 const NATIVES = /^native bool (SF2_\w+)\(([^)]*)\);/gmu;
