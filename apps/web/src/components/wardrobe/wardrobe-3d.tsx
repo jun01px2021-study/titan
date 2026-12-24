@@ -20,8 +20,8 @@ import {
 } from "./wardrobe-models";
 
 /**
- * A Wardrobe item on a live 3D figure: a stance holds its pose, a taunt or
- * animated avatar plays, an unusual effect circles his head. It stands in
+ * A Wardrobe item on a live 3D figure: a still pose holds, a moving
+ * one plays, an unusual effect circles his head. It stands in
  * the team of the viewer's accent; RED and BLU switch it, and an item can be
  * tried on every class that can do it. `picture` (the item's still or clip) shows while
  * the model loads and when it cannot.

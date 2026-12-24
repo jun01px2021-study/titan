@@ -10,7 +10,7 @@
 // A look a player designed (#1630) is an item too once staff accept it. It is in
 // no list and has no legacy id: its Flair id says the whole look, and only the
 // shape of that id is known here (./flair-piece-id). The same goes for a TF2
-// effect, taunt or stance of the Wardrobe (./wardrobe-tf2).
+// effect or pose of the Wardrobe (./wardrobe-tf2).
 import { isMadePieceId, madePrefix, PIECE_KINDS } from "./flair-piece-id";
 import { SITE_WARDROBE_IDS } from "./site-wardrobe-ids";
 import { tf2Wardrobe } from "./wardrobe-tf2";

@@ -14,6 +14,7 @@ import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
 import { moveAllOldTickets } from "../services/reward-tickets/history";
+import { settlePosePrices } from "../services/wardrobe/poses-price";
 import { itemSalesCount } from "./item-sales";
 import { recoverCardOrders } from "./recover-card-orders";
 import { shopDailySales } from "./shop-daily-sales";
@@ -230,6 +231,24 @@ export const creatorCredits = defineJob({
 	schedule: "19 4 * * *", // daily
 });
 
+/**
+ * Animated avatars cost $60 as moving poses (#1968): their shop items get the
+ * price, and each $150 buyer the difference back, once. After it has finished
+ * (a marker in `data_migrations`) every run is a single read.
+ */
+const posePrices = defineJob({
+	name: "commerce-pose-prices",
+	async run(ctx) {
+		const report = await settlePosePrices();
+		if (report) {
+			ctx.log("moving pose prices and credits back", { ...report });
+		}
+		return report ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "27 * * * *", // hourly until it has finished
+});
+
 export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
@@ -245,4 +264,5 @@ export const commerceJobs: Job[] = [
 	itemSalesCount,
 	plusChests,
 	creatorCredits,
+	posePrices,
 ];

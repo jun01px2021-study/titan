@@ -3,9 +3,11 @@
 // take their names, their order and their filters from.
 //
 // A new kind is one entry in SITE_ITEM_KINDS (./site-items) and one here, in
-// its place in the row; a new stored type is one entry in SITE_LOOK_TYPES, and
+// its place in the row; the three pose kinds are listed as one, "Poses"
+// (LISTED_LOOK_KINDS, #1968); a new stored type is one entry in SITE_LOOK_TYPES, and
 // one in KIND_OF_TYPE when all its items are of one kind. Until then
 // site-look-kinds.test.ts and the server's site-items.test.ts fail.
+import { isPoseKind, listedKind, POSE_KIND } from "./poses";
 import {
 	SITE_THEME_TYPE,
 	SITE_WARDROBE_IDS,
@@ -96,24 +98,24 @@ export const SITE_LOOK_KINDS: readonly SiteLookKind[] = [
 	},
 	{
 		id: "stance",
-		label: "Stance",
-		plural: "Stances",
+		label: "Still pose",
+		plural: "Still poses",
 		prefix: "stance-",
-		slot: "Stance",
+		slot: "Pose",
 	},
 	{
 		id: "taunt",
-		label: "Taunt loop",
-		plural: "Taunts",
+		label: "Moving pose",
+		plural: "Moving poses",
 		prefix: "taunt-",
-		slot: "Taunt",
+		slot: "Pose",
 	},
 	{
 		id: "avatar",
-		label: "Animated avatar",
-		plural: "Animated avatars",
+		label: "Moving pose",
+		plural: "Moving poses",
 		prefix: "avatar-",
-		slot: "Animated avatar",
+		slot: "Pose",
 	},
 	{
 		id: "unusual",
@@ -123,6 +125,31 @@ export const SITE_LOOK_KINDS: readonly SiteLookKind[] = [
 		slot: "Unusual effect",
 	},
 ];
+
+/** A kind as lists, filters and slots have it. */
+export interface ListedLookKind extends Omit<SiteLookKind, "id" | "prefix"> {
+	id: SiteItemKind | typeof POSE_KIND;
+}
+
+const POSES: ListedLookKind = {
+	id: POSE_KIND,
+	label: "Pose",
+	plural: "Poses",
+	slot: "Pose",
+};
+
+/** Every kind as players see it: the three pose kinds are one (./poses). */
+export const LISTED_LOOK_KINDS: readonly ListedLookKind[] =
+	SITE_LOOK_KINDS.flatMap((kind): ListedLookKind[] => {
+		if (kind.id === "stance") {
+			return [POSES];
+		}
+		return isPoseKind(kind.id) ? [] : [kind];
+	});
+
+/** The listed entry of a kind, a stored one or "pose". */
+export const listedLookKind = (id: string): ListedLookKind | undefined =>
+	LISTED_LOOK_KINDS.find((kind) => kind.id === listedKind(id));
 
 /** The entry of a kind; undefined for a word that is no kind. */
 export const siteLookKind = (id: string): SiteLookKind | undefined =>

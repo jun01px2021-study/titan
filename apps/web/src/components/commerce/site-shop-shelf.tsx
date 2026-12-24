@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SparklesIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 import { itemFrame } from "@/components/items/item-image";
 import { CardArt } from "@/components/site/card-art";
 import { useMe } from "@/hooks/use-me";
@@ -18,12 +19,15 @@ import type { SitePerkItem, SiteShopGroup } from "./site-shop";
 export function SiteKindChips({
 	group,
 	groups,
+	label = "Kind of item",
 	onGroup,
 	wrap = false,
 }: {
 	/** The kind chosen; null for all. */
 	group: string | null;
 	groups: readonly SiteShopGroup[];
+	/** What the row chooses, for screen readers. */
+	label?: string;
 	onGroup: (group: string | null) => void;
 	/** On several rows on a phone too: in a drawer there is room below. */
 	wrap?: boolean;
@@ -42,7 +46,7 @@ export function SiteKindChips({
 	}, [group]);
 	return (
 		<fieldset
-			aria-label="Kind of item"
+			aria-label={label}
 			className={cn(
 				// A fieldset is as wide as its longest row unless told otherwise.
 				"relative flex min-w-0 gap-1.5",
@@ -64,7 +68,7 @@ export function SiteKindChips({
 						size="xs"
 						variant={on ? "default" : "outline"}
 					>
-						{chip.label}
+						{withCurrency(chip.label)}
 					</Button>
 				);
 			})}

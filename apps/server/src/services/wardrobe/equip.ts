@@ -21,8 +21,8 @@ const takeOff = (kinds: readonly WardrobeKind[]) => ({
 });
 
 /**
- * Wear an owned item, or with null take off what is worn as `kind`. A stance,
- * a taunt and an animated avatar replace each other. Answers all that is worn
+ * Wear an owned item, or with null take off what is worn as `kind`. Poses
+ * (stance, taunt and avatar) replace each other. Answers all that is worn
  * then. The ownership check and the write share a transaction.
  */
 export async function equipWardrobe(

@@ -87,7 +87,7 @@ const PLUS = /plus/iu;
 /** Cheat codes (`Item_CheatCode_<key>`, gems; contract CHEAT_CODES). */
 const CHEAT_CODE = /^Item_CheatCode_/iu;
 
-/** TF2's own effects, taunts and stances (#1888) are sold in the Loadout's
+/** TF2's own effects and poses (#1888) are sold in the Loadout's
  * picker: as shop tiles they would bury everything else. */
 const TF2_LOOK = TF2_WARDROBE_FUNCTION;
 

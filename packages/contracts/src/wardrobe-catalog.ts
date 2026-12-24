@@ -5,6 +5,7 @@
 // single source: it charges `priceCents(item)` and serves this list from
 // `GET /api/wardrobe`. The items themselves: ./wardrobe-items.
 
+import { isPoseKind, POSE_KINDS } from "./poses";
 import { siteKindWords } from "./site-look-kinds";
 import {
 	WARDROBE,
@@ -16,9 +17,10 @@ import { tf2Wardrobe } from "./wardrobe-tf2";
 
 export * from "./wardrobe-items";
 
-/** What an item of each kind costs, in credit cents. */
+/** What an item of each kind costs, in credit cents; every moving pose costs
+ * the same (./poses). */
 const PRICE_CENTS: Readonly<Record<WardrobeKind, number>> = {
-	avatar: 15_000,
+	avatar: 6000,
 	stance: 1800,
 	taunt: 6000,
 	unusual: 36_000,
@@ -50,18 +52,15 @@ export type WardrobeLoadout = Partial<Record<WardrobeKind, string>>;
  * The kinds that say how the figure stands or moves. It does one thing at a
  * time, so wearing one of them takes the other two off.
  */
-export const WARDROBE_ACT_KINDS = ["stance", "taunt", "avatar"] as const;
-
-const isAct = (kind: WardrobeKind): boolean =>
-	(WARDROBE_ACT_KINDS as readonly WardrobeKind[]).includes(kind);
+export const WARDROBE_ACT_KINDS = POSE_KINDS;
 
 /** The kinds that come off when an item of `kind` goes on. */
 export const wardrobeKindsOff = (kind: WardrobeKind): WardrobeKind[] =>
-	isAct(kind) ? WARDROBE_ACT_KINDS.filter((other) => other !== kind) : [];
+	isPoseKind(kind) ? WARDROBE_ACT_KINDS.filter((other) => other !== kind) : [];
 
 /**
  * A stored or sent loadout cleaned to known ids of the right kind; anything
- * else (an id that left the catalogue, a stance in the taunt slot) is dropped.
+ * else (an id that left the catalogue, a still pose stored as a moving one) is dropped.
  */
 export function cleanWardrobe(raw: unknown): WardrobeLoadout {
 	const out: WardrobeLoadout = {};

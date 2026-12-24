@@ -1,11 +1,12 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
 import {
+	CONSUMABLE_KIND_IDS,
 	CONSUMABLE_TYPE,
-	type ConsumableKindId,
 	consumableKindOf,
 	consumableTypes,
 } from "@hype/contracts/consumable-kinds";
+import { POSE_FILTERS, poseKindsOf } from "@hype/contracts/poses";
 import {
 	SITE_ITEM_KINDS,
 	SITE_ITEM_TYPE,
@@ -33,6 +34,14 @@ import type { FacetStage, PipelineStage } from "./types";
 /** Catalogue pages without a search are shared for this long (as the HTTP `cacheFor`). */
 export const CATALOG_CACHE_TTL_MS = 30_000;
 export const CATALOG_CACHE_PREFIX = "shop:catalog:";
+
+/** What a list can be narrowed to: a kind of Site Look, the poses or a group of
+ * them (#1968), or a kind of Consumable. */
+export const SHOP_KINDS = [
+	...SITE_ITEM_KINDS,
+	...POSE_FILTERS,
+	...CONSUMABLE_KIND_IDS,
+] as const;
 
 export const SHOP_ORDERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -115,8 +124,8 @@ function sortStage(order: number): FacetStage[] {
 
 export interface CatalogQuery {
 	category: string;
-	/** One kind of Site Look (hats…) or Consumable (tools…), ignored elsewhere. */
-	kind?: ConsumableKindId | SiteItemKind;
+	/** One kind of Site Look (hats, poses…) or Consumable (tools…), ignored elsewhere. */
+	kind?: (typeof SHOP_KINDS)[number];
 	limit: number;
 	order: number;
 	page: number;
@@ -151,10 +160,15 @@ function categoryMatch({
 	}
 	if (category === SITE_ITEM_TYPE) {
 		// One category for everything worn on the website (#1781).
-		const worn = SITE_ITEM_KINDS.find((k) => k === kind);
+		// "pose", "still" and "moving" are several stored kinds (#1968).
+		const poses = poseKindsOf(kind ?? "");
+		const worn: readonly SiteItemKind[] =
+			poses.length > 0 ? poses : SITE_ITEM_KINDS.filter((k) => k === kind);
 		return {
 			type: { $in: [...SITE_LOOK_TYPES] },
-			...(worn ? { function: { $in: siteItemFunctionsOfKind(worn) } } : {}),
+			...(worn.length > 0
+				? { function: { $in: worn.flatMap(siteItemFunctionsOfKind) } }
+				: {}),
 		};
 	}
 	// Tools and Paint Cans are in Consumable; an old name of one ("Strangifier")

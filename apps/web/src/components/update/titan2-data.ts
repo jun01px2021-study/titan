@@ -244,10 +244,7 @@ export const CHANGES: readonly {
 			["A join message of your own with Titan+", "live"],
 			["Strikes: three active ones are a permanent ban", "live"],
 			["Sheriffs: community volunteers in four ranks", "later"],
-			[
-				"Cosmetics for play time: stances, taunts, avatars and unusuals",
-				"live",
-			],
+			["Cosmetics for play time: poses and unusuals", "live"],
 			["The auction house", "later", "auctions"],
 		],
 	},

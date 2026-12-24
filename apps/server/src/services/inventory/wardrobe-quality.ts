@@ -1,5 +1,5 @@
-// The rarity of a Wardrobe item: it has one price per kind, and the rarity
-// follows the price.
+// The rarity of a Wardrobe item: one per stored kind, following its price. An
+// avatar cost more before it was a moving pose (#1968) and keeps its rarity.
 import type { WardrobeKind } from "@hype/contracts/wardrobe-catalog";
 
 import type { CatalogItemDef } from "./released-items";

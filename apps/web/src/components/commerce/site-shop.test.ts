@@ -7,7 +7,9 @@ import { priceCents, WARDROBE } from "@hype/contracts/wardrobe-catalog";
 
 import { lookItemId } from "./shop-filters";
 import {
+	chipOfKind,
 	findSiteShopItem,
+	POSE_CHIPS,
 	pickSiteShopGroup,
 	SITE_PERK_ITEMS,
 	SITE_PERK_TITLES,
@@ -73,7 +75,7 @@ describe("site look items in the shop", () => {
 		const groups = siteShopGroups(SITE_SHOP_ITEMS);
 		const ids = groups.map((g) => g.id);
 		expect(new Set(ids).size).toBe(ids.length);
-		expect(ids).toEqual(expect.arrayContaining(["hat", "taunt", "plus"]));
+		expect(ids).toEqual(expect.arrayContaining(["hat", "pose", "plus"]));
 		// Whole looks lead, the perks that are not sold end the row (#1781).
 		expect(groups[0]).toEqual({ id: "theme", label: "Profile themes" });
 		expect(groups.at(-1)).toEqual({ id: "plus", label: "Titan+" });
@@ -88,6 +90,25 @@ describe("site look items in the shop", () => {
 		const noChips = pickSiteShopGroup(all, "hat", false);
 		expect(noChips.groups).toEqual([]);
 		expect(noChips.items).toHaveLength(all.length);
+	});
+	test("one Poses chip has the still and the moving ones (#1968)", () => {
+		const { items } = pickSiteShopGroup(SITE_SHOP_ITEMS, "pose");
+		const kinds = items.map((i) => i.source === "wardrobe" && i.wardrobe.kind);
+		expect([...new Set(kinds)]).toEqual(["stance", "taunt", "avatar"]);
+		expect(new Set(items.map((i) => i.priceCents))).toEqual(
+			new Set([1800, 6000])
+		);
+		expect(POSE_CHIPS).toEqual([
+			{ id: "still", label: "Still · 18 credits" },
+			{ id: "moving", label: "Moving · 60 credits" },
+		]);
+		expect(["still", "moving", "pose", "hat", null].map(chipOfKind)).toEqual([
+			"pose",
+			"pose",
+			"pose",
+			"hat",
+			null,
+		]);
 	});
 	test("an unknown or empty ref is no entry", () => {
 		expect(findSiteShopItem("flair:no-such-item")).toBeUndefined();

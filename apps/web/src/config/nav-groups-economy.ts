@@ -340,6 +340,7 @@ export const economyNavGroup: NavGroup = {
 				"wardrobe",
 				"my cosmetics",
 				"flair",
+				"poses",
 				"stances",
 				"taunts",
 				"unusual",

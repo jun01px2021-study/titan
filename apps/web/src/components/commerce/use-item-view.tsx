@@ -3,7 +3,7 @@
 // A shop item opened inside the window the player is in (#1781), such as a
 // picker with a locked look: its card takes the place of the picker's
 // content, with Back. Never a window on a window. Its code loads when it is
-// first opened. TF2's own effects, taunts and stances have no shop item and
+// first opened. TF2's own effects and poses have no shop item and
 // open their own card (#1888).
 import { tf2Wardrobe } from "@hype/contracts/wardrobe-tf2";
 import { Skeleton } from "@hype/ui/components/skeleton";

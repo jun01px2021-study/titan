@@ -1,4 +1,4 @@
-// The store items of TF2's own Unusual effects, taunts and stances (#1888).
+// The store items of TF2's own Unusual effects and poses (#1888).
 // There are about a thousand and TF2 adds more, so none is written ahead: the
 // first unlock of one writes its item, in the same transaction. The id comes
 // from the look, so there is never a second item of one. From then on its

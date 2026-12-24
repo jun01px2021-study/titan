@@ -12,7 +12,7 @@ import {
 describe("wardrobe catalogue", () => {
 	test("every kind has its price", () => {
 		const price = {
-			avatar: 15_000,
+			avatar: 6000,
 			stance: 1800,
 			taunt: 6000,
 			unusual: 36_000,
@@ -33,7 +33,7 @@ describe("wardrobe catalogue", () => {
 		]);
 		for (const { clip, id, kind } of WARDROBE) {
 			expect(id.startsWith(`${kind}-`)).toBe(true);
-			// Whatever moves has a loop; a stance holds still.
+			// Whatever moves has a loop; a still pose does not.
 			expect(clip === undefined).toBe(kind === "stance");
 		}
 	});
@@ -69,7 +69,7 @@ describe("wardrobe catalogue", () => {
 		expect(cleanWardrobe(undefined)).toEqual({});
 	});
 
-	test("a stance, a taunt and an avatar replace each other; an effect does not", () => {
+	test("the poses replace each other; an effect does not", () => {
 		expect(wardrobeKindsOff("stance")).toEqual(["taunt", "avatar"]);
 		expect(wardrobeKindsOff("unusual")).toEqual([]);
 	});

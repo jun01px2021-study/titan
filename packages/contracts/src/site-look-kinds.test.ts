@@ -13,6 +13,8 @@ import {
 	WEBSITE_THEME_TYPE,
 } from "./site-items";
 import {
+	LISTED_LOOK_KINDS,
+	listedLookKind,
 	SITE_LOOK_KINDS,
 	siteKindOf,
 	siteKindOfId,
@@ -29,11 +31,23 @@ describe("the one list of site look kinds (#1781)", () => {
 	});
 
 	test("no two kinds read the same", () => {
-		for (const word of ["label", "plural", "slot", "prefix"] as const) {
-			const words = SITE_LOOK_KINDS.map((kind) => kind[word]);
-			expect(new Set(words).size).toBe(KINDS.length);
+		for (const word of ["label", "plural", "slot"] as const) {
+			const words = LISTED_LOOK_KINDS.map((kind) => kind[word]);
+			expect(new Set(words).size).toBe(LISTED_LOOK_KINDS.length);
 			expect(words).not.toContain("");
 		}
+		const prefixes = SITE_LOOK_KINDS.map(({ prefix }) => prefix);
+		expect(new Set(prefixes).size).toBe(KINDS.length);
+	});
+
+	test("the three pose kinds are listed as one, in their place (#1968)", () => {
+		const listed = LISTED_LOOK_KINDS.map(({ id }) => id);
+		expect(listed.slice(-3)).toEqual(["nameStyle", "pose", "unusual"]);
+		for (const id of ["pose", "stance", "taunt", "avatar"]) {
+			expect(listedLookKind(id)?.plural).toBe("Poses");
+		}
+		expect(listedLookKind("hat")?.slot).toBe("Hat");
+		expect(listedLookKind("nonsense")).toBeUndefined();
 	});
 
 	test("every look of both catalogues is of the kind its catalogue says", () => {
@@ -77,7 +91,7 @@ describe("the one list of site look kinds (#1781)", () => {
 	test("the words for some kinds only", () => {
 		expect(siteKindWords(["hat", "taunt"], "plural")).toEqual({
 			hat: "Hats",
-			taunt: "Taunts",
+			taunt: "Moving poses",
 		});
 	});
 });

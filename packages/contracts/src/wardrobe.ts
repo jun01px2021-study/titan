@@ -53,8 +53,8 @@ export const wardrobeCatalogItemSchema = wardrobeItemSchema.pick({
 });
 export type WardrobeCatalogItem = z.infer<typeof wardrobeCatalogItemSchema>;
 
-/** `GET /api/wardrobe/catalog`: every item, TF2's own effects, taunts and
- * stances too. */
+/** `GET /api/wardrobe/catalog`: every item, TF2's own effects and poses
+ * too. */
 export const wardrobeCatalogSchema = z.object({
 	items: z.array(wardrobeCatalogItemSchema),
 });

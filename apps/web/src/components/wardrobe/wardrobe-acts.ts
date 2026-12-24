@@ -32,7 +32,7 @@ type WardrobeAct = Act & {
 /**
  * TF2's animations on every class, by their name in the clip library. A
  * stance is one held moment, or a loop that stays in place (the crouch, the
- * raised hand); a taunt and an animated avatar play. At Ease holds the losing
+ * raised hand); a taunt and an avatar play. At Ease holds the losing
  * team's idle at 0.1: a Soldier's hands hang at the hips until 0.18, then one
  * comes up. Applause holds the clap where all nine have their hands together.
  * Open Arms holds the hug before the run at 0.11, arms out; three classes

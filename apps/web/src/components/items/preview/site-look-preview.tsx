@@ -75,7 +75,7 @@ function FlairTryOn({ compact, item }: { compact: boolean; item: FlairItem }) {
 }
 
 /** The Wardrobe item of a store item: one of the site's own, or one of TF2's
- * effects, taunts and stances, whose name and picture the store item has. */
+ * effects and poses, whose name and picture the store item has. */
 function wardrobePiece(id: string, stored: { image?: string; name?: string }) {
 	const own = findWardrobeItem(id);
 	const look = own ? null : tf2Wardrobe(id);
@@ -86,8 +86,8 @@ function wardrobePiece(id: string, stored: { image?: string; name?: string }) {
 
 /**
  * The preview of a Site Look item (#933), by its store item's function. An
- * unusual plays over the head of your class in 3D, and so do TF2's own taunts
- * and stances; `compact` (the hover
+ * unusual plays over the head of your class in 3D, and so do TF2's own
+ * poses; `compact` (the hover
  * card) keeps the clip, still or drawing, so moving over a shop never loads 3D
  * or a page of the website.
  */

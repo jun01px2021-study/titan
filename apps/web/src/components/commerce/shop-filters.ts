@@ -11,6 +11,12 @@ import {
 	kindsOfType,
 	typeFilterOf,
 } from "@hype/contracts/item-type-filter";
+import {
+	POSE_FILTERS,
+	type PoseFilter,
+	poseGroupOf,
+	poseKindsOf,
+} from "@hype/contracts/poses";
 import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 import {
 	SITE_ITEM_KINDS,
@@ -55,7 +61,8 @@ export function kindOfCategory(
 ): string | null {
 	const known =
 		kindsOfType(category).some(({ id }) => id === kind) ||
-		(category === SITE_LOOK_CATEGORY && kind === PLUS_KIND);
+		(category === SITE_LOOK_CATEGORY &&
+			(kind === PLUS_KIND || poseKindsOf(kind ?? "").length > 0));
 	return known ? kind : null;
 }
 
@@ -146,15 +153,20 @@ export function lookItemId(look: string | null): string | null {
 
 /**
  * The kind shown (`?kind=hat`, #933; `?kind=tool`, #1829), or null for all. The
- * old link of a category that is a kind now names it too.
+ * old link of a category that is a kind now names it too, and one of a kind of
+ * pose its group (`?kind=stance` is Still now, #1968).
  */
 export function kindParam(params: SearchParams): string | null {
-	const kind =
+	const asked =
 		first(params.kind) ??
 		kindOfFilter(typeFilterOf(first(params.category) ?? ""))?.id;
-	const known = [PLUS_KIND, ...SITE_ITEM_KINDS, ...CONSUMABLE_KIND_IDS].some(
-		(k) => k === kind
-	);
+	const kind = poseGroupOf(asked ?? "")?.id ?? asked;
+	const known = [
+		PLUS_KIND,
+		...POSE_FILTERS,
+		...SITE_ITEM_KINDS,
+		...CONSUMABLE_KIND_IDS,
+	].some((k) => k === kind);
 	return kind && known ? kind : null;
 }
 
@@ -263,7 +275,9 @@ export const shopItemsQuery = (
 	const shown = kindOfCategory(filters.category, kind);
 	return {
 		category: filters.category,
-		...(shown ? { kind: shown as ConsumableKindId | SiteItemKind } : {}),
+		...(shown
+			? { kind: shown as ConsumableKindId | PoseFilter | SiteItemKind }
+			: {}),
 		limit: SHOP_PAGE_SIZE,
 		order: filters.order,
 		page: filters.page,

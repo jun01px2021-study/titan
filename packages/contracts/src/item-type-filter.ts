@@ -11,6 +11,7 @@ import {
 } from "./consumable-kinds";
 import { PRESENT_TYPE } from "./gift-wrap";
 import { itemFilterType, itemTypeName } from "./item-type-names";
+import { listedKind, POSE_KIND, POSE_KINDS } from "./poses";
 import {
 	isSiteLookType,
 	SITE_ITEM_TYPE,
@@ -18,7 +19,7 @@ import {
 	WEBSITE_THEME_TYPE,
 } from "./site-items";
 import {
-	SITE_LOOK_KINDS,
+	LISTED_LOOK_KINDS,
 	type SiteLookFields,
 	siteKindOf,
 } from "./site-look-kinds";
@@ -33,7 +34,7 @@ export interface TypeKind {
 /** The types with kinds. A new one is one entry here and in `itemFilterKeys`. */
 const KINDS_OF_TYPE: Readonly<Record<string, readonly TypeKind[]>> = {
 	[CONSUMABLE_TYPE]: CONSUMABLE_KINDS,
-	[SITE_ITEM_TYPE]: SITE_LOOK_KINDS,
+	[SITE_ITEM_TYPE]: LISTED_LOOK_KINDS,
 };
 
 /** The kinds of a type, in the order its chips have; none for most types. */
@@ -62,10 +63,15 @@ const KIND_OF_FILTER: ReadonlyMap<string, FilterKind> = new Map(
 	)
 );
 
-/** Stored types that were a filter of their own before they were a kind. */
+/** What was a filter of its own before: stored types that are a kind now, and
+ * the kinds that are poses now (#1968). */
 const KIND_OF_OLD_FILTER: ReadonlyMap<string, string> = new Map([
 	[SITE_THEME_TYPE.toLowerCase(), kindFilter("theme")],
 	[WEBSITE_THEME_TYPE.toLowerCase(), kindFilter("siteTheme")],
+	...POSE_KINDS.map((kind): [string, string] => [
+		kindFilter(kind).toLowerCase(),
+		kindFilter(POSE_KIND),
+	]),
 	...CONSUMABLE_KINDS.flatMap(({ id, types }) =>
 		types.map((type): [string, string] => [
 			type.toLowerCase(),
@@ -103,9 +109,8 @@ export function itemFilterKeys(item: SiteLookFields): string[] {
 		return [];
 	}
 	const base = itemFilterType(item.type);
-	const kind = isSiteLookType(item.type)
-		? siteKindOf(item)
-		: consumableKindOf(item.type)?.id;
+	const look = isSiteLookType(item.type) ? siteKindOf(item) : null;
+	const kind = look ? listedKind(look) : consumableKindOf(item.type)?.id;
 	return kind ? [base, kindFilter(kind, base)] : [base];
 }
 

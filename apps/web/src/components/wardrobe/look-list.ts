@@ -1,17 +1,14 @@
-// The Loadout's lists of effects, taunts and stances (#1888): what one entry
-// of the full list costs and says, the groups they fall in, and what a search,
-// a group and a sort leave. Pure (bun-tested in look-list.test.ts).
+// The Loadout's lists of effects and poses (#1888, #1968): what one entry of the
+// full list costs and says, the groups they fall in, and what a search, a group
+// and a sort leave. Pure (bun-tested in look-list.test.ts).
 import { plainText } from "@hype/contracts/colour-codes";
+import { poseGroupOf } from "@hype/contracts/poses";
 import { filterByWords } from "@hype/contracts/search-words";
 import type {
 	WardrobeCatalogItem,
 	WardrobeItemDto,
 } from "@hype/contracts/wardrobe";
-import {
-	findWardrobeItem,
-	priceCents,
-	type WardrobeKind,
-} from "@hype/contracts/wardrobe-catalog";
+import { findWardrobeItem, priceCents } from "@hype/contracts/wardrobe-catalog";
 import {
 	EFFECT_GROUPS,
 	effectGroupOf,
@@ -19,6 +16,7 @@ import {
 	unusualEffectId,
 } from "@hype/contracts/wardrobe-tf2";
 
+import type { LookListKind } from "@/components/flair/look-slots";
 import { CLASSES } from "@/components/tf2/classes";
 
 /** Every group, as it is saved; the bar writes it as "". */
@@ -37,19 +35,15 @@ const CLASS_NAMES: Readonly<Record<string, string>> = Object.fromEntries(
 	CLASSES.map(({ id, name }) => [id, name])
 );
 
-/** The groups of a kind: where an effect plays, or the class that can do it. */
-export function lookGroups(kind: WardrobeKind): readonly string[] {
-	if (kind === "unusual") {
-		return EFFECT_GROUPS;
-	}
-	return kind === "avatar" ? [] : CLASSES.map(({ id }) => id);
-}
+/** The groups of a list: where an effect plays, or the class that can do it. */
+export const lookGroups = (kind: LookListKind): readonly string[] =>
+	kind === "unusual" ? EFFECT_GROUPS : CLASSES.map(({ id }) => id);
 
 export const lookGroupName = (group: string): string =>
 	EFFECT_GROUP_NAMES[group] ?? CLASS_NAMES[group] ?? group;
 
-/** Whether an item is in a group. A taunt or stance without classes is one
- * every class can do. */
+/** Whether an item is in a group. A pose without classes is one every class
+ * can do. */
 function inGroup(item: WardrobeCatalogItem, group: string): boolean {
 	if (group === ANY_GROUP) {
 		return true;
@@ -59,10 +53,10 @@ function inGroup(item: WardrobeCatalogItem, group: string): boolean {
 		: (item.classes?.includes(group) ?? true);
 }
 
-/** The groups of a kind with how many of `items` each has. */
+/** The groups of a list with how many of `items` each has. */
 export const lookFacets = (
 	items: readonly WardrobeCatalogItem[],
-	kind: WardrobeKind
+	kind: LookListKind
 ) =>
 	lookGroups(kind).map((group) => ({
 		count: items.filter((item) => inGroup(item, group)).length,
@@ -73,38 +67,71 @@ const nameOf = ({ name }: WardrobeCatalogItem) => plainText(name);
 const byName = (a: WardrobeCatalogItem, b: WardrobeCatalogItem) =>
 	nameOf(a).localeCompare(nameOf(b), "en");
 
-/** What the picker lists: what is worn, then what is owned, then the rest. */
+/** "Standing with weapon X": many that look alike, so they come last (#1968). */
+const WITH_WEAPON = /^stance-(?:stand|crouch)_/;
+
+/** The parts of the list of poses, in their order. */
+export const LOOK_SECTIONS = ["yours", "still", "moving", "weapon"] as const;
+export type LookSection = (typeof LOOK_SECTIONS)[number];
+
+/** The part an item stands in; every effect that is not yours in one. */
+function sectionOf(
+	{ id, kind }: Pick<WardrobeCatalogItem, "id" | "kind">,
+	owned: ReadonlySet<string>
+): LookSection {
+	if (owned.has(id)) {
+		return "yours";
+	}
+	return WITH_WEAPON.test(id) ? "weapon" : (poseGroupOf(kind)?.id ?? "still");
+}
+
+/** A list, ordered by `shownLooks`, in its parts; the empty ones left out. */
+export const lookSections = (
+	items: readonly WardrobeCatalogItem[],
+	owned: ReadonlySet<string>
+) =>
+	LOOK_SECTIONS.map((id) => ({
+		id,
+		items: items.filter((item) => sectionOf(item, owned) === id),
+	})).filter((section) => section.items.length > 0);
+
+/** What the picker lists: what is worn, then what is owned, then the rest, the
+ * poses in the order of their parts. */
 export function shownLooks(
 	items: readonly WardrobeCatalogItem[],
 	{
+		act = ANY_GROUP,
 		group,
+		mineOnly = false,
 		owned,
 		query,
 		sort,
 		worn,
 	}: {
+		/** Of the poses only the still or the moving ones. */
+		act?: string;
 		group: string;
+		mineOnly?: boolean;
 		owned: ReadonlySet<string>;
 		query: string;
 		sort: LookSort;
 		worn: string | undefined;
 	}
 ): WardrobeCatalogItem[] {
-	const found = filterByWords(items, query, nameOf).filter((item) =>
-		inGroup(item, group)
+	const found = filterByWords(items, query, nameOf).filter(
+		(item) =>
+			inGroup(item, group) &&
+			(act === ANY_GROUP || poseGroupOf(item.kind)?.id === act) &&
+			(!mineOnly || owned.has(item.id))
 	);
-	const rank = ({ id }: WardrobeCatalogItem) => {
-		if (id === worn) {
-			return 0;
-		}
-		return owned.has(id) ? 1 : 2;
-	};
+	const rank = (item: WardrobeCatalogItem) =>
+		item.id === worn ? -1 : LOOK_SECTIONS.indexOf(sectionOf(item, owned));
 	return (sort === "name" ? found.toSorted(byName) : found).toSorted(
 		(a, b) => rank(a) - rank(b)
 	);
 }
 
-/** Who can do a taunt or stance, short; undefined when every class can. */
+/** Who can do a pose, short; undefined when every class can. */
 export function classesNote(
 	classes: readonly string[] | undefined
 ): string | undefined {

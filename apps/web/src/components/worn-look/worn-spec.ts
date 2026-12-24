@@ -55,7 +55,7 @@ const hatEffect = (look: HeadLook): number | undefined =>
 
 /**
  * The figure: cosmetics and worn weapons on, hands free, arms crossed. In a
- * worn stance, taunt or animated avatar he does that instead, facing the way
+ * worn pose he does that instead, facing the way
  * the item's own preview does, with the weapon a TF2 pose is made for; a worn
  * unusual effect takes the hat's place.
  */

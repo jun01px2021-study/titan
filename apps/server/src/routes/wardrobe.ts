@@ -2,7 +2,7 @@
 // Mounted at /api/wardrobe by ./index.ts.
 //
 //   GET  /                   catalogue; + owned ids, what is worn when signed in
-//   GET  /catalog            every item, TF2's own effects, taunts and stances too
+//   GET  /catalog            every item, TF2's own effects and poses too
 //   POST /:itemId/unlock     user  spend the price in credits, own the item
 //   PUT  /equip { kind, itemId }  user  wear an owned item (null takes it off)
 import {
@@ -63,8 +63,7 @@ export const wardrobeRoutes = new Hono<AppEnv>()
 		"/catalog",
 		describe({
 			response: wardrobeCatalogSchema,
-			summary:
-				"Every wardrobe item, with TF2's own Unusual effects, taunts and stances",
+			summary: "Every wardrobe item, with TF2's own Unusual effects and poses",
 			tags: ["wardrobe"],
 		}),
 		async (c) => {

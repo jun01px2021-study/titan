@@ -363,10 +363,10 @@ export default function Titan2Page() {
 				</div>
 				<ul aria-label="From the Shop" className="t2-wardrobe">
 					{[
-						["pose-1", "A stance"],
+						["pose-1", "A still pose"],
 						["taunt-kazotsky", "Kazotsky Kick"],
 						["unusual-burning-flames", "Burning Flames"],
-						["pose-5", "Another stance"],
+						["pose-5", "Another still pose"],
 						["unusual-circling-heart", "Circling Heart"],
 					].map(([file, label]) => (
 						<li key={file}>

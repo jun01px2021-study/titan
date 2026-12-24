@@ -131,6 +131,25 @@ describe("the Site Look category (#1140, #1335)", () => {
 		expect(shopFiltersQuery(DEFAULT_SHOP_FILTERS, null, "hat")).toBe("");
 		expect(kindParam({})).toBeNull();
 	});
+	test("Poses, its two groups, and the old kinds as one of them (#1968)", () => {
+		const looks = parseShopFilters({ category: SITE_LOOK_CATEGORY });
+		for (const [asked, kind] of [
+			["pose", "pose"],
+			["still", "still"],
+			["moving", "moving"],
+			["stance", "still"],
+			["taunt", "moving"],
+			["avatar", "moving"],
+		] as const) {
+			expect(kindParam({ kind: asked })).toBe(kind);
+			expect(shopItemsQuery(looks, kind)).toMatchObject({ kind });
+			expect(shopFiltersQuery(looks, null, kind)).toContain(`kind=${kind}`);
+		}
+		expect(kindParam({ category: "Site Look.taunt" })).toBe("pose");
+		expect(shopItemsQuery(DEFAULT_SHOP_FILTERS, "still")).not.toHaveProperty(
+			"kind"
+		);
+	});
 	test("a look param without a category still opens it", () => {
 		expect(parseShopFilters({ look: "flair:hat-party" }).category).toBe(
 			SITE_LOOK_CATEGORY

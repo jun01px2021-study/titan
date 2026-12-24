@@ -51,7 +51,7 @@ const look = (panel: boolean) => (
 	/>
 );
 
-const STANCE_WORN = /aria-label="Stance: [^"]+"/;
+const POSE_WORN = /aria-label="Pose: [^"]+"/;
 
 describe("the Wear it button", () => {
 	test("wears an item that is not on", () => {
@@ -117,8 +117,7 @@ describe("the look beside the inventory's Site Look", () => {
 				wardrobeOwned={new Set(["stance-2"])}
 			/>
 		);
-		expect(html).toMatch(STANCE_WORN);
-		expect(html).toContain('aria-label="Taunt (empty)"');
+		expect(html).toMatch(POSE_WORN);
 	});
 
 	test("the Loadout still shows every slot", () => {

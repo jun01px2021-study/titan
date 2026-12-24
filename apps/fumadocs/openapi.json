@@ -12585,7 +12585,7 @@
 							]
 						}
 					},
-					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","stance","taunt","avatar","unusual","tool","paint"]}},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","stance","taunt","avatar","unusual","pose","still","moving","tool","paint"]}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":60,"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"order","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10}},
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
@@ -58341,7 +58341,7 @@
 				"operationId": "get_api_wardrobe_catalog",
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"string"}},"group":{"type":"string","enum":["hat","taunt","weapon"]},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"}},"required":["id","image","kind","name"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["wardrobe"],
-				"summary": "Every wardrobe item, with TF2's own Unusual effects, taunts and stances"
+				"summary": "Every wardrobe item, with TF2's own Unusual effects and poses"
 			}
 		},
 		"/api/wardrobe/equip": {

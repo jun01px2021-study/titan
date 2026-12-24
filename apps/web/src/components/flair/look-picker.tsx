@@ -45,7 +45,13 @@ import {
 	lockedLabel,
 } from "./flair-preview";
 import { flairLockedNote, type LockedNote } from "./locked-note";
-import { type LookSlot, slotLabel } from "./look-slots";
+import {
+	inLookSlot,
+	type LookListKind,
+	type LookSlot,
+	slotLabel,
+	wornLook,
+} from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
 import { WardrobeChoices } from "./wardrobe-choices";
 
@@ -55,11 +61,11 @@ const WARDROBE_HINT: LockedNote = {
 };
 
 /** What an item of a slot does once worn, for a player who owns one. */
-const wardrobeHint = (kind: WardrobeKind): LockedNote => ({
+const wardrobeHint = (kind: LookListKind): LockedNote => ({
 	text:
 		kind === "unusual"
 			? "It burns over your figure on your profile and the podiums."
-			: "Your figure on your profile and the podiums does it. A stance, a taunt and an animated avatar take turns: a new one replaces the last.",
+			: "You wear one pose at a time: a new one replaces the last.",
 });
 
 /** The note, until the player owns the item it sells. */
@@ -178,7 +184,11 @@ function SlotPreview({
 
 /** The line under the title: the slot, and where it shows. */
 function slotLine(slot: LookSlot): string {
-	return `${slotLabel(slot)} · ${slot.kind === "siteTheme" ? "Website" : "Profile look"}`;
+	const place: Partial<Record<LookSlot["kind"], string>> = {
+		pose: "Shown on your profile and podiums",
+		siteTheme: "Website",
+	};
+	return `${slotLabel(slot)} · ${place[slot.kind] ?? "Profile look"}`;
 }
 
 /** The line under the tiles of a slot, and its first words with a mouse. */
@@ -375,7 +385,19 @@ export function LookPicker({
 		);
 	} else if (slot?.source === "wardrobe") {
 		const { kind } = slot;
-		const mine = [...wardrobeOwned].some((id) => wardrobeKindOf(id) === kind);
+		const mine = [...wardrobeOwned].some((id) =>
+			inLookSlot(wardrobeKindOf(id), kind)
+		);
+		/** A pose goes on or comes off as the kind it is stored as. */
+		const wear = (id: string | null) => {
+			const stored = wardrobeKindOf(
+				id ?? wornLook(wardrobeEquipped, kind) ?? ""
+			);
+			if (stored) {
+				onWardrobe(stored, id);
+			}
+			close();
+		};
 		body = (
 			<>
 				<WardrobeChoices
@@ -383,10 +405,7 @@ export function LookPicker({
 					key={kind}
 					kind={kind}
 					onLocked={setNote}
-					onPick={(id) => {
-						onWardrobe(kind, id);
-						close();
-					}}
+					onPick={wear}
 					owned={wardrobeOwned}
 					pending={pending}
 				/>

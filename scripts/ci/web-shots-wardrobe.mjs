@@ -1,7 +1,7 @@
-// Test data of the Loadout's effects, taunts and stances (#1888) for the Web
+// Test data of the Loadout's effects and poses (#1888, #1968) for the Web
 // shots workflow. "wardrobe-looks", with "refetch" first on /loadout/website: a
-// made-up player who owns and wears one of each, and can buy and wear any
-// other. "worn-effect", "worn-taunt" and "worn-stance" put one on every
+// made-up player who owns one of each, wears the effect and the moving pose,
+// and can buy and wear any other. "worn-effect", "worn-taunt" and "worn-stance" put one on every
 // figure of a page (/leaderboards, a profile); "worn-each" gives the players
 // of a podium one of each. Nothing of it reaches titan.tf.
 
@@ -18,6 +18,8 @@ const BOUGHT = {
 	taunt: "taunt-1115",
 	unusual: "unusual-99",
 };
+/** One of these is worn at a time (packages/contracts/src/poses.ts). */
+const POSES = ["stance", "taunt", "avatar"];
 const ICONS = "https://media.titan.tf/tf2/icons/backpack/player/items";
 
 /** The three looks the player starts with, as the full list has them. */
@@ -47,7 +49,7 @@ const FIRST = [
 const STEAM_ID = "0";
 
 /** Credit cents, as in packages/contracts/src/wardrobe-catalog.ts. */
-const PRICE = { avatar: 15_000, stance: 1800, taunt: 6000, unusual: 36_000 };
+const PRICE = { avatar: 6000, stance: 1800, taunt: 6000, unusual: 36_000 };
 const priceOf = ({ kind }) => PRICE[kind];
 const dto = (item) => ({
 	...item,
@@ -98,7 +100,7 @@ const EQUIP = /^\/api\/wardrobe\/equip$/;
 /** The set for one signed-in test player. */
 export const wardrobeLooks = (viewer) => () => {
 	let { credits } = viewer.balances;
-	let equipped = WORN;
+	let equipped = { taunt: WORN.taunt, unusual: WORN.unusual };
 	let catalog = FIRST;
 	const owned = new Set(Object.values(WORN));
 	/** The Unusual goes on the avatar with the flair (#1897). */
@@ -150,7 +152,10 @@ export const wardrobeLooks = (viewer) => () => {
 			},
 			{
 				answer: (_match, { itemId, kind }) => {
-					const { [kind]: _off, ...rest } = equipped;
+					const off = POSES.includes(kind) ? POSES : [kind];
+					const rest = Object.fromEntries(
+						Object.entries(equipped).filter(([worn]) => !off.includes(worn))
+					);
 					equipped = itemId ? { ...rest, [kind]: itemId } : rest;
 					return { equipped };
 				},

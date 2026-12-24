@@ -25,8 +25,18 @@ import {
 	type FlairItem,
 	flairPriceCents,
 } from "@hype/contracts/flair-catalog";
+import { formatFlairCredits } from "@hype/contracts/flair-source";
 import { flairBlurb } from "@hype/contracts/flair-words";
-import { SITE_LOOK_KINDS, siteLookKind } from "@hype/contracts/site-look-kinds";
+import {
+	listedKind,
+	POSE_GROUPS,
+	POSE_KIND,
+	poseKindsOf,
+} from "@hype/contracts/poses";
+import {
+	LISTED_LOOK_KINDS,
+	listedLookKind,
+} from "@hype/contracts/site-look-kinds";
 import {
 	KIND_LABEL,
 	priceCents,
@@ -39,10 +49,10 @@ import { PLUS_KIND } from "./shop-filters";
 
 interface SiteShopBase {
 	blurb: string;
-	/** Its kind on the shelf's chips (`hat`, `taunt`, `plus`). */
+	/** Its kind on the shelf's chips (`hat`, `pose`, `plus`). */
 	group: string;
 	id: string;
-	/** What it is, in a few words ("Avatar hat", "Taunt loop"). */
+	/** What it is, in a few words ("Avatar hat", "Moving pose"). */
 	kindLabel: string;
 	name: string;
 	/** `flair:<id>`, `wardrobe:<id>` or `plus:<id>`: unique across all. */
@@ -90,7 +100,7 @@ const fromFlair = (item: FlairItem): SiteShopItem[] => {
 
 const fromWardrobe = (item: WardrobeItem): SiteShopItem => ({
 	blurb: item.blurb,
-	group: item.kind,
+	group: listedKind(item.kind),
 	id: item.id,
 	kindLabel: KIND_LABEL[item.kind],
 	name: item.name,
@@ -156,14 +166,30 @@ export interface SiteShopGroup {
 const groupOf = ({ group, kindLabel }: SiteShopItem): SiteShopGroup => ({
 	id: group,
 	label:
-		group === PLUS_KIND ? "Titan+" : (siteLookKind(group)?.plural ?? kindLabel),
+		group === PLUS_KIND
+			? "Titan+"
+			: (listedLookKind(group)?.plural ?? kindLabel),
 });
 
 /** The order of the site's one list of kinds; the Titan+ perks come last. */
 const groupRank = ({ id }: SiteShopGroup): number => {
-	const index = SITE_LOOK_KINDS.findIndex((kind) => kind.id === id);
-	return index === -1 ? SITE_LOOK_KINDS.length : index;
+	const index = LISTED_LOOK_KINDS.findIndex((kind) => kind.id === id);
+	return index === -1 ? LISTED_LOOK_KINDS.length : index;
 };
+
+/** The chips under Poses (#1968): its two groups, each with its one price. */
+export const POSE_CHIPS: readonly SiteShopGroup[] = POSE_GROUPS.map(
+	({ id, kinds: [kind], label }) => ({
+		id,
+		label: kind
+			? `${label} · ${formatFlairCredits(priceCents({ kind }))}`
+			: label,
+	})
+);
+
+/** The kind chip a shown kind is under: Still and Moving are under Poses. */
+export const chipOfKind = (kind: string | null): string | null =>
+	kind && poseKindsOf(kind).length > 0 ? POSE_KIND : kind;
 
 /**
  * The kinds among `items`, in the order every list of the site has them

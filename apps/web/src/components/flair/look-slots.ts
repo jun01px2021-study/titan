@@ -1,13 +1,21 @@
 import type { FlairKind } from "@hype/contracts/flair-catalog";
-import { siteLookKind } from "@hype/contracts/site-look-kinds";
-import type { WardrobeKind } from "@hype/contracts/wardrobe-catalog";
+import { listedKind, POSE_KINDS } from "@hype/contracts/poses";
+import { listedLookKind } from "@hype/contracts/site-look-kinds";
+import type {
+	WardrobeKind,
+	WardrobeLoadout,
+} from "@hype/contracts/wardrobe-catalog";
+
+/** The Wardrobe's slots, each with a list of its own; "pose" holds the three
+ * stored kinds of what a figure does (#1968). */
+export type LookListKind = "pose" | "unusual";
 
 export type LookSlot =
 	| { kind: FlairKind; source: "flair" }
-	| { kind: WardrobeKind; source: "wardrobe" };
+	| { kind: LookListKind; source: "wardrobe" };
 
 const flair = (kind: FlairKind): LookSlot => ({ kind, source: "flair" });
-const wardrobe = (kind: WardrobeKind): LookSlot => ({
+const wardrobe = (kind: LookListKind): LookSlot => ({
 	kind,
 	source: "wardrobe",
 });
@@ -20,9 +28,7 @@ export const LOOK_GROUPS: { slots: LookSlot[]; title: string }[] = [
 			flair("frame"),
 			flair("backdrop"),
 			wardrobe("unusual"),
-			wardrobe("stance"),
-			wardrobe("avatar"),
-			wardrobe("taunt"),
+			wardrobe("pose"),
 		],
 		title: "Avatar",
 	},
@@ -34,9 +40,24 @@ export const LOOK_GROUPS: { slots: LookSlot[]; title: string }[] = [
 	{ slots: [flair("siteTheme")], title: "Website" },
 ];
 
+/** The item worn in a slot; of the kinds of pose one is on at a time. */
+export const wornLook = (
+	worn: WardrobeLoadout,
+	kind: LookListKind
+): string | undefined =>
+	kind === "unusual"
+		? worn.unusual
+		: POSE_KINDS.map((pose) => worn[pose]).find(Boolean);
+
+/** Whether an item of the Wardrobe belongs in a slot. */
+export const inLookSlot = (
+	kind: WardrobeKind | undefined,
+	slot: LookListKind
+): boolean => kind !== undefined && listedKind(kind) === slot;
+
 /** What a slot holds, in the site's own words; a medal has no shop kind. */
 export const slotLabel = ({ kind }: LookSlot): string =>
-	siteLookKind(kind)?.slot ?? "Medal";
+	listedLookKind(kind)?.slot ?? "Medal";
 
 /** The avatar picker of a page (./avatar-change.tsx) is open while the address has `?avatar=choose`. */
 export const AVATAR_PICKER_PARAM = "avatar";

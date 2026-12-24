@@ -27,15 +27,20 @@ import { useMe } from "@/hooks/use-me";
 
 import { AvatarSlot } from "./avatar-slot";
 import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
-import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
+import {
+	LOOK_GROUPS,
+	type LookListKind,
+	type LookSlot,
+	slotLabel,
+	wornLook,
+} from "./look-slots";
 import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
 
 /**
  * The profile look in the Loadout's Website part: Flair (hats, frames,
- * backdrops, names, banners, effects, themes) and the Wardrobe kinds (unusual
- * effect, stance, animated avatar, taunt) as loadout slots. One look for the whole
- * site, the same whatever in-game preset is current. The item picker is a
+ * backdrops, names, banners, effects, themes) and the Wardrobe (unusual effect,
+ * pose) as loadout slots. One look for the whole site, the same whatever in-game preset is current. The item picker is a
  * dialog, loaded as a chunk of its own when a slot is first pressed.
  * The inventory's Site Look shows it as one panel beside the items (#1525).
  */
@@ -59,12 +64,12 @@ function WardrobeSlotTile({
 	onClick,
 	worn,
 }: {
-	kind: WardrobeKind;
+	kind: LookListKind;
 	label: string;
 	onClick: () => void;
 	worn: WardrobeLoadout;
 }) {
-	const id = worn[kind];
+	const id = wornLook(worn, kind);
 	const mine = useMyWardrobe();
 	// One of TF2's own (#1888) has its name and picture from the server.
 	const item = id

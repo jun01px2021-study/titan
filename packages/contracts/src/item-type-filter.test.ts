@@ -19,6 +19,7 @@ import {
 	siteFlairImage,
 	WEBSITE_THEME_TYPE,
 } from "./site-items";
+import { findWardrobeItem } from "./wardrobe-catalog";
 
 const HATS = kindFilter("hat");
 const THEMES = kindFilter("theme");
@@ -60,6 +61,22 @@ describe("the one type filter (#1781)", () => {
 		expect(typeFilterOf("Battle Cry")).toBe("Battle Call");
 		expect(typeFilterOf("Custom Weapon")).toBe("Weapon");
 		expect(typeFilterOf("")).toBe("");
+	});
+
+	test("stances, taunts and animated avatars are Poses (#1968)", () => {
+		const POSES = kindFilter("pose");
+		for (const id of ["stance-1", "taunt-queue", "avatar-laugh"] as const) {
+			const image = findWardrobeItem(id)?.image;
+			expect(itemFilterKeys({ image, type: SITE_ITEM_TYPE })).toEqual([
+				SITE_ITEM_TYPE,
+				POSES,
+			]);
+		}
+		for (const old of ["stance", "taunt", "avatar"]) {
+			expect(typeFilterOf(kindFilter(old))).toBe(POSES);
+			expect(kindOfFilter(kindFilter(old))).toBeNull();
+		}
+		expect(typeFilterName(POSES)).toBe("Site Look: Poses");
 	});
 
 	test("players read the kind behind its type", () => {
