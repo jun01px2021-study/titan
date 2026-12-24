@@ -79,7 +79,8 @@ fire() { # what, slot: sets ROCKETS, DAMAGE and SWINGS
 GREEN='40/255/40/255' WHITE='255/255/255/255' GOLD='255/200/60/255' RED='200/10/10/255' UNSEEN='255/255/255/0'
 OWN="body $WHITE, hat $WHITE, painted $RED, skin $WHITE, unseen $UNSEEN, effects 000"
 HULK="body $GREEN, hat $GREEN, painted $GREEN, skin $GREEN, unseen $UNSEEN, effects 111"
-POWER='power 0\.95 0\.40 0\.30 2\.00' NOPOWER='power - - - -'
+# SourceMod cuts numbers off and does not round them: 0.95 reads 0.94
+POWER='power 0\.9[45] 0\.40 0\.30 2\.00' NOPOWER='power - - - -'
 OVER='Mega Hulk: slot [0-9]+ is back to normal'
 
 say "before it"
