@@ -10,6 +10,7 @@ import { isTitleItemType } from "@hype/contracts/player-titles";
 import { robotHeadLookOf } from "@hype/contracts/robot-heads";
 import { isSiteLookType, siteItemOfFunction } from "@hype/contracts/site-items";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
+import { TAUNT_ITEM_TYPE } from "@hype/contracts/taunts";
 
 import { isSoundItemType, itemSound } from "@/lib/item-sounds";
 
@@ -40,6 +41,7 @@ import { isChatItem } from "./chat-lines";
  * - `model`: a robot head as the game's own model, turning (#1718).
  * - `weapon`: a weapon kept in MvM in its class's hands, in 3D. Which weapon it
  *   is belongs to the copy, so only a copy with a serial has one.
+ * - `taunt`: a custom taunt danced by its class, in 3D (#1696).
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -54,6 +56,7 @@ export type ItemPreviewKind =
 	| "unusual"
 	| "model"
 	| "weapon"
+	| "taunt"
 	| "none";
 
 export interface PreviewSubject {
@@ -158,6 +161,9 @@ function ownPreviewKind(
 	if (type === KEPT_WEAPON) {
 		return item.serial ? "weapon" : "none";
 	}
+	if (type === TAUNT_ITEM_TYPE) {
+		return fn ? "taunt" : "none";
+	}
 	return null;
 }
 
@@ -203,6 +209,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		isSoundItemType(t) ||
 		isAfkSpriteItemType(t) ||
 		t === KEPT_WEAPON ||
+		t === TAUNT_ITEM_TYPE ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||
 		t === "Trail" ||

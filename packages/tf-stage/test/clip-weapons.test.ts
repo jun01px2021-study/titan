@@ -66,6 +66,7 @@ describe("clipHold", () => {
 			"rps_rock_lose",
 			"flippin_flipped",
 			"fist_bump",
+			"/art/taunts/moonwalk.json",
 		]) {
 			expect(clipHold("spy", name).hold).toBeNull();
 		}

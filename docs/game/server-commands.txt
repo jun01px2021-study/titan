@@ -181,6 +181,19 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !firstperson|fp, !fp|Switch to first person|Cosmetics
 !taunt [name]|!taunts|Open the taunt menu, or play a taunt: sm_taunt [name]|Cosmetics
 !floss||Scout: dance the Floss (a shop item)|Cosmetics
+!moonwalk||Scout or Spy: dance the Moonwalk (a shop item)|Cosmetics
+!guitar||Sniper or Demoman: dance the Air Guitar (a shop item)|Cosmetics
+!drums||Pyro: dance the Air Drums (a shop item)|Cosmetics
+!jacks||Soldier or Medic: dance the Jumping Jacks (a shop item)|Cosmetics
+!burpees||Heavy: dance the Burpees (a shop item)|Cosmetics
+!charleston||Demoman or Engineer: dance the Charleston (a shop item)|Cosmetics
+!bodyroll||Spy: dance the Body Roll (a shop item)|Cosmetics
+!armpump||Heavy: dance the Arm Pump (a shop item)|Cosmetics
+!disco||Pyro: dance the Disco Reach (a shop item)|Cosmetics
+!twostep||Engineer or Medic: dance the Two-Step (a shop item)|Cosmetics
+!dab||Sniper or Pyro: dance the Dab (a shop item)|Cosmetics
+!ninjarun||Scout: dance the Ninja Run (a shop item)|Cosmetics
+!fistpump||Soldier: dance the Fist Pump (a shop item)|Cosmetics
 !pose [speed]|!poses, !tauntspeed|Open the taunt poser, or set the taunt speed: sm_tauntspeed [speed]|Cosmetics
 !zombie|!zom, !zomb|Toggle the zombie skin|Cosmetics
 !speak [text]|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu, or search it: sm_speak [text]|Cosmetics

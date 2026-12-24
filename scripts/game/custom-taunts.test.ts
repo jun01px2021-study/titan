@@ -24,7 +24,7 @@ describe("custom taunts in the plugin", () => {
 	test("the same slugs, names, classes and models as the shop items", () => {
 		const rows = ROWS.exec(data)?.[1] ?? "";
 		expect([...rows.matchAll(/"(.+)"/g)].map((match) => match[1])).toEqual(
-			TAUNTS.map((t) => `${t.slug}|${t.name}|${t.class}|${t.model}`)
+			TAUNTS.map((t) => `${t.slug}|${t.name}|${t.classes.join(",")}|${t.model}`)
 		);
 	});
 
@@ -59,8 +59,12 @@ describe("custom taunts in the plugin", () => {
 			expect(row).toMatch(FILE_ROW);
 		}
 		expect(rows.map((row) => row.split("\t")[2])).toEqual(
-			TAUNTS.flatMap(({ model }) =>
-				[".dx90.vtx", ".mdl", ".vvd"].map((part) => model.replace(".mdl", part))
+			TAUNTS.flatMap(({ classes, model }) =>
+				classes.flatMap((cls) =>
+					[".dx90.vtx", ".mdl", ".vvd"].map((part) =>
+						model.replace("{class}", cls).replace(".mdl", part)
+					)
+				)
 			)
 		);
 		expect(read("server/setup.sh")).toContain('. "$G/server/setup-taunts.sh"');

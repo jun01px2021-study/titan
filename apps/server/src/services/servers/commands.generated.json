@@ -1380,6 +1380,84 @@
 		"description": "Scout: dance the Floss (a shop item)"
 	},
 	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!moonwalk",
+		"description": "Scout or Spy: dance the Moonwalk (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!guitar",
+		"description": "Sniper or Demoman: dance the Air Guitar (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!drums",
+		"description": "Pyro: dance the Air Drums (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!jacks",
+		"description": "Soldier or Medic: dance the Jumping Jacks (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!burpees",
+		"description": "Heavy: dance the Burpees (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!charleston",
+		"description": "Demoman or Engineer: dance the Charleston (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!bodyroll",
+		"description": "Spy: dance the Body Roll (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!armpump",
+		"description": "Heavy: dance the Arm Pump (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!disco",
+		"description": "Pyro: dance the Disco Reach (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!twostep",
+		"description": "Engineer or Medic: dance the Two-Step (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!dab",
+		"description": "Sniper or Pyro: dance the Dab (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!ninjarun",
+		"description": "Scout: dance the Ninja Run (a shop item)"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!fistpump",
+		"description": "Soldier: dance the Fist Pump (a shop item)"
+	},
+	{
 		"alias": "!poses, !tauntspeed",
 		"category": "Cosmetics",
 		"command": "!pose [speed]",

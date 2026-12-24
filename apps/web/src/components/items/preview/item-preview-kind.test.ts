@@ -51,7 +51,8 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Round Start Music", "conga", "Round Start Music: Conga", "none"],
 	["Round Music", "more_gun", "Round Music: More Gun", "none"],
 	["Backbling", "lantern", "Backbling: Lantern", "none"],
-	["Taunt", "floss", "Taunt: Floss", "none"],
+	["Taunt", "floss", "Taunt: Floss", "taunt"],
+	["Taunt", "", "Taunt: Floss", "none"],
 	// A trail or emote without its sprite picture: the normal picture.
 	["Trail", "materials/trails/fire.vmt", "Fire Trail", "none"],
 	["Emote", "smile", "Smile", "none"],
@@ -205,7 +206,7 @@ describe("an Unusual copy (#1727)", () => {
 	test("always has a preview, with its effect", () => {
 		for (const [type, fn] of [
 			["Building Title", "E7B53B"],
-			["Taunt", "floss"],
+			["Backbling", "lantern"],
 			["Emote", "smile"],
 		] as const) {
 			const item = { function: fn, name: "x", type };
@@ -219,6 +220,7 @@ describe("an Unusual copy (#1727)", () => {
 			["Player Title", "E7B53B", "title"],
 			["Gravestone Message", "#FFFFFF|Told you so", "effect"],
 			["AFK Sprite", "Sandvich", "afk"],
+			["Taunt", "floss", "taunt"],
 		] as const) {
 			expect(itemPreviewKind({ function: fn, name: "x", type, unusual })).toBe(
 				kind

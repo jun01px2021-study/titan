@@ -4,9 +4,10 @@
 // dialog, the inventory inspect window and the market item page: the sound
 // player, the chat box, the text item in its game spot, a merc running with
 // the trail or wearing the emote or AFK sprite, a title above your character,
-// a robot head's own model, a kept weapon in its class's hands, or an Unusual
-// copy's effect, as itemPreviewKind decides. Kinds with no preview render
-// nothing, and their places show the normal picture and no Preview button.
+// a robot head's own model, a kept weapon in its class's hands, a custom taunt
+// danced by its class, or an Unusual copy's effect, as itemPreviewKind decides.
+// Kinds with no preview render nothing, and their places show the normal
+// picture and no Preview button.
 import {
 	buildingTitleText,
 	isBuildingTitleItemType,
@@ -54,6 +55,12 @@ const UnusualPicture = dynamic(() =>
 // The kept weapon in 3D: its place is as high as its stage while it loads.
 const WeaponPreview = dynamic(
 	() => import("./weapon-preview").then((m) => m.WeaponPreview),
+	{ loading: () => <div className="h-72 w-full" /> }
+);
+
+// The dance in 3D, the same.
+const TauntPreview = dynamic(
+	() => import("./taunt-preview").then((m) => m.TauntPreview),
 	{ loading: () => <div className="h-72 w-full" /> }
 );
 
@@ -180,7 +187,7 @@ function SitePreview({
 	);
 }
 
-/** A 3D effect item, such as a custom taunt, with an Unusual copy's effect. */
+/** A 3D effect item, with an Unusual copy's effect. */
 function EffectItemPreview({
 	item,
 	className,
@@ -238,6 +245,31 @@ function KeptWeaponPreview({
 			className={className}
 			name={plainText(item.name)}
 			serial={item.serial}
+		/>
+	);
+}
+
+/**
+ * A custom taunt, danced. The hover card keeps to the picture, with the effect
+ * of an Unusual copy: moving over an inventory never loads 3D.
+ */
+function DancePreview({
+	item,
+	compact,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	className?: string;
+}) {
+	return compact ? (
+		<UnusualPreview item={item} />
+	) : (
+		<TauntPreview
+			className={className}
+			image={item.image}
+			slug={item.function}
+			unusual={item.unusual?.id}
 		/>
 	);
 }
@@ -336,6 +368,9 @@ export function ItemPreview({
 		return (
 			<KeptWeaponPreview className={className} compact={compact} item={item} />
 		);
+	}
+	if (kind === "taunt") {
+		return <DancePreview className={className} compact={compact} item={item} />;
 	}
 	if (kind === "unusual") {
 		return <UnusualPreview className={className} item={item} />;

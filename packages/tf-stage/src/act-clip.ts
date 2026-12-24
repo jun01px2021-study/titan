@@ -7,8 +7,8 @@ import { type ClipLibrary, holdsWeapon } from "./clips";
 
 /** An act as a page asks for it: clips by name. */
 export interface ActClips {
-	/** One of TF2's animations by name ("kazotsky_kick"), or some to play in
-	 * this order. */
+	/** One of TF2's animations by name ("kazotsky_kick"), or a dance file by its
+	 * address (dance-file.ts), or some to play in this order. */
 	clip: string | readonly string[];
 	/** Plays only the first of the clips the class has, not all in a row. */
 	first?: boolean;

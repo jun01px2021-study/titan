@@ -5,6 +5,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { actClip } from "./act-clip";
 import { createClipLibrary } from "./clips";
+import { withDances } from "./dance-file";
 import type { MercPose } from "./merc-build";
 import type { MercRobot, MercSpec } from "./merc-spec";
 import type { StageCore } from "./stage-core";
@@ -12,7 +13,11 @@ import { fetchStances, type Stances, stanceFor } from "./stance";
 
 export function createMercParts(core: StageCore) {
 	const { base, kit, load } = core;
-	const library = createClipLibrary(base, load, core.classModel);
+	const library = withDances(
+		kit.THREE,
+		createClipLibrary(base, load, core.classModel),
+		core.classModel
+	);
 
 	/** The model to build him from. A robot has no clips of its own to stand
 	 * in, so one without a stand pose, like one that did not load, is the

@@ -2,7 +2,7 @@
 // model, as titan.tf serves it (tools/tf-assets), caught in one moment of the
 // dance. taunt-poses.json holds that moment: the class, the way to its hips and
 // the turn of every bone the dance moves, as "bone x y z w" with commas between
-// the bones (scripts/game/taunt-dances has the whole dances).
+// the bones (public/art/taunts has the whole dances).
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { pack } from "./cash-piles-scene.js";
@@ -56,10 +56,16 @@ const TURNED = {
 	twostep: -0.35,
 };
 
+/** A dancer who reaches the edge of the picture stands further away. */
+const FIT = { charleston: 0.86, drums: 0.84, moonwalk: 0.88, ninjarun: 0.84 };
+
 /** One picture per taunt: "taunt-moonwalk" and so on. */
 export const tauntDancers = Object.fromEntries(
 	Object.entries(TURNED).map(([slug, y]) => [
 		`taunt-${slug}`,
-		pack(() => dancer(slug), { fit: 0.92, pose: { x: 0.08, y, z: 0 } }),
+		pack(() => dancer(slug), {
+			fit: FIT[slug] ?? 0.92,
+			pose: { x: 0.08, y, z: 0 },
+		}),
 	])
 );

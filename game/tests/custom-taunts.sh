@@ -44,7 +44,7 @@ G=$ROOT/game
 . "$ROOT/game/server/setup-taunts.sh"
 FILES=$(grep -vc '^#' "$ROOT/game/server/taunt-files.txt")
 [[ $taunt_ok == "$FILES" ]] || die "only $taunt_ok of $FILES model files installed"
-MODELS=$((FILES / 3)) # .mdl, .vvd, .dx90.vtx
+TAUNTS=$(grep -c '|models/titan/taunts/' "$SCRIPTING/titan-cosmetics/custom_taunts_rows.sp")
 
 say "a server with a Scout and a Soldier"
 printf 'hostname "taunts"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\ntf_bot_quota 0\ntf_bot_reevaluate_class_in_spawnroom 0\ntf_bot_keep_class_after_death 1\nsv_cheats 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
@@ -64,7 +64,7 @@ cd $SRV
 # SourceTV is on: SourceMod tells a plugin that a condition ended only while the players' state is sent to a client, and
 # bots are none. Without it no dance would end here.
 setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +tv_enable 1 +map mvm_decoy" /dev/null <$FIFO >>$LOG 2>&1 &
-wait_for 240 "custom taunts: $MODELS of $MODELS ready, 0 in the shop" 1 || die "the status line did not come"
+wait_for 240 "custom taunts: $TAUNTS of $TAUNTS ready, 0 in the shop" 1 || die "the status line did not come"
 smlog | grep -oE 'custom taunts: [0-9].*'
 send 'tf_bot_add 1 scout red noquota'; send 'tf_bot_add 1 soldier red noquota'
 sleep 10
@@ -109,6 +109,13 @@ send "taunt_end scout"; sleep 3
 
 say "who may start it"
 expect "a Soldier can't" "taunt_try soldier sm_floss" 'custom taunts: refused: .* floss \(other class\)'
+expect "a Soldier dances one of two classes" "taunt_try soldier sm_jacks" 'custom taunts: played: .* jacks \(not in the shop yet\)'
+sleep 1
+expect "with the Soldier's model of it" "taunt_state soldier" 'Taunt test: state: taunting 1, dancing 1, model "models/titan/taunts/jacks_soldier_v1.mdl"'
+send "taunt_end soldier"
+expect "a Scout can't dance that one" "taunt_try scout sm_jacks" 'custom taunts: refused: .* jacks \(other class\)'
+smlog | grep -q "The Jumping Jacks taunt is for the Soldier or the Medic\.$" || die "the answer does not name both classes"
+sleep 3
 send "store_sells 1"; sleep 1
 expect "sold and not owned: no" "taunt_try scout sm_floss" 'custom taunts: refused: .* floss \(not owned\)'
 smlog | grep -q "You don't own the Floss taunt\.$" || die "the answer is not the plain line"

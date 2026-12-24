@@ -1,5 +1,6 @@
-"""Dances kept as data (titantf/titan#1696): "taunt-dances/<slug>.json" holds how a body moves, not a class's bones, so
-one dance fits all nine classes. `tracks` puts it on a class.
+"""Dances kept as data (titantf/titan#1696): "<slug>.json" in FOLDER holds how a body moves, not a class's bones, so one
+dance fits all nine classes. `tracks` puts it on a class. The site plays the same files in the taunts' previews
+(packages/tf-stage/src/dance-file.ts).
 
 The file: "frames" (one loop, 30 a second, the frame after the last is the first), "aims" (which way each limb points when
 the dancer stands with the arms out; y is up, z the front, x the left), "turns" (per bone the turn away from that stand,
@@ -9,10 +10,12 @@ lengths, 1/10000. "title", "author", "source" and "licence" say whose dance it i
 
 import base64
 import json
+import os
 import struct
 
 import numpy as np
 
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/web/public/art/taunts")
 # The Kazotsky Kick's length: the client stops a shorter taunt before its end.
 FRAMES, FPS = 386, 30
 FEET = tuple(f"bip_{part}_{side}" for part in ("foot", "toe") for side in "LR")

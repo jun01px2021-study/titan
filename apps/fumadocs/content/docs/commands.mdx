@@ -82,21 +82,14 @@ These commands come from community plugins that ship with every titan.tf server.
 | `/calladmin` | CallAdmin | Calls a moderator to the server. `!call` works too. |
 | `!votekick` | GameVoting | Starts a vote to kick a player. |
 | `!voteban` | GameVoting | Starts a vote to ban a player. |
-
-`!votemute` starts a vote to mute a player.
+| `!votemute` | GameVoting | Starts a vote to mute a player. |
 
 <Callout type="warn">
   Abusing `/calladmin` or the voting commands is against the [rules](/docs/rules).
 </Callout>
 
-## Gamemode commands
-
-Some gamemodes bring their own plugin and commands. These are not part of the titan.tf
-plugin set, so they only work on servers running that gamemode.
-
-| Gamemode | Command | Description |
-| --- | --- | --- |
-| Deathrun | `!freerun` | Comes from the deathrun gamemode plugin, which the server loads only on deathrun maps. See the [gamemode rules](/docs/rules/gamemodes) for when to use it. |
+`!freerun`: Comes from the deathrun gamemode plugin, which the server loads only on deathrun maps.
+See the [gamemode rules](/docs/rules/gamemodes) for when to use it.
 
 ## In-game chat
 
@@ -404,6 +397,19 @@ Every command the titan.tf server plugins register for players: 221 commands, 53
 | `!firstperson` | `fp`, `!fp` | Switch to first person |
 | `!taunt [name]` | `!taunts` | Open the taunt menu, or play a taunt: sm_taunt [name] |
 | `!floss` |  | Scout: dance the Floss (a shop item) |
+| `!moonwalk` |  | Scout or Spy: dance the Moonwalk (a shop item) |
+| `!guitar` |  | Sniper or Demoman: dance the Air Guitar (a shop item) |
+| `!drums` |  | Pyro: dance the Air Drums (a shop item) |
+| `!jacks` |  | Soldier or Medic: dance the Jumping Jacks (a shop item) |
+| `!burpees` |  | Heavy: dance the Burpees (a shop item) |
+| `!charleston` |  | Demoman or Engineer: dance the Charleston (a shop item) |
+| `!bodyroll` |  | Spy: dance the Body Roll (a shop item) |
+| `!armpump` |  | Heavy: dance the Arm Pump (a shop item) |
+| `!disco` |  | Pyro: dance the Disco Reach (a shop item) |
+| `!twostep` |  | Engineer or Medic: dance the Two-Step (a shop item) |
+| `!dab` |  | Sniper or Pyro: dance the Dab (a shop item) |
+| `!ninjarun` |  | Scout: dance the Ninja Run (a shop item) |
+| `!fistpump` |  | Soldier: dance the Fist Pump (a shop item) |
 | `!pose [speed]` | `!poses`, `!tauntspeed` | Open the taunt poser, or set the taunt speed: sm_tauntspeed [speed] |
 | `!zombie` | `!zom`, `!zomb` | Toggle the zombie skin |
 | `!speak [text]` | `!speakmenu`, `!vo`, `!voice`, `!voices`, `!voiceline`, `!voicelines` | Open the voice line menu, or search it: sm_speak [text] |
@@ -480,17 +486,8 @@ Every command the titan.tf server plugins register for players: 221 commands, 53
   roleplay mod, so use `!buy` there.
 </Callout>
 
-## Formatting tags
+## Formatting tags and console commands
 
 Posts, comments and forum threads on the website support Markdown and a few extra tags. See
-[Formatting](/docs/formatting).
-
-## Useful console commands
-
-These are standard Team Fortress 2 console commands (enable the developer console under
-**Options → Keyboard → Advanced**, then press the key under <kbd>Esc</kbd>).
-
-| Command | When to use it |
-| --- | --- |
-| `status` | Lists everyone on the server with their Steam IDs, needed when [reporting a player](/docs/help/reporting). |
-| `snd_restart` | Fixes "Failed to create decoder for MP3" errors after deleting `tf/sound/sound.cache`. See [Downloads](/docs/help/downloads). |
+[Formatting](/docs/formatting). TF2 console commands that help with problems are in
+[Troubleshooting](/docs/help/troubleshooting#useful-console-commands).

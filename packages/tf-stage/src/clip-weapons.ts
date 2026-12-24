@@ -303,6 +303,13 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 		source:
 			"items_game.txt: the Engineer's builder (toolbox), item_slot building, the building animation set",
 	},
+	// Titan's own dances (dance-file.ts).
+	{
+		clips: /\.json$/,
+		hold: null,
+		source:
+			"titan-cosmetics/custom_taunts_dance.sp TauntDance_HideWeapon: the weapon is put away for the dance",
+	},
 	// A slot's own set: any weapon of that slot without a set of its own.
 	{
 		clips: /_primary$/,

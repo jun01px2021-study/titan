@@ -8,6 +8,7 @@ import {
 	TAUNT_NAME_PREFIX,
 	TAUNTS,
 	type TauntQuality,
+	tauntClassName,
 } from "@hype/contracts/taunts";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
@@ -22,24 +23,24 @@ const PRICE = {
 	Rare: 9999,
 } as const satisfies Record<TauntQuality, number>;
 
-const className = (key: string): string =>
-	`${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-
 /** What it does, how to use it, and the credit its licence asks for. */
 const describeTaunt = (taunt: CustomTaunt): string =>
-	`Dance ${taunt.dance}. Play ${className(taunt.class)} and type !${taunt.slug} in the game chat, or pick it in !taunt. Press your taunt key to stop. Animation by ${taunt.author} (${taunt.licence}), fitted to the game by Titan.`;
+	`Dance ${taunt.dance}. Play ${taunt.classes.map(tauntClassName).join(" or ")} and type !${taunt.slug} in the game chat, or pick it in !taunt. Press your taunt key to stop. Animation by ${taunt.author} (${taunt.licence}), fitted to the game by Titan.`;
 
-export const TAUNT_ITEMS: readonly CatalogItemDef[] = TAUNTS.map(
-	(taunt, row): CatalogItemDef => ({
-		description: describeTaunt(taunt),
-		function: taunt.slug,
-		image: taunt.image,
-		legacyId: TAUNT_FIRST_ID + row,
-		name: `${TAUNT_NAME_PREFIX}${taunt.name}`,
-		price: PRICE[taunt.quality],
-		quality: taunt.quality,
-		type: TAUNT_ITEM_TYPE,
-	})
+const itemOf = (taunt: CustomTaunt, row: number): CatalogItemDef => ({
+	description: describeTaunt(taunt),
+	function: taunt.slug,
+	image: taunt.image,
+	legacyId: TAUNT_FIRST_ID + row,
+	name: `${TAUNT_NAME_PREFIX}${taunt.name}`,
+	price: PRICE[taunt.quality],
+	quality: taunt.quality,
+	type: TAUNT_ITEM_TYPE,
+});
+
+/** The taunts on sale: one that waits for the servers keeps its id. */
+export const TAUNT_ITEMS: readonly CatalogItemDef[] = TAUNTS.flatMap(
+	(taunt, row) => (taunt.waiting ? [] : [itemOf(taunt, row)])
 );
 
 /** Adds the custom taunts the catalog is missing. */

@@ -18,7 +18,8 @@
 #define CT_MENU_PREFIX "ct_"
 #define CT_MENU_PREFIX_LEN 3
 
-static bool s_bReady[CT_MAX];
+/** The classes whose model is ready here, as in g_iCtClasses. */
+static int s_iReady[CT_MAX];
 /** The shop sold it at least once since the plugin started: owning it is needed from then on. */
 static bool s_bSold[CT_MAX];
 
@@ -27,7 +28,25 @@ void CustomTaunts_Init()
 	CustomTaunts_ReadRows();
 	TauntDance_Init();
 	RegConsoleCmd("sm_floss", Command_CustomTaunt, "Scout: dance the Floss (a shop item)");
-	AddCommandListener(Command_InterceptTaunt, "sm_floss");
+	RegConsoleCmd("sm_moonwalk", Command_CustomTaunt, "Scout or Spy: dance the Moonwalk (a shop item)");
+	RegConsoleCmd("sm_guitar", Command_CustomTaunt, "Sniper or Demoman: dance the Air Guitar (a shop item)");
+	RegConsoleCmd("sm_drums", Command_CustomTaunt, "Pyro: dance the Air Drums (a shop item)");
+	RegConsoleCmd("sm_jacks", Command_CustomTaunt, "Soldier or Medic: dance the Jumping Jacks (a shop item)");
+	RegConsoleCmd("sm_burpees", Command_CustomTaunt, "Heavy: dance the Burpees (a shop item)");
+	RegConsoleCmd("sm_charleston", Command_CustomTaunt, "Demoman or Engineer: dance the Charleston (a shop item)");
+	RegConsoleCmd("sm_bodyroll", Command_CustomTaunt, "Spy: dance the Body Roll (a shop item)");
+	RegConsoleCmd("sm_armpump", Command_CustomTaunt, "Heavy: dance the Arm Pump (a shop item)");
+	RegConsoleCmd("sm_disco", Command_CustomTaunt, "Pyro: dance the Disco Reach (a shop item)");
+	RegConsoleCmd("sm_twostep", Command_CustomTaunt, "Engineer or Medic: dance the Two-Step (a shop item)");
+	RegConsoleCmd("sm_dab", Command_CustomTaunt, "Sniper or Pyro: dance the Dab (a shop item)");
+	RegConsoleCmd("sm_ninjarun", Command_CustomTaunt, "Scout: dance the Ninja Run (a shop item)");
+	RegConsoleCmd("sm_fistpump", Command_CustomTaunt, "Soldier: dance the Fist Pump (a shop item)");
+	char command[CT_SLUG_LEN + 4];
+	for (int i = 0; i < g_iCustomTaunts; i++)
+	{
+		FormatEx(command, sizeof(command), "sm_%s", g_sCtSlug[i]);
+		AddCommandListener(Command_InterceptTaunt, command);
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		TauntOwned_Reset(client);
@@ -47,19 +66,34 @@ void CustomTaunts_OnMapStart()
 {
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
-		s_bReady[i] = CustomTaunts_Files(i, false) && PrecacheModel(g_sCtModel[i], true) > 0 && CustomTaunts_Files(i, true);
+		s_iReady[i] = 0;
+		for (int class = 1; class < sizeof(g_sClassKeys); class++)
+		{
+			if (CustomTaunts_ForClass(i, view_as<TFClassType>(class)) && CustomTaunts_Load(i, view_as<TFClassType>(class)))
+			{
+				s_iReady[i] |= 1 << class;
+			}
+		}
 	}
 	CreateTimer(CT_STATUS_DELAY, Timer_CustomTauntStatus, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
-/** All files of the taunt's model are on this server; `send` puts them in the downloads table. */
-static bool CustomTaunts_Files(int taunt, bool send)
+/** The class's model of the taunt is on this server and ready to use. */
+static bool CustomTaunts_Load(int taunt, TFClassType class)
+{
+	char model[PLATFORM_MAX_PATH];
+	CustomTaunts_Model(taunt, class, model, sizeof(model));
+	return CustomTaunts_Files(model, false) && PrecacheModel(model, true) > 0 && CustomTaunts_Files(model, true);
+}
+
+/** All files of the model are on this server; `send` puts them in the downloads table. */
+static bool CustomTaunts_Files(const char[] model, bool send)
 {
 	static const char parts[][] = { ".mdl", ".vvd", ".dx90.vtx" };
 	char path[PLATFORM_MAX_PATH];
 	for (int i = 0; i < sizeof(parts); i++)
 	{
-		strcopy(path, sizeof(path), g_sCtModel[taunt]);
+		strcopy(path, sizeof(path), model);
 		ReplaceString(path, sizeof(path), parts[0], parts[i]);
 		if (!FileExists(path, true))
 		{
@@ -73,7 +107,7 @@ static bool CustomTaunts_Files(int taunt, bool send)
 	return true;
 }
 
-/** One line for the server log: what can be played, and what can be bought. */
+/** One line for the server log: what every class of it can play, and what can be bought. */
 public Action Timer_CustomTauntStatus(Handle timer)
 {
 	int ready = 0;
@@ -82,7 +116,7 @@ public Action Timer_CustomTauntStatus(Handle timer)
 	char itemRef[32];
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
-		ready += s_bReady[i] ? 1 : 0;
+		ready += s_iReady[i] == g_iCtClasses[i] ? 1 : 0;
 		sold += CustomTaunts_FindItem(i, itemRef, sizeof(itemRef), price) ? 1 : 0;
 	}
 	LogMessage("custom taunts: %d of %d ready, %d in the shop", ready, g_iCustomTaunts, sold);
@@ -121,10 +155,10 @@ public Action Command_CustomTaunt(int client, int args)
 	return Plugin_Handled;
 }
 
-/** !taunt lists this taunt for the class. */
+/** This server has the taunt for the class: !taunt lists it. */
 bool CustomTaunts_Offered(int taunt, TFClassType class)
 {
-	return s_bReady[taunt] && g_eCtClass[taunt] == class;
+	return (s_iReady[taunt] & (1 << view_as<int>(class))) != 0;
 }
 
 /** The taunts of the player's class, at the top of !taunt. */
@@ -174,15 +208,31 @@ bool CustomTaunts_OpenShop(int client, int taunt)
 	return true;
 }
 
+/** "the Scout or the Spy": who can dance it. */
+static void CustomTaunts_ClassNames(int taunt, char[] names, int maxlen)
+{
+	names[0] = '\0';
+	for (int class = 1; class < sizeof(g_sClassNames); class++)
+	{
+		if (CustomTaunts_ForClass(taunt, view_as<TFClassType>(class)))
+		{
+			Format(names, maxlen, "%s%sthe %s", names, names[0] != '\0' ? " or " : "", g_sClassNames[class]);
+		}
+	}
+}
+
 static void CustomTaunts_Try(int client, int taunt)
 {
 	if (!IsPlayerAlive(client) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
 		return;
 	}
-	if (TF2_GetPlayerClass(client) != g_eCtClass[taunt])
+	TFClassType class = TF2_GetPlayerClass(client);
+	if (!CustomTaunts_ForClass(taunt, class))
 	{
-		Cosmetics_Reply(client, "The %s taunt is for the %s.", g_sCtName[taunt], g_sClassNames[g_eCtClass[taunt]]);
+		char names[128];
+		CustomTaunts_ClassNames(taunt, names, sizeof(names));
+		Cosmetics_Reply(client, "The %s taunt is for %s.", g_sCtName[taunt], names);
 		CustomTaunts_LogRefused(client, taunt, "other class");
 		return;
 	}
@@ -197,7 +247,7 @@ static void CustomTaunts_Try(int client, int taunt)
 		CustomTaunts_LogRefused(client, taunt, "hidden or another model");
 		return;
 	}
-	if (!s_bReady[taunt])
+	if (!CustomTaunts_Offered(taunt, class))
 	{
 		Cosmetics_Reply(client, "The %s taunt is not on this server yet, so you do the Kazotsky Kick.", g_sCtName[taunt]);
 		Taunt_Execute(client, CT_BASE_TAUNT);
@@ -211,7 +261,9 @@ static void CustomTaunts_Try(int client, int taunt)
 		CustomTaunts_LogPlain(client, taunt, "their game does not fetch our files");
 		return;
 	}
-	TauntDanceResult result = TauntDance_Start(client, g_sCtModel[taunt]);
+	char model[PLATFORM_MAX_PATH];
+	CustomTaunts_Model(taunt, class, model, sizeof(model));
+	TauntDanceResult result = TauntDance_Start(client, model);
 	if (result == TauntDance_No)
 	{
 		CustomTaunts_LogRefused(client, taunt, "the game said no");

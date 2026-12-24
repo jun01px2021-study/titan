@@ -21,7 +21,7 @@ PARTS = ("mdl", "vvd", "dx90.vtx")
 # Our file name -> the class, and the file with the movement below <own>. floss_scout_v2.mdl is the Floss of
 # "MEDIC is DEAD" (gamebanana.com/mods/388986, CC BY 4.0), cut to a clean loop. v3 is a test file on the FastDL.
 DANCES = {"floss_scout_v4": ("scout", "models/titan/taunts/floss_scout_v2.mdl")}
-# "taunt-dances/<slug>.json" (taunt_dances.py) -> the classes that dance it: "<slug>_<class>_v1".
+# "<slug>.json" in taunt_dances.FOLDER -> the classes that dance it: "<slug>_<class>_v1".
 MOVES = {
     "moonwalk": ("scout", "spy"),
     "guitar": ("sniper", "demoman"),
@@ -197,7 +197,7 @@ def build(stock, own, write):
     for name, (cls, source) in DANCES.items():
         one(name, cls, read_dance(own(source)))
     for slug, classes in MOVES.items():
-        moves = taunt_dances.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "taunt-dances", f"{slug}.json"))
+        moves = taunt_dances.load(os.path.join(taunt_dances.FOLDER, f"{slug}.json"))
         for cls in classes:
             model = stock(f"models/player/{STOCK.get(cls, cls)}.mdl")
             one(f"{slug}_{cls}_v1", cls, taunt_dances.tracks(moves, bones(model), model))
