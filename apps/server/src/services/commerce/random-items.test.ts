@@ -57,9 +57,11 @@ describe("which items give a random item", () => {
 		const item = priced(fn);
 		expect(givesRandomItem(item)).toBe(true);
 		expect(isShopItem(item)).toBe(false);
-		expect(shopCatalogFilter.$nor.some((rule) => rule.function.test(fn))).toBe(
-			true
-		);
+		expect(
+			shopCatalogFilter.$nor.some(
+				({ function: rule }) => rule instanceof RegExp && rule.test(fn)
+			)
+		).toBe(true);
 		expect(dropBlock(item)).not.toBeNull();
 		expect(dealBlock(item, 1_000_000)).not.toBeNull();
 	});

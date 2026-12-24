@@ -34,8 +34,9 @@ describe("the Giftapult is not a gift card (#276)", () => {
 	});
 
 	test("it is on neither the shop's list nor the gift card list", () => {
-		const excluded = shopCatalogFilter.$nor.some((rule) =>
-			rule.function.test(GIFTAPULT.function)
+		const excluded = shopCatalogFilter.$nor.some(
+			({ function: rule }) =>
+				rule instanceof RegExp && rule.test(GIFTAPULT.function)
 		);
 		expect(excluded).toBe(true);
 		expect(giftCardFilter.$and.at(0)?.function).toEqual(GIFT);
