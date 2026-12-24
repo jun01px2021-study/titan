@@ -1,5 +1,6 @@
 // Machine Attacks talk timing (titantf/titan#715): titan-matalk, its files in
 // game/custom/mvm/ma-talk and how setup.sh installs them. Source pins.
+// The music tracks it plays from our own files (#1882).
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -12,6 +13,10 @@ const GAME = join(import.meta.dir, "..", "..", "game");
 const FOLDER = "custom/mvm/ma-talk";
 const SECTION = /^\d+$/u;
 const DELAY = /^\d+(?:\.\d+)?$/u;
+const BLOB = /^[\da-f]{40}$/u;
+const MAP_TRACK = /^ma_music_ep15\/ma_music_ep15_[\d_]+\.wav$/u;
+// "ma_music" in the name: the plugin knows our copy as a track.
+const OWN_TRACK = /^titan\/ma_music_ep15\/ma_music_ep15_[\d_]+\.mp3$/u;
 const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 const plugin = read("server/plugins/titan-matalk.sp");
@@ -80,6 +85,33 @@ describe("titan-matalk (#715)", () => {
 		expect(guard("mvm_ma_ep14_3_v5", "2426264")).toBe(
 			"script,RunScriptCode,if(caller&&caller.IsValid()&&caller.GetHealth()>0)healthShow1(),0,-1"
 		);
+	});
+
+	test("the distorted music plays from our own files, which setup-ma-talk.sh installs (#1882)", () => {
+		const music = read("server/plugins/titan-matalk/music.sp");
+		expect(plugin).toContain('#include "titan-matalk/music.sp"');
+		expect(plugin).toContain("Music_ReadMap(mapName);");
+		expect(music).toContain('#define MUSIC_LIST "configs/ma-music.txt"');
+		expect(read("server/setup-ma-talk.sh")).toContain(
+			'. "$G/server/setup-ma-music.sh"'
+		);
+		expect(read("server/setup-ma-music.sh")).toContain(
+			'"$SM/configs/ma-music.txt"'
+		);
+		const rows = read("server/ma-music-files.txt")
+			.split("\n")
+			.filter((line) => line !== "" && !line.startsWith("#"))
+			.map((line) => line.split("\t"));
+		expect(rows).toHaveLength(5);
+		for (const row of rows) {
+			expect(row).toHaveLength(5);
+			const [map, sound, seconds, sha, own] = row;
+			expect(machineAttacks.includes(map) || isPulled(map), map).toBe(true);
+			expect(sound).toMatch(MAP_TRACK);
+			expect(Number(seconds)).toBeGreaterThan(60);
+			expect(sha).toMatch(BLOB);
+			expect(own).toMatch(OWN_TRACK);
+		}
 	});
 
 	test("every file is for a Machine Attacks map of the rotation, each edit complete", () => {

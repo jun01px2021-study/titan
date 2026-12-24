@@ -295,8 +295,8 @@ there once setup writes them.
   by `setup-ma-talk.sh`), each only where the map still has the old value. A map without a file keeps
   its own timing. One log line per map (`titan-matalk: <map> applied <n> of <total> talk timing
   edits`); `sm_matalk_status` (generic admin flag) shows it for the current map. `titan_matalk_enabled`
-  (default 1; 0 = off) is read when a map loads, so 0 takes effect from the next map. Not in
-  docs/game/CONVARS.md, which lists the `game/plugins.txt` plugins only.
+  (default 1; 0 = off) is read when a map loads, so 0 takes effect from the next map. Not in docs/game/CONVARS.md
+  (`game/plugins.txt` plugins only). Episode 15 music plays from our mp3 copies (`ma-music-files.txt`, titantf/titan#1882).
 - `titan-ma-balance` (titantf/titan#1706): brings `ma-weapon-bans` the bans and `translationhook` the subtitles voted for on titan.tf.
 - `titan-episodes` (titantf/titan#643): the next Machine Attacks episode starts when one ends. The map
   asks for it with a console command (`changelevel mvm_ma_ep8_3`), which `titan-lock` refuses, and

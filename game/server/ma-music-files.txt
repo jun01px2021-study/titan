@@ -1,0 +1,11 @@
+# Music of Machine Attacks maps that players heard distorted (titantf/titan#1882): the tracks of episode 15 are the
+# only ones of these maps in a compressed wav format (MS ADPCM). titan-matalk plays our own mp3 copy instead, where
+# the server has the file. setup-ma-music.sh fetches the copies from the FastDL (content release
+# content-20261224-ma-ep15-music) into tf/sound, each checked against its git blob hash, and writes this list to
+# configs/ma-music.txt. One track per line, tab separated:
+# <map>	<sound as the map names it>	<seconds until it starts again>	<git blob SHA-1>	<our sound, below tf/sound>
+mvm_ma_ep15_3_v5a	ma_music_ep15/ma_music_ep15_1.wav	103.50	07dce97a2bc1969a4828420ecc618d93f5c42374	titan/ma_music_ep15/ma_music_ep15_1.mp3
+mvm_ma_ep15_3_v5a	ma_music_ep15/ma_music_ep15_2.wav	101.60	27bde1c2a15288225d5db3d100a7e3a0ddd07bc6	titan/ma_music_ep15/ma_music_ep15_2.mp3
+mvm_ma_ep15_3_v5a	ma_music_ep15/ma_music_ep15_2_1.wav	253.68	d263b29d8b2fae0fff27a6907f2e92e9258d499b	titan/ma_music_ep15/ma_music_ep15_2_1.mp3
+mvm_ma_ep15_3_v5a	ma_music_ep15/ma_music_ep15_3.wav	230.44	57fcc0fc86f5212ffa385d5f061b78a1e954dfd4	titan/ma_music_ep15/ma_music_ep15_3.mp3
+mvm_ma_ep15_3_v5a	ma_music_ep15/ma_music_ep15_4_1.wav	85.36	8c7f716fcdbcf9c57e7874474e9deaf14e567517	titan/ma_music_ep15/ma_music_ep15_4_1.mp3

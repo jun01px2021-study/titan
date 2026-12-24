@@ -15,3 +15,5 @@ done
 as_tf2 rm -rf "$SM/configs/ma-talk"
 as_tf2 mv -T "$SM/configs/ma-talk.new" "$SM/configs/ma-talk"
 say "titan-matalk: talk timing files for $ma_talk Machine Attacks maps"
+
+. "$G/server/setup-ma-music.sh"   # #1882: our own copies of the music tracks that players heard distorted
