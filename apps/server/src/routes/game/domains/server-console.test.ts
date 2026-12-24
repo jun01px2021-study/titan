@@ -68,7 +68,8 @@ describe("storing", () => {
 		expect(res.status).toBe(200);
 		const stored = JSON.stringify(await ServerConsoleBatchModel.find().lean());
 		expect(stored).not.toContain("hunter2");
-		expect(stored).not.toContain("2.44");
+		// The whole address: "2.44" alone is also in a time such as 22:22:42.448.
+		expect(stored).not.toContain("192.0.2.44");
 		expect(stored).not.toContain("abcDEF");
 		expect(stored).toContain("192.0.x.x");
 	});
