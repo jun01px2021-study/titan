@@ -7,6 +7,7 @@
 107	move speed bonus
 109	health from packs decreased
 134	attach particle effect
+140	hidden maxhealth non buffed
 142	set item tint RGB
 150	turn to gold
 201	gesture speed increase
