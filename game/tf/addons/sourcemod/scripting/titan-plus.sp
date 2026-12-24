@@ -16,7 +16,7 @@
 // TitanChat_CaptureInput (optional dependency, §10.2).
 //
 // Modules (titan-plus/*.sp): globals, effects, tag, hudcolor, trail,
-// lost_data, lost, lost_menu, fakeitem.
+// lost_data, lost, lost_menu, disguise, fakeitem.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -32,6 +32,7 @@
 #include <titan/common/entity>
 #include <titan/common/tag>
 #include <titan/hidden>
+#include <titan/disguise>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
@@ -46,6 +47,7 @@
 #include "titan-plus/lost_data.sp"
 #include "titan-plus/lost.sp"
 #include "titan-plus/lost_menu.sp"
+#include "titan-plus/disguise.sp"
 #include "titan-plus/fakeitem.sp"
 
 public Plugin myinfo =
@@ -65,6 +67,7 @@ public void OnPluginStart()
 	Trail_Init();
 	Lost_Init();
 	FakeItem_Init();
+	Disguise_Init();
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -92,6 +95,7 @@ public void OnPluginEnd()
 			Trail_Remove(client);
 			Lost_Remove(client);
 		}
+		Titan_DisguiseReset(client);
 	}
 }
 
@@ -134,6 +138,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnClientDisconnect(int client)
 {
+	Titan_DisguiseReset(client);
 	Trail_Remove(client);
 	Lost_Remove(client);
 	Tag_CancelCapture(client);
@@ -236,6 +241,11 @@ public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
 /** A hidden player (titan/hidden.inc, #1446) has no trails; both timers check again before they bring one back. */
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, true);
+	if (Titan_DisguiseHides(condition))
+	{
+		Disguise_Hide(client);
+	}
 	if (!Plus_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
@@ -249,6 +259,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, false);
 	if (!Plus_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;

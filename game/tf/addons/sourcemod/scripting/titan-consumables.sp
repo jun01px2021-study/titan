@@ -62,6 +62,7 @@
 #include <titan/version>
 #include <titan/common/stocks>
 #include <titan/hidden>
+#include <titan/disguise>
 #include <titan/common/plural>
 #include <titan/events/store>
 #include <titan/perf>
@@ -90,6 +91,7 @@
 #include "titan-consumables/slots_emit.sp"
 #include "titan-consumables/aoe.sp"
 #include "titan-consumables/player.sp"
+#include "titan-consumables/disguise.sp"
 #include "titan-consumables/world.sp"
 #include "titan-consumables/nuke.sp"
 #include "titan-consumables/bridge.sp"
@@ -137,6 +139,7 @@ public void OnPluginStart()
 	Gamemode_Init();
 	Slots_Init();
 	Player_Init();
+	Disguise_Init();
 	Reanimate_Init();
 	Events_Init();
 	Nuke_Init();
@@ -181,6 +184,7 @@ public void OnPluginEnd()
 	{
 		if (IsClientInGame(client))
 		{
+			Titan_DisguiseReset(client);
 			Player_RemoveLight(client);
 		}
 	}
@@ -257,6 +261,7 @@ public void OnConfigsExecuted()
 
 public void OnClientDisconnect(int client)
 {
+	Titan_DisguiseReset(client);
 	Aoe_ResetClient(client);
 	Player_ResetClient(client);
 	Reanimate_ResetClient(client);
@@ -278,11 +283,17 @@ public void OnGameFrame()
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	if (Titan_DisguiseHides(condition))
+	{
+		Disguise_Hide(client);
+	}
+	Titan_DisguiseOnCondition(client, condition, true);
 	Player_OnConditionAdded(client, condition);
 }
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, false);
 	Player_OnConditionRemoved(client, condition);
 }
 

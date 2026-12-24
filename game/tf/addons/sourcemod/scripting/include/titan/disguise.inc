@@ -54,10 +54,12 @@ stock bool Titan_DisguiseHides(TFCond condition)
 	return condition != TFCond_Disguised && Titan_HidesCondition(condition);
 }
 
-/** The transmit rule for a copied look: only the enemies of `spy` get it. Both in game. */
+/** The transmit rule for a copied look: only the enemies of `spy` get it, but not on a masked Spy of theirs. Both in game. */
 stock bool Titan_DisguiseSentTo(int spy, int viewer)
 {
-	return viewer != spy && Titan_SeesDisguise(GetClientTeam(spy), GetClientTeam(viewer));
+	int team = GetClientTeam(viewer);
+	return viewer != spy && Titan_SeesDisguise(GetClientTeam(spy), team)
+		&& !Titan_DisguiseMasked(GetEntProp(spy, Prop_Send, "m_nDisguiseClass"), GetEntProp(spy, Prop_Send, "m_nDisguiseTeam"), team);
 }
 
 /** The disguise of `client` goes, with all that was copied. Nothing when there is none. */

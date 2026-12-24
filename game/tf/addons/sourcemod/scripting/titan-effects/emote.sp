@@ -365,62 +365,27 @@ void Emote_Create(int client, const char[] sprite)
 	}
 	strcopy(g_sCurrentEmote[client], sizeof(g_sCurrentEmote[]), sprite);
 	// Hidden: only remembered, Frame_EffectsUnhide draws it.
-	if (Titan_IsHidden(client) || !Titan_CanSpawnEntity())
+	if (Titan_IsHidden(client))
 	{
 		return;
 	}
-	int spriteEnt = CreateEntityByName("env_sprite");
-	if (!Titan_IsValidEnt(spriteEnt))
+	int spriteEnt;
+	int anchor = Emote_Build(client, sprite, spriteEnt);
+	if (anchor == -1)
 	{
 		return;
 	}
-	int anchor = CreateEntityByName("prop_physics_override");
-	if (!Titan_IsValidEnt(anchor))
-	{
-		RemoveEntity(spriteEnt);
-		return;
-	}
-	float origin[3];
-	GetClientAbsOrigin(client, origin);
-	if (!IsModelPrecached(sprite))
-	{
-		PrecacheModel(sprite);
-	}
-
-	char targetName[32];
-	Format(targetName, sizeof(targetName), "titan_anc%d", anchor);
-	DispatchKeyValue(anchor, "targetname", targetName);
-	SetEntityMoveType(anchor, MOVETYPE_NOCLIP);
-	SetEntityModel(anchor, EMOTE_DUMMY_MODEL);
-	SetEntityRenderMode(anchor, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(anchor, 0, 0, 0, 0);
-	DispatchSpawn(anchor);
-
-	Format(targetName, sizeof(targetName), "titan_spr%d", spriteEnt);
-	DispatchKeyValue(spriteEnt, "targetname", targetName);
-	DispatchKeyValue(spriteEnt, "model", sprite);
-	DispatchKeyValue(spriteEnt, "framerate", "30");
-	DispatchKeyValue(spriteEnt, "spawnflags", "1");
-	DispatchKeyValue(spriteEnt, "rendermode", "1");
-	DispatchKeyValue(spriteEnt, "rendercolor", "255 255 255");
-	DispatchSpawn(spriteEnt);
-
 	if (!Emote_IsAfkSprite(sprite))
 	{
 		SDKHook(spriteEnt, SDKHook_SetTransmit, Hook_VisibleToInstalled);
 	}
-	TeleportEntity(anchor, origin, NULL_VECTOR, NULL_VECTOR);
-	TeleportEntity(spriteEnt, origin, NULL_VECTOR, NULL_VECTOR);
-	Titan_SetParent(anchor, spriteEnt);
-	AcceptEntityInput(anchor, "DisableMotion");
-	AcceptEntityInput(anchor, "DisableShadow");
-
-	Titan_SetParent(client, anchor);
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
 	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);
 	EmoteUnusual_Load(client, sprite);
 	EmoteLayout_Start(client, anchor, spriteEnt);
 
+	float origin[3];
+	GetClientAbsOrigin(client, origin);
 	Emote_Particle(client, origin, "ExplosionCore_sapperdestroyed");
 }
 

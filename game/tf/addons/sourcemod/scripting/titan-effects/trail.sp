@@ -86,27 +86,46 @@ void Trail_OnLoadoutChanged(int client)
 	}
 }
 
-/** Legacy Store_EquipTrail: env_spritetrail parented to the player. */
 bool Trail_Equip(int client)
 {
-	if (!IsPlayerAlive(client) || Effects_IsGhost(client) || !Trail_IsValidMaterial(g_sTrail[client])
-		|| Titan_IsHidden(client) || !Titan_CanSpawnEntity())
+	if (!IsPlayerAlive(client) || Effects_IsGhost(client) || Titan_IsHidden(client))
 	{
 		return false;
+	}
+	int trail = Trail_Create(client, g_sTrail[client]);
+	if (trail == -1)
+	{
+		return false;
+	}
+	g_iTrail[client] = EntIndexToEntRef(trail);
+	strcopy(g_sTrailActive[client], sizeof(g_sTrailActive[]), g_sTrail[client]);
+	SDKHook(trail, SDKHook_SetTransmit, Hook_TrailTransmit);
+	return true;
+}
+
+/**
+ * Legacy Store_EquipTrail: env_spritetrail of `material` parented to the
+ * player, or -1. The caller hooks who sees it (disguise.sp makes one as well).
+ */
+int Trail_Create(int client, const char[] material)
+{
+	if (!Trail_IsValidMaterial(material) || !Titan_CanSpawnEntity())
+	{
+		return -1;
 	}
 	int trail = CreateEntityByName("env_spritetrail");
 	if (!Titan_IsValidEnt(trail))
 	{
-		return false;
+		return -1;
 	}
-	if (!IsModelPrecached(g_sTrail[client]))
+	if (!IsModelPrecached(material))
 	{
-		PrecacheModel(g_sTrail[client]);
+		PrecacheModel(material);
 	}
 	DispatchKeyValueFloat(trail, "lifetime", 1.0);
 	DispatchKeyValueFloat(trail, "endwidth", 6.0);
 	DispatchKeyValueFloat(trail, "startwidth", 15.0);
-	DispatchKeyValue(trail, "spritename", g_sTrail[client]);
+	DispatchKeyValue(trail, "spritename", material);
 	DispatchKeyValue(trail, "renderamt", "255");
 	DispatchKeyValue(trail, "rendercolor", "255 255 255 255");
 	DispatchKeyValue(trail, "rendermode", "5");
@@ -118,11 +137,7 @@ bool Trail_Equip(int client)
 	TeleportEntity(trail, origin, NULL_VECTOR, NULL_VECTOR);
 	Titan_SetParent(client, trail);
 	SetEntPropFloat(trail, Prop_Send, "m_flTextureRes", 0.05);
-
-	g_iTrail[client] = EntIndexToEntRef(trail);
-	strcopy(g_sTrailActive[client], sizeof(g_sTrailActive[]), g_sTrail[client]);
-	SDKHook(trail, SDKHook_SetTransmit, Hook_TrailTransmit);
-	return true;
+	return trail;
 }
 
 /** Legacy Store_RemoveTrail. */

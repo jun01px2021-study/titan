@@ -129,14 +129,26 @@ public Action Timer_CustomTrail(Handle timer, int userid)
 
 bool Trail_Equip(int client)
 {
-	if (!Titan_CanSpawnEntity())
+	int entity = Trail_Create(client, g_Plus[client].trailType, g_Plus[client].trailColor);
+	if (entity == -1)
 	{
 		return false;
+	}
+	g_iTrail[client] = EntIndexToEntRef(entity);
+	return true;
+}
+
+/** A trail of `type` in colour `hex` behind `client`, or -1. Everyone sees it unless the caller hooks it (disguise.sp). */
+int Trail_Create(int client, int type, const char[] hex)
+{
+	if (!Titan_CanSpawnEntity())
+	{
+		return -1;
 	}
 	int entity = CreateEntityByName("env_spritetrail");
 	if (entity <= MaxClients || !IsValidEntity(entity))
 	{
-		return false;
+		return -1;
 	}
 	char targetName[MAX_NAME_LENGTH];
 	Format(targetName, sizeof(targetName), "customtrail_%d", GetClientUserId(client));
@@ -145,10 +157,10 @@ bool Trail_Equip(int client)
 	DispatchKeyValueFloat(entity, "lifetime", 3.0);
 	DispatchKeyValueFloat(entity, "endwidth", 6.0);
 	DispatchKeyValueFloat(entity, "startwidth", 15.0);
-	DispatchKeyValue(entity, "spritename", g_sTrailSprites[g_Plus[client].trailType]);
+	DispatchKeyValue(entity, "spritename", g_sTrailSprites[type]);
 	DispatchKeyValue(entity, "renderamt", "255");
 	int r, g, b;
-	Plus_HexToRgb(g_Plus[client].trailColor, r, g, b);
+	Plus_HexToRgb(hex, r, g, b);
 	char color[32];
 	Format(color, sizeof(color), "%d %d %d", r, g, b);
 	DispatchKeyValue(entity, "rendercolor", color);
@@ -160,8 +172,7 @@ bool Trail_Equip(int client)
 	TeleportEntity(entity, origin, NULL_VECTOR, NULL_VECTOR);
 	SetVariantString(targetName);
 	AcceptEntityInput(entity, "SetParent");
-	g_iTrail[client] = EntIndexToEntRef(entity);
-	return true;
+	return entity;
 }
 
 void Trail_Remove(int client)

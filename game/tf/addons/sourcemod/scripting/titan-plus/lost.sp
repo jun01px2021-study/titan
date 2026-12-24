@@ -15,7 +15,7 @@
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
 // particle point first asks for the group, then lists that group.
 
-static const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag" };
+const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag" };
 
 int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS - 1];
 int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..5 = point, 6 = Apply To All
@@ -127,8 +127,6 @@ void Lost_Spawn(int client)
 	{
 		return;
 	}
-	float pos[3];
-	GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos);
 	char particle[LOST_VALUE_MAX];
 	for (int i = 0; i < LOST_POINTS - 1; i++)
 	{
@@ -140,30 +138,19 @@ void Lost_Spawn(int client)
 		if (StrEqual(g_sLost[client][i], "Random"))
 		{
 			strcopy(particle, sizeof(particle), g_sLostParticles[GetRandomInt(0, sizeof(g_sLostParticles) - 1)]);
+			strcopy(g_sLostPicked[client][i], LOST_VALUE_MAX, particle);
 		}
 		else
 		{
 			strcopy(particle, sizeof(particle), g_sLost[client][i]);
 		}
-		if (!Titan_CanSpawnEntity())
-		{
-			break;
-		}
-		int entity = CreateEntityByName("info_particle_system");
-		if (entity <= MaxClients || !IsValidEntity(entity))
+		int entity = Lost_Create(client, particle);
+		if (entity == -1)
 		{
 			continue;
 		}
-		DispatchKeyValueVector(entity, "origin", pos);
-		DispatchKeyValue(entity, "effect_name", particle);
-		AcceptEntityInput(entity, "start");
-		DispatchSpawn(entity);
-		ActivateEntity(entity);
-		SetVariantString("!activator");
-		AcceptEntityInput(entity, "SetParent", client, entity, 0);
 		SetVariantString(g_sLostAttachments[i]);
 		AcceptEntityInput(entity, "SetParentAttachment", entity, entity, 0);
-		SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
 		g_iLostEntity[client][i] = EntIndexToEntRef(entity);
 		Effects_SetFlags(entity);
 		SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
@@ -180,8 +167,34 @@ void Lost_Spawn(int client)
 		if (attrib == Address_Null || TF2Attrib_GetValue(attrib) < 1.0)
 		{
 			TF2Attrib_SetByName(client, "attach particle effect", StringToFloat(special));
+			strcopy(g_sLostPicked[client][LOST_POINTS - 1], LOST_VALUE_MAX, special);
 		}
 	}
+}
+
+/** The particle system `particle` on `client`, or -1. The caller puts it at its point and hooks who sees it. */
+int Lost_Create(int client, const char[] particle)
+{
+	if (!Titan_CanSpawnEntity())
+	{
+		return -1;
+	}
+	int entity = CreateEntityByName("info_particle_system");
+	if (entity <= MaxClients || !IsValidEntity(entity))
+	{
+		return -1;
+	}
+	float pos[3];
+	GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos);
+	DispatchKeyValueVector(entity, "origin", pos);
+	DispatchKeyValue(entity, "effect_name", particle);
+	AcceptEntityInput(entity, "start");
+	DispatchSpawn(entity);
+	ActivateEntity(entity);
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", client, entity, 0);
+	SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
+	return entity;
 }
 
 void Lost_Remove(int client)

@@ -44,6 +44,7 @@
 #include <titan/rolemenu>
 #include <titan/giant>
 #include <titan/hidden>
+#include <titan/disguise>
 #include <titan/skin-copy>
 #include <titan/settings>
 #include <titan/events/foundation>
@@ -85,6 +86,7 @@
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
 #include "titan-cosmetics/respawn.sp"
+#include "titan-cosmetics/disguise.sp"
 #include "titan-cosmetics/thirdperson.sp"
 #include "titan-cosmetics/taunt_data.sp"
 #include "titan-cosmetics/taunt.sp"
@@ -148,6 +150,7 @@ public void OnPluginStart()
 	BodiesOff_Init();
 	Body_Init();
 	Respawn_Init();
+	Disguise_Init();
 	ThirdPerson_Init();
 	Taunt_Init();
 	CustomTaunts_Init();
@@ -188,6 +191,10 @@ public void OnPluginEnd()
 {
 	CustomTaunts_StopAll();
 	SkinRobot_OnPluginEnd();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Titan_DisguiseReset(client);
+	}
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -252,6 +259,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	Titan_DisguiseReset(client);
 	SkinRobot_Reset(client);
 	Ragdolls_Reset(client);
 	CustomTaunts_OnDisconnect(client);
@@ -440,6 +448,11 @@ public void TitanTf2Loadout_OnGiven(int client)
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	if (Titan_DisguiseHides(condition))
+	{
+		Disguise_Hide(client);
+	}
+	Titan_DisguiseOnCondition(client, condition, true);
 	// Bots too: the live test drives the skin on bots (skin_livetest.sp).
 	SkinApply_OnCondition(client, condition, true);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
@@ -459,6 +472,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, false);
 	if (condition == TFCond_Taunting)
 	{
 		TauntDance_Stop(client, true);

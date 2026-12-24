@@ -82,18 +82,37 @@ bool Player_Saxxy(int client)
 
 /* ------------------------------ glowing dust ------------------------------ */
 
+/** The colour of a player's dust, an index in s_LightColors; read while g_bGlowingDust is set (disguise.sp). */
+int g_iLightColor[MAXPLAYERS + 1];
+
 static void Player_GiveLight(int client)
 {
+	g_iLightColor[client] = GetRandomInt(0, sizeof(s_LightColors) - 1);
 	if (!Cons_CanSpawnEntity(client))
 	{
 		return;
 	}
-	int light = CreateEntityByName("light_dynamic");
+	int light = Player_CreateLight(client, g_iLightColor[client]);
 	if (light == -1)
 	{
 		return;
 	}
-	DispatchKeyValue(light, "_light", s_LightColors[GetRandomInt(0, sizeof(s_LightColors) - 1)]);
+	g_iLight[client] = EntIndexToEntRef(light);
+	if (Titan_IsHidden(client))
+	{
+		AcceptEntityInput(light, "TurnOff");
+	}
+}
+
+/** A dust light on `client`, -1 when it fails. The caller asked for room. */
+int Player_CreateLight(int client, int color)
+{
+	int light = CreateEntityByName("light_dynamic");
+	if (light == -1)
+	{
+		return -1;
+	}
+	DispatchKeyValue(light, "_light", s_LightColors[color]);
 	SetEntProp(light, Prop_Send, "m_Exponent", LIGHT_BRIGHTNESS);
 	SetEntPropFloat(light, Prop_Send, "m_Radius", LIGHT_DISTANCE);
 	DispatchSpawn(light);
@@ -102,11 +121,7 @@ static void Player_GiveLight(int client)
 	TeleportEntity(light, pos, NULL_VECTOR, NULL_VECTOR);
 	SetVariantString("!activator");
 	AcceptEntityInput(light, "SetParent", client);
-	g_iLight[client] = EntIndexToEntRef(light);
-	if (Titan_IsHidden(client))
-	{
-		AcceptEntityInput(light, "TurnOff");
-	}
+	return light;
 }
 
 /** The dust is dark while its player is hidden (#1446): it would light up a cloaked Spy. */

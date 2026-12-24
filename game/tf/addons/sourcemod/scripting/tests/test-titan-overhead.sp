@@ -198,6 +198,9 @@ void Test_DisguiseSeen()
 	AssertFalse("spectator", Titan_SeesDisguise(2, 1));
 	AssertFalse("no team yet", Titan_SeesDisguise(3, 0));
 	AssertFalse("Spy without a team", Titan_SeesDisguise(0, 2));
+	AssertTrue("a Spy of the viewer's team wears a mask", Titan_DisguiseMasked(8, 2, 2));
+	AssertFalse("a Spy of the other team", Titan_DisguiseMasked(8, 3, 2));
+	AssertFalse("a Scout of the viewer's team", Titan_DisguiseMasked(1, 2, 2));
 }
 
 void Test_DisguiseNext()

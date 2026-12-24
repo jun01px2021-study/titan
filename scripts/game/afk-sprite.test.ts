@@ -28,23 +28,32 @@ const body = (src: string, signature: string) => {
 
 describe("AFK sprite in titan-effects", () => {
 	const emote = read("titan-effects/emote.sp");
+	const build = read("titan-effects/emote_build.sp");
 	const sprite = read("titan-effects/afk_sprite.sp");
 	const main = read("titan-effects.sp");
 
-	test("the sprite entity is only made in Emote_Create, which asks the rule first", () => {
-		expect(emote.split('CreateEntityByName("env_sprite")').length).toBe(2);
+	test("the sprite entity is only made in Emote_Build, and Emote_Create asks the rule before it", () => {
+		expect(emote).not.toContain('CreateEntityByName("env_sprite")');
+		expect(build.split('CreateEntityByName("env_sprite")').length).toBe(2);
 		const create = body(
 			emote,
 			"void Emote_Create(int client, const char[] sprite)"
 		);
 		const guard = create.indexOf("if (!Emote_MayDraw(client, sprite))");
 		expect(guard).toBeGreaterThan(-1);
-		expect(guard).toBeLessThan(
-			create.indexOf('CreateEntityByName("env_sprite")')
-		);
+		expect(guard).toBeLessThan(create.indexOf("Emote_Build(client, sprite"));
 		expect(create.indexOf("strcopy(g_sCurrentEmote[client]")).toBeGreaterThan(
 			guard
 		);
+		expect(emote.split("Emote_Build(").length).toBe(2);
+	});
+
+	test("a disguised Spy never copies an AFK sprite (#1841)", () => {
+		const copy = body(
+			read("titan-effects/disguise.sp"),
+			"public void Disguise_Copy("
+		);
+		expect(copy).toContain("!Emote_IsAfkSprite(g_sCurrentEmote[target])");
 	});
 
 	test("the rule is EmotePure_MayDraw with the idle state and the last seen action", () => {

@@ -49,8 +49,25 @@ public any Native_HasRem(Handle plugin, int numParams)
 public any Native_HeadSprite(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
+	char unusual[96];
+	int anchor = -1;
 	// titan-hud asks for a disguised bot too (#1841).
-	int anchor = client >= 1 && client <= MaxClients ? EntRefToEntIndex(g_iEmoteAnchor[client]) : -1;
-	SetNativeString(2, anchor > MaxClients ? g_sEmoteUnusual[client] : "", GetNativeCell(3));
+	if (client >= 1 && client <= MaxClients)
+	{
+		anchor = EntRefToEntIndex(g_iEmoteAnchor[client]);
+		if (anchor > MaxClients)
+		{
+			strcopy(unusual, sizeof(unusual), g_sEmoteUnusual[client]);
+		}
+		else
+		{
+			anchor = Disguise_Anchor(client);
+			if (anchor > MaxClients)
+			{
+				Disguise_Unusual(client, unusual, sizeof(unusual));
+			}
+		}
+	}
+	SetNativeString(2, unusual, GetNativeCell(3));
 	return anchor > MaxClients ? anchor : -1;
 }

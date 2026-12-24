@@ -34,6 +34,7 @@
 #include <titan/common/string>
 #include <titan/common/tf2>
 #include <titan/hidden>
+#include <titan/disguise>
 #include <titan/overhead>
 #include <titan/effects>
 
@@ -51,6 +52,7 @@
 #include "titan-effects/visibility.sp"
 #include "titan-effects/emote_pure.sp"
 #include "titan-effects/afk_sprite.sp"
+#include "titan-effects/emote_build.sp"
 #include "titan-effects/emote.sp"
 #include "titan-effects/emote_layout.sp"
 #include "titan-effects/emote_unusual.sp"
@@ -61,6 +63,7 @@
 #include "titan-effects/deathcry.sp"
 #include "titan-effects/rem.sp"
 #include "titan-effects/trail.sp"
+#include "titan-effects/disguise.sp"
 #include "titan-effects/dispenser.sp"
 #include "titan-effects/spawnmusic.sp"
 #include "titan-effects/upgrademusic.sp"
@@ -101,6 +104,7 @@ public void OnPluginStart()
 	SpawnMusic_Init();
 	UpgradeMusic_Init();
 	Volume_Init();
+	Disguise_Init();
 }
 
 public void OnAllPluginsLoaded()
@@ -149,6 +153,7 @@ public void OnPluginEnd()
 		{
 			Emote_Remove(client, false);
 			Trail_Remove(client);
+			Titan_DisguiseReset(client);
 		}
 	}
 	Dispenser_StopAll();
@@ -188,6 +193,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	Titan_DisguiseReset(client);
 	Emote_Remove(client, false);
 	Trail_Remove(client);
 	Sound_ClearVoice(client);
@@ -225,6 +231,11 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, true);
+	if (Titan_DisguiseHides(condition))
+	{
+		Disguise_Hide(client);
+	}
 	if (condition == TFCond_Disguising || condition == TFCond_Taunting)
 	{
 		Emote_OnAction(client, true);
@@ -238,6 +249,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
+	Titan_DisguiseOnCondition(client, condition, false);
 	if (Titan_HidesCondition(condition) && Effects_IsHuman(client))
 	{
 		RequestFrame(Frame_EffectsUnhide, GetClientUserId(client));

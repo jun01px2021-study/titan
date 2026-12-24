@@ -34,6 +34,13 @@ static float EmoteLayout_TextSize(int client)
 	return 0.0;
 }
 
+/** The anchor of the sprite over `client`: their own, or the one a disguised Spy copies (#1841). -1 without one. */
+int Emote_Anchor(int client)
+{
+	int anchor = EntRefToEntIndex(g_iEmoteAnchor[client]);
+	return anchor > MaxClients ? anchor : Disguise_Anchor(client);
+}
+
 /** Put the sprite and its anchor (parented to the player) at the place and size last read. */
 static void EmoteLayout_Apply(int client, int anchor, int sprite)
 {
@@ -59,13 +66,9 @@ public Action Timer_EmoteLayout(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_iEmoteAnchor[client] == INVALID_ENT_REFERENCE || !IsClientInGame(client))
-		{
-			continue;
-		}
-		int anchor = EntRefToEntIndex(g_iEmoteAnchor[client]);
+		int anchor = Emote_Anchor(client);
 		int sprite = EntRefToEntIndex(s_iSprite[client]);
-		if (anchor <= MaxClients || sprite <= MaxClients)
+		if (anchor <= MaxClients || sprite <= MaxClients || !IsClientInGame(client))
 		{
 			continue;
 		}

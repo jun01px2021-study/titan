@@ -31,6 +31,8 @@ PlusState g_Plus[MAXPLAYERS + 1];
 
 /** Lost trails by point (0 lFoot, 1 rFoot, 2 lHand, 3 rHand, 4 back, 5 special). */
 char g_sLost[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
+/** The last pick of a "Random" point (lost.sp), for a Spy who copies this player (disguise.sp). */
+char g_sLostPicked[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
 
 /** Contract keys of the points (`plus.lostTrails.<key>`, `plus.set {point}`). */
 char g_sLostKeys[LOST_POINTS][] = { "lFoot", "rFoot", "lHand", "rHand", "back", "special" };
@@ -44,6 +46,7 @@ void Plus_ResetClient(int client)
 	for (int i = 0; i < LOST_POINTS; i++)
 	{
 		g_sLost[client][i][0] = '\0';
+		g_sLostPicked[client][i][0] = '\0';
 	}
 }
 

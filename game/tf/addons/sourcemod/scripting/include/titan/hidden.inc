@@ -87,6 +87,16 @@ stock bool Titan_SeesDisguise(int spyTeam, int viewerTeam)
 }
 
 /**
+ * Pure rule: a disguise as a Spy of the viewer's own team. The game draws that
+ * one like a Spy of theirs who is disguised: masked and without hats. Such a
+ * Spy shows no title or effect either, so a copied one would give it away.
+ */
+stock bool Titan_DisguiseMasked(int disguiseClass, int disguiseTeam, int viewerTeam)
+{
+	return disguiseClass == view_as<int>(TFClass_Spy) && disguiseTeam == viewerTeam;
+}
+
+/**
  * Pure rule: the next step for a player whose disguise was followed (`was`) as
  * `wasClass` of `wasTeam`, copying `wasTarget` (a user id, 0 is nobody), and
  * who is disguised now (`now`) as the other three, `alive` when that target

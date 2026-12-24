@@ -109,6 +109,11 @@ public int Menu_RespawnEffects(Menu menu, MenuAction action, int client, int ite
 	return 0;
 }
 
+#define RESPAWN_PARTICLE_MAX 64
+/** The particle of g_iRespawnEffect: a "Random" one is picked at each spawn (disguise.sp). */
+char g_sRespawnShown[MAXPLAYERS + 1][RESPAWN_PARTICLE_MAX];
+float g_flRespawnEndsAt[MAXPLAYERS + 1];   // game time, 0.0 is on their death
+
 /** The player keeps their respawn effect until death (setting, #331). */
 bool Respawn_UntilDeath(int client)
 {
@@ -164,11 +169,32 @@ static void Respawn_Create(int client, bool timed)
 	{
 		return;
 	}
+	int entity = Respawn_Particle(client, particle);
+	if (entity == -1)
+	{
+		return;
+	}
+	SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
+	g_iRespawnEffect[client] = EntIndexToEntRef(entity);
+	strcopy(g_sRespawnShown[client], sizeof(g_sRespawnShown[]), particle);
+	g_flRespawnEndsAt[client] = timed ? GetGameTime() + 7.0 : 0.0;
+	if (timed)
+	{
+		DataPack pack;
+		CreateDataTimer(7.0, Timer_RemoveRespawnEffect, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(g_iRespawnEffect[client]);
+	}
+}
+
+/** The particle on `client`, who is its owner; -1 when it fails. The caller asked for room and adds the transmit hook. */
+int Respawn_Particle(int client, const char[] particle)
+{
 	int entity = CreateEntityByName("info_particle_system");
 	if (entity <= MaxClients || !IsValidEntity(entity))
 	{
 		LogError("titan-cosmetics: particle system failed to create (%s)", particle);
-		return;
+		return -1;
 	}
 	float pos[3];
 	GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos);
@@ -181,15 +207,7 @@ static void Respawn_Create(int client, bool timed)
 	AcceptEntityInput(entity, "SetParent", client, entity, 0);
 	SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
 	Effects_SetFlags(entity);
-	SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
-	g_iRespawnEffect[client] = EntIndexToEntRef(entity);
-	if (timed)
-	{
-		DataPack pack;
-		CreateDataTimer(7.0, Timer_RemoveRespawnEffect, pack, TIMER_FLAG_NO_MAPCHANGE);
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(g_iRespawnEffect[client]);
-	}
+	return entity;
 }
 
 /** The 7 s are up: remove that effect, unless the player switched to until death since. */

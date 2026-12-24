@@ -1,0 +1,109 @@
+// titan-cosmetics: what a disguised Spy copies of the player in the disguise
+// (#1841): the respawn effect that player shows right now. The enemies of the
+// Spy see it; the Spy and their team see none, as before. When to copy comes
+// from include/titan/disguise.inc.
+
+#define DISGUISE_TICK 0.5
+
+/** The particle the disguise copied, "" is none; kept until it ends, also when the target dies or leaves. */
+static char s_sRespawnCopied[MAXPLAYERS + 1][RESPAWN_PARTICLE_MAX];
+/** When a 7 s effect is over, also for a copy whose target died before; 0.0 is with the disguise. */
+static float s_flRespawnEndsAt[MAXPLAYERS + 1];
+static int s_iRespawnCopy[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+
+void Disguise_Init()
+{
+	Titan_DisguiseInit(Disguise_Copy, Disguise_End);
+	CreateTimer(DISGUISE_TICK, Timer_Disguise, _, TIMER_REPEAT);
+}
+
+/** TitanDisguiseCopy. */
+public void Disguise_Copy(int spy, int target, bool first)
+{
+	char particle[RESPAWN_PARTICLE_MAX];
+	if (EntRefToEntIndex(g_iRespawnEffect[target]) > MaxClients)
+	{
+		strcopy(particle, sizeof(particle), g_sRespawnShown[target]);
+	}
+	if (!StrEqual(particle, s_sRespawnCopied[spy]))
+	{
+		Disguise_Hide(spy);
+		strcopy(s_sRespawnCopied[spy], sizeof(s_sRespawnCopied[]), particle);
+	}
+	s_flRespawnEndsAt[spy] = particle[0] == '\0' ? 0.0 : g_flRespawnEndsAt[target];
+	Disguise_Draw(spy);
+	if (first && particle[0] != '\0')
+	{
+		LogMessage("Disguise: %N copies the respawn effect of %N for the enemy team: %s", spy, target, particle);
+	}
+}
+
+/** TitanDisguiseEnd: nothing of the copied look stays. */
+public void Disguise_End(int spy)
+{
+	Disguise_Hide(spy);
+	s_sRespawnCopied[spy][0] = '\0';
+	s_flRespawnEndsAt[spy] = 0.0;
+}
+
+/** Cloaked on top of the disguise: gone at once, and back from Timer_Disguise. */
+void Disguise_Hide(int spy)
+{
+	int entity = EntRefToEntIndex(s_iRespawnCopy[spy]);
+	if (entity > MaxClients && IsValidEntity(entity))
+	{
+		RemoveEntity(entity);
+	}
+	s_iRespawnCopy[spy] = INVALID_ENT_REFERENCE;
+}
+
+/** Changes of the targets, and an effect that is missing: after a cloak, or when the map took it. */
+public Action Timer_Disguise(Handle timer)
+{
+	Titan_DisguiseTick();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Titan_DisguiseOn(client) && IsClientInGame(client))
+		{
+			Disguise_Draw(client);
+		}
+	}
+	return Plugin_Continue;
+}
+
+static void Disguise_Draw(int spy)
+{
+	if (s_flRespawnEndsAt[spy] > 0.0 && GetGameTime() >= s_flRespawnEndsAt[spy])
+	{
+		Disguise_End(spy);
+		return;
+	}
+	if (!Titan_ShowsDisguise(spy))
+	{
+		Disguise_Hide(spy);
+		return;
+	}
+	if (s_sRespawnCopied[spy][0] == '\0' || EntRefToEntIndex(s_iRespawnCopy[spy]) > MaxClients || !Titan_CanSpawnEntity())
+	{
+		return;
+	}
+	int entity = Respawn_Particle(spy, s_sRespawnCopied[spy]);
+	if (entity != -1)
+	{
+		s_iRespawnCopy[spy] = EntIndexToEntRef(entity);
+		SDKHook(entity, SDKHook_SetTransmit, Hook_DisguiseTransmit);
+	}
+}
+
+/** Only the enemies of the Spy get it, and `hideEffects` hides it like the real one. */
+public Action Hook_DisguiseTransmit(int entity, int viewer)
+{
+	Effects_SetFlags(entity);
+	int spy = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	if (!Cosmetics_IsHuman(viewer) || spy <= 0 || spy > MaxClients || !IsClientInGame(spy)
+		|| !Titan_DisguiseSentTo(spy, viewer) || !Titan_ShowsDisguise(spy))
+	{
+		return Plugin_Handled;
+	}
+	return g_bHideEffects[viewer] ? Plugin_Handled : Plugin_Continue;
+}
