@@ -1,5 +1,5 @@
-// The first Titan+ only and limited shop items (#1811), and the Buffering emote
-// (#297). services/commerce/sale-rules.ts holds the rules when they are bought.
+// The first Titan+ only and limited shop items (#1811), the Buffering emote
+// (#297) and the Reversed death cry (#296). services/commerce/sale-rules.ts holds the rules when they are bought.
 // The ensure job writes the items to the catalog; existing rows (and staff
 // edits, also of the limit) stay.
 import {
@@ -110,6 +110,16 @@ export const SHOP_EXCLUSIVES: readonly CatalogItemDef[] = [
 		price: 3999,
 		quality: "Rare",
 		type: "Emote",
+	},
+	{
+		description: "Your class's death scream, played backwards when you die.",
+		function: "reversed",
+		image: "images/items/death_sound.png",
+		legacyId: SHOP_EXCLUSIVE_FIRST_ID + 7,
+		name: "Reversed",
+		price: 3999,
+		quality: "Uncommon",
+		type: "Death Cry",
 	},
 ];
 

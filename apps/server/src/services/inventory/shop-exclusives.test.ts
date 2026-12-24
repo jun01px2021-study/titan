@@ -17,6 +17,8 @@ import { SHOP_TITLE_ITEMS } from "./title-shop-items";
 
 setupInventoryDatabase();
 
+/** Items that carry a file name, not a text. */
+const SOUND_OR_PICTURE = new Set(["Death Cry", "Emote"]);
 const PUBLIC = join(import.meta.dir, "../../../../../apps/web/public");
 
 describe("the exclusive items", () => {
@@ -35,7 +37,7 @@ describe("the exclusive items", () => {
 		for (const item of SHOP_EXCLUSIVES) {
 			if (item.type === "Player Title") {
 				expect(item.function, item.name).toMatch(TITLE_FUNCTION_FORMAT);
-			} else if (item.type !== "Emote") {
+			} else if (!SOUND_OR_PICTURE.has(item.type)) {
 				const spec = itemEffectOf(item.type);
 				if (!spec) {
 					throw new Error(`${item.name} is not a text item`);
