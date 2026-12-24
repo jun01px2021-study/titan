@@ -91,9 +91,12 @@ function Row({ row, me }: { row: LikeRow; me: boolean }) {
 				<AuthorAvatar author={player} className="size-11" size="lg" />
 			</PlayerLink>
 			<div className="min-w-0 flex-1">
+				{/* No level: beside the wide button it cuts names short. */}
 				<AuthorLine
 					author={player}
 					className="[&_a]:font-bold [&_a]:text-[15px]"
+					showLevel={false}
+					stacked
 				/>
 				{me ? <p className="text-muted-foreground text-sm">You</p> : null}
 				{!me && row.followsYou ? (

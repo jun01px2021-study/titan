@@ -48,7 +48,7 @@ function Row({ row }: { row: BlockRow }) {
 				<AuthorAvatar author={player} />
 			</PlayerLink>
 			<div className="min-w-0 flex-1">
-				<AuthorLine author={player} />
+				<AuthorLine author={player} stacked />
 				<p className="text-muted-foreground text-xs">
 					{blocked ? (
 						<>

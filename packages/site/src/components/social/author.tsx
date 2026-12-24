@@ -64,8 +64,9 @@ export function AuthorLine({
 	levelClassName?: string;
 	showLevel?: ShowLevel;
 	/**
-	 * In a PostRow that has the author too: on phones the level and the guild
-	 * tag are on the line under the name, not here.
+	 * On phones, leaves out the level and the guild tag: in a PostRow that has
+	 * the author too they are on the line under the name, and in a list row
+	 * with a button they would leave no room for the name.
 	 */
 	stacked?: boolean;
 }) {
