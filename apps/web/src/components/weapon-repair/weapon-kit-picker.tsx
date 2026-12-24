@@ -178,9 +178,16 @@ export function WeaponKitPicker<T extends KitAnswer>({
 				) : (
 					<>
 						{target ? (
-							<div className="space-y-3" key={target.id} ref={showNumbers}>
+							<div className="space-y-3">
 								<WeaponLine item={target} wear={target.wear} />
-								{preview(target)}
+								{/* The margin is the phone drawer's pinned header. */}
+								<div
+									className="max-md:scroll-mt-30"
+									key={target.id}
+									ref={showNumbers}
+								>
+									{preview(target)}
+								</div>
 							</div>
 						) : (
 							<p className="text-muted-foreground text-sm" role="status">
