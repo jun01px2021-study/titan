@@ -49,7 +49,7 @@ test("a player gives an award to a post and to a thread", async ({
 			await expect(picker.getByRole("listitem")).toHaveCount(5);
 			await shoot(page, `172-${what}-pick`);
 			await picker.getByRole("button", { name: /^Nice/ }).click();
-			const question = dialogWith(page, "Give the Nice award for 50 gems?");
+			const question = dialogWith(page, /Give the Nice award for .*50 gems/u);
 			await expect(question).toBeVisible();
 			await shoot(page, `172-${what}-confirm`);
 			await question.getByRole("button", { exact: true, name: "Give" }).click();

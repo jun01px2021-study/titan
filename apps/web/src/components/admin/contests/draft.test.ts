@@ -59,6 +59,12 @@ describe("art contest form", () => {
 		expect(contestInputOf(draft)).toBeNull();
 	});
 
+	test("pictures for a new contest open now, so the quick dates work", () => {
+		const draft = contestDraftOf(undefined, "UTC", NOW);
+		expect(draft.submissionsStartAt).toBe("2099-01-02T00:00");
+		expect(daysAfter(draft.submissionsStartAt, 14)).toBe("2099-01-16T00:00");
+	});
+
 	test("refuses dates the API refuses", () => {
 		const draft = contestDraftOf(CONTEST, "UTC");
 		const wrong = {

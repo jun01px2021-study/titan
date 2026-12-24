@@ -33,14 +33,21 @@ type StoredDates = Pick<
 	"submissionsStartAt" | "votingEndsAt" | "votingStartsAt"
 >;
 
-/** The form of a new contest, or of `contest` when staff change one. */
+/**
+ * The form of a new contest, or of `contest` when staff change one. Pictures
+ * for a new one open now, so the "2 weeks after" buttons have a start.
+ */
 export function contestDraftOf(
 	contest?: Contest,
-	zone: string = viewerZone()
+	zone: string = viewerZone(),
+	now: Date = new Date()
 ): ContestDraft {
 	return {
 		description: contest?.description ?? "",
-		submissionsStartAt: toViewerInput(contest?.submissionsStartAt, zone),
+		submissionsStartAt: toViewerInput(
+			contest?.submissionsStartAt ?? now.toISOString(),
+			zone
+		),
 		title: contest?.title ?? "",
 		type: contest?.type ?? CONTEST_TYPES[0],
 		votingEndsAt: toViewerInput(contest?.votingEndsAt, zone),

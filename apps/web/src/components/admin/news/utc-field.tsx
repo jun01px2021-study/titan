@@ -12,7 +12,10 @@ export interface QuickTime {
 	/** What a screen reader hears: "Set From to now". */
 	hint: string;
 	label: string;
-	/** The new field value (`YYYY-MM-DDTHH:mm`, on the field's clock). */
+	/**
+	 * The new field value (`YYYY-MM-DDTHH:mm`, on the field's clock); "" while
+	 * it has no date to count from, which switches the button off.
+	 */
 	value: () => string;
 }
 
@@ -63,6 +66,7 @@ export function ZonedDateTimeField({
 				{quick.map((q) => (
 					<Button
 						aria-label={q.hint}
+						disabled={!q.value()}
 						key={q.label}
 						onClick={() => onChange(q.value())}
 						size="xs"

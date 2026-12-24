@@ -49,13 +49,24 @@ interface ActionMenuProps {
 	trigger: ReactElement<ComponentProps<"button">>;
 }
 
+/** Kept above both kinds, so a change of width does not open a closed menu. */
+interface OpenState {
+	open: boolean;
+	setOpen: (open: boolean) => void;
+}
+
 const HEADING = "font-semibold text-muted-foreground text-xs";
 
 const ROW =
 	"flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 
-function SheetMenu({ actions, title, trigger }: ActionMenuProps) {
-	const [open, setOpen] = useState(true);
+function SheetMenu({
+	actions,
+	open,
+	setOpen,
+	title,
+	trigger,
+}: ActionMenuProps & OpenState) {
 	const button = useRef<HTMLButtonElement>(null);
 	return (
 		<>
@@ -122,9 +133,15 @@ function SheetMenu({ actions, title, trigger }: ActionMenuProps) {
 	);
 }
 
-function DropMenu({ actions, className, trigger }: ActionMenuProps) {
+function DropMenu({
+	actions,
+	className,
+	open,
+	setOpen,
+	trigger,
+}: ActionMenuProps & OpenState) {
 	return (
-		<DropdownMenu defaultOpen>
+		<DropdownMenu onOpenChange={setOpen} open={open}>
 			<DropdownMenuTrigger render={trigger} />
 			<DropdownMenuContent align="end" className={cn("w-48", className)}>
 				{actions.map((action, i) => (
@@ -160,5 +177,7 @@ function DropMenu({ actions, className, trigger }: ActionMenuProps) {
  */
 export function ActionMenu(props: ActionMenuProps) {
 	const phone = usePhone();
-	return phone ? <SheetMenu {...props} /> : <DropMenu {...props} />;
+	const [open, setOpen] = useState(true);
+	const Menu = phone ? SheetMenu : DropMenu;
+	return <Menu {...props} open={open} setOpen={setOpen} />;
 }

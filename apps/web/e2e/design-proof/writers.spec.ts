@@ -45,11 +45,16 @@ test("a writer's post goes to staff, back with a reason, and on the blog", async
 	await expect(async () => {
 		await titleField.fill("");
 		await titleField.fill(title);
-		await page
-			.locator("#content")
-			.fill("Two medics, one plan.\n\n## The plan\n\nHold the **left** side.");
-		await expect(sendButton).toBeEnabled({ timeout: 1000 });
+		await expect(titleField).toHaveValue(title, { timeout: 1000 });
 	}).toPass(SLOW);
+	// Typed as a player does: the editor turns the marks into a heading and bold.
+	await page.locator("#content").click();
+	for (const line of ["Two medics, one plan.", "## The plan"]) {
+		await page.keyboard.type(line);
+		await page.keyboard.press("Enter");
+	}
+	await page.keyboard.type("Hold the **left** side.");
+	await expect(sendButton).toBeEnabled();
 	await shoot(page, "232-writer-editor");
 	await send(page);
 	await shoot(page, "232-writer-waiting");
@@ -66,7 +71,9 @@ test("a writer's post goes to staff, back with a reason, and on the blog", async
 		);
 		return turnDown;
 	};
-	await expect(staff.getByText(name).first()).toBeVisible();
+	await expect(
+		staff.getByText(name).filter({ visible: true }).first()
+	).toBeVisible();
 	const turnDown = await read();
 	await expect(staff.getByRole("heading", { name: title })).toBeVisible();
 	await shoot(staff, "232-staff-reads");
@@ -101,7 +108,15 @@ test("a writer's post goes to staff, back with a reason, and on the blog", async
 	await expect(
 		page.getByRole("heading", { level: 1, name: title })
 	).toBeVisible(SLOW);
-	await expect(page.getByText(name).first()).toBeVisible();
+	await expect(
+		page.getByRole("heading", { exact: true, name: "The plan" })
+	).toBeVisible();
+	await expect(
+		page.locator("strong").filter({ hasText: "left" }).first()
+	).toBeVisible();
+	await expect(
+		page.getByText(name).filter({ visible: true }).first()
+	).toBeVisible();
 	await shoot(page, "232-on-the-blog");
 	await admin.context.close();
 	await writer.context.close();
