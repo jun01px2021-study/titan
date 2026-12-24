@@ -69,9 +69,11 @@ describe("the lost trail points (#253)", () => {
 	});
 
 	test("the try-on page has the plugin's attachments", () => {
-		expect(LOST_POINTS.map((point) => point.attachment as string)).toEqual(
-			strings(LOST, "g_sLostAttachments")
-		);
+		// The special point comes last and has no attachment in the plugin.
+		expect(LOST_POINTS).toHaveLength(LOST_TRAIL_POINTS.length);
+		expect(
+			LOST_POINTS.slice(0, -1).map((point) => point.attachment as string)
+		).toEqual(strings(LOST, "g_sLostAttachments"));
 	});
 
 	test("Apply To All is not one of the points", () => {
