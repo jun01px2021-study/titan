@@ -1,6 +1,6 @@
 "use client";
 
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { typeFilterName } from "@hype/contracts/item-type-filter";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
@@ -59,7 +59,7 @@ export function CategoryChips({
 						size="xs"
 						variant={category === c ? "default" : "outline"}
 					>
-						{itemTypeName(c)}
+						{typeFilterName(c)}
 						{count === undefined ? null : (
 							<span className="tabular-nums opacity-70">
 								{formatNumber(count)}

@@ -14,6 +14,7 @@ import type { CSSProperties } from "react";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { drawnSpec } from "@/components/styles/style-look";
 import { GiftGlyph } from "../gift-badge";
+import { InsideRow } from "../inside-row";
 import {
 	ItemDetailsBlock,
 	useItemDetails,
@@ -189,6 +190,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			) : null}
 			<ItemDetailsBlock details={details} place="popover" wear={item.wear} />
 			{description ? <p className="item-tip-desc">{description}</p> : null}
+			{item.inside ? <InsideRow inCard item={item.inside} /> : null}
 			{item.extra ? <div className="item-tip-extra">{item.extra}</div> : null}
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />

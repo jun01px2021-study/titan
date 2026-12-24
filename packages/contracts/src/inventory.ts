@@ -140,6 +140,8 @@ export interface InventoryFacets {
 	types: InventoryFacet[];
 	/** Rows with an Unusual effect (#1724); absent when there are none. */
 	unusual?: number;
+	/** Rows of `types` counted twice: under "Present" and what is inside (#1778). */
+	wrapped?: number;
 }
 
 export interface InventoryPage extends PageResult<InventoryRow> {

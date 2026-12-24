@@ -3,13 +3,12 @@
 // The window of a Gift Wrap present (#1351, #1778): the wrapped gift, who it
 // is from and what to do next. The player who wrapped it also sees what is
 // inside; from anybody else the item is already hidden (items/present.ts).
-import { plainText } from "@hype/contracts/colour-codes";
 import {
 	type ItemWrapView,
 	PRESENT_NAME,
+	PRESENT_TYPE,
 	presentFrom,
 } from "@hype/contracts/gift-wrap";
-import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Button } from "@hype/ui/components/button";
 import {
 	DialogDescription,
@@ -17,18 +16,17 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { GiftIcon, PackageOpenIcon } from "lucide-react";
+import { BackpackIcon, GiftIcon, PackageOpenIcon } from "lucide-react";
+import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { GiftWrapArt } from "@/components/birthday/gifts/gift-wrap-art";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { HoldButton } from "@/components/core/micro/hold-button";
-import { itemHref } from "@/components/items/history/item-href";
+import { InsideRow } from "@/components/items/inside-row";
 import { ItemTile } from "@/components/items/item-tile";
-import { qualityColor } from "./constants";
-import { copyFacts } from "./copy-facts";
-import { ItemFullName } from "./item-full-name";
+import { insideOf } from "@/components/items/present";
 import type { InventoryRow } from "./types";
 import {
 	ITEM_TITLE,
@@ -84,38 +82,6 @@ function PresentPicture({
 	);
 }
 
-/** What is inside: only for the player who wrapped it. */
-function Inside({ item }: { item: InventoryRow }) {
-	const name = plainText(item.name);
-	const facts = copyFacts(item).filter((fact) => fact !== name);
-	const color = qualityColor(item.quality);
-	return (
-		<div className="flex items-center gap-3 rounded-md bg-tint p-3">
-			<ItemTile item={item} size="sm" />
-			<div className="min-w-0 text-sm">
-				<p className="text-muted-foreground text-xs">
-					Inside, only you can see this
-				</p>
-				<p className="break-words font-semibold" style={{ color }}>
-					{item.serial ? (
-						<Link
-							className="hover:underline focus-visible:underline"
-							href={itemHref(item.serial)}
-						>
-							<ItemFullName item={item} />
-						</Link>
-					) : (
-						<ItemFullName item={item} />
-					)}
-				</p>
-				<p className="text-muted-foreground text-xs">
-					{[itemTypeName(item.type), ...facts].join(" · ")}
-				</p>
-			</div>
-		</div>
-	);
-}
-
 /** "Send gift": pick a player and it is theirs. */
 function SendPresent({
 	id,
@@ -154,6 +120,10 @@ function SendPresent({
 	);
 }
 
+/** The presents in your inventory, with this one marked (use-asked-item.ts). */
+const presentHref = (id: string) =>
+	`/inventory/me?category=${PRESENT_TYPE}&show=${id}` as Route;
+
 function PresentActions({
 	id,
 	onDone,
@@ -190,6 +160,16 @@ function PresentActions({
 					<SendPresent id={id} onDone={onDone} second />
 				</>
 			)}
+			<Button
+				nativeButton={false}
+				onClick={onDone}
+				render={<Link href={presentHref(id)} />}
+				size="sm"
+				variant="ghost"
+			>
+				<BackpackIcon />
+				Show in inventory
+			</Button>
 		</div>
 	);
 }
@@ -201,7 +181,7 @@ export function PresentBody({
 	present,
 	wrap,
 }: {
-	/** As `asPresent` shows it: your own present is still the item inside. */
+	/** As `asKnown` gives it: your own present is still the item inside. */
 	item: InventoryRow;
 	onDone: () => void;
 	/** It is in your inventory. */
@@ -210,7 +190,7 @@ export function PresentBody({
 	wrap: ItemWrapView;
 }) {
 	// Drawn as the item it is, not as a present.
-	const inside = wrap.self ? { ...item, wrap: null } : null;
+	const inside = insideOf(item);
 	return (
 		<>
 			<DialogHeader>
@@ -223,7 +203,7 @@ export function PresentBody({
 				inside={present.phase === "wrapped" ? inside : null}
 				phase={present.phase}
 			/>
-			{inside ? <Inside item={inside} /> : null}
+			{inside ? <InsideRow item={inside} /> : null}
 			{owned ? (
 				<PresentActions
 					id={item.id}

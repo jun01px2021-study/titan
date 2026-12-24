@@ -36,6 +36,12 @@ describe("the inventory's category in the address", () => {
 		expect(categoryFromParam("sticker", false)).toBe("Any");
 	});
 
+	test("presents are a category in every inventory (#1778)", () => {
+		expect(categoryFromParam("presents", true)).toBe("Present");
+		expect(categoryFromParam("Present", false)).toBe("Present");
+		expect(inventoryCategories(false)).toContain("Present");
+	});
+
 	test("a weapon kept from MvM is under Weapon (#1598)", () => {
 		expect(categoryFromParam("Custom Weapon", true)).toBe("Weapon");
 		expect(inventoryCategories(true, ["Custom Weapon"])).toEqual(

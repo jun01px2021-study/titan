@@ -131,6 +131,14 @@ describe("what the server is asked", () => {
 		expect(pageParams(unusual, 1).unusual).toBe("13");
 		expect(pageParams(copiesView(VIEW, ROW.itemId), 1).unusual).toBe("none");
 	});
+
+	test("the copies you wrapped are a stack of their own (#1778)", () => {
+		const hats: GridView = { ...VIEW, category: "Hat", mode: "group" };
+		expect(copiesView(hats, ROW.itemId).category).toBe("Hat");
+		expect(
+			pageParams(copiesView(hats, ROW.itemId, null, true), 1)
+		).toMatchObject({ category: "Present", item: ROW.itemId, unusual: "none" });
+	});
 });
 
 describe("what tells a copy apart", () => {

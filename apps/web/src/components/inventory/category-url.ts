@@ -1,5 +1,6 @@
 // The inventory's view in the address bar (/inventory?category=Chest&q=hat), so
 // it can be linked, and survives a reload and Back. Pure (bun-tested).
+import { PRESENT_TYPE } from "@hype/contracts/gift-wrap";
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import {
 	filterBaseType,
@@ -27,8 +28,9 @@ export const CHESTS = "Chest";
 
 /**
  * The category chips: Site Look first, and on your own backpack Chests after
- * it. `owned` are the types the server counted: one the list does not know yet
- * still gets its chip, so no item is ever without a filter.
+ * it; the presents, whatever is inside, after the types (#1778). `owned` are
+ * the types the server counted: one the list does not know yet still gets its
+ * chip, so no item is ever without a filter.
  */
 export function inventoryCategories(
 	isMine: boolean,
@@ -36,13 +38,16 @@ export function inventoryCategories(
 ): string[] {
 	const first = isMine ? [ANY, SITE_LOOK, CHESTS] : [ANY, SITE_LOOK];
 	const types = owned.map((value) => itemFilterType(filterBaseType(value)));
-	return [...new Set([...first, ...INVENTORY_ITEM_TYPES, ...types])];
+	return [
+		...new Set([...first, ...INVENTORY_ITEM_TYPES, PRESENT_TYPE, ...types]),
+	];
 }
 
 /** Names old links still use: Cosmetics was the looks' own list (#1781). */
 const OLD_NAMES: Readonly<Record<string, string>> = {
 	chests: CHESTS,
 	cosmetics: SITE_LOOK,
+	presents: PRESENT_TYPE,
 };
 
 /**

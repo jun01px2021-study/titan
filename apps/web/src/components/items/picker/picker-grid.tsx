@@ -14,9 +14,14 @@ import {
 	useState,
 } from "react";
 
+import {
+	InsideMark,
+	insideName,
+	PresentMark,
+} from "@/components/items/inside-row";
 import { itemFrame } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
-import { asPresent } from "@/components/items/present";
+import { asPresent, insideOf } from "@/components/items/present";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
@@ -60,6 +65,35 @@ function TakeOneChip({
 	);
 }
 
+/** The name, what is inside a present you wrapped, and the Unusual effect. */
+function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
+	const shown = asPresent(item);
+	const inside = insideOf(item);
+	return (
+		<>
+			<span
+				className={cn(
+					"line-clamp-2 font-medium text-xs leading-tight",
+					blocked && "text-muted-foreground"
+				)}
+			>
+				{shown.unusual ? "Unusual " : null}
+				<ColouredText text={shown.name} />
+			</span>
+			{inside ? (
+				<span className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
+					Inside: {insideName(inside)}
+				</span>
+			) : null}
+			{shown.unusual ? (
+				<span className="line-clamp-2 font-medium text-[#8650AC] text-[11px] leading-tight dark:text-[#C9A7E0]">
+					{shown.unusual.name}
+				</span>
+			) : null}
+		</>
+	);
+}
+
 function PickerTile<T extends PickerItem>({
 	counted,
 	item,
@@ -79,6 +113,7 @@ function PickerTile<T extends PickerItem>({
 	const reasonId = useId();
 	const blocked = Boolean(item.blocked);
 	const shown = asPresent(item);
+	const inside = insideOf(item);
 	return (
 		<button
 			aria-describedby={blocked ? reasonId : undefined}
@@ -119,21 +154,11 @@ function PickerTile<T extends PickerItem>({
 						unusual={shown.unusual}
 					/>
 				) : null}
+				{/* The check of a picked tile goes over the gift mark. */}
+				{item.wrap ? <PresentMark /> : null}
+				{inside ? <InsideMark item={inside} /> : null}
 			</span>
-			<span
-				className={cn(
-					"line-clamp-2 font-medium text-xs leading-tight",
-					blocked && "text-muted-foreground"
-				)}
-			>
-				{shown.unusual ? "Unusual " : null}
-				<ColouredText text={shown.name} />
-			</span>
-			{shown.unusual ? (
-				<span className="line-clamp-2 font-medium text-[#8650AC] text-[11px] leading-tight dark:text-[#C9A7E0]">
-					{shown.unusual.name}
-				</span>
-			) : null}
+			<TileName blocked={blocked} item={item} />
 			{meta ? (
 				<span className="text-muted-foreground text-xs tabular-nums">
 					{meta}

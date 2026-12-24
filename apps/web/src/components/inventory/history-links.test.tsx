@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { Dialog } from "@hype/ui/components/dialog";
 
-import { asPresent } from "@/components/items/present";
+import { asKnown } from "@/components/items/present";
 import { ItemPreviewCard } from "@/components/items/preview/item-preview-card";
 import { shownItem } from "@/components/items/preview/preview-from";
 import {
@@ -56,7 +56,7 @@ const inspect = (
 		<Dialog open>
 			<InspectBody
 				actions={actions}
-				item={asPresent(item)}
+				item={asKnown(item)}
 				onDone={() => undefined}
 			/>
 		</Dialog>,
@@ -94,6 +94,17 @@ describe("inspect window", () => {
 describe("item card of an inventory tile", () => {
 	test("links to the copy's history", () => {
 		expect(card(ITEM)).toContain(HREF);
+	});
+
+	test("a present: what is inside, only for who wrapped it (#1778)", () => {
+		const mine = card({ ...ITEM, wrap: { ...PRESENT, self: true } });
+		expect(mine).toContain("A Carefully Wrapped Gift");
+		expect(mine).toContain("Party Hat");
+		expect(mine).toContain(HREF);
+		const hidden = card({ ...ITEM, wrap: { ...PRESENT, self: false } });
+		expect(hidden).toContain("A Carefully Wrapped Gift");
+		expect(hidden).not.toContain("Party Hat");
+		expect(hidden).not.toContain(ANY_HISTORY);
 	});
 
 	test("no serial: no link", () => {

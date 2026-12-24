@@ -146,7 +146,12 @@ describe("in the game's backpack", () => {
 		// Kim has the same hat: the present must not add to its count.
 		const own = await giveCopy(kim, hat._id);
 		await wrapItem(dana, id);
-		expect((await inGame(dana)).map((r) => r.name)).toEqual(["Party Hat"]);
+		// Dana reads what is inside where the present is opened up, not before.
+		expect((await inGame(dana)).map((r) => r.name)).toEqual([PRESENT_NAME]);
+		expect(await inGame(dana, { q: "party" })).toEqual([]);
+		expect((await inventoryDetail(dana.userId, 0, id))?.description).toContain(
+			"Only you can see what is inside: Party Hat."
+		);
 
 		await acceptOffer(actor(kim), await sendTrade(dana, kim, [id]));
 		const got = await rowIdOf(serial);

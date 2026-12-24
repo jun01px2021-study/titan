@@ -46,7 +46,7 @@ import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { TypeExplanation } from "@/components/items/item-type-info";
 import { OwnershipLine } from "@/components/items/ownership-line";
 import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
-import { asPresent } from "@/components/items/present";
+import { asKnown } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
@@ -120,7 +120,7 @@ export function InspectDialog({
 							actions={data.actions}
 							chests={chests}
 							details={data.details}
-							item={asPresent(data.item)}
+							item={asKnown(data.item)}
 							key={data.item.id}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}

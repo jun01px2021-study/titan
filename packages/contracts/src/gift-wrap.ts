@@ -50,6 +50,9 @@ export interface GiftSendCheck {
 /** The name a present shows instead of the item inside: TF2's own. */
 export const PRESENT_NAME = "A Carefully Wrapped Gift";
 
+/** The type a present shows, and the filter that lists presents (#1778). */
+export const PRESENT_TYPE = "Present";
+
 /** The picture a present shows instead of the item inside. */
 export const PRESENT_IMAGE = "art/items/wrapped-gift.webp";
 

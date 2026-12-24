@@ -1,6 +1,7 @@
 // Which of a player's items an inventory page lists, and how many each filter
 // would list (#1547). Works on the copies per definition that listInventory
 // already counted, so a filter or its counts never read the database again.
+import { PRESENT_TYPE } from "@hype/contracts/gift-wrap";
 import type {
 	InventoryFacet,
 	InventoryFacets,
@@ -17,6 +18,7 @@ import { moveBlockReason } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
 import type { InventoryMode } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
+import { isPresentFilter } from "./present-view";
 import { fitsUnusual } from "./unusual-stacks";
 
 /** What the owner's collection book has, and what it has a place for (#1619). */
@@ -51,6 +53,8 @@ interface Owned {
 	/** The effect of a stack of Unusual copies (./unusual-stacks.ts). */
 	effect?: number | null;
 	item: CatalogItem;
+	/** Presents their owner wrapped (./wrapped-stacks.ts): what is inside is `item`. */
+	wrapped?: object;
 }
 
 /**
@@ -86,7 +90,8 @@ function bookSide(
 /** One test per filter, and `base` for the mode, the search and one item. */
 function filterTests(filters: PageFilters) {
 	const { category } = filters;
-	const type = typeFilterTest(category === "Any" ? null : category);
+	const fitsType = typeFilterTest(category === "Any" ? null : category);
+	const presents = isPresentFilter(filters);
 	const quality = filters.quality ? qualityOf(filters.quality) : null;
 	const found = itemSearchMatcher(filters.search);
 	const deleting = filters.mode === "delete";
@@ -104,7 +109,8 @@ function filterTests(filters: PageFilters) {
 		quality: (item: CatalogItem) =>
 			quality === null || qualityOf(item.quality) === quality,
 		tradable: (item: CatalogItem) => !filters.tradable || isTradable(item),
-		type,
+		type: ({ item, wrapped }: Owned) =>
+			presents ? Boolean(wrapped) : fitsType(item),
 		unusual: ({ effect }: Owned) => fitsUnusual(effect, filters.unusual),
 	};
 }
@@ -118,7 +124,7 @@ export function pageDefs<T extends Owned>(
 	return owned.filter(
 		(def) =>
 			tests.unusual(def) &&
-			tests.type(def.item) &&
+			tests.type(def) &&
 			tests.quality(def.item) &&
 			tests.tradable(def.item) &&
 			tests.book(def.item) &&
@@ -140,7 +146,7 @@ type Tests = ReturnType<typeof filterTests>;
 /** The filters that keep a definition out of the page. */
 const failedFilters = (tests: Tests, def: Owned): string[] =>
 	[
-		tests.type(def.item) ? null : "type",
+		tests.type(def) ? null : "type",
 		tests.quality(def.item) ? null : "quality",
 		tests.book(def.item) ? null : "book",
 		tests.tradable(def.item) ? null : "tradable",
@@ -155,12 +161,13 @@ const newTally = () => ({
 	tradable: 0,
 	types: new Map<string, number>(),
 	unusual: 0,
+	wrapped: 0,
 });
 
 /** Counts one definition's rows for the choices that would list it. */
 function tallyDef(
 	tally: ReturnType<typeof newTally>,
-	{ effect, item }: Owned,
+	{ effect, item, wrapped }: Owned,
 	rows: number,
 	side: ReturnType<typeof bookSide>,
 	/** Listed when only this one filter is changed. */
@@ -169,6 +176,11 @@ function tallyDef(
 	if (fits("type")) {
 		for (const key of itemFilterKeys(item)) {
 			add(tally.types, key, rows);
+		}
+		// A present is listed under its own filter as well (#1778).
+		if (wrapped) {
+			add(tally.types, PRESENT_TYPE, rows);
+			tally.wrapped += rows;
 		}
 	}
 	if (fits("quality")) {
@@ -191,10 +203,15 @@ function tallyDef(
  */
 export function pageFacets(
 	owned: readonly Owned[],
-	filters: PageFilters
+	filters: PageFilters,
+	/** Presents from others the page shows, or would without a type filter. */
+	presents = 0
 ): InventoryFacets {
 	const tests = filterTests(filters);
 	const tally = newTally();
+	if (presents > 0) {
+		add(tally.types, PRESENT_TYPE, presents);
+	}
 	for (const def of owned.filter(({ item }) => tests.base(item))) {
 		// Grouped, a definition is one row, and one more for each effect.
 		const rows = filters.mode === "group" ? 1 : def.count;
@@ -213,5 +230,6 @@ export function pageFacets(
 		tradable: tally.tradable,
 		types: facetsOf(tally.types),
 		...(tally.unusual > 0 ? { unusual: tally.unusual } : {}),
+		...(tally.wrapped > 0 ? { wrapped: tally.wrapped } : {}),
 	};
 }

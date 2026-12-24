@@ -6,11 +6,25 @@ import { paintLine } from "@hype/contracts/item-paint";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { giftLine } from "@/components/items/gift-line";
+import type { SiteItem } from "@/components/items/preview/preview-from";
 import { wearText } from "@/components/items/weapon-wear";
-import type { InventoryRow } from "./types";
+
+/** The fields of a copy that tell it apart. */
+type CopyLike = Pick<
+	SiteItem,
+	| "gift"
+	| "head"
+	| "level"
+	| "name"
+	| "paint"
+	| "serial"
+	| "unusual"
+	| "wear"
+	| "wrap"
+> & { favourite?: boolean };
 
 /** "Level 42", "#8,476,412", "Paint Color: Pink as Hell"; its name if none. */
-export function copyFacts(copy: InventoryRow): string[] {
+export function copyFacts(copy: CopyLike): string[] {
 	const facts = [
 		copy.head ? headLabel(copy.head) : null,
 		typeof copy.level === "number" ? `Level ${copy.level}` : null,

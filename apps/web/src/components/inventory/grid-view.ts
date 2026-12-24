@@ -1,4 +1,5 @@
 // The view of the inventory grid: what it asks the server for, page by page.
+import { PRESENT_TYPE } from "@hype/contracts/gift-wrap";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
 import type { GridFilters } from "./category-url";
@@ -29,14 +30,17 @@ export const isNarrowed = (view: GridView) =>
 
 /**
  * The copies in one stack (#1624), with the filters that are on in `view`: the
- * plain copies of an item, or those with the same Unusual effect (#1724).
+ * plain copies of an item, or those with the same Unusual effect (#1724). The
+ * copies you wrapped are a stack of their own (#1778).
  */
 export const copiesView = (
 	view: GridView,
 	item: string,
-	unusual?: UnusualEffectView | null
+	unusual?: UnusualEffectView | null,
+	wrapped = false
 ): GridView => ({
 	...view,
+	category: wrapped ? PRESENT_TYPE : view.category,
 	item,
 	mode: "inspect",
 	presents: undefined,

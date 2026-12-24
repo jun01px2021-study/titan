@@ -12,7 +12,7 @@ import {
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
-import { asPresent } from "../present";
+import { asKnown } from "../present";
 import type { SiteItem } from "../preview/preview-from";
 
 /**
@@ -226,8 +226,9 @@ function filterTest(query: PickerQuery, picked: ReadonlySet<string>) {
 /**
  * The items to show for a query, in order. Items that cannot be picked go
  * after the ones that can (they stay listed, greyed out, with the reason).
- * The sort is stable: ties keep the order the feature handed in. A present is
- * found and sorted as the present, so the picker never says what is inside.
+ * The sort is stable: ties keep the order the feature handed in. A present from
+ * someone else is found and sorted as the present, so the picker never says
+ * what is inside; your own goes by the item you wrapped.
  */
 export function pickerResults<T extends PickerItem>(
 	items: readonly T[],
@@ -237,7 +238,7 @@ export function pickerResults<T extends PickerItem>(
 	const found = itemSearch(query.search);
 	const passes = filterTest(query, picked);
 	const out = items
-		.map((item) => ({ item, seen: asPresent(item) }))
+		.map((item) => ({ item, seen: asKnown(item) }))
 		.filter(({ item, seen }) => passes(item, seen) && found(seen));
 	const keyOf = SORT_KEY[query.sort];
 	const thenOf = THEN_KEY[query.sort];
@@ -288,7 +289,7 @@ export function pickerFacets(given: readonly PickerItem[]): {
 	qualities: Facet[];
 	types: Facet[];
 } {
-	const items = given.map(asPresent);
+	const items = given.map(asKnown);
 	return {
 		classes: facet(items.flatMap((i) => i.classes ?? [])).sort((a, b) =>
 			a.value.localeCompare(b.value)
@@ -311,13 +312,12 @@ export const hasTradableChoice = (items: readonly PickerItem[]): boolean =>
 
 /** True when the list mixes Unusual and plain copies (#1724). */
 export const hasUnusualChoice = (items: readonly PickerItem[]): boolean =>
-	items.some((i) => asPresent(i).unusual) &&
-	items.some((i) => !asPresent(i).unusual);
+	items.some((i) => asKnown(i).unusual) &&
+	items.some((i) => !asKnown(i).unusual);
 
 /** True when the list mixes painted and plain copies. */
 export const hasPaintedChoice = (items: readonly PickerItem[]): boolean =>
-	items.some((i) => asPresent(i).paint) &&
-	items.some((i) => !asPresent(i).paint);
+	items.some((i) => asKnown(i).paint) && items.some((i) => !asKnown(i).paint);
 
 /**
  * The sorts the data allows: no value sort without values, and so on.
@@ -328,7 +328,7 @@ export function pickerSorts(
 	given = false
 ): PickerSort[] {
 	const hasTime = items.some((i) => i.addedAt);
-	const hasLevel = items.some((i) => asPresent(i).level);
+	const hasLevel = items.some((i) => asKnown(i).level);
 	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
 	return [
 		...(given ? (["given"] as const) : []),

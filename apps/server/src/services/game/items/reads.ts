@@ -81,7 +81,7 @@ export async function playerOf(steamId: string) {
 }
 
 /**
- * A present someone else wrapped (#1351), as the game shows it: what is
+ * A present (#1351), as the game shows it to everyone, its wrapper too: what is
  * inside stays a surprise until its owner unwraps it on the website. Without
  * an item reference it cannot be previewed or matched to a loadout slot.
  */
@@ -124,6 +124,20 @@ const rowItem = (item: ItemDoc, id: number | null) => ({
 	...tauntSystemOf(id),
 });
 
+/** What a backpack row stands for, in the order of the list. */
+const KIND = { received: 0, wrapped: 1, plain: 2 } as const;
+
+/** `$group` part: presents from others, those `userId` wrapped, or plain copies. */
+const kindOf = (userId: ObjectId) => ({
+	$cond: [
+		{ $eq: [{ $ifNull: ["$wrap.by", null] }, null] },
+		KIND.plain,
+		{
+			$cond: [{ $eq: ["$wrap.by", userId] }, KIND.wrapped, KIND.received],
+		},
+	],
+});
+
 /** `$group` part: `value`, or null for a present from someone else. */
 const unlessPresent = (userId: ObjectId, value: unknown) => ({
 	$cond: [
@@ -133,8 +147,8 @@ const unlessPresent = (userId: ObjectId, value: unknown) => ({
 	],
 });
 
-/** Copies whose item `userId` may see: plain, or wrapped by themselves. */
-const seenBy = (userId: ObjectId) => ({ "wrap.by": { $in: [null, userId] } });
+/** Copies that are no present: a filter would tell what is inside one. */
+const UNWRAPPED = { "wrap.by": null };
 
 /** The catalog filter of a page; null when it shows every item. */
 function itemMatch(q: Query): Record<string, unknown> | null {
@@ -177,7 +191,7 @@ function copyMatch(
 	const unusual = q.kind === "unusual";
 	return {
 		userId,
-		...(wanted || unusual ? seenBy(userId) : {}),
+		...(wanted || unusual ? UNWRAPPED : {}),
 		...(wanted ? { itemId: { $in: wanted.map((item) => item._id) } } : {}),
 		...(unusual ? { unusual: { $gt: 0 } } : {}),
 	};
@@ -191,8 +205,8 @@ function copyMatch(
  * Unusual rows first, for a list to pick from. The filter picks catalog
  * items first, and copies are grouped before the item is joined: joining it to
  * each copy took up to 14 s for a player with 25,000 copies (#1467). Presents
- * from other players are one row, first, and no filter finds what is inside
- * (#1351).
+ * from other players are one row, first, then those the player wrapped, a row
+ * for each item inside (#1778), and no filter finds them (#1351).
  */
 export async function inventoryPage(
 	userId: ObjectId,
@@ -205,7 +219,7 @@ export async function inventoryPage(
 		: null;
 	const [result] = await InventoryItemModel.aggregate<{
 		items: {
-			_id: { item: ObjectId | null; unusual: number | null };
+			_id: { item: ObjectId | null; kind: number; unusual: number | null };
 			count: number;
 			favourite: boolean;
 			firstId: ObjectId;
@@ -218,6 +232,7 @@ export async function inventoryPage(
 			$group: {
 				_id: {
 					item: unlessPresent(userId, "$itemId"),
+					kind: kindOf(userId),
 					unusual: unlessPresent(userId, UNUSUAL_KEY),
 				},
 				count: { $sum: 1 },
@@ -235,10 +250,20 @@ export async function inventoryPage(
 		},
 		{ $unwind: { path: "$item", preserveNullAndEmptyArrays: true } },
 		{ $match: { $or: [{ "_id.item": null }, { item: { $exists: true } }] } },
-		{ $addFields: { plain: { $eq: ["$_id.unusual", null] } } },
+		{
+			$addFields: {
+				plain: {
+					$or: [
+						{ $eq: ["$_id.unusual", null] },
+						{ $lt: ["$_id.kind", KIND.plain] },
+					],
+				},
+			},
+		},
 		{
 			$sort: {
 				...(q.order === "unusual" ? { plain: 1 as const } : {}),
+				"_id.kind": 1,
 				"item.type": 1,
 				"item.name": 1,
 				"_id.item": 1,
@@ -264,10 +289,14 @@ export async function inventoryPage(
 	return {
 		items: rows.map((r) => ({
 			count: r.count,
-			equipped: equipped.has(stackKey(r._id.item, r._id.unusual)),
+			equipped:
+				r._id.kind === KIND.plain &&
+				equipped.has(stackKey(r._id.item, r._id.unusual)),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
-			...(r.item ? rowItem(r.item, r._id.unusual) : PRESENT_FIELDS),
+			...(r.item && r._id.kind === KIND.plain
+				? rowItem(r.item, r._id.unusual)
+				: PRESENT_FIELDS),
 		})),
 		page: q.page,
 		pages: Math.max(1, Math.ceil(total / q.limit)),
@@ -276,24 +305,37 @@ export async function inventoryPage(
 	};
 }
 
-/** A present from another player: who it is from, nothing about the item. */
+/**
+ * A present in the inspect panel: who it is from and nothing about the item, or
+ * what is inside for the player who wrapped it and still has it (#1778).
+ */
 async function presentDetail(
 	userId: ObjectId,
 	preset: number,
-	inventoryId: string,
-	wrap: ItemWrapView
+	row: { _id: ObjectId; itemId: ObjectId; unusual?: number | null },
+	wrap: ItemWrapView,
+	item: ItemDoc
 ): Promise<z.input<typeof InventoryItemDetailSchema>> {
-	const count = await InventoryItemModel.countDocuments({
-		userId,
-		"wrap.by": { $nin: [null, userId] },
-	});
+	const count = await InventoryItemModel.countDocuments(
+		wrap.self
+			? {
+					...sameStack(row.unusual),
+					itemId: row.itemId,
+					userId,
+					"wrap.by": userId,
+				}
+			: { userId, "wrap.by": { $nin: [null, userId] } }
+	);
+	const inside = withEffect(itemFields(item), row.unusual).name;
 	return {
 		count: Math.max(1, count),
-		description: `${presentFrom(wrap)}. Unwrap it in your inventory on the website to see what is inside.`,
+		description: wrap.self
+			? `You wrapped this. Only you can see what is inside: ${inside}. Send it or unwrap it in your inventory on the website.`
+			: `${presentFrom(wrap)}. Unwrap it in your inventory on the website to see what is inside.`,
 		equipSlots: [],
 		equippedSlots: [],
 		favourite: false,
-		inventoryId,
+		inventoryId: String(row._id),
 		level: 0,
 		preset,
 		priceCents: 0,
@@ -321,12 +363,12 @@ export async function inventoryDetail(
 		return null;
 	}
 	const [wrap] = await wrapViews([row], { id: String(userId) });
-	if (wrap && !wrap.self) {
-		return await presentDetail(userId, preset, String(row._id), wrap);
+	if (wrap) {
+		return await presentDetail(userId, preset, row, wrap, item);
 	}
 	const [count, worn, [shown], [gift], [styles]] = await Promise.all([
 		InventoryItemModel.countDocuments({
-			...seenBy(userId),
+			...UNWRAPPED,
 			...sameStack(row.unusual),
 			itemId: row.itemId,
 			userId,
@@ -336,8 +378,7 @@ export async function inventoryDetail(
 		giftViews([row.origin as OriginRead | null | undefined], {
 			id: String(userId),
 		}),
-		// A present its owner wrapped keeps its styles until it is unwrapped.
-		wrap ? [] : copyStyles([{ copy: row, item }], String(userId), true),
+		copyStyles([{ copy: row, item }], String(userId), true),
 	]);
 	const rows = styleRows(styles);
 	// TF2's paint, effect and gift attributes (#1357, #1449, #1351) and the
@@ -369,7 +410,7 @@ export async function inventoryDetail(
 		level: keptLevel(row.level) ?? 0,
 		preset,
 		priceCents: Math.trunc(item.price ?? 0),
-		sellable: !(row.favourite || wrap) && isSellable(item),
+		sellable: !row.favourite && isSellable(item),
 		sellPriceCents: sellPrice(item, row.paidPrice),
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),

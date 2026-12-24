@@ -19,9 +19,10 @@ import { formatNumber } from "@/lib/format";
 
 import { GiftBadge } from "./gift-badge";
 import { giftLabel } from "./gift-line";
+import { InsideMark, insideName, PresentMark } from "./inside-row";
 import { itemFrame } from "./item-image";
 import { ItemPicture } from "./item-picture";
-import { asPresent } from "./present";
+import { asPresent, insideOf } from "./present";
 import type { SiteItem } from "./preview/preview-from";
 
 /** An item of any API answer, with what your own backpack says about it. */
@@ -49,17 +50,26 @@ const SMALL = 48;
 const GONE: TileItem = { itemId: null, name: "Item" };
 
 /** What a screen reader says for a tile. */
-const tileLabel = (item: TileItem, note?: string, count?: number): string =>
+const tileLabel = (
+	item: TileItem,
+	inside: TileItem | null,
+	note?: string,
+	count?: number
+): string =>
 	[
-		[item.quality, styledName(plainText(item.name), item.styles)]
+		[
+			item.wrap ? null : item.quality,
+			styledName(plainText(item.name), item.styles),
+		]
 			.filter(Boolean)
 			.join(" "),
+		inside ? `inside: ${insideName(inside)}` : null,
 		count ? `${formatNumber(count)} copies` : null,
 		item.head ? headLabel(item.head) : null,
 		item.unusual ? unusualLine(item.unusual) : null,
 		item.wear ? wearText(item.wear) : null,
 		item.gift ? giftLabel(item.gift) : null,
-		item.inBook ? "in your book" : null,
+		item.inBook && !item.wrap ? "in your book" : null,
 		item.unseen ? "new" : null,
 		note,
 	]
@@ -120,12 +130,15 @@ function InBookMark() {
 function TileMarks({
 	copy,
 	favourite,
+	inside,
 	item,
 	many,
 }: {
 	/** The copy as sent; `item` is what is shown of it. */
 	copy: TileItem;
 	favourite: boolean;
+	/** What is in a present you wrapped: it has the bottom right corner. */
+	inside: TileItem | null;
 	item: TileItem;
 	/** The count, when it is above 1. */
 	many?: number;
@@ -140,20 +153,17 @@ function TileMarks({
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
 				className={cn(
-					"absolute bottom-1 size-3.5 text-[rgb(235_75_75)]",
+					"absolute size-3.5 text-[rgb(235_75_75)]",
 					// The count has the corner; a counted tile has no gift badge.
-					many ? "left-1" : "right-1"
+					many || inside ? "left-1" : "right-1",
+					// With an item inside, the count is on the left as well.
+					many && inside ? "bottom-5" : "bottom-1"
 				)}
 				on={favourite}
 			>
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
 			</PopIcon>
 			{item.gift ? <GiftBadge gift={item.gift} /> : null}
-			{copy.wrap?.self ? (
-				<span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 rounded bg-background/90 px-1 font-mono text-[9px] text-foreground uppercase">
-					Wrapped
-				</span>
-			) : null}
 			{/* Over the picture, between the gift badge and the heart. */}
 			{item.wear && !copy.wrap ? (
 				<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
@@ -161,17 +171,32 @@ function TileMarks({
 				</span>
 			) : null}
 			{many ? (
-				<span className="absolute right-0.5 bottom-0.5 rounded bg-background/90 px-1 font-semibold text-[11px] text-foreground tabular-nums leading-4">
+				<span
+					className={cn(
+						"absolute bottom-0.5 rounded bg-background/90 px-1 font-semibold text-[11px] text-foreground tabular-nums leading-4",
+						inside ? "left-0.5" : "right-0.5"
+					)}
+				>
 					x{formatNumber(many)}
 				</span>
 			) : null}
-			{item.inBook ? <InBookMark /> : null}
+			{item.inBook && !copy.wrap ? <InBookMark /> : null}
+			{copy.wrap ? <PresentMark /> : null}
+			{inside ? <InsideMark item={inside} /> : null}
 		</>
 	);
 }
 
-/** The marks of a tile in a line of text or a row: the effect and the count. */
-function SmallMarks({ item, many }: { item: TileItem; many?: number }) {
+/** The marks of a tile in a line of text or a row: effect, present, count. */
+function SmallMarks({
+	inside,
+	item,
+	many,
+}: {
+	inside: TileItem | null;
+	item: TileItem;
+	many?: number;
+}) {
 	return (
 		<>
 			{item.unusual ? (
@@ -181,10 +206,19 @@ function SmallMarks({ item, many }: { item: TileItem; many?: number }) {
 				/>
 			) : null}
 			{many ? (
-				<span className="absolute top-0 right-0 rounded bg-background/90 px-0.5 font-mono text-[9px] text-foreground tabular-nums leading-tight">
+				<span
+					className={cn(
+						"absolute rounded bg-background/90 px-0.5 font-mono text-[9px] text-foreground tabular-nums leading-tight",
+						item.wrap ? "bottom-0 left-0" : "top-0 right-0"
+					)}
+				>
 					x{formatNumber(many)}
 				</span>
 			) : null}
+			{item.wrap ? (
+				<PresentMark className="top-0 right-0 size-3 [&>svg]:size-2" />
+			) : null}
+			{inside ? <InsideMark item={inside} /> : null}
 		</>
 	);
 }
@@ -203,8 +237,9 @@ function tileBox(size: TileSize) {
 
 /**
  * The one item tile of the site (#1621): the picture in the item frame, with
- * the marks of the copy it shows (Unusual effect, gift, wear, wrap, count,
- * heart, collection book). Its picture opens the one preview card with the
+ * the marks of the copy it shows (Unusual effect, gift, wear, count, heart,
+ * collection book; on a present the gift mark and, for the player who wrapped
+ * it, the item inside). Its picture opens the one preview card with the
  * same copy's details. Pass the item as the API sent it.
  *
  * Alone it is a button, so the card opens on focus. Inside a link or a button
@@ -264,8 +299,9 @@ export function ItemTile({
 }) {
 	const copy = given ?? GONE;
 	const item = asPresent(copy);
+	const inside = insideOf(copy);
 	// A present someone else wrapped hides what is inside, its card too.
-	const hidden = item !== copy;
+	const hidden = item !== copy && !inside;
 	// A tile without an action and without a tooltip (e.g. inside a link, or a
 	// missing card) is a picture, not a button: no no-op Tab stop, no
 	// interactive content nested in an <a>.
@@ -279,7 +315,7 @@ export function ItemTile({
 	});
 	return (
 		<Tag
-			aria-label={label ?? tileLabel(item, note, many)}
+			aria-label={label ?? tileLabel(item, inside, note, many)}
 			className={cn(
 				"item-frame group relative flex items-center justify-center overflow-hidden disabled:cursor-not-allowed disabled:opacity-50",
 				box.className,
@@ -293,6 +329,7 @@ export function ItemTile({
 			{...(interactive
 				? { disabled, onClick, type: "button" as const }
 				: { role: "img" })}
+			data-selected={selected ? "" : undefined}
 			{...frame}
 			style={{
 				...frame.style,
@@ -302,21 +339,22 @@ export function ItemTile({
 			}}
 		>
 			<ItemPicture
-				copyId={copyId}
+				copyId={copy.wrap ? undefined : copyId}
 				count={many}
 				extra={extra ?? note}
-				item={item}
+				item={copy}
 				preview={preview && given !== null && !hidden}
 				priority={priority}
 				size={Math.max(box.side, SMALL)}
 				sizes={sizes}
 			/>
 			{small ? (
-				<SmallMarks item={item} many={many} />
+				<SmallMarks inside={inside} item={item} many={many} />
 			) : (
 				<TileMarks
 					copy={copy}
 					favourite={Boolean(favourite)}
+					inside={inside}
 					item={item}
 					many={many}
 				/>

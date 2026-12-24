@@ -93,7 +93,7 @@ export async function unusualStacks(
 /** `match` without the copies of these stacks: the plain ones. */
 export function withoutStacks(
 	match: Record<string, unknown>,
-	stacks: readonly UnusualStack[]
+	stacks: readonly Pick<UnusualStack, "ids">[]
 ): Record<string, unknown> {
 	if (stacks.length === 0) {
 		return match;
@@ -122,7 +122,7 @@ export const fitsUnusual = (
 /** `match` narrowed to what the Unusual filter asks for, copy by copy. */
 export function askedCopies(
 	match: Record<string, unknown>,
-	stacks: readonly UnusualStack[],
+	stacks: readonly Pick<UnusualStack, "effect" | "ids">[],
 	asked: string | undefined
 ): Record<string, unknown> {
 	if (!asked) {

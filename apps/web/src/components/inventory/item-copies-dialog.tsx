@@ -2,8 +2,7 @@
 
 // The copies behind a grouped tile (#1624): each with what sets it apart. A
 // copy opens the item window, where it is used, sold or equipped.
-import { shownName } from "@hype/contracts/colour-codes";
-import { unusualName } from "@hype/contracts/unusual-effects";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	Dialog,
 	DialogContent,
@@ -16,13 +15,13 @@ import { useEffect } from "react";
 
 import { ItemGridSkeleton, ItemTile } from "@/components/items/item-tile";
 import { UnusualEffectLine } from "@/components/items/unusual-look";
-import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
 import { formatNumber } from "@/lib/format";
 import { qualityColor } from "./constants";
 import { copyFacts } from "./copy-facts";
 import { copiesView, type GridView } from "./grid-view";
+import { ItemFullName } from "./item-full-name";
 import type { InventoryRow } from "./types";
 import { useItemPages } from "./use-item-pages";
 
@@ -82,7 +81,7 @@ export function ItemCopiesDialog({
 }) {
 	const query = useItemPages(
 		user,
-		copiesView(view, item.itemId, item.unusual),
+		copiesView(view, item.itemId, item.unusual, Boolean(item.wrap)),
 		true
 	);
 	const copies = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -102,8 +101,9 @@ export function ItemCopiesDialog({
 						className="pr-8"
 						style={{ color: qualityColor(item.quality) }}
 					>
-						{unusualName(item.unusual, item.quality)}{" "}
-						<ColouredText text={shownName(item)} />
+						{item.wrap ? `${PRESENT_NAME}: ` : null}
+						{/* The level a copy shows is that copy's own. */}
+						<ItemFullName item={{ ...item, styles: null }} />
 					</DialogTitle>
 					<UnusualEffectLine unusual={item.unusual} />
 					<DialogDescription>

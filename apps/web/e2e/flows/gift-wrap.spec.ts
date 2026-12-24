@@ -1,7 +1,7 @@
 // Gift Wrap (#1351, #1778), at desktop 1440 and phone 390: one player wraps an
-// item, the window stays open on the present, and sends it as a gift; the other
-// has it at once, sees a present and not what is inside, unwraps it, and the
-// item says who gave it. On a
+// item, the window stays open on the present, finds it in the grid with what is
+// inside in its corner, and sends it as a gift; the other has it at once, sees a
+// present and not what is inside, unwraps it, and the item says who gave it. On a
 // hand-started (workflow_dispatch) run it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -60,6 +60,8 @@ async function look(page: Page, info: TestInfo, what: string) {
 	});
 }
 
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const tileOf = (page: Page, name: string) =>
 	page.locator("main button", { has: page.getByRole("img", { name }) }).first();
 
@@ -110,10 +112,29 @@ for (const { size, theme } of VIEWS) {
 		await expect(hold).toBeHidden();
 		await look(page, info, `2-just-wrapped-${at}`);
 		await page.reload();
-		await press(tileOf(page, name));
+		const mine = tileOf(page, PRESENT);
+		await expect(mine.locator("[data-present]")).toBeVisible();
+		await expect(mine.locator("[data-inside]")).toHaveAttribute(
+			"title",
+			new RegExp(`^Inside: .*${escaped(name)}`)
+		);
+		await look(page, info, `2-grid-${at}`);
+		await press(mine);
 		await expect(title).toBeVisible();
 		await expect(inspect.getByText("You wrapped this.")).toBeVisible();
 		await look(page, info, `2-reloaded-${at}`);
+
+		// "Show in inventory": the presents only, with this one marked.
+		await press(inspect.getByText("Show in inventory"));
+		await expect(inspect).toBeHidden();
+		await expect(page).toHaveURL(/category=Present/);
+		await expect(page).not.toHaveURL(/show=/);
+		const marked = page.locator("main [data-selected]");
+		await expect(marked).toBeInViewport();
+		await expect(marked.locator("[data-inside]")).toBeVisible();
+		await look(page, info, `2-shown-${at}`);
+		await press(marked);
+		await expect(title).toBeVisible();
 
 		// Sent as a gift: a player picked, and it is theirs. No trade.
 		const { user } = await me(giver.api);
@@ -147,7 +168,10 @@ for (const { size, theme } of VIEWS) {
 		await expect(other).not.toHaveURL(/inspect=/);
 
 		await other.goto(NEWEST);
-		await press(tileOf(other, PRESENT));
+		const theirs = tileOf(other, PRESENT);
+		await expect(theirs.locator("[data-present]")).toBeVisible();
+		await expect(theirs.locator("[data-inside]")).toHaveCount(0);
+		await press(theirs);
 		const present = other.getByRole("dialog").filter({ hasText: PRESENT });
 		await expect(present.getByText(`From ${user.name}`).first()).toBeVisible();
 		await expect(present).not.toContainText(name);

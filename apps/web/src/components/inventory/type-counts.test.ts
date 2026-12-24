@@ -44,6 +44,17 @@ describe("the counts on the inventory's type chips", () => {
 		expect(counts).toMatchObject({ Any: 9, "Site Look": 4 });
 	});
 
+	test("your own present is under its type too, and counts once", () => {
+		const types = [...facets.types, { count: 3, value: "Present" }];
+		const { counts } = countedCategories(inventoryCategories(true), {
+			...facets,
+			types,
+			// Two of the three; the third is from someone else.
+			wrapped: 2,
+		});
+		expect(counts).toMatchObject({ Any: 6, Present: 3 });
+	});
+
 	test("nothing moves while the counts are loading", () => {
 		const all = inventoryCategories(true);
 		expect(countedCategories(all, undefined)).toEqual({ categories: all });

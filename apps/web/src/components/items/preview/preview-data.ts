@@ -5,6 +5,7 @@
 
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import { shownName } from "@hype/contracts/colour-codes";
+import { PRESENT_TYPE } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
@@ -52,6 +53,8 @@ export interface PreviewItem {
 	/** Whose head a Bounty Head copy is (#52). */
 	head?: BountyHead | null;
 	image?: string | null;
+	/** A present you wrapped yourself: the item inside (#1778). */
+	inside?: ShownItem | null;
 	/**
 	 * Item definition id. When the place showing the item has only some of
 	 * its fields, the rest is read from GET /api/inventory/catalog/:id.
@@ -156,10 +159,14 @@ export const previewNameColor = (item: PreviewItem): string =>
 /**
  * The name as the card shows it: the quality in front, as TF2 writes
  * "Strange Rocket Launcher", except for Common (TF2 leaves out Unique too).
- * "Unusual" goes before it on a title with an effect (#1449).
+ * "Unusual" goes before it on a title with an effect (#1449). A present has no
+ * quality of its own (#1778).
  */
 export function previewTitle(item: PreviewItem): string {
-	const quality = item.tf2 ? null : normalizeQuality(item.quality);
+	const quality =
+		item.tf2 || item.type === PRESENT_TYPE
+			? null
+			: normalizeQuality(item.quality);
 	const name = styledName(shownName(item), item.styles);
 	if (!quality || quality === "Common" || item.name.startsWith(quality)) {
 		return unusualName(item.unusual, name);

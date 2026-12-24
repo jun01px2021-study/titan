@@ -55,7 +55,7 @@ import { ItemWindows, openItem, useCopiesWindow } from "./item-windows";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
-import { useAskedItem } from "./use-asked-item";
+import { useAskedItem, useScrollToShown, useShownItem } from "./use-asked-item";
 import { useItemPages } from "./use-item-pages";
 
 /* Opening chests loads when it is needed: only the Chests view of your own backpack. */
@@ -165,8 +165,17 @@ export function InventoryBrowser({
 		setInspecting,
 		asked.fresh
 	);
-	useAskedItem((id) => fresh.inspect(id, true));
-	const listMode = useListMode(mode, filters.item);
+	useAskedItem("inspect", (id) => fresh.inspect(id, true));
+	// "Show in inventory" lists every present, whatever was filtered before.
+	const shown = useShownItem(() => {
+		setInspecting(null);
+		copies.setOpen(false);
+		setFilters(filtersFromParams(new URLSearchParams()));
+		if (fresh.only) {
+			fresh.toggle();
+		}
+	});
+	const listMode = useListMode(mode, filters.item || shown.id);
 	const grouped = listMode === "group";
 	const view: GridView = {
 		...filters,
@@ -212,8 +221,11 @@ export function InventoryBrowser({
 			<RememberedList
 				choices="sort rarity book tradable unusual"
 				className="block"
-				go={(href) => setFilters((now) => rememberedFilters(href, now))}
-				linkedBy="q category item new inspect"
+				go={(href) => {
+					shown.clear();
+					setFilters((now) => rememberedFilters(href, now));
+				}}
+				linkedBy="q category item new inspect show"
 				name="inventory"
 			>
 				<InventoryFilters
@@ -223,8 +235,14 @@ export function InventoryBrowser({
 					filters={filters}
 					found={first?.total}
 					groups={mode === "inspect" && !chests}
-					onCategory={setCategory}
-					onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
+					onCategory={(name) => {
+						shown.clear();
+						setCategory(name);
+					}}
+					onChange={(change) => {
+						shown.clear();
+						setFilters((now) => ({ ...now, ...change }));
+					}}
 					view={chests ? "chests" : "grid"}
 				/>
 
@@ -240,13 +258,15 @@ export function InventoryBrowser({
 						looks={looks}
 						news={<NewItemsBar items={fresh} />}
 						onEveryItem={() => setFilters((now) => ({ ...now, item: "" }))}
-						onPick={(row) =>
-							inspects
+						onPick={(row) => {
+							shown.clear();
+							return inspects
 								? openItem(row, grouped, copies, fresh)
-								: quick.mutate(row)
-						}
+								: quick.mutate(row);
+						}}
 						pendingId={quick.isPending ? quick.variables?.id : undefined}
 						query={query}
+						shownId={shown.id}
 						view={view}
 					/>
 				)}
@@ -275,6 +295,7 @@ function ItemsView({
 	onPick,
 	pendingId,
 	query,
+	shownId,
 	view,
 }: {
 	isMine: boolean;
@@ -287,10 +308,13 @@ function ItemsView({
 	/** The item a click is changing right now. */
 	pendingId: string | undefined;
 	query: ReturnType<typeof useItemPages>;
+	/** "Show in inventory": this item is marked. */
+	shownId: string;
 	view: GridView;
 }) {
 	const pages = query.data?.pages;
 	const items = pages?.flatMap((page) => page.items) ?? [];
+	useScrollToShown(shownId, items, query);
 	const grouped = view.mode === "group";
 	const list = (
 		<>
@@ -335,6 +359,7 @@ function ItemsView({
 							key={row.id}
 							onClick={() => onPick(row)}
 							priority={index < PRIORITY_TILES}
+							selected={row.id === shownId}
 						/>
 					))}
 				</ItemGrid>

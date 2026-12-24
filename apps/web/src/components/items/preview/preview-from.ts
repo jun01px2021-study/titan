@@ -7,7 +7,7 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 
-import { asPresent } from "../present";
+import { asPresent, insideOf } from "../present";
 import type { ShownItem, Tf2PreviewItem } from "./preview-data";
 
 /** An item of any API answer: a definition, a copy, a listing, a stake. */
@@ -51,9 +51,13 @@ const copyFields = (item: SiteItem) => ({
 	wear: item.wear ?? null,
 });
 
-/** `site` as its picture and its card show it: a hidden present as the present. */
+/**
+ * `site` as its picture and its card show it: a wrapped copy as the present,
+ * with the item inside for the player who wrapped it.
+ */
 export function shownItem(site: SiteItem): ShownItem {
 	const item = asPresent(site);
+	const inside = insideOf(site);
 	return {
 		...copyFields(item),
 		color: item.color ?? null,
@@ -62,6 +66,7 @@ export function shownItem(site: SiteItem): ShownItem {
 		description: item.description ?? undefined,
 		function: item.function ?? item.effect ?? undefined,
 		image: item.image ?? null,
+		inside: inside ? shownItem(inside) : undefined,
 		// With an `itemId` field, `id` is the copy or the row, not the item.
 		itemId: item.itemId === undefined ? (item.id ?? null) : item.itemId,
 		levelRange: item.levelRange,

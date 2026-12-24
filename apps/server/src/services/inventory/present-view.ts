@@ -5,6 +5,7 @@ import {
 	type ItemWrapView,
 	PRESENT_IMAGE,
 	PRESENT_NAME,
+	PRESENT_TYPE,
 	presentFrom,
 } from "@hype/contracts/gift-wrap";
 
@@ -39,11 +40,16 @@ export function presentView(
 		price: 0,
 		quality: "Uncommon",
 		sale: 0,
-		type: "Present",
+		type: PRESENT_TYPE,
 		typeExplanation: null,
 	};
 }
 
+/** The filter that lists presents only: those a player got, and their own. */
+export const isPresentFilter = (input: PageFilters): boolean =>
+	input.category?.toLowerCase() === PRESENT_TYPE.toLowerCase();
+
+/** True when a filter besides the type is on. */
 const isNarrowed = (input: PageFilters): boolean =>
 	Boolean(
 		input.book ||
@@ -51,8 +57,7 @@ const isNarrowed = (input: PageFilters): boolean =>
 			input.search ||
 			input.quality ||
 			input.tradable ||
-			input.unusual ||
-			(input.category && input.category !== "Any")
+			input.unusual
 	);
 
 /**
@@ -74,38 +79,37 @@ async function presentsOf(
 }
 
 /**
- * Presents (#1351) to leave out of a list. The shop takes none. A search, a
- * filter or a grouped row would tell what is inside, so there only the
- * presents the viewer wrapped and still has are listed, as the item they hold.
+ * The presents (#1351) of a list whose inside `viewer` may not know. `match`
+ * leaves them out of it, since a filter, a count or a place in the order would
+ * tell what is inside; `onTop` are the ones to show, each on its own, before
+ * the rest, and `count` how many the filter for presents would show. The shop
+ * takes no present at all.
  *
  * They are looked up first, in a small index of presents, and left out by
  * `_id`: the list's own indexes hold `_id` and not `wrap`, so a filter on
  * `wrap` would read every copy of the backpack.
  */
-export async function presentFilter(
-	userId: mongoose.Types.ObjectId,
-	input: PageFilters,
-	viewer: HistoryViewer | null
-): Promise<Record<string, unknown>> {
-	const shop = input.mode === "sell" || input.mode === "delete";
-	if (!(shop || input.mode === "group" || isNarrowed(input))) {
-		return {};
-	}
-	const hidden = await presentsOf(userId, shop ? null : viewer);
-	return hidden.length > 0 ? { _id: { $nin: hidden } } : {};
-}
-
-/**
- * The presents a grouped list shows on top, each on its own: the ones it
- * leaves out of its groups. None when a filter is on, which would tell what
- * is inside.
- */
-export async function presentsOnTop(
+export async function hiddenPresents(
 	userId: mongoose.Types.ObjectId,
 	input: PageFilters & { presents?: boolean; unseen?: boolean },
 	viewer: HistoryViewer | null
-): Promise<mongoose.Types.ObjectId[]> {
-	return input.presents && !isNarrowed(input)
-		? await presentsOf(userId, viewer, input.unseen ? { unseen: true } : {})
-		: [];
+): Promise<{
+	count: number;
+	match: Record<string, unknown>;
+	onTop: mongoose.Types.ObjectId[];
+}> {
+	const shop = input.mode === "sell" || input.mode === "delete";
+	const hidden = await presentsOf(userId, shop ? null : viewer);
+	const match = hidden.length > 0 ? { _id: { $nin: hidden } } : {};
+	// A grouped list shows them where it has a place for them.
+	const shown = input.mode !== "group" || input.presents;
+	if (shop || !shown || isNarrowed(input) || hidden.length === 0) {
+		return { count: 0, match, onTop: [] };
+	}
+	const presents = input.unseen
+		? await presentsOf(userId, viewer, { unseen: true })
+		: hidden;
+	const { category } = input;
+	const listed = !category || category === "Any" || isPresentFilter(input);
+	return { count: presents.length, match, onTop: listed ? presents : [] };
 }

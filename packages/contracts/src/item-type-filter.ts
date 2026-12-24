@@ -3,6 +3,7 @@
 // filter value is a stored item type ("Trail") or, for what is worn on the
 // site, the type and a kind of it ("Site Look.hat"), so each list can show the
 // kinds of ./site-look-kinds under the same names and in the same order.
+import { PRESENT_TYPE } from "./gift-wrap";
 import { itemFilterType, itemTypeName } from "./item-type-names";
 import { isSiteLookType, SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
 import {
@@ -66,8 +67,11 @@ export function typeFilterTest(
 	return (item) => itemFilterKeys(item).some((key) => same(key, wanted));
 }
 
-/** What players read for a filter value: "Site Look: Hats", "Battle Cry". */
+/** What players read for a filter: "Site Look: Hats", "Battle Cry", "Presents". */
 export function typeFilterName(value: string): string {
+	if (value === PRESENT_TYPE) {
+		return "Presents";
+	}
 	const kind = kindOfFilter(value);
 	return kind
 		? `${itemTypeName(SITE_ITEM_TYPE)}: ${kind.plural}`
