@@ -188,6 +188,10 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	giveaways: ["new giveaway", "new giveaways"],
 	guilds: ["new guild result", "new guild results"],
 	lottery: ["lottery result", "lottery results"],
+	messages: [
+		"conversation with new messages",
+		"conversations with new messages",
+	],
 	offers: ["new trade offer", "new trade offers"],
 	orders: ["buy order that ran out", "buy orders that ran out"],
 	outpost: ["trade with new comments", "trades with new comments"],
