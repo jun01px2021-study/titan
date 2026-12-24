@@ -48,6 +48,11 @@ ENV NODE_ENV=production \
     PORT=4000 \
     KEEP_ALIVE_TIMEOUT=130000
 WORKDIR /app
+# Security fixes Alpine released after the base image was built, and no npm,
+# npx or corepack: the server never runs them and the image scan in CI fails on
+# a fixable high finding in what they bring along (#1424).
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 RUN addgroup -g 10001 -S hype && adduser -u 10001 -S -G hype -H -s /sbin/nologin hype
 COPY --from=build --chown=root:root /repo/apps/fumadocs/.next/standalone /app
 # Next writes its incremental (ISR) and image caches under .next at runtime, so

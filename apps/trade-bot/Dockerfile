@@ -19,6 +19,9 @@ ENV NODE_ENV=production \
     HEALTH_HOST=0.0.0.0 \
     HEALTH_PORT=8080
 WORKDIR /app
+# Security fixes Alpine released after the base image was built (the image scan
+# in CI fails on a fixable high one, #1424).
+RUN apk upgrade --no-cache
 # Non-root user with a FIXED uid/gid (10001) so host secret files can be
 # chowned to it (chmod 400) instead of being made world-readable.
 RUN addgroup -g 10001 -S bot && adduser -u 10001 -S -G bot -H -s /sbin/nologin bot \

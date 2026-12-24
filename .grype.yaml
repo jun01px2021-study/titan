@@ -4,4 +4,17 @@
 #   - vulnerability: CVE-2026-12345
 #     package: { name: some-package }
 #     # reason: not reachable — <why>; review by 2027-01-31
-ignore: []
+ignore:
+  # Trade bot only: steamcommunity 3.50.3 needs cheerio 1.2.0 and through it
+  # domutils 3; the fix is in domutils 4, which cheerio 1.2.0 cannot use. The
+  # bot reads Steam's own pages with it, never a page or a feed of a player.
+  # Review by 2027-01-31, or when cheerio moves to domutils 4.
+  - vulnerability: GHSA-42h4-gpjh-8xhf
+    package: { name: domutils, version: 3.2.2 }
+  - vulnerability: GHSA-67qx-9g9r-35qr
+    package: { name: domutils, version: 3.2.2 }
+  # Trade bot only: steamcommunity 3.50.3 asks for image-size 0.8 and calls it
+  # only to send a picture in a chat, which the bot never does. Version 2 has
+  # another interface. Review by 2027-01-31.
+  - vulnerability: GHSA-w3rx-r6r6-pgpr
+    package: { name: image-size, version: 0.8.3 }

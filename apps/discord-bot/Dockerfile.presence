@@ -18,6 +18,9 @@ ENV NODE_ENV=production \
     HOST=127.0.0.1 \
     PORT=3020
 WORKDIR /app
+# Security fixes Alpine released after the base image was built (the image scan
+# in CI fails on a fixable high one, #1424).
+RUN apk upgrade --no-cache
 # Fixed uid/gid 10001, like the bot image, so the host's token file can be
 # chowned to it with mode 400 instead of being world-readable.
 RUN addgroup -g 10001 -S bot && adduser -u 10001 -S -G bot -H -s /sbin/nologin bot
