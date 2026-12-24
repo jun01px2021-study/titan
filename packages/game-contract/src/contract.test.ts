@@ -106,9 +106,13 @@ describe("Halloween spells (#1681)", () => {
 		const functions = SPELLS.map((s) => s.function);
 		expect(functions).toHaveLength(26);
 		expect(new Set(functions).size).toBe(26);
-		expect(consumables.filter((f) => f.startsWith("Item_Spell"))).toEqual(
-			functions
-		);
+		// The Spell Caller (#290) is a shop item that rolls a spell, not a spell.
+		expect(
+			consumables.filter(
+				(f) => f.startsWith("Item_Spell") && f !== "Item_SpellCaller"
+			)
+		).toEqual(functions);
+		expect(spellOf("Item_SpellCaller")).toBeNull();
 		for (const f of functions) {
 			expect(serverSide).not.toContain(f);
 			expect(spellOf(f)?.function).toBe(f);
