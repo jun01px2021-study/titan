@@ -24,6 +24,9 @@ public void OnPluginStart()
 	Tests_Run("Titan_GoldRobotFor without a gold model", Test_None);
 	Tests_Run("Titan_StockRobotOf", Test_Back);
 	Tests_Run("Titan_StockRobotOf other models", Test_Other);
+	Tests_Run("Titan_GoldZombieModel, every class", Test_Zombie);
+	Tests_Run("which robot is a zombie", Test_IsZombie);
+	Tests_Run("Titan_StockZombieOf other models", Test_ZombieOther);
 	Tests_End();
 }
 
@@ -75,4 +78,48 @@ void Test_Other()
 	strcopy(model, sizeof(model), "models/titan/golden/heavy.mdl");
 	AssertFalse("the Golden skin's body", Titan_StockRobotOf(model, sizeof(model), false));
 	AssertStrEq("stays too", model, "models/titan/golden/heavy.mdl");
+}
+
+/** A Halloween mission's robot, normal or giant (a giant is the same model, only bigger): its gold body and the way back. */
+void Test_Zombie()
+{
+	static const char files[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
+	char model[PLATFORM_MAX_PATH], want[PLATFORM_MAX_PATH];
+	for (int class = 1; class < sizeof(files); class++)
+	{
+		AssertTrue(files[class], Titan_GoldZombieModel(class, model, sizeof(model)));
+		FormatEx(want, sizeof(want), "models/titan/golden/%s.mdl", files[class]);
+		AssertStrEq(files[class], model, want);
+		AssertTrue(files[class], Titan_StockZombieOf(model, sizeof(model)));
+		FormatEx(want, sizeof(want), "models/player/%s.mdl", files[class]);
+		AssertStrEq(files[class], model, want);
+	}
+	AssertFalse("no class", Titan_GoldZombieModel(0, model, sizeof(model)));
+	AssertFalse("past the last class", Titan_GoldZombieModel(sizeof(files), model, sizeof(model)));
+}
+
+void Test_IsZombie()
+{
+	AssertTrue("a zombie has no custom model", Titan_IsPlayerModel(""));
+	AssertTrue("or the player's own", Titan_IsPlayerModel("models/player/Heavy.mdl"));
+	AssertFalse("a robot", Titan_IsPlayerModel("models/bots/heavy/bot_heavy.mdl"));
+	AssertFalse("a giant robot", Titan_IsPlayerModel("models/bots/heavy_boss/bot_heavy_boss.mdl"));
+	AssertFalse("a mission's own model", Titan_IsPlayerModel("models/bots/skeleton_sniper/skeleton_sniper.mdl"));
+	AssertTrue("Zombie Scout", Titan_IsSoul(5617));
+	AssertTrue("Zombie Sniper", Titan_IsSoul(5625));
+	AssertFalse("the item before", Titan_IsSoul(5616));
+	AssertFalse("Pile Of Curses", Titan_IsSoul(5626));
+}
+
+void Test_ZombieOther()
+{
+	char model[PLATFORM_MAX_PATH];
+	strcopy(model, sizeof(model), "models/titan/goldbots/bot_heavy.mdl");
+	AssertFalse("a gold robot", Titan_StockZombieOf(model, sizeof(model)));
+	AssertStrEq("stays", model, "models/titan/goldbots/bot_heavy.mdl");
+	strcopy(model, sizeof(model), "models/titan/ice2/heavy.mdl");
+	AssertFalse("the Ice skin", Titan_StockZombieOf(model, sizeof(model)));
+	model[0] = '\0';
+	AssertFalse("no model", Titan_StockZombieOf(model, sizeof(model)));
+	AssertStrEq("stays none", model, "");
 }

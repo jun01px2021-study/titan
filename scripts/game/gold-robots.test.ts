@@ -24,6 +24,17 @@ const ROBOTS = names(
 	read(`${SCRIPTING}/include/titan/gold-robot.inc`),
 	INCLUDE_LIST
 );
+const ZOMBIES = [
+	"scout",
+	"soldier",
+	"pyro",
+	"demo",
+	"heavy",
+	"engineer",
+	"medic",
+	"sniper",
+	"spy",
+];
 const FILES = read("game/server/golden-files.txt")
 	.split("\n")
 	.map((line) => line.split("\t"))
@@ -64,8 +75,29 @@ describe("gold Australium robots (#1711)", () => {
 	});
 
 	test("a weapon it drops remembers the game's own robot model", () => {
-		expect(read(`${SCRIPTING}/include/titan/found-weapon.inc`)).toContain(
-			"Titan_StockRobotOf(robot.model"
+		const found = read(`${SCRIPTING}/include/titan/found-weapon.inc`);
+		expect(found).toContain("Titan_StockRobotOf(robot.model");
+		expect(found).toContain("Titan_StockZombieOf(robot.model");
+	});
+
+	test("a zombie robot's gold body is one every player gets anyway (#1846)", () => {
+		const offered = read("game/server/golden-files.txt");
+		for (const name of ZOMBIES) {
+			for (const part of PARTS) {
+				expect(offered).toContain(`models/titan/golden/${name}${part}\n`);
+			}
+		}
+		// Only what titan-cosmetics put in the downloads table: this plugin adds none of them itself.
+		const gold = read(`${SCRIPTING}/titan-mvm/charge-gold.sp`);
+		expect(gold.match(/AddFileToDownloadsTable/gu)).toHaveLength(2);
+	});
+
+	test("the zombie parts are not drawn on gold and go at death", () => {
+		const gold = read(`${SCRIPTING}/titan-mvm/charge-gold.sp`);
+		expect(gold).toContain("Gold_ShowSoul(soul, false);");
+		expect(gold).toContain("TF2_RemoveWearable(client, soul);");
+		expect(read(`${SCRIPTING}/titan-mvm/charge-look.sp`)).toContain(
+			"\t\t\tGold_OnDeath(client);"
 		);
 	});
 });

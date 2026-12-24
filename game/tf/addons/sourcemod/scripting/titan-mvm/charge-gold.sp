@@ -6,12 +6,19 @@
 // gold too and there is never a second one (#1654). The next spawn takes it off, before the mission
 // gives the bot its new model.
 //
+// A zombie robot of a Halloween mission (#1846) has no robot model: it is the plain player model in
+// its zombie skin, with a Voodoo-Cursed Soul on it. It gets the Golden skin's body of its class
+// instead, and its soul is not drawn while it is gold. Those files are titan-cosmetics' (skin_statue.sp):
+// only when this map offers them to every player, so nobody downloads anything new.
+//
 // The files: scripts/game/golden-models.py makes them, setup-golden.sh puts them on the server. They
 // are offered from a map start only: a player who is in the game already could not download them.
 
 static const char s_sGoldParts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
 static const char s_sGoldMaterial[] = "materials/models/titan/golden/gold.vmt";
 static bool s_bGoldReady[TITAN_GOLD_ROBOTS];
+
+#define GOLD_EF_NODRAW 0x20 // the entity is not drawn
 
 void Gold_OnMapStart()
 {
@@ -68,11 +75,17 @@ static void Gold_Part(const char[] model, int part, char[] path, int maxlen)
 	ReplaceString(path, maxlen, ".mdl", s_sGoldParts[part], false);
 }
 
+/** The file is in this map's downloads table. */
+static bool Gold_IsOffered(const char[] path)
+{
+	int table = FindStringTable("downloadables");
+	return table != INVALID_STRING_TABLE && FindStringIndex(table, path) != INVALID_STRING_INDEX;
+}
+
 /** Every player here has the file or gets it while joining: nobody is in yet, or this map listed it before. */
 static bool Gold_MayOffer(const char[] path)
 {
-	int table = FindStringTable("downloadables");
-	if (table != INVALID_STRING_TABLE && FindStringIndex(table, path) != INVALID_STRING_INDEX)
+	if (Gold_IsOffered(path))
 	{
 		return true;
 	}
@@ -96,7 +109,11 @@ bool Gold_Dress(int client)
 		return true;
 	}
 	int index = Titan_GoldRobotFor(model);
-	if (index == -1 || !s_bGoldReady[index])
+	if (index == -1)
+	{
+		return Gold_DressZombie(client, model, sizeof(model));
+	}
+	if (!s_bGoldReady[index])
 	{
 		return false;
 	}
@@ -105,11 +122,84 @@ bool Gold_Dress(int client)
 	return true;
 }
 
+/** The same for a zombie robot whose custom model is `model`; false for a robot that is none. */
+static bool Gold_DressZombie(int client, char[] model, int maxlen)
+{
+	int soul = Gold_Soul(client);
+	if (!Gold_IsZombieBody(model))
+	{
+		if (soul == -1 || !Titan_IsPlayerModel(model)
+			|| !Titan_GoldZombieModel(view_as<int>(TF2_GetPlayerClass(client)), model, maxlen) || !Gold_ZombieReady(model))
+		{
+			return false;
+		}
+		Gold_SetModel(client, model);
+	}
+	Gold_ShowSoul(soul, false);
+	return true;
+}
+
+static bool Gold_IsZombieBody(const char[] model)
+{
+	char copy[PLATFORM_MAX_PATH];
+	strcopy(copy, sizeof(copy), model);
+	return Titan_StockZombieOf(copy, sizeof(copy));
+}
+
+/** titan-cosmetics has this body and its material ready, and every player has the files. */
+static bool Gold_ZombieReady(const char[] model)
+{
+	char path[PLATFORM_MAX_PATH];
+	for (int part = 0; part < sizeof(s_sGoldParts); part++)
+	{
+		Gold_Part(model, part, path, sizeof(path));
+		if (!Gold_IsOffered(path))
+		{
+			return false;
+		}
+	}
+	return Gold_IsOffered(TITAN_GOLD_ZOMBIE_MATERIAL) && IsModelPrecached(model);
+}
+
+/** The Voodoo-Cursed Soul a zombie robot wears, -1 for none. */
+int Gold_Soul(int client)
+{
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "tf_wearable")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && Titan_IsSoul(GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex")))
+		{
+			return entity;
+		}
+	}
+	return -1;
+}
+
+static void Gold_ShowSoul(int soul, bool show)
+{
+	if (soul == -1)
+	{
+		return;
+	}
+	int effects = GetEntProp(soul, Prop_Send, "m_fEffects");
+	int wanted = show ? effects & ~GOLD_EF_NODRAW : effects | GOLD_EF_NODRAW;
+	if (wanted != effects)
+	{
+		SetEntProp(soul, Prop_Send, "m_fEffects", wanted);
+	}
+}
+
 /** Gives the robot TF2's own model back; does nothing when something else is on it. */
 void Gold_Undress(int client)
 {
 	char model[PLATFORM_MAX_PATH];
 	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+	if (IsFakeClient(client) && Titan_StockZombieOf(model, sizeof(model))) // a player's is their Golden skin
+	{
+		Gold_SetModel(client, "");
+		Gold_ShowSoul(Gold_Soul(client), true);
+		return;
+	}
 	if (Titan_StockRobotOf(model, sizeof(model), GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0))
 	{
 		PrecacheModel(model, true);
@@ -117,9 +207,22 @@ void Gold_Undress(int client)
 	}
 }
 
+/** The robot dies in its gold body: the zombie parts go now, or they would lie on it. */
+void Gold_OnDeath(int client)
+{
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+	int soul = IsFakeClient(client) && Gold_IsZombieBody(model) ? Gold_Soul(client) : -1;
+	if (soul != -1)
+	{
+		TF2_RemoveWearable(client, soul);
+	}
+}
+
+/** `model` "" is TF2's plain player model. */
 static void Gold_SetModel(int client, const char[] model)
 {
 	SetVariantString(model);
 	AcceptEntityInput(client, "SetCustomModel");
-	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
+	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", model[0] != '\0' ? 1 : 0);
 }

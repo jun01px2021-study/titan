@@ -1,6 +1,7 @@
 // titan-mvm: what a charged robot looks like (#883, #1461). charge.sp says which robot is
 // charged, this file dresses it in its tier's colour (its name: charge-name.sp):
-// - a tint, or a real gold body for an Australium robot that has one (charge-gold.sp, #1711);
+// - a tint (a zombie robot's soul too, #1846), or a real gold body for an Australium robot that has
+//   one (charge-gold.sp, #1711);
 // - on an Australium robot also a gold weapon, for every class (titan/gold-weapon, #1763);
 // - an outline (stock tf_glow in its "only when visible" mode, so it never shows through a wall);
 // - fire over its whole body: the stock particle systems of g_sChargeFires (charge-pure.sp). Only
@@ -109,6 +110,7 @@ void Look_Start(int client, int tier, const char[] label)
 	if (!Look_Hidden(client) && !Look_Gold(client, tier))
 	{
 		SetEntityRenderColor(client, g_iChargeColor[tier][0], g_iChargeColor[tier][1], g_iChargeColor[tier][2], 255);
+		Look_TintSoul(client, CHARGE_NONE, tier);
 	}
 	Name_Set(client, tier, label);
 	Look_Refresh(client);
@@ -117,7 +119,7 @@ void Look_Start(int client, int tier, const char[] label)
 	if (Charge_NoticeDue(now, g_fLookLogAt[tier], LOOK_LOG_SECONDS))
 	{
 		g_fLookLogAt[tier] = now + LOOK_LOG_SECONDS;
-		LogMessage("Charged robots: %s %s spawned on wave %d (outline %s, body fire %s, name %s, gold body %s)", g_sChargeNames[tier], label, Mvm_CurrentWave(),
+		LogMessage("Charged robots: %s %s%s spawned on wave %d (outline %s, body fire %s, name %s, gold body %s)", g_sChargeNames[tier], Gold_Soul(client) != -1 ? "zombie " : "", label, Mvm_CurrentWave(),
 			Look_Entity(g_iLookGlow[client]) != -1 ? "on" : "off", g_bLookFire[client] ? "on" : "off", Name_Shown(client) ? "on" : "off", tier == CHARGE_MEGA && !Look_Hidden(client) && Look_Gold(client, tier) ? "on" : "off");
 	}
 }
@@ -139,6 +141,10 @@ void Look_Clear(int client, int tier)
 		{
 			Gold_Undress(client);
 		}
+		else
+		{
+			Gold_OnDeath(client);
+		}
 	}
 }
 
@@ -156,6 +162,7 @@ void Look_Refresh(int client)
 	if (!Look_Gold(client, tier) && r == 255 && g == 255 && b == 255)
 	{
 		SetEntityRenderColor(client, g_iChargeColor[tier][0], g_iChargeColor[tier][1], g_iChargeColor[tier][2], a);
+		Look_TintSoul(client, CHARGE_NONE, tier);
 	}
 	if (!g_cvLookGlow.BoolValue)
 	{
@@ -463,5 +470,22 @@ static void Look_Untint(int client, int tier)
 	if (r == g_iChargeColor[tier][0] && g == g_iChargeColor[tier][1] && b == g_iChargeColor[tier][2])
 	{
 		SetEntityRenderColor(client, 255, 255, 255, a);
+		Look_TintSoul(client, tier, CHARGE_NONE);
+	}
+}
+
+/** The soul is most of what one sees of a zombie robot (#1846): from one tier's colour to another's, never over another paint. */
+static void Look_TintSoul(int client, int from, int to)
+{
+	int soul = Gold_Soul(client);
+	if (soul == -1)
+	{
+		return;
+	}
+	int r, g, b, a;
+	GetEntityRenderColor(soul, r, g, b, a);
+	if (r == g_iChargeColor[from][0] && g == g_iChargeColor[from][1] && b == g_iChargeColor[from][2])
+	{
+		SetEntityRenderColor(soul, g_iChargeColor[to][0], g_iChargeColor[to][1], g_iChargeColor[to][2], a);
 	}
 }

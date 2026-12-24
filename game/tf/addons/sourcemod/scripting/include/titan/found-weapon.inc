@@ -170,6 +170,7 @@ stock void TitanFound_ReadRobot(int client, TitanWeaponRobot robot)
 	}
 	// An Australium robot dies in its gold body (#1711): the weapon keeps the robot it was.
 	Titan_StockRobotOf(robot.model, sizeof(TitanWeaponRobot::model), GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0);
+	Titan_StockZombieOf(robot.model, sizeof(TitanWeaponRobot::model));
 	TitanFound_LimitRobot(robot);
 	GetClientName(client, robot.name, sizeof(TitanWeaponRobot::name));
 	TitanFound_CleanName(robot.name);
