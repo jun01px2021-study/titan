@@ -1,12 +1,11 @@
 // The site search finds what has a page of its own by its name (#819):
-// guilds, events, help articles, workshop, votes. Hidden ones stay hidden.
+// guilds, events, workshop, votes. Hidden ones stay hidden.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import {
 	EventModel,
 	GiveawayModel,
 	GuildModel,
-	HelpArticleModel,
 	mongoose,
 	ServerCommandModel,
 	UserModel,
@@ -45,10 +44,6 @@ beforeAll(async () => {
 			{ deleted: false, pending: true, startAt: soon, title: "Walrus secret" },
 			{ deleted: true, pending: false, startAt: soon, title: "Walrus gone" },
 		]),
-		put(HelpArticleModel, [
-			{ number: 7, status: "published", title: "How do I feed a walrus?" },
-			{ number: 8, status: "draft", title: "Walrus draft" },
-		]),
 		put(WorkshopSubmissionModel, [
 			{ deleted: false, title: "Walrus hat", type: "Item", views: 3 },
 			{ deleted: true, title: "Walrus boots", type: "Item", views: 9 },
@@ -77,7 +72,6 @@ describe("sections found by name", () => {
 			href: "/guilds/WC",
 			title: "Walrus Club",
 		});
-		expect((await found("walrus", "help"))[0]?.href).toBe("/help/article/7");
 		expect((await found("walrus", "commands"))[0]?.href).toBe(
 			"/commands?q=!walrus"
 		);
@@ -90,7 +84,6 @@ describe("sections found by name", () => {
 		const titles = async (key: string) =>
 			(await found("walrus", key)).map((item) => item.title);
 		expect(await titles("events")).toEqual(["Walrus night"]);
-		expect(await titles("help")).toEqual(["How do I feed a walrus?"]);
 		expect(await titles("workshop")).toEqual(["Walrus hat"]);
 	});
 

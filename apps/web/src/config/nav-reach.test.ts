@@ -215,6 +215,10 @@ describe("site navigation", () => {
 		).toEqual([]);
 	});
 
+	test("Help opens the docs and keeps its place in saved menus (#841)", () => {
+		expect(NAV_ENTRIES.get("help")?.href).toBe("/docs/help");
+	});
+
 	test("Daily is not in the sidebar, not even in a menu a player arranged (#1334)", () => {
 		const daily = "contracts.daily";
 		expect(NAV_ENTRIES.has(daily)).toBe(false);
@@ -465,7 +469,7 @@ describe("site navigation", () => {
 			"/stats",
 			"/worldmap",
 			"/market",
-			"/help",
+			"/docs/help",
 			"/rules",
 		]) {
 			expect(open).toContain(href);

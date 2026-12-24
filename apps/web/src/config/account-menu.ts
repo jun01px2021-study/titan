@@ -1,6 +1,6 @@
 import { RELEASES_URL } from "@hype/contracts/release-notes";
 
-import { DOCS_URL } from "@/components/core/docs-link";
+import { DOCS_URL, HELP_URL } from "@/components/core/docs-link";
 import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 /**
@@ -37,7 +37,7 @@ export const ACCOUNT_MENU_HREFS: {
 	},
 	{
 		hrefs: [
-			"/help",
+			HELP_URL,
 			"/commands",
 			DOCS_URL,
 			"/support",

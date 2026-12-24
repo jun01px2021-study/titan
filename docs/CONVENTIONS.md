@@ -246,7 +246,7 @@ Each package owns `packages/db/src/models/<pkg>.ts`, `apps/server/src/routes/<pk
 | events | events, calendar, raids, event reports | `/events/**`, `/calendar`, `/raids` | event-report, event-report-daily, event-report-hourly |
 | workshop | workshop + votes | `/workshop/**`, `/votes/**` | – |
 | servers | servers, heartbeat, RCON, commands, maps, news/updates | `/servers/**`, `/maps/**`, `/worldmap`, `/commands` | – |
-| support | sponsored servers and invoices, tickets, reports, applications, sponsorship, help center | `/tickets/**`, `/support`, `/servers/sponsored/**`, `/apply`, `/sponsorship`, `/help/**` | – |
+| support | sponsored servers and invoices, tickets, reports, applications, sponsorship | `/tickets/**`, `/support`, `/servers/sponsored/**`, `/apply`, `/sponsorship` | – |
 | stats | statistics, leaderboards (Novus MvM retired 30 Nov 2026, `/novus/**` redirects to renown.tf) | `/stats/**`, `/leaderboards` | – |
 | game | Game API v1 for the TF2 SourceMod plugins (`/api/game/v1`, server-token routes + `/admin` staff views + `/public` MOTD landing), `packages/game-contract` (event/section contract, generated docs and SourcePawn includes), the plugins under `game/` (28, `game/plugins.txt`) | – (staff views via `/api/game/v1/admin/*`) | `pkg-game.ts`: game-presence-sweep, game-event-compact + per-domain `services/game/<domain>/jobs.ts` (game-casino-expire, game-contracts-overdue, game-community-fold) |
 

@@ -35,7 +35,6 @@ export const CARD_CACHE = {
 	docs: 24 * 3600,
 	giveaway: 600,
 	guild: 3600,
-	help: 24 * 3600,
 	inventory: 3600,
 	item: 24 * 3600,
 	map: 6 * 3600,

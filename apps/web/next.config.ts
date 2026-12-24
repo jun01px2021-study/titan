@@ -10,6 +10,7 @@ import {
 	LEGACY_REDIRECTS,
 } from "./src/lib/legacy-redirects";
 import { CONTRACTS_QUERY_REDIRECTS } from "./src/lib/legacy-redirects-contracts";
+import { HELP_SEARCH_REDIRECT } from "./src/lib/legacy-redirects-help";
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
 const withVarlock = varlockNextConfigPlugin();
@@ -142,6 +143,8 @@ const nextConfig: NextConfig = {
 				...redirect,
 				permanent: true,
 			})),
+			// The old Help Center's search (#841); its pages are below.
+			{ ...HELP_SEARCH_REDIRECT, permanent: true },
 			...LEGACY_REDIRECTS.map(([source, destination]) => ({
 				destination,
 				permanent: true,

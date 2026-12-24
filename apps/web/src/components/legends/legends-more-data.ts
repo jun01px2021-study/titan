@@ -259,9 +259,9 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "community",
-		href: "/help",
-		line: "Guides, FAQ and articles by staff and players",
-		name: "Help Center",
+		href: "/docs/help",
+		line: "Guides, FAQ and answers, all in the docs",
+		name: "Help",
 	},
 ];
 

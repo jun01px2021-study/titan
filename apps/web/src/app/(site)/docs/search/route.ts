@@ -1,3 +1,4 @@
+import { withHelpQuestions } from "@/lib/docs/help-questions";
 import {
 	DOCS_SEARCH_MAX_QUERY,
 	type DocsSearchHit,
@@ -5,12 +6,17 @@ import {
 	plainSnippet,
 	searchLimit,
 } from "@/lib/docs/shared";
-import { docsSearch } from "@/lib/docs/source";
+import { docsSearch, docsSource } from "@/lib/docs/source";
+
+/** The title of the docs page at `/docs/...`. */
+const titleOf = (page: string) =>
+	docsSource.getPage(page.split("/").slice(2))?.data.title;
 
 /**
- * Full-text search of the docs: `/docs/search?query=jackpot`. The index is
- * built from the pages once per server and only changes with a deploy, so
- * answers may be cached for a short while.
+ * Full-text search of the docs: `/docs/search?query=jackpot`. A question the
+ * old Help Center answered finds its docs page too. The index is built from
+ * the pages once per server and only changes with a deploy, so answers may be
+ * cached for a short while.
  */
 export async function GET(request: Request): Promise<Response> {
 	const params = new URL(request.url).searchParams;
@@ -28,9 +34,12 @@ export async function GET(request: Request): Promise<Response> {
 			type: result.type,
 			url: result.url,
 		}))
-		.filter((hit) => hit.content.length > 0)
-		.slice(0, searchLimit(params.get("limit")));
-	return Response.json(hits, {
-		headers: { "Cache-Control": "public, max-age=300" },
-	});
+		.filter((hit) => hit.content.length > 0);
+	return Response.json(
+		withHelpQuestions(query, hits, titleOf).slice(
+			0,
+			searchLimit(params.get("limit"))
+		),
+		{ headers: { "Cache-Control": "public, max-age=300" } }
+	);
 }

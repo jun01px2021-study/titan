@@ -1,5 +1,5 @@
 import type { PageResult } from "@hype/contracts/pagination";
-import type { HelpHome, TicketListItem } from "@hype/contracts/support";
+import type { TicketListItem } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Card,
@@ -12,21 +12,21 @@ import {
 import { PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { docsUrl, HELP_URL } from "@/components/core/docs-link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { FaqAccordion } from "@/components/support/faq-accordion";
 import { ticketPath } from "@/components/support/format";
 import { HelpSearch } from "@/components/support/help-search";
+import { HELP_TOPICS } from "@/components/support/help-topics";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { TicketTable } from "@/components/support/ticket-table";
-import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Titan support for TF2 players: search the help center, read the most asked questions by topic, report a player or a bug, and open a ticket for staff to answer.",
+		"Titan support for TF2 players: search for help, read the most asked questions by topic, report a player or a bug, and open a ticket for staff to answer.",
 	path: "/support",
 	title: "Support",
 });
@@ -64,33 +64,33 @@ const SHORTCUTS: {
 	},
 	{
 		art: "/art/tf2/spellbook-magazine.webp",
-		description: "Browse guides written by staff and players.",
-		href: "/help",
+		description: "Every guide and answer, in the docs.",
+		href: HELP_URL as Route,
 		title: "Help",
 	},
 	{
 		art: "/art/site/article.svg",
-		description: "Share what you know: write a help article.",
-		href: "/help/new",
-		title: "Write an article",
+		description: "Short answers to what players ask most.",
+		href: docsUrl("help/faq") as Route,
+		title: "FAQ",
 	},
 ];
 
 export default async function SupportPage() {
-	const [help, tickets] = await Promise.all([
-		apiGet<HelpHome>("/api/support/help"),
-		load<PageResult<TicketListItem>>("/api/support/tickets", { limit: 5 }),
-	]);
+	const tickets = await load<PageResult<TicketListItem>>(
+		"/api/support/tickets",
+		{ limit: 5 }
+	);
 	return (
 		<PageContainer>
 			<JsonLd data={breadcrumbList([{ name: "Support", path: "/support" }])} />
 			<SupportTabs />
 			<PageHeader
-				description="Search the help center, or open a ticket and our staff will get back to you."
+				description="Search for help, or open a ticket and our staff will get back to you."
 				title="Support"
 			/>
 			<div className="mb-8 max-w-2xl">
-				<HelpSearch size="lg" />
+				<HelpSearch />
 			</div>
 
 			{tickets.ok ? (
@@ -121,8 +121,8 @@ export default async function SupportPage() {
 						<TicketTable hrefFor={ticketPath} items={tickets.data.items} />
 					) : (
 						<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
-							You have no tickets. Search the help center first: most answers
-							are already there.
+							You have no tickets. Search for help first: most answers are
+							already there.
 						</p>
 					)}
 				</section>
@@ -147,18 +147,6 @@ export default async function SupportPage() {
 				))}
 			</section>
 
-			{help.featured.length > 0 ? (
-				<section aria-labelledby="support-faq" className="mb-10 space-y-4">
-					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
-						id="support-faq"
-					>
-						Frequently asked
-					</h2>
-					<FaqAccordion items={help.featured} />
-				</section>
-			) : null}
-
 			<section aria-labelledby="support-topics" className="space-y-4">
 				<h2
 					className="font-display font-extrabold text-2xl uppercase leading-none"
@@ -167,39 +155,31 @@ export default async function SupportPage() {
 					Topics
 				</h2>
 				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{help.categories
-						.filter((c) => c.top.length > 0)
-						.map((c) => (
-							<Card key={c.id} size="sm">
-								<CardHeader>
-									<CardTitle>
-										<Link
-											className="hover:underline"
-											href={`/help/topics/${c.id}` as Route}
-										>
-											{c.name}
-										</Link>{" "}
-										<span className="font-normal text-muted-foreground text-xs">
-											({c.articleCount})
-										</span>
-									</CardTitle>
-								</CardHeader>
-								<CardContent>
-									<ul className="space-y-1.5 text-sm">
-										{c.top.map((a) => (
-											<li key={a.number}>
-												<Link
-													className="text-muted-foreground hover:text-foreground"
-													href={`/help/article/${a.number}` as Route}
-												>
-													{a.title}
-												</Link>
-											</li>
-										))}
-									</ul>
-								</CardContent>
-							</Card>
-						))}
+					{HELP_TOPICS.map((topic) => (
+						<Card key={topic.href} size="sm">
+							<CardHeader>
+								<CardTitle>
+									<Link className="hover:underline" href={topic.href as Route}>
+										{topic.title}
+									</Link>
+								</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<ul className="space-y-1.5 text-sm">
+									{topic.questions.map((question) => (
+										<li key={question.number}>
+											<Link
+												className="text-muted-foreground hover:text-foreground"
+												href={question.href as Route}
+											>
+												{question.question}
+											</Link>
+										</li>
+									))}
+								</ul>
+							</CardContent>
+						</Card>
+					))}
 				</div>
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
 					<p className="text-sm">Can't find what you're looking for?</p>

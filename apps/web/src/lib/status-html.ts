@@ -29,7 +29,7 @@ export const escapeHtml = (text: string): string =>
 
 /** The footer's links (the site footer's help and rules columns, short). */
 const FOOTER_LINKS: { href: string; title: string }[] = [
-	{ href: "/help", title: "Help" },
+	{ href: "/docs/help", title: "Help" },
 	{ href: "/support", title: "Support" },
 	{ href: "/rules", title: "Rules" },
 	{ href: "/terms", title: "Terms" },

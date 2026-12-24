@@ -187,13 +187,6 @@ export const SECTION_CARDS = {
 		stage: true,
 		title: "Guilds",
 	},
-	help: {
-		alt: "The Titan help center",
-		kind: "Help",
-		line: "Guides and answers by staff and players, sorted into topics, with a search.",
-		picture: `${SCENES}/scout.webp`,
-		title: "Help Center",
-	},
 	history: {
 		alt: "Screenshots from the making of Titan",
 		kind: "Titan",

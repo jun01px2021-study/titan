@@ -182,8 +182,6 @@ test("missing or malformed ids on detail pages answer 404, not a streamed 200 or
 		// The API answers 400 VALIDATION_ERROR for an id that is not an id.
 		"/blog/not-an-id",
 		"/blog/not-an-id/edit",
-		// Not article #6.
-		"/help/article/6abc",
 	]) {
 		const res = await request.get(`${BASE_URL}${path}`);
 		expect(res.status(), path).toBe(404);

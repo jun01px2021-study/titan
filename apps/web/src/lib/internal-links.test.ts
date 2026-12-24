@@ -89,8 +89,6 @@ const OPTIONAL_END = "(?:/.*)?";
 const DYNAMIC_ROUTE = /\[\^\/\]\+|\.\*|\.\+/;
 /** Served by the API rewrite or from storage, not by a page. */
 const NOT_A_PAGE = /^\/(?:api|assets|version\.json)(?:\/|$)/;
-/** Fixed names a dynamic page answers itself (help/topics/[topic]). */
-const NAMED_VIEWS = new Set(["/help/topics/my", "/help/topics/all"]);
 
 const pages = docsPages();
 const staticRoutes = servedRoutes().flatMap(({ route }) => {
@@ -114,7 +112,6 @@ function resolves(href: string): boolean {
 	}
 	return (
 		NOT_A_PAGE.test(path) ||
-		NAMED_VIEWS.has(path) ||
 		staticRoutes.some((pattern) => pattern.test(path)) ||
 		redirects.some((source) => source.test(path)) ||
 		existsSync(join(WEB, "public", path))

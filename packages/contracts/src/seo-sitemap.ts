@@ -26,8 +26,6 @@ export const SITEMAP_COLLECTIONS = [
 	"workshop-collections",
 	"workshop-contracts",
 	"votes",
-	"help-articles",
-	"help-topics",
 	"events",
 	"calendar",
 ] as const;

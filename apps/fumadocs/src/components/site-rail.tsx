@@ -160,8 +160,8 @@ export function SiteRail() {
 						Play
 					</span>
 				</a>
-				<Row href="/help" icon={CircleHelpIcon} index={7}>
-					Help Center
+				<Row href="/docs/help" icon={CircleHelpIcon} index={7} internal>
+					Help
 				</Row>
 			</div>
 		</nav>

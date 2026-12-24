@@ -65,8 +65,6 @@ export const COLLECTION_PAGES: Readonly<
 	},
 	"forum-threads": { path: (id) => `/forum/thread/${id}`, section: "/forum" },
 	guilds: { path: (id) => `/guilds/${segment(id)}`, section: "/guilds" },
-	"help-articles": { path: (id) => `/help/article/${id}`, section: "/help" },
-	"help-topics": { path: (id) => `/help/topics/${id}`, section: "/help" },
 	items: { path: (id) => `/market/${id}`, section: "/market" },
 	maps: { path: (id) => `/maps/${segment(id)}`, section: "/maps" },
 	profiles: { path: (id) => `/u/${id}`, section: "/profiles" },
@@ -153,7 +151,6 @@ const SECTION_COLLECTIONS: Readonly<
 		LISTED_FEED_PATHS.map((path) => [path, ["forum-threads"] as const])
 	),
 	"/guilds": ["guilds"],
-	"/help": ["help-articles"],
 	"/maps": ["maps"],
 	"/market": ["items"],
 	"/profiles": ["profiles"],

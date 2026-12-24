@@ -99,5 +99,7 @@ export interface NavGroup {
 export interface NavLink extends NavVisibility {
 	external: boolean;
 	href: string;
+	/** The name a saved layout knows it by (NavPlaced `id`). */
+	id?: string;
 	title: string;
 }

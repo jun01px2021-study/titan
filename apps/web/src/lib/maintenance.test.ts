@@ -260,7 +260,7 @@ describe("status pages from the proxy", () => {
 
 	test("the chrome: a link home and the footer's links", () => {
 		const html = maintenancePageHtml(NOTHING_SET);
-		for (const href of ['href="/"', 'href="/help"', 'href="/rules"']) {
+		for (const href of ['href="/"', 'href="/docs/help"', 'href="/rules"']) {
 			expect(html).toContain(href);
 		}
 	});

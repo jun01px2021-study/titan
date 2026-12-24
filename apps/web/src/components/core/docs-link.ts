@@ -16,6 +16,9 @@ export const DOCS_URL = "/docs";
 export const docsUrl = (path: string): string =>
 	`${DOCS_URL}/${path.replace(LEADING_SLASH_RE, "")}`;
 
+/** The docs' help part, which the old Help Center became (#841). */
+export const HELP_URL = docsUrl("help");
+
 /** Normalised origin (no trailing slash); never throws on a missing value. */
 export const docsBaseUrl = (raw: string | undefined | null): string =>
 	(raw || DEFAULT_DOCS_APP_URL).replace(TRAILING_SLASH_RE, "");

@@ -12,8 +12,6 @@ import {
 	ForumThreadModel,
 	GameServerModel,
 	GuildModel,
-	HelpArticleModel,
-	HelpCategoryModel,
 	MapEntryModel,
 	PlayerContractModel,
 	StoreItemModel,
@@ -218,44 +216,6 @@ async function votes(): Promise<SourceRow[]> {
 	return rows.map(byId);
 }
 
-/** Published articles by number, changed when last edited. */
-async function helpArticles(): Promise<SourceRow[]> {
-	const rows = await HelpArticleModel.find(
-		{ status: "published" },
-		{ editedAt: 1, number: 1 }
-	)
-		.sort({ number: 1 })
-		.lean<{ _id: Types.ObjectId; editedAt?: Date | null; number: number }[]>();
-	return rows.map((r) => ({
-		id: String(r.number),
-		lastModified: r.editedAt ?? r._id.getTimestamp(),
-	}));
-}
-
-/**
- * Help topics with a published article: each category by id, and "general"
- * for articles in none; changed with their newest article.
- */
-async function helpTopics(): Promise<SourceRow[]> {
-	const [categories, newest] = await Promise.all([
-		HelpCategoryModel.find({}, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>(),
-		HelpArticleModel.aggregate<{ _id: Types.ObjectId | null; at: Date }>([
-			{ $match: { status: "published" } },
-			{ $group: { _id: "$categoryId", at: { $max: "$editedAt" } } },
-		]),
-	]);
-	const known = new Set(categories.map((c) => String(c._id)));
-	const rows: SourceRow[] = [];
-	for (const topic of newest) {
-		if (topic._id === null) {
-			rows.push({ id: "general", lastModified: topic.at });
-		} else if (known.has(String(topic._id))) {
-			rows.push({ id: String(topic._id), lastModified: topic.at });
-		}
-	}
-	return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
-}
-
 /**
  * Approved events, the root of each series only: an occurrence's page shows
  * the same event as its root.
@@ -293,8 +253,6 @@ export const SMALL_SOURCES: Readonly<
 	"forum-categories": forumCategories,
 	"forum-threads": forumThreads,
 	guilds,
-	"help-articles": helpArticles,
-	"help-topics": helpTopics,
 	items,
 	maps,
 	servers,

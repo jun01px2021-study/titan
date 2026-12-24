@@ -1,11 +1,12 @@
 "use client";
 
+import { HELP_URL } from "@/components/core/docs-link";
 import { SubNav, type SubNavItem } from "@/components/site/sub-nav";
 
 /** The support area's pages, named as the menus name them. */
 const ITEMS: SubNavItem[] = [
 	{ exact: true, href: "/support", title: "Overview" },
-	{ href: "/help", title: "Help" },
+	{ href: HELP_URL, title: "Help" },
 	{ href: "/tickets", title: "Tickets" },
 	{ href: "/support/report", title: "Report" },
 	{ href: "/apply", title: "Apply" },

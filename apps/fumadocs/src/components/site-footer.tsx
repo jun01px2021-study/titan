@@ -12,7 +12,7 @@ import { siteHref } from "@/lib/shared";
 const COLUMNS: { links: { href: string; title: string }[]; title: string }[] = [
 	{
 		links: [
-			{ href: siteHref("/help"), title: "Help" },
+			{ href: "/docs/help", title: "Help" },
 			{ href: siteHref("/support"), title: "Support" },
 			{ href: siteHref("/support/report"), title: "Report" },
 			{ href: siteHref("/apply"), title: "Apply" },

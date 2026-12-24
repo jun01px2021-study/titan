@@ -140,9 +140,6 @@ describe("sitemap sections", () => {
 		expect(COLLECTION_PAGES.maps.path("cp_badlands rc1")).toBe(
 			"/maps/cp_badlands%20rc1"
 		);
-		expect(COLLECTION_PAGES["help-articles"].path("12")).toBe(
-			"/help/article/12"
-		);
 		expect(COLLECTION_PAGES["forum-threads"].path("abc")).toBe(
 			"/forum/thread/abc"
 		);

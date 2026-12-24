@@ -144,7 +144,6 @@ const ids2 = {
 	article: new ObjectId(),
 	collection: new ObjectId(),
 	event: new ObjectId(),
-	helpCategory: new ObjectId(),
 	item: new ObjectId(),
 	server: new ObjectId(),
 };
@@ -195,30 +194,6 @@ async function seedOthers() {
 		{ deleted: false, title: "Open", ...stamp },
 		{ deleted: true, title: "Gone", ...stamp },
 	]);
-	await db.HelpCategoryModel.collection.insertOne({
-		_id: ids2.helpCategory,
-		name: "Trading",
-	});
-	await db.HelpArticleModel.collection.insertMany([
-		{
-			categoryId: ids2.helpCategory,
-			editedAt: at("2025-03-01"),
-			number: 7,
-			status: "published",
-		},
-		{
-			categoryId: null,
-			editedAt: at("2025-04-01"),
-			number: 8,
-			status: "published",
-		},
-		{
-			categoryId: null,
-			editedAt: at("2026-09-01"),
-			number: 9,
-			status: "pending",
-		},
-	]);
 	await db.EventModel.collection.insertMany([
 		{ _id: ids2.event, deleted: false, pending: false, ...stamp },
 		{ deleted: false, parentId: ids2.event, pending: false, ...stamp },
@@ -264,8 +239,6 @@ describe("GET /api/seo/sitemap", () => {
 			"workshop-collections",
 			"workshop-contracts",
 			"votes",
-			"help-articles",
-			"help-topics",
 			"events",
 			"calendar",
 		]) {
@@ -347,16 +320,6 @@ describe("GET /api/seo/sitemap/:type", () => {
 		expect(await ids("workshop-contracts")).toHaveLength(1);
 		expect(await ids("votes")).toHaveLength(1);
 		expect(await ids("guilds")).toEqual(["SAP"]);
-	});
-
-	test("help: published articles by number, topics with an article", async () => {
-		expect(await page("help-articles")).toEqual([
-			{ id: "7", lastModified: "2025-03-01T12:00:00.000Z" },
-			{ id: "8", lastModified: "2025-04-01T12:00:00.000Z" },
-		]);
-		expect((await ids("help-topics")).sort()).toEqual(
-			[String(ids2.helpCategory), "general"].sort()
-		);
 	});
 
 	test("events: approved series roots only; calendar: visible posts", async () => {

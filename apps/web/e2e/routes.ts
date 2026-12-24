@@ -86,7 +86,6 @@ const EDITOR_PATTERNS = [
 	/^\/blog\/\[id\]\/edit$/,
 	/^\/calendar\/new$/,
 	/^\/calendar\/\[id\]\/edit$/,
-	/^\/help\/article\/\[number\]\/edit$/,
 ];
 const OWNER_PATTERNS = [
 	/^\/tickets\/\[number\]$/,

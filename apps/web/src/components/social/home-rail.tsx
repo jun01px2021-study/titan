@@ -1,11 +1,12 @@
 import { rebirthMark } from "@hype/contracts/rebirth";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { SiteAlertRail } from "@/components/admin/site-alert-rail";
-import { DOCS_URL } from "@/components/core/docs-link";
+import { DOCS_URL, HELP_URL } from "@/components/core/docs-link";
 import { Num } from "@/components/core/num";
 import type { HomeResponse } from "@/components/core/types";
 import { WidgetList } from "@/components/home-widgets/widget-list";
@@ -47,7 +48,7 @@ const FOOTER_LINKS = [
 	{ href: "/terms", title: "Terms" },
 	{ href: "/privacy", title: "Privacy" },
 	{ href: "/rules", title: "Rules" },
-	{ href: "/help", title: "Help" },
+	{ href: HELP_URL as Route, title: "Help" },
 ] as const;
 
 /**

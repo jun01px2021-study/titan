@@ -2,11 +2,18 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { API_REFERENCE_URL, DOCS_URL, docsBaseUrl, docsUrl } from "./docs-link";
+import {
+	API_REFERENCE_URL,
+	DOCS_URL,
+	docsBaseUrl,
+	docsUrl,
+	HELP_URL,
+} from "./docs-link";
 
 describe("docs links", () => {
 	test("the docs are a path on this site", () => {
 		expect(DOCS_URL).toBe("/docs");
+		expect(HELP_URL).toBe("/docs/help");
 	});
 
 	test("docsUrl joins a page path with or without a leading slash", () => {

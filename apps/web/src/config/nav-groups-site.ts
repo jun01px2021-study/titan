@@ -35,8 +35,9 @@ import {
 	UserPlusIcon,
 	VideoIcon,
 } from "lucide-react";
+import type { Route } from "next";
 
-import { DOCS_URL } from "@/components/core/docs-link";
+import { DOCS_URL, HELP_URL } from "@/components/core/docs-link";
 
 import type { NavGroup } from "./nav-types";
 
@@ -167,9 +168,11 @@ export const siteNavGroups: NavGroup[] = [
 				title: "Support",
 			},
 			{
-				href: "/help",
+				// The docs' help pages (#841). Saved menus know the row as "help".
+				href: HELP_URL as Route,
 				icon: CircleHelpIcon,
-				keywords: ["faq"],
+				id: "help",
+				keywords: ["faq", "help center"],
 				title: "Help",
 			},
 			{ auth: true, href: "/tickets", icon: TicketIcon, title: "Tickets" },

@@ -165,7 +165,9 @@ const LINK_RULES: LinkRule[] = [
 		withParam("/casino/giveaways", (p) => `/casino/giveaways/${p}`),
 	],
 	[titleHas("Trade Offer #"), () => "/trading"],
-	[titleHas("Article "), withParam("/help", (p) => `/help/article/${p}`)],
+	// Help Center articles are docs pages now: the old address leads to the
+	// right one (apps/web/src/lib/legacy-redirects-help.ts).
+	[titleHas("Article "), withParam("/docs/help", (p) => `/help/article/${p}`)],
 	[
 		titleHas("Invoice #"),
 		withParam("/servers/sponsored", (p) => `/servers/sponsored/invoices/${p}`),

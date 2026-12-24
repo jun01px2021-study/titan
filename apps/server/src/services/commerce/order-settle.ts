@@ -58,7 +58,7 @@ export async function settleUser(
 		await notify(
 			{
 				message:
-					"Your gems exchange order has been delivered. If you did not receive it, please read https://titan.tf/help/article/10 or open a support ticket.",
+					"Your gems exchange order has been delivered. If you did not receive it, please read https://titan.tf/docs/economy/gems#delivered-but-nothing-arrived or open a support ticket.",
 				payload,
 				recipientId: uid,
 				title: "Order Delivered",
@@ -72,7 +72,7 @@ export async function settleUser(
 		await notify(
 			{
 				message:
-					"Your gems exchange order could not be delivered. Please read https://titan.tf/help/article/9 for more information.",
+					"Your gems exchange order could not be delivered. Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.",
 				payload,
 				recipientId: uid,
 				title: "Order Failed",
@@ -99,8 +99,8 @@ export async function settleUser(
 		{
 			message:
 				gems > 0
-					? `Your gems exchange order failed and ${gems.toLocaleString("en-US")} gems have been refunded to your account. Please read https://titan.tf/help/article/9 for more information.`
-					: "Your exchange order failed and has been marked as refunded. Please read https://titan.tf/help/article/9 for more information.",
+					? `Your gems exchange order failed and ${gems.toLocaleString("en-US")} gems have been refunded to your account. Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.`
+					: "Your exchange order failed and has been marked as refunded. Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.",
 			payload: { ...payload, gems },
 			recipientId: uid,
 			title: "Order Failed",

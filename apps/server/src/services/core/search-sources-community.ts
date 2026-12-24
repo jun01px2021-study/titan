@@ -1,6 +1,7 @@
 // What the site search finds by name among what players and staff make:
-// guilds, events, workshop, player contracts, votes, giveaways, help
-// articles, the market and trade posts (./search-names.ts).
+// guilds, events, workshop, player contracts, votes, giveaways, the market
+// and trade posts (./search-names.ts). Help is in the docs, which the web app
+// searches itself (apps/web/src/lib/docs/found.ts).
 import { isMinor } from "@hype/contracts/age";
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemImageUrl } from "@hype/contracts/items";
@@ -10,7 +11,6 @@ import {
 	EventModel,
 	GiveawayModel,
 	GuildModel,
-	HelpArticleModel,
 	PlayerContractModel,
 	UserModel,
 	VoteModel,
@@ -164,22 +164,6 @@ registerNameSource({
 		})),
 	order: 58,
 	title: "Votes",
-});
-registerNameSource({
-	cost: 5,
-	key: "help",
-	load: async () =>
-		(
-			await HelpArticleModel.find({ status: "published" })
-				.select({ number: 1, title: 1 })
-				.lean()
-		).map((article) => ({
-			href: `/help/article/${article.number}`,
-			id: String(article._id),
-			name: plainText(article.title),
-		})),
-	order: 28,
-	title: "Help",
 });
 registerNameSource({
 	cost: 9,

@@ -408,15 +408,15 @@ void JoinHelp_Message(JoinDrop why, const char[] map, char[] buffer, int maxlen)
 	{
 		case JoinDrop_MapDiffers:
 		{
-			FormatEx(buffer, maxlen, "Your %s.bsp differs from ours. Delete it in tf/maps and tf/download/maps. titan.tf/help/article/27", map);
+			FormatEx(buffer, maxlen, "Your %s.bsp differs from ours. Delete it in tf/maps and tf/download/maps. titan.tf/missing-map", map);
 		}
 		case JoinDrop_DownloadOff:
 		{
-			strcopy(buffer, maxlen, "Your TF2 blocks map downloads. Options > Multiplayer: Allow all custom files. Then restart TF2. Help: titan.tf/help/article/27");
+			strcopy(buffer, maxlen, "Your TF2 blocks map downloads. Options > Multiplayer: Allow all custom files. Then restart TF2. Help: titan.tf/missing-map");
 		}
 		default:
 		{
-			strcopy(buffer, maxlen, "TF2 did not get this map. Options > Multiplayer: Allow all custom files. Then restart TF2. Help: titan.tf/help/article/27");
+			strcopy(buffer, maxlen, "TF2 did not get this map. Options > Multiplayer: Allow all custom files. Then restart TF2. Help: titan.tf/missing-map");
 		}
 	}
 }

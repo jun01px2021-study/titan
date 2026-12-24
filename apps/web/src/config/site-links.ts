@@ -1,6 +1,6 @@
 import { RELEASES_URL } from "@hype/contracts/release-notes";
 
-import { DOCS_URL } from "@/components/core/docs-link";
+import { DOCS_URL, HELP_URL } from "@/components/core/docs-link";
 
 import { ACCOUNT_MENU_HREFS } from "./account-menu";
 import { navGroups } from "./nav";
@@ -18,6 +18,7 @@ export function findNavLink(href: string): NavLink | undefined {
 				external: Boolean(item.external),
 				flag: item.flag,
 				href: item.href,
+				id: item.id,
 				minRole: item.minRole,
 				signedOut: item.signedOut,
 				title: item.title,
@@ -33,6 +34,7 @@ export function findNavLink(href: string): NavLink | undefined {
 				external: false,
 				flag: child.flag,
 				href: child.href,
+				id: child.id,
 				minRole: child.minRole,
 				signedOut: child.signedOut,
 				title: child.title,
@@ -60,7 +62,7 @@ export const SITE_FOOTER_COLUMNS: {
 	title: string;
 }[] = [
 	{
-		hrefs: ["/help", "/support", "/support/report", "/apply"],
+		hrefs: [HELP_URL, "/support", "/support/report", "/apply"],
 		title: "Help",
 	},
 	{
@@ -86,7 +88,6 @@ export const SITE_FOOTER_COLUMNS: {
 /** Names that need their menu to make sense ("Privacy" sits under both settings and legal, "Arcade" under the arcade and the leaderboards): name them apart. */
 const MENU_TITLES: Record<string, string> = {
 	"/apply": "Join the staff",
-	"/help": "Help centre",
 	"/leaderboards/activity": "Activity ranks",
 	"/leaderboards/arcade": "Arcade ranks",
 	"/leaderboards/countries": "Country ranks",
@@ -96,6 +97,7 @@ const MENU_TITLES: Record<string, string> = {
 	"/support": "Contact support",
 	"/support/report": "Report a player",
 	"/terms": "Terms of service",
+	[HELP_URL]: "Help centre",
 };
 
 /**

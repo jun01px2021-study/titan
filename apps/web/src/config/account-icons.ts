@@ -30,7 +30,7 @@ import {
 	UsersIcon,
 } from "lucide-react";
 
-import { DOCS_URL } from "@/components/core/docs-link";
+import { DOCS_URL, HELP_URL } from "@/components/core/docs-link";
 import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 /**
@@ -44,7 +44,6 @@ export const ACCOUNT_ICONS: Readonly<Record<string, LucideIcon>> = {
 	"/brand": PaletteIcon,
 	"/commands": TerminalIcon,
 	"/formatting": TypeIcon,
-	"/help": CircleHelpIcon,
 	"/history": HistoryIcon,
 	"/privacy": ShieldCheckIcon,
 	"/referrals": GiftIcon,
@@ -62,6 +61,7 @@ export const ACCOUNT_ICONS: Readonly<Record<string, LucideIcon>> = {
 	"/terms": FileTextIcon,
 	"/tickets": TicketIcon,
 	[DOCS_URL]: BookOpenIcon,
+	[HELP_URL]: CircleHelpIcon,
 	[RELEASES_URL]: SparklesIcon,
 	[EXTERNAL_LINKS.discord]: MessageCircleIcon,
 	[EXTERNAL_LINKS.steamGroup]: UsersIcon,

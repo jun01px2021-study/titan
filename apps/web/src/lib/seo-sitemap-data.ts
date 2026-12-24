@@ -8,6 +8,7 @@ import type {
 	SeoSitemapPage,
 } from "@hype/contracts/seo-sitemap";
 
+import { HELP_URL } from "@/components/core/docs-link";
 import { updatesSitemap } from "@/components/updates/sitemap-entries";
 import { sitemapPaths } from "@/config/sitemap-paths";
 import { ENV } from "@/env";
@@ -75,11 +76,14 @@ export async function loadSitemap(): Promise<SitemapState> {
 	return { base, builtAt: built, chunks, sections, updates };
 }
 
-/** Every docs page but the docs home (a section already), dated by the build. */
+/** The docs pages the nav links, so the sections file has them already. */
+const DOCS_SECTIONS: readonly string[] = [DOCS_ROUTE, HELP_URL];
+
+/** Every docs page that is no section, dated by the build. */
 export function docsUrls(base: string, lastModified: string): SitemapUrl[] {
 	return docsSource
 		.getPages()
-		.filter((page) => page.url !== DOCS_ROUTE)
+		.filter((page) => !DOCS_SECTIONS.includes(page.url))
 		.map((page) => ({ lastModified, loc: `${base}${page.url}` }));
 }
 

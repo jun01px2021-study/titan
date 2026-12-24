@@ -3,6 +3,7 @@
 // sources themselves are listed in legacy-sources.ts.
 import { EXTERNAL_LINKS } from "./external-links";
 import { CONTRACTS_PATH_REDIRECTS } from "./legacy-redirects-contracts";
+import { HELP_REDIRECTS } from "./legacy-redirects-help";
 import { UNIVERSE_REDIRECTS } from "./legacy-redirects-universe";
 
 /**
@@ -186,13 +187,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/affiliate", "/referrals"],
 	["/affiliates", "/referrals"],
 	["/referral", "/referrals"],
-	["/help/topic", "/help"],
-	["/help/topic/:topic", "/help/topics/:topic"],
-	["/help/edit/:number(\\d+)", "/help/article/:number/edit"],
-	["/help/article/edit/:number(\\d+)", "/help/article/:number/edit"],
-	["/support/article/:number(\\d+)", "/help/article/:number"],
-	// Legacy short link to the crash troubleshooting article.
-	["/crash", "/help/article/11"],
+	// The Help Center is the docs now (#841).
+	...HELP_REDIRECTS,
 	["/rule", "/rules"],
 	["/roc", "/rules"],
 	["/statistics", "/stats"],
