@@ -214,7 +214,11 @@ export function WeaponOverview({
 				/>
 			</div>
 			<div className="space-y-3" {...pending}>
-				<p aria-live="polite" className="text-muted-foreground text-sm">
+				<p
+					aria-live="polite"
+					className="text-muted-foreground text-sm"
+					role="status"
+				>
 					{shown.length === weapons.length
 						? null
 						: `${shown.length} of ${countLabel(weapons.length, "weapon")}`}
