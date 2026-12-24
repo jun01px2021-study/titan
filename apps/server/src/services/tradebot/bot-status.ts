@@ -5,6 +5,7 @@ import { TradeBotHeartbeatModel } from "@hype/db";
 import { isDuplicateKey } from "../commerce/errors";
 import { LEASE_TTL_MS, orderOffersOpen, type TradebotConfig } from "./config";
 import { wrapError } from "./errors";
+import { offerRoom } from "./offer-limit";
 
 export interface HeartbeatInput {
 	healthy: boolean;
@@ -105,13 +106,15 @@ export const botWorks = (
 export interface BotStatus {
 	/** A bot is alive (recent heartbeat) and not paused. */
 	online: boolean;
-	/** It also sends the trade offers for orders, and the site wants that. */
+	/** It also sends the trade offers for orders, the site wants that, and one more may be open. */
 	sendsOffers: boolean;
 }
 
+/** `orderId`: asked for this order, whose own offer takes no place. */
 export async function botStatus(
 	config: TradebotConfig,
-	now = new Date()
+	now = new Date(),
+	orderId?: string
 ): Promise<BotStatus> {
 	const wanted = orderOffersOpen(config);
 	let sends = config.heartbeatMaxAgeMs === null;
@@ -119,5 +122,9 @@ export async function botStatus(
 		sends = hb.orderOffers === true;
 		return !hb.paused;
 	});
-	return { online, sendsOffers: online && wanted && sends };
+	const can = online && wanted && sends;
+	return {
+		online,
+		sendsOffers: can && (await offerRoom(config, now, orderId)),
+	};
 }

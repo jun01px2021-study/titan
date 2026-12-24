@@ -54,7 +54,7 @@ export async function requestBotOffer(
 	now = new Date()
 ): Promise<SerializedKeyOrder> {
 	const order = await waitingOrder(userId, orderId, now);
-	if (!(await botStatus(config, now)).sendsOffers) {
+	if (!(await botStatus(config, now, orderId)).sendsOffers) {
 		throw new TradebotError(
 			503,
 			"BOT_OFFERS_OFF",

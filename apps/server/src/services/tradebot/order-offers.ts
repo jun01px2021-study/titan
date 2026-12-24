@@ -30,11 +30,11 @@ import { getProfileByUserId, notify } from "../commerce/users";
 import { orderOffersOpen, type TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
 import { declineMessage } from "./messages";
+import { OPEN_STATES, openOffersFull, tooManyOffers } from "./offer-limit";
 import { itemsRequired, itemsText, orderTerms } from "./products";
 import { needsNoOffer, type OrderLean, upsertOfferRecord } from "./records";
 import { tradeTokenOf } from "./trade-hold";
 
-const OPEN_STATES = ["sending", "sent"] as const;
 /** Orders without a usable trade link that one claim may step over. */
 const MAX_CLAIM_STEPS = 20;
 const LIST_LIMIT = 200;
@@ -88,12 +88,12 @@ export async function listOrderOffers(
 	}));
 }
 
-/** The next order that wants an offer, taken by exactly one call. Null while switched off. */
+/** The next order that wants an offer, taken by exactly one call. Null while switched off or at the limit. */
 export async function claimOrderOffer(
 	config: TradebotConfig,
 	now = new Date()
 ): Promise<BotOrderOfferJob | null> {
-	if (!orderOffersOpen(config)) {
+	if (!orderOffersOpen(config) || (await openOffersFull(config))) {
 		return null;
 	}
 	for (let step = 0; step < MAX_CLAIM_STEPS; step += 1) {
@@ -109,6 +109,13 @@ export async function claimOrderOffer(
 			{ returnDocument: "after", sort: { createdAt: 1 } }
 		).lean<OrderLean>();
 		if (!order) {
+			return null;
+		}
+		if (await tooManyOffers(config)) {
+			await KeyPaymentOrderModel.updateOne(
+				{ _id: order._id, "botOffer.state": "sending" },
+				{ $set: { "botOffer.state": "wanted" } }
+			);
 			return null;
 		}
 		const token = await tokenFor(order);

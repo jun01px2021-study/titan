@@ -45,7 +45,10 @@ const off: TradebotConfig = {
 	heartbeatMaxAgeMs: null,
 	maxBotFulfilsPerHour: 10_000,
 };
-const config: TradebotConfig = { ...off, orderOffers: { enabled: true } };
+const config: TradebotConfig = {
+	...off,
+	orderOffers: { enabled: true, maxOpen: 200 },
+};
 
 /** SteamID64 of the account number 0. */
 const FIRST_STEAM_ID = 76_561_197_960_265_728n;

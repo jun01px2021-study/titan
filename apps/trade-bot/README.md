@@ -332,8 +332,8 @@ ledger), `TRADEBOT_MAX_FULFILS_PER_HOUR` (30), and for withdrawals
 `TRADEBOT_PAYOUTS_ENABLED` (false), `TRADEBOT_ITEMS_ENABLED` (false, picked
 TF2 items too), `TRADEBOT_PAYOUT_MAX_REFINED` (50 for one
 withdrawal) and `TRADEBOT_PAYOUT_DAILY_REFINED` (200 a day), and for offers the
-bot sends for orders `TRADEBOT_ORDER_OFFERS_ENABLED` (false). Keys and refined
-are credited at the rates of the Gems exchange. Titan+ prices: every full year at the
+bot sends for orders `TRADEBOT_ORDER_OFFERS_ENABLED` (false) and `TRADEBOT_ORDER_OFFERS_MAX_OPEN`
+(1 under way at a time). Keys and refined are credited at the rates of the Gems exchange. Titan+ prices: every full year at the
 yearly price, remaining months at the monthly price but never more than one
 more year (a longer order never costs less than a shorter one; a yearly price
 that is not cheaper than 12 months is ignored). Until the bot is configured

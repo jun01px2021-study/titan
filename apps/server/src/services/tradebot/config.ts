@@ -28,6 +28,8 @@ export interface TradebotConfig {
 	orderOffers?: {
 		/** The switch. Off by default; the bot has its own. */
 		enabled: boolean;
+		/** Most of them open at the same time (./offer-limit); unset = 1. */
+		maxOpen?: number | undefined;
 	};
 	/** Order lifetime. */
 	orderTtlMs: number;
@@ -80,6 +82,7 @@ export interface TradebotEnv {
 	TRADEBOT_MAX_FULFILS_PER_HOUR?: number;
 	TRADEBOT_MAX_MONTHS?: number;
 	TRADEBOT_ORDER_OFFERS_ENABLED?: boolean;
+	TRADEBOT_ORDER_OFFERS_MAX_OPEN?: number;
 	TRADEBOT_ORDER_TTL_MINUTES?: number;
 	TRADEBOT_PAYOUT_DAILY_REFINED?: number;
 	TRADEBOT_PAYOUT_MAX_REFINED?: number;
@@ -127,7 +130,10 @@ export function tradebotConfigFromEnv(env: TradebotEnv): TradebotConfig {
 		keyValueCents: env.TRADEBOT_KEY_VALUE_CENTS ?? 0,
 		maxBotFulfilsPerHour: env.TRADEBOT_MAX_FULFILS_PER_HOUR ?? 30,
 		maxMonths: env.TRADEBOT_MAX_MONTHS ?? 12,
-		orderOffers: { enabled: env.TRADEBOT_ORDER_OFFERS_ENABLED === true },
+		orderOffers: {
+			enabled: env.TRADEBOT_ORDER_OFFERS_ENABLED === true,
+			maxOpen: env.TRADEBOT_ORDER_OFFERS_MAX_OPEN ?? 1,
+		},
 		orderTtlMs: (env.TRADEBOT_ORDER_TTL_MINUTES ?? 30) * 60_000,
 		payouts: {
 			dailyRefined: env.TRADEBOT_PAYOUT_DAILY_REFINED ?? 200,
