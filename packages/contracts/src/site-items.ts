@@ -333,9 +333,11 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"site-scream-fortress",
 	"site-australium",
 	"site-saturnrise",
-	// Badwater at Sundown and its pieces (#1836); the next theme goes at the end.
+	// The living themes and their pieces (#1836); the next theme goes at the end.
 	"theme-badwater-sundown",
 	...themePieces("badwater-sundown"),
+	"theme-egypt-sandstorm",
+	...themePieces("egypt-sandstorm"),
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

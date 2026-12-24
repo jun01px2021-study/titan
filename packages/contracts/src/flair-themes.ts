@@ -75,6 +75,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 	),
 	flairItem(
 		"theme",
+		"theme-egypt-sandstorm",
+		"Egypt Sandstorm",
+		"A wall of sand waits behind the pyramids. When it comes there is nothing left but two eyes in the dust, and then it gives everything back.",
+		{ animated: true, quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
 		"theme-midnight",
 		"Midnight Over Upward",
 		"The tower clock strikes twelve and the whole valley lights up. Fireworks burst behind the mine, string lights glow and the scene moves with you.",
@@ -132,13 +139,6 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"Hydro Thunderstorm",
 		"Rain over the dam and one lamp in the wind. Then lightning finds the rod, and for a blink you see all of it.",
 		{ animated: true, event: COMING, quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-egypt-sandstorm",
-		"Egypt Sandstorm",
-		"A wall of sand waits behind the pyramids. When it comes there is nothing left but two eyes in the dust, and then it gives everything back.",
-		{ animated: true, event: COMING, quality: "Legendary" }
 	),
 	flairItem(
 		"theme",
