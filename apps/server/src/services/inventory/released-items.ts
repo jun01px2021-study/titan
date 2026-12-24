@@ -19,6 +19,7 @@ import {
 	NECRO_SMASH_ALL,
 	SAME_RTD,
 } from "./rtd-items";
+import { WORLD_ITEMS } from "./world-items";
 
 export interface ReleasedItemDef {
 	description: string;
@@ -396,6 +397,7 @@ export const GIANT_YOURSELF: ReleasedItemDef = {
 
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	...LUCK_ITEMS,
+	...WORLD_ITEMS,
 	ENCORE_TICKET,
 	MAP_BALLOT,
 	HORSEMANN_EGG,

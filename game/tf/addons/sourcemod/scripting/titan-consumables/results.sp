@@ -18,6 +18,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
+		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION,
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
@@ -113,6 +114,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Luck_Apply(client, fn);
 	}
+	if (Spectacle_Is(fn))
+	{
+		return Spectacle_Apply(client, fn, eventId);
+	}
 	if (StrEqual(fn, "Item_EncoreTicket"))
 	{
 		return Encore_Apply(client);
@@ -203,7 +208,7 @@ bool Results_IsServerSide(const char[] fn)
 /** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Luck_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn);
+	return Luck_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn);
 }
 
 /**
@@ -239,23 +244,6 @@ static void Results_PrintConsumed(int client, const ConsumePending pending)
 static bool Results_IsApiOnly(const char[] fn)
 {
 	return StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster");
-}
-
-/** The chat call-out (and server log line) of an applied API-only consumable. */
-static void Results_CallOutApiOnly(int client, const char[] fn)
-{
-	char name[TITAN_CHAT_NAME_BYTES];
-	TitanChat_StyledName(client, name, sizeof(name));
-	if (StrEqual(fn, "Item_PartyPack"))
-	{
-		Titan_PrintPlainAll("%s opened a \x07AC00E6Party Pack\x01: +20%% XP for everyone on this server for 30 minutes!", name);
-		LogMessage("Party Pack: %L started +20%% XP for everyone on this server for 30 minutes", client);
-	}
-	else if (StrEqual(fn, "Item_ContractBooster"))
-	{
-		Titan_PrintPlainAll("%s used a \x07008EC1Contract Booster\x01: double contract progress for 45 minutes!", name);
-		LogMessage("Contract Booster: %L doubled their contract progress for 45 minutes", client);
-	}
 }
 
 /** Fill a pending record from the result when this plugin lost it (reload). */

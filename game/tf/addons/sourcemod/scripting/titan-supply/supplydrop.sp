@@ -96,8 +96,8 @@ public Action Timer_SpawnSupplyDrop(Handle timer, any retry)
 	return Plugin_Continue;
 }
 
-/** Announce and drop a supply drop at `spot`; logged with its season model for server log proof. */
-void SupplyDrop_Launch(const float spot[3], const char[] why)
+/** Announce and drop a supply drop at `spot`; logged with its season model for server log proof. False = no room for it. */
+bool SupplyDrop_Launch(const float spot[3], const char[] why)
 {
 	if (Util_Holiday() == HOLIDAY_APRILFOOLS)
 	{
@@ -118,7 +118,7 @@ void SupplyDrop_Launch(const float spot[3], const char[] why)
 	float apart = Spots_DropApart(spot);
 	if (!SupplyDrop_Create(spot, ang))
 	{
-		return;
+		return false;
 	}
 	char season[16];
 	Util_HolidayName(holiday, season, sizeof(season));
@@ -131,6 +131,7 @@ void SupplyDrop_Launch(const float spot[3], const char[] why)
 		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, %.0f units from the nearest of the last drops, walk=%d (#1309)", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model, apart, g_iTitanSpotsWalk);
 	}
 	Spots_RememberDrop(spot);
+	return true;
 }
 
 bool SupplyDrop_Create(const float origin[3], const float ang[3])

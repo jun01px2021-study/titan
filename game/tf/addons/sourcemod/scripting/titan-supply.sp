@@ -15,8 +15,9 @@
 // (gems/badges/vials/crumpkins/gold + death drops), fragments (fragments and
 // item drops), outline (the coloured glow of loot), shotbox (the solid part of
 // a prop, in the shape of its model), magnet (moves floor loot to a player for
-// the Cash Magnet of titan-consumables, #269), physics, supplydrop, supplychest,
-// faucet, vault, oddity, runes, looting ([RELOAD] looting, loot panel, M2+M3
+// the Cash Magnet of titan-consumables, #269), radar (shows all loot to the user
+// of a Loot Radar, #281), delivery (the supply drop of a Royal Delivery, #285),
+// physics, supplydrop, supplychest, faucet, vault, oddity, runes, looting ([RELOAD] looting, loot panel, M2+M3
 // camera), commands, panel (titan-hud side panel: April Fools bomb, supply
 // faucets).
 #pragma semicolon 1
@@ -64,6 +65,8 @@
 #include "titan-supply/loot.sp"
 #include "titan-supply/floor.sp"
 #include "titan-supply/magnet.sp"
+#include "titan-supply/radar.sp"
+#include "titan-supply/delivery.sp"
 #include "titan-supply/fragments.sp"
 #include "titan-supply/supplydrop.sp"
 #include "titan-supply/supplychest.sp"
@@ -89,6 +92,9 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanSupply_PullLoot", Native_PullLoot); // Cash Magnet of titan-consumables (#269)
+	CreateNative("TitanSupply_RevealLoot", Native_RevealLoot); // Loot Radar of titan-consumables (#281)
+	CreateNative("TitanSupply_DropReady", Native_DropReady); // Royal Delivery of titan-consumables (#285)
+	CreateNative("TitanSupply_CallDrop", Native_CallDrop);
 	CreateNative("TitanSupply_DropXpBadges", Native_DropXpBadges); // Medal Shower of titan-consumables (#935)
 	CreateNative("TitanSupply_SpillChestLoot", Native_SpillChestLoot); // Piñata of titan-consumables (#935)
 	RegPluginLibrary(TITAN_SUPPLY_LIBRARY);
@@ -135,6 +141,7 @@ public void OnPluginStart()
 public void OnPluginEnd()
 {
 	Looting_StopAll();
+	Radar_StopAll();
 	SupplyDrop_RemoveAll();
 	Supply_RemoveAll();
 	TitanSpots_Cleanup();
@@ -197,6 +204,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	Radar_OnMapEnd();
 	SupplyDrop_RemoveAll();
 	Supply_RemoveAll();
 }
@@ -205,6 +213,7 @@ public void OnClientDisconnect(int client)
 {
 	Looting_Reset(client);
 	Loot_ResetClient(client);
+	Radar_ResetClient(client);
 	Oddity_ClearPicked(client);
 	g_bInSpawn[client] = false;
 	g_bThirdPerson[client] = false;
@@ -236,6 +245,7 @@ public void Event_SupplyRoundStart(Event event, const char[] name, bool dontBroa
 
 public void Event_SupplyRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
+	Radar_StopAll();
 	Event_FloorRoundEnd(event, name, dontBroadcast);
 	// The round restart removes them anyway; gone now, they leave nothing behind (#1042).
 	SupplyDrop_RemoveAll();

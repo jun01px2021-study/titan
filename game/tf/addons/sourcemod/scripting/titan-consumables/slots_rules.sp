@@ -56,6 +56,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Luck_CheckUsable(client, fn);
 	}
+	if (Spectacle_Is(fn))
+	{
+		return Spectacle_CheckUsable(client, fn);
+	}
 	if (StrEqual(fn, "Item_EncoreTicket"))
 	{
 		return Encore_CheckUsable(client);
@@ -209,6 +213,10 @@ bool Slots_ModeAllows(const char[] fn)
 	if (Luck_Is(fn))
 	{
 		return Luck_ModeAllows(fn); // #292, #293, #278, #269
+	}
+	if (Spectacle_Is(fn))
+	{
+		return Spectacle_ModeAllows(fn); // #291, #285, #281, #275
 	}
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{

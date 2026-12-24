@@ -27,6 +27,7 @@ const RANDOM = [
 	"Item_GoldenKey",
 	"Item_Giftapult",
 	"Item_MvMTourTicket",
+	"Item_RoyalDelivery",
 	...[1, 2, 3, 4, 5, 6, 7].map((n) => `Item_LegendEgg${n}`),
 	"Chest",
 	"Item_Chest2",

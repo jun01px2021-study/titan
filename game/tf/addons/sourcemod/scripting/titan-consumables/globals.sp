@@ -39,6 +39,10 @@
 #define TEAMCRITS_FUNCTION "Item_TeamCriticals" // #293
 #define LUCKYRTD_FUNCTION "Item_LuckyRTD" // #278
 #define CASHMAGNET_FUNCTION "Item_CashMagnet" // #269
+#define SPINWHEEL_FUNCTION "Item_SpinTheWheel" // #291, spinwheel.sp
+#define ROYALDELIVERY_FUNCTION "Item_RoyalDelivery" // #285, spectacle.sp with the next two
+#define LOOTRADAR_FUNCTION "Item_LootRadar" // #281
+#define EMOTEENLARGER_FUNCTION "Item_EmoteEnlarger" // #275
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
 #define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another
 
@@ -130,6 +134,7 @@ void Globals_OnMapStart()
 	CashPack_Precache();
 	RtdAll_Precache();
 	Luck_Precache();
+	Spectacle_Precache();
 	Giant_Precache();
 	Finale_Precache();
 }

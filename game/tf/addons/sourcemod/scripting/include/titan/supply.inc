@@ -2,7 +2,9 @@
 // Consumables batch 3 of titan-consumables (titantf/titan#935): the Medal
 // Shower drops ordinary floor XP badges, each an ordinary `economy.loot` under
 // the normal hourly caps, and the Piñata spills a fixed total the server
-// counts. The Cash Magnet (titantf/titan#269) pulls floor loot to its user.
+// counts. The Cash Magnet (titantf/titan#269) pulls floor loot to its user, the
+// Loot Radar (#281) shows them all loot, and the Royal Delivery (#285) calls in
+// an ordinary supply drop.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard
 // calls with
 // GetFeatureStatus(FeatureType_Native, "TitanSupply_DropXpBadges").
@@ -36,6 +38,25 @@ native bool TitanSupply_SpillChestLoot(const float pos[3]);
  */
 native int TitanSupply_PullLoot(int client, float radius, float step);
 
+/**
+ * For `seconds` this player alone sees every loot of titan-supply on the map
+ * glow through walls, at any distance; 0.0 or less switches it off. It ends by
+ * itself with the round. False when the player is not alive in a running round.
+ */
+native bool TitanSupply_RevealLoot(int client, float seconds);
+
+/**
+ * True when TitanSupply_CallDrop can drop a supply drop now: a running round in
+ * a mode that has them, none on the map and room for its entities.
+ */
+native bool TitanSupply_DropReady();
+
+/**
+ * Drop an ordinary supply drop at `spot` (a point on the ground under open sky),
+ * announced and with the normal loot. False when none can come now.
+ */
+native bool TitanSupply_CallDrop(const float spot[3]);
+
 public SharedPlugin __pl_titan_supply =
 {
 	name = TITAN_SUPPLY_LIBRARY,
@@ -51,6 +72,9 @@ public SharedPlugin __pl_titan_supply =
 public void __pl_titan_supply_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanSupply_PullLoot");
+	MarkNativeAsOptional("TitanSupply_RevealLoot");
+	MarkNativeAsOptional("TitanSupply_DropReady");
+	MarkNativeAsOptional("TitanSupply_CallDrop");
 	MarkNativeAsOptional("TitanSupply_DropXpBadges");
 	MarkNativeAsOptional("TitanSupply_SpillChestLoot");
 }

@@ -1,7 +1,7 @@
 // Natives of titan-effects (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2).
 // Item effects that other plugins trigger: the inventory's "Use"
-// button (titan-items), the spray consumable and the Encore Ticket's REM
-// check (titan-consumables). titan-hud plays the effect of an Unusual emote or
+// button (titan-items), the spray consumable, the Encore Ticket's REM check
+// and the Emote Enlarger (titan-consumables). titan-hud plays the effect of an Unusual emote or
 // AFK sprite around it.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with LibraryExists(TITAN_EFFECTS_LIBRARY).
@@ -35,6 +35,14 @@ native bool TitanEffects_HasRem(int client);
  */
 native int TitanEffects_HeadSprite(int client, char[] unusual, int maxlen);
 
+/**
+ * Draw the client's emotes twice as large for `seconds`, from the one that is up
+ * now (the Emote Enlarger of titan-consumables, titantf/titan#275); 0.0 or less
+ * switches it off. The AFK sprite keeps its size. Ends when the client leaves and
+ * with the map.
+ */
+native void TitanEffects_EnlargeEmote(int client, float seconds);
+
 public SharedPlugin __pl_titan_effects =
 {
 	name = TITAN_EFFECTS_LIBRARY,
@@ -53,5 +61,6 @@ public void __pl_titan_effects_SetNTVOptional()
 	MarkNativeAsOptional("TitanEffects_ShowSprayMenu");
 	MarkNativeAsOptional("TitanEffects_HasRem");
 	MarkNativeAsOptional("TitanEffects_HeadSprite");
+	MarkNativeAsOptional("TitanEffects_EnlargeEmote");
 }
 #endif

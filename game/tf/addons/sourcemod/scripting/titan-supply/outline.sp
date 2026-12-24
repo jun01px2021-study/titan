@@ -2,7 +2,8 @@
 // of the bonemerged copy of the model whose outline had a fixed colour, so
 // loot costs no extra entity. Supply drops, chests, faucets, vaults, fragments
 // and item drops glow for every living player within
-// `titan_supply_glow_distance`, and at the prompt's distance while aimed at.
+// `titan_supply_glow_distance`, and at the prompt's distance while aimed at. The
+// user of a Loot Radar (radar.sp) sees them all.
 // Oddities are there to be found: they glow only while aimed at.
 //
 // tf_glow is sent to every client. Its SetTransmit hook is asked only while
@@ -77,7 +78,7 @@ public Action Timer_OutlineFlags(Handle timer)
 }
 
 /** The prop of a glow that this player may see at all, or -1. */
-static int Outline_OwnerFor(int glow, int client)
+int Outline_OwnerFor(int glow, int client)
 {
 	Outline_AskHook(glow);
 	if (!Titan_IsValidClient(client) || !IsPlayerAlive(client))
@@ -94,6 +95,10 @@ public Action Hook_LootOutline(int glow, int client)
 	if (owner <= 0)
 	{
 		return Plugin_Handled;
+	}
+	if (Radar_Sees(client))
+	{
+		return Plugin_Continue;
 	}
 	float distance = g_cvGlowDistance.FloatValue;
 	if (distance > 0.0)

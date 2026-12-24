@@ -47,6 +47,9 @@
 // Yourself, twice the size for a minute).
 // luck (#292, #293, #278, #269): Struck by Lightning, Team Criticals, Lucky RTD
 // and Cash Magnet (floor loot through titan-supply), after the server confirms.
+// spectacle (#285, #281, #275): Royal Delivery and Loot Radar (titan-supply's
+// natives) and Emote Enlarger (titan-effects' native), plus the shared gate and
+// clean-up of spinwheel (#291): Spin the Wheel, TF2's own Wheel of Fate.
 // finale (#1382): the Grand Finale, RTD's Firework perk on every living
 // player at once, once per map, on the rtdall path and cooldown.
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
@@ -133,6 +136,8 @@
 #include "titan-consumables/finale.sp"
 #include "titan-consumables/giant.sp"
 #include "titan-consumables/luck.sp"
+#include "titan-consumables/spectacle.sp"
+#include "titan-consumables/spinwheel.sp"
 #include "titan-consumables/spells.sp"
 #include "titan-consumables/spells_paint.sp"
 #include "titan-consumables/results.sp"
@@ -167,6 +172,7 @@ public void OnPluginStart()
 	CashPack_Init();
 	TourTicket_Init();
 	Luck_Init();
+	Spectacle_Init();
 	Giant_Init();
 	Field_Init();
 	Spells_Init();
@@ -197,6 +203,7 @@ public void OnPluginEnd()
 	Aoe_RemoveAll();
 	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
 	Luck_RemoveAll();
+	Spectacle_RemoveAll();
 	Giant_RemoveAll();
 	Field_RemoveAll();
 	Spells_RemoveAll();
@@ -272,6 +279,7 @@ public void OnMapEnd()
 {
 	TourTicket_OnMapEnd();
 	Luck_OnMapEnd();
+	Spectacle_OnMapEnd();
 	Giant_OnMapEnd();
 	Field_OnMapEnd();
 }
@@ -289,6 +297,7 @@ public void OnClientDisconnect(int client)
 	Reanimate_ResetClient(client);
 	TourTicket_ResetClient(client);
 	Luck_ResetClient(client);
+	Spectacle_ResetClient(client);
 	Giant_ResetClient(client);
 	Field_ResetClient(client);
 	Spells_ResetClient(client);

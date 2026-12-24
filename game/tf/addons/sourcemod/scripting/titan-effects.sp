@@ -197,6 +197,7 @@ public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);
 	Emote_OnClientPutInServer(client);
+	EmoteLayout_Enlarge(client, 0.0);
 	Sound_ClearVoice(client);
 	SpawnMusic_Reset(client);
 	UpgradeMusic_Reset(client);

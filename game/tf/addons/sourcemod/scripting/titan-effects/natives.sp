@@ -6,6 +6,7 @@ void Natives_Register()
 	CreateNative("TitanEffects_ShowSprayMenu", Native_ShowSprayMenu);
 	CreateNative("TitanEffects_HasRem", Native_HasRem);
 	CreateNative("TitanEffects_HeadSprite", Native_HeadSprite);
+	CreateNative("TitanEffects_EnlargeEmote", Native_EnlargeEmote);
 }
 
 static int Native_Client(int param)
@@ -35,6 +36,12 @@ public any Native_ShowSprayMenu(Handle plugin, int numParams)
 public any Native_HasRem(Handle plugin, int numParams)
 {
 	return Rem_HasPlayable(Native_Client(1));
+}
+
+public any Native_EnlargeEmote(Handle plugin, int numParams)
+{
+	EmoteLayout_Enlarge(Native_Client(1), GetNativeCell(2));
+	return 0;
 }
 
 public any Native_HeadSprite(Handle plugin, int numParams)

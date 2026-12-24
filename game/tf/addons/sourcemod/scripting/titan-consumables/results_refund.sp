@@ -1,6 +1,24 @@
 // titan-consumables: refunds of consumes whose effect could not be delivered
 // (`store.consume.undelivered`, emitted by Results_Undelivered) and their
-// results (Results_OnRefund). Split from results.sp for its length.
+// results (Results_OnRefund), and the call-out of the API-only consumables.
+// Split from results.sp for its length.
+
+/** The chat call-out (and server log line) of an applied API-only consumable. */
+void Results_CallOutApiOnly(int client, const char[] fn)
+{
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	if (StrEqual(fn, "Item_PartyPack"))
+	{
+		Titan_PrintPlainAll("%s opened a \x07AC00E6Party Pack\x01: +20%% XP for everyone on this server for 30 minutes!", name);
+		LogMessage("Party Pack: %L started +20%% XP for everyone on this server for 30 minutes", client);
+	}
+	else if (StrEqual(fn, "Item_ContractBooster"))
+	{
+		Titan_PrintPlainAll("%s used a \x07008EC1Contract Booster\x01: double contract progress for 45 minutes!", name);
+		LogMessage("Contract Booster: %L doubled their contract progress for 45 minutes", client);
+	}
+}
 
 /** Ask the server to refund a consume whose effect could not be delivered (also the Chat Megaphone's wait). */
 void Results_Undelivered(int client, const char[] consumeEventId, const char[] fn = "")
