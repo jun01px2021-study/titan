@@ -5,7 +5,7 @@ import { expect, test } from "bun:test";
 import { StoreItemModel } from "@hype/db";
 
 import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
-import { fixLegendEggTexts, oldLegendEggText } from "./legend-egg-text";
+import { fixLegendEggTexts, oldLegendEggTexts } from "./legend-egg-text";
 import { LEGEND_EGG_ITEMS } from "./released-items";
 
 setupInventoryDatabase();
@@ -20,8 +20,8 @@ test("the listed Legend Eggs get the new text once; a staff edit stays", async (
 	}
 	const row = (egg: typeof first, text: string) =>
 		makeItem({ description: text, function: egg.function, type: "Consumable" });
-	const one = await row(first, oldLegendEggText("Legend Egg I"));
-	const two = await row(second, oldLegendEggText("Legend Egg II"));
+	const one = await row(first, oldLegendEggTexts("Legend Egg I")[0]);
+	const two = await row(second, oldLegendEggTexts("Legend Egg II")[1]);
 	const edited = await row(third, "Staff text.");
 	expect(await fixLegendEggTexts()).toBe(2);
 	expect(await description(one._id)).toBe(first.description);
