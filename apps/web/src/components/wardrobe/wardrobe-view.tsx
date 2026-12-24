@@ -376,7 +376,7 @@ export function WardrobeView({
 						<button
 							aria-pressed={f.value === filter}
 							className={cn(
-								"flex h-9 min-w-0 flex-1 items-center justify-center rounded-full px-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+								"flex h-9 min-w-0 flex-1 items-center justify-center rounded-full px-0.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-2",
 								f.value === filter
 									? "font-bold text-foreground"
 									: "font-medium text-muted-foreground hover:text-foreground"
