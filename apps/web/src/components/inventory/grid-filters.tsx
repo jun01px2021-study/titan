@@ -52,33 +52,44 @@ interface ItemFiltersProps {
 	onChange: (change: Partial<GridFilters>) => void;
 }
 
-/** Rarity, and the collection book where the server counted it. */
+/**
+ * Rarity, and where the server counted them the collection book and the maps
+ * the kept weapons dropped on (#1652).
+ */
 function itemFilters({
 	facets,
 	filters,
 	onChange,
 }: ItemFiltersProps): ListFilter[] {
-	const rarity: ListFilter = {
-		anyLabel: "All rarities",
-		facets: facets?.qualities ?? [],
-		label: "Rarity",
-		onChange: (quality) => onChange({ quality }),
-		value: filters.quality,
-	};
-	if (!(facets?.book || filters.book)) {
-		return [rarity];
-	}
-	return [
-		rarity,
+	const shown: ListFilter[] = [
 		{
+			anyLabel: "All rarities",
+			facets: facets?.qualities ?? [],
+			label: "Rarity",
+			onChange: (quality) => onChange({ quality }),
+			value: filters.quality,
+		},
+	];
+	if (facets?.book || filters.book) {
+		shown.push({
 			anyLabel: "In the book or not",
 			display: bookName,
 			facets: bookFacets(facets?.book),
 			label: "Collection book",
 			onChange: (book) => onChange({ book: book as GridFilters["book"] }),
 			value: filters.book,
-		},
-	];
+		});
+	}
+	if (facets?.maps || filters.map) {
+		shown.push({
+			anyLabel: "All maps",
+			facets: facets?.maps ?? [],
+			label: "Kept on map",
+			onChange: (map) => onChange({ map }),
+			value: filters.map,
+		});
+	}
+	return shown;
 }
 
 /** "Tradable only" and "Unusual only", where they would change the list. */
@@ -219,7 +230,13 @@ export function InventoryFilters({
 				filters={grid ? itemFilters(item) : []}
 				onClear={() => {
 					onCategory(ANY);
-					onChange({ book: "", quality: "", tradable: false, unusual: false });
+					onChange({
+						book: "",
+						map: "",
+						quality: "",
+						tradable: false,
+						unusual: false,
+					});
 				}}
 				pills={grid ? itemPills(item) : []}
 				search={

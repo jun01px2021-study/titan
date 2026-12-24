@@ -135,14 +135,15 @@ export interface InventoryFacet {
 }
 
 /**
- * What each filter of the inventory would list with the other filters as they
- * are (#1547). A type or rarity that would list nothing is left out.
+ * What each filter would list with the other filters as they are (#1547). What
+ * would list nothing is left out. `maps`: where kept weapons dropped (#1652).
  */
 export interface InventoryFacets {
 	/** In the collection book, and not in it yet (#1619); your own inventory only. */
 	book?: { in: number; missing: number };
 	/** Rows that stay with their owner: medals and earned Flair. */
 	locked: number;
+	maps?: InventoryFacet[];
 	/** Rarest first. */
 	qualities: InventoryFacet[];
 	/** Rows that may be listed or traded. */

@@ -59,11 +59,14 @@ import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
 import { notDeletableMessage } from "./keepsakes";
 import { shownLevel } from "./levels";
+import { type StoredFrom, weaponFrom } from "./weapon-from";
 import { type HeldWeapon, heldStats, weaponBody } from "./weapon-held";
 import { isWorn } from "./worn-now";
 
 /** The fields of a kept weapon the details are read from. */
 interface StoredWeapon extends HeldWeapon, WeaponRead {
+	/** Where it dropped (#1652); weapons kept before that have none. */
+	from?: StoredFrom | null;
 	/** Of a weapon with random stats (#1838). */
 	rolls?: readonly KeptWeaponRoll[] | null;
 	slot: number;
@@ -227,21 +230,13 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 	};
 }
 
-/**
- * The details of one copy for one viewer. Null for a wrapped present: they
- * would tell what is inside. `copy` is null once it is used up or destroyed.
- * Only its owner is told that a copy is their favourite, equipped or on hold
- * (`own`: what the caller read for the owner).
- */
-export function itemDetails(
+/** The details of one copy without the names of where it dropped. */
+function plainDetails(
 	def: StoreItemLike,
 	copy: DetailsCopy | null,
 	viewer: HistoryViewer | null,
-	own: OwnState = { hold: null, worn: false }
-): ItemDetails | null {
-	if (copy?.wrap) {
-		return null;
-	}
+	own: OwnState
+): ItemDetails {
 	const view = toItemDefView(def);
 	const mine =
 		copy !== null &&
@@ -274,6 +269,28 @@ export function itemDetails(
 		weapon: weaponDetails(copy?.weapon),
 		wear: copy?.weapon ? weaponWear(copy.weapon) : null,
 	};
+}
+
+/**
+ * The details of one copy for one viewer. Null for a wrapped present: they
+ * would tell what is inside. `copy` is null once it is used up or destroyed.
+ * Only its owner is told that a copy is their favourite, equipped or on hold
+ * (`own`: what the caller read for the owner).
+ */
+export async function itemDetails(
+	def: StoreItemLike,
+	copy: DetailsCopy | null,
+	viewer: HistoryViewer | null,
+	own: OwnState = { hold: null, worn: false }
+): Promise<ItemDetails | null> {
+	if (copy?.wrap) {
+		return null;
+	}
+	const details = plainDetails(def, copy, viewer, own);
+	const from = await weaponFrom(copy?.weapon?.from);
+	return from && details.weapon
+		? { ...details, weapon: { ...details.weapon, from } }
+		: details;
 }
 
 /** The copy of a serial where its history says it is now, or null. */

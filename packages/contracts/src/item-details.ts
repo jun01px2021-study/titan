@@ -58,6 +58,31 @@ export const weaponBodySchema = z.object({
 });
 export type WeaponBody = z.infer<typeof weaponBodySchema>;
 
+/**
+ * Where a kept weapon dropped (#1652), in names players read. A file name is
+ * sent only as the address of a page that exists.
+ */
+export const weaponFromSchema = z.object({
+	/** The robot or Legend that carried it; null when it had no name. */
+	carrier: z.string().nullable(),
+	map: z.object({
+		/** The map's page (/maps/<name>); null for a map without one. */
+		name: z.string().nullable(),
+		picture: z.string().nullable(),
+		title: z.string(),
+	}),
+	mission: z
+		.object({
+			/** The mission's page; null for a mission without one. */
+			id: z.string().nullable(),
+			name: z.string(),
+		})
+		.nullable(),
+	server: z.string().nullable(),
+	wave: z.number().nullable(),
+});
+export type WeaponFrom = z.infer<typeof weaponFromSchema>;
+
 /** A weapon kept in MvM (#1348). */
 export const itemWeaponSchema = z.object({
 	/** Null for a weapon that is not an Exotic. */
@@ -68,6 +93,8 @@ export const itemWeaponSchema = z.object({
 	defindex: z.number().nullable(),
 	/** "Heavy primary". */
 	fits: z.string(),
+	/** Where it dropped; absent for a weapon kept before that was stored. */
+	from: weaponFromSchema.optional(),
 	/** What it gives the player while it is in their hands (#1657); empty for Base. */
 	held: z.array(itemStatSchema),
 	/** The rolled stats of a weapon with random stats, good ones first; they are in `stats` too. */

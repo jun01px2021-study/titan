@@ -185,6 +185,20 @@ describe("a weapon in the picker", () => {
 		expect(html).toContain("From a robot");
 	});
 
+	test("says in short where it dropped, without a link (#1652)", () => {
+		const from = {
+			carrier: "Giant Soldier",
+			map: { name: "mvm_coaltown", picture: null, title: "Coal Town" },
+			mission: { id: "mvm_coaltown", name: "Crash Course" },
+			server: "MvM #1",
+			wave: 4,
+		};
+		const html = renderToStaticMarkup(<WeaponFacts copy={{ ...COPY, from }} />);
+		expect(html).toContain("Giant Soldier on Coal Town, wave 4");
+		expect(html).not.toContain("From a robot");
+		expect(html).not.toContain("<a ");
+	});
+
 	test("shows no wear for a Legend's weapon", () => {
 		const legend = { ...COPY, source: "legend", wear: null };
 		const html = renderToStaticMarkup(<WeaponFacts copy={legend} />);

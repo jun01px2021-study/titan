@@ -18,6 +18,7 @@ const VIEW: GridView = {
 	category: "Any",
 	fresh: false,
 	item: "",
+	map: "",
 	mode: "inspect",
 	order: 1,
 	quality: "",
@@ -105,6 +106,12 @@ describe("what the server is asked", () => {
 		expect(isFirstView(VIEW, "inspect")).toBe(true);
 		expect(isFirstView({ ...VIEW, mode: "group" }, "inspect")).toBe(false);
 		expect(isFirstView({ ...VIEW, search: "tag" }, "inspect")).toBe(false);
+		expect(isFirstView({ ...VIEW, map: "Coal Town" }, "inspect")).toBe(false);
+	});
+
+	test("the server is asked for the kept weapons of a map (#1652)", () => {
+		expect(pageParams(VIEW, 1).map).toBeUndefined();
+		expect(pageParams({ ...VIEW, map: "Coal Town" }, 1).map).toBe("Coal Town");
 	});
 
 	test("the copies of one item, with the filters that are on", () => {

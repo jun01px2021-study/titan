@@ -21,6 +21,7 @@ import { itemCopySchema } from "./item-copy";
 import {
 	itemStatSchema,
 	weaponBodySchema,
+	weaponFromSchema,
 	weaponTierSchema,
 } from "./item-details";
 import { weaponWearSchema } from "./weapon-wear-schema";
@@ -96,6 +97,8 @@ export const weaponCopySchema = z.object({
 	body: weaponBodySchema.nullish(),
 	classType: weaponClassTypeSchema,
 	defindex: z.number().int(),
+	/** Where it dropped (#1652); absent for a weapon kept before that was stored. */
+	from: weaponFromSchema.optional(),
 	/** What it gives the player while it is in their hands (#1657). */
 	held: z.array(itemStatSchema).optional(),
 	/** TF2 backpack icon of `defindex` (the site's TF2 item data), or null. */

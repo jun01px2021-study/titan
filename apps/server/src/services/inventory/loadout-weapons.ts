@@ -43,6 +43,7 @@ import { inventoryCopies } from "./item-copies";
 import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
+import { type StoredFrom, weaponsFrom } from "./weapon-from";
 import { heldStats, weaponBody } from "./weapon-held";
 import { weaponRarity } from "./weapon-rarity";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
@@ -56,6 +57,8 @@ interface OwnedWeapon {
 	classType: number;
 	defindex: number;
 	entityClass: string;
+	/** Where it dropped (#1652). */
+	from: StoredFrom | null;
 	inventoryId: string;
 	itemId: string;
 	quality: string;
@@ -112,6 +115,7 @@ async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
 			classType: w.classType,
 			defindex: w.defindex,
 			entityClass: w.entityClass,
+			from: w.from ?? null,
 			inventoryId: String(row._id),
 			itemId: String(row.itemId),
 			quality: quality.get(String(row.itemId)) ?? "",
@@ -208,19 +212,21 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		ownedWeapons(userId),
 		LoadoutSlotModel.find({ slot: WEAPON_ROWS, userId }).lean(),
 	]);
-	const [icons, marks] = await Promise.all([
+	const [icons, marks, places] = await Promise.all([
 		weaponIcons(owned),
 		inventoryCopies(
 			owned.map((w) => w.inventoryId),
 			userId
 		),
+		weaponsFrom(owned.map((w) => w.from)),
 	]);
-	const copies: WeaponCopy[] = owned.map((w) => ({
+	const copies: WeaponCopy[] = owned.map((w, i) => ({
 		...marks.get(w.inventoryId),
 		attrs: w.attrs,
 		body: weaponBody(w),
 		classType: w.classType,
 		defindex: w.defindex,
+		...(places[i] ? { from: places[i] } : {}),
 		held: heldStats(w),
 		icon: icons.get(`${weaponClassOf(w.classType)?.id}:${w.defindex}`) ?? null,
 		inventoryId: w.inventoryId,

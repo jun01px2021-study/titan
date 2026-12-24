@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ClockIcon, XIcon } from "lucide-react";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
+import { WeaponFromLine } from "@/components/items/weapon-from";
 import { WeaponWearLine } from "@/components/items/weapon-wear";
 import { type StatLine, StatLines } from "@/components/tf2/stat-lines";
 import { api } from "@/lib/api-client";
@@ -130,8 +131,14 @@ export function WeaponStats({
 					tip ? "text-[#a49a8a]" : "text-muted-foreground"
 				)}
 			>
-				{weapon.fits}. {WEAPON_SOURCES[weapon.source] ?? "From MvM"}.
+				{weapon.fits}.
+				{weapon.from
+					? null
+					: ` ${WEAPON_SOURCES[weapon.source] ?? "From MvM"}.`}
 			</p>
+			{weapon.from ? (
+				<WeaponFromLine from={weapon.from} source={weapon.source} tip={tip} />
+			) : null}
 		</div>
 	);
 }

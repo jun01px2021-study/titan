@@ -1,9 +1,10 @@
 // The details of one copy (#1651): what each viewer is told, a kept weapon's
 // stats and wear, and that a wrapped present says nothing.
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import type { ItemDetails, ItemUseKind } from "@hype/contracts/item-details";
 import { InventoryItemModel } from "@hype/db";
 
+import { clearCache } from "../stats/cache";
 import {
 	giveCopy,
 	makePlayer,
@@ -15,6 +16,8 @@ import { detailsOfSerial } from "./item-details";
 import { inspectItem, listInventory } from "./queries";
 
 setupHistoryDb();
+// The names of maps and missions are kept in memory for a while.
+beforeEach(() => clearCache());
 
 const UNKNOWN_SERIAL = 999_999_999;
 
@@ -106,6 +109,41 @@ describe("details of a copy", () => {
 			],
 			tier: "base",
 		});
+	});
+
+	test("says where a kept weapon dropped, and not in a present (#1652)", async () => {
+		const { id, serial, set, viewer } = await setUp("Custom Weapon");
+		await set({
+			weapon: {
+				attrs: [],
+				classType: 6,
+				defindex: 15,
+				entityClass: "tf_weapon_minigun",
+				from: {
+					carrier: "Giant Heavy",
+					map: "mvm_coaltown",
+					mission: "mvm_coaltown_advanced",
+					serverId: "s1",
+					serverName: "MvM #1",
+					wave: 4,
+				},
+				slot: 0,
+				source: "giant",
+				title: "Giant Heavy's Minigun",
+			},
+		});
+		const from = {
+			carrier: "Giant Heavy",
+			mission: { id: "mvm_coaltown_advanced", name: "Ctrl+Alt+Destruction" },
+			server: "MvM #1",
+			wave: 4,
+		};
+		const card = await detailsOfSerial(serial, null);
+		expect(card?.weapon?.from).toMatchObject(from);
+		const shown = await inspectItem(id, viewer);
+		expect(shown?.details?.weapon?.from).toMatchObject(from);
+		await set({ wrap: { at: new Date(), by: null } });
+		expect(await detailsOfSerial(serial, null)).toBeNull();
 	});
 
 	test("a broken weapon can be put to no use, and says so", async () => {

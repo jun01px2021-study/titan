@@ -2,16 +2,26 @@
 // One details block in three places (#1651): the stats in TF2's blue and red,
 // and what can be done with the copy.
 import { describe, expect, test } from "bun:test";
-import type { ItemDetails, ItemWeapon } from "@hype/contracts/item-details";
+import type {
+	ItemDetails,
+	ItemWeapon,
+	WeaponFrom,
+} from "@hype/contracts/item-details";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { createQueryClient } from "@/components/providers";
+
 import { ItemDetailsBlock, WeaponStats } from "./item-details";
+import { takenFrom, weaponFromShort } from "./weapon-from";
 
 /** A stat's line, with the tone for a screen reader (#1884) before its text. */
 const GOOD_LINE =
 	/data-tone="good"><span(?:(?!data-tone).)*>\+50% damage bonus</;
 const BAD_LINE =
 	/data-tone="bad"><span(?:(?!data-tone).)*>20% slower firing speed</;
+
+const TAGS = /<[^>]+>/g;
 
 const WEAPON: ItemWeapon = {
 	classType: 6,
@@ -142,6 +152,72 @@ describe("a weapon with random stats (#1838)", () => {
 			expect(html).toContain("Found while playing.");
 		});
 	}
+});
+
+describe("where a kept weapon dropped (#1652)", () => {
+	const FROM: WeaponFrom = {
+		carrier: "Giant Soldier",
+		map: {
+			name: "mvm_coaltown",
+			picture: "https://media.titan.tf/maps/coaltown.webp",
+			title: "Coal Town",
+		},
+		mission: { id: "mvm_coaltown", name: "Crash Course" },
+		server: "MvM #1",
+		wave: 4,
+	};
+	const NO_PAGE: WeaponFrom = {
+		carrier: null,
+		map: { name: null, picture: null, title: "Old Mill" },
+		mission: { id: null, name: "Night Shift" },
+		server: null,
+		wave: null,
+	};
+	const draw = (place: "page" | "popover" | "window", from: WeaponFrom) =>
+		renderToStaticMarkup(
+			<QueryClientProvider client={createQueryClient({ me: null })}>
+				<WeaponStats place={place} weapon={{ ...WEAPON, from }} />
+			</QueryClientProvider>
+		);
+	const textOf = (html: string) => html.replaceAll(TAGS, "");
+
+	for (const place of ["page", "popover", "window"] as const) {
+		test(`says it on the ${place}, with links and the map's picture`, () => {
+			const html = draw(place, FROM);
+			expect(textOf(html)).toContain(
+				"Taken from a Giant Soldier on Coal Town, mission Crash Course, wave 4, on MvM #1."
+			);
+			expect(html).toContain('href="/maps/mvm_coaltown"');
+			expect(html).toContain('href="/leaderboards/missions/mvm_coaltown"');
+			expect(html).toContain("data-map-picture");
+			expect(html).not.toContain("From a giant robot");
+		});
+
+		test(`links to no page that is not there on the ${place}`, () => {
+			const html = draw(place, NO_PAGE);
+			expect(textOf(html)).toContain(
+				"Taken from a giant robot on Old Mill, mission Night Shift."
+			);
+			expect(html).not.toContain("<a ");
+			expect(html).not.toContain("data-map-picture");
+		});
+	}
+
+	test("names who had it", () => {
+		expect(takenFrom("robot", "Engineer")).toBe("Taken from an Engineer");
+		expect(takenFrom("robot", null)).toBe("Taken from a robot");
+		expect(takenFrom("legend", "Major Crits")).toBe("Taken from Major Crits");
+		expect(takenFrom("legend", null)).toBe("Taken from a Legend");
+		expect(takenFrom("find", null)).toBe("Found while playing");
+	});
+
+	test("is short in a small card", () => {
+		expect(weaponFromShort("giant", FROM)).toBe(
+			"Giant Soldier on Coal Town, wave 4"
+		);
+		expect(weaponFromShort("giant", NO_PAGE)).toBe("Giant robot on Old Mill");
+		expect(weaponFromShort("find", NO_PAGE)).toBe("Found on Old Mill");
+	});
 });
 
 test("gives each reason once, and none in the small hover card", () => {

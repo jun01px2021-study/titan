@@ -14,6 +14,7 @@ import {
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
 import { PickerGrid } from "@/components/items/picker/picker-grid";
+import { weaponFromShort } from "@/components/items/weapon-from";
 import { wearText } from "@/components/items/weapon-wear";
 import { StatLines } from "@/components/tf2/stat-lines";
 
@@ -36,7 +37,11 @@ export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
 			{copy.wear ? (
 				<span className="text-foreground">{wearText(copy.wear)}</span>
 			) : null}
-			<span>{WEAPON_SOURCES[copy.source] ?? "From MvM"}</span>
+			<span>
+				{copy.from
+					? weaponFromShort(copy.source, copy.from)
+					: (WEAPON_SOURCES[copy.source] ?? "From MvM")}
+			</span>
 			<StatLines className={SMALL} max={LINES} stats={copy.stats ?? []} />
 			{held.length > 0 ? (
 				<>

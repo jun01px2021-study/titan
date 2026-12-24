@@ -37,6 +37,8 @@ export interface PageFilters {
 	category?: string;
 	/** Copies of one item only: its id or its legacy number. */
 	item?: string;
+	/** Kept weapons of one map, by its readable name (#1652; ./kept-maps.ts). */
+	map?: string;
 	mode: InventoryMode;
 	/** The owner's book; without it nothing is filtered or counted by it. */
 	ownBook?: OwnBook | null;

@@ -54,6 +54,7 @@ const isNarrowed = (input: PageFilters): boolean =>
 	Boolean(
 		input.book ||
 			input.item ||
+			input.map ||
 			input.search ||
 			input.quality ||
 			input.tradable ||

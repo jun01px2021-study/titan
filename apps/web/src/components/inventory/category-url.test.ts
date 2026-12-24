@@ -109,6 +109,7 @@ describe("the inventory's search and filters in the address", () => {
 		book: "",
 		fresh: false,
 		item: "",
+		map: "",
 		order: 1,
 		quality: "",
 		search: "",
@@ -125,6 +126,7 @@ describe("the inventory's search and filters in the address", () => {
 			{ ...DEFAULTS, search: "title", unusual: true },
 			{ ...DEFAULTS, book: "in" as const },
 			{ ...DEFAULTS, book: "missing" as const, item: "42" },
+			{ ...DEFAULTS, map: "Coal Town", quality: "Rare" },
 			{ ...DEFAULTS, item: "6b17c15cc0fdef37b62cd290" },
 		]) {
 			const address = withFilters("", filters);
@@ -177,5 +179,13 @@ describe("the inventory's search and filters in the address", () => {
 		expect(
 			rememberedFilters("/inventory/me?sort=2&unusual=1&q=old", now)
 		).toEqual({ ...DEFAULTS, order: 2, search: "hat", unusual: true });
+	});
+
+	test("the map of a kept weapon is remembered and has a limit (#1652)", () => {
+		expect(rememberedFilters("/inventory/me?map=Coal+Town", DEFAULTS).map).toBe(
+			"Coal Town"
+		);
+		const long = new URLSearchParams({ map: ` ${"x".repeat(200)}` });
+		expect(filtersFromParams(long).map).toBe("x".repeat(80));
 	});
 });

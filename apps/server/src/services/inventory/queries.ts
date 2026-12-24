@@ -38,8 +38,9 @@ import { cmpId, compareDefs, idDirection } from "./grid-order";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails, type OwnState } from "./item-details";
 import { BOOK_REF } from "./item-gateway-book";
+import { keptMaps } from "./kept-maps";
 import { oid } from "./owned-counts";
-import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
+import { type PageFilters, pageDefs } from "./page-filters";
 import { hiddenPresents, hidesItem, presentView } from "./present-view";
 import {
 	type UnusualStack,
@@ -313,18 +314,19 @@ export async function listInventory(
 	const ownBook = isOwn(owner, viewer) ? await ownBookOf(owner) : null;
 	const input = { ...asked, book: ownBook ? asked.book : undefined, ownBook };
 	const presents = await hiddenPresents(owner, input, viewer);
-	const match: Record<string, unknown> & { userId: ReturnType<typeof oid> } = {
+	const base: Record<string, unknown> & { userId: ReturnType<typeof oid> } = {
 		...presents.match,
 		...(input.tradable ? await withoutBroken(owner) : {}),
 		userId: owner,
 	};
 	// Quick sell / quick delete only show unfavourited items with a price.
 	if (input.mode === "sell" || input.mode === "delete") {
-		match.favourite = false;
+		base.favourite = false;
 	}
 	if (input.unseen) {
-		match.unseen = true;
+		base.unseen = true;
 	}
+	const { facets, match } = await keptMaps(base, input);
 	// An Unusual copy never counts as one of the plain ones (#1724), and
 	// neither does a present (#1778).
 	const [stacks, own] = await Promise.all([
@@ -372,9 +374,7 @@ export async function listInventory(
 		...newMark(row, userId, viewer),
 	}));
 	return {
-		...(input.facets
-			? { facets: pageFacets(owned, input, presents.count) }
-			: {}),
+		...(input.facets ? { facets: await facets(owned, presents.count) } : {}),
 		items,
 		limit: input.limit,
 		page: input.page,
@@ -464,7 +464,7 @@ export async function inspectItem(
 			sellable: !hidden && sellPrice(item, row.paidPrice) > 0,
 			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
-		details: itemDetails(
+		details: await itemDetails(
 			item as StoreItemLike,
 			row as DetailsCopy,
 			viewer,

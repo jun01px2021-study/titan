@@ -19,7 +19,7 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
@@ -39,12 +39,10 @@ import {
 	CHESTS,
 	categoryFromParam,
 	filtersFromParams,
-	type GridFilters,
 	inventoryCategories,
 	rememberedFilters,
 	SITE_LOOK,
 	withCategory,
-	withFilters,
 } from "./category-url";
 import { InventoryFilters } from "./grid-filters";
 import { type GridView, isNarrowed } from "./grid-view";
@@ -56,6 +54,7 @@ import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
 import { useAskedItem, useScrollToShown, useShownItem } from "./use-asked-item";
+import { useFiltersInAddress } from "./use-filters-in-address";
 import { useItemPages } from "./use-item-pages";
 
 /* Opening chests loads when it is needed: only the Chests view of your own backpack. */
@@ -63,57 +62,6 @@ const ChestOpener = dynamic(
 	() => import("./chest-opener").then((m) => m.ChestOpener),
 	{ loading: () => <ItemGridSkeleton /> }
 );
-
-/**
- * Writes the search, the sort and the filters into the address, so Back from
- * an item's history page (or a reload) shows the same items again (#1473).
- */
-function useFiltersInAddress({
-	book,
-	fresh,
-	item,
-	order,
-	quality,
-	search,
-	tradable,
-	unusual,
-}: GridFilters) {
-	const pathname = usePathname();
-	// Following a link to another mode drops them from the address: put back.
-	const params = useSearchParams().toString();
-	useEffect(() => {
-		const written = filtersFromParams(new URLSearchParams(params));
-		// The address itself: `show` may just have been taken out of it (#1778).
-		const now = window.location.search;
-		const query = withFilters(now, {
-			book,
-			fresh,
-			item,
-			order,
-			quality,
-			search,
-			tradable,
-			unusual,
-		});
-		if (
-			window.location.pathname === pathname &&
-			query !== withFilters(now, written)
-		) {
-			window.history.replaceState(null, "", `${pathname}${query}`);
-		}
-	}, [
-		book,
-		fresh,
-		item,
-		order,
-		params,
-		pathname,
-		quality,
-		search,
-		tradable,
-		unusual,
-	]);
-}
 
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
@@ -221,7 +169,7 @@ export function InventoryBrowser({
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
 			<RememberedList
-				choices="sort rarity book tradable unusual"
+				choices="sort rarity book map tradable unusual"
 				className="block"
 				go={(href) => {
 					shown.clear();

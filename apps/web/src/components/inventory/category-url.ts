@@ -88,6 +88,8 @@ export interface GridFilters {
 	fresh: boolean;
 	/** One item, by id or number: where "Open in inventory" leads (#1619). */
 	item: string;
+	/** Kept weapons of one map, by its name (#1652); "" for all. */
+	map: string;
 	order: number;
 	/** A rarity; "" for all. */
 	quality: string;
@@ -100,6 +102,9 @@ export interface GridFilters {
 
 /** An item definition id, or the old numbers links still use. */
 const ITEM_REF = /^(?:[a-f0-9]{24}|\d{1,9})$/i;
+
+/** The longest map name the server is asked for. */
+const MAP_MAX = 80;
 
 const bookFilter = (param: string | null): GridFilters["book"] =>
 	param === "in" || param === "missing" ? param : "";
@@ -114,6 +119,7 @@ export function filtersFromParams(
 		book: bookFilter(params.get("book")),
 		fresh: params.get("new") === "1",
 		item: ITEM_REF.test(item) ? item : "",
+		map: (params.get("map") ?? "").trim().slice(0, MAP_MAX),
 		order: INVENTORY_ORDERS.some(([value]) => value === order)
 			? order
 			: INVENTORY_FIRST_PAGE.order,
@@ -126,10 +132,10 @@ export function filtersFromParams(
 
 /** `now` with the sort and filters of a remembered address (#1623). */
 export function rememberedFilters(href: string, now: GridFilters): GridFilters {
-	const { book, order, quality, tradable, unusual } = filtersFromParams(
+	const { book, map, order, quality, tradable, unusual } = filtersFromParams(
 		new URLSearchParams(href.split("?")[1])
 	);
-	return { ...now, book, order, quality, tradable, unusual };
+	return { ...now, book, map, order, quality, tradable, unusual };
 }
 
 /** `query` with the filters set, the defaults left out; the rest stays. */
@@ -137,6 +143,7 @@ export function withFilters(query: string, filters: GridFilters): string {
 	return withParams(query, {
 		book: filters.book || null,
 		item: filters.item || null,
+		map: filters.map || null,
 		new: filters.fresh ? "1" : null,
 		q: filters.search.trim() || null,
 		rarity: filters.quality || null,
