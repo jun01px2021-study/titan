@@ -72,7 +72,7 @@ export function FloatingComposer({
 	// Your reply is posted and the box folds: the focus goes to the pill
 	// instead of getting lost with the box.
 	const sending = composer?.state.status === "sending";
-	const wasSending = useRef(false);
+	const wasSending = useRef(sending);
 	useEffect(() => {
 		if (wasSending.current && !(sending || open)) {
 			const at = document.activeElement;

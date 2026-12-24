@@ -30,7 +30,7 @@ export const toView = (row: MapAddRow, viewer: StaffActor): MapAdd => ({
 	...placesOf(row),
 	addedBy: row.actor.name,
 	canRetry: isStuck(row),
-	createdAt: row.createdAt?.toISOString() ?? null,
+	createdAt: row.createdAt.toISOString(),
 	files: row.files.map(({ kind, name, size }) => ({ kind, name, size })),
 	id: String(row._id),
 	map: row.map,
