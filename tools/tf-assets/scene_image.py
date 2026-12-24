@@ -55,6 +55,25 @@ class _Reader:
         """A list of entries of a fixed size, not needed here."""
         self.skip(self.take(code) * size)
 
+    def ramp(self):
+        """A curve: a one-byte count, then a time and a value per point. TF2
+        writes every point of a curve with more than 255 of them, but only the
+        low byte of their count (The Jumping Jack's faces: 259 points, count 3).
+        Times never go back, so 256 more points that go on in time are part of
+        the curve."""
+        count = self.take("B")
+        self.skip(count * 5)
+        last = self._time(self.at - 5) if count else float("-inf")
+        while self.at + 256 * 5 <= len(self.data):
+            times = [last, *(self._time(self.at + i * 5) for i in range(256))]
+            if not all(a <= b for a, b in zip(times, times[1:])):
+                break
+            self.skip(256 * 5)
+            last = times[-1]
+
+    def _time(self, at):
+        return struct.unpack_from("<f", self.data, at)[0]
+
 
 def _event(reader):
     """(type, first parameter) of one event."""
@@ -64,7 +83,7 @@ def _event(reader):
     reader.skip(2 + 4 + 4)  # name, start, end
     first = reader.text()
     reader.skip(2 + 2)  # the other parameters
-    reader.many(5)  # ramp: time, value
+    reader.ramp()
     reader.skip(1 + 4)  # flags, distance to the target
     reader.many(3)  # relative tags
     reader.many(3)  # timing tags
@@ -107,6 +126,10 @@ def read_scene(data, strings):
             events += _events(reader)
             reader.skip(1)
         reader.skip(1)
+    reader.ramp()
+    reader.skip(1)  # ignore phonemes
+    if reader.at != len(data):
+        raise ValueError(f"{len(data) - reader.at} bytes left after the scene")
     return {
         "sequences": [first for kind, first in events if kind in (_SEQUENCE, _GESTURE) and first],
         "sounds": [first for kind, first in events if kind == _SPEAK and first],

@@ -12,9 +12,9 @@ the new clips at its end) and base.sha256 (the live indexes these replace, so
 that an index that has changed since is not overwritten).
 
 A clip passes when the scene its item names in items_game.txt plays the clip's
-sequence, the item's prop model and sounds are in the game files, and the
-written file has motion in it. The site shows a taunt without its prop and
-sound; the log names both.
+sequence, the item's prop model is in the game files, and the written file has
+motion in it. The site shows a taunt without its prop and sound; the log names
+both, and the sounds the game itself lacks (Valve's scenes name a few).
 """
 
 import argparse
@@ -109,7 +109,7 @@ class Item:
             self.sequences += scene["sequences"]
 
 
-def why_not(item, sequence, game_paths, sound_names):
+def why_not(item, sequence, game_paths):
     """Why a clip of `sequence` is not this item's, or None when it passes."""
     if item.problems:
         return "; ".join(item.problems)
@@ -118,10 +118,14 @@ def why_not(item, sequence, game_paths, sound_names):
     for prop in item.props:
         if prop not in game_paths:
             return f"its prop {prop} is not in the game files"
-    for sound in item.sounds:
-        if not sound.lower().endswith((".wav", ".mp3")) and sound.lower() not in sound_names:
-            return f"its sound {sound} is not in the game files"
     return None
+
+
+def missing_sounds(item, names):
+    """The sounds of an item that no sound script of the game has, each once.
+    Only a note: the site plays no taunt sound."""
+    scripted = [sound for sound in dict.fromkeys(item.sounds) if not sound.lower().endswith((".wav", ".mp3"))]
+    return [sound for sound in scripted if sound.lower() not in names]
 
 
 def sound_scripts(game):
@@ -218,16 +222,18 @@ def make(args):
             if clip is None:
                 why = proposal(cls, found, sequences)
             else:
-                why = why_not(found, clip["sequence"], game.index, names)
+                why = why_not(found, clip["sequence"], game.index)
             if why is None:
                 why = write(game, root, folder, cls, clip["clip"], entries)
             if why:
                 print(f"LEFT OUT {what}: {why}")
                 continue
             passed.setdefault(cls, []).append(clip["clip"])
+            lacks = missing_sounds(found, names)
             print(
                 f"OK {what}: {clip['clip']} plays {clip['sequence']} {clip['seconds']:.1f} s"
                 f" | prop, not shown: {', '.join(found.props) or 'none'} | sound, not played: {', '.join(found.sounds) or 'none'}"
+                + (f" | note, the game lacks its sound: {', '.join(lacks)}" if lacks else "")
             )
     collect(args.out, folder, passed, indexes)
     after = missing_taunts(taunts, table, {cls: load(os.path.join(folder, f"{cls}.json")) for cls in CLASS_MODELS})

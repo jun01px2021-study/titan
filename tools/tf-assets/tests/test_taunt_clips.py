@@ -13,8 +13,13 @@ TEXTS = ["", "taunt_coffee_intro", "Taunt.Coffee", "Soldier"]
 PATH = "scenes/player/soldier/low/taunt_coffee.vcd"
 
 
-def event(kind, first):
-    out = struct.pack("<BhffhhhB", kind, 0, 0.0, 4.0, first, 0, 0, 1) + struct.pack("<fB", 0.5, 255)
+def ramp(points):
+    """A curve as TF2 writes it: only the low byte of its count, then every point."""
+    return bytes([points % 256]) + b"".join(struct.pack("<fB", i / 24, 9) for i in range(points))
+
+
+def event(kind, first, points=1):
+    out = struct.pack("<Bhffhhh", kind, 0, 0.0, 4.0, first, 0, 0) + ramp(points)
     out += struct.pack("<Bf", 0, 0.0) + struct.pack("<BhB", 1, 0, 9) + b"\0" + struct.pack("<BhH", 1, 0, 9) + b"\0"
     out += b"\0" + struct.pack("<BhBff", 1, 0, 2, 0.0, 1.0)
     sample = struct.pack("<fBH", 0.0, 1, 2)
@@ -22,8 +27,8 @@ def event(kind, first):
     return out + {LOOP: b"\1", SPEAK: struct.pack("<BhB", 0, 0, 0)}.get(kind, b"")
 
 
-def scene():
-    events = event(LOOP, 0) + event(SEQUENCE, 1) + event(SPEAK, 2)
+def scene(points=1):
+    events = event(LOOP, 0) + event(SEQUENCE, 1, points) + event(SPEAK, 2)
     return b"bvcd" + struct.pack("<BI", 4, 1) + b"\0" + struct.pack("<BhBhB", 1, 3, 1, 0, 3) + events + b"\1\1" + b"\0\0"
 
 
@@ -67,14 +72,31 @@ class TauntClipsTest(unittest.TestCase):
             self.assertEqual(found, {"sequences": ["taunt_coffee_intro"], "sounds": ["Taunt.Coffee"]})
         self.assertIsNone(image(scene()).scene("scenes/other.vcd"))
 
-    def test_a_clip_passes_only_with_its_own_move_prop_and_sounds(self):
-        paths, sounds = {"models/player/items/cup.mdl"}, {"taunt.coffee", "taunt.pour"}
+    def test_reads_a_curve_whose_count_does_not_fit_its_byte(self):
+        for points in (0, 3, 255, 256, 259, 600):
+            with self.subTest(points=points):
+                found = image(scene(points)).scene(PATH)
+                self.assertEqual(found, {"sequences": ["taunt_coffee_intro"], "sounds": ["Taunt.Coffee"]})
+
+    def test_a_scene_with_bytes_left_over_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "2 bytes left"):
+            image(scene() + b"\0\0").scene(PATH)
+
+    def test_a_clip_passes_only_with_its_own_move_and_prop(self):
+        paths = {"models/player/items/cup.mdl"}
         found = item(image(scene()))
-        self.assertIsNone(taunt_clips.why_not(found, "taunt_coffee_intro", paths, sounds))
-        self.assertIsNone(taunt_clips.why_not(found, "layer_taunt_coffee", paths, sounds))
-        self.assertIn("the item plays", taunt_clips.why_not(found, "taunt_nuke", paths, sounds))
-        self.assertIn("its prop", taunt_clips.why_not(found, "taunt_coffee", set(), sounds))
-        self.assertIn("Taunt.Pour", taunt_clips.why_not(found, "taunt_coffee", paths, {"taunt.coffee"}))
+        self.assertIsNone(taunt_clips.why_not(found, "taunt_coffee_intro", paths))
+        self.assertIsNone(taunt_clips.why_not(found, "layer_taunt_coffee", paths))
+        self.assertIn("the item plays", taunt_clips.why_not(found, "taunt_nuke", paths))
+        self.assertIn("its prop", taunt_clips.why_not(found, "taunt_coffee", set()))
+
+    def test_a_sound_the_game_lacks_is_a_note_and_not_a_reason(self):
+        found = item(image(scene()))
+        self.assertEqual(taunt_clips.missing_sounds(found, {"taunt.coffee", "taunt.pour"}), [])
+        self.assertEqual(taunt_clips.missing_sounds(found, {"taunt.coffee"}), ["Taunt.Pour"])
+        found.sounds = ["Taunt.Gone", "Taunt.Gone", "a/file.WAV"]
+        self.assertEqual(taunt_clips.missing_sounds(found, set()), ["Taunt.Gone"])
+        self.assertIsNone(taunt_clips.why_not(found, "taunt_coffee", {"models/player/items/cup.mdl"}))
 
     def test_the_parts_and_layers_of_one_move_count_as_that_move(self):
         for name in ("taunt_x_intro", "layer_taunt_x", "layer_x", "taunt_x_intro_loop", "Taunt_X_start_layer"):
@@ -89,7 +111,7 @@ class TauntClipsTest(unittest.TestCase):
 
     def test_a_scene_that_is_missing_or_cut_short_fails_the_clip(self):
         for scenes in (image(scene(), "scenes/other.vcd"), image(scene()[:60]), image(packed(scene())[:60])):
-            self.assertIn(PATH, taunt_clips.why_not(item(scenes), "taunt_coffee", set(), set()))
+            self.assertIn(PATH, taunt_clips.why_not(item(scenes), "taunt_coffee", set()))
 
     def test_lists_only_the_one_class_taunts_without_a_clip(self):
         taunts = {
