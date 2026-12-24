@@ -10,7 +10,7 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   plugin and what it needs: `game/server/plugins/slender/README.md`.
 - Vote: the `Slender Fortress` group of `game/custom/hub/umc_mapcycle.txt` puts one `slender_` map in
   every end-of-map vote (`maps_invote`; where a map pool runs, the options come from
-  `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds 60 maps: the newest version of each
+  `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds 62 maps: the newest version of each
   `slender_` map on FastDL whose nav file covers the map (the bosses walk on it); `mapfetch.py` downloads the
   map and its nav when the vote picks it.
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
@@ -59,13 +59,14 @@ Jason278. CBaseNPC by TF2-DMB, CollisionHook by voided, More Colors by Dr. McKay
 | `slender_alpha_complex_b1b`, `slender_claustrophobia_b2` | Glubbable |
 | `slender_noexit_b2c` | Glubbable (remake); the original by Narry Gewman |
 | `slender_monophobia_reborn_b1b` | Alphonse, Glubbable |
-| `slender_abandoned_b3a`, `slender_elementary_b2d`, `slender_scp_087_b_v3b` | Glubbable, Simply Delicious |
+| `slender_abandoned_b3a`, `slender_elementary_b2d`, `slender_scp_087_b_v3b`, `slender_the_ward_b2` | Glubbable, Simply Delicious |
 | `slender_hellfire_b1c`, `slender_the_abyss_r1e` | Simply Delicious (named in the maps); Hellfire with Glubbable |
 | `slender_containmentbreach_v2a`, `slender_underground_r1a` | Simply Delicious (playing area, named in the maps) |
 | `slender_manor_final1` | burnout6010 |
+| `slender_4way_v3_fix` | Quenquent (named in the map) |
 | `slender_fiveroundsatfreddys_b5`, `slender_return_to_freddys_b3`, `slender_hospice_b6a`, `slender_swamp_v4` | The author is not named |
 
-The names of the last 24 maps come from the older wiki (github.com/Kenzzer/Slender-Fortress-New-Versions/wiki, titantf/titan#1730)
+The names of the last 26 maps come from the older wiki (github.com/Kenzzer/Slender-Fortress-New-Versions/wiki, titantf/titan#1730)
 and from the maps themselves.
 
 The other maps of the group come from Titan's old map library; their authors are named in the maps
@@ -82,10 +83,12 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 
 | Bosses (`configs/sf2/profiles/packs`) | Made by |
 |---|---|
-| Grunt, Suitor (`amnesia`, `pack4`), Simon (`cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Slendyclaus, Trypophobia | Glubbable |
+| Grunt (`amnesia`, `pack4`), Simon (`cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Trypophobia | Glubbable |
+| Suitor (`amnesia`, `pack4`) | Glubbable, Trist |
+| Slendyclaus | Glubbable, Alphonse |
 | Villar (`hitnrun`, `fame`) | Glubbable, Alphonse |
 | Easter Bunny (`pack4`) | Glubbable; model rerigged by Alphonse |
-| Villager (`pack5`) | Lunar Republic Gaming |
+| Villager (`pack5`) | Lunar Republic Gaming; animated by LuigiMario |
 | Killing Floor 2 bosses (`killingfloor`, `pack1`, `pack10`), the boxing bosses (`boxingring`), Jaraxxus, The Insanity, Snatcher, Queen Vanessa, Chris Walker, Dr. Trager, The Rake, The Neighbor, Blood Golem | Mentrillum |
 | Hans Volter (Killing Floor 2) | Mentrillum, The Gaben |
 | SCP-173, SCP-106, SCP-096 (`scp`, `statue`, `pack3`, `pack11`) | Mentrillum, Smokey |

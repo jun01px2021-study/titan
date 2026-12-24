@@ -1278,6 +1278,7 @@
     {
         "maps_invote"   "1"
 
+        "slender_4way_v3_fix" {}
         "slender_abandoned_b3a" {}
         "slender_alpha_complex_b1b" {}
         "slender_aquatica_classic3" {}
@@ -1331,6 +1332,7 @@
         "slender_swarm_v2a" {}
         "slender_the_abyss_r1e" {}
         "slender_the_asylum_b1c" {}
+        "slender_the_ward_b2" {}
         "slender_toy_fort_b3_fix1" {}
         "slender_trenches_a4_navfix" {}
         "slender_turbine_lz_b6b_fix1" {}
