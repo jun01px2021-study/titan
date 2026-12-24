@@ -1,0 +1,137 @@
+"use client";
+
+// What the web reads of guild and group chats (#1964). The live topics
+// `group-chats` and `group-typing` read these keys again. A chat's own keys
+// hold its id, also the guild chat's, whose address is `guild`.
+import { CHAT_TYPING_VISIBLE_SECONDS } from "@hype/contracts/chat-limits";
+import type {
+	GroupChat,
+	GroupChatCard,
+	GroupChatInvite,
+	GroupChatList,
+	GroupChatMembers,
+	GroupChatRow,
+	GroupMessage,
+	GroupMessageReads,
+	GroupTyping,
+} from "@hype/contracts/group-chats";
+import {
+	type QueryKey,
+	useInfiniteQuery,
+	useQuery,
+} from "@tanstack/react-query";
+import { useRef } from "react";
+
+import type { AuthorSummary } from "@/components/social/types";
+import { api } from "@/lib/api-client";
+import {
+	GROUP_CHATS_KEY,
+	groupChatKey,
+	groupTypingKey,
+	NEWS_KEY,
+} from "@/lib/live/query-keys";
+
+import { useReadOnView, useSendTo } from "../message-queries";
+import { typingDue } from "./group-text";
+
+export type ChatCard = GroupChatCard;
+export type ChatView = GroupChat<AuthorSummary>;
+export type ChatListView = GroupChatList<AuthorSummary>;
+export type ChatRowView = GroupChatRow<AuthorSummary>;
+export type ChatInviteView = GroupChatInvite<AuthorSummary>;
+export type ChatMessageView = GroupMessage<AuthorSummary>;
+export type ChatMembersView = GroupChatMembers<AuthorSummary>;
+
+export const GROUP_CHATS_PATH = "/api/social/group-chats";
+export const chatPath = (ref: string) => `${GROUP_CHATS_PATH}/${ref}`;
+
+/** Where a chat is: its address and its id. */
+export type ChatPlace = Pick<ChatCard, "id" | "ref">;
+
+const messagesKey = (id: string) => [...groupChatKey(id), "messages"] as const;
+
+export function useGroupChats() {
+	return useQuery({
+		queryFn: () => api.get<ChatListView>(GROUP_CHATS_PATH),
+		queryKey: GROUP_CHATS_KEY,
+	});
+}
+
+/** One chat, newest page first. `initial` is what the page read. */
+export function useGroupChat(initial: ChatView) {
+	const { id, ref } = initial.chat;
+	return useInfiniteQuery({
+		getNextPageParam: (last: ChatView) => last.nextBefore ?? undefined,
+		initialData: { pageParams: [undefined], pages: [initial] },
+		initialPageParam: undefined as number | undefined,
+		queryFn: ({ pageParam }) =>
+			api.get<ChatView>(chatPath(ref), { before: pageParam }),
+		queryKey: messagesKey(id),
+	});
+}
+
+export function useGroupMembers({ id, ref }: ChatPlace) {
+	return useQuery({
+		queryFn: () => api.get<ChatMembersView>(`${chatPath(ref)}/members`),
+		queryKey: [...groupChatKey(id), "members"],
+	});
+}
+
+/** Who read one of the viewer's messages; read when the list opens. */
+export function useMessageReads({ id, ref }: ChatPlace, messageId: string) {
+	return useQuery({
+		queryFn: () =>
+			api.get<GroupMessageReads<AuthorSummary>>(
+				`${chatPath(ref)}/messages/${messageId}/reads`
+			),
+		queryKey: [...groupChatKey(id), "reads", messageId],
+		// A refusal (read ticks off) is an answer, not a hiccup.
+		retry: false,
+	});
+}
+
+/** Who writes now. A name that is not sent again goes away by itself. */
+export function useGroupTyping({ id, ref }: ChatPlace) {
+	return useQuery({
+		queryFn: () =>
+			api.get<GroupTyping<AuthorSummary>>(`${chatPath(ref)}/typing`),
+		queryKey: groupTypingKey(id),
+		refetchInterval: ({ state }) =>
+			state.data && state.data.items.length > 0
+				? CHAT_TYPING_VISIBLE_SECONDS * 1000
+				: false,
+	});
+}
+
+/** Tells the chat that the viewer writes, at most once every few seconds. */
+export function useTypingSignal(ref: string) {
+	const lastSent = useRef(0);
+	return (text: string) => {
+		const now = Date.now();
+		if (typingDue(text, lastSent.current, now)) {
+			lastSent.current = now;
+			// Only a hint for the others: nothing to say when it is lost.
+			api.post<unknown>(`${chatPath(ref)}/typing`).catch(() => undefined);
+		}
+	};
+}
+
+export const useSendGroupMessage = ({ id, ref }: ChatPlace) =>
+	useSendTo<ChatMessageView, ChatView>({
+		listKey: GROUP_CHATS_KEY,
+		path: `${chatPath(ref)}/messages`,
+		queryKey: messagesKey(id),
+	});
+
+export function useReadGroupChat(
+	{ id, ref }: ChatPlace,
+	newest: number | undefined,
+	unread: number
+) {
+	const refresh: readonly QueryKey[] = [
+		GROUP_CHATS_KEY,
+		messagesKey(id),
+		NEWS_KEY,
+	];
+	useReadOnView({ newest, path: chatPath(ref), refresh, unread });
+}

@@ -59,6 +59,7 @@ const ABOUT_WORDS: Record<ContentReportType, string> = {
 	contract: "A contract",
 	forum_comment: "A forum reply",
 	forum_thread: "A forum thread",
+	group_message: "A guild or group message",
 	post: "A post",
 	private_message: "A private message",
 	profile_comment: "A profile comment",

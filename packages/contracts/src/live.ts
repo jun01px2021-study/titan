@@ -61,6 +61,14 @@ export const LIVE_OWN_TOPICS = [
 	"news",
 	/** A private conversation of the viewer: a new message, or read (#249). */
 	"messages",
+	/**
+	 * A guild or group chat of the viewer: a message, a read, a member (#1964).
+	 * `id`: the chat. Also sent once to a player who was taken out, so their
+	 * open page asks again and is refused.
+	 */
+	"group-chats",
+	/** Somebody types in a chat of the viewer. `id`: the chat. */
+	"group-typing",
 	/** The viewer's trade offers and their counts. */
 	"trades",
 	/** The viewer's exchange orders. */

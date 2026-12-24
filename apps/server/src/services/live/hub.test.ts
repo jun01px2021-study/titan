@@ -51,6 +51,13 @@ describe("hintEventOf", () => {
 		expect(hintEventOf({ topic: "me", users: ["*", "all", ""] })).toBeNull();
 	});
 
+	test("an own topic keeps a well-formed id, as a chat's, and no other", () => {
+		const own = (id: string) =>
+			hintEventOf({ id, topic: "me", users: [oid(7)] });
+		expect(own(oid(9))).toMatchObject({ id: oid(9) });
+		expect(own("not an id!")).not.toHaveProperty("id");
+	});
+
 	test("an own topic is never published as public or admin, whatever the spec says", () => {
 		const forced = [
 			{ topic: "me" },

@@ -48789,6 +48789,375 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/group-chats": {
+			"get": {
+				"operationId": "get_api_social_group_chats",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"emotes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
+										"groups": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"tag":{"type":"string"}},"required":["color","emblem","tag"],"additionalProperties":false},{"type":"null"}]},
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["guild","group"]},
+													"memberCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"muted": {"type":"boolean"},
+													"name": {"type":"string"},
+													"picture": {"type":["string","null"]},
+													"ref": {"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"},
+													"last": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"at":{"type":"string"},"id":{"type":"string"},"mentions":{"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"},"canRemove":{"type":"boolean"},"readByAll":{"type":"boolean"},"removed":{"type":"boolean"},"sender":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},{"type":"null"}]}},
+																"required": ["at","id","mine","seq","text","canRemove","removed","sender"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"unread": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["guild","id","kind","memberCount","muted","name","picture","ref","last","unread"],
+												"additionalProperties": false
+											}
+										},
+										"guild": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"tag":{"type":"string"}},"required":["color","emblem","tag"],"additionalProperties":false},{"type":"null"}]},
+														"id": {"type":"string"},
+														"kind": {"type":"string","enum":["guild","group"]},
+														"memberCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"muted": {"type":"boolean"},
+														"name": {"type":"string"},
+														"picture": {"type":["string","null"]},
+														"ref": {"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"},
+														"last": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"at":{"type":"string"},"id":{"type":"string"},"mentions":{"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"},"canRemove":{"type":"boolean"},"readByAll":{"type":"boolean"},"removed":{"type":"boolean"},"sender":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},{"type":"null"}]}},
+																	"required": ["at","id","mine","seq","text","canRemove","removed","sender"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"unread": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["guild","id","kind","memberCount","muted","name","picture","ref","last","unread"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"invites": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},{"type":"null"}]},"id":{"type":"string"},"memberCount":{"type":"integer","minimum":0,"maximum":9007199254740991},"name":{"type":"string"},"picture":{"type":["string","null"]}},"required":["at","by","id","memberCount","name","picture"],"additionalProperties":false}}
+									},
+									"required": ["emotes","groups","guild","invites"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "The chat of your guild, your groups and your open invites",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_social_group_chats",
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"added":{"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},"id":{"type":"string"},"invited":{"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},"skipped":{"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}}},"required":["added","id","invited","skipped"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PICTURE_NOT_FOUND`","x-error-codes":["PICTURE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GROUP_FULL`; `TOO_MANY_GROUPS`","x-error-codes":["GROUP_FULL","TOO_MANY_GROUPS"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Start a group with players you name",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":2,"maxLength":40},"pictureId":{"type":"string","pattern":"^[a-f0-9]{32}$"},"players":{"minItems":1,"maxItems":19,"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}}},"required":["name","players"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}": {
+			"get": {
+				"operationId": "get_api_social_group_chats_chat",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"chat": {"type":"object","properties":{"guild":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"tag":{"type":"string"}},"required":["color","emblem","tag"],"additionalProperties":false},{"type":"null"}]},"id":{"type":"string"},"kind":{"type":"string","enum":["guild","group"]},"memberCount":{"type":"integer","minimum":0,"maximum":9007199254740991},"muted":{"type":"boolean"},"name":{"type":"string"},"picture":{"type":["string","null"]},"ref":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},"required":["guild","id","kind","memberCount","muted","name","picture","ref"],"additionalProperties":false},
+										"emotes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"at":{"type":"string"},"id":{"type":"string"},"mentions":{"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"},"canRemove":{"type":"boolean"},"readByAll":{"type":"boolean"},"removed":{"type":"boolean"},"sender":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},{"type":"null"}]}},
+												"required": ["at","id","mine","seq","text","canRemove","removed","sender"],
+												"additionalProperties": false
+											}
+										},
+										"nextBefore": {"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},
+										"rank": {"type":"string","enum":["owner","officer","member"]},
+										"silenced": {"type":"boolean"},
+										"unread": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["chat","emotes","items","nextBefore","rank","silenced","unread"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "The messages of a guild or group chat, newest first",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"in":"query","name":"before","required":false,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},{"in":"query","name":"limit","required":false,"schema":{"default":40,"type":"integer","minimum":1,"maximum":100}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_social_group_chats_chat",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_CHAT`","x-error-codes":["GUILD_CHAT"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`; `PICTURE_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND","PICTURE_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Change the name or picture of a group",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":2,"maxLength":40},"pictureId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{32}$"},{"type":"null"}]}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/invite/accept": {
+			"post": {
+				"operationId": "post_api_social_group_chats_chat_invite_accept",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GROUP_FULL`; `TOO_MANY_GROUPS`","x-error-codes":["GROUP_FULL","TOO_MANY_GROUPS"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Accept an invite to a group",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/invite/decline": {
+			"post": {
+				"operationId": "post_api_social_group_chats_chat_invite_decline",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Decline an invite to a group",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/leave": {
+			"post": {
+				"operationId": "post_api_social_group_chats_chat_leave",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_CHAT`","x-error-codes":["GUILD_CHAT"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Leave a group",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/members": {
+			"get": {
+				"operationId": "get_api_social_group_chats_chat_members",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {"schema":{"type":"object","properties":{"invited":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}}},"items":{"type":"array","items":{"type":"object","properties":{"canRemove":{"type":"boolean"},"canSilence":{"type":"boolean"},"joinedAt":{"type":"string"},"player":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},"rank":{"type":"string","enum":["owner","officer","member"]},"silenced":{"type":"boolean"}},"required":["canRemove","canSilence","joinedAt","player","rank","silenced"],"additionalProperties":false}}},"required":["invited","items"],"additionalProperties":false}}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "The players of a guild or group chat",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_social_group_chats_chat_members",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"added":{"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},"id":{"type":"string"},"invited":{"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},"skipped":{"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}}},"required":["added","id","invited","skipped"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_CHAT`","x-error-codes":["GUILD_CHAT"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_ALLOWED`","x-error-codes":["NOT_ALLOWED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GROUP_FULL`","x-error-codes":["GROUP_FULL"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Add or invite players to your group",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"players":{"minItems":1,"maxItems":19,"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}}},"required":["players"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/members/{steamId}": {
+			"delete": {
+				"operationId": "delete_api_social_group_chats_chat_members_steamId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_CHAT`","x-error-codes":["GUILD_CHAT"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_ALLOWED`","x-error-codes":["NOT_ALLOWED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`; `PLAYER_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND","PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Remove a player, or an open invite, from your group",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/members/{steamId}/silenced": {
+			"put": {
+				"operationId": "put_api_social_group_chats_chat_members_steamId_silenced",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_ALLOWED`","x-error-codes":["NOT_ALLOWED"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`; `PLAYER_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND","PLAYER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Stop a guild member from writing in the guild chat, or let them again",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"silenced":{"type":"boolean"}},"required":["silenced"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/messages": {
+			"post": {
+				"operationId": "post_api_social_group_chats_chat_messages",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"at": {"type":"string"},
+										"id": {"type":"string"},
+										"mentions": {"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},
+										"mine": {"type":"boolean"},
+										"seq": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+										"text": {"type":"string"},
+										"canRemove": {"type":"boolean"},
+										"readByAll": {"type":"boolean"},
+										"removed": {"type":"boolean"},
+										"sender": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},{"type":"null"}]},
+										"emotes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}}
+									},
+									"required": ["at","id","mine","seq","text","canRemove","removed","sender","emotes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SILENCED`","x-error-codes":["SILENCED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Send a message to a guild or group chat",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"mentions":{"maxItems":5,"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},"text":{"type":"string","minLength":1,"maxLength":1000}},"required":["text"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/messages/{id}": {
+			"delete": {
+				"operationId": "delete_api_social_group_chats_chat_messages_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_ALLOWED`","x-error-codes":["NOT_ALLOWED"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`; `MESSAGE_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND","MESSAGE_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Remove a message from a guild or group chat for everyone",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/messages/{id}/reads": {
+			"get": {
+				"operationId": "get_api_social_group_chats_chat_messages_id_reads",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"player":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}}},"required":["at","player"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_ALLOWED`; `READ_TICKS_OFF`","x-error-codes":["NOT_ALLOWED","READ_TICKS_OFF"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`; `MESSAGE_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND","MESSAGE_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Who read a message of yours, and when",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/muted": {
+			"put": {
+				"operationId": "put_api_social_group_chats_chat_muted",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Turn the notifications of a guild or group chat off or on",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"muted":{"type":"boolean"}},"required":["muted"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/read": {
+			"put": {
+				"operationId": "put_api_social_group_chats_chat_read",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Mark a guild or group chat as read up to a message",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["seq"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/group-chats/{chat}/typing": {
+			"get": {
+				"operationId": "get_api_social_group_chats_chat_typing",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Who else is writing in a guild or group chat now",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_social_group_chats_chat_typing",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SILENCED`","x-error-codes":["SILENCED"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHAT_NOT_FOUND`","x-error-codes":["CHAT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["social"],
+				"summary": "Tell a guild or group chat that you are writing",
+				"parameters": [{"in":"path","name":"chat","required":true,"schema":{"type":"string","pattern":"^(?:guild|[a-f0-9]{24})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/social/history/{type}/{id}": {
 			"get": {
 				"operationId": "get_api_social_history_type_id",
@@ -52733,7 +53102,7 @@
 															]
 														},
 														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}
 													},
 													"required": ["item","otherOpenReports","type"],
 													"additionalProperties": false
@@ -52810,7 +53179,7 @@
 															]
 														},
 														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}
 													},
 													"required": ["item","otherOpenReports","type"],
 													"additionalProperties": false
@@ -53595,7 +53964,7 @@
 				"tags": ["support"],
 				"summary": "Report a post, comment or thread",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -53609,7 +53978,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["support"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

@@ -36,7 +36,12 @@ import {
 	FORUM_NEW_THREADS_KEY,
 	GIVEAWAY_DETAIL_KEY,
 	GIVEAWAYS_ACTIVE_KEY,
+	GROUP_CHAT_KEY,
+	GROUP_CHATS_KEY,
+	GROUP_TYPING_KEY,
 	giveawayDetailKey,
+	groupChatKey,
+	groupTypingKey,
 	INVENTORY_QUERIES_KEY,
 	JACKPOT_KEY,
 	KEY_ORDER_KEY,
@@ -126,6 +131,13 @@ export const LIVE_TOPIC_KEYS: Readonly<
 		{ key: GIVEAWAYS_ACTIVE_KEY },
 		{ byId: giveawayDetailKey, key: GIVEAWAY_DETAIL_KEY },
 	],
+	// A guild or group chat: the list, that chat if open, the menu's number.
+	"group-chats": [
+		{ key: GROUP_CHATS_KEY },
+		{ byId: groupChatKey, key: GROUP_CHAT_KEY },
+		{ key: NEWS_KEY },
+	],
+	"group-typing": [{ byId: groupTypingKey, key: GROUP_TYPING_KEY }],
 	// Some guild's log got a line: the viewer's guild and its home card.
 	"guild-log": [{ key: MY_GUILD_KEY }],
 	jackpot: [{ key: JACKPOT_KEY }],

@@ -35,6 +35,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { guildChatMemberChanged } from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import type { GuildLean, MemberLean } from "./dto";
 import {
@@ -319,6 +320,7 @@ export async function addMember(
 	if (rank !== "owner") {
 		await shareGuildMoment("guild_joined", player.id, guild, session);
 	}
+	await guildChatMemberChanged(guild._id, oid(player.id), session);
 }
 
 /** Remove a member row (guarded on its rank) and give the seat back. */
@@ -339,6 +341,7 @@ export async function removeMember(
 		{ $inc: { memberCount: -1 } },
 		opts(session)
 	);
+	await guildChatMemberChanged(guild._id, member.userId, session);
 }
 
 /** User ids of the owner and the officers (join request notifications). */

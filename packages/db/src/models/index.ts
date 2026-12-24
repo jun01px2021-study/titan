@@ -88,6 +88,7 @@ export * from "./game-store";
 export * from "./github";
 // The all-server chat lines that wait to be sent (#163).
 export * from "./global-lines";
+export * from "./group-chats";
 export * from "./guilds";
 // Players hire each other as targets on the Idle server (#1758).
 export * from "./hire";

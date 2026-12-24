@@ -123,7 +123,7 @@ export const dropTypist = (list: Typist[], steamId: string): Typist[] =>
 		: list;
 
 /** "Ana is typing…", "Ana and Bo are typing…", "Ana, Bo and 2 others are typing…". */
-export function typingLabel(list: Typist[]): string | null {
+export function typingLabel(list: readonly { name: string }[]): string | null {
 	const names = list.map((t) => t.name);
 	if (names.length === 0) {
 		return null;

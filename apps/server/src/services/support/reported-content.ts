@@ -23,6 +23,7 @@ import {
 import {
 	ForumCommentModel,
 	ForumThreadModel,
+	GroupMessageModel,
 	GuestbookPostModel,
 	LookPieceModel,
 	PlayerContractModel,
@@ -335,16 +336,18 @@ async function lookItem(steamId: string): Promise<ReportedItem | null> {
 		: null;
 }
 
+type MessageDoc = Dated & { senderId: ObjectIdType; text: string };
+
+const MESSAGE_FIELDS = { createdAt: 1, senderId: 1, text: 1 } as const;
+
 /**
- * One private message and nothing around it (#249). It has no page staff can
- * open: the report's own text holds the few messages beside it.
+ * One private, guild or group message and nothing around it (#249, #1964). It
+ * has no page staff can open: the report's own text holds the few beside it.
  */
-async function messageItem(id: string): Promise<ReportedItem | null> {
-	const doc = await PrivateMessageModel.findById(id, {
-		createdAt: 1,
-		senderId: 1,
-		text: 1,
-	}).lean<(Dated & { senderId: ObjectIdType; text: string }) | null>();
+async function messageItem(
+	id: string,
+	doc: MessageDoc | null
+): Promise<ReportedItem | null> {
 	if (!doc) {
 		return null;
 	}
@@ -375,11 +378,20 @@ const READ: Record<ContentReportType, Read> = {
 		const row = await orNull(getStaffThread(id, actor));
 		return row && forumItem("thread", row, row.title);
 	},
+	group_message: async (id) =>
+		messageItem(
+			id,
+			await GroupMessageModel.findById(id, MESSAGE_FIELDS).lean<MessageDoc>()
+		),
 	// A guestbook post opens on the same page, so its Report button says "post".
 	post: async (id, actor) =>
 		(await socialItem("post", id, actor)) ??
 		(await socialItem("wall", id, actor)),
-	private_message: messageItem,
+	private_message: async (id) =>
+		messageItem(
+			id,
+			await PrivateMessageModel.findById(id, MESSAGE_FIELDS).lean<MessageDoc>()
+		),
 	profile_comment: (id, actor) => socialItem("wall", id, actor),
 	profile_look: lookItem,
 	profile_theme: themeItem,

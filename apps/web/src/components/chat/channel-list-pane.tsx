@@ -78,16 +78,19 @@ function useStartAtPlayers(wanted: boolean, loaded: boolean, shown: boolean) {
 /**
  * The left pane of Chat and Messages, like X's: a big "Chat" title with the
  * filter pill, the round search under it, then the channels (Global and the
- * servers) and the players you wrote with (#249). Search is the server query
- * for channels and a name match for players; the filter runs on the loaded
- * channels.
+ * servers) and the players you wrote with (#249), with your guild
+ * and group chats above them (#1964). Search is the server query for channels
+ * and a name match for the rest; the filter runs on the loaded channels.
  */
 export function ChannelListPane({
+	activeChat,
 	activeId,
 	activePlayer,
 	onSelect,
 	playersFirst,
 }: {
+	/** `guild` or the id of the open group chat. */
+	activeChat: string | null;
 	activeId: string | null;
 	/** SteamID64 of the open private conversation. */
 	activePlayer: string | null;
@@ -104,7 +107,7 @@ export function ChannelListPane({
 	const { players, scroller } = useStartAtPlayers(
 		playersFirst,
 		!channels.isPending,
-		activePlayer === null
+		activePlayer === null && activeChat === null
 	);
 
 	return (
@@ -144,7 +147,12 @@ export function ChannelListPane({
 					query={channels}
 					shown={shown}
 				/>
-				<Inbox activePlayer={activePlayer} q={q} ref={players} />
+				<Inbox
+					activeChat={activeChat}
+					activePlayer={activePlayer}
+					q={q}
+					ref={players}
+				/>
 			</div>
 		</div>
 	);

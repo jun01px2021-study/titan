@@ -21,6 +21,8 @@ export const CONTENT_REPORT_TYPES = [
 	"profile_theme",
 	// A private message, by the player who got it (#249).
 	"private_message",
+	// A message in a guild or group chat, by a member who can read it (#1964).
+	"group_message",
 	// Pictures in a member's own nameplate or avatar frame, by their SteamID (#1630).
 	"profile_look",
 ] as const;

@@ -15,6 +15,7 @@ import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
 import { friendRoutes } from "./social/friends";
 import { gifRoutes } from "./social/gifs";
+import { groupChatRoutes } from "./social/group-chats";
 import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { linkCardRoutes } from "./social/link-cards";
@@ -60,6 +61,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/blocks", blockRoutes)
 	// Private messages between two players (#249).
 	.route("/messages", messageRoutes)
+	// The chat of a guild, and groups of players (#1964).
+	.route("/group-chats", groupChatRoutes)
 	// Posts not sent yet, for their writer only (#240).
 	.route("/drafts", draftRoutes)
 	// The GIF picker of the composers (#239).

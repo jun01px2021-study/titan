@@ -69,6 +69,12 @@ const TEMPLATES: Record<string, PushText> = {
 		title: "Your friend request was accepted",
 	},
 	"social.friend_request": { body: OPEN, title: "New friend request" },
+	"social.group_invite": {
+		body: OPEN,
+		title: "You were invited to a group chat",
+	},
+	"social.group_mention": { body: OPEN, title: "You were mentioned in a chat" },
+	"social.group_message": { body: OPEN, title: "New group message" },
 	"social.mention": { body: OPEN, title: "You were mentioned" },
 	"social.message": { body: OPEN, title: "New private message" },
 	"support.": { body: OPEN, title: "Support update" },

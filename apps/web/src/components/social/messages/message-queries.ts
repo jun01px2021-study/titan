@@ -2,15 +2,16 @@
 
 // The web client of private messages (#249). Every key starts with
 // MESSAGES_KEY, which the live topic `messages` reads again when a message
-// arrives or is read on another device.
+// arrives or is read on another device. `useSendTo` and `useReadOnView` serve
+// the guild and group chats too (groups/group-queries.ts, #1964).
 import type {
 	Conversation,
 	ConversationPage,
-	PrivateMessagesRead,
-	SentPrivateMessage,
+	PrivateMessage,
 } from "@hype/contracts/private-messages";
 import {
 	type InfiniteData,
+	type QueryKey,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
@@ -54,89 +55,124 @@ export function useConversation(steamId: string, initial?: ConversationView) {
 	});
 }
 
+type Emotes = Record<string, string>;
+
 /** The emote images of every loaded page. */
 export const emotesOf = (
-	pages: readonly { emotes: Record<string, string> }[] | undefined
-): Record<string, string> =>
-	Object.assign({}, ...(pages ?? []).map((page) => page.emotes));
+	pages: readonly { emotes: Emotes }[] | undefined
+): Emotes => Object.assign({}, ...(pages ?? []).map((page) => page.emotes));
+
+/** A page of any conversation, newest message first. */
+interface MessagePage<Message> {
+	emotes: Emotes;
+	items: Message[];
+}
 
 /** Puts a sent message at the end of the open conversation. */
-function withMessage(
-	data: InfiniteData<ConversationView, number | undefined> | undefined,
-	{ emotes, ...message }: SentPrivateMessage
-) {
+export function withMessage<
+	Message extends { id: string },
+	Page extends MessagePage<Message>,
+>(
+	data: InfiniteData<Page, number | undefined> | undefined,
+	sent: Message & { emotes: Emotes }
+): InfiniteData<Page, number | undefined> | undefined {
 	const [newest, ...older] = data?.pages ?? [];
 	// The live refresh can be faster than the answer to the send.
-	if (!(data && newest) || newest.items.some(({ id }) => id === message.id)) {
+	if (!(data && newest) || newest.items.some(({ id }) => id === sent.id)) {
 		return data;
 	}
+	const items: Message[] = [sent, ...newest.items];
 	return {
 		...data,
 		pages: [
-			{
-				...newest,
-				emotes: { ...newest.emotes, ...emotes },
-				items: [message, ...newest.items],
-			},
+			{ ...newest, emotes: { ...newest.emotes, ...sent.emotes }, items },
 			...older,
 		],
 	};
 }
 
+/** One attempt at sending a message. */
+export interface SendInput {
+	key: string;
+	/** The players picked from the @ list (SteamID64s). */
+	mentions: string[];
+	text: string;
+}
+
 /**
- * Sends a message. The key belongs to the attempt, so sending the same text
- * again after a lost answer is still one message.
+ * Sends a message to `path`. The key belongs to the attempt, so sending the
+ * same text again after a lost answer is still one message.
  */
-export function useSendMessage(steamId: string) {
+export function useSendTo<
+	Message extends { id: string },
+	Page extends MessagePage<Message>,
+>({
+	listKey,
+	path,
+	queryKey,
+}: {
+	/** The list that shows the newest message of each conversation. */
+	listKey: QueryKey;
+	path: string;
+	/** The open conversation. */
+	queryKey: QueryKey;
+}) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: ({
-			key,
-			mentions,
-			text,
-		}: {
-			key: string;
-			/** The players picked from the @ list (SteamID64s). */
-			mentions: string[];
-			text: string;
-		}) =>
-			api.post<SentPrivateMessage>(
-				`${PATH}/${steamId}`,
+		mutationFn: ({ key, mentions, text }: SendInput) =>
+			api.post<Message & { emotes: Emotes }>(
+				path,
 				{ text, ...(mentions.length > 0 ? { mentions } : {}) },
 				{ idempotencyKey: key }
 			),
 		onError: (error) => {
 			errorToast(error, "Could not send the message. Try again.");
 			// A block or a changed setting: the page then says so.
-			queryClient.invalidateQueries({ queryKey: conversationKey(steamId) });
+			queryClient.invalidateQueries({ queryKey });
 		},
-		onSuccess: async (message) => {
+		onSuccess: async (sent) => {
 			// A refresh that is under way was asked for before this message.
-			await queryClient.cancelQueries({ queryKey: conversationKey(steamId) });
-			queryClient.setQueryData<
-				InfiniteData<ConversationView, number | undefined>
-			>(conversationKey(steamId), (data) => withMessage(data, message));
-			queryClient.invalidateQueries({ queryKey: MESSAGES_KEY });
+			await queryClient.cancelQueries({ queryKey });
+			queryClient.setQueryData<InfiniteData<Page, number | undefined>>(
+				queryKey,
+				(data) => withMessage<Message, Page>(data, sent)
+			);
+			queryClient.invalidateQueries({ queryKey: listKey });
 		},
 	});
 }
 
+export const useSendMessage = (steamId: string) =>
+	useSendTo<PrivateMessage, ConversationView>({
+		listKey: MESSAGES_KEY,
+		path: `${PATH}/${steamId}`,
+		queryKey: conversationKey(steamId),
+	});
+
 /**
- * Marks the conversation read up to its newest message, once the page is on
+ * Marks a conversation read up to its newest message, once the page is on
  * screen: a tab in the background leaves it unread.
  */
-export function useReadOnView(
-	steamId: string,
-	newest: number | undefined,
-	unread: number
-) {
+export function useReadOnView({
+	newest,
+	path,
+	refresh,
+	unread,
+}: {
+	/** `seq` of the newest message. */
+	newest: number | undefined;
+	/** The address of the conversation. */
+	path: string;
+	/** What shows the unread number. */
+	refresh: readonly QueryKey[];
+	unread: number;
+}) {
 	const queryClient = useQueryClient();
 	const { mutate } = useMutation({
-		mutationFn: (seq: number) =>
-			api.put<PrivateMessagesRead>(`${PATH}/${steamId}/read`, { seq }),
+		mutationFn: (seq: number) => api.put<unknown>(`${path}/read`, { seq }),
 		// A failure stays quiet: it is sent again with the next message or visit.
 		onSuccess: () => {
-			for (const queryKey of [MESSAGES_KEY, NEWS_KEY]) {
+			for (const queryKey of refresh) {
 				queryClient.invalidateQueries({ queryKey });
 			}
 		},
@@ -156,3 +192,17 @@ export function useReadOnView(
 		return () => document.removeEventListener("visibilitychange", read);
 	}, [mutate, newest, unread]);
 }
+
+const READ_REFRESH: readonly QueryKey[] = [MESSAGES_KEY, NEWS_KEY];
+
+export const useReadConversation = (
+	steamId: string,
+	newest: number | undefined,
+	unread: number
+) =>
+	useReadOnView({
+		newest,
+		path: `${PATH}/${steamId}`,
+		refresh: READ_REFRESH,
+		unread,
+	});

@@ -20,6 +20,7 @@ export const ACTION_PHRASES = [
 	"declined your trade offer",
 	"followed you",
 	"invited you to join",
+	"invited you to the group",
 	"liked your comment",
 	"liked your forum comment",
 	"liked your post",
@@ -31,6 +32,7 @@ export const ACTION_PHRASES = [
 	"replied to your comment",
 	"replied",
 	"sent you",
+	"wrote in",
 ].sort((a, b) => b.length - a.length);
 
 /** "<name> [has ]<action>..." (the phrases are plain words). */

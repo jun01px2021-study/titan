@@ -9,6 +9,8 @@ import {
 	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
+	GroupChatMemberModel,
+	GroupChatModel,
 	LookPieceModel,
 	type mongoose,
 	PendingReplyModel,
@@ -30,6 +32,19 @@ const UPLOAD_RE = /\/uploads\/([0-9a-f]{32})\.(?:gif|webp)$/;
 
 /** The function of a Workshop item worn on the website holds its whole look. */
 const LOOK_FUNCTION_RE = /^Site_Flair:/;
+
+/** Pictures of the groups they are in: each shows until it is changed (#1964). */
+async function groupPictures(userId: ObjectId): Promise<string[]> {
+	const mine = await GroupChatMemberModel.find(
+		{ kind: "group", userId },
+		{ chatId: 1 }
+	).lean<{ chatId: ObjectId }[]>();
+	const groups = await GroupChatModel.find(
+		{ _id: { $in: mine.map((row) => row.chatId) } },
+		{ pictureUrl: 1 }
+	).lean<{ pictureUrl?: string | null }[]>();
+	return groups.map((group) => group.pictureUrl ?? "");
+}
 
 /** Everything of the writer's that can show an upload, as one text. */
 async function textsWithUploads(userId: ObjectId): Promise<string> {
@@ -73,6 +88,7 @@ async function textsWithUploads(userId: ObjectId): Promise<string> {
 	return [
 		...drafts.flatMap((draft) => [draft.text, ...draft.pictures]),
 		...designs.map(({ draft, look }) => JSON.stringify([draft, look])),
+		...(await groupPictures(userId)),
 		...pieces.map(({ piece }) => piece),
 		...sent.map(({ itemFunction }) => itemFunction),
 		String(profile?.avatarChoice?.upload ?? ""),

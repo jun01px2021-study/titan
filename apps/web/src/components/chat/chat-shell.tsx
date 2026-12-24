@@ -72,6 +72,17 @@ function ListPane({
 	);
 }
 
+/**
+ * The group chat at an address under /messages (#1964): `guild`, or the id of
+ * a group.
+ */
+function groupAt(first?: string, second?: string): string | null {
+	if (first === "group") {
+		return second ?? null;
+	}
+	return first === "guild" ? first : null;
+}
+
 /** What the refocus lands on: the message box, or the first row of the list. */
 function refocusTarget(open: boolean, messages: boolean): string {
 	if (open) {
@@ -95,12 +106,14 @@ export function ChatShell({
 	initialListWidth: number | null;
 }) {
 	const router = useRouter();
-	const [section, steamId] = useSelectedLayoutSegments();
+	const [section, first, second] = useSelectedLayoutSegments();
 	const messages = section === "messages";
 	const picked = useOpenChannel();
 	const channelId = messages ? null : picked;
-	const player = messages ? (steamId ?? null) : null;
-	const open = (channelId ?? player) !== null;
+	const group = messages ? groupAt(first, second) : null;
+	const player = messages && !group ? (first ?? null) : null;
+	const openId = channelId ?? group ?? player;
+	const open = openId !== null;
 
 	const onSelect = ({ id }: ChatChannel) => {
 		if (messages) {
@@ -113,15 +126,15 @@ export function ChatShell({
 	// "Start chatting" and the back buttons unmount themselves: land on the
 	// message box (or the list) instead of <body>.
 	const rootRef = useRef<HTMLDivElement>(null);
-	useRefocusOnChange(channelId ?? player, () =>
+	useRefocusOnChange(openId, () =>
 		rootRef.current?.querySelector<HTMLElement>(refocusTarget(open, messages))
 	);
 
 	return (
 		<div className={cn(CHAT_VIEW, open ? CHAT_VIEW_OPEN : null)} ref={rootRef}>
-			{/* Outside the panes: a phone shows one at a time. A player's
-			    conversation brings its own. */}
-			{player ? null : (
+			{/* Outside the panes: a phone shows one at a time. A conversation
+			    in Messages brings its own. */}
+			{player || group ? null : (
 				<h1 className="sr-only">{messages ? "Messages" : "Chat"}</h1>
 			)}
 			<ListPane
@@ -129,6 +142,7 @@ export function ChatShell({
 				initialWidth={initialListWidth}
 			>
 				<ChannelListPane
+					activeChat={group}
 					activeId={channelId}
 					activePlayer={player}
 					onSelect={onSelect}

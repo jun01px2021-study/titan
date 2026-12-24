@@ -11,6 +11,7 @@ import {
 	ExchangeOrderModel,
 	GamePresenceModel,
 	GameServerModel,
+	GroupSignalModel,
 	GuildEventModel,
 	NotificationModel,
 	PostModel,
@@ -36,7 +37,9 @@ const routesOf = (collection: string): LiveRoute[] =>
 
 /** A document that has every field any route needs, each with its own value. */
 const FULL_DOC: LiveDoc = {
+	audience: [oid(0xa1)],
 	challengeId: oid(0xc1),
+	chatId: oid(0xc4),
 	eventId: oid(0xe1),
 	/** Which casino table a round is of (BLACKJACK_DOC and POKER_DOC are the others). */
 	game: "roulette",
@@ -44,6 +47,8 @@ const FULL_DOC: LiveDoc = {
 	/** Only a guestbook post has one, and those give no hints. */
 	guestbookOfId: null,
 	guildOnly: "false",
+	/** What changed in a guild or group chat (TYPING_DOC is the other). */
+	kind: "changed",
 	number: 77,
 	/** Only the row of a page's comments has one. */
 	pageType: null,
@@ -62,6 +67,7 @@ const FULL_DOC: LiveDoc = {
 const REPLY_DOC: LiveDoc = { ...FULL_DOC, postId: oid(0xd1) };
 const BLACKJACK_DOC: LiveDoc = { ...FULL_DOC, game: "blackjack" };
 const POKER_DOC: LiveDoc = { ...FULL_DOC, game: "poker" };
+const TYPING_DOC: LiveDoc = { ...FULL_DOC, kind: "typing" };
 
 const changeOf = (route: LiveRoute, operationType: string): ChangeEvent => ({
 	_id: 1,
@@ -98,7 +104,13 @@ describe("the table", () => {
 		const fed = new Set<LiveTopic>();
 		for (const route of routes) {
 			for (const operation of route.operations) {
-				for (const doc of [FULL_DOC, REPLY_DOC, BLACKJACK_DOC, POKER_DOC]) {
+				for (const doc of [
+					FULL_DOC,
+					REPLY_DOC,
+					BLACKJACK_DOC,
+					POKER_DOC,
+					TYPING_DOC,
+				]) {
 					for (const spec of route.hints?.(doc, changeOf(route, operation)) ??
 						[]) {
 						fed.add(spec.topic);
@@ -307,6 +319,29 @@ describe("own hints", () => {
 				topic: "trades",
 			},
 		]);
+	});
+
+	test("a guild or group chat tells only the players its row names", () => {
+		const signal = {
+			audience: [oid(0xa1), oid(0xb0)],
+			chatId: oid(0xc4),
+			kind: "changed",
+			userId: oid(0xd1),
+		};
+		const audience = { kind: "users", userIds: [oid(0xa1), oid(0xb0)] };
+		const signals = coll(GroupSignalModel);
+		expect(eventsFor(signals, "insert", signal).map(hintOf)).toEqual([
+			{ audience, id: oid(0xc4), topic: "group-chats" },
+		]);
+		expect(
+			eventsFor(signals, "insert", { ...signal, kind: "typing" }).map(hintOf)
+		).toEqual([{ audience, id: oid(0xc4), topic: "group-typing" }]);
+		// Nobody named: nobody hears it. A row that runs out is no news.
+		expect(eventsFor(signals, "insert", { ...signal, audience: [] })).toEqual(
+			[]
+		);
+		expect(eventsFor(signals, "insert", { chatId: oid(0xc4) })).toEqual([]);
+		expect(eventsFor(signals, "delete", signal)).toEqual([]);
 	});
 
 	test("an exchange order tells its user, and the staff queue without the user", () => {

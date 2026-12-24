@@ -50,6 +50,7 @@ const TITLE: Record<ContentReportType, string> = {
 	contract: "Reported contract",
 	forum_comment: "Reported forum reply",
 	forum_thread: "Reported forum thread",
+	group_message: "Reported group message",
 	post: "Reported post",
 	private_message: "Reported private message",
 	profile_comment: "Reported profile comment",
@@ -82,6 +83,8 @@ const ELSEWHERE: Partial<Record<ContentReportType, ReactNode>> = {
 			.
 		</>
 	),
+	group_message:
+		"Only the players in the chat can open it. The report below has the few messages around this one. That you read it is in the staff log.",
 	private_message:
 		"Only the two players can open the conversation. The report below has the few messages around this one. That you read it is in the staff log.",
 	trade_offer:

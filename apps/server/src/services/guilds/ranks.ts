@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { guildChatDeleted } from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
@@ -258,6 +259,11 @@ export async function deleteGuild(
 	await GuildContractWeekModel.deleteMany(
 		{ guildId: guild._id },
 		opts(session)
+	);
+	await guildChatDeleted(
+		guild._id,
+		members.map((m) => m.userId),
+		session
 	);
 	await deleteGuildSocial(guild._id, byId, session);
 	await withdrawAnnouncement(guild._id, byId, session);

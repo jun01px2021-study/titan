@@ -18,6 +18,7 @@ const OWN = "only its owner and staff can open it";
 
 const NO_CARD: Readonly<Record<string, string>> = {
 	"(chat)/messages/[steamId]": OWN,
+	"(chat)/messages/group/[id]": OWN,
 	"@modal/(.)activity/[id]": "the post dialog over /activity/[id]",
 	"activity/[id]/insights": OWN,
 	"apply/candidates/[id]": "staff only",

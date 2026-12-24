@@ -24,7 +24,6 @@ import {
 	CommunityChallengeWeekModel,
 	ContractRunModel,
 	ConversationModel,
-	CURRENCY_FIELDS,
 	EventModel,
 	EventRegistrationModel,
 	ExchangeOrderModel,
@@ -35,6 +34,7 @@ import {
 	GiveawayEntryModel,
 	GiveawayItemModel,
 	GiveawayModel,
+	GroupSignalModel,
 	GuildEventModel,
 	HeartbeatSeedModel,
 	JackpotItemModel,
@@ -65,56 +65,17 @@ import {
 	keyOf,
 	type LiveRoute,
 } from "./mapper";
+import {
+	SERVER_LISTING_FIELDS,
+	SERVER_STAFF_FIELDS,
+	VIEWER_PROFILE_FIELDS,
+} from "./topic-fields";
 
 const nameOf = (model: { collection: { collectionName: string } }): string =>
 	model.collection.collectionName;
 
 /** `id` as a hint id, or no id (the whole topic) when it is not known. */
 const withId = (id: string | null): { id?: string } => (id ? { id } : {});
-
-/** Fields of a game server the server browser shows. */
-const SERVER_LISTING_FIELDS = [
-	"address",
-	"alias",
-	"countryId",
-	"enabled",
-	"featured",
-	"flagId",
-	"host",
-	"locked",
-	"nodeId",
-	"region",
-	"suspendedAt",
-	"tags",
-] as const;
-
-/** Fields of a game server only the staff sync page shows. */
-const SERVER_STAFF_FIELDS = [
-	"budgets",
-	"capabilities",
-	"devSteamIds",
-	"suspendReason",
-	"trust",
-] as const;
-
-/** Profile fields of the viewer summary (`GET /api/core/viewer`). */
-const VIEWER_PROFILE_FIELDS = [
-	...CURRENCY_FIELDS,
-	"activityStreak",
-	"avatar",
-	"daily",
-	// The account button wears it, in the launcher and other open pages (#1604).
-	"flair",
-	"name",
-	"nameColor",
-	// The launcher and other open pages follow these switches (#1532).
-	"notificationPrefs",
-	"plusUntil",
-	"score",
-	// Set on joining a game server, cleared on leaving: `Me.playing` (#758).
-	"status",
-	"username",
-] as const;
 
 const publicRoutes: LiveRoute[] = [
 	{
@@ -338,6 +299,21 @@ const ownRoutes: LiveRoute[] = [
 		name: "messages",
 		needs: ["userId"],
 		operations: ANY_CHANGE,
+	},
+	{
+		// A guild or group chat (#1964): each change writes one row that names
+		// who was in at that moment, so nobody who is out hears of it.
+		collection: nameOf(GroupSignalModel),
+		hints: (doc) => [
+			{
+				...withId(idOf(doc, "chatId")),
+				topic: idOf(doc, "kind") === "typing" ? "group-typing" : "group-chats",
+				users: Array.isArray(doc?.audience) ? doc.audience.map(String) : [],
+			},
+		],
+		name: "group-chats",
+		needs: ["audience", "chatId", "kind"],
+		operations: ["insert"],
 	},
 	{
 		collection: nameOf(TradeOfferModel),

@@ -17,7 +17,7 @@ import {
 	QUEST_STATUS,
 	visible,
 } from "../game/quests-law/quest-rows";
-import { newMessages } from "../social/messages/unread";
+import { newChatMessages } from "../social/groups/unread";
 import { arcadeNews, lotteryResults, santaGift } from "./arcade-lists";
 import { newGuildContracts, newGuildPosts } from "./guild-lists";
 import {
@@ -105,7 +105,7 @@ const LISTS: Record<
 	"guild-posts": newGuildPosts,
 	guilds: guildNews,
 	lottery: lotteryResults,
-	messages: newMessages,
+	messages: newChatMessages,
 	offers: newOffers,
 	orders: expiredOrders,
 	outpost: outpostNews,

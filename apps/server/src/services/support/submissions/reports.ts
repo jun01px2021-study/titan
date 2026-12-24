@@ -5,6 +5,7 @@ import type { ContentReportType } from "@hype/contracts/support";
 import {
 	ForumCommentModel,
 	ForumThreadModel,
+	GroupMessageModel,
 	GuestbookPostModel,
 	PlayerContractModel,
 	PlayerReportModel,
@@ -38,6 +39,10 @@ import {
 	openTicket,
 	viaSource,
 } from "../tickets";
+import {
+	groupMessageRecord,
+	mayReportGroupMessage,
+} from "./group-message-record";
 import { mayReportMessage, messageRecord } from "./message-record";
 import { withTicketStatus } from "./shared";
 import { mayReportTrade, tradeRecord } from "./trade-record";
@@ -200,6 +205,20 @@ const CONTENT_TARGETS: Record<
 		find: (f) => ForumThreadModel.findOne(f).lean<TargetDoc>(),
 		subject: (id) => `Thread #${id}`,
 	},
+	group_message: {
+		category: "Report Message",
+		discord: "New Group Message Report",
+		label: "Message",
+		// Its page is the members' own: staff get the sender instead.
+		link: (_id, doc) =>
+			`${SITE_URL}/admin/users/${String(doc?.senderId ?? "")}`,
+		linkText: "Link to Sender",
+		find: async (f) =>
+			typeof f._id === "string"
+				? await GroupMessageModel.findOne({ _id: f._id }).lean<TargetDoc>()
+				: null,
+		subject: (id) => `Group Message #${id}`,
+	},
 	post: {
 		category: "Report Post",
 		discord: "New Post Report",
@@ -310,7 +329,8 @@ const isTradeReport = (type: ContentReportType) =>
 /**
  * Posts and their comments exist for who may read them (guilds/post-access),
  * a trade and a rating for the players they are about (./trade-record.ts), a
- * private message for the player who got it (./message-record.ts).
+ * private message for the player who got it (./message-record.ts), a guild or
+ * group message for those in the chat (./group-message-record.ts).
  */
 async function isReadable(
 	actor: Actor,
@@ -322,6 +342,9 @@ async function isReadable(
 	}
 	if (type === "private_message") {
 		return mayReportMessage(actor, doc);
+	}
+	if (type === "group_message") {
+		return await mayReportGroupMessage(actor, doc);
 	}
 	if (!(type === "comment" || type === "post" || type === "profile_comment")) {
 		return true;
@@ -364,6 +387,9 @@ async function recordOf(
 	}
 	if (type === "private_message") {
 		return `${await messageRecord(doc)}\n\n**Report**\n\n`;
+	}
+	if (type === "group_message") {
+		return `${await groupMessageRecord(actor, doc)}\n\n**Report**\n\n`;
 	}
 	if (type === "profile_look" && Array.isArray(doc.pictures)) {
 		const links = doc.pictures.map((url) => `[Picture in the design](${url})`);

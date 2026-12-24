@@ -5,6 +5,7 @@ import type { GuildRivalTrophies } from "@hype/contracts/guild-rivals";
 import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail } from "@hype/contracts/guilds";
 import { Button } from "@hype/ui/components/button";
+import { MessagesSquareIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -87,20 +88,32 @@ export function GuildHqLive({
 		// Last week's results of the viewer's own guild (members only).
 		results: viewer.guildTag ? `${guildHref(viewer.guildTag)}/results` : null,
 	};
-	// Members go to the manage page (members, invites, leave); everyone else
-	// gets the core's join, sign-in and staff buttons here.
+	const own = viewer.guildTag === guild.tag;
+	// Members go to their chat (#1964) and the manage page (members, invites,
+	// leave); everyone else gets the core's join, sign-in and staff buttons.
 	const header = viewer.rank ? (
-		<Button
-			nativeButton={false}
-			render={<Link href={links.manage as Route} />}
-			size="sm"
-			variant="secondary"
-		>
-			Members and settings
-			{viewer.guildTag === guild.tag ? (
-				<TodoMark kinds={["guild-request"]} />
+		<>
+			{own ? (
+				<Button
+					nativeButton={false}
+					render={<Link href="/messages/guild" />}
+					size="sm"
+					variant="secondary"
+				>
+					<MessagesSquareIcon />
+					Chat
+				</Button>
 			) : null}
-		</Button>
+			<Button
+				nativeButton={false}
+				render={<Link href={links.manage as Route} />}
+				size="sm"
+				variant="secondary"
+			>
+				Members and settings
+				{own ? <TodoMark kinds={["guild-request"]} /> : null}
+			</Button>
+		</>
 	) : (
 		<GuildActions detail={detail} />
 	);

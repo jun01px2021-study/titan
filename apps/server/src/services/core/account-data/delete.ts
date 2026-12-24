@@ -20,6 +20,7 @@ import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
 import { eraseDrafts } from "../../social/draft-pictures";
+import { leaveAllGroups } from "../../social/groups/leave";
 import { eraseAvatarPictures } from "../avatar-choice";
 import {
 	accountPlans,
@@ -214,6 +215,12 @@ export async function eraseAccount(
 		await eraseAvatarPictures(subject.userId);
 	} catch {
 		tally.failed.push("profiles");
+	}
+	try {
+		// Before the plans, which only see rows: a group needs a new owner.
+		await leaveAllGroups(subject.userId);
+	} catch {
+		tally.failed.push("group_chat_members");
 	}
 	for (const plan of active) {
 		try {

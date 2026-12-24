@@ -12,7 +12,7 @@ import type { Actor } from "../tickets";
 
 type Doc = Record<string, unknown>;
 
-interface MessageRow {
+export interface RecordedMessage {
 	_id: ObjectIdType;
 	createdAt: Date;
 	senderId: ObjectIdType;
@@ -40,7 +40,7 @@ export const mayReportMessage = (actor: Actor, doc: Doc): boolean =>
 	String(doc.recipientId) === String(actor.userId);
 
 /** The messages just before and after, oldest first, without the message. */
-async function around(pair: string, seq: number): Promise<MessageRow[]> {
+async function around(pair: string, seq: number): Promise<RecordedMessage[]> {
 	return await PrivateMessageModel.find(
 		{
 			pair,
@@ -53,27 +53,27 @@ async function around(pair: string, seq: number): Promise<MessageRow[]> {
 		{ createdAt: 1, senderId: 1, seq: 1, text: 1 }
 	)
 		.sort({ seq: 1 })
-		.lean<MessageRow[]>();
+		.lean<RecordedMessage[]>();
 }
 
-/** What staff read above the reporter's own words. */
-export async function messageRecord(doc: Doc): Promise<string> {
-	const message = doc as unknown as MessageRow & {
-		recipientId: ObjectIdType;
-	};
-	const [people, near] = await Promise.all([
-		loadUserSummaries([message.senderId, message.recipientId]),
-		around(pairOf(message.senderId, message.recipientId), message.seq),
-	]);
+/** A reported message with the ones around it, as staff read it. */
+export async function recordText(
+	title: string,
+	message: RecordedMessage,
+	near: readonly RecordedMessage[]
+): Promise<string> {
+	const people = await loadUserSummaries(
+		[message, ...near].map((row) => row.senderId)
+	);
 	const nameOf = (id: ObjectIdType) =>
 		typed(people.get(String(id))?.name ?? "Unknown player");
-	const line = (row: MessageRow) =>
+	const line = (row: RecordedMessage) =>
 		`- ${row.createdAt.toISOString()} ${nameOf(row.senderId)}: ${typed(short(row.text))}`;
-	const list = (title: string, rows: MessageRow[]) =>
-		rows.length > 0 ? [`${title}\n${rows.map(line).join("\n")}`] : [];
+	const list = (heading: string, rows: RecordedMessage[]) =>
+		rows.length > 0 ? [`${heading}\n${rows.map(line).join("\n")}`] : [];
 	const sender = people.get(String(message.senderId));
 	return [
-		`**Private message** from ${
+		`**${title}** from ${
 			sender
 				? `[${typed(sender.name)}](${SITE_URL}/u/${sender.steamId}) (${sender.steamId})`
 				: "an unknown player"
@@ -88,4 +88,16 @@ export async function messageRecord(doc: Doc): Promise<string> {
 			near.filter((row) => row.seq > message.seq)
 		),
 	].join("\n\n");
+}
+
+/** What staff read above the reporter's own words. */
+export async function messageRecord(doc: Doc): Promise<string> {
+	const message = doc as unknown as RecordedMessage & {
+		recipientId: ObjectIdType;
+	};
+	return await recordText(
+		"Private message",
+		message,
+		await around(pairOf(message.senderId, message.recipientId), message.seq)
+	);
 }

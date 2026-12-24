@@ -42,8 +42,15 @@ export type LiveHubEntry = RingEntry<LiveHubEvent>;
 /** What a mapper route asks the hub to publish. */
 export type LiveHintSpec =
 	| { id?: string; topic: LiveAdminTopic | LivePublicTopic }
-	/** For `users`, the owners of the changed record (ids that are not set are skipped). */
-	| { topic: LiveOwnTopic; users: readonly (string | null | undefined)[] }
+	/**
+	 * For `users`, the owners of the changed record (ids that are not set are
+	 * skipped). An `id` names a record all of them may open, as a chat's.
+	 */
+	| {
+			id?: string;
+			topic: LiveOwnTopic;
+			users: readonly (string | null | undefined)[];
+	  }
 	/** A record that belongs to no user, shown on a signed-in view. */
 	| { everyone: true; topic: LiveOwnTopic };
 
@@ -53,6 +60,10 @@ export const LIVE_RING_SIZE = 2000;
 /** A hint id names one record: an ObjectId, a number or `<type>:<id>`. */
 const HINT_ID_RE = /^[A-Za-z0-9:._-]{1,64}$/;
 const USER_ID_RE = /^[a-f0-9]{24}$/;
+
+/** The id of a hint, left out when it is none. */
+const idPart = (id: unknown): { id?: string } =>
+	typeof id === "string" && HINT_ID_RE.test(id) ? { id } : {};
 
 /** The hub event of a spec, or null when it may not be published. */
 export function hintEventOf(spec: LiveHintSpec): LiveHubEvent | null {
@@ -80,21 +91,18 @@ export function hintEventOf(spec: LiveHintSpec): LiveHubEvent | null {
 					audience: { kind: "users", userIds },
 					kind: "hint",
 					topic: spec.topic,
+					...idPart(spec.id),
 				}
 			: null;
 	}
 	if (scope === null || "users" in spec || "everyone" in spec) {
 		return null;
 	}
-	const id =
-		typeof spec.id === "string" && HINT_ID_RE.test(spec.id)
-			? spec.id
-			: undefined;
 	return {
 		audience: { kind: scope },
 		kind: "hint",
 		topic: spec.topic,
-		...(id === undefined ? {} : { id }),
+		...idPart(spec.id),
 	};
 }
 

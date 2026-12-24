@@ -5,11 +5,15 @@ import { MediaUploadModel, type mongoose } from "@hype/db";
 
 import { mediaBucket, UPLOADS_PREFIX } from "../media/storage";
 
-/** The player's own still upload: its address and width, or null. */
+/** The player's own still upload: its row, address and width, or null. */
 export async function ownStillPicture(
 	userId: mongoose.Types.ObjectId | string,
 	uploadId: string
-): Promise<{ url: string; width: number } | null> {
+): Promise<{
+	rowId: mongoose.Types.ObjectId;
+	url: string;
+	width: number;
+} | null> {
 	const bucket = mediaBucket();
 	if (!bucket) {
 		return null;
@@ -21,6 +25,16 @@ export async function ownStillPicture(
 		userId,
 	})
 		.select({ key: 1, width: 1 })
-		.lean<{ key: string; width: number }>();
-	return row && { url: bucket.publicUrl(row.key), width: row.width };
+		.lean<{
+			_id: mongoose.Types.ObjectId;
+			key: string;
+			width: number;
+		}>();
+	return (
+		row && {
+			rowId: row._id,
+			url: bucket.publicUrl(row.key),
+			width: row.width,
+		}
+	);
 }

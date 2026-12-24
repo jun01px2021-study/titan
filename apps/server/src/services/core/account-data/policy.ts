@@ -165,6 +165,8 @@ export const CORE_COLLECTIONS = new Set<string>([
 export const EXPORT_SKIP = new Set<string>([
 	"account_deletions",
 	"account_exports",
+	// Live updates of chats, gone after a minute (#1964).
+	"group_chat_signals",
 	"idempotency_records",
 	"launcher_presence",
 	// Short-lived sign-in tokens of other sites, by hash (#539).
@@ -182,6 +184,7 @@ export const EXPORT_SKIP = new Set<string>([
 /** Owner paths besides `userId` / `authorId` / `steamId`. */
 export const EXTRA_OWNER: Record<string, string[]> = {
 	farm_friend_waters: ["giverId", "targetId"],
+	group_chat_messages: ["senderId"],
 	notifications: ["recipientId"],
 	profile_comments: ["targetId"],
 	referrals: ["referredId", "referrerId"],
@@ -202,6 +205,11 @@ export const EXTRA_OWNER: Record<string, string[]> = {
  * message between two others may mention the player (#249).
  */
 export const EXPORT_OWN_ROWS: Record<string, string[]> = {
+	group_chat_invites: ["userId"],
+	group_chat_members: ["userId"],
+	group_chat_messages: ["senderId"],
+	group_chat_reads: ["userId"],
+	group_chats: ["ownerId"],
 	social_conversations: ["userId"],
 	social_messages: ["senderId", "recipientId"],
 };

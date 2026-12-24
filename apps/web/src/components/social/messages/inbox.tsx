@@ -1,95 +1,61 @@
 "use client";
 
-// The players you wrote with (#249), in the sidebar that Chat and Messages
-// share: one row per player, the latest message first. A row opens the
-// conversation at its own address.
-import { Badge } from "@hype/ui/components/badge";
+// Your conversations, in the sidebar that Chat and Messages share: the guild
+// chat and your groups (#1964), then one row per player you wrote with (#249),
+// the latest message first. A row opens the conversation at its own address.
 import { Button } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
 import { SettingsIcon, UserSearchIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
 
-import { EmoteText } from "@/components/chat/emote-text";
 import { PlayerName } from "@/components/flair/player-name";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryView } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
 import { AuthorAvatar, RoleBadge } from "@/components/social/author";
 
+import { ChatRow, LastMessage } from "./chat-row";
+import { GroupChats } from "./groups/group-chats";
+import { NewGroupButton } from "./groups/new-group-button";
 import { emotesOf, type InboxRow, useInbox } from "./message-queries";
 import { SAMPLE_INBOX } from "./message-samples";
 
-/** One player, laid out like a channel's row (ChannelRow). */
-function Row({
+function PlayerRow({
 	active,
 	emotes,
-	row,
+	row: { last, player, unread },
 }: {
 	active: boolean;
 	emotes: Record<string, string>;
 	row: InboxRow;
 }) {
-	const { last, player, unread } = row;
-	const isNew = unread > 0;
 	return (
-		<li>
-			<Link
-				aria-current={active ? "page" : undefined}
-				className={cn(
-					"flex items-center gap-3 rounded-2xl px-3 py-2.5 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
-					active && "bg-tint"
-				)}
-				data-chat-player
-				href={`/messages/${player.steamId}` as Route}
-			>
-				<AuthorAvatar author={player} className="size-11" size="lg" />
-				<span className="min-w-0 flex-1">
-					<span className="flex items-center gap-1.5">
-						<span className="truncate font-bold text-[15px]">
-							<PlayerName
-								birthday={player.birthday}
-								flair={player.flair}
-								nameColor={player.nameColor}
-								steamId={player.steamId}
-								tags={player.tags}
-								title={player.title}
-							>
-								{player.name}
-							</PlayerName>
-						</span>
-						<RoleBadge badge={player.badge} />
-						<RelativeTime
-							className="ml-auto shrink-0 text-muted-foreground text-xs"
-							date={last.at}
-							past
-						/>
-					</span>
-					<span className="mt-0.5 flex items-center gap-2">
-						<span
-							className={cn(
-								"min-w-0 flex-1 truncate text-sm",
-								isNew ? "font-medium" : "text-muted-foreground"
-							)}
-						>
-							{last.mine ? "You: " : null}
-							<EmoteText
-								emotes={emotes}
-								imageClassName="size-4"
-								text={last.text}
-							/>
-						</span>
-						{isNew ? (
-							<Badge className="shrink-0 tabular-nums">
-								{unread > 99 ? "99+" : String(unread)}
-								<span className="sr-only"> unread</span>
-							</Badge>
-						) : null}
-					</span>
-				</span>
-			</Link>
-		</li>
+		<ChatRow
+			active={active}
+			at={last.at}
+			avatar={<AuthorAvatar author={player} className="size-11" size="lg" />}
+			href={`/messages/${player.steamId}`}
+			marks={<RoleBadge badge={player.badge} />}
+			name={
+				<PlayerName
+					birthday={player.birthday}
+					flair={player.flair}
+					nameColor={player.nameColor}
+					steamId={player.steamId}
+					tags={player.tags}
+					title={player.title}
+				>
+					{player.name}
+				</PlayerName>
+			}
+			preview={
+				<LastMessage
+					emotes={emotes}
+					from={last.mine ? "You" : null}
+					text={last.text}
+				/>
+			}
+			unread={unread}
+		/>
 	);
 }
 
@@ -118,13 +84,16 @@ function HeadLink({
 }
 
 export function Inbox({
+	activeChat,
 	activePlayer,
 	q,
 	ref,
 }: {
+	/** `guild` or the id of the open group chat. */
+	activeChat: string | null;
 	/** SteamID64 of the open conversation. */
 	activePlayer: string | null;
-	/** Shows only the players with this in their name. */
+	/** Shows only the chats and players with this in their name. */
 	q: string;
 	ref: Ref<HTMLElement>;
 }) {
@@ -144,6 +113,7 @@ export function Inbox({
 				>
 					Messages
 				</h3>
+				<NewGroupButton />
 				<HeadLink href="/profiles" label="Find a player">
 					<UserSearchIcon />
 				</HeadLink>
@@ -151,6 +121,7 @@ export function Inbox({
 					<SettingsIcon />
 				</HeadLink>
 			</div>
+			<GroupChats active={activeChat} q={q} />
 			<QueryView
 				data={list.data ? shown : undefined}
 				empty={
@@ -174,7 +145,7 @@ export function Inbox({
 					<div>
 						<ul aria-label="Players" className="space-y-0.5">
 							{loaded.map((row) => (
-								<Row
+								<PlayerRow
 									active={row.player.steamId === activePlayer}
 									emotes={emotes}
 									key={row.player.steamId}

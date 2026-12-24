@@ -82,6 +82,16 @@ export const pageCommentsKey = (thread: string) =>
 	[...PAGE_COMMENTS_KEY, thread] as const;
 /** Private messages (#249): the inbox and every conversation. */
 export const MESSAGES_KEY = ["social", "messages"] as const;
+
+/** Guild and group chats (#1964): the list of them, beside the inbox. */
+export const GROUP_CHATS_KEY = ["social", "group-chats", "list"] as const;
+/** One of them, by its id: messages, members, who read what. */
+export const GROUP_CHAT_KEY = ["social", "group-chats", "chat"] as const;
+export const groupChatKey = (id: string) => [...GROUP_CHAT_KEY, id] as const;
+/** Who types in one of them. */
+export const GROUP_TYPING_KEY = ["social", "group-chats", "typing"] as const;
+export const groupTypingKey = (id: string) =>
+	[...GROUP_TYPING_KEY, id] as const;
 export const FORUM_NEW_THREADS_KEY = ["forum", "threads", "new"] as const;
 export const forumNewThreadsKey = (
 	feed: string,

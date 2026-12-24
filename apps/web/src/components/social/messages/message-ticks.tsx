@@ -9,6 +9,15 @@ import { CheckCheckIcon, CheckIcon } from "lucide-react";
 import { IconTip } from "@/components/mvm/options/tip";
 import { formatDateTime } from "@/lib/format";
 
+/** Two ticks, or one. A guild or group chat draws them too (groups/). */
+export function TickIcon({ read }: { read: boolean }) {
+	return read ? (
+		<CheckCheckIcon className="size-4" />
+	) : (
+		<CheckIcon className="size-4" />
+	);
+}
+
 export function MessageTicks({ message }: { message: PrivateMessage }) {
 	const { at, readAt } = message;
 	return readAt ? (
@@ -17,11 +26,11 @@ export function MessageTicks({ message }: { message: PrivateMessage }) {
 			label="Read"
 			text={`Read ${formatDateTime(readAt)}`}
 		>
-			<CheckCheckIcon className="size-4" />
+			<TickIcon read />
 		</IconTip>
 	) : (
 		<IconTip label="Sent" text={`Sent ${formatDateTime(at)}`}>
-			<CheckIcon className="size-4" />
+			<TickIcon read={false} />
 		</IconTip>
 	);
 }
