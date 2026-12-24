@@ -49,9 +49,9 @@ async function read<T = Record<string, unknown>>(
 
 describe("coinflip seeds", () => {
 	test("hidden while open (detail, lobby, verify → 404); revealed and valid after the join", async () => {
-		const host = await makeUser();
+		const host = await makeUser({ luckycoins: 100 });
 		const created = await post("/coinflip/coinflips", host.id, {
-			items: await makeStakeItems(host, [500]),
+			coins: 100,
 			side: 1,
 		});
 		expect(created.status).toBe(201);
@@ -82,9 +82,9 @@ describe("coinflip seeds", () => {
 		expect(fairOpen.status).toBe(404);
 		expect(fairOpen.raw).not.toContain(seed);
 
-		const joiner = await makeUser();
+		const joiner = await makeUser({ luckycoins: 100 });
 		const joined = await post(`/coinflip/coinflips/${number}/join`, joiner.id, {
-			items: await makeStakeItems(joiner, [500]),
+			coins: 100,
 		});
 		expect(joined.status).toBe(200);
 
