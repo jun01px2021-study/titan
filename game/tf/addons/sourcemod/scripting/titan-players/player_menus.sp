@@ -29,7 +29,7 @@ enum struct PlayerMenu
 	char help[80];
 }
 
-static PlayerMenu g_PlayerMenus[] =
+PlayerMenu g_PlayerMenus[] =
 {
 	{ "sm_dailies sm_daily", "dailies", "/dailies", "See your daily tasks and collect rewards." },
 	{ "sm_santa sm_secretsanta", "santa", "/secret-santa", "Give a gift and get one: Secret Santa." },
