@@ -65,8 +65,12 @@ export type BalanceSuggestionPage = PageResult<BalanceSuggestion>;
 export interface BalanceLive {
 	/** Weapons that differ from the file. */
 	changes: BalanceChange[];
+	/** The votes that run now, newest first, and the weapon of each. */
+	open: { id: string; weapon: string }[];
 	/** 0 is the file. */
 	version: number;
+	/** Weapons that differ from the file since players voted for it. */
+	voted: string[];
 }
 
 /** `PUT /api/balance/suggestions/:id/vote` */

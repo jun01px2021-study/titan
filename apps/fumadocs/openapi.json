@@ -9765,9 +9765,11 @@
 												"additionalProperties": false
 											}
 										},
-										"version": {"type":"integer","minimum":0,"maximum":9007199254740991}
+										"open": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"weapon":{"type":"string"}},"required":["id","weapon"],"additionalProperties":false}},
+										"version": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"voted": {"type":"array","items":{"type":"string"}}
 									},
-									"required": ["changes","version"],
+									"required": ["changes","open","version","voted"],
 									"additionalProperties": false
 								}
 							}
@@ -9780,7 +9782,7 @@
 					}
 				},
 				"tags": ["balance"],
-				"summary": "The weapons of a list that differ from its config file",
+				"summary": "The weapons of a list that differ from its config file, and the open votes",
 				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}}]
 			}
 		},

@@ -83,8 +83,14 @@ export const balanceRoutes = new Hono<AppEnv>()
 	.get(
 		"/:list",
 		describe({
-			response: z.object({ changes: z.array(change), version: versionNumber }),
-			summary: "The weapons of a list that differ from its config file",
+			response: z.object({
+				changes: z.array(change),
+				open: z.array(z.object({ id: z.string(), weapon: z.string() })),
+				version: versionNumber,
+				voted: z.array(z.string()),
+			}),
+			summary:
+				"The weapons of a list that differ from its config file, and the open votes",
 		}),
 		validate("param", listParam),
 		async (c) => c.json(await balanceLive(c.req.valid("param").list))

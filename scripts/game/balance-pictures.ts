@@ -1,9 +1,11 @@
-// The TF2 picture of every weapon in the balance lists (#1785), from the item
-// data that titan.tf serves and keeps up to date.
+// The TF2 picture of every weapon in the balance lists, and the classes and
+// slots it is for (#1785), from the item data that titan.tf serves and keeps
+// up to date.
 //
-// `bun run balance:pictures` writes apps/web/src/lib/balance/weapon-pictures.json.
-// Run it when a list gets a new weapon: weapon-picture.test.ts beside that
-// file fails until the weapon has a picture.
+// `bun run balance:pictures` writes weapon-pictures.json and
+// weapon-classes.json in apps/web/src/lib/balance. Run it when a list gets a
+// new weapon: the tests beside those files fail until the weapon is in both.
+// `bun run fix` then puts the lists in shape.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,10 +13,7 @@ import { balanceBase } from "../../packages/contracts/src/balance/base";
 import { BALANCE_LIST_IDS } from "../../packages/contracts/src/balance/lists";
 
 const DATA = "https://titan.tf/api/tf2-data/files";
-const OUT = join(
-	import.meta.dir,
-	"../../apps/web/src/lib/balance/weapon-pictures.json"
-);
+const OUT = join(import.meta.dir, "../../apps/web/src/lib/balance");
 const CLASSES = [
 	"scout",
 	"soldier",
@@ -66,41 +65,66 @@ const CLASS_ITEMS: Readonly<Record<string, number>> = {
 	tf_weapon_wrench: 7,
 };
 
+/** More items of a weapon class, for the classes the first one is not for. */
+const MORE_ITEMS: Readonly<Record<string, readonly number[]>> = {
+	saxxy: [423],
+	tf_weapon_pistol: [22],
+	tf_weapon_shotgun: [10, 11, 12],
+};
+
+/** The Grappling Hook, which the item data does not have: any class. */
+const ANY_CLASS = new Set(["1152"]);
+const SLOTS = new Set(["melee", "primary", "secondary"]);
+
 interface ItemFile {
-	/** By item id; `i` is the backpack picture. */
-	items: Record<string, { i: string }>;
+	/** By item id; `i` is the backpack picture, `s` the slot. */
+	items: Record<string, { i: string; s: string }>;
 }
 
-async function pictures(): Promise<Map<string, string>> {
-	const files = await Promise.all(
+async function itemFiles(): Promise<(ItemFile & { name: string })[]> {
+	return await Promise.all(
 		CLASSES.map(async (name) => {
 			const answer = await fetch(`${DATA}/items-${name}.json`);
 			if (!answer.ok) {
 				throw new Error(`items-${name}.json: ${answer.status}`);
 			}
-			return (await answer.json()) as ItemFile;
+			const { items } = (await answer.json()) as ItemFile;
+			return { items, name };
 		})
-	);
-	return new Map(
-		files.flatMap(({ items }) =>
-			Object.entries(items).map(([id, { i }]) => [id, i] as const)
-		)
 	);
 }
 
+const write = (file: string, data: Record<string, unknown>) =>
+	writeFileSync(join(OUT, file), `${JSON.stringify(data, null, 2)}\n`);
+
 if (import.meta.main) {
-	const byItem = await pictures();
-	const ids = new Set(
-		BALANCE_LIST_IDS.flatMap((list) => balanceBase(list).map(({ id }) => id))
-	);
-	const found: Record<string, string> = {};
-	for (const id of [...ids].sort()) {
-		const picture = byItem.get(String(CLASS_ITEMS[id] ?? id));
+	const files = await itemFiles();
+	const weapons = BALANCE_LIST_IDS.flatMap((list) => balanceBase(list));
+	const pictures: Record<string, string> = {};
+	const classes: Record<string, string[]> = {};
+	for (const id of [...new Set(weapons.map((weapon) => weapon.id))].sort()) {
+		const first = String(CLASS_ITEMS[id] ?? id);
+		const picture = files.find(({ items }) => items[first])?.items[first]?.i;
 		if (picture) {
-			found[id] = picture;
+			pictures[id] = picture;
 		} else {
 			console.warn(`No picture of ${id}`);
 		}
+		const keys = [
+			first,
+			...(MORE_ITEMS[id] ?? []).map(String),
+			...weapons.flatMap((weapon) => (weapon.id === id ? weapon.keys : [])),
+		];
+		const fits = files.flatMap(({ items, name }) =>
+			ANY_CLASS.has(id)
+				? [`${name} other`]
+				: keys.flatMap((key) => {
+						const slot = items[key]?.s;
+						return slot ? [`${name} ${SLOTS.has(slot) ? slot : "other"}`] : [];
+					})
+		);
+		classes[id] = [...new Set(fits)];
 	}
-	writeFileSync(OUT, `${JSON.stringify(found, null, 2)}\n`);
+	write("weapon-pictures.json", pictures);
+	write("weapon-classes.json", classes);
 }

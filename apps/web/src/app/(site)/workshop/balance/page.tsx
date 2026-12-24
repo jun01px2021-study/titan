@@ -6,6 +6,7 @@ import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTE_DAYS,
 	BALANCE_VOTES_MIN,
+	type BalanceLive,
 	type BalanceSuggestionPage,
 } from "@hype/contracts/balance/suggestions";
 import { buttonVariants } from "@hype/ui/components/button";
@@ -23,10 +24,12 @@ import {
 	suggestHref,
 	votesHref,
 } from "@/components/balance/suggestions/vote-links";
+import { WeaponOverview } from "@/components/balance/weapon-overview";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
+import { balanceOverview } from "@/lib/balance/overview";
 import { balanceTotals } from "@/lib/balance-totals";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -35,7 +38,7 @@ const PATH = "/workshop/balance";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers or weapon bans for Machine Attacks, and vote on what other players suggest. Changes that pass go to staff and then into the game.",
+		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers or weapon bans for Machine Attacks, vote on what other players suggest, and see every weapon as it is now. Changes that pass go to staff and then into the game.",
 	path: PATH,
 	title: "Weapon balance votes",
 });
@@ -52,10 +55,11 @@ export default async function BalanceWorkshopPage({
 		? `Weapons nobody can use on the ${where}, picked by players.`
 		: `Weapon stats of the ${where}, changed by players.`;
 	const query = suggestionQuery(params, "open");
-	const [result, totals, me] = await Promise.all([
+	const [result, live, totals, me] = await Promise.all([
 		apiGet<BalanceSuggestionPage>(`/api/balance/${list}/suggestions`, {
 			...query,
 		}),
+		apiGet<BalanceLive>(`/api/balance/${list}`),
 		balanceTotals("open"),
 		getMe(),
 	]);
@@ -115,6 +119,7 @@ export default async function BalanceWorkshopPage({
 					/>
 				)}
 			</SuggestionList>
+			<WeaponOverview list={list} weapons={balanceOverview(list, live)} />
 		</PageContainer>
 	);
 }

@@ -111,6 +111,8 @@ const read = async (id: string) =>
 	(await (
 		await site(null).request(`/suggestions/${id}`)
 	).json()) as BalanceSuggestion;
+const live = async () =>
+	(await (await site(null).request("/x1000")).json()) as BalanceLive;
 /** Ends the vote of `id` with these counts. */
 const endVote = async (id: string, upvotes: number, downvotes: number) => {
 	await BalanceSuggestionModel.updateOne(
@@ -135,10 +137,12 @@ describe("suggesting", () => {
 			await site(null).request(LIST)
 		).json()) as BalanceSuggestionPage;
 		expect(page.items.map(({ id }) => id)).toEqual([made.id]);
-		const live = (await (
-			await site(null).request("/x1000")
-		).json()) as BalanceLive;
-		expect(live).toEqual({ changes: [], version: 0 });
+		expect(await live()).toEqual({
+			changes: [],
+			open: [{ id: made.id, weapon: BAT }],
+			version: 0,
+			voted: [],
+		});
 	});
 
 	test("a visitor, the same change twice, no change, too far and an old version", async () => {
@@ -265,6 +269,7 @@ describe("staff", () => {
 			note: "",
 		});
 		expect(saved.status).toBe(200);
+		expect(await live()).toMatchObject({ version: 1, voted: [] });
 		expect(await problem(await accept(first.id, { base: 0 }))).toEqual([
 			409,
 			"BALANCE_CHANGED",
@@ -273,6 +278,8 @@ describe("staff", () => {
 			await accept(first.id, { base: 1 })
 		).json()) as BalanceListDetail;
 		expect(attributesOf("x1000", voted.changes, BAT)).toEqual(bat("8", "0.5"));
+		// Only a vote makes it one that players changed.
+		expect(await live()).toMatchObject({ open: [], version: 2, voted: [BAT] });
 
 		const edited = await accept(second.id, {
 			attributes: bat("9", "0.5"),

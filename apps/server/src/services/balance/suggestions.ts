@@ -154,8 +154,24 @@ async function toViews(
 }
 
 export async function balanceLive(list: BalanceListId): Promise<BalanceLive> {
-	const { changes, number } = await liveVersion(list);
-	return { changes, version: number };
+	const [{ changes, number }, open, accepted] = await Promise.all([
+		liveVersion(list),
+		BalanceSuggestionModel.find({ list, status: "open" })
+			.sort({ _id: -1 })
+			.select("weaponId")
+			.lean<Pick<SuggestionDoc, "_id" | "weaponId">[]>(),
+		BalanceSuggestionModel.distinct("weaponId", { list, status: "accepted" }),
+	]);
+	const byVote = new Set<string>(accepted);
+	return {
+		changes,
+		open: open.map(({ _id, weaponId }) => ({
+			id: String(_id),
+			weapon: weaponId,
+		})),
+		version: number,
+		voted: changes.map(({ id }) => id).filter((id) => byVote.has(id)),
+	};
 }
 
 export async function listSuggestions(
