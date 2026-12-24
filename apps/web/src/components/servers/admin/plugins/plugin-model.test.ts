@@ -99,7 +99,9 @@ describe("words", () => {
 
 	test("each plugin says if it is on, and what has it off", () => {
 		const server = { id: "s1", template: { id: "t1", name: "MvM" } };
-		const place = (patch: Partial<ServerPlugin>) =>
+		const place = (
+			patch: Partial<ServerPlugin>
+		): { href?: string; label: string } =>
 			pluginPlace(plugin("x.smx", patch), server);
 		expect(place({})).toEqual({ label: "On" });
 		expect(place({ core: true, switchable: false }).label).toBe("Always on");

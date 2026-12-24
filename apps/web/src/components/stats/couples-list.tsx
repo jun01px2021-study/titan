@@ -19,11 +19,11 @@ import {
 } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
 import { InfiniteEnd } from "@/components/site/infinite-list";
+import { RelativeTime } from "@/components/site/relative-time";
 import { useEndless } from "@/components/site/use-endless";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { togetherLabel } from "@/components/stats/format";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
-import { timeAgo } from "@/lib/format";
 import { listHref } from "@/lib/search-query";
 
 function CouplesTable({ items }: { items: Couple[] }) {
@@ -85,13 +85,11 @@ function CouplesTable({ items }: { items: Couple[] }) {
 									{togetherLabel(couple.seconds)}
 								</TableCell>
 								<TableCell className="hidden whitespace-nowrap text-right sm:table-cell">
-									<time
+									<RelativeTime
 										className="text-muted-foreground"
-										dateTime={couple.since}
-										title={new Date(couple.since).toUTCString()}
-									>
-										{timeAgo(couple.since)}
-									</time>
+										date={couple.since}
+										withTitle
+									/>
 								</TableCell>
 							</TableRow>
 						);

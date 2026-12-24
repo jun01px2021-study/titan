@@ -94,10 +94,11 @@ export function pluginPlace(
 		case "all":
 			return { href: ALL_SERVERS_HREF, label: "Off for all servers" };
 		case "template":
+			if (!server.template) {
+				return { label: "Off by its template" };
+			}
 			return {
-				href: server.template
-					? (`${templateHref(server.template.id)}/plugins` as Route)
-					: undefined,
+				href: `${templateHref(server.template.id)}/plugins` as Route,
 				label: "Off by its template",
 			};
 		case "server":

@@ -6,6 +6,9 @@ import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
+/** A numbered page; some endpoints do not say how many rows one holds. */
+type NumberedPage<T> = Omit<PageResult<T>, "limit">;
+
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 /**
@@ -15,7 +18,7 @@ type Query = Record<string, string | number | boolean | null | undefined>;
  * Each row shows once (`key`) even if rows moved while the viewer scrolled.
  * Hand `list` to `InfiniteEnd`.
  */
-export function useEndless<T, P extends PageResult<T> = PageResult<T>>({
+export function useEndless<T, P extends NumberedPage<T> = PageResult<T>>({
 	first,
 	path,
 	query,

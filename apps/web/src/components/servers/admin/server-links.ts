@@ -29,7 +29,9 @@ export function configHref(key: string): Route {
 	if (!parsed.id) {
 		return ALL_SERVERS_HREF;
 	}
-	return parsed.kind === "pack"
-		? modeHref(parsed.id)
-		: exceptionsHref(parsed.id);
+	// Not a ternary: two Routes in one are too many addresses for the compiler.
+	if (parsed.kind === "pack") {
+		return modeHref(parsed.id);
+	}
+	return exceptionsHref(parsed.id);
 }
