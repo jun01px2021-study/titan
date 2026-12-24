@@ -35,7 +35,10 @@ public void OnPluginStart()
 	Tests_Run("Timer_PanelText: records", Test_Panel);
 	Tests_Run("Timer_PanelText: nothing known", Test_PanelNew);
 	Tests_Run("Timer_PanelText: settings", Test_PanelSettings);
+	Tests_Run("Timer_PanelText: stars step down", Test_PanelSteps);
 	Tests_Run("Timer_PanelText: room", Test_PanelRoom);
+	Tests_Run("Timer_JoinPanel", Test_JoinPanel);
+	Tests_Run("Timer_StarLost", Test_StarLost);
 	Tests_Run("Timer_Holder", Test_Holder);
 	Tests_End();
 }
@@ -133,16 +136,61 @@ void Test_PanelSettings()
 	Panel_Is("only stars, not known", TIMER_SHOW_STARS, 151, 125, 65, true, false, false, "");
 }
 
+static void Stars_Is(const char[] label, int seconds, const char[] want)
+{
+	Panel_Is(label, TIMER_SHOW_STARS, 0, 0, seconds, true, true, true, want);
+}
+
+/** One wave that goes on: a star less the second after each limit, with the next limit. */
+void Test_PanelSteps()
+{
+	Stars_Is("on the 5 star limit", 70, "Wave 5  ★★★★★ 1:10\n");
+	Stars_Is("past it", 71, "Wave 5  ★★★★ 1:30\n");
+	Stars_Is("on the 4 star limit", 90, "Wave 5  ★★★★ 1:30\n");
+	Stars_Is("past that", 91, "Wave 5  ★★★ 1:50\n");
+	Stars_Is("past the 3 star limit", 111, "Wave 5  ★★ 2:20\n");
+	Stars_Is("past the 2 star limit", 141, "Wave 5  ★\n");
+}
+
+static void Join_Is(const char[] label, const char[] wave, const char[] mission, const char[] want)
+{
+	char out[256];
+	Timer_JoinPanel(wave, mission, out, sizeof(out));
+	AssertStrEq(label, out, want);
+}
+
+void Test_JoinPanel()
+{
+	Join_Is("a blank line before the mission", "Wave 5\nWR  N/A\n", "Mission\nWR  N/A\n", "Wave 5\nWR  N/A\n \nMission\nWR  N/A\n");
+	Join_Is("the wave alone", "Wave 5\n", "", "Wave 5\n");
+	Join_Is("the mission alone", "", "Mission\n", "Mission\n");
+	Join_Is("nothing", "", "", "");
+}
+
+void Test_StarLost()
+{
+	int before = Timer_StarsLeft(5, 5);
+	AssertFalse("the same", Timer_StarLost(before, before));
+	AssertTrue("the wave", Timer_StarLost(before, Timer_StarsLeft(4, 5)));
+	AssertTrue("the mission", Timer_StarLost(before, Timer_StarsLeft(5, 4)));
+	AssertTrue("both", Timer_StarLost(before, Timer_StarsLeft(4, 4)));
+	AssertFalse("a new wave", Timer_StarLost(Timer_StarsLeft(2, 4), Timer_StarsLeft(5, 4)));
+	AssertFalse("a new wave, the mission one less", Timer_StarLost(Timer_StarsLeft(2, 4), Timer_StarsLeft(5, 3)));
+	AssertFalse("the first look", Timer_StarLost(0, before));
+	AssertFalse("star times gone", Timer_StarLost(before, 0));
+}
+
 /** The longest the wave and the mission get stays well below titan-hud's 254 bytes. */
 void Test_PanelRoom()
 {
 	int limits[RATING_TIMES] = { 40000, 41000, 42000, 43000 };
-	char wave[256], mission[256];
+	char wave[256], mission[256], both[256];
 	Timer_PanelText("Wave 10", SHOW_ALL, 43100, 43100, "1234567890", 36000, true, true, limits, true, wave, sizeof(wave));
 	AssertStrEq("a holder that fits", wave, "Wave 10  ★★★★★ 11:06:40\nPR  11:58:20 (-1:58:20)\nWR  11:58:20 (-1:58:20)  1234567890\n");
 	Timer_PanelText("Mission", SHOW_ALL, 43100, 43100, "12345678901234567890", 36000, true, true, limits, false, mission, sizeof(mission));
 	AssertStrEq("a holder that does not fit", mission, "Mission (unranked)  ★★★★★ 11:06:40\nPR  11:58:20 (-1:58:20)\nWR  11:58:20 (-1:58:20)\n");
-	AssertTrue("both fit", strlen(wave) + strlen(mission) < 220);
+	Timer_JoinPanel(wave, mission, both, sizeof(both));
+	AssertTrue("both fit, with the blank lines", strlen(both) + 2 < 220);
 }
 
 static void Holder_Is(const char[] name, const char[] want)

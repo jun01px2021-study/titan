@@ -26,6 +26,8 @@ enum
 #define TIMER_SHOW_WR    2  // mvmTimesWr
 #define TIMER_SHOW_STARS 4  // mvmTimesStars
 
+#define TIMER_PANEL_GAP " \n"  // a blank line: titan-hud ends its blocks with the same one
+
 #define TIMER_NAME_MAX 20   // bytes of a record holder's name that are shown
 #define TIMER_LINE_MAX 38   // bytes of a record line: a holder that does not fit is left out
 
@@ -185,4 +187,25 @@ void Timer_PanelText(const char[] title, int show, int best, int record, const c
 		Timer_RecordLine("WR", record, holder, seconds, counting, line, sizeof(line));
 		Format(out, maxlen, "%s%s\n", out, line);
 	}
+}
+
+/** The wave's lines, a blank line and the mission's; without the blank line when one of them is empty. */
+void Timer_JoinPanel(const char[] wave, const char[] mission, char[] out, int maxlen)
+{
+	FormatEx(out, maxlen, "%s%s%s", wave, wave[0] != '\0' && mission[0] != '\0' ? TIMER_PANEL_GAP : "", mission);
+}
+
+/**
+ * The stars a running wave and its mission still get, as one number to compare: 54 is five for the wave
+ * and four for the mission. 0 for the one whose star times are not known.
+ */
+int Timer_StarsLeft(int waveStars, int missionStars)
+{
+	return waveStars * 10 + missionStars;
+}
+
+/** Whether the wave or the mission lost a star between two Timer_StarsLeft, and neither got one back. */
+bool Timer_StarLost(int before, int now)
+{
+	return now != before && now / 10 <= before / 10 && now % 10 <= before % 10 && now / 10 > 0 && now % 10 > 0;
 }

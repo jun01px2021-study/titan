@@ -6,7 +6,7 @@
 //                  running one) with the wave in brackets, over "[Wave 5]". A break has the won waves
 //                  over "[Setup]". After a wave the clock stands still for a while and the second line
 //                  says how it went.
-//   right panel    one block without blank lines: the wave with the stars its time still gets and
+//   right panel    one block, with a blank line before the mission: the wave with the stars its time still gets and
 //                  their limit, the player's best (PR) and the best on Titan with its holder (WR),
 //                  each with the time left to beat it; then the same of the mission. titan-hud draws
 //                  that panel for every plugin (#1413), so nothing overwrites anything.
@@ -20,6 +20,8 @@
 // Log lines (grep "timer:"), in a break, TIMER_LOG_AT seconds into a wave and at its end, with the
 // lines of both panels between slashes:
 //   timer: wave <n> of <map> (<popfile>), center "<text>" to <n> players, side "<text>"
+// and the moment a running wave costs a star, from the redraw of the right panel that shows it:
+//   timer: a star less at <time> of wave <n>, side "<text>"
 
 #define TIMER_OWNER "mvm-timer"
 #define TIMER_ORDER 10            // above tracked contracts (20 to 29)
@@ -36,6 +38,7 @@ static float s_flTimerHold;                      // GetEngineTime() until its fi
 static char s_sTimerPopfile[PLATFORM_MAX_PATH];  // its mission
 static int s_iTimerSeconds;                      // of the running wave when it was last drawn
 static int s_iTimerLogged;                       // wave and state whose log line is written
+static int s_iTimerStars;                        // Timer_StarsLeft of the running wave when a panel was last drawn
 static bool s_bTimerSending;                     // the hint is the clock itself
 static float s_flTimerOther[MAXPLAYERS + 1];     // until then another hint is on the screen
 static float s_flTimerSent[MAXPLAYERS + 1];
@@ -57,6 +60,7 @@ void Timer_OnMapStart()
 {
 	s_flTimerHold = 0.0;
 	s_iTimerLogged = 0;
+	s_iTimerStars = 0;
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		Timer_OnDisconnect(client);
@@ -102,6 +106,7 @@ static void Timer_Stop(int wave, int state, float hold)
 	s_flTimerHold = GetEngineTime() + hold;
 	Mvm_Popfile(s_sTimerPopfile, sizeof(s_sTimerPopfile));
 	s_iTimerLogged = 0;
+	s_iTimerStars = 0;
 	Timer_Draw();
 }
 
@@ -249,7 +254,33 @@ public void TitanHud_OnPanelRefresh(int client)
 	if (Timer_Side(client, view, true, text, sizeof(text)))
 	{
 		TitanHud_SetPanelLine(client, TIMER_OWNER, TIMER_ORDER, text);
+		Timer_LogStars(client, view);
 	}
+}
+
+/** Once per lost star: what the first panel drawn after it says, without names. */
+static void Timer_LogStars(int client, TimerView view)
+{
+	int limits[RATING_TIMES];
+	if (view.state != TIMER_RUNNING || Timer_Setting(client, "mvmTimesStars", 1) == 0
+		|| Timer_Setting(client, "mvmTimerClock", TIMER_CLOCK_BOTH) != TIMER_CLOCK_BOTH)
+	{
+		return; // this player does not see both lines of stars
+	}
+	int wave = Rating_WaveLimits(view.wave, limits) ? Rating_Stars(view.waveSeconds, limits) : 0;
+	int mission = Rating_MissionLimits(limits) ? Rating_Stars(view.runSeconds, limits) : 0;
+	int before = s_iTimerStars;
+	s_iTimerStars = Timer_StarsLeft(wave, mission);
+	if (!Timer_StarLost(before, s_iTimerStars))
+	{
+		return;
+	}
+	char side[256], clock[16];
+	Timer_Side(client, view, false, side, sizeof(side));
+	TrimString(side);
+	ReplaceString(side, sizeof(side), "\n", " / ");
+	Times_Clock(view.waveSeconds, clock, sizeof(clock));
+	LogMessage("timer: a star less at %s of wave %d, side \"%s\"", clock, view.wave, side);
 }
 
 /** The player's lines of the right panel, the wave and then the mission. False when there are none. */
@@ -267,7 +298,7 @@ static bool Timer_Side(int client, TimerView view, bool names, char[] out, int m
 	bool counting = view.state == TIMER_RUNNING;
 	// A lost try is over: its wave starts again at 0:00.
 	int lost = view.state == TIMER_LOST ? view.waveSeconds : 0;
-	char title[16], holder[64], part[160];
+	char title[16], holder[64], wave[160], mission[160];
 	int limits[RATING_TIMES];
 	bool known;
 	if (clock != TIMER_CLOCK_RUN)
@@ -276,16 +307,16 @@ static bool Timer_Side(int client, TimerView view, bool names, char[] out, int m
 		Timer_Record(view.wave, names, holder, sizeof(holder));
 		FormatEx(title, sizeof(title), "Wave %d", view.wave);
 		Timer_PanelText(title, show, Times_WaveBest(client, view.wave), Times_WaveBest(0, view.wave), holder, view.waveSeconds - lost,
-			counting, known, limits, clock == TIMER_CLOCK_BOTH || Times_Ranked(), out, maxlen);
+			counting, known, limits, clock == TIMER_CLOCK_BOTH || Times_Ranked(), wave, sizeof(wave));
 	}
 	if (clock != TIMER_CLOCK_WAVE)
 	{
 		known = Rating_MissionLimits(limits);
 		Timer_Record(0, names, holder, sizeof(holder));
 		Timer_PanelText("Mission", show, Times_MissionBest(client), Times_MissionBest(0), holder, view.runSeconds - lost,
-			counting, known, limits, Times_Ranked(), part, sizeof(part));
-		StrCat(out, maxlen, part);
+			counting, known, limits, Times_Ranked(), mission, sizeof(mission));
 	}
+	Timer_JoinPanel(wave, mission, out, maxlen);
 	if (out[0] == '\0')
 	{
 		return false;
