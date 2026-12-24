@@ -59,3 +59,52 @@ export const GithubWebhookDeliveryModel = defineModel(
 	"GithubWebhookDelivery",
 	githubWebhookDeliverySchema
 );
+
+/**
+ * The code repo's issues as the staff board shows them (#497, apps/server
+ * services/admin/board/github-sync.ts): a stored copy, so a view of the board
+ * never asks GitHub. A job brings it up to date with what changed.
+ */
+const githubIssueSchema = new Schema(
+	{
+		/** GitHub logins. */
+		assignees: { default: [], type: [String] },
+		closedAt: { default: null, type: Date },
+		labels: { default: [], type: [String] },
+		number: { required: true, type: Number },
+		openedAt: { required: true, type: Date },
+		state: { enum: ["open", "closed"], required: true, type: String },
+		title: { required: true, type: String },
+		/** When it last changed on GitHub. */
+		updatedAt: { required: true, type: Date },
+		url: { required: true, type: String },
+	},
+	{ collection: "github_issues", versionKey: false }
+);
+githubIssueSchema.index({ number: 1 }, { unique: true });
+// The board: open ones newest first, and the ones closed lately.
+githubIssueSchema.index({ state: 1, number: -1 });
+githubIssueSchema.index({ state: 1, closedAt: -1 });
+
+export const GithubIssueModel = defineModel("GithubIssue", githubIssueSchema);
+export type GithubIssue = InferSchemaType<typeof githubIssueSchema>;
+
+/** How far the copy of a repo's issues is, one row per repo ("owner/name"). */
+const githubIssueSyncSchema = new Schema(
+	{
+		_id: { required: true, type: String },
+		/** Every open issue was read then (once a day). */
+		fullAt: { default: null, type: Date },
+		/** The newest change on GitHub that is in the copy. */
+		since: { default: null, type: Date },
+		/** The last run that finished. */
+		syncedAt: { default: null, type: Date },
+	},
+	{ collection: "github_issue_sync", versionKey: false }
+);
+
+export const GithubIssueSyncModel = defineModel(
+	"GithubIssueSync",
+	githubIssueSyncSchema
+);
+export type GithubIssueSync = InferSchemaType<typeof githubIssueSyncSchema>;

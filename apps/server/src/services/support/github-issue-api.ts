@@ -1,5 +1,6 @@
-// GitHub's REST API as the bug ticket filer uses it (#972, ./github-issues.ts):
-// one repo, one token, JSON in and out, every failure an error without secrets.
+// GitHub's REST API as the bug ticket filer (#972, ./github-issues.ts) and the
+// staff board (#497, ../admin/board) use it: one repo, one token, JSON in and
+// out, every failure an error without secrets.
 import { ENV } from "../../env.server";
 
 const API = "https://api.github.com";
@@ -17,7 +18,7 @@ export interface IssueDeps {
 }
 
 const tokenOf = (deps: IssueDeps) => deps.token ?? ENV.GITHUB_ISSUES_TOKEN;
-const repoOf = (deps: IssueDeps) => deps.repo ?? ISSUES_REPO;
+export const issuesRepoOf = (deps: IssueDeps) => deps.repo ?? ISSUES_REPO;
 
 export const issueFilingEnabled = (deps: IssueDeps = {}): boolean =>
 	Boolean(tokenOf(deps));
@@ -31,15 +32,16 @@ export class GithubError extends Error {
 	}
 }
 
-/** POST with a body, GET without one. */
+/** POST with a body, GET without one, unless `method` says otherwise. */
 export async function github<T>(
 	deps: IssueDeps,
 	path: string,
-	body?: Record<string, unknown>
+	body?: Record<string, unknown>,
+	method: "DELETE" | "GET" | "POST" = body ? "POST" : "GET"
 ): Promise<T> {
 	const doFetch = deps.fetch ?? fetch;
 	const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-	const res = await doFetch(`${API}/repos/${repoOf(deps)}${path}`, {
+	const res = await doFetch(`${API}/repos/${issuesRepoOf(deps)}${path}`, {
 		body: body ? JSON.stringify(body) : undefined,
 		headers: {
 			accept: "application/vnd.github+json",
@@ -48,7 +50,7 @@ export async function github<T>(
 			"user-agent": "titan.tf",
 			"x-github-api-version": "2022-11-28",
 		},
-		method: body ? "POST" : "GET",
+		method,
 		signal: deps.signal ? AbortSignal.any([deps.signal, timeout]) : timeout,
 	});
 	if (!res.ok) {

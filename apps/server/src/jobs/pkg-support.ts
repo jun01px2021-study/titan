@@ -2,6 +2,7 @@
 // external/accounts/src/html/_cron_invoice.php, _cron_cancellation.php and
 // _cron_invoice_notification.php, which were hit by an external cron with a
 // hardcoded key). All three are idempotent.
+import { syncGithubIssues } from "../services/admin/board/github-sync";
 import { syncSponsoredServers } from "../services/servers/sponsored/sync";
 import { filePendingIssues } from "../services/support/github-issues";
 import { syncHelpCenter } from "../services/support/help";
@@ -93,5 +94,20 @@ export const supportJobs: Job[] = [
 			return result;
 		},
 		schedule: "* * * * *",
+	}),
+	/**
+	 * The staff board's copy of the code repo's issues (#497,
+	 * services/admin/board/github-sync): one GitHub call a run for what
+	 * changed, all open issues once a day. No-op without GITHUB_ISSUES_TOKEN.
+	 */
+	defineJob({
+		name: "github-issues-sync",
+		run: async (ctx) => {
+			const result = await syncGithubIssues({ signal: ctx.signal });
+			ctx.log("github issue copy", { ...result });
+			return result;
+		},
+		runOnStart: true,
+		schedule: "*/5 * * * *",
 	}),
 ];

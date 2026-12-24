@@ -37,6 +37,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/ban-appeals/:number/replies",
 	"POST /api/admin/ban-reviews/:id/decide",
 	"POST /api/admin/ban-reviews/:id/vote",
+	// The staff board: a status or a label, and the same route puts it back.
+	"POST /api/admin/board/move",
 	"POST /api/admin/feeds/picture",
 	"POST /api/admin/preview",
 	"POST /api/admin/sponsorships",

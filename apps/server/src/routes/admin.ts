@@ -11,6 +11,7 @@
 //   GET    /overview                     mod     dashboard counters
 //   GET    /overview/series?range=       mod     home charts, KPIs, servers, Team levels week, see ./admin/overview.ts
 //   GET    /queues                       mod     counts of the staff review queues
+//   GET    /board, POST /board/move      mod     GitHub, forum, tickets and Discord in one board (#497), see ./admin/board.ts
 //   GET    /activity?view=team|mine      mod     follow-up activity (team = root)
 //   POST   /activity/:id/review          root    request / reject a follow-up
 //   POST   /activity/:id/followup        mod     explain one of your own actions
@@ -64,6 +65,7 @@ import { adminXpRoutes } from "./admin/admin-xp";
 import { applicationAdminRoutes } from "./admin/applications";
 import { banAppealAdminRoutes } from "./admin/ban-appeals";
 import { banReviewRoutes } from "./admin/ban-reviews";
+import { boardRoutes } from "./admin/board";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
 import { economyAdminRoutes } from "./admin/economy";
@@ -131,6 +133,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	)
 	.route("/", overviewRoutes)
 	.route("/", queuesRoutes)
+	.route("/", boardRoutes)
 	.route("/", adminSearchRoutes)
 	.route("/", contentRoutes)
 	.route("/", flagsAdminRoutes)

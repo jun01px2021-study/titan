@@ -47,6 +47,7 @@ import {
 
 import { APPLICATIONS_NAV_ITEM } from "@/components/admin/applications/applications-nav";
 import { BAN_APPEALS_NAV_ITEM } from "@/components/admin/ban-appeals/ban-appeals-nav";
+import { BOARD_NAV_ITEM } from "@/components/admin/board/board-nav";
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
 import { PLAYER_ECONOMY_NAV_ITEMS } from "@/components/admin/commerce/player-economy-nav";
 import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
@@ -85,6 +86,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "Activity",
 			},
+			BOARD_NAV_ITEM,
 			{
 				description: "Switch site features on and off",
 				href: "/admin/flags",

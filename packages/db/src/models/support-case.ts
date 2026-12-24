@@ -118,6 +118,8 @@ export function supportCaseSchema(collection: string) {
 	schema.index({ number: 1 }, { unique: true });
 	schema.index({ userId: 1, status: -1, number: -1 });
 	schema.index({ status: -1, number: -1 });
+	// The staff board's "Done lately" (apps/server services/admin/board/cases.ts).
+	schema.index({ status: 1, updatedAt: -1 });
 	// Staff queues (apps/server services/support/ticket-list.ts): queue, group and
 	// category clauses on `category`, the status filter, newest/oldest by `number`;
 	// the facet counts group by (category, status) from this index alone.
