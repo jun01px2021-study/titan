@@ -236,6 +236,19 @@ describe("GET /api/inventory/admin/items", () => {
 		});
 	});
 
+	test("a pose the shop stopped selling is not in the shop (#1968)", async () => {
+		const pose = await seedItem({
+			function: "Site_Wardrobe:avatar-tough-crowd",
+			name: "Golf Pose",
+			price: 6000,
+			type: "Site Look",
+		});
+		expect((await list("?q=golf")).items[0]?.state).toBe("hidden");
+		expect(await names("?q=golf&state=hidden")).toEqual(["Golf"]);
+		expect(await names("?q=golf&state=shop")).toEqual([]);
+		await db.StoreItemModel.deleteOne({ _id: pose });
+	});
+
 	test("kind filter matches the kind every row reports", async () => {
 		const all = (await list()).items;
 		await eachInTurn(ITEM_KIND_GROUPS, async (group) => {

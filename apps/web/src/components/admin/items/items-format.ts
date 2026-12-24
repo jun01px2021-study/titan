@@ -65,7 +65,7 @@ export function stateInfo(item: {
 	}
 	if (item.state === "hidden") {
 		return {
-			hint: "Price 0: not in the shop and not in plain chests.",
+			hint: "Not sold in the shop and not in plain chests.",
 			label: "Hidden",
 			tone: "neutral",
 		};

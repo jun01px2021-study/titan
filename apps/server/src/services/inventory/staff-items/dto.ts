@@ -22,6 +22,7 @@ import { cleanItemName, type mongoose } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { givesRandomItem } from "../../commerce/random-items";
+import { LOOKALIKE_FUNCTION } from "../../commerce/unsold-looks";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -52,15 +53,19 @@ export function valuesOf(doc: StaffItemDoc): StaffItemValues {
 }
 
 /**
- * Sold in the shop now, kept out of it (a price of 0, or it gives a random
- * item: ../../commerce/random-items), or retired.
+ * Sold in the shop now, kept out of it (a price of 0, it gives a random item:
+ * ../../commerce/random-items, or it looks the same as another pose:
+ * ../../commerce/unsold-looks), or retired.
  */
 export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
 	if (doc.retiredAt) {
 		return "retired";
 	}
 	const priced = typeof doc.price === "number" && doc.price > 0;
-	return priced && !givesRandomItem({ function: doc.function })
+	const fn = typeof doc.function === "string" ? doc.function : "";
+	return priced &&
+		!givesRandomItem({ function: fn }) &&
+		!LOOKALIKE_FUNCTION.test(fn)
 		? "shop"
 		: "hidden";
 }

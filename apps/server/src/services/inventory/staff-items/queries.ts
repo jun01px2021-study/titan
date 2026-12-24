@@ -30,6 +30,7 @@ import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
 import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
+import { LOOKALIKE_FUNCTION } from "../../commerce/unsold-looks";
 import { noSourceItemIds } from "../../item-catalog";
 import { LOADOUT_SLOTS, slotsForType } from "../catalog";
 import { type SortDir, sortSpec } from "../sort";
@@ -60,9 +61,14 @@ type Filter = Record<string, unknown>;
 const HISTORY_MAX = 50;
 const LEGACY_ID = /^\d{1,9}$/;
 const NOT_RETIRED = { retiredAt: null };
-/** Priced, and not a random item: the shop never sells those (#1770). */
+/** Priced items the shop never sells: random ones (#1770), and poses that look
+ * the same as another one (#1968). */
+const NEVER_SOLD = [
+	{ function: RANDOM_ITEM_FUNCTION },
+	{ function: LOOKALIKE_FUNCTION },
+];
 const SOLD = {
-	function: { $not: RANDOM_ITEM_FUNCTION },
+	$nor: NEVER_SOLD,
 	price: { $gt: 0 },
 	...NOT_RETIRED,
 };
@@ -82,10 +88,7 @@ export function stateFilter(
 		case "hidden":
 			return {
 				...NOT_RETIRED,
-				$or: [
-					{ price: { $not: { $gt: 0 } } },
-					{ function: RANDOM_ITEM_FUNCTION },
-				],
+				$or: [{ price: { $not: { $gt: 0 } } }, ...NEVER_SOLD],
 			};
 		case "retired":
 			return { retiredAt: { $ne: null } };

@@ -8,17 +8,14 @@ import {
 import { MOMENT_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
-import { LOOKALIKE_IDS } from "@hype/contracts/pose-lookalikes";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
-import {
-	siteItemFunction,
-	TF2_WARDROBE_FUNCTION,
-} from "@hype/contracts/site-items";
+import { TF2_WARDROBE_FUNCTION } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
 import { givesRandomItem, RANDOM_ITEM_FUNCTION } from "./random-items";
 import type { ClientSession, ObjectId } from "./types";
+import { LOOKALIKE_FUNCTION } from "./unsold-looks";
 
 export interface StoreItemLean {
 	_id: ObjectId;
@@ -96,12 +93,6 @@ const CHEAT_CODE = /^Item_CheatCode_/iu;
  * picker: as shop tiles they would bury everything else. */
 const TF2_LOOK = TF2_WARDROBE_FUNCTION;
 
-/** The poses that look the same as another one (#1968): not sold any more. */
-const LOOKALIKE = new RegExp(
-	`^(?:${LOOKALIKE_IDS.map((id) => siteItemFunction({ id, source: "wardrobe" })).join("|")})$`,
-	"u"
-);
-
 const fn = (item: Pick<StoreItemLean, "function">) => item.function ?? "";
 
 /**
@@ -123,7 +114,7 @@ export const isShopItem = (item: StoreItemLean): boolean =>
 	!EXP_PACK.test(fn(item)) &&
 	!CHEAT_CODE.test(fn(item)) &&
 	!TF2_LOOK.test(fn(item)) &&
-	!LOOKALIKE.test(fn(item)) &&
+	!LOOKALIKE_FUNCTION.test(fn(item)) &&
 	!givesRandomItem(item);
 
 /** Gift card (credits, sale ignored): Gift and not plus, not Titanium. */
@@ -152,7 +143,7 @@ export const shopCatalogFilter = {
 		{ function: EXP_PACK },
 		{ function: CHEAT_CODE },
 		{ function: TF2_LOOK },
-		{ function: LOOKALIKE },
+		{ function: LOOKALIKE_FUNCTION },
 		{ function: RANDOM_ITEM_FUNCTION },
 		// In here, not as `quality`: lists that filter by rarity set that key.
 		{ quality: { $in: [...MOMENT_QUALITIES] } },
