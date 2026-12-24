@@ -16,6 +16,7 @@ import { getStock } from "../../commerce/exchange";
 import { cached } from "../../stats/cache";
 import { tradingDeps } from "../trading/live-deps";
 import {
+	asCurrentKey,
 	type PriceCatalog,
 	type PriceTarget,
 	priceTarget,
@@ -195,6 +196,8 @@ export async function listedPrice(
 }
 
 interface PriceRows {
+	/** The item, or the key a retired event key counts as. */
+	current: (item: ItemSpec) => ItemSpec;
 	now: number;
 	rowOf: (item: ItemSpec) => PriceRow | undefined;
 	scrapPerKey: number;
@@ -212,8 +215,9 @@ async function readRows(
 		return null;
 	}
 	const catalog = await tradingDeps().catalog();
+	const current = (item: ItemSpec) => asCurrentKey(catalog, item);
 	const targets = new Map<string, PriceTarget>();
-	for (const item of items) {
+	for (const item of items.map(current)) {
 		const target = hasOwnPrice(item) ? null : priceTarget(catalog, item);
 		if (target) {
 			targets.set(target.key, target);
@@ -239,6 +243,7 @@ async function readRows(
 		await queue(targets, rows, priority, now).catch(() => undefined);
 	}
 	return {
+		current,
 		now,
 		rowOf: (item) => {
 			const target = priceTarget(catalog, item);
@@ -264,9 +269,9 @@ export async function loadItemPrices(
 		if (!read) {
 			return noPrices;
 		}
-		const { now, rowOf, scrapPerKey } = read;
+		const { current, now, rowOf, scrapPerKey } = read;
 		return (item) =>
-			currencyPrice(item.defindex, scrapPerKey) ??
+			currencyPrice(current(item).defindex, scrapPerKey) ??
 			rowPrice(rowOf(item), scrapPerKey, now);
 	} catch {
 		return noPrices;
@@ -315,11 +320,11 @@ export async function loadSalePrices(
 		if (!read) {
 			return none;
 		}
-		const { now, rowOf, scrapPerKey } = read;
+		const { current, now, rowOf, scrapPerKey } = read;
 		// Traders count every key the same: one row for all of them.
 		const keySale = saleScrapOf(rowOf({ defindex: KEY }), now, toShow);
 		return (item) => {
-			if (item.defindex === KEY) {
+			if (current(item).defindex === KEY) {
 				return keySale && Math.max(scrapPerKey, keySale);
 			}
 			return (

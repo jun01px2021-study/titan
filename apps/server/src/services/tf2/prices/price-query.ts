@@ -16,8 +16,23 @@ import { type FaceCatalog, itemFace } from "../catalog/item-face";
 
 const LEADING_THE = /^The /;
 
+/** The Mann Co. Supply Crate Key. */
+const KEY = 5021;
+
 export interface PriceCatalog extends FaceCatalog {
 	item: (defindex: number) => CatalogItem | undefined;
+}
+
+/**
+ * A retired event key is a Mann Co. Supply Crate Key now: the game gives it
+ * the same name under a definition index of its own, and players count it as
+ * any other key.
+ */
+export function asCurrentKey(catalog: PriceCatalog, item: ItemSpec): ItemSpec {
+	const known = catalog.item(item.defindex);
+	return known?.kind === "key" && known.name === catalog.item(KEY)?.name
+		? { ...item, defindex: KEY }
+		: item;
 }
 
 /** The quality left open in a want: the plain copy already meets "any". */
@@ -73,15 +88,17 @@ export function priceTarget(
 	catalog: PriceCatalog,
 	item: ItemSpec
 ): PriceTarget | null {
-	const known = catalog.item(item.defindex);
-	const spec = known ? pricedSpec(item, known.kind) : null;
+	const current = asCurrentKey(catalog, item);
+	const known = catalog.item(current.defindex);
+	const spec = known ? pricedSpec(current, known.kind) : null;
 	return spec ? { key: specKey(spec), spec } : null;
 }
 
 /**
  * The names to ask backpack.tf for, best first: "Strange Rocket Launcher",
- * "Non-Craftable Taunt: Conga". An Unusual is tried by its effect, then under
- * its general name, of which only the listings with the effect count.
+ * "Non-Craftable Taunt: Conga". A Unique item is tried by its full name, "The
+ * Black Box", then without "The". An Unusual is tried by its effect, then
+ * under its general name, of which only the listings with the effect count.
  */
 export function listingNames(
 	catalog: PriceCatalog,
@@ -96,8 +113,9 @@ export function listingNames(
 		looks.push({ ...spec, effect: undefined });
 	}
 	const prefix = spec.craftable === false ? "Non-Craftable " : "";
-	return looks.map(
-		(look) =>
-			`${prefix}${itemFace(catalog, item, look).name.replace(LEADING_THE, "")}`
-	);
+	const names = looks.flatMap((look) => {
+		const { name } = itemFace(catalog, item, look);
+		return [name, name.replace(LEADING_THE, "")];
+	});
+	return [...new Set(names)].map((name) => `${prefix}${name}`);
 }

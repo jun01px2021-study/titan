@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/tf2-trading/items";
 
 import {
+	asCurrentKey,
 	listingNames,
 	type PriceCatalog,
 	pricedSpec,
@@ -30,7 +31,10 @@ const item = (
 const ITEMS = [
 	item(205, "Rocket Launcher", "weapon"),
 	item(378, "The Team Captain", "cosmetic"),
+	item(5021, "Mann Co. Supply Crate Key", "key"),
 	item(5022, "Mann Co. Supply Crate", "crate"),
+	item(5072, "Mann Co. Supply Crate Key", "key"),
+	item(5827, "Some Event Key", "key"),
 ];
 
 const catalog: PriceCatalog = {
@@ -75,10 +79,33 @@ describe("the item a price is for", () => {
 	});
 });
 
+describe("a retired event key", () => {
+	test("is priced as the key it became", () => {
+		const key = priceTarget(catalog, { defindex: 5021 });
+		expect(key).not.toBeNull();
+		expect(priceTarget(catalog, { defindex: 5072 })).toEqual(key);
+		expect(asCurrentKey(catalog, { defindex: 5072 }).defindex).toBe(5021);
+	});
+
+	test("is not a key with a name of its own", () => {
+		expect(asCurrentKey(catalog, { defindex: 5827 }).defindex).toBe(5827);
+	});
+});
+
 describe("the names on backpack.tf", () => {
-	test("say the quality and the look, never The", () => {
+	test("say The for a Unique item, then try without", () => {
 		expect(names({ defindex: 378, quality: "unique" })).toEqual([
+			"The Team Captain",
 			"Team Captain",
+		]);
+		expect(names({ defindex: 205, quality: "unique" })).toEqual([
+			"Rocket Launcher",
+		]);
+	});
+
+	test("say the quality and the look, without The", () => {
+		expect(names({ defindex: 378, quality: "strange" })).toEqual([
+			"Strange Team Captain",
 		]);
 		expect(
 			names({
@@ -93,7 +120,7 @@ describe("the names on backpack.tf", () => {
 	test("say when it cannot be crafted with", () => {
 		expect(
 			names({ craftable: false, defindex: 378, quality: "unique" })
-		).toEqual(["Non-Craftable Team Captain"]);
+		).toEqual(["Non-Craftable The Team Captain", "Non-Craftable Team Captain"]);
 	});
 
 	test("try an Unusual by its effect, then by its general name", () => {
