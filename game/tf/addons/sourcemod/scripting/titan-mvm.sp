@@ -3,12 +3,9 @@
 // titan/gamemode/mvm.sp (wave announcement, final-wave map vote, holiday bomb models) and the MvM parts of
 // titan/event.sp (holiday cash models, power-up runes in spawn rooms, "Tank Inbound" HUD, vaccinator wearable
 // fix). New: Novus stats ingestion — per-player wave stats are sent as `mvm.wave` when a wave ends (won or lost)
-// and `mvm.mission.complete` when the mission is won (server-scoped events; the server writes NovusSession /
-// NovusWave / NovusMissionCompletion).
+// and `mvm.mission.complete` when the mission is won (server-scoped events; the server writes the Novus rows).
 //
-// MvM currency stays in game (TF2's own cash); credit/item rewards of waves
-// are economy's (`xp:waveCompleted` …) and never sent from here.
-//
+// MvM currency stays in game (TF2's own cash); economy pays the credits and items of waves (`xp:waveCompleted` …).
 // Robots scale to the number of human defenders (scale.sp, #615): health and damage, and below 6 defenders smaller waves
 // and fewer robots alive at once (#1073). With TF2x1000 the mission's difficulty counts too (scale-x1000.sp, #1464).
 //
@@ -43,9 +40,10 @@
 // autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge, charge-pure, charge-look, charge-name,
 // charge-boost, charge-chaos and charge-storm (Overclocked, gold Australium and purple Cursed robots, the Overcharge
-// Storm; charge-guest: such a robot joins a normal server now and then, #1589; charge-gold: the gold body of an
-// Australium one, #1711; special, special-raise, -command and -menu: staff bring such robots in on MvM maps or turn
-// living ones, for no reward, #1639), boss, boss-pure and boss-spawn (Halloween bosses join a wave), last and
+// Storm; charge-network, -pure: the Storms all servers have at the same moment, #1973; charge-guest: such a robot joins
+// a normal server now and then, #1589; charge-gold: the gold body of an Australium one, #1711; special, special-raise,
+// -command and -menu: staff bring such robots in on MvM maps or turn living ones, for no reward, #1639), boss,
+// boss-pure and boss-spawn (Halloween bosses join a wave), last and
 // last-pure (outlines on the last robots, !spot), walls (robots stuck in a wall), stuck and stuck-pure (robots that
 // get nowhere, #1543), tank-stuck and tank-stuck-pure (tanks that are stuck or off their path, #1853), navfix (spots
 // of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers, !mvmmod), heads
@@ -155,6 +153,8 @@
 #include "titan-mvm/charge-boost.sp"
 #include "titan-mvm/charge-chaos.sp"
 #include "titan-mvm/charge-storm.sp"
+#include "titan-mvm/charge-network-pure.sp"
+#include "titan-mvm/charge-network.sp"
 #include "titan-mvm/charge-guest.sp"
 #include "titan-mvm/scale-big.sp"
 #include "titan-mvm/special.sp"

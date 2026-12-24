@@ -6,7 +6,9 @@
 // It comes more often than a Legend, has much less health and leaves sooner, and never comes while
 // a Legend is out or on its way (titan-legends refuses it, and sends it away when a Legend comes).
 // Its health grows with the players on RED and BLU, times titan_mvm_guest_x1000 under TF2x1000.
-// Now and then a visit is an Overcharge Storm: a few robots, one a second.
+// While the network has an Overcharge Storm (charge-network.sp, #1973) they keep coming, one each
+// titan_mvm_guest_storm_wait seconds up to titan_mvm_guest_most at once, and every one here pays 1.5x
+// XP. `sm_specialrobot storm` brings a burst of them: a few, one a second, for the same XP.
 // Who destroys one gets titan-economy XP (giantKill, half as giantAssist to the assister), capped a
 // map. Only with enough players and room on the server, never on the idle server.
 //
@@ -28,17 +30,16 @@ static ConVar g_cvVisitorHealthPlayer;
 static ConVar g_cvVisitorX1000;
 static ConVar g_cvVisitorXp;
 static ConVar g_cvVisitorXpCap;
-static ConVar g_cvVisitorBurst;
 static ConVar g_cvVisitorBurstRobots;
+static ConVar g_cvVisitorStormWait;
 
-static bool g_bVisitorBurst[MAXPLAYERS + 1];   // it came in a burst: half again the XP
+static bool g_bVisitorBurst[MAXPLAYERS + 1];   // it came in a burst or was here in a Storm: half again the XP
 static bool g_bVisitorStaff[MAXPLAYERS + 1];   // staff brought it (sm_specialrobot): no contract progress (#1715)
 static float g_fVisitorEnds[MAXPLAYERS + 1];   // it leaves then
 static int g_iVisitorPaid[MAXPLAYERS + 1];     // base XP paid for guests this map
 static float g_fVisitorLastSeen;               // the last guest was here then, or the map started
 static float g_fVisitorNextTry;
 static int g_iVisitorPending;                  // robots of a burst still to ask for
-static bool g_bVisitorPendingStaff;            // that burst is one of staff
 static bool g_bVisitorArriving;                // Charge_Apply runs for a guest
 static char g_sVisitorRefused[96];             // why the last one could not come (one log line per reason)
 
@@ -56,8 +57,8 @@ void Visitor_Init()
 	g_cvVisitorX1000 = CreateConVar("titan_mvm_guest_x1000", "20", "Health factor of the special robots on a normal server while TF2x1000 is on", _, true, 1.0, true, 200.0);
 	g_cvVisitorXp = CreateConVar("titan_mvm_guest_xp", "20", "Base XP for destroying an Overclocked robot on a normal server: Australium 3x, Cursed 6x, half to the assister", _, true, 0.0, true, 500.0);
 	g_cvVisitorXpCap = CreateConVar("titan_mvm_guest_xp_cap", "240", "Most base XP one player gets from special robots on a normal server a map (0 no cap)", _, true, 0.0, true, 5000.0);
-	g_cvVisitorBurst = CreateConVar("titan_mvm_guest_burst", "10", "Percent of the visits that are an Overcharge Storm: several special robots at once, 1.5x their XP", _, true, 0.0, true, 100.0);
-	g_cvVisitorBurstRobots = CreateConVar("titan_mvm_guest_burst_robots", "3", "Special robots of an Overcharge Storm on a normal server (at most titan_mvm_guest_most)", _, true, 2.0, true, 8.0);
+	g_cvVisitorBurstRobots = CreateConVar("titan_mvm_guest_burst_robots", "3", "Special robots that sm_specialrobot storm brings to a normal server (at most titan_mvm_guest_most)", _, true, 2.0, true, 8.0);
+	g_cvVisitorStormWait = CreateConVar("titan_mvm_guest_storm_wait", "20", "Seconds between two special robots on a normal server while the network has an Overcharge Storm, up to titan_mvm_guest_most at once", _, true, 5.0, true, 300.0);
 	RegAdminCmd("sm_specialrobot", Command_SpecialRobot, ADMFLAG_GENERIC, "sm_specialrobot <overclocked|australium|cursed|random> [class|@aim|@blue|robot name] [count] [giant]: bring special robots in on MvM maps, or turn living ones, for no XP or drops. off undoes it, menu opens a menu. On a normal server a tier, a class or storm brings guests (owners only).");
 }
 
@@ -160,10 +161,15 @@ void Visitor_Tick(float now)
 	if (g_iVisitorPending > 0)
 	{
 		g_iVisitorPending--;
-		if (!Visitor_Bring(Visitor_Tier(true), 0, true, true, g_bVisitorPendingStaff))
+		if (!Visitor_Bring(Visitor_Tier(true), 0, true, true, true))
 		{
 			g_iVisitorPending = 0;
 		}
+		return;
+	}
+	if (NetStorm_Active())
+	{
+		Visitor_StormTick(now);
 		return;
 	}
 	if (now < g_fVisitorNextTry || !g_cvVisitor.BoolValue || !g_cvCharge.BoolValue || Mvm_Playing()
@@ -173,12 +179,30 @@ void Visitor_Tick(float now)
 		return;
 	}
 	g_fVisitorNextTry = now + VISITOR_RETRY;
-	if (GetRandomInt(1, 100) <= g_cvVisitorBurst.IntValue)
+	Visitor_Bring(Visitor_Tier(false), 0, false, true);
+}
+
+/** The network has a Storm: the next robot comes a short wait after the last, by the rules of any other visit. */
+static void Visitor_StormTick(float now)
+{
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		Visitor_StartBurst();
+		if (g_bChargeGuest[client])
+		{
+			g_bVisitorBurst[client] = true; // also one that came before the Storm
+		}
+	}
+	// Interval 0: robots only by sm_specialrobot, in a Storm too.
+	if (now < g_fVisitorNextTry || !g_cvVisitor.BoolValue || !g_cvCharge.BoolValue || Mvm_Playing()
+		|| g_cvVisitorInterval.FloatValue <= 0.0 || Visitor_Humans() < g_cvVisitorHumans.IntValue || Visitor_IsIdle())
+	{
 		return;
 	}
-	Visitor_Bring(Visitor_Tier(false), 0, false, true);
+	g_fVisitorNextTry = now + g_cvVisitorStormWait.FloatValue;
+	if (TitanLegends_GuestCount() < g_cvVisitorMost.IntValue)
+	{
+		Visitor_Bring(Visitor_Tier(true), 0, true, true);
+	}
 }
 
 /** The tier of the next robot; a burst rolls like an Overcharge Storm in MvM. */
@@ -189,19 +213,18 @@ static int Visitor_Tier(bool burst)
 		: Charge_GuestTier(roll, g_cvVisitorAustralium.IntValue, g_cvVisitorCursed.IntValue, Trait_On());
 }
 
-/** The first robot of a burst; the others follow one a second. False when it could not come. */
-static bool Visitor_StartBurst(bool staff = false)
+/** sm_specialrobot storm: the first robot of the burst; the others follow one a second. False when it could not come. */
+static bool Visitor_StartBurst()
 {
 	int robots = g_cvVisitorBurstRobots.IntValue;
 	if (robots > g_cvVisitorMost.IntValue)
 	{
 		robots = g_cvVisitorMost.IntValue;
 	}
-	if (!Visitor_Bring(Visitor_Tier(true), 0, true, true, staff))
+	if (!Visitor_Bring(Visitor_Tier(true), 0, true, true, true))
 	{
 		return false;
 	}
-	g_bVisitorPendingStaff = staff;
 	g_iVisitorPending = robots - 1;
 	EmitSoundToAll(STORM_SOUND);
 	PrintCenterTextAll("Overcharge Storm");
@@ -419,7 +442,7 @@ public Action Command_SpecialRobot(int client, int args)
 		Visitor_Reply(client, "Special robots are off here (titan_mvm_guest, normal servers with titan-legends only).");
 		return Plugin_Handled;
 	}
-	bool coming = burst ? Visitor_StartBurst(true) : Visitor_Bring(tier != CHARGE_NONE ? tier : Visitor_Tier(false), class, false, false, true);
+	bool coming = burst ? Visitor_StartBurst() : Visitor_Bring(tier != CHARGE_NONE ? tier : Visitor_Tier(false), class, false, false, true);
 	if (!coming)
 	{
 		char text[128];

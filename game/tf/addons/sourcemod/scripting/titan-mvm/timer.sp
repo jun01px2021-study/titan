@@ -320,6 +320,7 @@ public void TitanHud_OnPanelRefresh(int client)
 	{
 		return;
 	}
+	NetStorm_Panel(client); // the countdown of an Overcharge Storm, on every map (charge-network.sp)
 	TitanHud_ClearPanel(client, TIMER_OWNER);
 	if (!Mvm_Playing())
 	{

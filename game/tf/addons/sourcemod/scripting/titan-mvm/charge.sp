@@ -2,7 +2,8 @@
 // AGPL-3.0). On mvm_ maps (not Machine Attacks or the other special maps) some robots spawn
 // Overclocked (blue), Australium (gold) or Cursed (purple, charge-chaos.sp): more health,
 // damage and size, and a look per tier (charge-look.sp). The chance grows each wave, drops for
-// fewer defenders (titan's defender cut) and triples in an Overcharge Storm (charge-storm.sp).
+// fewer defenders (titan's defender cut) and triples in an Overcharge Storm (charge-storm.sp), which
+// the whole network has at the same moment (charge-network.sp, #1973).
 // Sentry Busters, boss bar robots and titan-legends' legends are never charged. A defender who
 // destroys one gets titan-economy XP (giantKill, half as giantAssist), capped a map.
 //
@@ -72,6 +73,7 @@ void Charge_OnMapStart()
 	Look_OnMapStart();
 	Gold_OnMapStart();
 	Trait_OnMapStart();
+	NetStorm_OnMapStart();
 	Storm_OnMapStart();
 	Visitor_OnMapStart();
 	Special_OnMapStart();
@@ -216,6 +218,7 @@ void Charge_Apply(int client, int tier)
 		Charge_SetScale(client, scale);
 	}
 	Charge_Boost(client, tier);
+	NetStorm_CountRobot(client);
 	if (tier == CHARGE_CHAOS)
 	{
 		Trait_Roll(client);
@@ -383,10 +386,11 @@ static bool Charge_Pay(int client, int baseXp, const char[] reason)
 	return true;
 }
 
-/** Every second: robots that became exempt lose the charge, the look and the Cursed traits tick, a Storm may end. */
+/** Every second: robots that became exempt lose the charge, the look and the Cursed traits tick, a Storm starts or ends. */
 public Action Timer_ChargeTick(Handle timer)
 {
 	float now = GetGameTime();
+	NetStorm_Tick();
 	Storm_Tick(now);
 	Visitor_Tick(now);
 	Special_Tick(now);

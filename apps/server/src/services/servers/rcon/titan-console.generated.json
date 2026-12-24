@@ -2230,18 +2230,10 @@
 		},
 		{
 			"default": "1",
-			"description": "Overcharge Storm (#883): a random wave with 3x the charged robots and 1.5x their kill XP (0 off; sm_overchargestorm still starts one)",
+			"description": "Overcharge Storms of the network (#1973), at the same moment on every server: 3x the charged robots on MvM maps, one special robot after another on normal servers, 1.5x their XP (0 not on this server; sm_overchargestorm still starts one)",
 			"max": "1",
 			"min": "0",
 			"name": "titan_mvm_storm",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "10",
-			"description": "Percent chance that a wave from wave 2 on is an Overcharge Storm",
-			"max": "100",
-			"min": "0",
-			"name": "titan_mvm_storm_chance",
 			"plugin": "titan-mvm"
 		},
 		{
@@ -2349,19 +2341,19 @@
 			"plugin": "titan-mvm"
 		},
 		{
-			"default": "10",
-			"description": "Percent of the visits that are an Overcharge Storm: several special robots at once, 1.5x their XP",
-			"max": "100",
-			"min": "0",
-			"name": "titan_mvm_guest_burst",
-			"plugin": "titan-mvm"
-		},
-		{
 			"default": "3",
-			"description": "Special robots of an Overcharge Storm on a normal server (at most titan_mvm_guest_most)",
+			"description": "Special robots that sm_specialrobot storm brings to a normal server (at most titan_mvm_guest_most)",
 			"max": "8",
 			"min": "2",
 			"name": "titan_mvm_guest_burst_robots",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "20",
+			"description": "Seconds between two special robots on a normal server while the network has an Overcharge Storm, up to titan_mvm_guest_most at once",
+			"max": "300",
+			"min": "5",
+			"name": "titan_mvm_guest_storm_wait",
 			"plugin": "titan-mvm"
 		},
 		{

@@ -287,6 +287,15 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   guests leave when a legend is coming, at the round end and at the map change. The server log has one
   `Special robot:` line for each robot that joins, is destroyed (with its XP) or leaves, and one for each new
   reason why none came.
+- Overcharge Storms of the network (#1973, `titan-mvm/charge-network.sp`, cvar `titan_mvm_storm`): every server asks
+  `GET /storms` each minute and at map start, and counts with the API's clock, so a Storm starts and ends everywhere at
+  the same moment and goes on after a map change. MvM maps get 3x the charged robots, normal servers one guest robot
+  every `titan_mvm_guest_storm_wait` seconds, up to `titan_mvm_guest_most` at once, all for 1.5x XP. The other guest
+  rules stay: enough humans, no legend, not on the idle server, the XP cap. While the API is away the last plan
+  stays; a Storm that is gone from the plan ends. Chat says it 10 min and 1 min before, at the start and at the end,
+  and the right panel counts down. `sm_overchargestorm` starts one on one MvM map only. The server log has an
+  `Overcharge Storm start:` and `end:` (or `cancelled:`) line with the event id, its unix times, `mvm`, `normal` or
+  `none` (no special robots there), and the special robots since the start and in the 15 min before.
 - Special robots on MvM maps (#1639, `titan-mvm/special*.sp`): `sm_specialrobot` (flag `b`) brings in up to 6
   Overclocked, Australium or Cursed robots near where the staff member aims, or turns living ones (`@aim`,
   `@blue` or a name). They give no XP, drops, stats or progress (`Titan_IsForcedRobot` in
