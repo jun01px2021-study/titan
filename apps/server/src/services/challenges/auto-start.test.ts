@@ -19,6 +19,7 @@ import {
 	mongoose,
 	UserChallengeModel,
 } from "@hype/db";
+import { MAX_GAME_CHALLENGES } from "@hype/game-contract";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -407,17 +408,17 @@ describe("startLiveSets", () => {
 		);
 	});
 
-	test("event codes still work past 60 started challenges, and the game keeps them", async () => {
+	test("event codes still work past a full list of started challenges, and the game keeps them", async () => {
 		const player = newUser(5);
 		await online(player);
-		await makeSet("Big", { challenges: 60 });
+		await makeSet("Big", { challenges: MAX_GAME_CHALLENGES });
 		const event = await makeSet("Party", { challenges: 2, code: "PARTY" });
 		await startLiveSets(NOW);
-		expect(await rowsOf(player.userId)).toHaveLength(60);
+		expect(await rowsOf(player.userId)).toHaveLength(MAX_GAME_CHALLENGES);
 
 		const redeemed = await redeemEventCode(player, "party", NOW);
 		expect(redeemed.status).toBe("redeemed");
-		expect(redeemed.activeCount).toBe(62);
+		expect(redeemed.activeCount).toBe(MAX_GAME_CHALLENGES + 2);
 		// The job never touches event sets.
 		expect((await startLiveSets(NOW)).rows).toBe(0);
 
@@ -427,7 +428,7 @@ describe("startLiveSets", () => {
 			steamId: player.steamId,
 			userId: player.userId,
 		});
-		expect(section.items).toHaveLength(60);
+		expect(section.items).toHaveLength(MAX_GAME_CHALLENGES);
 		const names = section.items.map((i) => i.name);
 		expect(names).toContain("Party 00");
 		expect(names).toContain("Party 01");
@@ -438,7 +439,7 @@ describe("startLiveSets", () => {
 	});
 });
 
-describe("the 60 the game keeps (#812)", () => {
+describe("the tasks the game keeps (#812)", () => {
 	const onServer = (player: ReturnType<typeof newUser>, tags: string[]) =>
 		loadChallengesSection({
 			profile: null,
@@ -459,8 +460,10 @@ describe("the 60 the game keeps (#812)", () => {
 	test("an MvM server keeps an old MvM set over newer sets of other modes", async () => {
 		const player = newUser(6);
 		await online(player);
-		// Newer and first by name: before #812 they took all 60 places.
-		const arena = await makeSet("Arena", { challenges: 60 });
+		// Newer and first by name: before #812 they took every place.
+		const arena = await makeSet("Arena", {
+			challenges: MAX_GAME_CHALLENGES,
+		});
 		await forMode(arena.set._id, "Jailbreak");
 		const night = await makeSet("Night", {
 			challenges: 7,
@@ -470,22 +473,22 @@ describe("the 60 the game keeps (#812)", () => {
 		await startLiveSets(NOW);
 
 		const mvm = await onServer(player, ["mvm"]);
-		expect(mvm.items).toHaveLength(60);
+		expect(mvm.items).toHaveLength(MAX_GAME_CHALLENGES);
 		expect(countOf(mvm, night.set._id)).toBe(7);
 		// A Jailbreak server never gets the MvM set: it can't count there.
 		const jail = await onServer(player, ["jailbreak"]);
 		expect(countOf(jail, night.set._id)).toBe(0);
-		expect(countOf(jail, arena.set._id)).toBe(60);
+		expect(countOf(jail, arena.set._id)).toBe(MAX_GAME_CHALLENGES);
 	});
 
 	test("each set's first task comes before any set's second", async () => {
 		const player = newUser(7);
 		await online(player);
-		const a = await makeSet("Alpha", { challenges: 40 });
-		const b = await makeSet("Bravo", { challenges: 40 });
+		const a = await makeSet("Alpha", { challenges: MAX_GAME_CHALLENGES });
+		const b = await makeSet("Bravo", { challenges: MAX_GAME_CHALLENGES });
 		await startLiveSets(NOW);
 		const section = await onServer(player, []);
-		expect(countOf(section, a.set._id)).toBe(30);
-		expect(countOf(section, b.set._id)).toBe(30);
+		expect(countOf(section, a.set._id)).toBe(MAX_GAME_CHALLENGES / 2);
+		expect(countOf(section, b.set._id)).toBe(MAX_GAME_CHALLENGES / 2);
 	});
 });
