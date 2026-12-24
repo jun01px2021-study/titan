@@ -15,6 +15,7 @@ import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { BackLink } from "@/components/site/back-link";
@@ -264,12 +265,19 @@ export function MissionBoard({
 				/>
 				<PageHeader
 					actions={
-						<Link
-							className={buttonVariants({ size: "sm", variant: "outline" })}
-							href={missionRunsHref({ map: mission.map })}
-						>
-							All runs on this map
-						</Link>
+						<>
+							<ChallengeNowButton
+								map={mission.map}
+								mission={mission.id}
+								title={mission.name}
+							/>
+							<Link
+								className={buttonVariants({ variant: "outline" })}
+								href={missionRunsHref({ map: mission.map })}
+							>
+								All runs on this map
+							</Link>
+						</>
 					}
 					className="sm:items-start"
 					description={

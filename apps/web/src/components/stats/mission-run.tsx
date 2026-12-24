@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
+import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { serverHref } from "@/components/servers/utils";
@@ -115,12 +116,19 @@ export function MissionRun({ run }: { run: MissionRunDetail }) {
 				<div className="min-w-0 flex-1">
 					<PageHeader
 						actions={
-							<CopyButton
-								label="Copy the link to this run"
-								size="icon"
-								value={absoluteUrl(missionRunHref(run.id))}
-								variant="outline"
-							/>
+							<>
+								<ChallengeNowButton
+									map={mission.map}
+									mission={mission.id}
+									title={mission.name}
+								/>
+								<CopyButton
+									label="Copy the link to this run"
+									size="icon"
+									value={absoluteUrl(missionRunHref(run.id))}
+									variant="outline"
+								/>
+							</>
 						}
 						className="sm:items-start"
 						description={
