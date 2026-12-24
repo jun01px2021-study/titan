@@ -60,12 +60,14 @@ declare module "@hype/site/components/name-tags/tagged-name" {
 }
 
 declare module "@hype/site/components/player/player-picture" {
+	import type { TitanLook } from "@hype/contracts/avatar-look";
 	import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 	import type { ComponentType, ReactNode } from "react";
 
 	export interface PicturePlayer {
 		avatar?: string | null;
 		flair?: FlairLoadout | null;
+		look?: TitanLook | null;
 		name: string;
 		steamId?: string | null;
 	}

@@ -161,7 +161,7 @@ async function followBackdrop(row: LookRow, now: Date): Promise<boolean> {
 	if (!(bucket && upload && (team === "red" || team === "blu"))) {
 		return false;
 	}
-	const look = { drawn, motion, team, upload };
+	const look: Look = { drawn, motion, team, upload };
 	const key = await drawnLook(bucket, look, row, now);
 	const avatar = bucket.publicUrl(key);
 	if (avatar === row.avatar) {
