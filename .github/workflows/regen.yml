@@ -11,11 +11,14 @@ name: Regenerate
 # New packages: the lockfile is made here too, so nobody needs an install on a
 # PC. The patch then also carries package.json and bun.lock:
 #   gh workflow run regen.yml --ref main -f add="apps/server=uqr@0.1.3 apps/web=clsx@2.1.1"
+# `root` is the root package.json (dev tools). A new Biome also gets its settings
+# files migrated, so the safe fixes below run with the new version (#656):
+#   gh workflow run regen.yml --ref main -f add="root=@biomejs/biome@2.6.10 apps/fumadocs=@biomejs/biome@2.6.10 root=ultracite@8.3.2"
 on:
   workflow_dispatch:
     inputs:
       add:
-        description: Packages to add as workspace=package@exact version, space separated
+        description: Packages to add as workspace=package@exact version (or root=...), space separated
         default: ""
         type: string
 
@@ -69,10 +72,13 @@ jobs:
         run: |
           read -ra entries <<< "$ADD"
           for entry in "${entries[@]}"; do
-            [[ "$entry" =~ ^((apps|packages)/[a-z0-9-]+)=((@[a-z0-9._-]+/)?[a-z0-9._-]+@[0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Not workspace=package@version: $entry"; exit 1; }
-            [[ -f "${BASH_REMATCH[1]}/package.json" ]] || { echo "No workspace at ${BASH_REMATCH[1]}"; exit 1; }
-            (cd "${BASH_REMATCH[1]}" && bun add --exact "${BASH_REMATCH[3]}")
+            [[ "$entry" =~ ^((apps|packages)/[a-z0-9-]+|root)=((@[a-z0-9._-]+/)?[a-z0-9._-]+@[0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Not workspace=package@version: $entry"; exit 1; }
+            dir=${BASH_REMATCH[1]} package=${BASH_REMATCH[3]} kind=()
+            [[ "$dir" == root ]] && dir=. kind=(--dev)
+            [[ -f "$dir/package.json" ]] || { echo "No workspace at $dir"; exit 1; }
+            (cd "$dir" && bun add --exact "${kind[@]}" "$package")
           done
+          [[ "$ADD" != *@biomejs/biome@* ]] || bun x biome migrate --write
       - name: OpenAPI docs copy
         run: bun run --cwd apps/server openapi:export
       - name: Game references (commands.mdx, staff commands, convars)
