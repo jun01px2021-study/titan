@@ -95,6 +95,7 @@ const NOT_LIVE = new Set([
 const OWN_KEYS = new Set([
 	"components/admin/admin-sidebar.tsx",
 	"components/admin/board/use-board.ts",
+	"components/admin/storms/use-staff-storms.ts",
 	"components/arcade/climb/use-climb-board.ts",
 	"components/arcade/farm/defence/use-defence-board.ts",
 	"components/arcade/fishing/use-fishing.ts",

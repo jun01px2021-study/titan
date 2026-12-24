@@ -29,8 +29,8 @@ import {
 const HOUR = 3_600_000;
 const ADDRESS = "203.0.113.5:27015";
 
-/** The SteamID of test player `n`. */
-const player = (n: number) => `765611980000${String(5000 + n)}`;
+/** The SteamID (17 digits, or the server turns the join away) of test player `n`. */
+const player = (n: number) => `7656119800000${String(5000 + n)}`;
 const A = player(1);
 const B = player(2);
 const C = player(3);

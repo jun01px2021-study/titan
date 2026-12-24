@@ -207,16 +207,18 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 		})
 	);
 	const result = yield* accepted.pipe(
-		Effect.catchIf(isTradeVoiding, () =>
-			Effect.andThen(
-				voidOffer(actor, offerId),
-				marketFail(409, "TRADE_INVALID", "This trade offer is no longer valid.")
-			)
-		),
+		// First: to TypeScript a TradeTaxChanged is also a TradeInvalid (a plain
+		// Error), so after the other catch its type would be gone.
 		Effect.catchIf(isTradeTaxChanged, (change) =>
 			Effect.andThen(
 				repriceOffer(actor, offerId, change),
 				marketFail(409, "TRADE_TAX_CHANGED", taxChangedMessage(change))
+			)
+		),
+		Effect.catchIf(isTradeVoiding, () =>
+			Effect.andThen(
+				voidOffer(actor, offerId),
+				marketFail(409, "TRADE_INVALID", "This trade offer is no longer valid.")
 			)
 		)
 	);

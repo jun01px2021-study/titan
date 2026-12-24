@@ -37,7 +37,7 @@ export async function takeDownSubmission(
 	}
 	const imageId = row.galleryImageId;
 	// Hidden first: a failure after it is put right by clicking again.
-	await hideGalleryImage(String(imageId), staff.id);
+	await hideGalleryImage(String(imageId), String(staff.id));
 	// Two players may have sent in the same picture: it is down for both.
 	const { modifiedCount } = await GallerySubmissionModel.updateMany(
 		{ galleryImageId: imageId, status: "accepted", takenDownAt: null },

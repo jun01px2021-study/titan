@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toastError } from "@/components/commerce/use-api-error";
 import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 const STAFF_STORMS_KEY = ["admin", "storms"] as const;
@@ -19,7 +20,7 @@ export const useStaffStorms = () =>
 		queryFn: () => api.get<StaffStorms>(PATH),
 		queryKey: STAFF_STORMS_KEY,
 		// States change with the clock: upcoming, running, over.
-		refetchInterval: 60_000,
+		refetchInterval: livePoll(60_000),
 	});
 
 export type StormChange =

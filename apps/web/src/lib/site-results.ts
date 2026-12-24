@@ -147,9 +147,9 @@ const achievementItems = (query: string, steamId: string): FoundItem[] =>
 		title: row.name,
 	}));
 
-/** "how to trade" asks for trade: the words before it name no page. */
+/** "how to trade" asks for trade, "where is the market" for market. */
 const QUESTION =
-	/^(?:how (?:to|do i|can i)|what (?:is|are)|where (?:is|are|do i find))\s+(?=\S)/i;
+	/^(?:how (?:to|do i|can i)|what (?:is|are)|where (?:is|are|do i find))\s+(?:(?:the|a|an|my)\s+)?(?=\S)/i;
 
 /** What needs no answer from the server: shown from the first letter on. */
 export function localGroups(

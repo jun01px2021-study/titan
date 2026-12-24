@@ -259,6 +259,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"PATCH /api/admin/event-dates/:key",
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
+		// What every player trade costs (#147).
+		"PUT /api/admin/trade-tax",
 		"PUT /api/admin/withdrawals/settings",
 		"PUT /api/admin/workshop-reviews/settings",
 		"PUT /api/challenges/factory/reward-limits",
