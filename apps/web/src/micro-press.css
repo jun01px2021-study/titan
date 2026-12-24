@@ -1,0 +1,234 @@
+/*
+ * Part of micro.css (imported in order there): what a press sets off: hold to confirm, the slosh gauge,
+ * the icon pop and confetti.
+ */
+@layer components {
+	/* Hold to confirm: a fill rises across while pressed, drains if let go. */
+	.hold-button {
+		position: relative;
+		overflow: hidden;
+		touch-action: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.hold-button-fill {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: color-mix(in oklab, currentColor 34%, transparent);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform 260ms var(--micro-out);
+	}
+	.hold-button[data-holding] .hold-button-fill {
+		transform: scaleX(1);
+		transition: transform var(--hold-ms, 900ms) linear;
+	}
+	.hold-button[data-holding] {
+		scale: 0.97;
+	}
+	.hold-button[data-done] {
+		animation: hold-done 420ms var(--micro-spring);
+	}
+	@keyframes hold-done {
+		0% {
+			scale: 0.97;
+		}
+		50% {
+			scale: 1.04;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+
+	/* Slosh gauge: a liquid fill that pours in and waves at its edge. */
+	.slosh {
+		position: relative;
+		height: 0.75rem;
+		overflow: hidden;
+		background: var(--muted);
+		border-radius: 9999px;
+	}
+	.slosh-fill {
+		position: relative;
+		width: var(--slosh);
+		height: 100%;
+		background: var(--brand);
+		border-radius: 9999px 0 0 9999px;
+		animation: slosh-pour 1400ms var(--micro-spring) both;
+	}
+	.slosh[data-full] .slosh-fill {
+		background: var(--success);
+		border-radius: 9999px;
+	}
+	/* The surface catches the light along its top. */
+	.slosh-shine {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.28);
+	}
+	.slosh-wave {
+		position: absolute;
+		top: 0;
+		left: 100%;
+		width: 0.4rem;
+		height: 200%;
+		margin-left: -1px;
+		fill: var(--brand);
+		transform-origin: left center;
+		animation:
+			slosh-roll 1.6s linear infinite,
+			slosh-tilt 1400ms var(--micro-out) both;
+	}
+	@keyframes slosh-pour {
+		from {
+			width: 0;
+		}
+		to {
+			width: var(--slosh);
+		}
+	}
+	@keyframes slosh-roll {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: 0 -50%;
+		}
+	}
+	/* The edge leans forward as it pours, then rocks still. */
+	@keyframes slosh-tilt {
+		0% {
+			scale: 2.2 1;
+		}
+		45% {
+			scale: 1.6 1;
+		}
+		70% {
+			scale: 0.7 1;
+		}
+		100% {
+			scale: 1 1;
+		}
+	}
+
+	/* Pop: a toggle's icon dips, springs past full size and throws a ring. */
+	.pop-icon {
+		position: relative;
+		display: inline-flex;
+	}
+	.pop-icon > svg {
+		transition: fill 150ms var(--micro-out);
+	}
+	.pop-icon[data-fill] > svg {
+		fill: currentColor;
+	}
+	.pop-icon[data-pop] {
+		animation: pop-icon 480ms var(--micro-spring);
+	}
+	.pop-icon[data-pop]::after {
+		position: absolute;
+		inset: -35%;
+		pointer-events: none;
+		content: "";
+		border: 1.5px solid currentColor;
+		border-radius: 9999px;
+		opacity: 0;
+		animation: pop-ring 520ms var(--micro-out);
+	}
+	@keyframes pop-icon {
+		0% {
+			scale: 1;
+		}
+		25% {
+			scale: 0.7;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+	@keyframes pop-ring {
+		0% {
+			opacity: 0.6;
+			scale: 0.4;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.1;
+		}
+	}
+
+	/* Confetti: thrown out from the centre, then falling away. */
+	.confetti {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 0;
+		height: 0;
+		pointer-events: none;
+	}
+	.confetti i {
+		position: absolute;
+		top: -5px;
+		left: -3px;
+		width: calc(6px * var(--size, 1));
+		height: calc(10px * var(--size, 1));
+		/* The accent hues are light; on a light page they go a step deeper. */
+		background: oklch(from var(--c) calc(l - 0.16) c h);
+		border-radius: 1.5px;
+		opacity: 0;
+		animation: confetti var(--d, 1100ms) cubic-bezier(0.2, 0.7, 0.4, 1)
+			var(--delay, 0ms) forwards;
+	}
+	.confetti i[data-round] {
+		width: calc(7px * var(--size, 1));
+		height: calc(7px * var(--size, 1));
+		border-radius: 9999px;
+	}
+	.dark .confetti i {
+		background: var(--c);
+	}
+	/* Small bursts (a toast icon) get small pieces. */
+	.confetti[data-small] i {
+		--size: 0.5;
+	}
+	@keyframes confetti {
+		0% {
+			opacity: 1;
+			transform: translate(0, 0) rotate(0) scale(0.5);
+		}
+		35% {
+			opacity: 1;
+			transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.5))
+				scale(1);
+		}
+		80% {
+			opacity: 1;
+			transform: translate(
+					calc(var(--x) * 1.1),
+					calc(var(--y) + var(--fall) * 0.7)
+				)
+				rotate(calc(var(--r) * 0.85)) scale(0.95);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(calc(var(--x) * 1.15), calc(var(--y) + var(--fall)))
+				rotate(var(--r)) scale(0.9);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.hold-button[data-done],
+		.slosh-fill,
+		.slosh-wave,
+		.pop-icon,
+		.pop-icon::after {
+			animation: none !important;
+		}
+		.confetti {
+			display: none;
+		}
+	}
+}

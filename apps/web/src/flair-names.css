@@ -1,0 +1,140 @@
+/*
+ * Part of flair.css (imported in order there): nameplates and name styles.
+ */
+@layer components {
+	/* ----------------------------- nameplate ----------------------------- */
+	.flair-plate-host {
+		position: relative;
+		padding-inline: 0.375em;
+		border-radius: 0.375em;
+		isolation: isolate;
+	}
+	.flair-plate {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+		border-radius: inherit;
+	}
+	.flair-plate--slate {
+		background: color-mix(in oklab, var(--foreground) 10%, transparent);
+	}
+	.flair-plate--dusk {
+		background: linear-gradient(
+			90deg,
+			oklch(0.62 0.165 256 / 0.32),
+			oklch(0.674 0.289 320.6 / 0.26)
+		);
+	}
+	.flair-plate--mint {
+		background: linear-gradient(
+			90deg,
+			oklch(0.896 0.184 152.9 / 0.3),
+			oklch(0.878 0.138 202.9 / 0.16)
+		);
+	}
+	.flair-plate--grid {
+		background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+		background-image:
+			linear-gradient(
+				color-mix(in oklab, var(--foreground) 10%, transparent) 1px,
+				transparent 1px
+			),
+			linear-gradient(
+				90deg,
+				color-mix(in oklab, var(--foreground) 10%, transparent) 1px,
+				transparent 1px
+			);
+		background-size: 6px 6px;
+	}
+	.flair-plate--scan {
+		background: color-mix(in oklab, var(--foreground) 8%, transparent);
+	}
+	.flair-plate--scan::after {
+		position: absolute;
+		inset: 0;
+		width: 45%;
+		content: "";
+		background: linear-gradient(
+			90deg,
+			transparent,
+			color-mix(in oklab, var(--brand) 50%, transparent),
+			transparent
+		);
+		transform: translateX(-110%);
+		animation: flair-sweep 2.6s ease-in-out infinite;
+	}
+	.flair-plate--spectrum::before {
+		position: absolute;
+		inset: 0;
+		width: 400%;
+		content: "";
+		background: var(--titan-accent);
+		opacity: 0.34;
+		animation: flair-drift 18s linear infinite alternate;
+	}
+
+	/* ----------------------------- name style ---------------------------- */
+	.flair-name--sunrise,
+	.flair-name--spectrum {
+		-webkit-text-fill-color: transparent;
+		-webkit-background-clip: text;
+		background-clip: text;
+	}
+	.flair-name--sunrise {
+		background-image: linear-gradient(
+			90deg,
+			var(--flair-sunrise-1),
+			var(--flair-sunrise-2)
+		);
+	}
+	.flair-name--spectrum {
+		background-image: linear-gradient(
+			90deg in oklch,
+			var(--flair-spectrum-1),
+			var(--flair-spectrum-2),
+			var(--flair-spectrum-3),
+			var(--flair-spectrum-4),
+			var(--flair-spectrum-5)
+		);
+	}
+	/* Moving names: the gradient drifts slowly on a wide strip, so only a
+	   couple of colours show at once. Text clipping leaves no layer to move,
+	   so these two animate background-position; a name is small, so it is
+	   cheap. */
+	.flair-name--spectrum.flair-anim {
+		background-size: 400% 100%;
+		animation: flair-name-drift 22s linear infinite alternate;
+	}
+	.flair-name--shine {
+		-webkit-text-fill-color: transparent;
+		background-image: linear-gradient(
+			100deg,
+			currentColor 42%,
+			var(--brand) 50%,
+			currentColor 58%
+		);
+		/* Still (reduced motion): the glint rests in the middle. */
+		background-position: 50% 0;
+		-webkit-background-clip: text;
+		background-clip: text;
+		background-size: 300% 100%;
+	}
+	.flair-name--shine.flair-anim {
+		animation: flair-name-shine 3.6s ease-in-out infinite;
+	}
+	.flair-name--glow {
+		-webkit-text-fill-color: var(--flair-glow-fill);
+		text-shadow: 0 0 0.5em var(--flair-glow-shadow);
+	}
+	.flair-name--display {
+		font-family: var(--font-display);
+		font-weight: 650;
+		letter-spacing: -0.01em;
+	}
+	.flair-name--mono {
+		font-family: var(--font-code);
+		letter-spacing: -0.02em;
+	}
+}

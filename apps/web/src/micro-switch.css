@@ -1,0 +1,22 @@
+/*
+ * Squish switch: the thumb squashes wide while pressed and springs across.
+ * Unlayered, so it wins over the switch's own transition utility.
+ */
+[data-slot="switch-thumb"] {
+	transform-origin: left center;
+	transition:
+		translate 340ms var(--micro-spring),
+		scale 240ms var(--micro-spring),
+		background-color 150ms;
+}
+[data-slot="switch-thumb"][data-checked] {
+	transform-origin: right center;
+}
+[data-slot="switch"]:not([data-disabled]):active [data-slot="switch-thumb"] {
+	scale: 1.3 0.86;
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-slot="switch-thumb"] {
+		transition: background-color 150ms;
+	}
+}

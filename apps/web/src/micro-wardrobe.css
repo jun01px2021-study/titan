@@ -1,0 +1,59 @@
+/*
+ * The Wardrobe (components/wardrobe). The hero is a stage: TF2
+ * red with a soft key light, the dancer stepping out of its bottom edge. The
+ * unusual chip wears the 2026 accent gradient, large and drifting so only a couple of colours show at once.
+ */
+@layer components {
+	.wardrobe-hero {
+		background:
+			radial-gradient(80% 90% at 78% 30%, #9a3b30 0%, transparent 62%),
+			radial-gradient(60% 70% at 10% 100%, #2a0f0c 0%, transparent 70%),
+			linear-gradient(160deg, #6e2a23 0%, #4a1a16 55%, #2e100d 100%);
+	}
+	.wardrobe-hero::after {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		content: "";
+		/* Keeps the words readable over the figure on a phone. */
+		background: linear-gradient(90deg, rgb(30 8 6 / 0.55), transparent 70%);
+	}
+	@media (max-width: 40rem) {
+		.wardrobe-hero-figure {
+			opacity: 0.35;
+		}
+	}
+	.wardrobe-unusual-chip {
+		background-color: var(--titan-accent-1);
+		background-image:
+			radial-gradient(
+				120% 95% at 50% 12%,
+				rgb(255 255 255 / 0.32) 0%,
+				rgb(255 255 255 / 0.08) 40%,
+				rgb(255 255 255 / 0) 58%
+			),
+			var(--titan-accent);
+		background-size:
+			100% 100%,
+			400% 100%;
+		animation: wardrobe-drift 24s linear infinite alternate;
+	}
+	@keyframes wardrobe-drift {
+		from {
+			background-position:
+				0 0,
+				0% 0;
+		}
+		to {
+			background-position:
+				0 0,
+				100% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.wardrobe-unusual-chip {
+			animation: none;
+		}
+	}
+}

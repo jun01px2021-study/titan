@@ -1,0 +1,186 @@
+/*
+ * Part of flair.css (imported in order there): when flair moves (lists, off screen, the Quiet look,
+ * reduced motion) and every keyframe of flair.css.
+ */
+@layer components {
+	/* ------------------------------ context ------------------------------ */
+	/* Lists: still until the row (or the piece itself) is hovered or focused. */
+	[data-flair-context="list"] .flair-anim,
+	[data-flair-context="list"] .flair-anim::before,
+	[data-flair-context="list"] .flair-anim::after,
+	[data-flair-context="list"] .flair-anim .flair-part {
+		animation-play-state: paused;
+	}
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim::before,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim::after,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim
+		.flair-part {
+		animation-play-state: running;
+	}
+
+	/* Off screen (ProfileEffect) or in a Settings tile: still. */
+	.flair-effect:not([data-on-screen]) i {
+		animation-play-state: paused;
+	}
+	/* Settings tiles: an effect swatch is a still until its tile is hovered. */
+	.flair-tile:is(:hover, :focus-visible) .flair-effect i {
+		animation-play-state: running;
+	}
+
+	/* Quiet look: no flair in lists; the profile keeps it. */
+	[data-quiet] [data-flair-context="list"] [data-flair-art] {
+		display: none;
+	}
+	[data-quiet] [data-flair-context="list"].flair-plate-host {
+		padding-inline: 0;
+	}
+	[data-quiet] [data-flair-context="list"] .flair-name {
+		font-family: inherit;
+		font-weight: inherit;
+		-webkit-text-fill-color: currentColor;
+		letter-spacing: inherit;
+		text-shadow: none;
+		background: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.flair-anim,
+		.flair-anim::before,
+		.flair-anim::after,
+		.flair-anim *,
+		.flair-effect i {
+			animation: none !important;
+		}
+	}
+
+	@keyframes flair-spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+	@keyframes flair-bob {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-8%);
+		}
+	}
+	@keyframes flair-glow {
+		0%,
+		100% {
+			opacity: 0.2;
+		}
+		50% {
+			opacity: 0.75;
+		}
+	}
+	@keyframes flair-sweep {
+		0% {
+			transform: translateX(-110%);
+		}
+		60%,
+		100% {
+			transform: translateX(240%);
+		}
+	}
+	@keyframes flair-drift {
+		to {
+			transform: translateX(-75%);
+		}
+	}
+	@keyframes flair-name-drift {
+		to {
+			background-position: 100% 0;
+		}
+	}
+	@keyframes flair-name-shine {
+		0% {
+			background-position: 100% 0;
+		}
+		55%,
+		100% {
+			background-position: 0 0;
+		}
+	}
+	@keyframes flair-beam-a {
+		from {
+			transform: rotate(-30deg);
+		}
+		to {
+			transform: rotate(6deg);
+		}
+	}
+	@keyframes flair-beam-b {
+		from {
+			transform: rotate(26deg);
+		}
+		to {
+			transform: rotate(-10deg);
+		}
+	}
+	@keyframes flair-twinkle {
+		0%,
+		100% {
+			opacity: 0.15;
+			transform: scale(0.6);
+		}
+		50% {
+			opacity: 0.95;
+			transform: scale(1);
+		}
+	}
+	@keyframes flair-fall {
+		from {
+			transform: translateY(-10px);
+		}
+		to {
+			transform: translateY(calc(260px * var(--fx-tall, 1)));
+		}
+	}
+	@keyframes flair-rise {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0);
+		}
+		15% {
+			opacity: 0.85;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(12px, calc(-240px * var(--fx-tall, 1)));
+		}
+	}
+	@keyframes flair-aurora {
+		from {
+			opacity: 0.3;
+			transform: translateX(-8%) rotate(-3deg);
+		}
+		to {
+			opacity: 0.65;
+			transform: translateX(8%) rotate(3deg);
+		}
+	}
+}

@@ -1,0 +1,36 @@
+/* Colours that differ per theme (no light-dark(): the site has no
+   color-scheme, so it would always pick the light value). */
+:root {
+	--flair-ring: oklch(0.45 0.02 245);
+	--flair-dashed: oklch(0.5 0.09 224);
+	--flair-laurel: oklch(0.5 0.12 135);
+	--flair-sunrise-1: oklch(0.5 0.14 55);
+	--flair-sunrise-2: oklch(0.48 0.2 10);
+	/* Spectrum name: the accent stops (--titan-accent-1 .. 5), a step deeper
+	   so they read on a light page. */
+	--flair-spectrum-1: oklch(0.5 0.09 182.5);
+	--flair-spectrum-2: oklch(0.5 0.12 148);
+	--flair-spectrum-3: oklch(0.52 0.11 103.5);
+	--flair-spectrum-4: oklch(0.5 0.1 214.6);
+	--flair-spectrum-5: oklch(0.48 0.15 284.2);
+	--flair-glow-fill: oklch(0.45 0.1 224);
+	--flair-glow-shadow: oklch(0.7 0.12 216 / 0.45);
+	--flair-sparkle: oklch(0.78 0.15 80);
+	--flair-snow: oklch(0.72 0.05 240);
+}
+.dark {
+	--flair-ring: oklch(0.85 0.02 245);
+	--flair-dashed: oklch(0.837 0.129 216.1);
+	--flair-laurel: oklch(0.78 0.14 125);
+	--flair-sunrise-1: oklch(0.86 0.15 80);
+	--flair-sunrise-2: oklch(0.76 0.17 10);
+	--flair-spectrum-1: var(--titan-accent-1);
+	--flair-spectrum-2: var(--titan-accent-2);
+	--flair-spectrum-3: var(--titan-accent-3);
+	--flair-spectrum-4: var(--titan-accent-4);
+	--flair-spectrum-5: var(--titan-accent-5);
+	--flair-glow-fill: oklch(0.94 0.05 216);
+	--flair-glow-shadow: oklch(0.84 0.13 216 / 0.8);
+	--flair-sparkle: oklch(0.97 0.04 95);
+	--flair-snow: oklch(0.98 0.01 245);
+}

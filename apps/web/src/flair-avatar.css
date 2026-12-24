@@ -1,0 +1,191 @@
+/*
+ * Part of flair.css (imported in order there): what an avatar wears: frames, backdrops and the hats'
+ * place and colours.
+ */
+@layer components {
+	/* ------------------------------ avatar ------------------------------- */
+	/* fit-content: a stretching flex row (chat, feed) must not make the box
+	   taller than the avatar, or the frame turns into an oval. */
+	.flair-avatar {
+		position: relative;
+		display: inline-flex;
+		flex-shrink: 0;
+		width: fit-content;
+		height: fit-content;
+		vertical-align: middle;
+	}
+	.flair-frame,
+	.flair-hat {
+		position: absolute;
+		overflow: visible;
+		pointer-events: none;
+	}
+	.flair-frame {
+		top: -16%;
+		left: -16%;
+		width: 132%;
+		height: 132%;
+	}
+	/* Sits on the avatar's top edge and may rise above it; never wider than
+	   the avatar, so it never reaches the name beside it. */
+	.flair-hat {
+		bottom: 74%;
+		left: 12%;
+		width: 76%;
+		height: auto;
+	}
+	.flair-hat--halo {
+		bottom: 86%;
+	}
+	.flair-hat--halo.flair-anim {
+		animation: flair-bob 3.2s ease-in-out infinite;
+	}
+
+	.flair-frame--ring {
+		color: var(--flair-ring);
+	}
+	.flair-frame--double {
+		color: var(--brand-text);
+	}
+	.flair-frame--dashed {
+		color: var(--flair-dashed);
+	}
+	.flair-frame--dashed.flair-anim {
+		animation: flair-spin 14s linear infinite;
+	}
+	.flair-frame--ember {
+		color: oklch(0.72 0.18 45);
+	}
+	.flair-frame--ember .flair-ember-glow {
+		opacity: 0.35;
+	}
+	.flair-frame--ember.flair-anim .flair-ember-glow {
+		animation: flair-glow 2.4s ease-in-out infinite;
+		animation-play-state: inherit;
+	}
+	.flair-frame--laurel {
+		color: var(--flair-laurel);
+	}
+	.flair-frame--spectrum {
+		background: conic-gradient(from 0deg, var(--titan-accent-ring));
+		border-radius: 50%;
+		mask-image: radial-gradient(
+			farthest-side,
+			transparent 77%,
+			#000 78%,
+			#000 90%,
+			transparent 91%
+		);
+	}
+	.flair-frame--spectrum.flair-anim {
+		animation: flair-spin 9s linear infinite;
+	}
+
+	/* Backdrops: fill the avatar's circle behind the picture. The backdrop is
+	   first in the wrapper and the avatar is positioned, so the avatar paints
+	   over it. Sizes are in percent, so every avatar size looks the same. */
+	.flair-backdrop {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		border-radius: 9999px;
+	}
+	.flair-backdrop--dusk {
+		background: radial-gradient(
+			90% 90% at 50% 30%,
+			oklch(0.66 0.19 290),
+			oklch(0.4 0.15 268) 58%,
+			oklch(0.22 0.08 265)
+		);
+	}
+	.flair-backdrop--mint {
+		background: radial-gradient(
+			90% 90% at 50% 30%,
+			oklch(0.88 0.12 165),
+			oklch(0.62 0.12 172) 58%,
+			oklch(0.36 0.07 185)
+		);
+	}
+	.flair-backdrop--ember {
+		background: radial-gradient(
+			110% 90% at 50% 105%,
+			oklch(0.84 0.17 80),
+			oklch(0.6 0.21 42) 45%,
+			oklch(0.24 0.08 28)
+		);
+	}
+	.flair-backdrop--night {
+		background:
+			radial-gradient(circle at 22% 24%, #fff 0 1.6%, transparent 2.2%),
+			radial-gradient(circle at 71% 16%, #fff 0 1.1%, transparent 1.7%),
+			radial-gradient(circle at 84% 44%, #fff 0 1.5%, transparent 2.1%),
+			radial-gradient(circle at 12% 58%, #fff 0 1%, transparent 1.6%),
+			radial-gradient(circle at 46% 9%, #fff 0 0.9%, transparent 1.5%),
+			radial-gradient(circle at 62% 32%, #fff 0 0.8%, transparent 1.4%),
+			linear-gradient(oklch(0.19 0.07 268), oklch(0.36 0.12 285));
+	}
+	.flair-backdrop--blueprint {
+		background-color: oklch(0.46 0.15 255);
+		background-image:
+			linear-gradient(to right, oklch(1 0 0 / 0.3) 5%, transparent 5%),
+			linear-gradient(to bottom, oklch(1 0 0 / 0.3) 5%, transparent 5%);
+		background-size: 25% 25%;
+	}
+	.flair-backdrop--spectrum::before {
+		position: absolute;
+		inset: -25%;
+		content: "";
+		background: conic-gradient(from 0deg, var(--titan-accent-ring));
+	}
+	.flair-backdrop--spectrum.flair-anim::before {
+		animation: flair-spin 16s linear infinite;
+	}
+
+	/* Hat colours (fills use currentColor or these custom properties). */
+	.flair-hat--party {
+		--hat-a: oklch(0.699 0.226 351.9);
+		--hat-b: oklch(0.938 0.2 122.8);
+		--hat-c: oklch(0.878 0.138 202.9);
+	}
+	.flair-hat--crown {
+		--hat-a: oklch(0.82 0.15 85);
+		--hat-b: oklch(0.65 0.14 70);
+		--hat-c: oklch(0.674 0.289 320.6);
+	}
+	.flair-hat--beanie {
+		--hat-a: oklch(0.6 0.17 25);
+		--hat-b: oklch(0.95 0.01 245);
+		--hat-c: oklch(0.5 0.15 25);
+	}
+	.flair-hat--cap {
+		--hat-a: oklch(0.62 0.165 256);
+		--hat-b: oklch(0.45 0.13 256);
+		--hat-c: oklch(0.95 0.01 245);
+	}
+	.flair-hat--sprout {
+		--hat-a: oklch(0.72 0.17 140);
+		--hat-b: oklch(0.55 0.14 140);
+		--hat-c: oklch(0.5 0.06 70);
+	}
+	.flair-hat--halo {
+		--hat-a: oklch(0.83 0.16 85);
+		--hat-b: oklch(0.9 0.12 90);
+	}
+	/* Santa Hat 2026: the December Santa hat as an item. Same colours as
+	   --season-hat in index.css (those exist only in the Christmas season), and the same
+	   box: the drawing is in the avatar's own space and rises out of it. */
+	.flair-hat--santa-2026 {
+		--hat-a: rgb(220 38 38);
+		--hat-b: rgb(255 255 255);
+		top: 0;
+		bottom: auto;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+	}
+	.dark .flair-hat--santa-2026 {
+		--hat-b: rgb(244 244 245);
+	}
+}

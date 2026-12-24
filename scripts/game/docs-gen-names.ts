@@ -2,7 +2,12 @@
  * The command names behind a registration whose first argument is no string
  * literal: names kept in a table of the plugin (docs-gen.ts reads the rest).
  */
-import { literal, literalsOf, readArgs, type SourceFile } from "./docs-gen";
+import {
+	literal,
+	literalsOf,
+	readArgs,
+	type SourceFile,
+} from "./docs-gen-source";
 
 /** Top-level `{ … }` groups of an initializer body (without the outer braces). */
 function braceGroups(body: string): string[] {

@@ -1,0 +1,186 @@
+/*
+ * Part of micro.css (imported in order there): copy to tick, sun and moon, and the reduced motion rules of
+ * both and of micro-signals.css.
+ */
+@layer components {
+	/* Copy to tick: the sheets slide together and fade, the tick draws. */
+	.copy-check {
+		overflow: visible;
+	}
+	.copy-check-sheets,
+	.copy-check-back {
+		transform-origin: 12px 12px;
+		transform-box: view-box;
+		transition:
+			opacity 180ms var(--micro-out),
+			scale 260ms var(--micro-out),
+			translate 220ms var(--micro-out);
+	}
+	.copy-check-tick {
+		color: var(--success);
+		stroke-width: 2.4;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		transition: stroke-dashoffset 120ms var(--micro-out);
+	}
+	.copy-check[data-copied] .copy-check-back {
+		opacity: 0;
+		translate: 3px 3px;
+	}
+	.copy-check[data-copied] .copy-check-sheets {
+		opacity: 0;
+		scale: 0.6;
+		transition-delay: 60ms;
+	}
+	.copy-check[data-copied] .copy-check-tick {
+		stroke-dashoffset: 0;
+		transition: stroke-dashoffset 340ms var(--micro-out) 150ms;
+	}
+	.copy-check[data-copied] {
+		animation: copy-check-pop 520ms var(--micro-spring) 150ms;
+	}
+	@keyframes copy-check-pop {
+		0% {
+			scale: 1;
+		}
+		40% {
+			scale: 1.18;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+
+	/* Sun and moon: one drawing. The resting states first. */
+	.theme-icon {
+		overflow: visible;
+	}
+	.theme-icon-rays,
+	.theme-icon-rays line,
+	.theme-icon-core,
+	.theme-icon-bite {
+		transform-origin: 12px 12px;
+		transform-box: view-box;
+	}
+	.theme-icon-rays line {
+		rotate: var(--ray);
+	}
+	/* Half size with a doubled line, so the ring keeps the icon's line weight. */
+	.theme-icon-core {
+		stroke-width: 4;
+		scale: 0.5;
+	}
+	.theme-icon-bite {
+		translate: 9px -9px;
+	}
+	.dark .theme-icon-rays {
+		opacity: 0;
+		rotate: 45deg;
+		scale: 0.5;
+	}
+	.dark .theme-icon-core {
+		stroke-width: 2;
+		scale: 1;
+	}
+	.dark .theme-icon-bite {
+		translate: 0 0;
+	}
+	/* After a tap: keyframes, because the theme switch turns transitions off. */
+	.dark .theme-icon[data-morph] .theme-icon-rays {
+		animation: theme-rays-out 360ms var(--micro-out) both;
+	}
+	.dark .theme-icon[data-morph] .theme-icon-core {
+		animation: theme-core-in 560ms var(--micro-spring) 90ms both;
+	}
+	.dark .theme-icon[data-morph] .theme-icon-bite {
+		animation: theme-bite-in 520ms var(--micro-out) 140ms both;
+	}
+	:root:not(.dark) .theme-icon[data-morph] .theme-icon-rays {
+		animation: theme-rays-in 560ms var(--micro-spring) 160ms both;
+	}
+	:root:not(.dark) .theme-icon[data-morph] .theme-icon-core {
+		animation: theme-core-out 420ms var(--micro-out) 60ms both;
+	}
+	:root:not(.dark) .theme-icon[data-morph] .theme-icon-bite {
+		animation: theme-bite-out 360ms var(--micro-out) both;
+	}
+	@keyframes theme-rays-out {
+		from {
+			opacity: 1;
+			rotate: 0deg;
+			scale: 1;
+		}
+		to {
+			opacity: 0;
+			rotate: 45deg;
+			scale: 0.5;
+		}
+	}
+	@keyframes theme-rays-in {
+		from {
+			opacity: 0;
+			rotate: -45deg;
+			scale: 0.5;
+		}
+		to {
+			opacity: 1;
+			rotate: 0deg;
+			scale: 1;
+		}
+	}
+	@keyframes theme-core-in {
+		from {
+			stroke-width: 4;
+			scale: 0.5;
+		}
+		to {
+			stroke-width: 2;
+			scale: 1;
+		}
+	}
+	@keyframes theme-core-out {
+		from {
+			stroke-width: 2;
+			scale: 1;
+		}
+		to {
+			stroke-width: 4;
+			scale: 0.5;
+		}
+	}
+	@keyframes theme-bite-in {
+		from {
+			translate: 9px -9px;
+		}
+		to {
+			translate: 0 0;
+		}
+	}
+	@keyframes theme-bite-out {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: 9px -9px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.roll .roll-in,
+		.roll .roll-out,
+		.bell,
+		.bell *,
+		.badge-pop,
+		.copy-check,
+		.theme-icon * {
+			animation: none !important;
+		}
+		.roll .roll-out {
+			display: none;
+		}
+		.rubber-thumb,
+		.copy-check * {
+			transition: none !important;
+		}
+	}
+}

@@ -1,9 +1,6 @@
 {
   ".github/workflows/ci.yml": 748,
   "apps/desktop/src-tauri/src/content/mod.rs": 865,
-  "apps/server/scripts/game-probe/index.ts": 1210,
-  "apps/server/scripts/game-sim.ts": 1309,
-  "apps/server/scripts/soak/game-soak.ts": 1667,
   "apps/server/scripts/soak/plugin.ts": 984,
   "apps/server/src/observability.test.ts": 598,
   "apps/server/src/services/game/casino/casino.test.ts": 851,
@@ -16,9 +13,5 @@
   "apps/trade-bot/src/processor.ts": 813,
   "apps/trade-bot/src/steam.ts": 692,
   "apps/web/e2e/a11y/a11y.spec.ts": 635,
-  "apps/web/src/flair.css": 744,
-  "apps/web/src/micro.css": 781,
-  "docs/game/ARCHITECTURE.md": 2632,
-  "scripts/game/docs-gen.ts": 728,
-  "scripts/game/plugin-deps.ts": 606
+  "docs/game/ARCHITECTURE.md": 2632
 }

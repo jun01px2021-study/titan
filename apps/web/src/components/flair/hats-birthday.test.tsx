@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
 	BIRTHDAY_FLAIR,
 	BIRTHDAY_HAT_YEARS,
@@ -9,9 +9,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { HatArt } from "@/components/flair/hat-art";
 import { BIRTHDAY_HAT_SHAPES } from "@/components/flair/hats-birthday";
+import { readStylesheet } from "@/lib/read-stylesheet";
 
 const read = (file: string) =>
-	readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+	readStylesheet(join(import.meta.dir, "..", "..", file));
 const css = read("flair-birthday.css");
 const KEYFRAMES_RE = /@keyframes\s+([\w-]+)/g;
 

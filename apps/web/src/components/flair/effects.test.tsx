@@ -1,20 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { flairOfKind } from "@hype/contracts/flair-catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { EFFECT_SLUGS, EffectArt } from "@/components/flair/art";
 import { flairSlug } from "@/components/flair/flair-model";
+import { readStylesheet } from "@/lib/read-stylesheet";
 
 const NETWORK_URL_RE = /url\(["']?https?:/;
 const CLASS_RE = /flair-effect (flair-fx-[a-z-]+)/;
 
-const css = [
-	"../../flair.css",
-	"../../flair-effects.css",
-	"../../flair-looks.css",
-]
-	.map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+const css = ["flair.css", "flair-effects.css", "flair-looks.css"]
+	.map((f) => readStylesheet(join(import.meta.dir, "..", "..", f)))
 	.join("\n");
 
 describe("profile effects", () => {
