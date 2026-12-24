@@ -4,6 +4,12 @@ import { useEffect, useRef } from "react";
 
 import { SNOW } from "@/lib/seasonal-theme";
 
+/**
+ * Milliseconds between two pictures: 30 a second (#1819). The canvas covers the
+ * whole page, so every picture makes the browser draw the page again.
+ */
+const FRAME_MS = 1000 / 30;
+
 interface Flake {
 	alpha: number;
 	/** Wobble phase and rate, so flakes sway a little as they fall. */
@@ -67,13 +73,13 @@ export function Snowfall() {
 			glint = style.getPropertyValue("--season-snow-glint").trim() || color;
 		};
 
+		// One canvas pixel per CSS pixel: flakes are soft dots, and a sharp screen
+		// would need four times the memory for them.
 		const resize = () => {
-			const dpr = Math.min(window.devicePixelRatio || 1, 2);
 			width = window.innerWidth;
 			height = window.innerHeight;
-			canvas.width = Math.round(width * dpr);
-			canvas.height = Math.round(height * dpr);
-			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			canvas.width = width;
+			canvas.height = height;
 			const count =
 				width < SNOW.phoneWidth ? SNOW.phoneFlakes : SNOW.desktopFlakes;
 			if (flakes.length > count) {
@@ -110,13 +116,19 @@ export function Snowfall() {
 				ctx.fill();
 			}
 			ctx.globalAlpha = 1;
-			frame = requestAnimationFrame(draw);
+		};
+		const tick = (time: number) => {
+			frame = requestAnimationFrame(tick);
+			// A few ms early is on time: screens do not tick at exactly 30 or 60.
+			if (time - last >= FRAME_MS - 4) {
+				draw(time);
+			}
 		};
 
 		const start = () => {
 			if (frame === 0 && !document.hidden) {
 				last = performance.now();
-				frame = requestAnimationFrame(draw);
+				frame = requestAnimationFrame(tick);
 			}
 		};
 		const stop = () => {
