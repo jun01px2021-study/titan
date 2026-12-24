@@ -4,12 +4,19 @@
  * search and a sort. It lives in the page URL as short comma lists, the API
  * applies it (./contracts-hub-filter.ts) and `PUT /api/progression/hub/view`
  * remembers the last one per player. Only type imports from ./contracts-hub:
- * that file uses the schemas below.
+ * its schemas use ./contracts-hub-view-schema, which this file takes only types
+ * from: pages load this file, and it has no zod.
  */
-import { z } from "zod";
-
 import { CLASS_TIERS, CONTRACT_CATEGORIES } from "./contract-time";
 import type { ContractKind, RewardKind, TfClassName } from "./contracts-hub";
+import type { HubView } from "./contracts-hub-view-schema";
+
+export type {
+	HubFacets,
+	HubFacetValue,
+	HubView,
+	HubViewResult,
+} from "./contracts-hub-view-schema";
 
 export const HUB_TRACK = ["tracked", "untracked"] as const;
 /**
@@ -88,50 +95,10 @@ export const HUB_FACETS = [
 ] as const;
 export type HubFacet = (typeof HUB_FACETS)[number];
 
-const MAX_Q = 100;
-const MAX_NAME = 64;
-const MAX_NAMES = 20;
-
-/** Game modes and maps come from the rules: free text, kept short. */
-const nameList = z.array(z.string().trim().toLowerCase().min(1).max(MAX_NAME));
-
-export const HubViewSchema = z.object({
-	cls: z.array(z.enum([...HUB_CLASSES, ANY])),
-	kind: z.array(z.enum(HUB_KINDS)),
-	/** Left out by a page opened before the switch existed. */
-	layout: z.enum(HUB_LAYOUTS).default("grid"),
-	level: z.array(z.enum(HUB_LEVELS)),
-	map: nameList.max(MAX_NAMES),
-	mode: nameList.max(MAX_NAMES),
-	q: z.string().trim().max(MAX_Q),
-	reward: z.array(z.enum(HUB_REWARDS)),
-	sort: z.enum(HUB_SORTS),
-	status: z.array(z.enum(HUB_STATUSES)),
-	tier: z.array(z.enum(HUB_TIERS)),
-	time: z.array(z.enum(HUB_TIMES)),
-	track: z.array(z.enum(HUB_TRACK)),
-});
-export type HubView = z.infer<typeof HubViewSchema>;
-
-/** One value of a facet and how many contracts it would show. */
-export const HubFacetValueSchema = z.object({
-	count: z.number().int().min(0),
-	value: z.string(),
-});
-export type HubFacetValue = z.infer<typeof HubFacetValueSchema>;
-
-/** What the API did with the view: the ids in order and the chip counts. */
-export const HubViewResultSchema = z.object({
-	/** Per facet, every value the player's contracts have, and the selected ones. */
-	facets: z.record(z.enum(HUB_FACETS), z.array(HubFacetValueSchema)),
-	filter: HubViewSchema,
-	/** The matching contracts, in the sort order. */
-	ids: z.array(z.string()),
-	/** All contracts before the filters. */
-	total: z.number().int().min(0),
-});
-export type HubViewResult = z.infer<typeof HubViewResultSchema>;
-export type HubFacets = HubViewResult["facets"];
+/** The longest search, the longest name in a list and the most names in one. */
+export const MAX_Q = 100;
+export const MAX_NAME = 64;
+export const MAX_NAMES = 20;
 
 /** Open work first: what the page shows with no filter. */
 export const DEFAULT_STATUS: readonly HubStatus[] = ["new", "active", "ready"];

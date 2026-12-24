@@ -13,7 +13,7 @@ import {
 	QUEST_REPORT_MAX,
 	QUEST_REPORT_REASONS,
 } from "./contract-time";
-import { HubViewResultSchema } from "./contracts-hub-view";
+import { HubViewResultSchema } from "./contracts-hub-view-schema";
 
 export type {
 	ClassTier,

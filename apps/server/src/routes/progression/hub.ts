@@ -29,11 +29,8 @@ import {
 	questPinBodySchema,
 	questReportBodySchema,
 } from "@hype/contracts/contracts-hub";
-import {
-	HUB_FACETS,
-	HUB_SORTS,
-	HubViewSchema,
-} from "@hype/contracts/contracts-hub-view";
+import { HUB_FACETS, HUB_SORTS } from "@hype/contracts/contracts-hub-view";
+import { HubViewSchema } from "@hype/contracts/contracts-hub-view-schema";
 import { Hono } from "hono";
 import { z } from "zod";
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { TradingNav } from "@/components/market/trading-views";
+import { TradingNav } from "@/components/market/trading-nav";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { getMe } from "@/lib/session";
 

@@ -20,14 +20,9 @@ import { ResetClock } from "@/components/core/reset-clock";
 import { useGuildAction } from "@/components/guilds/use-guild-action";
 import { api, errorMessage } from "@/lib/api-client";
 
-/*
- * Only members see the week's contracts and only officers pick, so both are
- * chunks of their own (the cards still render on the server). The Guild tab's
- * loading page draws its sample with the same lazy cards.
- */
-export const PickedContracts = dynamic(() =>
-	import("./picked-contracts").then((m) => m.PickedContracts)
-);
+import { PickedContracts } from "./picked-contracts-lazy";
+
+/* Only officers pick, so the list is a chunk of its own. */
 const PickContractList = dynamic(() =>
 	import("./pick-contract-list").then((m) => m.PickContractList)
 );

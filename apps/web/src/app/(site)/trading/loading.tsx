@@ -1,6 +1,6 @@
 import { OfferCard } from "@/components/market/offer-card";
 import { SAMPLE_OFFERS } from "@/components/market/samples";
-import { TradingNav } from "@/components/market/trading-views";
+import { TradingNav } from "@/components/market/trading-nav";
 import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SampleSkeleton } from "@/components/site/skullet";

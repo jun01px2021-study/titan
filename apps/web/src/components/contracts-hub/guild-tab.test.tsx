@@ -5,7 +5,8 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { PickAction } from "./guild-picks";
-import { GuildWeekTotals, NoGuildTab, weekTotals } from "./guild-tab";
+import { NoGuildTab } from "./guild-tab";
+import { GuildWeekTotals, weekTotals } from "./guild-week-totals";
 import { sampleHub } from "./sample-hub";
 
 const TRACK_RE = />(Track|Tracked)</u;

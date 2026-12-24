@@ -31,52 +31,19 @@ import {
 	QueryState,
 	SkeletonList,
 } from "@/components/site/query-state";
-import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit, useNewIds } from "@/components/site/section-visit";
-import { SubNav, SubNavCount } from "@/components/site/sub-nav";
-import { TRADING_PAGES, TRADING_TABS } from "@/config/trading-pages";
+import { TRADING_PAGES } from "@/config/trading-pages";
 import { newFirst } from "@/hooks/use-news";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { announce } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
-import { TRADE_COUNTS_KEY, tradesKey } from "@/lib/live/query-keys";
+import { tradesKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { OfferCard } from "./offer-card";
-import type { OfferCounts, SearchedPage, TradeOffer, TradeUrl } from "./types";
+import type { SearchedPage, TradeOffer, TradeUrl } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
-
-/** The tabs of the trade offers: the one of the page's address is lit. */
-export function TradingNav() {
-	const { data: counts } = useQuery({
-		queryFn: () => api.get<OfferCounts>("/api/market/trades/counts"),
-		queryKey: TRADE_COUNTS_KEY,
-		refetchInterval: livePoll(30_000),
-	});
-	return (
-		<SubNav
-			items={TRADING_TABS.map((view) => {
-				const count =
-					view === "received" || view === "sent" ? counts?.[view] : undefined;
-				return {
-					exact: true,
-					href: TRADING_PAGES[view].path,
-					title: (
-						<>
-							{TRADING_PAGES[view].label}
-							{count ? <SubNavCount value={count} /> : null}
-							{view === "history" ? (
-								<SectionCount className="ml-1.5" sections={["answers"]} />
-							) : null}
-						</>
-					),
-				};
-			})}
-			label="Trade offers"
-		/>
-	);
-}
 
 const EMPTY_TEXT: Record<OfferBox, string> = {
 	history: "You have no trade offer history at this time.",
