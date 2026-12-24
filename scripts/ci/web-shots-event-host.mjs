@@ -16,6 +16,7 @@ const author = (number, name, look) => ({
 	flair: null,
 	id: `test-player-${number}`,
 	legacyId: null,
+	level: 12,
 	name,
 	nameColor: "",
 	plus: false,
@@ -25,7 +26,7 @@ const author = (number, name, look) => ({
 	...look,
 });
 const HOST = author(1, "Test Host", {
-	badge: "admin",
+	badge: { kind: "admin", label: "Admin" },
 	guild: { color: "#3b82f6", emblem: "star", name: "Test Guild", tag: "TEST" },
 	nameColor: "47FFAF",
 });
