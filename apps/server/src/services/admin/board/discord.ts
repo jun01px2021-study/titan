@@ -10,7 +10,7 @@ import {
 	TICKET_STATUS,
 } from "@hype/db";
 
-import { CASE_STORES, type CaseKind } from "../../support/cases";
+import { CASE_STORES, type CaseKind, MOVED_STORES } from "../../support/cases";
 import { caseHref } from "./cases";
 import { type BoardItem, type BoardPart, doneSince } from "./item";
 
@@ -38,10 +38,10 @@ interface RelayRow {
 /** The open records with these numbers, by number. */
 async function openKinds(numbers: number[]): Promise<Map<number, CaseKind>> {
 	const kinds = new Map<number, CaseKind>();
-	// Tickets first: the old ticket copy of a moved report gives way to it.
-	for (const kind of ["ticket", "bug", "report"] as const) {
-		// biome-ignore lint/performance/noAwaitInLoops: three small reads, the later ones win
-		const rows = await CASE_STORES[kind].records
+	// Tickets first: the old ticket copy of a moved record gives way to it.
+	for (const { kind, records } of [CASE_STORES.ticket, ...MOVED_STORES]) {
+		// biome-ignore lint/performance/noAwaitInLoops: five small reads, the later ones win
+		const rows = await records
 			.find({ number: { $in: numbers } }, { number: 1, status: 1 })
 			.lean<{ number: number; status: number }[]>();
 		for (const row of rows) {

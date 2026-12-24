@@ -10,6 +10,7 @@ import {
 	boardResponse,
 } from "@hype/contracts/staff-board";
 import {
+	ApplicationThreadModel,
 	BugReportModel,
 	DiscordFeedPostModel,
 	ForumCommentModel,
@@ -76,6 +77,7 @@ async function cardOf(key: string, user = staff.mod) {
 beforeEach(async () => {
 	player ??= await makeUser("user", "Quiet Player");
 	await Promise.all([
+		ApplicationThreadModel.deleteMany({}),
 		BugReportModel.deleteMany({}),
 		DiscordFeedPostModel.deleteMany({}),
 		GithubIssueModel.deleteMany({}),
@@ -212,6 +214,28 @@ describe("what is on the board", () => {
 			state: "sent",
 		});
 		expect(await cardOf(`relay:${number}`)).toBeUndefined();
+	});
+
+	test("an application is no card, its failed Discord answer is", async () => {
+		const number = await record(ApplicationThreadModel, {
+			category: "Moderator Application",
+		});
+		await SupportRelayModel.create({
+			channel: "discord",
+			state: "failed",
+			target: DISCORD_ID,
+			text: "Secret answer",
+			ticketId: new mongoose.Types.ObjectId(),
+			ticketNumber: number,
+		});
+		const cards = cardsOf(await board(staff.mod, "?limit=600"));
+		expect(cards.filter((c) => c.number === number)).toMatchObject([
+			{
+				href: `/admin/support/tickets/${number}`,
+				kind: "relay",
+				label: `Application #${number}`,
+			},
+		]);
 	});
 
 	test("failed feed posts are one card per feed", async () => {

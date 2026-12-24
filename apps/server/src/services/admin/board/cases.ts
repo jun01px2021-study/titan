@@ -19,7 +19,6 @@ import { ForumCommentModel, ForumThreadModel, TICKET_STATUS } from "@hype/db";
 import {
 	CASE_STORES,
 	type CaseKind,
-	type CaseStore,
 	MOVED_CATEGORIES,
 } from "../../support/cases";
 import { SECTION_CATEGORIES } from "../../support/categories";
@@ -34,7 +33,7 @@ import {
 	MAX_DONE,
 	MAX_OPEN,
 } from "./item";
-import { caseColumn, caseMoves, isUrgent } from "./state";
+import { type CaseMoveKind, caseColumn, caseMoves, isUrgent } from "./state";
 
 const FIELDS = {
 	assigneeId: 1,
@@ -69,29 +68,41 @@ interface CaseRow {
 	updatedAt?: Date | null;
 }
 
-/** Tickets with a staff section of their own (applications) are not here. */
-const OWN_CATEGORIES: Record<CaseKind, { category?: { $nin: string[] } }> = {
-	bug: {},
-	report: {},
-	ticket: { category: { $nin: [...SECTION_CATEGORIES, ...MOVED_CATEGORIES] } },
-};
+/** Applications and sponsorship requests have a staff section of their own. */
+const KINDS: readonly CaseMoveKind[] = ["bug", "report", "ticket"];
+
+/** The old ticket copies of records with a section of their own are not here. */
+const OWN_CATEGORIES: Record<CaseMoveKind, { category?: { $nin: string[] } }> =
+	{
+		bug: {},
+		report: {},
+		ticket: {
+			category: { $nin: [...SECTION_CATEGORIES, ...MOVED_CATEGORIES] },
+		},
+	};
 
 /** Which cards may be missing when there are too many of one kind. */
-const CUT: Record<CaseKind, BoardSource[]> = {
+const CUT: Record<CaseMoveKind, BoardSource[]> = {
 	bug: ["ticket", "discord"],
 	report: ["forum", "ticket", "discord"],
 	ticket: ["ticket", "discord"],
 };
 
-/** The staff page of a record. */
+/**
+ * The staff page of a record. An application's or sponsorship request's page
+ * goes by another id: its ticket link forwards there.
+ */
 export const caseHref = (kind: CaseKind, number: number): string => {
-	if (kind === "ticket") {
-		return adminTicketHref(number);
+	if (kind === "bug") {
+		return `${BUG_REPORTS_PATH}/${number}`;
 	}
-	return `${kind === "bug" ? BUG_REPORTS_PATH : REPORTS_PATH}/${number}`;
+	return kind === "report"
+		? `${REPORTS_PATH}/${number}`
+		: adminTicketHref(number);
 };
 
-async function readKind({ kind, records }: CaseStore) {
+async function readKind(kind: CaseMoveKind) {
+	const { records } = CASE_STORES[kind];
 	const own = OWN_CATEGORIES[kind];
 	const [open, done] = await Promise.all([
 		records
@@ -169,7 +180,7 @@ function sourceOf(row: CaseRow): BoardSource {
 	return row.source === "discord" ? "discord" : "ticket";
 }
 
-const LABELS: Record<CaseKind, string> = {
+const LABELS: Record<CaseMoveKind, string> = {
 	bug: "Bug report",
 	report: "Report",
 	ticket: "Ticket",
@@ -197,13 +208,13 @@ function detailOf(row: CaseRow, titles: Map<string, string>): string {
 
 /** Every support record on the board. */
 export async function readCases(): Promise<BoardPart> {
-	const kinds = await Promise.all(Object.values(CASE_STORES).map(readKind));
+	const kinds = await Promise.all(KINDS.map(readKind));
 	const all = kinds.flatMap(({ rows }) => rows);
 	const [people, titles] = await Promise.all([
 		loadPeople(all.flatMap((r) => (r.assigneeId ? [r.assigneeId] : []))),
 		threadTitles(all.filter(isForum)),
 	]);
-	const cardOf = (kind: CaseKind, row: CaseRow): BoardItem => {
+	const cardOf = (kind: CaseMoveKind, row: CaseRow): BoardItem => {
 		const state = { assigned: Boolean(row.assigneeId), status: row.status };
 		const assignee = row.assigneeId
 			? people.get(String(row.assigneeId))
