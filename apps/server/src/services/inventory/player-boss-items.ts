@@ -61,4 +61,11 @@ export const PLAYER_BOSS_ITEMS: ReleasedItemDef[] = [
 	beLegend("V", 5),
 	beLegend("VI", 6),
 	beLegend("VII", 7),
+	playerBoss(
+		16,
+		"SaxtonHale",
+		"Be the Saxton Hale",
+		"be-saxton-hale",
+		"Turns you into Saxton Hale until you die or the round ends: a Heavy in his mask, as fast as a Medic, with only his fists, which hit three times as hard. R is a leap, and whoever stands where you land is blasted away. Your action key (H) is a shockwave around you. Your buttons and their waiting times are on your screen."
+	),
 ];

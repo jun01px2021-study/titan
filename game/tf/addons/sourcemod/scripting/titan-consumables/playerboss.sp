@@ -1,7 +1,7 @@
 // titan-consumables: the "Be the X" items (#1229, #1904). The user turns into a
 // boss until they die or the round ends: the boss's model, its health for the
-// number of players here, its weapons and its powers. One table drives all nine:
-// Be the Horsemann, Be the Merasmus and Be Legend I to VII. Who a legend is, and
+// number of players here, its weapons and its powers. One table drives all ten:
+// Be the Horsemann, the Merasmus, the Saxton Hale and Legend I to VII. Who a legend is, and
 // its weapons and cosmetics, come from titan-legends (playerlook.sp there), and so
 // does being neutral (neutral-player.sp there): both teams fight the boss, it
 // fights both, and it has the boss health bar. The player's real team never
@@ -16,24 +16,25 @@
 // A player boss earns nothing for kills and damage: other plugins ask
 // Titan_IsPlayerBoss (<titan/playerboss>).
 
-#define PLAYERBOSS_COUNT 9
+#define PLAYERBOSS_COUNT 10
 #define PLAYERBOSS_COOLDOWN 300   // seconds from the end of one boss to the next
 #define PLAYERBOSS_TICK 0.25
 #define PLAYERBOSS_PER_PLAYER 300 // health for every other player: both teams fight it
 
 static const char s_sBossFn[PLAYERBOSS_COUNT][] =
 {
-	"Item_BeHorsemann", "Item_BeMerasmus", "Item_BeLegend1", "Item_BeLegend2", "Item_BeLegend3",
+	"Item_BeHorsemann", "Item_BeMerasmus", "Item_BeSaxtonHale", "Item_BeLegend1", "Item_BeLegend2", "Item_BeLegend3",
 	"Item_BeLegend4", "Item_BeLegend5", "Item_BeLegend6", "Item_BeLegend7"
 };
 
-// One row each for the Horsemann, Merasmus and every legend. A legend's name, class, model and power come from titan-legends.
-static const char s_sRowName[][] = { "the Horseless Headless Horsemann", "Merasmus", "" };
-static const TFClassType s_RowClass[] = { TFClass_DemoMan, TFClass_Soldier, TFClass_Unknown };
-static const int s_iRowHealth[] = { 1000, 1200, 1000 };
-stock const float g_flPBossScale[] = { 1.0, 1.0, 1.35 };
-stock const float g_flPBossSpeed[] = { 1.35, 1.3, 1.0 }; // attribute 107, on top of the class's own speed
-stock const int g_iPBossMelee[] = { 266, 6, 0 };         // Headtaker, Shovel (not shown); 0 = the legend's weapons
+// One row each for the Horsemann, Merasmus, Saxton Hale and every legend. A legend's name, class, model and power come from titan-legends.
+static const char s_sRowName[][] = { "the Horseless Headless Horsemann", "Merasmus", SAXTON_NAME, "" };
+static const char s_sRowModel[][] = { HORSEMANN_MODEL, PLAYERBOSS_MERASMUS_MODEL, "", "" }; // TF2 has no player model of Saxton Hale
+static const TFClassType s_RowClass[] = { TFClass_DemoMan, TFClass_Soldier, TFClass_Heavy, TFClass_Unknown };
+static const int s_iRowHealth[] = { 1000, 1200, 1200, 1000 };
+stock const float g_flPBossScale[] = { 1.0, 1.0, 1.0, 1.35 };
+stock const float g_flPBossSpeed[] = { 1.35, 1.3, SAXTON_SPEED, 1.0 }; // attribute 107, on top of the class's own speed
+stock const int g_iPBossMelee[] = { 266, 6, 5, 0 };      // Headtaker, Shovel (not shown), Fists; 0 = the legend's weapons
 
 static int s_iBossSerial;   // a timer of an older boss stops itself
 static int s_iBossEndedAt;  // GetTime(), 0 = none on this map
@@ -203,6 +204,7 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 	g_PBossClass = s_RowClass[row];
 	g_PBossOwnPower = PlayerBossPower_None;
 	g_iPBossSlot = 0;
+	strcopy(g_sPBossModel, sizeof(g_sPBossModel), s_sRowModel[row]);
 	if (row == PLAYERBOSS_LEGEND)
 	{
 		int class;
@@ -215,11 +217,10 @@ bool PlayerBoss_Apply(int client, const char[] fn)
 		g_PBossClass = view_as<TFClassType>(class);
 		g_PBossOwnPower = PlayerBossPower_Of(power);
 	}
-	else
+	if (g_sPBossModel[0] != '\0')
 	{
-		strcopy(g_sPBossModel, sizeof(g_sPBossModel), row == PLAYERBOSS_HORSEMANN ? HORSEMANN_MODEL : PLAYERBOSS_MERASMUS_MODEL);
+		PrecacheModel(g_sPBossModel);
 	}
-	PrecacheModel(g_sPBossModel);
 
 	g_iPBossRow = row;
 	g_iPBossClient = client;
@@ -356,15 +357,7 @@ static void PlayerBoss_End(bool restore, bool died = false)
 	SDKUnhook(client, SDKHook_OnTakeDamageAlive, PlayerBoss_OnHurt);
 	PlayerBoss_SetAttributes(client, false);
 	PlayerBossPower_Clear(client);
-	int melee = GetPlayerWeaponSlot(client, 2);
-	if (g_bAttrib && g_iPBossSlot == 0 && melee > MaxClients)
-	{
-		PlayerBoss_WeaponPlain(melee); // not in a weapon someone could pick up
-	}
-	if (g_iPBossRow == PLAYERBOSS_HORSEMANN)
-	{
-		SetEntProp(client, Prop_Send, "m_iDecapitations", 0);
-	}
+	PlayerBoss_Undress(client);
 	PlayerBoss_SetModel(client, "");
 	Giant_SetScale(client, 1.0);
 	LogMessage("Player boss: %L is no longer %s", client, s_sBossName);

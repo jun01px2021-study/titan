@@ -339,7 +339,7 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   The player is neutral (#1904, `titan-legends/neutral-player.sp`): both teams fight them and they fight
   both, with the boss health bar, and they capture nothing. Their real team number never changes; nobody
   is hurt by them in a spawn room or from inside one. Sentries and bots of the real team do not aim at them.
-  Be the Horsemann and Be the Merasmus run on the same table. Normal servers only, one at a time, 5
+  Be the Horsemann, Be the Merasmus and Be the Saxton Hale run on the same table. Normal servers only, one at a time, 5
   minutes between two. Plugins that pay for kills or damage ask `Titan_IsPlayerBoss`
   (`include/titan/playerboss.inc`) and pay such a player nothing.
 - Reports damage, kills and lost waves as above, and credits law `boss_damage` per hit.

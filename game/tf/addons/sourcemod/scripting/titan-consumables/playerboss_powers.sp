@@ -1,7 +1,7 @@
 // titan-consumables: the powers of a player boss (#1229, #1904). A legend has the
 // player version of its own signature move; the powers of the Horsemann and
-// Merasmus are in playerboss_horsemann.sp and playerboss_merasmus.sp. Which
-// button uses which power: playerboss_controls.sp. A boss is neutral, so a power
+// Merasmus are in playerboss_horsemann.sp and playerboss_merasmus.sp, and Saxton
+// Hale has two of the powers here. Which button uses which power: playerboss_controls.sp. A boss is neutral, so a power
 // hits both teams, and it never reaches into a spawn room. Every hit goes through
 // SDKHooks_TakeDamage with the boss as the attacker, so the plugins that pay for
 // damage see the boss and pay nothing.

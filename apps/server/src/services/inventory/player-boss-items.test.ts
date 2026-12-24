@@ -20,7 +20,7 @@ import {
 
 const PUBLIC = join(import.meta.dir, "../../../../web/public");
 
-describe("be the horsemann, be the merasmus and be legend I to VII", () => {
+describe("the Be the X items", () => {
 	test("each item has its own id, function and name", () => {
 		expect(
 			PLAYER_BOSS_ITEMS.map((i) => [i.legacyId, i.function, i.name])
@@ -34,6 +34,7 @@ describe("be the horsemann, be the merasmus and be legend I to VII", () => {
 			[4986, "Item_BeLegend5", "Be Legend V"],
 			[4987, "Item_BeLegend6", "Be Legend VI"],
 			[4988, "Item_BeLegend7", "Be Legend VII"],
+			[4996, "Item_BeSaxtonHale", "Be the Saxton Hale"],
 		]);
 	});
 
@@ -44,7 +45,7 @@ describe("be the horsemann, be the merasmus and be legend I to VII", () => {
 			expect(item.description).toContain("refused and not spent");
 			expect(item.description).toContain("Both teams can fight you");
 		}
-		expect(PLAYER_BOSS_ITEMS.slice(2).map((i) => i.image)).toEqual(
+		expect(PLAYER_BOSS_ITEMS.slice(2, 9).map((i) => i.image)).toEqual(
 			LEGEND_EGG_ITEMS.map((i) => i.image)
 		);
 	});

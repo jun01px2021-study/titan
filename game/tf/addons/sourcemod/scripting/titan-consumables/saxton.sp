@@ -135,7 +135,7 @@ public void TitanLegends_OnGuestSpawned(int client, int tag)
 	AcceptEntityInput(client, "SetCustomModel");
 	s_iSaxtonMask = INVALID_ENT_REFERENCE;
 	Saxton_Strip(client);
-	Saxton_GiveMask(client);
+	s_iSaxtonMask = Saxton_NewMask(client);
 	TF2Attrib_SetByDefIndex(client, 26, float(health - SAXTON_HEAVY_HEALTH));
 	TF2Attrib_SetByDefIndex(client, 107, SAXTON_SPEED);
 	TF2Attrib_SetByDefIndex(client, 2, SAXTON_DAMAGE);
@@ -174,17 +174,17 @@ static void Saxton_Strip(int client)
 	}
 }
 
-/** Looks only: without it he is still Saxton Hale by name. */
-static void Saxton_GiveMask(int client)
+/** The mask on a Heavy's head, as an entity reference (INVALID_ENT_REFERENCE = none). Looks only: also for playerboss_body.sp. */
+int Saxton_NewMask(int client)
 {
 	if (s_hSaxtonEquip == null || !Cons_HasRoom())
 	{
-		return;
+		return INVALID_ENT_REFERENCE;
 	}
 	int mask = CreateEntityByName("tf_wearable");
 	if (mask <= MaxClients)
 	{
-		return;
+		return INVALID_ENT_REFERENCE;
 	}
 	SetEntData(mask, FindSendPropInfo("CTFWearable", "m_iItemDefinitionIndex"), SAXTON_MASK);
 	SetEntData(mask, FindSendPropInfo("CTFWearable", "m_bInitialized"), 1);
@@ -193,7 +193,7 @@ static void Saxton_GiveMask(int client)
 	SetEntProp(mask, Prop_Send, "m_bValidatedAttachedEntity", 1);
 	DispatchSpawn(mask);
 	SDKCall(s_hSaxtonEquip, client, mask);
-	s_iSaxtonMask = EntIndexToEntRef(mask);
+	return EntIndexToEntRef(mask);
 }
 
 public Action Timer_Saxton(Handle timer)

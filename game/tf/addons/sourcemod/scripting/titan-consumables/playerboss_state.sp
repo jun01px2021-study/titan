@@ -4,7 +4,8 @@
 
 #define PLAYERBOSS_HORSEMANN 0 // rows
 #define PLAYERBOSS_MERASMUS 1
-#define PLAYERBOSS_LEGEND 2    // the row, and in the item list Legend I
+#define PLAYERBOSS_SAXTON 2
+#define PLAYERBOSS_LEGEND 3    // the row, and in the item list Legend I
 #define PLAYERBOSS_MERASMUS_MODEL "models/bots/merasmus/merasmus.mdl"
 
 enum PlayerBossPower
@@ -36,6 +37,6 @@ int g_iPBossMax;
 int g_iPBossHealth;   // the lowest health so far: nothing heals a boss
 int g_iPBossDress;    // only the newest dress timer applies
 TFClassType g_PBossClass;
-PlayerBossPower g_PBossOwnPower; // a legend's one power
-char g_sPBossModel[PLATFORM_MAX_PATH];
+PlayerBossPower g_PBossOwnPower; // a legend's one power: the action key
+char g_sPBossModel[PLATFORM_MAX_PATH]; // "" = the class's own
 char g_sPBossIcon[32]; // the kill icon of the power that hits now, "" = the weapon's own

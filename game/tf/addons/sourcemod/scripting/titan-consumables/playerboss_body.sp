@@ -9,9 +9,11 @@
 /** Attributes of a boss: 252 and 329 less knockback and airblast, 69 and 109 no healing from Medics and packs, 400 no Intelligence. */
 static const int s_iBossAttribs[] = { 252, 329, 69, 109, 400 };
 static const float s_flBossAttribs[] = { 0.4, 0.4, 0.0, 0.0, 1.0 };
-/** The melee weapon by row (Headtaker, Merasmus's staff): 2 damage, 264 reach, 263 width of the swing, 5 time between swings. */
+/** The melee weapon by row (Headtaker, Merasmus's staff, Saxton Hale's fists): 2 damage, 264 reach, 263 width of the swing, 5 time between swings. */
 static const int s_iMeleeAttribs[] = { 2, 264, 263, 5 };
-static const float s_flMeleeAttribs[][] = { { 8.0, 2.0, 1.5, 1.25 }, { 2.0, 1.4, 1.2, 1.0 } };
+static const float s_flMeleeAttribs[][] = { { 8.0, 2.0, 1.5, 1.25 }, { 2.0, 1.4, 1.2, 1.0 }, { 3.0, 1.3, 1.3, 1.0 } };
+
+static int s_iBossMask = INVALID_ENT_REFERENCE; // Saxton Hale's
 
 /* ---------------------------------- look ---------------------------------- */
 
@@ -83,11 +85,26 @@ static void PlayerBoss_WeaponPower(int weapon)
 	}
 }
 
-void PlayerBoss_WeaponPlain(int weapon)
+/** The way back: what the boss had in the hand and on the head. */
+void PlayerBoss_Undress(int client)
 {
-	for (int i = 0; i < sizeof(s_iMeleeAttribs); i++)
+	int melee = GetPlayerWeaponSlot(client, 2);
+	if (g_bAttrib && g_iPBossSlot == 0 && melee > MaxClients)
 	{
-		TF2Attrib_RemoveByDefIndex(weapon, s_iMeleeAttribs[i]);
+		for (int i = 0; i < sizeof(s_iMeleeAttribs); i++)
+		{
+			TF2Attrib_RemoveByDefIndex(melee, s_iMeleeAttribs[i]); // not in a weapon someone could pick up
+		}
+	}
+	if (g_iPBossRow == PLAYERBOSS_HORSEMANN)
+	{
+		SetEntProp(client, Prop_Send, "m_iDecapitations", 0);
+	}
+	int mask = EntRefToEntIndex(s_iBossMask);
+	s_iBossMask = INVALID_ENT_REFERENCE;
+	if (mask > MaxClients)
+	{
+		TF2_RemoveWearable(client, mask);
 	}
 }
 
@@ -118,6 +135,10 @@ public Action Timer_PlayerBossDress(Handle timer, int serial)
 		if (melee > MaxClients && g_iPBossRow == PLAYERBOSS_MERASMUS)
 		{
 			SetEntityRenderMode(melee, RENDER_NONE); // Merasmus holds his own staff
+		}
+		if (g_iPBossRow == PLAYERBOSS_SAXTON)
+		{
+			s_iBossMask = Saxton_NewMask(client); // TitanLegends_ArmPlayer took the last one off
 		}
 	}
 	PlayerBoss_KeepLook(client);

@@ -83,6 +83,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_BeLegend6",
 	"Item_BeLegend7",
 	"Item_BeMerasmus",
+	"Item_BeSaxtonHale",
 	"Item_ChangeClass",
 	"Item_ChaosRTD",
 	"Item_ChatMegaphone",

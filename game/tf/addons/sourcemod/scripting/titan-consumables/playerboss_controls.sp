@@ -37,7 +37,7 @@ void PlayerBossKeys_Init()
 void PlayerBossKeys_Begin(int client)
 {
 	s_iKeyHeld = GetClientButtons(client); // a button still held from before is no press
-	s_bKeyBody = g_iPBossRow != PLAYERBOSS_LEGEND;
+	s_bKeyBody = g_iPBossRow == PLAYERBOSS_HORSEMANN || g_iPBossRow == PLAYERBOSS_MERASMUS;
 	if (s_bKeyBody)
 	{
 		s_iKeyView = GetEntProp(client, Prop_Send, "m_nForceTauntCam");
@@ -79,10 +79,15 @@ static PlayerBossPower PlayerBossKeys_Power(int key)
 	{
 		PlayerBossPower_Bomb, PlayerBossPower_Hellfire, PlayerBossPower_BombStorm, PlayerBossPower_Teleport
 	};
+	static const PlayerBossPower saxton[PLAYERBOSS_KEYS] = // right click is his other fist
+	{
+		PlayerBossPower_None, PlayerBossPower_Leap, PlayerBossPower_None, PlayerBossPower_Shockwave
+	};
 	switch (g_iPBossRow)
 	{
 		case PLAYERBOSS_MERASMUS: return merasmus[key];
 		case PLAYERBOSS_HORSEMANN: return key == 0 || key == PLAYERBOSS_KEYS - 1 ? PlayerBossPower_Boo : PlayerBossPower_None;
+		case PLAYERBOSS_SAXTON: return saxton[key];
 	}
 	return key == PLAYERBOSS_KEYS - 1 ? g_PBossOwnPower : PlayerBossPower_None;
 }
@@ -135,7 +140,8 @@ void PlayerBossKeys_Show(int client, const char[] name)
 	FormatEx(text, sizeof(text), "%.60s\nBoth teams fight you", name);
 	if (g_iPBossRow != PLAYERBOSS_LEGEND)
 	{
-		Format(text, sizeof(text), "%s\nLeft click: %s", text, g_iPBossRow == PLAYERBOSS_MERASMUS ? "Staff" : "Axe");
+		static const char weapons[][] = { "Axe", "Staff", "Fists" };
+		Format(text, sizeof(text), "%s\nLeft click: %s", text, weapons[g_iPBossRow]);
 	}
 	for (int key = 0; key < PLAYERBOSS_KEYS; key++)
 	{
@@ -196,7 +202,7 @@ void PlayerBoss_OnSwing(int client)
 /** The boss hit someone with the axe or the staff. The staff throws them back. */
 public void PlayerBoss_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_iPBossUser == 0 || event.GetInt("attacker") != g_iPBossUser || g_iPBossRow == PLAYERBOSS_LEGEND || g_sPBossIcon[0] != '\0'
+	if (g_iPBossUser == 0 || event.GetInt("attacker") != g_iPBossUser || !s_bKeyBody || g_sPBossIcon[0] != '\0'
 		|| event.GetInt("custom") == TF_CUSTOM_BURNING)
 	{
 		return;

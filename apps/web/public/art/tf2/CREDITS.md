@@ -66,6 +66,7 @@ Renders of the Casual rank badge model (`models/vgui/12v12_badge.mdl`), the floo
 | `../items/call-of-sentry.webp` | [RED_Level_1_Sentry_Gun.png](https://wiki.teamfortress.com/wiki/File%3ARED_Level_1_Sentry_Gun.png), downloaded 24 December 2026 | trimmed, in front of a gravestone of our own, 512px webp |
 | `../items/horsemann-egg.webp` | [HHH.png](https://wiki.teamfortress.com/wiki/File%3AHHH.png) | trimmed, purple light taken out, in front of an egg of our own, 512px webp |
 | `../items/be-merasmus.webp` | [Merasmus.png](https://wiki.teamfortress.com/wiki/File%3AMerasmus.png) | trimmed, on an empty square, 512px webp |
+| `../items/be-saxton-hale.webp` | [Saxton_Hale_Taunt.png](https://wiki.teamfortress.com/wiki/File%3ASaxton_Hale_Taunt.png), cut out of `../items/saxton-hale-egg.webp` | on an empty square, 512px webp |
 | `../items/saxton-hale-egg.webp` | [Saxton_Hale_Taunt.png](https://wiki.teamfortress.com/wiki/File%3ASaxton_Hale_Taunt.png), downloaded 24 December 2026 | trimmed, in front of an egg of our own, 512px webp |
 | `../items/royal-titan.webp` | [Heavy.png](https://wiki.teamfortress.com/wiki/File%3AHeavy.png), downloaded 24 December 2026 | trimmed, under a crown of our own, 512px webp |
 | `../items/mega-hulk.webp` | [Heavy_taunt_halloween.png](https://wiki.teamfortress.com/wiki/File%3AHeavy_taunt_halloween.png), downloaded 24 December 2026 | trimmed, skin painted green, 512px webp |
