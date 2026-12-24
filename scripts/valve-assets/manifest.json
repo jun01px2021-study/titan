@@ -114,6 +114,12 @@
       "url": "https://zeus.titan.tf/tf/resource/hype-web/tf2-secondary.ttf",
       "sha256": "a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f",
       "bytes": 72872
+    },
+    {
+      "path": "apps/web/public/update/tf2-numbers.ttf",
+      "url": "https://zeus.titan.tf/tf/resource/hype-web/TF2.ttf",
+      "sha256": "1c36e9e8f8e305fb0a889889bf55a06d0ab9aba13f88d5188ddf87122d5c1af1",
+      "bytes": 68828
     }
   ]
 }

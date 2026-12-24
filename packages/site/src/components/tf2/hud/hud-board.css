@@ -18,13 +18,12 @@
 }
 
 /*
- * TF2's numbers face. The site does not serve TF2.ttf yet, so the secondary
- * face stands in, enlarged until its letters and digits are as tall as
- * TF2's own (measured against a screenshot of the game).
+ * TF2's numbers face, enlarged until its letters and digits are as tall as
+ * the game draws them (measured against a screenshot of the game).
  */
 @font-face {
 	font-family: "TF2";
-	src: url("/update/tf2-secondary.ttf") format("truetype");
+	src: url("/update/tf2-numbers.ttf") format("truetype");
 	font-display: swap;
 	size-adjust: 122%;
 }

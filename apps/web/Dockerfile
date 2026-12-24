@@ -81,8 +81,9 @@ COPY --from=build --chown=root:root /repo/apps/web/public /app/apps/web/public
 # machine's address must be on the zeus.titan.tf allow-list.
 ADD --chown=root:root --chmod=644 --checksum=sha256:95a87a65da0b20911b7606dae8096b2b31134a4f7c712627c36a6da9b6973a31 https://zeus.titan.tf/tf/resource/hype-web/tf2-build.ttf /app/apps/web/public/update/tf2-build.ttf
 ADD --chown=root:root --chmod=644 --checksum=sha256:a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f https://zeus.titan.tf/tf/resource/hype-web/tf2-secondary.ttf /app/apps/web/public/update/tf2-secondary.ttf
+ADD --chown=root:root --chmod=644 --checksum=sha256:1c36e9e8f8e305fb0a889889bf55a06d0ab9aba13f88d5188ddf87122d5c1af1 https://zeus.titan.tf/tf/resource/hype-web/TF2.ttf /app/apps/web/public/update/tf2-numbers.ttf
 # ADD --chmod also sets the mode of the folder it creates (update/ became
-# 644, so the hype user could not open it and both fonts answered 500).
+# 644, so the hype user could not open it and the fonts answered 500).
 RUN chmod 755 /app/apps/web/public/update
 # varlock loads .env.schema from the working directory at startup.
 COPY --from=build --chown=root:root /repo/apps/web/.env.schema /app/apps/web/.env.schema
