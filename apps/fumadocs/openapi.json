@@ -16884,7 +16884,19 @@
 										"unreadNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"unviewedNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"user": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["id","image","name","role","steamId"],"additionalProperties":false},
-										"welcomeBoost": {"description":"Extra XP for a new or returning player, while it runs","type":"object","properties":{"creditPct":{"description":"Extra credits for playing in percent","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"creditsLocked":{"description":"Credits can be spent but not sent or traded until `until`","type":"boolean"},"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},"required":["kind","pct","until"],"additionalProperties":false}
+										"welcomeBoost": {
+											"description": "Extra XP for a new or returning player, while it runs",
+											"type": "object",
+											"properties": {
+												"creditPct": {"description":"Extra credits for playing in percent","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"creditsLocked": {"description":"Credits can be spent but not sent or traded until `until`","type":"boolean"},
+												"kind": {"type":"string","enum":["new","returning"]},
+												"pct": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},
+												"until": {"type":"string"}
+											},
+											"required": ["kind","pct","until"],
+											"additionalProperties": false
+										}
 									},
 									"required": ["age","balances","ban","level","levelProgress","plus","profile","seenBadges","unreadNotifications","unviewedNotifications","user"],
 									"additionalProperties": false
@@ -19189,7 +19201,19 @@
 												"unreadNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"unviewedNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"user": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["id","image","name","role","steamId"],"additionalProperties":false},
-												"welcomeBoost": {"description":"Extra XP for a new or returning player, while it runs","type":"object","properties":{"creditPct":{"description":"Extra credits for playing in percent","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"creditsLocked":{"description":"Credits can be spent but not sent or traded until `until`","type":"boolean"},"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},"required":["kind","pct","until"],"additionalProperties":false}
+												"welcomeBoost": {
+													"description": "Extra XP for a new or returning player, while it runs",
+													"type": "object",
+													"properties": {
+														"creditPct": {"description":"Extra credits for playing in percent","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"creditsLocked": {"description":"Credits can be spent but not sent or traded until `until`","type":"boolean"},
+														"kind": {"type":"string","enum":["new","returning"]},
+														"pct": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},
+														"until": {"type":"string"}
+													},
+													"required": ["kind","pct","until"],
+													"additionalProperties": false
+												}
 											},
 											"required": ["age","balances","ban","level","levelProgress","plus","profile","seenBadges","unreadNotifications","unviewedNotifications","user"],
 											"additionalProperties": false
