@@ -45,12 +45,14 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect } from "react";
 
+import { ClassIcon } from "@/components/core/class-icon";
 import { Flag } from "@/components/core/flag";
 import { PictureLabel } from "@/components/core/picture-label";
 import { LiveStatus } from "@/components/live/live-status";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
+import { isTfClass } from "@/lib/class-avatar";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { steamConnectUrl } from "@/lib/steam-connect";
@@ -388,17 +390,17 @@ const TEAM_STYLES: Record<LivePlayer["team"], string> = {
 	spectator: "bg-muted text-muted-foreground",
 };
 
-const CLASS_ABBR: Record<string, string> = {
-	demoman: "De",
-	engineer: "En",
-	heavy: "Hv",
-	medic: "Md",
-	pyro: "Py",
-	scout: "Sc",
-	sniper: "Sn",
-	soldier: "So",
-	spy: "Sp",
-};
+/** What a player is doing on the server: watching, a class, or still picking one. */
+function PlayerMark({ player }: { player: LivePlayer }) {
+	if (player.team === "spectator") {
+		return <EyeIcon className="size-3" />;
+	}
+	return isTfClass(player.className) ? (
+		<ClassIcon tfClass={player.className} />
+	) : (
+		"?"
+	);
+}
 
 function PlayerIcons({ players }: { players: LivePlayer[] }) {
 	if (players.length === 0) {
@@ -409,19 +411,14 @@ function PlayerIcons({ players }: { players: LivePlayer[] }) {
 			{players.map((p) => (
 				<PlayerLink
 					className={cn(
-						"inline-flex h-5 min-w-5 items-center justify-center rounded px-0.5 font-mono text-[10px]",
+						"inline-flex size-6 items-center justify-center rounded font-mono text-[10px]",
 						TEAM_STYLES[p.team]
 					)}
 					key={p.steamId}
 					steamId={p.steamId}
 				>
-					{/* The class letters stand in for a class icon. */}
 					<PictureLabel label={p.name}>
-						{p.team === "spectator" ? (
-							<EyeIcon className="size-3" />
-						) : (
-							(CLASS_ABBR[p.className] ?? "?")
-						)}
+						<PlayerMark player={p} />
 					</PictureLabel>
 				</PlayerLink>
 			))}

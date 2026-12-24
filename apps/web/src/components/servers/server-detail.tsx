@@ -18,6 +18,7 @@ import {
 } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { ClassIcon } from "@/components/core/class-icon";
 import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
 import { AwayMark } from "@/components/core/presence-dot";
@@ -30,6 +31,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { missionMapHref } from "@/components/stats/mission-times";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
+import { isTfClass } from "@/lib/class-avatar";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { locationOf } from "./locations";
@@ -224,7 +226,14 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 										<TableCell>
 											<CareerLevelChip level={p.level} rebirths={p.rebirths} />
 										</TableCell>
-										<TableCell>{titleCase(p.className)}</TableCell>
+										<TableCell>
+											<span className="flex items-center gap-2">
+												{isTfClass(p.className) ? (
+													<ClassIcon tfClass={p.className} />
+												) : null}
+												{titleCase(p.className)}
+											</span>
+										</TableCell>
 										<TableCell>
 											{p.team === "spectator"
 												? "Spectating"
