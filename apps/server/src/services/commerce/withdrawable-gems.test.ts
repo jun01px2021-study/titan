@@ -17,6 +17,7 @@ import { settleDebt } from "../tradebot/settle-debt";
 import { exchangeOverview, getStock, withdrawGems } from "./exchange";
 import { processOrders } from "./exchange-admin";
 import { cancelWithdrawal } from "./exchange-cancel";
+import { confirmMetalOrder } from "./metal-orders";
 import { buySupplyOffer, cancelSupplyOrder } from "./supply/orders";
 import { key, makeOffer } from "./supply/supply-fixtures";
 import {
@@ -147,7 +148,7 @@ const ruleNow = async (
 	return list?.find((r) => r.key === rule)?.state;
 };
 
-describe("gems from the trade bot in the last 7 days", () => {
+describe("gems bought with TF2 items in the last 7 days", () => {
 	const HOLD = BOT_GEMS_HOLD_DAYS * 86_400_000;
 	const paid = (userId: Oid, ago: number, product = "gems") =>
 		KeyPaymentModel.collection.insertOne({
@@ -186,6 +187,48 @@ describe("gems from the trade bot in the last 7 days", () => {
 		const player = await makePlayer(5000, 5000);
 		const { order } = await withdrawGems(player, 2, key());
 		await paid(player, 60_000);
+		const before = new Date(Date.now() - 120_000);
+		expect(
+			await ruleNow(player, { id: order.id, placedAt: before }, "newGems")
+		).toBeUndefined();
+		expect(await ruleNow(player, order, "newGems")).toBe("missing");
+	});
+
+	/** Gems for a metal order that staff confirmed, this long ago. */
+	const confirmed = async (userId: Oid, ago: number) => {
+		const waiting = await ExchangeOrderModel.create({
+			amount: 900,
+			metalRefined: 1,
+			status: "awaiting_trade",
+			type: "Buy Gems",
+			userId,
+		});
+		await confirmMetalOrder(String(waiting._id), root);
+		// The ledger keeps its dates: only the driver itself can move one back.
+		await LedgerEntryModel.collection.updateOne(
+			{ reason: "exchange.buy", refId: String(waiting._id), userId },
+			{ $set: { createdAt: new Date(Date.now() - ago) } }
+		);
+	};
+
+	test("a metal order that staff confirmed waits just as long", async () => {
+		const player = await makePlayer(5000, 5000);
+		await confirmed(player, HOLD - 2 * 3_600_000 + 60_000);
+		expect(await partsOf(player)).toEqual([5900, 5900]);
+		await expect(withdrawGems(player, 1, key())).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+			details: {
+				requirements: [{ have: 2, key: "newGems", need: BOT_GEMS_HOLD_DAYS }],
+			},
+		});
+		expect(await partsOf(player)).toEqual([5900, 5900]);
+	});
+
+	test("one that staff confirmed longer ago, or later than the order, stops nothing", async () => {
+		const player = await makePlayer(5000, 5000);
+		await confirmed(player, HOLD);
+		const { order } = await withdrawGems(player, 2, key());
+		await confirmed(player, 60_000);
 		const before = new Date(Date.now() - 120_000);
 		expect(
 			await ruleNow(player, { id: order.id, placedAt: before }, "newGems")

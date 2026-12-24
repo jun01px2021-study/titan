@@ -21,8 +21,9 @@ export const WITHDRAWAL_DEFAULTS = {
 export const DAILY_REPUTATION_MAX = 10;
 
 /**
- * No withdrawal for this many days after gems were bought from the trade bot:
- * Steam can still take a trade back in that time (#524).
+ * No withdrawal for this many days after gems were bought with TF2 items, from
+ * the trade bot or from staff: Steam can still take a trade back in that time
+ * (#524).
  */
 export const BOT_GEMS_HOLD_DAYS = 7;
 
@@ -170,8 +171,8 @@ export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 			};
 		case "newGems":
 			return {
-				detail: `You bought gems from the trade bot. You can withdraw in ${waitText(have)}.`,
-				title: `No gems bought from the trade bot in the last ${count(need, "day")}`,
+				detail: `You bought gems with TF2 items. You can withdraw in ${waitText(have)}.`,
+				title: `No gems bought with TF2 items in the last ${count(need, "day")}`,
 			};
 		case "steamBan":
 			if (r.state === "unknown") {

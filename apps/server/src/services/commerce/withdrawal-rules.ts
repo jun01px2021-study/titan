@@ -1,7 +1,7 @@
 // Who may withdraw metal (titantf/titan#1695): Steam linked, a level, time
 // played on titan servers, an account age, no ban or trade ban here or on
 // Steam, a trade reputation that is not below zero, gems that were bought or
-// earned by playing (#524), no gems bought from the trade bot in the last days,
+// earned by playing (#524), no gems bought with TF2 items in the last days,
 // and a daily limit that grows with the level and the reputation. Staff set the
 // numbers (./withdrawal-settings). One place decides, for the Bank page and for
 // the order itself.
@@ -33,6 +33,7 @@ import { calculateLevel } from "../core/level";
 import { tradeBannedAmong } from "../core/trade-bans";
 import { tradeScoresOf } from "../market/trade-scores";
 import { owedBy } from "../tradebot/owed";
+import { gemsBoughtSince } from "./bought-gems";
 import { SCRAP_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
 import {
@@ -66,8 +67,8 @@ export interface WithdrawalCheck {
 
 interface PlayerFacts {
 	banned: boolean;
-	/** When the bot paid them gems, as far back as that stops a withdrawal. */
-	botGemsAt: Date[];
+	/** When they got gems for TF2 items, as far back as that stops a withdrawal. */
+	boughtGemsAt: Date[];
 	joinedAt: Date | null;
 	/** Their open, failed and delivered withdrawals. */
 	orders: { amount: number; date: Date | null; id: string }[];
@@ -160,15 +161,11 @@ async function loadFacts(
 	);
 	const withdrawable = await withdrawableGemsOf([...paying], session);
 	const owed = await owedBy(userIds, session);
-	const botGems = await KeyPaymentModel.find(
-		{
-			createdAt: { $gt: new Date(now.getTime() - BOT_GEMS_HOLD_MS) },
-			product: "gems",
-			userId: { $in: userIds },
-		},
-		"createdAt userId",
-		opts
-	).lean<{ createdAt: Date; userId: ObjectId }[]>();
+	const bought = await gemsBoughtSince(
+		userIds,
+		new Date(now.getTime() - BOT_GEMS_HOLD_MS),
+		session
+	);
 	const reversed = await KeyPaymentModel.find(
 		{
 			product: "gems",
@@ -196,7 +193,7 @@ async function loadFacts(
 		return {
 			banned:
 				banned.has(steamId) || (user ? userMirrorBanned(user, now) : false),
-			botGemsAt: botGems
+			boughtGemsAt: bought
 				.filter((p) => String(p.userId) === id)
 				.map((p) => p.createdAt),
 			joinedAt:
@@ -290,20 +287,20 @@ function gemsRequirement(
 }
 
 /**
- * Gems from the trade bot, and Steam can still take that trade back: no
- * withdrawal until the days are over, listed only while it applies. An order
- * that exists waits for what was bought before it, never for a later trade,
- * whose gems cannot have paid it.
+ * Gems for TF2 items, and Steam can still take that trade back, whether the
+ * bot or staff took the items: no withdrawal until the days are over, listed
+ * only while it applies. An order that exists waits for what was bought before
+ * it, never for a later trade, whose gems cannot have paid it.
  */
 function newGemsRequirement(
-	{ botGemsAt }: PlayerFacts,
+	{ boughtGemsAt }: PlayerFacts,
 	{ order }: WithdrawalCheck,
 	now: Date
 ): WithdrawalRequirement[] {
 	const until = order ? order.placedAt.getTime() : Number.POSITIVE_INFINITY;
 	const last = Math.max(
 		0,
-		...botGemsAt.map((at) => at.getTime()).filter((at) => at <= until)
+		...boughtGemsAt.map((at) => at.getTime()).filter((at) => at <= until)
 	);
 	const left = last + BOT_GEMS_HOLD_MS - now.getTime();
 	return left > 0
