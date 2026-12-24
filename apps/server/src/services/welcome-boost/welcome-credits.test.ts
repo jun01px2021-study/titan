@@ -64,7 +64,7 @@ const boost = (
 		pct: 50,
 		startCents: START_CENTS,
 		startsAt: new Date(Date.now() - 4 * DAY_MS),
-		steamId: who.steamId,
+		steamId: who.steamId ?? undefined,
 		userId: who.userId,
 		...over,
 	});
