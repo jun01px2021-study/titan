@@ -110,6 +110,7 @@ import {
 	meteorShower,
 	spellCaller,
 } from "./spell-items-scene.js";
+import { tauntDancers } from "./taunt-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
 import {
 	chatBubble,
@@ -257,6 +258,7 @@ const items: Record<string, ItemArt> = {
 	"zombie-horde-egg": zombieHordeEgg,
 	...robotHeads,
 	...halloweenSpells,
+	...tauntDancers,
 };
 /**
  * The props of the text items (titan#1497), without their words: these belong

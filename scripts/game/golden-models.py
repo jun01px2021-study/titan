@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Class models of ours: the statue skins Golden (titantf/titan#1346), Ice (#1487) and Silver (#1677), and the
 Civilian and the Yeti fitted to each class (#1591, fitted_models.py), and the most worn cosmetics and
-most used weapons in the same gold and ice (cast_models.py). And six of TF2's MvM robots in the gold for
+most used weapons in the same gold and ice (cast_models.py), and the custom taunts' (taunt_models.py). And six of TF2's MvM robots in the gold for
 titan-mvm's Australium robots (#1711): "models/titan/goldbots2/bot_<class>.mdl", in the material of
 the gold2 body.
 
@@ -44,6 +44,7 @@ import sys
 
 import cast_models
 import fitted_models
+import taunt_models
 
 CLASSES = ("scout", "soldier", "pyro", "demo", "medic", "heavy", "sniper", "spy", "engineer")
 PARTS = (".mdl", ".vvd", ".dx90.vtx", ".phy")
@@ -289,6 +290,7 @@ def build(vpk, own, out):
 
     fitted_models.build(CLASSES, lambda p: vpk_read(vpk, tree[p]), source, lambda p, data: write(os.path.join(out, p), data))
     cast_models.build(lambda p: vpk_read(vpk, tree[p]), lambda p, data: write(os.path.join(out, p), data))
+    taunt_models.build(lambda p: vpk_read(vpk, tree[p]), source, lambda p, data: write(os.path.join(out, p), data))
 
 
 def write(path, data):

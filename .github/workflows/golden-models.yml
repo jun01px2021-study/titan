@@ -6,7 +6,8 @@ name: Skin models (Golden, Ice, Civilian, Yeti)
 # fitted to each class (#1591, fitted_models.py: models/player/civilian/civilian_<class>, models/titan/yeti), and the
 # most worn cosmetics and most used weapons in gold and ice (#1487, #1549, cast_models.py: models/titan/cast; the list
 # is titan-cosmetics/skin_cast_data.sp), and six MvM robots in gold for Australium robots (#1711,
-# models/titan/goldbots2, include/titan/gold-robot.inc). Made from Valve's files, so they never go into
+# models/titan/goldbots2, include/titan/gold-robot.inc), and the custom taunts' (#1696, #1907, taunt_models.py:
+# models/titan/taunts, hashes in game/server/taunt-files.txt). Made from Valve's files, so they never go into
 # git or a release asset; only their hashes do (game/server/golden-files.txt, golden-files-cast.txt), which this run
 # checks.
 # Run it on a content-* tag (the `fastdl` environment accepts only those) after a TF2 update changes the class
@@ -67,13 +68,23 @@ jobs:
           a582ca4460eaf97b0ac6f8d46eefb319b23bf5cf90cfa5e3c52ffce6a27b3efd civilian.vvd
           0ea2e2258627b1641966f4c338899bf692e0618bfeb7f7b0c9ce00c189a65c2b civilian.dx90.vtx
           EOF
+      - name: Fetch the custom taunts' movements from the FastDL
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/own/models/titan/taunts"; mkdir -p "$dir"
+          while read -r sha file; do
+            curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/models/titan/taunts/$file.bz2" | bzip2 -dc > "$dir/$file"
+            printf '%s  %s\n' "$sha" "$dir/$file" | sha256sum -c -
+          done <<'EOF'
+          8753df81e7d77c2b0924611ed5beb03a0a90b22bbb88f5211dccae5a5ceab7e7 floss_scout_v2.mdl
+          EOF
       - name: Build the models and check their hashes
         run: |
           set -eu
           out="$RUNNER_TEMP/golden"
           "$RUNNER_TEMP/py/bin/python" scripts/game/golden-models.py build "$RUNNER_TEMP/tf2/tf/tf2_misc_dir.vpk" "$RUNNER_TEMP/own" "$out"
           "$RUNNER_TEMP/py/bin/python" scripts/game/golden-models.py list "$out" | tee "$RUNNER_TEMP/golden.txt"
-          if ! diff <(grep -hv '^#' game/server/golden-files.txt game/server/golden-files-cast.txt | tr -d '\r' | LC_ALL=C sort -t $'\t' -k3,3) "$RUNNER_TEMP/golden.txt"; then
+          if ! diff <(grep -hv '^#' game/server/golden-files.txt game/server/golden-files-cast.txt game/server/taunt-files.txt | tr -d '\r' | LC_ALL=C sort -t $'\t' -k3,3) "$RUNNER_TEMP/golden.txt"; then
             echo "::warning::the built files differ from game/server/golden-files.txt and golden-files-cast.txt (a TF2 update?): put the lines above in them"
           fi
           echo "TF_DIR=$out" >> "$GITHUB_ENV"
