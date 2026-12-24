@@ -20,14 +20,10 @@ import {
 	TagMaker,
 } from "@/components/update/interactive";
 import { LaunchCountdown } from "@/components/update/launch-countdown";
+import { Sticker } from "@/components/update/status-sticker";
 import { CHANGES, NUMBERS } from "@/components/update/titan2-data";
 import "@/components/update/titan2.css";
-import {
-	Art,
-	Part,
-	Sticker,
-	TitleCard,
-} from "@/components/update/titan2-parts";
+import { Art, Part, TitleCard } from "@/components/update/titan2-parts";
 import { pageMetadata } from "@/lib/seo";
 
 // The TITAN 2.0 major update page, in the shape of Valve's TF2 update
@@ -36,7 +32,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"TITAN 2.0: the update the 2017 trailer promised. A new titan.tf, player profiles, monthly seasons, factions, birthdays, strikes and sheriffs, and Store 2.0.",
+		"TITAN 2.0: the update the 2017 trailer promised. A new titan.tf, player profiles, monthly seasons, guilds, birthdays, strikes and Store 2.0.",
 	image: {
 		alt: "TITAN 2.0 on titan.tf",
 		height: 720,
@@ -54,8 +50,8 @@ const SEASON_MONTHS = Array.from({ length: 12 }, (_, m) => ({
 
 /**
  * Open ahead of launch (Friday 1 January 2027, 00:00 UTC, #505) with a
- * countdown in the header. Each part keeps its honest status sticker until it
- * ships: launch day is the statuses in titan2-data.ts flipping to live.
+ * countdown in the header, which turns to "Out now" by itself. The stickers
+ * say what players can use today (titan2-data.ts), before and after launch.
  */
 export default function Titan2Page() {
 	return (
@@ -92,7 +88,7 @@ export default function Titan2Page() {
 					</h1>
 					<p className="xmas-only t2-xmas-quip">
 						<HollySprig />
-						Arriving with the new year
+						With the new year
 						<HollySprig />
 					</p>
 					<LaunchCountdown />
@@ -250,9 +246,17 @@ export default function Titan2Page() {
 					<div className="t2-copy">
 						<p>
 							Create a faction or join one, up to 50 members. Give your officers
-							ranks, climb the faction board, and wear your tag next to your
-							name everywhere you go.
+							ranks, climb the board, and wear your tag next to your name. On
+							titan.tf they are called guilds. A new one has 25 places and can
+							buy more.
 						</p>
+						<OpenSection href="/guilds">
+							<p>
+								<Link className="t2-btn" href="/guilds">
+									Find a guild
+								</Link>
+							</p>
+						</OpenSection>
 						<p className="t2-note">Faction wars and resources come after.</p>
 					</div>
 					<TagMaker />
@@ -272,20 +276,21 @@ export default function Titan2Page() {
 					<div className="t2-copy">
 						<ul className="t2-steps">
 							<li>
-								<b>A package</b>
+								<b>Presents</b>
 								<span>
-									From Titan, every year, waiting in your inventory on the day.
+									Your friends hear about it, and can wrap you something from
+									their inventory.
 								</span>
 							</li>
 							<li>
-								<b>Gifts</b>
+								<b>A badge for the day</b>
 								<span>
-									Your faction hears about it, and can send you something.
+									Next to your name on the site and in the game's chat.
 								</span>
 							</li>
 							<li>
-								<b>The whole server</b>
-								<span>Join on your birthday and everyone is told.</span>
+								<b>A package from Titan</b>
+								<span>One every year. This part comes later.</span>
 							</li>
 						</ul>
 						<BirthdayBox className="t2-bday-box" size={72} />
@@ -309,8 +314,9 @@ export default function Titan2Page() {
 							<span>3</span>
 						</div>
 						<p>
-							An offence is a <b>strike</b>. Each strike expires after six
-							months. Three at once is a permanent ban.
+							An offence can bring a <b>strike</b>. The third active strike is a
+							permanent ban. Staff can take a strike back, and a ban can be
+							appealed.
 						</p>
 					</div>
 					<div className="t2-copy">
@@ -327,8 +333,8 @@ export default function Titan2Page() {
 							)}
 						</ul>
 						<p>
-							<b>Sheriffs</b> are players who step in when an admin isn't
-							around. Report well and you rise through four ranks.
+							<b>Sheriffs</b> come later: players who step in when an admin
+							isn't around, and rise through four ranks by reporting well.
 						</p>
 					</div>
 				</div>
@@ -348,6 +354,11 @@ export default function Titan2Page() {
 						unusual effects for your profile, each priced in hours of play. Hold
 						to unlock. Hats, frames, nameplates, effects, banners and name
 						styles sit next to them.
+					</p>
+					<p>
+						<Link className="t2-btn" href="/loadout/cosmetics">
+							Open Cosmetics
+						</Link>
 					</p>
 				</div>
 				<ul aria-label="From Cosmetics" className="t2-wardrobe">
@@ -433,9 +444,9 @@ export default function Titan2Page() {
 						<div key={g.group}>
 							<h3>{g.group}</h3>
 							<ul>
-								{g.items.map(([line, status]) => (
+								{g.items.map(([line, status, flag]) => (
 									<li key={line}>
-										{line} <Sticker status={status} />
+										{line} <Sticker flag={flag} status={status} />
 									</li>
 								))}
 							</ul>

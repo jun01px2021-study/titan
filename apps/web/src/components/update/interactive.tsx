@@ -7,15 +7,18 @@ import { AchievementCoin } from "@/components/achievements/coin";
 import { ServicePatch } from "@/components/achievements/service-patch";
 import { BirthdayCake } from "@/components/birthday/cake";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { PROMISES, STATUS_LABEL } from "./titan2-data";
+import { useFlags } from "@/hooks/use-flags";
+import { PROMISES, STATUS_LABEL, statusNow } from "./titan2-data";
 
 /**
  * The 2017 promise ledger under the header: one line per trailer promise.
- * Each line gets its stamp (Live now, In the works, Coming later) the first
+ * Each line gets its stamp (Live now, Partly live, Coming later) the first
  * time its chapter scrolls into view, and jumps there when clicked.
  */
 export function PromiseLedger() {
 	const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+	const flags = useFlags();
+	const promises = PROMISES.map((p) => ({ ...p, now: statusNow(p, flags) }));
 	useEffect(() => {
 		const io = new IntersectionObserver(
 			(entries) => {
@@ -43,10 +46,10 @@ export function PromiseLedger() {
 				</span>
 			</p>
 			<ol>
-				{PROMISES.map((p, i) => (
+				{promises.map((p, i) => (
 					<li
 						data-seen={seen.has(p.id) ? "" : undefined}
-						data-status={p.status}
+						data-status={p.now}
 						key={p.id}
 					>
 						<a href={`#${p.chapter}`}>
@@ -57,8 +60,8 @@ export function PromiseLedger() {
 								<b>{p.name}</b>
 								<small>{p.line}</small>
 							</span>
-							<span className="t2-stamp" data-status={p.status}>
-								{STATUS_LABEL[p.status]}
+							<span className="t2-stamp" data-status={p.now}>
+								{STATUS_LABEL[p.now]}
 							</span>
 						</a>
 					</li>

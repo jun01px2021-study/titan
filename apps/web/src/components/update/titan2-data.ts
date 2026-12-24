@@ -1,27 +1,47 @@
 /**
  * The TITAN 2.0 major update page (/titan-2). Everything the page says about
- * what is built lives here, so launch day is one edit: flip a status.
+ * what is built lives here, and it is true today: a part reads "Live now" once
+ * players can use it. The launch itself changes no status. A part that waits
+ * for a feature flag names it (`flag`), and turns live with the flag.
  *
  * The six promises come from the 2017 "TITAN 2.0" trailer's title cards.
  */
 
-/** live: on the site now. building: in the works. later: queued after. */
-export type Status = "live" | "building" | "later";
+/**
+ * live: on the site now. partly: some of it is, the text says what.
+ * building: in the works. later: queued after.
+ */
+export type Status = "live" | "partly" | "building" | "later";
+
+/** The feature flags a part can wait for. */
+export type PartFlag = "auctions";
+
+export interface Dated {
+	/** Live as soon as this flag is on, whatever `status` says. */
+	flag?: PartFlag;
+	status: Status;
+}
+
+/** What a part's sticker says with these flags. */
+export const statusNow = (
+	{ flag, status }: Dated,
+	flags: Readonly<Record<PartFlag, boolean>>
+): Status => (flag && flags[flag] ? "live" : status);
 
 export const STATUS_LABEL: Record<Status, string> = {
 	building: "In the works",
 	later: "Coming later",
 	live: "Live now",
+	partly: "Partly live",
 };
 
-export interface Promise2017 {
+export interface Promise2017 extends Dated {
 	/** The chapter it jumps to. */
 	chapter: string;
 	id: string;
 	/** The trailer card's gist, in a few words. */
 	line: string;
 	name: string;
-	status: Status;
 }
 
 export const PROMISES: readonly Promise2017[] = [
@@ -37,45 +57,45 @@ export const PROMISES: readonly Promise2017[] = [
 		id: "store",
 		line: "A web store with a cart and fast equips.",
 		name: "Store 2.0",
-		status: "building",
+		status: "live",
 	},
 	{
 		chapter: "factions",
 		id: "factions",
-		line: "Create or join a faction of up to 50.",
+		line: "Here as guilds: create or join one of up to 50.",
 		name: "Factions",
-		status: "building",
+		status: "live",
 	},
 	{
 		chapter: "birthdays",
 		id: "birthdays",
-		line: "A package every year, gifts from your faction.",
+		line: "Presents from friends now, a yearly package later.",
 		name: "Birthdays",
-		status: "building",
+		status: "partly",
 	},
 	{
 		chapter: "law",
 		id: "law",
-		line: "Three strikes, and volunteer sheriffs.",
+		line: "Three strikes now, volunteer sheriffs later.",
 		name: "Strikes and sheriffs",
-		status: "building",
+		status: "partly",
 	},
 	{
 		chapter: "auction",
+		flag: "auctions",
 		id: "auction",
-		line: "Bid with tickets. Highest bid wins.",
+		line: "Highest bid wins.",
 		name: "Auction house",
 		status: "later",
 	},
 ];
 
-export interface Chapter {
+export interface Chapter extends Dated {
 	id: string;
 	/** One word of the title to mark. */
 	mark: string;
 	/** The ledger promise it keeps, if it was one. */
 	promise?: string;
-	status: Status;
 	title: string;
 	/** The colour of the band behind it. */
 	world: "blu" | "red" | "gold" | "night" | "paper" | "green";
@@ -100,7 +120,7 @@ export const CHAPTERS: readonly Chapter[] = [
 	{
 		id: "seasons",
 		mark: "Seasons",
-		status: "building",
+		status: "live",
 		title: "Seasons",
 		world: "night",
 	},
@@ -108,7 +128,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "factions",
 		mark: "flag",
 		promise: "factions",
-		status: "building",
+		status: "live",
 		title: "Raise a flag",
 		world: "red",
 	},
@@ -116,7 +136,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "birthdays",
 		mark: "birthday",
 		promise: "birthdays",
-		status: "building",
+		status: "partly",
 		title: "Happy birthday, merc",
 		world: "gold",
 	},
@@ -124,7 +144,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "law",
 		mark: "law",
 		promise: "law",
-		status: "building",
+		status: "partly",
 		title: "The law comes to town",
 		world: "paper",
 	},
@@ -132,11 +152,12 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "store",
 		mark: "Store",
 		promise: "store",
-		status: "building",
+		status: "live",
 		title: "Store 2.0",
 		world: "green",
 	},
 	{
+		flag: "auctions",
 		id: "auction",
 		mark: "Going",
 		promise: "auction",
@@ -151,15 +172,15 @@ export const NUMBERS: readonly (readonly [string, string, string])[] = [
 	["6", "Promises", "from the 2017 trailer"],
 	["64", "Coins", "16 achievements, 4 metals each"],
 	["12", "Seasons", "a year, one a month"],
-	["50", "Mercs", "to a faction"],
+	["50", "Mercs", "at most in a guild"],
 	["3", "Strikes", "and you're out"],
-	["4", "Sheriff ranks", "earned by reporting"],
+	["5", "Season metals", "from Tin to Australium"],
 ];
 
 /** The full list, for the fold at the end. */
 export const CHANGES: readonly {
 	group: string;
-	items: readonly [string, Status][];
+	items: readonly (readonly [string, Status, PartFlag?])[];
 }[] = [
 	{
 		group: "The site",
@@ -177,8 +198,8 @@ export const CHANGES: readonly {
 			["Coinflips, jackpots, safes and lotteries", "live"],
 			["Gift shop: Titan+ passes and gift cards for friends", "live"],
 			[
-				"Email you can turn on: receipts, trade notices and a monthly recap",
-				"building",
+				"Email you can turn on: account mail, trade notices and a monthly recap",
+				"live",
 			],
 		],
 	},
@@ -187,48 +208,47 @@ export const CHANGES: readonly {
 		items: [
 			[
 				"16 achievements, each a coin struck in Bronze, Silver, Gold and Australium",
-				"building",
+				"live",
 			],
 			[
 				"A years-of-service patch, and 1st Gen for players from before dates were kept",
-				"building",
+				"live",
 			],
-			["Your best coins and your patch next to your name", "building"],
+			["Your best coins and medals at the top of your profile", "live"],
 			[
 				"Profile cosmetics: hats, frames, nameplates, effects, banners and name styles",
-				"building",
+				"live",
 			],
 		],
 	},
 	{
 		group: "Seasons",
 		items: [
-			["A new season every month, with its own colour", "building"],
-			["Season XP from everything you already earn XP for", "building"],
-			["Season levels, with badges at 5, 15, 30 and 50", "building"],
-			["World and country boards, with a podium for the top three", "building"],
+			["A new season every month, with its own colour", "live"],
+			["Season XP from everything you already earn XP for", "live"],
+			["Season levels, with badges at 5, 15, 30 and 50", "live"],
+			["World and country boards, with a podium for the top three", "live"],
 		],
 	},
 	{
 		group: "From the 2017 trailer",
 		items: [
 			[
-				"Factions: create, join, ranks, up to 50 members, a page and a board",
-				"building",
+				"Factions, here as guilds: create, join, ranks, up to 50 members, a page and a board",
+				"live",
 			],
+			["Weekly guild rivals", "live"],
 			["Faction wars and resources", "later"],
-			["A birthday package every year, gifts from your faction", "building"],
+			["Birthday presents from your friends, wrapped until the day", "live"],
+			["A birthday package from Titan every year", "later"],
 			["A join message of your own with Titan+", "live"],
+			["Strikes: three active ones are a permanent ban", "live"],
+			["Sheriffs: community volunteers in four ranks", "later"],
 			[
-				"Strikes: three and it's permanent, each one expires after six months",
-				"building",
+				"Cosmetics for play time: stances, taunts, avatars and unusuals",
+				"live",
 			],
-			["Sheriffs: community volunteers in four ranks", "building"],
-			[
-				"The Wardrobe: stances, taunts, avatars and unusuals, priced in play time",
-				"building",
-			],
-			["The auction house", "later"],
+			["The auction house", "later", "auctions"],
 		],
 	},
 ];

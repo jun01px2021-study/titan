@@ -202,7 +202,7 @@
 	color: #6b5640;
 }
 
-/* Rubber stamps: Live in red, In the works in blue, Coming later in ink. */
+/* Rubber stamps: Live in red, Partly live and In the works in blue, Coming later in ink. */
 .t2-stamp {
 	--c: var(--t2-red);
 	padding: 0.15rem 0.5rem;
@@ -218,6 +218,7 @@
 	opacity: 0;
 	transform: rotate(-9deg) scale(2.2);
 }
+.t2-stamp[data-status="partly"],
 .t2-stamp[data-status="building"] {
 	--c: var(--t2-blu-deep);
 }

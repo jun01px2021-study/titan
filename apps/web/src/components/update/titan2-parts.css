@@ -155,6 +155,7 @@
 	box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
 	transform: rotate(-2deg);
 }
+.t2-sticker[data-status="partly"],
 .t2-sticker[data-status="building"] {
 	background: var(--t2-blu-deep);
 }

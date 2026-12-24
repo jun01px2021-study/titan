@@ -4,12 +4,8 @@
 // 2017 trailer's title cards, and painted art.
 import type { ReactNode } from "react";
 import { SeasonalSeparator } from "@/components/holiday/seasonal-separator";
-import {
-	CHAPTERS,
-	type Chapter,
-	STATUS_LABEL,
-	type Status,
-} from "./titan2-data";
+import { Sticker } from "./status-sticker";
+import { CHAPTERS, type Chapter } from "./titan2-data";
 
 const CH = Object.fromEntries(CHAPTERS.map((c) => [c.id, c])) as Record<
 	string,
@@ -27,14 +23,6 @@ function Marked({ mark, text }: { mark: string; text: string }) {
 			<mark className="t2-mark">{mark}</mark>
 			{text.slice(at + mark.length)}
 		</>
-	);
-}
-
-export function Sticker({ status }: { status: Status }) {
-	return (
-		<span className="t2-sticker" data-status={status}>
-			{STATUS_LABEL[status]}
-		</span>
 	);
 }
 
@@ -73,7 +61,7 @@ export function Part({
 						<Marked mark={c.mark} text={c.title} />
 					</h2>
 					<p className="t2-part__kicker">{kicker}</p>
-					<Sticker status={c.status} />
+					<Sticker flag={c.flag} status={c.status} />
 				</header>
 				{children}
 			</div>
