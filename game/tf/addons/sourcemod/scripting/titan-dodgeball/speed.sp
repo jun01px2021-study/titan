@@ -3,7 +3,8 @@
 // dodgeball plugin runs `sm_updatespeed <attacker> <victim> <speed> <deflections>
 // <rocket>`; speed × 0.0426 = mph. A personal best is sent as
 // `dodgeball.speed` (≤ 3 000 mph) and announced; beating the world record
-// (bootstrap `dodgeball.worldRecord.mph`) is announced to everyone.
+// (bootstrap `dodgeball.worldRecord.mph`) is announced to everyone. A bot that
+// plays for an AFK player (#1417) sets no records.
 
 #define DB_SND_PR "misc/rd_finale_beep01.wav"
 #define DB_SND_WR "weapons/guitar_strum.wav"
@@ -42,7 +43,7 @@ public Action Command_UpdateSpeed(int args)
 	int attacker = StringToInt(arg);
 	GetCmdArg(3, arg, sizeof(arg));
 	int mph = Speed_ToMph(arg);
-	if (!Db_IsHuman(attacker) || mph <= 0)
+	if (!Db_IsHuman(attacker) || mph <= 0 || TitanAutoplay_Is(attacker))
 	{
 		return Plugin_Handled;
 	}

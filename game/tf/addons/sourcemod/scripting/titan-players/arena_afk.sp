@@ -8,6 +8,8 @@
 // Moving, `!afk` again or picking a team brings them back with
 // "jointeam auto" (the mode's own team rules apply); they play from the next
 // round. Every skip and return is a "titan-players: arena AFK" log line.
+// Where a bot can play the mode for the player (titan-autoplay, #1417) they
+// stay on their team instead.
 
 static bool g_bArenaBenched[MAXPLAYERS + 1];
 static bool g_bArenaAnnounced;
@@ -49,10 +51,16 @@ static void ArenaAfk_Mode(char[] mode, int maxlen)
 /** Called by Idle_SetAway once the player is AFK. */
 void ArenaAfk_OnAway(int client)
 {
-	if (ArenaAfk_IsArena() && GetClientTeam(client) > view_as<int>(TFTeam_Spectator))
+	if (!ArenaAfk_IsArena() || GetClientTeam(client) <= view_as<int>(TFTeam_Spectator))
 	{
-		ArenaAfk_Bench(client, "went AFK");
+		return;
 	}
+	if (TitanAutoplay_Will(client))
+	{
+		LogMessage("titan-players: arena AFK stays %L: autoplay plays for them (#1417)", client);
+		return;
+	}
+	ArenaAfk_Bench(client, "went AFK");
 }
 
 /** Called by Idle_SetBack once the player is back. */
@@ -113,7 +121,8 @@ public void ArenaAfk_OnRoundStart(Event event, const char[] name, bool dontBroad
 	}
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Players_IsHuman(i) && Idle_IsIdle(i) && GetClientTeam(i) > view_as<int>(TFTeam_Spectator))
+		if (Players_IsHuman(i) && Idle_IsIdle(i) && GetClientTeam(i) > view_as<int>(TFTeam_Spectator)
+			&& !TitanAutoplay_Will(i))
 		{
 			ArenaAfk_Bench(i, "is AFK at round start");
 		}

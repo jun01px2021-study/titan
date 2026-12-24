@@ -28,6 +28,7 @@
 !gifts|!gift, !send, !transfer|Send a gift, or open the ones you got.|Profile, settings and stats
 !promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
+!crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
 !plus|!tplus, !don, !dono, !donate|Get Titan+, or see yours.|Profile, settings and stats
 !dailies|!daily|Open your daily tasks and collect their gems.|Profile, settings and stats
 !lottery|!luck, !lucky, !lot|Open the lottery (18+).|Profile, settings and stats
@@ -40,6 +41,7 @@
 !workshop||Open the workshop: items made by players.|Profile, settings and stats
 !weaponvote|!weaponvotes|Vote on weapon changes, or suggest one.|Profile, settings and stats
 !referral|!referrals|Invite friends to Titan with your own link.|Profile, settings and stats
+!achievements|!achievement|See your achievements and what comes next.|Profile, settings and stats
 !inbox|!mail, !noti, !notification, !notifications|Open your website notifications.|Profile, settings and stats
 !rules|!rule, !tos|Open the rules.|Profile, settings and stats
 !support|!sup|Contact staff, or see your tickets.|Profile, settings and stats
@@ -62,6 +64,7 @@
 !couple||Your couple: partner, score, time together, rank|Chat
 !couples|!topcouples|The top couples|Chat
 !wts||Show your trade post from the website to everyone on the server|Chat
+!throwback||Show everyone a random old message from the global chat|Chat
 !boosts|!boost|Show the XP boosts in force for you|Credits, gems and boosts
 !rebirth||Rebirth: start your level over for a permanent career XP boost|Credits, gems and boosts
 !balance|!bal, !cash, !credits, !money|Show your wallet balance|Credits, gems and boosts
@@ -163,6 +166,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !ctrail||Pick your Titan+ custom trail|Titan+
 !ctc||Set your Titan+ custom trail colour (hex)|Titan+
 !losttrails|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+|Titan+
+!propgun||Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop|Titan+
 !eff|!effects|Hide or show particle effects|Cosmetics
 !skins|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer|Cosmetics
 !bodycolor <red 0-255> <green 0-255> <blue 0-255>|!colorme, !bodyc, !colorb, !colorbody|Set your body colour: <red 0-255> <green 0-255> <blue 0-255>|Cosmetics

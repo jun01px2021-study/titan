@@ -40,6 +40,7 @@ void Drive_Reset(int client)
 	Sense_Reset(client);
 	Goal_Reset(client);
 	Class_Reset(client);
+	Slender_Reset(client);
 }
 
 /** Turns part of the way to `want`; returns how many degrees are left. */
@@ -167,16 +168,29 @@ void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angl
 	GetClientAbsOrigin(client, origin);
 	GetClientEyePosition(client, eye);
 
-	Sense_Look(client, eye, g_Walk[client].aim);
-	Goal_Pick(client, origin);
-
 	Act act;
-	Class_Act(client, origin, eye, act);
+	if (g_ModeOwn == ModeOwn_Dodgeball)
+	{
+		Dodgeball_Act(client, eye, act); // no goal and no enemy: it stands and turns
+	}
+	else
+	{
+		Sense_Look(client, eye, g_Walk[client].aim);
+		Goal_Pick(client, origin);
+		if (g_ModeOwn == ModeOwn_Slender)
+		{
+			Slender_Act(client, eye, act);
+		}
+		else
+		{
+			Class_Act(client, origin, eye, act);
+		}
+	}
 
 	float step[3], dir[3];
 	int how;
 	bool walking = Drive_Step(client, origin, step, how);
-	bool fighting = g_Sight[client].visible;
+	bool fighting = g_Sight[client].visible && g_Goal[client].kind != Goal_Flee && g_Goal[client].kind != Goal_Exit;
 	int enemy = EntRefToEntIndex(g_Sight[client].enemy);
 	if (fighting && act.near > 0.0 && enemy > 0 && g_Goal[client].kind != Goal_Health && g_Goal[client].kind != Goal_Cart
 		&& g_Goal[client].kind != Goal_Flag && g_Sight[client].dist > act.near && g_Sight[client].dist < 700.0)

@@ -499,6 +499,14 @@
 			"plugin": "titan-chat"
 		},
 		{
+			"default": "1",
+			"description": "Show name tags around names on the scoreboard and in the kill feed (0 = Steam names only)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_name_tags_scoreboard",
+			"plugin": "titan-chat"
+		},
+		{
 			"default": "4",
 			"description": "Quick repeats of the same chat line after which further repeats are not sent (with a warning)",
 			"max": null,
@@ -1568,6 +1576,54 @@
 			"max": null,
 			"min": "0",
 			"name": "titan_lost_points_max",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "1",
+			"description": "Trail gun (#376): Titan+ players launch a random prop with right click and a melee weapon (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_plus_trailgun",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "3.0",
+			"description": "Seconds between two trail gun props of one player",
+			"max": "60",
+			"min": "0.5",
+			"name": "titan_plus_trailgun_cooldown",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "3",
+			"description": "Most trail gun props of one player at once",
+			"max": "10",
+			"min": "1",
+			"name": "titan_plus_trailgun_player",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "24",
+			"description": "Most trail gun props on the server at once",
+			"max": "64",
+			"min": "1",
+			"name": "titan_plus_trailgun_server",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "8.0",
+			"description": "Seconds a trail gun prop stays",
+			"max": "30",
+			"min": "1",
+			"name": "titan_plus_trailgun_seconds",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "mvm mann-vs-mann machine-attacks attack-on-teufort stop-that-tank freakfortress official-vsh boss-fight slender-fortress scp-fortress super-zombie-fortress zombie-mod the-hidden the-hunted prop-hunt jailbreak deathrun dodgeball mge jump bunny-hop combat-surf slide kart-racing team-racing bowling minigames tf2ware warioware glass-attack battle-royale fortress-royale smash-fortress mobster-vip tfgo mw2",
+			"description": "titan-modes ids (space separated) where the trail gun is off; Mann vs. Machine and mp_tournament 1 always turn it off",
+			"max": null,
+			"min": null,
+			"name": "titan_plus_trailgun_modes_off",
 			"plugin": "titan-plus"
 		},
 		{
@@ -3304,6 +3360,22 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_autoplay_mode_winter",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Dodgeball: airblasts rockets where the player stands (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_dodgeball",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Slender Fortress: pages, the exit, running from the boss (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_slender_fortress",
 			"plugin": "titan-autoplay"
 		},
 		{

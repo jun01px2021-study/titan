@@ -9,13 +9,16 @@
 // titan-effects. In arena modes an AFK player also sits out in spectator
 // (arena_afk.sp, #1210). While the server plays for an AFK player
 // (titan-autoplay, #1417) the keys are the bot's: they never count as being
-// back, and titan-autoplay reports the real return.
+// back, and titan-autoplay reports the real return. When it stops for another
+// reason the next key of the player counts, because the idle system saw them
+// return long ago and does not say it again.
 
 #define AFK_MOVE_BUTTONS (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP | IN_DUCK | IN_ATTACK | IN_ATTACK2)
 
 static bool g_bIdle[MAXPLAYERS + 1];
 static bool g_bManualAfk[MAXPLAYERS + 1];
 static float g_flManualAfkAt[MAXPLAYERS + 1];
+static bool g_bAfterBot[MAXPLAYERS + 1];        // still AFK after the server stopped playing for them (#1417)
 static float g_flActiveUntil[MAXPLAYERS + 1];   // used a vote without a key press: active until then (#1408)
 static GlobalForward g_hFwdAway;
 static GlobalForward g_hFwdBack;
@@ -101,6 +104,7 @@ void Idle_OnClientPutInServer(int client)
 	SpawnProtect_Reset(client);
 	g_bManualAfk[client] = false;
 	g_flActiveUntil[client] = 0.0;
+	g_bAfterBot[client] = false;
 	ArenaAfk_OnClientReset(client);
 }
 
@@ -110,7 +114,14 @@ void Idle_OnDisconnect(int client)
 	SpawnProtect_Reset(client);
 	g_bManualAfk[client] = false;
 	g_flActiveUntil[client] = 0.0;
+	g_bAfterBot[client] = false;
 	ArenaAfk_OnClientReset(client);
+}
+
+/** titan-autoplay: the keys are the player's own again. */
+public void Titan_OnAutoplayStop(int client)
+{
+	g_bAfterBot[client] = g_bIdle[client];
 }
 
 /** Back from AFK by picking a team in an arena mode (arena_afk.sp). */
@@ -182,13 +193,13 @@ public Action Command_Afk(int client, int args)
 	return Plugin_Handled;
 }
 
-/** A player marked AFK by `!afk` comes back on the first movement or shot. */
+/** A player marked AFK by `!afk`, or left AFK by the bot, comes back on the first movement or shot. */
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3],
 	int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
 	SpawnProtect_OnInput(client, buttons, mouse[0] != 0 || mouse[1] != 0);
-	if (g_bManualAfk[client] && (buttons & AFK_MOVE_BUTTONS) != 0
-		&& GetEngineTime() - g_flManualAfkAt[client] > TITAN_AFK_MANUAL_GRACE
+	if ((buttons & AFK_MOVE_BUTTONS) != 0 && (g_bAfterBot[client]
+		|| (g_bManualAfk[client] && GetEngineTime() - g_flManualAfkAt[client] > TITAN_AFK_MANUAL_GRACE))
 		&& !TitanAutoplay_Is(client))
 	{
 		Idle_SetBack(client);
@@ -224,6 +235,7 @@ static void Idle_SetBack(int client)
 	bool was = g_bIdle[client];
 	g_bIdle[client] = false;
 	g_bManualAfk[client] = false;
+	g_bAfterBot[client] = false;
 	char name[MAX_NAME_LENGTH], full[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
 	Name_Remembered(client, full, sizeof(full));

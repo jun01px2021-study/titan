@@ -51,8 +51,10 @@ describe("AFK autoplay (#1417)", () => {
 
 	test("the bot needs the mode's setting, a nav mesh and the player's switch", () => {
 		expect(plugin).toContain(
-			"bool on = g_cvEnabled.BoolValue && Modes_IsOn() && Nav_Ready();"
+			"return g_cvEnabled.BoolValue && Modes_IsOn() && Modes_CanPlay();"
 		);
+		expect(plugin).toContain("bool on = Autoplay_IsOn();");
+		expect(list).toContain("TitanSlender_IsRunning()) && Nav_Ready();");
 		expect(plugin).toContain("bool wanted = on && Autoplay_IsWanted(i);");
 		expect(plugin).toContain('#define AUTOPLAY_SETTING "afkAutoplay"');
 		expect(read("include/titan/settings.inc")).toContain('{ "afkAutoplay",');
@@ -64,5 +66,44 @@ describe("AFK autoplay (#1417)", () => {
 		expect(nav).toContain("if (areas <= 0 && !s_bNoMeshSaid)");
 		expect(nav.split("the map has no nav mesh").length).toBe(2);
 		expect(read("titan-autoplay/drive.sp")).not.toContain("Nav_Areas()");
+	});
+
+	test("an arena mode only keeps the AFK players a bot can play for", () => {
+		const arena = read("titan-players/arena_afk.sp");
+		expect(arena.split("TitanAutoplay_Will(").length).toBe(3);
+		expect(plugin).toContain(
+			"&& Autoplay_IsOn() && Autoplay_IsWanted(client);"
+		);
+		const ids = modes.map((mode) => mode.id);
+		expect(ids).toContain("dodgeball");
+		expect(ids).toContain("slender-fortress");
+		// No nav mesh on their maps, so no bot.
+		for (const id of [
+			"official-vsh",
+			"freakfortress",
+			"deathrun",
+			"prop-hunt",
+		]) {
+			expect(ids).not.toContain(id);
+		}
+	});
+
+	test("a bot earns no Dodgeball rating or record and loots nothing", () => {
+		const rating = read("titan-dodgeball/rating.sp");
+		expect(rating).toContain(
+			"|| TitanAutoplay_Is(attacker) || TitanAutoplay_Is(victim))"
+		);
+		expect(read("titan-dodgeball/speed.sp")).toContain(
+			"mph <= 0 || TitanAutoplay_Is(attacker))"
+		);
+		expect(read("titan-supply/looting.sp")).toContain(
+			"&& !TitanAutoplay_Is(client))"
+		);
+	});
+
+	test("a player the bot let go of is back on the first key", () => {
+		const idle = read("titan-players/idle.sp");
+		expect(idle).toContain("g_bAfterBot[client] = g_bIdle[client];");
+		expect(idle).toContain("(g_bAfterBot[client]");
 	});
 });

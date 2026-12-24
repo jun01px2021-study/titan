@@ -298,7 +298,8 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	}
 	int last = g_iLastButtons[client];
 	int held = buttons;
-	if ((buttons & IN_RELOAD) && !(last & IN_RELOAD) && g_iPickupItem[client] == INVALID_ENT_REFERENCE && IsPlayerAlive(client))
+	if ((buttons & IN_RELOAD) && !(last & IN_RELOAD) && g_iPickupItem[client] == INVALID_ENT_REFERENCE && IsPlayerAlive(client)
+		&& !TitanAutoplay_Is(client)) // a bot's reload loots nothing (#1417)
 	{
 		int target = Util_GetAimTarget(client, LOOTING_DISTANCE);
 		float seconds;

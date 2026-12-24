@@ -15,7 +15,9 @@ const ours = read(`${SCRIPTING}/include/titan/slender.inc`);
 const theirs = read(`${SLENDER}/include/sf2.inc`);
 
 const COMMENT = /\/\/.*$/gmu;
-const NATIVES = /^native bool (SF2_\w+)\(([^)]*)\);/gmu;
+// The round state has our own enum's numbers, so it is an int only here.
+const NATIVES =
+	/^native (?:bool|int) (?!SF2_GetRoundState\b)(SF2_\w+)\(([^)]*)\);/gmu;
 
 /** Members of an enum with their numbers, the prefix taken off. */
 function members(source: string, name: string, prefix: string) {

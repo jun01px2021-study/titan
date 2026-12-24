@@ -10,12 +10,12 @@
 // include/titan/autoplay.inc).
 //
 // Off by default. It plays when titan_autoplay_enabled and the setting of the
-// running mode are on (modes.sp), the map has a nav mesh and the player has not
-// turned it off (account setting afkAutoplay).
+// running mode are on (modes.sp), the map has a nav mesh (Dodgeball needs none)
+// and the player has not turned it off (account setting afkAutoplay).
 //
 // Modules (titan-autoplay/*.sp): modes (list of modes), nav (routes), sense (enemies, pickups), goal
-// (objective), class (weapons, heal, build, disguise), drive (keys of a tick),
-// trial (measuring run with bots on an empty server).
+// (objective), class (weapons, heal, build, disguise), slender and dodgeball
+// (the bots of those two modes), drive (keys of a tick), trial (measuring run with bots on an empty server).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -34,6 +34,7 @@
 #include <titan/modes>
 #include <titan/afk>
 #include <titan/autoplay>
+#include <titan/slender>
 #define REQUIRE_PLUGIN
 
 /** After going AFK the player keeps control this long: keys of `!afk` are still going up. */
@@ -61,6 +62,9 @@ static Profiler s_hCost;
 #include "titan-autoplay/sense.sp"
 #include "titan-autoplay/goal.sp"
 #include "titan-autoplay/class.sp"
+#include "titan-autoplay/slender_map.sp"
+#include "titan-autoplay/slender.sp"
+#include "titan-autoplay/dodgeball.sp"
 #include "titan-autoplay/drive.sp"
 #include "titan-autoplay/trial.sp"
 
@@ -76,6 +80,8 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("Titan_IsAutoplaying", Native_IsAutoplaying);
+	CreateNative("Titan_WillAutoplay", Native_WillAutoplay);
+	TitanSlender_MarkOptional();
 	s_hFwdStart = new GlobalForward("Titan_OnAutoplayStart", ET_Ignore, Param_Cell);
 	s_hFwdStop = new GlobalForward("Titan_OnAutoplayStop", ET_Ignore, Param_Cell);
 	RegPluginLibrary("titan-autoplay");
@@ -86,6 +92,13 @@ public any Native_IsAutoplaying(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
 	return client > 0 && client <= MaxClients && g_bPlaying[client];
+}
+
+public any Native_WillAutoplay(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client)
+		&& Autoplay_IsOn() && Autoplay_IsWanted(client);
 }
 
 public void OnPluginStart()
@@ -120,6 +133,7 @@ public void OnMapStart()
 {
 	Nav_OnMapStart();
 	Goal_OnMapStart();
+	Slender_OnMapStart();
 	Trial_OnMapStart();
 }
 
@@ -175,10 +189,16 @@ static bool Autoplay_IsWanted(int client)
 		&& TitanAPI_GetSetting(client, AUTOPLAY_SETTING, on) && on != 0;
 }
 
+/** Does the bot play in this mode on this map? */
+static bool Autoplay_IsOn()
+{
+	return g_cvEnabled.BoolValue && Modes_IsOn() && Modes_CanPlay();
+}
+
 /** Once a second: who starts, and who may not play on. */
 public Action Timer_Watch(Handle timer)
 {
-	bool on = g_cvEnabled.BoolValue && Modes_IsOn() && Nav_Ready();
+	bool on = Autoplay_IsOn();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!IsClientInGame(i) || IsFakeClient(i))
@@ -216,7 +236,10 @@ static void Autoplay_Start(int client)
 	s_flPlaySince[client] = GetGameTime();
 	s_iHeld[client] = GetClientButtons(client);
 	s_iMouse[client] = 0;
-	SetEntProp(client, Prop_Data, "m_takedamage", 2, 1); // no AFK spawn protection in a fight
+	if (g_ModeOwn != ModeOwn_Slender) // that mode sets it itself, for ghosts and death scenes
+	{
+		SetEntProp(client, Prop_Data, "m_takedamage", 2, 1); // no AFK spawn protection in a fight
+	}
 	LogMessage("autoplay takeover %L class=%d mode=%s", client, view_as<int>(TF2_GetPlayerClass(client)), g_sMode);
 	Titan_PrintToChat(client, "You are AFK, so a bot plays for you. Press any key to take over. Turn this off in !settings, General.");
 	Call_StartForward(s_hFwdStart);

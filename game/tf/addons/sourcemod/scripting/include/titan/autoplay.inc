@@ -12,6 +12,13 @@
 /** Is the server playing for this player now? False for anyone not in game. */
 native bool Titan_IsAutoplaying(int client);
 
+/**
+ * Would the server play for this player if they were AFK now? True when autoplay
+ * is on, can play the running mode on this map and the player has not turned it
+ * off. Says nothing about the player being AFK.
+ */
+native bool Titan_WillAutoplay(int client);
+
 /** The server started playing for `client`. */
 forward void Titan_OnAutoplayStart(int client);
 
@@ -23,6 +30,13 @@ stock bool TitanAutoplay_Is(int client)
 {
 	return GetFeatureStatus(FeatureType_Native, "Titan_IsAutoplaying") == FeatureStatus_Available
 		&& Titan_IsAutoplaying(client);
+}
+
+/** Titan_WillAutoplay, false without titan-autoplay. */
+stock bool TitanAutoplay_Will(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "Titan_WillAutoplay") == FeatureStatus_Available
+		&& Titan_WillAutoplay(client);
 }
 
 public SharedPlugin __pl_titan_autoplay = { name = "titan-autoplay", file = "titan-autoplay.smx",
@@ -37,5 +51,6 @@ public SharedPlugin __pl_titan_autoplay = { name = "titan-autoplay", file = "tit
 public void __pl_titan_autoplay_SetNTVOptional()
 {
 	MarkNativeAsOptional("Titan_IsAutoplaying");
+	MarkNativeAsOptional("Titan_WillAutoplay");
 }
 #endif

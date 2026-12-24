@@ -13,10 +13,16 @@ enum GoalKind
 	Goal_Robots,     // MvM: the bomb, the tank or the robots
 	Goal_Cash,
 	Goal_Hunt,
-	Goal_Class       // set by class.sp (patient, buildings)
+	Goal_Class,      // set by class.sp (patient, buildings)
+	Goal_Page,       // Slender Fortress, set by slender.sp: a page to take
+	Goal_Exit,       // the open exit
+	Goal_Flee,       // away from the boss
+	Goal_Follow,     // stay with a survivor
+	Goal_Walk        // nothing to do: look around the map
 };
 
-static const char GOAL_NAMES[][] = { "none", "health", "ammo", "point", "cart", "flag", "robots", "cash", "hunt", "class" };
+static const char GOAL_NAMES[][] = { "none", "health", "ammo", "point", "cart", "flag", "robots", "cash", "hunt", "class",
+	"page", "exit", "flee", "follow", "walk" };
 
 enum struct Goal
 {
@@ -162,7 +168,7 @@ static void Goal_ReadCarts()
 	}
 }
 
-static void Goal_Set(int client, GoalKind kind, const float pos[3], float radius)
+void Goal_Set(int client, GoalKind kind, const float pos[3], float radius)
 {
 	g_Goal[client].kind = kind;
 	g_Goal[client].pos = pos;
@@ -177,7 +183,7 @@ void Goal_Shun(int client)
 	g_Goal[client].next = 0.0;
 }
 
-static bool Goal_Allowed(int client, GoalKind kind)
+bool Goal_Allowed(int client, GoalKind kind)
 {
 	return g_Goal[client].shun != kind || GetGameTime() > g_Goal[client].shunUntil;
 }
@@ -191,6 +197,11 @@ void Goal_Pick(int client, const float origin[3])
 		return;
 	}
 	g_Goal[client].next = now + 0.8 + 0.02 * float(client % 10);
+	if (g_ModeOwn == ModeOwn_Slender)
+	{
+		Slender_Goal(client, origin);
+		return;
+	}
 	Goal_ReadMap();
 
 	bool fighting = now - g_Sight[client].seenAt < 1.0;
@@ -413,7 +424,7 @@ static bool Goal_MvM(int client, const float origin[3], bool fighting)
 }
 
 /** The nearest enemy, wherever it is. */
-static bool Goal_Hunting(int client, const float origin[3])
+bool Goal_Hunting(int client, const float origin[3])
 {
 	int best = 0;
 	float bestDist = 1000000.0, at[3];

@@ -28,6 +28,8 @@ native bool SF2_IsClientEliminated(int client);
 native bool SF2_IsClientInGhostMode(int client);
 native bool SF2_IsClientProxy(int client);
 native bool SF2_DidClientEscape(int client);
+native int SF2_GetMaxBossCount();
+native int SF2_BossIndexToEntIndex(int bossIndex);
 
 stock void TitanSlender_MarkOptional()
 {
@@ -37,6 +39,8 @@ stock void TitanSlender_MarkOptional()
 	MarkNativeAsOptional("SF2_IsClientInGhostMode");
 	MarkNativeAsOptional("SF2_IsClientProxy");
 	MarkNativeAsOptional("SF2_DidClientEscape");
+	MarkNativeAsOptional("SF2_GetMaxBossCount");
+	MarkNativeAsOptional("SF2_BossIndexToEntIndex");
 }
 
 /** The mode's plugin is loaded and runs this map. */

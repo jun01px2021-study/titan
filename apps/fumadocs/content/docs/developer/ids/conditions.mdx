@@ -9,7 +9,7 @@ Every TF2 player condition (`TFCond`), numbered as SourceMod's `tf2.inc` numbers
 
 Contract, quest and challenge objectives take these numbers in their law filter (`conditions.all`: every listed condition active, `conditions.none`: none of them active). **Used by** lists the Titan plugins that check or apply the condition by name.
 
-131 conditions, 34 of them used by Titan plugins.
+131 conditions, 35 of them used by Titan plugins.
 
 | ID | Name in SourceMod | Effect | Used by |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [12](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Unknown2`, `TFCond_TmpDamageBonus` | Temporary damage buff, something along with attribute 19 |  |
 | [13](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DeadRingered` | Dead Ringer damage resistance, gives TFCond\_Cloaked | `include/titan/common/tf2.inc`, `include/titan/hidden.inc`, `titan-cosmetics` |
 | [14](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Bonked` | Bonk! Atomic Punch effect | `titan-autoplay`, `titan-legends`, `titan-missions` |
-| [15](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Dazed` | Slow effect, can remove to remove stun effects | `titan-law`, `titan-legends`, `titan-mvm` |
+| [15](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Dazed` | Slow effect, can remove to remove stun effects | `titan-law`, `titan-legends`, `titan-mvm`, `titan-plus` |
 | [16](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Buffed` | Buff Banner mini-crits, icon, and glow | `titan-legends`, `titan-missions`, `titan-mvm` |
 | [17](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Charging` | Forced forward, charge effect | `include/titan/found-weapon.inc`, `titan-tf2loadout` |
 | [18](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DemoBuff` | Eyelander eye glow |  |
@@ -64,13 +64,13 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [48](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MarkedForDeathSilent` | Marked-for-death without sound effect |  |
 | [49](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DisguisedAsDispenser` | Dispenser disguise when crouching, max movement speed, sentries ignore player | `titan-cosmetics` |
 | [50](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Sapped` | Sapper sparkle effect in MvM |  |
-| [51](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedHidden` | Out-of-bounds robot invulnerability effect | `titan-autoplay`, `titan-consumables`, `titan-legends`, `titan-missions`, `titan-mvm` |
-| [52](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedCanteen` | Invulnerability effect and Sentry Gun damage resistance | `titan-legends`, `titan-missions`, `titan-mvm` |
+| [51](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedHidden` | Out-of-bounds robot invulnerability effect | `titan-autoplay`, `titan-consumables`, `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
+| [52](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedCanteen` | Invulnerability effect and Sentry Gun damage resistance | `titan-cosmetics`, `titan-legends`, `titan-missions`, `titan-mvm` |
 | [53](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenBombHead` | Bomb head effect (does not explode) |  |
 | [54](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenThriller` | Forced Thriller taunting |  |
 | [55](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_RadiusHealOnDamage` | Radius healing, adds TFCond\_InHealRadius, TFCond\_Healing. Removed when a taunt ends, but this condition stays but does nothing | `titan-consumables` |
 | [56](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_CritOnDamage` | Miscellaneous crit-boost |  |
-| [57](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedOnTakeDamage` | Miscellaneous invulnerability | `titan-legends` |
+| [57](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargedOnTakeDamage` | Miscellaneous invulnerability | `titan-cosmetics`, `titan-legends` |
 | [58](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberBulletResist` | Vaccinator Uber bullet resistance |  |
 | [59](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberBlastResist` | Vaccinator Uber blast resistance |  |
 | [60](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberFireResist` | Vaccinator Uber fire resistance |  |
@@ -90,12 +90,12 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [74](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenGiant` | Double size, x10 max health increase, ammo regeneration, and forced thirdperson | `include/titan/weapon-body.inc`, `titan-consumables` |
 | [75](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenTiny` | Half size and increased head size |  |
 | [76](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenInHell` | Applies TFCond\_HalloweenGhostMode when the player dies |  |
-| [77](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenGhostMode` | Becomes a ghost unable to attack but can fly | `titan-cosmetics` |
+| [77](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenGhostMode` | Becomes a ghost unable to attack but can fly | `titan-cosmetics`, `titan-plus` |
 | [78](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MiniCritOnKill` | Mini-crits effect |  |
 | [79](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DodgeChance`, `TFCond_ObscuredSmoke` | 75% chance to dodge an attack |  |
 | [80](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Parachute` | Parachute effect, removed when touching the ground |  |
 | [81](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_BlastJumping` | Player is blast jumping |  |
-| [82](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenKart` | Player forced into a Halloween kart |  |
+| [82](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenKart` | Player forced into a Halloween kart | `titan-plus` |
 | [83](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_HalloweenKartDash` | Forced forward if in TFCond\_HalloweenKart, zoom in effect, and dash animations |  |
 | [84](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_BalloonHead` | Big head and lowered gravity |  |
 | [85](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_MeleeOnly` | Forced melee, along with TFCond\_SpeedBuffAlly and TFCond\_HalloweenTiny |  |

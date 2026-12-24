@@ -432,6 +432,12 @@
 		"description": "Show your trade post from the website to everyone on the server"
 	},
 	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!throwback",
+		"description": "Show everyone a random old message from the global chat"
+	},
+	{
 		"alias": "!boost",
 		"category": "Credits, gems and boosts",
 		"command": "!boosts",
@@ -1258,6 +1264,12 @@
 		"category": "Staff",
 		"command": "sm_fakeitem",
 		"description": "Print a fake item found message. Staff only (admin flag t)."
+	},
+	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!propgun",
+		"description": "Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop"
 	},
 	{
 		"alias": "!effects",

@@ -2,9 +2,11 @@
 // per mode. Every one is off until a server turns it on, and none of them does
 // anything while titan_autoplay_enabled is 0.
 //
-// A mode that is not in the list has no behaviour yet (#1417 has the plan per
-// mode): nobody is played for there, and the arena modes keep moving AFK players
-// to spectator (titan-players/arena_afk.sp).
+// A mode that is not in the list has no behaviour (#1417): nobody is played for
+// there, and AFK players of an arena mode go to spectator
+// (titan-players/arena_afk.sp). Left out on purpose: VS Saxton Hale, Freak
+// Fortress, Deathrun and Prop Hunt. Nearly none of their maps has a nav mesh, so
+// a bot cannot walk there; Deathrun also needs its traps timed.
 //
 // The id is the name of the mode's file in configs/titan/modes, "" for a map
 // without a mode. The setting is titan_autoplay_mode_<id> with "_" for "-"
@@ -19,6 +21,16 @@ static char s_sModeId[MODES_MAX][32];
 static ConVar s_cvMode[MODES_MAX];
 static int s_iModes;
 static int s_iMode = -1; // the running mode in the list, -1 = not in it
+
+/** Modes with a bot of their own instead of goal.sp and class.sp. */
+enum ModeOwn
+{
+	ModeOwn_None = 0,
+	ModeOwn_Slender,      // slender.sp
+	ModeOwn_Dodgeball     // dodgeball.sp
+};
+
+ModeOwn g_ModeOwn = ModeOwn_None;
 
 void Modes_Init()
 {
@@ -64,6 +76,11 @@ void Modes_Init()
 		"AFK autoplay in Uberupgrades, with the bot of normal maps (0 off, 1 on)", _, true, 0.0, true, 1.0));
 	Modes_Add("winter", CreateConVar("titan_autoplay_mode_winter", "0",
 		"AFK autoplay in Winter, with the bot of normal maps (0 off, 1 on)", _, true, 0.0, true, 1.0));
+	// Arena modes with a bot of their own.
+	Modes_Add("dodgeball", CreateConVar("titan_autoplay_mode_dodgeball", "0",
+		"AFK autoplay in Dodgeball: airblasts rockets where the player stands (0 off, 1 on)", _, true, 0.0, true, 1.0));
+	Modes_Add("slender-fortress", CreateConVar("titan_autoplay_mode_slender_fortress", "0",
+		"AFK autoplay in Slender Fortress: pages, the exit, running from the boss (0 off, 1 on)", _, true, 0.0, true, 1.0));
 }
 
 static void Modes_Add(const char[] id, ConVar setting)
@@ -77,6 +94,7 @@ static void Modes_Add(const char[] id, ConVar setting)
 void Modes_Read()
 {
 	s_iMode = -1;
+	g_ModeOwn = ModeOwn_None;
 	strcopy(g_sMode, sizeof(g_sMode), "unknown");
 	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") != FeatureStatus_Available)
 	{
@@ -90,6 +108,8 @@ void Modes_Read()
 		if (StrEqual(id, s_sModeId[i]))
 		{
 			s_iMode = i;
+			g_ModeOwn = StrEqual(id, "slender-fortress") ? ModeOwn_Slender
+				: (StrEqual(id, "dodgeball") ? ModeOwn_Dodgeball : ModeOwn_None);
 			return;
 		}
 	}
@@ -99,4 +119,14 @@ void Modes_Read()
 bool Modes_IsOn()
 {
 	return s_iMode != -1 && s_cvMode[s_iMode].BoolValue;
+}
+
+/** Can the bot do its work on this map? Only the Dodgeball bot needs no nav mesh: it does not walk. */
+bool Modes_CanPlay()
+{
+	if (g_ModeOwn == ModeOwn_Dodgeball)
+	{
+		return true;
+	}
+	return (g_ModeOwn != ModeOwn_Slender || TitanSlender_IsRunning()) && Nav_Ready();
 }

@@ -22,6 +22,7 @@
 #include <sourcemod>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
+#include <titan/autoplay>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <tf2>

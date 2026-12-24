@@ -57,6 +57,10 @@ bool Sense_CanSee(const float eye[3], int entity)
 /** An enemy worth shooting: alive, not hidden, not invulnerable. */
 bool Sense_IsTarget(int me, int entity)
 {
+	if (g_ModeOwn == ModeOwn_Slender)
+	{
+		return Slender_IsTarget(me, entity);
+	}
 	if (entity <= 0 || !IsValidEntity(entity))
 	{
 		return false;
