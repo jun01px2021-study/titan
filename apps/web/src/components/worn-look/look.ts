@@ -41,12 +41,20 @@ export interface WornManifest {
  * without that attachment draws nothing there, like the game.
  */
 export interface AttachedEffect {
-	/** The attachment's name in the model ("foot_L", "flag"). */
+	/** The attachment's name in the model ("foot_L", "flag"), or `FEET`. */
 	attachment: string;
 	/** The folder that holds fx/, ending with a slash. */
 	base: string;
 	id: number;
+	/**
+	 * Plays from its start for `seconds`, then stops: a respawn effect. Without
+	 * it the effect plays on. Another `play` number plays it again.
+	 */
+	once?: { play: number; seconds: number };
 }
+
+/** Where a respawn effect stands: the player's own origin, at their feet. */
+export const FEET = "origin";
 
 /** What the viewer draws: model URLs, already resolved. */
 export interface WornModels {

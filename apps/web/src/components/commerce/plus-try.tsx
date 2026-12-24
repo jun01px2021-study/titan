@@ -3,8 +3,9 @@
 // The /plus "Try it" stage: pick a perk and see it the way the game draws it,
 // before you buy. Chat and HUD perks show on Scene A (the TF2 screen, with the
 // text the Titan plugins print), Trails+ on Scene B (your merc running), lost
-// trails and player skins on your class in 3D, the website perks on the
-// website's own parts (plus-try-website.tsx). Signed out, the name is "You" on RED.
+// trails, respawn effects and player skins on your class in 3D, the website
+// perks on the website's own parts (plus-try-website.tsx). Signed out, the name
+// is "You" on RED.
 // For a Titan+ member the custom tag is their saved one and can be saved here
 // (plus-try-tag.tsx, #1166); every other perk is a preview.
 import { cn } from "@hype/ui/lib/utils";
@@ -34,6 +35,7 @@ import {
 	type LostLook,
 	type LostPoint,
 } from "./plus-lost";
+import { RESPAWN_START, type RespawnLook } from "./plus-respawn";
 import type { PlusSkin } from "./plus-skins";
 import {
 	ChipField,
@@ -42,6 +44,7 @@ import {
 	QUALITY_OPTIONS,
 	TextField,
 } from "./plus-try-options";
+import { PerkList, TRY_GROUPS, type TryPerk } from "./plus-try-perks";
 import {
 	SKIN_CLASS_OPTIONS,
 	SKIN_OPTIONS,
@@ -66,6 +69,16 @@ const LostOptions = dynamic(
 	{ ssr: false }
 );
 
+// So do respawn effects.
+const RespawnStage = dynamic(
+	() => import("./plus-try-respawn").then((module) => module.RespawnStage),
+	{ loading: () => <div className="tf2-skin-stage" />, ssr: false }
+);
+const RespawnOptions = dynamic(
+	() => import("./plus-try-respawn").then((module) => module.RespawnOptions),
+	{ ssr: false }
+);
+
 // The website perks bring the emotes and the profile's parts.
 const WebsiteStage = dynamic(
 	() => import("./plus-try-website").then((module) => module.WebsiteStage),
@@ -79,37 +92,13 @@ const WebsiteOptions = dynamic(
 	{ ssr: false }
 );
 
-/** The perks with a preview, by their title in plus-perks.ts. */
-export const TRY_GROUPS = [
-	{
-		perks: ["Exclusive tag", "Custom tag", "Fake item messages"],
-		title: "Chat",
-	},
-	{ perks: ["Exclusive HUD status", "Target HUD"], title: "HUD" },
-	{
-		perks: ["Trails+", "Lost trails", "Player skins"],
-		title: "On your merc",
-	},
-	{
-		perks: [
-			"100 emote slots",
-			"Name color",
-			"Custom banner",
-			"Custom URL",
-			"Titan+ badge",
-		],
-		title: "Website",
-	},
-] as const;
-
-export type TryPerk = (typeof TRY_GROUPS)[number]["perks"][number];
-
-export const TRY_PERKS: ReadonlySet<string> = new Set(
-	TRY_GROUPS.flatMap((group) => group.perks)
-);
-
 /** The perks whose look depends on your team. */
-const TEAM_PERKS: ReadonlySet<string> = new Set(TRY_GROUPS[0].perks);
+const TEAM_PERKS: ReadonlySet<string> = new Set([
+	...TRY_GROUPS[0].perks,
+	"Trails+",
+	"Lost trails",
+	"Respawn effects",
+]);
 
 interface Look {
 	fakeItem: string;
@@ -120,6 +109,7 @@ interface Look {
 	lostClass: TfClass;
 	lostPoint: LostPoint;
 	nameColor: string;
+	respawn: RespawnLook;
 	skin: PlusSkin;
 	skinClass: TfClass;
 	tag: string;
@@ -144,6 +134,7 @@ const START: Look = {
 	lostClass: LOST_START_CLASS,
 	lostPoint: "foot_L",
 	nameColor: "FF69B4",
+	respawn: RESPAWN_START,
 	skin: "Horseless Headless Horsemann",
 	skinClass: SKIN_START_CLASS,
 	tag: "Supporter",
@@ -152,40 +143,6 @@ const START: Look = {
 	trailType: 1,
 	website: WEBSITE_START,
 };
-
-function PerkList({
-	onPick,
-	perk,
-}: {
-	onPick: (perk: TryPerk) => void;
-	perk: TryPerk;
-}) {
-	return (
-		<nav
-			aria-label="Perks to try"
-			className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0"
-		>
-			{TRY_GROUPS.map((group) => (
-				<div className="contents lg:block lg:space-y-1" key={group.title}>
-					<p className="hidden font-medium text-muted-foreground text-xs uppercase tracking-wide lg:block">
-						{group.title}
-					</p>
-					{group.perks.map((title) => (
-						<button
-							aria-pressed={title === perk}
-							className="inline-flex h-9 shrink-0 items-center rounded-lg bg-muted px-3 font-medium text-muted-foreground text-sm hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background lg:flex lg:w-full"
-							key={title}
-							onClick={() => onPick(title)}
-							type="button"
-						>
-							{title}
-						</button>
-					))}
-				</div>
-			))}
-		</nav>
-	);
-}
 
 export function PlusTry({
 	member = false,
@@ -377,6 +334,28 @@ export function PlusTry({
 			caption =
 				"Each point carries its effect as everyone on the server sees it.";
 			break;
+		case "Respawn effects":
+			scene = (
+				<RespawnStage
+					look={look.respawn}
+					onReplay={() =>
+						setLook((now) => ({
+							...now,
+							respawn: { ...now.respawn, play: now.respawn.play + 1 },
+						}))
+					}
+					team={team}
+				/>
+			);
+			options = (
+				<RespawnOptions
+					look={look.respawn}
+					onLook={(respawn) => setLook((now) => ({ ...now, respawn }))}
+				/>
+			);
+			caption =
+				"Plays for 7 seconds when you spawn. A setting keeps it on until you die.";
+			break;
 		case "Player skins":
 			scene = (
 				<SkinStage skin={look.skin} team={team} tfClass={look.skinClass} />
@@ -460,8 +439,6 @@ export function PlusTry({
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<p className="text-muted-foreground text-xs">{caption}</p>
 						{TEAM_PERKS.has(perk) ||
-						perk === "Trails+" ||
-						perk === "Lost trails" ||
 						(perk === "Player skins" && skinHasTeams(look.skin)) ? (
 							<TeamToggle onChange={setTeam} team={team} />
 						) : null}

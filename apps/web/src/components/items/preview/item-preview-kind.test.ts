@@ -57,6 +57,8 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Player Title", "E7B53B", "Title: Admin", "title"],
 	// No preview yet: the normal picture.
 	["Weapon", "rocket", "Rocket", "none"],
+	// The item itself: which weapon it is belongs to each copy.
+	["Custom Weapon", "", "Giant Heavy's Minigun", "none"],
 	["Badge", "", "Badge", "none"],
 	["Building Title", "E7B53B", "Building Title: Sentry Nest", "none"],
 	["Charge Reaction", "shield_roar", "Charge", "sound"],
@@ -120,6 +122,21 @@ describe("itemPreviewKind", () => {
 		).toBe(false);
 		expect(spritePicture({ ...trail, image: null })).toBe(false);
 		expect(spritePicture({ ...emote, type: "Badge" })).toBe(false);
+	});
+
+	test("a copy of a kept weapon previews by its serial", () => {
+		const weapon = {
+			function: "",
+			name: "Giant Heavy's Minigun",
+			type: "Custom Weapon",
+		};
+		expect(itemPreviewKind({ ...weapon, serial: 12_045 })).toBe("weapon");
+		expect(itemPreviewKind({ ...weapon, serial: null })).toBe("none");
+		expect(itemPreviewKind({ ...weapon, serial: 0 })).toBe("none");
+		expect(typeMayPreview(weapon.type)).toBe(true);
+		expect(itemPreviewKind({ ...weapon, serial: 12_045, type: "Weapon" })).toBe(
+			"none"
+		);
 	});
 
 	test("a chest, gift card or EXP pack function wins over its type", () => {

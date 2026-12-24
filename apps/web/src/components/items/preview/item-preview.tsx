@@ -4,9 +4,9 @@
 // dialog, the inventory inspect window and the market item page: the sound
 // player, the chat box, the text item in its game spot, a merc running with
 // the trail or wearing the emote or AFK sprite, a title above your character,
-// a robot head's own model, or an Unusual copy's effect, as itemPreviewKind
-// decides. Kinds with no preview render nothing, and their places show the
-// normal picture and no Preview button.
+// a robot head's own model, a kept weapon in its class's hands, or an Unusual
+// copy's effect, as itemPreviewKind decides. Kinds with no preview render
+// nothing, and their places show the normal picture and no Preview button.
 import {
 	buildingTitleText,
 	isBuildingTitleItemType,
@@ -49,6 +49,12 @@ const UnusualBackdrop = dynamic(() =>
 
 const UnusualPicture = dynamic(() =>
 	import("./unusual-picture").then((m) => m.UnusualPicture)
+);
+
+// The kept weapon in 3D: its place is as high as its stage while it loads.
+const WeaponPreview = dynamic(
+	() => import("./weapon-preview").then((m) => m.WeaponPreview),
+	{ loading: () => <div className="h-72 w-full" /> }
 );
 
 // The 3D head: loaded when its preview opens.
@@ -204,6 +210,63 @@ function HeadPreview({
 }
 
 /**
+ * A kept weapon in its class's hands. The hover card has its picture and stats
+ * already, and never loads 3D either.
+ */
+function KeptWeaponPreview({
+	item,
+	compact,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	className?: string;
+}) {
+	return compact ? null : (
+		<WeaponPreview
+			className={className}
+			name={plainText(item.name)}
+			serial={item.serial}
+		/>
+	);
+}
+
+/** A sound item's player, with the line that says when it plays in game. */
+function SoundItemPreview({
+	item,
+	compact,
+	accent,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	accent?: string;
+	className?: string;
+}) {
+	const sound = itemSound(item.type, item.function);
+	if (!sound) {
+		return null;
+	}
+	const player = (
+		<SoundPreview
+			accent={accent ?? previewNameColor(item)}
+			name={plainText(item.name)}
+			sound={sound}
+		/>
+	);
+	if (compact) {
+		return player;
+	}
+	const when = soundWhen(item.type);
+	return (
+		<div className={cn(PANEL, "grid gap-2", className)}>
+			{player}
+			{when ? <p className="text-[#a59a86] text-xs">{when}</p> : null}
+		</div>
+	);
+}
+
+/**
  * The preview of an item whose fields are already filled (useItemPreview).
  * `compact` is the hover card's: no panel of its own and no extra lines.
  */
@@ -222,26 +285,13 @@ export function ItemPreview({
 	const missing = useMissingSound(itemSound(item.type, item.function));
 	const kind = item.tf2 || missing ? "none" : itemPreviewKind(item);
 	if (kind === "sound") {
-		const sound = itemSound(item.type, item.function);
-		if (!sound) {
-			return null;
-		}
-		const player = (
-			<SoundPreview
-				accent={accent ?? previewNameColor(item)}
-				name={plainText(item.name)}
-				sound={sound}
-			/>
-		);
-		if (compact) {
-			return player;
-		}
-		const when = soundWhen(item.type);
 		return (
-			<div className={cn(PANEL, "grid gap-2", className)}>
-				{player}
-				{when ? <p className="text-[#a59a86] text-xs">{when}</p> : null}
-			</div>
+			<SoundItemPreview
+				accent={accent}
+				className={className}
+				compact={compact}
+				item={item}
+			/>
 		);
 	}
 	if (kind === "chat") {
@@ -270,6 +320,11 @@ export function ItemPreview({
 	}
 	if (kind === "title") {
 		return <TitlePreview className={className} item={item} />;
+	}
+	if (kind === "weapon") {
+		return (
+			<KeptWeaponPreview className={className} compact={compact} item={item} />
+		);
 	}
 	if (kind === "unusual") {
 		return <UnusualPreview className={className} item={item} />;

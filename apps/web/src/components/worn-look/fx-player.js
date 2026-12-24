@@ -33,6 +33,7 @@ export class Effect {
 		}
 		this.root = this.all[0];
 		this.simTime = 0;
+		this.stopped = false;
 		this.origin = new THREE.Vector3();
 		this.m = new THREE.Matrix4();
 	}

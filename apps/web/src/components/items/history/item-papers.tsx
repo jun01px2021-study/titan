@@ -168,7 +168,10 @@ function GiftLine({ gift }: { gift: ItemGiftView }) {
 export function ItemPapers({ history }: { history: ItemHistory }) {
 	const { item, serial, stats } = history;
 	// How it looks or sounds in game, as in the item popover (#1651).
-	const preview = useItemPreview(shownItem(item));
+	const { gone } = STATES[history.state.kind];
+	const preview = useItemPreview(
+		shownItem({ ...item, serial: gone ? null : serial })
+	);
 	return (
 		<section
 			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-7"

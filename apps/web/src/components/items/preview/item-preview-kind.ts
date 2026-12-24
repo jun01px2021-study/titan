@@ -42,6 +42,8 @@ import { isChatItem } from "./chat-lines";
  *   previews above: a building title over its building, else the item's picture,
  *   with the effect around it.
  * - `model`: a robot head as the game's own model, turning (#1718).
+ * - `weapon`: a weapon kept in MvM in its class's hands, in 3D. Which weapon it
+ *   is belongs to the copy, so only a copy with a serial has one.
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -55,6 +57,7 @@ export type ItemPreviewKind =
 	| "site"
 	| "unusual"
 	| "model"
+	| "weapon"
 	| "none";
 
 export interface PreviewSubject {
@@ -64,6 +67,8 @@ export interface PreviewSubject {
 	/** The item's picture path: a trail's or emote's is its sprite. */
 	image?: string | null;
 	name: string;
+	/** The copy's serial, when the place shows one copy. */
+	serial?: number | null;
 	type?: string | null;
 	/** The copy's Unusual effect. */
 	unusual?: { id: number } | null;
@@ -104,6 +109,8 @@ export function spritePicture(item: PreviewSubject): boolean {
 }
 
 const ROBOT_HEAD_TYPE = "Robot Head";
+/** The type of a weapon kept in MvM (#1348). */
+const KEPT_WEAPON = "Custom Weapon";
 
 /** Kinds that never get a preview, whatever their type says. */
 const NO_PREVIEW_KINDS = new Set([
@@ -118,10 +125,12 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	return kind === "none" && item.unusual ? "unusual" : kind;
 }
 
-/** The preview of any copy of the item, with or without an effect. */
-function plainPreviewKind(item: PreviewSubject): ItemPreviewKind {
-	const type = (item.type ?? "").trim();
-	const fn = (item.function ?? "").trim();
+/** The preview of a type that has exactly one kind; null for any other type. */
+function ownPreviewKind(
+	item: PreviewSubject,
+	type: string,
+	fn: string
+): ItemPreviewKind | null {
 	if (type === SITE_ITEM_TYPE || type === SITE_THEME_TYPE) {
 		return siteItemOfFunction(fn) ? "site" : "none";
 	}
@@ -130,6 +139,20 @@ function plainPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	}
 	if (type === ROBOT_HEAD_TYPE) {
 		return robotHeadLookOf(item.image) ? "model" : "none";
+	}
+	if (type === KEPT_WEAPON) {
+		return item.serial ? "weapon" : "none";
+	}
+	return null;
+}
+
+/** The preview of any copy of the item, with or without an effect. */
+function plainPreviewKind(item: PreviewSubject): ItemPreviewKind {
+	const type = (item.type ?? "").trim();
+	const fn = (item.function ?? "").trim();
+	const own = ownPreviewKind(item, type, fn);
+	if (own) {
+		return own;
 	}
 	if (NO_PREVIEW_KINDS.has(itemKindOf(type, fn))) {
 		return "none";
@@ -164,6 +187,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		!t ||
 		isSoundItemType(t) ||
 		isAfkSpriteItemType(t) ||
+		t === KEPT_WEAPON ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||
 		t === "Trail" ||

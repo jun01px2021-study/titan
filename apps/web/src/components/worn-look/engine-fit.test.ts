@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { fitDistance, type Sweep } from "./engine-fit";
+import { fitDistance, type Sweep, withFeetEffect } from "./engine-fit";
 
 /** Where a point lands on screen (-1 to 1 each way) at one turn angle. */
 function project(
@@ -55,5 +55,29 @@ describe("fitDistance", () => {
 		expect(fitDistance(figure, 30, 0.6)).toBeGreaterThan(
 			fitDistance(figure, 30, 2.4)
 		);
+	});
+});
+
+describe("withFeetEffect", () => {
+	test("makes room around and above the figure, and steps back for it", () => {
+		const roomy = withFeetEffect(figure);
+		expect(roomy.reach).toBe(1);
+		expect(roomy.centerY).toBeCloseTo(1.15);
+		expect(roomy.points).toEqual(expect.arrayContaining(figure.points));
+		expect(fitDistance(roomy, 30, 1.6)).toBeGreaterThan(
+			fitDistance(figure, 30, 1.6)
+		);
+	});
+
+	test("never makes a wider or taller figure smaller", () => {
+		const giant: Sweep = {
+			centerY: 2,
+			points: [
+				{ r: 0.5, y: 0 },
+				{ r: 1.8, y: 4 },
+			],
+			reach: 1.8,
+		};
+		expect(withFeetEffect(giant)).toMatchObject({ centerY: 2, reach: 1.8 });
 	});
 });

@@ -4,7 +4,11 @@ import { describe, expect, test } from "bun:test";
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import type { ClassCatalog } from "@hype/tf-stage";
 
-import { type MercWeapons, weaponMercSpec } from "./weapon-merc-spec";
+import {
+	hasWeaponModel,
+	type MercWeapons,
+	weaponMercSpec,
+} from "./weapon-merc-spec";
 
 const SCOUT: ClassCatalog = {
 	class: "scout",
@@ -88,6 +92,14 @@ describe("the player of the Weapons card", () => {
 	test("holds the stock weapon when the kept one has no 3D model", () => {
 		expect(held(scout({ kept: { 0: 999 } }))).toEqual(["scattergun"]);
 		expect(held(scout({ kept: { 0: 123_456 } }))).toEqual(["scattergun"]);
+	});
+
+	test("knows which kept weapons have a 3D model in their slot", () => {
+		expect(hasWeaponModel(SCOUT, "scout", 0, 45)).toBe(true);
+		expect(hasWeaponModel(SCOUT, "scout", 1, 45)).toBe(false);
+		expect(hasWeaponModel(SCOUT, "scout", 0, 999)).toBe(false);
+		expect(hasWeaponModel(SCOUT, "scout", 0, 123_456)).toBe(false);
+		expect(hasWeaponModel(SPY, "spy", 0, 24)).toBe(true);
 	});
 
 	test("the Spy's slots are his revolver, sapper and knife", () => {

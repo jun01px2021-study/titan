@@ -8,8 +8,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ItemDetailsBlock, WeaponStats } from "./item-details";
 
 const WEAPON: ItemWeapon = {
+	classType: 6,
+	defindex: 15,
 	fits: "Heavy primary",
 	held: [{ text: "Max health 5,000 (450 against players)", tone: "good" }],
+	slot: 0,
 	source: "giant",
 	stats: [
 		{ text: "+50% damage bonus", tone: "good" },

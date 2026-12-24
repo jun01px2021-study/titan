@@ -3,19 +3,28 @@
 // foot_R, weapon_bone_L, weapon_bone, flag). The attachment is read from the
 // class model itself (its bone and offset, kept in the model's extras), so a
 // class whose model has no such attachment shows nothing there, as in game,
-// where the plugin skips it. The particle player loads only when an effect
-// is asked for; effects can change while the figure stays on screen.
+// where the plugin skips it. A respawn effect stands at the figure's feet
+// (FEET) and plays once, as titan-cosmetics/respawn.sp shows it. The particle
+// player loads only when an effect is asked for; effects can change while the
+// figure stays on screen.
 
-import { type Material, Matrix4, Object3D, type Scene } from "three";
+import { type Material, Matrix4, Object3D, type Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { isMesh } from "./engine-materials";
 import { findBone } from "./engine-rig";
 import type { Effect } from "./fx-player";
-import type { AttachedEffect } from "./look";
+import { type AttachedEffect, FEET } from "./look";
 
 /** How long an effect has already been playing when it first shows. */
 const WARM = 4;
+/**
+ * How long the last particles of an effect that stopped may live on. A few
+ * never die of old age in the game's data; there they go with the effect.
+ */
+const LINGER = 5;
+/** The moment of an effect that plays once that a still figure shows. */
+const STILL = 3;
 
 interface Attachment {
 	bone?: string;
@@ -68,6 +77,47 @@ function attachmentPoint(player: GLTF, name: string): Object3D | null {
 	return point;
 }
 
+/** The player's origin, facing the way they stand. */
+function feetPoint(player: GLTF): Object3D {
+	const point = new Object3D();
+	point.name = `attachment:${FEET}`;
+	// The game's axes (forward, left, up) in the model's own.
+	point.quaternion.setFromRotationMatrix(
+		new Matrix4().makeBasis(
+			new Vector3(0, 0, 1),
+			new Vector3(1, 0, 0),
+			new Vector3(0, 1, 0)
+		)
+	);
+	player.scene.add(point);
+	return point;
+}
+
+interface Playing {
+	effect: Effect;
+	since: number;
+	want: AttachedEffect;
+}
+
+/** Moves one effect to the figure's clock. */
+function advance(
+	{ effect, since, want }: Playing,
+	time: number,
+	moves: boolean
+): void {
+	const { once } = want;
+	if (!once) {
+		effect.update(WARM + time - since);
+		return;
+	}
+	const t = moves ? time - since : STILL;
+	effect.stopped = t >= once.seconds;
+	effect.group.visible = t < once.seconds + LINGER;
+	if (effect.group.visible) {
+		effect.update(t);
+	}
+}
+
 /** Takes an effect off the scene and gives its GPU side back. */
 function drop(effect: Effect): void {
 	effect.group.removeFromParent();
@@ -84,21 +134,26 @@ function drop(effect: Effect): void {
 
 /**
  * Effects on `player`'s attachments, drawn in `scene`. `changed` asks for a
- * frame (a still figure draws only when something changes).
+ * frame (a still figure draws only when something changes). `moves` is false
+ * for a still figure, whose clock never runs.
  */
 export function createFigureEffects(
 	scene: Scene,
 	player: GLTF,
+	moves: boolean,
 	changed: () => void
 ): FigureEffects {
 	const points = new Map<string, Object3D | null>();
 	const pointOf = (name: string) => {
 		if (!points.has(name)) {
-			points.set(name, attachmentPoint(player, name));
+			points.set(
+				name,
+				name === FEET ? feetPoint(player) : attachmentPoint(player, name)
+			);
 		}
 		return points.get(name) ?? null;
 	};
-	let playing: { effect: Effect; since: number }[] = [];
+	let playing: Playing[] = [];
 	let shown = "";
 	let round = 0;
 	let now = 0;
@@ -139,14 +194,15 @@ export function createFigureEffects(
 				)
 			)
 			.then((loaded) => {
-				for (const effect of loaded) {
-					if (!effect) {
+				for (const [i, effect] of loaded.entries()) {
+					const want = placed[i]?.want;
+					if (!(effect && want)) {
 						continue;
 					}
 					if (gone || mine !== round) {
 						drop(effect);
 					} else {
-						playing.push({ effect, since: now });
+						playing.push({ effect, since: now, want });
 					}
 				}
 				changed();
@@ -165,8 +221,8 @@ export function createFigureEffects(
 		set,
 		update: (time) => {
 			now = time;
-			for (const { effect, since } of playing) {
-				effect.update(WARM + time - since);
+			for (const entry of playing) {
+				advance(entry, time, moves);
 			}
 		},
 	};

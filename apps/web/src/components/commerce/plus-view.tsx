@@ -45,7 +45,8 @@ import { PlusLoyalty } from "./plus-loyalty";
 import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
 import { PetLists } from "./plus-pets-list";
 import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
-import { PlusTry, TRY_PERKS, type TryPerk } from "./plus-try";
+import { PlusTry } from "./plus-try";
+import { TRY_PERKS, type TryPerk } from "./plus-try-perks";
 import { PlusMemberTabs, usePlusTab } from "./plus-your-perks";
 import type { PlusPage } from "./types";
 

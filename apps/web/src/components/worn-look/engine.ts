@@ -28,14 +28,19 @@ import {
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { borrowClips } from "./engine-clip";
 import { createFigureEffects } from "./engine-effects";
-import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
+import {
+	aimSweep,
+	measureSweep,
+	type Sweep,
+	withFeetEffect,
+} from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
 import { isMesh, type Owned, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { openSurface } from "./engine-shared";
 import { createTurn } from "./engine-turn";
 import type { Effect } from "./fx-player";
-import type { AttachedEffect } from "./look";
+import { type AttachedEffect, FEET } from "./look";
 
 export interface ViewerOptions {
 	/** Plays the standing loop and the idle turn. Off: one still moment. */
@@ -300,6 +305,27 @@ function startClip(
 	};
 }
 
+/**
+ * The room of a figure that turns on screen; null for any other view. A still
+ * render (turn "none", the render route's pictures) keeps its portrait framing.
+ * A `!skins` model is no class's size, so it is always measured, and an effect
+ * around the feet needs its room.
+ */
+function sweepFor(
+	options: ViewerOptions,
+	group: Group,
+	moveTo: (time: number) => void,
+	duration: number
+): Sweep | null {
+	const atFeet = options.effects?.some((e) => e.attachment === FEET) ?? false;
+	const turns = options.turn !== "none" || options.motion || atFeet;
+	if (options.view !== "full" || !turns) {
+		return null;
+	}
+	const sweep = measureSweep(group, moveTo, duration, Boolean(options.effect));
+	return sweep && atFeet ? withFeetEffect(sweep) : sweep;
+}
+
 export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	const { canvas } = options;
 	const bust = options.view === "bust";
@@ -373,14 +399,8 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 			: null;
 		if (cut) {
 			surface.setCut(cut);
-		} else if (
-			options.view === "full" &&
-			(options.turn !== "none" || options.motion)
-		) {
-			// A figure that turns on screen; a still render (turn "none",
-			// the render route's pictures) keeps its portrait framing. A
-			// `!skins` model is no class's size, so it is always measured.
-			sweep = measureSweep(group, moveTo, duration, Boolean(options.effect));
+		} else {
+			sweep = sweepFor(options, group, moveTo, duration);
 		}
 		if (!(cut || sweep)) {
 			aimCamera(camera, player, bust || headOnly, Boolean(options.effect));
@@ -395,7 +415,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 				)
 			: null;
 		const attached = options.effects
-			? createFigureEffects(scene, player, () => turn.redraw())
+			? createFigureEffects(scene, player, options.animate, () => turn.redraw())
 			: null;
 		attached?.set(options.effects ?? []);
 		const draw =

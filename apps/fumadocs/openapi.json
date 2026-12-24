@@ -34891,13 +34891,16 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"classType": {"type":"number"},
+																		"defindex": {"type":["number","null"]},
 																		"fits": {"type":"string"},
 																		"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+																		"slot": {"type":"number"},
 																		"source": {"type":"string"},
 																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 																		"tier": {"type":"string","enum":["base","mythic","exotic"]}
 																	},
-																	"required": ["fits","held","source","stats","tier"],
+																	"required": ["classType","defindex","fits","held","slot","source","stats","tier"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -35139,13 +35142,16 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"classType": {"type":"number"},
+																		"defindex": {"type":["number","null"]},
 																		"fits": {"type":"string"},
 																		"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+																		"slot": {"type":"number"},
 																		"source": {"type":"string"},
 																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 																		"tier": {"type":"string","enum":["base","mythic","exotic"]}
 																	},
-																	"required": ["fits","held","source","stats","tier"],
+																	"required": ["classType","defindex","fits","held","slot","source","stats","tier"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}

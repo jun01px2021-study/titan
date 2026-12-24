@@ -63,8 +63,11 @@ describe("details of a copy", () => {
 		});
 		const details = await detailsOfSerial(serial, null);
 		expect(details?.weapon).toEqual({
+			classType: 6,
+			defindex: 15,
 			fits: "Heavy primary",
 			held: [],
+			slot: 0,
 			source: "giant",
 			stats: [
 				{ text: "+50% damage bonus", tone: "good" },

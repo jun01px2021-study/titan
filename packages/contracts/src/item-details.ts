@@ -39,10 +39,16 @@ export type WeaponTier = z.infer<typeof weaponTierSchema>;
 
 /** A weapon kept in MvM (#1348). */
 export const itemWeaponSchema = z.object({
+	/** TF2's class number (./weapon-loadout, WEAPON_CLASSES). */
+	classType: z.number(),
+	/** The TF2 item definition it is drawn with; null when it was not stored. */
+	defindex: z.number().nullable(),
 	/** "Heavy primary". */
 	fits: z.string(),
 	/** What it gives the player while it is in their hands (#1657); empty for Base. */
 	held: z.array(itemStatSchema),
+	/** TF2's weapon slot number: primary 0, secondary 1, melee 2. */
+	slot: z.number(),
 	/** Where it was kept from: robot, giant or legend. */
 	source: z.string(),
 	/** This copy's own stats, good ones first. */

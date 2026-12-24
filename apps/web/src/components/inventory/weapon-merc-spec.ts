@@ -42,6 +42,17 @@ function draws(
 	return entry !== undefined && entry.s === position && !entry.nm;
 }
 
+/**
+ * Whether a kept weapon can be drawn. `weaponMercSpec` puts the stock weapon
+ * in their hands for one that can't.
+ */
+export const hasWeaponModel = (
+	catalog: ClassCatalog,
+	cls: WeaponClassId,
+	slot: number,
+	defindex: number
+): boolean => draws(catalog, { defindex }, positionOf(cls, slot));
+
 /** The kept or own weapon of one slot; none stands for the class's stock. */
 function weaponPick(
 	catalog: ClassCatalog,

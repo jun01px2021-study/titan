@@ -232,6 +232,7 @@ export class Sys {
 	}
 
 	emit() {
+		if (this.effect.stopped) return;
 		const t = this.time;
 		for (const [n, e] of this.def.emitters.entries()) {
 			const start = e.emission_start_time ?? 0;

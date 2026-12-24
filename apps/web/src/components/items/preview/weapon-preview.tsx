@@ -1,0 +1,94 @@
+"use client";
+
+// A weapon kept in MvM (#1348) as its class carries it, in 3D: the player of
+// the Weapons card (inventory/weapon-merc.tsx) with this copy's weapon. The
+// copy's own details say which weapon it is. One without a 3D model says so:
+// the stock weapon is never shown in its place.
+import {
+	type WeaponClass,
+	weaponClassOf,
+} from "@hype/contracts/weapon-loadout";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import { cn } from "@hype/ui/lib/utils";
+
+import { WeaponMerc } from "@/components/inventory/weapon-merc";
+import { hasWeaponModel } from "@/components/inventory/weapon-merc-spec";
+import { useCatalog } from "@/components/tf2/use-catalog";
+
+import { useItemDetails } from "../item-details";
+
+/** The stage's height, the same while it loads. */
+const HEIGHT = "h-72 w-full";
+
+function NoModel({ className }: { className?: string }) {
+	return (
+		<p className={cn("text-muted-foreground text-sm", className)}>
+			This weapon can't be shown in 3D.
+		</p>
+	);
+}
+
+function HeldWeapon({
+	className,
+	cls,
+	defindex,
+	name,
+	slot,
+}: {
+	className?: string;
+	cls: WeaponClass;
+	defindex: number;
+	name: string;
+	slot: number;
+}) {
+	const { catalog } = useCatalog(cls.id);
+	if (catalog && !hasWeaponModel(catalog, cls.id, slot, defindex)) {
+		return <NoModel className={className} />;
+	}
+	return (
+		<figure className={cn("group m-0 grid gap-1.5", className)}>
+			<WeaponMerc
+				className={HEIGHT}
+				cls={cls}
+				holding={name}
+				items={[]}
+				kept={{ [slot]: defindex }}
+				slot={slot}
+			/>
+			{/* Only with the 3D player: the still holds no weapon. */}
+			<figcaption className="invisible text-muted-foreground text-xs group-has-[[data-merc=ready]]:visible">
+				On the {cls.name}. Drag to turn. Its stats don't change how it looks
+				here.
+			</figcaption>
+		</figure>
+	);
+}
+
+export function WeaponPreview({
+	className,
+	name,
+	serial,
+}: {
+	className?: string;
+	name: string;
+	serial: number | null | undefined;
+}) {
+	const { details, loading } = useItemDetails(serial);
+	if (loading) {
+		return <Skeleton className={cn(HEIGHT, "rounded-xl", className)} />;
+	}
+	const weapon = details?.weapon;
+	const cls = weapon ? weaponClassOf(weapon.classType) : undefined;
+	if (!(weapon && cls) || weapon.defindex === null) {
+		return <NoModel className={className} />;
+	}
+	return (
+		<HeldWeapon
+			className={className}
+			cls={cls}
+			defindex={weapon.defindex}
+			name={name}
+			slot={weapon.slot}
+		/>
+	);
+}

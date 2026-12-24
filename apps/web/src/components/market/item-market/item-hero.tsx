@@ -66,8 +66,11 @@ export function ItemHero({
 	sellHref?: Route;
 }) {
 	// The item's in-game preview (the same one the shop dialog and the
-	// inspect window show); nothing for items without one.
-	const preview = useItemPreview(shownItem(item));
+	// inspect window show); nothing for items without one. A kept weapon's
+	// preview needs one copy: the cheapest on sale stands for the rest.
+	const preview = useItemPreview(
+		shownItem({ ...item, serial: item.serial ?? cheapest?.serial })
+	);
 	const name = [item.quality, plainText(item.name)].filter(Boolean).join(" ");
 	return (
 		<DetailHero

@@ -141,8 +141,11 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 	const cls = weaponClassOf(weapon.classType)?.name;
 	const slot = weaponSlotLabel(weapon.slot);
 	return {
+		classType: weapon.classType,
+		defindex: weapon.defindex ?? null,
 		fits: cls ? `${cls} ${slot.toLowerCase()}` : slot,
 		held: heldStats(weapon),
+		slot: weapon.slot,
 		source: weapon.source,
 		stats: weaponStats(weapon),
 		tier: weapon.tier ?? "base",

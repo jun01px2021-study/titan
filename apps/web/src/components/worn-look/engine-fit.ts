@@ -134,6 +134,27 @@ export function measureSweep(
 	};
 }
 
+/**
+ * What an effect at the feet fills, from the respawn effects' own particle
+ * data: nine in ten stay below 2.2 m and within about 1 m of the player.
+ */
+const FEET_EFFECT = { height: 2.3, reach: 1 };
+
+/** The sweep with room for an effect that stands around the figure. */
+export function withFeetEffect(sweep: Sweep): Sweep {
+	const points = [
+		...sweep.points,
+		{ r: FEET_EFFECT.reach, y: 0 },
+		{ r: FEET_EFFECT.reach, y: FEET_EFFECT.height },
+	];
+	const heights = points.map((p) => p.y);
+	return {
+		centerY: (Math.min(...heights) + Math.max(...heights)) / 2,
+		points,
+		reach: Math.max(sweep.reach, FEET_EFFECT.reach),
+	};
+}
+
 /** Stands the camera back on the view axis, level with the figure's middle. */
 export function aimSweep(
 	camera: PerspectiveCamera,

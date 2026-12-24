@@ -5,6 +5,8 @@ export class Effect {
 	/** Holds the sprite meshes; lives in the scene, not on the figure. */
 	group: Group;
 	readonly particles: number;
+	/** No new particles; the ones in the air live out their time. */
+	stopped: boolean;
 	textures: Record<string, Texture>;
 	/**
 	 * Advances to `t` seconds. Steps are fixed, so a given `t` always gives
