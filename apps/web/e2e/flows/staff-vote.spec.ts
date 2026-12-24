@@ -30,7 +30,7 @@ const WEAPON = "tf_weapon_bat";
 const GOOD_REASON = "Tried it on a test server, it plays well.";
 const EDITED = /^Edited/u;
 const DAMAGE = /damage bonus/iu;
-const VOTE_PAGE = /\/workshop\/balance\/(?<id>[a-f0-9]{24})$/u;
+const VOTE_PAGE = /\/workshop\/balance\/[a-f0-9]{24}$/u;
 
 interface Suggestion {
 	id: string;
@@ -108,7 +108,7 @@ test("a change is suggested with old and new in view, and voted on (#1870)", asy
 	await look(page, info, "suggest-form");
 	await send.click();
 	await page.waitForURL(VOTE_PAGE);
-	const id = VOTE_PAGE.exec(page.url())?.groups?.id;
+	const id = page.url().split("/").pop();
 
 	await voter.page.goto(`/workshop/balance/${id}`);
 	const agree = voter.page.getByRole("button", { exact: true, name: "For" });

@@ -68,9 +68,10 @@ export function overviewHref(
 	if (!isTextList(list)) {
 		return weaponHref(list, id);
 	}
-	return open.length > 0
-		? openVotesHref(list, id, open)
-		: suggestHref(list, id);
+	if (open.length > 0) {
+		return openVotesHref(list, id, open);
+	}
+	return suggestHref(list, id);
 }
 
 /** The votes about a weapon that are over. */

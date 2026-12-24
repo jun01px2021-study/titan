@@ -12,7 +12,7 @@ import {
 	type BalanceSuggestion,
 	suggestedChanges,
 } from "@hype/contracts/balance/suggestions";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -74,8 +74,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Everything about the same weapon; a subtitle has no page of its own. */
-const moreHref = ({ list, weapon }: BalanceSuggestion) =>
-	isTextList(list) ? votesHref(list, weapon.id) : weaponHref(list, weapon.id);
+function moreHref({ list, weapon }: BalanceSuggestion): Route {
+	if (isTextList(list)) {
+		return votesHref(list, weapon.id);
+	}
+	return weaponHref(list, weapon.id);
+}
 
 const NEXT: Record<BalanceSuggestion["status"], string> = {
 	accepted: "It went into the game at the next map change of each server.",
