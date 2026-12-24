@@ -56,18 +56,23 @@ export const HELP_SEARCH_REDIRECT = {
 	source: "/help/topics/:topic",
 };
 
-/** [old path, docs page], first match wins. */
+/**
+ * [old path, docs page], first match wins. The `:old(...)` parts are on
+ * purpose: Next adds every source without a pattern to the type of a link
+ * (typedRoutes), so hundreds of plain ones make the type check of the site
+ * much slower. A source with a pattern is left out of that type.
+ */
 export const HELP_REDIRECTS: [string, string][] = [
 	// /help/article/7, /help/article/7/edit and the older /help/edit/7,
 	// /help/article/edit/7 and /support/article/7.
 	...HELP_ARTICLES.flatMap(({ href, number }): [string, string][] => [
 		[`/help/:old(article|edit)/${number}/:path*`, href],
-		[`/help/article/edit/${number}`, href],
-		[`/support/article/${number}`, href],
+		[`/help/article/:old(edit)/${number}`, href],
+		[`/support/:old(article)/${number}`, href],
 	]),
 	["/support/article/:number(\\d+)", HELP_HOME],
 	...Object.entries(HELP_TOPICS).map(([id, page]): [string, string] => [
-		`/help/topics/${id}`,
+		`/help/:old(topics)/${id}`,
 		page,
 	]),
 	// Printed in game when a player has no copy of the map (pure.sp).
