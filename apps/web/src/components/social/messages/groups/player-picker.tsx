@@ -208,7 +208,7 @@ export function PlayerPicker({
 					<FriendRows {...rows} steamId={viewer} />
 				)}
 			</section>
-			<p aria-live="polite" className="text-muted-foreground text-xs">
+			<p className="text-muted-foreground text-xs" role="status">
 				{picked.length} of {max} picked
 			</p>
 		</div>

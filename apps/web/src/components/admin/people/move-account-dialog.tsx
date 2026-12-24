@@ -162,7 +162,7 @@ export function MoveAccountDialog({
 							link again after the move.
 						</FieldDescription>
 					</Field>
-					<div aria-live="polite">
+					<div role="status">
 						{to && preview.isFetching && !preview.data ? (
 							<p className="text-muted-foreground text-sm">
 								Checking both accounts…

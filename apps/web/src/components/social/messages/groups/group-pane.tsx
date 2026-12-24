@@ -72,8 +72,8 @@ function TypingLine({ chat }: { chat: ChatCard }) {
 	const typing = useGroupTyping(chat);
 	return (
 		<p
-			aria-live="polite"
 			className="h-4 truncate px-6 text-muted-foreground text-xs"
+			role="status"
 		>
 			{typingLabel(typing.data?.items ?? [])}
 		</p>
