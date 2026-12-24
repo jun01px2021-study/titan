@@ -59,6 +59,12 @@ describe("the square around the head of a moving avatar", () => {
 			expect(y).toBeLessThanOrEqual(box?.top ?? 0);
 			expect(x + side).toBeGreaterThanOrEqual(box?.right ?? 0);
 			expect(y + side).toBeGreaterThanOrEqual(box?.bottom ?? 0);
+			// Round avatars: the head is in the circle as well.
+			const away = Math.hypot(
+				x + side / 2 - ((box?.left ?? 0) + (box?.right ?? 0)) / 2,
+				y + side / 2 - ((box?.top ?? 0) + (box?.bottom ?? 0)) / 2
+			);
+			expect(away + 80).toBeLessThanOrEqual(side * 0.42 + 0.001);
 		}
 	});
 

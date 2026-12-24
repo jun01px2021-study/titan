@@ -123,7 +123,7 @@ const EQUIP = /^\/api\/wardrobe\/equip$/;
 
 /** The set for one signed-in test player. */
 export const wardrobeLooks =
-	(viewer, { old = false } = {}) =>
+	(viewer, { old = false, all = old } = {}) =>
 	() => {
 		let { credits } = viewer.balances;
 		let equipped = old
@@ -132,7 +132,7 @@ export const wardrobeLooks =
 		let catalog = FIRST;
 		const owned = new Set([
 			...Object.values(WORN),
-			...(old ? Object.values(OLD) : []),
+			...(all ? Object.values(OLD) : []),
 		]);
 		/** The Unusual goes on the avatar with the flair (#1897). */
 		const flair = () => (equipped.unusual ? { unusual: equipped.unusual } : {});

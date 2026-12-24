@@ -3,10 +3,10 @@
 // "wardrobe-looks" has a Titan 3D avatar from before avatars had poses and
 // wears a taunt. The page draws the avatar again by itself, and the first post
 // of /activity is theirs. On /loadout/website they can put another pose on, or
-// take it off. "worn-pose-steam" starts from a Steam picture, so the page asks
-// first. "worn-pose-crowd" gives /activity 50 posts of 50 players with that
-// avatar, each a file of its own; "worn-still-crowd" is the same without the
-// film, as avatars were before.
+// take it off; they own one of each kind. "worn-pose-steam" starts from a Steam
+// picture, so the page asks first. "worn-pose-crowd" gives /activity 50 posts of
+// 50 players with that avatar, each a file of its own; "worn-still-crowd" is the
+// same without the film, as avatars were before.
 
 import { copyOf } from "./web-shots-kept-pictures.mjs";
 import { wardrobeLooks } from "./web-shots-wardrobe.mjs";
@@ -34,7 +34,7 @@ function addressOf({ motion, team, upload }, copy = 0) {
 export const wornPose =
 	(viewer, { crowd = "", steam = false } = {}) =>
 	() => {
-		const base = wardrobeLooks(viewer)();
+		const base = wardrobeLooks(viewer, { all: true })();
 		/** The avatar that was saved last; null until the page has drawn one. */
 		let saved = null;
 		const worn = () => {
@@ -53,7 +53,9 @@ export const wornPose =
 		});
 		const due = () => {
 			const act = Object.values(worn()).join(" ");
-			return choice().kind === "loadout" && saved?.act !== act
+			// The page adds the number of its camera to the pose (wornPose).
+			const drawn = saved?.act?.split(" ")[0];
+			return choice().kind === "loadout" && drawn !== act
 				? { avatarDue: { act, tfClass: choice().tfClass, wardrobe: worn() } }
 				: {};
 		};
@@ -87,6 +89,7 @@ export const wornPose =
 						...me,
 						...due(),
 						profile: { ...me.profile, avatar: picture() },
+						user: { ...me.user, image: picture() || null },
 					};
 				},
 				"/api/social/feed": (live) =>

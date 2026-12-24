@@ -35,7 +35,7 @@ import {
 } from "@hype/ui/components/dialog";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -322,6 +322,8 @@ export function ItemFoundDialog({
 	const groups = groupFound(items);
 	const [open, setOpen] = useState(groups.length > 0);
 	const [index, setIndex] = useState(0);
+	// Not the first tile: its card would open over the list.
+	const nextButton = useRef<HTMLButtonElement>(null);
 	const grid = groups.length > STEP_LIMIT;
 	const group = groups[index];
 	const last = grid || index >= groups.length - 1;
@@ -344,7 +346,7 @@ export function ItemFoundDialog({
 			}}
 			open={open}
 		>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent className="sm:max-w-md" initialFocus={nextButton}>
 				{grid ? (
 					<GridView groups={groups} onLeave={close} />
 				) : (
@@ -355,7 +357,7 @@ export function ItemFoundDialog({
 						total={groups.length}
 					/>
 				)}
-				<DialogFooter className="max-md:flex-row max-md:*:flex-1">
+				<DialogFooter className="max-md:flex-row max-md:*:flex-1 md:sticky md:bottom-0 md:z-10 md:bg-muted">
 					<Button
 						nativeButton={false}
 						onClick={close}
@@ -364,7 +366,10 @@ export function ItemFoundDialog({
 					>
 						Open backpack
 					</Button>
-					<Button onClick={() => (last ? close() : setIndex(index + 1))}>
+					<Button
+						onClick={() => (last ? close() : setIndex(index + 1))}
+						ref={nextButton}
+					>
 						{last ? "Done" : "Next"}
 					</Button>
 				</DialogFooter>

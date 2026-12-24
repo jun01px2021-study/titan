@@ -69,12 +69,18 @@ export function wornPoses(worn: WardrobeLoadout): WardrobeLoadout {
 	return out;
 }
 
+/** Goes up when the camera of a posed avatar changes (tf-stage film-crop.ts),
+ * so avatars drawn before are drawn again. 2: the face stays in the circle. */
+const POSE_CAMERA = "2";
+
 /**
- * What the figure does with these on, as one word to compare: "" is his usual
+ * What the figure does with these on, as one text to compare: "" is his usual
  * pose. A Titan 3D avatar keeps the one it was drawn with (#1969).
  */
-export const wornPose = (worn: WardrobeLoadout): string =>
-	WARDROBE_ACT_KINDS.flatMap((kind) => worn[kind] ?? []).join(" ");
+export const wornPose = (worn: WardrobeLoadout): string => {
+	const acts = WARDROBE_ACT_KINDS.flatMap((kind) => worn[kind] ?? []);
+	return acts.length > 0 ? [...acts, POSE_CAMERA].join(" ") : "";
+};
 
 /**
  * A stored or sent loadout cleaned to known ids of the right kind; anything

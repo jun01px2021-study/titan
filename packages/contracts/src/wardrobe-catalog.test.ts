@@ -74,7 +74,7 @@ describe("wardrobe catalogue", () => {
 	test("the worn pose is one word to compare, without the effect (#1969)", () => {
 		const worn = { taunt: "taunt-kazotsky", unusual: "unusual-13" };
 		expect(wornPoses(worn)).toEqual({ taunt: "taunt-kazotsky" });
-		expect(wornPose(worn)).toBe("taunt-kazotsky");
+		expect(wornPose(worn)).toBe("taunt-kazotsky 2");
 		expect(wornPose({ unusual: "unusual-13" })).toBe("");
 	});
 

@@ -1,7 +1,7 @@
 // Where the camera of a moving avatar looks (merc-film.ts): a square around
 // the head and shoulders that goes with the head through the whole clip. It
 // keeps one size, so he does not breathe in and out, moves softly, and never
-// cuts the face or the hat. A pose that holds a hand up gets a wider square.
+// cuts the face or the hat, also where the picture is round. A pose that holds a hand up gets a wider square.
 // Plain numbers, no three.js.
 
 interface Spot {
@@ -36,6 +36,9 @@ const WIDEST = 0.68;
 const TOP = 0.38;
 /** The smallest room beside the head, over the side. */
 const MARGIN = 0.03;
+/** The head stays within this far of the middle, over the side: an avatar is
+ * round, often with a frame over its edge, so the corners do not count. */
+const ROUND = 0.42;
 /** A hand reaches past its joint, over his height. */
 const HAND = 0.06;
 /** How far the chest has to be under the head before the square moves down to
@@ -107,12 +110,17 @@ export function soften(
 	});
 }
 
-/** A middle moved so that all of the head is in the square; the head's own
- * middle when it is larger than that. */
-function hold(middle: number, from: number, to: number, side: number): number {
-	const half = side / 2 - side * MARGIN;
-	const [low, high] = [to - half, from + half];
-	return low > high ? (from + to) / 2 : Math.min(high, Math.max(low, middle));
+/** A middle moved so that all of the head is in the circle inside the square;
+ * the head's own middle when it is larger than that. */
+function hold(middle: Spot, box: HeadMoment["box"], side: number): Spot {
+	const own = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+	const half = Math.max(box.right - box.left, box.bottom - box.top) / 2;
+	const [x, y] = [middle.x - own.x, middle.y - own.y];
+	const share = Math.min(
+		1,
+		Math.max(0, side * ROUND - half) / Math.max(1, Math.hypot(x, y))
+	);
+	return { x: own.x + x * share, y: own.y + y * share };
 }
 
 /**
@@ -151,11 +159,10 @@ export function headCrops(
 		sigma,
 		loops
 	);
-	return moments.map(({ box }, index) => ({
-		side,
-		x: hold(xs[index] ?? 0, box.left, box.right, side) - side / 2,
-		y: hold(ys[index] ?? 0, box.top, box.bottom, side) - side / 2,
-	}));
+	return moments.map(({ box }, index) => {
+		const middle = hold({ x: xs[index] ?? 0, y: ys[index] ?? 0 }, box, side);
+		return { side, x: middle.x - side / 2, y: middle.y - side / 2 };
+	});
 }
 
 /** The frames of a clip as a film. */

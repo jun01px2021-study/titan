@@ -207,7 +207,7 @@ describe("/api/core/avatar", () => {
 		expect(await due()).toBeUndefined();
 		await wear("loadout");
 		expect(await due()).toEqual({
-			act: "stance-1",
+			act: "stance-1 2",
 			tfClass: "spy",
 			wardrobe: { stance: "stance-1" },
 		});
