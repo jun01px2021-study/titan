@@ -3,7 +3,8 @@
 //   revoked, or the ban mirrored onto `user.banned` (the sign-in check).
 // - Open tickets, bug and player reports and ban appeals: the author, every
 //   SteamID written in them or their replies, and the player a player report
-//   names (`ref.id`, the nickname typed in the form).
+//   names (`ref.id`, the nickname typed in the form). Not the ticket of a
+//   staff application decided long ago (./application-decision).
 // Each held player is held by user id, SteamID64 and lower-case name, so a
 // row that carries only one of them is still found.
 import { OPEN_BAN_APPEAL_STATUSES } from "@hype/contracts/ban-appeal";
@@ -22,6 +23,7 @@ import {
 	MOVED_STORES,
 } from "../support/cases";
 import type { ObjectIdType } from "../support/mongo";
+import { settledApplicationTicketIds } from "./application-decision";
 import { steamIdsIn } from "./steam-mentions";
 
 /** Case-insensitive, like the names players type into a report. */
@@ -79,7 +81,7 @@ async function addActiveBans(seeds: Seeds, now: Date): Promise<number> {
 	return rows.length + mirrored.length;
 }
 
-/** Open records of one kind; `own` leaves out the old copies of moved ones. */
+/** Open records of one kind; `own` leaves out the ones that hold nobody. */
 async function addOpenCases(
 	seeds: Seeds,
 	store: CaseStore,
@@ -116,9 +118,13 @@ async function addOpenCases(
 }
 
 /** Open support tickets, bug reports and player reports. */
-async function addOpenTickets(seeds: Seeds): Promise<number> {
+async function addOpenTickets(seeds: Seeds, now: Date): Promise<number> {
+	const [copied, settled] = await Promise.all([
+		copiedTicketIds(),
+		settledApplicationTicketIds(now),
+	]);
 	let open = await addOpenCases(seeds, CASE_STORES.ticket, {
-		_id: { $nin: await copiedTicketIds() },
+		_id: { $nin: [...copied, ...settled] },
 	});
 	for (const store of MOVED_STORES) {
 		// biome-ignore lint/performance/noAwaitInLoops: one kind at a time keeps the load flat
@@ -195,7 +201,7 @@ export async function loadHolds(now: Date): Promise<Holds> {
 	};
 	const activeBans = await addActiveBans(seeds, now);
 	const openTickets =
-		(await addOpenTickets(seeds)) + (await addOpenAppeals(seeds));
+		(await addOpenTickets(seeds, now)) + (await addOpenAppeals(seeds));
 	await addUsers(seeds);
 	return {
 		activeBans,

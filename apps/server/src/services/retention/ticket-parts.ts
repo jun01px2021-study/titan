@@ -30,12 +30,17 @@ const reports = SupportReportModel.collection;
 export const idBefore = (date: Date): Id =>
 	mongoose.Types.ObjectId.createFromTime(Math.floor(date.getTime() / 1000));
 
-/** Tickets closed, and last written and replied to, before `cutoff`. */
-export const closedBefore = (cutoff: Date): Filter => ({
+/** Tickets made, last written and last replied to before `cutoff`. */
+export const quietBefore = (cutoff: Date): Filter => ({
 	_id: { $lt: idBefore(cutoff) },
 	lastReplyAt: { $not: { $gte: cutoff } },
-	status: TICKET_STATUS.closed,
 	updatedAt: { $not: { $gte: cutoff } },
+});
+
+/** Tickets closed, and last written and replied to, before `cutoff`. */
+export const closedBefore = (cutoff: Date): Filter => ({
+	...quietBefore(cutoff),
+	status: TICKET_STATUS.closed,
 });
 
 export interface TicketRow {

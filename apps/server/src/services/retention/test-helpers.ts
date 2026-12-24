@@ -172,7 +172,10 @@ export async function insertReply(
 	return _id;
 }
 
-/** A staff application on `ticketId`, made `days` ago (its `_id` too). */
+/**
+ * A staff application on `ticketId`, made `days` ago (its `_id` too); `fields`
+ * sets its own decision.
+ */
 export async function insertApplication(
 	applicant: Player,
 	ticketId: Id,

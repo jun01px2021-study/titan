@@ -219,6 +219,30 @@ describe("edits", () => {
 		).toEqual({ changed: ["status"], set: { status: "reviewing" } });
 	});
 
+	test("a decision is dated, and undoing it takes the date off (#1874)", () => {
+		const before = Date.now();
+		const rejected = applicationChanges(doc({ status: "reviewing" }), {
+			status: "rejected",
+		});
+		expect(rejected.changed).toEqual(["status"]);
+		expect(Number(rejected.set.decidedAt)).toBeGreaterThanOrEqual(before);
+		const undone = applicationChanges(
+			doc({ decidedAt: appliedAt, status: "rejected" }),
+			{ status: "reviewing" }
+		);
+		expect(undone).toEqual({
+			changed: ["status"],
+			set: { decidedAt: null, status: "reviewing" },
+		});
+		// Editing something else leaves the date alone.
+		expect(
+			applicationChanges(doc({ decidedAt: appliedAt, status: "rejected" }), {
+				pitch: "New pitch",
+				status: "rejected",
+			}).set
+		).toEqual({ pitch: "New pitch" });
+	});
+
 	test("a move renames the type; a move to card designer unlists", () => {
 		const { changed, set } = applicationChanges(doc(), {
 			position: "card-designer",

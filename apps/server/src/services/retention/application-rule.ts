@@ -2,22 +2,22 @@
 // votes and the support ticket each one points at (and that ticket's replies
 // and report rows).
 //
-// An application has no date for its decision, and older ones have no
-// `status` either. So "decided" is "its ticket is closed", and the decision
-// is dated like any close (./ticket-parts): no earlier than the ticket's last
-// write (`updatedAt`, the last status change or later), its last reply and
-// its `_id`. The application's own `_id` must be older than the cutoff too.
+// What a decision is, and its date: ./application-decision. The ticket goes
+// with the application, so it must have been quiet as long: its last write
+// (`updatedAt`), its last reply and its `_id` are older than the cutoff, and
+// so is the application's own `_id`. An open ticket does not keep an
+// application whose decision is on record.
 //
 // An accepted Hero application is what gives the player the Hero level and
 // title (../titles/role-levels.ts). Before it goes, the level is written to
 // `role_levels`, where levels set by hand are kept, so the player keeps both
 // and nothing of the application itself has to stay.
 //
-// Never deleted, whatever their age: undecided applications (ticket still
-// open), applications whose ticket is missing (nothing says they were
-// decided), applications of held players, applications whose ticket names a
-// held player, and applications whose ticket a payment or a sponsorship
-// request also points at.
+// Never deleted, whatever their age: undecided applications (new or
+// reviewing, or no status and a ticket that is still open), applications
+// whose ticket is missing, applications of held players, applications whose
+// ticket names a held player, and applications whose ticket a payment or a
+// sponsorship request also points at.
 import { countedRoleLevel } from "@hype/contracts/role-levels";
 import {
 	mongoose,
@@ -27,11 +27,18 @@ import {
 	StaffApplicationVoteModel,
 	StartupOrderModel,
 	SupportTicketModel,
+	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { SITE_AUTHOR_ID } from "../support/people";
+import {
+	DECISION_PROJECTION,
+	type Decision,
+	type DecisionRow,
+	decisionBefore,
+} from "./application-decision";
 import { notHeldPlayer } from "./hold-filters";
 import { DECIDED_APPLICATION_RETENTION_DAYS } from "./periods";
 import type {
@@ -42,10 +49,10 @@ import type {
 	RuleContext,
 } from "./rule";
 import {
-	closedBefore,
 	countTicketDependents,
 	deleteTicketsWithDependents,
 	idBefore,
+	quietBefore,
 	TICKET_TEXT_PROJECTION,
 	type TicketRow,
 	ticketsNamingHeld,
@@ -54,13 +61,16 @@ import {
 
 type Id = mongoose.Types.ObjectId;
 
-interface ApplicationRow {
-	_id: Id;
+interface ApplicationRow extends DecisionRow {
 	position?: unknown;
-	status?: unknown;
-	ticketId?: unknown;
 	userId?: unknown;
 }
+
+const APPLICATION_PROJECTION = {
+	...DECISION_PROJECTION,
+	position: 1,
+	userId: 1,
+} as const;
 
 /** Why the player has the level, for staff (/admin, role levels). */
 export const KEPT_HERO_REASON =
@@ -75,51 +85,65 @@ const votes = StaffApplicationVoteModel.collection;
 const isId = (value: unknown): value is Id =>
 	value instanceof mongoose.mongo.ObjectId;
 
-const ticketIdsOf = (rows: readonly ApplicationRow[]): Id[] =>
+const ticketIdsOf = (rows: readonly DecisionRow[]): Id[] =>
 	rows.map((row) => row.ticketId).filter(isId);
 
 const notHeldApplicant = ({ holds }: RuleContext): Filter =>
 	notHeldPlayer(holds, { steamId: "steamId", users: ["userId"] });
 
 /**
- * Tickets that may go with their application now: closed before the cutoff,
- * not a held player's, and pointed at by no payment or sponsorship request.
+ * Tickets that may go with their application now: quiet since before the
+ * cutoff, not a held player's, and pointed at by no payment or sponsorship
+ * request.
  */
-async function decidedTicketFilter(ctx: RuleContext): Promise<Filter> {
+async function freeTicketFilter(ctx: RuleContext): Promise<Filter> {
 	const pointedAt = await ticketsPointedAtBy([
 		StartupOrderModel,
 		SponsorshipRequestModel,
 	]);
 	return {
 		$and: [
-			closedBefore(ctx.cutoff),
+			quietBefore(ctx.cutoff),
 			notHeldApplicant(ctx),
 			{ _id: { $nin: pointedAt } },
 		],
 	};
 }
 
-/** Ids of the applications in a batch whose ticket does not let them go. */
+/** Whether an application was decided, given the status of its free ticket. */
+const isDecided = (decision: Decision, ticketStatus: unknown): boolean =>
+	decision === "decided" ||
+	(decision === "ticket" && ticketStatus === TICKET_STATUS.closed);
+
+/** Ids of the applications in a batch that are undecided or not free to go. */
 async function keepUndecided(rows: Row[], ctx: RuleContext) {
-	const batch = rows as unknown as ApplicationRow[];
-	const decided = (await tickets
+	const batch = rows as unknown as DecisionRow[];
+	const found = (await tickets
 		.find(
 			{
 				$and: [
 					{ _id: { $in: ticketIdsOf(batch) } },
-					await decidedTicketFilter(ctx),
+					await freeTicketFilter(ctx),
 				],
 			},
-			{ projection: TICKET_TEXT_PROJECTION }
+			{ projection: { ...TICKET_TEXT_PROJECTION, status: 1 } }
 		)
-		.toArray()) as unknown as TicketRow[];
-	const naming = await ticketsNamingHeld(decided, ctx);
-	const free = new Set(
-		decided.map((t) => String(t._id)).filter((id) => !naming.has(id))
+		.toArray()) as unknown as (TicketRow & { status?: number })[];
+	const naming = await ticketsNamingHeld(found, ctx);
+	const free = new Map(
+		found
+			.filter((t) => !naming.has(String(t._id)))
+			.map((t) => [String(t._id), t.status])
 	);
 	return new Set(
 		batch
-			.filter((row) => !free.has(String(row.ticketId)))
+			.filter((row) => {
+				const ticketId = String(row.ticketId);
+				return !(
+					free.has(ticketId) &&
+					isDecided(decisionBefore(row, ctx.cutoff), free.get(ticketId))
+				);
+			})
 			.map((row) => String(row._id))
 	);
 }
@@ -127,7 +151,7 @@ async function keepUndecided(rows: Row[], ctx: RuleContext) {
 async function countDependents(ids: Id[]) {
 	const rows = (await applications
 		.find({ _id: { $in: ids } }, { projection: { ticketId: 1 } })
-		.toArray()) as ApplicationRow[];
+		.toArray()) as DecisionRow[];
 	const ticketIds = ticketIdsOf(rows);
 	const [voteCount, ticketCount, ticketDependents] = await Promise.all([
 		votes.countDocuments({ applicationId: { $in: ids } }),
@@ -179,35 +203,39 @@ async function keepHeroLevels(
 }
 
 /**
- * One transaction: re-read which of `ids` still match and whose ticket is
- * still decided before the cutoff (a reply reopens it), then keep the Hero
- * levels they give and delete their votes, the applications, and their
- * tickets with replies and report rows.
+ * One transaction: re-read which of `ids` still match, are still decided
+ * before the cutoff and whose ticket is still quiet (staff may undo a
+ * decision, a reply reopens the ticket), then keep the Hero levels they
+ * give and delete their votes, the applications, and their tickets with
+ * replies and report rows.
  */
 async function removeApplications(
 	ids: Id[],
 	filter: Filter,
 	ctx: RuleContext
 ): Promise<RemoveResult> {
-	const ticketFilter = await decidedTicketFilter(ctx);
+	const ticketFilter = await freeTicketFilter(ctx);
 	return withTransaction(async (session): Promise<RemoveResult> => {
 		const rows = (await applications
 			.find(
 				{ $and: [{ _id: { $in: ids } }, filter] },
-				{
-					projection: { position: 1, status: 1, ticketId: 1, userId: 1 },
-					session,
-				}
+				{ projection: APPLICATION_PROJECTION, session }
 			)
 			.toArray()) as ApplicationRow[];
 		const still = await tickets
 			.find(
 				{ $and: [{ _id: { $in: ticketIdsOf(rows) } }, ticketFilter] },
-				{ projection: { _id: 1 }, session }
+				{ projection: { status: 1 }, session }
 			)
 			.toArray();
-		const decided = new Set(still.map((t) => String(t._id)));
-		const doomed = rows.filter((row) => decided.has(String(row.ticketId)));
+		const free = new Map(still.map((t) => [String(t._id), t.status]));
+		const doomed = rows.filter((row) => {
+			const ticketId = String(row.ticketId);
+			return (
+				free.has(ticketId) &&
+				isDecided(decisionBefore(row, ctx.cutoff), free.get(ticketId))
+			);
+		});
 		if (doomed.length === 0) {
 			return { deleted: 0, dependents: {} };
 		}
@@ -249,7 +277,7 @@ export const decidedApplicationRule: RetentionRule = {
 	keep: keepUndecided,
 	model: StaffApplicationModel,
 	notHeld: notHeldApplicant,
-	projection: { ticketId: 1 },
+	projection: DECISION_PROJECTION,
 	remove: removeApplications,
 	writes: ["role_levels"],
 };

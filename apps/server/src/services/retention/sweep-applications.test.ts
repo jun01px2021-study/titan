@@ -1,6 +1,6 @@
 // Staff applications, 366 days after the decision, against the local replica
-// set: what dates a decision (the ticket's close), what goes with an
-// application (votes, ticket, replies, report rows) and which applications
+// set: what dates a decision (the application's own, else the ticket's
+// close), what goes with an application (votes, ticket, replies, report rows) and which applications
 // stay whatever their age.
 import {
 	afterAll,
@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
+import { DECISIONS_DATED_SINCE, decisionBefore } from "./application-decision";
 import { decidedApplicationRule } from "./application-rule";
 import { type Holds, loadHolds } from "./holds";
 import { type RuleOutcome, runRetention } from "./sweep";
@@ -29,6 +30,7 @@ import {
 	closeRetentionDb,
 	daysAgo,
 	emptyCollections,
+	idAt,
 	insertApplication,
 	insertBan,
 	insertReply,
@@ -215,6 +217,104 @@ describe("the 366 days run from the decision", () => {
 			)
 		).toEqual([true, true, true]);
 		expect(await stillThere(StaffApplicationVoteModel, vote)).toBe(true);
+	});
+});
+
+describe("the application's own decision (#1874)", () => {
+	/** An application with its own decision on a ticket quiet for 1200 days. */
+	async function withDecision(
+		patch: Record<string, unknown>,
+		ticket: Record<string, unknown> = {}
+	) {
+		const applicant = await insertUser();
+		const ticketId = await insertTicket(applicant, {
+			ref: { id: "moderator", type: "application" },
+			updatedAt: daysAgo(1200),
+			...ticket,
+		});
+		return await insertApplication(applicant, ticketId, 1200, patch);
+	}
+	const open = { status: TICKET_STATUS.supportReply };
+
+	test("undecided or decided last week stays on an old closed ticket, decided over a year ago goes", async () => {
+		const ids = [
+			await withDecision({ status: "new" }),
+			await withDecision({ status: "reviewing" }),
+			await withDecision({ decidedAt: daysAgo(7), status: "rejected" }),
+			await withDecision({ decidedAt: daysAgo(367), status: "rejected" }),
+			await withDecision({ acceptedAt: daysAgo(7) }),
+			await withDecision({ acceptedAt: daysAgo(367) }),
+		];
+		await sweepApplications();
+		expect(await remaining(StaffApplicationModel, ids)).toEqual([
+			true,
+			true,
+			true,
+			false,
+			true,
+			false,
+		]);
+	});
+
+	test("decided over a year ago goes with its open ticket, unless someone wrote there since", async () => {
+		const decided = { decidedAt: daysAgo(367), status: "accepted" };
+		const ids = [
+			await withDecision(decided, open),
+			await withDecision(decided, { ...open, lastReplyAt: daysAgo(30) }),
+			await withDecision({ decidedAt: daysAgo(7), status: "accepted" }, open),
+			await withDecision({ status: "reviewing" }, open),
+		];
+		await sweepApplications();
+		expect(await remaining(StaffApplicationModel, ids)).toEqual([
+			false,
+			true,
+			true,
+			true,
+		]);
+		expect(await SupportTicketModel.collection.countDocuments()).toBe(3);
+	});
+
+	test("another open ticket of the applicant still holds the application", async () => {
+		const applicant = await insertUser();
+		await insertTicket(applicant, open);
+		const ticketId = await insertTicket(applicant, {
+			...open,
+			updatedAt: daysAgo(1200),
+		});
+		const id = await insertApplication(applicant, ticketId, 1200, {
+			decidedAt: daysAgo(367),
+			status: "accepted",
+		});
+		await sweepApplications();
+		expect(await stillThere(StaffApplicationModel, id)).toBe(true);
+	});
+
+	test("a decision without a date counts from the day dates began", () => {
+		const row = { _id: idAt(daysAgo(1200)), status: "accepted" };
+		const after = new Date(DECISIONS_DATED_SINCE.getTime() + 1);
+		expect(decisionBefore(row, DECISIONS_DATED_SINCE)).toBe("kept");
+		expect(decisionBefore(row, after)).toBe("decided");
+	});
+
+	test("a decision undone after it was read is not deleted", async () => {
+		const id = await withDecision({
+			decidedAt: daysAgo(400),
+			status: "rejected",
+		});
+		const now = new Date();
+		const cutoff = daysAgo(366);
+		const ctx = { cutoff, holds: await loadHolds(now), now };
+		await StaffApplicationModel.collection.updateOne(
+			{ _id: id },
+			{ $set: { decidedAt: null, status: "reviewing" } }
+		);
+		const result = await decidedApplicationRule.remove?.(
+			[id],
+			decidedApplicationRule.expired(cutoff),
+			ctx
+		);
+		expect(result).toEqual({ deleted: 0, dependents: {} });
+		expect(await stillThere(StaffApplicationModel, id)).toBe(true);
 	});
 });
 

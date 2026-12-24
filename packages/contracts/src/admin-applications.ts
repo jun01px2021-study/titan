@@ -17,6 +17,11 @@ export const APPLICATION_STATUSES = [
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
+/** Accepted or rejected: staff decided it, and its retention period runs. */
+export const isDecidedApplicationStatus = (
+	status: ApplicationStatus | undefined
+): boolean => status === "accepted" || status === "rejected";
+
 export const APPLICATION_STATUS_TEXT: Record<ApplicationStatus, string> = {
 	accepted: "Accepted",
 	new: "New",

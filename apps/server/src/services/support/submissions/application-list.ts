@@ -60,6 +60,7 @@ export interface ApplicationDoc {
 	acceptedBy?: ObjectIdType | null;
 	addedBy?: ObjectIdType | null;
 	createdAt?: Date | null;
+	decidedAt?: Date | null;
 	listed?: boolean | null;
 	pitch?: string | null;
 	position?: string | null;

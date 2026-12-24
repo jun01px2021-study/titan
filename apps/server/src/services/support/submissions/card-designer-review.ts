@@ -109,9 +109,17 @@ export async function acceptCardDesigner(
 		if (String(row.userId) === actor.userId) {
 			throw supportForbidden("You cannot accept your own application.");
 		}
+		const now = new Date();
 		const done = await StaffApplicationModel.updateOne(
 			{ _id: row._id, acceptedAt: null },
-			{ $set: { acceptedAt: new Date(), acceptedBy: actor.userId } },
+			{
+				$set: {
+					acceptedAt: now,
+					acceptedBy: actor.userId,
+					decidedAt: now,
+					status: "accepted",
+				},
+			},
 			{ session }
 		);
 		if (done.modifiedCount !== 1) {

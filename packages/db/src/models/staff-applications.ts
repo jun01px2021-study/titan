@@ -30,6 +30,11 @@ const staffApplicationSchema = new Schema(
 		 * /admin/applications; unset = the applicant sent it.
 		 */
 		addedBy: { ref: "User", required: false, type: ObjectId },
+		/**
+		 * (new, #1874) When staff set `status` to accepted or rejected; null once
+		 * it is undecided again. The retention period runs from it.
+		 */
+		decidedAt: { required: false, type: Date },
 		/** On the public candidate board (the applicant opts in on the form). */
 		listed: { default: false, type: Boolean },
 		/** Public campaign statement shown to players. Never the private answers. */

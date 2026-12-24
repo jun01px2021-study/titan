@@ -4,10 +4,11 @@
 // is in the staff log. Accepting a card designer stays the review action
 // (./card-designer-review.ts): it gives the title. A status here records the
 // decision; staff roles still change on the player's page.
-import type {
-	ApplicationCreateInput,
-	ApplicationDetail,
-	ApplicationUpdateInput,
+import {
+	type ApplicationCreateInput,
+	type ApplicationDetail,
+	type ApplicationUpdateInput,
+	isDecidedApplicationStatus,
 } from "@hype/contracts/admin-applications";
 import {
 	applicationCategory,
@@ -89,6 +90,7 @@ export async function createApplication(
 				{
 					addedBy: actor.id,
 					createdAt: now,
+					decidedAt: isDecidedApplicationStatus(input.status) ? now : undefined,
 					listed: false,
 					pitch: "",
 					position: input.position,
@@ -124,6 +126,12 @@ export function applicationChanges(
 	const position = input.position ?? positionOf(current);
 	if (input.status !== undefined && input.status !== current.status) {
 		set.status = input.status;
+		// A new decision starts its retention period; an undone one ends it.
+		if (isDecidedApplicationStatus(input.status)) {
+			set.decidedAt = new Date();
+		} else if (current.decidedAt) {
+			set.decidedAt = null;
+		}
 	}
 	if (input.position !== undefined && input.position !== positionOf(current)) {
 		set.position = input.position;
@@ -149,7 +157,9 @@ export function applicationChanges(
 	} else if (input.listed !== undefined && listed !== Boolean(current.listed)) {
 		set.listed = listed;
 	}
-	const changed = Object.keys(set).filter((key) => key !== "type");
+	const changed = Object.keys(set).filter(
+		(key) => key !== "type" && key !== "decidedAt"
+	);
 	return { changed, set };
 }
 

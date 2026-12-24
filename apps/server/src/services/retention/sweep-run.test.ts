@@ -149,7 +149,7 @@ async function seedEveryRule() {
 		player,
 		await insertTicket(player, { ref: { id: "hero", type: "application" } }),
 		1200,
-		{ position: "hero", status: "accepted" }
+		{ decidedAt: daysAgo(1200), position: "hero", status: "accepted" }
 	);
 	await insertProfile("198.51.100.9");
 }

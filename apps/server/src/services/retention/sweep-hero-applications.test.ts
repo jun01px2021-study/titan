@@ -17,6 +17,7 @@ import { decidedApplicationRule, KEPT_HERO_REASON } from "./application-rule";
 import { runRetention } from "./sweep";
 import {
 	closeRetentionDb,
+	daysAgo,
 	emptyCollections,
 	insertApplication,
 	insertTicket,
@@ -35,7 +36,7 @@ const sweep = (mode: "count" | "delete" = "delete") =>
 		rules: [decidedApplicationRule],
 	});
 
-/** An application whose ticket was closed over 12 months ago. */
+/** An application decided, and its ticket closed, over 12 months ago. */
 async function oldApplication(
 	applicant: Player,
 	fields: Record<string, unknown> = { position: "hero", status: "accepted" }
@@ -43,7 +44,10 @@ async function oldApplication(
 	const ticketId = await insertTicket(applicant, {
 		ref: { id: "hero", type: "application" },
 	});
-	return await insertApplication(applicant, ticketId, 1200, fields);
+	return await insertApplication(applicant, ticketId, 1200, {
+		...(fields.status ? { decidedAt: daysAgo(400) } : {}),
+		...fields,
+	});
 }
 
 const levelsOf = (player: Player) => shownRoleLevelsOf(String(player.id));
