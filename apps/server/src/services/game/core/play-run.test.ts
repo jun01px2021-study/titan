@@ -97,7 +97,9 @@ describe("play time across servers", () => {
 		const one = await join(first);
 		expect(await carriedBy(one)).toBe(0);
 		expect(await shownBy(first)).toBeNull();
-		await change(one, { startedAt: ago(2 * HOUR_MS) });
+		// The game's clock counts whole seconds: exactly 2 hours could read as
+		// 7199 s, one tier lower.
+		await change(one, { startedAt: ago(2 * HOUR_MS + 2000) });
 		await leave(first);
 		const two = await join(second);
 		expectAbout(await carriedBy(two), 2 * HOUR);
