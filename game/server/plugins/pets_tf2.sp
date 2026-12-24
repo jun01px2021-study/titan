@@ -32,6 +32,8 @@
 //     biggest: "[pets] distance: 161 pets measured, 0 not, 60 rest further from their owner than 67 units: ...".
 //   - #1841: a disguised Spy shows their enemies the pet of the player they copy (pets_tf2/disguise.sp). One line per
 //     disguise with a pet: "[pets] Disguise: ... copies the pet of ... for the enemy team: ...".
+//   - #1865: Spycrab and Sledder's Sidekick have their origin under the floor, so players were not sent them. The
+//     game's own scale input makes their box reach the room, and their light comes from their owner (pet.sp).
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required

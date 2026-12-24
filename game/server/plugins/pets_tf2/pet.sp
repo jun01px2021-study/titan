@@ -139,6 +139,24 @@ int NewPet(int type, const char[] classname, const float pos[3])
 	return pet;
 }
 
+/**
+ * A model whose shape is far above its origin has a negative lift, so its entity is under the floor (#1865). Only
+ * TF2's own input scales the box by which the game picks who is sent the pet; without it that box is under the
+ * floor too, and nobody gets it. Its light comes from where the player is, not from under the map.
+ */
+static void LowOrigin(int client, int type, int pet)
+{
+	if (g_Pet[type].modelScale > 0.0)
+	{
+		char value[16];
+		FormatEx(value, sizeof value, "%.2f 0", g_Pet[type].modelScale);
+		SetVariantString(value);
+		AcceptEntityInput(pet, "SetModelScale");
+		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+	}
+	SetEntPropEnt(pet, Prop_Send, "m_hLightingOrigin", client);
+}
+
 /** The player's skin, size and dye on a new pet entity. */
 void PetLook(int client, int type, int pet)
 {
@@ -146,6 +164,8 @@ void PetLook(int client, int type, int pet)
 	SetEntProp(pet, Prop_Send, "m_nSkin", skin > 0 ? skin : g_Pet[type].skin);
 	if (g_Pet[type].modelScale > 0.0)
 		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+	if (g_Pet[type].lift < 0.0)
+		LowOrigin(client, type, pet);
 	SetEntityRenderMode(pet, RENDER_TRANSADD);
 	ApplyDye(client, pet);
 	Copy_Hook(client, pet);
