@@ -30,6 +30,7 @@ import { postEdit } from "./web-shots-post-edit.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { PARTY_HAT, shopBuy } from "./web-shots-shop.mjs";
+import { siteThemesMine } from "./web-shots-site-theme-mine.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
 import { MIXED_LOOK, theme } from "./web-shots-theme.mjs";
@@ -425,6 +426,7 @@ export const FIXTURES = {
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy(TEST_VIEWER),
 	"shop-buy-look": shopBuy(TEST_VIEWER, PARTY_HAT),
+	"site-themes-mine": siteThemesMine(TEST_VIEWER, inventory),
 	stocking: stocking(TEST_VIEWER, inventory, chestOpen),
 	styles: styles(TEST_VIEWER, inventory),
 	theme: theme(TEST_VIEWER, inventory),
