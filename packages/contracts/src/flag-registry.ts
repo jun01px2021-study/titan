@@ -10,6 +10,12 @@ export interface FeatureFlagDefinition {
 	default: boolean;
 	/** One line for the admin page: what switching it off hides. */
 	description: string;
+	/**
+	 * The game plugin that is this feature and nothing else, without `.smx`
+	 * (titantf/titan#329): while the flag is off, every game server unloads it
+	 * from its next map change on.
+	 */
+	plugin?: string;
 }
 
 export const FEATURE_FLAGS = {
@@ -27,6 +33,7 @@ export const FEATURE_FLAGS = {
 		default: true,
 		description:
 			"TF2 loadouts in game: a player wears the loadout they built on /loadout/tf2 on every Titan server, for free, looks only. Off takes them all away: the servers give nothing and everyone wears their own Steam items. One server alone is switched off with its own setting.",
+		plugin: "titan-tf2loadout",
 	},
 	auctions: {
 		default: false,
@@ -55,6 +62,16 @@ export type FeatureFlags = Record<FeatureFlagKey, boolean>;
 
 export const isFeatureFlagKey = (key: unknown): key is FeatureFlagKey =>
 	typeof key === "string" && Object.hasOwn(FEATURE_FLAGS, key);
+
+/**
+ * The game plugins of the features that are off, without `.smx`. Only a clear
+ * `false` switches one off: a value that is missing changes nothing.
+ */
+export const pluginsOffByFlags = (flags: FeatureFlags): string[] =>
+	FEATURE_FLAG_KEYS.flatMap((key) => {
+		const { plugin }: FeatureFlagDefinition = FEATURE_FLAGS[key];
+		return plugin && flags[key] === false ? [plugin] : [];
+	});
 
 /** The registry defaults, used when nothing is stored (and by clients before the first read). */
 export function defaultFeatureFlags(): FeatureFlags {

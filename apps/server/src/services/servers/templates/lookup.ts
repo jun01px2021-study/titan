@@ -1,7 +1,9 @@
 // Reads of server templates the other server screens share (titantf/titan#690):
 // the template of one server, and of every server, for the pool, plugin and
-// config reads, and the plugin lists of the levels around it (#1746).
+// config reads, and the plugin lists of the levels around it (#1746) with the
+// plugins of the feature flags that are off (#329).
 // Writes: ../templates.ts and ../configs.ts.
+import { pluginsOffByFlags } from "@hype/contracts/flag-registry";
 import {
 	ALL_SERVERS_KEY,
 	type ConfigPlugin,
@@ -15,6 +17,8 @@ import {
 	ServerTemplateModel,
 } from "@hype/db";
 import type { TemplateRef } from "@hype/game-contract";
+
+import { getFlags } from "../../core/flags";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -66,22 +70,28 @@ export const templateRef = (doc: TemplateDoc): TemplateRef => ({
 
 /**
  * The plugin lists that hold on every map of a server: the ones of all
- * servers and the server's exceptions. `serverId` left out: of every server.
+ * servers, the server's exceptions and the plugins of features that are off.
+ * `serverId` left out: of every server.
  */
 export async function pluginLists(serverId?: Id | string): Promise<{
 	all: readonly ConfigPlugin[];
+	flags: readonly string[];
 	serverOf: (id: Id | string) => readonly ConfigPlugin[];
 }> {
-	const docs = await ServerConfigModel.find(
-		serverId === undefined
-			? { kind: { $in: ["all", "server"] } }
-			: { key: { $in: [ALL_SERVERS_KEY, serverKey(String(serverId))] } }
-	)
-		.select("key plugins")
-		.lean<{ key: string; plugins: ConfigPlugin[] }[]>();
+	const [docs, flags] = await Promise.all([
+		ServerConfigModel.find(
+			serverId === undefined
+				? { kind: { $in: ["all", "server"] } }
+				: { key: { $in: [ALL_SERVERS_KEY, serverKey(String(serverId))] } }
+		)
+			.select("key plugins")
+			.lean<{ key: string; plugins: ConfigPlugin[] }[]>(),
+		getFlags(),
+	]);
 	const byKey = new Map(docs.map((doc) => [doc.key, doc.plugins]));
 	return {
 		all: byKey.get(ALL_SERVERS_KEY) ?? [],
+		flags: pluginsOffByFlags(flags),
 		serverOf: (id) => byKey.get(serverKey(String(id))) ?? [],
 	};
 }

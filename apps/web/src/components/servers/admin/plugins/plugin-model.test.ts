@@ -22,6 +22,7 @@ const plugin = (file: string, patch: Partial<ServerPlugin> = {}) =>
 		error: "",
 		file,
 		name: "",
+		neededBy: [],
 		offFrom: null,
 		pending: false,
 		status: "running",
@@ -113,6 +114,12 @@ describe("words", () => {
 		expect(place({ offFrom: "template", wantedOff: true })).toEqual({
 			href: "/admin/servers/templates/t1/plugins",
 			label: "Off by its template",
+		});
+		expect(place({ offFrom: "flag", wantedOff: true })).toEqual({
+			label: "Off with its feature flag",
+		});
+		expect(place({ neededBy: ["mvm_speedmode.smx"] })).toEqual({
+			label: "On: others need it",
 		});
 		expect(place({ offFrom: "server", wantedOff: true })).toEqual({
 			href: "/admin/servers/s1/exceptions",

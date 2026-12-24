@@ -101,6 +101,7 @@
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
 #include "titan-server/mapvotes.sp"
+#include "titan-server/plugin-rules.sp"
 #include "titan-server/plugins.sp"
 #include "titan-server/pluginreport.sp"
 #include "titan-server/filereport.sp"

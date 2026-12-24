@@ -4,8 +4,10 @@ import {
 	defaultFeatureFlags,
 	FEATURE_FLAG_KEYS,
 	FEATURE_FLAGS,
+	type FeatureFlags,
 	isFeatureFlagKey,
 	overlayFeatureFlags,
+	pluginsOffByFlags,
 } from "./flag-registry";
 
 describe("feature flag registry", () => {
@@ -39,6 +41,19 @@ describe("feature flag registry", () => {
 		expect(overlayFeatureFlags({ botWithdrawals: "no" })).toEqual(
 			defaultFeatureFlags()
 		);
+	});
+
+	test("a flag that is off names its game plugin, and nothing else does", () => {
+		const flags = defaultFeatureFlags();
+		expect(pluginsOffByFlags(flags)).toEqual([]);
+		expect(pluginsOffByFlags({ ...flags, crossServerChat: false })).toEqual([]);
+		expect(pluginsOffByFlags({ ...flags, wearLoadouts: false })).toEqual([
+			"titan-tf2loadout",
+		]);
+	});
+
+	test("a missing flag value switches no plugin off", () => {
+		expect(pluginsOffByFlags({} as FeatureFlags)).toEqual([]);
 	});
 
 	test("every flag has a description", () => {

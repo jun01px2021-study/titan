@@ -41778,7 +41778,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"plugins": {"type":"array","items":{"type":"object","properties":{"core":{"type":"boolean"},"error":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"offFrom":{"anyOf":[{"type":"string","enum":["all","server","template"]},{"type":"null"}]},"pending":{"type":"boolean"},"status":{"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},"switchable":{"type":"boolean"},"version":{"type":"string"},"wantedOff":{"type":"boolean"}},"required":["core","error","file","name","offFrom","pending","status","switchable","version","wantedOff"],"additionalProperties":false}},
+										"plugins": {"type":"array","items":{"type":"object","properties":{"core":{"type":"boolean"},"error":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"neededBy":{"type":"array","items":{"type":"string"}},"offFrom":{"anyOf":[{"type":"string","enum":["all","flag","server","template"]},{"type":"null"}]},"pending":{"type":"boolean"},"status":{"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},"switchable":{"type":"boolean"},"version":{"type":"string"},"wantedOff":{"type":"boolean"}},"required":["core","error","file","name","neededBy","offFrom","pending","status","switchable","version","wantedOff"],"additionalProperties":false}},
 										"server": {
 											"type": "object",
 											"properties": {

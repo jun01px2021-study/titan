@@ -91,6 +91,8 @@ export function pluginPlace(
 		return { label: "Map config" };
 	}
 	switch (plugin.offFrom) {
+		case "flag":
+			return { label: "Off with its feature flag" };
 		case "all":
 			return { href: ALL_SERVERS_HREF, label: "Off for all servers" };
 		case "template":
@@ -104,7 +106,9 @@ export function pluginPlace(
 		case "server":
 			return { href: exceptionsHref(server.id), label: "Off on this server" };
 		default:
-			return { label: "On" };
+			return {
+				label: plugin.neededBy.length > 0 ? "On: others need it" : "On",
+			};
 	}
 }
 

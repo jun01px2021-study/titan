@@ -3,8 +3,9 @@
 // moves those to `plugins/disabled/` at the next map change. Staff see the
 // last report in the admin panel (Servers > Plugins). What is off comes from
 // the All servers template, the server's template and its exceptions
-// (./templates, titantf/titan#1746); nothing is switched here. Core plugins
-// (titan-api, titan-server) are never off.
+// (./templates, titantf/titan#1746), and from the feature flags that belong to a
+// plugin (titantf/titan#329); nothing is switched here. Core plugins are never
+// off, nor is one that another plugin of the server needs.
 import type {
 	PluginServerList,
 	PluginServerSummary,
@@ -32,7 +33,7 @@ import {
 	templateRef,
 	templatesByServer,
 } from "./templates/lookup";
-import { type OffPlugin, offPlugins } from "./templates/resolve";
+import { type PluginSwitches, pluginSwitches } from "./templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -79,15 +80,17 @@ const revisionOf = (doc: PluginsDoc | null) =>
 	(doc?.revision ?? 0) + (doc?.templateChanges ?? 0);
 
 /** What is off on a server, from every level that holds on all its maps. */
-const offOf = (
+const switchesOf = (
 	serverId: Id,
 	doc: PluginsDoc | null,
 	template: TemplateDoc | null,
 	lists: Awaited<ReturnType<typeof pluginLists>>
-): OffPlugin[] =>
-	offPlugins({
+): PluginSwitches =>
+	pluginSwitches({
 		all: lists.all,
+		flags: lists.flags,
 		own: doc?.off ?? [],
+		reported: doc?.reportedAt ? doc.plugins.map(({ file }) => file) : null,
 		server: lists.serverOf(serverId),
 		template: template?.plugins ?? [],
 	});
@@ -140,7 +143,7 @@ export async function wantedPlugins(
 		);
 	}
 	return {
-		off: offOf(serverId, doc, template, lists).map(({ file }) => file),
+		off: switchesOf(serverId, doc, template, lists).off.map(({ file }) => file),
 		revision,
 		template: template ? templateRef(template) : null,
 	};
@@ -154,7 +157,7 @@ const isPending = (status: ServerPluginStatus | null, off: boolean) =>
 
 function pluginsOf(
 	doc: PluginsDoc | null,
-	off: readonly OffPlugin[]
+	{ kept, off }: PluginSwitches
 ): ServerPlugin[] {
 	const offFrom = new Map(
 		off.map(({ file, from }) => [file.toLowerCase(), from])
@@ -166,6 +169,7 @@ function pluginsOf(
 			error: plugin.error,
 			file: plugin.file,
 			name: plugin.name,
+			neededBy: [...(kept.get(plugin.file.toLowerCase()) ?? [])],
 			offFrom: from,
 			pending: isPending(plugin.status, from !== null),
 			status: plugin.status,
@@ -182,6 +186,7 @@ function pluginsOf(
 				error: "",
 				file,
 				name: "",
+				neededBy: [],
 				offFrom: from,
 				pending: false,
 				status: null,
@@ -200,7 +205,7 @@ function summaryOf(
 	server: ServerRow,
 	doc: PluginsDoc | null,
 	template: TemplateDoc | null,
-	off: readonly OffPlugin[],
+	switches: PluginSwitches,
 	hostname?: string
 ): PluginServerSummary {
 	const counts: Record<ServerPluginStatus, number> = {
@@ -211,13 +216,13 @@ function summaryOf(
 	for (const plugin of doc?.plugins ?? []) {
 		counts[plugin.status] += 1;
 	}
-	const pending = pluginsOf(doc, off).filter((plugin) => plugin.pending);
+	const pending = pluginsOf(doc, switches).filter((plugin) => plugin.pending);
 	return {
 		...staffPlace(server, hostname),
 		counts,
 		enabled: server.enabled !== false,
 		id: String(server._id),
-		offCount: off.length,
+		offCount: switches.off.length,
 		pending: pending.length,
 		readAt: iso(doc?.readAt),
 		readRevision: doc?.readRevision ?? null,
@@ -249,7 +254,7 @@ export async function listPluginServers(): Promise<PluginServerList> {
 					server,
 					doc,
 					template,
-					offOf(server._id, doc, template, lists),
+					switchesOf(server._id, doc, template, lists),
 					names.get(id)
 				);
 			})
@@ -275,9 +280,9 @@ export async function serverPlugins(id: string): Promise<ServerPluginList> {
 		templateOfServer(server._id),
 		pluginLists(server._id),
 	]);
-	const off = offOf(server._id, doc, template, lists);
+	const switches = switchesOf(server._id, doc, template, lists);
 	return {
-		plugins: pluginsOf(doc, off),
-		server: summaryOf(server, doc, template, off),
+		plugins: pluginsOf(doc, switches),
+		server: summaryOf(server, doc, template, switches),
 	};
 }

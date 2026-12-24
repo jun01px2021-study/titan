@@ -6,8 +6,9 @@
 //   GET  /plugins/wanted   which plugins staff want off (ETag/304)
 //
 // The server moves each file of `off` from `plugins/` to `plugins/disabled/`
-// at the next map change, and back when it leaves the list. Core plugins are
-// never in `off`: the API refuses to switch them off.
+// at the next map change, and back when it leaves the list. A server that gets no
+// answer keeps what it has. Protected plugins are never in `off`, nor is one that
+// a plugin of the server still needs (titantf/titan#329).
 import { z } from "zod";
 
 import { optionalText } from "../common";
@@ -23,10 +24,75 @@ export const PLUGIN_STATUSES = ["running", "failed", "disabled"] as const;
 export type PluginStatus = (typeof PLUGIN_STATUSES)[number];
 
 /**
- * Plugins the server needs to talk to titan.tf: the API refuses to switch
- * them off and the admin panel shows no switch for them.
+ * Plugins that are never off, on any level (titantf/titan#329): other plugins
+ * need them, or they are there for bans, moderation, sign-in or saving what
+ * players have. The game has the same list (titan-server/plugin-rules.sp); a
+ * test keeps the two equal.
  */
-export const PLUGIN_CORE_FILES = ["titan-api.smx", "titan-server.smx"] as const;
+export const PLUGIN_CORE_FILES = [
+	// The link to titan.tf, and who joins.
+	"titan-api.smx",
+	"titan-server.smx",
+	"titan-players.smx",
+	// What players have: credits, items, purchases, saved settings.
+	"titan-economy.smx",
+	"titan-items.smx",
+	"titan-store.smx",
+	"clientprefs.smx",
+	// Staff and their rights.
+	"titan-admin.smx",
+	"admin-flatfile.smx",
+	"admin-sql-prefetch.smx",
+	"admin-sql-threaded.smx",
+	"sql-admins.smx",
+	"adminmenu.smx",
+	"basecommands.smx",
+	// Bans, gags, reports, cheats and what players may show.
+	"titan-chat.smx",
+	"titan-lock.smx",
+	"antiflood.smx",
+	"basebans.smx",
+	"basecomm.smx",
+	"preventnsfwsprays.smx",
+	"sbpp_checker.smx",
+	"sbpp_comms.smx",
+	"sbpp_main.smx",
+	"sbpp_report.smx",
+	"sbpp_sleuth.smx",
+	"stac.smx",
+	// Libraries of the game modes a map config loads from disabled/.
+	"nativevotes.smx",
+	"tf2attributes.smx",
+	"tf_econ_data.smx",
+] as const;
+
+/**
+ * Plugins others do not load without (a required `SharedPlugin` or a stock
+ * include), except for the protected ones above. One of these stays on while a
+ * plugin that needs it is on. A test reads the same from the plugin sources.
+ */
+export const PLUGIN_NEEDED_BY: Readonly<Record<string, readonly string[]>> = {
+	"mapchooser.smx": ["nominations.smx", "rockthevote.smx"],
+	"ssh.smx": ["supersprayhandler.smx"],
+	"titan-law.smx": [
+		"titan-challenges.smx",
+		"titan-contracts.smx",
+		"titan-missions.smx",
+		"titan-quests.smx",
+	],
+	"umc-core.smx": [
+		"umc-adminmenu.smx",
+		"umc-echonextmap.smx",
+		"umc-endvote-warnings.smx",
+		"umc-endvote.smx",
+		"umc-mapcommands.smx",
+		"umc-nominate.smx",
+		"umc-rockthevote.smx",
+		"umc-timelimits.smx",
+		"umc-votecommand.smx",
+	],
+	"voiceannounce_ex.smx": ["voice_amount.smx"],
+};
 
 /** Most plugins in one report (the whole body must also fit in 64 KB). */
 export const PLUGIN_REPORT_MAX = 150;
@@ -47,9 +113,13 @@ export const isPluginFile = (file: string): boolean =>
 	PLUGIN_FILE_RE.test(file) &&
 	!file.includes("..");
 
-/** A core plugin (any case): never switched off. */
+/** The file without its folders, in lowercase: `admin/BaseBans.smx` is `basebans.smx`. */
+export const pluginBase = (file: string): string =>
+	file.slice(file.lastIndexOf("/") + 1).toLowerCase();
+
+/** A protected plugin (any case, in any folder): never switched off. */
 export const isCorePlugin = (file: string): boolean =>
-	(PLUGIN_CORE_FILES as readonly string[]).includes(file.toLowerCase());
+	(PLUGIN_CORE_FILES as readonly string[]).includes(pluginBase(file));
 
 /**
  * May staff switch this plugin? Not a core plugin, and not one a map config
@@ -107,9 +177,10 @@ export type PluginReportResponse = z.infer<typeof PluginReportResponse>;
 /**
  * `GET /plugins/wanted` (server token, ETag/304): the plugins staff switched
  * off on the calling server, together with the plugins the server's template
- * has off (`template`, null: none). `revision` goes up by one with every
- * switch and every change of the template's off list (0: never switched);
- * `off` never holds a core plugin.
+ * has off (`template`, null: none) and the plugins of a feature flag that is
+ * off (`@hype/contracts/flag-registry`). `revision` goes up by one with every
+ * switch and every change of the template's off list (0: never switched), not
+ * with a feature flag: read `off` itself. `off` never holds a core plugin.
  */
 export const PluginWantedResponse = z.object({
 	off: z.array(PluginFile),

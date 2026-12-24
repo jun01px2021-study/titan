@@ -88,17 +88,31 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   off after a restart), and a file this server moved comes back when it is no
   longer off. SourceMod unloads and loads them at the map change; the next map
   start checks that it did.
-- Never switched: the core plugins (`titan-api`, `titan-server`, `titan-admin`,
-  `admin-flatfile`, `basecommands`, `basebans`, `stac`) and files that already are
-  under `disabled/`. A file is never overwritten.
-- What this server moved is kept in `data/titan_plugins_moved.txt`.
+- A feature flag (Admin > Feature flags) can name the plugin that is the feature
+  and nothing else (`plugin` in `packages/contracts/src/flag-registry.ts`; today
+  `wearLoadouts`: `titan-tf2loadout`). While the flag is off, the plugin is in the
+  off list of every server, above every template and exception. With the flag on
+  again it comes back at the next map end (#329).
+- Never switched, on any level: the core plugins (`PLUGIN_CORE_FILES`: what other
+  plugins need, bans, moderation, staff rights, sign-in, saved items and credits,
+  and the libraries of the game modes) and files that already are under
+  `disabled/`. A file is never overwritten.
+- A plugin another one needs (`PLUGIN_NEEDED_BY`, such as `titan-law` for
+  `titan-quests`) stays on while that one is on. The website leaves it out of the
+  list, and the server checks again with what it really has. The game has both
+  lists in `titan-server/plugin-rules.sp`; `scripts/game/plugin-rules.test.ts`
+  keeps them equal and reads the needs from the plugin sources.
+- No answer, an error, or an answer without a whole off list: the last list stays.
+- What this server moved is kept in `data/titan_plugins_moved.txt`. `setup.sh` reads
+  it: an installed new build of such a plugin goes to `plugins/disabled/`.
 - The report needs `TitanAPI_Post` (titan-api): one call with a JSON body, no
   outbox and no retry of its own; offline, the callback gets `httpStatus` 0. A
   report that did not arrive (0, 429 or 5xx) is made again after the next
   5 minute read of the off list; a refused one (4xx) waits for the next map.
 - Log lines: `Plugins: reported N plugins (switch revision R)`,
   `Plugins: the report did not arrive (...)`,
-  `Plugins: <file> is off`, `Plugins: <file> is on again`.
+  `Plugins: <file> is off`, `Plugins: <file> is on again`,
+  `Plugins: <file> stays on, <other> needs it`.
 
 ## File list (`titan-server/filereport.sp`, #1076)
 
@@ -197,8 +211,8 @@ The page of a server shows the result for a map and where each value comes from.
 What the game API gives (`TemplateRef = {id, name, revision}`):
 
 - `GET /maps/pool` and `GET /plugins/wanted` add `template: TemplateRef | null`.
-  The `revision` of `/plugins/wanted` changes whenever its `off` list does, a
-  template edit included.
+  The `revision` of `/plugins/wanted` changes whenever staff change its `off`
+  list, a template edit included; a feature flag changes `off` alone.
 - `POST /plugins/report` takes an optional `template: {id, revision} | null`:
   what the server applied at this map start.
 - `GET /configs/current?map=<map name>` (ETag and 304, a rate limit per server):

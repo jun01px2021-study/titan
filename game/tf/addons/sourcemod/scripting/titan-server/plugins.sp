@@ -9,8 +9,10 @@
 // restart); a file this server moved itself comes back when it is no longer off.
 // SourceMod itself unloads a plugin whose file is gone and loads a new file at the
 // map change; the next map start checks it did and does it otherwise. Files moved
-// by hand or by map configs (disabled/...) and the core plugins are never touched.
-// No answer from the website: no change. The report is built in pluginreport.sp; one
+// by hand or by map configs (disabled/...) and the core plugins are never touched, and
+// a plugin another one needs stays on with it (plugin-rules.sp). The off list also has
+// the plugin of each feature flag that is off (titantf/titan#329). No answer from the
+// website, or one without a list: no change. The report is built in pluginreport.sp; one
 // the website could not take is sent again with the next 5 minute read.
 // With a server template the off list is the template's plugin pack (template.sp).
 
@@ -19,13 +21,6 @@
 /** The files moved here: "<file>\t<name>\t<version>" per line, below addons/sourcemod/. */
 #define PLUGINS_MOVED "data/titan_plugins_moved.txt"
 #define PLUGINS_MAX_REPORT 150
-#define PLUGINS_FILE_LEN 128
-
-/** Never off, whatever the website says (it refuses them too). */
-static char s_PluginsCore[][] = {
-	"titan-api.smx", "titan-server.smx", "titan-admin.smx", "admin-flatfile.smx",
-	"basecommands.smx", "basebans.smx", "stac.smx"
-};
 
 static ArrayList s_PluginsOff;    // files staff want off (from the last answer)
 static ArrayList s_PluginsMoved;  // lines of PLUGINS_MOVED
@@ -99,19 +94,23 @@ static void Plugins_CheckLoaded()
 	{
 		s_PluginsMoved.GetString(i, line, sizeof(line));
 		ExplodeString(line, "\t", parts, sizeof(parts), sizeof(parts[]));
-		if (FindPluginByFile(parts[0]) != null)
+		if (!Plugins_IsCore(parts[0]) && FindPluginByFile(parts[0]) != null)
 		{
 			ServerCommand("sm plugins unload %s", parts[0]);
 			LogMessage("Plugins: %s was still loaded; unloaded", parts[0]);
 		}
 	}
-	for (int i = 0; i < s_PluginsBack.Length; i++)
+	// First the ones others need, then the rest: those do not load without them.
+	for (int pass = 0; pass < 2; pass++)
 	{
-		s_PluginsBack.GetString(i, line, sizeof(line));
-		if (FindPluginByFile(line) == null)
+		for (int i = 0; i < s_PluginsBack.Length; i++)
 		{
-			ServerCommand("sm plugins load %s", line);
-			LogMessage("Plugins: %s was not loaded again; loading it", line);
+			s_PluginsBack.GetString(i, line, sizeof(line));
+			if (Rules_IsNeeded(line) == (pass == 0) && FindPluginByFile(line) == null)
+			{
+				ServerCommand("sm plugins load %s", line);
+				LogMessage("Plugins: %s was not loaded again; loading it", line);
+			}
 		}
 	}
 	s_PluginsBack.Clear();
@@ -124,30 +123,51 @@ public void Plugins_OnWanted(int httpStatus, JSON body, const char[] error, any 
 	if (httpStatus == 200 && root != null)
 	{
 		Template_Seen(root);
-	}
-	if (httpStatus == 200 && root != null && root.HasKey("off") && root.HasKey("revision"))
-	{
-		JSONArray off = view_as<JSONArray>(root.Get("off"));
-		if (off != null)
+		if (!Plugins_ReadOff(root))
 		{
-			s_PluginsOff.Clear();
-			char file[PLUGINS_FILE_LEN];
-			for (int i = 0; i < off.Length; i++)
-			{
-				if (off.GetString(i, file, sizeof(file)) && Plugins_Switchable(file))
-				{
-					s_PluginsOff.PushString(file);
-				}
-			}
-			delete off;
-			s_PluginsRevision = root.GetInt("revision");
-			s_bPluginsWanted = true;
+			LogMessage("Plugins: the website's answer has no off list that can be read; no change");
 		}
 	}
 	if (data)
 	{
 		Plugins_Report(s_PluginsMoved, s_PluginsRevision);
 	}
+}
+
+/** Takes over the off list of an answer; false, and the last list stays, when it is not whole. */
+static bool Plugins_ReadOff(JSONObject root)
+{
+	if (!root.HasKey("off") || root.IsNull("off") || !root.HasKey("revision") || root.IsNull("revision"))
+	{
+		return false;
+	}
+	JSONArray off = view_as<JSONArray>(root.Get("off"));
+	if (off == null)
+	{
+		return false;
+	}
+	ArrayList files = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
+	char file[PLUGINS_FILE_LEN];
+	bool whole = true;
+	for (int i = 0; i < off.Length && whole; i++)
+	{
+		whole = off.GetString(i, file, sizeof(file));
+		if (whole && Plugins_Switchable(file))
+		{
+			files.PushString(file);
+		}
+	}
+	delete off;
+	if (!whole)
+	{
+		delete files;
+		return false;
+	}
+	delete s_PluginsOff;
+	s_PluginsOff = files;
+	s_PluginsRevision = root.GetInt("revision");
+	s_bPluginsWanted = true;
+	return true;
 }
 
 /** A file under plugins/ that this server may switch: safe path, not core, not disabled/. */
@@ -159,16 +179,47 @@ static bool Plugins_Switchable(const char[] file)
 /** One of the plugins that are never off (also not for a map of a server template, template.sp). */
 bool Plugins_IsCore(const char[] file)
 {
-	for (int i = 0; i < sizeof(s_PluginsCore); i++)
-	{
-		if (StrEqual(file, s_PluginsCore[i], false))
-		{
-			return true;
-		}
-	}
-	return false;
+	return Rules_IsCore(file);
 }
 
+/** Adds the file of every plugin SourceMod has loaded now. */
+void Plugins_AddLoaded(ArrayList files)
+{
+	char file[PLUGINS_FILE_LEN];
+	Handle plugins = GetPluginIterator();
+	while (MorePlugins(plugins))
+	{
+		GetPluginFilename(ReadPlugin(plugins), file, sizeof(file));
+		files.PushString(file);
+	}
+	delete plugins;
+}
+
+/** What runs on the next map if nothing is off: loaded now, in plugins/, or moved away earlier. */
+static ArrayList Plugins_Next()
+{
+	ArrayList files = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
+	Plugins_AddLoaded(files);
+	char path[PLATFORM_MAX_PATH], line[PLUGINS_FILE_LEN + 128], parts[1][PLUGINS_FILE_LEN];
+	BuildPath(Path_SM, path, sizeof(path), "plugins");
+	DirectoryListing dir = OpenDirectory(path);
+	FileType type;
+	while (dir != null && dir.GetNext(line, sizeof(line), type))
+	{
+		if (type == FileType_File && Plugins_ValidFile(line))
+		{
+			files.PushString(line);
+		}
+	}
+	delete dir;
+	for (int i = 0; i < s_PluginsMoved.Length; i++)
+	{
+		s_PluginsMoved.GetString(i, line, sizeof(line));
+		ExplodeString(line, "\t", parts, sizeof(parts), sizeof(parts[]));
+		files.PushString(parts[0]);
+	}
+	return files;
+}
 
 /** The map ends: what staff switched takes effect now, before the next map loads. */
 void Plugins_OnMapEnd()
@@ -177,6 +228,9 @@ void Plugins_OnMapEnd()
 	{
 		return;
 	}
+	ArrayList next = Plugins_Next();
+	Rules_KeepNeeded(s_PluginsOff, next);
+	delete next;
 	bool changed = false;
 	char file[PLUGINS_FILE_LEN], line[PLUGINS_FILE_LEN + 128], parts[1][PLUGINS_FILE_LEN];
 	// Back on: a file this server moved that is no longer off.

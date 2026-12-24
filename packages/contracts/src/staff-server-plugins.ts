@@ -7,7 +7,8 @@
  * (`GET /api/game/v1/plugins/wanted`). It moves those to `plugins/disabled/`
  * at the next map change. This list only shows them: a plugin is switched on
  * the All servers template, in the server's template or as an exception of the
- * server (titantf/titan#1746).
+ * server (titantf/titan#1746), or goes off with the feature flag it belongs to
+ * (titantf/titan#329).
  * Response types only; the rules live in `@hype/game-contract`
  * (domains/server-plugins.ts).
  */
@@ -23,8 +24,8 @@ export const SERVER_PLUGIN_STATUS_LABELS: Record<ServerPluginStatus, string> = {
 	running: "Running",
 };
 
-/** Where an off plugin is switched. */
-export type ServerPluginOffFrom = "all" | "server" | "template";
+/** Where an off plugin is switched; `flag`: with its feature flag. */
+export type ServerPluginOffFrom = "all" | "flag" | "server" | "template";
 
 /** One game server on the plugins list: name, country, region and address. */
 export interface PluginServerSummary extends StaffServerPlace {
@@ -57,7 +58,7 @@ export interface PluginServerList {
 
 /** One plugin of a server: its last report plus what staff want. */
 export interface ServerPlugin {
-	/** titan-api.smx and titan-server.smx: never switched off. */
+	/** A protected plugin (`PLUGIN_CORE_FILES`): never switched off. */
 	core: boolean;
 	/** SourceMod's load error ("" unless it failed). */
 	error: string;
@@ -65,6 +66,8 @@ export interface ServerPlugin {
 	file: string;
 	/** `myinfo` name ("" when unknown). */
 	name: string;
+	/** Switched off, but on because these files of the server need it. */
+	neededBy: string[];
 	/** The level that has it off, where it is switched; null: it is on. */
 	offFrom: ServerPluginOffFrom | null;
 	/** The server has not applied the switch yet: it does at the next map change. */

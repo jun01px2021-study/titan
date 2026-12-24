@@ -1,9 +1,10 @@
 // The game side of the plugins screen (titantf/titan#690): a server reports
 // its plugins with its own key and reads the ones that are off; the
 // store keeps the last report and a revision that changes with the list, and
-// never hands a core plugin to the server.
-import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { mongoose, ServerPluginsModel } from "@hype/db";
+// never hands a core plugin to the server. A feature flag that is off adds its
+// plugin on every server (#329).
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { FeatureFlagModel, mongoose, ServerPluginsModel } from "@hype/db";
 import {
 	isSwitchablePlugin,
 	PluginReportBody,
@@ -11,6 +12,7 @@ import {
 } from "@hype/game-contract";
 
 import type { App } from "../../app";
+import { clearFlagsCache, setFlag } from "../core/flags";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createSimServer } from "../game/testing/sim";
 import { saveConfig } from "./configs";
@@ -40,7 +42,10 @@ beforeAll(async () => {
 	app = await setupGameTests();
 }, 120_000);
 
-beforeEach(clearGameDb);
+beforeEach(async () => {
+	await clearGameDb();
+	clearFlagsCache();
+});
 
 const plugin = (
 	file: string,
@@ -173,6 +178,93 @@ describe("GET /plugins/wanted", () => {
 		const wanted = await wantedPlugins(serverId);
 		expect(wanted).toEqual({ off: ["x.smx"], revision: 3, template: null });
 		expect(wanted.off.every(isSwitchablePlugin)).toBe(true);
+	});
+});
+
+describe("feature flags", () => {
+	const LOADOUT = "titan-tf2loadout.smx";
+	const admin = String(new mongoose.Types.ObjectId());
+
+	test("a flag that is off takes its plugin off on every server, and back", async () => {
+		const servers = [await createSimServer(app), await createSimServer(app)];
+		const off = () =>
+			Promise.all(
+				servers.map(async (sim) => {
+					const res = await sim.request("GET", WANTED);
+					return PluginWantedResponse.parse(await res.json()).off;
+				})
+			);
+		expect(await off()).toEqual([[], []]);
+		await setFlag("wearLoadouts", false, admin);
+		expect(await off()).toEqual([[LOADOUT], [LOADOUT]]);
+		await setFlag("wearLoadouts", true, admin);
+		expect(await off()).toEqual([[], []]);
+	});
+
+	test("the server's answer changes, so its ETag does", async () => {
+		const sim = await createSimServer(app);
+		const first = await sim.request("GET", WANTED);
+		await setFlag("wearLoadouts", false, admin);
+		const next = await sim.request("GET", WANTED, undefined, {
+			"if-none-match": first.headers.get("etag") ?? "",
+		});
+		expect(next.status).toBe(200);
+	});
+
+	test("flags that cannot be read give an error, never a list", async () => {
+		const sim = await createSimServer(app);
+		await setFlag("wearLoadouts", false, admin);
+		const find = spyOn(FeatureFlagModel, "find").mockImplementation(() => {
+			throw new Error("the database is away");
+		});
+		try {
+			const res = await sim.request("GET", WANTED);
+			expect(res.status).toBeGreaterThanOrEqual(500);
+			expect(await res.json()).not.toHaveProperty("off");
+		} finally {
+			find.mockRestore();
+		}
+		const res = await sim.request("GET", WANTED);
+		expect(PluginWantedResponse.parse(await res.json()).off).toEqual([LOADOUT]);
+	});
+
+	test("staff see the flag as the reason, waiting for the map change", async () => {
+		const sim = await createSimServer(app);
+		const serverId = new mongoose.Types.ObjectId(sim.serverId);
+		await recordPluginReport(serverId, [...REPORTED, plugin(LOADOUT)]);
+		await setFlag("wearLoadouts", false, admin);
+		const row = (await serverPlugins(sim.serverId)).plugins.find(
+			(p) => p.file === LOADOUT
+		);
+		expect(row).toMatchObject({
+			neededBy: [],
+			offFrom: "flag",
+			pending: true,
+			wantedOff: true,
+		});
+	});
+});
+
+describe("a plugin others need", () => {
+	test("stays on and says for which, until the server has them off", async () => {
+		const sim = await createSimServer(app);
+		const serverId = new mongoose.Types.ObjectId(sim.serverId);
+		await recordPluginReport(serverId, [
+			plugin("titan-law.smx"),
+			plugin("titan-quests.smx"),
+		]);
+		const kept = await setException(sim.serverId, "titan-law", false);
+		expect(kept.plugins[0]).toMatchObject({
+			file: "titan-law.smx",
+			neededBy: ["titan-quests.smx"],
+			offFrom: null,
+			pending: false,
+			wantedOff: false,
+		});
+		expect((await wantedPlugins(serverId)).off).toEqual([]);
+
+		await recordPluginReport(serverId, [plugin("titan-law.smx")]);
+		expect((await wantedPlugins(serverId)).off).toEqual(["titan-law.smx"]);
 	});
 });
 

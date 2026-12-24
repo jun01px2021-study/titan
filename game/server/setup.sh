@@ -341,8 +341,8 @@ for p in $hub; do
 	fi
 	[[ -f $s ]] && { as_tf2 cp -p "$s" "$SM/plugins/"; want+="$p.smx "; } || say "hub plugin $p not in the archive's plugins/disabled: skipped"
 done
-# umc-core and the stock map vote both own sm_nominate and rtv: UMC wins
-if [[ $want == *" umc-core.smx "* ]]; then for p in mapchooser nominations rockthevote; do want=${want/ $p.smx / }; done; fi
+# umc-core and the stock map vote both own sm_nominate and rtv: UMC wins. A plugin switched off (#329, plugins.sp) stays in disabled/, as the new build.
+if [[ $want == *" umc-core.smx "* ]]; then for p in mapchooser nominations rockthevote; do want=${want/ $p.smx / }; done; fi; for p in $(as_tf2 cut -f1 "$SM/data/titan_plugins_moved.txt" 2>/dev/null || true); do want=${want/ $p / }; done
 for f in "$SM"/plugins/*.smx; do
 	[[ $want == *" $(basename "$f") "* ]] || { as_tf2 mv -f "$f" "$SM/plugins/disabled/"; say "disabled $(basename "$f")"; }
 done

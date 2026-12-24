@@ -57,7 +57,13 @@ function UploadRow({ file, serverId }: { file: string; serverId: string }) {
 /** Why it is so, under "On" or the page that has it off. */
 function placeHint(plugin: ServerPlugin): string | null {
 	if (plugin.core) {
-		return "A core plugin: titan.tf needs it, so it cannot go off.";
+		return "Always on: other plugins, bans, sign-in or saved player data need it.";
+	}
+	if (plugin.offFrom === "flag") {
+		return "An admin switches the feature on the Feature flags page.";
+	}
+	if (plugin.neededBy.length > 0) {
+		return `Switched off, but it stays on while these need it: ${plugin.neededBy.join(", ")}.`;
 	}
 	return plugin.switchable
 		? null

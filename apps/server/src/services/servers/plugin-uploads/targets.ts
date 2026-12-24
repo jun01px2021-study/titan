@@ -13,7 +13,7 @@ import {
 
 import { STAFF_PLACE_FIELDS } from "../format";
 import { pluginLists, type TemplateDoc } from "../templates/lookup";
-import { offPlugins } from "../templates/resolve";
+import { pluginSwitches } from "../templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -135,9 +135,14 @@ export const serversOf = (targets: Targets, ground: Ground): string[] =>
 
 /** Lowercase plugin files that are off on a server, on any level. */
 export function offOn(ground: Ground, serverId: string): Set<string> {
-	const off = offPlugins({
+	const report = ground.reports.get(serverId);
+	const { off } = pluginSwitches({
 		all: ground.lists.all,
-		own: ground.reports.get(serverId)?.off ?? [],
+		flags: ground.lists.flags,
+		own: report?.off ?? [],
+		reported: report?.reportedAt
+			? (report.plugins ?? []).map(({ file }) => file)
+			: null,
 		server: ground.lists.serverOf(serverId),
 		template: ground.templateOf.get(serverId)?.plugins ?? [],
 	});

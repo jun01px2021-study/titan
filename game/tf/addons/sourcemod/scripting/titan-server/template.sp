@@ -170,10 +170,11 @@ public void Template_OnConfigs(int httpStatus, JSON body, const char[] error, an
 	if (root.HasKey("plugins") && !root.IsNull("plugins"))
 	{
 		JSONArray list = view_as<JSONArray>(root.Get("plugins"));
-		for (int i = 0; list != null && i < list.Length; i++)
+		// Twice: a plugin others need is loaded before them and unloaded after them.
+		for (int i = 0; list != null && i < 2 * list.Length; i++)
 		{
-			JSONObject entry = view_as<JSONObject>(list.Get(i));
-			if (entry != null && Template_ApplyPlugin(entry))
+			JSONObject entry = view_as<JSONObject>(list.Get(i % list.Length));
+			if (entry != null && Template_ApplyPlugin(entry, i < list.Length))
 			{
 				plugins++;
 			}
@@ -225,7 +226,8 @@ static bool Template_ApplySetting(JSONObject entry)
 	return true;
 }
 
-static bool Template_ApplyPlugin(JSONObject entry)
+/** One plugin of the answer, in its turn: `first` for the ones that go before others. */
+static bool Template_ApplyPlugin(JSONObject entry, bool first)
 {
 	char name[PLUGINS_FILE_LEN], file[PLUGINS_FILE_LEN];
 	if (!entry.GetString("name", name, sizeof(name)) || name[0] == '\0')
@@ -234,6 +236,10 @@ static bool Template_ApplyPlugin(JSONObject entry)
 	}
 	bool on = entry.GetBool("on");
 	FormatEx(file, sizeof(file), "%s.smx", name);
+	if ((on == Rules_IsNeeded(file)) != first)
+	{
+		return false;
+	}
 	if (!Plugins_ValidFile(file) || (!on && Plugins_IsCore(file)))
 	{
 		LogError("titan-server: the template plugin %s is not switched here", name);
@@ -256,6 +262,15 @@ static bool Template_ApplyPlugin(JSONObject entry)
 	}
 	if (!on && loaded)
 	{
+		ArrayList have = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
+		Plugins_AddLoaded(have);
+		bool needed = Rules_NeededBy(file, have, s_TemplateUnloaded, name, sizeof(name));
+		delete have;
+		if (needed)
+		{
+			LogMessage("Template: %s stays loaded, %s needs it", file, name);
+			return false;
+		}
 		ServerCommand("sm plugins unload %s", file);
 		s_TemplateUnloaded.PushString(file);
 		LogMessage("Template: %s unloaded for this map", file);
@@ -280,7 +295,8 @@ void Template_OnMapEnd()
 	}
 	delete names;
 	s_TemplateOld.Clear();
-	for (int i = 0; i < s_TemplateLoaded.Length; i++)
+	// Backwards: a plugin others need goes after them and comes back before them.
+	for (int i = s_TemplateLoaded.Length - 1; i >= 0; i--)
 	{
 		s_TemplateLoaded.GetString(i, file, sizeof(file));
 		if (FindPluginByFile(file) != null)
@@ -289,7 +305,7 @@ void Template_OnMapEnd()
 		}
 	}
 	s_TemplateLoaded.Clear();
-	for (int i = 0; i < s_TemplateUnloaded.Length; i++)
+	for (int i = s_TemplateUnloaded.Length - 1; i >= 0; i--)
 	{
 		s_TemplateUnloaded.GetString(i, file, sizeof(file));
 		// Not when the plugin switch moved it to disabled/ at this map end.

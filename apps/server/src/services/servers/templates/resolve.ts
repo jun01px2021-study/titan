@@ -9,7 +9,10 @@ import type {
 import type { ServerPluginOffFrom } from "@hype/contracts/staff-server-plugins";
 import {
 	type ConfigsCurrentResponse,
+	isCorePlugin,
 	isSwitchablePlugin,
+	PLUGIN_NEEDED_BY,
+	pluginBase,
 	type TemplateRef,
 } from "@hype/game-contract";
 
@@ -36,12 +39,23 @@ export interface OffPlugin {
 	from: ServerPluginOffFrom;
 }
 
+/** What is off on a server, and what is switched off but has to stay on. */
+export interface PluginSwitches {
+	/** The files that need it, by the lowercase file that stays on for them. */
+	kept: ReadonlyMap<string, readonly string[]>;
+	off: OffPlugin[];
+}
+
 /** The plugin lists that hold for a whole server, whatever its map. */
 export interface PluginLevels {
 	/** The All servers template: every server reads it, with a template or not. */
 	all: readonly ConfigPlugin[];
+	/** The plugins of features whose flag is off, without `.smx`. */
+	flags: readonly string[];
 	/** Files staff switched off one by one before the exceptions. */
 	own: readonly string[];
+	/** The files of the server's last report; null: it never sent one. */
+	reported: readonly string[] | null;
 	/** The server's exceptions. */
 	server: readonly ConfigPlugin[];
 	/** Empty for a server on no template. */
@@ -49,13 +63,32 @@ export interface PluginLevels {
 }
 
 /**
+ * The plugins that stop working without `file` and are not off themselves.
+ * Only the ones the server has count; for a server that never reported, all do.
+ */
+function neededBy(
+	file: string,
+	off: ReadonlyMap<string, OffPlugin>,
+	reported: readonly string[] | null
+): string[] {
+	const names = PLUGIN_NEEDED_BY[pluginBase(file)] ?? [];
+	const offNames = new Set([...off.keys()].map(pluginBase));
+	return names.filter(
+		(name) =>
+			!offNames.has(name) &&
+			(reported?.some((have) => pluginBase(have) === name) ?? true)
+	);
+}
+
+/**
  * The files a server moves to `plugins/disabled/`, each once: a later level
  * wins, so an exception that has a plugin on keeps it although the template
- * has it off. Left out are the core plugins (titan-api, titan-server) and
- * names below `disabled/` (a map config loads those; off is how they already
- * are).
+ * has it off. A feature flag that is off comes last: no level brings its
+ * plugin back. Left out are the core plugins and names below `disabled/` (a
+ * map config loads those; off is how they already are), and a plugin another
+ * one on the server still needs: that one would fail to load (`kept`).
  */
-export function offPlugins(levels: PluginLevels): OffPlugin[] {
+export function pluginSwitches(levels: PluginLevels): PluginSwitches {
 	const out = new Map<string, OffPlugin>();
 	const apply = (from: ServerPluginOffFrom, file: string, on: boolean) => {
 		const key = file.toLowerCase();
@@ -82,13 +115,29 @@ export function offPlugins(levels: PluginLevels): OffPlugin[] {
 		apply("server", file, false);
 	}
 	applyList("server", levels.server);
-	return [...out.values()];
+	for (const name of levels.flags) {
+		apply("flag", `${name}.smx`, false);
+	}
+	// Until nothing changes: one that stays on may need another one itself.
+	const kept = new Map<string, readonly string[]>();
+	let before: number;
+	do {
+		before = kept.size;
+		for (const key of [...out.keys()]) {
+			const needs = neededBy(key, out, levels.reported);
+			if (needs.length > 0) {
+				kept.set(key, needs);
+				out.delete(key);
+			}
+		}
+	} while (kept.size > before);
+	return { kept, off: [...out.values()] };
 }
 
 /**
  * GET /configs/current from the resolved config of a server and map: every
  * setting, and only the plugins a game mode or a map line decides (what holds
- * for the whole server is in GET /plugins/wanted).
+ * for the whole server is in GET /plugins/wanted). Never a core plugin off.
  */
 export function currentConfigs(
 	resolved: Pick<ResolvedConfig, "plugins" | "settings">,
@@ -97,7 +146,8 @@ export function currentConfigs(
 	return {
 		plugins: resolved.plugins
 			.filter((entry) => entry.from === "pack" || entry.from === "map")
-			.map((entry) => ({ name: entry.name, on: entry.value === "on" })),
+			.map((entry) => ({ name: entry.name, on: entry.value === "on" }))
+			.filter(({ name, on }) => on || !isCorePlugin(`${name}.smx`)),
 		settings: resolved.settings.map(({ name, value }) => ({ name, value })),
 		template,
 	};

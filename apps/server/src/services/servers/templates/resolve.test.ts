@@ -1,13 +1,15 @@
 // The rules of a server template (titantf/titan#690, #1746): its pool wins over
-// the server's own, a later level decides whether a plugin is off, and the game
+// the server's own, a later level decides whether a plugin is off, a plugin that
+// others need stays on, a feature flag turns its plugin off (#329), and the game
 // reads per map only what a game mode or a map line says about plugins.
 import { describe, expect, test } from "bun:test";
+import { FEATURE_FLAGS } from "@hype/contracts/flag-registry";
 import type { ResolvedValue } from "@hype/contracts/staff-server-configs";
 
 import {
 	currentConfigs,
-	offPlugins,
 	type PluginLevels,
+	pluginSwitches,
 	poolOf,
 } from "./resolve";
 
@@ -26,24 +28,32 @@ describe("poolOf", () => {
 	});
 });
 
-describe("offPlugins", () => {
+describe("pluginSwitches", () => {
 	const plugin = (name: string, on: boolean) => ({ name, on });
+	const switches = (levels: Partial<PluginLevels>) =>
+		pluginSwitches({
+			all: [],
+			flags: [],
+			own: [],
+			reported: [],
+			server: [],
+			template: [],
+			...levels,
+		});
 	const off = (levels: Partial<PluginLevels>) =>
-		offPlugins({ all: [], own: [], server: [], template: [], ...levels }).map(
-			({ file, from }) => [file, from]
-		);
+		switches(levels).off.map(({ file, from }) => [file, from]);
 
 	test("each file once, with the level that has it off", () => {
 		expect(
 			off({
 				all: [plugin("rtd", false), plugin("nextmap", false)],
-				server: [plugin("admin/basebans", false)],
+				server: [plugin("admin/extendmap", false)],
 				template: [plugin("RTD", false), plugin("funcommands", true)],
 			})
 		).toEqual([
 			["rtd.smx", "template"],
 			["nextmap.smx", "all"],
-			["admin/basebans.smx", "server"],
+			["admin/extendmap.smx", "server"],
 		]);
 	});
 
@@ -58,10 +68,18 @@ describe("offPlugins", () => {
 	});
 
 	test("never a core plugin, never a file below disabled/", () => {
-		const names = ["titan-api", "Titan-Server", "Disabled/goomba"];
+		const names = [
+			"titan-api",
+			"Titan-Server",
+			"titan-economy",
+			"admin/BaseBans",
+			"stac",
+			"Disabled/goomba",
+		];
 		expect(
 			off({
 				all: names.map((name) => plugin(name, false)),
+				flags: names,
 				own: ["titan-api.smx", "x.smx"],
 				server: names.map((name) => plugin(name, false)),
 				template: names.map((name) => plugin(name, false)),
@@ -82,6 +100,53 @@ describe("offPlugins", () => {
 			["nextmap.smx", "server"],
 		]);
 	});
+
+	test("a feature flag that is off beats every level", () => {
+		const file = FEATURE_FLAGS.wearLoadouts.plugin;
+		expect(off({ flags: [file], server: [plugin(file, true)] })).toEqual([
+			["titan-tf2loadout.smx", "flag"],
+		]);
+		expect(off({ server: [plugin(file, true)] })).toEqual([]);
+	});
+
+	test("a plugin stays on while another one on the server needs it", () => {
+		const law = plugin("titan-law", false);
+		const reported = ["titan-law.smx", "titan-quests.smx", "rtd.smx"];
+		const kept = switches({ all: [law], reported });
+		expect(kept.off).toEqual([]);
+		expect([...kept.kept]).toEqual([["titan-law.smx", ["titan-quests.smx"]]]);
+		// The same for a flag, and for a dependent an exception has back on.
+		expect(off({ flags: ["titan-law"], reported })).toEqual([]);
+		expect(
+			off({
+				all: [law, plugin("titan-quests", false)],
+				reported,
+				server: [plugin("titan-quests", true)],
+			})
+		).toEqual([]);
+	});
+
+	test("it goes off once nothing on the server needs it", () => {
+		const law = plugin("titan-law", false);
+		expect(off({ all: [law], reported: ["titan-law.smx"] })).toEqual([
+			["titan-law.smx", "all"],
+		]);
+		expect(
+			off({
+				all: [law, plugin("titan-quests", false)],
+				reported: ["titan-law.smx", "titan-quests.smx"],
+			})
+		).toEqual([
+			["titan-law.smx", "all"],
+			["titan-quests.smx", "all"],
+		]);
+	});
+
+	test("a server that never reported may have every plugin that needs it", () => {
+		expect(off({ all: [plugin("mapchooser", false)], reported: null })).toEqual(
+			[]
+		);
+	});
 });
 
 describe("currentConfigs", () => {
@@ -101,6 +166,8 @@ describe("currentConfigs", () => {
 						value("pack", "disabled/goomba", "on"),
 						value("server", "funcommands", "off"),
 						value("map", "disabled/vsh", "off"),
+						value("map", "basebans", "off"),
+						value("pack", "titan-items", "off"),
 					],
 					settings: [
 						value("all", "mp_timelimit", "60"),
