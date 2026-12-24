@@ -21,7 +21,8 @@ import { ListChecksIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { describeRule } from "@/components/contracts-hub/law-words";
-import { ClassMark, Count, FillBar } from "@/components/contracts-hub/task-bar";
+import { Count, FillBar } from "@/components/contracts-hub/task-bar";
+import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
 
 import { amount } from "../words";
@@ -51,7 +52,7 @@ function TaskLine({ points, task }: { points: number; task: HubTask }) {
 			<div className="flex items-start justify-between gap-3">
 				<p className="flex min-w-0 items-start gap-1.5 text-sm leading-5">
 					{words.classes.map((c) => (
-						<ClassMark key={c} tfClass={c} />
+						<ClassIcon key={c} named={Boolean(task.label)} tfClass={c} />
 					))}
 					<span className="min-w-0 break-words">{sentence}</span>
 				</p>

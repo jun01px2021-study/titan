@@ -4,7 +4,7 @@
 // `HeadArt` is the still for tiles, rows and shelves: one hidden stage draws
 // them all (portraits.ts), so a page full of heads costs one 3D canvas.
 // `HeadStage` is the head to turn by hand, one to a view. Both show the class
-// silhouette until the head is in, and the trophy picture of the item where
+// icon until the head is in, and the trophy picture of the item where
 // 3D cannot be drawn. Low performance mode draws no still (it takes the 3D
 // models too): tiles show the trophy, and the stage waits for a press.
 
@@ -14,7 +14,7 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { ClassIcon } from "@/components/servers/player-faces";
+import { ClassIcon } from "@/components/core/class-icon";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { HEAD_SIZE, portraitOf } from "@/components/tf2/loadouts/portraits";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
@@ -28,12 +28,12 @@ const MercStageView = dynamic(
 	{ loading: () => null, ssr: false }
 );
 
-/** The faint class silhouette while the head is on its way. */
-function Silhouette({ look }: { look: HeadLook }) {
+/** The faint class icon while the head is on its way. */
+function ClassWait({ look }: { look: HeadLook }) {
 	return (
 		<span className="absolute inset-0 grid place-items-center">
 			<ClassIcon
-				className="size-3/5 text-muted-foreground opacity-30"
+				className="size-2/5 max-h-12 max-w-12 opacity-40"
 				tfClass={look.class}
 			/>
 		</span>
@@ -105,7 +105,7 @@ export function HeadArt({
 			role="img"
 		>
 			{undrawn ? fallback : null}
-			{undrawn || drawn?.url ? null : <Silhouette look={look} />}
+			{undrawn || drawn?.url ? null : <ClassWait look={look} />}
 			{drawn?.url ? (
 				// biome-ignore lint/performance/noImgElement: a still drawn in this browser, as a blob address
 				<img
@@ -138,7 +138,7 @@ export function HeadStage({
 	return (
 		<div className={cn("relative size-full", className)}>
 			{failed ? <Trophy /> : null}
-			{failed || stage === "ready" ? null : <Silhouette look={look} />}
+			{failed || stage === "ready" ? null : <ClassWait look={look} />}
 			{spec && !(failed || hold) ? (
 				<MercStageView
 					className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"

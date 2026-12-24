@@ -3,7 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
-import { ClassIcon } from "@/components/servers/player-faces";
+import { ClassIcon } from "@/components/core/class-icon";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 import type { WornModels } from "./look";
 import { SAMPLE_EFFECTS, sampleLook } from "./sample-looks";
@@ -149,9 +149,10 @@ export function WornLookStage({
 	return (
 		<WornStageScene
 			fallback={
-				// The class silhouette while the model loads or when it cannot.
-				// An <img> of this file drew nothing: it only holds a symbol.
-				<ClassIcon className="text-white/35" tfClass={tfClass} />
+				// The class icon while the model loads or when it cannot.
+				<span className="grid place-items-center">
+					<ClassIcon className="size-12" onDark tfClass={tfClass} />
+				</span>
 			}
 			label={`${CLASS_NAME[tfClass]} in ${team === "red" ? "RED" : "BLU"} colours, 3D model`}
 			models={sampleLook(tfClass, team, dressed, effect)}

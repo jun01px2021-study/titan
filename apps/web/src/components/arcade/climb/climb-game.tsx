@@ -9,8 +9,8 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpLeftIcon, ArrowUpRightIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
-import { ClassIcon } from "@/components/servers/player-faces";
 import { useMe } from "@/hooks/use-me";
 import { readBest, writeBest } from "./climb-storage";
 import { OverPanel, ReadyPanel } from "./panels";
@@ -260,14 +260,17 @@ export function ClimbGame() {
 
 			{failed && !stage.drawn && (
 				// Nothing is drawn (no WebGL, or the stage itself did not load,
-				// logged once): the climber's picture in the team's colour where
+				// logged once): the climber's class on the team's colour where
 				// the tower would stand. When only the map is missing the stage
 				// still draws the class model in its team, so no picture covers it.
-				<ClassIcon
-					className="pointer-events-none absolute inset-x-0 top-[24%] h-[32%] w-full sm:inset-x-auto sm:top-[12%] sm:right-[6%] sm:h-[76%] sm:w-[42%]"
-					style={{ color: CLIMB_TEAM_COLOR[look.team] }}
-					tfClass={look.cls}
-				/>
+				<div className="pointer-events-none absolute inset-x-0 top-[24%] grid h-[32%] w-full place-items-center sm:inset-x-auto sm:top-[12%] sm:right-[6%] sm:h-[76%] sm:w-[42%]">
+					<span
+						className="grid size-20 place-items-center rounded-full"
+						style={{ background: CLIMB_TEAM_COLOR[look.team] }}
+					>
+						<ClassIcon className="size-12" tfClass={look.cls} />
+					</span>
+				</div>
 			)}
 
 			{loading !== null && (

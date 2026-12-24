@@ -7,7 +7,7 @@ import {
 } from "@hype/contracts/climb";
 import { cn } from "@hype/ui/lib/utils";
 
-import { ClassIcon } from "@/components/servers/player-faces";
+import { ClassIcon } from "@/components/core/class-icon";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
 import { CLIMB_TEAM_COLOR } from "./team-colors";
 
@@ -103,7 +103,7 @@ function ClassButton({
 			title={name}
 			type="button"
 		>
-			<ClassIcon className="size-6 sm:size-7" tfClass={cls} />
+			<ClassIcon className="size-6 sm:size-7" onDark tfClass={cls} />
 		</button>
 	);
 }

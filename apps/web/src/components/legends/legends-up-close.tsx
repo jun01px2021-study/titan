@@ -11,9 +11,9 @@ import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import type { MercSpec } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
-import { ClassIcon } from "@/components/servers/player-faces";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
@@ -98,7 +98,7 @@ function SevenStage({ legend }: { legend: SevenLegend }) {
 			) : null}
 			{failed ? (
 				<div className="rotl-seven-cover rotl-seven-failed">
-					<ClassIcon className="rotl-seven-failed-icon" tfClass={legend.cls} />
+					<ClassIcon className="size-12" tfClass={legend.cls} />
 					<p>The 3D model could not be drawn here.</p>
 				</div>
 			) : null}

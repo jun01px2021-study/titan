@@ -6,7 +6,7 @@ import { className } from "@hype/contracts/law-words";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerIcon } from "lucide-react";
 
-import { ClassMark } from "@/components/contracts-hub/task-bar";
+import { ClassIcon } from "@/components/core/class-icon";
 
 import type { HubStepRules } from "../types";
 
@@ -68,7 +68,7 @@ export function RuleChips({ rules }: { rules: HubStepRules | undefined }) {
 			{rules.classes.length > 0 ? (
 				<span className={cn(PILL, "pl-0.5")} title={classes}>
 					{rules.classes.map((c) => (
-						<ClassMark key={c} tfClass={c} />
+						<ClassIcon key={c} tfClass={c} />
 					))}
 					<span className={rules.classes.length > 2 ? "sr-only" : "truncate"}>
 						{classes}

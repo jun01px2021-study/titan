@@ -1,21 +1,11 @@
 // The pictures the board draws: TF2's own HUD textures (lib/tf2/hud/pictures),
-// a class emblem from the site's class sprites where the game shows a small
-// class icon, and the map a screen is drawn over. CSS sets the shown size;
+// and the map a screen is drawn over. CSS sets the shown size;
 // width and height only give the browser the shape before the file arrives.
 
-import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 import { isCornered, pictureUrl } from "@/lib/tf2/hud/pictures";
-
-export function ClassEmblem({ cls }: { cls: TfClass }) {
-	return (
-		<svg aria-hidden="true" className="hb-emblem" focusable="false">
-			<use href={`/avatars/class/${cls}.svg#s`} />
-		</svg>
-	);
-}
 
 /** One of TF2's HUD pictures, filling its box; a colour multiplies it, as TF2's draw colour does. */
 export function Picture({

@@ -5,9 +5,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { ClassIcon } from "@/components/core/class-icon";
+
 import { LocalTime } from "./hub-clock";
 import { describeRule } from "./law-words";
-import { ClassMark, Count, FillBar } from "./task-bar";
+import { Count, FillBar } from "./task-bar";
 import type { HubContract, HubPack, HubPackStep, HubTask } from "./types";
 
 const LEADING_ON = /^on\s+/i;
@@ -154,7 +156,7 @@ function Step({
 							Step {n}, {STATE_WORDS[state]}:{" "}
 						</span>
 						{words?.classes.map((c) => (
-							<ClassMark key={c} tfClass={c} />
+							<ClassIcon key={c} named={name !== words.sentence} tfClass={c} />
 						))}
 						<span
 							className={cn(

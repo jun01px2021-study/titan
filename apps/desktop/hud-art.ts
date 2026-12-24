@@ -6,9 +6,8 @@ import type { Plugin } from "vite";
 const webPublic = fileURLToPath(new URL("../web/public/", import.meta.url));
 
 /** The website's folders with the pictures the HUD board draws. */
-const FOLDERS = ["hud/tf2", "avatars/class"];
+const FOLDERS = ["hud/tf2"];
 const TYPES: Record<string, string> = {
-	svg: "image/svg+xml",
 	txt: "text/plain; charset=utf-8",
 	webp: "image/webp",
 };
@@ -28,8 +27,7 @@ function pictures(): string[] {
 
 /**
  * The HUD builder's pictures (#584), at the website's own addresses: the
- * board's styles and drawings name them that way, and an SVG symbol has to
- * come from the page's own address.
+ * board's styles and drawings name them that way.
  *
  * TF2's fonts are Valve's and not in the repository, so the board's
  * `@font-face` rules go; src/lib/game-fonts.ts takes the fonts from

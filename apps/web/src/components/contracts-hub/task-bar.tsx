@@ -1,25 +1,12 @@
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
+import { ClassIcon } from "@/components/core/class-icon";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 
 import { describeRule } from "./law-words";
-import type { HubTask, TfClassName } from "./types";
-
-/** The class a task has to be played as: its TF2 silhouette. */
-export function ClassMark({ tfClass }: { tfClass: TfClassName }) {
-	return (
-		<span
-			aria-hidden="true"
-			className="inline-block size-5 shrink-0 overflow-hidden rounded-full bg-tint-strong text-foreground/80"
-		>
-			<svg aria-hidden="true" className="block size-full" focusable="false">
-				<use href={`/avatars/class/${tfClass}.svg#s`} />
-			</svg>
-		</span>
-	);
-}
+import type { HubTask } from "./types";
 
 /** A thick bar that fills in the card's kind colour, green once full. */
 export function FillBar({
@@ -109,7 +96,8 @@ export function TaskBar({
 				<div className="flex items-start justify-between gap-3">
 					<p className="flex min-w-0 items-start gap-1.5 text-sm leading-5">
 						{words.classes.map((c) => (
-							<ClassMark key={c} tfClass={c} />
+							// The rule's own sentence says the class; a staff label may not.
+							<ClassIcon key={c} named={Boolean(task.label)} tfClass={c} />
 						))}
 						<span className="min-w-0">
 							{sentence}

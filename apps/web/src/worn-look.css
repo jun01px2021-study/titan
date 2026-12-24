@@ -327,10 +327,10 @@
 		text-shadow: 0 1px 6px oklch(0 0 0 / 0.6);
 	}
 	.worn-card-failed-face {
+		display: grid;
+		place-items: center;
 		width: 46%;
 		aspect-ratio: 1;
-		overflow: hidden;
-		color: oklch(1 0 0 / 0.6);
 		background: oklch(0 0 0 / 0.22);
 		border-radius: 9999px;
 	}

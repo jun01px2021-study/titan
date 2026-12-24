@@ -1,39 +1,11 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { ComponentProps, CSSProperties } from "react";
+import type { ComponentProps } from "react";
 
 import { PlayerPicture } from "@/components/player/player-picture";
-import type { TfClass } from "@/lib/class-avatar";
 
 import type { LivePlayer } from "./types";
-
-/**
- * A class silhouette (`public/avatars/class/<class>.svg`, drawn in
- * `currentColor`): a face in the list, a mark in the team columns, the big
- * figure picture of the lobby. Decorative.
- */
-export function ClassIcon({
-	tfClass,
-	className,
-	style,
-}: {
-	tfClass: TfClass;
-	className?: string;
-	/** A colour that is a value, not a class (`color` sets the drawing). */
-	style?: CSSProperties;
-}) {
-	return (
-		<svg
-			aria-hidden="true"
-			className={cn("block", className)}
-			focusable="false"
-			style={style}
-		>
-			<use href={`/avatars/class/${tfClass}.svg#s`} />
-		</svg>
-	);
-}
 
 /**
  * A player's Steam picture in a ring of their team colour (servers.css,

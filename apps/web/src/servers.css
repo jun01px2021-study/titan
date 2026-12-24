@@ -151,7 +151,6 @@
 		background: oklch(0.74 0.1 235);
 	}
 	.team-class-mark[data-team="spectator"] {
-		color: var(--muted-foreground);
 		background: var(--muted);
 	}
 
@@ -178,8 +177,7 @@
 		flex: none;
 		width: 1.75rem;
 		height: 1.75rem;
-		overflow: hidden;
-		color: oklch(0.21 0.02 245 / 0.82);
+		padding: 2px;
 		border-radius: 0.5rem;
 	}
 

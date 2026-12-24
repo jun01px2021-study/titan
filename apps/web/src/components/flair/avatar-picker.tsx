@@ -38,10 +38,9 @@ import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-
+import { ClassIcon } from "@/components/core/class-icon";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { ClassIcon } from "@/components/servers/player-faces";
 import { classTitle } from "@/components/tf2/classes";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api, errorMessage } from "@/lib/api-client";
@@ -117,10 +116,9 @@ function TitanPicture({
 				) : (
 					<ClassIcon
 						className={
-							look.failed
-								? "size-3/4 text-white/80"
-								: "size-3/4 animate-pulse text-white/40"
+							look.failed ? "size-12" : "size-12 animate-pulse opacity-60"
 						}
+						onDark
 						tfClass={look.tfClass}
 					/>
 				)}

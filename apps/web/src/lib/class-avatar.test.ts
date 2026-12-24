@@ -36,4 +36,18 @@ describe("classAvatar", () => {
 			).toBe(true);
 		}
 	});
+
+	test("has a scoreboard icon for every class (core/class-icon.tsx)", () => {
+		for (const tfClass of TF_CLASSES) {
+			expect(
+				existsSync(
+					join(
+						import.meta.dir,
+						"../../public/hud/tf2/leaderboard",
+						`${tfClass}.webp`
+					)
+				)
+			).toBe(true);
+		}
+	});
 });

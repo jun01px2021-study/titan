@@ -14,7 +14,8 @@ import { ChevronLeftIcon, ChevronRightIcon, TrophyIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
-import { ClassMark, FillBar } from "@/components/contracts-hub/task-bar";
+import { FillBar } from "@/components/contracts-hub/task-bar";
+import { ClassIcon } from "@/components/core/class-icon";
 import { formatNumberFull } from "@/lib/format";
 
 import { StepMarker } from "./step-marker";
@@ -56,7 +57,11 @@ function StepHead({
 				<div className="min-w-0 flex-1 space-y-0.5">
 					<SheetTitle className="flex items-start gap-1.5">
 						{step.classes.map((c) => (
-							<ClassMark key={c} tfClass={c} />
+							<ClassIcon
+								key={c}
+								named={step.title !== step.sentence}
+								tfClass={c}
+							/>
 						))}
 						<span className="min-w-0">{step.title}</span>
 					</SheetTitle>

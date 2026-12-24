@@ -23,11 +23,11 @@ import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ClassIcon } from "@/components/core/class-icon";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { errorMessage } from "@/components/core/use-settings";
 import { BackdropArt } from "@/components/flair/art";
 import { ownerAttr } from "@/components/flair/flair-owner";
-import { ClassIcon } from "@/components/servers/player-faces";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
@@ -132,7 +132,7 @@ function WornStage({
 			{failed ? (
 				<div className="worn-card-failed">
 					<span className="worn-card-failed-face">
-						<ClassIcon className="size-full" tfClass={look.class} />
+						<ClassIcon className="size-12" onDark tfClass={look.class} />
 					</span>
 					<p>The 3D model could not be drawn here.</p>
 				</div>

@@ -164,7 +164,7 @@
 	flex: 1 1 auto;
 }
 
-/* A class emblem in a square; "random" is the question mark coin. */
+/* A class icon in a square; "random" is the question mark coin. */
 .hb-coin {
 	box-sizing: border-box;
 	display: inline-flex;
@@ -184,13 +184,6 @@
 	font-style: normal;
 	background: #4a4541;
 	border-radius: 50%;
-}
-
-.hb-emblem {
-	display: block;
-	width: 100%;
-	height: 100%;
-	fill: currentColor;
 }
 
 /* The health cross with its number on it. */

@@ -1,5 +1,7 @@
 import type { MapDetail } from "@hype/contracts/maps";
 
+import { ClassIcon } from "@/components/core/class-icon";
+
 import { formatHours } from "../shared/format";
 import { Panel, PanelEmpty } from "./panel";
 import { classRows } from "./view-model";
@@ -45,13 +47,7 @@ export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 							<tr key={row.class}>
 								<th className="py-1.5 pr-3 text-left font-medium" scope="row">
 									<span className="flex items-center gap-2">
-										<svg
-											aria-hidden="true"
-											className="size-7 shrink-0 rounded-md bg-muted text-foreground/80"
-											focusable="false"
-										>
-											<use href={`/avatars/class/${row.class}.svg#s`} />
-										</svg>
+										<ClassIcon className="size-6" tfClass={row.class} />
 										{CLASS_NAME[row.class] ?? row.class}
 									</span>
 								</th>

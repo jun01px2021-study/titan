@@ -11,8 +11,8 @@ import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ClassIcon } from "@/components/core/class-icon";
 import { useReducedMotion } from "@/components/core/step-player/use-carousel";
-import { ClassIcon } from "@/components/servers/player-faces";
 import { SfmStep } from "@/components/tf2/sfm/sfm-step";
 import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
@@ -284,17 +284,14 @@ export function EasySfm() {
 						onTime={onTime}
 					/>
 					{trouble ? (
-						// No merc can be drawn: the class's 2D picture on the set's
+						// No merc can be drawn: the class icon on the set's
 						// colour, over whatever the canvas last drew. A model that
 						// did not load was logged once where it failed.
 						<div
-							className="absolute inset-0 text-white/85"
+							className="absolute inset-0 grid place-items-center"
 							style={{ background: stand.swatch }}
 						>
-							<ClassIcon
-								className="pointer-events-none absolute inset-x-0 top-[10%] h-[66%] w-full"
-								tfClass={cls}
-							/>
+							<ClassIcon className="size-12" onDark tfClass={cls} />
 						</div>
 					) : null}
 					{live && output === "background" ? <SfmColumnGuide /> : null}

@@ -12,9 +12,9 @@ import type {
 } from "@hype/contracts/arcade-boards";
 import type { PlayerRef } from "@hype/contracts/stats";
 
+import { ClassIcon } from "@/components/core/class-icon";
 import { Credits } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
-import { ClassIcon } from "@/components/servers/player-faces";
 import { classTitle } from "@/components/tf2/classes";
 import { ARCADE_BOARD_INFO } from "@/config/arcade-boards";
 
@@ -61,7 +61,7 @@ const CLIMB: Column<ClimbBestRow>[] = [
 	{
 		cell: (r) => (
 			<span className="inline-flex items-center gap-2">
-				<ClassIcon className="size-6 shrink-0" tfClass={r.cls} />
+				<ClassIcon className="size-6" tfClass={r.cls} />
 				<span className="sr-only sm:not-sr-only">{classTitle(r.cls)}</span>
 			</span>
 		),

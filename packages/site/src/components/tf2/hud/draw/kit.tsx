@@ -8,6 +8,7 @@ import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
+import { ClassIcon } from "@/components/core/class-icon";
 import {
 	faceFont,
 	type PanelFont,
@@ -16,7 +17,7 @@ import {
 } from "@/lib/tf2/hud/paint";
 
 import type { DrawContext } from "./context";
-import { ClassEmblem, Picture } from "./pictures";
+import { Picture } from "./pictures";
 
 /** Scheme faces the drawings use where a panel names none in TF2's files. */
 export const FACES = {
@@ -123,14 +124,14 @@ export function Bar({ colour, fill }: { colour?: string; fill: number }) {
 	return <i className="hb-bar" style={style} />;
 }
 
-/** A class emblem; "random" is TF2's question mark coin. */
+/** TF2's class icon; "random" is TF2's question mark coin. */
 export function Coin({ cls }: { cls: TfClass | "random" }) {
 	if (cls === "random") {
 		return <i className="hb-coin hb-coin--random">?</i>;
 	}
 	return (
 		<span className="hb-coin">
-			<ClassEmblem cls={cls} />
+			<ClassIcon className="size-full dark:drop-shadow-none" tfClass={cls} />
 		</span>
 	);
 }

@@ -11,7 +11,7 @@ import {
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
 
-import { ClassIcon } from "@/components/servers/player-faces";
+import { ClassIcon } from "@/components/core/class-icon";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { classTitle } from "@/components/tf2/classes";
 
@@ -33,7 +33,7 @@ function Row({ mine, row }: { mine: boolean; row: ClimbBoardRow }) {
 			</TableCell>
 			<TableCell className="w-12 sm:w-32">
 				<span className="flex items-center gap-2" title={classTitle(row.cls)}>
-					<ClassIcon className="size-6 shrink-0" tfClass={row.cls} />
+					<ClassIcon className="size-6" tfClass={row.cls} />
 					<span className="sr-only sm:not-sr-only">{classTitle(row.cls)}</span>
 				</span>
 			</TableCell>

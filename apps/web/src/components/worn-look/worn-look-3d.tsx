@@ -3,7 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { ClassIcon } from "@/components/servers/player-faces";
+import { ClassIcon } from "@/components/core/class-icon";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { useStill3d } from "@/hooks/use-lite";
 import { prefersReducedMotion } from "@/lib/a11y";
@@ -24,7 +24,7 @@ const live = new Set<symbol>();
  *
  * three.js loads only when this mounts (a dynamic import of ./engine), so it
  * never counts toward a page's first load. The picture given as `fallback`
- * (the class silhouette when none is given) shows while the model loads, when
+ * (the class icon when none is given) shows while the model loads, when
  * WebGL is missing, when a model fails (logged once, model-failure.ts), and
  * on a fourth figure of the same page that is not `shared`. A page with a
  * whole squad (the Play page) makes its figures `shared`: one WebGL context
@@ -211,8 +211,12 @@ export function WornLook3D({
 	);
 }
 
-/** The class silhouette of a player model, for figures given no picture. */
+/** The class icon of a player model, for figures given no picture. */
 function ClassPicture({ player }: { player: string }) {
 	const tfClass = classOfModelUrl(player);
-	return tfClass ? <ClassIcon className="size-full" tfClass={tfClass} /> : null;
+	return tfClass ? (
+		<span className="grid place-items-center">
+			<ClassIcon className="size-12" onDark tfClass={tfClass} />
+		</span>
+	) : null;
 }
