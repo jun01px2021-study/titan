@@ -3,8 +3,8 @@
 // Every equipped cosmetic that does something in the game: emotes (sprite above
 // the head, random-on-spawn, AFK sprite), sprays, battle cries, medic calls,
 // taunt / ubercharge reactions, death cries, round-end music (REM), trails,
-// dispenser themes, spawn music (#305), upgrade station music (#1448) and
-// weapon items. Replaces
+// dispenser themes, spawn music (#305) and upgrade station music (#1448). A weapon
+// item is a custom weapon, given by titan-robotweapons (#1650). Replaces
 // titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,
 // rem,trail,dispenser,weapon,function}.sp and the cosmetic hooks of
 // titan/item/function/event.sp.
@@ -70,7 +70,6 @@
 #include "titan-effects/dispenser.sp"
 #include "titan-effects/spawnmusic.sp"
 #include "titan-effects/upgrademusic.sp"
-#include "titan-effects/weapon.sp"
 #include "titan-effects/volume.sp"
 #include "titan-effects/natives.sp"
 
@@ -78,7 +77,7 @@ public Plugin myinfo =
 {
 	name = "Titan Effects",
 	author = "Titan",
-	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, upgrade station music, weapons",
+	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, upgrade station music",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };

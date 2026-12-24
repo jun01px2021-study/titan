@@ -127,7 +127,6 @@ enum InspectAction
 	Action_None = 0,
 	Action_Use,
 	Action_Emote,
-	Action_Draw,
 	Action_Equip,
 	Action_Unequip,
 	Action_Favourite,

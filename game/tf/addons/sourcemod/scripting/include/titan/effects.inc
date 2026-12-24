@@ -1,6 +1,6 @@
 // Natives of titan-effects (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2).
-// Item effects that other plugins trigger: the inventory's "Use"/"Draw"
-// buttons (titan-items), the spray consumable and the Encore Ticket's REM
+// Item effects that other plugins trigger: the inventory's "Use"
+// button (titan-items), the spray consumable and the Encore Ticket's REM
 // check (titan-consumables). titan-hud plays the effect of an Unusual emote or
 // AFK sprite around it.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
@@ -18,13 +18,6 @@
  * next spawn when dead. Returns false when the function is not a valid name.
  */
 native bool TitanEffects_Emote(int client, const char[] itemFunction);
-
-/**
- * Draw a weapon item (function "<TFClassType>:<weapon>", e.g. "1:sandman")
- * through `sm_gi` when the client plays that class. Returns false when the
- * function is invalid or the class does not match (the client is told why).
- */
-native bool TitanEffects_DrawWeapon(int client, const char[] itemFunction);
 
 /** Open the spray menu (equipped spray slots 1–8). */
 native void TitanEffects_ShowSprayMenu(int client);
@@ -57,7 +50,6 @@ public SharedPlugin __pl_titan_effects =
 public void __pl_titan_effects_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanEffects_Emote");
-	MarkNativeAsOptional("TitanEffects_DrawWeapon");
 	MarkNativeAsOptional("TitanEffects_ShowSprayMenu");
 	MarkNativeAsOptional("TitanEffects_HasRem");
 	MarkNativeAsOptional("TitanEffects_HeadSprite");

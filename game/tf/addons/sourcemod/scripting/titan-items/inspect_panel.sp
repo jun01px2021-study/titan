@@ -123,12 +123,6 @@ void Inspect_Panel(int client)
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
 		Inspect_DeleteKey(panel, client, key);
 	}
-	else if (StrEqual(g_Selected[client].type, "Weapon"))
-	{
-		Inspect_Key(panel, client, key, "Draw", Action_Draw);
-		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_DeleteKey(panel, client, key);
-	}
 	else
 	{
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
@@ -231,14 +225,6 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 			if (g_bEffects)
 			{
 				TitanEffects_Emote(client, g_Selected[client].itemFn);
-			}
-			Backpack_ProcessPrevious(client);
-		}
-		case Action_Draw:
-		{
-			if (g_bEffects)
-			{
-				TitanEffects_DrawWeapon(client, g_Selected[client].itemFn);
 			}
 			Backpack_ProcessPrevious(client);
 		}
