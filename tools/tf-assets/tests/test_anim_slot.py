@@ -49,7 +49,7 @@ class AnimSlotTest(unittest.TestCase):
         self.assertNotIn("w", self.entry("demoman", "20"))
 
     def test_the_same_slot_or_no_anim_slot_writes_nothing(self):
-        self.assertEqual(self.entry("scout", "0"), {"n": "Bat", "s": "melee", "m": "weapons/w_models/tf_bat"})
+        self.assertEqual(self.entry("scout", "0"), {"n": "Bat", "s": "melee", "m": "weapons/w_models/tf_bat", "c": 1})
         # An empty anim_slot on the item wins over its prefab's, so the item slot stands.
         self.assertNotIn("a", self.entry("soldier", "357"))
 

@@ -134,6 +134,8 @@ class ItemsMainTest(unittest.TestCase):
                     "i": "backpack/player/items/soldier/soldier_captain",
                     "b": {"hat": 1},
                     "st": {"1": {"m": "player/items/soldier/soldier_captain_s2", "b": {"grenades": 1}}},
+                    "c": 1,
+                    "y": 1,
                 },
             )
             with open(os.path.join(lists, "models-all.txt"), encoding="utf-8") as handle:

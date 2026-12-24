@@ -72,7 +72,7 @@ class CatalogTest(unittest.TestCase):
     def test_held_weapons_use_the_world_model_and_drop_first_person_ones(self):
         self.assertEqual(self.soldier["18"]["m"], "weapons/w_models/w_rocketlauncher")
         self.assertEqual(self.soldier["6"]["m"], "weapons/c_models/c_shovel/c_shovel")
-        self.assertEqual(self.soldier["10"], {"n": "Shotgun", "s": "secondary", "i": "backpack/weapons/w_models/w_shotgun"})
+        self.assertEqual(self.soldier["10"], {"n": "Shotgun", "s": "secondary", "i": "backpack/weapons/w_models/w_shotgun", "c": 1})
 
     def test_worn_weapons_proper_names_and_classes(self):
         self.assertEqual(
@@ -84,6 +84,7 @@ class CatalogTest(unittest.TestCase):
                 "i": "backpack/weapons/c_models/c_rocketboots_soldier",
                 "b": {"shoes_socks": 1},
                 "w": 1,
+                "c": 1,
             },
         )
         train = self.catalog.classes["demoman"]["154"]
@@ -104,6 +105,8 @@ class CatalogTest(unittest.TestCase):
                 "i": "backpack/player/items/soldier/soldier_captain",
                 "b": {"hat": 1},
                 "st": {"1": {"m": "player/items/soldier/soldier_captain_s2", "b": {"grenades": 1}}},
+                "c": 1,
+                "y": 1,
             },
         )
 
