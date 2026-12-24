@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayIcon, SquareIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { PictureLabel } from "@/components/core/picture-label";
 
 import { QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
@@ -60,19 +61,20 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 				</div>
 			) : (
 				<button
-					aria-label={`Open ${name}`}
 					className="relative flex size-full items-center justify-center p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 					onClick={onOpen}
 					tabIndex={-1}
 					type="button"
 				>
-					<ItemPicture
-						className={cn("max-h-64", artRounding(item.type))}
-						item={item}
-						preview={false}
-						priority
-						size={256}
-					/>
+					<PictureLabel label={`Open ${name}`}>
+						<ItemPicture
+							className={cn("max-h-64", artRounding(item.type))}
+							item={item}
+							preview={false}
+							priority
+							size={256}
+						/>
+					</PictureLabel>
 				</button>
 			)}
 			<OffBadge sale={item.sale} />

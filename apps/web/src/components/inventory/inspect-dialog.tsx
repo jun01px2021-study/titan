@@ -59,9 +59,10 @@ import { UnusualEffectLine } from "@/components/items/unusual-look";
 import { StylePicker } from "@/components/styles/style-picker";
 import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
+import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 import { OpenManyPanel } from "./chest-kinds";
-import { previewCommand, qualityColor } from "./constants";
+import { previewCommand } from "./constants";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
 import { toastError, useInvalidateInventory } from "./hooks";
@@ -208,7 +209,7 @@ function ItemBody({
 			<DialogHeader>
 				<DialogTitle
 					className="outline-none"
-					style={{ color: qualityColor(item.quality) }}
+					style={{ color: qualityTextColor(item.quality) }}
 					{...ITEM_TITLE}
 				>
 					<ItemFullName item={item} />

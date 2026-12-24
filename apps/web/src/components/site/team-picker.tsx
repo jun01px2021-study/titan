@@ -44,7 +44,8 @@ export function TeamPicker({
 				const name = nameOf?.(option.id) ?? option.name;
 				return (
 					<button
-						aria-label={name}
+						// With its words on it, those are the name.
+						aria-label={all ? undefined : name}
 						aria-pressed={active}
 						className={cn(
 							"group/accent flex items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -70,7 +71,7 @@ export function TeamPicker({
 						/>
 						{all ? (
 							<span className="min-w-0 truncate">
-								{name}
+								{name}{" "}
 								{option.team ? (
 									<span className="ml-1.5 font-bold text-[10px] text-muted-foreground tracking-wider">
 										{option.team}

@@ -62,6 +62,7 @@ export function HostAvatar({
 	}
 	return (
 		<PlayerLink
+			aria-label={showName ? undefined : profile.name || "Unknown"}
 			className={cn(
 				"inline-flex min-w-0 items-center gap-2 hover:underline",
 				className

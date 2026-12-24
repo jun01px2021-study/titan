@@ -3,7 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { DropRow, DropsPage } from "@hype/contracts/item-history";
 import { giftTitle } from "@hype/contracts/item-origin";
-import { ITEM_QUALITIES, qualityColor } from "@hype/contracts/items";
+import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+import { qualityTextColor } from "@/lib/name-color";
 
 import {
 	WidgetCard,
@@ -77,7 +78,7 @@ function DropLine({ row }: { row: DropRow }) {
 				<span className="min-w-0 flex-1">
 					<span
 						className="block truncate font-semibold text-sm"
-						style={{ color: qualityColor(item.quality) }}
+						style={{ color: qualityTextColor(item.quality) }}
 					>
 						{plainText(item.name)}
 					</span>

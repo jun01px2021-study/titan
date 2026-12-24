@@ -14,7 +14,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { Flask } from "./flask";
 import { useStartSet } from "./hooks";
@@ -33,7 +33,9 @@ export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 					<ItemTile item={s.target} size="sm" tooltip={false} />
 					<div className="min-w-0 flex-1 space-y-1">
 						<p className="truncate font-medium text-sm">
-							<span style={{ color: qualityColor(s.rarity) }}>{s.rarity}</span>{" "}
+							<span style={{ color: qualityTextColor(s.rarity) }}>
+								{s.rarity}
+							</span>{" "}
 							Chemistry Set: <ColouredText text={s.target.name} />
 						</p>
 						<p className="text-muted-foreground text-xs">{setNote(s)}</p>
@@ -109,7 +111,10 @@ export function HowItWorks() {
 				{CHEMISTRY_RARITIES.map((r, i) => (
 					<span key={r}>
 						{i > 0 ? ", " : ""}
-						<span className="font-medium" style={{ color: qualityColor(r) }}>
+						<span
+							className="font-medium"
+							style={{ color: qualityTextColor(r) }}
+						>
 							{r}
 						</span>
 					</span>

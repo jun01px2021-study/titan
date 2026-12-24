@@ -1,6 +1,5 @@
 "use client";
 
-import { qualityColor } from "@hype/contracts/items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -22,6 +21,7 @@ import {
 import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 import { Section } from "./section";
 import { taskDoneToast } from "./task-toast";
@@ -58,7 +58,7 @@ function StreakPearls({ state }: { state: DailiesState }) {
 					{p.chest ? (
 						<span
 							className="flex flex-col items-center gap-1 text-center font-medium text-xs"
-							style={{ color: qualityColor(p.chest.quality) }}
+							style={{ color: qualityTextColor(p.chest.quality) }}
 						>
 							<ItemPicture
 								alt=""

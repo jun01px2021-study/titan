@@ -56,8 +56,11 @@ export function PlusMemberTabs({
 					</TabsTrigger>
 				</TabsList>
 			</TabsScroller>
-			<TabsContent className="max-w-5xl" id="perks" value="perks">
-				<PlusSettings returnTo={PLUS_PAGES.perks.path} />
+			{/* The panel keeps its own id: its tab points at that one. */}
+			<TabsContent className="max-w-5xl" value="perks">
+				<div id="perks">
+					<PlusSettings returnTo={PLUS_PAGES.perks.path} />
+				</div>
 			</TabsContent>
 			<TabsContent value="plan">{plan}</TabsContent>
 		</Tabs>

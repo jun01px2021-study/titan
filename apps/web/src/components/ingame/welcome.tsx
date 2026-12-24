@@ -216,7 +216,7 @@ function Live({ servers }: { servers: WelcomeData["servers"] }) {
 								</span>
 								<span className="shrink-0 font-bold font-display text-sm">
 									{players}
-									<span className="font-medium text-foreground/60">
+									<span className="font-medium text-foreground/75">
 										/{slots}
 									</span>
 								</span>
@@ -302,7 +302,7 @@ function Tile({ look, tile }: { look: string; tile: WelcomeTile }) {
 				>
 					{tile.title}
 				</span>
-				<span className="mt-1 block font-medium text-xs leading-snug opacity-90">
+				<span className="mt-1 block font-medium text-xs leading-snug">
 					{tile.line}
 				</span>
 			</a>

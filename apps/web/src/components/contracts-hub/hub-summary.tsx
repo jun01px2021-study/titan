@@ -43,7 +43,7 @@ function Row({
 }) {
 	return (
 		<div className="flex items-center justify-between gap-3 px-4 py-3 max-sm:flex-wrap">
-			<div className="min-w-0">
+			<dl className="min-w-0">
 				<dt className="text-muted-foreground text-xs">{label}</dt>
 				<dd
 					className={cn(
@@ -54,7 +54,7 @@ function Row({
 					{value}
 				</dd>
 				<dd className="mt-1 text-muted-foreground text-xs">{note}</dd>
-			</div>
+			</dl>
 			{action}
 		</div>
 	);
@@ -189,7 +189,7 @@ export function HubPanel({
 				>
 					{TITLE[tab]}
 				</h2>
-				<dl className="divide-y">
+				<div className="divide-y">
 					{showReady ? (
 						<ReadyRow actions={actions} hub={hub} nowMs={nowMs} />
 					) : null}
@@ -201,7 +201,7 @@ export function HubPanel({
 					) : (
 						<SoonestRow hub={hub} nowMs={nowMs} />
 					)}
-				</dl>
+				</div>
 			</section>
 		</aside>
 	);

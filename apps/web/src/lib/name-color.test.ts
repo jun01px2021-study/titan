@@ -1,20 +1,23 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
+import { ITEM_QUALITIES, qualityHex } from "@hype/contracts/items";
 
 import {
 	contrastRatio,
 	MIN_CONTRAST,
 	nameColorStyle,
 	normalizeHex,
+	qualityTextColor,
 	readableColor,
 	readablePair,
 } from "@/lib/name-color";
 
 const WHITE = "#ffffff";
-const LIGHT_MUTED = "#f5f5f5";
+/** A hovered `--tint` on a card, the least contrast a name gets. */
+const LIGHT_HOVER = "#dee2e5";
 const BLACK = "#000000";
-const DARK_HOVER = "#1f1f1f";
+const DARK_HOVER = "#2b2f31";
 const LIGHT_DARK_RE = /^light-dark\(#[0-9a-f]{6}, #22c55e\)$/;
 
 describe("normalizeHex", () => {
@@ -66,7 +69,7 @@ describe("readablePair", () => {
 			expect(contrastRatio(pair.light, WHITE)).toBeGreaterThanOrEqual(
 				MIN_CONTRAST
 			);
-			expect(contrastRatio(pair.light, LIGHT_MUTED)).toBeGreaterThanOrEqual(
+			expect(contrastRatio(pair.light, LIGHT_HOVER)).toBeGreaterThanOrEqual(
 				MIN_CONTRAST
 			);
 			expect(contrastRatio(pair.dark, BLACK)).toBeGreaterThanOrEqual(
@@ -99,5 +102,21 @@ describe("readableColor / nameColorStyle", () => {
 		expect(readableColor("javascript:alert(1)")).toBeUndefined();
 		expect(nameColorStyle("")).toBeUndefined();
 		expect(nameColorStyle(undefined)).toBeUndefined();
+	});
+});
+
+describe("qualityTextColor", () => {
+	test("is the rarity's readable colour, for any spelling of its name", () => {
+		for (const quality of ITEM_QUALITIES) {
+			const color = readableColor(qualityHex(quality));
+			expect(color).toBeDefined();
+			expect(qualityTextColor(quality)).toBe(color);
+			expect(qualityTextColor(quality.toLowerCase())).toBe(color);
+		}
+	});
+
+	test("an unknown rarity reads as Common", () => {
+		expect(qualityTextColor("nope")).toBe(qualityTextColor("Common"));
+		expect(qualityTextColor(null)).toBe(qualityTextColor("Common"));
 	});
 });

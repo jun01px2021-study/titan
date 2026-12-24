@@ -9,6 +9,7 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { enoughByHand, type InputNeed } from "./fill";
 import { recipeText, sheetRows } from "./group";
@@ -148,7 +149,7 @@ export function BlueprintCard({
 				) : (
 					<span
 						className="flex size-14 shrink-0 items-center justify-center rounded-[13px] bg-tint font-display font-extrabold text-3xl leading-none"
-						style={{ color: qualityColor(outputQuality(output)) }}
+						style={{ color: qualityTextColor(outputQuality(output)) }}
 					>
 						?
 					</span>

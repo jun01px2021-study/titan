@@ -134,7 +134,7 @@ export function GradientView({
 				>
 					{gradientStops(gradient).map((stop) => (
 						<li
-							className="flex items-center gap-2 rounded-full border border-(--ink) px-3 py-1 text-sm tabular-nums"
+							className="flex items-center gap-2 rounded-full border border-(--ink) bg-(--paper) px-3 py-1 text-sm tabular-nums"
 							key={stop.position}
 						>
 							<span

@@ -26,8 +26,8 @@ import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
+import { qualityTextColor } from "@/lib/name-color";
 import { chestLabel } from "./chest-kinds";
-import { qualityColor } from "./constants";
 
 /** Chests whose contents the server can list ("Chest", "Chest_<season>"). */
 const CHEST_FN_RE = /^Chest(_|$)/;
@@ -84,7 +84,7 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 							/>
 							<span
 								className="shrink-0 text-xs"
-								style={{ color: qualityColor(item.quality) }}
+								style={{ color: qualityTextColor(item.quality) }}
 							>
 								{item.quality}
 							</span>
@@ -250,7 +250,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 					variant="outline"
 				>
 					<PackageSearchIcon />
-					<span style={{ color: qualityColor(chest.quality) }}>
+					<span style={{ color: qualityTextColor(chest.quality) }}>
 						<ColouredText text={chestLabel(chest)} />
 					</span>
 				</Button>
@@ -263,7 +263,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 					{open ? (
 						<>
 							<DialogHeader>
-								<DialogTitle style={{ color: qualityColor(open.quality) }}>
+								<DialogTitle style={{ color: qualityTextColor(open.quality) }}>
 									<ColouredText text={chestLabel(open)} />
 								</DialogTitle>
 								<DialogDescription>

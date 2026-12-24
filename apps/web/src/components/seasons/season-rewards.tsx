@@ -204,7 +204,7 @@ export function SeasonRewards({
 									{chestText(t.chests)}
 								</p>
 								{mineHere ? (
-									<p className="inline-flex items-center gap-1 font-semibold text-emerald-600 text-xs dark:text-emerald-400">
+									<p className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
 										<CheckIcon aria-hidden="true" className="size-3" />
 										{paid ? "Paid to you" : "Your place now"}
 									</p>

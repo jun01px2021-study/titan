@@ -66,51 +66,53 @@ export function HeroStats({
 		}`;
 	}
 	return (
-		<dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
-			<Stat
-				label="This week"
-				note={
-					standing
-						? `of ${standing.of} guilds`
-						: "On the board after your first point"
-				}
-			>
-				{standing ? (
-					<>
-						<span>#{standing.position}</span>
-						<span className="font-sans text-base">
-							<Moved
-								position={standing.position}
-								yesterday={standing.positionYesterday}
-							/>
-						</span>
-					</>
-				) : (
-					<span className="text-muted-foreground">New</span>
-				)}
-			</Stat>
-			<Stat
-				label="Guild score"
-				note={`Best ${counted} of ${memberCount} members`}
-			>
-				<Num value={standing?.score ?? 0} />
-			</Stat>
-			<Stat
-				label={me ? "Your points" : "Members"}
-				note={me ? myNote : "Read only"}
-			>
-				<Num value={me ? me.week.points : memberCount} />
-			</Stat>
-			<Stat
-				label="Week ends in"
-				note={<WeekStrip className="max-md:hidden" nowMs={nowMs} />}
-			>
-				{formatLeft(left)}
-			</Stat>
+		<div className="mt-6">
+			<dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+				<Stat
+					label="This week"
+					note={
+						standing
+							? `of ${standing.of} guilds`
+							: "On the board after your first point"
+					}
+				>
+					{standing ? (
+						<>
+							<span>#{standing.position}</span>
+							<span className="font-sans text-base">
+								<Moved
+									position={standing.position}
+									yesterday={standing.positionYesterday}
+								/>
+							</span>
+						</>
+					) : (
+						<span className="text-muted-foreground">New</span>
+					)}
+				</Stat>
+				<Stat
+					label="Guild score"
+					note={`Best ${counted} of ${memberCount} members`}
+				>
+					<Num value={standing?.score ?? 0} />
+				</Stat>
+				<Stat
+					label={me ? "Your points" : "Members"}
+					note={me ? myNote : "Read only"}
+				>
+					<Num value={me ? me.week.points : memberCount} />
+				</Stat>
+				<Stat
+					label="Week ends in"
+					note={<WeekStrip className="max-md:hidden" nowMs={nowMs} />}
+				>
+					{formatLeft(left)}
+				</Stat>
+			</dl>
 			<WeekStrip
-				className="col-span-2 mx-auto w-full max-w-64 md:hidden"
+				className="mx-auto mt-5 w-full max-w-64 md:hidden"
 				nowMs={nowMs}
 			/>
-		</dl>
+		</div>
 	);
 }

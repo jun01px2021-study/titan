@@ -9,6 +9,7 @@ import {
 	useEffect,
 	useRef,
 } from "react";
+import { PictureLabel } from "@/components/core/picture-label";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type { BattlepassLevel } from "@/components/progression/types";
@@ -256,7 +257,6 @@ function TierStop({
 					{level.items.map((item, i) => (
 						<li className="bpc-item" key={item.key}>
 							<button
-								aria-label={`Tier ${level.level}: ${item.quality} ${plainText(item.name)}`}
 								aria-pressed={item.key === current}
 								className="bpc-item-btn"
 								data-pick={pickId(level.level, i)}
@@ -265,17 +265,21 @@ function TierStop({
 								tabIndex={item.key === current ? 0 : -1}
 								type="button"
 							>
-								<RewardCard
-									art={
-										<span className="bp-art-img block">
-											<ItemPicture item={item} size={64} />
-										</span>
-									}
-									name={<ColouredText text={item.name} />}
-									quality={item.quality}
-									size={big ? "lg" : "md"}
-									state={CARD_STATE[state]}
-								/>
+								<PictureLabel
+									label={`Tier ${level.level}: ${item.quality} ${plainText(item.name)}`}
+								>
+									<RewardCard
+										art={
+											<span className="bp-art-img block">
+												<ItemPicture item={item} size={64} />
+											</span>
+										}
+										name={<ColouredText text={item.name} />}
+										quality={item.quality}
+										size={big ? "lg" : "md"}
+										state={CARD_STATE[state]}
+									/>
+								</PictureLabel>
 							</button>
 						</li>
 					))}

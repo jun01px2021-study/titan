@@ -23,6 +23,8 @@
 	--t2-ink-soft: #6b5640;
 	--t2-red: #b8383b;
 	--t2-red-deep: #8e2426;
+	/* RED as text on the page paper: 4.5:1 on both papers of each theme. */
+	--t2-red-ink: #a53032;
 	--t2-blu: #4f7b9a;
 	--t2-blu-deep: #2f5670;
 	--t2-gold: #e7b53b;
@@ -39,6 +41,7 @@
 	--t2-paper-2: #2f251b;
 	--t2-ink: #f0e3cc;
 	--t2-ink-soft: #c2ad8e;
+	--t2-red-ink: #e07a78;
 }
 
 /* ---------- Buttons ---------- */

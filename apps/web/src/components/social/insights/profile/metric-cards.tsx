@@ -153,9 +153,9 @@ const METRICS: Metric[] = [
 ];
 
 const TONE = {
-	down: "bg-chart-2/15 text-chart-2",
+	down: "bg-destructive/15 text-destructive",
 	level: "bg-tint text-muted-foreground",
-	up: "bg-chart-4/15 text-chart-4",
+	up: "bg-success/15 text-success",
 } as const;
 
 function ChangePill({ change }: { change: InsightChange }) {

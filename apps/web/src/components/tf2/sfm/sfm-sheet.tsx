@@ -204,7 +204,7 @@ export function SfmSheet({
 							<span className="block font-display font-extrabold text-base uppercase leading-tight">
 								{LOOKS[id].name}
 							</span>
-							<span className="block text-xs opacity-80">{LOOKS[id].note}</span>
+							<span className="block text-xs">{LOOKS[id].note}</span>
 						</Choice>
 					))}
 				</fieldset>

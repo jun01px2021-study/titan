@@ -210,7 +210,12 @@ export default function Titan2Page() {
 						and 50. The top three of each month stand on the podium.
 					</p>
 				</div>
-				<ul aria-label="A year of seasons" className="t2-crests">
+				<ul
+					aria-label="A year of seasons"
+					className="t2-crests"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll box must take focus to scroll with the keyboard.
+					tabIndex={0}
+				>
 					{SEASON_MONTHS.map((s) => (
 						<li key={s.number}>
 							<SeasonCrest season={s} size="md" />

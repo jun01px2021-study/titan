@@ -7,6 +7,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { banWhereLabel } from "@/lib/ban-board";
@@ -69,9 +70,17 @@ function BanTable({ bans, now, words }: ListProps) {
 }
 
 /** One label and value of a phone card. */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Fact({
+	children,
+	className,
+	label,
+}: {
+	children: ReactNode;
+	className?: string;
+	label: string;
+}) {
 	return (
-		<div className="min-w-0">
+		<div className={cn("min-w-0", className)}>
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="text-sm">{children}</dd>
 		</div>
@@ -100,9 +109,9 @@ function BanCards({ bans, now, words }: ListProps) {
 						<Fact label="Length">
 							<BanLength ban={ban} now={now} />
 						</Fact>
-						<div className="col-span-2">
-							<Fact label="Where">{banWhereLabel(ban)}</Fact>
-						</div>
+						<Fact className="col-span-2" label="Where">
+							{banWhereLabel(ban)}
+						</Fact>
 					</dl>
 				</li>
 			))}

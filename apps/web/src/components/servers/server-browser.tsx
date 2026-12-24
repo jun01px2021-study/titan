@@ -46,6 +46,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { Flag } from "@/components/core/flag";
+import { PictureLabel } from "@/components/core/picture-label";
 import { LiveStatus } from "@/components/live/live-status";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -407,7 +408,6 @@ function PlayerIcons({ players }: { players: LivePlayer[] }) {
 		<div className="flex max-w-56 flex-wrap gap-0.5">
 			{players.map((p) => (
 				<PlayerLink
-					aria-label={p.name}
 					className={cn(
 						"inline-flex h-5 min-w-5 items-center justify-center rounded px-0.5 font-mono text-[10px]",
 						TEAM_STYLES[p.team]
@@ -415,11 +415,14 @@ function PlayerIcons({ players }: { players: LivePlayer[] }) {
 					key={p.steamId}
 					steamId={p.steamId}
 				>
-					{p.team === "spectator" ? (
-						<EyeIcon className="size-3" />
-					) : (
-						(CLASS_ABBR[p.className] ?? "?")
-					)}
+					{/* The class letters stand in for a class icon. */}
+					<PictureLabel label={p.name}>
+						{p.team === "spectator" ? (
+							<EyeIcon className="size-3" />
+						) : (
+							(CLASS_ABBR[p.className] ?? "?")
+						)}
+					</PictureLabel>
 				</PlayerLink>
 			))}
 		</div>

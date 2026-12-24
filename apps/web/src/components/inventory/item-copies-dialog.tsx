@@ -18,7 +18,7 @@ import { UnusualEffectLine } from "@/components/items/unusual-look";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
 import { formatNumber } from "@/lib/format";
-import { qualityColor } from "./constants";
+import { qualityTextColor } from "@/lib/name-color";
 import { copyFacts } from "./copy-facts";
 import { copiesView, type GridView } from "./grid-view";
 import { ItemFullName } from "./item-full-name";
@@ -99,7 +99,7 @@ export function ItemCopiesDialog({
 				<DialogHeader>
 					<DialogTitle
 						className="pr-8"
-						style={{ color: qualityColor(item.quality) }}
+						style={{ color: qualityTextColor(item.quality) }}
 					>
 						{item.wrap ? `${PRESENT_NAME}: ` : null}
 						{/* The level a copy shows is that copy's own. */}

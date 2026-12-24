@@ -124,9 +124,9 @@ function DeltaPill({ card }: { card: Card }) {
 	const down = percent < 0;
 	let tone = "bg-tint text-muted-foreground";
 	if (card.good && up) {
-		tone = "bg-chart-4/15 text-chart-4";
+		tone = "bg-success/15 text-success";
 	} else if (card.good && down) {
-		tone = "bg-chart-2/15 text-chart-2";
+		tone = "bg-destructive/15 text-destructive";
 	}
 	let Icon: typeof ArrowUpRightIcon | null = null;
 	if (up) {

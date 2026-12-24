@@ -2,6 +2,7 @@
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
+import { PictureLabel } from "@/components/core/picture-label";
 
 import { QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
@@ -73,21 +74,22 @@ export function FrontTile({
 					{...shopArt(item.quality)}
 				>
 					<button
-						aria-label={`Open ${name}`}
 						className="flex size-full items-center justify-center p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 						onClick={open}
 						tabIndex={-1}
 						type="button"
 					>
-						<ItemPicture
-							className={cn(
-								"max-h-32",
-								wide && "@xs:max-h-52",
-								artRounding(item.type)
-							)}
-							item={item}
-							size={wide ? 208 : 128}
-						/>
+						<PictureLabel label={`Open ${name}`}>
+							<ItemPicture
+								className={cn(
+									"max-h-32",
+									wide && "@xs:max-h-52",
+									artRounding(item.type)
+								)}
+								item={item}
+								size={wide ? 208 : 128}
+							/>
+						</PictureLabel>
 					</button>
 					<OffBadge sale={item.sale} />
 					<OwnedBadge itemId={item.id} />

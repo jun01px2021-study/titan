@@ -19,7 +19,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { AddCopiesDialog } from "./add-dialog";
 import { Flask } from "./flask";
@@ -74,7 +74,7 @@ export function Bench({
 							</div>
 							<div className="space-y-2 sm:text-center">
 								<p className="font-medium leading-tight">
-									<span style={{ color: qualityColor(run.rarity) }}>
+									<span style={{ color: qualityTextColor(run.rarity) }}>
 										{run.rarity}
 									</span>{" "}
 									<ColouredText text={run.target.name} />

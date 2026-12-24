@@ -98,7 +98,6 @@ export function Swatch({ k, big = false }: { k: ColourKey; big?: boolean }) {
 
 	return (
 		<button
-			aria-label={`Copy ${c.name} ${c.hex}`}
 			className={cn(
 				"group relative flex flex-col justify-between overflow-hidden rounded-[1.125rem] p-4 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
 				big ? "min-h-56 sm:col-span-2 sm:row-span-2 md:p-6" : "min-h-32"
@@ -112,6 +111,7 @@ export function Swatch({ k, big = false }: { k: ColourKey; big?: boolean }) {
 			style={{ backgroundColor: c.hex, color: c.ink }}
 			type="button"
 		>
+			<span className="sr-only">Copy </span>
 			<span
 				className={cn(
 					"font-display font-extrabold uppercase leading-none",
@@ -119,12 +119,12 @@ export function Swatch({ k, big = false }: { k: ColourKey; big?: boolean }) {
 				)}
 			>
 				{c.name}
-			</span>
+			</span>{" "}
 			<span className="mt-6 space-y-0.5 text-[13px] tabular-nums opacity-85">
 				<span className="block font-semibold text-[15px] opacity-100">
 					{c.hex}
-				</span>
-				<span className="block">RGB {rgb(c.hex)}</span>
+				</span>{" "}
+				<span className="block">RGB {rgb(c.hex)}</span>{" "}
 				<span className="block">OKLCH {c.oklch}</span>
 			</span>
 			<span

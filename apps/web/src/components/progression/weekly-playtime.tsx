@@ -1,8 +1,8 @@
-import { qualityColor } from "@hype/contracts/items";
 import type { DailiesState } from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { Section } from "./section";
 import { itemLine, tierProgress } from "./weekly-playtime-model";
@@ -53,7 +53,7 @@ export function WeeklyPlaytime({
 												) : null}
 												<span
 													className="font-medium"
-													style={{ color: qualityColor(item.quality) }}
+													style={{ color: qualityTextColor(item.quality) }}
 												>
 													{itemLine(item)}
 												</span>

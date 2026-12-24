@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 import { ItemTile } from "@/components/items/item-tile";
 import { shownWords } from "@/components/paint/paint-look";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 
 import type { ToolTargets } from "./use-tool-targets";
 
@@ -53,7 +53,7 @@ function TargetRow({
 					{shownWords(row.name)}
 				</span>
 				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
-					<span style={{ color: qualityColor(row.quality) }}>
+					<span style={{ color: qualityTextColor(row.quality) }}>
 						{row.quality}
 					</span>
 					<span aria-hidden>·</span>

@@ -78,7 +78,13 @@ export function DownloadArt({
 			>
 				{art.slice(0, count).map((picture, i) => (
 					<ViewerTrigger
-						aria-label={`Open ${picture.alt}`}
+						aria-label={[
+							`Open ${picture.alt}`,
+							picture.caption,
+							more > 0 && i === count - 1 ? `+${more}` : null,
+						]
+							.filter(Boolean)
+							.join(", ")}
 						className={cn(
 							"relative min-h-0 overflow-hidden rounded-md bg-tint outline-none focus-visible:ring-2 focus-visible:ring-ring",
 							i === 0 && big && layout !== "stack" && "row-span-2"
@@ -108,7 +114,7 @@ export function DownloadArt({
 									<span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-md bg-black/65 px-1.5 py-0.5 font-medium text-white text-xs">
 										{picture.caption}
 									</span>
-								) : null}
+								) : null}{" "}
 								{more > 0 && i === count - 1 ? (
 									<span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-md bg-black/65 px-1.5 py-0.5 font-semibold text-white text-xs tabular-nums">
 										{`+${more}`}

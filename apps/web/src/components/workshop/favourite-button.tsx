@@ -105,17 +105,18 @@ export function FavouriteButton({
 	}
 	return (
 		<Button
-			aria-label={label}
 			aria-pressed={state.on}
 			className={cn(
-				"aria-pressed:bg-brand/15 aria-pressed:text-brand-text",
+				"relative aria-pressed:bg-brand/15 aria-pressed:text-brand-text",
 				className
 			)}
 			onClick={toggle}
+			title={label}
 			variant="outline"
 		>
 			{star}
 			{state.on ? "Favourited" : "Favourite"}
+			<span className="sr-only"> {what} </span>
 			{state.count > 0 ? (
 				<span className="text-muted-foreground tabular-nums">
 					<Num value={state.count} />

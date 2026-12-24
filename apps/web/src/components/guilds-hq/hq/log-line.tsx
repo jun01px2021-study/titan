@@ -1,5 +1,4 @@
 import { plainText } from "@hype/contracts/colour-codes";
-import { qualityColor } from "@hype/contracts/items";
 import {
 	ArrowDownCircleIcon,
 	ArrowUpCircleIcon,
@@ -14,6 +13,7 @@ import { LevelNum, Num } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { MedalDisc, PlayerFace } from "../parts";
 import type { ActivityEntry, HqPlayer } from "../types";
@@ -99,7 +99,7 @@ function dropParts(entry: Extract<ActivityEntry, { kind: "drop" }>): LineParts {
 				<Who player={player} /> {how === "unbox" ? "unboxed" : "found"}{" "}
 				<b
 					className="font-semibold"
-					style={{ color: qualityColor(item.quality) }}
+					style={{ color: qualityTextColor(item.quality) }}
 				>
 					{item.quality} {plainText(item.name)}
 				</b>

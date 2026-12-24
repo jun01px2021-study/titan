@@ -24,9 +24,9 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
+import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 
-import { qualityColor } from "./constants";
 import { toastError, useAttemptKey } from "./hooks";
 import type { ItemDef } from "./types";
 
@@ -134,7 +134,7 @@ export function TitaniumForm({
 							summary={
 								item ? (
 									<span className="text-sm">
-										<span style={{ color: qualityColor("Titanium") }}>
+										<span style={{ color: qualityTextColor("Titanium") }}>
 											Titanium <ColouredText text={shownName(item)} />
 										</span>{" "}
 										<span className="text-muted-foreground">

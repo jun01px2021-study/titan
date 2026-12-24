@@ -11,7 +11,7 @@ import { itemFrame, QualityDot } from "@/components/items/item-image";
 import { PaintCanArt } from "@/components/items/paint-can-art";
 import { TextPropArt, textPropOf } from "@/components/items/text-prop-art";
 import { qualityColor } from "@/lib/items";
-import { readableColor } from "@/lib/name-color";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { RARITIES } from "../types";
 import { RagdollPicture } from "./ragdoll-picture";
@@ -108,7 +108,7 @@ export function DesignItemCard({
 			<div className="min-w-0 space-y-0.5">
 				<p
 					className="truncate font-semibold text-sm"
-					style={{ color: readableColor(qualityHex(quality)) }}
+					style={{ color: qualityTextColor(quality) }}
 				>
 					{shown}
 				</p>
@@ -119,20 +119,6 @@ export function DesignItemCard({
 			</div>
 		</div>
 	);
-}
-
-const RGB = /rgb\((\d+) (\d+) (\d+)\)/;
-
-/** `QUALITY_RGB` ("rgb(126 126 126)") as `#rrggbb`, for `readableColor`. */
-function qualityHex(quality: string): string | null {
-	const match = RGB.exec(qualityColor(quality));
-	if (!match) {
-		return null;
-	}
-	return `#${match
-		.slice(1, 4)
-		.map((part) => Number(part).toString(16).padStart(2, "0"))
-		.join("")}`;
 }
 
 /** The item's quality: the ten the workshop offers, in their real colours. */

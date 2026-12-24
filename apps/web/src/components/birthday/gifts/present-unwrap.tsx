@@ -14,7 +14,7 @@ import {
 	revealTier,
 } from "@/components/notify/item-reveal";
 import { announce, prefersReducedMotion } from "@/lib/a11y";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { GiftItemTile, GiftItemWithName } from "./gift-contents";
 import { contentsSummary, giftErrorText } from "./gift-rules";
@@ -65,7 +65,7 @@ function Contents({ gift }: { gift: BirthdayGift }) {
 				<RevealLine className="flex flex-col items-center gap-1.5">
 					<p
 						className="font-display font-extrabold text-2xl leading-tight"
-						style={{ color: qualityColor(only.quality) }}
+						style={{ color: qualityTextColor(only.quality) }}
 					>
 						{only.name}
 					</p>

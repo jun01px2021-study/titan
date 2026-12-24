@@ -68,9 +68,7 @@ function PickSome<T extends string>({
 					onChange={(add) => toggle(option.value, add)}
 				>
 					{option.label}{" "}
-					<span className="tabular-nums opacity-70">
-						{formatNumber(option.count)}
-					</span>
+					<span className="tabular-nums">{formatNumber(option.count)}</span>
 				</FilterPill>
 			))}
 		</div>

@@ -61,9 +61,7 @@ export function CategoryChips({
 					>
 						{typeFilterName(c)}
 						{count === undefined ? null : (
-							<span className="tabular-nums opacity-70">
-								{formatNumber(count)}
-							</span>
+							<span className="tabular-nums">{formatNumber(count)}</span>
 						)}
 					</Button>
 				);

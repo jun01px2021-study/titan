@@ -40,7 +40,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 import { isRunning, sumRewards } from "./bulk-model";
 import { bulkTitle, kindNote, levelLine, missedLines } from "./bulk-words";
 import { bulkDropsKey, bulkJobKey, useMarkSeen } from "./use-bulk-jobs";
@@ -69,7 +69,7 @@ function BestDrop({ drop }: { drop: BulkDrop }) {
 				<p className="text-muted-foreground text-xs">Best of them all</p>
 				<p
 					className="font-medium"
-					style={{ color: qualityColor(drop.item.quality) }}
+					style={{ color: qualityTextColor(drop.item.quality) }}
 				>
 					<ColouredText text={shownName(drop.item)} />
 				</p>
@@ -173,7 +173,7 @@ function SlottedDetail({
 								<span className="min-w-0">
 									<span
 										className="font-medium"
-										style={{ color: qualityColor(item.quality) }}
+										style={{ color: qualityTextColor(item.quality) }}
 									>
 										<ColouredText text={shownName(item)} />
 									</span>{" "}

@@ -2,7 +2,7 @@
 
 // A bundle's page (#1850, #314): what is in it, what it saves, and buying it.
 // The set of a profile theme shows on the viewer's own card.
-import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { shownName } from "@hype/contracts/colour-codes";
 import { themeSetIds, wearFlairSet } from "@hype/contracts/flair-catalog";
 import { bundlePath, type ShopBundle } from "@hype/contracts/shop-bundles";
 import { Button } from "@hype/ui/components/button";
@@ -76,24 +76,30 @@ function BundleItem({
 	return (
 		<li>
 			<button
-				aria-label={`Open ${plainText(item.name)}`}
-				className="flex w-full items-center gap-3 rounded-lg bg-tint p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+				className="relative flex w-full items-center gap-3 rounded-lg bg-tint p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => onOpen(item.id)}
 				type="button"
 			>
-				<ItemTile
-					className="bg-background"
-					count={item.quantity}
-					item={item}
-					size={56}
-					tooltip={false}
-				/>
+				{/* Named by its own words; the tile would say them again. */}
+				<span aria-hidden="true" className="contents">
+					<ItemTile
+						className="bg-background"
+						count={item.quantity}
+						item={item}
+						size={56}
+						tooltip={false}
+					/>
+				</span>
+				<span className="sr-only">Open </span>
 				<span className="min-w-0 flex-1 space-y-0.5">
 					<ItemName
 						className="block font-medium text-sm"
 						lines={2}
 						name={shownName(item)}
 					/>
+					{item.quantity > 1 ? (
+						<span className="sr-only">, {item.quantity} of them</span>
+					) : null}
 					<QualityTag quality={item.quality} />
 				</span>
 				{owned ? (

@@ -32,46 +32,48 @@ export function TotalStats({
 		? members.filter((m) => m.stats.xp > me.stats.xp).length + 1
 		: 0;
 	return (
-		<dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
-			<Stat
-				label="Season rank"
-				note={
-					totals.of === null
-						? "on this season's board"
-						: `of ${formatNumber(totals.of)} ${totals.of === 1 ? "guild" : "guilds"}`
-				}
-			>
-				{totals.position === null ? (
-					<span className="text-muted-foreground">New</span>
+		<div className="mt-6">
+			<dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+				<Stat
+					label="Season rank"
+					note={
+						totals.of === null
+							? "on this season's board"
+							: `of ${formatNumber(totals.of)} ${totals.of === 1 ? "guild" : "guilds"}`
+					}
+				>
+					{totals.position === null ? (
+						<span className="text-muted-foreground">New</span>
+					) : (
+						<span>#{formatNumber(totals.position)}</span>
+					)}
+				</Stat>
+				<Stat
+					label="Season score"
+					note={`${formatNumber(totals.xp)} XP all time`}
+				>
+					<Num value={totals.seasonScore} />
+				</Stat>
+				{me ? (
+					<Stat label="Your XP" note={`${ordinal(myPlace)} in the guild`}>
+						<CurrencyAmount amount={me.stats.xp} currency="xp" />
+					</Stat>
 				) : (
-					<span>#{formatNumber(totals.position)}</span>
+					<Stat label="Members" note={`of ${seats} seats`}>
+						<Num value={members.length} />
+					</Stat>
 				)}
-			</Stat>
-			<Stat
-				label="Season score"
-				note={`${formatNumber(totals.xp)} XP all time`}
-			>
-				<Num value={totals.seasonScore} />
-			</Stat>
-			{me ? (
-				<Stat label="Your XP" note={`${ordinal(myPlace)} in the guild`}>
-					<CurrencyAmount amount={me.stats.xp} currency="xp" />
+				<Stat
+					label="Week ends in"
+					note={<WeekStrip className="max-md:hidden" nowMs={nowMs} />}
+				>
+					{formatLeft(weekEnd(nowMs) - nowMs)}
 				</Stat>
-			) : (
-				<Stat label="Members" note={`of ${seats} seats`}>
-					<Num value={members.length} />
-				</Stat>
-			)}
-			<Stat
-				label="Week ends in"
-				note={<WeekStrip className="max-md:hidden" nowMs={nowMs} />}
-			>
-				{formatLeft(weekEnd(nowMs) - nowMs)}
-			</Stat>
+			</dl>
 			<WeekStrip
-				className="col-span-2 mx-auto w-full max-w-64 md:hidden"
+				className="mx-auto mt-5 w-full max-w-64 md:hidden"
 				nowMs={nowMs}
 			/>
-		</dl>
+		</div>
 	);
 }

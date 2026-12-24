@@ -185,6 +185,15 @@ function ownArt(
 /** Drawn art whose colour is the item's function. */
 const COLOURED_ART = new Set<string>(["chat-dye", "name-dye", "tag"]);
 
+/** Stands in for art that does not load; decoration when it has no words. */
+function MissingArt({ alt, className }: { alt: string; className: string }) {
+	return alt ? (
+		<PackageIcon aria-label={alt} className={className} role="img" />
+	) : (
+		<PackageIcon className={className} />
+	);
+}
+
 /** The picture element itself (a hook: it remembers a failed load). */
 function useItemArt({
 	image,
@@ -267,10 +276,9 @@ function useItemArt({
 	}
 	if (tries >= (artSources(src, size, sizes) ? 2 : 1)) {
 		return (
-			<PackageIcon
-				aria-label={alt}
+			<MissingArt
+				alt={alt}
 				className={cn("size-1/3 text-muted-foreground", iconClassName)}
-				role="img"
 			/>
 		);
 	}

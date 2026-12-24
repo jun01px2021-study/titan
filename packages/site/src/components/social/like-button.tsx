@@ -215,7 +215,9 @@ export function LikeButton({
 	const lg = size === "lg";
 	// The name carries the count the button shows, as the comments toggle's
 	// does: a label without it hides the number from screen readers.
-	const verb = state.liked ? "Unlike" : "Like";
+	// The large one always reads "Like", so its name does too: that it is on is
+	// said by `aria-pressed`.
+	const verb = state.liked && !lg ? "Unlike" : "Like";
 	const exact = (lg ? formatNumberFull : fullOrNothing)(state.count);
 	const label = exact
 		? `${verb}, ${exact} ${state.count === 1 ? "like" : "likes"}`
@@ -241,7 +243,7 @@ export function LikeButton({
 			) : (
 				// The quiet look writes the action as a word (site-looks.css).
 				<span data-quiet-word="">{state.liked ? "liked" : "like"}</span>
-			)}
+			)}{" "}
 			{/* Always mounted, so the first like's count rolls in too. */}
 			<RollingNumber
 				className={cn(lg && "text-muted-foreground")}

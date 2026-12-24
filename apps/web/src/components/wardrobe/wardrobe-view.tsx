@@ -87,7 +87,6 @@ function Tile({
 	return (
 		<li className="group relative flex flex-col overflow-hidden rounded-2xl bg-card transition-shadow hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]">
 			<button
-				aria-label={`Preview ${item.name}`}
 				className="relative block aspect-square overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 				onClick={onOpen}
 				type="button"
@@ -101,9 +100,10 @@ function Tile({
 					src={item.image}
 					width={300}
 				/>
+				<span className="sr-only">Preview {item.name}, </span>
 				<span className="absolute top-2.5 left-2.5">
 					<KindChip kind={item.kind} />
-				</span>
+				</span>{" "}
 				{item.clip ? (
 					<span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 font-semibold text-[11px] text-white backdrop-blur-sm">
 						<PlayIcon aria-hidden="true" className="size-3 fill-current" />

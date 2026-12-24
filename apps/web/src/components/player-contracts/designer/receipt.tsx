@@ -18,38 +18,36 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 				{lines.map((line) => (
 					<div
 						className={cn(
-							"rounded-md px-2 py-1.5",
+							"grid grid-cols-[1fr_auto] items-baseline gap-x-3 rounded-md px-2 py-1.5 text-sm",
 							line.problem && "bg-warning/15",
 							STRONG.has(line.label) && !line.problem && "bg-muted/60"
 						)}
 						key={line.label}
 					>
-						<div className="flex items-baseline justify-between gap-3 text-sm">
-							<dt
-								className={cn(
-									"text-muted-foreground",
-									STRONG.has(line.label) && "font-medium text-foreground"
-								)}
-							>
-								<CurrencyText>{line.label}</CurrencyText>
-							</dt>
-							<dd
-								className={cn(
-									"tabular-nums",
-									STRONG.has(line.label) && "font-semibold",
-									line.problem && "text-warning"
-								)}
-							>
-								<CurrencyText>{line.value}</CurrencyText>
-							</dd>
-						</div>
+						<dt
+							className={cn(
+								"text-muted-foreground",
+								STRONG.has(line.label) && "font-medium text-foreground"
+							)}
+						>
+							<CurrencyText>{line.label}</CurrencyText>
+						</dt>
+						<dd
+							className={cn(
+								"text-right tabular-nums",
+								STRONG.has(line.label) && "font-semibold",
+								line.problem && "text-warning"
+							)}
+						>
+							<CurrencyText>{line.value}</CurrencyText>
+						</dd>
 						{line.problem ? (
-							<p className="mt-0.5 flex items-center gap-1 text-warning text-xs">
+							<dd className="col-span-2 mt-0.5 flex items-center gap-1 text-warning text-xs">
 								<TriangleAlertIcon className="size-3 shrink-0" />
 								<span>
 									<CurrencyText>{line.problem}</CurrencyText>
 								</span>
-							</p>
+							</dd>
 						) : null}
 					</div>
 				))}

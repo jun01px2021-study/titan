@@ -174,7 +174,6 @@
 		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: 0.14em;
-		opacity: 0.8;
 	}
 	/* First Generation: night enamel, gold letters. */
 	.service-patch[data-first-gen] .service-patch-face {
@@ -193,7 +192,7 @@
 		animation: none;
 	}
 	.service-patch[data-ghost] .service-patch-face {
-		color: rgb(255 255 255 / 0.42);
+		color: rgb(255 255 255 / 0.55);
 		background: #14141b;
 	}
 	.service-patch[data-ghost] .service-patch-face::after {

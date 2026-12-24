@@ -65,13 +65,42 @@ function syncInnerFocus(spoiler: HTMLElement, open: boolean): void {
 	}
 }
 
+/** Marks the span around a spoiler's content that carries its hidden name. */
+const COVER_ATTRIBUTE = "data-spoiler-cover";
+
+function coverOf(spoiler: HTMLElement): HTMLElement {
+	const first = spoiler.firstElementChild;
+	if (first instanceof HTMLElement && first.hasAttribute(COVER_ATTRIBUTE)) {
+		return first;
+	}
+	const cover = document.createElement("span");
+	cover.setAttribute(COVER_ATTRIBUTE, "");
+	cover.style.display = "contents";
+	cover.append(...spoiler.childNodes);
+	spoiler.append(cover);
+	return cover;
+}
+
+/**
+ * A hidden spoiler is a blurred picture with one name, its text once open. The
+ * server puts that name on the button itself, where it would stand beside a
+ * text it does not say; here it moves to a span around the content.
+ */
+function syncName(spoiler: HTMLElement, open: boolean): void {
+	const cover = coverOf(spoiler);
+	spoiler.removeAttribute("aria-label");
+	if (open) {
+		cover.removeAttribute("aria-label");
+		cover.removeAttribute("role");
+	} else {
+		cover.setAttribute("aria-label", HIDDEN_LABEL);
+		cover.setAttribute("role", "img");
+	}
+}
+
 function setOpen(spoiler: HTMLElement, open: boolean): void {
 	spoiler.setAttribute("aria-expanded", String(open));
-	if (open) {
-		spoiler.removeAttribute("aria-label");
-	} else {
-		spoiler.setAttribute("aria-label", HIDDEN_LABEL);
-	}
+	syncName(spoiler, open);
 	syncInnerFocus(spoiler, open);
 }
 
@@ -107,6 +136,7 @@ export function SpoilerHtml({
 			return;
 		}
 		for (const spoiler of root.querySelectorAll<HTMLElement>(".spoiler")) {
+			syncName(spoiler, isOpen(spoiler));
 			syncInnerFocus(spoiler, isOpen(spoiler));
 		}
 		const onClick = (event: MouseEvent) => {

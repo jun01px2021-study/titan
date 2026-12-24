@@ -55,7 +55,7 @@ export function SeasonBadges({
 								{seasonBadgeName(kind)}
 							</span>
 							{mine ? (
-								<span className="inline-flex items-center gap-1 font-semibold text-emerald-600 text-xs dark:text-emerald-400">
+								<span className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
 									<CheckIcon aria-hidden="true" className="size-3" />
 									Yours
 								</span>

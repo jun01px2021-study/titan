@@ -105,7 +105,7 @@ export function MvmUpgradeOrder({
 									{title}
 								</span>
 								<Button
-									aria-label={`Buy ${title} first`}
+									aria-label={`${first ? "First" : "Put first"}: ${title}`}
 									aria-pressed={first}
 									disabled={disabled || first}
 									onClick={() => save(groupFirst(order, group))}

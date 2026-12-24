@@ -279,12 +279,11 @@
 	padding: 0.2rem 0.6rem;
 	font-family: var(--t2-display);
 	font-size: 1.3rem;
-	color: var(--t2-red);
+	color: var(--t2-red-ink);
 	text-transform: uppercase;
 	letter-spacing: 0.1em;
-	border: 3px solid var(--t2-red);
+	border: 3px solid var(--t2-red-ink);
 	border-radius: 6px;
-	opacity: 0.8;
 	transform: rotate(-12deg);
 }
 

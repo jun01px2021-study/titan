@@ -37,9 +37,9 @@ function Mark({ guild }: { guild: GuildTagRef }) {
  * colour, then the tag (text stays muted, so every palette colour keeps its
  * contrast). `compact` keeps only the emblem on phones, so a name row stays
  * on one line before the name is cut (#766), and "always" keeps only the
- * emblem at every width, for a tile or a narrow list; its hover text and
- * accessible name then carry the full tag. A press opens the guild in the same
- * tab. Pass `link` false inside another link (leaderboard rows, name chips),
+ * emblem at every width, for a tile or a narrow list. The hover text and the
+ * accessible name always carry the full tag. A press opens the guild in the
+ * same tab. Pass `link` false inside another link (leaderboard rows, name chips),
  * where links cannot nest: the tag is then no <a>, and still opens the guild.
  */
 export function GuildTag({
@@ -56,9 +56,7 @@ export function GuildTag({
 	if (!guild) {
 		return null;
 	}
-	const label = compact
-		? `[${guild.tag}] Guild ${guild.name}`
-		: `Guild ${guild.name}`;
+	const label = `[${guild.tag}] Guild ${guild.name}`;
 	const href = `/guilds/${encodeURIComponent(guild.tag)}`;
 	const body = (
 		<>

@@ -6,7 +6,6 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { qualityColor } from "@hype/contracts/items";
 import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
@@ -15,6 +14,7 @@ import Link from "next/link";
 import { copyFacts } from "@/components/inventory/copy-facts";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { UnusualMark } from "@/components/items/unusual-mark";
+import { qualityTextColor } from "@/lib/name-color";
 
 import { GiftGlyph } from "./gift-badge";
 import { itemHref } from "./history/item-href";
@@ -125,7 +125,7 @@ export function InsideRow({
 				<p className={muted}>Inside, only you can see this</p>
 				<p
 					className="break-words font-semibold"
-					style={{ color: qualityColor(item.quality) }}
+					style={{ color: qualityTextColor(item.quality) }}
 				>
 					{item.serial ? (
 						<Link

@@ -52,9 +52,9 @@
  * at runtime, and @theme only emits the ones a class uses. */
 :root {
 	--color-fd-info: oklch(0.5 0.09 224);
-	--color-fd-success: oklch(0.5 0.13 150);
-	--color-fd-warning: oklch(0.53 0.13 70);
-	--color-fd-error: oklch(0.5 0.2 27.3);
+	--color-fd-success: oklch(0.46 0.13 150);
+	--color-fd-warning: oklch(0.48 0.13 70);
+	--color-fd-error: oklch(0.47 0.2 27.3);
 }
 
 .dark {

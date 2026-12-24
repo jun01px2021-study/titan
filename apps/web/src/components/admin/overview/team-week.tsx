@@ -51,7 +51,7 @@ export function TeamWeek({ members }: { members: OverviewTeamMember[] }) {
 								rank={m.rank}
 								size={28}
 							/>
-							<span className="shrink-0 text-right font-medium text-chart-4 text-sm tabular-nums">
+							<span className="shrink-0 text-right font-medium text-sm text-success tabular-nums">
 								+{fullNumber(m.xpGained)}{" "}
 								<span className="text-muted-foreground text-xs">XP</span>
 							</span>

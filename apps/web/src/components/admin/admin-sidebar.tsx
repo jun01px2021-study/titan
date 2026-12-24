@@ -126,7 +126,7 @@ export function AdminSidebar({ role }: { role: string }) {
 			>
 				<div className="flex h-20 shrink-0 items-center">
 					<IntentLink
-						aria-label={name}
+						aria-label={`Titan ${name}`}
 						className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						href="/admin"
 					>
@@ -139,7 +139,7 @@ export function AdminSidebar({ role }: { role: string }) {
 						>
 							<span className="font-black font-display text-[1.4rem] text-foreground uppercase leading-none">
 								Titan
-							</span>
+							</span>{" "}
 							<span className="font-bold font-display text-[11px] text-muted-foreground uppercase leading-none tracking-[0.1em]">
 								{name}
 							</span>

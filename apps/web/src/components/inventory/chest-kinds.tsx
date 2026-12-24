@@ -14,8 +14,8 @@ import { Num } from "@/components/core/num";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
+import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
-import { qualityColor } from "./constants";
 import { kindAmount } from "./open-chests";
 import { useChestList } from "./use-chest-list";
 
@@ -119,7 +119,7 @@ export function ChestKinds({
 						<div className="min-w-0 flex-1">
 							<p
 								className="truncate font-medium text-sm"
-								style={{ color: qualityColor(kind.quality) }}
+								style={{ color: qualityTextColor(kind.quality) }}
 							>
 								<ColouredText text={chestLabel(kind)} />
 							</p>

@@ -5,15 +5,16 @@
 // is darkened (light theme) or lightened (dark theme) just enough to reach
 // WCAG AA 4.5:1 against the lightest/darkest surface it is drawn on.
 
+import { normalizeQuality, qualityHex } from "@hype/contracts/items";
 import type { CSSProperties } from "react";
 
 import { BLACK, type Rgb, shiftToContrast, toRgb, WHITE } from "./contrast";
 
 export { contrastRatio, MIN_CONTRAST } from "./contrast";
 
-/** Worst-case surfaces: light `--muted` (oklch .97) and dark hover/popover. */
-const LIGHT_SURFACE: Rgb = [245, 245, 245];
-const DARK_SURFACE: Rgb = [31, 31, 31];
+/** Worst-case surfaces: a hovered `--tint` (`--tint-strong`) on a card, light and dark. */
+const LIGHT_SURFACE: Rgb = [222, 226, 229];
+const DARK_SURFACE: Rgb = [43, 47, 49];
 
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
@@ -78,3 +79,10 @@ export function nameColorStyle(
 	const color = readableColor(raw);
 	return color ? { color } : undefined;
 }
+
+/**
+ * An item rarity's colour as text. `qualityColor` is for fills, frames and
+ * dots: the light rarities fail on the light theme, the dark ones on black.
+ */
+export const qualityTextColor = (quality: string | null | undefined) =>
+	readableColor(qualityHex(normalizeQuality(quality) ?? "Common"));

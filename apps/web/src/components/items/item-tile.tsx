@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
+import { PictureLabel } from "@/components/core/picture-label";
 import { UnusualBehind } from "@/components/items/unusual-look";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearBar, wearText } from "@/components/items/weapon-wear";
@@ -259,6 +260,10 @@ function tileRole(
 	};
 }
 
+/** A button is named through its picture; a plain tile carries the name itself. */
+const nameArt = (interactive: boolean, name: string, picture: ReactNode) =>
+	interactive ? <PictureLabel label={name}>{picture}</PictureLabel> : picture;
+
 /**
  * The one item tile of the site (#1621): the picture in the item frame, with
  * the marks of the copy it shows (Unusual effect, gift, wear, count, heart,
@@ -340,29 +345,9 @@ export function ItemTile({
 	const frame = itemFrame(missing ? null : item.quality, {
 		unusual: missing ? null : item.unusual,
 	});
-	return (
-		<Tag
-			aria-label={label ?? tileLabel(item, inside, note, many)}
-			className={cn(
-				"item-frame group relative flex items-center justify-center overflow-hidden disabled:cursor-not-allowed disabled:opacity-50",
-				box.className,
-				unownedLook(missing, past),
-				selected &&
-					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
-				// In a link or a button the tile keeps the hand of what it is in.
-				!onClick && tooltip && "cursor-default",
-				className
-			)}
-			{...tileRole(interactive, onClick, disabled)}
-			data-selected={selected ? "" : undefined}
-			{...frame}
-			style={{
-				...frame.style,
-				...box.style,
-				// A percentage would be taken from the row's width, not the tile's.
-				padding: size === "fill" ? "7%" : Math.round(box.side * 0.075),
-			}}
-		>
+	const name = label ?? tileLabel(item, inside, note, many);
+	const picture: ReactNode = (
+		<>
 			{effect ? <UnusualBehind unusual={item.unusual} /> : null}
 			<ItemPicture
 				copyId={copy.wrap ? undefined : copyId}
@@ -386,6 +371,32 @@ export function ItemTile({
 				/>
 			)}
 			{badge}
+		</>
+	);
+	return (
+		<Tag
+			aria-label={interactive ? undefined : name}
+			className={cn(
+				"item-frame group relative flex items-center justify-center overflow-hidden disabled:cursor-not-allowed disabled:opacity-50",
+				box.className,
+				unownedLook(missing, past),
+				selected &&
+					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
+				// In a link or a button the tile keeps the hand of what it is in.
+				!onClick && tooltip && "cursor-default",
+				className
+			)}
+			{...tileRole(interactive, onClick, disabled)}
+			data-selected={selected ? "" : undefined}
+			{...frame}
+			style={{
+				...frame.style,
+				...box.style,
+				// A percentage would be taken from the row's width, not the tile's.
+				padding: size === "fill" ? "7%" : Math.round(box.side * 0.075),
+			}}
+		>
+			{nameArt(interactive, name, picture)}
 		</Tag>
 	);
 }

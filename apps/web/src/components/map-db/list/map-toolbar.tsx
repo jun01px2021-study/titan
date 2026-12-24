@@ -133,7 +133,7 @@ function ModeFilterChip({
 			onClick={onClick}
 			type="button"
 		>
-			{label}
+			{label}{" "}
 			<span className="tabular-nums opacity-80">
 				<Num value={count} />
 			</span>

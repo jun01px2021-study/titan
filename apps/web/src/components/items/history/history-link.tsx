@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PictureLabel } from "@/components/core/picture-label";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { countLabel } from "@/lib/format";
@@ -95,13 +96,10 @@ export function HistoryTileLink({
 		return children;
 	}
 	return (
-		<Link
-			aria-label={`History of ${name} ${formatSerial(serial)}`}
-			className="rounded-md"
-			href={itemHref(serial)}
-			prefetch={false}
-		>
-			{children}
+		<Link className="rounded-md" href={itemHref(serial)} prefetch={false}>
+			<PictureLabel label={`History of ${name} ${formatSerial(serial)}`}>
+				{children}
+			</PictureLabel>
 		</Link>
 	);
 }

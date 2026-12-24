@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 // WCAG AA guard for the light-theme state tokens: they are used as text on
 // white (`text-success`) and on their own tints (`bg-destructive/10
-// text-destructive` in Badge/Button), so each must keep ≥ 4.5:1 there.
+// text-destructive` in Badge/Button, `bg-success/15` badges in cards), so each
+// must keep ≥ 4.5:1 there.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
@@ -55,6 +56,28 @@ describe("light state tokens", () => {
 			expect(ratio(color, WHITE)).toBeGreaterThanOrEqual(4.5);
 			expect(ratio(color, tint(color, 0.1))).toBeGreaterThanOrEqual(4.5);
 		});
+	}
+
+	// Badges also sit on a card and on a tinted box inside a card.
+	const card = toLinear(token("card"));
+	const ink = toLinear(token("foreground"));
+	const box = card.map((x, i) =>
+		decode(0.045 * encode(ink[i] ?? 0) + (1 - 0.045) * encode(x))
+	);
+	for (const name of ["destructive", "success", "warning"]) {
+		for (const [where, surface] of [
+			["the page", WHITE],
+			["a card", card],
+			["a tint in a card", box],
+		] as const) {
+			test(`--${name} text is AA on its /15 tint on ${where}`, () => {
+				const color = toLinear(token(name));
+				const fill = surface.map((x, i) =>
+					decode(0.15 * encode(color[i] ?? 0) + (1 - 0.15) * encode(x))
+				);
+				expect(ratio(color, fill)).toBeGreaterThanOrEqual(4.5);
+			});
+		}
 	}
 
 	test("destructive button hover (/20 tint) stays AA", () => {

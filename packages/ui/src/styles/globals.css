@@ -66,11 +66,11 @@
 	--brand: oklch(0.837 0.129 216.1);
 	--brand-foreground: oklch(0.21 0.02 245);
 	--brand-text: oklch(0.5 0.09 224);
-	/* State colours are used as text on white and on their own /10–/20 tints:
-	 * each keeps ≥ 4.5:1 there (WCAG AA). See globals.contrast.test.ts. */
-	--destructive: oklch(0.5 0.2 27.3);
-	--success: oklch(0.5 0.13 150);
-	--warning: oklch(0.53 0.13 70);
+	/* State colours are text on page, card and tinted box, and on their own
+	 * /10–/15 tints there: each keeps ≥ 4.5:1. See globals.contrast.test.ts. */
+	--destructive: oklch(0.47 0.2 27.3);
+	--success: oklch(0.46 0.13 150);
+	--warning: oklch(0.48 0.13 70);
 	--border: oklch(0.918 0.008 245);
 	--input: oklch(0.21 0.02 245 / 6%);
 	--ring: oklch(0.5 0.09 224);

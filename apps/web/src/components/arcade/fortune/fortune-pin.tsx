@@ -13,7 +13,7 @@ import {
 	FortunePic,
 	FortunePips,
 } from "./fortune-board";
-import { FfNum, ffExact } from "./fortune-number";
+import { FfNum } from "./fortune-number";
 
 type PinKind = "build" | "done" | "repair";
 
@@ -24,15 +24,9 @@ const pinKind = (mark: FortuneLandmarkState): PinKind => {
 	return mark.nextCostCoins === null ? "done" : "build";
 };
 
-const pinLabel = (
-	kind: PinKind,
-	name: string,
-	state: FortuneLandmarkState,
-	cost: number
-) =>
-	kind === "repair"
-		? `Repair ${name} for ${ffExact(cost)} coins`
-		: `Build ${name} to stage ${state.stage + 1} of ${state.maxStage} for ${ffExact(cost)} coins`;
+/** What a build leads to, for the ear: the pips show it to the eye. */
+const stageWords = (kind: PinKind, state: FortuneLandmarkState) =>
+	kind === "repair" ? "" : ` to stage ${state.stage + 1} of ${state.maxStage}`;
 
 function DonePin({ mark, name }: { mark: FortuneBoardMark; name: string }) {
 	return (
@@ -79,11 +73,9 @@ export function FortuneHomePin({
 	const cost =
 		(kind === "repair" ? state.repairCostCoins : state.nextCostCoins) ?? 0;
 	const short = cost > coins;
-	const label = pinLabel(kind, name, state, cost);
 	return (
 		<div className="ff-pin" data-busy={working ? "" : undefined}>
 			<button
-				aria-label={short ? `${label}. Not enough coins.` : label}
 				className="ff-tag"
 				disabled={disabled || short}
 				onClick={() => onWork(state)}
@@ -91,7 +83,7 @@ export function FortuneHomePin({
 			>
 				<span className="ff-tag-name font-display font-extrabold uppercase">
 					{name}
-				</span>
+				</span>{" "}
 				<FortunePips mark={mark} />
 				<span
 					className="ff-cost font-display font-extrabold tabular-nums"
@@ -104,6 +96,10 @@ export function FortuneHomePin({
 						{" "}
 						{kind === "repair" ? "Repair" : "Build"}
 					</span>
+				</span>
+				<span className="sr-only">
+					{stageWords(kind, state)}
+					{short ? ". Not enough coins." : ""}
 				</span>
 			</button>
 		</div>

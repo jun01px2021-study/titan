@@ -126,7 +126,11 @@ export function ChecksPanel({ mission }: { mission: Mission }) {
 						{copied ? "Copied" : "Copy"}
 					</Button>
 				</div>
-				<pre className="max-h-80 overflow-auto rounded-lg bg-muted/50 p-3 font-sans text-xs leading-relaxed">
+				<pre
+					className="max-h-80 overflow-auto rounded-lg bg-muted/50 p-3 font-sans text-xs leading-relaxed"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll box must take focus to scroll with the keyboard.
+					tabIndex={0}
+				>
 					{text}
 				</pre>
 			</CardContent>

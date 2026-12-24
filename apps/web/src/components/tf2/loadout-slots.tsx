@@ -8,6 +8,7 @@ import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { PictureLabel } from "@/components/core/picture-label";
 
 import {
 	TF2_UNIQUE,
@@ -139,31 +140,34 @@ function SlotButton({
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	return (
 		<button
-			aria-label={`${name}: ${standIn?.says ?? picked ?? "your own item"}${held ? ", in hand" : ""}`}
 			aria-pressed={open}
 			className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
 			onClick={onOpen}
 			type="button"
 		>
-			<span className="relative block">
-				{standIn?.picture ?? (
-					<SlotTile item={item} pick={pick} slotName={name} team={team} />
-				)}
-				{held ? (
-					<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
-						In hand
+			<PictureLabel
+				label={`${name}: ${standIn?.says ?? picked ?? "your own item"}${held ? ", in hand" : ""}`}
+			>
+				<span className="relative block">
+					{standIn?.picture ?? (
+						<SlotTile item={item} pick={pick} slotName={name} team={team} />
+					)}
+					{held ? (
+						<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
+							In hand
+						</span>
+					) : null}
+				</span>
+				<span className="min-w-0">
+					<span className="block truncate font-medium text-[11px] text-muted-foreground uppercase tracking-wide group-aria-pressed/slot:text-brand-text">
+						{name}
 					</span>
-				) : null}
-			</span>
-			<span className="min-w-0">
-				<span className="block truncate font-medium text-[11px] text-muted-foreground uppercase tracking-wide group-aria-pressed/slot:text-brand-text">
-					{name}
+					<span className="block truncate font-medium text-sm">
+						{standIn?.name ?? picked ?? "Your own"}
+					</span>
+					{standIn?.note}
 				</span>
-				<span className="block truncate font-medium text-sm">
-					{standIn?.name ?? picked ?? "Your own"}
-				</span>
-				{standIn?.note}
-			</span>
+			</PictureLabel>
 		</button>
 	);
 }

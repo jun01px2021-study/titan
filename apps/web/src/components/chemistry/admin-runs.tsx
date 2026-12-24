@@ -24,7 +24,7 @@ import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 
 const STATUSES = [
 	{ label: "All", value: "all" },
@@ -110,7 +110,7 @@ export function AdminRuns() {
 									</span>
 								</TableCell>
 								<TableCell>
-									<span style={{ color: qualityColor(row.rarity) }}>
+									<span style={{ color: qualityTextColor(row.rarity) }}>
 										{row.rarity}
 									</span>{" "}
 									<ColouredText text={row.target.name} />

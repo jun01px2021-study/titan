@@ -40,6 +40,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { PictureLabel } from "@/components/core/picture-label";
 
 import { useLook } from "@/hooks/use-look";
 import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
@@ -402,7 +403,6 @@ export function PocketWallet({
 							<button
 								aria-controls={bodyId}
 								aria-expanded={isOpen}
-								aria-label={`${isOpen ? "Tuck away" : "Pull out"} ${card.summary}`}
 								className="pw-head"
 								onClick={() => toggle(i)}
 								ref={(el) => {
@@ -410,7 +410,11 @@ export function PocketWallet({
 								}}
 								type="button"
 							>
-								{card.head}
+								<PictureLabel
+									label={`${isOpen ? "Tuck away" : "Pull out"} ${card.summary}`}
+								>
+									{card.head}
+								</PictureLabel>
 							</button>
 							<div
 								className="pw-body"

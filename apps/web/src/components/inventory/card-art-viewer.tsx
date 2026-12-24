@@ -172,14 +172,17 @@ export function CardArtTrigger({
 	children: ReactNode;
 }) {
 	return (
-		<ViewerTrigger aria-label={label} className={className} itemId={itemId}>
+		<ViewerTrigger className={className} itemId={itemId}>
 			{(imageRef) => (
 				// The tile's picture is where the art grows from and shrinks back to.
+				// Named here, as in PictureLabel: a card's letters are its picture.
 				<span
+					aria-label={label}
 					className="contents"
 					ref={(node) => {
 						imageRef(node?.querySelector("img") ?? null);
 					}}
+					role="img"
 				>
 					{children}
 				</span>

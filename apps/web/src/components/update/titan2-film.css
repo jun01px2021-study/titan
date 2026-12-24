@@ -133,7 +133,7 @@
 	font-family: var(--t2-display);
 	font-size: 1.3rem;
 	font-weight: 400;
-	color: var(--t2-red);
+	color: var(--t2-red-ink);
 	text-transform: uppercase;
 }
 .t2-notes li {

@@ -23,7 +23,7 @@ import { toastError, useAttemptKey } from "@/components/inventory/hooks";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
-import { qualityColor } from "@/lib/items";
+import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 
 const toItem = (t: ChemistryTarget) => fromDef(t.item);
@@ -103,7 +103,9 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 							variant={r === rarity ? "default" : "outline"}
 						>
 							<span
-								style={{ color: r === rarity ? undefined : qualityColor(r) }}
+								style={{
+									color: r === rarity ? undefined : qualityTextColor(r),
+								}}
 							>
 								{r}
 							</span>
@@ -124,7 +126,10 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 				search={searchTargets}
 				summary={
 					target ? (
-						<span className="text-sm" style={{ color: qualityColor(rarity) }}>
+						<span
+							className="text-sm"
+							style={{ color: qualityTextColor(rarity) }}
+						>
 							{rarity} Chemistry Set: <ColouredText text={target.item.name} />
 						</span>
 					) : null

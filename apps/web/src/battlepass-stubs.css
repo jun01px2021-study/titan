@@ -36,12 +36,12 @@
 		--bp-frame: var(--bp-rim);
 		--bp-glow: var(--bp-rim);
 		--bp-plate: color-mix(in oklab, var(--bp-rim) 13%, var(--bp-fill));
-		--bp-word: color-mix(in oklab, var(--bp-rim) 72%, #000);
+		--bp-word: color-mix(in oklab, var(--bp-rim) 55%, #000);
 		--bp-inner: 0.625rem;
 		padding: 4px 2px 2px;
 	}
 	.dark .bp-stub[data-quality] {
-		--bp-word: color-mix(in oklab, var(--bp-rim) 70%, #fff);
+		--bp-word: color-mix(in oklab, var(--bp-rim) 45%, #fff);
 	}
 	.bp-stub-body {
 		position: relative;
@@ -265,8 +265,8 @@
 		--bp-fill: var(--bp-paper-dim);
 		--bp-frame: color-mix(in oklab, var(--bp-rim) 45%, var(--bp-paper-dim));
 		--bp-plate: color-mix(in oklab, var(--bp-ink) 8%, var(--bp-paper-dim));
-		--bp-name: color-mix(in oklab, var(--bp-ink) 60%, transparent);
-		--bp-word: color-mix(in oklab, var(--bp-ink) 60%, transparent);
+		--bp-name: color-mix(in oklab, var(--bp-ink) 70%, transparent);
+		--bp-word: color-mix(in oklab, var(--bp-ink) 70%, transparent);
 	}
 	.bp-stub[data-state="locked"] .bp-stub-body {
 		background-image: repeating-linear-gradient(

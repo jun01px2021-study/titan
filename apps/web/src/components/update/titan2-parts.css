@@ -27,7 +27,7 @@
 	font-size: 3rem;
 	font-weight: 400;
 	line-height: 1;
-	color: var(--t2-red);
+	color: var(--t2-red-ink);
 }
 .t2-numbers span {
 	font-family: var(--t2-display);

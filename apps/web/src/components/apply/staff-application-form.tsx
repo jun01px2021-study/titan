@@ -343,6 +343,7 @@ export function StaffApplicationForm({
 										onValueChange={(v) =>
 											setEnglish(Array.isArray(v) ? (v[0] ?? 0) : (v as number))
 										}
+										thumbLabel="Your English, spoken and written"
 										value={[english]}
 									/>
 								</Field>
