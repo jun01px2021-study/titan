@@ -308,6 +308,10 @@ Only finished coinflips count. Open coinflips that nobody has joined yet don't c
 
 The board takes the top 25 players by score first, then shows their arcade records. So a player with many coinflip wins but a lower score may not appear. Playing more arcade games does not by itself put you on the board.
 
+## Boards per game
+
+Press the name of a game above the board to see its own top 100: [Titan Farm](/leaderboards/arcade/farm), [The Climb](/leaderboards/arcade/climb), [Fort Fortune](/leaderboards/arcade/fortune), [Coinflips](/leaderboards/arcade/coinflips), [Super Jackpot](/leaderboards/arcade/jackpot), [Lottery](/leaderboards/arcade/lottery) and [Break the Safe](/leaderboards/arcade/breakthesafe). There everybody counts, whatever their score. A new result can take a few minutes to show.
+
 ## Regions and countries
 
 Use the bar at the top to narrow the board:
@@ -327,7 +331,7 @@ Related: [Coinflips](/arcade/coinflips), [Super Jackpot](/arcade/jackpot). Still
 		featured: false,
 		legacy: false,
 		number: 169,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-24T03:00:00.000Z",
 		slug: "arcade-leaderboard",
 		title: "How does the arcade leaderboard work?",
 	},

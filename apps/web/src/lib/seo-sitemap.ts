@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/seo-sitemap";
 import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 
+import { ARCADE_BOARD_PATHS } from "@/config/arcade-boards";
 import { EVENTS_PAGES } from "@/config/events-pages";
 import { LISTED_FEED_PATHS } from "@/config/forum-pages";
 import { TITLES_PAGES } from "@/config/titles-pages";
@@ -93,6 +94,7 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/events": [EVENTS_PAGES.past.path],
 	"/forum": LISTED_FEED_PATHS,
 	"/leaderboards": ["/leaderboards/bounties"],
+	"/leaderboards/arcade": ARCADE_BOARD_PATHS,
 	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/bundles"],
 	"/supply": ["/supply/exclusives", "/supply/stock"],

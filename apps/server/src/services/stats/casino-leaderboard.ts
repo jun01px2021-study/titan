@@ -19,7 +19,7 @@ import { GLOBAL_SCOPE, type Scope, scopeFilter } from "./scope";
 import { countByUserField } from "./sources";
 
 /** Finished coinflips each user took part in (host or participant). */
-async function coinflipsPlayed(
+export async function coinflipsPlayed(
 	ids: mongoose.Types.ObjectId[]
 ): Promise<Map<string, number>> {
 	const rows = await CoinflipModel.aggregate<{ _id: unknown; n: number }>([

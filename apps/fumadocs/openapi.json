@@ -45078,6 +45078,279 @@
 				"parameters": [{"in":"query","name":"country","required":false,"schema":{"description":"ISO 3166-1 alpha-2 code: rank only this country's players","type":"string"}},{"in":"query","name":"region","required":false,"schema":{"description":"Player region id: rank only this region's players","type":"string","enum":["sea","eu","na","sa","oce","asia","mea"]}}]
 			}
 		},
+		"/api/stats/leaderboards/arcade/{game}": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_arcade_game",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"farm"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"harvests": {"type":"number","description":"Crops collected"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"}
+														},
+														"required": ["harvests","player","rank"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"climb"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"cls": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"],"description":"The class of the best run"},
+															"floor": {"type":"number","description":"The best floor of all time"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"},
+															"reachedAt": {"type":"string","description":"ISO time the floor was reached"}
+														},
+														"required": ["cls","floor","player","rank","reachedAt"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"fortune"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"map": {"type":"string","description":"The map being built"},
+															"mapsDone": {"type":"number"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"},
+															"stars": {"type":"number","description":"Landmark stages built in total"}
+														},
+														"required": ["map","mapsDone","player","rank","stars"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"coinflips"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"losses": {"type":"number"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"},
+															"wins": {"type":"number"}
+														},
+														"required": ["losses","player","rank","wins"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"jackpot"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"coins": {"type":"number","description":"Lucky Coins of all pots won"},
+															"itemsCents": {"type":"number","description":"Value of the pots won in rounds from before Lucky Coins"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"},
+															"wins": {"type":"number"}
+														},
+														"required": ["coins","itemsCents","player","rank","wins"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"lottery"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"bestCents": {"type":"number","description":"The biggest pot won"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"},
+															"totalCents": {"type":"number","description":"All pots won added up"},
+															"wins": {"type":"number","description":"Lotteries or safes won"}
+														},
+														"required": ["bestCents","player","rank","totalCents","wins"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"game": {"type":"string","const":"breakthesafe"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"bestCents": {"type":"number","description":"The biggest pot won"},
+															"player": {
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																	"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"nameColor": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","name","nameColor","steamId"],
+																"additionalProperties": false
+															},
+															"rank": {"type":"number"},
+															"totalCents": {"type":"number","description":"All pots won added up"},
+															"wins": {"type":"number","description":"Lotteries or safes won"}
+														},
+														"required": ["bestCents","player","rank","totalCents","wins"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["game","items"],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["stats"],
+				"summary": "Best players of one arcade game (top 100)",
+				"description": "Everybody ranks, of all time: Titan Farm by crops collected, The Climb by best floor, Fort Fortune by stars, coinflips by finished flips won, and the Super Jackpot, the lottery and Break the Safe by rounds won. Only results the server worked out itself count. The arcade records of the top players by XP together: /api/stats/leaderboards/casino.",
+				"parameters": [{"in":"path","name":"game","required":true,"schema":{"type":"string","enum":["farm","climb","fortune","coinflips","jackpot","lottery","breakthesafe"]}}]
+			}
+		},
 		"/api/stats/leaderboards/bounties": {
 			"get": {
 				"operationId": "get_api_stats_leaderboards_bounties",

@@ -48,6 +48,8 @@ const farmPlotSchema = new Schema(
 );
 farmPlotSchema.index({ userId: 1 }, { unique: true });
 farmPlotSchema.index({ steamId: 1 }, { unique: true });
+/** The farm leaderboard: most crops collected first. */
+farmPlotSchema.index({ harvests: -1, _id: 1 });
 
 export const FarmPlotModel = defineModel("FarmPlot", farmPlotSchema);
 export type FarmPlot = InferSchemaType<typeof farmPlotSchema>;
