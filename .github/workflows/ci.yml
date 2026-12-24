@@ -12,7 +12,11 @@ name: CI
 # Light (every pull request and push to main): lint, types, hygiene, secret
 # scan, audit, tests, build. Full (every job): a manual run (`gh workflow run
 # ci.yml --ref <branch>`), or every run once the repository variable CI_FULL
-# is `true`. The game and desktop suites run in suites.yml ("CI suites"), so
+# is `true`. The full-only jobs of hand-started runs share four waiting lines of
+# about equal length (`ci-full-by-hand-1` to `-4`): all 12 at once kept a push's
+# last checks waiting for up to 12 minutes (#991).
+#
+# The game and desktop suites run in suites.yml ("CI suites"), so
 # this run (what autoship reads) ends when the gate jobs end (#991).
 on:
   push:
@@ -75,9 +79,7 @@ jobs:
       # Node (every job) for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
       # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -132,9 +134,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -165,8 +165,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      # A pull request leaves runners free for main (20 in all, #991).
-      max-parallel: ${{ github.event_name == 'pull_request' && 3 || 9 }}
+      # Pull requests and hand-started full runs leave runners free for main (20 in all, #991).
+      max-parallel: ${{ github.event_name == 'push' && 9 || 3 }}
       matrix:
         group: [0, 1, 2, 3, 4, 5, 6, 7, 8] # scripts/ci/test-group.sh: 0 = plans, security, packages; 1-8 = 3 server shards of 24 each
     outputs: # the last job that has one; every job names its own as a warning
@@ -179,9 +179,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -196,6 +194,7 @@ jobs:
     name: Game API protocol probe (short mode)
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -204,9 +203,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - name: Start MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -234,6 +231,7 @@ jobs:
     name: Chaos (fault injection)
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -242,9 +240,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       # MongoDB fail points (failCommand) need test commands; they are global
       # to the mongod, hence a container of its own.
       - name: Start MongoDB replica set with test commands
@@ -274,9 +270,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -327,6 +321,7 @@ jobs:
     name: Extension e2e
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -335,9 +330,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -355,6 +348,7 @@ jobs:
     name: Native bundle (expo export, Android)
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -363,9 +357,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -392,25 +384,24 @@ jobs:
     name: E2E (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-${{ matrix.line }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { part: journeys, projects: "--project flows --project a11y --project webperf" }
-          - { part: crawl-signed-out, projects: "--project crawl-signed-out-light-1440" }
-          - { part: crawl-user, projects: "--project crawl-user-dark-390" }
-          - { part: crawl-admin, projects: "--project crawl-admin-light-1440" }
+          - { part: journeys, line: 1, projects: "--project flows --project a11y --project webperf" }
+          - { part: crawl-signed-out, line: 3, projects: "--project crawl-signed-out-light-1440" }
+          - { part: crawl-user, line: 4, projects: "--project crawl-user-dark-390" }
+          - { part: crawl-admin, line: 2, projects: "--project crawl-admin-light-1440" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - name: Start MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -448,6 +439,7 @@ jobs:
     name: E2E (docs site)
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -456,9 +448,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -491,6 +481,7 @@ jobs:
     name: E2E (native app, web target)
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -499,9 +490,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - name: Start MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -532,6 +521,7 @@ jobs:
     name: Ops runtime checks
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-2", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
@@ -540,9 +530,7 @@ jobs:
         with:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        with: { node-version-file: .node-version, package-manager-cache: false }
       - name: Start MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -564,6 +552,7 @@ jobs:
     name: Docker images (build + run read-only)
     needs: changes
     if: needs.changes.outputs.full == 'true'
+    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-3", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
