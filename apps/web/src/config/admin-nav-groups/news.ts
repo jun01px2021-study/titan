@@ -67,5 +67,5 @@ export const NEWS_NAV: AdminNavGroup = {
 			title: "News feeds",
 		},
 	],
-	title: "News and messages",
+	title: "Posts and messages",
 };
