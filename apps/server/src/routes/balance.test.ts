@@ -411,7 +411,7 @@ describe("staff", () => {
 		const save = (as: typeof admin) =>
 			send(as, "POST", `${STAFF}/x1000`, {
 				base: 0,
-				changes: [{ attributes: bat("11"), id: BAT }],
+				changes: [{ attributes: bat("8"), id: BAT }],
 				note: "",
 			});
 		expect((await save(mod)).status).toBe(403);

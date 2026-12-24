@@ -140,10 +140,12 @@ async function serversOf(list: BalanceListId): Promise<BalanceServer[]> {
 }
 
 export async function balanceList(
-	list: BalanceListId
+	list: BalanceListId,
+	/** Of a caller that has just added a version in it. */
+	session?: Session
 ): Promise<BalanceListDetail> {
 	const [live, servers] = await Promise.all([
-		liveVersion(list),
+		liveVersion(list, session),
 		serversOf(list),
 	]);
 	return { changes: live.changes, servers, version: live.number };
@@ -293,7 +295,7 @@ export async function addVersion(
 	} catch (error) {
 		throw isDuplicateKeyError(error) ? changedMeanwhile() : error;
 	}
-	return balanceList(list);
+	return balanceList(list, joined);
 }
 
 /** The versions a roll back undid are no news any more. */
