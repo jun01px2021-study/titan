@@ -54,6 +54,11 @@ html[data-quiet]:has([data-panel-button]) {
 	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
 		bottom: calc(var(--composer-bottom, var(--above-bar)) + 4rem);
 	}
+	/* Scrolled to its end, a page stops above the buttons: its last button, often
+	   the one that saves a form, would else sit under the pill (#399). */
+	:root:has([data-post-button], [data-panel-button]) [data-page]:last-child {
+		margin-bottom: 3.25rem;
+	}
 }
 @media (48rem <= width < 80rem) {
 	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
