@@ -12,6 +12,10 @@
 // those only. TF2's own dropped copy of one is removed (hold.sp).
 // Where they are off, and their limits against players: pvp.sp (#1648).
 
+/* The picks are asked for again after 5, 10, 20 and 40 s: right after a join the site may not know yet that the player is here (HTTP 403). */
+#define LOADOUT_TRIES 4
+#define LOADOUT_WAIT 5.0
+
 /* The loadout weapon a player has in each slot now (client * ROBOTLOADOUT_SLOTS + slot). */
 RobotWeaponItem g_Given[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
 static bool s_bGiven[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
@@ -30,6 +34,8 @@ static bool s_bFetching[MAXPLAYERS + 1];
 static bool s_bAgain[MAXPLAYERS + 1];
 /* The picks as one number, to tell a real change from any other loadout edit. */
 static int s_iSignature[MAXPLAYERS + 1];
+/* How often they were asked for again since the last answer. */
+static int s_iTries[MAXPLAYERS + 1];
 
 void Loadout_Start()
 {
@@ -49,6 +55,7 @@ void Loadout_Forget(int client)
 	s_bFetching[client] = false;
 	s_bAgain[client] = false;
 	s_iSignature[client] = 0;
+	s_iTries[client] = 0;
 	Pvp_ForgetTold(client);
 	for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
 	{
@@ -150,8 +157,10 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 	if (httpStatus != 200 || root == null || !root.HasKey("weapons"))
 	{
 		LogMessage("Loadout weapons: could not load %L (HTTP %d %s), keeping the last picks", client, httpStatus, error);
+		Loadout_AskLater(client);
 		return;
 	}
+	s_iTries[client] = 0;
 	s_hPicks[client].Clear();
 	JSONArray weapons = view_as<JSONArray>(root.Get("weapons"));
 	for (int i = 0; i < weapons.Length; i++)
@@ -179,6 +188,28 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 		Loadout_TellRefused(client);
 	}
 	s_bLoaded[client] = true;
+}
+
+/** No answer: ask again a little later, and give up after a few times until the next change or map. */
+static void Loadout_AskLater(int client)
+{
+	if (s_iTries[client] >= LOADOUT_TRIES)
+	{
+		s_iTries[client] = 0;
+		return;
+	}
+	CreateTimer(LOADOUT_WAIT * float(1 << s_iTries[client]), Loadout_RetryTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	s_iTries[client]++;
+}
+
+public Action Loadout_RetryTimer(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client != 0)
+	{
+		Loadout_Fetch(client);
+	}
+	return Plugin_Stop;
 }
 
 /** Why the player does not get a weapon they picked for the class they play (#1648). */

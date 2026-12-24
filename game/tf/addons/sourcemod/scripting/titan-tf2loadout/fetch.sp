@@ -3,7 +3,11 @@
 // account loads and when the loadout changes on titan.tf. The site can switch
 // the feature off for everyone (`enabled`). POST /tf2-loadout picks another
 // loadout for a class (menu.sp) and answers the same body. When the site does
-// not answer, the last answer stays.
+// not answer, the last answer stays and it is asked again a few times.
+
+/* Asked again after 5, 10, 20 and 40 s: right after a join the site may not know yet that the player is here (HTTP 403). */
+#define FETCH_TRIES 4
+#define FETCH_WAIT 5.0
 
 /* The items of each player, every class (Tf2Item), and the loadouts they are of (Tf2Loadout). */
 static ArrayList s_hItems[MAXPLAYERS + 1];
@@ -16,6 +20,8 @@ static bool s_bAgain[MAXPLAYERS + 1];
 /* A pick from the menu is on its way: its answer tells the player, not the reload the site asks for. */
 static bool s_bPicking[MAXPLAYERS + 1];
 static int s_iSignature[MAXPLAYERS + 1];
+/* How often it was asked again since the last answer. */
+static int s_iTries[MAXPLAYERS + 1];
 /* One log line per map when the site does not answer. */
 static bool s_bToldFailed;
 
@@ -41,6 +47,7 @@ void Fetch_Forget(int client)
 	s_bAgain[client] = false;
 	s_bPicking[client] = false;
 	s_iSignature[client] = 0;
+	s_iTries[client] = 0;
 }
 
 void Fetch_Reset()
@@ -124,12 +131,36 @@ public void Fetch_OnAnswer(int httpStatus, JSON body, const char[] error, any us
 	bool loaded = s_bLoaded[client];
 	if (!Fetch_Take(client, httpStatus, body, error))
 	{
+		Fetch_AskLater(client);
 		return;
 	}
+	s_iTries[client] = 0;
 	if (loaded && !s_bPicking[client] && before != s_iSignature[client] && IsPlayerAlive(client))
 	{
 		Titan_PrintPlain(client, "\x05Your TF2 loadout changed:\x01 you get it at your next resupply.");
 	}
+}
+
+/** No answer: ask again a little later, and give up after a few times until the next change or map. */
+static void Fetch_AskLater(int client)
+{
+	if (s_iTries[client] >= FETCH_TRIES)
+	{
+		s_iTries[client] = 0;
+		return;
+	}
+	CreateTimer(FETCH_WAIT * float(1 << s_iTries[client]), Fetch_RetryTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	s_iTries[client]++;
+}
+
+public Action Fetch_RetryTimer(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client != 0)
+	{
+		Fetch_Ask(client);
+	}
+	return Plugin_Stop;
 }
 
 /** The site's answer (of the read and of a pick) becomes the player's loadouts. False when it is none. */
