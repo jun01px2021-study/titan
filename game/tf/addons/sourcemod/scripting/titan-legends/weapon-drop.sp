@@ -5,7 +5,7 @@
 // (it rolls one at each spawn). The drop is the weapon's own model at the size
 // it had on the legend (#1422), turning. A glow in the colour of
 // its rarity (#1656), a marker and a chat line (weapon-names.sp) are for the
-// players who can take it (titan/ground-weapon, #1454). The first human
+// players who can take it (titan/ground-weapon, #1454); its name over it is for everyone near (#1661). The first human
 // of the legend's class, on either team, who presses the pickup key at it takes
 // it with the exact stats it had on the legend (weapon-pickup.sp, weapon-hold.sp); walking
 // over it does nothing (#1348). A weapon a player let go of (weapon-letgo.sp,
@@ -266,13 +266,12 @@ static int WeaponDrop_Spawn(const float origin[3], LegendWeaponItem item)
 		s_hDropTick = CreateTimer(WEAPONDROP_TICK, Timer_WeaponDropTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	char className[16], rarity[16], glow[24], text[64];
+	char className[16], rarity[16], text[64];
 	TitanRarity_Name(s_Drops[i].item.rarity, rarity, sizeof(rarity));
-	TitanRarity_Glow(s_Drops[i].item.rarity, glow, sizeof(glow));
 	LegendWeapon_ClassName(s_Drops[i].item.classType, className, sizeof(className));
 	Format(text, sizeof(text), "%s Legend weapon (%s)", rarity, className);
-	TitanGround_Open(i, prop, target, glow, WEAPONDROP_ANNOTATION_ID + i, text,
-		WEAPONDROP_LABEL_SECONDS, LEGEND_WEAPON_LIFETIME);
+	TitanGround_Open(i, prop, target, WEAPONDROP_ANNOTATION_ID + i, text, WEAPONDROP_LABEL_SECONDS, LEGEND_WEAPON_LIFETIME,
+		s_Drops[i].item.title, s_Drops[i].item.rarity, s_Drops[i].item.scale);
 	return i;
 }
 

@@ -1,5 +1,5 @@
 // Tests of the robot weapon drop rules (titan-robotweapons/pure.sp): which
-// robots drop, durability, wear names and pickup. Of the wear of weapons in the
+// robots drop, durability, the name with the wear and pickup. Of the wear of weapons in the
 // inventory (titan-robotweapons/copy-rules.sp, #1599). And of the rules shared with
 // titan-legends (titan/found-weapon-rules): reach, one weapon per slot (#1682),
 // slots, stats, tiers and names.
@@ -33,7 +33,7 @@ public void OnPluginStart()
 	Tests_Run("RobotWeapon_Chance", Test_Chance);
 	Tests_Run("RobotWeapon_ScaleOf", Test_ScaleOf);
 	Tests_Run("RobotWeapon_Durability", Test_Durability);
-	Tests_Run("RobotWeapon_WearName", Test_WearName);
+	Tests_Run("RobotWeapon_Label", Test_Label);
 	Tests_Run("RobotWeapon_WarningCrossed", Test_Warning);
 	Tests_Run("RobotWeapon_IsHoldable", Test_IsHoldable);
 	Tests_Run("RobotWeapon_CanPick", Test_CanPick);
@@ -103,19 +103,16 @@ void Test_Durability()
 	AssertEq("no max", RobotWeapon_Percent(5, 0), 0);
 }
 
-void Test_WearName()
+/** What a custom weapon is called wherever it is seen (#1661). */
+void Test_Label()
 {
-	char name[16];
-	RobotWeapon_WearName(100, name, sizeof(name));
-	AssertStrEq("100", name, "Factory New");
-	RobotWeapon_WearName(70, name, sizeof(name));
-	AssertStrEq("70", name, "Minimal Wear");
-	RobotWeapon_WearName(50, name, sizeof(name));
-	AssertStrEq("50", name, "Field-Tested");
-	RobotWeapon_WearName(30, name, sizeof(name));
-	AssertStrEq("30", name, "Well-Worn");
-	RobotWeapon_WearName(5, name, sizeof(name));
-	AssertStrEq("5", name, "Battle Scarred");
+	char label[ROBOTWEAPON_LABEL_BYTES];
+	RobotWeapon_Label("Soldier's Rocket Launcher", 320, 400, label, sizeof(label));
+	AssertStrEq("the name with the wear", label, "Soldier's Rocket Launcher (80%)");
+	RobotWeapon_Label("Soldier's Rocket Launcher", 1, 400, label, sizeof(label));
+	AssertStrEq("almost broken", label, "Soldier's Rocket Launcher (1%)");
+	RobotWeapon_Label("Captain Crocket's Rocket Launcher", 0, 0, label, sizeof(label));
+	AssertStrEq("a Legend's weapon never wears", label, "Captain Crocket's Rocket Launcher");
 }
 
 void Test_Warning()

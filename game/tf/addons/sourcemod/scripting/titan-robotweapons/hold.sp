@@ -50,12 +50,11 @@ void Hold_OnPutInServer(int client)
 	}
 }
 
-/** Another weapon in the hands: the panel line goes or comes back, and so do the giant hands. */
+/** Another weapon in the hands: its name comes on the screen, and the giant hands come or go. */
 public void Hold_OnWeaponSwitch(int client, int weapon)
 {
 	if (Hold_HasAny(client) || Loadout_HasGiven(client))
 	{
-		Hold_Panel(client);
 		RequestFrame(Carry_Frame, GetClientUserId(client));
 	}
 }
@@ -92,7 +91,7 @@ void Hold_Forget(int client)
 static void Hold_ForgetSlot(int client, int slot)
 {
 	Carry_Forget(client);
-	Hold_ClearPanel(client);
+	TitanWeaponName_Hide(client);
 	int at = TitanFound_At(client, slot);
 	g_Held[at].maxDurability = 0;
 	s_iHeldWeapon[at] = INVALID_ENT_REFERENCE;
@@ -226,7 +225,6 @@ bool Hold_Take(int client, RobotWeaponItem item)
 		g_Held[at].durability, g_Held[at].maxDurability);
 	TitanFound_LogPair(Hold_Slots(client) | Pickup_LegendSlots(client), slot);
 	Pickup_Keep(client, g_Held[at], true);
-	Hold_Panel(client);
 	RequestFrame(Carry_Frame, GetClientUserId(client));
 	return true;
 }

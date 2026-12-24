@@ -175,8 +175,7 @@ void Test_Colors()
 /** The name a player sees when they switch to the weapon (#1661). */
 void Test_Place()
 {
-	AssertTrue("in MvM between the health and the ammo", TitanHud_WeaponY(true, 20) == TITAN_HUD_WEAPON_Y);
-	AssertTrue("a long one above them", TitanHud_WeaponY(true, TITAN_HUD_WEAPON_SHORT + 1) == TITAN_HUD_WEAPON_LONG_Y);
-	AssertTrue("on other maps off the goals at the bottom", TitanHud_WeaponY(false, 20) == TITAN_HUD_WEAPON_GOAL_Y);
-	AssertTrue("a long one too", TitanHud_WeaponY(false, 90) == TITAN_HUD_WEAPON_GOAL_Y);
+	AssertTrue("in MvM above the health and the ammo", TitanHud_WeaponY(true) == TITAN_HUD_WEAPON_Y);
+	AssertTrue("on other maps over the goals at the bottom", TitanHud_WeaponY(false) == TITAN_HUD_WEAPON_GOAL_Y);
+	AssertTrue("under the crosshair on both", TITAN_HUD_WEAPON_Y > 0.55 && TITAN_HUD_WEAPON_GOAL_Y > 0.55);
 }

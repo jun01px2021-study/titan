@@ -13,9 +13,9 @@
 // The weapon has exactly the stats it had on the robot (#1348), good and bad,
 // plus a killstreak sheen, and a giant's weapon its giant size (#1422) and
 // sounds (#1520). It wears out with use, Minecraft style: shots, hits and time held
-// cost durability, giant weapons last longer, the side panel shows the TF2
-// wear name (Factory New ... Battle Scarred) and the durability left, with
-// warnings at 25% and 10%. At zero it breaks and the player gets their own
+// cost durability, giant weapons last longer. Its name has the durability left in
+// it everywhere, "Soldier's Rocket Launcher (80%)" (#1661): on the screen on a
+// switch to it and over it on the ground. Chat warns at 25% and 10%. At zero it breaks and the player gets their own
 // weapon back. It stays the player's for the map: a death or resupply gives
 // it back (same class), a class change keeps it for when they return. Map
 // change or leaving the server ends it, but the copy in their titan inventory
@@ -33,15 +33,17 @@
 // while it is in the hands (titan/weapon-powers, #1657), an Exotic one its health, size and look too.
 //
 // Server side only: a stock weapon entity with item attributes
-// (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow and an annotation.
+// (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow, an
+// annotation and a point_worldtext with the name
+// (titan/ground-weapon).
 // No client file or setting is involved.
 //
 // Modules (titan-robotweapons/*.sp): pure and copy-rules (rules, tested), drop
 // (the weapon on the ground), hold (the robot weapon a player took), copies (the
 // wear of kept weapons, saved in the inventory), loadout and loadout-parse (the
 // weapons picked on titan.tf), equip (a custom weapon into the hands), pvp and
-// pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability, the side
-// panel), pickup (the pickup key, the titan inventory), letgo (the drop key and
+// pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability,
+// the name on the screen), pickup (the pickup key, the titan inventory), letgo (the drop key and
 // !dropweapon).
 #pragma semicolon 1
 #pragma newdecls required
@@ -62,7 +64,6 @@
 #include <titan/api>
 #include <titan/chat>
 #include <titan/found-weapon>
-#include <titan/hud>
 #include <titan/modes>
 #include <titan/stafftest>
 #include <titan/mvm-upgrades>
@@ -82,7 +83,6 @@ ConVar g_cvLifetime;
 ConVar g_cvLoadout;
 bool g_bApi;
 bool g_bAttrib;
-bool g_bHud;
 
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
@@ -134,7 +134,6 @@ public void OnPluginStart()
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bAttrib = LibraryExists("tf2attributes");
-	g_bHud = LibraryExists("titan-hud");
 	Copies_Start();
 	Loadout_Start();
 	Pvp_Start();
@@ -155,10 +154,6 @@ public void OnLibraryAdded(const char[] name)
 		g_bApi = true;
 		Loadout_LoadAll();
 	}
-	else if (StrEqual(name, "titan-hud"))
-	{
-		g_bHud = true;
-	}
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -170,10 +165,6 @@ public void OnLibraryRemoved(const char[] name)
 	else if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = false;
-	}
-	else if (StrEqual(name, "titan-hud"))
-	{
-		g_bHud = false;
 	}
 }
 
@@ -233,7 +224,7 @@ bool RobotWeapons_IsHuman(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
-/** The weapon in words for chat and the panel. */
+/** The weapon in words for chat and the marker. */
 void RobotWeapons_ClassName(int classType, char[] name, int maxlen)
 {
 	static const char names[10][] = {

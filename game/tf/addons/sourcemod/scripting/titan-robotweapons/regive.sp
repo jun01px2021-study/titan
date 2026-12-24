@@ -57,7 +57,6 @@ void Regive_Schedule(int client, bool own, bool limit)
 	bool old = Loadout_OnInventory(client, own);
 	Carry_Forget(client);
 	Hold_ForgetEntities(client);
-	Hold_Panel(client);
 	delete s_hRegive[client];
 	if (!old && !Hold_FitsAny(client) && !Loadout_HasPicks(client))
 	{
@@ -113,6 +112,5 @@ public Action Timer_Regive(Handle timer, any userId)
 		Titan_SwitchToSlot(client, out);
 	}
 	Carry_Update(client, false);
-	Hold_Panel(client);
 	return Plugin_Stop;
 }

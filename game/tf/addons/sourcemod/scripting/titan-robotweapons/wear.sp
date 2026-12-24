@@ -1,22 +1,21 @@
-// titan-robotweapons: how the custom weapons in a player's hands wear down, and
-// their side panel line (hold.sp has the robot weapon they took, loadout.sp the
-// ones of their Titan loadout, copies.sp the wear the inventory saves, #1599). A
-// shot or a hit costs 1 durability (at most one per ROBOTHOLD_USE_GAP seconds, so
-// a minigun or flamethrower does not burn through it), and holding it out costs 1
-// every ROBOTHOLD_ACTIVE_SECONDS. While it is in the player's hands the side
-// panel (titan-hud) shows its TF2 wear name and the durability left; chat warns
-// at 25% and 10%. At zero it breaks. A Legend's weapon from the loadout
-// (maxDurability 0) does none of this.
+// titan-robotweapons: how the custom weapons in a player's hands wear down
+// (hold.sp has the robot weapon they took, loadout.sp the ones of their Titan
+// loadout, copies.sp the wear the inventory saves, #1599), and their name on the
+// screen. A shot or a hit costs 1 durability (at most one per ROBOTHOLD_USE_GAP
+// seconds, so a minigun or flamethrower does not burn through it), and holding it
+// out costs 1 every ROBOTHOLD_ACTIVE_SECONDS. A switch to one writes its name with
+// the durability left (#1661, titan/weapon-name); chat warns at 25% and 10%. At
+// zero it breaks. A Legend's weapon from the loadout (maxDurability 0) never wears.
 
 #define ROBOTHOLD_USE_GAP         0.25
 #define ROBOTHOLD_ACTIVE_SECONDS  5
-#define ROBOTHOLD_PANEL_OWNER     "robotweapon"
-#define ROBOTHOLD_PANEL_ORDER     150
+/** The server log gets a player's switch to a custom weapon at most this often. */
+#define ROBOTHOLD_NAME_LOG        120.0
 
 static float s_fLastUse[MAXPLAYERS + 1];
 static int s_iActiveSeconds[MAXPLAYERS + 1];
-/* The weapon whose line is in the player's side panel (RobotWeapons_Which) + 1, 0 = none. */
-static int s_iPanel[MAXPLAYERS + 1];
+/* When the log may have the next switch of this player. */
+static float s_fNameLog[MAXPLAYERS + 1];
 
 void Hold_WearStart()
 {
@@ -70,9 +69,11 @@ static void Wear_Item(int client, RobotWeaponItem item, int amount)
 			warning == ROBOTWEAPON_WARN_CRITICAL ? " and about to break!" : ".",
 			Copies_IsSaved(client, item.copy) ? " When it breaks, it stays in your Titan inventory as Broken and can't be used." : "");
 	}
-	if (after != before)
+	if (after != before && Wear_IsOut(client, item))
 	{
-		Hold_Panel(client);
+		char label[ROBOTWEAPON_LABEL_BYTES];
+		RobotWeapon_Label(item.title, item.durability, item.maxDurability, label, sizeof(label));
+		TitanWeaponName_Update(client, item.rarity, label);
 	}
 }
 
@@ -125,17 +126,13 @@ public void Hold_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast
 	}
 }
 
-/** Holding it out wears it too: 1 every ROBOTHOLD_ACTIVE_SECONDS. The panel follows what is in the hands. */
+/** Holding it out wears it too: 1 every ROBOTHOLD_ACTIVE_SECONDS. */
 public Action Timer_RobotHoldSecond(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		RobotWeaponItem item;
 		int which = Wear_Out(client, item);
-		if (which + 1 != s_iPanel[client])
-		{
-			Hold_Panel(client);
-		}
 		if (which != -1 && ++s_iActiveSeconds[client] >= ROBOTHOLD_ACTIVE_SECONDS)
 		{
 			s_iActiveSeconds[client] = 0;
@@ -152,38 +149,33 @@ static int Wear_Out(int client, RobotWeaponItem item)
 	return which != -1 && RobotWeapons_Get(client, which, item) != -1 && item.maxDurability > 0 ? which : -1;
 }
 
-/** The side panel line: the weapon, its wear and the durability left, only while it is in the player's hands (#1348). */
-void Hold_Panel(int client)
+/** `item` (a record in g_Held or g_Given) is the weapon in the player's hands now. */
+static bool Wear_IsOut(int client, const RobotWeaponItem item)
 {
-	if (!g_bHud)
-	{
-		return;
-	}
+	RobotWeaponItem out;
+	return Wear_Out(client, out) != -1 && out.slot == item.slot && out.defindex == item.defindex;
+}
+
+/**
+ * The player switched weapons (equip.sp): the name of a custom one with its wear
+ * is on the screen for a moment, and the name of the last one goes.
+ */
+void Wear_ShowName(int client)
+{
 	RobotWeaponItem item;
-	int which = Wear_Out(client, item);
-	if (which == -1)
+	int which = RobotWeapons_Out(client);
+	if (which == -1 || RobotWeapons_Get(client, which, item) == -1)
 	{
-		Hold_ClearPanel(client);
+		TitanWeaponName_Hide(client);
 		return;
 	}
-	int percent = RobotWeapon_Percent(item.durability, item.maxDurability);
-	char wear[16], text[160];
-	RobotWeapon_WearName(percent, wear, sizeof(wear));
-	Format(text, sizeof(text), "%s\n%s · %d%% durability\n \n", item.title, wear, percent);
-	TitanHud_SetPanelLine(client, ROBOTHOLD_PANEL_OWNER, ROBOTHOLD_PANEL_ORDER, text);
-	s_iPanel[client] = which + 1;
-}
-
-void Hold_ClearPanel(int client)
-{
-	if (s_iPanel[client] != 0 && g_bHud && client > 0 && IsClientInGame(client))
+	char label[ROBOTWEAPON_LABEL_BYTES];
+	RobotWeapon_Label(item.title, item.durability, item.maxDurability, label, sizeof(label));
+	TitanWeaponName_Show(client, item.rarity, label);
+	float now = GetGameTime();
+	if (now >= s_fNameLog[client] || s_fNameLog[client] - now > ROBOTHOLD_NAME_LOG) // a new map starts at 0 again
 	{
-		TitanHud_ClearPanel(client, ROBOTHOLD_PANEL_OWNER);
+		s_fNameLog[client] = now + ROBOTHOLD_NAME_LOG;
+		LogMessage("robot weapon in hands of \"%L\": %s", client, label);
 	}
-	s_iPanel[client] = 0;
-}
-
-public void TitanHud_OnPanelRefresh(int client)
-{
-	Hold_Panel(client);
 }

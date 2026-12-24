@@ -159,22 +159,13 @@ void Carry_Forget(int client)
 	s_iCarried[client] = INVALID_ENT_REFERENCE;
 }
 
-/** The frame after a switch: not while TF2 still changes the weapon. The screen shows a custom weapon's name (#1661). */
+/** The frame after a switch: not while TF2 still changes the weapon. The screen shows a custom weapon's name (wear.sp, #1661). */
 public void Carry_Frame(any userId)
 {
 	int client = GetClientOfUserId(userId);
 	if (RobotWeapons_IsHuman(client))
 	{
 		Carry_Update(client, false);
-		RobotWeaponItem item;
-		int which = RobotWeapons_Out(client);
-		if (which != -1 && RobotWeapons_Get(client, which, item) != -1)
-		{
-			TitanWeaponName_Show(client, item.rarity, item.title);
-		}
-		else
-		{
-			TitanWeaponName_Hide(client);
-		}
+		Wear_ShowName(client);
 	}
 }

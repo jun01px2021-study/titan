@@ -2,7 +2,7 @@
 // death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
 // decides, and a second one its tier (#1656); the weapon it held (the active one, else its first holdable one)
 // lies where it fell: its stock model turning (a giant's at the giant's size,
-// #1422). A glow in the colour of its rarity, a marker and a chat line are for the
+// #1422), its name with its wear over it for everyone near (#1661). A glow in the colour of its rarity, a marker and a chat line are for the
 // players who can take it (titan/ground-weapon, #1454). The first RED human of
 // the robot's class who presses the pickup key at it takes it (pickup.sp,
 // hold.sp); walking over it does nothing (#1348). A weapon a player let go of
@@ -90,11 +90,12 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 	int drop = Drop_Spawn(origin, item);
 	if (drop != -1)
 	{
-		char tier[8], rarity[16];
+		char label[ROBOTWEAPON_LABEL_BYTES], tier[8], rarity[16];
+		Drop_Label(drop, label, sizeof(label));
 		TitanFound_TierName(s_Drops[drop].item.tier, tier, sizeof(tier));
 		TitanRarity_Name(s_Drops[drop].item.rarity, rarity, sizeof(rarity));
-		LogMessage("robot weapon dropped: %s, tier %s, rarity %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[drop].item.title,
-			tier, rarity, s_Drops[drop].item.robot.health, s_Drops[drop].item.robot.scale, s_Drops[drop].item.robot.attrCount);
+		LogMessage("robot weapon dropped: %s, tier %s, rarity %s, name over it %s, robot health %d, size %.2f, %d attribute(s)", label,
+			tier, rarity, TitanGround_HasName(drop) ? "yes" : "NO (no entity room)", s_Drops[drop].item.robot.health, s_Drops[drop].item.robot.scale, s_Drops[drop].item.robot.attrCount);
 		Drop_Announce(drop, 0);
 	}
 	return Plugin_Continue;
@@ -243,8 +244,10 @@ bool Drop_LetGo(int client, const float origin[3], RobotWeaponItem item)
 	{
 		return false;
 	}
-	LogMessage("robot weapon dropped by \"%L\": %s, durability %d/%d", client, s_Drops[i].item.title,
-		s_Drops[i].item.durability, s_Drops[i].item.maxDurability);
+	char label[ROBOTWEAPON_LABEL_BYTES];
+	Drop_Label(i, label, sizeof(label));
+	LogMessage("robot weapon dropped by \"%L\": %s, durability %d/%d, name over it %s", client, label,
+		s_Drops[i].item.durability, s_Drops[i].item.maxDurability, TitanGround_HasName(i) ? "yes" : "NO (no entity room)");
 	Drop_Announce(i, client);
 	return true;
 }
@@ -289,14 +292,21 @@ static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 		s_hTick = CreateTimer(ROBOTWEAPON_TICK, Timer_RobotWeaponTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	char className[16], rarity[16], glow[24], text[64];
+	char className[16], rarity[16], text[64], label[ROBOTWEAPON_LABEL_BYTES];
 	TitanRarity_Name(s_Drops[i].item.rarity, rarity, sizeof(rarity));
-	TitanRarity_Glow(s_Drops[i].item.rarity, glow, sizeof(glow));
 	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
 	Format(text, sizeof(text), "%s %s weapon (%s)", rarity,
 		s_Drops[i].item.source == RobotWeaponSource_Giant ? "giant" : "robot", className);
-	TitanGround_Open(i, prop, target, glow, ROBOTWEAPON_ANNOTATION_ID + i, text, ROBOTWEAPON_LABEL_SECONDS, g_cvLifetime.FloatValue);
+	Drop_Label(i, label, sizeof(label));
+	TitanGround_Open(i, prop, target, ROBOTWEAPON_ANNOTATION_ID + i, text, ROBOTWEAPON_LABEL_SECONDS, g_cvLifetime.FloatValue,
+		label, s_Drops[i].item.rarity, s_Drops[i].item.scale);
 	return i;
+}
+
+/** The name of drop `i` with its wear. */
+static void Drop_Label(int i, char[] label, int maxlen)
+{
+	RobotWeapon_Label(s_Drops[i].item.title, s_Drops[i].item.durability, s_Drops[i].item.maxDurability, label, maxlen);
 }
 
 /** The player can take drop `i` when it is in reach. */

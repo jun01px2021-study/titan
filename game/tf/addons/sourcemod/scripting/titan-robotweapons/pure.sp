@@ -1,6 +1,6 @@
 // titan-robotweapons: pure rules of the weapons robots drop (#894). Which
 // robots drop, how often, which weapons carry over, how much
-// use a weapon takes before it breaks and its TF2 wear name. No game state
+// use a weapon takes before it breaks and its name with its wear. No game state
 // here; tests in tests/test-titan-robotweapons.sp.
 
 #include <titan/found-weapon-rules>
@@ -21,6 +21,8 @@ enum RobotWeaponSource
 /** Chat warnings when durability falls to these percentages. */
 #define ROBOTWEAPON_WARN_LOW      25
 #define ROBOTWEAPON_WARN_CRITICAL 10
+/** Room for a weapon's name with its wear: the longest title and " (100%)". */
+#define ROBOTWEAPON_LABEL_BYTES 104
 
 /** One robot weapon: what it is, its stats and the durability left. */
 enum struct RobotWeaponItem
@@ -134,29 +136,19 @@ int RobotWeapon_Percent(int left, int max)
 	return percent < 1 ? 1 : percent;
 }
 
-/** TF2's wear name for the durability left (Factory New down to Battle Scarred). */
-void RobotWeapon_WearName(int percent, char[] name, int maxlen)
+/**
+ * What a custom weapon is called wherever it is seen (#1661): its name with the
+ * durability left, "Soldier's Rocket Launcher (80%)". One that never wears (a
+ * Legend's) has its name alone.
+ */
+void RobotWeapon_Label(const char[] title, int left, int max, char[] label, int maxlen)
 {
-	if (percent > 80)
+	if (max <= 0)
 	{
-		strcopy(name, maxlen, "Factory New");
+		strcopy(label, maxlen, title);
+		return;
 	}
-	else if (percent > 60)
-	{
-		strcopy(name, maxlen, "Minimal Wear");
-	}
-	else if (percent > 40)
-	{
-		strcopy(name, maxlen, "Field-Tested");
-	}
-	else if (percent > 20)
-	{
-		strcopy(name, maxlen, "Well-Worn");
-	}
-	else
-	{
-		strcopy(name, maxlen, "Battle Scarred");
-	}
+	Format(label, maxlen, "%s (%d%%)", title, RobotWeapon_Percent(left, max));
 }
 
 /** The warning threshold crossed going from `before` to `after` percent: 25, 10 or 0 for none. */
