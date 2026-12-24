@@ -1106,6 +1106,7 @@ Payload:
         "Exotic",
         "Corrupted",
         "Lost",
+        "Iconic",
         "Titanium"
       ]
     },

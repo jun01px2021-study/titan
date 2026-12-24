@@ -2151,7 +2151,10 @@
 		"/api/admin/flags": {
 			"get": {
 				"operationId": "get_api_admin_flags",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","roulette","blackjack","poker"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["admin"],
 				"summary": "Feature flags with their defaults and last switch",
 				"security": [{"session":[]}],
@@ -2161,11 +2164,270 @@
 		"/api/admin/flags/{key}": {
 			"put": {
 				"operationId": "put_api_admin_flags_key",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","roulette","blackjack","poker"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"summary": "Turn a feature flag on or off",
-				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","roulette","blackjack","poker"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/hunts": {
+			"get": {
+				"operationId": "get_api_admin_hunts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":1,"maximum":300},
+													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":["string","null"]},
+													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"theme": {"type":"string","enum":["cards"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"additionalProperties": false
+											}
+										},
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+									},
+									"required": ["hunts","prizes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Every hunt, and the Iconic items that can be a prize",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"post": {
+				"operationId": "post_api_admin_hunts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":1,"maximum":300},
+													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":["string","null"]},
+													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"theme": {"type":"string","enum":["cards"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"additionalProperties": false
+											}
+										},
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+									},
+									"required": ["hunts","prizes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BAD_REQUEST`","x-error-codes":["BAD_REQUEST"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Write a hunt that starts later",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"gapMinutes":{"default":120,"type":"integer","minimum":5,"maximum":10080},"name":{"type":"string","minLength":3,"maxLength":60},"prizeItemId":{"default":null,"anyOf":[{"type":"string","pattern":"^[0-9a-f]{24}$"},{"type":"null"}]},"theme":{"default":"cards","type":"string","enum":["cards"]}},"required":["name"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/hunts/{number}": {
+			"patch": {
+				"operationId": "patch_api_admin_hunts_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":1,"maximum":300},
+													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":["string","null"]},
+													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"theme": {"type":"string","enum":["cards"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"additionalProperties": false
+											}
+										},
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+									},
+									"required": ["hunts","prizes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BAD_REQUEST`","x-error-codes":["BAD_REQUEST"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Change a hunt before it starts",
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","minimum":1,"maximum":300}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"gapMinutes":{"type":"integer","minimum":5,"maximum":10080},"name":{"type":"string","minLength":3,"maxLength":60},"prizeItemId":{"anyOf":[{"type":"string","pattern":"^[0-9a-f]{24}$"},{"type":"null"}]},"theme":{"type":"string","enum":["cards"]}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/hunts/{number}/cancel": {
+			"post": {
+				"operationId": "post_api_admin_hunts_number_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":1,"maximum":300},
+													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":["string","null"]},
+													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"theme": {"type":"string","enum":["cards"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"additionalProperties": false
+											}
+										},
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+									},
+									"required": ["hunts","prizes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "End a hunt without a winner",
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","minimum":1,"maximum":300}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/hunts/{number}/start": {
+			"post": {
+				"operationId": "post_api_admin_hunts_number_start",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":1,"maximum":300},
+													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":["string","null"]},
+													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"theme": {"type":"string","enum":["cards"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"additionalProperties": false
+											}
+										},
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+									},
+									"required": ["hunts","prizes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BAD_REQUEST`","x-error-codes":["BAD_REQUEST"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Start a hunt",
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","minimum":1,"maximum":300}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -4015,7 +4277,7 @@
 									"type": "object",
 									"properties": {
 										"balances": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","giveaways","hire-jobs","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","giveaways","hire-jobs","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
 										"clashes": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"kept": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"leftBehind": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
@@ -5439,6 +5701,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -5574,6 +5837,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -5709,6 +5973,7 @@
 																					]
 																				},
 																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"shiny": {"type":"boolean"},
 																				"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																				"titleKey": {"type":"string"},
@@ -5859,6 +6124,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -5976,6 +6242,7 @@
 																					]
 																				},
 																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"shiny": {"type":"boolean"},
 																				"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																				"titleKey": {"type":"string"},
@@ -6110,6 +6377,7 @@
 																					]
 																				},
 																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"shiny": {"type":"boolean"},
 																				"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																				"titleKey": {"type":"string"},
@@ -6311,6 +6579,7 @@
 													"id": {"type":"string"},
 													"inTrade": {"type":"boolean"},
 													"listed": {"type":"boolean"},
+													"shiny": {"type":"boolean"},
 													"single": {"type":"boolean"},
 													"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 													"tradable": {"type":"boolean"},
@@ -6416,6 +6685,7 @@
 																	"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																	"key": {"type":"string"},
 																	"level": {"type":["number","null"]},
+																	"shiny": {"type":"boolean"},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 																},
 																"required": ["bonus","count","item","key","level","unusual"],
@@ -6549,6 +6819,7 @@
 																						]
 																					},
 																					"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"shiny": {"type":"boolean"},
 																					"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																					"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																					"titleKey": {"type":"string"},
@@ -6632,6 +6903,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"shiny": {"type":"boolean"},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 															},
 															"required": ["bonus","count","item","key","level","unusual"],
@@ -6696,6 +6968,7 @@
 													"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 													"key": {"type":"string"},
 													"level": {"type":["number","null"]},
+													"shiny": {"type":"boolean"},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 												},
 												"required": ["bonus","count","item","key","level","unusual"],
@@ -6745,6 +7018,7 @@
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"key": {"type":"string"},
 														"level": {"type":["number","null"]},
+														"shiny": {"type":"boolean"},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 													},
 													"required": ["bonus","count","item","key","level","unusual"],
@@ -6806,6 +7080,7 @@
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"key": {"type":"string"},
 														"level": {"type":["number","null"]},
+														"shiny": {"type":"boolean"},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 													},
 													"required": ["bonus","count","item","key","level","unusual"],
@@ -7098,6 +7373,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -7210,6 +7486,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -8078,6 +8355,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -8435,6 +8713,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -9220,7 +9499,7 @@
 										"categories": {"type":"array","items":{"type":"string"}},
 										"history": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"ended":{"type":"boolean"},"picks":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"},"percent":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pinned":{"type":"boolean"}},"required":["id","image","name","quality","type","percent","pinned"],"additionalProperties":false}},"rolls":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["day","ended","picks","rolls"],"additionalProperties":false}},
 										"plans": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"pins":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}},"skips":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}}},"required":["day","pins","skips"],"additionalProperties":false}},
-										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":14,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
+										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
 										"today": {
 											"type": "object",
 											"properties": {
@@ -9300,7 +9579,7 @@
 										"categories": {"type":"array","items":{"type":"string"}},
 										"history": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"ended":{"type":"boolean"},"picks":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"},"percent":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pinned":{"type":"boolean"}},"required":["id","image","name","quality","type","percent","pinned"],"additionalProperties":false}},"rolls":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["day","ended","picks","rolls"],"additionalProperties":false}},
 										"plans": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"pins":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}},"skips":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}}},"required":["day","pins","skips"],"additionalProperties":false}},
-										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":14,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
+										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
 										"today": {
 											"type": "object",
 											"properties": {
@@ -9373,7 +9652,7 @@
 										"categories": {"type":"array","items":{"type":"string"}},
 										"history": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"ended":{"type":"boolean"},"picks":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"},"percent":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pinned":{"type":"boolean"}},"required":["id","image","name","quality","type","percent","pinned"],"additionalProperties":false}},"rolls":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["day","ended","picks","rolls"],"additionalProperties":false}},
 										"plans": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"pins":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}},"skips":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}}},"required":["day","pins","skips"],"additionalProperties":false}},
-										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":14,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
+										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
 										"today": {
 											"type": "object",
 											"properties": {
@@ -9444,7 +9723,7 @@
 										"categories": {"type":"array","items":{"type":"string"}},
 										"history": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"ended":{"type":"boolean"},"picks":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"},"percent":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pinned":{"type":"boolean"}},"required":["id","image","name","quality","type","percent","pinned"],"additionalProperties":false}},"rolls":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["day","ended","picks","rolls"],"additionalProperties":false}},
 										"plans": {"type":"array","items":{"type":"object","properties":{"day":{"type":"string"},"pins":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}},"skips":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false}}},"required":["day","pins","skips"],"additionalProperties":false}},
-										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":14,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
+										"settings": {"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false},
 										"today": {
 											"type": "object",
 											"properties": {
@@ -9498,7 +9777,7 @@
 				"tags": ["commerce"],
 				"summary": "Change the daily shop deals or turn them off",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":14,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":24},"enabled":{"type":"boolean"},"excludedQualities":{"maxItems":15,"type":"array","items":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},"excludedTypes":{"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},"maxPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5},"minPercent":{"type":"integer","minimum":5,"maximum":40,"multipleOf":5}},"required":["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -13619,7 +13898,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","giveaways","hire-jobs"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","count"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","giveaways","hire-jobs"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","count"],"additionalProperties":false}},
 										"freshSignIn": {"type":"boolean"},
 										"keepYears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"pending": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"requestedAt":{"type":"string"},"runAfter":{"type":"string"}},"required":["id","requestedAt","runAfter"],"additionalProperties":false},{"type":"null"}]},
@@ -13908,7 +14187,7 @@
 			"get": {"operationId":"get_api_core_email_unsubscribe","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["account","recap","news","digest","activity","store","forum","support","system","team","market","trading","casino","items"]},"unsubscribed":{"type":"boolean"}},"required":["category","unsubscribed"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Read an unsubscribe link","parameters":[{"in":"query","name":"t","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}}]},
 			"post": {"operationId":"post_api_core_email_unsubscribe","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["account","recap","news","digest","activity","store","forum","support","system","team","market","trading","casino","items"]},"unsubscribed":{"type":"boolean"}},"required":["category","unsubscribed"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Unsubscribe","parameters":[{"in":"query","name":"t","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}}]}
 		},
-		"/api/core/flags": {"get":{"operationId":"get_api_core_flags","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","roulette","blackjack","poker"]},"additionalProperties":{"type":"boolean"},"required":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","roulette","blackjack","poker"]}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature flags (every registered flag, on or off)"}},
+		"/api/core/flags": {"get":{"operationId":"get_api_core_flags","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker"]},"additionalProperties":{"type":"boolean"},"required":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker"]}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature flags (every registered flag, on or off)"}},
 		"/api/core/flags/switches": {"get":{"operationId":"get_api_core_flags_switches","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"},"withdraw":{"type":"boolean"}},"required":["factions","hud","servers","withdraw"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature switches (factions, HUD builder, server list, item withdrawals; on or off)"}},
 		"/api/core/format/preview": {"post":{"operationId":"post_api_core_format_preview","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":20000},"flavor":{"default":"rich","type":"string","enum":["rich","markdown"]}},"required":["content"]}}},"required":true}}},
 		"/api/core/home": {"get":{"operationId":"get_api_core_home","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"]}},
@@ -18957,7 +19236,7 @@
 													"kind": {"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]},
 													"name": {"type":"string"},
 													"priceCents": {"type":["number","null"]},
-													"quality": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]},
+													"quality": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]},
 													"season": {"anyOf":[{"type":"object","properties":{"from":{"type":"number"},"id":{"type":"string"},"label":{"type":"string"},"until":{"type":"number"}},"required":["from","id","label","until"],"additionalProperties":false},{"type":"null"}]},
 													"source": {
 														"oneOf": [
@@ -21711,6 +21990,36 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/hunt": {
+			"get": {
+				"operationId": "get_api_game_v1_hunt",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"card": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"hunt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string","maxLength":63},"placement":{"type":"string","minLength":1,"maxLength":31},"theme":{"type":"string","enum":["cards"]}},"required":["card","hunt","name","placement","theme"],"additionalProperties":false},{"type":"null"}]},
+										"news": {"maxItems":8,"type":"array","items":{"type":"object","properties":{"at":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","maxLength":63},"text":{"type":"string","maxLength":200}},"required":["at","id","text"],"additionalProperties":false}},
+										"now": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["card","news","now"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The Hunt: the card this server has to hide now, and the news",
+				"parameters": [{"in":"query","name":"map","required":true,"schema":{"type":"string","minLength":1,"maxLength":128}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/item-categories": {
 			"get": {
 				"operationId": "get_api_game_v1_item_categories",
@@ -22503,7 +22812,7 @@
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
 					{"in":"query","name":"preset","required":false,"schema":{"type":"integer","minimum":0,"maximum":7}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}},
-					{"in":"query","name":"rarity","required":false,"schema":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},
+					{"in":"query","name":"rarity","required":false,"schema":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},
 					{"in":"query","name":"type","required":false,"schema":{"type":"string","maxLength":64}}
 				],
 				"security": [{"gameServer":[]}],
@@ -23633,6 +23942,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -25213,6 +25523,73 @@
 				"summary": "Where TF2 puts every HUD panel by default"
 			}
 		},
+		"/api/hunt": {
+			"get": {
+				"operationId": "get_api_hunt",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunt": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"cards": {"type":"array","items":{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"foundAt":{"type":["string","null"]},"foundBy":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},"foundMap":{"type":["string","null"]},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"}},"required":["card","foundAt","foundBy","foundMap","image","itemId","name"],"additionalProperties":false}},
+														"endedAt": {"type":["string","null"]},
+														"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"name": {"type":"string"},
+														"now": {"type":"object","properties":{"card":{"anyOf":[{"type":"integer","minimum":1,"maximum":9},{"type":"null"}]},"clues":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["mode","map","area"]},"text":{"type":"string"}},"required":["kind","text"],"additionalProperties":false}},"nextAt":{"type":["string","null"]},"nextClueAt":{"type":["string","null"]},"phase":{"type":"string","enum":["waiting","hidden","race","over"]}},"required":["card","clues","nextAt","nextClueAt","phase"],"additionalProperties":false},
+														"number": {"type":"integer","minimum":1,"maximum":300},
+														"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+														"startedAt": {"type":["string","null"]},
+														"state": {"type":"string","enum":["running","won"]},
+														"theme": {"type":"string","enum":["cards"]},
+														"title": {"type":"string"},
+														"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+													},
+													"required": ["cards","endedAt","found","gems","name","now","number","prize","startedAt","state","theme","title","winner"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["hunt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["hunt"],
+				"summary": "The hunt that runs, else the last one won"
+			}
+		},
+		"/api/hunt/claim": {
+			"post": {
+				"operationId": "post_api_hunt_claim",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"hunt":{"type":"integer","minimum":1,"maximum":300},"prize":{"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},"repeated":{"type":"boolean"},"title":{"type":"string"}},"required":["gems","hunt","prize","repeated","title"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`HUNT_CARDS_MISSING`; `HUNT_OVER`","x-error-codes":["HUNT_CARDS_MISSING","HUNT_OVER"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["hunt"],
+				"summary": "Win the hunt with all nine cards",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"hunt":{"type":"integer","minimum":1,"maximum":300}},"required":["hunt"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/hunt/mine": {"get":{"operationId":"get_api_hunt_mine","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"held":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"hunt":{"anyOf":[{"type":"integer","minimum":1,"maximum":300},{"type":"null"}]}},"required":["held","hunt"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["hunt"],"summary":"The cards of the running hunt I hold","security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/admin/catalog": {"get":{"operationId":"get_api_inventory_admin_catalog","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"query","name":"q","required":true,"schema":{"type":"string","minLength":3,"maxLength":64}}],"security":[{"session":[]}],"x-required-role":"admin"}},
 		"/api/inventory/admin/items": {
 			"get": {
@@ -26104,6 +26481,68 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/inventory/art": {
+			"get": {
+				"operationId": "get_api_inventory_art",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"artworks":{"type":"array","items":{"type":"object","properties":{"finished":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"How many times the player finished this artwork"},"id":{"type":"string"},"pieces":{"type":"array","items":{"type":"object","properties":{"copies":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"All copies in the player's inventory"},"free":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Copies the finish button may use: not a favourite, gift wrapped or in an open trade"},"number":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["copies","free","number"],"additionalProperties":false}}},"required":["finished","id","pieces"],"additionalProperties":false}}},
+									"required": ["artworks"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Your art pieces",
+				"description": "Every artwork with the player's copies of its nine pieces and how many times they finished it. The names, pictures and credits are in `@hype/contracts/art-pieces`.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/art/{artwork}/finish": {
+			"post": {
+				"operationId": "post_api_inventory_art_artwork_finish",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"finished": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"How many times the player finished this artwork"},
+										"id": {"type":"string"},
+										"pieces": {"type":"array","items":{"type":"object","properties":{"copies":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"All copies in the player's inventory"},"free":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Copies the finish button may use: not a favourite, gift wrapped or in an open trade"},"number":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["copies","free","number"],"additionalProperties":false}},
+										"repeated": {"type":"boolean","description":"The artwork was already made by an earlier press"},
+										"xp": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["finished","id","pieces","repeated","xp"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ARTWORK_NOT_FOUND`: No such artwork","x-error-codes":["ARTWORK_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ART_PIECES_MISSING`: No free copy of one of the pieces","x-error-codes":["ART_PIECES_MISSING"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Finish an artwork",
+				"description": "Takes one free copy of each of the nine pieces and gives the finished artwork, an Iconic item, in one transaction. The first time for each artwork also pays XP. `finished` is how many times the player had finished it before this press: when an earlier press already did it, nothing is taken and `repeated` is true.",
+				"parameters": [{"in":"path","name":"artwork","required":true,"schema":{"type":"string","maxLength":60}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"finished":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"How many times the page says the player finished it before this press, so pressing twice makes one"}},"required":["finished"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/cards": {"get":{"operationId":"get_api_inventory_cards","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/cards/craft": {
 			"post": {
@@ -26199,6 +26638,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -26294,6 +26734,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -26353,6 +26794,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"shiny": {"type":"boolean"},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 															},
 															"required": ["bonus","count","item","key","level","unusual"],
@@ -26483,6 +26925,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"shiny": {"type":"boolean"},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 															},
 															"required": ["bonus","count","item","key","level","unusual"],
@@ -26587,6 +27030,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -26682,6 +27126,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"shiny": {"type":"boolean"},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 															},
 															"required": ["bonus","count","item","key","level","unusual"],
@@ -26722,7 +27167,7 @@
 				"tags": ["inventory"],
 				"summary": "Slot copies into the collection book as one saved job",
 				"description": "Slots the confirmed copies into the collection book, as one saved job. Every copy is checked again right before it is slotted: one that is gone, in a trade or against `rules` by then is skipped and named in the job's detail, never swapped for another. The same `key` again, or a press while another Auto slot runs, answers that job with `started: false`.",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"copies":{"minItems":1,"maxItems":3000,"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["id","itemId"]}},"key":{"type":"string","minLength":8,"maxLength":100},"rules":{"type":"object","properties":{"moreThan":{"type":"integer","minimum":0,"maximum":999},"never":{"maxItems":5,"type":"array","items":{"type":"string","enum":["equipped","favourite","unusual","painted","changed"]}}},"required":["moreThan","never"]}},"required":["copies","key","rules"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"copies":{"minItems":1,"maxItems":3000,"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["id","itemId"]}},"key":{"type":"string","minLength":8,"maxLength":100},"rules":{"type":"object","properties":{"moreThan":{"type":"integer","minimum":0,"maximum":999},"never":{"maxItems":6,"type":"array","items":{"type":"string","enum":["equipped","favourite","unusual","shiny","painted","changed"]}}},"required":["moreThan","never"]}},"required":["copies","key","rules"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -26809,6 +27254,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -26829,7 +27275,7 @@
 												"additionalProperties": false
 											}
 										},
-										"left": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string","enum":["few","trade","wrapped","broken","equipped","favourite","unusual","painted","changed"]}},"required":["count","reason"],"additionalProperties":false}},
+										"left": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string","enum":["few","trade","wrapped","broken","equipped","favourite","unusual","shiny","painted","changed"]}},"required":["count","reason"],"additionalProperties":false}},
 										"sections": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},"missing":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"title":{"type":"string"}},"required":["key","missing","title"],"additionalProperties":false}}
 									},
 									"required": ["copies","left","sections"],
@@ -26873,6 +27319,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"shiny": {"type":"boolean"},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 															},
 															"required": ["bonus","count","item","key","level","unusual"],
@@ -26985,6 +27432,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -26999,7 +27447,13 @@
 														"anyOf": [
 															{
 																"type": "object",
-																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"properties": {
+																	"id": {"type":"string"},
+																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																	"name": {"type":"string"},
+																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																	"server": {"type":"string"}
+																},
 																"required": ["kind"],
 																"additionalProperties": false
 															},
@@ -27689,7 +28143,7 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/inventory/items/favourite": {"post":{"operationId":"post_api_inventory_items_favourite","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"unusual":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["favourite","itemId"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/inventory/items/favourite": {"post":{"operationId":"post_api_inventory_items_favourite","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"shiny":{"type":"boolean"},"unusual":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["favourite","itemId"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/items/seen": {"post":{"operationId":"post_api_inventory_items_seen","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"updated":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["updated"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Mark new items as seen","requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}}}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout": {"get":{"operationId":"get_api_inventory_loadout","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}": {"delete":{"operationId":"delete_api_inventory_loadout_preset","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}}],"security":[{"session":[]}],"x-required-role":"user"}},
@@ -27805,6 +28259,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -27944,6 +28399,7 @@
 					{"in":"query","name":"presents","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"quality","required":false,"schema":{"type":"string","maxLength":32}},
 					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}},
+					{"in":"query","name":"shiny","required":false,"schema":{"type":"string","enum":["only","none"]}},
 					{"in":"query","name":"tradable","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"unseen","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"unusual","required":false,"schema":{"type":"string","pattern":"^(?:any|none|\\d{1,6})$"}}
@@ -28218,7 +28674,13 @@
 														"anyOf": [
 															{
 																"type": "object",
-																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"properties": {
+																	"id": {"type":"string"},
+																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																	"name": {"type":"string"},
+																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																	"server": {"type":"string"}
+																},
 																"required": ["kind"],
 																"additionalProperties": false
 															},
@@ -28288,6 +28750,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -28323,7 +28786,7 @@
 				},
 				"tags": ["items"],
 				"summary": "Recent item drops, unboxes, crafts and rewards",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"how","required":false,"schema":{"type":"string","enum":["drop","unbox","craft","reward","gift"]}},{"in":"query","name":"item","required":false,"schema":{"type":"string"}},{"in":"query","name":"player","required":false,"schema":{"type":"string"}},{"in":"query","name":"quality","required":false,"schema":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Titanium"]}},{"in":"query","name":"server","required":false,"schema":{"type":"string"}}]
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"how","required":false,"schema":{"type":"string","enum":["drop","unbox","craft","reward","gift"]}},{"in":"query","name":"item","required":false,"schema":{"type":"string"}},{"in":"query","name":"player","required":false,"schema":{"type":"string"}},{"in":"query","name":"quality","required":false,"schema":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},{"in":"query","name":"server","required":false,"schema":{"type":"string"}}]
 			}
 		},
 		"/api/items/drops/summary": {
@@ -28347,7 +28810,13 @@
 														"anyOf": [
 															{
 																"type": "object",
-																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"properties": {
+																	"id": {"type":"string"},
+																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																	"name": {"type":"string"},
+																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																	"server": {"type":"string"}
+																},
 																"required": ["kind"],
 																"additionalProperties": false
 															},
@@ -28417,6 +28886,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -28480,7 +28950,13 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																		"name": {"type":"string"},
+																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"server": {"type":"string"}
+																	},
 																	"required": ["kind"],
 																	"additionalProperties": false
 																},
@@ -28630,6 +29106,7 @@
 													]
 												},
 												"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"shiny": {"type":"boolean"},
 												"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 												"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 												"titleKey": {"type":"string"},
@@ -28686,7 +29163,13 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																		"name": {"type":"string"},
+																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"server": {"type":"string"}
+																	},
 																	"required": ["kind"],
 																	"additionalProperties": false
 																},
@@ -29862,6 +30345,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -29887,6 +30371,7 @@
 													"listedAt": {"type":"string"},
 													"median24h": {"type":["number","null"]},
 													"minPrice": {"type":["number","null"]},
+													"shinyCount": {"type":"number"},
 													"spark": {"type":"array","items":{"type":"number"}},
 													"topOrder": {"type":["number","null"]},
 													"volume24h": {"type":"number"}
@@ -29922,6 +30407,7 @@
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":60}},
 					{"in":"query","name":"quality","required":false,"schema":{"type":"string","minLength":1,"maxLength":32}},
+					{"in":"query","name":"shiny","required":false,"schema":{"default":"0","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"sort","required":false,"schema":{"default":"recent","type":"string","enum":["recent","price_asc","price_desc","count","name"]}},
 					{"in":"query","name":"tradable","required":false,"schema":{"default":"0","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"type","required":false,"schema":{"type":"string","minLength":1,"maxLength":48}}
@@ -29999,6 +30485,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -30108,6 +30595,7 @@
 													]
 												},
 												"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"shiny": {"type":"boolean"},
 												"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 												"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 												"titleKey": {"type":"string"},
@@ -30230,6 +30718,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -30320,6 +30809,7 @@
 																			]
 																		},
 																		"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																		"shiny": {"type":"boolean"},
 																		"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																		"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																		"titleKey": {"type":"string"},
@@ -30446,6 +30936,7 @@
 																			]
 																		},
 																		"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																		"shiny": {"type":"boolean"},
 																		"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																		"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																		"titleKey": {"type":"string"},
@@ -30601,6 +31092,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -30708,6 +31200,7 @@
 													]
 												},
 												"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"shiny": {"type":"boolean"},
 												"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 												"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 												"titleKey": {"type":"string"},
@@ -30816,6 +31309,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -30925,6 +31419,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -31043,6 +31538,7 @@
 																	]
 																},
 																"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"shiny": {"type":"boolean"},
 																"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																"titleKey": {"type":"string"},
@@ -31113,6 +31609,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -31225,6 +31722,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -31334,6 +31832,7 @@
 													]
 												},
 												"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"shiny": {"type":"boolean"},
 												"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 												"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 												"titleKey": {"type":"string"},
@@ -31422,6 +31921,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -31512,6 +32012,7 @@
 																			]
 																		},
 																		"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																		"shiny": {"type":"boolean"},
 																		"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																		"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																		"titleKey": {"type":"string"},
@@ -31637,6 +32138,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -31727,6 +32229,7 @@
 																			]
 																		},
 																		"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																		"shiny": {"type":"boolean"},
 																		"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																		"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																		"titleKey": {"type":"string"},
@@ -31861,6 +32364,7 @@
 																					]
 																				},
 																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"shiny": {"type":"boolean"},
 																				"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																				"titleKey": {"type":"string"},
@@ -32014,6 +32518,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -32112,6 +32617,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -32235,6 +32741,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -32366,6 +32873,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -32482,6 +32990,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -32603,6 +33112,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -32728,6 +33238,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -32848,6 +33359,7 @@
 															]
 														},
 														"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+														"shiny": {"type":"boolean"},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 														"titleKey": {"type":"string"},
@@ -32986,6 +33498,7 @@
 																							]
 																						},
 																						"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																						"shiny": {"type":"boolean"},
 																						"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																						"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																						"titleKey": {"type":"string"},
@@ -33090,6 +33603,7 @@
 																					]
 																				},
 																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"shiny": {"type":"boolean"},
 																				"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																				"titleKey": {"type":"string"},
@@ -33237,6 +33751,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -33341,6 +33856,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -33495,6 +34011,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -33599,6 +34116,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -33753,6 +34271,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -33857,6 +34376,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -33992,6 +34512,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -34096,6 +34617,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -34219,6 +34741,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -34372,6 +34895,7 @@
 																						]
 																					},
 																					"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"shiny": {"type":"boolean"},
 																					"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																					"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																					"titleKey": {"type":"string"},
@@ -34476,6 +35000,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -34613,6 +35138,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -34717,6 +35243,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -34833,6 +35360,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -34962,6 +35490,7 @@
 																							]
 																						},
 																						"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																						"shiny": {"type":"boolean"},
 																						"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																						"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																						"titleKey": {"type":"string"},
@@ -35066,6 +35595,7 @@
 																					]
 																				},
 																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"shiny": {"type":"boolean"},
 																				"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																				"titleKey": {"type":"string"},
@@ -35204,6 +35734,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -35291,6 +35822,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -35382,6 +35914,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -35470,6 +36003,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -35629,6 +36163,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -35754,6 +36289,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -35890,6 +36426,7 @@
 																							]
 																						},
 																						"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																						"shiny": {"type":"boolean"},
 																						"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																						"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																						"titleKey": {"type":"string"},
@@ -35995,6 +36532,7 @@
 																							]
 																						},
 																						"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																						"shiny": {"type":"boolean"},
 																						"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																						"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																						"titleKey": {"type":"string"},
@@ -36162,6 +36700,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -36267,6 +36806,7 @@
 																				]
 																			},
 																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
 																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																			"titleKey": {"type":"string"},
@@ -36458,6 +36998,7 @@
 																]
 															},
 															"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"shiny": {"type":"boolean"},
 															"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 															"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 															"titleKey": {"type":"string"},
@@ -36583,6 +37124,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -36702,6 +37244,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -36780,6 +37323,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -36883,6 +37427,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -36961,6 +37506,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -41474,6 +42020,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"shiny": {"type":"boolean"},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
 															},
 															"required": ["bonus","count","item","key","level","unusual"],
@@ -42616,6 +43163,7 @@
 																								]
 																							},
 																							"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"shiny": {"type":"boolean"},
 																							"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																							"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																							"titleKey": {"type":"string"},
@@ -42715,6 +43263,7 @@
 																						]
 																					},
 																					"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"shiny": {"type":"boolean"},
 																					"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																					"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																					"titleKey": {"type":"string"},
@@ -42859,6 +43408,7 @@
 																								]
 																							},
 																							"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"shiny": {"type":"boolean"},
 																							"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																							"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																							"titleKey": {"type":"string"},
@@ -42958,6 +43508,7 @@
 																						]
 																					},
 																					"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"shiny": {"type":"boolean"},
 																					"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																					"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																					"titleKey": {"type":"string"},
@@ -43087,6 +43638,7 @@
 														]
 													},
 													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
 													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 													"titleKey": {"type":"string"},
@@ -43211,6 +43763,7 @@
 																								]
 																							},
 																							"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"shiny": {"type":"boolean"},
 																							"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																							"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																							"titleKey": {"type":"string"},
@@ -43310,6 +43863,7 @@
 																						]
 																					},
 																					"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"shiny": {"type":"boolean"},
 																					"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																					"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																					"titleKey": {"type":"string"},
@@ -43456,6 +44010,7 @@
 																								]
 																							},
 																							"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																							"shiny": {"type":"boolean"},
 																							"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																							"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																							"titleKey": {"type":"string"},
@@ -43555,6 +44110,7 @@
 																						]
 																					},
 																					"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"shiny": {"type":"boolean"},
 																					"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																					"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																					"titleKey": {"type":"string"},
@@ -48667,7 +49223,7 @@
 			"get": {
 				"operationId": "get_api_social_feed_filter",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["everyone","following","guild"]},"off":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"rarity":{"anyOf":[{"type":"string","enum":["uncommon","rare","epic","legendary","mythic","holy","divine","grand","sacred","exotic","corrupted","lost","titanium"]},{"type":"null"}]}},"required":["from","off","rarity"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["everyone","following","guild"]},"off":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"rarity":{"anyOf":[{"type":"string","enum":["uncommon","rare","epic","legendary","mythic","holy","divine","grand","sacred","exotic","corrupted","lost","iconic","titanium"]},{"type":"null"}]}},"required":["from","off","rarity"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
@@ -48679,7 +49235,7 @@
 			"put": {
 				"operationId": "put_api_social_feed_filter",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["everyone","following","guild"]},"off":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"rarity":{"anyOf":[{"type":"string","enum":["uncommon","rare","epic","legendary","mythic","holy","divine","grand","sacred","exotic","corrupted","lost","titanium"]},{"type":"null"}]}},"required":["from","off","rarity"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["everyone","following","guild"]},"off":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"rarity":{"anyOf":[{"type":"string","enum":["uncommon","rare","epic","legendary","mythic","holy","divine","grand","sacred","exotic","corrupted","lost","iconic","titanium"]},{"type":"null"}]}},"required":["from","off","rarity"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"429": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`RATE_LIMITED`","x-error-codes":["RATE_LIMITED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -48688,7 +49244,7 @@
 				"summary": "Save your feed filter",
 				"description": "Replaces the filter: whose posts (`from`), the post kinds switched off (`off`; unknown ones are dropped) and the lowest rarity of item posts (`rarity`, null for any). The answer is the filter as saved.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["everyone","following","guild"]},"off":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"rarity":{"anyOf":[{"type":"string","enum":["uncommon","rare","epic","legendary","mythic","holy","divine","grand","sacred","exotic","corrupted","lost","titanium"]},{"type":"null"}]}},"required":["from","off","rarity"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["everyone","following","guild"]},"off":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"rarity":{"anyOf":[{"type":"string","enum":["uncommon","rare","epic","legendary","mythic","holy","divine","grand","sacred","exotic","corrupted","lost","iconic","titanium"]},{"type":"null"}]}},"required":["from","off","rarity"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -49493,6 +50049,7 @@
 																	]
 																},
 																"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"shiny": {"type":"boolean"},
 																"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																"titleKey": {"type":"string"},
@@ -50425,6 +50982,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -50515,6 +51073,7 @@
 																			]
 																		},
 																		"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																		"shiny": {"type":"boolean"},
 																		"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																		"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																		"titleKey": {"type":"string"},
@@ -50613,6 +51172,7 @@
 																		]
 																	},
 																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
 																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
 																	"titleKey": {"type":"string"},
@@ -52424,7 +52984,20 @@
 												"properties": {
 													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
 													"playedAt": {"type":"string","description":"ISO time the try ended"},
-													"players": {"type":"array","items":{"type":"object","properties":{"afk":{"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},"classes":{"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},"stats":{"type":"object","properties":{"damage":{"type":"number"},"kills":{"type":"number"},"assists":{"type":"number"},"tankDamage":{"type":"number"},"healing":{"type":"number"},"cash":{"type":"number"},"deaths":{"type":"number"}},"additionalProperties":false,"description":"Only what was saved; the others are absent, never a zero"},"steamId":{"type":"string"}},"required":["stats","steamId"],"additionalProperties":false}},
+													"players": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
+																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+																"stats": {"type":"object","properties":{"damage":{"type":"number"},"kills":{"type":"number"},"assists":{"type":"number"},"tankDamage":{"type":"number"},"healing":{"type":"number"},"cash":{"type":"number"},"deaths":{"type":"number"}},"additionalProperties":false,"description":"Only what was saved; the others are absent, never a zero"},
+																"steamId": {"type":"string"}
+															},
+															"required": ["stats","steamId"],
+															"additionalProperties": false
+														}
+													},
 													"seconds": {"type":"number"},
 													"stars": {"description":"Absent when the wave was saved without them","type":"number"},
 													"wave": {"type":"number"},

@@ -259,6 +259,144 @@ Result:
 }
 ```
 
+### `hunt.card.claim`
+
+A player touched the card of The Hunt (#387). There is one copy: the first claim gets it, every later one is `gone`. The game server only sends players who are alive, on a team, not AFK and no bot.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 20/min per player, 60/min per server | 400 d | titan-hunt |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "placement": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 31
+    }
+  },
+  "required": [
+    "placement"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "card": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "found": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "yours",
+        "gone",
+        "noAccount"
+      ]
+    }
+  },
+  "required": [
+    "card",
+    "found",
+    "result"
+  ]
+}
+```
+
+### `hunt.card.placed`
+
+The card of The Hunt is out on this server (#387). Server-scoped, sent once after the card was put down, and again when it had to move. The website starts the clock of its clues with the first one and words the clue of the area. `live` is false when the card is no longer this server's: take it away.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | yes | 60 s | server | 1 | 20/min per server | 30 d, payload 24 h | titan-hunt |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cover": {
+      "type": "string",
+      "enum": [
+        "inside",
+        "outside"
+      ]
+    },
+    "near": {
+      "type": "string",
+      "enum": [
+        "point",
+        "flag",
+        "cart",
+        "pickup",
+        "spawn",
+        "none"
+      ]
+    },
+    "placement": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 31
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blu",
+        "middle",
+        "none"
+      ]
+    }
+  },
+  "required": [
+    "cover",
+    "near",
+    "placement",
+    "side"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "live": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "live"
+  ]
+}
+```
+
 ### `legend.killed`
 
 A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) plus the kill chunk (0.2% of the pool, doubled in the last stand, tripled with Bounty) comes off the pool, credited to `killer` when the killer is present; it counts toward the robot order of the day. `killerClass` (TF2 class in lower case), `killerWeapon` (item definition index of the weapon that killed) and `killerTeam` (`red` or `blu`) are optional and go to the contribution ledger; omit them (or send null) when not known, a value that does not read is stored as not known. Ignored for a legend that is not awake.
