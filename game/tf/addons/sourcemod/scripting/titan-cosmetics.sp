@@ -1,8 +1,7 @@
 // titan-cosmetics — player cosmetics and fun menus (docs/game/ARCHITECTURE.md
-// §10.1 "titan-cosmetics", §16 rows 1–15). Replaces the legacy titan/misc/**
-// except soldierstatue.sp (titan-seasonal), gold/pitch and the pyrovision command
-// (dropped; the Pyrovision setting is applied on spawn, pyrovision.sp), plus
-// titan/radio/*, titan/effect.sp, titan/spray.sp and the spawn cosmetics of titan/event.sp.
+// §10.1 "titan-cosmetics", §16 rows 1–15). Replaces the legacy titan/misc/** except soldierstatue.sp
+// (titan-seasonal), gold/pitch and the pyrovision command (dropped; the setting is applied on spawn,
+// pyrovision.sp), plus titan/radio/*, effect.sp, spray.sp and the spawn cosmetics of event.sp.
 //
 // No SQL: skins, body colour and the respawn effect come from the public snapshot section
 // `cosmetics` and are written with `cosmetics.set` (allow-listed and Titan+-checked server-side,
@@ -73,6 +72,7 @@
 #include "titan-cosmetics/skin_weapons_check.sp"
 #include "titan-cosmetics/skin_bow.sp"
 #include "titan-cosmetics/skin_worn.sp"
+#include "titan-cosmetics/skin_taunt.sp"
 #include "titan-cosmetics/skin_robot.sp"
 #include "titan-cosmetics/medal_data.sp"
 #include "titan-cosmetics/medal.sp"
@@ -239,6 +239,7 @@ public void OnMapEnd()
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	SkinCovers_OnCreated(entity, classname);
+	SkinTaunt_OnCreated(entity, classname);
 	SkinBow_OnCreated(entity, classname);
 }
 

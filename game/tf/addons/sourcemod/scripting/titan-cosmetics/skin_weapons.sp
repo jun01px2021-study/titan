@@ -21,8 +21,9 @@
 // sandvich, a Caber that blew up and a stun; no event tells of those.
 //
 // What a weapon looks like now, for the log and the checks: skin_weapons_check.sp.
-// Weapons that are worn (boots, shields) are in skin_worn.sp. The Huntsman in
-// first person is in skin_bow.sp: no copy can cover it there.
+// Weapons that are worn (boots, shields) are in skin_worn.sp, the prop of a taunt in
+// skin_taunt.sp. The Huntsman in first person is in skin_bow.sp: no copy can cover it
+// there.
 //
 // An Australium robot's weapon is made gold here as well (skin_robot.sp).
 //
@@ -98,6 +99,7 @@ void SkinWeapons_Reset(int client)
 {
 	s_bOff[client] = false;
 	SkinBow_Reset(client);
+	SkinTaunt_Reset(client);
 	for (int i = 0; i < SKIN_WEAPON_COPIES; i++)
 	{
 		g_iWeaponWorld[client][i] = INVALID_ENT_REFERENCE;
@@ -150,6 +152,12 @@ static bool SkinWeapons_Dressed(int client)
 	return IsClientInGame(client) && IsPlayerAlive(client) && SkinApply_LeavesStatue(client) && SkinApply_Showing(client);
 }
 
+/** The same, and the player has it cover weapons and the props of taunts. */
+bool SkinWeapons_Covers(int client)
+{
+	return !s_bOff[client] && SkinWeapons_Dressed(client);
+}
+
 static void SkinWeapons_Reapply(int client)
 {
 	if (SkinWeapons_Dressed(client))
@@ -179,12 +187,13 @@ void SkinWeapons_Put(int client, int kind)
 		return;
 	}
 	SkinWeapons_Color(client, g_iStatueTint[kind][0], g_iStatueTint[kind][1], g_iStatueTint[kind][2]);
+	SkinTaunt_Put(client, kind);
 	if (kind == STATUE_GOLD)
 	{
 		for (int slot = 0; slot < SKIN_WEAPON_SLOTS; slot++)
 		{
 			int weapon = GetPlayerWeaponSlot(client, slot);
-			if (Titan_IsValidEnt(weapon) && SkinWeapons_IsOwnGold(weapon))
+			if (Titan_IsValidEnt(weapon) && SkinWeapons_IsOwnGold(weapon) && !SkinTaunt_Is(client))
 			{
 				SetEntityRenderColor(weapon, 255, 255, 255, 255);
 			}
@@ -207,6 +216,7 @@ bool SkinWeapons_IsOwnGold(int weapon)
 void SkinWeapons_Remove(int client)
 {
 	SkinWeapons_Color(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB);
+	SkinTaunt_Remove(client);
 }
 
 static void SkinWeapons_Color(int client, int r, int g, int b)
@@ -239,17 +249,6 @@ int SkinWeapons_Model(int weapon)
 	}
 	int own = GetEntProp(weapon, Prop_Send, "m_nModelIndexOverrides", _, 0);
 	return own != 0 ? own : GetEntProp(weapon, Prop_Send, "m_iWorldModelIndex");
-}
-
-/** An item taunt put the weapon away for its own prop. */
-static bool SkinWeapons_Stowed(int client)
-{
-	if (!TF2_IsPlayerInCondition(client, TFCond_Taunting))
-	{
-		return false;
-	}
-	int item = GetEntProp(client, Prop_Send, "m_iTauntItemDefIndex") & 0xFFFF;
-	return item != 0 && item != 0xFFFF;
 }
 
 /** Hands that hold the weapon's own model in first person: not the old view models with the weapon built in (PDAs, sapper, watch). */
@@ -328,7 +327,7 @@ void SkinWeapons_Bare(int client, int weapon, int model, char[] why, int size)
 	{
 		strcopy(why, size, "its model has no name here");
 	}
-	else if (SkinWeapons_Stowed(client))
+	else if (SkinTaunt_Is(client))
 	{
 		strcopy(why, size, "put away for a taunt");
 	}
@@ -436,7 +435,7 @@ public void SkinWeapons_OnSwitch(int client, int weapon)
 /** A taunt starts or ends. Its item is known a frame after the start. */
 void SkinWeapons_OnTaunt(int client)
 {
-	if (!s_bOff[client] && SkinWeapons_HasCopies(client))
+	if (!s_bOff[client] && SkinApply_LeavesStatue(client))
 	{
 		RequestFrame(Frame_SkinWeaponsTaunt, GetClientUserId(client));
 	}
@@ -445,8 +444,27 @@ void SkinWeapons_OnTaunt(int client)
 public void Frame_SkinWeaponsTaunt(int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client != 0 && !s_bOff[client] && SkinWeapons_HasCopies(client) && SkinWeapons_Dressed(client))
+	if (client == 0 || !SkinWeapons_Covers(client))
+	{
+		return;
+	}
+	int kind = SkinStatue_Kind(client);
+	int weapon = SkinWeapons_Active(client);
+	if (weapon != -1 && kind == STATUE_GOLD && SkinWeapons_IsOwnGold(weapon))
+	{
+		// Gold by itself, but the prop the game draws it as is not (skin_taunt.sp).
+		if (SkinTaunt_Is(client))
+		{
+			SkinCopy_Tint(weapon, kind);
+		}
+		else
+		{
+			SetEntityRenderColor(weapon, 255, 255, 255, 255);
+		}
+	}
+	if (kind != STATUE_ICE)
 	{
 		SkinWeapons_Cover(client);
 	}
+	SkinTaunt_Log(client);
 }

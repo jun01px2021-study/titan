@@ -62,7 +62,8 @@ bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 	}
 	int color[4];
 	GetEntityRenderColor(weapon, color[0], color[1], color[2], color[3]);
-	bool own = kind == STATUE_GOLD && SkinWeapons_IsOwnGold(weapon);
+	// The prop of a taunt has the tint, whatever the weapon is.
+	bool own = kind == STATUE_GOLD && SkinWeapons_IsOwnGold(weapon) && !SkinTaunt_Is(client);
 	bool tinted = own ? color[0] + color[1] + color[2] == 3 * 255 : color[0] == g_iStatueTint[kind][0] && color[1] == g_iStatueTint[kind][1] && color[2] == g_iStatueTint[kind][2];
 	bool covered = kind != STATUE_ICE && SkinWeapons_IsCovered(client, g_iWeaponWorld[client], weapon, false, kind);
 	bool first = kind != STATUE_ICE && (SkinWeapons_IsCovered(client, g_iWeaponView[client], weapon, true, kind) || (kind == STATUE_GOLD && SkinBow_IsGold(client, weapon)));

@@ -31,6 +31,8 @@
 #include <titan/gold-body>
 
 #define SKIN_STATUE_CHECK_SECONDS 3.0
+/** Into the check the bots taunt: after the look at one second, and still at it when the skin comes off. */
+#define SKIN_STATUE_CHECK_TAUNT 1.5
 /** Ghastly Gibus, a hat of every class: bots wear none. */
 #define SKIN_STATUE_TEST_HAT 116
 
@@ -68,6 +70,7 @@ int SkinStatue_Kind(int client)
 /** Map start: statue models whose files are all on the server go into the downloads table and are precached. */
 void SkinStatue_OnMapStart()
 {
+	SkinTaunt_OnMapStart();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iLogged[client] = 0;
@@ -409,6 +412,7 @@ public Action Command_SkinStatueCheck(int args)
 		s_iLogged[client] = 0;
 		strcopy(g_sSkinLive[client], SKIN_VALUE_MAX, g_sStatueSkin[kind]);
 		SkinApply_Put(client);
+		CreateTimer(SKIN_STATUE_CHECK_TAUNT, Timer_SkinTauntTest, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 		CreateTimer(SKIN_STATUE_CHECK_SECONDS, Timer_SkinStatueCheckOff, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 		put++;
 	}

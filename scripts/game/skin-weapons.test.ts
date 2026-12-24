@@ -129,7 +129,7 @@ describe("skin covers weapons (#1549)", () => {
 		expect(cover).toContain("SkinWeapons_Bare(client, weapon, model");
 		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown, kind)");
 		const bare = body(WEAPONS, "\nvoid SkinWeapons_Bare(");
-		expect(bare).toContain("SkinWeapons_Stowed(client)");
+		expect(bare).toContain("SkinTaunt_Is(client)");
 		expect(bare).toContain("SKIN_EF_NODRAW) != 0");
 		// The check follows the same rule, so it says why there is no gold.
 		expect(body(WEAPONS, "bool SkinWeapons_Shows(")).toContain(
