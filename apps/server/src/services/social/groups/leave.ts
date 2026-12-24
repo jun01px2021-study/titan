@@ -14,7 +14,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { SocialError } from "../errors";
 import { userBySteamId } from "../follows";
 import { chatNotFound, notAllowed, openGroup } from "./access";
-import { clearChatBells } from "./bells";
+import { clearChatBells, clearInviteBell } from "./bells";
 import { deleteChatRows } from "./guild-hooks";
 import { signalMembers } from "./signals";
 
@@ -116,11 +116,13 @@ export async function removePlayer(
 		if (await takeOut(chat._id, userId, viewerId, session)) {
 			return;
 		}
-		const { deletedCount } = await GroupInviteModel.deleteOne(
+		// Kept like after leaving: the next time they are asked again.
+		const { matchedCount } = await GroupInviteModel.updateOne(
 			{ chatId: chat._id, state: "open", userId },
+			{ $set: { at: new Date(), byId: viewerId, state: "left" } },
 			{ session }
 		);
-		if (deletedCount === 0) {
+		if (matchedCount === 0) {
 			throw new SocialError(
 				404,
 				"PLAYER_NOT_FOUND",
@@ -130,6 +132,7 @@ export async function removePlayer(
 		await signalMembers(chat, session, [userId]);
 	});
 	await clearChatBells(chat, userId);
+	await clearInviteBell(chat._id, userId);
 }
 
 /**

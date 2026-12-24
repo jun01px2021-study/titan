@@ -240,6 +240,18 @@ describe("an invite", () => {
 		await refused(answer(ben, id, "accept"), 404, "CHAT_NOT_FOUND");
 	});
 
+	test("taken back still asks a player who left before", async () => {
+		const [ana, ben, cleo] = await Promise.all([player(), player(), player()]);
+		const { id } = await start(ana, [ben, cleo]);
+		await call("POST", `/${id}/leave`, ben);
+		expect((await add(ana, id, [ben])).invited).toEqual([ben.steamId]);
+		await kick(ana, id, ben);
+		const again = await add(ana, id, [ben]);
+		expect(again.added).toEqual([]);
+		expect(again.invited).toEqual([ben.steamId]);
+		expect((await list(ben)).groups).toEqual([]);
+	});
+
 	test("is only for the player it names", async () => {
 		const [ana, ben, eve] = await Promise.all([player(), player(), player()]);
 		await askFirst(ben);

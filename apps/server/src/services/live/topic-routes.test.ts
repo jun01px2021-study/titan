@@ -330,7 +330,10 @@ describe("own hints", () => {
 			kind: "changed",
 			userId: oid(0xd1),
 		};
-		const audience = { kind: "users", userIds: [oid(0xa1), oid(0xb0)] };
+		const audience = {
+			kind: "users" as const,
+			userIds: [oid(0xa1), oid(0xb0)],
+		};
 		const signals = coll(GroupSignalModel);
 		expect(eventsFor(signals, "insert", signal).map(hintOf)).toEqual([
 			{ audience, id: oid(0xc4), topic: "group-chats" },
