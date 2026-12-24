@@ -82,7 +82,7 @@ public Action Command_Outpost(int client, int args)
 		if (Items_TypedText(args, typed, sizeof(typed)) && !Outpost_FindFilter(typed, filter))
 		{
 			// GET /outpost cannot search in the items (#1932).
-			PrintToChat(client, "%s In game the Outpost only filters: %s!outpost tf2%s, titan, mine or here. Search for \"%s\" on titan.tf/outpost.", CHAT_TAG, C_BLUE, C_WHITE, typed);
+			PrintToChat(client, "%s In game the Outpost only filters: %s!outpost tf2%s, Titan, mine or here. Search for \"%s\" on titan.tf/outpost.", CHAT_TAG, C_BLUE, C_WHITE, typed);
 		}
 		Outpost_Browse(client, view_as<OutpostFilter>(filter));
 	}
