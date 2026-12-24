@@ -154,6 +154,8 @@ describe("contract events are emitted by their declared emitters", () => {
 	 * once its plugin references the event.
 	 */
 	const PLUGIN_PENDING = new Set([
+		"hunt.card.claim titan-hunt", // #387: the plugin comes in its own commit
+		"hunt.card.placed titan-hunt", // #387
 		"legend.loot titan-legends", // #863: the robot loot report comes next
 		"items.weapon.keep titan-legends", // #1348: the plugins send it next
 		"items.weapon.keep titan-robotweapons", // #1348
