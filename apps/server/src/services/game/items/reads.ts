@@ -15,6 +15,7 @@ import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { namedOr, quoted, realNameLine } from "@hype/contracts/item-tags";
+import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import {
 	unusualEffect,
@@ -391,6 +392,7 @@ export async function inventoryDetail(
 		row.customName ? realNameLine(item.name) : "",
 		row.customText ? quoted(row.customText.text) : "",
 		cleanDescription(item.description),
+		row.strange ? strangeLine(row.strange) : "",
 		row.paint ? paintLine(row.paint) : "",
 		row.titleSize ? titleSizeLine(row.titleSize.percent) : "",
 		unusual ? unusualLine(unusual) : "",
@@ -402,6 +404,10 @@ export async function inventoryDetail(
 	const fields = itemFields(shown ?? item);
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
+	const named = withEffect(
+		{ ...fields, name: namedOr(fields.name, row.customName?.text) },
+		row.unusual
+	);
 	return {
 		count: Math.max(1, count),
 		description,
@@ -419,10 +425,9 @@ export async function inventoryDetail(
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),
 		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
-		...withEffect(
-			{ ...fields, name: namedOr(fields.name, row.customName?.text) },
-			row.unusual
-		),
+		...named,
+		// "Face-Melting Party Hat": the rank of a Strange copy (#316).
+		name: `${strangePrefix(row.strange, row.customName?.text)}${named.name}`,
 	};
 }
 

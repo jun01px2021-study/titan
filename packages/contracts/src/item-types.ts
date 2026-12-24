@@ -85,6 +85,10 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Site Look": made("looks", null),
 	"Spawn Music": made("sounds", "spawn-music"),
 	"Spectator Tag": made("chat", "spectator-tag"),
+	"Strange Count Transfer Tool": staff(
+		"What it does when used is built into the site."
+	),
+	Strangifier: staff("What it does when used is built into the site."),
 	Taunt: staff("Its dance is made with Valve's own tools, by staff."),
 	"Taunt Reaction": made("sounds", "taunt-reaction"),
 	"Title Resizer": staff("What it does when used is built into the site."),

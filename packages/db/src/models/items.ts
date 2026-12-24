@@ -15,7 +15,7 @@ import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { itemBountyHeadSchema } from "./item-bounty-head";
 import { itemSearchName } from "./item-names";
-import { itemTagFields, OWN_FIELDS } from "./item-tags";
+import { itemTagFields, OWN_FIELDS, strangePlugin } from "./item-tags";
 import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
@@ -226,7 +226,7 @@ const inventoryItemSchema = new Schema(
 		...legacyField, // id
 		/** The head of a collected bounty (itemBountyHeadSchema, #52); absent otherwise. */
 		bountyHead: { default: undefined, type: itemBountyHeadSchema },
-		...itemTagFields, // customName, customText (#1358)
+		...itemTagFields, // customName, customText, strange (#1358)
 		favourite: { default: false, type: Boolean }, // favourite (protected from delete/sell)
 		heldUntil: { type: Date }, // #483: bought with real money or new gems, cannot leave its owner before this
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
@@ -364,6 +364,7 @@ inventoryItemSchema.index(
 	{ partialFilterExpression: { unusual: { $gt: 0 } } }
 );
 inventoryItemSchema.plugin(legacyPlugin);
+inventoryItemSchema.plugin(strangePlugin);
 export const InventoryItemModel = defineModel(
 	"InventoryItem",
 	inventoryItemSchema

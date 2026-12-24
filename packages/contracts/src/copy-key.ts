@@ -4,9 +4,9 @@ import type { ItemCopyView } from "./item-copy";
 
 /**
  * Two copies of an item with the same key look the same and are worth the same
- * to a player: same level, effect, paint, wear, size, styles, head and own
- * name and text (#1358). The
- * serial and who gave it are not part of it.
+ * to a player: same level, effect, paint, wear, size, styles, head, own name
+ * and text and Strange count (#1358). The serial and who gave it are not part
+ * of it.
  */
 export const copyKey = (copy: ItemCopyView): string =>
 	JSON.stringify([
@@ -17,6 +17,7 @@ export const copyKey = (copy: ItemCopyView): string =>
 		copy.titleSize?.percent ?? null,
 		copy.customName ?? null,
 		copy.customText ?? null,
+		copy.strange?.kills ?? null,
 		copy.styles?.picked ?? [],
 		copy.head ?? null,
 	]);

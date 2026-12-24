@@ -18,7 +18,7 @@ const { ObjectId } = Schema.Types;
 
 export const parcelItemSchema = new Schema(
 	{
-		/** InventoryItem.customName and customText (#1358), carried through (ITEM_COPY_FIELDS). */
+		/** InventoryItem.customName, customText and strange (#1358), carried through (ITEM_COPY_FIELDS). */
 		...itemTagFields,
 		/** `_id` of the inventory row that was wrapped; the row is re-created with it. */
 		inventoryItemId: { required: true, type: ObjectId },

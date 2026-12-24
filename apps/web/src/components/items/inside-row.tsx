@@ -7,6 +7,7 @@ import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { qualityColor } from "@hype/contracts/items";
+import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
@@ -26,7 +27,7 @@ const PICTURE = 48;
 
 /** "Unusual Rare Party Hat", in plain words. */
 export const insideName = (item: SiteItem): string =>
-	unusualName(
+	`${strangePrefix(item.strange, item.customName)}${unusualName(
 		item.unusual,
 		[
 			item.quality,
@@ -34,7 +35,7 @@ export const insideName = (item: SiteItem): string =>
 		]
 			.filter(Boolean)
 			.join(" ")
-	);
+	)}`;
 
 /** Top right of a wrapped item, whoever wrapped it. */
 export function PresentMark({ className }: { className?: string }) {

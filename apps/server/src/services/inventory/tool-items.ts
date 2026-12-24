@@ -1,7 +1,8 @@
 // Tool items: a one-use item spent on another item you own, which changes that
 // one copy (TF2's Paint Can, Name Tag and Description Tag work like this). THE
 // one flow for all of them: Paint Cans (./paint.ts, #1357) and the Title
-// Resizer (./title-size.ts, #1676) each describe their tool as a `ToolItem`,
+// Resizer (./title-size.ts, #1676), the tags (./item-tags.ts) and the Strange
+// tools (./strange.ts, #1358) each describe their tool as a `ToolItem`,
 // and a new tool does the same instead of copying the steps.
 //
 // `applyTool` checks in one transaction that both copies are the caller's, that
@@ -35,10 +36,26 @@ export interface ToolMarks {
 	customText: { at: Date; text: string };
 	/** `InventoryItem.paint`: a Paint Can's key and colour spec. */
 	paint: { at: Date; key: string; spec: string };
+	/** `InventoryItem.strange`: a Strange copy's kills (#1358). */
+	strange: { at: Date; kills: number };
 	/** `InventoryItem.titleSize`: percent of the normal size. */
 	titleSize: { at: Date; percent: number };
 }
 type ToolField = keyof ToolMarks;
+
+/** What using a tool leaves on the copy, and the line for the toast. */
+interface ToolUse<Field extends ToolField> {
+	mark: ToolMarks[Field];
+	message: string;
+}
+
+/** The transaction a tool is used in, for one that needs more than its input. */
+interface ToolWork {
+	owner: Owner;
+	session: mongoose.ClientSession;
+	/** The copy the tool is used on, as it is before. */
+	target: Awaited<ReturnType<typeof loadOwned>>["row"];
+}
 
 /** One kind of tool. `Input` is what the player picks for it. */
 export interface ToolItem<Field extends ToolField, Input> {
@@ -59,8 +76,9 @@ export interface ToolItem<Field extends ToolField, Input> {
 	use: (
 		tool: StoreItemDoc,
 		input: Input,
-		at: Date
-	) => { mark: ToolMarks[Field]; message: string };
+		at: Date,
+		work: ToolWork
+	) => Promise<ToolUse<Field>> | ToolUse<Field>;
 }
 
 export interface UseToolInput {
@@ -137,7 +155,11 @@ export async function applyTool<Field extends ToolField, Input>(
 			}
 			assertNotWrapped(target.row, kind.done);
 			const tool = await loadOwned(owner, ids.toolId, session);
-			const { mark, message } = kind.use(tool.item, input, new Date());
+			const { mark, message } = await kind.use(tool.item, input, new Date(), {
+				owner,
+				session,
+				target: target.row,
+			});
 			assertNotWrapped(tool.row, "used");
 			await consume(owner, tool.row._id, session, {
 				event: "used",

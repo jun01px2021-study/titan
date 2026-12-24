@@ -8,6 +8,7 @@ import { itemLevelLabel, typeHasLevel } from "@hype/contracts/item-schema";
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 
@@ -19,6 +20,7 @@ export interface WordedCopy
 		| "customText"
 		| "level"
 		| "paint"
+		| "strange"
 		| "styles"
 		| "titleSize"
 		| "unusual"
@@ -28,17 +30,18 @@ export interface WordedCopy
 	readonly type?: string | null;
 }
 
-/** "Unusual Champion", "Architect Lv 5", or the name its owner gave it. */
+/** "Unusual Champion", "Face-Melting Trail", or the name its owner gave it. */
 export const copyName = ({
 	customName,
 	name,
+	strange,
 	styles,
 	unusual,
 }: WordedCopy): string =>
-	unusualName(
+	`${strangePrefix(strange, customName)}${unusualName(
 		unusual,
 		styledName(plainText(name).trim() || "Item", styles, customName)
-	);
+	)}`;
 
 /**
  * "Level 42 Title, Unusual Effect: Burning Flames, Paint Color: Aurora", or
@@ -50,6 +53,7 @@ export const copyDetail = ({
 	level,
 	name,
 	paint,
+	strange,
 	titleSize,
 	type,
 	unusual,
@@ -60,6 +64,7 @@ export const copyDetail = ({
 		level && typeHasLevel(type)
 			? itemLevelLabel(level, itemTypeName(type ?? ""))
 			: "",
+		strange ? strangeLine(strange) : "",
 		unusual ? unusualLine(unusual) : "",
 		paint ? paintLine(paint) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",

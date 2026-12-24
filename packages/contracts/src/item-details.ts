@@ -69,6 +69,8 @@ export const itemDetailsSchema = z.object({
 	level: z.number().nullable(),
 	/** Name of the paint on it. */
 	paint: z.string().nullable(),
+	/** The kills of a Strange copy (./strange, #316). */
+	strange: z.object({ kills: z.number().int() }).nullish(),
 	/** The event season it comes from. */
 	season: z.string().nullable(),
 	/** Size of a resized title in percent (./title-size, #1676). */

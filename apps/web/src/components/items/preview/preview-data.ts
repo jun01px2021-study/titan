@@ -13,6 +13,11 @@ import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import {
+	type StrangeView,
+	strangeLine,
+	strangePrefix,
+} from "@hype/contracts/strange";
 import { type TitleSizeView, titleSizeLine } from "@hype/contracts/title-size";
 import {
 	type UnusualEffectView,
@@ -75,6 +80,8 @@ export interface PreviewItem {
 	quality?: string | null;
 	/** Serial of this copy, when the place shows one: links to its history. */
 	serial?: number | null;
+	/** The kills of a Strange copy (#316): its rank before the name, and a line. */
+	strange?: StrangeView | null;
 	/** How its owner styled this copy (#1678): its level, still colours. */
 	styles?: ItemStylesView | null;
 	/** A TF2 item from the TF2 builder (no site quality, level or function). */
@@ -164,7 +171,8 @@ export const previewNameColor = (item: PreviewItem): string =>
 /**
  * The name as the card shows it: the quality in front, as TF2 writes
  * "Strange Rocket Launcher", except for Common (TF2 leaves out Unique too).
- * "Unusual" goes before it on a title with an effect (#1449). A present has no
+ * "Unusual" goes before it on a title with an effect (#1449), and before all of
+ * it the rank of a Strange copy, "Face-Melting" (#316). A present has no
  * quality of its own (#1778). A copy its owner named shows only that name, in
  * quotes (#1358); `previewLines` says what it really is.
  */
@@ -177,10 +185,12 @@ export function previewTitle(item: PreviewItem): string {
 			? null
 			: normalizeQuality(item.quality);
 	const name = styledName(shownName(item), item.styles);
-	if (!quality || quality === "Common" || item.name.startsWith(quality)) {
-		return unusualName(item.unusual, name);
-	}
-	return unusualName(item.unusual, `${quality} ${name}`);
+	const plainName =
+		!quality || quality === "Common" || item.name.startsWith(quality);
+	return `${strangePrefix(item.strange)}${unusualName(
+		item.unusual,
+		plainName ? name : `${quality} ${name}`
+	)}`;
 }
 
 /** "Level 42 Death Cry", "Level 1 to 100 Name Tag", "Primary weapon". */
@@ -220,6 +230,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	if (item.customName) {
 		lines.push({ text: realNameLine(item.name), tone: "neutral" });
 	}
+	lines.push(...strangeLines(item));
 	lines.push(...bountyHeadLines(item));
 	lines.push(...unusualLines(item));
 	const explanation = previewExplanation(item);
@@ -293,6 +304,10 @@ function tagLines(item: PreviewItem, type: string): PreviewLine[] {
 			: { swatch: first, text: `Tag colour: ${first}`, tone: "neutral" },
 	];
 }
+
+/** The rank and kills of a Strange copy (#316). */
+const strangeLines = (item: PreviewItem): PreviewLine[] =>
+	item.strange ? [{ text: strangeLine(item.strange), tone: "neutral" }] : [];
 
 /** Whose head a Bounty Head copy is, and what it was worth (#52). */
 const bountyHeadLines = (item: PreviewItem): PreviewLine[] =>

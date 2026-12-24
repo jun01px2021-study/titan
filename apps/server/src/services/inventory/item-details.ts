@@ -37,6 +37,8 @@ import {
 	type ItemTagRead,
 	type PaintRead,
 	paintView,
+	type StrangeRead,
+	strangeView,
 	type TitleSizeRead,
 	tagText,
 	titleSizeView,
@@ -61,6 +63,7 @@ export interface DetailsCopy {
 	level?: unknown;
 	loadoutSlot?: number | null;
 	paint?: PaintRead | null;
+	strange?: StrangeRead | null;
 	titleSize?: TitleSizeRead | null;
 	unusual?: number | null;
 	userId?: unknown;
@@ -76,6 +79,7 @@ const COPY_FIELDS = [
 	"level",
 	"loadoutSlot",
 	"paint",
+	"strange",
 	"titleSize",
 	"unusual",
 	"userId",
@@ -206,6 +210,7 @@ export function itemDetails(
 		level: shownLevel(copy?.level, def.type),
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
+		strange: strangeView(copy?.strange),
 		titleSize: titleSizeView(copy?.titleSize)?.percent ?? null,
 		unusual: unusualView(copy?.unusual)?.name ?? null,
 		uses: uses.map((use) => {
@@ -238,6 +243,7 @@ async function copyOfSerial(
 				customText: 1,
 				level: 1,
 				paint: 1,
+				strange: 1,
 				titleSize: 1,
 				unusual: 1,
 				weapon: 1,
@@ -254,12 +260,14 @@ async function copyOfSerial(
 			return null;
 		}
 		const { customName, customText, level, paint } = listing.snapshot ?? {};
-		const { titleSize, unusual, weapon, wrap } = listing.snapshot ?? {};
+		const { strange, titleSize, unusual, weapon, wrap } =
+			listing.snapshot ?? {};
 		return {
 			customName,
 			customText,
 			level,
 			paint,
+			strange,
 			titleSize,
 			unusual,
 			weapon,

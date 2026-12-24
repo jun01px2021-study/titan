@@ -88,8 +88,8 @@ describe("an Unusual copy", () => {
 		// A title's size (#1676) moves with the copy the same way.
 		expect(ITEM_COPY_FIELDS).toContain("titleSize");
 		expect(BANK_COPY_FIELDS).toContain("titleSize");
-		// And the name and line its owner wrote on it (#1358).
-		for (const field of ["customName", "customText"] as const) {
+		// And its owner's name and line, and its Strange count (#1358).
+		for (const field of ["customName", "customText", "strange"] as const) {
 			expect(ITEM_COPY_FIELDS).toContain(field);
 			expect(BANK_COPY_FIELDS).toContain(field);
 		}

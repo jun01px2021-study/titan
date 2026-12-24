@@ -42,6 +42,7 @@ import {
 	fixUnusableTexts,
 	openableStocking,
 } from "../services/inventory/stocking";
+import { ensureStrangeItems } from "../services/inventory/strange-items";
 import { ensureTauntItems } from "../services/inventory/taunt-items";
 import {
 	ensureTextItemStock,
@@ -126,6 +127,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureSaySoundItems()) +
 			(await ensureTitleResizerItem()) +
 			(await ensureItemTagItems()) +
+			(await ensureStrangeItems()) +
 			(await ensureTauntItems()) +
 			(await ensureAfkSpriteItems()) +
 			(await ensureSiteItems()) +

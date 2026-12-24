@@ -17,6 +17,7 @@ import { giftWrapRoutes } from "./gift-wrap";
 import { itemTagRoutes } from "./item-tags";
 import { paintRoutes } from "./paint";
 import { idParam, itemActionLimit, me } from "./shared";
+import { strangeRoutes } from "./strange";
 import { styleRoutes } from "./style";
 import { titleSizeRoutes } from "./title-size";
 
@@ -49,6 +50,8 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	// Naming and Description Tags (#1358): /items/:id/custom-name and
 	// /items/:id/custom-description, POST and DELETE.
 	.route("/", itemTagRoutes)
+	// Strangifiers and Strange Count Transfer Tools (#1358).
+	.route("/", strangeRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

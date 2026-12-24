@@ -85,7 +85,8 @@ export function register(): void {
 		collection: "store_inventory",
 		// Wear is saved for every weapon after every wave (#1599) and neither
 		// section carries it: do not send the whole inventory again for it.
-		ignoreFields: ["updatedAt", "weapon.durability"],
+		// Nor for the kills of a Strange item (#316), counted for every batch.
+		ignoreFields: ["strange.kills", "updatedAt", "weapon.durability"],
 		keyOf: steamIdKey,
 		sections: ["inventory", "loadout"],
 	});

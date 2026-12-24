@@ -65,6 +65,9 @@ export const SHOP_CATEGORIES = [
 	// Used on an item to write your own name or line on it (./item-tags, #1358).
 	"Naming Tag",
 	"Description Tag",
+	// Used on an item to count kills on it, and to move them (./strange-tools).
+	"Strangifier",
+	"Strange Count Transfer Tool",
 	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
 	"Site Look",
 	// A whole profile look in one item (./flair-themes, #1616).

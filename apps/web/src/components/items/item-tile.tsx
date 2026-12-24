@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
+import { strangeLine } from "@hype/contracts/strange";
 import {
 	type UnusualEffectView,
 	unusualLine,
@@ -71,6 +72,7 @@ const tileLabel = (
 		inside ? `inside: ${insideName(inside)}` : null,
 		count ? `${formatNumber(count)} copies` : null,
 		item.head ? headLabel(item.head) : null,
+		item.strange ? strangeLine(item.strange) : null,
 		item.unusual ? unusualLine(item.unusual) : null,
 		item.wear ? wearText(item.wear) : null,
 		item.gift ? giftLabel(item.gift) : null,

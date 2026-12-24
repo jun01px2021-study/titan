@@ -15,6 +15,7 @@ import type {
 } from "@hype/contracts/item-details";
 import type { ItemHold } from "@hype/contracts/item-hold";
 import { quoted } from "@hype/contracts/item-tags";
+import { strangeLine } from "@hype/contracts/strange";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -248,6 +249,7 @@ const factsOf = (
 			["Name", details.customName ? quoted(details.customName) : null],
 			["Description", details.customText ? quoted(details.customText) : null],
 			["Level", details.level === null ? null : String(details.level)],
+			["Strange", details.strange ? strangeLine(details.strange) : null],
 			["Unusual effect", details.unusual],
 			["Paint", details.paint],
 			[

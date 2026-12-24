@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { InventoryPage, InventoryRow } from "@hype/contracts/inventory";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { strangePrefix } from "@hype/contracts/strange";
 import { router } from "expo-router";
 import { Input, useThemeColor } from "heroui-native";
 import { useState } from "react";
@@ -35,7 +36,7 @@ function ItemRow({
 }) {
 	const foreground = useThemeColor("foreground");
 	const muted = useThemeColor("muted");
-	const name = styledName(item.name, item.styles, item.customName);
+	const name = `${strangePrefix(item.strange, item.customName)}${styledName(item.name, item.styles, item.customName)}`;
 	return (
 		<View className="flex-row items-center border-border border-b">
 			<Pressable

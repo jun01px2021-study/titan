@@ -73,6 +73,9 @@ const NOT_TAGGABLE: ReadonlySet<string> = new Set([
 	"Event Coin",
 	"Miscellaneous",
 	"Paint Can",
+	// The tools of Strange items (./strange-tools).
+	"Strange Count Transfer Tool",
+	"Strangifier",
 	"Title Resizer",
 	"Trading Card",
 	"Trash",

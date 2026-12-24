@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Strange Count Transfer Tool">
+<defs>
+<linearGradient id="left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9a196"/><stop offset="1" stop-color="#4f4941"/></linearGradient>
+<linearGradient id="right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e58a4c"/><stop offset="1" stop-color="#7a3414"/></linearGradient>
+<radialGradient id="shade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="256" cy="430" rx="206" ry="28" fill="url(#shade)"/>
+<path d="M134 230C134 60 378 60 378 230" fill="none" stroke="#2c241c" stroke-width="34"/>
+<path d="M134 230C134 60 378 60 378 230" fill="none" stroke="#d9a441" stroke-width="16" stroke-dasharray="26 16"/>
+<path d="M330 176l48 60 48-60z" fill="#d9a441" stroke="#2c241c" stroke-width="8" stroke-linejoin="round"/>
+<rect x="44" y="240" width="180" height="176" rx="26" fill="url(#left)"/><rect x="288" y="240" width="180" height="176" rx="26" fill="url(#right)"/>
+<path d="M70 240h128a26 26 0 0 1 26 26v14c-60-14-120-6-180 20v-34a26 26 0 0 1 26-26zM314 240h128a26 26 0 0 1 26 26v14c-60-14-120-6-180 20v-34a26 26 0 0 1 26-26z" fill="#fff" opacity=".2"/>
+<rect x="66" y="286" width="136" height="76" rx="10" fill="#120c07"/><rect x="310" y="286" width="136" height="76" rx="10" fill="#120c07"/>
+<g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M88 306h22v36H88zM123 306h22v36h-22zM158 306h22v36h-22z" stroke="#7d7469"/><path d="M336 306l10-4v40M374 306h22l-22 36h22M412 306h18l-10 16c14 2 14 20-10 20" stroke="#ffb35c"/></g>
+<g fill="#e3e0d6"><circle cx="68" cy="392" r="7"/><circle cx="200" cy="392" r="7"/><circle cx="312" cy="392" r="7"/><circle cx="444" cy="392" r="7"/></g>
+</svg>

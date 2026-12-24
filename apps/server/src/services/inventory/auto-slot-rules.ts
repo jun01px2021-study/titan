@@ -36,6 +36,8 @@ export interface RuleCopy extends WornCandidate {
 	itemId: ObjectId;
 	level?: number | null;
 	loadoutSlot?: number | null;
+	/** It counts kills (#316). */
+	strange?: object | null;
 	weapon?: object | null;
 	wrap?: { by?: unknown } | null;
 }
@@ -48,6 +50,7 @@ const COPY_FIELDS = {
 	level: 1,
 	loadoutSlot: 1,
 	paint: 1,
+	strange: 1,
 	styles: 1,
 	titleSize: 1,
 	unusual: 1,
@@ -177,6 +180,7 @@ const NEVER: Record<
 		Boolean(copy.titleSize?.percent) ||
 		Boolean(copy.customName) ||
 		Boolean(copy.customText) ||
+		Boolean(copy.strange) ||
 		hasAnyStyle(copy) ||
 		texts.has(String(copy._id)),
 	equipped: (copy, { equipped }) =>

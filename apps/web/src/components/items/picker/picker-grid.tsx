@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { namedOr } from "@hype/contracts/item-tags";
+import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, MinusIcon } from "lucide-react";
@@ -79,6 +80,7 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 					blocked && "text-muted-foreground"
 				)}
 			>
+				{strangePrefix(shown.strange, shown.customName)}
 				{shown.unusual ? "Unusual " : null}
 				<ColouredText text={namedOr(shown.name, shown.customName)} />
 			</span>

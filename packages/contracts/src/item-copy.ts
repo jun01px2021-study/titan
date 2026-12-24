@@ -11,6 +11,7 @@ import type { ItemWrapView } from "./gift-wrap";
 import { itemGiftSchema } from "./item-gift-schemas";
 import type { ItemPaintView } from "./item-paint";
 import { ITEM_STYLES, type ItemStylesView } from "./item-styles";
+import type { StrangeView } from "./strange";
 import type { TitleSizeView } from "./title-size";
 import { unusualEffectSchema } from "./unusual-schemas";
 import { weaponWearSchema } from "./weapon-wear";
@@ -20,6 +21,10 @@ const paintSchema = z.object({
 	key: z.string(),
 	spec: z.string(),
 }) satisfies z.ZodType<ItemPaintView>;
+
+const strangeSchema = z.object({
+	kills: z.number().int(),
+}) satisfies z.ZodType<StrangeView>;
 
 const stylesSchema = z.object({
 	level: z.number().nullable(),
@@ -53,6 +58,8 @@ export const itemCopySchema = z.object({
 	paint: paintSchema.nullable().optional(),
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial: z.number().int().nullable().optional(),
+	/** The kills of a Strange copy (#316, ./strange). */
+	strange: strangeSchema.nullable().optional(),
 	/** The styles it offers its owner and the ones that are on (#1678). */
 	styles: stylesSchema.nullable().optional(),
 	/** The registry key of a role or result title, for its gradient (#1678). */

@@ -10,6 +10,7 @@ import {
 } from "@hype/contracts/featured-items";
 import { styledName } from "@hype/contracts/item-styles";
 import { normalizeQuality } from "@hype/contracts/items";
+import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -36,10 +37,10 @@ function optionOf(item: FeaturedItem): FeaturedOption {
 		id: item.id,
 		label: head
 			? headLabel(head)
-			: unusualName(
+			: `${strangePrefix(item.strange, item.customName)}${unusualName(
 					item.unusual,
 					styledName(item.name, item.styles, item.customName)
-				),
+				)}`,
 	};
 }
 

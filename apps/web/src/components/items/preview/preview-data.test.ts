@@ -70,6 +70,20 @@ describe("title and name colour", () => {
 		expect(previewTitle({ ...item, customName: null })).toBe("Rare Party Hat");
 	});
 
+	test("a Strange copy has its rank before the name and its kills as a line (#316)", () => {
+		const item = {
+			name: "Party Hat",
+			quality: "Rare",
+			strange: { kills: 1234 },
+			type: "Trail",
+		};
+		expect(previewTitle(item)).toBe("Face-Melting Rare Party Hat");
+		expect(previewLines(item)[0]?.text).toBe("Face-Melting, Kills: 1,234");
+		expect(previewTitle({ ...item, customName: "Old Faithful" })).toBe(
+			'"Old Faithful"'
+		);
+	});
+
 	test("a name that already starts with its quality is not doubled", () => {
 		expect(previewTitle({ name: "Rare Crate", quality: "Rare" })).toBe(
 			"Rare Crate"

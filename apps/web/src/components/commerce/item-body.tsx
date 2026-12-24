@@ -44,6 +44,7 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { PaintShopNote } from "@/components/paint/paint-shop-note";
+import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -155,6 +156,7 @@ export function ItemBody({
 			<PaintShopNote item={item} />
 			<TitleSizeShopNote type={item.type} />
 			<ItemTagShopNote type={item.type} />
+			<StrangeShopNote type={item.type} />
 			<TypeExplanation text={item.typeExplanation} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">

@@ -1,4 +1,6 @@
-// What a Naming Tag and a Description Tag wrote on a copy (#1358,
+// What a tool item left on one copy that is the owner's own: the kills of a
+// Strange copy (#316, bottom of this file), and
+// what a Naming Tag and a Description Tag wrote on a copy (#1358,
 // @hype/contracts/item-tags): the owner's text and when. Set, replaced and
 // cleared only by services/inventory/item-tags.ts and carried like the paint
 // (ITEM_COPY_FIELDS, BANK_COPY_FIELDS, parcels), so a traded copy keeps both.
@@ -16,10 +18,23 @@ const itemTagSchema = (maxCharacters: number) =>
 		{ _id: false }
 	);
 
-/** Their names, for the lists of what stays with a copy (./items.ts). */
-export const OWN_FIELDS = ["customName", "customText"] as const;
+/**
+ * A Strange copy (#316, @hype/contracts/strange): since when, and its kills.
+ * Set by services/inventory/strange.ts, counted by
+ * services/game/maps/strange-kills.ts.
+ */
+const strangeSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		kills: { default: 0, min: 0, required: true, type: Number },
+	},
+	{ _id: false }
+);
 
-/** The two marks as fields of an inventory row, a held row and a parcel item. */
+/** Their names, for the lists of what stays with a copy (./items.ts). */
+export const OWN_FIELDS = ["customName", "customText", "strange"] as const;
+
+/** The marks as fields of an inventory row, a held row and a parcel item. */
 export const itemTagFields = {
 	customName: {
 		default: undefined,
@@ -29,4 +44,16 @@ export const itemTagFields = {
 		default: undefined,
 		type: itemTagSchema(ITEM_TAGS.description.maxLength),
 	},
+	strange: { default: undefined, type: strangeSchema },
 };
+
+/** The Strange copies of a player, read for every batch of kills (#316). */
+export function strangePlugin(schema: Schema): void {
+	schema.index(
+		{ userId: 1 },
+		{
+			name: "userId_1_strange",
+			partialFilterExpression: { "strange.at": { $exists: true } },
+		}
+	);
+}

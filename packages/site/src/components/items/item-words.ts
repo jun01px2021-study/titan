@@ -8,6 +8,7 @@ import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { normalizeQuality } from "@hype/contracts/items";
+import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 
@@ -27,20 +28,22 @@ export const severalOf = ({ count = 1 }: ItemCardProps): string =>
 
 /** "3x Fancy Hat", "Unusual Champion", "Architect Lv 5". */
 export function itemLabel(item: ItemCardProps): string {
-	const name = unusualName(
+	const name = `${strangePrefix(item.strange, item.customName)}${unusualName(
 		item.unusual,
 		styledName(item.name, item.styles, item.customName)
-	);
+	)}`;
 	const several = severalOf(item);
 	return several ? `${several}x ${name}` : name;
 }
 
 /** What a copy has of its own: its words, effect, title size, wear and gift. */
 const copyFacts = (item: ItemCardProps): string[] => {
-	const { customName, customText, gift, titleSize, unusual, wear } = item;
+	const { customName, customText, gift, titleSize } = item;
+	const { strange, unusual, wear } = item;
 	return [
 		customName ? realNameLine(item.name) : "",
 		customText ? quoted(customText) : "",
+		strange ? strangeLine(strange) : "",
 		unusual ? unusualLine(unusual) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",
 		wear ? wearText(wear) : "",

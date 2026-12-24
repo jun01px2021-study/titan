@@ -5,7 +5,8 @@
 // (#1357); the size of a resized title (#1676); the effect of an Unusual title
 // (#1449); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
 // (#52, ../bounty-heads/view.ts); its styles (#1678, ./style-view.ts); and the
-// name and the line its owner wrote on it (#1358, ./item-tags.ts).
+// name and the line its owner wrote on it (#1358, ./item-tags.ts), and the
+// kills of a Strange copy (#316, ./strange.ts).
 // Read side only; wrapping and unwrapping are in ./gift-wrap.ts, painting in
 // ./paint.ts, resizing in ./title-size.ts, picking a style in ./item-styles.ts.
 import {
@@ -15,6 +16,7 @@ import {
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { ItemStylesView } from "@hype/contracts/item-styles";
+import type { StrangeView } from "@hype/contracts/strange";
 import {
 	shownTitleSize,
 	TITLE_SIZE_NORMAL,
@@ -57,6 +59,12 @@ export interface ItemTagRead {
 	text: string;
 }
 
+/** `InventoryItem.strange` as read back (#316). */
+export interface StrangeRead {
+	at?: Date | string | null;
+	kills?: number | null;
+}
+
 /** The part of `InventoryItem.weapon` its wear is read from. */
 export interface WeaponRead {
 	durability?: number | null;
@@ -73,6 +81,8 @@ export interface MarkRead {
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
 	serial?: number | null;
+	/** The count of a Strange copy (#316). */
+	strange?: StrangeRead | null;
 	/** The styles that are on (#1678). */
 	styles?: string[] | null;
 	/** A Title Resizer's size (#1676). */
@@ -95,6 +105,7 @@ export const MARK_FIELDS = {
 	origin: 1,
 	paint: 1,
 	serial: 1,
+	strange: 1,
 	styles: 1,
 	titleSize: 1,
 	unusual: 1,
@@ -170,10 +181,16 @@ export const titleSizeView = (
 export const tagText = (tag: ItemTagRead | null | undefined): string | null =>
 	tag?.text || null;
 
-/** What its owner wrote on one copy, both named: null when there is nothing. */
+/** The count of a Strange copy (null when it is not Strange). */
+export const strangeView = (
+	strange: StrangeRead | null | undefined
+): StrangeView | null => (strange ? { kills: strange.kills ?? 0 } : null);
+
+/** What its owner put on one copy, all named: null when there is nothing. */
 export const ownWords = (marks: CopyMarks | undefined) => ({
 	customName: marks?.customName ?? null,
 	customText: marks?.customText ?? null,
+	strange: marks?.strange ?? null,
 });
 
 /** Whose copies `copyMarks` reads and what each is a copy of: its styles. */
@@ -239,6 +256,7 @@ const HIDDEN = {
 	level: null,
 	paint: null,
 	serial: null,
+	strange: null,
 	titleSize: null,
 	unusual: null,
 	wear: null,
@@ -278,6 +296,7 @@ export async function copyMarks(
 			level: shownLevel(row.level, styled?.items[i]?.type),
 			paint: paintView(row.paint),
 			serial: row.serial ?? null,
+			strange: strangeView(row.strange),
 			...styleMarks(styled?.items[i], styles[i]),
 			titleSize: titleSizeView(row.titleSize),
 			unusual: unusualView(row.unusual),
@@ -296,6 +315,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.level ? { level: marks.level } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
+	...(marks?.strange ? { strange: marks.strange } : {}),
 	...(marks?.styles ? { styles: marks.styles } : {}),
 	...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),
 	...(marks?.titleSize ? { titleSize: marks.titleSize } : {}),

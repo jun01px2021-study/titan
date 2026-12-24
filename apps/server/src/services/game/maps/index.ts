@@ -30,7 +30,9 @@ import {
 } from "../../maps/ingest";
 import { clampSlices, creditWindow } from "../../maps/playtime";
 import { rateMap, ratingStatus, setRatePrompt } from "../../maps/rating";
+import { playPaysNothing } from "../core/idle-server";
 import { type EventCtx, registerEvent } from "../core/registry";
+import { countStrangeKills } from "./strange-kills";
 
 let registered = false;
 
@@ -100,6 +102,10 @@ export function register(): void {
 			{ at: ctx.occurredAt, kills: p.kills, map: p.map },
 			ctx.session
 		);
+		// Strange items (#316) count from the same batch, not on idle servers.
+		if (!playPaysNothing(ctx.server)) {
+			await countStrangeKills(p.kills, ctx.session);
+		}
 		return { counted };
 	});
 

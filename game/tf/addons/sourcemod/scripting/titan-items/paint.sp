@@ -69,6 +69,12 @@ void Paint_Use(int client)
 		Items_OpenWeb(client, canName, "/inventory");
 		return;
 	}
+	if (Paint_IsStrangeTool(g_Selected[client].type))
+	{
+		PrintToChat(client, "%s Pick the item on titan.tf (Inventory, use the %s there).", CHAT_TAG, canName);
+		Items_OpenWeb(client, canName, "/inventory");
+		return;
+	}
 	if (Paint_IsCustom(g_Selected[client].itemFn))
 	{
 		PrintToChat(client, "%s The %s takes any colour or gradient: pick yours on titan.tf (Inventory, use the can there).",

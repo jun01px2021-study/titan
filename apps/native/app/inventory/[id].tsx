@@ -6,6 +6,7 @@ import type {
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
@@ -176,7 +177,7 @@ export default function InventoryItemScreen() {
 		);
 	}
 	const { actions, item } = data;
-	const name = styledName(item.name, item.styles, item.customName);
+	const name = `${strangePrefix(item.strange, item.customName)}${styledName(item.name, item.styles, item.customName)}`;
 
 	return (
 		<ScrollView
@@ -209,6 +210,11 @@ export default function InventoryItemScreen() {
 			{item.customText ? (
 				<Text className="px-4 pt-4 text-foreground text-sm">
 					{quoted(item.customText)}
+				</Text>
+			) : null}
+			{item.strange ? (
+				<Text className="px-4 pt-4 text-foreground text-sm">
+					{strangeLine(item.strange)}
 				</Text>
 			) : null}
 			{item.description ? (

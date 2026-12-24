@@ -4,6 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { formatSerial } from "@hype/contracts/item-history-limits";
 import { paintLine } from "@hype/contracts/item-paint";
 import { quoted } from "@hype/contracts/item-tags";
+import { strangeLine } from "@hype/contracts/strange";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { giftLine } from "@/components/items/gift-line";
@@ -21,6 +22,7 @@ type CopyLike = Pick<
 	| "name"
 	| "paint"
 	| "serial"
+	| "strange"
 	| "unusual"
 	| "wear"
 	| "wrap"
@@ -33,6 +35,7 @@ export function copyFacts(copy: CopyLike): string[] {
 		copy.head ? headLabel(copy.head) : null,
 		typeof copy.level === "number" ? `Level ${copy.level}` : null,
 		copy.serial ? formatSerial(copy.serial) : null,
+		copy.strange ? strangeLine(copy.strange) : null,
 		copy.unusual ? unusualLine(copy.unusual) : null,
 		copy.paint ? paintLine(copy.paint) : null,
 		copy.wear ? wearText(copy.wear) : null,
