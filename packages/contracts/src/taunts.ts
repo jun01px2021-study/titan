@@ -29,7 +29,7 @@ export interface CustomTaunt {
 	/** The picture of the shop item, below the site's root. */
 	image: string;
 	licence: string;
-	/** The animation file on the servers and on FastDL. */
+	/** The class's body with the dance, on the servers and on FastDL. */
 	model: string;
 	/** The item's name after "Taunt: ". */
 	name: string;
@@ -47,7 +47,7 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		dance: "the Floss: hips one way, arms the other",
 		image: "art/items/floss.webp",
 		licence: "CC BY 4.0",
-		model: "models/titan/taunts/floss_scout_v2.mdl",
+		model: "models/titan/taunts/floss_scout_v4.mdl",
 		name: "Floss",
 		quality: "Epic",
 		slug: "floss",

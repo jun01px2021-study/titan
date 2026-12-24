@@ -15,7 +15,7 @@ const plugin = (file: string) =>
 	read(`tf/addons/sourcemod/scripting/titan-cosmetics/${file}`);
 const ROWS = /s_sTauntRows\[\]\[\] =\n\{\n([^}]*)\};/;
 const FILE_ROW =
-	/^[0-9a-f]{40}\t[1-9]\d*\tmodels\/titan\/taunts\/[a-z0-9_]+\.mdl$/;
+	/^[0-9a-f]{40}\t[1-9]\d*\tmodels\/titan\/taunts\/[a-z0-9_]+\.(?:mdl|vvd|dx90\.vtx)$/;
 
 describe("custom taunts in the plugin", () => {
 	const data = plugin("custom_taunts_rows.sp");
@@ -53,7 +53,9 @@ describe("custom taunts in the plugin", () => {
 			expect(row).toMatch(FILE_ROW);
 		}
 		expect(rows.map((row) => row.split("\t")[2])).toEqual(
-			TAUNTS.map((taunt) => taunt.model)
+			TAUNTS.flatMap(({ model }) =>
+				[".dx90.vtx", ".mdl", ".vvd"].map((part) => model.replace(".mdl", part))
+			)
 		);
 		expect(read("server/setup.sh")).toContain('. "$G/server/setup-taunts.sh"');
 	});

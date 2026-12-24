@@ -86,6 +86,7 @@
 #include "titan-cosmetics/taunt_loadout.sp"
 #include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/custom_taunts_owned.sp"
+#include "titan-cosmetics/custom_taunts_viewers.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"
 #include "titan-cosmetics/taunt_search.sp"
@@ -251,6 +252,7 @@ public void OnClientPutInServer(int client)
 	Ragdolls_OnClient(client);
 	BodiesOff_OnClient(client);
 	SkinWeapons_OnClient(client);
+	CustomTaunts_OnClient(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -259,7 +261,6 @@ public void OnClientDisconnect(int client)
 	SkinRobot_Reset(client);
 	Ragdolls_Reset(client);
 	CustomTaunts_OnDisconnect(client);
-	TauntLoadout_Remove(client);
 	Respawn_Remove(client);
 	Medal_Remove(client);
 	Zombie_OnDisconnect(client);

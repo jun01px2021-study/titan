@@ -42,8 +42,9 @@ tf2_install() { as_tf2 install -C -m 644 "$@"; }
 G=$ROOT/game
 : >$LOG
 . "$ROOT/game/server/setup-taunts.sh"
-MODELS=$(grep -vc '^#' "$ROOT/game/server/taunt-files.txt")
-[[ $taunt_ok == "$MODELS" ]] || die "only $taunt_ok of $MODELS models installed"
+FILES=$(grep -vc '^#' "$ROOT/game/server/taunt-files.txt")
+[[ $taunt_ok == "$FILES" ]] || die "only $taunt_ok of $FILES model files installed"
+MODELS=$((FILES / 3)) # .mdl, .vvd, .dx90.vtx
 
 say "a server with a Scout and a Soldier"
 printf 'hostname "taunts"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\ntf_bot_quota 0\ntf_bot_reevaluate_class_in_spawnroom 0\ntf_bot_keep_class_after_death 1\nsv_cheats 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
@@ -78,9 +79,11 @@ expect() { # what, console command, regex: a new line in the plugin log
 	ok "$1"
 }
 state() { expect "$1" "taunt_state scout" "Taunt test: state: $2"; }
-MODEL=$(sed -n 's/^[^#].*\t\(.*floss_scout_v2.mdl\)$/\1/p' "$ROOT/game/server/taunt-files.txt")
-BEFORE='taunting 0, dancing 0, model "", class bodies 0, weapon drawn 1'
-DURING="taunting 1, dancing 1, model \"$MODEL\", class bodies 1, weapon drawn 0"
+MODEL=$(sed -n 's/^[^#].*\t\(.*floss_scout_v4.mdl\)$/\1/p' "$ROOT/game/server/taunt-files.txt")
+NO_SKIN='mesh 1, skin 0, worn 0, body hidden 0'
+BEFORE="taunting 0, dancing 0, model \"\", $NO_SKIN, weapon drawn 1"
+DURING="taunting 1, dancing 1, model \"$MODEL\", $NO_SKIN, weapon drawn 0"
+PLAIN="taunting 1, dancing 0, model \"\", $NO_SKIN, weapon drawn"
 look() { # name
 	local before; before=$(smlog | grep -c "Taunt test: looked at $1" || true)
 	send "taunt_look scout $1"
@@ -92,7 +95,7 @@ state "before: the Scout looks as always" "$BEFORE"
 look standing
 expect "a Scout dances while the shop does not sell it" "taunt_try scout sm_floss" 'custom taunts: played: .* floss \(not in the shop yet\)'
 sleep 1
-state "during: the taunt's model, one body of the class, no weapon" "$DURING"
+state "during: the taunt's model, with the body in it, no weapon" "$DURING"
 look floss
 sleep 9
 state "13 seconds later: still dancing" "$DURING"
@@ -100,7 +103,7 @@ send "taunt_end scout"; sleep 1
 state "after: everything is put back" "$BEFORE"
 sleep 3
 send "taunt_stock scout"; sleep 1
-state "the game's own Kazotsky Kick stays as it is" 'taunting 1, dancing 0, model "", class bodies 0, weapon drawn'
+state "the game's own Kazotsky Kick stays as it is" "$PLAIN"
 look kazotsky
 send "taunt_end scout"; sleep 3
 
@@ -139,12 +142,62 @@ send "sm plugins unload custom-taunts-test"; sleep 2
 send "sm plugins load custom-taunts-test"; sleep 2
 state "the plugin stops during a dance: everything is put back" "$BEFORE"
 
+say "every kind of skin" # SkinMode of titan-cosmetics/skin_apply.sp
+dance() { expect "$1" "taunt_try scout sm_floss" 'custom taunts: played: .* floss '; sleep 1; }
+WORN='skin [1-6], worn 1, body hidden 1'
+send "taunt_own 1"
+for skin in "1 a robot skin" "3 Golden" "4 Ice" "5 Silver"; do
+	n=${skin%% *} name=${skin#* }
+	send "taunt_skin scout $n"; sleep 3
+	dance "$name: dances"
+	state "$name: worn on the dancing body" "taunting 1, dancing 1, model \"$MODEL\", mesh 1, $WORN, weapon drawn 0"
+	send "taunt_end scout"; sleep 1
+	state "$name: still on after it" "taunting 0, dancing 0, model \"\", mesh 1, $WORN, weapon drawn 1"
+done
+for skin in "2 a skin with its own skeleton" "6 a prop"; do
+	n=${skin%% *} name=${skin#* }
+	send "taunt_skin scout $n"; sleep 3
+	dance "$name: dances"
+	state "$name: off during the dance, the class's body shows" "$DURING"
+	send "taunt_end scout"; sleep 1
+	state "$name: on again after it" "taunting 0, dancing 0, model \".*\", mesh 1, skin $n, worn 0, "
+done
+send "taunt_skin scout 0"; sleep 3
+
+say "who does not have the files"
+SEES='SourceTV gets it 1 and the dancer 0, a bot gets it 0 and the dancer 1;'
+stand() { expect "$1" "taunt_stand scout" "Taunt test: stand-in: $2"; }
+dance "a dance that every player can see"
+stand "no stand-in" 'none, SourceTV gets the dancer 1'
+send "taunt_files tv 0"; sleep 1
+stand "a viewer without the files comes: they see the Kazotsky Kick, the others the dance" "models/player/scout.mdl, mesh 1, dances 1, in place 1, $SEES"
+state "the dancer goes on" "$DURING"
+send "taunt_end scout"; sleep 1
+stand "the stand-in goes with the dance" 'none, SourceTV gets the dancer 1'
+sleep 3
+dance "the viewer is there from the start"
+stand "they see the Kazotsky Kick" "models/player/scout.mdl, mesh 1, dances 1, in place 1, $SEES"
+send "taunt_kill scout"; sleep 2
+stand "a death takes the stand-in away" 'none, SourceTV gets the dancer 1'
+send "taunt_files tv 1"; send "taunt_files scout 0"; sleep 3
+expect "a dancer without the files" "taunt_try scout sm_floss" 'custom taunts: plain: .* floss \(their game does not fetch our files\)'
+sleep 1
+state "does the Kazotsky Kick" "$PLAIN"
+send "taunt_end scout"; send "taunt_files scout 1"
+mv "$TF/${MODEL%.mdl}.vvd" /tmp/gone.vvd
+send "sm plugins reload custom-taunts-test"; sleep 3
+send "taunt_own 1"
+expect "a server without the mesh file" "taunt_try scout sm_floss" 'custom taunts: plain: .* floss \(no model on this server\)'
+sleep 1
+state "the Kazotsky Kick too" "$PLAIN"
+send "taunt_end scout"
+
 say "the poses"
 smlog | sed -n 's/^.*Taunt look: //p' >"$OUT/poses.txt"
 poses() { awk -v n="$1" '$1 == n { p[$2] = p[$2] $3 } END { for (i in p) if (!(p[i] in s)) { s[p[i]] = 1; c++ } print c + 0 }' "$OUT/poses.txt"; }
 echo "different poses in 24 looks: standing $(poses standing), Floss $(poses floss), Kazotsky Kick $(poses kazotsky)"
 for i in 0 2 4 6; do echo "Floss, look $i:"; awk -v i=$i '$1 == "floss" && $2 == i { print "  " $3 }' "$OUT/poses.txt"; done
-smlog | grep -E 'custom taunts: |Taunt test: (state|told|effect)' | cut -c1-250 >"$OUT/log.txt" || true
+smlog | grep -E 'custom taunts: |Taunt test: (state|stand|told|effect)' | cut -c1-250 >"$OUT/log.txt" || true
 cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | tee "$OUT/errors.txt" | head -n 20 || true
 [[ ! -s $OUT/errors.txt ]] || die "the plugin had errors"
 

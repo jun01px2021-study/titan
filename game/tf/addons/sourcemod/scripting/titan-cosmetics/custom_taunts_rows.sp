@@ -4,8 +4,8 @@
 // the END of both, its model in game/server/taunt-files.txt and its command
 // "sm_<slug>" in CustomTaunts_Init.
 //
-// A model holds only animations (no mesh) for the skeleton of its class, with
-// the dance under the name of the Kazotsky Kick's sequences.
+// A model is the class's own body with only the dance, under the name of the
+// Kazotsky Kick's sequence (scripts/game/taunt_models.py).
 
 #define CT_MAX 16
 #define CT_SLUG_LEN 24
@@ -13,7 +13,7 @@
 
 static const char s_sTauntRows[][] =
 {
-	"floss|Floss|scout|models/titan/taunts/floss_scout_v2.mdl"
+	"floss|Floss|scout|models/titan/taunts/floss_scout_v4.mdl"
 };
 
 int g_iCustomTaunts;

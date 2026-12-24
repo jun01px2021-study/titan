@@ -1,5 +1,7 @@
-# The models of the custom taunts (titantf/titan#1696): only animations, no mesh, on the skeleton of their class. Players
-# and servers get them from the FastDL, where a content-* release put them (.github/workflows/fastdl-content.yml).
+# The models of the custom taunts (titantf/titan#1696): the class's own body with only the dance. Players and servers get
+# them from the FastDL, where .github/workflows/golden-models.yml puts them (scripts/game/taunt_models.py).
 # setup-taunts.sh fetches them, each checked against its git blob hash. One per line, tab separated:
 # <git blob SHA-1>\t<bytes>\t<path below tf/>. The authors and licences: packages/contracts/src/taunts.ts.
-d0ff058126147517db8d22dfc856026a8995f236	277700	models/titan/taunts/floss_scout_v2.mdl
+b06696343dd7dbfe7be58275e207b1b93fb07146	311924	models/titan/taunts/floss_scout_v4.dx90.vtx
+25c1ee036906845eea9c9a049eb96de4731a5ebd	830576	models/titan/taunts/floss_scout_v4.mdl
+5e3576c84885c7d674cf93a1a527e94727249628	529152	models/titan/taunts/floss_scout_v4.vvd

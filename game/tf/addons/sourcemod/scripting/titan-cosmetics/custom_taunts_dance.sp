@@ -1,10 +1,12 @@
 // titan-cosmetics: how a custom taunt is shown (titantf/titan#1696). It is the
 // game's own Kazotsky Kick (item 1157) with another animation set:
-//   - the player's model becomes the taunt's model. It holds only animations,
-//     on the skeleton of the class, and no mesh;
-//   - the class's own body is a wearable merged onto it, so the player still
-//     looks like themselves, hats and all. A skin that is already a merged
-//     wearable (SkinMode_BoneMerge) stays and is that body;
+//   - the player's model becomes the taunt's model: the class's own body with
+//     other animations (scripts/game/taunt_models.py). It must have a mesh, as
+//     the game draws hats and skins only on a model that it draws (#1907);
+//   - a skin that is a wearable merged onto the body (a robot, Golden, Ice,
+//     Silver) stays on, with the body hidden under it as always. A skin with
+//     its own skeleton and a prop can't dance: they come off for the dance;
+//   - who does not have our files sees the Kazotsky Kick (custom_taunts_viewers.sp);
 //   - the active weapon is hidden, and the Kazotsky Kick's music and voice
 //     lines are not played.
 // Everything is put back the moment the taunt ends, whatever ends it.
@@ -12,10 +14,16 @@
 #define CT_BASE_TAUNT 1157
 #define CT_BASE_MUSIC "music.russian"
 
+enum TauntDanceResult
+{
+	TauntDance_No,    // the game does not let the player taunt now
+	TauntDance_Plain, // the Kazotsky Kick as TF2 shows it
+	TauntDance_On
+}
+
 static bool s_bDancing[MAXPLAYERS + 1];
 /** The skin came off for the dance and goes on again after it. */
 static bool s_bSkinOff[MAXPLAYERS + 1];
-static int s_iBody[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static int s_iWeapon[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static RenderMode s_eWeaponMode[MAXPLAYERS + 1];
 /** Players who dance now: the sound hook runs only for them. */
@@ -50,8 +58,8 @@ static void TauntDance_Mark(int client, bool dancing)
 	}
 }
 
-/** Starts the dance; false when the game does not let the player taunt now. */
-bool TauntDance_Start(int client, const char[] model)
+/** Starts the dance. When the player can't be shown dancing, the Kazotsky Kick that it is made of goes on as TF2 has it. */
+TauntDanceResult TauntDance_Start(int client, const char[] model)
 {
 	// Before the taunt: its music message goes out while it starts.
 	TauntDance_Mark(client, true);
@@ -59,46 +67,48 @@ bool TauntDance_Start(int client, const char[] model)
 	if (!TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
 		TauntDance_Mark(client, false);
-		return false;
+		return TauntDance_No;
 	}
-	if (g_eSkinMode[client] != SkinMode_BoneMerge)
+	if (g_eSkinMode[client] != SkinMode_None && !TauntDance_SkinDances(client))
 	{
-		if (g_eSkinMode[client] != SkinMode_None)
-		{
-			SkinApply_Remove(client);
-			s_bSkinOff[client] = true;
-		}
-		if (!TauntDance_GiveBody(client))
-		{
-			TauntDance_End(client);
-			return false;
-		}
+		SkinApply_Remove(client);
+		s_bSkinOff[client] = true;
 	}
 	SetVariantString(model);
 	AcceptEntityInput(client, "SetCustomModel");
 	SetEntProp(client, Prop_Send, "m_bCustomModelRotates", 1);
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
+	if (GetEntProp(client, Prop_Send, "m_nModelIndex") != PrecacheModel(model, true) || !TauntStand_Cover(client))
+	{
+		TauntDance_Stop(client, true);
+		return TauntDance_Plain;
+	}
 	// The Kazotsky Kick walks; these dances stay in place.
 	SetEntProp(client, Prop_Send, "m_bAllowMoveDuringTaunt", 0);
 	TauntDance_HideWeapon(client);
-	return true;
+	return TauntDance_On;
 }
 
-static bool TauntDance_GiveBody(int client)
+/** The skin is a wearable on the player's bones, and it is there: the dance moves it. */
+static bool TauntDance_SkinDances(int client)
 {
-	char path[PLATFORM_MAX_PATH];
-	TFClassType class = TF2_GetPlayerClass(client);
-	FormatEx(path, sizeof(path), "models/player/%s.mdl", class == TFClass_DemoMan ? "demo" : g_sClassKeys[class]);
-	int index = PrecacheModel(path, true);
-	int body = index > 0 ? SkinApply_GiveWearable(client, index) : -1;
-	if (body == -1)
+	SkinMode mode = g_eSkinMode[client];
+	int worn = EntRefToEntIndex(g_iSkinWearable[client]);
+	return mode != SkinMode_CustomModel && mode != SkinMode_Prop && worn > MaxClients && IsValidEntity(worn);
+}
+
+/** A player without our files came, or a stand-in is gone: every dancer gets one, else they do the Kazotsky Kick. */
+void TauntDance_CoverAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		return false;
+		if (s_bDancing[client] && IsClientInGame(client) && !TauntStand_Cover(client))
+		{
+			LogMessage("custom taunts: plain: \"%L\" (no stand-in could be made)", client);
+			TauntDance_Stop(client, true);
+			SetEntProp(client, Prop_Send, "m_bAllowMoveDuringTaunt", 1);
+		}
 	}
-	// The same parts as the player: a hat can hide the class's own cap.
-	SetEntProp(body, Prop_Send, "m_nBody", GetEntProp(client, Prop_Send, "m_nBody"));
-	s_iBody[client] = EntIndexToEntRef(body);
-	return true;
 }
 
 static void TauntDance_HideWeapon(int client)
@@ -131,15 +141,11 @@ void TauntDance_Stop(int client, bool skin)
 		return;
 	}
 	TauntDance_Mark(client, false);
+	TauntStand_Remove(client);
 	TauntLoadout_Remove(client);
 	SetVariantString("");
 	AcceptEntityInput(client, "SetCustomModel");
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 0);
-	int body = EntRefToEntIndex(s_iBody[client]);
-	if (body > MaxClients && IsValidEntity(body))
-	{
-		TF2_RemoveWearable(client, body);
-	}
 	int weapon = EntRefToEntIndex(s_iWeapon[client]);
 	if (weapon > MaxClients && IsValidEntity(weapon))
 	{
@@ -156,7 +162,6 @@ void TauntDance_Stop(int client, bool skin)
 static void TauntDance_Clear(int client)
 {
 	s_bSkinOff[client] = false;
-	s_iBody[client] = INVALID_ENT_REFERENCE;
 	s_iWeapon[client] = INVALID_ENT_REFERENCE;
 }
 
@@ -164,6 +169,7 @@ static void TauntDance_Clear(int client)
 void TauntDance_Forget(int client)
 {
 	TauntDance_Mark(client, false);
+	TauntStand_Remove(client);
 	TauntDance_Clear(client);
 }
 

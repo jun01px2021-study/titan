@@ -86,7 +86,7 @@ public Action TauntLoadout_Transmit(int entity, int viewer)
 	{
 		return Plugin_Handled;
 	}
-	return g_bHideEffects[viewer] ? Plugin_Handled : Plugin_Continue;
+	return g_bHideEffects[viewer] || TauntStand_For(owner, viewer) ? Plugin_Handled : Plugin_Continue;
 }
 
 /** The taunt ended, or the player died, hid or left. */

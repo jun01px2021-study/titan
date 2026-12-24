@@ -19,8 +19,11 @@
 #define CT_MAX_TAUNTS 16
 #define CT_EFFECT_LEN 64
 
-enum SkinMode { SkinMode_None = 0, SkinMode_BoneMerge, SkinMode_CustomModel, SkinMode_Golden, SkinMode_Ice }
+enum SkinMode { SkinMode_None = 0, SkinMode_BoneMerge, SkinMode_CustomModel, SkinMode_Golden, SkinMode_Ice, SkinMode_Silver, SkinMode_Prop }
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
+int g_iSkinWearable[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+/** The skin that the player picked: it goes on again after a dance that took it off. */
+SkinMode g_ePicked[MAXPLAYERS + 1];
 bool g_bAttrib;
 Handle g_hSDKEquipWearable;
 Handle g_hSDKPlayTauntSceneFromItem;
@@ -44,13 +47,44 @@ void Cosmetics_Reply(int client, const char[] format, any ...)
 	VFormat(buffer, sizeof(buffer), format, 3);
 	LogMessage("Taunt test: told %N: %s", client, buffer);
 }
-void SkinApply_Remove(int client) { g_eSkinMode[client] = SkinMode_None; }
-void SkinApply_Refresh(int client, bool reroll) { g_eSkinMode[client] = reroll ? SkinMode_None : SkinMode_None; }
+void SkinApply_Remove(int client)
+{
+	int worn = EntRefToEntIndex(g_iSkinWearable[client]);
+	if (worn > MaxClients)
+	{
+		TF2_RemoveWearable(client, worn);
+	}
+	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
+	SetVariantString("");
+	AcceptEntityInput(client, "SetCustomModel");
+	SetEntityRenderFx(client, RENDERFX_NONE);
+	g_eSkinMode[client] = SkinMode_None;
+}
+/** The states of skin_apply.sp, skin_statue.sp and skin_prop.sp, with models that every TF2 server has. */
+void SkinApply_Refresh(int client, bool reroll)
+{
+	SkinApply_Remove(client);
+	SkinMode mode = reroll ? SkinMode_None : g_ePicked[client];
+	g_eSkinMode[client] = mode;
+	if (mode == SkinMode_CustomModel)
+	{
+		SetVariantString("models/bots/soldier/bot_soldier.mdl");
+		AcceptEntityInput(client, "SetCustomModel");
+	}
+	else if (mode != SkinMode_None)
+	{
+		SetEntityRenderFx(client, view_as<RenderFx>(6)); // SKIN_RENDERFX_HIDDEN
+		if (mode != SkinMode_Prop)
+		{
+			g_iSkinWearable[client] = EntIndexToEntRef(SkinApply_GiveWearable(client, PrecacheModel("models/bots/scout/bot_scout.mdl", true)));
+		}
+	}
+}
 bool SkinApply_ForeignModel(int client)
 {
 	char model[PLATFORM_MAX_PATH];
 	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
-	return model[0] != '\0';
+	return model[0] != '\0' && g_eSkinMode[client] == SkinMode_None;
 }
 int SkinApply_GiveWearable(int client, int modelIndex)
 {
@@ -82,6 +116,7 @@ void TauntOwned_Refresh(int client) { LogMessage("Taunt test: reads the taunts o
 #include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/taunt.sp"
 #include "titan-cosmetics/taunt_loadout.sp" // no bot has a TF2 loadout; its effect is also that of an Unusual custom taunt
+#include "titan-cosmetics/custom_taunts_viewers.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"
 
@@ -111,13 +146,17 @@ public void OnPluginStart()
 	RegServerCmd("taunt_effects", Command_Effects);
 	RegServerCmd("taunt_end", Command_End);
 	RegServerCmd("taunt_kill", Command_Kill);
+	RegServerCmd("taunt_skin", Command_Skin);
+	RegServerCmd("taunt_files", Command_Files);
+	RegServerCmd("taunt_stand", Command_Stand);
 	RegServerCmd("taunt_look", Command_Look);
 }
 
 public void OnMapStart() { CustomTaunts_OnMapStart(); TauntLoadout_OnMapStart(); }
 public void OnMapEnd() { Taunt_OnMapEnd(); }
 public void OnPluginEnd() { CustomTaunts_StopAll(); }
-public void OnClientDisconnect(int client) { CustomTaunts_OnDisconnect(client); TauntLoadout_Remove(client); }
+public void OnClientPutInServer(int client) { CustomTaunts_OnClient(client); }
+public void OnClientDisconnect(int client) { CustomTaunts_OnDisconnect(client); }
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
 	if (condition == TFCond_Taunting)
@@ -224,6 +263,104 @@ public Action Command_Kill(int args)
 	return Plugin_Handled;
 }
 
+/** taunt_skin scout 3: puts on the skin of that SkinMode; 0: none. */
+public Action Command_Skin(int args)
+{
+	int client = Bot();
+	if (client)
+	{
+		g_ePicked[client] = view_as<SkinMode>(GetCmdArgInt(2));
+		SkinApply_Refresh(client, false);
+	}
+	return Plugin_Handled;
+}
+
+/** taunt_files scout 0: that player's game does not fetch our files. "tv" is SourceTV, a viewer. */
+public Action Command_Files(int args)
+{
+	char key[16];
+	GetCmdArg(1, key, sizeof(key));
+	int client = StrEqual(key, "tv") ? SourceTv() : Bot();
+	if (client)
+	{
+		TauntViewers_Set(client, GetCmdArgInt(2) != 0);
+		TauntDance_CoverAll();
+	}
+	return Plugin_Handled;
+}
+
+int SourceTv()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && IsClientSourceTV(client))
+		{
+			return client;
+		}
+	}
+	return 0;
+}
+
+/** taunt_stand scout: the stand-in of the dancer, what it plays, and which of the two SourceTV and a bot get. */
+public Action Command_Stand(int args)
+{
+	int client = Bot(), tv = SourceTv(), other = 0;
+	if (!client || !tv)
+	{
+		return Plugin_Handled;
+	}
+	for (int i = 1; i <= MaxClients && !other; i++)
+	{
+		other = Cosmetics_IsHuman(i) && i != client ? i : 0;
+	}
+	int stand = TauntStand_Entity(client);
+	if (stand <= MaxClients)
+	{
+		LogMessage("Taunt test: stand-in: none, SourceTV gets the dancer %d.", Hook_TauntDancer(client, tv) == Plugin_Continue);
+		return Plugin_Handled;
+	}
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(stand, Prop_Data, "m_ModelName", model, sizeof(model));
+	float pos[3], at[3];
+	GetClientAbsOrigin(client, pos);
+	GetEntPropVector(stand, Prop_Data, "m_vecAbsOrigin", at);
+	int hats = 0, hat = -1;
+	while ((hat = FindEntityByClassname(hat, "prop_dynamic")) != -1)
+	{
+		hats += GetEntPropEnt(hat, Prop_Data, "m_pParent") == stand ? 1 : 0;
+	}
+	LogMessage("Taunt test: stand-in: %s, mesh %d, dances %d, in place %d, SourceTV gets it %d and the dancer %d, a bot gets it %d and the dancer %d; %d hats.",
+		model, HasMesh(model), GetEntProp(stand, Prop_Send, "m_nSequence") > 0, GetVectorDistance(pos, at) < 8.0,
+		Hook_TauntStand(stand, tv) == Plugin_Continue, Hook_TauntDancer(client, tv) == Plugin_Continue,
+		Hook_TauntStand(stand, other) == Plugin_Continue, Hook_TauntDancer(client, other) == Plugin_Continue, hats);
+	return Plugin_Handled;
+}
+
+/** The game can draw this model: it has a body, and the mesh file beside it is of the same model (#1907). */
+bool HasMesh(const char[] model)
+{
+	char path[PLATFORM_MAX_PATH];
+	strcopy(path, sizeof(path), model);
+	int parts = ReadInt(path, 232), checksum = ReadInt(path, 8);
+	ReplaceString(path, sizeof(path), ".mdl", ".vvd");
+	return parts > 0 && checksum == ReadInt(path, 8);
+}
+
+int ReadInt(const char[] path, int offset)
+{
+	int value = -1;
+	File file = OpenFile(path, "rb", true);
+	if (file != null)
+	{
+		if (!file.Seek(offset, SEEK_SET) || !file.ReadInt32(value))
+		{
+			value = -1;
+		}
+		delete file;
+	}
+	return value;
+}
+
 /** taunt_state scout: what a client is told about the bot. */
 public Action Command_State(int args)
 {
@@ -232,22 +369,13 @@ public Action Command_State(int args)
 	{
 		return Plugin_Handled;
 	}
-	char model[PLATFORM_MAX_PATH], body[PLATFORM_MAX_PATH];
-	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
-	int bodies = 0, wearable = -1;
-	while ((wearable = FindEntityByClassname(wearable, "tf_wearable")) != -1)
-	{
-		int index = GetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", _, 0);
-		if (GetEntPropEnt(wearable, Prop_Send, "m_hOwnerEntity") == client && index > 0
-			&& (GetEntProp(wearable, Prop_Data, "m_iEFlags") & 1) == 0)
-		{
-			ReadStringTable(FindStringTable("modelprecache"), index, body, sizeof(body));
-			bodies += StrContains(body, "models/player/") == 0 ? 1 : 0;
-		}
-	}
+	char custom[PLATFORM_MAX_PATH], model[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", custom, sizeof(custom));
+	GetEntPropString(client, Prop_Data, "m_ModelName", model, sizeof(model));
 	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	LogMessage("Taunt test: state: taunting %d, dancing %d, model \"%s\", class bodies %d, weapon drawn %d.",
-		TF2_IsPlayerInCondition(client, TFCond_Taunting), TauntDance_Active(client), model, bodies,
+	LogMessage("Taunt test: state: taunting %d, dancing %d, model \"%s\", mesh %d, skin %d, worn %d, body hidden %d, weapon drawn %d.",
+		TF2_IsPlayerInCondition(client, TFCond_Taunting), TauntDance_Active(client), custom, HasMesh(model),
+		g_eSkinMode[client], EntRefToEntIndex(g_iSkinWearable[client]) > MaxClients, GetEntityRenderFx(client) != RENDERFX_NONE,
 		weapon > MaxClients && GetEntityRenderMode(weapon) != RENDER_NONE);
 	return Plugin_Handled;
 }
