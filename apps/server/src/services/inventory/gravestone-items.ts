@@ -8,7 +8,7 @@ import { TITLE_ITEM_IMAGE } from "@hype/contracts/player-titles";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 
-/** Legacy ids 4600 on, clear of the site looks (4300-4512). */
+/** Legacy ids 4600 on, clear of the site looks (4300-4559). */
 export const GRAVESTONE_FIRST_ID = 4600;
 
 const ITEM_TYPE = "Gravestone Message";

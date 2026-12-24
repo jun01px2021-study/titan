@@ -204,11 +204,59 @@ export const SITE_WARDROBE_IDS: readonly string[] = [
 	"unusual-blizzardy-storm",
 ];
 
-/** First legacy id of each list, clear of every other released item. */
-const FIRST_LEGACY_ID: Readonly<Record<SiteItemSource, number>> = {
-	flair: 4300,
-	wardrobe: 4500,
+interface LegacyIdBlock {
+	first: number;
+	size: number;
+}
+
+/**
+ * The legacy ids of each list, block after block (#1850). The first blocks lie
+ * between other released items (the death ragdolls start at 4560), so a list
+ * that has filled its first block goes on in its second. A block never moves
+ * or changes its size: that would renumber items players already hold.
+ */
+const SITE_LEGACY_ID_BLOCKS: Readonly<
+	Record<SiteItemSource, readonly LegacyIdBlock[]>
+> = {
+	flair: [
+		{ first: 4300, size: 200 },
+		{ first: 10_000, size: 2000 },
+	],
+	wardrobe: [
+		{ first: 4500, size: 60 },
+		{ first: 12_000, size: 2000 },
+	],
 };
+
+/** The legacy id at a place in a list, or null past its last block. */
+export function siteLegacyIdAt(
+	source: SiteItemSource,
+	index: number
+): number | null {
+	let left = index;
+	for (const { first, size } of SITE_LEGACY_ID_BLOCKS[source]) {
+		if (left < size) {
+			return left < 0 ? null : first + left;
+		}
+		left -= size;
+	}
+	return null;
+}
+
+/** The place in a list a legacy id stands for, or null outside its blocks. */
+export function siteLegacyIdIndex(
+	source: SiteItemSource,
+	legacyId: number
+): number | null {
+	let before = 0;
+	for (const { first, size } of SITE_LEGACY_ID_BLOCKS[source]) {
+		if (legacyId >= first && legacyId < first + size) {
+			return before + legacyId - first;
+		}
+		before += size;
+	}
+	return null;
+}
 
 /** Start of the store item's function; its catalogue id follows. */
 const FUNCTION_PREFIX: Readonly<Record<SiteItemSource, string>> = {
@@ -224,8 +272,7 @@ export const siteItemIds = (source: SiteItemSource): readonly string[] =>
 
 /** The store item's legacy id, or null when the look has no store item. */
 export function siteItemLegacyId({ id, source }: SiteItemRef): number | null {
-	const index = siteItemIds(source).indexOf(id);
-	return index < 0 ? null : FIRST_LEGACY_ID[source] + index;
+	return siteLegacyIdAt(source, siteItemIds(source).indexOf(id));
 }
 
 /** The site item a store item's legacy id stands for, if any. */
@@ -236,7 +283,8 @@ export function siteItemOfLegacyId(
 		return null;
 	}
 	for (const source of SOURCES) {
-		const id = siteItemIds(source)[legacyId - FIRST_LEGACY_ID[source]];
+		const index = siteLegacyIdIndex(source, legacyId);
+		const id = index === null ? undefined : siteItemIds(source)[index];
 		if (id) {
 			return { id, source };
 		}

@@ -24,6 +24,8 @@ import {
 	siteItemLegacyId,
 	siteItemOfFunction,
 	siteItemOfLegacyId,
+	siteLegacyIdAt,
+	siteLegacyIdIndex,
 } from "./site-items";
 import { WARDROBE } from "./wardrobe-catalog";
 
@@ -66,7 +68,26 @@ describe("site items", () => {
 		expect(siteItemLegacyId({ id: "theme-badlands", source: "flair" })).toBe(
 			4357
 		);
-		expect(SITE_FLAIR_IDS.length).toBeLessThan(200);
+	});
+	test("a full first block goes on in the second, on nobody else's ids", () => {
+		expect(siteLegacyIdAt("flair", 199)).toBe(4499);
+		expect(siteLegacyIdAt("flair", 200)).toBe(10_000);
+		expect(siteLegacyIdAt("flair", 2199)).toBe(11_999);
+		expect(siteLegacyIdAt("flair", 2200)).toBeNull();
+		// The death ragdolls start at 4560.
+		expect(siteLegacyIdAt("wardrobe", 59)).toBe(4559);
+		expect(siteLegacyIdAt("wardrobe", 60)).toBe(12_000);
+		expect(siteLegacyIdAt("flair", -1)).toBeNull();
+		for (const source of ["flair", "wardrobe"] as const) {
+			for (const index of [0, 59, 60, 199, 200, 201, 2059]) {
+				const id = siteLegacyIdAt(source, index);
+				expect(id).not.toBeNull();
+				expect(siteLegacyIdIndex(source, id ?? 0)).toBe(index);
+			}
+		}
+		expect(siteLegacyIdIndex("flair", 4500)).toBeNull();
+		expect(siteLegacyIdIndex("wardrobe", 4560)).toBeNull();
+		expect(siteLegacyIdIndex("wardrobe", 4499)).toBeNull();
 	});
 	test("a medal or unknown item has none", () => {
 		const medal = LEGACY_BADGE_TITAN2;
