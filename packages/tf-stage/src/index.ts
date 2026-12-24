@@ -83,7 +83,9 @@ export {
 	LIGHTS,
 	type LightId,
 	type LightPreset,
+	lightMetal,
 	type MapLight,
+	type RigKit,
 } from "./lighting";
 export { isLookId, LOOK_IDS, LOOKS, type LookId } from "./look";
 export { createMapSet, type MapSet } from "./map-set";
@@ -101,6 +103,7 @@ export {
 	mapsIndexUrl,
 	mapUrl,
 } from "./maps";
+export { cloneSurface, halfLambert, tfSurface } from "./materials";
 export type { MercPose } from "./merc-build";
 export type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
 export {

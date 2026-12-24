@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { lightHere, mapExposure, mercLift } from "../src/lighting";
+import { LIGHTS, lightHere, mapExposure, mercLift } from "../src/lighting";
 import { cubeToSh } from "../src/map-probes";
 
 /** A probe's light as map-set.ts hands it over: every face `level`. */
@@ -10,6 +10,19 @@ function here(level: number, reaches: number) {
 		sun: { intensity: [1.9, 1.7, 1.5] as [number, number, number], reaches },
 	};
 }
+
+describe("the studio light", () => {
+	const redder = (color: number) =>
+		Math.floor(color / 0x1_00_00) - (color % 0x1_00);
+
+	test("has TF2's warm key, and a cool fill and a cool rim against it", () => {
+		const { fill, key, rimCool } = LIGHTS.studio;
+		expect(redder(key[0])).toBeGreaterThan(0);
+		expect(redder(fill[0])).toBeLessThan(0);
+		expect(redder(rimCool[0])).toBeLessThan(0);
+		expect(key[1]).toBeGreaterThan(fill[1]);
+	});
+});
 
 describe("lightHere", () => {
 	test("is the probe's even light when the sun does not reach", () => {

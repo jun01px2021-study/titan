@@ -4,6 +4,7 @@
  * lights. Plain numbers and three.js objects, drawn by farm-3d-world.ts.
  */
 
+import { LIGHTS } from "@hype/tf-stage";
 import type * as Three from "three";
 
 /** Seconds since a moment started, or null. */
@@ -129,6 +130,8 @@ export interface FarmLook {
 	/** The light from the camera's side, so the crop's face reads. */
 	fill: number;
 	lantern: number;
+	/** The cool light from behind that cuts the crop out of the yard. */
+	rim: number;
 	sky: number;
 	sun: number;
 	/** How much of the sky's tint is washed out, 0 (the map's own) to 1
@@ -142,6 +145,7 @@ export const FARM_LOOKS: Readonly<Record<"day" | "night", FarmLook>> = {
 		exposure: 2.6,
 		fill: 1.1,
 		lantern: 0,
+		rim: 0.6,
 		sky: 1.3,
 		sun: 2.4,
 		wash: 0.6,
@@ -151,6 +155,7 @@ export const FARM_LOOKS: Readonly<Record<"day" | "night", FarmLook>> = {
 		exposure: 2.8,
 		fill: 0.5,
 		lantern: 2.4,
+		rim: 0.5,
 		sky: 0.9,
 		sun: 0.8,
 		wash: 0.35,
@@ -163,17 +168,25 @@ export interface FarmLights {
 	hemi: Three.HemisphereLight;
 	/** The night's lamp by the bed, off by day. */
 	lantern: Three.PointLight;
+	/** The light from behind the bed. */
+	rim: Three.DirectionalLight;
 	sun: Three.DirectionalLight;
 }
 
-/** The light: the map's sky colour all round, its sun from its own way, and
- * a soft fill from where the camera stands. */
-export function farmLights(THREE: typeof Three): FarmLights {
+/** The light: the map's sky colour all round, its sun from its own way as
+ * the key, and the site's studio rig for the rest, a cool fill from where the
+ * camera stands and a cool rim from behind. Only the sun casts a shadow, in a
+ * map `shadowSize` pixels square. */
+export function farmLights(
+	THREE: typeof Three,
+	shadowSize: number
+): FarmLights {
 	const hemi = new THREE.HemisphereLight(0xff_ff_ff, 0x8a_70_56);
-	const fill = new THREE.DirectionalLight(0xff_f4_e4);
+	const fill = new THREE.DirectionalLight(LIGHTS.studio.fill[0]);
+	const rim = new THREE.DirectionalLight(LIGHTS.studio.rimCool[0]);
 	const sun = new THREE.DirectionalLight(0xff_ff_ff);
 	sun.castShadow = true;
-	sun.shadow.mapSize.set(1024, 1024);
+	sun.shadow.mapSize.set(shadowSize, shadowSize);
 	sun.shadow.bias = -0.0005;
 	sun.shadow.normalBias = 0.02;
 	const box = sun.shadow.camera;
@@ -184,5 +197,5 @@ export function farmLights(THREE: typeof Three): FarmLights {
 	box.near = 0.5;
 	box.far = 40;
 	const lantern = new THREE.PointLight(0xff_b8_6a, 0, 6, 1.6);
-	return { fill, hemi, lantern, sun };
+	return { fill, hemi, lantern, rim, sun };
 }

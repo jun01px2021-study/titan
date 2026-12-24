@@ -51,7 +51,7 @@ export function StaffBadge3D({
 	const depthOf = (i: number) => (i - LAYERS.length / 2) * step;
 	return (
 		<span
-			className="relative inline-block shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
+			className="relative inline-block shrink-0 cursor-grab touch-pan-y select-none active:cursor-grabbing"
 			data-badge-3d="layers"
 			onPointerCancel={() => {
 				held.current = null;

@@ -5,15 +5,20 @@
  * height on its mark.
  */
 
-import { itemModelUrl, type StageKit } from "@hype/tf-stage";
+import {
+	cloneSurface,
+	itemModelUrl,
+	type StageKit,
+	tfSurface,
+} from "@hype/tf-stage";
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { FarmPiece } from "./farm-3d-spec";
 
 const DEG = Math.PI / 180;
 
-/** TF2's surfaces as the converter marked them: cut-out leaves seen from
- * both sides, no mirror metal. Once per loaded model: its copies share it. */
+/** TF2's surfaces, as every 3D scene draws them (tfSurface), with cut-out
+ * leaves seen from both sides. Once per loaded model: its copies share it. */
 function tfLook(THREE: typeof Three, root: Three.Object3D) {
 	root.traverse((node) => {
 		const mesh = node as Three.Mesh;
@@ -24,26 +29,10 @@ function tfLook(THREE: typeof Three, root: Three.Object3D) {
 		mesh.receiveShadow = true;
 		const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 		for (const material of list) {
-			const standard = material as Three.MeshStandardMaterial;
-			const extras = standard.userData as {
-				rn_alpha?: string;
-				rn_tint?: string;
-			};
-			if (extras.rn_alpha === "test") {
-				standard.transparent = false;
-				standard.alphaTest = 0.5;
-				standard.side = THREE.DoubleSide;
-			} else if (extras.rn_alpha !== "blend") {
-				standard.transparent = false;
+			tfSurface(THREE, material);
+			if (material.userData.rn_alpha === "test") {
+				material.side = THREE.DoubleSide;
 			}
-			if (typeof extras.rn_tint === "string") {
-				standard.color.multiply(new THREE.Color(extras.rn_tint));
-			}
-			if (standard.isMeshStandardMaterial) {
-				standard.metalness = Math.min(standard.metalness, 0.15);
-				standard.roughness = Math.max(standard.roughness, 0.6);
-			}
-			standard.needsUpdate = true;
 		}
 	});
 }
@@ -160,7 +149,7 @@ function paintCopy(THREE: typeof Three, root: Three.Object3D, paint: string) {
 			return;
 		}
 		const paintOne = (material: Three.Material) => {
-			const copy = material.clone() as Three.MeshStandardMaterial;
+			const copy = cloneSurface(material) as Three.MeshStandardMaterial;
 			// Doubled: the paint lands on a dark metal texture, as TF2's
 			// team colour does, so it reads as the colour and not its shadow.
 			copy.color.multiply(colour).multiplyScalar(2);

@@ -1,12 +1,13 @@
-// The one WebGL context every 3D badge on a page shares (titan#450). It loads
-// each badge model (GLB, meshopt) once, lights it as SPEC.md asks (a
-// RoomEnvironment map plus a soft key light from the top left, without which
-// metal renders black), dresses a copy per badge with what the site draws on
-// top (number, season colour, a rank medal's face, the clasp's year), and
-// renders a frame of any copy into a 2D canvas. Loaded on demand by
+// The one WebGL context every 3D badge on a page shares (titan#450). It
+// loads each badge model (GLB, meshopt) once, lights it with the site's
+// one light rig (lightMetal in @hype/tf-stage: a room to reflect, without
+// which metal renders black, a warm key from the top left, a cool fill and
+// rims), dresses a copy per badge with what the site draws on top (number,
+// season colour, a rank medal's face, the clasp's year), and renders a
+// frame of any copy into a 2D canvas. Loaded on demand by
 // badge-runtime.ts: nothing here runs until a badge is on screen.
+import { halfLambert, lightMetal } from "@hype/tf-stage";
 import {
-	ACESFilmicToneMapping,
 	Box3,
 	CanvasTexture,
 	Color,
@@ -15,6 +16,7 @@ import {
 	Mesh,
 	MeshBasicMaterial,
 	type MeshStandardMaterial,
+	NeutralToneMapping,
 	type Object3D,
 	PerspectiveCamera,
 	PlaneGeometry,
@@ -101,6 +103,17 @@ const FOV = 28;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
 /** Decals sit this far over the surface they are drawn on. */
 const LIFT = 0.004;
+
+/** Lights a model's enamel and ribbons as TF2 lights cloth; its metal has
+ * nothing but reflections, so it stays as it is. */
+function lightEnamel(root: Object3D) {
+	root.traverse((node) => {
+		const { material } = node as Partial<Mesh>;
+		for (const one of material ? [material].flat() : []) {
+			halfLambert(one);
+		}
+	});
+}
 
 /** The front-most surface along +z through (x, y) of `root`, or null. */
 function frontZ(root: Object3D, points: [number, number][]): number | null {
@@ -266,6 +279,7 @@ export class BadgeModel {
 			}
 			const own = material.clone();
 			own.color.copy(color);
+			halfLambert(own);
 			mesh.material = own;
 			this.owned.push(own);
 		});
@@ -315,18 +329,13 @@ export class BadgeStage {
 		});
 		this.renderer.setPixelRatio(1);
 		this.renderer.setClearColor(0x00_00_00, 0);
-		this.renderer.outputColorSpace = SRGBColorSpace;
-		this.renderer.toneMapping = ACESFilmicToneMapping;
-		this.renderer.toneMappingExposure = 1;
-		const pmrem = new PMREMGenerator(this.renderer);
-		this.scene.environment = pmrem.fromScene(
-			new RoomEnvironment(),
-			0.04
-		).texture;
-		pmrem.dispose();
-		const key = new DirectionalLight(0xff_ff_ff, 1.6);
-		key.position.set(-2, 3, 4);
-		this.scene.add(key);
+		const THREE = {
+			DirectionalLight,
+			NeutralToneMapping,
+			PMREMGenerator,
+			SRGBColorSpace,
+		};
+		lightMetal({ RoomEnvironment, THREE }, this.renderer, this.scene);
 		this.loader = new GLTFLoader();
 		this.loader.setMeshoptDecoder(MeshoptDecoder);
 	}
@@ -341,6 +350,7 @@ export class BadgeStage {
 		const template: Promise<Template> = trophy
 			? import("./trophy-models").then((m) => m.buildTrophy(trophy))
 			: this.loadFile(url);
+		template.then(({ root }) => lightEnamel(root)).catch(() => undefined);
 		// A failed load may work next time (a flaky network): forget it.
 		template.catch(() => this.templates.delete(url));
 		this.templates.set(url, template);

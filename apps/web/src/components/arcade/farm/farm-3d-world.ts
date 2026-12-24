@@ -93,6 +93,8 @@ const STILL_MS = 240;
 /** A phone's screen is small and its pixels many: fewer are drawn there. */
 const PHONE_WIDTH = 640;
 const SHARP = { desk: 1.75, phone: 1.5 } as const;
+/** The sun's shadow map, in pixels square: a quarter of the work on a phone. */
+const SHADOW = { desk: 1024, phone: 512 } as const;
 /** Milliseconds of the map's light baked at a stretch: nothing 3D shows
  * before it is done, so it runs in longer slices than the stage's own. */
 const BAKE_MS = 20;
@@ -130,8 +132,11 @@ export async function createFarmWorld(
 	const maps = await fetchMaps(base);
 	const mapSet: MapSet = createMapSet(kit, scene, models.load, base);
 
-	const { fill, hemi, lantern, sun } = farmLights(THREE);
-	scene.add(hemi, sun, sun.target, fill, fill.target);
+	const { fill, hemi, lantern, rim, sun } = farmLights(
+		THREE,
+		window.innerWidth < PHONE_WIDTH ? SHADOW.phone : SHADOW.desk
+	);
+	scene.add(hemi, sun, sun.target, fill, fill.target, rim, rim.target);
 
 	// The bed's place: on the map's floor under its middle.
 	const farm = new THREE.Group();
@@ -201,9 +206,13 @@ export async function createFarmWorld(
 		sun.intensity = look.sun;
 		fill.intensity = look.fill;
 		lantern.intensity = look.lantern;
+		rim.intensity = look.rim;
 		// The fill stands over the camera's shoulder.
 		fill.target.position.copy(farm.position);
 		fill.position.copy(farm.localToWorld(new THREE.Vector3(2, 3, 5)));
+		// The rim from behind the bed, on the other side.
+		rim.target.position.copy(farm.position);
+		rim.position.copy(farm.localToWorld(new THREE.Vector3(-3, 3, -4)));
 		const here = mapSet.lightAt([farm.position.x, groundY, farm.position.z]);
 		if (!here) {
 			return;

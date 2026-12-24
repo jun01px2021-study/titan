@@ -2,9 +2,12 @@
 // Spotlight). Every mood is the same rig, a warm key, a front fill so the
 // face and the gun read, warm bounce from the floor, and rims on both sides
 // that cut the silhouette out of the background; only colours and strengths
-// change. A faint room reflection keeps painted metal (guns, buckles) from
-// going black, as TF2's own cubemaps do. Studio is the loadout screen's
-// light. Designer's screens (feat/design-screens) pick these by the same ids.
+// change. Studio is the site's own light, and scenes with a renderer of
+// their own take theirs from it too: badges, medals and trophies through
+// lightMetal, Titan Farm its fill and rim colours. A faint room reflection
+// keeps painted metal (guns, buckles) from going black, as TF2's own
+// cubemaps do. Designer's screens (feat/design-screens) pick these by the
+// same ids.
 // "map" is the light of the TF2 map the scene stands in. With TF2's own
 // light (map-probes.ts) it is the game's: the ambient cube where the mercs
 // stand (spots and lamps folded in) as a light probe, the sun as the key
@@ -75,7 +78,8 @@ export const LIGHTS: Readonly<Record<LightId, LightPreset>> = {
 	},
 	studio: {
 		exposure: 1.2,
-		fill: [0xff_f0_e0, 0.9],
+		// Cool against the warm key, as TF2's own shading has it.
+		fill: [0xe0_ea_ff, 0.95],
 		ground: 0x6b_56_46,
 		key: [0xff_e6_c4, 2.6],
 		name: "Studio",
@@ -162,6 +166,77 @@ export function mercLift(light: number): number {
 	return Math.min(MAX_LIFT, Math.max(1, MERC_FLOOR / Math.max(light, 1e-6)));
 }
 
+type Lamps = Record<keyof typeof RIG, Three.DirectionalLight>;
+
+/** The parts of three the rig takes, so a scene that imports three piece by
+ * piece need not bring the rest in. */
+export interface RigKit {
+	RoomEnvironment: StageKit["RoomEnvironment"];
+	THREE: Pick<
+		typeof Three,
+		| "DirectionalLight"
+		| "NeutralToneMapping"
+		| "PMREMGenerator"
+		| "SRGBColorSpace"
+	>;
+}
+
+/** The tone mapping every scene shares, and the room its surfaces reflect. */
+function roomLight(
+	{ RoomEnvironment, THREE }: RigKit,
+	renderer: Three.WebGLRenderer
+): Three.Texture {
+	renderer.outputColorSpace = THREE.SRGBColorSpace;
+	renderer.toneMapping = THREE.NeutralToneMapping;
+	const pmrem = new THREE.PMREMGenerator(renderer);
+	const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+	pmrem.dispose();
+	return room;
+}
+
+function rigLamps({ THREE }: RigKit): Lamps {
+	return {
+		fill: new THREE.DirectionalLight(),
+		key: new THREE.DirectionalLight(),
+		rim: new THREE.DirectionalLight(),
+		rimCool: new THREE.DirectionalLight(),
+	};
+}
+
+/** Stands each lamp at its place in the rig, coloured by the mood. */
+function setLamps(lamps: Lamps, preset: LightPreset, share = 1) {
+	for (const name of Object.keys(lamps) as (keyof Lamps)[]) {
+		const [color, strength] = preset[name];
+		const [x, y, z] = RIG[name];
+		lamps[name].color.setHex(color);
+		lamps[name].intensity = strength * share;
+		lamps[name].position.set(x, y, z);
+	}
+}
+
+/** How strong the lamps are over real metal, which has the whole room to
+ * reflect as well. */
+const METAL_LAMPS = 0.5;
+
+/**
+ * Lights a scene of real metal and enamel (badges, medals, trophies) with
+ * the studio's lamps. Metal shows only what it reflects, so the room is at
+ * full strength and stands in for the sky light; the lamps give it the same
+ * warm key, cool fill and rims as the mercs.
+ */
+export function lightMetal(
+	kit: RigKit,
+	renderer: Three.WebGLRenderer,
+	scene: Three.Scene
+): void {
+	scene.environment = roomLight(kit, renderer);
+	scene.environmentIntensity = 1;
+	renderer.toneMappingExposure = LIGHTS.studio.exposure;
+	const lamps = rigLamps(kit);
+	setLamps(lamps, LIGHTS.studio, METAL_LAMPS);
+	scene.add(...Object.values(lamps));
+}
+
 export interface Lighting {
 	dispose: () => void;
 	/** The mood now. */
@@ -180,24 +255,15 @@ export function createLighting(
 	scene: Three.Scene,
 	light: LightId = "studio"
 ): Lighting {
-	const { RoomEnvironment, THREE } = kit;
-	renderer.outputColorSpace = THREE.SRGBColorSpace;
-	renderer.toneMapping = THREE.NeutralToneMapping;
-	const pmrem = new THREE.PMREMGenerator(renderer);
-	const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-	pmrem.dispose();
+	const { THREE } = kit;
+	const room = roomLight(kit, renderer);
 	scene.environment = room;
 	scene.environmentIntensity = ROOM_REFLECTION;
 
 	const sky = new THREE.HemisphereLight();
 	const probe = new THREE.LightProbe();
 	probe.intensity = 0;
-	const lamps = {
-		fill: new THREE.DirectionalLight(),
-		key: new THREE.DirectionalLight(),
-		rim: new THREE.DirectionalLight(),
-		rimCool: new THREE.DirectionalLight(),
-	};
+	const lamps = rigLamps(kit);
 	// set() stands each lamp at its place in the rig.
 	scene.add(sky, probe, ...Object.values(lamps));
 
@@ -242,13 +308,7 @@ export function createLighting(
 		sky.color.setHex(preset.sky[0]);
 		sky.intensity = preset.sky[1];
 		sky.groundColor.setHex(preset.ground);
-		for (const name of Object.keys(lamps) as (keyof typeof lamps)[]) {
-			const [color, strength] = preset[name];
-			const [x, y, z] = RIG[name];
-			lamps[name].color.setHex(color);
-			lamps[name].intensity = strength;
-			lamps[name].position.set(x, y, z);
-		}
+		setLamps(lamps, preset);
 		if (id === "map" && mapLight) {
 			const [dx, dy, dz] = mapLight.sun.direction;
 			const length = Math.hypot(dx, dy, dz) || 1;

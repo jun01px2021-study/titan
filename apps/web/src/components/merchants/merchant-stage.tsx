@@ -3,8 +3,9 @@
 // A merchant in 3D: @hype/tf-stage draws him on a transparent canvas in his
 // look from merchants.json, the weapon of his slot in his hands, breathing in
 // its stance (his idle). He turns to face whoever hovers him and spins on a
-// click. Nothing shows until he is in: without WebGL, or when his model does
-// not load, the box stays empty and the failure is logged once.
+// click. Until he is in, his class stands there as a picture, and the 3D one
+// fades in over it: without WebGL, or when his model does not load, the
+// picture stays and the failure is logged once.
 
 import type { Merchant } from "@hype/contracts/merchants";
 import {
@@ -16,8 +17,16 @@ import {
 	outfitFor,
 	STAGE_YAW,
 } from "@hype/tf-stage";
-import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
+import { cn } from "@hype/ui/lib/utils";
+import {
+	type Ref,
+	useEffect,
+	useImperativeHandle,
+	useRef,
+	useState,
+} from "react";
 
+import { MercStill } from "@/components/tf2/merc-still";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { reportModelFailure } from "@/lib/model-failure";
@@ -100,6 +109,8 @@ export function MerchantStage({
 		timer: 0,
 		yaw: STAGE_YAW,
 	});
+	/** He has been drawn: from then on he is only ever changed, not awaited. */
+	const [shown, setShown] = useState(false);
 	const label = `merchant ${merchant.id}`;
 	const { catalog, state } = useCatalog(merchant.class);
 	const specKey = catalog
@@ -115,7 +126,12 @@ export function MerchantStage({
 		const promise = createMercStage(canvas, {
 			interactive: false,
 			onState: (next, error) => {
-				if (live && next === "failed") {
+				if (!live) {
+					return;
+				}
+				if (next === "ready") {
+					setShown(true);
+				} else if (next === "failed") {
 					reportModelFailure(
 						label,
 						`the merchant's model did not load (${error})`
@@ -141,6 +157,7 @@ export function MerchantStage({
 			live = false;
 			pending.current = null;
 			stageRef.current = null;
+			setShown(false);
 			cancelAnimationFrame(moving.frame);
 			window.clearTimeout(moving.timer);
 			promise.then((stage) => stage?.dispose());
@@ -214,5 +231,23 @@ export function MerchantStage({
 	}, []);
 
 	// Inside the "Talk to …" button, which names it.
-	return <canvas className="size-full" ref={canvasRef} />;
+	return (
+		<span className="relative block size-full">
+			<MercStill
+				className={cn(
+					"absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none",
+					shown && "opacity-0"
+				)}
+				cls={merchant.class}
+				team={(egg ? merchant.look.egg.team : null) ?? merchant.look.team}
+			/>
+			<canvas
+				className={cn(
+					"relative size-full opacity-0 transition-opacity duration-300 motion-reduce:transition-none",
+					shown && "opacity-100"
+				)}
+				ref={canvasRef}
+			/>
+		</span>
+	);
 }

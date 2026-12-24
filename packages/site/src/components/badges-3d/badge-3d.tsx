@@ -234,7 +234,8 @@ export function Badge3D({
 		<span
 			className={cn(
 				"relative inline-flex shrink-0",
-				interactive && live && "cursor-grab touch-none active:cursor-grabbing",
+				// A finger moving up or down scrolls the page; sideways turns it.
+				interactive && live && "cursor-grab touch-pan-y active:cursor-grabbing",
 				className
 			)}
 			data-badge-3d={live ? "live" : "flat"}
