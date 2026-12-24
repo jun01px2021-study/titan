@@ -47,6 +47,7 @@ export function WeaponMerc({
 	holding,
 	items,
 	kept,
+	kit,
 	slot,
 }: Omit<MercWeapons, "cls" | "items"> & {
 	className?: string;
@@ -65,7 +66,7 @@ export function WeaponMerc({
 	const key =
 		catalog && items
 			? JSON.stringify(
-					weaponMercSpec(catalog, { cls: cls.id, items, kept, slot })
+					weaponMercSpec(catalog, { cls: cls.id, items, kept, kit, slot })
 				)
 			: "";
 	// The player before stays on the stage until the next one is known, so

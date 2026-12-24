@@ -1,8 +1,8 @@
-// The saved loadouts a player wears on Titan's servers, one per class
-// (#1726). A row points at the player's own loadout, so an edit shows in game
-// without picking it again; the game hears of it through the watch on this
-// collection (services/game/items). Only looks: nothing here touches the
-// inventory.
+// The saved loadouts a player wears on Titan's servers, one per class and
+// loadout preset (#1726). A row points at the player's own loadout, so an edit
+// shows in game without picking it again; the game hears of it through the
+// watch on this collection (services/game/items). Only looks: nothing here
+// touches the inventory.
 
 import type { ActiveLoadout } from "@hype/contracts/tf2-creations/active";
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
@@ -30,10 +30,13 @@ const payloadClass = z.object({ class: loadoutContract.payload.shape.class });
 export const classOf = (record: Pick<Tf2CreationRecord, "payload">): TfClass =>
 	payloadClass.parse(record.payload).class;
 
-/** The user's active loadouts. A row whose loadout is gone, or is for another
- * class by now, counts as none. */
-export async function wornLoadouts(userId: Id): Promise<WornLoadout[]> {
-	const rows = await Tf2ActiveLoadoutModel.find({ userId }).lean();
+/** The user's active loadouts in a preset. A row whose loadout is gone, or is
+ * for another class by now, counts as none. */
+export async function wornLoadouts(
+	userId: Id,
+	preset: number
+): Promise<WornLoadout[]> {
+	const rows = await Tf2ActiveLoadoutModel.find({ preset, userId }).lean();
 	if (rows.length === 0) {
 		return [];
 	}
@@ -51,8 +54,11 @@ export async function wornLoadouts(userId: Id): Promise<WornLoadout[]> {
 	});
 }
 
-export async function activeLoadouts(userId: Id): Promise<ActiveLoadout[]> {
-	const worn = await wornLoadouts(userId);
+export async function activeLoadouts(
+	userId: Id,
+	preset: number
+): Promise<ActiveLoadout[]> {
+	const worn = await wornLoadouts(userId, preset);
 	return worn.map(({ class: tfClass, record }) => ({
 		class: tfClass,
 		name: record.name,
@@ -61,11 +67,14 @@ export async function activeLoadouts(userId: Id): Promise<ActiveLoadout[]> {
 }
 
 /** Wears one of the owner's loadouts, in place of the one its class had. */
-export async function wearLoadout(record: Tf2CreationRecord): Promise<TfClass> {
+export async function wearLoadout(
+	record: Tf2CreationRecord,
+	preset: number
+): Promise<TfClass> {
 	const tfClass = classOf(record);
 	await retryOnDuplicate(() =>
 		Tf2ActiveLoadoutModel.updateOne(
-			{ class: tfClass, userId: record.userId },
+			{ class: tfClass, preset, userId: record.userId },
 			{ $set: { creationId: record._id } },
 			{ upsert: true }
 		)
@@ -76,9 +85,10 @@ export async function wearLoadout(record: Tf2CreationRecord): Promise<TfClass> {
 /** The class wears the player's own Steam items again. */
 export async function clearLoadout(
 	userId: Id,
-	tfClass: TfClass
+	tfClass: TfClass,
+	preset: number
 ): Promise<void> {
-	await Tf2ActiveLoadoutModel.deleteOne({ class: tfClass, userId });
+	await Tf2ActiveLoadoutModel.deleteOne({ class: tfClass, preset, userId });
 }
 
 /** After an edit: the game reads the loadout again. One that is for another

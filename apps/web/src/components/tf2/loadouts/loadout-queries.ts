@@ -35,12 +35,12 @@ import {
 import { toast } from "@/lib/toast";
 
 import { loadoutErrorText } from "./loadout-errors";
+import { LOADOUTS_KEY, PRESET_LOADOUTS_KEY } from "./loadout-keys";
 
 export type LoadoutSummary = Loadout["Summary"];
 export type LoadoutDetail = Loadout["Detail"];
 type LoadoutPage = Loadout["Page"];
 
-export const LOADOUTS_KEY = ["tf2", "loadouts"] as const;
 export const ACTIVE_KEY = [...LOADOUTS_KEY, "active"] as const;
 const BROWSE_KEY = [...LOADOUTS_KEY, "browse"] as const;
 const MINE_KEY = [...LOADOUTS_KEY, "mine"] as const;
@@ -141,6 +141,7 @@ function useWornChange<T>(
 		onError: (error) => toast.error(loadoutErrorText(error)),
 		onSuccess: (now) => {
 			queryClient.setQueryData(ACTIVE_KEY, now);
+			queryClient.invalidateQueries({ queryKey: PRESET_LOADOUTS_KEY });
 			toast.success(done(now));
 		},
 	});

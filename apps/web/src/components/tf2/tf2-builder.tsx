@@ -8,14 +8,7 @@
 // merc stays in view on wide screens while the backpack scrolls beside it,
 // in RED or BLU: the team paints leave their own colour on each side.
 
-import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
-import {
-	type ClassCatalog,
-	catalogItem,
-	type TeamId,
-	type TfClass,
-} from "@hype/tf-stage";
-import { Badge } from "@hype/ui/components/badge";
+import type { ClassCatalog } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { ClapperboardIcon, LinkIcon, RotateCcwIcon } from "lucide-react";
@@ -31,44 +24,32 @@ import { toast } from "@/lib/toast";
 import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
 import { ClassPicker } from "./class-picker";
-import { ItemLookFields } from "./item-look/item-look";
 import {
-	isCosmeticSlot,
 	isWeaponSlot,
 	type Kit,
-	type KitItem,
-	lookOf,
 	mercSpec,
 	notDrawn,
 	type SlotId,
 	slotAt,
-	slotKind,
 	slotsFor,
 	starterKit,
-	withLook,
 } from "./loadout-kit";
 import { filmHref, type LoadoutLink, MAX_LOADOUT_NAME } from "./loadout-link";
 import { LoadoutSlots } from "./loadout-slots";
 import { loadoutHref, OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
 import { useOpenedLoadout } from "./loadouts/use-opened-loadout";
 import { MercPoster } from "./merc-poster";
-import { PaintRow } from "./paint-row";
+import { CatalogFailed, PickDetails } from "./pick-details";
 import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
-import { SpellFields } from "./spell-fields";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";
 import { useSteamLoadout } from "./steam-loadout/use-steam-loadout";
 import { useKitCatalog } from "./use-catalog";
 import { useTf2Loadout } from "./use-tf2-loadout";
 
-/* Signed in only, and they bring the item picker: chunks of their own. */
+/* Signed in only, and they bring the item picker: a chunk of their own. */
 const KeptWeapons = dynamic(
 	() => import("./kept-weapons").then((m) => m.KeptWeapons),
-	{ ssr: false }
-);
-/* Only a picked weapon has a killstreak. */
-const KillstreakFields = dynamic(
-	() => import("./killstreak-fields").then((m) => m.KillstreakFields),
 	{ ssr: false }
 );
 
@@ -268,60 +249,6 @@ export function Tf2Builder() {
 	);
 }
 
-/** What the open slot's item can have: its skin, wear and effect, the
- * killstreak of a weapon, its spells, and the paint of a cosmetic. */
-function PickDetails({
-	catalog,
-	cls,
-	onChange,
-	pick,
-	slot,
-	team,
-}: {
-	catalog: ClassCatalog;
-	cls: TfClass;
-	onChange: (next: KitItem) => void;
-	/** Undefined while the slot is empty. */
-	pick: KitItem | undefined;
-	slot: SlotId;
-	team: TeamId;
-}) {
-	if (!pick) {
-		return null;
-	}
-	const kind = slotKind(slot);
-	const regions = catalogItem(catalog, pick.defindex)?.r;
-	return (
-		<>
-			<ItemLookFields
-				anyEffect
-				item={{ defindex: pick.defindex, kind }}
-				key={`${slot}-${pick.defindex}`}
-				mode="owned"
-				onChange={(look) => onChange(withLook(pick, look))}
-				value={lookOf(pick)}
-			/>
-			{onlyOnTitan(kind, lookOf(pick), regions) ? (
-				<p className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
-					<Badge variant="secondary">Titan servers only</Badge>
-					TF2 itself has no such Unusual.
-				</p>
-			) : null}
-			{isWeaponSlot(slot) ? (
-				<KillstreakFields onChange={onChange} pick={pick} slot={slot} />
-			) : null}
-			<SpellFields cls={cls} onChange={onChange} pick={pick} slot={slot} />
-			{isCosmeticSlot(slot) ? (
-				<PaintRow
-					onPaint={(paint) => onChange({ ...pick, paint })}
-					paint={pick.paint}
-					team={team}
-				/>
-			) : null}
-		</>
-	);
-}
-
 /** Says which picks the merc in 3D doesn't show, and that they are kept. */
 function NotDrawn({
 	catalog,
@@ -337,13 +264,4 @@ function NotDrawn({
 			{missing.length === 1 ? "it" : "them"}.
 		</p>
 	) : null;
-}
-
-function CatalogFailed({ slot }: { slot: SlotId }) {
-	return (
-		<div className="flex min-h-48 items-center justify-center rounded-2xl bg-muted/50 p-6 text-muted-foreground text-sm">
-			The TF2 {slot === "taunt" ? "taunt" : "item"} list didn't load. Reload the
-			page to try again.
-		</div>
-	);
 }

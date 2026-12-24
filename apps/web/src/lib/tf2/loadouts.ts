@@ -8,6 +8,7 @@ import {
 	type BrowseSort,
 	type Loadout,
 	loadoutContract,
+	type PresetLoadouts,
 	type SaveState,
 	TF2_CREATIONS_API_PATH,
 	type TfClass,
@@ -93,6 +94,24 @@ export function wearLoadout(slug: string): Promise<ActiveLoadouts> {
 /** Back to my own Steam items on this class. */
 export function stopWearing(cls: TfClass): Promise<ActiveLoadouts> {
 	return api.delete<ActiveLoadouts>(`${ACTIVE_PATH}/${cls}`);
+}
+
+const presetPath = (preset: number) => `${ACTIVE_PATH}/presets/${preset}`;
+
+/** What I wear on each class in one of my loadout presets, with its items. */
+export function presetLoadouts(preset: number): Promise<PresetLoadouts> {
+	return api.get<PresetLoadouts>(presetPath(preset));
+}
+
+/** Saves one class's items in a preset: worn from the next spawn there. */
+export function savePresetLoadout({
+	payload,
+	preset,
+}: {
+	payload: Loadout["Payload"];
+	preset: number;
+}): Promise<PresetLoadouts> {
+	return api.put<PresetLoadouts>(presetPath(preset), payload);
 }
 
 /** Copies a loadout I can read into my own list. */

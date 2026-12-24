@@ -2,9 +2,9 @@
 // address so a copied link opens the same merc for anyone, signed in or not.
 // Items go by TF2 definition index, with paint (p, the can's RED colour),
 // style (s), skin (k), wear (w), unusual effect (u, TF2's id), killstreak
-// tier (t), sheen (h, TF2's id), killstreaker (e, TF2's id) and Halloween
-// spells (x, one letter each); the team the merc is shown in rides along when
-// it is BLU.
+// tier (t), sheen (h, TF2's id), killstreaker (e, TF2's id), Halloween spells
+// (x, one letter each), and a weapon's Australium (a1) and Festive (f1); the
+// team the merc is shown in rides along when it is BLU.
 //
 //   /loadout/tf2?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
@@ -57,7 +57,7 @@ export const MAX_LOADOUT_NAME = 60;
 export const DEFAULT_CLASS: TfClass = "soldier";
 
 const PICK =
-	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?$/;
+	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?(-a1)?(-f1)?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = [
 	"c",
@@ -86,6 +86,8 @@ function writePick(pick: KitItem): string {
 			"x",
 			pick.spells?.map((id) => spellById(id)?.code ?? "").join("") || undefined
 		),
+		part("a", pick.australium ? 1 : undefined),
+		part("f", pick.festive ? 1 : undefined),
 	].join("");
 }
 
@@ -141,6 +143,8 @@ function readPick(
 		sheen,
 		killstreaker,
 		spells,
+		gold,
+		lights,
 	] = match;
 	const wear = WEARS.find((step) => String(step) === wearText);
 	return {
@@ -152,6 +156,8 @@ function readPick(
 		...(unusual ? { unusual: Number(unusual) } : {}),
 		...readKillstreak(slot, tier, sheen, killstreaker),
 		...readSpells(cls, slot, spells),
+		...(gold && isWeaponSlot(slot) ? { australium: true } : {}),
+		...(lights && isWeaponSlot(slot) ? { festive: true } : {}),
 	};
 }
 

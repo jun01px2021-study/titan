@@ -10,11 +10,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
 	isWeaponSlot,
-	type Kit,
 	type KitItem,
 	type SlotId,
 	starterKit,
 	type WeaponSlot,
+	withItem,
 } from "./loadout-kit";
 import {
 	DEFAULT_CLASS,
@@ -78,18 +78,11 @@ export function useTf2Loadout(): Tf2LoadoutState {
 	const setSlot = useCallback(
 		(catalog: ClassCatalog, slot: SlotId, pick: KitItem | undefined) => {
 			setLoadout((now) => {
-				const kit: Kit = { ...(now.kit ?? starterKit(catalog, now.cls)) };
-				if (pick) {
-					// One copy of an item a merc: it moves here from its old slot.
-					for (const other of Object.keys(kit) as SlotId[]) {
-						if (other !== slot && kit[other]?.defindex === pick.defindex) {
-							delete kit[other];
-						}
-					}
-					kit[slot] = pick;
-				} else {
-					delete kit[slot];
-				}
+				const kit = withItem(
+					now.kit ?? starterKit(catalog, now.cls),
+					slot,
+					pick
+				);
 				const held = isWeaponSlot(slot) && pick ? slot : now.held;
 				return { ...now, held, ...placeEffect(kit, now.effect) };
 			});

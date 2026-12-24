@@ -41,7 +41,7 @@ export const tf2LoadoutsGameRoutes = new Hono<GameEnv>()
 		"/players/:steamId64/tf2-loadouts",
 		describe({
 			description:
-				"The TF2 loadout the player wears on each class, looks only. Every item has every field: 0 or false is none, `style` -1. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, `style` -1. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
 			response: Tf2LoadoutsResponse,
 			summary: "TF2 loadouts the player wears",
 			tags: ["game"],
@@ -68,7 +68,11 @@ export const tf2LoadoutsGameRoutes = new Hono<GameEnv>()
 		async (c) => {
 			const player = await privatePlayer(c, c.req.valid("param").steamId64);
 			return c.json(
-				await savedTf2Loadouts(player.userId, c.req.valid("query").classType)
+				await savedTf2Loadouts(
+					player.userId,
+					c.req.valid("query").classType,
+					player.preset
+				)
 			);
 		}
 	)
@@ -76,7 +80,7 @@ export const tf2LoadoutsGameRoutes = new Hono<GameEnv>()
 		"/tf2-loadout",
 		describe({
 			description:
-				"Wears one of the player's own saved loadouts on its class, or with `slug` null their own Steam items again. Answers what `GET /players/:id/tf2-loadouts` does. The player must be on the calling server.",
+				"Wears one of the player's own saved loadouts on its class in their active loadout preset, or with `slug` null their own Steam items again. Answers what `GET /players/:id/tf2-loadouts` does. The player must be on the calling server.",
 			errors: [
 				{ code: "NOT_FOUND", status: 404 },
 				{ code: "FORBIDDEN", status: 403 },
@@ -94,7 +98,7 @@ export const tf2LoadoutsGameRoutes = new Hono<GameEnv>()
 			const tfClass = weaponClassOf(classType)?.id;
 			if (slug === null) {
 				if (tfClass) {
-					await clearLoadout(userId, tfClass);
+					await clearLoadout(userId, tfClass, preset);
 				}
 			} else {
 				const record = await loadoutService().loadOwned(slug, String(userId));
@@ -105,7 +109,7 @@ export const tf2LoadoutsGameRoutes = new Hono<GameEnv>()
 						"This loadout is for another class."
 					);
 				}
-				await wearLoadout(record);
+				await wearLoadout(record, preset);
 			}
 			return c.json(await gameTf2Loadouts(userId, preset));
 		}

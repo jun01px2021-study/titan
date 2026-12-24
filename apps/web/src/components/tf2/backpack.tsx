@@ -37,6 +37,7 @@ const TILE =
 export function Backpack({
 	catalog,
 	className,
+	listClassName,
 	onPick,
 	pick,
 	slot,
@@ -44,6 +45,8 @@ export function Backpack({
 }: {
 	catalog: ClassCatalog;
 	className?: string;
+	/** For the tiles' own box, such as another height. */
+	listClassName?: string;
 	/** Undefined empties the slot: the player's own item, in game. */
 	onPick: (pick: KitItem | undefined) => void;
 	/** What the slot holds now. */
@@ -83,7 +86,12 @@ export function Backpack({
 					/>
 				</div>
 			</div>
-			<div className="grid max-h-[26rem] grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1 overflow-y-auto rounded-2xl bg-muted/50 p-2">
+			<div
+				className={cn(
+					"grid max-h-[26rem] grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1 overflow-y-auto rounded-2xl bg-muted/50 p-2",
+					listClassName
+				)}
+			>
 				{search ? null : (
 					<button
 						aria-label="Your own Steam item"

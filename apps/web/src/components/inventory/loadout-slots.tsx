@@ -26,7 +26,8 @@ import {
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
 import type { LoadoutSlotView } from "./types";
 
-/* Kept MvM weapons (the first card) pull in TF2 icon helpers: own chunk. */
+/* The TF2 items (the first card) bring the 3D player and the item data: a
+ * chunk of their own. */
 const WeaponLoadout = dynamic(
 	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
 	{
@@ -57,7 +58,7 @@ function byGroup(slots: readonly LoadoutSlotView[]) {
 
 /**
  * The slots of one preset in their groups, under the shared search and
- * filter bar (#1771). The weapons come first; the group of the name tags is
+ * filter bar (#1771). The TF2 items come first; the group of the name tags is
  * drawn as the name card (its slots, the name and a live preview) until a
  * filter is on, which leaves only the tiles that pass.
  */
@@ -167,6 +168,7 @@ export function LoadoutSlots({
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<WeaponLoadout
+					activePreset={activePreset}
 					cls={cls}
 					filter={filter}
 					none={

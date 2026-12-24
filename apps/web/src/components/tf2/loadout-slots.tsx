@@ -7,6 +7,7 @@
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
 	TF2_UNIQUE,
@@ -24,7 +25,19 @@ const COLUMNS: Readonly<Record<number, string>> = {
 	5: "grid-cols-3 sm:grid-cols-5",
 	6: "grid-cols-3 sm:grid-cols-6",
 	7: "grid-cols-4 sm:grid-cols-7",
+	8: "grid-cols-4 sm:grid-cols-8",
 };
+
+/** What a slot shows in place of its pick (#1726): a kept weapon, which goes
+ * first in game, or the player's own Steam item. */
+export interface SlotStandIn {
+	name: string;
+	/** Under the name. */
+	note?: ReactNode;
+	picture: ReactNode;
+	/** The item in words, for screen readers. */
+	says: string;
+}
 
 export function LoadoutSlots({
 	at,
@@ -34,10 +47,11 @@ export function LoadoutSlots({
 	kit,
 	onOpen,
 	slots,
+	standIns = {},
 	team,
 }: {
-	/** The slot open in the backpack. */
-	at: SlotId;
+	/** The slot open in the backpack; null when none is. */
+	at: SlotId | null;
 	/** Null while the catalog loads. */
 	catalog: ClassCatalog | null;
 	className?: string;
@@ -47,6 +61,7 @@ export function LoadoutSlots({
 	onOpen: (slot: SlotId) => void;
 	/** The slots his class has (slotsFor). */
 	slots: readonly { id: SlotId; name: string }[];
+	standIns?: Readonly<Partial<Record<SlotId, SlotStandIn>>>;
 	/** The team shown, for the colour a team paint leaves. */
 	team: TeamId;
 }) {
@@ -65,6 +80,7 @@ export function LoadoutSlots({
 					open={id === at}
 					pick={kit[id]}
 					slot={id}
+					standIn={standIns[id]}
 					team={team}
 				/>
 			))}
@@ -103,6 +119,7 @@ function SlotButton({
 	open,
 	pick,
 	slot,
+	standIn,
 	team,
 }: {
 	catalog: ClassCatalog | null;
@@ -114,19 +131,24 @@ function SlotButton({
 	open: boolean;
 	pick: KitItem | undefined;
 	slot: SlotId;
+	standIn: SlotStandIn | undefined;
 	team: TeamId;
 }) {
 	const item = useSlotItem(catalog, slot, pick);
+	// A pick the item list has not named, or not yet, is still a pick.
+	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	return (
 		<button
-			aria-label={`${name}: ${item?.name ?? "your own item"}${held ? ", in hand" : ""}`}
+			aria-label={`${name}: ${standIn?.says ?? picked ?? "your own item"}${held ? ", in hand" : ""}`}
 			aria-pressed={open}
 			className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
 			onClick={onOpen}
 			type="button"
 		>
 			<span className="relative block">
-				<SlotTile item={item} pick={pick} slotName={name} team={team} />
+				{standIn?.picture ?? (
+					<SlotTile item={item} pick={pick} slotName={name} team={team} />
+				)}
 				{held ? (
 					<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
 						In hand
@@ -138,8 +160,9 @@ function SlotButton({
 					{name}
 				</span>
 				<span className="block truncate font-medium text-sm">
-					{item?.name ?? "Your own"}
+					{standIn?.name ?? picked ?? "Your own"}
 				</span>
+				{standIn?.note}
 			</span>
 		</button>
 	);
@@ -173,7 +196,7 @@ function SlotTile({
 	}
 	return (
 		<Tf2EmptyTile>
-			<PlusIcon aria-hidden className="size-5" />
+			{pick ? null : <PlusIcon aria-hidden className="size-5" />}
 		</Tf2EmptyTile>
 	);
 }

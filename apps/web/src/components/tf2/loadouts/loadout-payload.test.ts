@@ -53,6 +53,17 @@ describe("loadout payload", () => {
 		]);
 	});
 
+	test("keeps a weapon's gold and holiday lights", () => {
+		const gold = { australium: true, defindex: 205, festive: true };
+		const loadout: LoadoutLink = { ...SOLDIER, kit: { primary: gold } };
+		const payload = loadoutPayload(loadout, NO_CATALOG);
+		expect(payload.items).toEqual([{ ...gold, slot: "primary" }]);
+		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
+		expect(samePayload(payload, loadoutPayload(SOLDIER, NO_CATALOG))).toBe(
+			false
+		);
+	});
+
 	test("comes back to the builder as the same loadout", () => {
 		const payload = loadoutPayload(SOLDIER, NO_CATALOG);
 		const back = payloadLoadout(payload, "Pan man");

@@ -1,5 +1,6 @@
-// The player of the Weapons card as the 3D stage draws them (#1642): their
-// own TF2 cosmetics, and the weapon of the chosen slot in their hands.
+// The player of the loadout page as the 3D stage draws them (#1642): the TF2
+// items they picked (#1726), their own TF2 items in the slots left empty, and
+// the weapon of the chosen slot in their hands.
 
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import {
@@ -16,6 +17,14 @@ import {
 } from "@hype/tf-stage";
 
 import { loadoutOf } from "@/components/tf2/equipped-loadout";
+import {
+	COSMETIC_SLOTS,
+	clash,
+	drawnEffectSlot,
+	isWeaponSlot,
+	type Kit,
+	type KitItem,
+} from "@/components/tf2/loadout-kit";
 
 import { positionOf } from "./own-tf2-weapons";
 
@@ -28,6 +37,8 @@ export interface MercWeapons {
 	items: readonly EquippedItem[];
 	/** The kept weapon of a weapon slot, by TF2 item definition. */
 	kept: Readonly<Partial<Record<number, number>>>;
+	/** The TF2 items picked for the class; none when left out. */
+	kit?: Kit;
 	/** The weapon slot in their hands. */
 	slot: number;
 }
@@ -53,28 +64,66 @@ export const hasWeaponModel = (
 	defindex: number
 ): boolean => draws(catalog, { defindex }, positionOf(cls, slot));
 
-/** The kept or own weapon of one slot; none stands for the class's stock. */
+/** The part of a pick that the stage draws, so that another skin or spell
+ * does not build the player again. */
+const drawn = ({ defindex, paint, style }: ItemPick | KitItem): ItemPick => ({
+	defindex,
+	...(paint === undefined ? {} : { paint }),
+	...(style === undefined ? {} : { style }),
+});
+
+/** The kept, picked or own weapon of one slot, in the order the game takes
+ * them; none stands for the class's stock. */
 function weaponPick(
 	catalog: ClassCatalog,
-	{ cls, items, kept }: MercWeapons,
+	{ cls, items, kept, kit = {} }: MercWeapons,
 	slot: number
 ): ItemPick[] {
 	const position = positionOf(cls, slot);
 	const keptIndex = kept[slot];
-	const own = items.find((item) => item.position === position);
+	const free =
+		(isWeaponSlot(position) ? kit[position] : undefined) ??
+		items.find((item) => item.position === position);
 	let pick: ItemPick | undefined;
 	if (keptIndex !== undefined) {
 		pick = { defindex: keptIndex };
-	} else if (own) {
-		pick = {
-			defindex: own.defindex,
-			...(own.style === undefined ? {} : { style: own.style }),
-		};
+	} else if (free) {
+		pick = drawn(free);
 	}
 	if (pick && draws(catalog, pick, position)) {
 		return [pick];
 	}
 	return position === "building" ? [{ defindex: SAPPER }] : [];
+}
+
+const cosmeticPicks = (kit: Kit): KitItem[] =>
+	COSMETIC_SLOTS.flatMap((slot) => kit[slot] ?? []);
+
+/**
+ * The player's own cosmetics that stay on next to the picked ones: those for
+ * another part of the body, as far as there are slots. None is known to stay
+ * while the item list (`catalog`) loads.
+ */
+export function ownCosmetics(
+	catalog: ClassCatalog | null,
+	items: readonly EquippedItem[],
+	kit: Kit = {}
+): EquippedItem[] {
+	const own = items.filter(({ slot }) => slot === "cosmetic");
+	const picks = cosmeticPicks(kit);
+	if (picks.length === 0) {
+		return own;
+	}
+	if (!catalog) {
+		return [];
+	}
+	const worn = picks.map(({ defindex }) => catalogItem(catalog, defindex));
+	return own
+		.filter(({ defindex }) => {
+			const entry = catalogItem(catalog, defindex);
+			return entry && worn.every((other) => other && !clash(entry, other));
+		})
+		.slice(0, COSMETIC_SLOTS.length - picks.length);
 }
 
 /**
@@ -87,13 +136,16 @@ export function weaponMercSpec(
 	catalog: ClassCatalog,
 	weapons: MercWeapons
 ): MercSpec {
-	const own = ownOutfitOf(loadoutOf(weapons.items), "red");
+	const { items, kit = {} } = weapons;
+	const own = ownOutfitOf(loadoutOf(ownCosmetics(catalog, items, kit)), "red");
+	const effectSlot = drawnEffectSlot(kit);
+	const effect = effectSlot ? kit[effectSlot]?.unusual : own?.effect;
 	const picks = LOADOUT_WEAPON_SLOTS.flatMap(({ slot }) =>
 		weaponPick(catalog, weapons, slot)
 	);
 	const outfit = outfitFor(
 		catalog,
-		[...picks, ...(own?.cosmetics ?? [])],
+		[...picks, ...cosmeticPicks(kit).map(drawn), ...(own?.cosmetics ?? [])],
 		positionOf(weapons.cls, weapons.slot)
 	);
 	return {
@@ -101,6 +153,6 @@ export function weaponMercSpec(
 		items: outfit.items,
 		pose: outfit.pose ?? "idle",
 		team: "red",
-		...(own?.effect === undefined ? {} : { unusual: own.effect }),
+		...(effect === undefined ? {} : { unusual: effect }),
 	};
 }

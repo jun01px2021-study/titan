@@ -1,12 +1,14 @@
 "use client";
 
-// The weapons of a loadout preset (#1349): per class, the primary, secondary
-// and melee are the player's own TF2 weapons, or those of the TF2 loadout they
-// use in game (#1726), unless they pick a weapon they kept in MvM there. The
-// game server gives the picked ones on spawn and at a
-// resupply locker. The player stands next to the slots in 3D and holds the
-// weapon of the chosen one (#1642).
+// What the player wears in a loadout preset, per class (#1349, #1726): weapons,
+// hats and a taunt, any TF2 item for free. A slot opens the picker of the TF2
+// builder; a weapon slot also takes a weapon kept in MvM, which goes first in
+// game. A slot left empty is the player's own Steam item. The game server
+// gives the picks on spawn. The player stands next to the slots in 3D and
+// holds the weapon of the chosen one (#1642).
 
+import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
+import type { EquippedItem, EquippedPosition } from "@hype/contracts/tf2-steam";
 import {
 	LOADOUT_WEAPON_SLOTS,
 	WEAPON_CLASSES,
@@ -14,355 +16,407 @@ import {
 	type WeaponClassId,
 	type WeaponCopy,
 	type WeaponLoadout as WeaponLoadoutData,
-	weaponSlotLabel,
 } from "@hype/contracts/weapon-loadout";
-import { cn } from "@hype/ui/lib/utils";
-import { SwordsIcon } from "lucide-react";
+import { type ClassCatalog, catalogItem } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { QualityTag } from "@/components/items/item-image";
-import { ItemTile } from "@/components/items/item-tile";
-import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
-import { WeaponWearLine, wearText } from "@/components/items/weapon-wear";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { ClassPicker } from "@/components/tf2/class-picker";
 import {
-	useWornWeapons,
-	type WornWeapon,
-} from "@/components/tf2/loadouts/use-worn-weapons";
-
-import { isFiltering, matchingWeapon, type SlotFilter } from "./loadout-filter";
-import { ownWeaponOf, positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
+	COSMETIC_SLOTS,
+	isWeaponSlot,
+	type Kit,
+	type KitItem,
+	type SlotId,
+	settledSlot,
+	slotAt,
+	slotKind,
+	slotsFor,
+	type WeaponSlot,
+	withItem,
+} from "@/components/tf2/loadout-kit";
+import { LoadoutSlots, type SlotStandIn } from "@/components/tf2/loadout-slots";
 import {
-	pickedIn,
-	useSetWeapon,
-	useWeaponLoadout,
-	weaponImage,
-} from "./use-weapon-loadout";
-import { WeaponMerc } from "./weapon-merc";
+	loadoutPayload,
+	payloadLoadout,
+} from "@/components/tf2/loadouts/loadout-payload";
+import {
+	usePresetLoadouts,
+	useSavePresetLoadout,
+} from "@/components/tf2/loadouts/use-preset-loadouts";
+import { useKitCatalog } from "@/components/tf2/use-catalog";
 
-/* The kept weapons bring the item picker: a chunk of its own, loaded for a
- * slot that has some. */
-const WeaponShelf = dynamic(
-	() => import("./weapon-picker").then((m) => m.WeaponShelf),
-	{
-		loading: () => <div className="h-40 rounded-lg" {...SKULLET_BLOCK} />,
-		ssr: false,
-	}
+import { PRESETS } from "./constants";
+import {
+	type ClassSlot,
+	isFiltering,
+	matchingClassSlot,
+	type SlotFilter,
+} from "./loadout-filter";
+import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
+import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
+import { pickedIn, useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
+import { WeaponMerc } from "./weapon-merc";
+import { ownCosmetics } from "./weapon-merc-spec";
+
+/* The picker brings TF2's whole item list: a chunk of its own, loaded when a
+ * slot is first pressed. */
+const Tf2SlotPicker = dynamic(
+	() => import("./tf2-slot-picker").then((m) => m.Tf2SlotPicker),
+	{ ssr: false }
 );
 
-/** How long (ms) the mouse rests on a weapon before the player takes it, so
- * that crossing the list does not load every weapon in it. */
-const PEEK_MS = 120;
+type OwnItems = ReturnType<typeof useOwnTf2Weapons>["data"];
 
-const keptWords = (count: number): string => {
-	if (count === 0) {
-		return "No kept weapons";
+/** The kept weapons of a class slot by TF2's name of the slot, and the one in
+ * use there. */
+function keptIn(
+	data: WeaponLoadoutData,
+	{ classType, id }: WeaponClass,
+	preset: number,
+	slot: EquippedPosition | SlotId
+): { copies: WeaponCopy[]; inUse: WeaponCopy | null; place: number | null } {
+	const place = LOADOUT_WEAPON_SLOTS.find(
+		(entry) => positionOf(id, entry.slot) === slot
+	)?.slot;
+	if (place === undefined) {
+		return { copies: [], inUse: null, place: null };
 	}
-	return `${count} kept ${count === 1 ? "weapon" : "weapons"}`;
-};
-
-function WeaponPicture({
-	copy,
-	ownIcon,
-}: {
-	copy: WeaponCopy | null;
-	ownIcon?: string;
-}) {
-	if (copy) {
-		return (
-			<ItemTile item={{ ...copy, image: weaponImage(copy) }} tooltip={false} />
-		);
-	}
-	if (ownIcon) {
-		return <Tf2ItemTile className="size-20" icon={ownIcon} />;
-	}
-	return (
-		<span className="flex size-20 items-center justify-center rounded-[13px] border-2 border-border border-dashed">
-			<SwordsIcon aria-hidden="true" className="size-6 text-muted-foreground" />
-		</span>
+	const copies = data.copies.filter(
+		(copy) => copy.classType === classType && copy.slot === place
 	);
+	const picked = pickedIn(data, { classType, preset, slot: place });
+	const inUse = copies.find((copy) => copy.inventoryId === picked) ?? null;
+	return { copies, inUse, place };
 }
 
-const TILE =
-	"flex min-w-0 flex-col items-center gap-1 rounded-lg p-1.5 text-center";
+/** What a class wears in the preset. Nothing picked is an empty kit: the
+ * player's own Steam items. */
+function wornBy(
+	data: PresetLoadouts | undefined,
+	cls: WeaponClassId
+): { held: WeaponSlot; kit: Kit } {
+	const payload = data?.loadouts.find((row) => row.class === cls)?.payload;
+	const worn = payload && payloadLoadout(payload, "");
+	return { held: worn?.held ?? "primary", kit: worn?.kit ?? {} };
+}
 
-/** One weapon slot; the chosen one is in the player's hands. */
-function WeaponTile({
-	copy,
-	kept,
-	label,
-	on,
-	onPick,
-	own,
+/** What the slots show that is not a TF2 pick: the kept weapons in use, and
+ * the player's own Steam items in the slots left empty. */
+function standInsOf({
+	catalog,
+	inUse,
+	items,
+	kit,
+}: {
+	catalog: ClassCatalog | null;
+	inUse: (slot: SlotId) => WeaponCopy | null;
+	items: readonly EquippedItem[];
+	kit: Kit;
+}): Partial<Record<SlotId, SlotStandIn>> {
+	const shown: Partial<Record<SlotId, SlotStandIn>> = {};
+	for (const slot of ["primary", "secondary", "melee", "pda2"] as const) {
+		const copy = inUse(slot);
+		const own = items.find((item) => item.position === slot);
+		if (copy) {
+			shown[slot] = keptStandIn(copy);
+		} else if (own && !kit[slot]) {
+			shown[slot] = ownStandIn(own);
+		}
+	}
+	const empty = COSMETIC_SLOTS.filter((slot) => !kit[slot]);
+	for (const [n, item] of ownCosmetics(catalog, items, kit).entries()) {
+		const slot = empty[n];
+		if (slot) {
+			shown[slot] = ownStandIn(item);
+		}
+	}
+	return shown;
+}
+
+/** The name of the weapon in the player's hands. */
+function handsOf(
+	catalog: ClassCatalog | null,
+	copy: WeaponCopy | null,
+	pick: KitItem | undefined,
+	own: EquippedItem | undefined
+): string {
+	if (copy) {
+		return copy.name;
+	}
+	const picked =
+		pick && catalog ? catalogItem(catalog, pick.defindex) : undefined;
+	return picked?.n ?? own?.name ?? "the stock weapon";
+}
+
+/** When a pick is worn, in words. */
+function wornWhen(
+	enabled: boolean,
+	preset: number,
+	activePreset: number
+): string {
+	const free = "Every TF2 item is free here, and a pick is saved at once.";
+	if (!enabled) {
+		return `${free} Loadouts are switched off on our servers right now; your picks are kept.`;
+	}
+	return preset === activePreset
+		? `${free} You wear it from your next spawn on Titan's servers.`
+		: `${free} You wear it once you use preset ${PRESETS[preset] ?? "A"}.`;
+}
+
+/** The class's items in this preset, and how a pick is saved. */
+function useClassKit(
+	cls: WeaponClass,
+	preset: number,
+	kept: WeaponLoadoutData
+) {
+	const worn = usePresetLoadouts(preset);
+	const saveKit = useSavePresetLoadout(preset);
+	const saveKept = useSetWeapon();
+	const { held, kit } = wornBy(worn.data, cls.id);
+	/** Puts an item in a slot, or empties it. A kept weapon there makes room:
+	 * it would go first in game. */
+	const put = (
+		catalog: ClassCatalog,
+		slot: SlotId,
+		pick: KitItem | undefined
+	): Kit => {
+		const { inUse, place } = keptIn(kept, cls, preset, slot);
+		if (inUse && place !== null) {
+			saveKept.mutate({
+				classType: cls.classType,
+				inventoryId: null,
+				preset,
+				slot: place,
+			});
+		}
+		if (pick === kit[slot]) {
+			return kit;
+		}
+		const next = withItem(kit, slot, pick);
+		const payload = loadoutPayload(
+			{
+				cls: cls.id,
+				effect: "",
+				held: pick && isWeaponSlot(slot) ? slot : held,
+				kit: next,
+				name: "",
+			},
+			catalog
+		);
+		saveKit.mutate({ payload, preset });
+		return next;
+	};
+	return { held, kit, put, worn };
+}
+
+/** A slot pressed on this page, for the class it was pressed on. */
+interface Pressed {
+	cls: WeaponClassId;
+	slot: SlotId;
+}
+
+/** The slots once the preset's items are in; what went wrong when they can't
+ * be. */
+function WhenLoaded({
+	children,
 	worn,
 }: {
-	/** The kept weapon picked here, or null for the player's own. */
-	copy: WeaponCopy | null;
-	/** How many kept weapons fit this slot. */
-	kept: number;
-	label: string;
-	on: boolean;
-	onPick: () => void;
-	own: ReturnType<typeof ownWeaponOf>;
-	/** The weapon of the TF2 loadout in use, in place of the player's own. */
-	worn: WornWeapon | undefined;
+	children: ReactNode;
+	worn: ReturnType<typeof usePresetLoadouts>;
 }) {
-	const free = worn ?? own;
-	const name = copy?.name ?? free?.name ?? "Your TF2 weapon";
-	const fromLoadout = !copy && worn !== undefined;
-	const body: ReactNode = (
-		<>
-			<WeaponPicture copy={copy} ownIcon={free?.icon} />
-			<span className="text-[11px] text-muted-foreground uppercase tracking-wide">
-				{label}
-			</span>
-			<span
-				className={cn(
-					"line-clamp-2 w-full text-xs leading-tight",
-					copy ? "font-medium" : "text-muted-foreground"
-				)}
-			>
-				{name}
-			</span>
-			{copy ? <QualityTag quality={copy.quality} /> : null}
-			{fromLoadout ? (
-				<span className="text-[11px] leading-tight">TF2 loadout</span>
-			) : null}
-			<WeaponWearLine
-				className="w-full text-[11px] leading-tight"
-				wear={copy?.wear}
-			/>
-			<span className="text-[11px] text-muted-foreground tabular-nums">
-				{keptWords(kept)}
-			</span>
-		</>
-	);
-	const says = [
-		`${label}: ${copy ? `${copy.quality} ${name}` : name}`,
-		fromLoadout ? "from your TF2 loadout" : null,
-		copy?.wear ? wearText(copy.wear) : null,
-		keptWords(kept),
-	];
-	return (
-		<button
-			aria-label={says.filter(Boolean).join(", ")}
-			aria-pressed={on}
-			className={cn(
-				TILE,
-				"outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
-				on ? "bg-brand/20 ring-2 ring-primary" : "hover:bg-muted"
-			)}
-			onClick={onPick}
-			type="button"
-		>
-			{body}
-		</button>
+	if (worn.data) {
+		return children;
+	}
+	return worn.error ? (
+		<QueryError
+			error={worn.error}
+			onRetry={() => worn.refetch()}
+			title="Couldn't load your items"
+		/>
+	) : (
+		<LoadingPart label="Loading your items" loading>
+			<div className="h-72 rounded-lg" {...SKULLET_BLOCK} />
+		</LoadingPart>
 	);
 }
 
-/** The weapon the mouse or the keyboard rests on, a moment later. */
-function usePeek() {
-	const [peek, setPeek] = useState<WeaponCopy | null>(null);
-	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	useEffect(() => () => clearTimeout(timer.current), []);
-	return {
-		look: (copy: WeaponCopy | null) => {
-			clearTimeout(timer.current);
-			timer.current = setTimeout(() => setPeek(copy), PEEK_MS);
-		},
-		peek,
-		stop: () => {
-			clearTimeout(timer.current);
-			setPeek(null);
-		},
-	};
-}
-
-/** An empty slot says where a weapon for it comes from. */
-function WhereToFind({
-	className,
-	slotName,
-}: {
-	className: string;
-	slotName: string;
-}) {
-	const link = "font-medium text-foreground underline underline-offset-4";
-	return (
-		<p className="text-muted-foreground text-sm">
-			No kept weapon for {className}'s {slotName} slot. Take one from a robot in{" "}
-			<Link className={link} href="/servers">
-				Mann vs. Machine
-			</Link>{" "}
-			or get one on the{" "}
-			<Link className={link} href="/market?type=Weapon">
-				market
-			</Link>
-			.
-		</p>
-	);
-}
-
-/** The player in 3D, and next to them their class, its three weapon slots
- * and the kept weapons of the chosen slot. */
-function ClassWeapons({
+/** The player in 3D, and next to them their class and its slots. */
+function ClassItems({
+	activePreset,
 	at,
-	copies,
+	data,
 	onCls,
-	pickedId,
 	preset,
 }: {
-	/** The class and slot to open on; a slot the player picks wins. */
-	at: { cls: WeaponClass; slot: number };
-	copies: readonly WeaponCopy[];
+	activePreset: number;
+	/** The class to show, and the slot the filter found. */
+	at: { cls: WeaponClass; slot: SlotId | null };
+	data: WeaponLoadoutData;
 	onCls: (cls: WeaponClassId) => void;
-	/** The copy picked for a class slot of this preset. */
-	pickedId: (classType: number, slot: number) => string | null;
 	preset: number;
 }) {
-	const [chosenSlot, setSlot] = useState<number | null>(null);
 	const { cls } = at;
-	const slot = chosenSlot ?? at.slot;
-	const { look, peek, stop } = usePeek();
+	const [inHand, setInHand] = useState<Pressed | null>(null);
+	// The slot stays while the picker closes, so its text does not change.
+	const [opened, setOpened] = useState<Pressed | null>(null);
+	const [open, setOpen] = useState(false);
 	const own = useOwnTf2Weapons();
-	const save = useSetWeapon();
+	const { held: savedHeld, kit, put, worn } = useClassKit(cls, preset, data);
 
-	const worn = useWornWeapons(cls.id);
-	const wornIn = (of: number) => worn[positionOf(cls.id, of)];
-	const fitting = (of: number) =>
-		copies.filter((c) => c.classType === cls.classType && c.slot === of);
-	const pickedCopy = (of: number) => {
-		const id = pickedId(cls.classType, of);
-		return fitting(of).find((c) => c.inventoryId === id) ?? null;
-	};
-	const shelf = fitting(slot);
-	const current = pickedCopy(slot);
-	// A peek counts only for the class and slot it was made in.
-	const inHands = shelf.find((c) => c === peek) ?? current;
-	const kept = Object.fromEntries(
-		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: of }) => {
-			const held = (of === slot ? inHands : pickedCopy(of)) ?? wornIn(of);
-			return held ? [[of, held.defindex]] : [];
+	const slot = opened?.cls === cls.id ? opened.slot : "primary";
+	const pickerMounted = useOpenedOnce(open);
+	const { catalog, state, taunts } = useKitCatalog(
+		cls.id,
+		open || Object.keys(kit).length > 0,
+		kit.taunt !== undefined || (open && slot === "taunt")
+	);
+
+	const slots = slotsFor(cls.id, kit, true);
+	const inUse = (of: EquippedPosition | SlotId) =>
+		keptIn(data, cls, preset, of).inUse;
+	const found = at.slot && isWeaponSlot(at.slot) ? at.slot : null;
+	const held = slotAt(
+		slots,
+		inHand?.cls === cls.id ? inHand.slot : (found ?? savedHeld)
+	);
+	const items = own.data?.[cls.id] ?? [];
+	const keptModels = Object.fromEntries(
+		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: place }) => {
+			const copy = inUse(positionOf(cls.id, place));
+			return copy ? [[place, copy.defindex]] : [];
 		})
 	);
+	const here = keptIn(data, cls, preset, slot);
+	const note = wornWhen(worn.data?.enabled ?? true, preset, activePreset);
+
+	const show = (of: SlotId) => {
+		if (isWeaponSlot(of)) {
+			setInHand({ cls: cls.id, slot: of });
+		}
+		setOpened({ cls: cls.id, slot: settledSlot(kit, of) });
+		setOpen(true);
+	};
 
 	return (
 		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 			<WeaponMerc
 				className="h-64 md:sticky md:top-20 md:h-[28rem] md:self-start"
 				cls={cls}
-				holding={
-					inHands?.name ??
-					wornIn(slot)?.name ??
-					ownWeaponOf(own.data, cls.id, slot)?.name ??
-					"the stock weapon"
-				}
-				items={own.isPending ? undefined : (own.data?.[cls.id] ?? [])}
-				kept={kept}
-				slot={slot}
+				holding={handsOf(
+					catalog,
+					inUse(held),
+					kit[held],
+					items.find((item) => item.position === held)
+				)}
+				items={own.isPending || worn.isPending ? undefined : items}
+				kept={keptModels}
+				kit={kit}
+				slot={keptIn(data, cls, preset, held).place ?? 0}
 			/>
 			<div className="min-w-0 space-y-3">
 				<ClassPicker at={cls.id} className="sm:grid-cols-3" onPick={onCls} />
-				<div className="grid grid-cols-3 gap-2">
-					{LOADOUT_WEAPON_SLOTS.map(({ label, slot: of }) => (
-						<WeaponTile
-							copy={pickedCopy(of)}
-							kept={fitting(of).length}
-							key={of}
-							label={label}
-							on={of === slot}
-							onPick={() => setSlot(of)}
-							own={ownWeaponOf(own.data, cls.id, of)}
-							worn={wornIn(of)}
-						/>
-					))}
-				</div>
-				{shelf.length > 0 ? (
-					<WeaponShelf
-						copies={shelf}
-						current={current}
-						key={`${cls.id}-${slot}`}
-						onLook={look}
-						onPick={(inventoryId) => {
-							stop();
-							save.mutate({
-								classType: cls.classType,
-								inventoryId,
-								preset,
-								slot,
-							});
+				<WhenLoaded worn={worn}>
+					<LoadoutSlots
+						at={open ? slot : at.slot}
+						catalog={catalog}
+						className="grid-cols-4 sm:grid-cols-4"
+						held={held}
+						kit={kit}
+						onOpen={show}
+						slots={slots}
+						standIns={standInsOf({ catalog, inUse, items, kit })}
+						team="red"
+					/>
+					<p className="text-pretty text-muted-foreground text-sm">{note}</p>
+				</WhenLoaded>
+				{pickerMounted ? (
+					<Tf2SlotPicker
+						catalog={catalog}
+						cls={cls}
+						keptCount={here.copies.length}
+						keptInUse={here.inUse}
+						kit={kit}
+						listState={slot === "taunt" && state === "ready" ? taunts : state}
+						note={note}
+						onClose={() => setOpen(false)}
+						onPick={(list, pick) => {
+							const next = put(list, slot, pick);
+							setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
 						}}
+						open={open}
+						preset={preset}
 						slot={slot}
 					/>
-				) : (
-					<WhereToFind
-						className={cls.name}
-						slotName={weaponSlotLabel(slot).toLowerCase()}
-					/>
-				)}
-				{copies.length === 0 ? (
-					<div className="space-y-1 text-sm">
-						<p className="font-medium">You have no kept weapons yet.</p>
-						<p className="text-muted-foreground">
-							In MvM, a robot sometimes drops its weapon. Play the same class
-							and press your pickup key (H by default) at the weapon to keep it.
-							Then pick it here. Until then you use your own TF2 weapons.
-						</p>
-					</div>
 				) : null}
 			</div>
 		</div>
 	);
 }
 
-/** The class and slot the Weapons part opens on; null: no slot passes. */
-function openAt(
-	data: WeaponLoadoutData,
-	own: Parameters<typeof ownWeaponOf>[0],
-	{
-		cls,
-		filter,
-		preset,
-	}: { cls: WeaponClassId | ""; filter: SlotFilter; preset: number }
-): { cls: WeaponClass; slot: number } | null {
-	if (isFiltering(filter)) {
-		return matchingWeapon(
-			({ classType, id }, slot) => {
-				const picked = pickedIn(data, { classType, preset, slot });
-				const copy = data.copies.find((c) => c.inventoryId === picked);
-				const free = ownWeaponOf(own, id, slot);
-				return copy
-					? { kept: true, name: copy.name, quality: copy.quality }
-					: free && { kept: false, name: free.name };
-			},
-			filter,
-			cls
-		);
-	}
-	return {
-		cls:
-			WEAPON_CLASSES.find((c) => c.id === cls) ??
-			// Opens on a class that has something to pick.
-			WEAPON_CLASSES.find((c) =>
-				data.copies.some((copy) => copy.classType === c.classType)
-			) ??
-			WEAPON_CLASSES[0],
-		slot: 0,
+/** What a slot is found by besides its name. */
+const KIND_WORDS = {
+	cosmetic: "Hat",
+	taunt: "",
+	weapon: "Weapon",
+} as const;
+
+/** The slots of a class as the search and the filter see them. */
+function searchableSlots(
+	kept: WeaponLoadoutData,
+	worn: PresetLoadouts | undefined,
+	own: OwnItems,
+	preset: number
+) {
+	return (cls: WeaponClass): ClassSlot<SlotId>[] => {
+		const { kit } = wornBy(worn, cls.id);
+		return slotsFor(cls.id, kit, true).map(({ id, name }) => {
+			const copy = keptIn(kept, cls, preset, id).inUse;
+			const mine = kit[id]
+				? undefined
+				: own?.[cls.id].find((item) => item.position === id);
+			return {
+				filled: Boolean(copy ?? kit[id]),
+				id,
+				name: copy?.name ?? mine?.name,
+				quality: copy?.quality,
+				words: `${name} ${KIND_WORDS[slotKind(id)]}`,
+			};
+		});
 	};
 }
 
-/** The Weapons part of a preset, or `none` when the filter leaves no slot. */
+/** Opens on a class that wears something here, else on one that has a kept
+ * weapon to pick. */
+const firstClass = (
+	kept: WeaponLoadoutData,
+	worn: PresetLoadouts | undefined
+): WeaponClass =>
+	WEAPON_CLASSES.find((cls) =>
+		worn?.loadouts.some(
+			(row) => row.class === cls.id && row.payload.items.length > 0
+		)
+	) ??
+	WEAPON_CLASSES.find((cls) =>
+		kept.copies.some((copy) => copy.classType === cls.classType)
+	) ??
+	WEAPON_CLASSES[0];
+
+/** The TF2 items of a preset, or `none` when the filter leaves no slot. */
 export function WeaponLoadout({
+	activePreset,
 	cls,
 	filter,
 	none = null,
 	onCls,
 	preset,
 }: {
-	/** The class to show, "" for one that has kept weapons. */
+	/** The preset used in game. */
+	activePreset: number;
+	/** The class to show, "" for one that has something. */
 	cls: WeaponClassId | "";
 	filter: SlotFilter;
 	none?: ReactNode;
@@ -370,10 +424,28 @@ export function WeaponLoadout({
 	preset: number;
 }) {
 	const { data, error, isPending, refetch } = useWeaponLoadout();
+	const worn = usePresetLoadouts(preset);
 	const own = useOwnTf2Weapons();
-	const at = data ? openAt(data, own.data, { cls, filter, preset }) : null;
-	if (data && !at) {
-		return none ? <div className="md:col-span-2">{none}</div> : null;
+	// Without a class of the player's choice, the preset says which one.
+	const waits = isPending || (cls === "" && worn.isPending);
+
+	let at: { cls: WeaponClass; slot: SlotId | null } | null = null;
+	if (data && !waits) {
+		at = isFiltering(filter)
+			? matchingClassSlot(
+					searchableSlots(data, worn.data, own.data, preset),
+					filter,
+					cls
+				)
+			: {
+					cls:
+						WEAPON_CLASSES.find(({ id }) => id === cls) ??
+						firstClass(data, worn.data),
+					slot: null,
+				};
+		if (!at) {
+			return none ? <div className="md:col-span-2">{none}</div> : null;
+		}
 	}
 	return (
 		<section
@@ -384,12 +456,12 @@ export function WeaponLoadout({
 				className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
 				id="loadout-weapons"
 			>
-				Weapons
+				Weapons, hats and taunt
 			</h3>
-			{isPending ? (
-				<LoadingPart label="Loading weapons" loading>
+			{waits ? (
+				<LoadingPart label="Loading your items" loading>
 					<div
-						className="h-[32rem] rounded-lg md:h-[28rem]"
+						className="h-[40rem] rounded-lg md:h-[28rem]"
 						{...SKULLET_BLOCK}
 					/>
 				</LoadingPart>
@@ -402,13 +474,11 @@ export function WeaponLoadout({
 				/>
 			) : null}
 			{data && at ? (
-				<ClassWeapons
+				<ClassItems
+					activePreset={activePreset}
 					at={at}
-					copies={data.copies}
+					data={data}
 					onCls={onCls}
-					pickedId={(classType, slot) =>
-						pickedIn(data, { classType, preset, slot })
-					}
 					preset={preset}
 				/>
 			) : null}

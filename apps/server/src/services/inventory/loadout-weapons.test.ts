@@ -18,6 +18,7 @@ import {
 	LoadoutSlotModel,
 	mongoose,
 	StoreItemModel,
+	Tf2ActiveLoadoutModel,
 	UserModel,
 } from "@hype/db";
 
@@ -272,11 +273,23 @@ describe("loadout weapons", () => {
 		).rejects.toMatchObject({ code: "ITEM_WRAPPED" });
 	});
 
-	test("clearing a preset takes its weapon picks away, no other preset's", async () => {
+	test("clearing a preset takes its weapon picks and TF2 loadouts away, no other preset's", async () => {
 		const minigun = await keptWeapon("Giant Heavy's Minigun");
 		await setWeapon(owner, 0, HEAVY, PRIMARY, minigun);
 		await setWeapon(owner, 1, HEAVY, PRIMARY, minigun);
-		expect(await clearPreset(owner, 0)).toEqual({ cleared: 1 });
+		const creationId = new mongoose.Types.ObjectId();
+		await Tf2ActiveLoadoutModel.create(
+			[0, 1].map((preset) => ({
+				class: "heavy",
+				creationId,
+				preset,
+				userId: owner.userId,
+			}))
+		);
+		expect(await clearPreset(owner, 0)).toEqual({ cleared: 2 });
+		expect(
+			await Tf2ActiveLoadoutModel.distinct("preset", { userId: owner.userId })
+		).toEqual([1]);
 		const { presets } = await getWeaponLoadout(owner.userId);
 		expect(presets[0]?.picks).toEqual([]);
 		expect(presets[1]?.picks).toHaveLength(1);

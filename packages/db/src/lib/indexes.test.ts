@@ -7,6 +7,7 @@ import { createDb, mongoose } from "../index";
 import { UserModel } from "../models/auth.model";
 import { DeviceSessionModel, ProfileModel } from "../models/core";
 import { NovusStarTimesModel } from "../models/stats/novus-star-times";
+import { Tf2ActiveLoadoutModel } from "../models/tf2-active-loadouts";
 import { testDatabaseUrl } from "../testing";
 import { dropChangedIndexes, updateChangedTtls } from "./indexes";
 
@@ -272,5 +273,51 @@ describe("NovusStarTimes", () => {
 		expect(
 			await collection.countDocuments({ clears: 7, extendedUpgrades: null })
 		).toBe(1);
+	});
+});
+
+describe("Tf2ActiveLoadout", () => {
+	const OLD = "userId_1_class_1";
+	const sync = () =>
+		(
+			Tf2ActiveLoadoutModel as unknown as {
+				beforeSyncIndexes: () => Promise<void>;
+			}
+		).beforeSyncIndexes();
+
+	test("a loadout from before the presets is worn in all eight", async () => {
+		const { collection } = Tf2ActiveLoadoutModel;
+		const id = () => new mongoose.Types.ObjectId();
+		const [userId, everywhere, onlyB] = [id(), id(), id()];
+		await collection.createIndex({ userId: 1, class: 1 }, { unique: true });
+		await collection.insertOne({
+			class: "scout",
+			creationId: everywhere,
+			userId,
+		});
+
+		await sync();
+		const names = (await collection.indexes()).map((index) => index.name);
+		expect(names).toEqual(["_id_", `${OLD}_preset_1`]);
+		const worn = () =>
+			Tf2ActiveLoadoutModel.find({ userId }).sort({ preset: 1 }).lean();
+		expect((await worn()).map((row) => row.preset)).toEqual([
+			0, 1, 2, 3, 4, 5, 6, 7,
+		]);
+
+		// Again changes nothing, and a preset's own pick stays.
+		await collection.deleteMany({ preset: { $ne: 1 } });
+		await collection.updateOne({ preset: 1 }, { $set: { creationId: onlyB } });
+		await collection.insertOne({
+			class: "scout",
+			creationId: everywhere,
+			userId,
+		});
+		await sync();
+		await sync();
+		const rows = await worn();
+		expect(rows).toHaveLength(8);
+		expect(String(rows[1]?.creationId)).toBe(String(onlyB));
+		expect(String(rows[2]?.creationId)).toBe(String(everywhere));
 	});
 });

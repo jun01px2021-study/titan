@@ -1,5 +1,5 @@
-// What a class wears in the TF2 builder: three weapons, three cosmetics and
-// a taunt, each filled from the TF2 item catalog the stage reads (every TF2
+// What a class wears in the TF2 builder: three weapons, a Spy's watch, three
+// cosmetics and a taunt, each filled from the TF2 item catalog the stage reads (every TF2
 // item, by definition index) and the list of taunts. No React here, only the
 // kit and its items.
 
@@ -38,12 +38,14 @@ export type WeaponSlot = (typeof HELD_ORDER)[number];
 
 type CosmeticSlot = "cosmetic1" | "cosmetic2" | "cosmetic3";
 
-export type SlotId = WeaponSlot | CosmeticSlot | "taunt";
+/** `pda2` is the Spy's watch, by TF2's own name for its slot. */
+export type SlotId = WeaponSlot | CosmeticSlot | "pda2" | "taunt";
 
 export const SLOTS: readonly { id: SlotId; name: string }[] = [
 	{ id: "primary", name: "Primary" },
 	{ id: "secondary", name: "Secondary" },
 	{ id: "melee", name: "Melee" },
+	{ id: "pda2", name: "Watch" },
 	{ id: "cosmetic1", name: "Cosmetic 1" },
 	{ id: "cosmetic2", name: "Cosmetic 2" },
 	{ id: "cosmetic3", name: "Cosmetic 3" },
@@ -57,10 +59,13 @@ const NO_WEAPON: Partial<Record<TfClass, WeaponSlot>> = { spy: "primary" };
 /** The slots a class has, in order; one it has nothing for stays only while
  * an old link or save put something in it. */
 export function slotsFor(cls: TfClass, kit: Kit, taunts: boolean) {
-	return SLOTS.filter(
-		({ id }) =>
-			kit[id] !== undefined || (id === "taunt" ? taunts : id !== NO_WEAPON[cls])
-	);
+	const has = (id: SlotId): boolean => {
+		if (id === "taunt") {
+			return taunts;
+		}
+		return id === "pda2" ? cls === "spy" : id !== NO_WEAPON[cls];
+	};
+	return SLOTS.filter(({ id }) => kit[id] !== undefined || has(id));
 }
 
 /** The slot of `slots` that is open or in hand: the one asked for, else the
@@ -84,8 +89,10 @@ export const SLOT_IDS: readonly SlotId[] = SLOTS.map((slot) => slot.id);
 
 /** A picked item: what the stage puts on, and the skin, wear, unusual effect
  * (TF2's id), killstreak (1 to 3), sheen, killstreaker (TF2's ids) and
- * Halloween spells it has. */
+ * Halloween spells it has. A weapon can be Australium and Festive too. */
 export interface KitItem extends ItemPick {
+	australium?: boolean;
+	festive?: boolean;
 	killstreak?: number;
 	killstreaker?: number;
 	sheen?: number;
@@ -112,7 +119,7 @@ export function slotKind(slot: SlotId): LookItemKind {
 	if (slot === "taunt") {
 		return slot;
 	}
-	return isWeaponSlot(slot) ? "weapon" : "cosmetic";
+	return isCosmeticSlot(slot) ? "cosmetic" : "weapon";
 }
 
 /** The slot as saved loadouts and the item rules name it. */
@@ -176,6 +183,52 @@ export function withSpell(
 		: { ...bare, spells: kept.map((spell) => spell.id) };
 }
 
+/** The kit with a pick in a slot, or with that slot empty. One copy of an item
+ * a merc: it moves here from its old slot. */
+export function withItem(
+	kit: Kit,
+	slot: SlotId,
+	pick: KitItem | undefined
+): Kit {
+	const next: Kit = { ...kit };
+	delete next[slot];
+	if (!pick) {
+		return next;
+	}
+	for (const other of SLOT_IDS) {
+		if (next[other]?.defindex === pick.defindex) {
+			delete next[other];
+		}
+	}
+	return { ...next, [slot]: pick };
+}
+
+/**
+ * Where the item of a slot is once the loadout is saved: the account keeps no
+ * empty cosmetic slot between two filled ones. An empty cosmetic slot gives
+ * the first free one.
+ */
+export function settledSlot(kit: Kit, slot: SlotId): SlotId {
+	if (!isCosmeticSlot(slot)) {
+		return slot;
+	}
+	const filled = COSMETIC_SLOTS.filter((id) => kit[id]);
+	const at = filled.indexOf(slot);
+	return COSMETIC_SLOTS[at === -1 ? filled.length : at] ?? slot;
+}
+
+/** Whether two cosmetics would sit on the same part of the body. One that
+ * doesn't say where it sits could be anywhere. */
+export function clash(a: CatalogEntry, b: CatalogEntry): boolean {
+	const taken = a.r ?? [];
+	const wanted = b.r ?? [];
+	return (
+		taken.length === 0 ||
+		wanted.length === 0 ||
+		wanted.some((region) => taken.includes(region))
+	);
+}
+
 /** The item that takes a slot from `before`: a cosmetic keeps the paint and
  * effect of the one it replaces. */
 export function nextItem(
@@ -214,9 +267,16 @@ export function withTaunts(
 	};
 }
 
+/** What the item data calls a watch and is not one: a crafting token. */
+const TOKEN = /^Slot Token/;
+
 /** Whether the builder offers an item: a hat or weapon that has a picture
- * and a model, a newer one whose model is not made yet, and every taunt. */
+ * and a model, a newer one whose model is not made yet, a watch with a picture
+ * and every taunt. */
 function offered(entry: CatalogEntry): boolean {
+	if (entry.s === "pda2") {
+		return Boolean(entry.i) && !TOKEN.test(entry.n);
+	}
 	return Boolean(entry.s === "taunt" || entry.nm || (entry.m && entry.i));
 }
 
@@ -284,12 +344,14 @@ export function starterKit(catalog: ClassCatalog, cls: TfClass): Kit {
 	return catalogItem(catalog, hat) ? { cosmetic1: { defindex: hat } } : {};
 }
 
-/** The picks of a kit, for the stage's outfitFor: all but the taunt, which
- * is not something he wears. */
+/** Whether the 3D merc has a place for what is in a slot: not for a taunt,
+ * nor for the watch on a Spy's arm. */
+const onMerc = (slot: SlotId): boolean => slot !== "taunt" && slot !== "pda2";
+
+/** The picks of a kit, for the stage's outfitFor: what the merc wears or
+ * holds. */
 export function kitPicks(kit: Kit): KitItem[] {
-	return SLOT_IDS.flatMap((slot) =>
-		slot === "taunt" ? [] : (kit[slot] ?? [])
-	);
+	return SLOT_IDS.flatMap((slot) => (onMerc(slot) ? (kit[slot] ?? []) : []));
 }
 
 /** TF2's id of an effect the stage draws. */
@@ -319,14 +381,29 @@ export function crownedKit(kit: Kit, effect: UnusualEffectId | ""): Kit {
 }
 
 /** The slot whose effect the stage draws: the first cosmetic with one it can. */
-function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
+export function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
 	return COSMETIC_SLOTS.find((slot) => unusualId(kit[slot]?.unusual));
 }
 
+/** What of a worn item the 3D merc does not show; the stage draws the effect
+ * of one hat, the crowned one. */
+function undrawnParts(item: KitItem, crowned: boolean): string[] {
+	return [
+		...(item.skin === undefined ? [] : ["skin"]),
+		...(item.australium ? ["Australium"] : []),
+		...(item.festive ? ["Festive"] : []),
+		...(item.unusual === undefined || crowned ? [] : ["effect"]),
+		...(item.sheen === undefined ? [] : ["sheen"]),
+		...(item.killstreaker === undefined ? [] : ["killstreaker"]),
+		...(item.spells === undefined ? [] : ["spells"]),
+	];
+}
+
 /**
- * What of a kit the 3D merc does not show yet, by name: weapon skins,
- * effects, sheens and killstreakers, spells, hat effects the stage has no drawing of (and any after the first),
- * the taunt, and items newer than the converted models.
+ * What of a kit the 3D merc does not show yet, by name: weapon skins, gold,
+ * lights, effects, sheens and killstreakers, spells, hat effects the stage has
+ * no drawing of (and any after the first), the watch, the taunt, and items
+ * newer than the converted models.
  */
 export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
 	const crowned = drawnEffectSlot(kit);
@@ -336,16 +413,10 @@ export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
 		if (!entry) {
 			return [];
 		}
-		if (slot === "taunt" || entry.nm) {
+		if (!onMerc(slot) || entry.nm) {
 			return [entry.n];
 		}
-		const parts = [
-			...(item.skin === undefined ? [] : ["skin"]),
-			...(item.unusual === undefined || slot === crowned ? [] : ["effect"]),
-			...(item.sheen === undefined ? [] : ["sheen"]),
-			...(item.killstreaker === undefined ? [] : ["killstreaker"]),
-			...(item.spells === undefined ? [] : ["spells"]),
-		];
+		const parts = undrawnParts(item, slot === crowned);
 		return parts.length > 0 ? [`${entry.n} (${parts.join(", ")})`] : [];
 	});
 }

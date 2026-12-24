@@ -1,10 +1,12 @@
 // The loadouts a player wears on Titan's servers (#1726): one of their own
-// saved loadouts per class, for free and for looks only. Nothing here is a
-// Titan item. A class without one wears the player's own Steam items.
+// saved loadouts per class and loadout preset, for free and for looks only.
+// Nothing here is a Titan item. A class without one wears the player's own
+// Steam items.
 
 import { z } from "zod";
 
 import { creationNameSchema, slugSchema, tfClassSchema } from "./common";
+import { loadoutContract } from "./loadout";
 
 export const activeLoadoutSchema = z.object({
 	class: tfClassSchema,
@@ -13,13 +15,33 @@ export const activeLoadoutSchema = z.object({
 });
 export type ActiveLoadout = z.infer<typeof activeLoadoutSchema>;
 
-/** `GET`, `PUT` and `DELETE /api/tf2/creations/loadouts/active` answer this. */
+/**
+ * `GET`, `PUT` and `DELETE /api/tf2/creations/loadouts/active` answer this:
+ * the loadouts of the preset the player uses now.
+ */
 export const activeLoadoutsSchema = z.object({
 	active: z.array(activeLoadoutSchema),
 	/** False while staff have loadouts switched off on every server. */
 	enabled: z.boolean(),
 });
 export type ActiveLoadouts = z.infer<typeof activeLoadoutsSchema>;
+
+/** A worn loadout with its items, for the loadout page. */
+export const presetLoadoutSchema = activeLoadoutSchema.extend({
+	payload: loadoutContract.payload,
+});
+export type PresetLoadout = z.infer<typeof presetLoadoutSchema>;
+
+/**
+ * `GET` and `PUT …/active/presets/:preset` answer this: what the player wears
+ * on each class in that preset. The `PUT` body is one class's items (a
+ * loadout payload): saved and worn at once.
+ */
+export const presetLoadoutsSchema = z.object({
+	enabled: z.boolean(),
+	loadouts: z.array(presetLoadoutSchema),
+});
+export type PresetLoadouts = z.infer<typeof presetLoadoutsSchema>;
 
 /** The loadout to wear, one of the player's own; its class comes with it. */
 export const useLoadoutSchema = z.object({ slug: slugSchema }).strict();

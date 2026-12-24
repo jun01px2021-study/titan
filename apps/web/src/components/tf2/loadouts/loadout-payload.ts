@@ -1,5 +1,5 @@
 // A builder loadout as the saves routes store it, and back. The builder
-// keeps a loadout as its link (class, seven slots, the weapon in hand); the
+// keeps a loadout as its link (class, its slots, the weapon in hand); the
 // account keeps the contract's payload (class, items by slot, the weapon in
 // hand). No React here.
 
@@ -30,6 +30,8 @@ export type LoadoutPayload = Loadout["Payload"];
 
 /** What an item keeps of its look, without the fields it has none of. */
 function kept({
+	australium,
+	festive,
 	killstreak,
 	killstreaker,
 	paint,
@@ -41,6 +43,8 @@ function kept({
 	wear,
 }: KitItem | LoadoutItem): Omit<KitItem, "defindex"> {
 	return {
+		...(australium ? { australium } : {}),
+		...(festive ? { festive } : {}),
 		...(killstreak === undefined ? {} : { killstreak }),
 		...(killstreaker === undefined ? {} : { killstreaker }),
 		...(paint === undefined ? {} : { paint }),

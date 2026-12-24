@@ -3,11 +3,11 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	type HeldWeapon,
+	type ClassSlot,
 	isFiltering,
 	LOADOUT_LIST,
+	matchingClassSlot,
 	matchingSlots,
-	matchingWeapon,
 } from "./loadout-filter";
 import type { LoadoutSlotView } from "./types";
 
@@ -59,24 +59,31 @@ describe("loadout slots", () => {
 	});
 });
 
-describe("weapon slots", () => {
-	const held = (cls: { id: string }, at: number): HeldWeapon | null =>
-		cls.id === "spy" && at === 2 ? { kept: true, name: "Robot Knife" } : null;
+describe("the TF2 slots of a class", () => {
+	const slotsOf = (cls: { id: string }): ClassSlot[] => [
+		{ filled: false, id: "secondary", name: "Pistol", words: "Secondary" },
+		cls.id === "spy"
+			? { filled: true, id: "melee", name: "Robot Knife", words: "Melee" }
+			: { filled: false, id: "melee", words: "Melee" },
+		{ filled: false, id: "cosmetic1", words: "Cosmetic 1 Hat" },
+	];
 
-	test("are found by class, slot and weapon, and open there", () => {
+	test("are found by class, slot and item, and open there", () => {
 		const at = (search: string, only: "" | "scout" = "") => {
-			const hit = matchingWeapon(held, { search, show: "" }, only);
+			const hit = matchingClassSlot(slotsOf, { search, show: "" }, only);
 			return hit ? [hit.cls.id, hit.slot] : null;
 		};
-		expect(at("knife")).toEqual(["spy", 2]);
-		expect(at("medic melee")).toEqual(["medic", 2]);
+		expect(at("knife")).toEqual(["spy", "melee"]);
+		expect(at("medic melee")).toEqual(["medic", "melee"]);
+		expect(at("heavy hat")).toEqual(["heavy", "cosmetic1"]);
 		expect(at("knife", "scout")).toBeNull();
 	});
 
-	test("a kept weapon fills its slot, a TF2 weapon does not", () => {
-		const filled = matchingWeapon(held, { search: "", show: "filled" }, "");
-		expect(filled?.cls.id).toBe("spy");
-		expect(matchingWeapon(held, { search: "", show: "random" }, "")).toBeNull();
+	test("a pick fills its slot, the player's own item does not", () => {
+		const first = (show: "filled" | "random") =>
+			matchingClassSlot(slotsOf, { search: "", show }, "");
+		expect(first("filled")?.cls.id).toBe("spy");
+		expect(first("random")).toBeNull();
 	});
 });
 

@@ -11,6 +11,7 @@ import {
 	type mongoose,
 	ProfileModel,
 	StoreItemModel,
+	Tf2ActiveLoadoutModel,
 } from "@hype/db";
 import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
@@ -291,16 +292,18 @@ export async function unequipSlot(owner: Owner, preset: number, slot: number) {
 	};
 }
 
+/** Empties a preset: its slots, its weapon picks and the TF2 loadouts it
+ * wears (#1726). The saved loadouts themselves stay. */
 export async function clearPreset(owner: Owner, preset: number) {
 	if (!Number.isInteger(preset) || preset < 0 || preset >= LOADOUT_PRESETS) {
 		throw new InventoryError(400, "INVALID_PRESET", "Invalid loadout preset.");
 	}
-	const res = await LoadoutSlotModel.deleteMany({
-		preset,
-		userId: owner.userId,
-	});
+	const inPreset = { preset, userId: owner.userId };
+	// One after the other: a game event runs this in its transaction.
+	const slots = await LoadoutSlotModel.deleteMany(inPreset);
+	const worn = await Tf2ActiveLoadoutModel.deleteMany(inPreset);
 	forgetEquippedTitle(owner.userId);
-	return { cleared: res.deletedCount };
+	return { cleared: slots.deletedCount + worn.deletedCount };
 }
 
 export async function setActivePreset(owner: Owner, preset: number) {

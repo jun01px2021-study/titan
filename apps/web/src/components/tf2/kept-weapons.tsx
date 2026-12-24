@@ -23,7 +23,16 @@ import type { WeaponSlot } from "./loadout-kit";
 
 const ignore = () => undefined;
 
-export function KeptWeapons({ cls, slot }: { cls: TfClass; slot: WeaponSlot }) {
+export function KeptWeapons({
+	cls,
+	preset,
+	slot,
+}: {
+	cls: TfClass;
+	/** The loadout preset to change; the one in use when left out. */
+	preset?: number;
+	slot: WeaponSlot;
+}) {
 	const { data: weapons } = useWeaponLoadout();
 	const { data: loadout } = useLoadout();
 	const save = useSetWeapon();
@@ -35,7 +44,11 @@ export function KeptWeapons({ cls, slot }: { cls: TfClass; slot: WeaponSlot }) {
 	if (!(weapons && loadout && classType && place)) {
 		return null;
 	}
-	const at = { classType, preset: loadout.activePreset, slot: place.slot };
+	const at = {
+		classType,
+		preset: preset ?? loadout.activePreset,
+		slot: place.slot,
+	};
 	const copies = weapons.copies.filter(
 		(copy) => copy.classType === classType && copy.slot === place.slot
 	);

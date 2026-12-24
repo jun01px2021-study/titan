@@ -17,6 +17,7 @@ import type { Dice } from "@/lib/randomize/dice";
 
 import {
 	COSMETIC_SLOTS,
+	clash,
 	isWeaponSlot,
 	type Kit,
 	type KitItem,
@@ -126,18 +127,6 @@ export function fitKit(catalog: ClassCatalog, kit: Kit): Kit {
 		}
 	}
 	return fits;
-}
-
-/** Whether two cosmetics would sit on the same part of the body. One that
- * doesn't say where it sits could be anywhere. */
-function clash(a: CatalogEntry, b: CatalogEntry): boolean {
-	const taken = a.r ?? [];
-	const wanted = b.r ?? [];
-	return (
-		taken.length === 0 ||
-		wanted.length === 0 ||
-		wanted.some((region) => taken.includes(region))
-	);
 }
 
 const isHat = ({ r }: CatalogEntry): boolean =>

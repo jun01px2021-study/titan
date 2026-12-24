@@ -1,8 +1,13 @@
-// Wearing a saved loadout on Titan's servers (#1726): one per class, only
-// your own, following edits and deletes, and never a Titan item.
+// Wearing a saved loadout on Titan's servers (#1726): one per class and
+// loadout preset, only your own, following edits and deletes, and never a
+// Titan item.
 
 import { beforeEach, describe, expect, test } from "bun:test";
-import type { ActiveLoadouts } from "@hype/contracts/tf2-creations/active";
+import type {
+	ActiveLoadouts,
+	PresetLoadouts,
+} from "@hype/contracts/tf2-creations/active";
+import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
 
 import { clearFlagsCache, setFlag } from "../../services/core/flags";
 import {
@@ -32,6 +37,29 @@ const wear = async (user: SessionUser, slug: string) =>
 			await call("PUT", "/active", user, { body: { slug } })
 		)
 	).active;
+
+const inPreset = async (user: SessionUser, preset: number) =>
+	(
+		await ok<PresetLoadouts>(
+			await call("GET", `/active/presets/${preset}`, user)
+		)
+	).loadouts;
+const pick = async (
+	user: SessionUser,
+	preset: number,
+	payload: Loadout["Payload"]
+) =>
+	(
+		await ok<PresetLoadouts>(
+			await call("PUT", `/active/presets/${preset}`, user, { body: payload })
+		)
+	).loadouts;
+/** The player switches to this preset. */
+const use = (user: SessionUser, preset: number) =>
+	db.ProfileModel.updateOne(
+		{ userId: user.id },
+		{ $set: { "gameSettings.loadoutPreset": preset } }
+	);
 
 describe("the loadouts a player wears in game", () => {
 	test("one per class: a second Scout loadout replaces the first", async () => {
@@ -148,5 +176,95 @@ describe("the loadouts a player wears in game", () => {
 			await setFlag("wearLoadouts", true, ann.id);
 			clearFlagsCache();
 		}
+	});
+});
+
+describe("what a preset wears", () => {
+	const BAT_ONLY: Loadout["Payload"] = {
+		...STOCK_SCOUT_PAYLOAD,
+		held: "melee",
+		items: [{ defindex: 0, killstreak: 1, slot: "melee" }],
+	};
+
+	test("the first pick makes a private loadout, the next ones change it", async () => {
+		const ann = await makeUser();
+		expect(await inPreset(ann, 0)).toEqual([]);
+		// Taking off what was never on makes nothing.
+		expect(await pick(ann, 0, { ...BAT_ONLY, items: [] })).toEqual([]);
+
+		const [first] = await pick(ann, 0, STOCK_SCOUT_PAYLOAD);
+		expect(first).toEqual({
+			class: "scout",
+			name: "Scout A",
+			payload: STOCK_SCOUT_PAYLOAD,
+			slug: expect.any(String),
+		});
+		const [next] = await pick(ann, 0, BAT_ONLY);
+		expect(next).toMatchObject({ payload: BAT_ONLY, slug: first?.slug });
+		expect(
+			await db.Tf2CreationModel.find({ userId: ann.id }).lean()
+		).toMatchObject([{ name: "Scout A", visibility: "private" }]);
+		// The same loadout the TF2 builder shows as in use.
+		expect(await read(ann)).toMatchObject([{ slug: first?.slug }]);
+	});
+
+	test("each preset wears its own", async () => {
+		const ann = await makeUser();
+		await pick(ann, 0, STOCK_SCOUT_PAYLOAD);
+		await pick(ann, 7, BAT_ONLY);
+		await pick(ann, 7, SOLDIER_PAYLOAD);
+		expect(await inPreset(ann, 0)).toMatchObject([
+			{ name: "Scout A", payload: STOCK_SCOUT_PAYLOAD },
+		]);
+		expect(await inPreset(ann, 7)).toHaveLength(2);
+		expect(await read(ann)).toMatchObject([{ name: "Scout A" }]);
+		await use(ann, 7);
+		expect((await read(ann)).map((row) => row.name).toSorted()).toEqual([
+			"Scout H",
+			"Soldier H",
+		]);
+		await ok(await call("DELETE", "/active/scout", ann));
+		expect(await inPreset(ann, 7)).toMatchObject([{ class: "soldier" }]);
+		expect(await inPreset(ann, 0)).toHaveLength(1);
+	});
+
+	test("a shared loadout, or one of two presets, stays as it is", async () => {
+		const ann = await makeUser();
+		const shared = await saveLoadout(ann, { name: "Shared" });
+		await wear(ann, shared.slug);
+		const [copy] = await pick(ann, 0, BAT_ONLY);
+		expect(copy?.name).toBe("Scout A");
+		expect(copy?.slug).not.toBe(shared.slug);
+
+		// The copy in a second preset too: a pick there leaves the first alone.
+		await use(ann, 1);
+		await wear(ann, copy?.slug ?? NO_SUCH_SLUG);
+		const [second] = await pick(ann, 1, STOCK_SCOUT_PAYLOAD);
+		expect(second?.name).toBe("Scout B");
+		expect(await inPreset(ann, 0)).toMatchObject([{ payload: BAT_ONLY }]);
+		const kept = await ok<Loadout["Detail"]>(
+			await call("GET", `/${shared.slug}`, ann)
+		);
+		expect(kept.payload).toEqual(STOCK_SCOUT_PAYLOAD);
+	});
+
+	test("bad items, presets and players are refused", async () => {
+		const ann = await makeUser();
+		const put = (preset: number, body: unknown, user: SessionUser | null) =>
+			call("PUT", `/active/presets/${preset}`, user, { body });
+		await expectError(
+			await put(
+				0,
+				{ ...BAT_ONLY, items: [{ defindex: 999_999, slot: "melee" }] },
+				ann
+			),
+			400,
+			"LOADOUT_ITEMS_INVALID"
+		);
+		await expectError(await put(8, BAT_ONLY, ann), 400, "VALIDATION_ERROR");
+		expect((await put(0, BAT_ONLY, null)).status).toBe(401);
+		await ban(ann);
+		expect((await put(0, BAT_ONLY, ann)).status).toBe(403);
+		expect(await db.Tf2ActiveLoadoutModel.countDocuments({})).toBe(0);
 	});
 });

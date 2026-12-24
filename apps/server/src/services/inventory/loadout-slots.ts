@@ -23,9 +23,7 @@ import {
 	TITLE_SLOT_KEY,
 } from "@hype/contracts/player-titles";
 
-export const LOADOUT_PRESETS = 8; // A-H → 0-7
-export const presetLetter = (preset: number): string =>
-	String.fromCharCode(65 + preset);
+export { LOADOUT_PRESETS, presetLetter } from "@hype/contracts/loadout-presets";
 
 export interface LoadoutSlotDef {
 	/** Substring matched against item_type for the picker (legacy `LIKE %category%`). */

@@ -1,7 +1,8 @@
 /// <reference types="bun" />
-// The weapon slots of a loadout preset (#1349): the player's own TF2 weapon
-// until a kept weapon is picked, per class, slot and preset.
+// The TF2 slots of a loadout preset (#1349, #1726): the player's own Steam
+// item until a TF2 item or a kept weapon is picked, per class, slot and preset.
 import { describe, expect, test } from "bun:test";
+import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
 import type {
 	WeaponCopy,
 	WeaponLoadout as WeaponLoadoutData,
@@ -10,6 +11,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { createQueryClient } from "@/components/providers";
+import {
+	presetLoadoutsKey,
+	withPayload,
+} from "@/components/tf2/loadouts/use-preset-loadouts";
 
 import { OWN_WEAPONS_KEY, ownWeaponOf } from "./own-tf2-weapons";
 import { pickedIn, WEAPONS_KEY, withPick } from "./use-weapon-loadout";
@@ -45,13 +50,29 @@ const CLASSES = {
 	spy: [],
 } satisfies NonNullable<Parameters<typeof ownWeaponOf>[0]>;
 
-const render = (data: WeaponLoadoutData, preset = 0) => {
+const NOTHING: PresetLoadouts = { enabled: true, loadouts: [] };
+/** A Soldier with a Rocket Launcher and a taunt. */
+const DRESSED = withPayload(NOTHING, {
+	payload: {
+		class: "soldier",
+		held: "primary",
+		items: [
+			{ defindex: 18, slot: "primary" },
+			{ defindex: 1118, slot: "taunt" },
+		],
+		schemaVersion: 1,
+	},
+});
+
+const render = (data: WeaponLoadoutData, preset = 0, worn = NOTHING) => {
 	const client = createQueryClient({ me: null });
 	client.setQueryData(WEAPONS_KEY, data);
 	client.setQueryData(OWN_WEAPONS_KEY, CLASSES);
+	client.setQueryData(presetLoadoutsKey(preset), worn);
 	return renderToStaticMarkup(
 		<QueryClientProvider client={client}>
 			<WeaponLoadout
+				activePreset={0}
 				cls=""
 				filter={{ search: "", show: "" }}
 				onCls={() => undefined}
@@ -86,19 +107,20 @@ describe("picking a weapon", () => {
 	});
 });
 
-describe("the Weapons part", () => {
-	test("a slot shows the player's own weapon until one is picked", () => {
+describe("the TF2 slots", () => {
+	test("a slot shows the player's own item until one is picked", () => {
 		const html = render(KEPT);
-		expect(html).toContain(
-			'aria-label="Primary: Your TF2 weapon, 1 kept weapon"'
-		);
+		expect(html).toContain('aria-label="Primary: your own item, in hand"');
+		for (const slot of ["Secondary", "Melee", "Cosmetic 3", "Taunt"]) {
+			expect(html).toContain(`aria-label="${slot}: your own item"`);
+		}
 		expect(html).not.toContain('role="meter"');
 	});
 
 	test("a picked weapon shows with its wear, in its preset only", () => {
 		const data = withPick(KEPT, PICK);
 		expect(render(data)).toContain(
-			'aria-label="Primary: Rare Robot Scattergun, Field-Tested, 212 of 400, 1 kept weapon"'
+			'aria-label="Primary: Rare Robot Scattergun, Field-Tested, 212 of 400, in hand"'
 		);
 		expect(render(data, 1)).not.toContain("Robot Scattergun");
 	});
@@ -110,24 +132,25 @@ describe("the Weapons part", () => {
 		expect(render(data, 1)).not.toContain("Common</span>");
 	});
 
-	test("the slot in the player's hands is marked", () => {
-		const html = render(KEPT);
-		expect(html).toContain(
-			'aria-label="Primary: Your TF2 weapon, 1 kept weapon" aria-pressed="true"'
-		);
-		expect(html).toContain(
-			'aria-label="Melee: Your TF2 weapon, No kept weapons" aria-pressed="false"'
-		);
+	test("opens on a class that wears something, with what it wears", () => {
+		const html = render(KEPT, 0, DRESSED);
+		expect(html).toContain("/art/classes/soldier-red.webp");
+		expect(html).toContain('aria-label="Primary: TF2 item, in hand"');
+		expect(html).toContain('aria-label="Taunt: TF2 item"');
+		expect(html).toContain('aria-label="Melee: your own item"');
+	});
+
+	test("says when a pick is worn", () => {
+		expect(render(KEPT)).toContain("from your next spawn");
+		expect(render(KEPT, 1)).toContain("once you use preset B");
+		const off = { ...NOTHING, enabled: false };
+		expect(render(KEPT, 0, off)).toContain("switched off on our servers");
 	});
 
 	test("a player with no kept weapons still sees their class and slots", () => {
 		const html = render({ copies: [], presets: [] });
-		expect(html).toContain("You have no kept weapons yet.");
-		expect(html).toContain("press your pickup key");
-		expect(html).toContain('href="/servers"');
-		expect(html).toContain('href="/market?type=Weapon"');
 		expect(html).toContain("/art/classes/scout-red.webp");
-		expect(html).toContain('aria-label="Primary: Your TF2 weapon');
+		expect(html).toContain('aria-label="Primary: your own item');
 	});
 });
 

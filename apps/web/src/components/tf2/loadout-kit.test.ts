@@ -10,9 +10,11 @@ import {
 	nextItem,
 	notDrawn,
 	poolFor,
+	settledSlot,
 	slotAt,
 	slotsFor,
 	starterKit,
+	withItem,
 	withLook,
 	withTaunts,
 } from "./loadout-kit";
@@ -168,6 +170,11 @@ describe("the slots a class has", () => {
 		expect(ids("soldier", {}, true)).toContain("primary");
 	});
 
+	test("only a Spy has a watch", () => {
+		expect(ids("spy", {}, true)).toContain("pda2");
+		expect(ids("soldier", {}, true)).not.toContain("pda2");
+	});
+
 	test("taunts show once there is a list, or the kit has one", () => {
 		expect(ids("soldier", {}, false)).not.toContain("taunt");
 		expect(ids("soldier", { taunt: { defindex: 1118 } }, false)).toContain(
@@ -196,6 +203,43 @@ describe("loadout kit", () => {
 				.sort();
 		expect(names("cosmetic1")).toEqual(["Newest Hat", "Team Captain"]);
 		expect(names("taunt")).toEqual(["Conga"]);
+	});
+
+	test("a Spy's watches are offered, the crafting token is not", () => {
+		const watches: ClassCatalog = {
+			class: "spy",
+			items: {
+				"30": { i: "watch", n: "Invis Watch", s: "pda2" },
+				"5010": { i: "token", n: "Slot Token - PDA2", s: "pda2" },
+			},
+			stock: {},
+			v: 1,
+		};
+		expect(poolFor(watches, "pda2").map(({ entry }) => entry.n)).toEqual([
+			"Invis Watch",
+		]);
+	});
+
+	test("an item is worn once: it moves from its old slot", () => {
+		const kit: Kit = {
+			cosmetic1: { defindex: 378 },
+			primary: { defindex: 18 },
+		};
+		expect(withItem(kit, "cosmetic2", { defindex: 378 })).toEqual({
+			cosmetic2: { defindex: 378 },
+			primary: { defindex: 18 },
+		});
+		expect(withItem(kit, "primary", undefined)).toEqual({
+			cosmetic1: { defindex: 378 },
+		});
+	});
+
+	test("a cosmetic settles in the first free slot", () => {
+		const second: Kit = { cosmetic2: { defindex: 378 } };
+		expect(settledSlot({}, "cosmetic3")).toBe("cosmetic1");
+		expect(settledSlot(second, "cosmetic2")).toBe("cosmetic1");
+		expect(settledSlot(second, "cosmetic3")).toBe("cosmetic2");
+		expect(settledSlot(second, "taunt")).toBe("taunt");
 	});
 
 	test("a class walks in with its hat and the player's own weapons", () => {

@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-// What the player of the Weapons card holds and wears (#1642).
+// What the player of the loadout page holds and wears (#1642, #1726).
 import { describe, expect, test } from "bun:test";
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import type { ClassCatalog } from "@hype/tf-stage";
@@ -7,6 +7,7 @@ import type { ClassCatalog } from "@hype/tf-stage";
 import {
 	hasWeaponModel,
 	type MercWeapons,
+	ownCosmetics,
 	weaponMercSpec,
 } from "./weapon-merc-spec";
 
@@ -17,7 +18,9 @@ const SCOUT: ClassCatalog = {
 		13: { m: "scattergun", n: "Scattergun", s: "primary" },
 		23: { m: "pistol", n: "Pistol", s: "secondary" },
 		45: { a: "item2", m: "double_barrel", n: "Force-a-Nature", s: "primary" },
-		111: { m: "scout_hat", n: "Hat", s: "cosmetic" },
+		111: { m: "scout_hat", n: "Hat", r: ["hat"], s: "cosmetic" },
+		112: { m: "cap", n: "Cap", r: ["hat"], s: "cosmetic" },
+		113: { m: "shoes", n: "Shoes", r: ["feet"], s: "cosmetic" },
 		999: { m: "new_gun", n: "New Gun", nm: 1, s: "primary" },
 	},
 	stock: { melee: 0, primary: 13, secondary: 23 },
@@ -66,7 +69,7 @@ const held = ({ items = [] }: ReturnType<typeof scout>) =>
 		typeof item === "object" && item.held ? [item.model] : []
 	);
 
-describe("the player of the Weapons card", () => {
+describe("the player of the loadout page", () => {
 	test("holds their own weapon in its own pose, in their own look", () => {
 		const spec = scout({});
 		expect(held(spec)).toEqual(["double_barrel"]);
@@ -81,6 +84,32 @@ describe("the player of the Weapons card", () => {
 		const spec = scout({ kept: { 0: 13 } });
 		expect(held(spec)).toEqual(["scattergun"]);
 		expect(spec.pose).toBe("primary");
+	});
+
+	test("holds the picked weapon, after a kept one", () => {
+		const kit = { primary: { defindex: 13 } };
+		expect(held(scout({ kit }))).toEqual(["scattergun"]);
+		expect(held(scout({ kept: { 0: 45 }, kit }))).toEqual(["double_barrel"]);
+	});
+
+	test("wears the picked hat and its effect, not the own one under it", () => {
+		const kit = { cosmetic1: { defindex: 112, unusual: 9 } };
+		const spec = scout({ kit });
+		expect(spec.unusual).toBe(9);
+		expect(JSON.stringify(spec.items)).toContain('"cap"');
+		expect(JSON.stringify(spec.items)).not.toContain('"scout_hat"');
+	});
+
+	test("keeps the own cosmetics that fit next to the picked ones", () => {
+		const names = (...of: Parameters<typeof ownCosmetics>) =>
+			ownCosmetics(...of).map(({ name }) => name);
+		const shoes = { cosmetic1: { defindex: 113 } };
+		expect(names(SCOUT, OWN)).toEqual(["Hat"]);
+		expect(names(null, OWN)).toEqual(["Hat"]);
+		expect(names(SCOUT, OWN, shoes)).toEqual(["Hat"]);
+		expect(names(SCOUT, OWN, { cosmetic1: { defindex: 112 } })).toEqual([]);
+		// Not known while the item list loads.
+		expect(names(null, OWN, shoes)).toEqual([]);
 	});
 
 	test("holds the weapon of the chosen slot, stock when none is known", () => {

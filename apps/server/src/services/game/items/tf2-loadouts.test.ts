@@ -219,6 +219,21 @@ describe("the TF2 loadout in game", () => {
 		expect(bad.status).toBe(400);
 	});
 
+	test("each preset wears its own", async () => {
+		await pick(await saved([], { name: "In A" }));
+		const use = (preset: number) =>
+			ProfileModel.updateOne(
+				{ userId },
+				{ $set: { "gameSettings.loadoutPreset": preset } }
+			);
+		await use(1);
+		expect((await worn()).loadouts).toEqual([]);
+		await pick(await saved([], { name: "In B" }));
+		expect((await worn()).loadouts).toMatchObject([{ name: "In B" }]);
+		await use(0);
+		expect((await worn()).loadouts).toMatchObject([{ name: "In A" }]);
+	});
+
 	test("null goes back to the player's own items", async () => {
 		await pick(await saved([]));
 		expect(await (await pick(null)).json()).toEqual({

@@ -3,7 +3,6 @@
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
-	LOADOUT_WEAPON_SLOTS,
 	WEAPON_CLASSES,
 	type WeaponClass,
 	type WeaponClassId,
@@ -71,26 +70,30 @@ export function matchingSlots(
 	});
 }
 
-/** The weapon in one class slot: a kept one, or the player's own TF2 weapon. */
-export interface HeldWeapon {
-	kept: boolean;
-	name: string;
+/** One TF2 slot of a class: a weapon, a cosmetic or the taunt. */
+export interface ClassSlot<Id extends string = string> {
+	/** Something was picked for it; the player's own Steam item is not that. */
+	filled: boolean;
+	id: Id;
+	/** The item in it, when known. */
+	name?: string;
 	quality?: string;
+	/** What the slot is found by: its name and kind. */
+	words: string;
 }
 
-/** The first weapon slot that passes, of one class ("" for any), or null. */
-export function matchingWeapon(
-	held: (cls: WeaponClass, slot: number) => HeldWeapon | null,
+/** The first TF2 slot that passes, of one class ("" for any), or null. */
+export function matchingClassSlot<Id extends string>(
+	slotsOf: (cls: WeaponClass) => readonly ClassSlot<Id>[],
 	filter: SlotFilter,
 	only: WeaponClassId | ""
-): { cls: WeaponClass; slot: number } | null {
+): { cls: WeaponClass; slot: Id } | null {
 	const passing = passes(filter);
 	for (const cls of WEAPON_CLASSES.filter((c) => !only || c.id === only)) {
-		for (const { label, slot } of LOADOUT_WEAPON_SLOTS) {
-			const weapon = held(cls, slot);
-			const text = itemSearchText(weapon ?? {}, cls.name, label, "Weapons");
-			if (passing(text, weapon?.kept ? "filled" : "empty")) {
-				return { cls, slot };
+		for (const { filled, id, name, quality, words } of slotsOf(cls)) {
+			const text = itemSearchText({ name, quality }, cls.name, words);
+			if (passing(text, filled ? "filled" : "empty")) {
+				return { cls, slot: id };
 			}
 		}
 	}

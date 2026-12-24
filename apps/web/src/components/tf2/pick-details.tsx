@@ -1,0 +1,174 @@
+"use client";
+
+// What the item in a slot can have, under the backpack of the TF2 builder and
+// of the loadout page (#1726): its skin, wear and effect, a weapon's gold,
+// lights and killstreak, its spells, its style and the paint of a cosmetic.
+
+import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
+import {
+	type CatalogEntry,
+	type ClassCatalog,
+	catalogItem,
+	type TeamId,
+	type TfClass,
+} from "@hype/tf-stage";
+import { Badge } from "@hype/ui/components/badge";
+import { OptionSelect } from "@hype/ui/components/option-select";
+import dynamic from "next/dynamic";
+import { useId } from "react";
+
+import { Choice } from "./choice";
+import { ItemLookFields, LOOK_GRID, LookField } from "./item-look/item-look";
+import {
+	isCosmeticSlot,
+	isWeaponSlot,
+	type KitItem,
+	lookOf,
+	type SlotId,
+	slotKind,
+	withLook,
+} from "./loadout-kit";
+import { PaintRow } from "./paint-row";
+import { SpellFields } from "./spell-fields";
+
+/* Only a picked weapon has a killstreak. */
+const KillstreakFields = dynamic(
+	() => import("./killstreak-fields").then((m) => m.KillstreakFields),
+	{ ssr: false }
+);
+
+interface FieldProps {
+	onChange: (next: KitItem) => void;
+	pick: KitItem;
+}
+
+export function PickDetails({
+	catalog,
+	cls,
+	onChange,
+	pick,
+	slot,
+	team,
+}: {
+	catalog: ClassCatalog;
+	cls: TfClass;
+	onChange: (next: KitItem) => void;
+	/** Undefined while the slot is empty. */
+	pick: KitItem | undefined;
+	slot: SlotId;
+	team: TeamId;
+}) {
+	// A watch comes one way only.
+	if (!pick || slot === "pda2") {
+		return null;
+	}
+	const kind = slotKind(slot);
+	const entry = catalogItem(catalog, pick.defindex);
+	return (
+		<>
+			<ItemLookFields
+				anyEffect
+				item={{ defindex: pick.defindex, kind }}
+				key={`${slot}-${pick.defindex}`}
+				mode="owned"
+				onChange={(look) => onChange(withLook(pick, look))}
+				value={lookOf(pick)}
+			/>
+			{onlyOnTitan(kind, lookOf(pick), entry?.r) ? (
+				<p className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
+					<Badge variant="secondary">Titan servers only</Badge>
+					TF2 itself has no such Unusual.
+				</p>
+			) : null}
+			{isWeaponSlot(slot) ? (
+				<>
+					<KillstreakFields onChange={onChange} pick={pick} slot={slot} />
+					<FinishFields onChange={onChange} pick={pick} />
+				</>
+			) : null}
+			<StyleField entry={entry} onChange={onChange} pick={pick} />
+			<SpellFields cls={cls} onChange={onChange} pick={pick} slot={slot} />
+			{isCosmeticSlot(slot) ? (
+				<PaintRow
+					onPaint={(paint) => onChange({ ...pick, paint })}
+					paint={pick.paint}
+					team={team}
+				/>
+			) : null}
+		</>
+	);
+}
+
+/** A weapon in gold, and with holiday lights. The item data does not say
+ * which weapons have a gold or a lights model, so the words do. */
+function FinishFields({ onChange, pick }: FieldProps) {
+	const { australium = false, festive = false, ...bare } = pick;
+	const change = (next: Pick<KitItem, "australium" | "festive">) =>
+		onChange({
+			...bare,
+			...(next.australium ? { australium: true } : {}),
+			...(next.festive ? { festive: true } : {}),
+		});
+	return (
+		<fieldset aria-label="Finish" className="min-w-0 space-y-1.5">
+			<div className="flex flex-wrap gap-1.5">
+				<Choice
+					className="h-9 px-3 font-medium text-sm"
+					on={australium}
+					onClick={() => change({ australium: !australium, festive })}
+				>
+					Australium
+				</Choice>
+				<Choice
+					className="h-9 px-3 font-medium text-sm"
+					on={festive}
+					onClick={() => change({ australium, festive: !festive })}
+				>
+					Festive
+				</Choice>
+			</div>
+			<p className="text-muted-foreground text-sm">
+				Shows on the weapons TF2 made in gold or with lights.
+			</p>
+		</fieldset>
+	);
+}
+
+/** The style of an item that has more than one; TF2 counts them from 0. */
+function StyleField({
+	entry,
+	onChange,
+	pick,
+}: FieldProps & { entry: CatalogEntry | undefined }) {
+	const id = useId();
+	const last = Math.max(0, ...Object.keys(entry?.st ?? {}).map(Number));
+	if (last === 0) {
+		return null;
+	}
+	const options = Array.from({ length: last + 1 }, (_, style) => ({
+		label: `Style ${style + 1}`,
+		value: String(style),
+	}));
+	return (
+		<div className={LOOK_GRID}>
+			<LookField id={id} label="Style">
+				<OptionSelect
+					id={id}
+					onValueChange={(next) => onChange({ ...pick, style: Number(next) })}
+					options={options}
+					value={String(pick.style ?? 0)}
+				/>
+			</LookField>
+		</div>
+	);
+}
+
+/** Stands in the backpack's place when its list did not load. */
+export function CatalogFailed({ slot }: { slot: SlotId }) {
+	return (
+		<div className="flex min-h-48 items-center justify-center rounded-2xl bg-muted/50 p-6 text-muted-foreground text-sm">
+			The TF2 {slot === "taunt" ? "taunt" : "item"} list didn't load. Reload the
+			page to try again.
+		</div>
+	);
+}

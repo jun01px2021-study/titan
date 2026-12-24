@@ -1,7 +1,8 @@
 "use client";
 
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LOADOUTS_KEY } from "@/components/tf2/loadouts/loadout-keys";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -110,9 +111,19 @@ const ACTIVE_VIEWS = [LOADOUT_KEY, OWNED_KEY].map((queryKey) =>
 	})
 );
 
+/** The preset's TF2 loadouts (#1726) change with it. */
+function useRefreshPresets() {
+	const queryClient = useQueryClient();
+	const refresh = useInvalidateInventory();
+	return () => {
+		queryClient.invalidateQueries({ queryKey: LOADOUTS_KEY });
+		refresh();
+	};
+}
+
 /** Use another preset. */
 export function useSetActivePreset() {
-	const refresh = useInvalidateInventory();
+	const refresh = useRefreshPresets();
 	return useInstantSave<number, unknown>({
 		failed: (preset) => `You did not switch to preset ${PRESETS[preset]}`,
 		onSaved: (_result, preset) =>
@@ -135,7 +146,7 @@ const CLEAR_VIEWS = [
 
 /** Empty every slot of a preset. */
 export function useClearPreset() {
-	const refresh = useInvalidateInventory();
+	const refresh = useRefreshPresets();
 	return useInstantSave<number, unknown>({
 		failed: (preset) => `Preset ${PRESETS[preset]} was not cleared`,
 		onSaved: (_result, preset) =>

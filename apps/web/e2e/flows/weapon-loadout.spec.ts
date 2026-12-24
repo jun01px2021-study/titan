@@ -34,6 +34,30 @@ const WEAR = "Well-Worn, 318 of 900";
 /** Heavy (6), primary (0), preset A. */
 const HEAVY_PRIMARY = "/api/inventory/loadout/0/weapons/6/0";
 
+/** The part of the loadout page with the TF2 slots of a class. */
+const itemsPart = (page: Page): Locator =>
+	page.getByRole("region", { exact: true, name: "Weapons, hats and taunt" });
+
+/** The kept weapons in the picker of a primary slot, which is open. */
+async function keptPrimaries(
+	page: Page,
+	press: (target: Locator) => Promise<void>
+): Promise<Locator> {
+	const picker = page.getByRole("dialog").filter({ hasText: ": Primary" });
+	await press(picker.getByRole("tab", { name: /^Kept from MvM/ }));
+	return picker.getByRole("group", { name: "Kept primary weapons" });
+}
+
+/** Closes the picker of a slot. */
+async function closePicker(
+	page: Page,
+	press: (target: Locator) => Promise<void>
+) {
+	const picker = page.getByRole("dialog");
+	await press(picker.getByRole("button", { exact: true, name: "Done" }));
+	await expect(picker).toBeHidden();
+}
+
 /** Gives a demo user two worn weapons (src/scripts/test-weapon.ts). */
 function giveWeapons(user: string): void {
 	execFileSync("bun", ["src/scripts/test-weapon.ts", "--user", user], {
@@ -86,16 +110,10 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 
 		// The loadout: the slot takes the weapon at once and keeps it.
 		await page.goto("/loadout");
-		const weapons = page.getByRole("region", {
-			exact: true,
-			name: "Weapons",
-		});
-		const slot = weapons.getByRole("button", { name: /^Primary: / });
+		const slot = itemsPart(page).getByRole("button", { name: /^Primary: / });
 		await slot.scrollIntoViewIfNeeded();
-		await expect(slot).toHaveAccessibleName(/1 kept weapon$/);
 		await press(slot);
-		await expect(slot).toHaveAttribute("aria-pressed", "true");
-		const picker = weapons.getByRole("group", { name: "Kept primary weapons" });
+		const picker = await keptPrimaries(page, press);
 		await expect(picker.getByText(WEAR)).toBeVisible();
 		await look(page, info, `1349-picker-${at}`);
 		const saved = page.waitForResponse(
@@ -106,7 +124,7 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		await page.reload();
 		await slot.scrollIntoViewIfNeeded();
 		await expect(slot).toHaveAccessibleName(
-			`Primary: Epic ${MINIGUN}, ${WEAR}, 1 kept weapon`
+			`Primary: Epic ${MINIGUN}, ${WEAR}, in hand`
 		);
 		await look(page, info, `1349-loadout-${at}`);
 
@@ -269,10 +287,7 @@ if (SHOTS) {
 			await routeModels(page);
 			await clearRewards(api);
 			await page.goto("/loadout");
-			const weapons = page.getByRole("region", {
-				exact: true,
-				name: "Weapons",
-			});
+			const weapons = itemsPart(page);
 			for (const [cls, slot, weapon] of HANDS) {
 				await press(weapons.getByRole("button", { exact: true, name: cls }));
 				const tile = weapons.getByRole("button", {
@@ -280,13 +295,10 @@ if (SHOTS) {
 				});
 				await press(tile);
 				if (weapon === MINIGUN) {
-					await press(
-						weapons
-							.getByRole("group", { name: "Kept primary weapons" })
-							.getByText(MINIGUN)
-							.first()
-					);
+					const kept = await keptPrimaries(page, press);
+					await press(kept.getByText(MINIGUN).first());
 				}
+				await closePicker(page, press);
 				await expect(tile).toHaveAccessibleName(new RegExp(weapon));
 				await expect(weapons.locator('[data-merc="ready"]')).toBeVisible({
 					timeout: 60_000,

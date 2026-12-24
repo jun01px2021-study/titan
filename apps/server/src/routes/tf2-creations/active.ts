@@ -5,19 +5,30 @@
 //   PUT    /active           user  wear one of my own; it replaces its class's
 //   DELETE /active/:class    user  wear my own Steam items on that class again
 //
+// These are about the loadout preset the player uses now. The loadout page
+// shows and changes every preset:
+//
+//   GET    /active/presets/:preset   user  what I wear in it, with every item
+//   PUT    /active/presets/:preset   user  one class's items: saved and worn
+//
 // Each answers the whole list, so the page needs no second read.
 
+import { loadoutPresetSchema } from "@hype/contracts/loadout-presets";
 import {
 	type ActiveLoadouts,
 	activeLoadoutsSchema,
+	type PresetLoadouts,
+	presetLoadoutsSchema,
 	useLoadoutSchema,
 } from "@hype/contracts/tf2-creations/active";
 import { tfClassSchema } from "@hype/contracts/tf2-creations/common";
-import { Hono } from "hono";
+import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import {
 	type AppEnv,
+	currentProfile,
 	currentUser,
 	rateLimit,
 	requireUser,
@@ -31,18 +42,39 @@ import {
 	clearLoadout,
 	wearLoadout,
 } from "../../services/tf2/creations/active";
+import {
+	presetLoadouts,
+	savePresetLoadout,
+} from "../../services/tf2/creations/preset-loadouts";
 import type { CreationService } from "../../services/tf2/creations/service";
 import { assertNotBanned } from "../chat/context";
 import { creationRateLimits } from "./limits";
 
 const tags = ["tf2-creations"];
 
-async function answer(userId: string): Promise<ActiveLoadouts> {
+const presetParam = z.object({ preset: loadoutPresetSchema });
+
+/** The preset the player uses now. */
+const presetInUse = (c: Context<AppEnv>): number =>
+	currentProfile(c).gameSettings?.loadoutPreset ?? 0;
+
+async function answer(c: Context<AppEnv>): Promise<ActiveLoadouts> {
 	const [active, enabled] = await Promise.all([
-		activeLoadouts(userId),
+		activeLoadouts(currentUser(c).id, presetInUse(c)),
 		isFlagEnabled("wearLoadouts"),
 	]);
 	return { active, enabled };
+}
+
+async function presetAnswer(
+	userId: string,
+	preset: number
+): Promise<PresetLoadouts> {
+	const [loadouts, enabled] = await Promise.all([
+		presetLoadouts(userId, preset),
+		isFlagEnabled("wearLoadouts"),
+	]);
+	return { enabled, loadouts };
 }
 
 export function activeLoadoutRoutes(service: () => CreationService) {
@@ -59,7 +91,7 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 			}),
 			requireUser,
 			rateLimit(limits.read),
-			async (c) => c.json(await answer(currentUser(c).id))
+			async (c) => c.json(await answer(c))
 		)
 		.put(
 			"/active",
@@ -80,8 +112,53 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 				assertNotBanned(c);
 				const userId = currentUser(c).id;
 				const { slug } = c.req.valid("json");
-				await wearLoadout(await service().loadOwned(slug, userId));
-				return c.json(await answer(userId));
+				await wearLoadout(
+					await service().loadOwned(slug, userId),
+					presetInUse(c)
+				);
+				return c.json(await answer(c));
+			}
+		)
+		.get(
+			"/active/presets/:preset",
+			describe({
+				response: presetLoadoutsSchema,
+				summary: "The loadouts I wear in a preset, with their items",
+				tags,
+			}),
+			requireUser,
+			rateLimit(limits.read),
+			validate("param", presetParam),
+			async (c) =>
+				c.json(
+					await presetAnswer(currentUser(c).id, c.req.valid("param").preset)
+				)
+		)
+		.put(
+			"/active/presets/:preset",
+			describe({
+				description:
+					"The items of one class (`class`) in a preset: saved as my own private loadout and worn from the next spawn. A loadout I share, or wear in another preset too, stays as it is and I get a copy.",
+				errors: [
+					{ code: "LOADOUT_ITEMS_INVALID", status: 400 },
+					{ code: "CREATION_QUOTA_EXCEEDED", status: 409 },
+					{ code: "TF2_CATALOG_UNAVAILABLE", status: 503 },
+				],
+				response: presetLoadoutsSchema,
+				summary: "Change what I wear on a class in a preset",
+				tags,
+			}),
+			requireUser,
+			writeLimit,
+			idempotent({ required: false }),
+			validate("param", presetParam),
+			validate("json", loadoutContract.payload),
+			async (c) => {
+				assertNotBanned(c);
+				const userId = currentUser(c).id;
+				const { preset } = c.req.valid("param");
+				await savePresetLoadout(service(), userId, preset, c.req.valid("json"));
+				return c.json(await presetAnswer(userId, preset));
 			}
 		)
 		.delete(
@@ -96,9 +173,12 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 			idempotent({ required: false }),
 			validate("param", z.object({ class: tfClassSchema })),
 			async (c) => {
-				const userId = currentUser(c).id;
-				await clearLoadout(userId, c.req.valid("param").class);
-				return c.json(await answer(userId));
+				await clearLoadout(
+					currentUser(c).id,
+					c.req.valid("param").class,
+					presetInUse(c)
+				);
+				return c.json(await answer(c));
 			}
 		);
 }

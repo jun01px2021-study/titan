@@ -50,7 +50,7 @@ function gameItem(item: Item, keptWeapon: boolean): Tf2LoadoutItem {
 	};
 }
 
-/** The active loadouts; none while they are switched off everywhere. */
+/** The preset's active loadouts; none while they are switched off everywhere. */
 export async function gameTf2Loadouts(
 	userId: Id,
 	preset: number
@@ -58,7 +58,7 @@ export async function gameTf2Loadouts(
 	if (!(await isFlagEnabled("wearLoadouts"))) {
 		return { enabled: false, loadouts: [] };
 	}
-	const worn = await wornLoadouts(userId);
+	const worn = await wornLoadouts(userId, preset);
 	if (worn.length === 0) {
 		return { enabled: true, loadouts: [] };
 	}
@@ -91,10 +91,12 @@ export async function gameTf2Loadouts(
 	return { enabled: true, loadouts };
 }
 
-/** The player's own loadouts of one class, last edited first. */
+/** The player's own loadouts of one class, last edited first; the one the
+ * preset wears is marked. */
 export async function savedTf2Loadouts(
 	userId: Id,
-	classType: number
+	classType: number,
+	preset: number
 ): Promise<Tf2SavedLoadoutsResponse> {
 	const tfClass = weaponClassOf(classType)?.id;
 	const [rows, worn] = await Promise.all([
@@ -105,7 +107,7 @@ export async function savedTf2Loadouts(
 			.sort({ updatedAt: -1, _id: -1 })
 			.limit(TF2_LOADOUT_LIST_MAX)
 			.lean(),
-		wornLoadouts(userId),
+		wornLoadouts(userId, preset),
 	]);
 	const active = new Set(worn.map(({ record }) => record.slug));
 	return {
