@@ -30,6 +30,7 @@ const CLEAR =
 const SAMPLE: EmotesResponse = {
 	items: SAMPLE_EMOTES.slice(0, 12).map((e) => ({ ...e, image: CLEAR })),
 	quota: { limit: 10, used: 0 },
+	waiting: [],
 };
 
 /** The emote gallery with its search and order kept here, not in the address. */

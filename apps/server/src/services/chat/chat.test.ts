@@ -165,7 +165,7 @@ describe("format helpers (legacy parity)", () => {
 
 describe("emotes", () => {
 	test("create enforces unique case-insensitive names", async () => {
-		const a = await makeUser();
+		const a = await makeUser({ role: "mod" });
 		await createEmote(a, {
 			description: "",
 			image: "https://x/a.png",
@@ -213,7 +213,7 @@ describe("emotes", () => {
 	});
 
 	test("delete: owner within 1h only; favourites cleaned up", async () => {
-		const owner = await makeUser();
+		const owner = await makeUser({ role: "mod" });
 		const other = await makeUser();
 		const { id } = await createEmote(owner, {
 			description: "",
@@ -234,7 +234,7 @@ describe("emotes", () => {
 	});
 
 	test("favourites: once per user, unfavourite only own row, ordering", async () => {
-		const owner = await makeUser();
+		const owner = await makeUser({ role: "mod" });
 		const fan1 = await makeUser();
 		const fan2 = await makeUser();
 		const a = await createEmote(owner, {
@@ -266,7 +266,7 @@ describe("emotes", () => {
 
 describe("chat messages", () => {
 	test("post, open, poll after, page before", async () => {
-		const me = await makeUser({ score: 30_000 });
+		const me = await makeUser({ role: "mod", score: 30_000 });
 		await createEmote(me, {
 			description: "",
 			image: "https://x/p.png",

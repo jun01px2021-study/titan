@@ -12,7 +12,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { isLite } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
@@ -178,13 +178,15 @@ function postsOf(
  * home feed (/ and /activity, with composer) has tabs and a filter
  * (`showScope`, use-feed-filter.ts); the
  * profile Activity tab is one player's posts (`author`), without a bar: the
- * profile's own tabs load it again (use-tab-refresh.ts).
+ * profile's own tabs load it again (use-tab-refresh.ts). `composer` is the
+ * website's own box for `showComposer`; the launcher has the plain one.
  */
 export function ActivityFeed({
 	initial,
 	initialFilter = "",
 	initialScope = "all",
 	author,
+	composer: Box = Composer,
 	savedFilter,
 	showComposer = false,
 	showScope = false,
@@ -195,6 +197,7 @@ export function ActivityFeed({
 	/** What `initial` was read with. */
 	initialScope?: FeedScope;
 	author?: string;
+	composer?: ComponentType<{ onPosted: (post: FeedPost) => void }>;
 	/** The signed-in player's own filter, when the page read it. */
 	savedFilter?: FeedChoice;
 	showComposer?: boolean;
@@ -321,7 +324,7 @@ export function ActivityFeed({
 				</>
 			) : null}
 			{showComposer ? (
-				<Composer
+				<Box
 					onPosted={(post) =>
 						update((list, i) =>
 							i === 0 ? [post, ...list.filter((p) => p.id !== post.id)] : list

@@ -5,6 +5,7 @@
 //
 //   GET /api/support/admin/reports?status&category&reporter&q&sort&cursor
 //   GET /api/support/admin/reports/:number
+import { highestRole } from "@hype/auth";
 import type {
 	ReportCategory,
 	ReportDetail,
@@ -23,9 +24,11 @@ import { bugCursorFilter, personOf } from "./bug-reports";
 import { supportNotFound } from "./errors";
 import { type ClientSession, ObjectId, type ObjectIdType } from "./mongo";
 import { loadPeople, type PersonSummary, personOrUnknown } from "./people";
+import { reportedContent } from "./reported-content";
 import type { StoredAttachment } from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
 import { allOf, searchFilter, statusFilter } from "./ticket-query";
+import type { Actor } from "./tickets";
 
 /** The list's filters, parsed (the route's zod schema). */
 export interface ReportQuery {
@@ -141,9 +144,21 @@ export async function loadReport(
 	return report;
 }
 
-/** GET /api/support/admin/reports/:number */
-export async function getReport(number: number): Promise<ReportDetail> {
+/**
+ * GET /api/support/admin/reports/:number, with what it is about as `actor`
+ * may see and moderate it.
+ */
+export async function getReport(
+	number: number,
+	actor: Actor
+): Promise<ReportDetail> {
 	const report = await loadReport(number);
-	const people = await loadPeople([report.userId]);
-	return { ...reportRowOf(report, people), message: report.message ?? "" };
+	const row = reportRowOf(report, await loadPeople([report.userId]));
+	const content = await reportedContent(number, row.about, {
+		id: actor.userId,
+		name: actor.name,
+		role: highestRole(actor.role),
+		steamId: actor.steamId,
+	});
+	return { ...row, content, message: report.message ?? "" };
 }

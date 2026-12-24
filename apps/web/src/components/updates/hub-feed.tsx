@@ -11,7 +11,7 @@ import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 
-import { type HubParams, hubHref, hubQuery } from "./hub-params";
+import { type HubParams, hubHref, hubQuery, oldestFirst } from "./hub-params";
 import { UpdateTimeline } from "./update-timeline";
 import { useNearEnd } from "./use-near-end";
 
@@ -63,8 +63,9 @@ export function rangeText({
 /**
  * The timeline that keeps going: the server sends the first page, and the
  * next one loads as the reader nears the end. Under the list a plain
- * "Load older updates" link to the next page stays, so the history still
- * pages without scripts and for search engines (`rel="next"`).
+ * "Load older updates" link (newer ones when the oldest come first) to the
+ * next page stays, so the history still pages without scripts and for search
+ * engines (`rel="next"`).
  */
 export function HubFeed({
 	initial,
@@ -95,6 +96,7 @@ export function HubFeed({
 			params.type ?? "",
 			params.year ?? 0,
 			params.q,
+			params.sort ?? "",
 			initial.page,
 		],
 		staleTime: 60_000,
@@ -110,6 +112,10 @@ export function HubFeed({
 	const last = pages.at(-1) ?? initial;
 	const { total } = last;
 	const next = nextPageOf(last);
+	// What the list starts with, what comes next and what it ends with.
+	const [start, further, finish] = oldestFirst(params)
+		? ["oldest", "newer", "newest"]
+		: ["newest", "older", "oldest"];
 	const yearCounts = new Map(years.map((y) => [y.year, y.count]));
 
 	// Load the next page when the end of the list comes near. A failed load
@@ -142,7 +148,7 @@ export function HubFeed({
 					size="sm"
 					variant="outline"
 				>
-					<ArrowUpIcon /> Show the newest {noun[1]}
+					<ArrowUpIcon /> Show the {start} {noun[1]}
 				</Button>
 			) : null}
 			<UpdateTimeline
@@ -156,7 +162,7 @@ export function HubFeed({
 					<QueryError
 						error={query.error}
 						onRetry={() => fetchNextPage()}
-						title={`Could not load older ${noun[1]}`}
+						title={`Could not load ${further} ${noun[1]}`}
 					/>
 				) : null}
 				{next && !isFetchNextPageError ? (
@@ -179,15 +185,15 @@ export function HubFeed({
 						variant="outline"
 					>
 						{isFetchingNextPage
-							? `Loading older ${noun[1]}…`
-							: `Load older ${noun[1]}`}
+							? `Loading ${further} ${noun[1]}…`
+							: `Load ${further} ${noun[1]}`}
 					</Button>
 				) : null}
 				{next ? null : (
 					<p className="py-2 text-center text-muted-foreground text-sm">
 						{params.q
 							? `That is every ${noun[0]} that matches.`
-							: `You have reached the oldest ${noun[0]}.`}
+							: `You have reached the ${finish} ${noun[0]}.`}
 					</p>
 				)}
 			</div>

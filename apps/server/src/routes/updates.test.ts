@@ -171,6 +171,24 @@ describe("GET /api/updates", () => {
 		expect((await json<Page>("/api/updates?year=2019")).total).toBe(0);
 	});
 
+	test("oldest first, with the filters and over the pages", async () => {
+		const first = await json<Page>("/api/updates?sort=oldest");
+		expect(first.total).toBe(32);
+		expect(first.items[0]?.slug).toBe("steam-post-0");
+		expect(first.items[1]?.slug).toBe("steam-post-1");
+		const second = await json<Page>("/api/updates?sort=oldest&page=2");
+		expect(second.items.at(-1)?.slug).toBe("patch-9-9-2026-12-01");
+		const both = await json<Page>(
+			"/api/updates?sort=oldest&year=2016&type=patch"
+		);
+		expect(both.items.map((i) => i.slug)).toEqual([
+			"steam-post-0",
+			"steam-post-3",
+			"steam-post-6",
+			"steam-post-9",
+		]);
+	});
+
 	test("search by whole words, title first; bad queries answer 400", async () => {
 		const found = await json<Page>("/api/updates?q=scream%20fortress");
 		expect(found.items.map((i) => i.title)).toEqual([
@@ -182,6 +200,7 @@ describe("GET /api/updates", () => {
 			"?type=news",
 			"?year=1999",
 			"?page=0",
+			"?sort=best",
 			`?q=${"a".repeat(101)}`,
 		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one request at a time

@@ -4,8 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 
 const COMPONENTS = new URL("../", import.meta.url);
 
-/** The forum's replies: the same card around the forum's own editor. */
-const OWN_EDITOR = ["forum/reply-composer.tsx"];
+/** The forum's threads and replies: the same card around its own editor. */
+const OWN_EDITOR = ["forum/new-thread-box.tsx", "forum/reply-composer.tsx"];
 
 const read = (path: string) => readFileSync(new URL(path, COMPONENTS), "utf8");
 
@@ -28,12 +28,22 @@ test("editing a comment opens the box it was written in (#1574)", () => {
 	expect(shared("comment-edit-dialog.tsx")).not.toContain("<MarkdownEditor");
 });
 
+test("a thread from Home is the New Thread page's draft (#529)", () => {
+	expect(read("social/timeline.tsx")).toContain("composer={HomeComposer}");
+	for (const path of ["forum/new-thread-box.tsx", "forum/thread-form.tsx"]) {
+		expect(read(path)).toContain("useNewThread(");
+		expect(read(path)).toContain("useSaveThread(");
+		expect(read(path)).toContain("<TagSelect");
+	}
+});
+
 describe("comment boxes (#1365)", () => {
 	test("no thread builds its own: they share one card", () => {
 		const own = readdirSync(COMPONENTS, { recursive: true })
 			.map((path) => String(path).replaceAll("\\", "/"))
 			.filter((path) => path.endsWith(".tsx"))
-			.filter((path) => read(path).includes("social/comment-box"));
+			.filter((path) => read(path).includes("social/comment-box"))
+			.sort();
 		expect(own).toEqual(OWN_EDITOR);
 	});
 

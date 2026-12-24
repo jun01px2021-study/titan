@@ -159,7 +159,7 @@ export async function updateReport(
 		// Closing notifies the player and relays it, like a reply that closes.
 		await closeTicket(number, actor, { asStaff: true });
 	}
-	return await getReport(number);
+	return await getReport(number, actor);
 }
 
 /**

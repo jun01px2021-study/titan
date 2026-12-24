@@ -64,9 +64,13 @@ export function NewEmoteForm({
 				(error instanceof ApiError && messages[error.code]) || error.message
 			);
 		},
-		onSuccess: () => {
+		onSuccess: ({ waiting }) => {
 			attempt.reset();
-			toast.success("Emote created.");
+			toast.success(
+				waiting
+					? "Emote sent. You can use it once staff approve it."
+					: "Emote created."
+			);
 			setName("");
 			setDescription("");
 			setImage("");

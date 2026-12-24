@@ -87,6 +87,12 @@ export function NeedsYou({
 			n: queue(data?.balanceSuggestions),
 		},
 		{
+			href: "/emotes",
+			key: "emotes",
+			label: "Emotes",
+			n: queue(data?.emotes),
+		},
+		{
 			href: "/admin#activity" as Route,
 			key: "follow-ups",
 			label: "Your follow ups",

@@ -110,16 +110,17 @@ function filterOf(query: Pick<UpdatesQuery, "type" | "year">) {
 	return filter;
 }
 
-/** One page of the timeline, newest first; a search sorts by relevance. */
+/** One page of the timeline by date; a search sorts by relevance. */
 export async function listUpdates(query: UpdatesQuery) {
 	const filter = filterOf(query);
 	const page = { limit: UPDATES_PAGE_SIZE, page: query.page };
 	const skip = (query.page - 1) * UPDATES_PAGE_SIZE;
 	const term = query.q?.trim();
 	if (!term) {
+		const direction = query.sort === "oldest" ? 1 : -1;
 		const [rows, total] = await Promise.all([
 			UpdateEntryModel.find(filter)
-				.sort({ date: -1, _id: -1 })
+				.sort({ date: direction, _id: direction })
 				.skip(skip)
 				.limit(UPDATES_PAGE_SIZE)
 				.select(CARD_FIELDS)

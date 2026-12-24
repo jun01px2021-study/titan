@@ -19,6 +19,7 @@ import { HubDrafts, HubEditorActions } from "./hub-editor-actions";
 import {
 	hubHref,
 	hubQuery,
+	oldestFirst,
 	type RawHubParams,
 	readHubParams,
 } from "./hub-params";
@@ -54,10 +55,11 @@ export async function hubMetadata(
 ): Promise<Metadata> {
 	const params = readHubParams(await searchParams, type);
 	const { seo, title } = UPDATES_PAGES[type ?? "all"];
-	// A year or page has an address of its own; a search is not indexed.
+	// A year or page has an address of its own; a search or the list the other
+	// way round is not indexed.
 	const base = pageMetadata({
 		description: seo,
-		noindex: Boolean(params.q),
+		noindex: Boolean(params.q) || oldestFirst(params),
 		path: hubHref({ ...params, q: "" }),
 		title,
 	});
@@ -135,7 +137,7 @@ export async function UpdatesHub({
 			/>
 			{type === "blog" ? <HubDrafts /> : null}
 			{type === "patch" ? <ReleasesNotice className="mb-6" /> : null}
-			<RememberedList choices="year" name="updates">
+			<RememberedList choices="sort year" name="updates">
 				<HubResults
 					data={data}
 					facets={facets}

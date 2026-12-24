@@ -303,8 +303,48 @@ describe("chat create paths", () => {
 		).toBe(5);
 	});
 
+	test("only staff approve or reject, and a rejection needs a reason", async () => {
+		const [owner, mod] = [await makeUser(), await makeUser("mod")];
+		const image = "https://cdn.example.com/wait.png";
+		const add = async (name: string) => {
+			const res = await call("POST", "/api/chat/emotes", {
+				body: { image, name },
+				key: randomUUID(),
+				user: owner,
+			});
+			expect(res.status).toBe(201);
+			const created = (await res.json()) as { id: string; waiting: boolean };
+			expect(created.waiting).toBe(true);
+			return `/api/chat/emotes/${created.id}`;
+		};
+		const [yes, no] = [await add(`yes${seq}`), await add(`no${seq}`)];
+		const list = async (user?: TestUser) => {
+			const res = await call("GET", "/api/chat/emotes", { user });
+			const { waiting } = (await res.json()) as { waiting: { name: string }[] };
+			return waiting.length;
+		};
+		expect(await list()).toBe(0);
+		expect(await list(owner)).toBe(2);
+		expect((await call("POST", `${yes}/approve`, { user: owner })).status).toBe(
+			403
+		);
+		expect((await call("POST", `${yes}/approve`, { user: mod })).status).toBe(
+			200
+		);
+		expect(
+			(await call("POST", `${no}/reject`, { body: {}, user: mod })).status
+		).toBe(400);
+		const reject = { body: { reason: "Not a clear picture" }, user: mod };
+		expect((await call("POST", `${no}/reject`, reject)).status).toBe(200);
+		const again = await call("POST", `${no}/reject`, reject);
+		expect(again.status).toBe(409);
+		expect(await errorCode(again)).toBe("EMOTE_DECIDED");
+		expect(await list(owner)).toBe(0);
+	});
+
 	test("a favourite retried with the same key replays instead of 409", async () => {
-		const [owner, fan] = [await makeUser(), await makeUser()];
+		// A staff emote needs no approval.
+		const [owner, fan] = [await makeUser("mod"), await makeUser()];
 		const created = await call("POST", "/api/chat/emotes", {
 			body: { image: "https://cdn.example.com/fav.png", name: `fav${seq}` },
 			key: randomUUID(),

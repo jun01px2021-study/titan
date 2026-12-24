@@ -58,6 +58,19 @@ export function ReasonDialog({
 			setReason("");
 		}
 	};
+	const submit = form.onSubmit(
+		() => {
+			const value = reason.trim();
+			setOpen(false);
+			onConfirm(value);
+		},
+		() => ({
+			[fieldId]:
+				reason.trim().length >= MIN_REASON_LENGTH
+					? null
+					: "Give a reason for the audit log.",
+		})
+	);
 	return (
 		<Dialog onOpenChange={setOpen} open={isOpen}>
 			{trigger ? (
@@ -67,19 +80,11 @@ export function ReasonDialog({
 				<form
 					className="space-y-4"
 					noValidate
-					onSubmit={form.onSubmit(
-						() => {
-							const value = reason.trim();
-							setOpen(false);
-							onConfirm(value);
-						},
-						() => ({
-							[fieldId]:
-								reason.trim().length >= MIN_REASON_LENGTH
-									? null
-									: "Give a reason for the audit log.",
-						})
-					)}
+					onSubmit={(e) => {
+						// Opened from inside another form, React hands this on to it.
+						e.stopPropagation();
+						submit(e);
+					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{title}</DialogTitle>

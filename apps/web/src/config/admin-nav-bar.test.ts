@@ -149,6 +149,7 @@ describe("waiting counts", () => {
 			balanceSuggestions: 0,
 			banAppeals: 0,
 			banReviews: 0,
+			emotes: 0,
 			events: 2,
 			gallerySubmissions: null,
 			helpArticles: 3,

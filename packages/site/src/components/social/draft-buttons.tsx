@@ -3,7 +3,12 @@
 import { hasDraftContent } from "@hype/contracts/social-limits";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { type MouseEvent, useState, useSyncExternalStore } from "react";
+import {
+	type MouseEvent,
+	type ReactNode,
+	useState,
+	useSyncExternalStore,
+} from "react";
 
 import type { DraftSession } from "@/lib/post-draft-session";
 import { shelveDraft } from "./draft-toasts";
@@ -23,14 +28,16 @@ export function useHasDraft(session: DraftSession): boolean {
 /**
  * "Save draft" and "Drafts" in the box of a post or a forum thread (#240).
  * The box keeps its text by itself; "Save draft" puts it in the list and
- * empties the box.
+ * empties the box. `children` are more buttons of that row.
  */
 export function DraftButtons({
+	children,
 	className,
 	locked,
 	onList,
 	session,
 }: {
+	children?: ReactNode;
 	className?: string;
 	/** It is being sent. */
 	locked: boolean;
@@ -67,6 +74,7 @@ export function DraftButtons({
 			>
 				Drafts
 			</Button>
+			{children}
 		</div>
 	);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import type { DraftSession } from "@/lib/post-draft-session";
@@ -19,6 +19,7 @@ const NewPostDialog = dynamic(
 
 /** Under the text, while the box is in use. */
 function DraftRow(props: {
+	children: ReactNode;
 	locked: boolean;
 	onList: () => void;
 	session: DraftSession;
@@ -38,14 +39,19 @@ function DraftRow(props: {
  * The post composer that stands on a page: on Home, and in a guestbook. What
  * is written in it saves itself (#240) and is back in the same box after a
  * reload, with its pictures and options. "Drafts" opens the list in the plus
- * button's window.
+ * button's window; `tools` stand next to it.
  */
 export function BoxComposer({
+	autoFocus,
 	guestbook = null,
 	onPosted,
+	tools,
 }: {
+	autoFocus?: boolean;
 	guestbook?: GuestbookTarget | null;
 	onPosted: (post: FeedPost) => void;
+	/** `locked` while the post is on its way. */
+	tools?: (locked: boolean) => ReactNode;
 }) {
 	const userId = useMe().data?.user.id;
 	const { key, session } = useBoxDraft(
@@ -58,6 +64,7 @@ export function BoxComposer({
 	return (
 		<>
 			<Composer
+				autoFocus={autoFocus}
 				footer={
 					session
 						? (locked) => (
@@ -68,7 +75,9 @@ export function BoxComposer({
 										setListed(true);
 									}}
 									session={session}
-								/>
+								>
+									{tools?.(locked)}
+								</DraftRow>
 							)
 						: undefined
 				}

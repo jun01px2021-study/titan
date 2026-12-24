@@ -240,6 +240,9 @@ export type ChatQuotaLock = InferSchemaType<typeof chatQuotaLockSchema>;
 /* -------------------------------------------------------------------------- */
 /* Emote — legacy `emote` (custom :name: emotes).                              */
 /* -------------------------------------------------------------------------- */
+/** A player's new emote waits (`pending`) until staff approve it (#529). */
+const EMOTE_STATUSES = ["approved", "pending"] as const;
+
 const emoteSchema = new Schema(
 	{
 		...legacyField, // id
@@ -250,6 +253,8 @@ const emoteSchema = new Schema(
 		image: { required: true, type: String }, // image (https URL)
 		/** Alphanumeric trigger used as `:name:` (unique, case-insensitive). */
 		name: { required: true, trim: true, type: String }, // name
+		/** New: older rows have no status and count as approved. */
+		status: { default: "approved", enum: EMOTE_STATUSES, type: String },
 		steamId: { required: true, type: String }, // steamid (creator, SteamID64)
 	},
 	{ collection: "emotes", versionKey: false }
@@ -260,6 +265,11 @@ emoteSchema.index({ creatorId: 1, createdAt: -1 });
 
 export const EmoteModel = defineModel("Emote", emoteSchema);
 export type Emote = InferSchemaType<typeof emoteSchema>;
+
+/** Filter: emotes everybody may see and use. */
+export const EMOTE_APPROVED = { status: { $ne: "pending" } } as const;
+/** Filter: emotes waiting for staff. */
+export const EMOTE_WAITING = { status: "pending" } as const;
 
 /** Collation matching the unique `name` index (use for name lookups). */
 export const EMOTE_NAME_COLLATION = CI_COLLATION;

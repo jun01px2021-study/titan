@@ -7,7 +7,7 @@ import {
 } from "@/lib/testing/render-with-switches";
 
 import { HubFeed, joinPages, nextPageOf, rangeText } from "./hub-feed";
-import type { HubParams } from "./hub-params";
+import { type HubParams, hubHref, hubQuery, readHubParams } from "./hub-params";
 
 const card = (id: string, date: string): UpdateCard => ({
 	cover: null,
@@ -30,6 +30,29 @@ const page = (
 
 const NOUN = ["update", "updates"] as const;
 const PARAMS: HubParams = { page: 1, q: "" };
+
+describe("the order in the address", () => {
+	test("read, kept by the other links, left out when it is the default", () => {
+		const oldest = readHubParams({ page: "3", sort: "oldest", year: "2017" });
+		expect(oldest.sort).toBe("oldest");
+		expect(hubQuery(oldest).sort).toBe("oldest");
+		expect(String(hubHref(oldest))).toBe(
+			"/updates?year=2017&sort=oldest&page=3"
+		);
+		expect(String(hubHref(oldest, { type: "patch", year: null }))).toBe(
+			"/updates/patches?sort=oldest"
+		);
+		expect(String(hubHref(oldest, { sort: "newest" }))).toBe(
+			"/updates?year=2017"
+		);
+	});
+	test("an unknown order is newest first", () => {
+		const params = readHubParams({ sort: "best" });
+		expect(params.sort).toBe("newest");
+		expect(hubQuery(params).sort).toBeUndefined();
+		expect(String(hubHref(params))).toBe("/updates");
+	});
+});
 
 describe("nextPageOf", () => {
 	test("the page after, until the last", () => {
@@ -118,6 +141,19 @@ describe("HubFeed", () => {
 		expect(html).toContain("Show the newest updates");
 		expect(html).toContain('href="/updates"');
 		expect(html).toContain('href="/updates?page=3"');
+	});
+
+	test("oldest first: the words turn around", () => {
+		const params: HubParams = { page: 2, q: "", sort: "oldest" };
+		const html = render(page(2, [card("c", "2015-01-01T00:00:00Z")]), params);
+		expect(html).toContain("Show the oldest updates");
+		expect(html).toContain("Load newer updates");
+		expect(html).toContain('href="/updates?sort=oldest&amp;page=3"');
+		const end = render(
+			page(1, [card("a", "2015-01-01T00:00:00Z")], { pages: 1, total: 1 }),
+			{ ...params, page: 1 }
+		);
+		expect(end).toContain("You have reached the newest update.");
 	});
 
 	test("last page: no link, says it is the end", () => {

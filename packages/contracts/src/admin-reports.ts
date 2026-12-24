@@ -14,6 +14,7 @@ import {
 	BUG_REPORT_STATUSES,
 	reportPersonSchema,
 } from "./bug-reports";
+import { CONTENT_REPORT_TYPES } from "./support";
 
 /** The admin section that holds player and content reports. */
 export const REPORTS_PATH = "/admin/reports";
@@ -113,7 +114,57 @@ export const reportListResponse = z.object({
 });
 export type ReportListResponse = z.infer<typeof reportListResponse>;
 
+const personRef = z.object({ id: z.string(), name: z.string() });
+
+/**
+ * One reported piece of content as staff see it, also when it was removed.
+ * `can`, `state` and the removal fields are those of the staff lists
+ * (./staff-content.ts).
+ */
+export const reportedItemSchema = z.object({
+	/** Who wrote it; null for posts made by the site. */
+	author: personRef
+		.extend({
+			avatar: z.string(),
+			role: z.enum(["user", "mod", "admin", "root"]),
+			steamId: z.string(),
+		})
+		.nullable(),
+	can: z.object({ remove: z.boolean(), restore: z.boolean() }),
+	createdAt: z.string(),
+	/** Where it is on the site; null when staff cannot open it. */
+	href: z.string().nullable(),
+	id: z.string(),
+	removalReason: z.string().nullable(),
+	removedAt: z.string().nullable(),
+	removedBy: personRef.nullable(),
+	/**
+	 * The staff list whose routes remove and restore it: /admin/posts (post,
+	 * comment, wall) or /admin/forum (thread, reply). Null for other kinds.
+	 */
+	staffKind: z.enum(["post", "comment", "wall", "thread", "reply"]).nullable(),
+	state: z.enum(["visible", "removedByAuthor", "removedByStaff"]),
+	/** Its own state in words (a contract, a trade post, a trade), or null. */
+	status: z.string().nullable(),
+	/** As typed, plain text; null for what has no text (a profile theme). */
+	text: z.string().nullable(),
+	/** Name of the contract or theme, title of the thread, the rating given. */
+	title: z.string().nullable(),
+});
+export type ReportedItem = z.infer<typeof reportedItemSchema>;
+
+export const reportedContentSchema = z.object({
+	/** Null when it no longer exists. */
+	item: reportedItemSchema.nullable(),
+	/** Open reports about the same content, without this one. */
+	otherOpenReports: z.number().int().min(0),
+	type: z.enum(CONTENT_REPORT_TYPES),
+});
+export type ReportedContent = z.infer<typeof reportedContentSchema>;
+
 export const reportDetailSchema = reportRowSchema.extend({
+	/** The post, comment, thread… it is about; null for reports of a player. */
+	content: reportedContentSchema.nullable(),
 	/** The report as written (markdown), for the edit dialog. */
 	message: z.string(),
 });

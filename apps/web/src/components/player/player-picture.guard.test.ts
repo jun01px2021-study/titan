@@ -51,7 +51,6 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 		"the spinning strip: square pictures, the winner's burn when it stops",
 	"apps/web/src/components/core/search-result.tsx":
 		"the picture of an item, map or event found; a player found uses PlayerPicture",
-	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/staff-profile/staff-actions.tsx":
 		"staff tool: who each action in a staff member's Staff view was on",
 	"apps/web/src/lib/og/detail-art.tsx":

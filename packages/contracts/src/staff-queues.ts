@@ -9,6 +9,8 @@ export interface StaffQueues {
 	banAppeals: number;
 	/** Staff votes on bans still waiting for the viewer's vote. */
 	banReviews: number;
+	/** Emotes made by players, waiting for approval (#529). */
+	emotes: number;
 	/** Community events waiting for review (a series counts once). */
 	events: number;
 	/**

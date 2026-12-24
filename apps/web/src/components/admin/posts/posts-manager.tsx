@@ -8,7 +8,6 @@ import type {
 import {
 	keepPreviousData,
 	useInfiniteQuery,
-	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { SquarePenIcon } from "lucide-react";
@@ -27,9 +26,8 @@ import {
 } from "@/components/site/infinite-list";
 import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
 
-import { fail, ListError, ListSkeleton } from "../content/parts";
+import { ListError, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
 import { EmptyState, Panel } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
@@ -46,11 +44,13 @@ import {
 	readPostsFilters,
 } from "./posts-filters";
 import { PostsTable } from "./posts-table";
+import {
+	POSTS_KEY,
+	STAFF_CONTENT_API,
+	useContentAction,
+} from "./use-content-action";
 import { emptyWords, KIND_NOUN, KIND_PLURAL, reasonWords } from "./words";
 
-export const POSTS_KEY = ["admin", "posts"] as const;
-
-const BASE = "/api/social/staff/content";
 const PAGE_SIZE = 25;
 
 /** A search without a player reads the last days only: says how many. */
@@ -108,7 +108,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
-			api.get<StaffContentPage>(BASE, {
+			api.get<StaffContentPage>(STAFF_CONTENT_API, {
 				...query,
 				limit: PAGE_SIZE,
 				page: pageParam,
@@ -119,29 +119,9 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 	const data = list.data?.pages[0];
 	const refresh = () => queryClient.invalidateQueries({ queryKey: POSTS_KEY });
 
-	const actOne = useMutation({
-		mutationFn: (input: {
-			action: RowAction;
-			reason: string;
-			row: StaffContentRow;
-		}) =>
-			api.post<StaffContentRow>(
-				`${BASE}/${input.row.kind}/${input.row.id}/${input.action}`,
-				{ reason: input.reason }
-			),
-		onError: (e, input) =>
-			fail(`Could not ${input.action} the ${KIND_NOUN[input.row.kind]}`)(e),
-		onSuccess: (updated, input) => {
-			const what = KIND_NOUN[updated.kind];
-			toast.success(
-				input.action === "remove"
-					? `Removed the ${what}. It is hidden for everyone.`
-					: `Restored the ${what}. It is back on the site.`
-			);
-			setDetail((d) => (d?.id === updated.id ? updated : d));
-			refresh();
-		},
-	});
+	const actOne = useContentAction((updated) =>
+		setDetail((d) => (d?.id === updated.id ? updated : d))
+	);
 	const busy = actOne.isPending;
 
 	const ask = (row: StaffContentRow, action: RowAction) => {

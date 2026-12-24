@@ -12,6 +12,7 @@ import {
 	type BugReportSort,
 	type BugReportStatus,
 } from "@hype/contracts/bug-reports";
+import type { ContentReportType } from "@hype/contracts/support";
 import type { Route } from "next";
 
 export const REPORTS_KEY = ["admin", "reports"] as const;
@@ -53,13 +54,17 @@ export const CATEGORY_OPTIONS = [
 	...REPORT_CATEGORIES.map((value) => ({ label: value, value })),
 ];
 
-const ABOUT_WORDS: Record<string, string> = {
+const ABOUT_WORDS: Record<ContentReportType, string> = {
 	comment: "A comment",
 	contract: "A contract",
+	forum_comment: "A forum reply",
+	forum_thread: "A forum thread",
 	post: "A post",
-	thread: "A forum thread",
-	trade: "A trade",
+	profile_comment: "A profile comment",
+	profile_theme: "A profile theme",
+	trade_offer: "A trade",
 	trade_post: "A trade post",
+	trade_rating: "A trade rating",
 };
 
 /** What was reported, in a few words: a player by name, or the kind. */
@@ -67,7 +72,11 @@ export function aboutWords(about: ReportRow["about"]): string | null {
 	if (!about) {
 		return null;
 	}
-	return about.type === "player"
-		? about.id
-		: (ABOUT_WORDS[about.type] ?? about.type.replaceAll("_", " "));
+	const { id, type } = about;
+	if (type === "player") {
+		return id;
+	}
+	return type in ABOUT_WORDS
+		? ABOUT_WORDS[type as ContentReportType]
+		: type.replaceAll("_", " ");
 }

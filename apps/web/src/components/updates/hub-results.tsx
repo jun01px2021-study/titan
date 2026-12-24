@@ -1,5 +1,6 @@
 import type { UpdatesFacets, UpdatesPage } from "@hype/contracts/updates";
 import {
+	DEFAULT_UPDATES_SORT,
 	UPDATE_TYPE_LABELS,
 	type UpdateType,
 } from "@hype/contracts/updates-limits";
@@ -157,10 +158,10 @@ function scopeFacets(facets: UpdatesFacets, params: HubParams): UpdatesFacets {
 }
 
 /**
- * Search and type filter on top; the timeline (or its empty state), which
- * loads older pages as the reader scrolls; the years as a rail beside it on
- * wide screens and a row of chips above it on a tablet. On a phone the type
- * and the year open from a Filters button in the shared sheet.
+ * Search, order and type filter on top; the timeline (or its empty state),
+ * which loads further pages as the reader scrolls; the years as a rail beside
+ * it on wide screens and a row of chips above it on a tablet. On a phone the
+ * type and the year open from a Filters button in the shared sheet.
  */
 export function HubResults({
 	data,
@@ -192,6 +193,7 @@ export function HubResults({
 							<YearFilter facets={facets} params={params} variant="sheet" />
 						</HubFilterSheet>
 					}
+					sort={params.q ? undefined : (params.sort ?? DEFAULT_UPDATES_SORT)}
 				/>
 				<div className="hidden space-y-3 md:block">
 					{types}

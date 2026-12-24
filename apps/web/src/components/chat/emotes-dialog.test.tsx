@@ -2,16 +2,23 @@ import { describe, expect, test } from "bun:test";
 import type { EmotesResponse } from "@hype/contracts/chat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 
 import { SAMPLE_EMOTES } from "./chat-samples";
 import { EmotesPanel } from "./emotes-dialog";
 
-const draw = (quota: EmotesResponse["quota"]) =>
-	renderToStaticMarkup(
-		<QueryClientProvider client={new QueryClient()}>
-			<EmotesPanel data={{ items: SAMPLE_EMOTES, quota }} />
+const draw = (
+	quota: EmotesResponse["quota"],
+	{ role, waiting = [] }: Partial<EmotesResponse> & { role?: string } = {}
+) => {
+	const client = new QueryClient();
+	client.setQueryData(ME_QUERY_KEY, role ? { user: { role } } : null);
+	return renderToStaticMarkup(
+		<QueryClientProvider client={client}>
+			<EmotesPanel data={{ items: SAMPLE_EMOTES, quota, waiting }} />
 		</QueryClientProvider>
 	);
+};
 
 describe("EmotesPanel", () => {
 	test("adds, lists and stars emotes without the emotes page (#1525)", () => {
@@ -28,5 +35,21 @@ describe("EmotesPanel", () => {
 		expect(html).toContain("All emotes");
 		expect(html).not.toContain("New emote");
 		expect(html).not.toContain('aria-label="Favourite"');
+		expect(html).not.toContain("Waiting for approval");
+	});
+
+	test("a player sees what waits, staff can decide on it (#529)", () => {
+		const waiting = SAMPLE_EMOTES.slice(0, 1).map((e) => ({
+			...e,
+			name: "fresh",
+		}));
+		const quota = { limit: 5, used: 1 };
+		const player = draw(quota, { role: "user", waiting });
+		expect(player).toContain("Waiting for approval (1)");
+		expect(player).toContain('aria-label="Delete fresh"');
+		expect(player).not.toContain('aria-label="Approve fresh"');
+		const staff = draw(quota, { role: "mod", waiting });
+		expect(staff).toContain('aria-label="Approve fresh"');
+		expect(staff).toContain('aria-label="Reject fresh"');
 	});
 });

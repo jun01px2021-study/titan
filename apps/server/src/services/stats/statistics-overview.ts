@@ -5,6 +5,7 @@ import {
 	CasinoCounterModel,
 	CouponClaimModel,
 	DonationModel,
+	EMOTE_APPROVED,
 	EmoteModel,
 	ExchangeOrderModel,
 	ForumCommentModel,
@@ -171,7 +172,7 @@ async function others(): Promise<
 		CouponClaimModel.countDocuments({}).exec(),
 		SupportReportModel.countDocuments({}).exec(),
 		StaffApplicationModel.countDocuments({}).exec(),
-		EmoteModel.countDocuments({}).exec(),
+		EmoteModel.countDocuments(EMOTE_APPROVED).exec(),
 		HelpArticleModel.countDocuments({ status: "published" }).exec(),
 	]);
 	const donationsReceived = round2(

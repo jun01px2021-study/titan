@@ -1,10 +1,19 @@
 import type { UpdatesFacets } from "@hype/contracts/updates";
-import { UPDATE_TYPE_LABELS } from "@hype/contracts/updates-limits";
+import {
+	DEFAULT_UPDATES_SORT,
+	UPDATE_TYPE_LABELS,
+	UPDATES_SORTS,
+	type UpdatesSort,
+} from "@hype/contracts/updates-limits";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Num } from "@/components/core/num";
-import { ClearListFilters, ListToolbar } from "@/components/site/list-controls";
+import {
+	ClearListFilters,
+	ListSort,
+	ListToolbar,
+} from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { type HubParams, hubHref } from "./hub-params";
 import { kindClass } from "./update-card";
@@ -174,10 +183,17 @@ export function YearFilter({
 }
 
 /**
- * Search (server side), with a way to clear it and the year; `filters` is
- * the phone's Filters button.
+ * Search (server side) and the order, with a way to clear the filters;
+ * `filters` is the phone's Filters button.
  */
-export function HubToolbar({ filters }: { filters?: ReactNode }) {
+export function HubToolbar({
+	filters,
+	sort,
+}: {
+	filters?: ReactNode;
+	/** The order of the list; none while a search orders it by relevance. */
+	sort?: UpdatesSort;
+}) {
 	return (
 		<ListToolbar
 			search={
@@ -188,6 +204,13 @@ export function HubToolbar({ filters }: { filters?: ReactNode }) {
 			}
 		>
 			{filters}
+			{sort ? (
+				<ListSort
+					defaultValue={DEFAULT_UPDATES_SORT}
+					options={UPDATES_SORTS}
+					value={sort}
+				/>
+			) : null}
 			<ClearListFilters params={["year"]} />
 		</ListToolbar>
 	);

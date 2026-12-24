@@ -1,4 +1,6 @@
 // Custom emotes: catalogue, creation (with per-user limit), deletion, favourites.
+// A player's new emote waits for staff: ./emote-approval.ts.
+import { hasRole } from "@hype/auth/role-rank";
 import type {
 	CreatedEmote,
 	EmoteItem,
@@ -7,7 +9,9 @@ import type {
 } from "@hype/contracts/chat";
 import {
 	ChatQuotaLockModel,
+	EMOTE_APPROVED,
 	EMOTE_NAME_COLLATION,
+	EMOTE_WAITING,
 	EmoteFavouriteModel,
 	EmoteModel,
 } from "@hype/db";
@@ -62,13 +66,17 @@ interface EmoteAggRow {
 }
 
 /**
- * Every emote, most favourited first (legacy ORDER BY favourites DESC), with
- * the viewer's favourite state.
+ * The emotes of `match`, most favourited first (legacy ORDER BY favourites
+ * DESC), with the viewer's favourite state.
  */
-export async function listEmotes(
+async function emoteItems(
+	match:
+		| typeof EMOTE_APPROVED
+		| (typeof EMOTE_WAITING & { creatorId?: ObjectId }),
 	viewer: ChatActor | null
 ): Promise<EmoteListItem[]> {
 	const rows = await EmoteModel.aggregate<EmoteAggRow>([
+		{ $match: match },
 		{
 			$lookup: {
 				as: "favs",
@@ -115,6 +123,29 @@ export async function listEmotes(
 	});
 }
 
+/** Every emote people can use. */
+export const listEmotes = (
+	viewer: ChatActor | null
+): Promise<EmoteListItem[]> => emoteItems(EMOTE_APPROVED, viewer);
+
+/**
+ * Emotes waiting for approval, oldest first (nobody can favourite one yet):
+ * all of them for staff, else the viewer's own.
+ */
+export async function listWaitingEmotes(
+	viewer: ChatActor | null
+): Promise<EmoteListItem[]> {
+	if (!viewer) {
+		return [];
+	}
+	return await emoteItems(
+		hasRole(viewer.role, "mod")
+			? EMOTE_WAITING
+			: { ...EMOTE_WAITING, creatorId: toObjectId(viewer.userId) },
+		viewer
+	);
+}
+
 /**
  * Lowercased emote name → image URL for every `:name:` token in `texts`
  * (legacy replaced each token whose name exists; MySQL names are case-insensitive).
@@ -138,7 +169,10 @@ export async function resolveEmoteNames(
 	if (names.length === 0) {
 		return {};
 	}
-	const emotes = await EmoteModel.find({ name: { $in: names } })
+	const emotes = await EmoteModel.find({
+		...EMOTE_APPROVED,
+		name: { $in: names },
+	})
 		.collation(EMOTE_NAME_COLLATION)
 		.select("name image")
 		.lean<{ image: string; name: string }[]>();
@@ -154,7 +188,8 @@ export interface CreateEmoteInput {
 /**
  * Create an emote. Enforces the legacy limit (5, or 100 for staff / Titan+)
  * race-free: the per-user lock document is bumped inside the transaction so
- * concurrent creates conflict and retry against the committed count.
+ * concurrent creates conflict and retry against the committed count. Staff
+ * emotes work at once, all others wait for approval (and count to the limit).
  */
 export async function createEmote(
 	actor: ChatActor,
@@ -170,6 +205,7 @@ export async function createEmote(
 	}
 	const userId = toObjectId(actor.userId);
 	const limit = emoteLimitFor(actor);
+	const waiting = !hasRole(actor.role, "mod");
 	// Ensure the lock document exists outside the transaction (an upsert race
 	// inside a transaction would surface as a non-retryable duplicate key).
 	try {
@@ -219,6 +255,7 @@ export async function createEmote(
 							description: input.description,
 							image: input.image,
 							name,
+							status: waiting ? "pending" : "approved",
 							steamId: actor.steamId,
 						},
 					],
@@ -227,7 +264,7 @@ export async function createEmote(
 				if (!emote) {
 					throw new Error("Emote insert failed");
 				}
-				return { id: String(emote._id), name };
+				return { id: String(emote._id), name, waiting };
 			},
 			{ maxRetries: 20 }
 		);
@@ -245,7 +282,8 @@ export async function createEmote(
 
 /**
  * Delete an emote. Creators may delete within 1 hour of creation (legacy
- * delete_emote.php); moderators may always delete. Favourites are removed too.
+ * delete_emote.php) or while it waits for approval; moderators may always
+ * delete. Favourites are removed too.
  */
 export async function deleteEmote(
 	actor: ChatActor,
@@ -256,12 +294,13 @@ export async function deleteEmote(
 	const now = options.now ?? new Date();
 	await withTransaction(async (session) => {
 		const emote = await EmoteModel.findById(id)
-			.select("creatorId createdAt")
+			.select("creatorId createdAt status")
 			.session(session)
-			.lean<{ createdAt: Date; creatorId?: ObjectId }>();
+			.lean<{ createdAt: Date; creatorId?: ObjectId; status?: string }>();
 		if (!emote) {
 			throw new ChatError(404, "NOT_FOUND", "Emote not found.");
 		}
+		const waiting = emote.status === "pending";
 		if (!options.moderator) {
 			if (String(emote.creatorId) !== actor.userId) {
 				throw new ChatError(
@@ -270,7 +309,10 @@ export async function deleteEmote(
 					"You do not have permission to delete this emote."
 				);
 			}
-			if (now.getTime() - emote.createdAt.getTime() > EMOTE_DELETE_WINDOW_MS) {
+			if (
+				!waiting &&
+				now.getTime() - emote.createdAt.getTime() > EMOTE_DELETE_WINDOW_MS
+			) {
 				throw new ChatError(
 					403,
 					"DELETE_WINDOW_EXPIRED",
@@ -278,13 +320,16 @@ export async function deleteEmote(
 				);
 			}
 		}
-		const filter = options.moderator
-			? { _id: id }
-			: {
-					_id: id,
-					createdAt: { $gte: new Date(now.getTime() - EMOTE_DELETE_WINDOW_MS) },
-					creatorId: toObjectId(actor.userId),
-				};
+		const filter =
+			options.moderator || waiting
+				? { _id: id }
+				: {
+						_id: id,
+						createdAt: {
+							$gte: new Date(now.getTime() - EMOTE_DELETE_WINDOW_MS),
+						},
+						creatorId: toObjectId(actor.userId),
+					};
 		const { deletedCount } = await EmoteModel.deleteOne(filter, { session });
 		if (deletedCount !== 1) {
 			throw new ChatError(404, "NOT_FOUND", "Emote not found.");
@@ -299,7 +344,7 @@ export async function favouriteEmote(
 	emoteId: string
 ): Promise<FavouriteResponse<Date>> {
 	const id = toObjectId(emoteId);
-	if (!(await EmoteModel.exists({ _id: id }))) {
+	if (!(await EmoteModel.exists({ ...EMOTE_APPROVED, _id: id }))) {
 		throw new ChatError(404, "NOT_FOUND", "Emote not found.");
 	}
 	try {

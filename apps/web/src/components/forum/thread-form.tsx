@@ -12,50 +12,25 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ListChecksIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
-import { liveDrafts } from "@/components/social/live-drafts";
-import { useBoxDraft, useDraftWords } from "@/components/social/use-box-draft";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { useInvalidateMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
-import { errorMessage } from "@/lib/error-message";
 import type { DraftSession } from "@/lib/post-draft-session";
-import { toast } from "@/lib/toast";
-import { hexColor } from "./author-chip";
 import { MarkdownEditor } from "./markdown-editor";
-import { threadHref } from "./thread-card";
+import { MAX_TAGS, TagSelect } from "./tag-select";
 import { ThreadDrafts } from "./thread-drafts";
-import {
-	type Category,
-	type CreateThreadResponse,
-	type DailyReward,
-	POLL_DURATION_OPTIONS,
-	rewardMessage,
-} from "./types";
+import { type Category, POLL_DURATION_OPTIONS } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
+import { NEW_THREAD_BOX, useNewThread } from "./use-new-thread";
+import { useSaveThread } from "./use-save-thread";
 
 const POLL_LENGTHS = POLL_DURATION_OPTIONS.map((option) => ({
 	label: option.label,
 	value: String(option.value),
 }));
 
-const MAX_TAGS = 3;
 const POLL_OPTION_SLOTS = 10;
-
-/** The box of the New Thread page (#240). */
-const NEW_THREAD_BOX = "forum:new";
-
-const EMPTY_THREAD: ThreadDraftPart = {
-	locked: false,
-	pinned: false,
-	poll: null,
-	tagIds: [],
-	title: "",
-};
 
 type Poll = NonNullable<ThreadDraftPart["poll"]>;
 
@@ -69,18 +44,6 @@ const pollFields = (poll: Poll | null): Poll => ({
 	question: poll?.question ?? "",
 });
 
-/** What the poll is sent with (null: no poll). */
-function wantedPoll(poll: Poll | null): Poll | null {
-	const question = poll?.question.trim();
-	return poll && question
-		? {
-				length: poll.length,
-				options: poll.options.map((o) => o.trim()).filter(Boolean),
-				question,
-			}
-		: null;
-}
-
 export interface ThreadFormInitial {
 	id: string;
 	locked: boolean;
@@ -88,59 +51,6 @@ export interface ThreadFormInitial {
 	pinned: boolean;
 	tagIds: string[];
 	title: string;
-}
-
-function TagSelect({
-	categories,
-	value,
-	onChange,
-}: {
-	categories: Category[];
-	value: string[];
-	onChange: (ids: string[]) => void;
-}) {
-	const toggle = (id: string) => {
-		if (value.includes(id)) {
-			onChange(value.filter((v) => v !== id));
-		} else if (value.length < MAX_TAGS) {
-			onChange([...value, id]);
-		} else {
-			toast.error(`You can select up to ${MAX_TAGS} tags.`);
-		}
-	};
-	return (
-		<div className="flex flex-wrap gap-1.5">
-			{categories.map((c) => {
-				const active = value.includes(c.id);
-				return (
-					<button
-						aria-pressed={active}
-						className={cn(
-							"inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
-							active
-								? "border-foreground bg-foreground text-background"
-								: "text-muted-foreground hover:bg-tint-strong hover:text-foreground"
-						)}
-						key={c.id}
-						onClick={() => toggle(c.id)}
-						type="button"
-					>
-						<span
-							aria-hidden
-							className="size-1.5 rounded-full bg-current"
-							style={
-								active ? undefined : { backgroundColor: hexColor(c.color) }
-							}
-						/>
-						{c.name}
-					</button>
-				);
-			})}
-			{categories.length === 0 ? (
-				<p className="text-muted-foreground text-xs">No tags yet.</p>
-			) : null}
-		</div>
-	);
 }
 
 function PollFields({
@@ -233,11 +143,10 @@ function EditedThread({ categories, initial }: Required<ThreadFormProps>) {
  * and poll are back after a reload. "Drafts" has the ones put away.
  */
 function NewThread({ categories }: ThreadFormProps) {
-	const { key, session } = useBoxDraft(NEW_THREAD_BOX, "thread");
-	const { text, thread } = useDraftWords(session);
-	const now = thread ?? EMPTY_THREAD;
+	const { key, session, ...fields } = useNewThread(categories);
 	return (
 		<ThreadFields
+			{...fields}
 			categories={categories}
 			drafts={(locked) =>
 				session ? (
@@ -249,19 +158,7 @@ function NewThread({ categories }: ThreadFormProps) {
 				) : null
 			}
 			key={key}
-			message={text}
-			onMessage={(next) => session?.edit({ text: next })}
-			onThread={(part) =>
-				session?.edit({
-					thread: { ...(session.words().thread ?? EMPTY_THREAD), ...part },
-				})
-			}
 			session={session}
-			thread={{
-				...now,
-				// A tag may be gone since.
-				tagIds: now.tagIds.filter((id) => categories.some((c) => c.id === id)),
-			}}
 		/>
 	);
 }
@@ -285,8 +182,6 @@ function ThreadFields({
 	thread: ThreadDraftPart;
 }) {
 	const router = useRouter();
-	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
 	const { isAdmin } = useForumViewer();
 	const editing = Boolean(initial);
 
@@ -295,57 +190,12 @@ function ThreadFields({
 	// Closing the poll leaves it out, and opening it again brings it back.
 	const [poll, setPoll] = useState(() => pollFields(thread.poll));
 
-	const attempt = useAttemptKey();
-	const mutation = useMutation({
-		mutationFn: () => {
-			const wanted = wantedPoll(thread.poll);
-			if (wanted && wanted.options.length < 2) {
-				return Promise.reject(new Error("A poll needs at least 2 options."));
-			}
-			const body = {
-				message,
-				tagIds,
-				title,
-				...(isAdmin ? { locked, pinned } : {}),
-			};
-			if (initial) {
-				return api.patch<{ id: string }>(
-					`/api/forum/threads/${initial.id}`,
-					body,
-					{ idempotencyKey: attempt.keyFor({ body, id: initial.id }) }
-				);
-			}
-			const createBody = { ...body, poll: wanted };
-			return api.post<CreateThreadResponse>("/api/forum/threads", createBody, {
-				idempotencyKey: attempt.keyFor(createBody),
-			});
-		},
-		onError: (error) => {
-			if (session) {
-				session.sending(false);
-				liveDrafts.putBack(session);
-			}
-			toast.error(errorMessage(error));
-		},
-		onMutate: () => session?.sending(true),
-		onSuccess: (result) => {
-			attempt.reset();
-			// The form stays as it is until the new thread's page is there.
-			session?.posted().catch(() => undefined);
-			queryClient.invalidateQueries({ queryKey: ["forum"] });
-			const reward =
-				"reward" in result ? rewardMessage(result.reward as DailyReward) : null;
-			if (reward) {
-				toast.success(reward);
-				invalidateMe();
-			} else {
-				toast.success(editing ? "Thread updated." : "Thread created.");
-			}
-			router.push(threadHref(result.id));
-			router.refresh();
-		},
+	const mutation = useSaveThread({
+		editedId: initial?.id,
+		message,
+		session,
+		thread,
 	});
-
 	const form = useFormErrors();
 	const submitLabel = editing ? "Save changes" : "Create Thread";
 	const buttonLabel = mutation.isPending ? "Saving…" : submitLabel;

@@ -1,5 +1,5 @@
 // Work package: updates (the /updates hub). Mounted at /api/updates.
-//   GET /api/updates               timeline page: ?type=&year=&q=&page=
+//   GET /api/updates               timeline page: ?type=&year=&q=&sort=&page=
 //   GET /api/updates/facets        types and years that have entries
 //   GET /api/updates/sitemap       every entry's slug and last change
 //   GET /api/updates/rss           the newest entries (RSS 2.0)
@@ -71,7 +71,7 @@ export const updatesRoutes = new Hono<AppEnv>()
 			errors: [{ code: "SEARCH_BUSY", status: 503 }],
 			response: updatesPageSchema,
 			summary:
-				"Timeline of every update, newest first, with type and year filters and search",
+				"Timeline of every update, newest or oldest first, with type and year filters and search",
 		}),
 		updatesReadLimit,
 		validate("query", updatesQuerySchema),

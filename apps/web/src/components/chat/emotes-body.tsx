@@ -19,6 +19,7 @@ import {
 	FavouritesTable,
 	MyEmotesTable,
 } from "./emote-tables";
+import { WaitingEmotes } from "./emotes-waiting";
 import { NewEmoteForm } from "./new-emote-form";
 
 /** What an emote search reads: name, description and submitter. */
@@ -26,9 +27,10 @@ const emoteText = (e: EmoteItem) =>
 	`${e.name} ${e.description} ${e.creator.name}`;
 
 /**
- * The emote gallery: the form for a new emote, your emotes, your favourites
- * and every other emote. The Emotes page keeps the search and the order in its
- * address, the emotes dialog (./emotes-dialog.tsx) in itself.
+ * The emote gallery: the form for a new emote, the emotes that wait for
+ * approval, your emotes, your favourites and every other emote. The Emotes page
+ * keeps the search and the order in its address, the emotes dialog
+ * (./emotes-dialog.tsx) in itself.
  */
 export function EmotesBody({
 	data,
@@ -83,6 +85,7 @@ export function EmotesBody({
 
 	const { quota } = data;
 	const items = orderEmotes(filterByWords(data.items, q, emoteText), sort);
+	const waiting = filterByWords(data.waiting, q, emoteText);
 	const signedInQuota = signedIn ? quota : null;
 	const others = signedInQuota
 		? items.filter((e) => !(e.mine || e.isFavourite))
@@ -114,10 +117,19 @@ export function EmotesBody({
 			) : null}
 			<div className="min-w-0 space-y-6">
 				<div className="space-y-2">{toolbar(items.length)}</div>
-				{words.length > 0 && items.length === 0 ? (
+				{words.length > 0 && items.length + waiting.length === 0 ? (
 					noMatches
 				) : (
 					<>
+						{waiting.length > 0 ? (
+							<WaitingEmotes
+								deleting={remove.isPending}
+								items={waiting}
+								onDecided={invalidate}
+								onDelete={(id) => remove.mutate(id)}
+								words={words}
+							/>
+						) : null}
 						{signedInQuota ? (
 							<>
 								<Section

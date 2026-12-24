@@ -24,6 +24,7 @@ import { toast } from "@/lib/toast";
 
 import { EditReportButton } from "./report-editor";
 import { aboutWords } from "./report-text";
+import { ReportedContentPanel } from "./reported-content";
 import { useDeleteReport, useReport } from "./use-reports";
 
 function DeleteButton({ number }: { number: number }) {
@@ -46,49 +47,57 @@ function DeleteButton({ number }: { number: number }) {
 	);
 }
 
+/** The facts of a report and, under them, the content it is about (#529). */
 export function ReportDetailView({
 	initial,
 	canDelete,
+	viewerId,
 }: {
 	initial: ReportDetail;
 	/** Admins delete (the API checks the same). */
 	canDelete: boolean;
+	viewerId: string;
 }) {
 	const { data: r } = useReport(initial.number, initial);
 	return (
-		<Panel className="grid gap-4">
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<Person
-					avatar={r.reporter.avatar}
-					id={r.reporter.id}
-					name={r.reporter.name}
-					steamId={r.reporter.steamId}
-					sub="Reported it"
-				/>
-				<div className="flex flex-wrap items-center gap-2">
-					<StatusPill tone={statusTone(r.status)}>
-						{statusWords(r.status)}
-					</StatusPill>
-					<EditReportButton key={r.number} report={r} />
-					{canDelete ? <DeleteButton number={r.number} /> : null}
+		<>
+			<Panel className="grid gap-4">
+				<div className="flex flex-wrap items-start justify-between gap-3">
+					<Person
+						avatar={r.reporter.avatar}
+						id={r.reporter.id}
+						name={r.reporter.name}
+						steamId={r.reporter.steamId}
+						sub="Reported it"
+					/>
+					<div className="flex flex-wrap items-center gap-2">
+						<StatusPill tone={statusTone(r.status)}>
+							{statusWords(r.status)}
+						</StatusPill>
+						<EditReportButton key={r.number} report={r} />
+						{canDelete ? <DeleteButton number={r.number} /> : null}
+					</div>
 				</div>
-			</div>
-			<dl className="grid gap-3 text-sm">
-				<Fact label="Category">{r.category}</Fact>
-				<Fact label="About">
-					{aboutWords(r.about) ?? (
-						<span className="text-muted-foreground">Not named</span>
-					)}
-				</Fact>
-				<Fact label="Sent from">{SOURCE_TEXT[r.source] ?? r.source}</Fact>
-				<Fact label="Reported">
-					<StaffTime date={r.createdAt} />
-				</Fact>
-				<Fact label="Replies">{r.replyCount.toLocaleString("en-US")}</Fact>
-				<Fact label="Last reply">
-					<StaffTime date={r.lastReplyAt} empty="No replies yet" />
-				</Fact>
-			</dl>
-		</Panel>
+				<dl className="grid gap-3 text-sm">
+					<Fact label="Category">{r.category}</Fact>
+					<Fact label="About">
+						{aboutWords(r.about) ?? (
+							<span className="text-muted-foreground">Not named</span>
+						)}
+					</Fact>
+					<Fact label="Sent from">{SOURCE_TEXT[r.source] ?? r.source}</Fact>
+					<Fact label="Reported">
+						<StaffTime date={r.createdAt} />
+					</Fact>
+					<Fact label="Replies">{r.replyCount.toLocaleString("en-US")}</Fact>
+					<Fact label="Last reply">
+						<StaffTime date={r.lastReplyAt} empty="No replies yet" />
+					</Fact>
+				</dl>
+			</Panel>
+			{r.content ? (
+				<ReportedContentPanel content={r.content} viewerId={viewerId} />
+			) : null}
+		</>
 	);
 }

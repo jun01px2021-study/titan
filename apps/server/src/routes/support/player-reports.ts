@@ -3,7 +3,7 @@
 // /api/support/admin by ../support.ts.
 //
 //   GET    /reports?status&category&reporter&q&sort&cursor  mod
-//   GET    /reports/:number             mod    one report
+//   GET    /reports/:number             mod    one report, what it is about
 //   POST   /reports                     mod    log a report for a player
 //   PATCH  /reports/:number             mod    edit (staff log)
 //   DELETE /reports/:number             admin  delete (staff log)
@@ -49,11 +49,12 @@ export const playerReportRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [notFound],
 			response: reportDetailSchema,
-			summary: "One player or content report",
+			summary: "One player or content report, with the reported content",
 		}),
 		requireRole("mod"),
 		validate("param", numberParam),
-		async (c) => c.json(await getReport(c.req.valid("param").number))
+		async (c) =>
+			c.json(await getReport(c.req.valid("param").number, actorOf(c)))
 	)
 	.post(
 		"/reports",

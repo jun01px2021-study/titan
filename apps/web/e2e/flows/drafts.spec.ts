@@ -102,6 +102,37 @@ for (const size of SIZES) {
 		await expect(homeBox(page)).not.toContainText(words);
 	});
 
+	test(`Home's text becomes a forum thread (${size.width})`, async ({
+		browser,
+	}) => {
+		const { api, page } = await start(browser, size);
+		const title = `A thread from Home ${runId()}`;
+		const words = `Better in the forum ${runId()}`;
+		await page.goto("/");
+		await type(page, homeBox(page), words);
+		await page.getByRole("button", { name: "Forum thread" }).click();
+		const form = page.getByRole("form", { name: "New forum thread" });
+		await expect(form.getByLabel("Thread title")).toBeFocused();
+		await form.getByLabel("Thread title").fill(title);
+		await expect(form).toContainText(words);
+
+		// After a reload it is still a thread.
+		await page.reload();
+		await expect(form.getByLabel("Thread title")).toHaveValue(title);
+		await expect(form).toContainText(words);
+
+		// The New Thread page goes on with it, and so does Home.
+		await page.goto("/forum/new");
+		await expect(page.getByLabel("Title")).toHaveValue(title);
+		await page.goto("/");
+		await form.getByRole("button", { name: "Create Thread" }).click();
+		await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/u);
+		await expect.poll(() => boxTexts(api)).not.toContain(words);
+		await page.goto("/");
+		await expect(homeBox(page)).toBeVisible();
+		await expect(homeBox(page)).not.toContainText(words);
+	});
+
 	test(`a guestbook keeps its text (${size.width})`, async ({ browser }) => {
 		const host = await me((await openSession(browser, "user2")).api);
 		const { page } = await start(browser, size);

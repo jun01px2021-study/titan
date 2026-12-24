@@ -29,6 +29,7 @@ import { getLegendsHunt } from "@/lib/legends-hunt";
 import { HOME_TITLE, TITLE_SUFFIX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 import { FeedTitle } from "./feed-title";
+import { HomeComposer } from "./home-composer";
 import { HomeRail } from "./home-rail";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -196,6 +197,7 @@ export async function Timeline({
 						/>
 					) : null}
 					<Feed
+						composer={HomeComposer}
 						initial={feed.initial}
 						initialFilter={feed.filter}
 						initialScope={TAB_SCOPE[tab]}

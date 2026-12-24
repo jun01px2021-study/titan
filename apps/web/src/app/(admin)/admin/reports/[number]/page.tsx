@@ -19,17 +19,28 @@ import { TicketThreadView } from "@/components/support/ticket-thread";
 
 export const metadata: Metadata = { title: "Report" };
 
-/** The conversation with the reporter: review, what was reported, replies. */
-function Conversation({ thread }: { thread: TicketThread }) {
+/**
+ * The conversation with the reporter: review, "show it again" for a comment
+ * that is still up, replies.
+ */
+function Conversation({
+	report,
+	thread,
+}: {
+	report: ReportDetail;
+	thread: TicketThread;
+}) {
 	const { ticket } = thread;
 	return (
 		<>
 			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
-			<ReportedCommentPanel
-				number={ticket.number}
-				refType={ticket.ref?.type}
-				status={ticket.status}
-			/>
+			{report.content?.item?.state === "visible" ? (
+				<ReportedCommentPanel
+					number={ticket.number}
+					refType={ticket.ref?.type}
+					status={ticket.status}
+				/>
+			) : null}
 			<TicketThreadView thread={thread} />
 			<TicketReplyBox
 				mode="staff"
@@ -74,11 +85,14 @@ export default async function ReportPage({
 				<ReportDetailView
 					canDelete={hasRole(me.user.role, "admin")}
 					initial={res.data}
+					viewerId={me.user.id}
 				/>
 			) : (
 				<StaffDenied status={res.status} />
 			)}
-			{res.ok && thread.ok ? <Conversation thread={thread.data} /> : null}
+			{res.ok && thread.ok ? (
+				<Conversation report={res.data} thread={thread.data} />
+			) : null}
 		</StaffPage>
 	);
 }

@@ -30,7 +30,7 @@ function byYear(items: readonly Card[]): YearGroup[] {
 }
 
 /**
- * The timeline, newest first, under a large year heading with that year's
+ * The timeline, in the order given, under a large year heading with that year's
  * count. A search lists by relevance, so its results stay in one list
  * without year headings (each date stub shows its year instead).
  */

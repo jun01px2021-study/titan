@@ -5,13 +5,16 @@
  */
 import { z } from "zod";
 
+import { optionValues } from "./list-options";
 import {
+	DEFAULT_UPDATES_SORT,
 	UPDATE_MEDIA_KINDS,
 	UPDATE_REF_KINDS,
 	UPDATE_SOURCE_KINDS,
 	UPDATE_TYPES,
 	UPDATES_PAGE_SIZE,
 	UPDATES_QUERY_MAX,
+	UPDATES_SORTS,
 } from "./updates-limits";
 
 export * from "./updates-limits";
@@ -133,6 +136,10 @@ export type UpdateEntry = z.infer<typeof updateEntrySchema>;
 export const updatesQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
 	q: z.string().trim().max(UPDATES_QUERY_MAX).optional(),
+	sort: z
+		.enum(optionValues(UPDATES_SORTS))
+		.default(DEFAULT_UPDATES_SORT)
+		.describe("Order by date; a search (`q`) is by relevance instead"),
 	type: updateTypeSchema.optional(),
 	year: z.coerce.number().int().min(2000).max(2100).optional(),
 });

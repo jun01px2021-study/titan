@@ -1,7 +1,7 @@
 // Read-only access to the chat package's emotes (legacy `emote` /
 // `emote_favourite`) for reactions, the emote picker and `:name:` rendering.
 import type { EmoteLite } from "@hype/contracts/forum";
-import { EmoteFavouriteModel, EmoteModel } from "@hype/db";
+import { EMOTE_APPROVED, EmoteFavouriteModel, EmoteModel } from "@hype/db";
 
 import { type ObjectId, Types } from "./mongo";
 
@@ -49,7 +49,7 @@ export async function findEmotesByNames(
 	if (list.length === 0) {
 		return new Map();
 	}
-	const docs = await EmoteModel.find({ name: { $in: list } })
+	const docs = await EmoteModel.find({ ...EMOTE_APPROVED, name: { $in: list } })
 		.collation({ locale: "en", strength: 2 })
 		.select(PROJECTION)
 		.lean<EmoteRow[]>();
@@ -64,11 +64,17 @@ export async function findEmotesByNames(
 	return map;
 }
 
+/** Whether people can react with it (not while it waits for approval). */
 export async function emoteExists(id: string): Promise<boolean> {
 	if (!Types.ObjectId.isValid(id)) {
 		return false;
 	}
-	return Boolean(await EmoteModel.exists({ _id: new Types.ObjectId(id) }));
+	return Boolean(
+		await EmoteModel.exists({
+			...EMOTE_APPROVED,
+			_id: new Types.ObjectId(id),
+		})
+	);
 }
 
 /** Emote picker: My Emotes / My Favourites / All Emotes (legacy load_markdown + reaction picker). */
@@ -78,7 +84,7 @@ export async function emotePicker(viewerId?: string): Promise<{
 	mine: EmoteLite[];
 }> {
 	const [docs, favs] = await Promise.all([
-		EmoteModel.find()
+		EmoteModel.find(EMOTE_APPROVED)
 			.select(PROJECTION)
 			.collation({ locale: "en", strength: 2 })
 			.sort({ name: 1 })

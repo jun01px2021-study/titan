@@ -10307,13 +10307,13 @@
 				"operationId": "get_api_chat_emotes",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["chat"],
-				"summary": "Emote catalogue and the viewer's quota"
+				"summary": "Emotes, the viewer's quota and what waits for approval"
 			},
 			"post": {
 				"operationId": "post_api_chat_emotes",
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["chat"],
-				"summary": "Create an emote",
+				"summary": "Create an emote (a player's waits for approval)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"description":{"default":"","type":"string","maxLength":500},"image":{"type":"string","maxLength":500,"format":"uri"},"name":{"type":"string"}},"required":["image","name"]}}},"required":true},
 				"security": [{"session":[]}],
@@ -10325,10 +10325,25 @@
 				"operationId": "delete_api_chat_emotes_id",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["chat"],
-				"summary": "Delete an emote (creator within 1 h, or mod)",
+				"summary": "Delete an emote (creator within 1 h or while it waits, or mod)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/chat/emotes/{id}/approve": {
+			"post": {
+				"operationId": "post_api_chat_emotes_id_approve",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`EMOTE_DECIDED`","x-error-codes":["EMOTE_DECIDED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["chat"],
+				"summary": "Approve an emote that waits for staff",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/chat/emotes/{id}/favourite": {
@@ -10349,6 +10364,22 @@
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/chat/emotes/{id}/reject": {
+			"post": {
+				"operationId": "post_api_chat_emotes_id_reject",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`EMOTE_DECIDED`","x-error-codes":["EMOTE_DECIDED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["chat"],
+				"summary": "Reject and delete an emote that waits",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/chat/emotes/resolve": {
@@ -66342,7 +66373,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["support"],
-				"summary": "One player or content report",
+				"summary": "One player or content report, with the reported content",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
@@ -74660,10 +74691,11 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["updates"],
-				"summary": "Timeline of every update, newest first, with type and year filters and search",
+				"summary": "Timeline of every update, newest or oldest first, with type and year filters and search",
 				"parameters": [
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
+					{"in":"query","name":"sort","required":false,"schema":{"default":"newest","description":"Order by date; a search (`q`) is by relevance instead","type":"string","enum":["newest","oldest"]}},
 					{"in":"query","name":"type","required":false,"schema":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},
 					{"in":"query","name":"year","required":false,"schema":{"type":"integer","minimum":2000,"maximum":2100}}
 				]

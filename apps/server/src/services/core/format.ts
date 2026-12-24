@@ -9,7 +9,7 @@
  * table), `!thread <id>` and `!item <id>` (→ safe internal links). Code spans
  * and fenced blocks are left untouched.
  */
-import { EmoteModel } from "@hype/db";
+import { EMOTE_APPROVED, EmoteModel } from "@hype/db";
 import { Marked, type MarkedExtension, type Tokens } from "marked";
 import sanitizeHtml from "sanitize-html";
 import {
@@ -317,7 +317,10 @@ async function resolveEmotes(markdown: string): Promise<Map<string, string>> {
 	if (names.size === 0) {
 		return new Map();
 	}
-	const docs = await EmoteModel.find({ name: { $in: [...names] } })
+	const docs = await EmoteModel.find({
+		...EMOTE_APPROVED,
+		name: { $in: [...names] },
+	})
 		.collation({ locale: "en", strength: 2 })
 		.select({ image: 1, name: 1 })
 		.lean<{ image?: string | null; name: string }[]>();
@@ -382,7 +385,7 @@ let emoteLoading: Promise<void> | null = null;
 
 /** Load every emote image (small table) into the in-memory cache. */
 export function refreshEmoteCache(): Promise<void> {
-	emoteLoading ??= EmoteModel.find({}, { image: 1, name: 1 })
+	emoteLoading ??= EmoteModel.find(EMOTE_APPROVED, { image: 1, name: 1 })
 		.lean<{ image?: string | null; name: string }[]>()
 		.then((docs) => {
 			emoteCache = emoteImageMap(docs);
@@ -409,7 +412,7 @@ export function isEmoteImage(src: string): boolean {
 	return false;
 }
 
-/** Drop the cache (emote created / renamed / deleted). */
+/** Drop the cache (emote approved / renamed / deleted). */
 export function invalidateEmoteCache(): void {
 	emoteCacheAt = 0;
 }

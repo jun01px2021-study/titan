@@ -14,6 +14,7 @@ import {
 	type LucideIcon,
 	MapIcon,
 	ScaleIcon,
+	SmileIcon,
 	SwordIcon,
 	SwordsIcon,
 	TicketIcon,
@@ -72,6 +73,14 @@ const QUEUES: Queue[] = [
 		title: "Screenshots",
 		waiting: (n) =>
 			n === 1 ? "screenshot to review" : "screenshots to review",
+	},
+	{
+		empty: "No emotes to approve",
+		href: "/emotes",
+		icon: SmileIcon,
+		key: "emotes",
+		title: "Emotes",
+		waiting: (n) => (n === 1 ? "emote to approve" : "emotes to approve"),
 	},
 	{
 		empty: "No open requests",
@@ -146,6 +155,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	balanceSuggestions: 0,
 	banAppeals: 0,
 	banReviews: 0,
+	emotes: 0,
 	events: 0,
 	gallerySubmissions: null,
 	helpArticles: 0,

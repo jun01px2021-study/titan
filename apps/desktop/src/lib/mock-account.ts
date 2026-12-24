@@ -333,7 +333,7 @@ export function createAccountMock(
 					"Couldn't connect. Check your internet and try again."
 				);
 			}
-			return { items: EMOTE_ITEMS, quota: null };
+			return { items: EMOTE_ITEMS, quota: null, waiting: [] };
 		},
 		chat_messages: ({ after, before, channel }) => {
 			requireSession();

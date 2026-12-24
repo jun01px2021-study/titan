@@ -29,6 +29,16 @@ export async function seedChat(s: Seeder): Promise<void> {
 			name,
 		});
 	}
+	// Players' emotes wait for staff (#529).
+	const staff = s.user("u01");
+	const { waiting = [] } = await s.call<{ waiting?: { id: string }[] }>(
+		staff,
+		"GET",
+		"/chat/emotes"
+	);
+	for (const e of waiting) {
+		await s.attempt(staff, "POST", `/chat/emotes/${e.id}/approve`);
+	}
 	const emotes = await s.call<{ items?: { id: string }[] } | { id: string }[]>(
 		null,
 		"GET",

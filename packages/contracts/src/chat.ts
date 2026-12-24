@@ -404,14 +404,19 @@ export interface EmoteQuota {
 
 /** `GET /api/chat/emotes` (the whole catalogue: the picker needs every emote). */
 export interface EmotesResponse<D = string> {
+	/** Approved emotes only: what everybody can use. */
 	items: EmoteItem<D>[];
 	quota: EmoteQuota | null;
+	/** Waiting for approval: the viewer's own, or all of them for staff. */
+	waiting: EmoteItem<D>[];
 }
 
 /** `POST /api/chat/emotes`. */
 export interface CreatedEmote {
 	id: string;
 	name: string;
+	/** It waits for staff to approve it: nobody can use it yet. */
+	waiting: boolean;
 }
 
 /** `POST /api/chat/emotes/:id/favourite`. */

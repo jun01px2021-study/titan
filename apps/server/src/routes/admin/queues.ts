@@ -21,6 +21,7 @@ import { countWaitingAppeals } from "../../services/admin/ban-appeals";
 import { countMyOpenReviews } from "../../services/admin/ban-review-views";
 import { countOpenTradeBanAppeals } from "../../services/admin/trade-ban-views";
 import { countPassedSuggestions } from "../../services/balance/suggestion-decisions";
+import { countWaitingEmotes } from "../../services/chat/emote-approval";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
 import { MOVED_CATEGORIES } from "../../services/support/cases";
@@ -31,6 +32,7 @@ const queuesSchema = z.object({
 	balanceSuggestions: z.number().int(),
 	banAppeals: z.number().int(),
 	banReviews: z.number().int(),
+	emotes: z.number().int(),
 	events: z.number().int(),
 	gallerySubmissions: z.number().int().nullable(),
 	helpArticles: z.number().int(),
@@ -54,6 +56,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		balanceSuggestions,
 		banAppeals,
 		banReviews,
+		emotes,
 		events,
 		gallerySubmissions,
 		helpArticles,
@@ -67,6 +70,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		countPassedSuggestions(),
 		countWaitingAppeals(),
 		countMyOpenReviews(viewerId),
+		countWaitingEmotes(),
 		EventModel.countDocuments({
 			deleted: false,
 			parentId: null,
@@ -89,6 +93,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		balanceSuggestions,
 		banAppeals,
 		banReviews,
+		emotes,
 		events,
 		gallerySubmissions,
 		helpArticles,

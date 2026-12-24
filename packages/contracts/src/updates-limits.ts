@@ -2,6 +2,7 @@
  * Updates hub (/updates): the zod-free constants and labels shared by the
  * server, the web pages and the importers. Shapes live in ./updates.
  */
+import type { ListOption } from "./list-options";
 
 /** What an entry is. The hub filters on it. */
 export const UPDATE_TYPES = [
@@ -83,6 +84,14 @@ export type UpdateRefKind = (typeof UPDATE_REF_KINDS)[number];
 /** Media kinds kept on the site's own storage. */
 export const UPDATE_MEDIA_KINDS = ["image", "emoticon"] as const;
 export type UpdateMediaKind = (typeof UPDATE_MEDIA_KINDS)[number];
+
+/** The order of the timeline. A search lists by relevance instead. */
+export const UPDATES_SORTS = [
+	{ label: "Newest first", value: "newest" },
+	{ label: "Oldest first", value: "oldest" },
+] as const satisfies readonly ListOption[];
+export type UpdatesSort = (typeof UPDATES_SORTS)[number]["value"];
+export const DEFAULT_UPDATES_SORT: UpdatesSort = "newest";
 
 /** Cards per hub page. */
 export const UPDATES_PAGE_SIZE = 24;
