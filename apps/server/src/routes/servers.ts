@@ -10,6 +10,7 @@
 //   /api/servers/sponsor/*  a sponsor picks the template of their server (./servers/sponsor)
 //   /api/servers/sponsored/*  the panel of a sponsored server's owner and co-admins (./servers/sponsored)
 //   POST /api/servers/auto-seed/next, /stop  Auto seed (./servers/auto-seed)
+//   /api/servers/queue      wait for players and connect together (./servers/queue)
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
@@ -19,6 +20,7 @@ import { autoSeedRoutes } from "./servers/auto-seed";
 import { favoritesRoutes } from "./servers/favorites";
 import { gameRoutes } from "./servers/game";
 import { publicRoutes } from "./servers/public";
+import { queueRoutes } from "./servers/queue";
 import { sponsorServerRoutes } from "./servers/sponsor";
 import { sponsoredRoutes } from "./servers/sponsored";
 import { versionRoutes } from "./servers/version";
@@ -34,6 +36,7 @@ export const serversRoutes = new Hono<AppEnv>()
 	// Before the public catch-all GET /:id.
 	.route("/", favoritesRoutes)
 	.route("/auto-seed", autoSeedRoutes)
+	.route("/queue", queueRoutes)
 	.route("/sponsor", sponsorServerRoutes)
 	// Public routes last: they end with the catch-all GET /:id.
 	.route("/", publicRoutes);

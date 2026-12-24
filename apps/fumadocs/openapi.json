@@ -42344,6 +42344,57 @@
 		"/api/servers/news": {"get":{"operationId":"get_api_servers_news","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"]}},
 		"/api/servers/now": {"get":{"operationId":"get_api_servers_now","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"online":{"type":"integer","minimum":0,"maximum":9007199254740991},"playing":{"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["online","playing"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"How many people are online and in a game right now"}},
 		"/api/servers/playercount": {"get":{"operationId":"get_api_servers_playercount","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"]}},
+		"/api/servers/queue": {
+			"get": {
+				"operationId": "get_api_servers_queue",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},"required":["joinedAt","match","needed","party","state","title","waitingFor"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "My place in the server queue",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_servers_queue",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},"required":["joinedAt","match","needed","party","state","title","waitingFor"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Join the server queue",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverIds":{"minItems":1,"maxItems":60,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"title":{"type":"string","minLength":1,"maxLength":60}},"required":["serverIds","title"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/queue/check": {
+			"post": {
+				"operationId": "post_api_servers_queue_check",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},"required":["joinedAt","match","needed","party","state","title","waitingFor"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Keep my place in the server queue",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/queue/leave": {
+			"post": {
+				"operationId": "post_api_servers_queue_leave",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Leave the server queue",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/servers/random": {"get":{"operationId":"get_api_servers_random","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"]}},
 		"/api/servers/rotations": {
 			"get": {

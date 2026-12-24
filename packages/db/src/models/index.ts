@@ -137,6 +137,8 @@ export * from "./section-seen";
 // Real game-server cost per month and daily exchange rates (#954).
 export * from "./server-costs";
 export * from "./server-live";
+// Players who wait for a server together (#510).
+export * from "./server-queue";
 export * from "./servers";
 // Maps staff add from the portal (#1489).
 export * from "./servers/map-adds";

@@ -94,6 +94,18 @@ const banProjects = process.env.E2E_BAN
 		]
 	: [];
 
+// The server queue (e2e/queue, #510) registers its own demo game server: only
+// when asked for, alone.
+const queueProjects = process.env.E2E_QUEUE
+	? [
+			{
+				name: "queue",
+				testMatch: /e2e\/queue\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Pictures of edit history, party invites and nested forum replies
 // (e2e/social-proof, #908, #494, #224): only when asked for, alone.
 const socialProofProjects = process.env.E2E_SOCIAL_PROOF
@@ -141,6 +153,7 @@ export default defineConfig({
 		...tradeTrustProjects,
 		...autoSlotProjects,
 		...banProjects,
+		...queueProjects,
 		...socialProofProjects,
 		...newMarksProjects,
 		...polarProjects,

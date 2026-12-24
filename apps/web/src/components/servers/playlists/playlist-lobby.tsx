@@ -24,6 +24,7 @@ import type { Row } from "../browser-model";
 import { PlayButton } from "../lobby/play-panel";
 import { PingMeter } from "../ping-meter";
 import { RandomButton, randomPool } from "../play/play-hero";
+import { QueueButton } from "../queue/queue-button";
 import { prettyMap } from "../rotation-model";
 import { ModeTag, SeatCount } from "../server-card";
 import { regionName, serverHref, serverName } from "../utils";
@@ -293,7 +294,7 @@ function placeName(target: Row, playlist: string): string {
 /**
  * The picked playlist on the stage's card: its tags, name and line, the map
  * on now and next, the server PLAY joins (best for you by ping and room),
- * the big PLAY, and the server list one tap away.
+ * the big PLAY, the queue, and the server list one tap away.
  */
 export function PlaylistCard({
 	playlist,
@@ -343,6 +344,7 @@ export function PlaylistCard({
 			</div>
 			{s ? <SeatCount className="mt-2" row={target} /> : null}
 			<PlayButton className="mt-4" row={target} />
+			<QueueButton playlist={playlist} />
 			<div className="mt-2 flex gap-2">
 				<a
 					className="lobby-secondary flex-1 justify-center"
