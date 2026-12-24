@@ -1,5 +1,5 @@
 // titan-modes: which third-party game mode runs on this map, and which of its
-// events, forwards and commands count as which contract objective
+// events, forwards, commands and map outputs count as which contract objective
 // (titantf/titan#669).
 //
 // Every mode is one file in configs/titan/modes: how to detect it
@@ -12,8 +12,8 @@
 // challenges and missions count them like every other LAW code.
 //
 // Modules (titan-modes/*.sp): globals, parse (the ini files), report (natives
-// and Law_Progress), sources (event, forward and command hooks), detect (which
-// mode runs).
+// and Law_Progress), sources (event, forward, command and output hooks),
+// detect (which mode runs).
 #pragma semicolon 1
 #pragma newdecls required
 

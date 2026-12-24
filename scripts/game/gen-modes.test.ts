@@ -36,6 +36,7 @@ describe("mode files", () => {
 		expect(codes("freakfortress")).toContain("ff2_boss_damage");
 		expect(codes("dodgeball")).toContain("db_kill_fast");
 		expect(codes("tf2ware")).toContain("ware_win_minigame");
+		expect(codes("boss-fight")).toContain("boss_win");
 	});
 
 	test("outlive counts only where a dead player stays dead (#1491)", () => {
@@ -98,6 +99,15 @@ describe("mode files", () => {
 				)
 			).toThrow("starts with a letter");
 		}
+	});
+
+	test("an output names its entity's class and the output (#1977)", () => {
+		const mode = (output: string) =>
+			`name = X\n[objective x_a]\nlabel = A\ndescription = B\noutput = ${output} who=all if=name=dead\n`;
+		expect(
+			parseMode("x", mode("logic_relay.OnTrigger")).objectives[0]?.sources
+		).toEqual([{ kind: "output", name: "logic_relay.OnTrigger" }]);
+		expect(() => parseMode("x", mode("logic_relay"))).toThrow("<Output>");
 	});
 
 	test("a bad line is refused", () => {

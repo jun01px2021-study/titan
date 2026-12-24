@@ -33,7 +33,8 @@ enum SourceType
 {
 	Source_Event,
 	Source_Forward,
-	Source_Command
+	Source_Command,
+	Source_Output   // of a map entity: "<classname>.<Output>"
 }
 
 /** How a field names players. */
@@ -53,7 +54,7 @@ enum struct WhoSpec
 	char field[MODE_FIELD_LEN];
 }
 
-/** One event, forward or command that reports an objective. */
+/** One event, forward, command or map output that reports an objective. */
 enum struct ModeSource
 {
 	SourceType type;

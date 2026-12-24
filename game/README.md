@@ -127,8 +127,8 @@ explains every line of the format. To add a mode:
 
 1. Add `<mode>.ini`: `name` (the `sm_servertype` value), how to detect it (`servertype`, `plugin`,
    `map`), which standard objectives can progress in it, and its own objectives, each read from a
-   game event, a plugin's forward or a server command. A forward also needs a function in
-   `titan-modes/sources.sp`.
+   game event, a plugin's forward, a server command or an output of a map entity. A forward also
+   needs a function in `titan-modes/sources.sp`.
 2. Run `bun run game:modes` and commit what it writes. The website reads the same list, so the
    contract editor offers what that mode can track.
 3. On a server, `sm_titanmode` shows the detected mode, why, and its own objectives. The

@@ -4,11 +4,10 @@
  * a new mode is a new file there plus `bun run game:modes`.
  */
 import {
-	GAME_MODE_LIST,
 	GAME_MODE_PLAYER_LAW,
-	GAME_MODE_SETS,
 	GAME_MODE_STAFF_LAW,
-} from "./game-modes.generated";
+} from "./game-mode-objectives.generated";
+import { GAME_MODE_LIST, GAME_MODE_SETS } from "./game-modes.generated";
 
 export interface GameMode {
 	id: string;

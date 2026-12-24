@@ -67,7 +67,11 @@ ${block(setFields, 1)}
 export const GAME_MODE_LIST = [
 ${rows.join("\n")}
 ] as const;
+`;
+}
 
+function renderLaw(all: GameModes): string {
+	return `${HEADER}
 /** Objectives of one mode alone that players may use in their own jobs. */
 export const GAME_MODE_PLAYER_LAW = {
 ${renderObjectives(all, true)}
@@ -117,6 +121,7 @@ ${one.length <= WIDTH ? one : `export const MODE_AMOUNT_CODES = [\n${codes.map((
 /** Path and text of every generated file. */
 export function renderGameModes(all: GameModes): Record<string, string> {
 	return {
+		"packages/contracts/src/game-mode-objectives.generated.ts": renderLaw(all),
 		"packages/contracts/src/game-modes.generated.ts": renderModes(all),
 		"packages/game-contract/src/law/mode-amount-codes.ts": renderAmounts(all),
 	};

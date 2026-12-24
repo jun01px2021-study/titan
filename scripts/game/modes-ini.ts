@@ -17,7 +17,14 @@ const SECTION_RE = /^\[([^\]]+)\]$/;
 const OBJECTIVE_RE = /^objective\s+(\S+)$/;
 const WHO_RE = /^(?:all|(?:userid|client|bytes|team):\S+)$/;
 const CONDITION_RE = /^[^=!<>]+(?:=|!=|>=|<=)\S*$/;
+/** An output of a map entity: "logic_relay.OnTrigger". */
+const OUTPUT_RE = /^\w+\.On\w+$/;
 const SPACES = /\s+/;
+
+const SOURCE_KINDS = ["command", "event", "forward", "output"] as const;
+type SourceKind = (typeof SOURCE_KINDS)[number];
+const isSource = (key: string): key is SourceKind =>
+	SOURCE_KINDS.some((kind) => kind === key);
 
 export interface ModeObjective {
 	class: "amount" | "count";
@@ -26,8 +33,8 @@ export interface ModeObjective {
 	label: string;
 	/** Players may use it in their own jobs. */
 	player: boolean;
-	/** `event`, `forward` and `command` lines. */
-	sources: { kind: "command" | "event" | "forward"; name: string }[];
+	/** `event`, `forward`, `command` and `output` lines. */
+	sources: { kind: SourceKind; name: string }[];
 }
 
 export interface GameMode {
@@ -85,7 +92,7 @@ function iniLines(file: string, text: string): Line[] {
 	return out;
 }
 
-function parseSource(at: string, kind: string, value: string) {
+function parseSource(at: string, kind: SourceKind, value: string) {
 	const [name, ...tokens] = words(value);
 	let who = false;
 	for (const token of tokens) {
@@ -104,7 +111,10 @@ function parseSource(at: string, kind: string, value: string) {
 	if (!(name && who)) {
 		throw new Error(`${at}: needs a name and who=`);
 	}
-	return { kind: kind as "command" | "event" | "forward", name };
+	if (kind === "output" && !OUTPUT_RE.test(name)) {
+		throw new Error(`${at}: "${name}" is no <classname>.<Output>`);
+	}
+	return { kind, name };
 }
 
 function objectiveKey(objective: ModeObjective, line: Line): void {
@@ -115,7 +125,7 @@ function objectiveKey(objective: ModeObjective, line: Line): void {
 		objective.class = value;
 	} else if (key === "player" && (value === "yes" || value === "no")) {
 		objective.player = value === "yes";
-	} else if (key === "event" || key === "forward" || key === "command") {
+	} else if (isSource(key)) {
 		objective.sources.push(parseSource(at, key, value));
 	} else {
 		throw new Error(`${at}: cannot read "${key} = ${value}"`);

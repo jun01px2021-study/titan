@@ -1,18 +1,20 @@
-// Hooks the events and commands of the running mode and turns them into
-// objectives. Values are read by field name: an event's own fields, or arg1 to
-// arg9 of a forward or command.
+// Hooks the events, commands and map outputs of the running mode and turns them
+// into objectives. Values are read by field name: an event's own fields, arg1 to
+// arg9 of a forward or command, or "name" and "activator" of an output.
 
 #define ARGS_MAX 9
 
 static ArrayList s_hEvents;      // events hooked now
 static ArrayList s_hCommands;    // commands listened to now
+static ArrayList s_hOutputs;     // "<classname>.<Output>" hooked now
 static Event s_evCurrent;        // null for a forward or command
-static char s_sArgs[ARGS_MAX][MODE_VALUE_LEN];
+static char s_sArgs[ARGS_MAX][MODE_VALUE_LEN];   // of an output: the entity's name, the activator
 
 void Sources_Init()
 {
 	s_hEvents = new ArrayList(ByteCountToCells(MODE_VALUE_LEN));
 	s_hCommands = new ArrayList(ByteCountToCells(MODE_VALUE_LEN));
+	s_hOutputs = new ArrayList(ByteCountToCells(MODE_VALUE_LEN));
 }
 
 // Forwards of mode plugins an ini file can name. SourceMod only calls a forward
@@ -41,8 +43,18 @@ void Sources_Stop()
 		s_hCommands.GetString(i, name, sizeof(name));
 		RemoveCommandListener(Sources_OnCommand, name);
 	}
+	char output[MODE_VALUE_LEN];
+	for (int i = 0; i < s_hOutputs.Length; i++)
+	{
+		s_hOutputs.GetString(i, name, sizeof(name));
+		if (Sources_SplitOutput(name, output, sizeof(output)))
+		{
+			UnhookEntityOutput(name, output, Sources_OnOutput);
+		}
+	}
 	s_hEvents.Clear();
 	s_hCommands.Clear();
+	s_hOutputs.Clear();
 }
 
 /** Hook what the running mode's file names. Returns how many sources work here. */
@@ -100,6 +112,23 @@ static bool Sources_Hook(ModeSource source)
 			s_hCommands.PushString(source.name);
 			return true;
 		}
+		case Source_Output:
+		{
+			if (s_hOutputs.FindString(source.name) != -1)
+			{
+				return true;
+			}
+			char classname[MODE_VALUE_LEN], output[MODE_VALUE_LEN];
+			strcopy(classname, sizeof(classname), source.name);
+			if (!Sources_SplitOutput(classname, output, sizeof(output)))
+			{
+				return false;
+			}
+			// By class, not by entity: the map makes its entities again every round.
+			HookEntityOutput(classname, output, Sources_OnOutput);
+			s_hOutputs.PushString(source.name);
+			return true;
+		}
 	}
 	return GetFunctionByName(null, source.name) != INVALID_FUNCTION;
 }
@@ -130,6 +159,37 @@ public Action Sources_OnCommand(int client, const char[] command, int args)
 	}
 	Sources_Run(Source_Command, command, null);
 	return Plugin_Continue;
+}
+
+/** "logic_relay.OnTrigger" becomes "logic_relay" and "OnTrigger". */
+static bool Sources_SplitOutput(char[] classname, char[] output, int maxlen)
+{
+	int dot = FindCharInString(classname, '.');
+	if (dot < 1 || classname[dot + 1] == '\0')
+	{
+		return false;
+	}
+	strcopy(output, maxlen, classname[dot + 1]);
+	classname[dot] = '\0';
+	return true;
+}
+
+public void Sources_OnOutput(const char[] output, int caller, int activator, float delay)
+{
+	if (!IsValidEntity(caller))
+	{
+		return;
+	}
+	for (int i = 0; i < ARGS_MAX; i++)
+	{
+		s_sArgs[i][0] = '\0';
+	}
+	char name[MODE_VALUE_LEN];
+	GetEntityClassname(caller, name, sizeof(name));
+	Format(name, sizeof(name), "%s.%s", name, output);
+	GetEntPropString(caller, Prop_Data, "m_iName", s_sArgs[0], sizeof(s_sArgs[]));
+	IntToString(activator, s_sArgs[1], sizeof(s_sArgs[]));
+	Sources_Run(Source_Output, name, null);
 }
 
 /** The mode runs this command for other plugins and none of them is here. */
@@ -176,6 +236,14 @@ static void Sources_Field(const char[] field, char[] value, int maxlen)
 		return;
 	}
 	int arg = (strncmp(field, "arg", 3) == 0) ? StringToInt(field[3]) : 0;
+	if (StrEqual(field, "name"))
+	{
+		arg = 1;
+	}
+	else if (StrEqual(field, "activator"))
+	{
+		arg = 2;
+	}
 	if (arg >= 1 && arg <= ARGS_MAX)
 	{
 		strcopy(value, maxlen, s_sArgs[arg - 1]);
@@ -196,12 +264,21 @@ static void Sources_Count(ModeSource source)
 	}
 	Sources_Players(source.who, players);
 	int amount = Sources_Amount(source);
+	int passed = 0, counted = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (players[client] && client != target && Sources_Passes(source, client, target))
 		{
-			Report_Objective(client, source.objective, amount, target);
+			passed++;
+			counted += Report_Objective(client, source.objective, amount, target) ? 1 : 0;
 		}
+	}
+	// The end of a map for everybody: rare, and the one proof that it counts.
+	if (passed > 0 && source.type == Source_Output && source.who.kind == Who_All)
+	{
+		ModeObjective entry;
+		g_hObjectives.GetArray(source.objective, entry);
+		LogMessage("%s: %s of \"%s\", counted for %d of %d players.", entry.code, source.name, s_sArgs[0], counted, passed);
 	}
 }
 

@@ -45,7 +45,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "boss-fight",
 		law: "",
-		maps: "boss_",
+		maps: "boss_ my_world_ xmas_",
 		name: "Boss Fight",
 		servertypes: "",
 		sets: "combat support movement round event",
@@ -224,7 +224,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "minigames",
 		law: "",
-		maps: "af_poker_night_ boss_chase_ tycoon_",
+		maps: "af_poker_night_ tycoon_",
 		name: "Minigames",
 		servertypes: "",
 		sets: "round",
@@ -435,65 +435,3 @@ export const GAME_MODE_LIST = [
 		sets: "combat support engineer movement round",
 	},
 ] as const;
-
-/** Objectives of one mode alone that players may use in their own jobs. */
-export const GAME_MODE_PLAYER_LAW = {
-	bowl_pin: {
-		class: "count",
-		description: "Pins knocked down on your lane.",
-		label: "Bowling pins knocked down",
-		mode: "bowling",
-	},
-	db_kill_fast: {
-		class: "count",
-		description: "Kills with a dodgeball rocket at 60 mph or faster.",
-		label: "Fast rocket kills",
-		mode: "dodgeball",
-	},
-	ff2_boss_backstab: {
-		class: "count",
-		description: "Backstabs on the boss of the round.",
-		label: "Boss backstabs",
-		mode: "freakfortress",
-	},
-	ff2_boss_damage: {
-		class: "amount",
-		description: "Damage dealt to the boss of the round.",
-		label: "Damage to Freak Fortress bosses",
-		mode: "freakfortress",
-	},
-	ff2_boss_kill: {
-		class: "count",
-		description: "Players killed while you are the boss.",
-		label: "Kills as the boss",
-		mode: "freakfortress",
-	},
-	ware_win_boss: {
-		class: "count",
-		description: "Boss stages passed.",
-		label: "Boss stages won",
-		mode: "tf2ware",
-	},
-	ware_win_game: {
-		class: "count",
-		description: "Games finished with the most points.",
-		label: "Ware games won",
-		mode: "tf2ware",
-	},
-	ware_win_minigame: {
-		class: "count",
-		description: "Minigames passed, boss stages not included.",
-		label: "Minigames won",
-		mode: "tf2ware",
-	},
-} as const;
-
-/** Objectives of one mode alone for contracts made by staff. */
-export const GAME_MODE_STAFF_LAW = {
-	ff2_defeat_boss: {
-		class: "count",
-		description: "Rounds won against the boss while still alive.",
-		label: "Bosses survived and beaten",
-		mode: "freakfortress",
-	},
-} as const;

@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { GAME_MODE_PLAYER_LAW } from "@hype/contracts/game-modes.generated";
+import { GAME_MODE_PLAYER_LAW } from "@hype/contracts/game-mode-objectives.generated";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,

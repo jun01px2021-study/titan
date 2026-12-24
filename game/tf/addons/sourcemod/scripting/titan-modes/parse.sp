@@ -206,6 +206,10 @@ static void Parse_ObjectiveKey(int objective, const char[] key, const char[] val
 	{
 		Parse_Source(Source_Command, objective, value);
 	}
+	else if (StrEqual(key, "output"))
+	{
+		Parse_Source(Source_Output, objective, value);
+	}
 	else if (!StrEqual(key, "label") && !StrEqual(key, "description") && !StrEqual(key, "player"))   // website only
 	{
 		Parse_Error("unknown key \"%s\"", key);

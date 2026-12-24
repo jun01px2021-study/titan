@@ -7,7 +7,7 @@
  * The server re-checks every value; the web reads them only to show live
  * limits and the cost summary.
  */
-import { GAME_MODE_PLAYER_LAW } from "./game-modes.generated";
+import { GAME_MODE_PLAYER_LAW } from "./game-mode-objectives.generated";
 import {
 	killTypeWords,
 	mapTypeWords,

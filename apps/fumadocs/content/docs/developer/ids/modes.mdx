@@ -11,7 +11,7 @@ Game modes the plugins detect, one file each in `game/tf/addons/sourcemod/config
 | --- | --- | --- | --- | --- | --- |
 | `attack-on-teufort` | Attack on Teufort |  |  |  | combat, support, engineer, objective, movement, mvm, worldboss, event, redround |
 | `battle-royale` | Battle Royale |  | `br_` |  | combat, support, movement, round, lastlife |
-| `boss-fight` | Boss Fight |  | `boss_` |  | combat, support, movement, round, event |
+| `boss-fight` | Boss Fight |  | `boss_`, `my_world_`, `xmas_` |  | combat, support, movement, round, event |
 | `bowling` | Bowling | `bowling.smx` | `bowl_` |  |  |
 | `bunny-hop` | Bunny Hop |  | `bhop_` |  | movement |
 | `class-wars` | Class Wars | `classwars.smx` |  |  | combat, support, engineer, objective, movement, round, worldboss, event, lastlife, specialrobot |
@@ -33,7 +33,7 @@ Game modes the plugins detect, one file each in `game/tf/addons/sourcemod/config
 | `machine-attacks` | Machine Attacks |  | `ma_`, `mvm_ma_`, `mvm_machine_attacks_` |  | combat, support, engineer, objective, movement, mvm, worldboss, event, redround |
 | `mann-vs-mann` | Mann vs Mann | `mannvsmann.smx` |  |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `mge` | MGE | `mgemod.smx` | `mge_` |  | combat, movement |
-| `minigames` | Minigames |  | `af_poker_night_`, `boss_chase_`, `tycoon_` |  | round |
+| `minigames` | Minigames |  | `af_poker_night_`, `tycoon_` |  | round |
 | `mobster-vip` | Mobster VIP |  | `vip_` |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `mvm` | MvM |  | `mvm_` | `*mvm*` | combat, support, engineer, movement, mvm, worldboss, event, specialrobot, redround |
 | `mw2` | MW2 |  | `arena_mw2_` |  | combat, support, movement, round, worldboss, event |
@@ -66,6 +66,7 @@ Objective codes a game mode adds on top of the standard ones. **Players** says w
 
 | Code | Mode | Label | Points | Players | Description |
 | --- | --- | --- | --- | --- | --- |
+| `boss_win` | Boss Fight | Bosses beaten | count | yes | Boss fight maps won, dead or alive. |
 | `bowl_pin` | Bowling | Bowling pins knocked down | count | yes | Pins knocked down on your lane. |
 | `db_kill_fast` | Dodgeball | Fast rocket kills | count | yes | Kills with a dodgeball rocket at 60 mph or faster. |
 | `ff2_boss_damage` | Freak Fortress x10 | Damage to Freak Fortress bosses | amount | yes | Damage dealt to the boss of the round. |
