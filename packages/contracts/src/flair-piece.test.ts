@@ -204,7 +204,7 @@ describe("a design as a spec", () => {
 
 	test("the names move as titles do, one list", () => {
 		expect([...NAME_MOVES].sort()).toEqual(
-			["none", ...TITLE_GRADIENT_MODES].sort()
+			["none" as const, ...TITLE_GRADIENT_MODES].sort()
 		);
 	});
 

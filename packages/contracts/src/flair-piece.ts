@@ -190,8 +190,8 @@ function group(raw: string, size: number): Read<string[] | null> {
 const upload = (raw: string): Read<string> =>
 	UPLOAD_ID_RE.test(raw) ? raw : BAD;
 
-/** `fields` when each one could be read. */
-function all<T extends Record<string, unknown>>(
+/** `fields` when each one could be read. `const` keeps BAD its own type. */
+function all<const T extends Record<string, unknown>>(
 	fields: T
 ): { [K in keyof T]: Exclude<T[K], typeof BAD> } | null {
 	return Object.values(fields).includes(BAD)

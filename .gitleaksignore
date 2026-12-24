@@ -17,3 +17,5 @@ eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/consol
 # Two made-up keys (0 to f in order) in the test of the server file cleaner, not secrets (#666).
 56a1c208428fbd28064688aaaad6ad16240ff5ec:packages/contracts/src/staff-server-hosts.test.ts:generic-api-key:122
 56a1c208428fbd28064688aaaad6ad16240ff5ec:packages/contracts/src/staff-server-hosts.test.ts:generic-api-key:123
+# A made-up token ("titan_token_...") in a curl example of the Login with Titan docs, not a secret.
+0e2b2d9fd630e3efdc3e6dc386ead9e5f8d2e7d0:apps/fumadocs/content/docs/api/login-with-titan.mdx:curl-auth-header:190
