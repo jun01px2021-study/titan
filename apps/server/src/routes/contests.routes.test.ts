@@ -173,7 +173,9 @@ describe("votes", () => {
 		await moveTo(id, "voting");
 		await vote(voter, id, first.id);
 		await vote(voter, id, second.id);
-		expect(await db.ArtContestVoteModel.countDocuments()).toBe(1);
+		expect(await db.ArtContestVoteModel.countDocuments({ contestId: id })).toBe(
+			1
+		);
 		expect((await detail(voter, id)).myVote).toBe(second.id);
 		await contests(voter, "DELETE", `/${id}/vote`);
 		expect((await detail(voter, id)).myVote).toBeNull();

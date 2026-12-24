@@ -187,7 +187,11 @@ describe("the role", () => {
 
 		await read(await call("POST", BLOG_DRAFTS_PATH, ana, BODY), 201);
 		expect(await BlogWriterModel.countDocuments({ userId: ana.id })).toBe(1);
-		expect(await logs()).toHaveLength(1);
+		// The second request changed nothing: only the general staff log has it.
+		const given = (await logs()).filter(({ message }) =>
+			String(message).includes("the writer role")
+		);
+		expect(given).toHaveLength(1);
 		expect(await notices(ana.id)).toMatchObject([
 			{ payload: { href: BLOG_DRAFTS_HREF }, type: "blog.writer_added" },
 		]);
