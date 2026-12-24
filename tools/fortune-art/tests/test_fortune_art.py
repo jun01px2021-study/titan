@@ -140,6 +140,17 @@ class MapsTest(unittest.TestCase):
             )
             self.assertEqual(text.count("piece("), 5)
 
+    def test_tries_other_views_but_only_numbers(self):
+        entry = {"id": "made", "pieces": [{"id": "a", "yaw": 35, "w": 9}, {"id": "b", "yaw": 35}]}
+        tried = render.changed(entry, '{"a": {"yaw": 215, "cut": [[0, 0, 0, 1, 1, 1]]}}')
+        self.assertEqual(tried["pieces"][0], {"id": "a", "yaw": 215, "w": 9, "cut": [[0, 0, 0, 1, 1, 1]]})
+        self.assertEqual(tried["pieces"][1], entry["pieces"][1])
+        self.assertEqual(entry["pieces"][0]["yaw"], 35)
+        wrong = ("{", "[]", '{"c": {}}', '{"a": 1}', '{"a": {"id": 1}}', '{"a": {"yaw": "1"}}')
+        for text in (*wrong, '{"a": {"box": [1]}}', '{"a": {"cut": [1]}}', '{"a": {"yaw": NaN}}'):
+            with self.subTest(text), self.assertRaises(SystemExit):
+                render.changed(entry, text)
+
 
 if __name__ == "__main__":
     unittest.main()

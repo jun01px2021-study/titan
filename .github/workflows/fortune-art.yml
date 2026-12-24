@@ -26,6 +26,10 @@ on:
         type: choice
         options: [look, full]
         default: look
+      change:
+        description: "Other views to try, as JSON (tools/fortune-art/README.md)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -67,13 +71,14 @@ jobs:
         run: gh release download theme-art-packs -R "$GITHUB_REPOSITORY" -p "map-$MAP.zip" -D "$RUNNER_TEMP/packs"
       - name: Draw
         env:
+          CHANGE: ${{ inputs.change }}
           MAP: ${{ inputs.map }}
           QUICK: ${{ inputs.step == 'look' && '--quick' || '' }}
         run: |
-          "$RUNNER_TEMP/art-python/bin/python" tools/fortune-art/render.py "$MAP" --packs "$RUNNER_TEMP/packs" --out "$RUNNER_TEMP/art" $QUICK
+          "$RUNNER_TEMP/art-python/bin/python" tools/fortune-art/render.py "$MAP" --packs "$RUNNER_TEMP/packs" --out "$RUNNER_TEMP/art" --change "$CHANGE" $QUICK
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fortune-art-${{ inputs.map }}-${{ inputs.step }}
+          name: fortune-art-${{ inputs.map }}-${{ inputs.step }}${{ inputs.change && '-try' || '' }}
           path: ${{ runner.temp }}/art/
           if-no-files-found: error
           retention-days: 14

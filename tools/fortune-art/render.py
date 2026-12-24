@@ -13,6 +13,7 @@ texture stops the run, it never becomes a stand-in.
 import argparse
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -32,6 +33,39 @@ from looks import SAVE, looks  # noqa: E402
 QUICK = {"size": 420, "sharp": 1, "bounces": 3}
 # The share of a landmark that may show a material without a texture.
 LOST = 0.005
+# The single numbers --change may set, next to "box" and "cut".
+VIEW = ("yaw", "pitch", "key", "fill")
+
+
+def is_number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def is_box(value):
+    return isinstance(value, list) and len(value) == 6 and all(map(is_number, value))
+
+
+def changed(entry, text):
+    """The map's entry with other views of its landmarks, only numbers:
+    {"red-house": {"yaw": 215, "cut": [[0, 0, 0, 9, 9, 9]]}}"""
+    try:
+        change = json.loads(text)
+    except ValueError as error:
+        raise SystemExit(f"--change is no JSON: {error}") from None
+    names = {piece["id"] for piece in entry["pieces"]}
+    if not isinstance(change, dict) or not change.keys() <= names:
+        raise SystemExit(f"--change takes the landmarks {', '.join(sorted(names))}")
+    for name, view in change.items():
+        for key, value in view.items() if isinstance(view, dict) else [("", view)]:
+            if key == "cut":
+                good = isinstance(value, list) and all(map(is_box, value))
+            elif key == "box":
+                good = is_box(value)
+            else:
+                good = key in VIEW and is_number(value)
+            if not good:
+                raise SystemExit(f"--change: {name} has a wrong {key or 'view'}")
+    return {**entry, "pieces": [{**piece, **change.get(piece["id"], {})} for piece in entry["pieces"]]}
 
 
 def extra(pack, name):
@@ -113,9 +147,12 @@ def main():
     parser.add_argument("--packs", default="packs", help="the folder the packs lie in")
     parser.add_argument("--out", required=True)
     parser.add_argument("--quick", action="store_true", help="small and coarse, for a first look")
+    parser.add_argument("--change", default="", help="other views to try, as JSON; see README.md")
     parser.add_argument("--workers", type=int, default=2, help="landmarks at a time, about 5 GB each")
     args = parser.parse_args()
     path, entry = os.path.join(args.packs, f"map-{args.map}.zip"), maps[args.map]
+    if args.change:
+        entry = changed(entry, args.change)
     if not os.path.exists(path):
         raise SystemExit(f"no pack {path}: make it with tools/fortune-art/map_pack.py")
     folder, slug, pack = os.path.join(args.out, "fortune"), entry["id"], Pack(path)

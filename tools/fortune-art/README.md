@@ -17,6 +17,11 @@ ten maps, so new maps look like the old ones.
    `apps/web/public/arcade/fortune/` and paste `scene.txt` into `SCENES` in
    `apps/web/src/components/arcade/fortune/fortune-art.ts`.
 
+To try other views without a push, add for example
+`-f change='{"red-house": {"yaw": 215}}'`: it sets `box`, `yaw`, `pitch`, `cut`,
+`key` or `fill` of a landmark for that run only, and its artifact ends in
+`-try`. Never ship those pictures: put the values in `maps.json` and draw again.
+
 `maps.json` says what is drawn. A landmark has its `box` in the map (two
 corners, as `cl_showpos` shows them), the side it is seen from (`yaw`, `pitch`),
 its place on the scene (`at`, `w`) and, when needed, `cut` (boxes to leave out),
