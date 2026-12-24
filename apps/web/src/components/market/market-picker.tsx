@@ -6,6 +6,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
+import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
 import { Credits } from "@/components/core/num";
@@ -69,7 +70,16 @@ export function PagePicker<T extends PickerItem>({
 	const mobile = useIsMobile();
 	const [open, setOpen] = useState(false);
 	if (!mobile) {
-		return <ItemPicker {...props} className={className} />;
+		// A phone gets this first too, until the hook has read its width: its
+		// button stands there already, so nothing below it jumps.
+		return (
+			<>
+				<ItemPicker {...props} className={cn(className, "max-md:hidden")} />
+				<Button className="w-full md:hidden" type="button" variant="secondary">
+					{openLabel}
+				</Button>
+			</>
+		);
 	}
 	return (
 		<>

@@ -21,6 +21,7 @@ import {
 import { SPONSORSHIP_TICKET_CATEGORY } from "@hype/contracts/admin-sponsorships";
 import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
 import { BUG_REPORTS_PATH } from "@hype/contracts/bug-reports";
+import { itemImageUrl } from "@hype/contracts/items";
 import { cleanServerName } from "@hype/contracts/server-name";
 import {
 	BanAppealModel,
@@ -100,7 +101,7 @@ async function searchItems(q: string): Promise<AdminSearchHit[]> {
 	return items.map((item) => ({
 		href: `/admin/items/${String(item._id)}`,
 		id: String(item._id),
-		...(item.image ? { image: `/assets/${item.image}` } : {}),
+		...(item.image ? { image: itemImageUrl(item.image) } : {}),
 		sub: [item.quality, item.type].filter(Boolean).join(" · "),
 		title: cleanItemName(item.name),
 	}));

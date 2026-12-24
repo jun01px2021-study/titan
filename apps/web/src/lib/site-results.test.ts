@@ -57,6 +57,7 @@ const FIRST: readonly [words: string, href: string][] = [
 	["giveaways", "/arcade/giveaways"],
 	["guild", "/guilds"],
 	["hats", "/shop"],
+	["how to trade", "/outpost"],
 	["hud", "/studio/hud"],
 	["inventory", "/inventory"],
 	["inventroy", "/inventory"],
@@ -86,6 +87,7 @@ const FIRST: readonly [words: string, href: string][] = [
 	["trading", "/outpost"],
 	["votes", "/forum/votes"],
 	["wallet", "/bank"],
+	["where is the market", "/market"],
 	["workshop", "/workshop"],
 ];
 

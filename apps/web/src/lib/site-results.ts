@@ -147,13 +147,18 @@ const achievementItems = (query: string, steamId: string): FoundItem[] =>
 		title: row.name,
 	}));
 
+/** "how to trade" asks for trade: the words before it name no page. */
+const QUESTION =
+	/^(?:how (?:to|do i|can i)|what (?:is|are)|where (?:is|are|do i find))\s+(?=\S)/i;
+
 /** What needs no answer from the server: shown from the first letter on. */
 export function localGroups(
-	query: string,
+	typed: string,
 	viewer: SearchViewer | null,
 	flags?: NavFlags
 ): FoundGroup[] {
-	if (!query.trim()) {
+	const query = typed.trim().replace(QUESTION, "");
+	if (!query) {
 		return [];
 	}
 	return [

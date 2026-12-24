@@ -69,6 +69,12 @@ beforeAll(async () => {
 			bug: { area: "map-exploits" },
 		}),
 	]);
+	// The two ways the catalogue keeps a picture: the old one and titan's own.
+	const hat = { price: 100, quality: "Common", type: "Miscellaneous" };
+	await db.StoreItemModel.create([
+		{ ...hat, image: "assets/images/items/hat.png", name: "Quokka Hat" },
+		{ ...hat, image: "art/items/quokka.webp", name: "Quokka Mask" },
+	]);
 });
 afterAll(tearDown);
 
@@ -88,6 +94,15 @@ describe("GET /api/admin/search", () => {
 		expect(group(admin, "orders")[0]?.href).toBe(
 			`/admin/commerce/orders/${cast.alice.id}`
 		);
+	});
+
+	test("an item comes with the address of its picture", async () => {
+		const found = await search("quokka", cast.admin);
+		expect(
+			group(found, "items")
+				.map((item) => item.image)
+				.sort()
+		).toEqual(["/art/items/quokka.webp", "/assets/images/items/hat.png"]);
 	});
 
 	test("a ticket is a report, an issue or a plain ticket, never two", async () => {
