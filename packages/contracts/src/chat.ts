@@ -147,6 +147,8 @@ export interface ChatAuthor extends PlayerMarkFields {
 	name: string;
 	/** Hex colour without "#" (legacy namecolor_site), "" for default. */
 	nameColor: string;
+	/** Titan+ rainbow name (#168), absent when off. */
+	rainbowName?: boolean;
 	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
 	rebirths?: number;
 	steamId: string;

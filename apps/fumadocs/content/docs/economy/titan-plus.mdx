@@ -174,7 +174,7 @@ your subscription is active (reconnect to the server); "Settings" perks are set 
 | Perk | Command | Description |
 | --- | --- | --- |
 | 2X gems multiplier | Automatic | **+1 gem** on every gem drop, twice the base drop. You can earn back what you paid for Plus. |
-| Custom chat tag | `!tag`, `!tcolor`, `!pcolor` | Create your own chat tag beside your name, in the colour of your choice. `!pcolor` colours your chat prefix, such as your level or rank. You can set another tag and colour for RED and for BLU in the settings. |
+| Custom chat tag | `!tag`, `!tcolor`, `!pcolor`, `!chatrainbow` | Create your own chat tag beside your name, in the colour of your choice. `!pcolor` colours your chat prefix, such as your level or rank. `!chatrainbow` switches on [rainbow colours](#rainbow-chat) for your tag, name or messages. You can set another tag and colour for RED and for BLU in the settings. |
 | Join message | Settings | Write the message everyone reads in chat when you join a server. |
 | Target HUD colour | `!hudcolor` | Change the colour of the info HUD other players see when they look at you. |
 | Farm perks | `!farmshop`, `!farmspot` | On the [Idle server](/docs/servers#farm-perks): a higher rate of fire, infinite ammo, god mode, crits, speed and a teleport to the AFK targets. Free and without a time limit while your Titan+ is active; other players pay gems by the minute. |
@@ -276,11 +276,27 @@ reconnect to the server.
 | Custom chat title + colour | Leave the title empty to hide it; empty colours default to white |
 | RED and BLU custom title + colour | Shown while you play on that team. What you leave empty is your custom title or its colour |
 | Join message | Up to 64 characters, with `{name}` where your name goes. Plain text only, without blocked words. Shown once every 2 minutes at most, and not after a map change. It replaces the message of a [Join Message item](/docs/economy/text-items) |
+| Rainbow chat tag, name and message | On or off for each |
 | Trail type + colour | Disabled · Solid · Thick outline · Thin outline |
 | Target HUD colour | Any colour |
 
-When your Titan+ ends, your RED and BLU titles and your join message are no longer shown. They stay
-saved, and come back when you have Titan+ again.
+When your Titan+ ends, your RED and BLU titles, your join message and your rainbow colours are no
+longer shown. They stay saved, and come back when you have Titan+ again.
+
+### Rainbow chat
+
+Colour your chat tag, your name and your messages letter by letter. Each has its own switch in the
+settings, or in game:
+
+| Command | What it does |
+| --- | --- |
+| `!chatrainbow tag` | Turns the rainbow of your custom tag on or off |
+| `!chatrainbow name` | Turns the rainbow of your name on or off. Your name in the website chat has it too |
+| `!chatrainbow message` | Turns the rainbow of your messages on or off |
+| `!chatrainbow on` or `off` | All three at once |
+
+A chat line in TF2 has little room for colours. In a long message, a few letters share one colour.
+In a very long one, the rainbow is left out. Your text is never cut for it.
 
 A colour is a 6-digit hex code such as `FF69B4`; the # is optional on the site. The target HUD colour can
 take 2 more digits for its opacity: `FF69B480` is half see-through. A custom URL, title or team title has up

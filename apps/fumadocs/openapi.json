@@ -1097,63 +1097,6 @@
 				"x-required-role": "mod"
 			}
 		},
-		"/api/admin/daily-quotes": {
-			"get": {
-				"operationId": "get_api_admin_daily_quotes",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"}},"required":["speaker","text","enabled","id","lastShownOn","today"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "Every quote of the day, by speaker",
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			},
-			"post": {
-				"operationId": "post_api_admin_daily_quotes",
-				"responses": {
-					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"}},"required":["speaker","text","enabled","id","lastShownOn","today"],"additionalProperties":false}}},"description":"Success"},
-					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "Add a quote of the day",
-				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"speaker":{"type":"string","minLength":1,"maxLength":24},"text":{"type":"string","minLength":1,"maxLength":64}},"required":["enabled","speaker","text"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/admin/daily-quotes/{id}": {
-			"delete": {
-				"operationId": "delete_api_admin_daily_quotes_id",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "Remove a quote of the day for good",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			},
-			"put": {
-				"operationId": "put_api_admin_daily_quotes_id",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"speaker":{"type":"string"},"text":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"lastShownOn":{"type":["string","null"]},"today":{"type":"boolean"}},"required":["speaker","text","enabled","id","lastShownOn","today"],"additionalProperties":false}}},"description":"Success"},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "Change a quote of the day, or switch it on or off",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"speaker":{"type":"string","minLength":1,"maxLength":24},"text":{"type":"string","minLength":1,"maxLength":64}},"required":["enabled","speaker","text"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
 		"/api/admin/discord/announce": {
 			"post": {
 				"operationId": "post_api_admin_discord_announce",
@@ -2665,6 +2608,7 @@
 										"emotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"events": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"gallerySubmissions": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+										"helpArticles": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"mapRequests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"missionSubmissions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -2672,7 +2616,7 @@
 										"tradeBanAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"workshopReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["balanceSuggestions","banAppeals","banReviews","communityVotes","emotes","events","gallerySubmissions","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews"],
+									"required": ["balanceSuggestions","banAppeals","banReviews","communityVotes","emotes","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews"],
 									"additionalProperties": false
 								}
 							}
@@ -2694,12 +2638,7 @@
 					"200": {
 						"content": {
 							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"groups":{"type":"array","items":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string","description":"Staff page it opens, with #anchor where it has one"},"id":{"type":"string"},"image":{"type":"string"},"sub":{"type":"string"},"title":{"type":"string"}},"required":["href","id","title"],"additionalProperties":false}},"kind":{"type":"string","enum":["players","orders","items","servers","tickets","reports","issues","applications","sponsorships","appeals","reviews","invoices"]},"title":{"type":"string"}},"required":["items","kind","title"],"additionalProperties":false},"description":"Groups with results, only those the viewer's role may open"},"q":{"type":"string"}},
-									"required": ["groups","q"],
-									"additionalProperties": false
-								}
+								"schema": {"type":"object","properties":{"groups":{"type":"array","items":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string","description":"Staff page it opens, with #anchor where it has one"},"id":{"type":"string"},"image":{"type":"string"},"sub":{"type":"string"},"title":{"type":"string"}},"required":["href","id","title"],"additionalProperties":false}},"kind":{"type":"string","enum":["players","orders","items","servers","tickets","reports","issues","applications","sponsorships","appeals","reviews","invoices"]},"title":{"type":"string"}},"required":["items","kind","title"],"additionalProperties":false},"description":"Groups with results, only those the viewer's role may open"},"q":{"type":"string"}},"required":["groups","q"],"additionalProperties":false}
 							}
 						},
 						"description": "Success"
@@ -6855,54 +6794,6 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/challenge-cards/admin": {
-			"get": {
-				"operationId": "get_api_challenge_cards_admin",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {"type":"object","properties":{"author":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},"completions":{"type":"number"},"createdAt":{"type":"string"},"goal":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"objective":{"type":"string"},"plays":{"type":"number"},"rating":{"type":"number"},"ratings":{"type":"number"},"removedAt":{"type":["string","null"]},"removedReason":{"type":"string"},"status":{"type":"string","enum":["open","deleted","removed"]}},"required":["author","completions","createdAt","goal","id","name","objective","plays","rating","ratings","removedAt","removedReason","status"],"additionalProperties":false}
-										},
-										"nextCursor": {"type":["string","null"]}
-									},
-									"required": ["items","nextCursor"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["challenge-cards"],
-				"summary": "Challenge cards of players, open or removed",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"tab","required":false,"schema":{"default":"open","type":"string","enum":["open","removed"]}}],
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/challenge-cards/admin/{id}/remove": {
-			"post": {
-				"operationId": "post_api_challenge_cards_admin_id_remove",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","const":"removed"}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CARD_NOT_FOUND`","x-error-codes":["CARD_NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["challenge-cards"],
-				"summary": "Remove a challenge card for everyone",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
 		"/api/challenges/community": {"get":{"operationId":"get_api_challenges_community","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["challenges"]}},
 		"/api/challenges/community/admin": {
 			"get": {
@@ -6919,7 +6810,6 @@
 												{
 													"type": "object",
 													"properties": {
-														"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 														"completed": {"type":"boolean"},
 														"endsAt": {"type":"string"},
 														"goal": {"type":"number"},
@@ -6929,7 +6819,7 @@
 														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
 														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 													},
-													"required": ["bonus","completed","endsAt","goal","name","numbers","progress","source","week"],
+													"required": ["completed","endsAt","goal","name","numbers","progress","source","week"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -6940,7 +6830,6 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 													"enabled": {"type":"boolean"},
 													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 													"id": {"type":"string"},
@@ -6957,7 +6846,7 @@
 													},
 													"sharePercent": {"type":["number","null"]}
 												},
-												"required": ["bonus","enabled","fixedGoal","id","name","next","sharePercent"],
+												"required": ["enabled","fixedGoal","id","name","next","sharePercent"],
 												"additionalProperties": false
 											}
 										}
@@ -6992,7 +6881,6 @@
 												{
 													"type": "object",
 													"properties": {
-														"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 														"completed": {"type":"boolean"},
 														"endsAt": {"type":"string"},
 														"goal": {"type":"number"},
@@ -7002,7 +6890,7 @@
 														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
 														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 													},
-													"required": ["bonus","completed","endsAt","goal","name","numbers","progress","source","week"],
+													"required": ["completed","endsAt","goal","name","numbers","progress","source","week"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -7013,7 +6901,6 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 													"enabled": {"type":"boolean"},
 													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 													"id": {"type":"string"},
@@ -7030,7 +6917,7 @@
 													},
 													"sharePercent": {"type":["number","null"]}
 												},
-												"required": ["bonus","enabled","fixedGoal","id","name","next","sharePercent"],
+												"required": ["enabled","fixedGoal","id","name","next","sharePercent"],
 												"additionalProperties": false
 											}
 										}
@@ -7052,81 +6939,6 @@
 				"x-required-role": "admin"
 			}
 		},
-		"/api/challenges/community/admin/pool/{id}/bonus": {
-			"put": {
-				"operationId": "put_api_challenges_community_admin_pool_id_bonus",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"current": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
-														"completed": {"type":"boolean"},
-														"endsAt": {"type":"string"},
-														"goal": {"type":"number"},
-														"name": {"type":"string"},
-														"numbers": {"anyOf":[{"type":"object","properties":{"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"limited":{"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},"pointsPerHelper":{"type":"number"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"playersSeen":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sharePercent":{"type":"number"},"shareSource":{"type":"string","enum":["default","measured","staff"]},"weeks":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],"additionalProperties":false},{"type":"null"}]},
-														"progress": {"type":"number"},
-														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
-														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
-													},
-													"required": ["bonus","completed","endsAt","goal","name","numbers","progress","source","week"],
-													"additionalProperties": false
-												},
-												{"type":"null"}
-											]
-										},
-										"pool": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
-													"enabled": {"type":"boolean"},
-													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-													"id": {"type":"string"},
-													"name": {"type":"string"},
-													"next": {
-														"type": "object",
-														"properties": {
-															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-															"numbers": {"anyOf":[{"type":"object","properties":{"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"limited":{"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},"pointsPerHelper":{"type":"number"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"playersSeen":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sharePercent":{"type":"number"},"shareSource":{"type":"string","enum":["default","measured","staff"]},"weeks":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}},"required":["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],"additionalProperties":false},{"type":"null"}]},
-															"source": {"type":"string","enum":["fixed","formula","pool","staff","start"]}
-														},
-														"required": ["goal","numbers","source"],
-														"additionalProperties": false
-													},
-													"sharePercent": {"type":["number","null"]}
-												},
-												"required": ["bonus","enabled","fixedGoal","id","name","next","sharePercent"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["current","pool"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["challenges"],
-				"summary": "Set the boost a community contract unlocks (audited)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"bonus":{"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"]},{"type":"null"}]}},"required":["reason","bonus"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
 		"/api/challenges/community/admin/week": {
 			"put": {
 				"operationId": "put_api_challenges_community_admin_week",
@@ -7142,7 +6954,6 @@
 												{
 													"type": "object",
 													"properties": {
-														"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 														"completed": {"type":"boolean"},
 														"endsAt": {"type":"string"},
 														"goal": {"type":"number"},
@@ -7152,7 +6963,7 @@
 														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
 														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 													},
-													"required": ["bonus","completed","endsAt","goal","name","numbers","progress","source","week"],
+													"required": ["completed","endsAt","goal","name","numbers","progress","source","week"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -7163,7 +6974,6 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"bonus": {"anyOf":[{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":72},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 													"enabled": {"type":"boolean"},
 													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 													"id": {"type":"string"},
@@ -7180,7 +6990,7 @@
 													},
 													"sharePercent": {"type":["number","null"]}
 												},
-												"required": ["bonus","enabled","fixedGoal","id","name","next","sharePercent"],
+												"required": ["enabled","fixedGoal","id","name","next","sharePercent"],
 												"additionalProperties": false
 											}
 										}
@@ -7215,37 +7025,19 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"anyOf": [
-									{
-										"type": "object",
-										"properties": {
-											"description": {"default":"","type":"string","maxLength":2000},
-											"name": {"type":"string","minLength":1,"maxLength":120},
-											"rewards": {"default":[],"maxItems":25,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"]}},
-											"setId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
-											"unlockAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","const":""},{"type":"null"}]},
-											"completion": {"default":"all","type":"string","enum":["all","any"]},
-											"objectives": {"minItems":2,"maxItems":5,"type":"array","items":{"type":"object","properties":{"lawModuleId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"map":{"default":"","type":"string","maxLength":200},"parameters":{"default":"","type":"string","maxLength":500},"points":{"type":"integer","minimum":1,"maximum":1000000000},"name":{"type":"string","minLength":1,"maxLength":120}},"required":["lawModuleId","points","name"]}}
-										},
-										"required": ["name","setId","objectives"]
-									},
-									{
-										"type": "object",
-										"properties": {
-											"description": {"default":"","type":"string","maxLength":2000},
-											"name": {"type":"string","minLength":1,"maxLength":120},
-											"rewards": {"default":[],"maxItems":25,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"]}},
-											"setId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
-											"unlockAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","const":""},{"type":"null"}]},
-											"lawModuleId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
-											"map": {"default":"","type":"string","maxLength":200},
-											"parameters": {"default":"","type":"string","maxLength":500},
-											"points": {"type":"integer","minimum":1,"maximum":1000000000},
-											"objectives": {"not":{}}
-										},
-										"required": ["name","setId","lawModuleId","points"]
-									}
-								]
+								"type": "object",
+								"properties": {
+									"description": {"default":"","type":"string","maxLength":2000},
+									"lawModuleId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"map": {"default":"","type":"string","maxLength":200},
+									"name": {"type":"string","minLength":1,"maxLength":120},
+									"parameters": {"default":"","type":"string","maxLength":500},
+									"points": {"type":"integer","minimum":1,"maximum":1000000000},
+									"rewards": {"default":[],"maxItems":25,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"]}},
+									"setId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"unlockAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","const":""},{"type":"null"}]}
+								},
+								"required": ["lawModuleId","name","points","setId"]
 							}
 						}
 					},
@@ -12107,8 +11899,6 @@
 								"Spawn Music",
 								"Upgrade Station Music",
 								"Say Sound",
-								"Entrance Theme",
-								"Spray Sound",
 								"Taunt",
 								"Weapon",
 								"Trading Card",
@@ -12127,13 +11917,10 @@
 								"Dead Tag",
 								"Chat Bubble",
 								"Gravestone Message",
-								"Join Location",
-								"Voice Line Message",
 								"Player Title",
 								"Building Title",
 								"Death Ragdoll",
 								"AFK Sprite",
-								"Backbling",
 								"Site Look",
 								"Profile Theme",
 								"Site Theme",
@@ -13036,7 +12823,7 @@
 										"values": {
 											"type": "object",
 											"properties": {
-												"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, backblings, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
+												"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
 												"thirdPerson": {"type":"boolean","description":"Third Person. Used by: game."},
 												"pyroVision": {"type":"boolean","description":"Pyrovision. Used by: game."},
 												"hideEffects": {"type":"boolean","description":"Particle Effects. Show custom particle effects. True is off. Used by: game."},
@@ -13122,7 +12909,6 @@
 												"lootSounds": {"type":"boolean","description":"Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."},
 												"saySounds": {"type":"boolean","description":"Say Sounds. Hear the sounds players start from chat. Used by: game."},
 												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
-												"entranceThemes": {"type":"boolean","description":"Entrance Themes. Hear the themes of players who join. Used by: game."},
 												"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 												"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
 												"customTitleColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Custom Title Colour. Used by: game, site. Needs Titan+ to change."},
@@ -13132,6 +12918,9 @@
 												"customTitleBlu": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"BLU Custom Title. Shown instead of your custom title while you play on BLU. Empty: your custom title. Used by: game. Needs Titan+ to change."},
 												"customTitleBluColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"BLU Custom Title Colour. Colour of your title on BLU. Empty: your custom title colour. Used by: game. Needs Titan+ to change."},
 												"joinMessage": {"type":"string","maxLength":64,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Join Message. Shown to everyone in chat when you join a server. Write {name} where your name goes. Used by: game. Needs Titan+ to change."},
+												"chatRainbowTag": {"type":"boolean","description":"Rainbow Chat Tag. Your custom title in rainbow colours. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
+												"chatRainbowName": {"type":"boolean","description":"Rainbow Chat Name. Your name in rainbow colours, in game chat and website chat. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
+												"chatRainbowMessage": {"type":"boolean","description":"Rainbow Chat Message. Your messages in rainbow colours in game chat. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
 												"chatPrefixColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Chat Prefix Colour. Colour of your chat prefix in game, for stats, ranks and tags. In game: !pcolor. Used by: game. Needs Titan+ to change."},
 												"trailType": {"type":"number","enum":[0,1,2,3],"description":"Trail. Used by: game. Needs Titan+ to change."},
 												"trailColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Trail Colour. Used by: game. Needs Titan+ to change."},
@@ -13287,7 +13076,6 @@
 												"lootSounds",
 												"saySounds",
 												"saySoundsChat",
-												"entranceThemes",
 												"seasonalMusic",
 												"customTitle",
 												"customTitleColor",
@@ -13297,6 +13085,9 @@
 												"customTitleBlu",
 												"customTitleBluColor",
 												"joinMessage",
+												"chatRainbowTag",
+												"chatRainbowName",
+												"chatRainbowMessage",
 												"chatPrefixColor",
 												"trailType",
 												"trailColor",
@@ -13400,7 +13191,7 @@
 										"values": {
 											"type": "object",
 											"properties": {
-												"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, backblings, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
+												"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
 												"thirdPerson": {"type":"boolean","description":"Third Person. Used by: game."},
 												"pyroVision": {"type":"boolean","description":"Pyrovision. Used by: game."},
 												"hideEffects": {"type":"boolean","description":"Particle Effects. Show custom particle effects. True is off. Used by: game."},
@@ -13486,7 +13277,6 @@
 												"lootSounds": {"type":"boolean","description":"Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."},
 												"saySounds": {"type":"boolean","description":"Say Sounds. Hear the sounds players start from chat. Used by: game."},
 												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
-												"entranceThemes": {"type":"boolean","description":"Entrance Themes. Hear the themes of players who join. Used by: game."},
 												"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 												"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
 												"customTitleColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Custom Title Colour. Used by: game, site. Needs Titan+ to change."},
@@ -13496,6 +13286,9 @@
 												"customTitleBlu": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"BLU Custom Title. Shown instead of your custom title while you play on BLU. Empty: your custom title. Used by: game. Needs Titan+ to change."},
 												"customTitleBluColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"BLU Custom Title Colour. Colour of your title on BLU. Empty: your custom title colour. Used by: game. Needs Titan+ to change."},
 												"joinMessage": {"type":"string","maxLength":64,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Join Message. Shown to everyone in chat when you join a server. Write {name} where your name goes. Used by: game. Needs Titan+ to change."},
+												"chatRainbowTag": {"type":"boolean","description":"Rainbow Chat Tag. Your custom title in rainbow colours. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
+												"chatRainbowName": {"type":"boolean","description":"Rainbow Chat Name. Your name in rainbow colours, in game chat and website chat. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
+												"chatRainbowMessage": {"type":"boolean","description":"Rainbow Chat Message. Your messages in rainbow colours in game chat. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
 												"chatPrefixColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Chat Prefix Colour. Colour of your chat prefix in game, for stats, ranks and tags. In game: !pcolor. Used by: game. Needs Titan+ to change."},
 												"trailType": {"type":"number","enum":[0,1,2,3],"description":"Trail. Used by: game. Needs Titan+ to change."},
 												"trailColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Trail Colour. Used by: game. Needs Titan+ to change."},
@@ -13651,7 +13444,6 @@
 												"lootSounds",
 												"saySounds",
 												"saySoundsChat",
-												"entranceThemes",
 												"seasonalMusic",
 												"customTitle",
 												"customTitleColor",
@@ -13661,6 +13453,9 @@
 												"customTitleBlu",
 												"customTitleBluColor",
 												"joinMessage",
+												"chatRainbowTag",
+												"chatRainbowName",
+												"chatRainbowMessage",
 												"chatPrefixColor",
 												"trailType",
 												"trailColor",
@@ -13753,7 +13548,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, backblings, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
+									"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
 									"thirdPerson": {"type":"boolean","description":"Third Person. Used by: game."},
 									"pyroVision": {"type":"boolean","description":"Pyrovision. Used by: game."},
 									"hideEffects": {"type":"boolean","description":"Particle Effects. Show custom particle effects. True is off. Used by: game."},
@@ -13839,7 +13634,6 @@
 									"lootSounds": {"type":"boolean","description":"Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."},
 									"saySounds": {"type":"boolean","description":"Say Sounds. Hear the sounds players start from chat. Used by: game."},
 									"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
-									"entranceThemes": {"type":"boolean","description":"Entrance Themes. Hear the themes of players who join. Used by: game."},
 									"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 									"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
 									"customTitleColor": {"description":"Custom Title Colour. Used by: game, site. Needs Titan+ to change.","type":"string","pattern":"^(#?[0-9a-f]{6})?$"},
@@ -13849,6 +13643,9 @@
 									"customTitleBlu": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"BLU Custom Title. Shown instead of your custom title while you play on BLU. Empty: your custom title. Used by: game. Needs Titan+ to change."},
 									"customTitleBluColor": {"description":"BLU Custom Title Colour. Colour of your title on BLU. Empty: your custom title colour. Used by: game. Needs Titan+ to change.","type":"string","pattern":"^(#?[0-9a-f]{6})?$"},
 									"joinMessage": {"type":"string","maxLength":64,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Join Message. Shown to everyone in chat when you join a server. Write {name} where your name goes. Used by: game. Needs Titan+ to change."},
+									"chatRainbowTag": {"type":"boolean","description":"Rainbow Chat Tag. Your custom title in rainbow colours. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
+									"chatRainbowName": {"type":"boolean","description":"Rainbow Chat Name. Your name in rainbow colours, in game chat and website chat. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
+									"chatRainbowMessage": {"type":"boolean","description":"Rainbow Chat Message. Your messages in rainbow colours in game chat. In game: !chatrainbow. Used by: game. Needs Titan+ to change."},
 									"chatPrefixColor": {"description":"Chat Prefix Colour. Colour of your chat prefix in game, for stats, ranks and tags. In game: !pcolor. Used by: game. Needs Titan+ to change.","type":"string","pattern":"^(#?[0-9a-f]{6})?$"},
 									"trailType": {"type":"number","enum":[0,1,2,3],"description":"Trail. Used by: game. Needs Titan+ to change."},
 									"trailColor": {"description":"Trail Colour. Used by: game. Needs Titan+ to change.","type":"string","pattern":"^(#?[0-9a-f]{6})?$"},
@@ -14177,7 +13974,6 @@
 									"dropGems": {"type":"integer","minimum":0,"maximum":3},
 									"dropLucky": {"type":"integer","minimum":0,"maximum":3},
 									"dropXp": {"type":"integer","minimum":0,"maximum":3},
-									"entranceThemes": {"type":"boolean"},
 									"footprints": {"type":"integer","minimum":0,"maximum":18},
 									"glow": {"type":"boolean"},
 									"bodySize": {"type":"integer","minimum":0,"maximum":4},
@@ -19670,19 +19466,6 @@
 			}
 		},
 		"/api/game/v1/catalog/items/{itemRef}": {"get":{"operationId":"get_api_game_v1_catalog_items_itemRef","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"parameters":[{"in":"path","name":"itemRef","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}}],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
-		"/api/game/v1/challenge-cards/objectives": {
-			"get": {
-				"operationId": "get_api_game_v1_challenge_cards_objectives",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"min":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","label","max","min"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["game"],
-				"summary": "The objectives a challenge card can have, with goal ranges",
-				"security": [{"gameServer":[]}],
-				"x-required-role": "game-server"
-			}
-		},
 		"/api/game/v1/challenges/catalog": {"get":{"operationId":"get_api_game_v1_challenges_catalog","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/challenges/community": {"get":{"operationId":"get_api_game_v1_challenges_community","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/chat/mentions": {
@@ -19979,20 +19762,6 @@
 				},
 				"tags": ["game"],
 				"summary": "Hire offers and jobs of this server (for !farmmarket)",
-				"security": [{"gameServer":[]}],
-				"x-required-role": "game-server"
-			}
-		},
-		"/api/game/v1/item-categories": {
-			"get": {
-				"operationId": "get_api_game_v1_item_categories",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"categories":{"type":"array","items":{"type":"object","properties":{"commands":{"type":"array","items":{"type":"string","pattern":"^[a-z0-9_]{1,24}$"}},"label":{"type":"string","minLength":1,"maxLength":47},"name":{"type":"string","minLength":1,"maxLength":47},"slots":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string","minLength":1,"maxLength":47},"text":{"type":"boolean"}},"required":["key","label","text"],"additionalProperties":false}},"type":{"type":"string","minLength":1,"maxLength":47}},"required":["commands","label","name","slots","type"],"additionalProperties":false}}},"required":["categories"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["game"],
-				"summary": "Item types for the in-game menus",
-				"description": "Every item type as the in-game menus list it: `type` is the stored type (the `type` filter of the backpack), `name` and `label` what players read for one item and for the list, `commands` the chat commands that open the backpack on it, `slots` the loadout slots it is worn in. The same list as the website's shop categories, so a new item type needs no plugin update. It only changes with a release: keep it for hours.",
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -20466,44 +20235,6 @@
 				"x-required-role": "game-server"
 			}
 		},
-		"/api/game/v1/players/{steamId64}/challenge-cards": {
-			"get": {
-				"operationId": "get_api_game_v1_players_steamId64_challenge_cards",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {"author":{"type":"string"},"code":{"type":"string"},"completions":{"type":"integer","minimum":0,"maximum":9007199254740991},"goal":{"type":"integer","minimum":1,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":"string"},"mine":{"type":"boolean"},"name":{"type":"string"},"plays":{"type":"integer","minimum":0,"maximum":9007199254740991},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"ratingTenths":{"type":"integer","minimum":0,"maximum":50},"ratings":{"type":"integer","minimum":0,"maximum":9007199254740991},"stars":{"type":"integer","minimum":0,"maximum":5},"status":{"type":"string","enum":["none","active","stopped","completed"]}},
-												"required": ["author","code","completions","goal","id","label","mine","name","plays","progress","ratingTenths","ratings","stars","status"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["items"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_PRESENT`; `FORBIDDEN_CAPABILITY`","x-error-codes":["NOT_PRESENT","FORBIDDEN_CAPABILITY"]},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["game"],
-				"summary": "A list of challenge cards with the player's own progress",
-				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":80}},{"in":"query","name":"tab","required":false,"schema":{"default":"trending","type":"string","enum":["trending","top","mine","completed","search"]}}],
-				"security": [{"gameServer":[]}],
-				"x-required-role": "game-server"
-			}
-		},
 		"/api/game/v1/players/{steamId64}/couple": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_couple",
@@ -20832,34 +20563,6 @@
 				"tags": ["game"],
 				"summary": "The player's top open trade post, as phrases for !wts",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
-				"security": [{"gameServer":[]}],
-				"x-required-role": "game-server"
-			}
-		},
-		"/api/game/v1/players/{steamId64}/votes": {
-			"get": {
-				"operationId": "get_api_game_v1_players_steamId64_votes",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"featured":{"type":"boolean"},"id":{"type":"string"},"title":{"type":"string","maxLength":128},"voted":{"type":"boolean"}},"required":["featured","id","title","voted"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["game"],
-				"summary": "Open community votes for a player",
-				"description": "The community votes that are open now, featured first, then the newest, and whether the player has voted on each. For the `!votes` menu. The player must be on the calling server.",
-				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
-				"security": [{"gameServer":[]}],
-				"x-required-role": "game-server"
-			}
-		},
-		"/api/game/v1/players/{steamId64}/votes/{voteId}": {
-			"get": {
-				"operationId": "get_api_game_v1_players_steamId64_votes_voteId",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"more":{"type":"boolean"},"multiple":{"type":"boolean"},"open":{"type":"boolean"},"options":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"mine":{"type":"boolean"},"percent":{"type":"integer","minimum":0,"maximum":100},"text":{"type":"string","maxLength":200}},"required":["id","mine","percent","text"],"additionalProperties":false}},"results":{"type":"boolean"},"title":{"type":"string","maxLength":200},"voted":{"type":"boolean"},"voters":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["id","more","multiple","open","options","results","title","voted","voters"],"additionalProperties":false}}},"description":"Success"},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["game"],
-				"summary": "One community vote for a player",
-				"description": "One community vote with its options. `results` is false, and every `percent` 0, until the player has voted or the vote ended, as on the website. `more`: the vote has a text or a picture that only its page shows. The player must be on the calling server.",
-				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"voteId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -21426,37 +21129,6 @@
 			}
 		},
 		"/api/game/v1/version": {"get":{"operationId":"get_api_game_v1_version","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
-		"/api/game/v1/vote-ballot": {
-			"post": {
-				"operationId": "post_api_game_v1_vote_ballot",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"payout":{"type":"integer","minimum":0,"maximum":9007199254740991},"vote":{"type":"object","properties":{"id":{"type":"string"},"more":{"type":"boolean"},"multiple":{"type":"boolean"},"open":{"type":"boolean"},"options":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"mine":{"type":"boolean"},"percent":{"type":"integer","minimum":0,"maximum":100},"text":{"type":"string","maxLength":200}},"required":["id","mine","percent","text"],"additionalProperties":false}},"results":{"type":"boolean"},"title":{"type":"string","maxLength":200},"voted":{"type":"boolean"},"voters":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["id","more","multiple","open","options","results","title","voted","voters"],"additionalProperties":false}},
-									"required": ["payout","vote"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INVALID_OPTION`","x-error-codes":["INVALID_OPTION"]},
-					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`ALREADY_VOTED`; `VOTE_CLOSED`","x-error-codes":["ALREADY_VOTED","VOTE_CLOSED"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["game"],
-				"summary": "Vote on a community vote in game",
-				"description": "Casts the player's ballot on a community vote: the same ballot as on the website, one per account, and it cannot be changed. A vote without `multiple` counts only the first option. `payout` is what the ballot paid, in cents. The player must be on the calling server.",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"optionIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"steamId":{"type":"string"},"voteId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["optionIds","steamId","voteId"]}}},"required":true},
-				"security": [{"gameServer":[]}],
-				"x-required-role": "game-server"
-			}
-		},
 		"/api/game/v1/votes/open": {
 			"get": {
 				"operationId": "get_api_game_v1_votes_open",
@@ -25735,12 +25407,12 @@
 		"/api/inventory/loadout": {"get":{"operationId":"get_api_inventory_loadout","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}": {"delete":{"operationId":"delete_api_inventory_loadout_preset","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}}],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}/{slot}": {
-			"delete": {"operationId":"delete_api_inventory_loadout_preset_slot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":98}}],"security":[{"session":[]}],"x-required-role":"user"},
+			"delete": {"operationId":"delete_api_inventory_loadout_preset_slot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":85}}],"security":[{"session":[]}],"x-required-role":"user"},
 			"put": {
 				"operationId": "put_api_inventory_loadout_preset_slot",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["inventory"],
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":98}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":85}}],
 				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"inventoryId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["inventoryId"]},{"type":"object","properties":{"random":{"type":"boolean","const":true}},"required":["random"]}]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -27643,54 +27315,6 @@
 				},
 				"tags": ["maps"],
 				"summary": "When staff plan the next map rotation update (null: none set)"
-			}
-		},
-		"/api/maps/week": {
-			"get": {
-				"operationId": "get_api_maps_week",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"endsAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
-										"map": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"addedAt": {"type":["string","null"]},
-														"cover": {"anyOf":[{"type":"object","properties":{"camera":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["spectator","overview","upload","scraped","menu"]},"tint":{"type":["string","null"]},"takenAt":{"type":"string"},"url":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["camera","height","id","kind","tint","takenAt","url","width"],"additionalProperties":false},{"type":"null"}]},
-														"creators": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"profileUrl":{"type":["string","null"]},"steamId":{"type":["string","null"]}},"required":["name","profileUrl","steamId"],"additionalProperties":false}},
-														"last30": {"type":"object","properties":{"peakPlayers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"secondsPlayed":{"type":"number"},"uniquePlayers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["peakPlayers","secondsPlayed","uniquePlayers"],"additionalProperties":false},
-														"mode": {"type":"string","enum":["cp","koth","pl","plr","ctf","pd","sd","arena","mvm","pass","tc","vsh","zi","trade","jump","surf","dodgeball","boss","chill","other"]},
-														"name": {"type":"string"},
-														"playersNow": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-														"rating": {"type":"object","properties":{"average":{"type":"number"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"distribution":{"type":"array","prefixItems":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}],"items":false,"minItems":5,"maxItems":5}},"required":["average","count","distribution"],"additionalProperties":false},
-														"rotationServers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-														"serversNow": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-														"title": {"type":"string"}
-													},
-													"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title"],
-													"additionalProperties": false
-												},
-												{"type":"null"}
-											]
-										}
-									},
-									"required": ["endsAt","map"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["maps"],
-				"summary": "The map of the week and when the week ends (null: none yet)"
 			}
 		},
 		"/api/market/browse": {
@@ -34301,7 +33925,6 @@
 														"progress": {"type":"number"},
 														"reward": {"type":"string"},
 														"rewardItem": {"anyOf":[{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["description","image","itemId","name","quality","type"],"additionalProperties":false},{"type":"null"}]},
-														"rewardMultiplier": {"type":"number"},
 														"rewardsByPlace": {"type":"boolean"},
 														"rewardTop": {"type":["string","null"]},
 														"startedAt": {"type":"string"},
@@ -35481,10 +35104,7 @@
 		"/api/progression/admin/contracts/config": {
 			"get": {
 				"operationId": "get_api_progression_admin_contracts_config",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"communityMultiplierMax":{"type":"number","minimum":1,"maximum":3,"multipleOf":0.5},"communityMultiplierMin":{"type":"number","minimum":1,"maximum":3,"multipleOf":0.5},"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["communityMultiplierMax","communityMultiplierMin","places","placesPlus","sidePerDay"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["places","placesPlus","sidePerDay"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["progression"],
 				"summary": "Contract settings",
 				"security": [{"session":[]}],
@@ -35492,14 +35112,11 @@
 			},
 			"put": {
 				"operationId": "put_api_progression_admin_contracts_config",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"communityMultiplierMax":{"type":"number","minimum":1,"maximum":3,"multipleOf":0.5},"communityMultiplierMin":{"type":"number","minimum":1,"maximum":3,"multipleOf":0.5},"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["communityMultiplierMax","communityMultiplierMin","places","placesPlus","sidePerDay"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["places","placesPlus","sidePerDay"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["progression"],
 				"summary": "Change the contract settings (audited)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"communityMultiplierMax":{"type":"number","minimum":1,"maximum":3,"multipleOf":0.5},"communityMultiplierMin":{"type":"number","minimum":1,"maximum":3,"multipleOf":0.5},"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -35562,8 +35179,7 @@
 											},
 											{"type":"null"}
 										]
-									},
-									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]}
+									}
 								},
 								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
@@ -35625,10 +35241,9 @@
 												},
 												{"type":"null"}
 											]
-										},
-										"timeLimitHours": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+										}
 									},
-									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","plusOnly","startsAt","task","timeLimitHours"],
+									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","plusOnly","startsAt","task"],
 									"additionalProperties": false
 								}
 							}
@@ -35698,8 +35313,7 @@
 											},
 											{"type":"null"}
 										]
-									},
-									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]}
+									}
 								},
 								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
@@ -35779,8 +35393,7 @@
 											},
 											{"type":"null"}
 										]
-									},
-									"timeLimitHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]}
+									}
 								},
 								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
@@ -38857,7 +38470,7 @@
 			"get": {
 				"operationId": "get_api_seo_sitemap",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"chunks":{"type":"array","items":{"type":"object","properties":{"lastModified":{"type":"string","description":"ISO 8601 time (UTC)"},"page":{"type":"integer","minimum":1,"maximum":9007199254740991},"type":{"type":"string","enum":["profiles","forum-threads","forum-categories","items","servers","battlepasses","maps","guilds","workshop","workshop-collections","workshop-contracts","votes","events","calendar"]}},"required":["lastModified","page","type"],"additionalProperties":false}}},"required":["chunks"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"chunks":{"type":"array","items":{"type":"object","properties":{"lastModified":{"type":"string","description":"ISO 8601 time (UTC)"},"page":{"type":"integer","minimum":1,"maximum":9007199254740991},"type":{"type":"string","enum":["profiles","forum-threads","forum-categories","items","servers","battlepasses","maps","guilds","workshop","workshop-collections","workshop-contracts","votes","help-articles","help-topics","events","calendar"]}},"required":["lastModified","page","type"],"additionalProperties":false}}},"required":["chunks"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["seo"],
@@ -38870,7 +38483,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"lastModified":{"type":"string","description":"ISO 8601 time (UTC)"}},"required":["id","lastModified"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["seo"],
 				"summary": "One page of a sitemap listing: page ids and last changes",
-				"parameters": [{"in":"path","name":"type","required":true,"schema":{"type":"string","enum":["profiles","forum-threads","forum-categories","items","servers","battlepasses","maps","guilds","workshop","workshop-collections","workshop-contracts","votes","events","calendar"]}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":5000}}]
+				"parameters": [{"in":"path","name":"type","required":true,"schema":{"type":"string","enum":["profiles","forum-threads","forum-categories","items","servers","battlepasses","maps","guilds","workshop","workshop-collections","workshop-contracts","votes","help-articles","help-topics","events","calendar"]}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":5000}}]
 			}
 		},
 		"/api/servers": {"get":{"operationId":"get_api_servers","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"in":"query","name":"region","required":false,"schema":{"type":"string","enum":["asia","hk","eu","us","br","uk","au","ru","dev",""]}}]}},
@@ -40410,112 +40023,6 @@
 				"x-required-role": "admin"
 			}
 		},
-		"/api/servers/admin/map-week": {
-			"get": {
-				"operationId": "get_api_servers_admin_map_week",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"choices":{"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["list","staff"]},"map":{"type":"string"},"week":{"type":"string"}},"required":["by","map","week"],"additionalProperties":false}},"list":{"type":"array","items":{"type":"string"}},"live":{"type":"boolean"},"pools":{"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"map":{"type":"string"},"message":{"type":"string"},"name":{"type":"string"},"poolId":{"type":"string"},"state":{"type":"string","enum":["added","had","removed","skipped"]}},"required":["at","map","message","name","poolId","state"],"additionalProperties":false}},"week":{"type":"string"}},
-									"required": ["choices","list","live","pools","week"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "The map of the week: picks, list, and the pools that have it",
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/servers/admin/map-week/list": {
-			"put": {
-				"operationId": "put_api_servers_admin_map_week_list",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"choices":{"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["list","staff"]},"map":{"type":"string"},"week":{"type":"string"}},"required":["by","map","week"],"additionalProperties":false}},"list":{"type":"array","items":{"type":"string"}},"live":{"type":"boolean"},"pools":{"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"map":{"type":"string"},"message":{"type":"string"},"name":{"type":"string"},"poolId":{"type":"string"},"state":{"type":"string","enum":["added","had","removed","skipped"]}},"required":["at","map","message","name","poolId","state"],"additionalProperties":false}},"week":{"type":"string"}},
-									"required": ["choices","list","live","pools","week"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Save the maps the weeks go through, in order",
-				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"maps":{"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":63}}},"required":["maps"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
-		"/api/servers/admin/map-week/live": {
-			"put": {
-				"operationId": "put_api_servers_admin_map_week_live",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"choices":{"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["list","staff"]},"map":{"type":"string"},"week":{"type":"string"}},"required":["by","map","week"],"additionalProperties":false}},"list":{"type":"array","items":{"type":"string"}},"live":{"type":"boolean"},"pools":{"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"map":{"type":"string"},"message":{"type":"string"},"name":{"type":"string"},"poolId":{"type":"string"},"state":{"type":"string","enum":["added","had","removed","skipped"]}},"required":["at","map","message","name","poolId","state"],"additionalProperties":false}},"week":{"type":"string"}},
-									"required": ["choices","list","live","pools","week"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Switch the map of the week in map pools on or off",
-				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"live":{"type":"boolean"}},"required":["live"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
-		"/api/servers/admin/map-week/weeks/{week}": {
-			"put": {
-				"operationId": "put_api_servers_admin_map_week_weeks_week",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"choices":{"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["list","staff"]},"map":{"type":"string"},"week":{"type":"string"}},"required":["by","map","week"],"additionalProperties":false}},"list":{"type":"array","items":{"type":"string"}},"live":{"type":"boolean"},"pools":{"type":"array","items":{"type":"object","properties":{"at":{"type":["string","null"]},"map":{"type":"string"},"message":{"type":"string"},"name":{"type":"string"},"poolId":{"type":"string"},"state":{"type":"string","enum":["added","had","removed","skipped"]}},"required":["at","map","message","name","poolId","state"],"additionalProperties":false}},"week":{"type":"string"}},
-									"required": ["choices","list","live","pools","week"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Pick the map of a week (null: the list picks)",
-				"parameters": [{"in":"path","name":"week","required":true,"schema":{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"map":{"anyOf":[{"type":"string","minLength":1,"maxLength":63},{"type":"null"}]}},"required":["map"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
 		"/api/servers/admin/maps/{id}": {
 			"delete": {
 				"operationId": "delete_api_servers_admin_maps_id",
@@ -41778,7 +41285,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"plugins": {"type":"array","items":{"type":"object","properties":{"core":{"type":"boolean"},"error":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"neededBy":{"type":"array","items":{"type":"string"}},"offFrom":{"anyOf":[{"type":"string","enum":["all","flag","server","template"]},{"type":"null"}]},"pending":{"type":"boolean"},"status":{"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},"switchable":{"type":"boolean"},"version":{"type":"string"},"wantedOff":{"type":"boolean"}},"required":["core","error","file","name","neededBy","offFrom","pending","status","switchable","version","wantedOff"],"additionalProperties":false}},
+										"plugins": {"type":"array","items":{"type":"object","properties":{"core":{"type":"boolean"},"error":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"offFrom":{"anyOf":[{"type":"string","enum":["all","server","template"]},{"type":"null"}]},"pending":{"type":"boolean"},"status":{"anyOf":[{"type":"string","enum":["running","failed","disabled"]},{"type":"null"}]},"switchable":{"type":"boolean"},"version":{"type":"string"},"wantedOff":{"type":"boolean"}},"required":["core","error","file","name","offFrom","pending","status","switchable","version","wantedOff"],"additionalProperties":false}},
 										"server": {
 											"type": "object",
 											"properties": {
@@ -47201,6 +46708,38 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/support/admin/help": {"get":{"operationId":"get_api_support_admin_help","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"],"parameters":[{"in":"query","name":"userId","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],"security":[{"session":[]}],"x-required-role":"mod"}},
+		"/api/support/admin/help/categories": {
+			"post": {
+				"operationId": "post_api_support_admin_help_categories",
+				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":1000},"name":{"type":"string"},"priority":{"type":"integer","minimum":-1000,"maximum":1000}},"required":["name"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/support/admin/help/categories/{id}": {
+			"delete": {
+				"operationId": "delete_api_support_admin_help_categories_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"patch": {
+				"operationId": "patch_api_support_admin_help_categories_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":1000},"name":{"type":"string"},"priority":{"type":"integer","minimum":-1000,"maximum":1000}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/support/admin/reports": {
 			"get": {
 				"operationId": "get_api_support_admin_reports",
@@ -48227,6 +47766,55 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/support/help": {"get":{"operationId":"get_api_support_help","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"]}},
+		"/api/support/help/articles": {
+			"post": {
+				"operationId": "post_api_support_help_articles",
+				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"categoryId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},"content":{"type":"string","maxLength":100000},"featured":{"type":"boolean"},"icon":{"type":"string","maxLength":64,"pattern":"^[a-z0-9 -]*$"},"title":{"type":"string"}},"required":["categoryId","content","title"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/support/help/articles/{number}": {
+			"get": {"operationId":"get_api_support_help_articles_number","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"],"parameters":[{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"in":"query","name":"count","required":false,"schema":{"type":"string","enum":["0","1"]}}]},
+			"patch": {
+				"operationId": "patch_api_support_help_articles_number",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"categoryId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},"content":{"type":"string","maxLength":100000},"featured":{"type":"boolean"},"icon":{"type":"string","maxLength":64,"pattern":"^[a-z0-9 -]*$"},"title":{"type":"string"}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/support/help/articles/{number}/moderate": {
+			"post": {
+				"operationId": "post_api_support_help_articles_number_moderate",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","enum":["approve","reject","restore"]},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["action"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/support/help/articles/{number}/vote": {
+			"put": {
+				"operationId": "put_api_support_help_articles_number_vote",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["support"],
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"response":{"anyOf":[{"type":"number","const":0},{"type":"number","const":1},{"type":"number","const":2}]}},"required":["response"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/support/help/categories": {"get":{"operationId":"get_api_support_help_categories","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"]}},
+		"/api/support/help/preview": {"post":{"operationId":"post_api_support_help_preview","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"markdown":{"type":"string","maxLength":50000}},"required":["markdown"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/support/help/topics/{topic}": {"get":{"operationId":"get_api_support_help_topics_topic","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"],"parameters":[{"in":"path","name":"topic","required":true,"schema":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"string","enum":["my","general","all"]}]}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}}]}},
 		"/api/support/meta": {"get":{"operationId":"get_api_support_meta","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"]}},
 		"/api/support/reports": {
 			"get": {"operationId":"get_api_support_reports","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["support"],"parameters":[{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}}],"security":[{"session":[]}],"x-required-role":"user"},

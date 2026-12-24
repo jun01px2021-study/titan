@@ -107,6 +107,10 @@ const profileSchema = new Schema(
 		},
 		/** Titan+ colour of the chat prefix in game, six hex digits (#373). */
 		chatPrefixColor: { default: "", type: String },
+		/** Titan+ rainbow colours of the chat message, name and tag (#168). */
+		chatRainbowMessage: { default: false, type: Boolean },
+		chatRainbowName: { default: false, type: Boolean },
+		chatRainbowTag: { default: false, type: Boolean },
 		country: { default: "", type: String }, // country
 
 		// Balances (see CURRENCY_FIELDS) — mutate ONLY via @hype/db/lib/wallet

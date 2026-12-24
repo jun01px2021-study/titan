@@ -49,6 +49,20 @@ describe("drawMentions (#1568)", () => {
 		).toBe(line(`hi ${drawName(look(), "full")}${GREEN}, ok`));
 	});
 
+	test("a mention in a rainbow message (#168): codes between its letters", () => {
+		const head = "\u0007B8383BAnn\u0007FFFFFF : ";
+		const joe = drawName(look(), "full");
+		expect(
+			drawMentions(
+				`${head}\u0007FF6B6Bh\u0007FFA94Di \u0007FFE066@\u000769DB7Cbig\u00074DD2FF, ok`,
+				"hi @big, ok",
+				[at("hi @big, ok", "@big", look())]
+			)
+		).toBe(
+			`${head}\u0007FF6B6Bh\u0007FFA94Di \u0007FFE066${joe}\u000769DB7C\u00074DD2FF, ok`
+		);
+	});
+
 	test("several mentions, each with its own player", () => {
 		const message = "@a @b";
 		const ann = look({ icons: [], name: "Annie", tags: null });

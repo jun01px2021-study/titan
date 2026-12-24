@@ -195,6 +195,38 @@ describe("drawSenderLine", () => {
 		expect(two).toBe(`\u0007B8383BKiwi\u0007FFFFFF : \u000700FF00${long}`);
 	});
 
+	test("rainbow tag, name and message (#168), while Titan+ lasts", () => {
+		const plain = look({
+			icons: [],
+			tags: null,
+			title: { color: "00FFFF", text: "Me" },
+		});
+		const rainbow = (saved: object, plusUntil: Date): PlayerLook =>
+			({
+				...plain,
+				card: { plusUntil },
+				profile: saved,
+			}) as unknown as PlayerLook;
+		const later = new Date(Date.now() + 60_000);
+		const all = {
+			chatRainbowMessage: true,
+			chatRainbowName: true,
+			chatRainbowTag: true,
+		};
+		const line = { before: 20, message: "g g" };
+		const NAME = "\u0007B8383BKiwi";
+		const TAG = "\u000700FFFFMe\u00A0";
+		expect(drawSenderLine(rainbow(all, later), [], line)).toBe(
+			"\u0007FF6B6BM\u0007C58BFFe\u00A0\u0007FF6B6BK\u0007FFE066i\u00074DD2FFw\u0007C58BFFi\u0007FFFFFF : \u0007FF6B6Bg \u0007C58BFFg"
+		);
+		expect(
+			drawSenderLine(rainbow({ chatRainbowMessage: true }, later), [], line)
+		).toBe(`${TAG}${NAME}\u0007FFFFFF : \u0007FF6B6Bg \u0007C58BFFg`);
+		expect(drawSenderLine(rainbow(all, new Date(0)), [], line)).toBe(
+			`${TAG}${NAME}\u0007FFFFFF : \u000700FF00g g`
+		);
+	});
+
 	test("the divider they wear stands between name and message", () => {
 		const worn = look({ icons: [], tags: null });
 		const line = drawSenderLine(

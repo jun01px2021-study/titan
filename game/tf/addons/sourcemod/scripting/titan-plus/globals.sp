@@ -6,6 +6,7 @@
 #define PLUS_HUD_MAX   12 // target HUD colour: RRGGBB or RRGGBBAA
 #define LOST_POINTS    7
 #define LOST_VALUE_MAX 64
+#define RAINBOW_PARTS  3
 
 #define PLUS_COLOR "\x0799CCFF"
 #define PLUS_TAG   TITAN_TAG
@@ -22,6 +23,7 @@ enum struct PlusState
 	char tag[PLUS_TAG_MAX];
 	char tagColor[PLUS_HEX_MAX];
 	char prefixColor[PLUS_HEX_MAX];
+	bool rainbow[RAINBOW_PARTS]; // rainbow.sp: tag, name, message
 	int trailType;
 	char trailColor[PLUS_HEX_MAX];
 	char hudColor[PLUS_HUD_MAX];
@@ -84,6 +86,7 @@ void Plus_Load(int client)
 	TitanAPI_GetString(client, "plus.customTitle", g_Plus[client].tag, sizeof(PlusState::tag));
 	TitanAPI_GetString(client, "plus.customTitleColor", g_Plus[client].tagColor, sizeof(PlusState::tagColor));
 	TitanAPI_GetString(client, "plus.chatPrefixColor", g_Plus[client].prefixColor, sizeof(PlusState::prefixColor));
+	Rainbow_Load(client);
 	TitanAPI_GetString(client, "plus.trailColor", g_Plus[client].trailColor, sizeof(PlusState::trailColor));
 	TitanAPI_GetString(client, "plus.targetHudColor", g_Plus[client].hudColor, sizeof(PlusState::hudColor));
 	int trailType = 0;

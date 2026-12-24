@@ -44,6 +44,9 @@ const HudColor = z
 /** Custom trail type (one of `PLUS_TRAIL_TYPES`). */
 const TrailType = z.number().int().min(0).max(3);
 
+/** A chat colour switched on (1) or off (0), a number as the plugins read it. */
+const Switch = z.number().int().min(0).max(1);
+
 const LostTrails = z.object(keyedShape(LOST_TRAIL_POINTS, z.string().max(64)));
 
 /** A saved setup of the lost trails (#374). */
@@ -55,6 +58,10 @@ const LostPreset = z.object({
 export const PlusSectionSchema = z.object({
 	/** Colour of the chat prefix; empty for its own (#373). */
 	chatPrefixColor: z.string().max(6),
+	/** Rainbow colours of the chat message, name and tag (#168). */
+	chatRainbowMessage: Switch,
+	chatRainbowName: Switch,
+	chatRainbowTag: Switch,
 	customTitle: z.string().max(PLUS_TAG_MAX),
 	/** The tag on BLU; empty for `customTitle` (#369). */
 	customTitleBlu: z.string().max(PLUS_TAG_MAX),
@@ -76,7 +83,7 @@ export type PlusSection = z.infer<typeof PlusSectionSchema>;
 
 export const plusSection = defineSection({
 	description:
-		"Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point and their saved presets, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.",
+		"Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, rainbow chat colours (`chatRainbow*`, 0 or 1), join message, custom trail type/colour, lost trails per attachment point and their saved presets, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.",
 	domain: "presentation-gamemodes",
 	name: "plus",
 	schema: PlusSectionSchema,
@@ -87,6 +94,9 @@ export const PlusSetPayload = z.discriminatedUnion("field", [
 	z.object({ field: z.literal("tag"), value: cleanString(PLUS_TAG_MAX) }),
 	z.object({ field: z.literal("tagColor"), value: HexColor }),
 	z.object({ field: z.literal("prefixColor"), value: HexColor }),
+	z.object({ field: z.literal("rainbowTag"), value: Switch }),
+	z.object({ field: z.literal("rainbowName"), value: Switch }),
+	z.object({ field: z.literal("rainbowMessage"), value: Switch }),
 	z.object({
 		field: z.literal("trailType"),
 		value: TrailType,
@@ -111,7 +121,7 @@ export type PlusSetPayload = z.infer<typeof PlusSetPayload>;
 export const plusSet = defineEvent({
 	class: "settings",
 	description:
-		"Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail) or save, load or delete a preset of the lost trails. Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off, and for presets; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`. A preset is a copy of the stored lost trails under a cleaned name: the same name replaces it, `PRESET_EMPTY` without any lost trail, `PRESETS_FULL` at the limit, `PRESET_NOT_FOUND` for an unknown name. Loading one without Titan+ leaves the points with a Titan+ effect as they are; `PLUS_REQUIRED` when the preset has no other effect.",
+		"Set one customisation (tag, tag colour, chat prefix colour, rainbow chat tag/name/message as 0 or 1, custom trail type/colour, target HUD colour, a lost trail) or save, load or delete a preset of the lost trails. Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off, and for presets; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`. A preset is a copy of the stored lost trails under a cleaned name: the same name replaces it, `PRESET_EMPTY` without any lost trail, `PRESETS_FULL` at the limit, `PRESET_NOT_FOUND` for an unknown name. Loading one without Titan+ leaves the points with a Titan+ effect as they are; `PLUS_REQUIRED` when the preset has no other effect.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-plus"],
 	limits: { perPlayerPerMinute: 30 },

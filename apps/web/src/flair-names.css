@@ -128,6 +128,29 @@
 		-webkit-text-fill-color: var(--flair-glow-fill);
 		text-shadow: 0 0 0.5em var(--flair-glow-shadow);
 	}
+	/* The Titan+ rainbow name of the chat (#168): CHAT_RAINBOW_STOPS on dark,
+	   the same hues darkened to 4.5:1 on light. It never moves. */
+	.name-rainbow {
+		-webkit-text-fill-color: transparent;
+		background-image: linear-gradient(
+			90deg,
+			light-dark(#a61b1b, #ff6b6b),
+			light-dark(#8a4300, #ffa94d),
+			light-dark(#6b5300, #ffe066),
+			light-dark(#1b6b2f, #69db7c),
+			light-dark(#005f85, #4dd2ff),
+			light-dark(#2f4fbf, #7aa2ff),
+			light-dark(#7a2fb0, #c58bff)
+		);
+		-webkit-background-clip: text;
+		background-clip: text;
+	}
+	@media (forced-colors: active) {
+		.name-rainbow {
+			-webkit-text-fill-color: currentColor;
+			background-image: none;
+		}
+	}
 	.flair-name--display {
 		font-family: var(--font-display);
 		font-weight: 650;

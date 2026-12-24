@@ -71,8 +71,8 @@ public Action Command_ChatPrefix(int client, int args)
 /** "Your chat messages will look like this." + the special-tag explanation (legacy Client_UpdateChatPrefixMessage). */
 void Prefix_Preview(int client)
 {
-	char name[CHAT_MAX_FORMATTED], label[32], color[16];
-	Format_ChatName(client, name, sizeof(name));
+	char name[CHAT_MAX_FORMATTED], label[32], color[16], line[CHAT_MAX_FORMATTED];
+	Format_ChatName(client, name, sizeof(name), true);
 	Prefix_Label(g_Cache[client].prefix, label, sizeof(label));
 	if (g_Cache[client].chatDye[0] != '\0')
 	{
@@ -82,7 +82,12 @@ void Prefix_Preview(int client)
 	{
 		strcopy(color, sizeof(color), C_WHITE);
 	}
-	Titan_PrintNamed(client, "\x01%s : %sYour chat messages will look like this. %s(%s)", name, color, C_GREY, label);
+	bool rainbow = g_Cache[client].rainbowMessage;
+	FormatEx(line, sizeof(line), "\x01%s : %s%sYour chat messages will look like this.%s %s(%s)", name, rainbow ? RAINBOW_OPEN_TEXT : "", color,
+		rainbow ? RAINBOW_CLOSE_TEXT : "", C_GREY, label);
+	// Titan_PrintNamed sends one message, so the colours must fit in one.
+	Rainbow_Paint(line, TITAN_CHAT_LINE_BYTES);
+	Titan_PrintNamed(client, "%s", line);
 	Prefix_SpecialMessage(client);
 }
 

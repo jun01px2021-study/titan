@@ -55,6 +55,9 @@ const HEX8_RE = /^[0-9A-Fa-f]{8}$/;
 const PROFILE_FIELDS = {
 	hudColor: { key: "targetHudColor", path: "gameSettings.targetHudColor" },
 	prefixColor: { key: "chatPrefixColor", path: "chatPrefixColor" },
+	rainbowMessage: { key: "chatRainbowMessage", path: "chatRainbowMessage" },
+	rainbowName: { key: "chatRainbowName", path: "chatRainbowName" },
+	rainbowTag: { key: "chatRainbowTag", path: "chatRainbowTag" },
 	tag: { key: "customTitle", path: "customTitle" },
 	tagColor: { key: "customTitleColor", path: "customTitleColor" },
 	trailColor: { key: "trailColor", path: "trailColor" },
@@ -91,7 +94,7 @@ async function setProfileField(
 	ctx: EventCtx,
 	player: Player,
 	field: ProfileField,
-	value: string | number
+	value: boolean | number | string
 ): Promise<boolean> {
 	const { key, path } = PROFILE_FIELDS[field];
 	const profile = await ProfileModel.findOne(
@@ -124,6 +127,24 @@ async function setProfileField(
 	return true;
 }
 
+/** The rainbow chat colours (#168): 0 or 1 in game, a switch on the profile. */
+const RAINBOW_FIELDS: ReadonlySet<ProfileField> = new Set([
+	"rainbowMessage",
+	"rainbowName",
+	"rainbowTag",
+]);
+
+/** What the profile stores for the value the game sent. */
+function storedValue(
+	field: ProfileField,
+	value: number | string
+): boolean | number | string {
+	if (RAINBOW_FIELDS.has(field)) {
+		return value === 1;
+	}
+	return field === "tag" ? String(value).slice(0, TAG_MAX).trim() : value;
+}
+
 export async function applyPlusSet(
 	ctx: EventCtx,
 	p: PlusSetPayload
@@ -145,7 +166,7 @@ export async function applyPlusSet(
 	}
 	await requirePlus(ctx, player);
 	const { key } = PROFILE_FIELDS[p.field];
-	const value = p.field === "tag" ? p.value.slice(0, TAG_MAX).trim() : p.value;
+	const value = storedValue(p.field, p.value);
 	const ok = await setProfileField(ctx, player, p.field, value);
 	return ok ? { applied: [key], ignored: [] } : { applied: [], ignored: [key] };
 }
@@ -207,6 +228,9 @@ function hex(v: unknown, alpha = false): string {
 const tag = (v: unknown): string =>
 	typeof v === "string" ? v.slice(0, PLUS_TAG_MAX) : "";
 
+/** A stored switch as the plugins read it. */
+const bit = (v: unknown): number => (v === true ? 1 : 0);
+
 /** Deterministic `plus` section body. */
 export async function loadPlus(
 	steamId: string,
@@ -222,6 +246,9 @@ export async function loadPlus(
 	const trailType = Number(profile?.trailType ?? 0);
 	return PlusSectionSchema.parse({
 		chatPrefixColor: hex(profile?.chatPrefixColor),
+		chatRainbowMessage: bit(profile?.chatRainbowMessage),
+		chatRainbowName: bit(profile?.chatRainbowName),
+		chatRainbowTag: bit(profile?.chatRainbowTag),
 		customTitle: tag(profile?.customTitle),
 		customTitleBlu: tag(profile?.customTitleBlu),
 		customTitleBluColor: hex(profile?.customTitleBluColor),

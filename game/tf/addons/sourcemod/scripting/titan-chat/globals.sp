@@ -4,6 +4,8 @@
 #define CHAT_MAX_MESSAGE 256
 #define CHAT_MAX_FORMATTED 512
 #define CHAT_MAX_NAME 192
+// Bytes a rainbow line leaves free for the names the API draws into it (#168).
+#define CHAT_MENTION_ROOM 48
 #define NAME_TAG_MAX 160 // a name tag with its colour codes (nametags.sp, #1139)
 #define NAME_TAG_GRADIENT_MAX 80 // "<sweep|pulse> <seconds> <RRGGBB>...", up to 8 stops (#1357)
 
@@ -119,6 +121,10 @@ enum struct ChatCache
 	char ownPrefix[64];
 	char ownPrefixColor[8];
 	char prefixColor[8]; // plus.chatPrefixColor (Titan+): one colour for the whole prefix, "" = its own
+	// plus.chatRainbow* (Titan+, #168): that part of the chat line in rainbow colours
+	bool rainbowTag;
+	bool rainbowName;
+	bool rainbowMessage;
 	bool shortPrefix;
 	bool globalChat;
 	bool hideChat;

@@ -2,12 +2,12 @@
 // "titan-plus", §16 rows 165–172, 211–212). Replaces the legacy
 // titan/plus/** (tag.sp, trail/custom.sp, trail/lost.sp, fakemessage.sp,
 // variable.sp; menu.sp was dead code) and is the sole owner of
-// titan/command/plus.sp (sm_t / sm_tag / sm_tcolor / sm_pcolor / sm_ctrail / sm_ctc /
+// titan/command/plus.sp (sm_t / sm_tag / sm_tcolor / sm_pcolor / sm_chatrainbow / sm_ctrail / sm_ctc /
 // sm_th / sm_targethud / sm_hudcolor / sm_fakeitem / sm_lt / sm_lost /
 // sm_losttrail / sm_losttrails). sm_plus / sm_tplus open the menu of them all.
 //
 // No SQL: values come from the public snapshot section `plus` (customTitle,
-// customTitleColor, chatPrefixColor, trailType, trailColor, targetHudColor, lostTrails.*),
+// customTitleColor, chatPrefixColor, chatRainbow*, trailType, trailColor, targetHudColor, lostTrails.*),
 // cached on load / section update. Every change is a `plus.set` event (per-key
 // last-write-wins against website edits, Titan+ checked server-side);
 // `plus.lostTrails.copy` copies another player's lost trails. Changes apply
@@ -16,7 +16,7 @@
 // TitanChat_CaptureInput (optional dependency, §10.2). The trail gun (#376) is
 // new: right click with a melee weapon launches a random prop (sm_propgun).
 //
-// Modules (titan-plus/*.sp): globals, effects, tag, hudcolor, trail,
+// Modules (titan-plus/*.sp): globals, effects, tag, rainbow, hudcolor, trail,
 // lost_data, lost_pure, lost, lost_menu, lost_presets, disguise, fakeitem, trailgun_models, trailgun,
 // menu. The lost trails are free for everyone in part (#1817): the unusual hat effects.
 #pragma semicolon 1
@@ -53,6 +53,7 @@
 #include "titan-plus/globals.sp"
 #include "titan-plus/effects.sp"
 #include "titan-plus/tag.sp"
+#include "titan-plus/rainbow.sp"
 #include "titan-plus/hudcolor.sp"
 #include "titan-plus/trail.sp"
 #include "titan-plus/lost_data.sp"
@@ -80,6 +81,7 @@ public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
 	Tag_Init();
+	Rainbow_Init();
 	HudColor_Init();
 	Trail_Init();
 	Lost_Init();

@@ -64,6 +64,7 @@ export async function loadAuthors(
 			levelBucket: levelBucket(card.level),
 			name: card.name,
 			nameColor: HEX_COLOR_RE.test(nameColor) ? nameColor : "",
+			rainbowName: card.rainbowName,
 			rebirths: card.rebirths,
 			steamId: card.steamId,
 			tags: card.tags,

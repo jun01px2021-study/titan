@@ -8,6 +8,7 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
+import { Switch } from "@hype/ui/components/switch";
 import type { ReactNode } from "react";
 
 import {
@@ -115,16 +116,21 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 	);
 }
 
-/** A choice: one settings line with its dropdown. */
+/** A choice with its dropdown, or a switch: one settings line. */
 function ChoiceField({ locked, onChange, setting, value }: FieldProps) {
 	const label = sentenceLabel(setting.label);
-	return setting.type === "choice" || setting.type === "integer" ? (
-		<SettingRow
-			badge={locked ? <LockBadge access={setting.access} /> : undefined}
-			description={setting.description}
-			id={settingAnchor(setting.key)}
-			label={label}
-		>
+	let control: ReactNode = null;
+	if (setting.type === "boolean") {
+		control = (
+			<Switch
+				aria-label={label}
+				checked={Boolean(value)}
+				disabled={locked}
+				onCheckedChange={onChange}
+			/>
+		);
+	} else if (setting.type === "choice" || setting.type === "integer") {
+		control = (
 			<SettingSelect
 				disabled={locked}
 				label={label}
@@ -132,6 +138,16 @@ function ChoiceField({ locked, onChange, setting, value }: FieldProps) {
 				setting={setting}
 				value={value as number | string}
 			/>
+		);
+	}
+	return control ? (
+		<SettingRow
+			badge={locked ? <LockBadge access={setting.access} /> : undefined}
+			description={setting.description}
+			id={settingAnchor(setting.key)}
+			label={label}
+		>
+			{control}
 		</SettingRow>
 	) : null;
 }

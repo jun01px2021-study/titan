@@ -25,7 +25,8 @@ seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
 supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
 unreadNotifications voiceChat waveNotifications`;
 
-const OFF = `autoConvert autoSeed fullWidth glow hideAdminLevel hideChat
+const OFF = `autoConvert autoSeed chatRainbowMessage chatRainbowName
+chatRainbowTag fullWidth glow hideAdminLevel hideChat
 hideContributorLevel hideEffects hideRoleIcons hideSprays levelHudPercent
 lowPerformance mute navDock navbarInverse privateInventory privateProfile
 pyroVision quietLook reloadConsumable respawnEffectUntilDeath

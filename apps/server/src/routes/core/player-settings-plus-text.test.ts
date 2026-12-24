@@ -48,6 +48,7 @@ describe("Titan+ chat texts", () => {
 	test("team titles and the join message are saved, and kept when Titan+ ends", async () => {
 		const user = await plusUser();
 		const sent = {
+			chatRainbowName: true,
 			customTitleBlu: "Blu Boss",
 			customTitleRed: "Red Boss",
 			customTitleRedColor: "FF0000",

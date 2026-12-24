@@ -45,6 +45,14 @@ import {
 	STYLED_LINE_BYTES,
 } from "./mention-draw";
 import { type PlayerLook, playerLooks } from "./mention-look";
+import {
+	MENTION_ROOM,
+	paintRainbow,
+	RAINBOW_CLOSE,
+	RAINBOW_OPEN,
+	rainbowPart,
+	withoutRainbow,
+} from "./rainbow";
 
 /** "Random" of CHAT_PREFIXES picks one of 1 to this (titan-chat). */
 const RANDOM_MAX = 18;
@@ -170,6 +178,17 @@ function tidy(styled: string): string {
 	});
 }
 
+/** The rainbow parts they have switched on (#168); none once Titan+ has ended. */
+function rainbowOf({ card, profile }: PlayerLook) {
+	const on = (saved: boolean | null | undefined) =>
+		saved === true && isPlusActive(card.plusUntil);
+	return {
+		message: on(profile?.chatRainbowMessage),
+		name: on(profile?.chatRainbowName),
+		title: on(profile?.chatRainbowTag),
+	};
+}
+
 /** A line as the game draws it for this player. Exported for its test. */
 export function drawSenderLine(
 	player: PlayerLook,
@@ -183,25 +202,34 @@ export function drawSenderLine(
 				: `${colourCode(color)}${text}`
 		)
 		.join("");
-	const chat = `${dividerOf(player)}${colourCode(
+	const rainbow = rainbowOf(player);
+	// The message as a rainbow part: its plain colour code belongs inside.
+	const open = rainbow.message ? RAINBOW_OPEN : "";
+	const close = rainbow.message ? RAINBOW_CLOSE : "";
+	const chat = `${dividerOf(player)}${open}${colourCode(
 		hexOf(player.slots.chatdye?.function) ?? WHITE
 	)}`;
+	const said = withoutRainbow(message);
 	const draw = (level: NameLevel) => {
-		const name = drawName(player.look, level);
+		const name = drawName(player.look, level, (part, text) =>
+			rainbow[part] ? rainbowPart(text) : text
+		);
 		const head =
 			level === "full" || level === "icons"
 				? `${front}${name}`
 				: `${level === "bare" ? colourCode(WHITE) : ""}${name}`;
-		return `${tidy(`${head}${chat}`)}${message}`;
+		return `${tidy(`${head}${chat}`)}${said}${close}`;
 	};
 	const lines = NAME_LEVELS.map(draw);
-	return (
+	const bytesOf = (line: string) => byteLength(withoutRainbow(line));
+	const best =
 		// The best look with which the whole line fits in one, as for a mention.
-		lines.find((line) => before + byteLength(line) <= CHAT_LINE_BYTES) ??
+		lines.find((line) => before + bytesOf(line) <= CHAT_LINE_BYTES) ??
 		// It takes two lines anyway: the paint stays while the game can hold it.
-		[draw("paint")].find((line) => byteLength(line) <= STYLED_LINE_BYTES) ??
-		draw("bare")
-	);
+		[draw("paint")].find((line) => bytesOf(line) <= STYLED_LINE_BYTES) ??
+		draw("bare");
+	// The rainbow takes the room that is left, less that of a mentioned name.
+	return paintRainbow(best, before + (said.includes("@") ? MENTION_ROOM : 0));
 }
 
 /**

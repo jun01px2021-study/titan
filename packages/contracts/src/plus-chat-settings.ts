@@ -1,10 +1,11 @@
 /**
  * The Titan+ chat settings with a text of their own: another Custom Title for
- * each team (issue #369) and the message chat shows when the player joins a
- * server (#375). Rows of `./player-settings`; the server checks the message
- * with the rules of a Join Message item.
+ * each team (issue #369), the message chat shows when the player joins a server
+ * (#375) and the rainbow colours (#168, `./chat-rainbow`). Rows of
+ * `./player-settings`; the server checks the message with the rules of a Join
+ * Message item.
  */
-import { colour } from "./player-setting-types";
+import { colour, flag } from "./player-setting-types";
 
 /** Longest join message: that of a Join Message item (`ITEM_MESSAGE_MAX`). */
 export const PLUS_JOIN_MESSAGE_LENGTH = 64;
@@ -39,4 +40,15 @@ export const PLUS_CHAT_SETTINGS = [
 		maxLength: PLUS_JOIN_MESSAGE_LENGTH,
 		type: "text" as const,
 	},
+	flag("chatRainbowTag", "Rainbow Chat Tag", false, {
+		description: "Your custom title in rainbow colours. In game: !chatrainbow.",
+	}),
+	flag("chatRainbowName", "Rainbow Chat Name", false, {
+		description:
+			"Your name in rainbow colours, in game chat and website chat. In game: !chatrainbow.",
+	}),
+	flag("chatRainbowMessage", "Rainbow Chat Message", false, {
+		description:
+			"Your messages in rainbow colours in game chat. In game: !chatrainbow.",
+	}),
 ];

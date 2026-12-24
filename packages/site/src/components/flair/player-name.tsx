@@ -18,7 +18,10 @@ import { type FlairContext, ownerAttr, wornId } from "./flair-model";
  * `nameColorStyle`, same element and classes the callers used), plus the
  * player's nameplate strip behind it and name style on the text.
  *
- * An equipped name style wins over the Titan+ colour: the style paints the
+ * `rainbow` is the Titan+ rainbow name of the chat (#168), a still gradient
+ * (`.name-rainbow` in flair-names.css).
+ *
+ * An equipped name style wins over the Titan+ colours: the style paints the
  * text itself (`-webkit-text-fill-color`), and the colour stays underneath,
  * so it comes back when the style is hidden (quiet look in lists, or "Show
  * other players' flair" off). Without flair this is the plain coloured span.
@@ -64,6 +67,7 @@ interface PlayerNameProps {
 	context?: FlairContext;
 	flair?: FlairLoadout | null;
 	nameColor?: string | null;
+	rainbow?: boolean;
 	steamId?: string | null;
 	tags?: NameTags | null;
 }
@@ -74,12 +78,18 @@ function FlairName({
 	context = "list",
 	flair,
 	nameColor,
+	rainbow = false,
 	steamId,
 	tags,
 }: PlayerNameProps) {
 	const children =
 		typeof given === "string" ? plainPlayerName(given) || given : given;
 	const style = wornId(flair, "nameStyle");
+	const drawn = rainbow ? (
+		<span className="name-rainbow">{children}</span>
+	) : (
+		children
+	);
 	// Nameplates are a list piece; the profile header shows the banner instead.
 	const plate = context === "list" ? wornId(flair, "nameplate") : undefined;
 	const tagged = (name: ReactNode) =>
@@ -97,7 +107,7 @@ function FlairName({
 	if (!(style || plate)) {
 		return (
 			<span className={className} style={nameColorStyle(nameColor)}>
-				{tagged(children)}
+				{tagged(drawn)}
 			</span>
 		);
 	}
@@ -109,9 +119,7 @@ function FlairName({
 			style={nameColorStyle(nameColor)}
 		>
 			{plate ? <PlateArt id={plate} /> : null}
-			{tagged(
-				style ? <StyledName id={style}>{children}</StyledName> : children
-			)}
+			{tagged(style ? <StyledName id={style}>{children}</StyledName> : drawn)}
 		</span>
 	);
 }

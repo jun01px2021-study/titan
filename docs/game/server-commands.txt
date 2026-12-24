@@ -165,6 +165,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !t|!tag|Set your Titan+ chat tag|Titan+
 !tcolor||Set your Titan+ chat tag colour (hex)|Titan+
 !pcolor||Set the colour of your chat prefix (hex, empty resets it)|Titan+
+!chatrainbow||Rainbow colours for your chat tag, name or message|Titan+
 !th|!targethud, !hudcolor|Set your Titan+ target HUD colour (hex)|Titan+
 !ctrail||Pick your Titan+ custom trail|Titan+
 !ctc||Set your Titan+ custom trail colour (hex)|Titan+

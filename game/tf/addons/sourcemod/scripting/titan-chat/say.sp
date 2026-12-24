@@ -216,7 +216,7 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	char styled[CHAT_MAX_FORMATTED];
 	if (crossChat)
 	{
-		Say_FormatStyled(client, message, false, spoiler, false, styled, sizeof(styled));
+		Say_FormatStyled(client, message, false, spoiler, false, styled, sizeof(styled), Global_LabelBytes());
 	}
 	Say_Log(client, message, false, teamOnly, styled, crossChat);
 	Say_Broadcast(client, message, teamOnly, spoiler);
@@ -327,13 +327,15 @@ static void Say_Divider(int client, char[] out, int maxlen)
  * (paints, title, tags), divider and the message in its chat paint. The local chat and
  * the cross-server relay (global.sp, titantf/titan#813) both draw a line with
  * this, so a relayed line looks exactly like a local one. `mentions` tells the
- * @mentioned players on this server (local lines only).
+ * @mentioned players on this server (local lines only). `before`: bytes another server
+ * prints in front of the line (Global_LabelBytes), so rainbow colours leave room for them.
  */
-void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spoiler, bool mentions, char[] out, int maxlen)
+void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spoiler, bool mentions, char[] out, int maxlen, int before = 0)
 {
 	char message[CHAT_MAX_FORMATTED];
 	strcopy(message, sizeof(message), original);
 	Chat_StripColorBytes(message);
+	Rainbow_StripMarks(message);
 	Lenny_ApplyEasterEggs(message, sizeof(message));
 	Faces_Apply(message, sizeof(message));
 	if (mentions)
@@ -354,12 +356,19 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 	{
 		Format(message, sizeof(message), "%s%s", C_WHITE, message);
 	}
+	if (!spoiler && g_Cache[client].rainbowMessage)
+	{
+		// Marks for Rainbow_Paint below. A spoiler keeps its hiding colour.
+		Format(message, sizeof(message), "%s%s%s", RAINBOW_OPEN_TEXT, message, RAINBOW_CLOSE_TEXT);
+	}
 
 	char state[96], name[CHAT_MAX_FORMATTED], divider[48];
 	Say_StateTag(client, teamOnly, state, sizeof(state));
-	Format_ChatName(client, name, sizeof(name));
+	Format_ChatName(client, name, sizeof(name), true);
 	Say_Divider(client, divider, sizeof(divider));
 	Format(out, maxlen, "\x01%s%s%s%s", state, name, divider, message);
+	// The API still draws the mentioned players' names into a line without them.
+	Rainbow_Paint(out, maxlen, !mentions && Mentions_Has(original) ? before + CHAT_MENTION_ROOM : before);
 }
 
 /**

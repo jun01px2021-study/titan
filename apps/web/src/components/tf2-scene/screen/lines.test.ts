@@ -69,6 +69,33 @@ describe("chat line", () => {
 		expect(text(runs)).toBe("❤Pyro Main Ann : gg");
 		expect(runs.at(-1)).toEqual({ color: "#FFFFFF", text: "gg" });
 	});
+	test("rainbow tag, name and message with Titan+ (#168), never the join message", () => {
+		const rainbow = {
+			...player,
+			customTag: "Me",
+			prefix: -1,
+			rainbowMessage: true,
+			rainbowName: true,
+			rainbowTag: true,
+		};
+		const runs = sayLineRuns(rainbow, "gg");
+		expect(text(runs)).toBe("❤Me Ann : gg");
+		expect(runs.map((run) => run.color)).toEqual([
+			"#EF4293",
+			"#FF6B6B",
+			"#C58BFF",
+			"#FF6B6B",
+			"#69DB7C",
+			"#C58BFF",
+			"#FFFFFF",
+			"#FF6B6B",
+			"#C58BFF",
+		]);
+		expect(sayLineRuns({ ...rainbow, plus: false }, "gg")).toHaveLength(4);
+		expect(joinMessageRuns(rainbow, "{name} is here")).toEqual(
+			joinMessageRuns({ ...player, customTag: "Me" }, "{name} is here")
+		);
+	});
 	test("a team's own tag, with the shared one for what it leaves empty", () => {
 		const shared = { color: "ff8800", tag: "Pyro Main" };
 		expect(teamTag(shared, { color: "", tag: "" })).toEqual({

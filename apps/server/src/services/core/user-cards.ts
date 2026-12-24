@@ -54,6 +54,8 @@ export interface UserCard {
 	nameColor: string;
 	plus: boolean;
 	plusUntil: Date | null;
+	/** Rainbow name in chat (#168); absent when off or without Titan+. */
+	rainbowName?: boolean;
 	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
 	rebirths?: number;
 	role: Role;
@@ -83,6 +85,7 @@ export const shownName = (name: string | null | undefined): string =>
 interface ProfileRow {
 	avatar?: string;
 	birthday?: StoredBirthday | null;
+	chatRainbowName?: boolean;
 	flair?: unknown;
 	gameSettings?: unknown;
 	legacyId?: number | string | null;
@@ -105,7 +108,7 @@ interface UserRow {
 	steamId?: string | null;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor chatRainbowName score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 function toCard(
 	userId: string,
@@ -129,6 +132,9 @@ function toCard(
 		nameColor: profile?.nameColor ?? "",
 		plus: isPlusActive(plusUntil, now),
 		plusUntil,
+		...(profile?.chatRainbowName && isPlusActive(plusUntil, now)
+			? { rainbowName: true }
+			: {}),
 		role: highestRole(roleRaw),
 		roleRaw,
 		score,

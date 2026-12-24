@@ -58,8 +58,6 @@ const WHITE = "FFFFFF";
 const HEX_RE = /^#?([0-9a-f]{6}|[0-9a-f]{8})$/iu;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the colour codes of TF2 chat
 const CODE_RE = /\u0007[0-9a-f]{6}|\u0008[0-9a-f]{8}|\u0001/giu;
-// biome-ignore lint/suspicious/noControlCharactersInRegex: the colour codes of TF2 chat
-const CODE_BEFORE_RE = /(?:\u0007[0-9a-f]{6}|\u0008[0-9a-f]{8}|\u0001)+$/iu;
 const SPACE_RE = /\s/gu;
 /** titan-chat never splits a line at a no-break space. */
 const NO_BREAK_SPACE = "\u00A0";
@@ -129,8 +127,15 @@ const BIRTHDAY = [
 	.map(([color, text]) => `${colourCode(color ?? WHITE)}${text}`)
 	.join("");
 
-/** The player's name as the line shows it, all in one piece. */
-export function drawName(look: MentionLook, level: NameLevel): string {
+/**
+ * The player's name as the line shows it, all in one piece. `mark` gets the
+ * name and the custom tag, each with its colour code: rainbow.ts marks them.
+ */
+export function drawName(
+	look: MentionLook,
+	level: NameLevel,
+	mark: (part: "name" | "title", text: string) => string = (_part, text) => text
+): string {
 	const parts: string[] = [];
 	if (level === "full" || level === "icons") {
 		const icons = look.icons
@@ -146,7 +151,9 @@ export function drawName(look: MentionLook, level: NameLevel): string {
 		byteLength
 	);
 	if (level === "full" && look.title) {
-		parts.push(`${colourCode(look.title.color)}${look.title.text}`);
+		parts.push(
+			mark("title", `${colourCode(look.title.color)}${look.title.text}`)
+		);
 	}
 	if (front && fits.front) {
 		parts.push(drawTag(front));
@@ -155,7 +162,10 @@ export function drawName(look: MentionLook, level: NameLevel): string {
 		parts.push(BIRTHDAY);
 	}
 	parts.push(
-		level === "bare" ? look.name : `${colourCode(look.color)}${look.name}`
+		mark(
+			"name",
+			level === "bare" ? look.name : `${colourCode(look.color)}${look.name}`
+		)
 	);
 	if (back && fits.back) {
 		parts.push(drawTag(back));
@@ -169,12 +179,45 @@ interface Place {
 	look: MentionLook;
 }
 
-/** A whole "@name" at `at`: nothing of a longer word around it. */
-function standsAlone(styled: string, at: number, length: number): boolean {
-	const before = styled.slice(0, at).replace(CODE_BEFORE_RE, "");
+/** A drawn line without its colour codes. */
+interface BareLine {
+	/** Where each character of `text` is in the drawn line, and its end. */
+	at: number[];
+	text: string;
+}
+
+/** Rainbow chat (#168) has colour codes inside a "@name": look for it without them. */
+function bareLine(styled: string): BareLine {
+	const at: number[] = [];
+	let text = "";
+	let from = 0;
+	const add = (to: number) => {
+		for (let i = from; i < to; i += 1) {
+			at.push(i);
+		}
+		text += styled.slice(from, to);
+	};
+	for (const match of styled.matchAll(CODE_RE)) {
+		add(match.index);
+		from = match.index + match[0].length;
+	}
+	add(styled.length);
+	at.push(styled.length);
+	return { at, text };
+}
+
+/** A whole "@name" at `from` of the bare text: nothing of a longer word around it. */
+function standsAlone(
+	{ at, text }: BareLine,
+	from: number,
+	length: number
+): boolean {
+	// A colour code between two characters parts them too.
+	const joined = (i: number) => (at[i] ?? 0) - (at[i - 1] ?? 0) === 1;
+	const end = from + length;
 	return !(
-		(before.length === at && isWordChar(styled[at - 1])) ||
-		isWordChar(styled[at + length])
+		(from > 0 && joined(from) && isWordChar(text[from - 1])) ||
+		(joined(end) && isWordChar(text[end]))
 	);
 }
 
@@ -196,16 +239,27 @@ function placesIn(
 			look,
 		}));
 	}
+	const bare = bareLine(styled);
+	const placeOf = (from: number, length: number, look: MentionLook): Place => {
+		const at = bare.at[from] ?? 0;
+		return { at, length: (bare.at[from + length - 1] ?? at) + 1 - at, look };
+	};
+	if (bare.text.endsWith(message)) {
+		const offset = bare.text.length - message.length;
+		return mentions.map(({ length, look, start }) =>
+			placeOf(offset + start, length, look)
+		);
+	}
 	const places: Place[] = [];
-	let end = styled.length;
+	let end = bare.text.length;
 	for (const { length, look, start } of [...mentions].reverse()) {
 		const typed = message.slice(start, start + length);
-		let at = end < length ? -1 : styled.lastIndexOf(typed, end - length);
-		while (at > 0 && !standsAlone(styled, at, length)) {
-			at = styled.lastIndexOf(typed, at - 1);
+		let at = end < length ? -1 : bare.text.lastIndexOf(typed, end - length);
+		while (at > 0 && !standsAlone(bare, at, length)) {
+			at = bare.text.lastIndexOf(typed, at - 1);
 		}
 		if (at >= 0) {
-			places.unshift({ at, length, look });
+			places.unshift(placeOf(at, length, look));
 			end = at;
 		}
 	}
@@ -224,7 +278,7 @@ function drawAt(styled: string, places: readonly Place[], level: NameLevel) {
 		from = at + length;
 		// Nothing follows, or the name took no colour of its own.
 		if (level !== "bare" && from < styled.length) {
-			out += colourAt(styled, at);
+			out += colourAt(styled, from);
 		}
 	}
 	return out + styled.slice(from);

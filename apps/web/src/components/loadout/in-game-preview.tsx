@@ -95,6 +95,9 @@ export function InGamePreview({
 		plus: player.plus,
 		prefix,
 		prefixColor: String(values.chatPrefixColor),
+		rainbowMessage: Boolean(values.chatRainbowMessage),
+		rainbowName: Boolean(values.chatRainbowName),
+		rainbowTag: Boolean(values.chatRainbowTag),
 		team,
 	};
 	const join = player.plus

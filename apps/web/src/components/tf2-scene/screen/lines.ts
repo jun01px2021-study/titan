@@ -5,6 +5,7 @@
 //   Say_Divider). The prefix comes from @hype/contracts/chat-prefix-look, which
 //   the API draws website lines in game with. Join messages:
 //   titan-chat/item-messages.sp (ItemMessages_Print).
+//   Rainbow colours: titan-chat/rainbow-pure.sp, a short line in full.
 // - target HUD: titan-hud/target.sp, ranks from titan-hud/globals.sp.
 // - level HUD: titan-hud/level.sp (Level_Draw) and pure.sp.
 // - fake item: titan-plus/fakeitem.sp.
@@ -17,6 +18,7 @@ import {
 	type Run,
 	WHITE,
 } from "@hype/contracts/chat-prefix-look";
+import { rainbowRuns } from "@hype/contracts/chat-rainbow";
 import { tierOfXp } from "@hype/contracts/level-tiers";
 
 export type Team = "blu" | "red";
@@ -49,8 +51,16 @@ export interface ChatPlayer {
 	prefix: number;
 	/** The Titan+ colour of the prefix (chatPrefixColor); its own when unset. */
 	prefixColor?: string;
+	/** Titan+ rainbow colours (chatRainbowMessage, Name and Tag, #168). */
+	rainbowMessage?: boolean;
+	rainbowName?: boolean;
+	rainbowTag?: boolean;
 	team: Team;
 }
+
+/** `run` as it is, or letter by letter in rainbow colours for a Titan+ player. */
+const rainbowOr = (player: ChatPlayer, on: boolean | undefined, run: Run) =>
+	player.plus && on ? rainbowRuns(run.text) : [run];
 
 function paintedPrefix(player: ChatPlayer): Run[] {
 	const runs = prefixRuns(player.prefix, player) ?? [];
@@ -70,12 +80,19 @@ export function chatNameRuns(player: ChatPlayer): Run[] {
 	}
 	const tag = (player.customTag ?? "").trim();
 	if (tag) {
-		runs.push({
-			color: hexOf(player.customTagColor) ?? WHITE,
-			text: `${tag} `,
-		});
+		runs.push(
+			...rainbowOr(player, player.rainbowTag, {
+				color: hexOf(player.customTagColor) ?? WHITE,
+				text: `${tag} `,
+			})
+		);
 	}
-	runs.push({ color: TEAM_COLOR[player.team], text: player.name });
+	runs.push(
+		...rainbowOr(player, player.rainbowName, {
+			color: TEAM_COLOR[player.team],
+			text: player.name,
+		})
+	);
 	return runs;
 }
 
@@ -84,7 +101,10 @@ export function sayLineRuns(player: ChatPlayer, message: string): Run[] {
 	return [
 		...chatNameRuns(player),
 		{ color: WHITE, text: " : " },
-		{ color: WHITE, text: message },
+		...rainbowOr(player, player.rainbowMessage, {
+			color: WHITE,
+			text: message,
+		}),
 	];
 }
 
@@ -100,14 +120,20 @@ export const teamTag = (
 /**
  * ItemMessages_Print for the Titan+ join message: the name as chat shows it
  * where the text says {name}, the rest in white. A player who joins is on no
- * team yet, so the name is white too. Empty without a {name}.
+ * team yet, so the name is white too. Rainbow colours (#168) are for what a
+ * player says, not for this line. Empty without a {name}.
  */
 export function joinMessageRuns(player: ChatPlayer, message: string): Run[] {
 	const [first = "", ...rest] = message.trim().split("{name}");
 	if (rest.length === 0) {
 		return [];
 	}
-	const name = chatNameRuns({ ...player, prefix: -1 }).map((run, index, all) =>
+	const name = chatNameRuns({
+		...player,
+		prefix: -1,
+		rainbowName: false,
+		rainbowTag: false,
+	}).map((run, index, all) =>
 		index === all.length - 1 ? { ...run, color: WHITE } : run
 	);
 	return [

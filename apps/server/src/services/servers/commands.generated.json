@@ -1266,6 +1266,12 @@
 		"description": "Set the colour of your chat prefix (hex, empty resets it)"
 	},
 	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!chatrainbow",
+		"description": "Rainbow colours for your chat tag, name or message"
+	},
+	{
 		"alias": "!targethud, !hudcolor",
 		"category": "Titan+",
 		"command": "!th",

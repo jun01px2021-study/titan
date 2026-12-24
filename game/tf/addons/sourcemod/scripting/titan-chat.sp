@@ -53,6 +53,7 @@
 #include "titan-chat/faces.sp"
 #include "titan-chat/cache.sp"
 #include "titan-chat/nametags-pure.sp"
+#include "titan-chat/rainbow-pure.sp"
 #include "titan-chat/nametags.sp"
 #include "titan-chat/adminbadge.sp"
 #include "titan-chat/custom-tag.sp"

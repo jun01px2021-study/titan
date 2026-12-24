@@ -166,7 +166,7 @@ static bool Settings_IsServed(int client, int def)
 	}
 	char path[48], text[16];
 	Format(path, sizeof(path), "|%s|", g_TitanSettings[def].key);
-	if (StrContains("|chatPrefixColor|customTitleRed|customTitleRedColor|customTitleBlu|customTitleBluColor|joinMessage|", path) != -1)
+	if (StrContains("|chatPrefixColor|customTitleRed|customTitleRedColor|customTitleBlu|customTitleBluColor|joinMessage|chatRainbowTag|chatRainbowName|chatRainbowMessage|", path) != -1)
 	{
 		Format(path, sizeof(path), "plus.%s", g_TitanSettings[def].key);
 		return g_bApi && TitanAPI_GetString(client, path, text, sizeof(text));
@@ -308,24 +308,6 @@ int MenuCell(Menu menu, const char[] key)
 }
 
 /* --------------------------------- changes --------------------------------- */
-
-/** A Titan+ row: the titan-plus command that changes it, else the settings page. */
-static void Settings_SelectPlus(int client, int def)
-{
-	if (StrEqual(g_TitanSettings[def].key, "trailType") && CommandExists("sm_ctrail"))
-	{
-		FakeClientCommand(client, "sm_ctrail %d", TitanSettings_Next(client, def, Settings_Value(client, def)));
-	}
-	else if (StrEqual(g_TitanSettings[def].key, "customTitle") && CommandExists("sm_tag"))
-	{
-		// Asks for the new title in chat.
-		FakeClientCommand(client, "sm_tag");
-	}
-	else
-	{
-		Motd_OpenSite(client, "/settings/plus");
-	}
-}
 
 /** A row with a menu of its own in titan-cosmetics. True when that menu is open now. */
 static bool Settings_OpenChoice(int client, const char[] key)

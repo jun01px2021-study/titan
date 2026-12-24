@@ -101,15 +101,19 @@ int Cache_ReadPrefix(int client)
 /**
  * The text of the chosen prefix when it is one the player earns (season place,
  * rebirths, guild tag, season badge: social.prefixes.<need>, #814), and the
- * Titan+ colour of the prefix. Both follow the choice, so they are read with
- * the settings.
+ * Titan+ colour of the prefix and rainbow parts of the line (#168). They follow
+ * the choice, so they are read with the settings.
  */
 static void Cache_ReadOwnPrefix(int client)
 {
 	g_Cache[client].ownPrefix[0] = '\0';
 	g_Cache[client].ownPrefixColor[0] = '\0';
 	g_Cache[client].prefixColor[0] = '\0';
-	if (g_Cache[client].plus)
+	bool plus = g_Cache[client].plus;
+	g_Cache[client].rainbowTag = plus && Cache_Bool(client, "plus.chatRainbowTag");
+	g_Cache[client].rainbowName = plus && Cache_Bool(client, "plus.chatRainbowName");
+	g_Cache[client].rainbowMessage = plus && Cache_Bool(client, "plus.chatRainbowMessage");
+	if (plus)
 	{
 		Cache_Hex(client, "plus.chatPrefixColor", g_Cache[client].prefixColor, sizeof(ChatCache::prefixColor));
 	}

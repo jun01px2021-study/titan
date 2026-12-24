@@ -108,6 +108,35 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		expect(settings.targetHudColor).toBe("ABCDEF80");
 	});
 
+	test("rainbow chat colours: a switch each, 0 or 1 in the section (#168)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		const set = (field: string, value: unknown) =>
+			run(sim, "plus.set", A, { field, value });
+		rejected(await set("rainbowName", 1), "PLUS_REQUIRED");
+		await givePlus(A);
+		expect(await section(sim, A, "plus")).toMatchObject({
+			chatRainbowMessage: 0,
+			chatRainbowName: 0,
+			chatRainbowTag: 0,
+		});
+		const named = ok<{ applied: string[] }>(await set("rainbowName", 1));
+		expect(named.applied).toEqual(["chatRainbowName"]);
+		ok(await set("rainbowMessage", 1));
+		ok(await set("rainbowMessage", 0));
+		rejected(await set("rainbowTag", 2), "INVALID_PAYLOAD");
+		expect(await section(sim, A, "plus")).toMatchObject({
+			chatRainbowMessage: 0,
+			chatRainbowName: 1,
+			chatRainbowTag: 0,
+		});
+		const profile = await ProfileModel.findOne({ steamId: A }).lean();
+		expect(profile).toMatchObject({
+			chatRainbowMessage: false,
+			chatRainbowName: true,
+		});
+	});
+
 	test("the section carries the tags of each team and the join message", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

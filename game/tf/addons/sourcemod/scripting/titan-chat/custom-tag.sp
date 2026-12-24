@@ -43,9 +43,9 @@ static void CustomTag_Read(int client, const char[] key, char[] tag, int tagLen,
  * The title of the team the player is on now. Every role icon (staff star,
  * Titan+ heart, Contributor diamond) comes from the API (adminbadge.sp, #1241,
  * #1342), no longer from admin flags, so a player's hide settings (#1242) hold
- * on every server.
+ * on every server. `rainbow` puts it between the marks of rainbow-pure.sp.
  */
-void CustomTag_Format(int client, char[] out, int maxlen)
+void CustomTag_Format(int client, char[] out, int maxlen, bool rainbow = false)
 {
 	char tag[64], color[16];
 	switch (GetClientTeam(client))
@@ -76,8 +76,15 @@ void CustomTag_Format(int client, char[] out, int maxlen)
 	}
 	if (color[0] == '\0')
 	{
-		Format(out, maxlen, "%s%s ", C_WHITE, tag);
-		return;
+		FormatEx(out, maxlen, "%s%s", C_WHITE, tag);
 	}
-	Format(out, maxlen, "%s%s%s ", strlen(color) == 6 ? "\x07" : "\x08", color, tag);
+	else
+	{
+		FormatEx(out, maxlen, "%s%s%s", strlen(color) == 6 ? "\x07" : "\x08", color, tag);
+	}
+	if (rainbow)
+	{
+		Format(out, maxlen, "%s%s%s", RAINBOW_OPEN_TEXT, out, RAINBOW_CLOSE_TEXT);
+	}
+	StrCat(out, maxlen, " ");
 }

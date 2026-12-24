@@ -76,6 +76,7 @@
 #include "titan-players/invites_pure.sp"
 #include "titan-players/invites.sp"
 #include "titan-players/settings.sp"
+#include "titan-players/settings-plus.sp"
 #include "titan-players/settings_place.sp"
 #include "titan-players/fov.sp"
 #include "titan-players/bhop.sp"

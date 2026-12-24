@@ -58,6 +58,7 @@ export function AuthorName({
 				birthday={author.birthday}
 				flair={author.flair}
 				nameColor={author.nameColor}
+				rainbow={author.rainbowName}
 				steamId={author.steamId}
 				tags={author.tags}
 				title={author.title}

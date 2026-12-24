@@ -1432,7 +1432,7 @@ Result:
 
 ### `plus.set`
 
-Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail) or save, load or delete a preset of the lost trails. Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off, and for presets; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`. A preset is a copy of the stored lost trails under a cleaned name: the same name replaces it, `PRESET_EMPTY` without any lost trail, `PRESETS_FULL` at the limit, `PRESET_NOT_FOUND` for an unknown name. Loading one without Titan+ leaves the points with a Titan+ effect as they are; `PLUS_REQUIRED` when the preset has no other effect.
+Set one customisation (tag, tag colour, chat prefix colour, rainbow chat tag/name/message as 0 or 1, custom trail type/colour, target HUD colour, a lost trail) or save, load or delete a preset of the lost trails. Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off, and for presets; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`. A preset is a copy of the stored lost trails under a cleaned name: the same name replaces it, `PRESET_EMPTY` without any lost trail, `PRESETS_FULL` at the limit, `PRESET_NOT_FOUND` for an unknown name. Loading one without Titan+ leaves the points with a Titan+ effect as they are; `PLUS_REQUIRED` when the preset has no other effect.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1487,6 +1487,60 @@ Payload:
         "value": {
           "type": "string",
           "maxLength": 7
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "const": "rainbowTag"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "const": "rainbowName"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "const": "rainbowMessage"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [
@@ -1856,7 +1910,7 @@ Hot paths: none
 
 ### Section `plus` (public)
 
-Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point and their saved presets, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.
+Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, rainbow chat colours (`chatRainbow*`, 0 or 1), join message, custom trail type/colour, lost trails per attachment point and their saved presets, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.
 
 Hot paths: none
 
@@ -1867,6 +1921,21 @@ Hot paths: none
     "chatPrefixColor": {
       "type": "string",
       "maxLength": 6
+    },
+    "chatRainbowMessage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "chatRainbowName": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "chatRainbowTag": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
     },
     "customTitle": {
       "type": "string",
@@ -2013,6 +2082,9 @@ Hot paths: none
   },
   "required": [
     "chatPrefixColor",
+    "chatRainbowMessage",
+    "chatRainbowName",
+    "chatRainbowTag",
     "customTitle",
     "customTitleBlu",
     "customTitleBluColor",

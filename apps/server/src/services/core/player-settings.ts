@@ -66,6 +66,12 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settingsUpdatedAt.autoUpdateContent"
 	),
 	chatPrefixColor: at("chatPrefixColor", "plusUpdatedAt.chatPrefixColor"),
+	chatRainbowMessage: at(
+		"chatRainbowMessage",
+		"plusUpdatedAt.chatRainbowMessage"
+	),
+	chatRainbowName: at("chatRainbowName", "plusUpdatedAt.chatRainbowName"),
+	chatRainbowTag: at("chatRainbowTag", "plusUpdatedAt.chatRainbowTag"),
 	customTitle: at("customTitle", "plusUpdatedAt.customTitle"),
 	customTitleBlu: at("customTitleBlu", "plusUpdatedAt.customTitleBlu"),
 	customTitleBluColor: at(

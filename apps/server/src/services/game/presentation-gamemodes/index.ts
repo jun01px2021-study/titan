@@ -135,6 +135,9 @@ export function register(): void {
 		collection: "profiles",
 		fields: [
 			"chatPrefixColor",
+			"chatRainbowMessage",
+			"chatRainbowName",
+			"chatRainbowTag",
 			"customTitle",
 			"customTitleBlu",
 			"customTitleBluColor",

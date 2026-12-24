@@ -42,6 +42,14 @@ static void Global_ServerLabel(char[] out, int maxlen)
 	Chat_StripColorBytes(out);
 }
 
+/** Bytes the other servers print in front of a line of this one: Global_Deliver's grey "(server) ". */
+int Global_LabelBytes()
+{
+	char server[128];
+	Global_ServerLabel(server, sizeof(server));
+	return strlen(server) + strlen("\x01" ... C_GREY ... "() \x01");
+}
+
 public Action Command_SendGlobalChat(int client, int args)
 {
 	if (!Chat_IsHuman(client))
@@ -66,7 +74,7 @@ public Action Command_SendGlobalChat(int client, int args)
 	Cache_RefreshAllSettings();
 	// The line as this server's chat draws it; every server prints it after the grey server tag.
 	char styled[CHAT_MAX_FORMATTED];
-	Say_FormatStyled(client, message, false, false, false, styled, sizeof(styled));
+	Say_FormatStyled(client, message, false, false, false, styled, sizeof(styled), Global_LabelBytes());
 	Say_Log(client, message, true, false, styled);
 
 	Mentions_Finish(client);
@@ -74,7 +82,7 @@ public Action Command_SendGlobalChat(int client, int args)
 	{
 		char server[128], drawn[CHAT_MAX_FORMATTED];
 		Global_ServerLabel(server, sizeof(server));
-		Say_FormatStyled(client, message, false, false, true, drawn, sizeof(drawn));
+		Say_FormatStyled(client, message, false, false, true, drawn, sizeof(drawn), Global_LabelBytes());
 		if (Mentions_Ask(client, message, styled, drawn, -1, server))
 		{
 			return Plugin_Handled;
