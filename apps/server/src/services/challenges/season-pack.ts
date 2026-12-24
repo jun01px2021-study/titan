@@ -5,7 +5,8 @@
 // the Slender Fortress
 // (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
 // packs stay for good; New Year 2027 (#1684, new-year-pack.ts) runs for three
-// days and April Fools 2027 (#386, april-fools-pack.ts) for eight; the weekly
+// days and April Fools 2027 (#386, april-fools-pack.ts) for eight; Real
+// Nightmare (#362, nightmare-packs.ts) runs for Halloween 2027; the weekly
 // packs from Week 11 on (#751, weekly-packs.ts) stay for good.
 // The `challenges-ensure-season-pack` job creates each one once; after that
 // staff own it (edits in the Challenge Factory stay).
@@ -24,12 +25,22 @@ import type { LawFilter } from "@hype/game-contract";
 import { coverFor, mapCovers } from "../maps/covers";
 import { APRIL_FOOLS_2027 } from "./april-fools-pack";
 import { NEW_YEAR_2027 } from "./new-year-pack";
+import {
+	REAL_NIGHTMARE_1,
+	REAL_NIGHTMARE_2,
+	REAL_NIGHTMARE_3,
+} from "./nightmare-packs";
 import { packRewards, writePackRewards } from "./pack-rewards";
 import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 import { WEEKLY_PACKS } from "./weekly-packs";
 
 export { APRIL_FOOLS_2027 } from "./april-fools-pack";
 export { NEW_YEAR_2027 } from "./new-year-pack";
+export {
+	REAL_NIGHTMARE_1,
+	REAL_NIGHTMARE_2,
+	REAL_NIGHTMARE_3,
+} from "./nightmare-packs";
 export { rewardItems } from "./pack-rewards";
 export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 
@@ -287,6 +298,9 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	ROAD_TO_A_ROBOTIC_WIZARD,
 	NEW_YEAR_2027,
 	APRIL_FOOLS_2027,
+	REAL_NIGHTMARE_1,
+	REAL_NIGHTMARE_2,
+	REAL_NIGHTMARE_3,
 	...WEEKLY_PACKS,
 ];
 

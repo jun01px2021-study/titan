@@ -80,7 +80,7 @@ void Oddity_SpawnRandom()
 	}
 }
 
-void Oddity_Spawn(const char[] model, const char[] particle, const float origin[3], float size, bool oneUse, bool endGame)
+void Oddity_Spawn(const char[] model, const char[] particle, const float origin[3], float size, bool oneUse, bool endGame, float lifetime = 60.0)
 {
 	if (!Titan_CanSpawnEntity())
 	{
@@ -124,7 +124,7 @@ void Oddity_Spawn(const char[] model, const char[] particle, const float origin[
 	}
 	else
 	{
-		Titan_KillEntityIn(entity, 60.0);
+		Titan_KillEntityIn(entity, lifetime);
 	}
 	Outline_Create(entity, pos, Hook_AimedOutline);
 	SDKHook(entity, SDKHook_SetTransmit, Hook_OddityTransmit);
@@ -198,16 +198,20 @@ void Oddity_Collect(int client, int pickup)
 		if (g_bLaw)
 		{
 			Law_Progress(client, 0, LAW_COLLECT_ITEM);
-			char code[48];
-			Oddity_LawCode(model, code, sizeof(code));
-			if (code[0] != '\0')
+			if (!Halloween_Collected(client, model))
 			{
-				Law_Progress(client, 0, code);
+				char code[48];
+				Oddity_LawCode(model, code, sizeof(code));
+				if (code[0] != '\0')
+				{
+					Law_Progress(client, 0, code);
+				}
 			}
 		}
 		char playerName[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(client, playerName, sizeof(playerName));
-		Titan_PrintNamed(0, "%s has earned from collecting an oddity: \x07%s25 XP", playerName, SUPPLY_RARITY_MYTHIC);
+		// Everyone can collect one that stays up, so only its finder reads it.
+		Titan_PrintNamed(StrContains(name, "_OneUse") != -1 ? 0 : client, "%s has earned from collecting an oddity: \x07%s25 XP", playerName, SUPPLY_RARITY_MYTHIC);
 		Loot_AwardXP(client, 25000, "oddity");
 		return;
 	}

@@ -27,8 +27,10 @@ export const THEME_GOALS: Readonly<Record<string, ThemeGoal>> = {
 	capture_block: goal(12, "blocked capture"),
 	capture_flag: goal(8, "captured flag"),
 	capture_point: goal(25, "captured point"),
+	collect_gargoyle: goal(5, "gargoyle"),
 	collect_money: goal(10_000, "credit collected", "credits collected"),
 	collect_soul: goal(60, "soul"),
+	collect_tombstone: goal(5, "tombstone"),
 	complete_ma_episode: goal(2, "episode"),
 	complete_mission: goal(3, "mission"),
 	complete_quest: goal(5, "daily contract"),
@@ -90,7 +92,9 @@ const KILL_CODES = new Set(["kill", "kill_all"]);
 
 /** Goals that only count during a holiday, by LAW code. */
 const HOLIDAY_GOALS = new Set([
+	"collect_gargoyle",
 	"collect_soul",
+	"collect_tombstone",
 	"damage_skeleton",
 	"defeat_hhh",
 	"defeat_merasmus",

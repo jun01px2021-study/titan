@@ -25,14 +25,23 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
 		"A goal of a Machine Attacks, 30 Waves or Hellburg mission. The server makes these steps; nothing else counts them.",
 	[NEWYEAR_SHOW]:
 		"On a server during one of the hourly New Year fireworks shows, AFK or not. One point per show.",
+	collect_gargoyle:
+		"A stone gargoyle collected. One comes up on the map every 8 to 12 minutes during Halloween.",
+	collect_tombstone:
+		"A tombstone collected. One comes up on the map every 8 to 12 minutes during Halloween.",
 	damage_skeleton:
 		"Damage dealt to Halloween skeletons, up to the health they have left.",
+	defeat_merasmus: "Merasmus defeated. Everyone on the server counts it.",
+	defeat_monoculus: "MONOCULUS defeated. Everyone on the server counts it.",
 	destroy_australium:
 		"An Australium robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
 	destroy_cursed:
 		"A Cursed robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
 	destroy_overclocked:
 		"An Overclocked robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
+	kill_skeleton: "Kill a skeleton",
+	supply_chest: "A supply chest searched.",
+	supply_drop_fragment: "A supply drop fragment picked up.",
 	win_trivia:
 		"A right answer in the quiz of a team contract that earns the player the reward. One point per quiz.",
 	...Object.fromEntries(
