@@ -12,17 +12,51 @@
 // - `idle-late`, `idle-joining`, `idle-not-joined`, `idle-left`: Steam hasn't
 //   opened TF2 yet; on its way; never got there; was there;
 // - `idle-kept`: Idle mode took over a TF2 that was open (Stop leaves it);
+// - `tf2-updates`: PLAY updates two packs before TF2 starts (#1442);
+// - `tf2-updating`: the same, until Play now skips it;
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
 
 import type { CurrentGame } from "./current-game";
-import type { AutoRun, GameCommands, IdlePhase } from "./game-run";
+import type {
+	AutoRun,
+	GameCommands,
+	IdlePhase,
+	UpdatingPack,
+} from "./game-run";
 import { AUTO, idleServers } from "./idle-mode";
 import { mockServers } from "./mock-servers";
-import type { GameStatus, Settings } from "./types";
+import type { GameStatus, ProgressEvent, Settings } from "./types";
 
 /** How long the mock's TF2 takes to open and to close. */
 const GAME_MS = 900;
+/** How long its packs take to update first. */
+const UPDATE_MS = 4000;
+
+/** What is updated before TF2 starts. */
+const UPDATES: UpdatingPack[] = [
+	{ key: "core", name: "Titan Core" },
+	{ key: "maps", name: "Titan Maps" },
+];
+
+/** How far the first of them is, for a page that just loaded. */
+export const mockUpdateProgress = (
+	scenarios: ReadonlySet<string>
+): ProgressEvent[] =>
+	scenarios.has("tf2-updates") || scenarios.has("tf2-updating")
+		? [
+				{
+					bytesDone: 45_000_000,
+					bytesPerSec: 6_000_000,
+					bytesTotal: 100_000_000,
+					filesDone: 45,
+					filesTotal: 100,
+					key: "core",
+					message: null,
+					phase: "downloading",
+				},
+			]
+		: [];
 
 const DOUBTS: Record<string, IdlePhase> = {
 	"idle-joining": "joining",
@@ -98,6 +132,9 @@ export function createGameMock(
 		RUNNING.some((name) => scenarios.has(name));
 	let idle: IdlePhase | null = idleNow ? opened : null;
 	let auto = autoNow ? AUTO_RUN : null;
+	let updating: UpdatingPack[] = [];
+	const updates = scenarios.has("tf2-updates");
+	const holds = updates || scenarios.has("tf2-updating");
 	if (idleNow) {
 		settings.idleServer = autoNow ? AUTO : "sea2";
 	}
@@ -116,6 +153,17 @@ export function createGameMock(
 			idle = null;
 			auto = null;
 			kept = false;
+			if (holds && !running && updating.length === 0) {
+				updating = UPDATES;
+				if (updates) {
+					setTimeout(() => {
+						updating = [];
+						later(true);
+					}, UPDATE_MS);
+				}
+				return null;
+			}
+			updating = [];
 			return later(true);
 		},
 		start_idle: ({ serverId }: { serverId: string }) => {
@@ -163,6 +211,7 @@ export function createGameMock(
 			idle,
 			kept,
 			running,
+			updating,
 		}),
 	} satisfies {
 		[K in keyof GameCommands]: (

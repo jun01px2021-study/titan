@@ -9,7 +9,12 @@ import { mockCollections } from "./mock-collections";
 import { createConnectionMock } from "./mock-connection";
 import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
-import { createGameMock, hasTf2, mockGame } from "./mock-game";
+import {
+	createGameMock,
+	hasTf2,
+	mockGame,
+	mockUpdateProgress,
+} from "./mock-game";
 import { createGamebananaMock } from "./mock-gamebanana";
 import { mockKeyPrice } from "./mock-key-price";
 import { createLegacyMock } from "./mock-legacy";
@@ -327,7 +332,7 @@ const impl: Impl = {
 	...connection.commands,
 	...createSiteMock(scenarios, emit, connection.reachable).commands,
 	...queue.commands,
-	content_progress: () => [],
+	content_progress: () => mockUpdateProgress(scenarios),
 	save_view: () => null,
 	answer_age: ({ sixteen }) => {
 		if (scenarios.delete("age-fails")) {

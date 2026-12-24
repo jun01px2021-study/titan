@@ -6,6 +6,7 @@ import { useFavorites } from "../lib/favorites";
 import { stopTip, usePlay } from "../lib/game-run";
 import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
+import { updateTip, useUpdateLine } from "../lib/play-update";
 import { useCommand, useGame, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
@@ -52,6 +53,39 @@ function GameLine({
 	);
 }
 
+/** The pack updated before TF2 starts (#1442), and Play now to skip it. */
+function HeroUpdate({ play }: { play: ReturnType<typeof usePlay> }) {
+	const line = useUpdateLine(play.updating);
+	return (
+		<>
+			<span
+				className={cn(
+					PILL,
+					"inline-flex min-w-0 items-center gap-2 bg-brand text-brand-foreground tabular-nums"
+				)}
+				data-hold-tip=""
+				title={updateTip(play.updating)}
+			>
+				<span
+					aria-hidden="true"
+					className="size-2 shrink-0 rounded-full bg-current motion-safe:animate-pulse"
+				/>
+				<span className="truncate">{line}</span>
+			</span>
+			<Button
+				className={cn(PILL, "bg-white text-black hover:bg-white/85")}
+				data-hold-tip=""
+				disabled={play.launching}
+				onClick={play.launch}
+				title="Skips the update"
+			>
+				<PlayIcon className="fill-current" data-icon="inline-start" />
+				Play now
+			</Button>
+		</>
+	);
+}
+
 /** PLAY, or PLAYING with Stop beside it while TF2 runs. */
 function HeroPlay({
 	found,
@@ -60,6 +94,9 @@ function HeroPlay({
 	found: boolean;
 	play: ReturnType<typeof usePlay>;
 }) {
+	if (!play.running && play.updating.length > 0) {
+		return <HeroUpdate play={play} />;
+	}
 	if (!play.running) {
 		return (
 			<Button
@@ -129,6 +166,8 @@ export function HomeHero() {
 	let headline = "Looking for TF2";
 	if (play.running) {
 		headline = "In game";
+	} else if (play.updating.length > 0) {
+		headline = "Updating";
 	} else if (install) {
 		headline = "Ready to play";
 	} else if (missing) {

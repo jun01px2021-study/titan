@@ -9,16 +9,22 @@ import { useState } from "react";
 
 import { stopTip, usePlay } from "../lib/game-run";
 import { idleDoubt } from "../lib/idle-mode";
+import { updateTip, useUpdateLine } from "../lib/play-update";
 import { useIdleServerName } from "../lib/use-idle-mode";
 import { Dot } from "./page";
 import { PlayMenu } from "./play-menu";
 
 const GAME = "Team Fortress 2";
 
-/** The two lines on the button, and its tooltip. */
-function words(play: ReturnType<typeof usePlay>, server: string | null) {
+/** The two lines on the button, and its tooltip. `update`: the pack updated before TF2 starts. */
+function words(
+	play: ReturnType<typeof usePlay>,
+	server: string | null,
+	update: string
+) {
 	const { idle, kept, running, status, stopping } = play;
 	const closing = kept ? "Stopping" : "Closing";
+	const idleTitle = stopping ? closing : "Idle mode";
 	if (idle === "starting") {
 		return {
 			line: "Starting…",
@@ -31,22 +37,25 @@ function words(play: ReturnType<typeof usePlay>, server: string | null) {
 		return {
 			line: doubt.label,
 			tip: doubt.note,
-			title: stopping ? closing : "Idle mode",
+			title: idleTitle,
 		};
 	}
 	if (idle === "joining") {
 		return {
 			line: server ?? "Joining…",
 			tip: server ? `Idle mode joins ${server}` : "Idle mode joins a server",
-			title: stopping ? closing : "Idle mode",
+			title: idleTitle,
 		};
 	}
 	if (idle) {
 		return {
 			line: server ?? "Running",
 			tip: server ? `Idle mode runs on ${server}` : "Idle mode runs",
-			title: stopping ? closing : "Idle mode",
+			title: idleTitle,
 		};
+	}
+	if (update && !running) {
+		return { line: update, tip: updateTip(play.updating), title: "Updating" };
 	}
 	const now = stopping ? "Closing" : "Playing";
 	return { line: GAME, tip: status, title: running ? now : "Play" };
@@ -182,7 +191,8 @@ function Words({
  * The sidebar's one big button (#1505), the lightning titan.tf has on its own
  * Play button. It opens a menu with Play, Servers and Idle mode
  * (play-menu.tsx). While TF2 runs it reads PLAYING, or IDLE MODE with the
- * server, with Stop beside it. The tooltip says which TF2 this is; on touch,
+ * server, with Stop beside it; while packs are updated before TF2 starts,
+ * UPDATING with the pack (#1442). The tooltip says which TF2 this is; on touch,
  * a press and hold shows it. In the narrow window's rail (#736) it is a
  * square, with a dot while TF2 runs.
  */
@@ -199,9 +209,11 @@ export function PlayButton({
 	const [open, setOpen] = useState(false);
 	const play = usePlay();
 	const { idle, launching, running } = play;
-	const { line, tip, title } = words(play, useIdleServerName(play));
-	// TF2 runs or Idle mode starts: the same block, quiet.
-	const quiet = running || idle !== null;
+	const server = useIdleServerName(play);
+	const update = useUpdateLine(play.updating);
+	const { line, tip, title } = words(play, server, update);
+	// TF2 runs, waits for updates or Idle mode starts: the same block, quiet.
+	const quiet = running || idle !== null || update !== "";
 	const stoppable = (running && play.canStop) || idle === "late";
 
 	return (

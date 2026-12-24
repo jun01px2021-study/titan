@@ -305,6 +305,7 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
         return Err(AppError::GameRunning);
     }
     auto::end();
+    join::forget();
     let servers = launcher::fetch_servers(&state).await?;
     if server_id != auto::PICK {
         return start_on(&app, &state, &servers, &server_id, &server_id, open).await;

@@ -63,12 +63,16 @@ function MenuRow({
 }
 
 /** What the Play row says under its name. */
-function playNote({ idle, launching, running, status }: Play): string {
+function playNote(play: Play): string {
+	const { idle, launching, running, status, updating } = play;
 	if (idle) {
 		return "Stop Idle mode first";
 	}
 	if (running) {
 		return "TF2 is running";
+	}
+	if (updating.length > 0) {
+		return "Skips the update";
 	}
 	return launching ? "Starting TF2…" : status;
 }
@@ -282,6 +286,7 @@ export function PlayMenu({
 	play: Play;
 	serversOpen: boolean;
 }) {
+	const waits = play.updating.length > 0 && !play.running;
 	return (
 		<>
 			<PopoverTitle className="sr-only">Play menu</PopoverTitle>
@@ -289,7 +294,7 @@ export function PlayMenu({
 				<MenuRow
 					disabled={play.running || play.launching || play.idle !== null}
 					icon={PlayIcon}
-					label="Play"
+					label={waits ? "Play now" : "Play"}
 					note={playNote(play)}
 					onClick={() => {
 						play.launch();

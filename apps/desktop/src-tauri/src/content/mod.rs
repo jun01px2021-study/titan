@@ -12,6 +12,7 @@
 //! TF2 may have open are swapped once it has closed.
 
 mod auto_update;
+pub mod before_play;
 pub mod cancel;
 mod collections;
 pub mod download;
@@ -23,6 +24,7 @@ pub mod mods;
 mod moved;
 pub mod pictures;
 pub mod queue;
+mod report;
 pub mod shared;
 mod staged;
 mod verify;

@@ -163,6 +163,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tauri::async_runtime::spawn(async move { custom::huds::recover(&handle.state::<AppState>()).await });
     updater::spawn_background_checks(app.handle());
     content::queue::spawn_auto_update(app.handle());
+    content::queue::spawn_report(app.handle());
     content::shared::spawn_join(app.handle());
     idle::borrow::resume(app.handle());
     unload::spawn_watch(app.handle());

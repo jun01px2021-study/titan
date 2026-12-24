@@ -11,6 +11,7 @@
 
 use serde::Serialize;
 
+use crate::content::before_play::{self, Updating};
 use crate::error::{AppError, AppResult};
 use crate::idle::{self, auto, IdlePhase};
 use crate::steam::running;
@@ -27,6 +28,8 @@ pub struct GameRun {
     pub kept: bool,
     /// Where Auto (#1691) has that TF2, and why.
     pub auto: Option<auto::Shown>,
+    /// The packs updated first; TF2 starts after them (#1442).
+    pub updating: Vec<Updating>,
 }
 
 impl GameRun {
@@ -39,6 +42,7 @@ impl GameRun {
             idle: idle(running),
             kept: false,
             auto: None,
+            updating: Vec::new(),
         }
     }
 }
@@ -46,7 +50,12 @@ impl GameRun {
 #[tauri::command]
 pub async fn tf2_state() -> AppResult<GameRun> {
     let run = tokio::task::spawn_blocking(|| GameRun::of(running::tf2_running(), idle::observe)).await?;
-    Ok(GameRun { kept: idle::is_kept(), auto: run.idle.and_then(|_| auto::shown()), ..run })
+    Ok(GameRun {
+        kept: idle::is_kept(),
+        auto: run.idle.and_then(|_| auto::shown()),
+        updating: before_play::shown(),
+        ..run
+    })
 }
 
 /// Asks TF2 to close, like its X; Idle mode's TF2 is ended when it ignores
@@ -213,8 +222,14 @@ mod tests {
         assert!(!GameRun::of(None, not_idle).running);
         assert!(!GameRun::of(Some(false), not_idle).running);
         assert!(GameRun::of(Some(true), not_idle).running);
-        let json = serde_json::to_value(GameRun { running: true, can_stop: true, idle: None, kept: false, auto: None }).expect("json");
-        assert_eq!(json, serde_json::json!({ "running": true, "canStop": true, "idle": null, "kept": false, "auto": null }));
+        let run = GameRun { can_stop: true, ..GameRun::of(Some(true), not_idle) };
+        let json = serde_json::to_value(run).expect("json");
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "running": true, "canStop": true, "idle": null, "kept": false, "auto": null, "updating": []
+            })
+        );
     }
 
     #[test]

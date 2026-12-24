@@ -27,6 +27,12 @@ export interface AutoRun {
 	server: { id: string; name: string };
 }
 
+/** A Titan pack that is updated before TF2 starts (content/before_play.rs). */
+export interface UpdatingPack {
+	key: string;
+	name: string;
+}
+
 export interface GameRun {
 	/** Set while Auto picks the server Idle mode runs on. */
 	auto?: AutoRun | null;
@@ -37,6 +43,8 @@ export interface GameRun {
 	/** The player had that TF2 open already, so Stop leaves it open. */
 	kept?: boolean;
 	running: boolean;
+	/** TF2 starts once these packs are updated (#1442). */
+	updating?: UpdatingPack[];
 }
 
 /**
@@ -59,6 +67,7 @@ export type IdlePhase =
 export interface GameCommands {
 	/** Where TF2 is (src-tauri/src/current_game.rs); signed in only. */
 	current_game: { args: undefined; result: CurrentGame };
+	/** Updates outdated packs first; called again meanwhile, it skips them. */
 	launch_tf2: { args: undefined; result: null };
 	/** Idle mode: TF2 in the background joins this live server, or with "auto" the one titan.tf names (src-tauri/src/idle.rs). */
 	start_idle: { args: { serverId: string }; result: null };
@@ -77,6 +86,8 @@ const STOP = ["stop-tf2"];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const readRun = () => call("tf2_state");
+
+const NONE: UpdatingPack[] = [];
 
 /** PLAY's tooltip: where TF2 stands on this PC. */
 export function gameStatusText(
@@ -152,7 +163,7 @@ export const useTf2Open = () =>
 export function usePlay() {
 	const client = useQueryClient();
 	const game = useGame();
-	const launch = useCommand("launch_tf2");
+	const launch = useCommand("launch_tf2", [keys.gameRun]);
 	const run = useQuery({ queryFn: readRun, queryKey: keys.gameRun });
 	const stop = useMutation({
 		mutationFn: () => stopAndWait(client),
@@ -171,5 +182,7 @@ export function usePlay() {
 		stop: () => stop.mutate(),
 		/** Stop was pressed, here or at the other button, and TF2 is closing. */
 		stopping: useIsMutating({ mutationKey: STOP }) > 0,
+		/** TF2 starts once these packs are updated; Play skips them. */
+		updating: run.data?.updating ?? NONE,
 	};
 }

@@ -8,6 +8,8 @@
 //!   doesn't come up.
 //! - PLAY pressed while a join is still starting TF2 joins that server too,
 //!   instead of opening TF2 without it.
+//! - Outdated Titan packs are updated before TF2 starts (`before_play.rs`,
+//!   #1442): the click is answered and TF2 starts after them.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -16,10 +18,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use url::Url;
 
+use crate::content::before_play;
 use crate::error::{AppError, AppResult};
 use crate::launcher::{connect_url, open, start, validate_address, Ask};
 use crate::state::AppState;
@@ -83,6 +86,31 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn next_click() -> u32 {
     NEWEST.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+fn newest() -> u32 {
+    NEWEST.load(Ordering::SeqCst)
+}
+
+/// A PLAY pressed while a join is starting TF2 joins that server itself.
+fn carry_join(click: u32) {
+    if let Some((of, _)) = locked(&WAITING).as_mut() {
+        *of = click;
+    }
+}
+
+/// `click` starts TF2 for no server any more.
+fn end_join(click: u32) {
+    let mut waiting = locked(&WAITING);
+    if waiting.as_ref().is_some_and(|(of, _)| *of == click) {
+        *waiting = None;
+    }
+}
+
+/// Idle mode starts TF2: a click that still waits for updates is over.
+pub fn forget() {
+    next_click();
+    *locked(&WAITING) = None;
 }
 
 /// Host and port of a checked address; no port for one that names none, and
@@ -164,11 +192,60 @@ pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Pla
         // The player picked a server: Auto must not move them off it.
         crate::idle::auto::end();
     }
+    if validate_address(address).is_ok() && updates_first(app, state, click, from, Some(address)).await {
+        return Ok(());
+    }
     let done = join(app, state, address, click).await;
     if let Err(e) = &done {
         log::error!("join #{click} stopped before Steam: {e}");
+        end_join(click);
     }
     done
+}
+
+/// Updates outdated packs before TF2 starts. True when the click is answered:
+/// the join of `address`, or the start without one, goes on by itself.
+async fn updates_first(app: &AppHandle, state: &AppState, click: u32, from: Place, address: Option<&str>) -> bool {
+    // Only a closed TF2 can wait: an open one has the old files anyway.
+    if !matches!(from, Place::Window | Place::Tray) || is_running().await != Some(false) {
+        return false;
+    }
+    if let Some(address) = address {
+        *locked(&WAITING) = Some((click, address.to_owned()));
+    }
+    let packs = before_play::queue_outdated(app, state).await;
+    if newest() != click {
+        log::info!("#{click}: click #{} replaced it", newest());
+        end_join(click);
+        return true;
+    }
+    if packs.is_empty() {
+        return false;
+    }
+    let names: Vec<&str> = packs.iter().map(|pack| pack.name.as_str()).collect();
+    log::info!("#{click}: TF2 starts after the update of {}", names.join(", "));
+    if matches!(from, Place::Tray) {
+        crate::tray::show_main_window(app);
+    }
+    let (app, address) = (app.clone(), address.map(str::to_owned));
+    tauri::async_runtime::spawn(async move {
+        if !before_play::wait(&app, click, packs, newest).await {
+            log::info!("#{click}: click #{} replaced it", newest());
+            end_join(click);
+            return;
+        }
+        let state = app.state::<AppState>();
+        let done = match &address {
+            Some(address) => join(&app, &state, address, click).await,
+            None => play(&app, &state, click).await,
+        };
+        if let Err(e) = done {
+            log::error!("#{click} stopped before Steam: {e}");
+            end_join(click);
+            tell(&app, &e.friendly());
+        }
+    });
+    true
 }
 
 async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> AppResult<()> {
@@ -183,17 +260,25 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> A
     log::info!("join #{click}: handed to Steam");
     if running == Some(false) {
         watch(app, click, Some(target));
+    } else {
+        end_join(click);
     }
     Ok(())
 }
 
-/// Starts TF2 through Steam with the player's launch options.
+/// Starts TF2 through Steam with the player's launch options. Pressed while
+/// packs are updated first, it skips them.
 pub async fn launch(app: &AppHandle, state: &AppState, from: Place) -> AppResult<()> {
     let click = next_click();
     log::info!("play #{click} from {}", from.name());
+    carry_join(click);
+    if !before_play::skip(app, state).await && updates_first(app, state, click, from, None).await {
+        return Ok(());
+    }
     let done = play(app, state, click).await;
     if let Err(e) = &done {
         log::error!("play #{click} stopped before Steam: {e}");
+        end_join(click);
     }
     done
 }
@@ -208,7 +293,11 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     if let Some((join, address)) = &waiting {
         log::info!("play #{click}: carries join #{join} to {address}");
     }
-    let join = waiting.map(|(_, address)| address);
+    let join = match waiting {
+        // A join that waited for updates still has the server's name.
+        Some((_, address)) => Some(numeric(&address, dns).await.unwrap_or(address)),
+        None => None,
+    };
     let own = state.settings.read().await.launch_options.clone();
     // The game settings from Downloads go in before the server (#844).
     let with = crate::game_settings::play_options(state, &own, running).await;
@@ -223,6 +312,8 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     log::info!("play #{click}: handed to Steam; {}", told(running));
     if running == Some(false) {
         watch(app, click, join);
+    } else {
+        end_join(click);
     }
     Ok(())
 }
@@ -234,10 +325,7 @@ fn watch(app: &AppHandle, click: u32, join: Option<String>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         follow(&app, click).await;
-        let mut waiting = locked(&WAITING);
-        if waiting.as_ref().is_some_and(|(of, _)| *of == click) {
-            *waiting = None;
-        }
+        end_join(click);
     });
 }
 
@@ -246,9 +334,8 @@ async fn follow(app: &AppHandle, click: u32) {
     let mut warned = false;
     loop {
         tokio::time::sleep(LOOK_EVERY).await;
-        let newest = NEWEST.load(Ordering::SeqCst);
-        if newest != click {
-            log::info!("#{click}: click #{newest} replaced it");
+        if newest() != click {
+            log::info!("#{click}: click #{} replaced it", newest());
             return;
         }
         let waited = start.elapsed();
@@ -351,6 +438,18 @@ mod tests {
             start(&with_join("", Some("203.0.113.7:27015"))).expect("start").steam_args(),
             ["-applaunch", "440", "+connect", "203.0.113.7:27015"]
         );
+    }
+
+    #[test]
+    fn a_later_play_takes_the_join_over() {
+        *locked(&WAITING) = Some((1, "203.0.113.7:27015".into()));
+        carry_join(2);
+        end_join(1);
+        assert_eq!(*locked(&WAITING), Some((2, "203.0.113.7:27015".into())), "the join's own end keeps it");
+        end_join(2);
+        assert_eq!(*locked(&WAITING), None);
+        carry_join(3);
+        assert_eq!(*locked(&WAITING), None);
     }
 
     #[test]

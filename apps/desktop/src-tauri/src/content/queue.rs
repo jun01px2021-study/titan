@@ -17,6 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 pub use super::auto_update::spawn_auto_update;
 use super::manifest::{is_valid_key, InstallMode};
 use super::moved::MovedPack;
+pub use super::report::spawn_report;
 use super::{install_pack, InstallReport, Phase, ProgressEvent, EVENT_PROGRESS};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -105,7 +106,7 @@ pub struct QueueView {
 #[derive(Debug, Default)]
 struct Lane {
     waiting: VecDeque<Item>,
-    running: Option<String>,
+    running: Option<Item>,
     draining: bool,
     /// A page is loaded and listening.
     page: bool,
@@ -125,8 +126,7 @@ impl Lane {
             } else if self.declined.contains(&item.key) {
                 continue;
             }
-            let known = self.running.as_deref() == Some(item.key.as_str()) || self.waiting.iter().any(|w| w.key == item.key);
-            if !known {
+            if !self.has(&item.key) {
                 self.waiting.push_back(item);
             }
         }
@@ -135,6 +135,34 @@ impl Lane {
         }
         self.draining = true;
         true
+    }
+
+    /// Like [`Lane::push`], at the front: TF2 waits for these packs.
+    fn push_first(&mut self, items: Vec<Item>) -> bool {
+        let keys: Vec<String> = items.iter().map(|item| item.key.clone()).collect();
+        let start = self.push(items);
+        let (first, rest): (VecDeque<Item>, VecDeque<Item>) =
+            std::mem::take(&mut self.waiting).into_iter().partition(|item| keys.contains(&item.key));
+        self.waiting = first;
+        self.waiting.extend(rest);
+        start
+    }
+
+    /// Whether the pack waits or installs.
+    fn has(&self, key: &str) -> bool {
+        self.running.iter().chain(&self.waiting).any(|item| item.key == key)
+    }
+
+    /// Takes auto-update's own packs among `keys` out. Returns the one that is
+    /// installing, which must be cancelled; an install the player asked for
+    /// goes on. Like a pack the player stopped, they wait until TF2 has closed.
+    fn skip(&mut self, keys: &[String]) -> Option<String> {
+        let ours = |item: &Item| item.auto.is_some() && keys.contains(&item.key);
+        let waiting: Vec<String> = self.waiting.iter().filter(|item| ours(item)).map(|item| item.key.clone()).collect();
+        self.drop_waiting(Some(&waiting));
+        let installing = self.running.as_ref().filter(|item| ours(item)).map(|item| item.key.clone());
+        self.declined.extend(installing.clone());
+        installing
     }
 
     /// The player takes waiting packs out: all, or the given ones.
@@ -149,7 +177,7 @@ impl Lane {
     /// The next pack to install; `None` ends the drain.
     fn next(&mut self) -> Option<Item> {
         let next = self.waiting.pop_front();
-        self.running = next.as_ref().map(|item| item.key.clone());
+        self.running.clone_from(&next);
         if next.is_none() {
             self.draining = false;
         }
@@ -174,7 +202,7 @@ impl Lane {
     fn view(&self) -> QueueView {
         QueueView {
             queued: self.waiting.iter().map(|item| item.key.clone()).collect(),
-            running: self.running.clone(),
+            running: self.running.as_ref().map(|item| item.key.clone()),
         }
     }
 }
@@ -191,6 +219,11 @@ impl Queue {
     /// The page went away (`unload.rs`): results wait for the next one.
     pub fn page_gone(&self) {
         self.lane().page = false;
+    }
+
+    /// Whether the pack waits or installs.
+    pub(super) fn has(&self, key: &str) -> bool {
+        self.lane().has(key)
     }
 
     /// The player stopped this pack's install.
@@ -212,10 +245,19 @@ fn announce<R: Runtime>(app: &AppHandle<R>, view: QueueView) {
 
 /// Queues `items` and starts installing if nothing was.
 pub(super) fn push<R: Runtime>(app: &AppHandle<R>, items: Vec<Item>) -> QueueView {
+    add(app, |lane| lane.push(items))
+}
+
+/// Queues `items` before all others ([`super::before_play`]).
+pub(super) fn push_first<R: Runtime>(app: &AppHandle<R>, items: Vec<Item>) -> QueueView {
+    add(app, |lane| lane.push_first(items))
+}
+
+fn add<R: Runtime>(app: &AppHandle<R>, put: impl FnOnce(&mut Lane) -> bool) -> QueueView {
     let queue = app.state::<Queue>();
     let (start, view) = {
         let mut lane = queue.lane();
-        let start = lane.push(items);
+        let start = put(&mut lane);
         (start, lane.view())
     };
     announce(app, view.clone());
@@ -224,6 +266,18 @@ pub(super) fn push<R: Runtime>(app: &AppHandle<R>, items: Vec<Item>) -> QueueVie
         tauri::async_runtime::spawn(async move { drain(app).await });
     }
     view
+}
+
+/// Takes auto-update's own packs among `keys` out of the queue; the one that
+/// is installing is returned, to be cancelled.
+pub(super) fn skip_updates<R: Runtime>(app: &AppHandle<R>, keys: &[String]) -> Option<String> {
+    let queue = app.state::<Queue>();
+    let (installing, view) = {
+        let mut lane = queue.lane();
+        (lane.skip(keys), lane.view())
+    };
+    announce(app, view);
+    installing
 }
 
 /// Installs the queued packs one after another.
@@ -362,6 +416,26 @@ mod tests {
         queue.forget_declined();
         queue.lane().push([auto("maps")]);
         assert_eq!(queue.lane().view().queued, ["core", "maps"]);
+    }
+
+    #[test]
+    fn packs_tf2_waits_for_go_first_and_can_be_skipped() {
+        let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()) };
+        let mut lane = Lane::default();
+        assert!(lane.push([item("maps"), item("hud"), item("core")]));
+        lane.next();
+        assert!(!lane.push_first(vec![auto("core"), auto("sounds")]), "the drain runs already");
+        assert_eq!(lane.view().queued, ["core", "sounds", "hud"]);
+        assert!(lane.has("maps") && lane.has("sounds") && !lane.has("voice"));
+        let keys = ["core".to_owned(), "sounds".to_owned()];
+        assert_eq!(lane.skip(&keys), None, "the player's own install goes on");
+        assert_eq!(lane.view().queued, ["core", "hud"], "the player asked for core too");
+        lane.push_first(vec![auto("voice")]);
+        assert_eq!(lane.next(), Some(auto("voice")));
+        assert_eq!(lane.skip(&["voice".to_owned()]).as_deref(), Some("voice"));
+        lane.settle(done("voice"));
+        lane.push_first(vec![auto("sounds"), auto("voice")]);
+        assert!(!lane.has("sounds") && !lane.has("voice"), "skipped until TF2 has closed");
     }
 
     #[test]
