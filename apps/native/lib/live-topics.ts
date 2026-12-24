@@ -53,6 +53,8 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 				? [exact(paths.giveaways), exact(paths.giveaway(id))]
 				: [below(paths.giveaways)],
 	},
+	"group-chats": null,
+	"group-typing": null,
 	"guild-log": null,
 	jackpot: null,
 	"key-order": null,

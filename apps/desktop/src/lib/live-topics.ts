@@ -28,6 +28,8 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	events: null,
 	forum: null,
 	giveaways: null,
+	"group-chats": { targets: () => [keys.news] },
+	"group-typing": null,
 	"guild-log": null,
 	jackpot: null,
 	"key-order": null,

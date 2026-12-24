@@ -142,6 +142,7 @@ describe("one implementation of shared server rules", () => {
 			"apps/server/src/testing/test-env.ts",
 			// Shared by test files only: each points the server at the test database.
 			"apps/server/src/observability.fixtures.ts",
+			"apps/server/src/routes/social/group-chats-test-kit.ts",
 			"apps/server/src/services/push/push.fixtures.ts",
 			"apps/server/src/services/tradebot/tradebot.fixtures.ts",
 		]);

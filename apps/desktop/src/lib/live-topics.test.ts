@@ -32,6 +32,7 @@ describe("desktop live topic table", () => {
 		const shown = LIVE_TOPICS.filter((topic) => liveTopics[topic] !== null);
 		expect(shown.toSorted()).toEqual([
 			"contracts",
+			"group-chats",
 			"me",
 			"messages",
 			"news",
