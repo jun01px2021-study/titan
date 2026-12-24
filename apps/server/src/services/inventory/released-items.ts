@@ -337,7 +337,7 @@ export const GIFTAPULT: ReleasedItemDef = {
 export const LEGEND_EGG_FIRST_ID = 4010;
 
 const legendEgg = (numeral: string, slot: number): ReleasedItemDef => ({
-	description: `Hatches Legend ${numeral} of Defeat the 7 Legends (the Legends page shows who it is) where you aim. In MvM the nearest robot becomes the giant legend, during a wave only; on normal servers it joins as a neutral legend that fights both teams. It drops its weapon for that match, but no loot, and damage to it does not count toward the shared legend health. At most 3 legends are out on a server at a time, and you wait 10 minutes for your next egg; refused and not spent otherwise, or while that legend cannot fight. Not usable in Dodgeball or boss modes.`,
+	description: `Hatches Legend ${numeral} of Defeat the 7 Legends (the Legends page shows who it is) where you aim, at any time: beaten or not, during the event or after it. Just for fun: damage to it does not count toward the shared legend health, and it drops no items. In MvM the nearest robot becomes the giant legend, during a wave only; on normal servers it joins as a neutral legend that fights both teams. It stays until it is destroyed or its time is up. Only a few legends fit on a server at once, and your next egg has a 10 minute wait; refused and not spent otherwise. Not usable in Dodgeball or boss modes.`,
 	function: `Item_LegendEgg${slot}`,
 	image: `art/items/legend-egg-${slot}.webp`,
 	legacyId: LEGEND_EGG_FIRST_ID + slot - 1,

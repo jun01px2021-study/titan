@@ -6,12 +6,13 @@
 /**
  * The functions: every chest and fragment, the Stack of Chests, the Basket of
  * Eggs, the Golden Key (rolls the next chest twice), the MvM Tour Ticket (a
- * Rare Chest), the Giftapult (a random chest for someone else), the Legend Eggs
- * (the legend drops items) and the Royal Delivery (a supply drop). Some items
- * keep a file path as their function, so the pattern is tied to the start.
+ * Rare Chest), the Giftapult (a random chest for someone else) and the Royal
+ * Delivery (a supply drop). Not the Legend Eggs: a legend from an egg drops no
+ * items (#1974). Some items keep a file path as their function, so the pattern
+ * is tied to the start.
  */
 export const RANDOM_ITEM_FUNCTION =
-	/^(?:Chest(?:_|$)|Item_(?:Chest|StackOfChests|BasketOfEggs|GoldenKey|MvMTourTicket|Giftapult|LegendEgg|RoyalDelivery))/iu;
+	/^(?:Chest(?:_|$)|Item_(?:Chest|StackOfChests|BasketOfEggs|GoldenKey|MvMTourTicket|Giftapult|RoyalDelivery))/iu;
 
 /** True when using the item gives a random item or better odds on one. */
 export const givesRandomItem = (item: { function?: unknown }): boolean =>

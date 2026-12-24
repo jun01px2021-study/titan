@@ -28,6 +28,7 @@ import {
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { fixItemSearchNames } from "../services/inventory/item-search-names";
 import { ensureItemTagItems } from "../services/inventory/item-tag-items";
+import { fixLegendEggTexts } from "../services/inventory/legend-egg-text";
 import { fixMegaHulkText } from "../services/inventory/mega-hulk-text";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
@@ -185,6 +186,10 @@ export const ensureReleasedItemsJob = defineJob({
 		const pinatas = await fixPinataText();
 		if (pinatas > 0) {
 			ctx.log("set the Piñata text to its fixed total", { pinatas });
+		}
+		const legendEggs = await fixLegendEggTexts();
+		if (legendEggs > 0) {
+			ctx.log("set the Legend Egg texts to hatch at any time", { legendEggs });
 		}
 		const expPacks = await fixExpPackText();
 		if (expPacks > 0) {

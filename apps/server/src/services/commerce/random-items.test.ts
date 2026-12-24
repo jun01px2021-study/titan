@@ -6,7 +6,7 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { CartItemModel, InventoryItemModel } from "@hype/db";
 
 import { SEASONAL_CHESTS } from "../inventory/catalog";
-import { RELEASED_ITEMS } from "../inventory/released-items";
+import { LEGEND_EGG_ITEMS, RELEASED_ITEMS } from "../inventory/released-items";
 import { addToCart, checkoutCart } from "./cart";
 import { isShopItem, type StoreItemLean, shopCatalogFilter } from "./items";
 import { givesRandomItem } from "./random-items";
@@ -28,7 +28,6 @@ const RANDOM = [
 	"Item_Giftapult",
 	"Item_MvMTourTicket",
 	"Item_RoyalDelivery",
-	...[1, 2, 3, 4, 5, 6, 7].map((n) => `Item_LegendEgg${n}`),
 	"Chest",
 	"Item_Chest2",
 	"Chest_SupplyDrop_Fragment",
@@ -78,6 +77,13 @@ describe("which items give a random item", () => {
 		expect(shopCatalogFilter.$nor).toContainEqual({
 			quality: { $in: ["Iconic"] },
 		});
+	});
+
+	test("the Legend Eggs are on sale: their legend drops no items (#1974)", () => {
+		for (const egg of LEGEND_EGG_ITEMS) {
+			expect(isShopItem(priced(egg.function))).toBe(true);
+			expect(givesRandomItem(priced(egg.function))).toBe(false);
+		}
 	});
 
 	test("a released item whose text promises a chest or loot is one of them", () => {
