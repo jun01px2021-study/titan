@@ -48,12 +48,17 @@ export const BULK_KINDS = [
 ] as const;
 export type BulkKind = (typeof BULK_KINDS)[number];
 
-/** `stopped`: the player pressed Stop, or nothing was left to work on. */
+/**
+ * `stopped`: the player pressed Stop, nothing was left to work on, or the
+ * groups kept failing on our side (`BULK_FAULT_CODE` in `failed`).
+ */
 export const BULK_STATUSES = ["running", "done", "stopped"] as const;
 export type BulkStatus = (typeof BULK_STATUSES)[number];
 
 /** Most chests one job opens; more than any account holds. */
 export const BULK_MAX = 100_000;
+/** `BulkFailure.code` of a thing skipped because our side kept failing. */
+export const BULK_FAULT_CODE = "BULK_FAULT";
 /** Up to this many chests open while the page waits, with the reel. */
 export const BULK_REEL_MAX = 10;
 /** Rows of one page of `GET /api/bulk-jobs/:id/drops`. */

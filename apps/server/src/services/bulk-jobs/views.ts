@@ -14,6 +14,7 @@ import { pageResult } from "@hype/db/lib/pagination";
 
 import { shinyMark } from "../inventory/shiny";
 import type { BulkJobRow } from "./types";
+import { wakeWorker } from "./wake";
 
 /** Results nobody looked at that one answer lists. */
 const LIST_MAX = 50;
@@ -109,7 +110,7 @@ async function mark(
 	userId: string,
 	id: string,
 	status: Record<string, unknown>,
-	set: { seen: true } | { stopping: true }
+	set: { seen: true } | { nextAt: Date; stopping: true }
 ): Promise<BulkJob> {
 	const changed = await BulkJobModel.findOneAndUpdate(
 		{ ...status, _id: id, userId },
@@ -119,9 +120,21 @@ async function mark(
 	return changed ? toBulkJob(changed) : (await getBulkJob(userId, id)).job;
 }
 
-/** Stop: the group the job is on still finishes. A finished job stays as is. */
-export const stopBulkJob = (userId: string, id: string): Promise<BulkJob> =>
-	mark(userId, id, { status: "running" }, { stopping: true });
+/**
+ * Stop: the group the job is on still finishes. A finished job stays as is.
+ * One that waits for its next try ends now, not after the wait.
+ */
+export async function stopBulkJob(
+	userId: string,
+	id: string
+): Promise<BulkJob> {
+	const set = { nextAt: new Date(), stopping: true } as const;
+	const job = await mark(userId, id, { status: "running" }, set);
+	if (job.status === "running") {
+		await wakeWorker();
+	}
+	return job;
+}
 
 /** The player looked at the result. A running job has none yet. */
 export const seeBulkJob = (userId: string, id: string): Promise<BulkJob> =>

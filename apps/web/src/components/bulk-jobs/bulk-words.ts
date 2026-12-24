@@ -2,6 +2,7 @@
 // so they can be read and tested without a page.
 import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
 import {
+	BULK_FAULT_CODE,
 	type BulkDrop,
 	type BulkJob,
 	type BulkKind,
@@ -132,12 +133,14 @@ function leftLines(job: BulkJob): string[] {
 	if (left <= 0 || job.status === "running") {
 		return [];
 	}
-	const were = left === 1 ? "was" : "were";
-	return [
-		job.stopping
-			? `${amount(job.kind, left)} ${were} not ${done} because you pressed Stop.`
-			: `${amount(job.kind, left)} ${were} not ${done}: there was nothing left to work on.`,
-	];
+	const wereNot = `${amount(job.kind, left)} ${left === 1 ? "was" : "were"} not ${done}`;
+	if (job.stopping) {
+		return [`${wereNot} because you pressed Stop.`];
+	}
+	// It gave up: nothing went through any more, and the rest is still there.
+	return job.failed.some(({ code }) => code === BULK_FAULT_CODE)
+		? [`${wereNot}. You can try again.`]
+		: [`${wereNot}: there was nothing left to work on.`];
 }
 
 /**

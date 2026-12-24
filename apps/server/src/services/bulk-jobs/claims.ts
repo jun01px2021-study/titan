@@ -111,7 +111,10 @@ export async function release(claim: BulkJobRow): Promise<void> {
 /** Lets go of a job whose group failed; it is tried again after a wait. */
 export async function backOff(claim: BulkJobRow): Promise<void> {
 	const job = await loadHeld(claim);
-	const wait = Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** Math.min(job.tries, 10));
+	// A stopped job has nothing left to try, only to end.
+	const wait = job.stopping
+		? RETRY_MS
+		: Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** Math.min(job.tries, 10));
 	await BulkJobModel.updateOne(heldBy(claim), {
 		$inc: { tries: 1 },
 		$set: { ...released(), nextAt: new Date(Date.now() + wait) },

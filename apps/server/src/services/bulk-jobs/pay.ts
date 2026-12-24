@@ -63,7 +63,8 @@ export async function payDue(claim: BulkJobRow): Promise<void> {
 		const play = await paid(job, PAY_EVERY, session);
 		await saveStep(
 			claim,
-			{ $inc: { unpaid: -PAY_EVERY }, $set: { play } },
+			// Trouble with a payment never counts against the chests after it.
+			{ $inc: { unpaid: -PAY_EVERY }, $set: { play, tries: 0 } },
 			session
 		);
 	});

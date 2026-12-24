@@ -85,7 +85,8 @@ export function useBulkStart<
 			...jobs.filter(({ id }) => id !== start.job.id),
 		]);
 		readAgain(queryClient);
-		if (!start.started) {
+		// The same press again may find its job done: the toast offers its result.
+		if (!start.started && isRunning(start.job)) {
 			toast.info(stillRunning(start.job.kind));
 		}
 		return start;

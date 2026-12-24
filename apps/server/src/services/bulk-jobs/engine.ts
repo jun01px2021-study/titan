@@ -2,7 +2,11 @@
 // transaction: the openings, what they gave and the job's own counters are
 // saved together or not at all, so a crash, a retry or a second worker can
 // neither open a chest twice nor lose what one gave.
-import { type BulkFailure, bulkLeftCount } from "@hype/contracts/bulk-jobs";
+import {
+	BULK_FAULT_CODE,
+	type BulkFailure,
+	bulkLeftCount,
+} from "@hype/contracts/bulk-jobs";
 import type { ChestResult } from "@hype/contracts/inventory";
 import { mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -25,6 +29,17 @@ import type { BulkHandler, BulkJobRow, BulkPicker } from "./types";
 
 /** A job that worked this long lets a waiting one go first. */
 const TURN_MS = 10_000;
+/** Failed tries, about four minutes of them, after which a thing is skipped. */
+const SKIP_AFTER = 8;
+/** The same once the job skipped one like that before. */
+const SKIP_NEXT_AFTER = 3;
+/** Failed tries in a row, skips included, after which the job gives up. */
+const GIVE_UP_AFTER = 12;
+/** What the result says about a thing our side could not work on. */
+const FAULT = {
+	code: BULK_FAULT_CODE,
+	message: "Something went wrong on our side. Nothing was used up.",
+};
 
 export interface WorkOptions {
 	/** Gets the chests of every saved group (an opening the page waits for). */
@@ -82,11 +97,15 @@ function withFailure(
 		: [...failed, { code, count: 1, message }];
 }
 
-/** Skips one refused thing for good and keeps the reason. */
+/**
+ * Skips one thing for good and keeps the reason. A refusal is an answer, so
+ * the count of failed tries starts again; after trouble it goes on (`tries`).
+ */
 async function skipUnit(
 	{ claim, handler }: Work,
 	unit: string,
-	error: { code: string; message: string }
+	error: { code: string; message: string },
+	tries = 0
 ): Promise<void> {
 	const job = await loadHeld(claim);
 	const detail = await handler.skipped?.(job, unit, error);
@@ -98,7 +117,7 @@ async function skipUnit(
 		// The whole list: the live stream looks for the field by its name.
 		$set: {
 			failed: withFailure(job.failed, error),
-			tries: 0,
+			tries,
 			...(detail ? { detail: stored(detail) } : {}),
 		},
 	});
@@ -136,6 +155,54 @@ async function workGroup(work: Work, units: readonly string[]): Promise<void> {
 	}
 }
 
+function logFault(claim: BulkJobRow, error: unknown): void {
+	logEvent(
+		"error",
+		{
+			action: "bulk_jobs.group_failed",
+			jobId: String(claim._id),
+			kind: claim.kind,
+		},
+		error
+	);
+}
+
+/** Whether `job` failed often enough to go on without its next thing. */
+const mustSkip = (job: BulkJobRow): boolean =>
+	job.tries >=
+	(job.failed.some(({ code }) => code === BULK_FAULT_CODE)
+		? SKIP_NEXT_AFTER
+		: SKIP_AFTER);
+
+/**
+ * Works on `units`. Trouble goes up, for a later try; when it stays, the one
+ * thing it is down to by then is skipped, so it cannot hold up the rest.
+ */
+async function workOrSkip(
+	work: Work,
+	job: BulkJobRow,
+	units: readonly string[]
+): Promise<void> {
+	try {
+		await workGroup(work, units);
+	} catch (error) {
+		const [only] = units;
+		if (
+			error instanceof LostClaim ||
+			units.length > 1 ||
+			only === undefined ||
+			!mustSkip(job)
+		) {
+			throw error;
+		}
+		logFault(work.claim, error);
+		// A commit whose answer got lost did go through after all.
+		if ((await loadHeld(work.claim)).done === job.done) {
+			await skipUnit(work, only, FAULT, job.tries + 1);
+		}
+	}
+}
+
 /** One step of the job; false when this worker is through with it. */
 async function step(work: Work): Promise<boolean> {
 	const { claim, handler, pick, signal, turnEnds } = work;
@@ -157,12 +224,19 @@ async function step(work: Work): Promise<boolean> {
 		await release(claim);
 		return false;
 	}
-	const units = await pick(job, Math.min(handler.groupSize, left));
+	if (job.tries >= GIVE_UP_AFTER) {
+		// Nothing goes through: the player keeps the rest and can press again.
+		await finishJob(claim, "stopped");
+		return false;
+	}
+	// After trouble one by one, so what works is not held up by what does not.
+	const size = job.tries > 0 ? 1 : handler.groupSize;
+	const units = await pick(job, Math.min(size, left));
 	if (units.length === 0) {
 		await finishJob(claim, "stopped");
 		return false;
 	}
-	await workGroup(work, units);
+	await workOrSkip(work, job, units);
 	return true;
 }
 
@@ -203,15 +277,7 @@ export async function workJob(
 		if (error instanceof LostClaim) {
 			return;
 		}
-		logEvent(
-			"error",
-			{
-				action: "bulk_jobs.group_failed",
-				jobId: String(claim._id),
-				kind: claim.kind,
-			},
-			error
-		);
+		logFault(claim, error);
 		// When this fails too, the claim runs out and the job goes on after it.
 		await backOff(claim).catch(() => undefined);
 	}

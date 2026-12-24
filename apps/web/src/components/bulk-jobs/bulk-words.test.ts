@@ -104,6 +104,18 @@ describe("the words of a bulk job (#1721)", () => {
 		]);
 	});
 
+	test("after trouble on our side the rest can be tried again", () => {
+		const failed = [
+			{ code: "BULK_FAULT", count: 4, message: "Something went wrong." },
+		];
+		expect(missedLines(job({ done: 2400, failed, status: "stopped" }))).toEqual(
+			[
+				"4 chests could not be opened: Something went wrong.",
+				"4,596 chests were not opened. You can try again.",
+			]
+		);
+	});
+
 	test("an Auto slot names its skipped copies, so they are not counted", () => {
 		const failed = [
 			{ code: "AUTO_SLOT_TRADE", count: 1, message: "It is in a trade." },
