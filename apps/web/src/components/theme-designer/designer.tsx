@@ -151,7 +151,7 @@ function Panel({
 }) {
 	return (
 		<Tabs className={`gap-0 lg:min-h-0 ${PANEL}`} defaultValue="scene">
-			<div className="z-10 bg-background py-2 max-lg:sticky max-lg:top-[calc(var(--stage)+env(safe-area-inset-top))] lg:pt-0">
+			<div className="z-10 bg-background py-2 max-lg:sticky max-lg:-mx-1 max-lg:px-1 max-lg:top-[calc(var(--stage)+env(safe-area-inset-top))] lg:pt-0">
 				<TabsList className="h-11! w-full lg:h-10!">
 					{TABS.map(({ label, value }) => (
 						<TabsTrigger className="px-1" key={value} value={value}>
@@ -160,7 +160,7 @@ function Panel({
 					))}
 				</TabsList>
 			</div>
-			<div className="pt-2 pb-8 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2">
+			<div className="pt-2 pb-8 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2 xl:mr-0 xl:pr-1">
 				<TabsContent value="scene">
 					<SceneTab dark={dark} designer={designer} working={working} />
 				</TabsContent>

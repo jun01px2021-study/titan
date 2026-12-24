@@ -161,8 +161,11 @@ export function ColorPicker({
 	const hex = toHexString(rgb, alpha);
 
 	const commit = (next: Hsva) => {
+		const code = toHexString(hsvToRgb(next), alpha);
 		setHsv(next);
-		onValueChange(toHexString(hsvToRgb(next), alpha));
+		// The hex box follows, or leaving it would bring the old colour back.
+		setText(code);
+		onValueChange(code);
 	};
 	const commitRgb = (next: Rgba) => commit(rgbToHsv(next));
 
@@ -170,8 +173,9 @@ export function ColorPicker({
 		const typed = parseHex(text);
 		if (typed) {
 			commitRgb(alpha ? typed : { ...typed, a: 1 });
+		} else {
+			setText(hex);
 		}
-		setText(hex);
 	};
 
 	const pickFromScreen = async () => {
