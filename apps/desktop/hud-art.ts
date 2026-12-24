@@ -17,7 +17,10 @@ const FONT_FACES = /@font-face\s*\{[^}]*\}\s*/gu;
 /** Their paths under the site's own address, such as `hud/tf2/ammo.webp`. */
 function pictures(): string[] {
 	return FOLDERS.flatMap((folder) =>
-		readdirSync(`${webPublic}${folder}`, { recursive: true })
+		readdirSync(`${webPublic}${folder}`, {
+			encoding: "utf8",
+			recursive: true,
+		})
 			.map((file) => `${folder}/${file.replaceAll("\\", "/")}`)
 			.filter((path) => TYPES[path.split(".").at(-1) ?? ""])
 	);
