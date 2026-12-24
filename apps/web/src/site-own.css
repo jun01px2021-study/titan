@@ -35,6 +35,14 @@ html[data-site-theme="own"]:not([data-staff-console], [data-quiet]) {
 		content: "";
 		background: var(--background);
 	}
+	/* On a phone the sheet goes on behind the bar at the bottom, over the room
+	   that the shell keeps for it ((site)/layout.tsx). */
+	@media (width < 48rem) {
+		[data-shell]:not([data-launcher]) > .shell-column::before {
+			top: calc(-1 * env(safe-area-inset-top));
+			bottom: calc(-5rem - env(safe-area-inset-bottom));
+		}
+	}
 	&:not([data-lite]) .shell-column::before {
 		@supports (backdrop-filter: blur(1px)) or
 			(-webkit-backdrop-filter: blur(1px)) {
