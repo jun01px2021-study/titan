@@ -26,6 +26,9 @@ export function SfmTransport({
 }) {
 	const [time, setTime] = useState(0);
 	const [playing, setPlaying] = useState(autoPlay);
+	// The film before a change plays on until the next one is set up, so its
+	// clock can be past the end of a shorter new film.
+	const shown = Math.min(time, seconds);
 
 	useEffect(() => {
 		listener.current = setTime;
@@ -66,10 +69,10 @@ export function SfmTransport({
 				onChange={(event) => stage?.seek(Number(event.target.value))}
 				step={0.01}
 				type="range"
-				value={Math.min(time, seconds)}
+				value={shown}
 			/>
 			<output className="shrink-0 text-muted-foreground text-sm tabular-nums">
-				{time.toFixed(1)} of {seconds.toFixed(1)} s
+				{shown.toFixed(1)} of {seconds.toFixed(1)} s
 			</output>
 		</div>
 	);

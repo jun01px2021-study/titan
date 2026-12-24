@@ -28,6 +28,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
+import { countLabel } from "@/lib/format";
 import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { toast } from "@/lib/toast";
 
@@ -121,7 +122,10 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 													{d.invoice ?? d.id.slice(-6)}
 												</TableCell>
 												<TableCell>
-													Titan+{d.months ? ` · ${d.months} month(s)` : ""}
+													Titan+
+													{d.months
+														? ` · ${countLabel(d.months, "month")}`
+														: ""}
 												</TableCell>
 												<TableCell>
 													{d.date ? (

@@ -40,12 +40,12 @@ import {
 } from "./quote";
 
 const AMOUNT = "font-display font-extrabold tabular-nums";
-/** A long amount gets smaller, so it never pushes the button away. */
+/** A long amount gets smaller, so a phone never cuts off its last digits. */
 function sizeOf(text: string): string {
 	if (text.length > 10) {
 		return "text-lg md:text-xl";
 	}
-	return text.length > 7 ? "text-2xl md:text-2xl" : "text-4xl md:text-4xl";
+	return text.length > 6 ? "text-xl md:text-3xl" : "text-4xl md:text-4xl";
 }
 
 function amountText(asset: Asset, amount: number): string {
@@ -85,7 +85,8 @@ function SwapSide({
 	const asset = pair[side];
 	const amount = quote[side];
 	const title = side === "pay" ? "You pay" : "You receive";
-	const under = asset === "plus" ? "months" : worthText(asset, amount, facts);
+	const months = amount === 1 ? "month" : "months";
+	const under = asset === "plus" ? months : worthText(asset, amount, facts);
 	return (
 		<div
 			className="rounded-xl bg-tint p-4 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring"

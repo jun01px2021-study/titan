@@ -37,7 +37,7 @@ export function InvoiceTable({
 				<TableHeader>
 					<TableRow>
 						<TableHead className="w-20">#</TableHead>
-						<TableHead>Bill for</TableHead>
+						<TableHead className="w-1/2">Bill for</TableHead>
 						{showOwner ? (
 							<TableHead className="hidden md:table-cell">Sponsor</TableHead>
 						) : null}
