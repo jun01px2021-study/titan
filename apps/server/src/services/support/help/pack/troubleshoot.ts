@@ -383,4 +383,38 @@ Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 		slug: "troubleshoot-taskbar-overlapping-game",
 		title: "Why is the Windows taskbar showing over my game?",
 	},
+	{
+		category: "troubleshoot",
+		content: `Type \`!bodycolor 255 255 255\` in chat on a Titan server, then touch a resupply locker or wait for your next spawn. That is the normal look.
+
+## Picking another colour
+
+\`!bodycolor\` takes three numbers from 0 to 255: red, green and blue.
+
+| Type this | You get |
+| --- | --- |
+| \`!bodycolor 255 255 255\` | The normal look |
+| \`!bodycolor 255 80 80\` | Red |
+| \`!bodycolor 80 160 255\` | Blue |
+| \`!bodycolor 60 60 60\` | Dark |
+
+Your colour is saved, so you keep it on every map until you change it.
+
+## It did not change
+
+- The new colour only shows after a resupply locker or a new spawn.
+- Use spaces between the numbers, no commas.
+- All three numbers are needed.
+
+\`!colorme\`, \`!bodyc\`, \`!colorb\` and \`!colorbody\` do the same.
+
+Related: [All commands](/commands). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: true,
+		number: 37,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "troubleshoot-body-color",
+		title: "How do I change my body colour back to normal?",
+	},
 ];

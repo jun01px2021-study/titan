@@ -289,4 +289,45 @@ Related: [Sign in](/login) · [Rules](/rules) · [Getting started docs](https://
 		slug: "getting-started-what-is-titan",
 		title: "What is Titan.TF?",
 	},
+	{
+		category: "getting-started",
+		content: `The Titan Launcher is our free app for Windows and Mac. It puts Titan's maps, models and sounds on your computer before you join, so you do not wait for downloads. You can also play without it: then the content downloads while you join a server.
+
+## Install it
+
+1. Open [Downloads](/downloads) and press **Download**. The page picks the version for your computer.
+2. Run the file and open the launcher.
+3. Install the Titan content you want. The launcher keeps it up to date.
+
+On Windows you can also pick the **portable** zip. Unzip it to a folder or a USB stick and run it from there. Nothing is installed.
+
+## My computer warns me
+
+- **Windows** shows an "unknown publisher" warning, because the installer is not signed yet.
+- **Mac** blocks the first open. Open it once, then choose **Open Anyway** in **System Settings**, **Privacy & Security**.
+
+Only download the launcher from [titan.tf/downloads](/downloads). The page lists a checksum for every file, so you can check that yours is the real one.
+
+## What else it does
+
+- **PLAY** starts Team Fortress 2, and the servers list shows your real ping.
+- **HUDs and mods**: install, switch and remove them with one click.
+- **Game settings**: change your field of view, crosshair, hit sounds and graphics without writing a config. **Undo** puts back what you had.
+- **Notifications**: see what is new on Titan as a notification on Windows.
+
+Close Team Fortress 2 before you change HUDs or mods.
+
+## Is it safe for my account?
+
+Signing in is optional and happens with Steam on titan.tf, so the launcher never sees your password. Team Fortress 2 starts through Steam as usual.
+
+Related: [Downloads docs](https://titan.tf/docs/help/downloads) · [Why are map and file downloads slow when I join?](/help/article/120). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 228,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "getting-started-titan-launcher",
+		title: "What is the Titan Launcher?",
+	},
 ];

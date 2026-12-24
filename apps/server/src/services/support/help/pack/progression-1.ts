@@ -4,7 +4,7 @@ import type { HelpPackArticle } from "./types";
 export const progression1Articles: HelpPackArticle[] = [
 	{
 		category: "progression",
-		content: `Campaign contracts are sets of goals you complete while you play on a Titan server. Each goal pays its own rewards when you finish it. Follow them on the [Campaign](/challenges) page.
+		content: `Campaign contracts are sets of goals you complete while you play on a Titan server. Each goal pays its own rewards when you finish it. Follow them on the [Campaign](/contracts/campaign) page.
 
 ## Campaign contracts start on their own
 

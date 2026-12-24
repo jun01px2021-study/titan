@@ -42,7 +42,7 @@ A listing can ask for items: pick 1 to 4 different items, 1 to 10 of each, plus 
 
 Each item page shows the 24-hour median price, a price chart and the 20 newest sales. Sales between players who traded with each other in the last 7 days, and sales below 1% of the 30-day median, don't count towards prices.
 
-Related: [Buy orders](/market/orders), [Trade posts](/market/posts), [Marketplace docs](https://titan.tf/docs/economy/market). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Buy orders](/market/orders), [Trade posts](/outpost?kind=titan), [Marketplace docs](https://titan.tf/docs/economy/market). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: false,
@@ -416,7 +416,7 @@ Your trade URL lets people send you offers. Only share it with players you want 
 
 ## Report it
 
-- Press **Report** on a [trade post](/market/posts) that breaks the rules. Moderators close posts with links to other sites or real-money trades.
+- Press **Report** on a [trade post](/outpost?kind=titan) that breaks the rules. Moderators close posts with links to other sites or real-money trades.
 - For anything else, open a ticket with the player's name and what happened.
 
 Related: [Trading docs](https://titan.tf/docs/economy/trading), [Rules](/rules). Still stuck? Open a ticket at [/tickets/new](/tickets/new).

@@ -133,7 +133,7 @@ By default, only players with your trade URL can send you offers. In your [priva
 
 Switch on **Let anyone send me gifts** in your [privacy settings](/settings/privacy) to let anyone send offers that ask for nothing, even when your inventory is private. An offer that asks for anything follows your choice above, and you still accept or decline every offer.
 
-Related: [Trade posts](/market/posts), [Trading docs](https://titan.tf/docs/economy/trading). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Trade posts](/outpost?kind=titan), [Trading docs](https://titan.tf/docs/economy/trading). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
@@ -144,7 +144,7 @@ Related: [Trade posts](/market/posts), [Trading docs](https://titan.tf/docs/econ
 	},
 	{
 		category: "market",
-		content: `A trade post says what you **have** and what you **want**. Other players find it on the [trade posts board](/market/posts) and send you an offer.
+		content: `A trade post says what you **have** and what you **want**. Other players find it on the [trade posts board](/outpost?kind=titan) and send you an offer.
 
 Unlike a [Marketplace](/market) listing, which sells at a fixed price to the first buyer, a post lets you choose which offer to accept. You can ask for items, credits, gems or "Offers".
 
@@ -235,5 +235,120 @@ Related: [Chests and trading cards docs](https://titan.tf/docs/economy/chests), 
 		revised: "2026-12-09T14:37:00.000Z",
 		slug: "market-trading-cards",
 		title: "How do trading cards work?",
+	},
+	{
+		category: "market",
+		content: `Use a **Weapon Repair Kit** from your [inventory](/inventory): open the kit, press **Use Weapon Repair Kit** and pick the weapon. You see the exact chances for that weapon before you confirm.
+
+## Which weapons wear out?
+
+Custom weapons that robots drop in MvM. The bar on the item and the text on its card, such as "Field-Tested, 212 of 400", show how much durability is left.
+
+- At zero the weapon is **Broken**. It stays in your inventory, but it cannot be repaired, used or traded.
+- Weapons from giant robots last longer.
+- Weapons from Legends never wear out.
+
+Repair a weapon before it reaches zero.
+
+## What a kit does
+
+| Result | Chance | Durability |
+| --- | --- | --- |
+| **Masterwork** | 10% | Back to 100% |
+| **Success** | 55% | +50% |
+| **Poor repair** | 20% | +20% |
+| **Failed** | 15% | No change |
+
+Mythic weapons fail 25% of the time and Exotic weapons 35%.
+
+The kit is used up each time. A failed repair never damages your weapon. A kit does not work on a weapon at full durability, on a broken one or on the weapon of a Legend.
+
+## How do I get a kit?
+
+Craft one on the [Blueprints](/blueprints) page out of 3 custom weapons you can spare, or look for one on the [Marketplace](/market).
+
+Related: [Inventory docs](https://titan.tf/docs/economy/inventory) · [What are blueprints?](/help/article/226) Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 225,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "market-weapon-repair",
+		title: "How do I repair a worn weapon?",
+	},
+	{
+		category: "market",
+		content: `A blueprint turns items you own into a new item. Open [Blueprints](/blueprints), pick one and fill its slots. Crafting is free: it costs no credits and no gems.
+
+**What you put in is destroyed, and a craft cannot be undone.**
+
+## How to craft
+
+1. Open [Blueprints](/blueprints) and pick a blueprint.
+2. Fill the slots yourself, or press **Fill for me**. It takes your lowest quality items first, then the most worn ones.
+3. Check the list of items that will be destroyed.
+4. Confirm. The new item goes into your [inventory](/inventory).
+
+The new item says **crafted by** you. It can be traded only if every item you put in could be traded.
+
+## Items that are never used
+
+- Items you wear in a loadout
+- Favourites
+- Items listed on the market or in an open trade
+- Broken weapons
+
+Free such an item first if you want to use it. Mythic and Exotic weapons and the weapons of Legends only go in when you pick them yourself.
+
+Related: [How do I repair a worn weapon?](/help/article/225) · [Inventory docs](https://titan.tf/docs/economy/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 226,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "market-blueprints",
+		title: "What are blueprints and how do I craft?",
+	},
+	{
+		category: "market",
+		content: `An Unusual item carries a Team Fortress 2 Unusual effect that plays in game. The effect belongs to that one copy and stays on it when it changes hands.
+
+## How do I get one?
+
+These items have a **5%** chance to come out Unusual when they come from a [chest](/help/article/151):
+
+- Titles and building titles
+- Gravestone messages
+- Emotes and AFK sprites
+- Custom taunts
+
+The effect is random and each one is equally likely. **What's inside** on a chest shows the chance for chests that can give one. You can also trade for one, or look on the [Marketplace](/market).
+
+## Where the effect shows
+
+| Item | In game |
+| --- | --- |
+| **Title** | Around the title over your head |
+| **Building title** | Over your buildings |
+| **Emote or AFK sprite** | Around the picture over your head |
+| **Custom taunt** | Around you while you dance |
+| **Gravestone message** | At the stone and around its message |
+
+On the site the effect shows with the item in your inventory, on the market and in trades.
+
+## Good to know
+
+- If you own the same item more than once, you wear the Unusual one.
+- Unusual copies have their own group in your inventory, so selling your plain copies never takes one.
+- You see at most the six nearest effects. Type \`!effects\` in chat to hide all particle effects for yourself.
+
+Related: [Chest docs](https://titan.tf/docs/economy/chests) · [Loadout](/loadout). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 227,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "market-unusual-items",
+		title: "What are Unusual items?",
 	},
 ];

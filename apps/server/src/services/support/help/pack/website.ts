@@ -18,7 +18,7 @@ A post can be up to 5,000 characters and a comment up to 2,000. Both support [fo
 
 - **No spamming.** You cannot post the same thing twice within 24 hours.
 - **No NSFW or gore.**
-- **No advertising.** Trade adverts go on the [trade posts board](/market/posts) instead.
+- **No advertising.** Trade adverts go on the [trade posts board](/outpost?kind=titan) instead.
 - **Be nice.**
 
 ## Feed tabs
@@ -256,6 +256,16 @@ For example, when someone follows you or @mentions you on the feed, you get a no
 - Mark a single notification as read or unread.
 - **Mark all as read** clears every unread notification at once.
 - Click **Load more** at the bottom to see older notifications.
+
+## On your computer or phone
+
+Titan can also tell you when the site is closed. Open [Settings > General](/settings/general) and look under **Notifications**:
+
+- **This browser**: press **Turn on** and allow notifications when your browser asks. On an iPhone or iPad, first tap **Share**, then **Add to Home Screen**, and open Titan from there.
+- **Launcher**: notifications on Windows from the [Titan Launcher](/downloads). **Quiet while a game runs** keeps them back until you close the game.
+- **Event reminders**: a notification 30 minutes before an event you answered **Going** or **Maybe**.
+
+You can switch each category on or off. The bell on the site always keeps everything.
 
 ## In game
 

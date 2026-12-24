@@ -384,7 +384,7 @@ Related: [Parties docs](https://titan.tf/docs/community/lfg)
 
 ## Finding a profile
 
-Search [Profiles](/profiles) by name, SteamID, profile id or custom URL. To open your own, use [/profiles/me](/profiles/me) while signed in.
+Search [Profiles](/profiles) by name, SteamID, profile id or custom URL. To open your own, press [your profile](/profiles/me) while signed in.
 
 A profile has these tabs: **Activity**, **Forum**, **Achievements**, **Statistics**, **Analysis**, **Sessions** and **Comments**. Signed-in players can leave a comment on a profile.
 

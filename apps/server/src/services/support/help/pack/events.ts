@@ -213,4 +213,58 @@ Related: [What are the types of events?](/help/article/17), [Events docs](https:
 		slug: "events-what-is-the-daily-raid",
 		title: "What is the daily raid?",
 	},
+	{
+		category: "events",
+		content: `You put a gift from your Titan inventory in a parcel, the site matches you with another player who did the same, and on 25 December you open the gift someone put in for you. It all happens on the [Secret Santa](/secret-santa) page. There is nothing to do on Steam.
+
+## When
+
+| What | When (UTC) |
+| --- | --- |
+| Joining opens | 1 December, 00:00 |
+| Joining closes | 24 December, 23:00 |
+| Gifts can be opened | 25 December, 00:00 |
+
+If a date moves, the [Secret Santa](/secret-santa) page shows the right one.
+
+## How to join
+
+1. Sign in and open [Secret Santa](/secret-santa).
+2. Pick 1 to 5 items from your inventory.
+3. Add a card and choose a wrapping paper if you like.
+4. Put the gift in. The items leave your inventory and wait in a sealed parcel.
+
+You can swap the items until joining closes.
+
+## What you can give
+
+- Each item must be worth more than the minimum shown on the page.
+- Credits, gems, gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.
+- Take an item out of your favourites first.
+
+## Matching
+
+As soon as two or more players wait, they are matched. Every gift goes to one player and every player gets one gift.
+
+- **Before your match** you can take your gift back.
+- **After your match** the gift stays in, and the match never changes.
+- **Nobody left to match with?** Your gift comes back to you.
+
+Who gives to whom stays secret until 25 December.
+
+## Opening your gift
+
+Untie the parcel on the page from 25 December. The items go into your [inventory](/inventory) and you see who sent them. A parcel you do not open is delivered to your inventory after 30 days.
+
+A delivered gift shows on the [drops feed](/drops). To keep yours private, switch on **Keep this gift off the drops feed** when you put it in.
+
+Related: [Secret Santa docs](https://titan.tf/docs/community/secret-santa). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 223,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "events-secret-santa",
+		title: "How does Secret Santa work?",
+	},
 ];

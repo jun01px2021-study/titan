@@ -252,4 +252,66 @@ Related: [Workshop docs](https://titan.tf/docs/community/workshop)
 		slug: "community-workshop-voting-favourites",
 		title: "How do Workshop voting and favourites work?",
 	},
+	{
+		category: "community",
+		content: `A guild is a team of up to 25 players with a name and a short tag. The tag shows beside every member's name on the leaderboards and on their profile. Find one, or start your own, on the [Guilds](/guilds) page. You can be in one guild at a time.
+
+## Joining a guild
+
+How you get in depends on the guild:
+
+- **Open**: press **Join** and you are in.
+- **Request**: you ask, and an Officer or the Guildmaster accepts or declines. You can have 5 open requests at once.
+- **Invite only**: someone from the guild has to invite you, or give you an invite link.
+
+You get a [notification](/notifications) for an invite. Invites and requests that nobody answers end after 14 days.
+
+## Starting a guild
+
+Any signed-in player who is not in a guild can start one on the [Guilds](/guilds) page.
+
+| Setting | Rule |
+| --- | --- |
+| **Name** | 3 to 32 letters, numbers and single spaces |
+| **Tag** | 2 to 5 letters or digits, shown in capitals |
+| **Description** | Up to 280 characters |
+| **Look** | One emblem and one colour |
+
+No two guilds can have the same name or tag. Tags that look like staff, Titan or Valve are reserved.
+
+## Who can do what
+
+| Rank | Can do |
+| --- | --- |
+| **Guildmaster** | Everything: settings, promoting, handing the guild over and disbanding it |
+| **Officer** | Invite players, answer requests, remove members, pin and remove guild posts |
+| **Member** | Write guild posts and leave |
+
+## Inviting players
+
+Officers and the Guildmaster can invite in three ways:
+
+- **Invite** on the guild page.
+- **Invite to guild** in the menu on a player's profile.
+- An **invite link** that works for 1, 7 or 30 days.
+
+## Leaving
+
+Members and Officers can leave whenever they like. The Guildmaster first hands the guild to another member, or disbands it.
+
+## What a guild does together
+
+- **Posts**: for each guild post you choose who can read it, the guild only or everyone. You cannot change that later.
+- **Contracts**: Officers and the Guildmaster pick contracts for the week. You find them under [Guild](/contracts/guild) on the Contracts page.
+- **Leaderboard**: guilds are ranked by the total XP of their members.
+
+Related: [Guild docs](https://titan.tf/docs/community/guilds) · [Players](/profiles). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 224,
+		revised: "2026-12-24T08:00:00.000Z",
+		slug: "community-guilds",
+		title: "How do guilds work?",
+	},
 ];
