@@ -50,11 +50,10 @@
 // times, -answer, -cheats and -pure: the time of each wave and mission, records in chat, !times, and what makes a run
 // unranked (#1443) or invalid (#1831, titan/cheat-commands.inc); times-ask: a command that ends a ranked run asks first,
 // and !validrun (#1982). versions, -pure: what it was played with (#1845).
-// timer and timer-pure: the run timer on the screen: the clock, the best times and the stars (#1653).
-// guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
-// rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
-// the bonus XP of both. rating-load and rating-load-pure: what the mission file holds, wave by wave;
-// rating-times: the star times worked out from it and the best times, before and during the run (#1483).
+// timer, -pure: the run timer on the screen: the clock, the best times and the stars (#1653). guide, -file, -show and
+// -pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603). rating, -pure: 1 to 5 stars for the
+// mission's time, a grade for the credits and the bonus XP of both. rating-rewards: what a record or first stars paid
+// (#1980). rating-load, -pure: what the mission file holds. rating-times: the star times from it, the best times (#1483).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -197,6 +196,7 @@
 #include "titan-mvm/guide-show.sp"
 #include "titan-mvm/guide.sp"
 #include "titan-mvm/rating.sp"
+#include "titan-mvm/rating-rewards.sp"
 #include "titan-mvm/timer-pure.sp"
 #include "titan-mvm/timer.sp"
 #include "titan-mvm/rating-load-pure.sp"

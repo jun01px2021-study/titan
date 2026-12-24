@@ -314,6 +314,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	Rating_Blueprints(result, late);
 	if (late)
 	{
+		RatingRewards_Tell(result, s_sRatingDone, true);
 		return;
 	}
 	for (int client = 1; client <= MaxClients; client++)
@@ -323,6 +324,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 			Rating_Show(client, clock, stars, grade, bonus[client]);
 		}
 	}
+	RatingRewards_Tell(result, s_sRatingDone, false);
 }
 
 /** The blueprints the mission dropped on top of the bonus (#1895), one line in chat each. */
