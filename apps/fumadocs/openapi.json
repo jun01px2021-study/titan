@@ -46676,8 +46676,8 @@
 													"invalid": {"type":"object","properties":{"reason":{"type":"string","enum":["cash","cheats","command","god","noclip","respawn","skipped","spawned","speed","staff","teleport"]},"wave":{"description":"The wave it happened in, 0 before the first","type":"number"}},"required":["reason"],"additionalProperties":false,"description":"The first thing that made the run invalid"},
 													"mission": {"type":"object","properties":{"id":{"type":"string","description":"The mission's popfile name, lower case"},"map":{"type":"string"},"name":{"type":"string"},"tier":{"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}},"required":["id","map","name","tier"],"additionalProperties":false},
 													"mode": {"type":"string","enum":["extended","normal","x1000","x1000-extended"]},
-													"seconds": {"anyOf":[{"type":"number"},{"type":"null"}],"description":"The won waves added up: no breaks, no lost tries. An `older` run has the whole time from start to end; null when no time was saved"},
-													"server": {"description":"Absent when nobody knows it: older runs were saved without","type":"object","properties":{"id":{"anyOf":[{"type":"string"},{"type":"null"}],"description":"Of its page /servers/{id}; null when it has none any more"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},
+													"seconds": {"description":"The won waves added up: no breaks, no lost tries. An `older` run has the whole time from start to end; null when no time was saved","type":["number","null"]},
+													"server": {"description":"Absent when nobody knows it: older runs were saved without","type":"object","properties":{"id":{"description":"Of its page /servers/{id}; null when it has none any more","type":["string","null"]},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},
 													"stars": {"description":"Absent when the run was saved without them","type":"number"},
 													"status": {"type":"string","enum":["ranked","unranked","invalid","older"],"description":"`unranked` and `invalid` runs say why; `older`: from before the ranked rules"},
 													"teamSize": {"type":"number"},
@@ -46764,8 +46764,8 @@
 										"invalid": {"type":"object","properties":{"reason":{"type":"string","enum":["cash","cheats","command","god","noclip","respawn","skipped","spawned","speed","staff","teleport"]},"wave":{"description":"The wave it happened in, 0 before the first","type":"number"}},"required":["reason"],"additionalProperties":false,"description":"The first thing that made the run invalid"},
 										"mission": {"type":"object","properties":{"id":{"type":"string","description":"The mission's popfile name, lower case"},"map":{"type":"string"},"name":{"type":"string"},"tier":{"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}},"required":["id","map","name","tier"],"additionalProperties":false},
 										"mode": {"type":"string","enum":["extended","normal","x1000","x1000-extended"]},
-										"seconds": {"anyOf":[{"type":"number"},{"type":"null"}],"description":"The won waves added up: no breaks, no lost tries. An `older` run has the whole time from start to end; null when no time was saved"},
-										"server": {"description":"Absent when nobody knows it: older runs were saved without","type":"object","properties":{"id":{"anyOf":[{"type":"string"},{"type":"null"}],"description":"Of its page /servers/{id}; null when it has none any more"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},
+										"seconds": {"description":"The won waves added up: no breaks, no lost tries. An `older` run has the whole time from start to end; null when no time was saved","type":["number","null"]},
+										"server": {"description":"Absent when nobody knows it: older runs were saved without","type":"object","properties":{"id":{"description":"Of its page /servers/{id}; null when it has none any more","type":["string","null"]},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},
 										"stars": {"description":"Absent when the run was saved without them","type":"number"},
 										"status": {"type":"string","enum":["ranked","unranked","invalid","older"],"description":"`unranked` and `invalid` runs say why; `older`: from before the ranked rules"},
 										"teamSize": {"type":"number"},
@@ -50164,6 +50164,7 @@
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"quality": {"type":"integer","minimum":0,"maximum":9007199254740991},
 														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -50176,10 +50177,9 @@
 														"name": {"type":"string","minLength":1,"maxLength":300},
 														"paintBlu": {"type":"integer","minimum":0,"maximum":16777215},
 														"position": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","head","misc","misc2"]},
-														"quality": {"type":"integer","minimum":0,"maximum":9007199254740991},
 														"unusualName": {"type":"string","minLength":1,"maxLength":300}
 													},
-													"required": ["defindex","slot","name","position","quality"],
+													"required": ["defindex","quality","slot","name","position"],
 													"additionalProperties": false
 												}
 											},
@@ -50237,6 +50237,7 @@
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"quality": {"type":"integer","minimum":0,"maximum":9007199254740991},
 														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
@@ -50249,10 +50250,9 @@
 														"name": {"type":"string","minLength":1,"maxLength":300},
 														"paintBlu": {"type":"integer","minimum":0,"maximum":16777215},
 														"position": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","head","misc","misc2"]},
-														"quality": {"type":"integer","minimum":0,"maximum":9007199254740991},
 														"unusualName": {"type":"string","minLength":1,"maxLength":300}
 													},
-													"required": ["defindex","slot","name","position","quality"],
+													"required": ["defindex","quality","slot","name","position"],
 													"additionalProperties": false
 												}
 											},
@@ -53910,21 +53910,7 @@
 			"get": {
 				"operationId": "get_api_wardrobe_catalog",
 				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {"type":"array","items":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"string"}},"group":{"type":"string","enum":["hat","taunt","weapon"]},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"}},"required":["id","image","kind","name"],"additionalProperties":false}}
-									},
-									"required": ["items"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"string"}},"group":{"type":"string","enum":["hat","taunt","weapon"]},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"}},"required":["id","image","kind","name"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["wardrobe"],
