@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
 	type BufferGeometry,
+	Matrix4,
 	type Mesh,
 	Object3D,
 	Scene,
 	Texture,
+	Vector3,
 } from "three";
 
 import { Effect, type EffectOptions } from "./fx-player";
@@ -101,6 +103,19 @@ const LASTS: Block = {
 	lifetime_min: 60,
 };
 
+/** A figure's feet: the game's axes, as engine-effects.ts places them. */
+function feet(): Object3D {
+	const point = new Object3D();
+	point.quaternion.setFromRotationMatrix(
+		new Matrix4().makeBasis(
+			new Vector3(0, 0, 1),
+			new Vector3(1, 0, 0),
+			new Vector3(0, 1, 0)
+		)
+	);
+	return point;
+}
+
 /** Plays the systems for some seconds; the mesh of each renderer. */
 function played(
 	systems: object[],
@@ -111,7 +126,7 @@ function played(
 		{ materials: { spark: { additive: false, h: 100 } }, systems },
 		{ spark: new Texture() },
 		new Scene(),
-		new Object3D(),
+		feet(),
 		options
 	);
 	effect.update(seconds);
