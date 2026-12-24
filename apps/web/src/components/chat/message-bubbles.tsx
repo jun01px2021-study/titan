@@ -75,10 +75,17 @@ function NameRow({
 	const origin = originText(first, showServer);
 	return (
 		<div className="mb-0.5 flex flex-wrap items-center gap-1.5 px-1 text-xs">
-			<AuthorName author={author} className="font-semibold" />
-			{isDiscordAuthor(author.steamId) ? null : <LevelPill author={author} />}
-			<RoleBadge badge={author.badge} />
-			<PlayerMarks player={author} />
+			{/* On a phone the name and its marks keep one line (#766): a long name is
+			    cut, and only the server's label may go below. */}
+			<span className="contents max-sm:flex max-sm:min-w-0 max-sm:max-w-full max-sm:items-center max-sm:gap-1.5">
+				<AuthorName
+					author={author}
+					className="font-semibold max-sm:min-w-0 max-sm:truncate"
+				/>
+				{isDiscordAuthor(author.steamId) ? null : <LevelPill author={author} />}
+				<RoleBadge badge={author.badge} />
+				<PlayerMarks player={author} />
+			</span>
 			{origin ? (
 				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">
 					{origin}
