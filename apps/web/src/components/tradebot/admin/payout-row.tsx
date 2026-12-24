@@ -6,13 +6,15 @@ import type {
 } from "@hype/contracts/bot-exchange";
 import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
 import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
 import { ItemNames } from "@/components/commerce/withdraw/item-strip";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel } from "@/lib/format";
+import { countLabel, formatDateTime } from "@/lib/format";
 
 import { itemsLabel } from "../panel/view";
 import { PlayerName } from "./admin-cells";
@@ -72,6 +74,17 @@ function PlayerFlags({ row }: { row: BotPayoutRow }) {
 					not met: {missing}
 				</div>
 			) : null}
+			{row.metalTrades.map((t) => (
+				<div
+					className="max-w-60 whitespace-normal break-words text-destructive text-xs"
+					key={t.orderId}
+				>
+					<CurrencyAmount amount={t.gems} currency="gems" /> from{" "}
+					{itemsLabel("refined", t.refined)}, confirmed by staff by hand (order{" "}
+					{t.orderId}). Look the trade up on Steam from{" "}
+					{formatDateTime(t.lookupFrom)}.
+				</div>
+			))}
 			{row.steamCheckedAt ? (
 				<div className="text-muted-foreground text-xs">
 					Steam bans checked <RelativeTime date={row.steamCheckedAt} />
@@ -133,9 +146,44 @@ function approveText(row: BotPayoutRow): ReactNode {
 				? `Not met: ${missing}. ${onlyUnchecked(row) ? "The bot asks Steam again and waits until it answers. " : "The bot will not send it and it comes back to staff. "}`
 				: null}
 			{owed ? <>This player owes {owed}. </> : null}
+			{row.metalTrades.length > 0
+				? `Staff confirmed a metal trade of this player by hand (order ${row.metalTrades.map((t) => t.orderId).join(", ")}). Approve only if somebody who can open the account saw on Steam that the metal is still there. `
+				: null}
 			The bot sends {row.items.length > 0 ? "these items" : "this metal"} to the
 			player's trade link. Staff still confirm the offer in the Steam app.
 		</>
+	);
+}
+
+/** Asks for what Steam showed when a metal trade waits for a look (the server insists). */
+function ApproveButton({
+	busy,
+	onApprove,
+	row,
+}: {
+	busy: boolean;
+	onApprove: (lookupNote?: string) => void;
+	row: BotPayoutRow;
+}) {
+	const text = {
+		confirmLabel: "Let the bot send it",
+		description: approveText(row),
+		title: `Send ${goodsLabel(row)} to ${row.name || row.steamId}?`,
+	};
+	return row.metalTrades.length > 0 ? (
+		<ReasonDialog
+			{...text}
+			emptyError="Write down who looked, and what Steam showed."
+			label="Who looked the metal trade up, when, and what Steam showed"
+			onConfirm={onApprove}
+			trigger={<Button busy={busy} size="sm" variant="outline" />}
+		>
+			Approve
+		</ReasonDialog>
+	) : (
+		<ConfirmButton {...text} busy={busy} onConfirm={() => onApprove()}>
+			Approve
+		</ConfirmButton>
 	);
 }
 
@@ -148,7 +196,7 @@ export function PayoutRow({
 }: {
 	busy: boolean;
 	enabled: boolean;
-	onApprove: () => void;
+	onApprove: (lookupNote?: string) => void;
 	onTakeBack: () => void;
 	row: BotPayoutRow;
 }) {
@@ -175,15 +223,7 @@ export function PayoutRow({
 			</TableCell>
 			<TableCell className="space-x-1 text-right">
 				{canApprove(row, enabled) ? (
-					<ConfirmButton
-						busy={busy}
-						confirmLabel="Let the bot send it"
-						description={approveText(row)}
-						onConfirm={onApprove}
-						title={`Send ${goodsLabel(row)} to ${row.name || row.steamId}?`}
-					>
-						Approve
-					</ConfirmButton>
+					<ApproveButton busy={busy} onApprove={onApprove} row={row} />
 				) : null}
 				{canTakeBack(row) ? (
 					<ConfirmButton

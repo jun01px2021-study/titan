@@ -413,6 +413,17 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 					description: "The bot does not send withdrawals yet",
 					status: 503,
 				},
+				{
+					code: "LOOKUP_REQUIRED",
+					description:
+						"A metal trade that staff confirmed by hand needs a look on Steam: send lookupNote",
+					status: 409,
+				},
+				{
+					code: "LOOKUP_TOO_EARLY",
+					description: "Steam can still take that metal trade back",
+					status: 409,
+				},
 			],
 			response: z.object({ approved: z.boolean() }),
 			summary: "Let the bot send one withdrawal",
@@ -422,9 +433,19 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 		limit,
 		idempotent(),
 		validate("param", idParam),
+		validate(
+			"json",
+			z.object({ lookupNote: staffReasonSchema.shape.reason.optional() })
+		),
 		async (c) =>
 			c.json(
-				await approvePayout(c.req.valid("param").id, staffActorOf(c), config)
+				await approvePayout(
+					c.req.valid("param").id,
+					staffActorOf(c),
+					config,
+					new Date(),
+					c.req.valid("json").lookupNote
+				)
 			)
 	);
 

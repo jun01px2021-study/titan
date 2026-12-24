@@ -183,6 +183,7 @@ describe("trade bot admin rules", () => {
 			date: new Date(0).toISOString(),
 			id: "w1",
 			items: [],
+			metalTrades: [],
 			missing: [],
 			name: "Player",
 			offerIds: [],

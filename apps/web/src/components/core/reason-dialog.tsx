@@ -22,13 +22,16 @@ export const MIN_REASON_LENGTH = 3;
 /**
  * Confirmation for a consequential staff action that also asks why (stored
  * in the staff audit log). `onConfirm(reason)` runs only with a reason of at
- * least MIN_REASON_LENGTH characters; the dialog closes on confirm.
+ * least MIN_REASON_LENGTH characters; the dialog closes on confirm. `label`
+ * and `emptyError` are for a note that is not a reason.
  */
 export function ReasonDialog({
 	children,
 	confirmLabel = "Confirm",
 	description,
 	destructive = false,
+	emptyError = "Give a reason for the audit log.",
+	label = "Reason",
 	onConfirm,
 	onOpenChange,
 	open,
@@ -39,6 +42,8 @@ export function ReasonDialog({
 	confirmLabel?: string;
 	description?: ReactNode;
 	destructive?: boolean;
+	emptyError?: string;
+	label?: string;
 	onConfirm: (reason: string) => void;
 	onOpenChange?: (open: boolean) => void;
 	open?: boolean;
@@ -65,10 +70,7 @@ export function ReasonDialog({
 			onConfirm(value);
 		},
 		() => ({
-			[fieldId]:
-				reason.trim().length >= MIN_REASON_LENGTH
-					? null
-					: "Give a reason for the audit log.",
+			[fieldId]: reason.trim().length >= MIN_REASON_LENGTH ? null : emptyError,
 		})
 	);
 	return (
@@ -93,7 +95,7 @@ export function ReasonDialog({
 						) : null}
 					</DialogHeader>
 					<Field>
-						<FieldLabel htmlFor={fieldId}>Reason</FieldLabel>
+						<FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
 						<Textarea
 							id={fieldId}
 							maxLength={500}

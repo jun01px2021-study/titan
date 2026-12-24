@@ -13,6 +13,7 @@ import {
 	EXCHANGE_ORDER_STATUSES,
 	EXCHANGE_ORDER_TYPES,
 	exchangeItemSchema,
+	tradeLookupSchema,
 } from "./commerce-exchange";
 import { exchangePayoutSchema } from "./commerce-payout";
 
@@ -216,6 +217,8 @@ const exchangeOrderSchema = new Schema(
 		steamId: { type: String }, // steamid
 		/** Stock units reserved at creation (released on refund). */
 		stockReserved: { default: 0, type: Number },
+		/** Metal orders that staff confirmed by hand. */
+		tradeLookup: { type: tradeLookupSchema },
 		type: { enum: EXCHANGE_ORDER_TYPES, required: true, type: String }, // type
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → user
 	},

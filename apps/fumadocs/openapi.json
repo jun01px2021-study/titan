@@ -57507,6 +57507,21 @@
 													"date": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"id": {"type":"string"},
 													"items": {"type":"array","items":{"type":"object","properties":{"assetId":{"type":"string"},"classes":{"type":"array","items":{"type":"string"}},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"iconUrl":{"type":"string"},"name":{"type":"string"},"quality":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["assetId","classes","gems","iconUrl","name","quality"],"additionalProperties":false}},
+													"metalTrades": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"confirmedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+																"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"lookupFrom": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+																"orderId": {"type":"string"},
+																"refined": {"type":"number"}
+															},
+															"required": ["confirmedAt","gems","lookupFrom","orderId","refined"],
+															"additionalProperties": false
+														}
+													},
 													"missing": {"type":"array","items":{"type":"object","properties":{"have":{"type":["number","null"]},"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","newGems","dailyLimit"]},"need":{"type":["number","null"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["have","key","need","state"],"additionalProperties":false}},
 													"name": {"type":"string"},
 													"offerIds": {"type":"array","items":{"type":"string"}},
@@ -57521,7 +57536,7 @@
 													"tradeOfferId": {"type":["string","null"]},
 													"userId": {"type":"string"}
 												},
-												"required": ["approvedAt","banned","canApprove","date","id","items","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId","userId"],
+												"required": ["approvedAt","banned","canApprove","date","id","items","metalTrades","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId","userId"],
 												"additionalProperties": false
 											}
 										},
@@ -57549,12 +57564,14 @@
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"approved":{"type":"boolean"}},"required":["approved"],"additionalProperties":false}}},"description":"Success"},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYOUT_OWN`: Another admin has to approve it; `REAUTH_REQUIRED`: Needs a Steam sign-in from the last 10 minutes","x-error-codes":["PAYOUT_OWN","REAUTH_REQUIRED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOOKUP_REQUIRED`: A metal trade that staff confirmed by hand needs a look on Steam: send lookupNote; `LOOKUP_TOO_EARLY`: Steam can still take that metal trade back","x-error-codes":["LOOKUP_REQUIRED","LOOKUP_TOO_EARLY"]},
 					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYOUTS_OFF`: The bot does not send withdrawals yet","x-error-codes":["PAYOUTS_OFF"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["tradebot"],
 				"summary": "Let the bot send one withdrawal",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"lookupNote":{"type":"string","minLength":3,"maxLength":500}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}

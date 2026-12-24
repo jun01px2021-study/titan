@@ -11,6 +11,11 @@ import { isItemOrder, serializeOrderItems } from "../commerce/item-order";
 import { itemsOpen, PAYOUTS_NOT_BEFORE, type TradebotConfig } from "./config";
 import { TradebotError } from "./errors";
 import {
+	isLookupTooEarly,
+	metalTradesToLookUp,
+	recordLookup,
+} from "./metal-lookups";
+import {
 	assertOpen,
 	conflict,
 	findOrder,
@@ -45,13 +50,15 @@ const takesKind = (order: PayoutOrderLean, config: TradebotConfig): boolean =>
 /**
  * Staff hand one withdrawal to the bot, never their own. Again from review only
  * when the bot stopped before it made an offer (./payout-review); every other
- * one is closed by hand.
+ * one is closed by hand. `lookupNote` is what Steam showed about metal trades
+ * that staff confirmed by hand (./metal-lookups): needed when there is one.
  */
 export async function approvePayout(
 	orderId: string,
 	actor: StaffActor,
 	config: TradebotConfig,
-	now = new Date()
+	now = new Date(),
+	lookupNote?: string
 ): Promise<{ approved: boolean }> {
 	await assertOpen(config, now);
 	return await withTransaction(async (session) => {
@@ -78,6 +85,7 @@ export async function approvePayout(
 			config,
 			session
 		);
+		const lookup = await recordLookup(order, lookupNote, actor, now, session);
 		const content = items ? `${items.length} items` : `${refined} refined`;
 		const { modifiedCount } = await ExchangeOrderModel.updateOne(
 			{ _id: order._id, ...WITHDRAWAL, ...APPROVABLE },
@@ -104,7 +112,7 @@ export async function approvePayout(
 		}
 		await logStaffAction(
 			actor,
-			`approved withdrawal ${orderId} for the trade bot (${content} to ${steamId})`,
+			`approved withdrawal ${orderId} for the trade bot (${content} to ${steamId})${lookup}`,
 			{ session }
 		);
 		return { approved: true };
@@ -172,11 +180,14 @@ export async function adminListPayouts(
 		.sort({ _id: -1 })
 		.limit(limit)
 		.lean<PayoutOrderLean[]>();
-	const [enabled, playerOf, missingOf] = await Promise.all([
+	const [enabled, playerOf, missingOf, tradesOf] = await Promise.all([
 		sendingAllowed(config, now),
 		payoutPlayers(rows, now),
 		missingRequirements(rows, now),
+		metalTradesToLookUp(rows.filter((r) => r.status === "pending")),
 	]);
+	const metalTradesOf = (r: PayoutOrderLean) =>
+		r.status === "pending" ? tradesOf(r) : [];
 	return {
 		enabled,
 		items: rows.map((r) => ({
@@ -186,10 +197,12 @@ export async function adminListPayouts(
 				r.status === "pending" &&
 				isApprovable(r.payout) &&
 				takesKind(r, config) &&
-				!isOwn(r, viewerId),
+				!isOwn(r, viewerId) &&
+				!isLookupTooEarly(metalTradesOf(r), now),
 			date: orderDate(r).toISOString(),
 			id: String(r._id),
 			items: serializeOrderItems(r),
+			metalTrades: metalTradesOf(r),
 			...missingOf(r._id),
 			offerIds: payoutOfferIds(r.payout),
 			reason: r.payout?.reason ?? null,

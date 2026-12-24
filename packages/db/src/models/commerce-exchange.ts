@@ -2,6 +2,8 @@
 // a gem withdrawal holds.
 import { Schema } from "mongoose";
 
+const { ObjectId } = Schema.Types;
+
 /** Legacy `orders.status` (0..3). */
 export const EXCHANGE_ORDER_STATUSES = [
 	"awaiting_payment", // new: real-money (Polar) order not yet paid
@@ -40,6 +42,18 @@ export const exchangeItemSchema = new Schema(
 		name: { required: true, type: String },
 		quality: { default: 6, type: Number },
 		scrap: { min: 0, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
+/** Somebody looked up on Steam that the metal of a confirmed order is still ours. */
+export const tradeLookupSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		/** The admin who approved the withdrawal with this note. */
+		byId: { ref: "User", required: true, type: ObjectId },
+		/** Who looked, and what Steam showed. */
+		note: { required: true, type: String },
 	},
 	{ _id: false }
 );

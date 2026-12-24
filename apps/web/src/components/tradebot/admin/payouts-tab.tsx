@@ -48,14 +48,16 @@ export function PayoutsTab() {
 		queryFn: () => api.get<BotPayoutList>("/api/tradebot/admin/payouts"),
 		queryKey: [...ADMIN_KEY, "payouts"],
 	});
-	const act = async (id: string, action: "approve" | "take-back") => {
+	const act = async (
+		id: string,
+		action: "approve" | "take-back",
+		body: { lookupNote?: string } = {}
+	) => {
 		const scope = `${action}:${id}`;
 		try {
-			await api.post(
-				`/api/tradebot/admin/payouts/${id}/${action}`,
-				{},
-				{ idempotencyKey: attempts.keyFor(scope) }
-			);
+			await api.post(`/api/tradebot/admin/payouts/${id}/${action}`, body, {
+				idempotencyKey: attempts.keyFor(scope, body),
+			});
 			attempts.done(scope);
 		} catch (e) {
 			attempts.settle(scope, e);
@@ -63,7 +65,8 @@ export function PayoutsTab() {
 		}
 	};
 	const approve = useAdminMutation(
-		(id: string) => act(id, "approve"),
+		({ id, lookupNote }: { id: string; lookupNote?: string }) =>
+			act(id, "approve", { lookupNote }),
 		"Handed to the trade bot",
 		nothing
 	);
@@ -142,7 +145,9 @@ export function PayoutsTab() {
 						busy={busy}
 						enabled={data.enabled}
 						key={row.id}
-						onApprove={() => approve.mutate(row.id)}
+						onApprove={(lookupNote) =>
+							approve.mutate({ id: row.id, lookupNote })
+						}
 						onTakeBack={() => takeBack.mutate(row.id)}
 						row={row}
 					/>

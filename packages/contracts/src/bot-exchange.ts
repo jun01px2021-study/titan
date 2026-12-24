@@ -184,6 +184,18 @@ export const botPayoutLeftoverSchema = botPayoutOrderSchema
 	.extend({ tradeOfferId: z.string() });
 export type BotPayoutLeftover = z.infer<typeof botPayoutLeftoverSchema>;
 
+/** Gems of a metal order that staff confirmed by hand: only its Steam trade shows whether the metal stayed. */
+export const botMetalTradeSchema = z.object({
+	confirmedAt: z.iso.datetime(),
+	gems: z.number().int(),
+	/** From here on Steam can no longer take the trade back. */
+	lookupFrom: z.iso.datetime(),
+	/** The metal order. */
+	orderId: z.string(),
+	refined: z.number(),
+});
+export type BotMetalTrade = z.infer<typeof botMetalTradeSchema>;
+
 /** A withdrawal in the staff list, with what the bot did for it. */
 export const botPayoutRowSchema = z.object({
 	approvedAt: z.iso.datetime().nullable(),
@@ -195,6 +207,8 @@ export const botPayoutRowSchema = z.object({
 	id: z.string(),
 	/** The picked TF2 items; empty for a metal withdrawal. */
 	items: z.array(exchangeOrderItemSchema),
+	/** Metal trades from before this order that nobody has looked up on Steam (open orders only). */
+	metalTrades: z.array(botMetalTradeSchema),
 	/** Withdrawal requirements not met or not checked now (open orders only). */
 	missing: z.array(withdrawalRequirementSchema),
 	name: z.string(),

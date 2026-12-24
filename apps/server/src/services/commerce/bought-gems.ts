@@ -6,7 +6,7 @@ import { KeyPaymentModel, LedgerEntryModel } from "@hype/db";
 import type { ClientSession, ObjectId } from "./types";
 
 /** Ledger reason of a metal order that staff confirmed. */
-const STAFF_CONFIRMED = "exchange.buy";
+export const STAFF_CONFIRMED = "exchange.buy";
 
 /** One purchase: who, and when the gems came in. */
 export interface BoughtGems {
