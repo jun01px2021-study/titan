@@ -3,20 +3,12 @@ import { StoreItemModel } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
 import type { PurchaseLine } from "./purchase";
+import { copiesPerItem } from "./sale-rules";
 import type { ClientSession } from "./types";
-
-function soldCounts(lines: PurchaseLine[]): Map<string, number> {
-	const counts = new Map<string, number>();
-	for (const l of lines) {
-		const key = String(l.item._id);
-		counts.set(key, (counts.get(key) ?? 0) + 1);
-	}
-	return counts;
-}
 
 /** Count the units of a purchase as sold. */
 export function bumpSold(lines: PurchaseLine[], session?: ClientSession) {
-	const counts = soldCounts(lines);
+	const counts = copiesPerItem(lines);
 	if (!counts.size) {
 		return Promise.resolve();
 	}

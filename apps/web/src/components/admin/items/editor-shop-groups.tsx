@@ -4,6 +4,7 @@ import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	canEditStaffItemField,
 	STAFF_ITEM_LEVEL_MAX,
+	STAFF_ITEM_LIMIT_MAX,
 	STAFF_ITEM_PRICE_MAX,
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
@@ -19,6 +20,7 @@ import {
 	NumberBox,
 } from "./editor-inputs";
 import { isGemPriced, percentLabel } from "./items-format";
+import { SaleEndField } from "./sale-end-field";
 
 const NO_SLOT = "0";
 
@@ -94,7 +96,7 @@ export function SlotGroup({ form, isRoot, meta }: GroupProps) {
 	);
 }
 
-/** Shop: price, sale with the price players pay, featured. */
+/** Shop: price, sale with the price players pay, featured, who can buy it and for how long. */
 export function ShopGroup({ form, isRoot }: GroupProps) {
 	const { values } = form;
 	const locked = !canEditStaffItemField("price", isRoot);
@@ -172,6 +174,30 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 				locked={!canEditStaffItemField("featured", isRoot)}
 				onChange={(next) => form.set("featured", next)}
 			/>
+			<FlagRow
+				checked={values.plusOnly}
+				field="plusOnly"
+				locked={!canEditStaffItemField("plusOnly", isRoot)}
+				onChange={(next) => form.set("plusOnly", next)}
+			/>
+			<SaleEndField
+				locked={!canEditStaffItemField("saleEndsAt", isRoot)}
+				onChange={(next) => form.set("saleEndsAt", next)}
+				value={values.saleEndsAt}
+			/>
+			<EditorField
+				field="shopLimit"
+				locked={!canEditStaffItemField("shopLimit", isRoot)}
+			>
+				<NumberBox
+					disabled={!canEditStaffItemField("shopLimit", isRoot)}
+					id={fieldId("shopLimit")}
+					max={STAFF_ITEM_LIMIT_MAX}
+					onChange={(next) => form.set("shopLimit", next)}
+					suffix="copies"
+					value={values.shopLimit}
+				/>
+			</EditorField>
 		</EditorGroup>
 	);
 }

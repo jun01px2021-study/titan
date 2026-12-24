@@ -46,14 +46,12 @@ const storeItemSchema = new Schema(
 		isGiftable: { default: true, type: Boolean }, // is_giftable
 		isMarketable: { default: true, type: Boolean }, // is_marketable
 		isTradable: { default: true, type: Boolean }, // is_tradable
+		/** Copies sold while `shopLimit` is set, counted in the purchase itself (commerce/sale-rules.ts). */
+		limitSold: { default: 0, type: Number },
 		loadoutSlot: { default: 0, type: Number }, // loadoutid (in-game slot id)
 		/** Level range rolled at grant (0 and 0: no level; see itemLevelRange). */
 		maxLevel: { default: 0, type: Number }, // item_maxlevel
-		/**
-		 * Medals as items (#769): the medal id of the medal collection
-		 * (`@hype/contracts/medal-items`, "career-0-1", "donor-3"...). Unset on
-		 * every other item. Unique where set.
-		 */
+		/** Medals as items (#769): the medal id (`@hype/contracts/medal-items`, "career-0-1"...). Unset on every other item. Unique where set. */
 		medalKey: { type: String },
 		minLevel: { default: 0, type: Number }, // item_minlevel
 		name: { required: true, type: String }, // item_name
@@ -62,6 +60,8 @@ const storeItemSchema = new Schema(
 		 * definition per rarity). null on base items and standalone items.
 		 */
 		parentId: { default: null, ref: "StoreItem", type: ObjectId },
+		/** Only players with Titan+ can buy it (#1811). */
+		plusOnly: { default: false, type: Boolean },
 		/** Price in the item's currency, integer cents for credits (legacy dollars × 100). */
 		price: { default: 0, type: Number }, // item_price
 		quality: { default: "Common", index: true, type: String }, // item_quality
@@ -69,14 +69,14 @@ const storeItemSchema = new Schema(
 		retiredAt: { type: Date },
 		/** Discount fraction 0..1 (legacy `sale`). Effective price = price × (1 − sale). */
 		sale: { default: 0, max: 1, min: 0, type: Number }, // sale
+		/** Epoch ms after which nobody can buy it (#1811); 0: no end. */
+		saleEndsAt: { default: 0, type: Number },
 		/** Derived: itemSearchName(quality, name). Maintained by the validate hook (save/create/insertMany); update queries must set it, and services/inventory/item-search-names.ts mends what is out of date. */
 		searchName: { default: "", type: String },
+		/** Most copies the shop ever sells (#1811), counted in `limitSold`; 0: no limit. */
+		shopLimit: { default: 0, type: Number },
 		sold: { default: 0, type: Number }, // sold
-		/**
-		 * Titles the site hands out (#945): the registry key of the title,
-		 * `@hype/contracts/title-keys` ("role.admin", "donor.3"...). Unset on
-		 * every other item. Unique where set.
-		 */
+		/** Titles the site hands out (#945): the registry key (`@hype/contracts/title-keys`, "role.admin"...). Unset on every other item. Unique where set. */
 		titleKey: { type: String },
 		type: { default: "Miscellaneous", type: String }, // item_type (prefix of {type,name})
 		typeCustom: { default: "", type: String }, // item_type_custom

@@ -24,6 +24,7 @@ import { eitherBlocked } from "../social/block-checks";
 import { recordCreatorSale } from "./creator-sales";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
+import { takeSaleRules } from "./sale-rules";
 import { bumpSold, bumpSoldAfterCommit } from "./sold-counter";
 import type { ClientSession, ObjectId } from "./types";
 import type { CommerceProfile } from "./users";
@@ -389,6 +390,7 @@ export async function executePurchase(
 	const result = await withTransaction(
 		async (session) => {
 			await spec.prepare?.(session);
+			await takeSaleRules(buyer, spec.lines, session);
 			const purchaseId = new mongoose.Types.ObjectId();
 			const total = spec.lines.reduce((sum, l) => sum + l.price, 0);
 			if (total > 0) {
@@ -455,7 +457,8 @@ export async function executePurchase(
 				await deliveredLevels(delivered, session)
 			);
 		},
-		{ session: spec.session }
+		// Buyers of a limited item write one document: they take turns (#1811).
+		{ maxRetries: 20, session: spec.session }
 	);
 	if (!nested) {
 		await bumpSoldAfterCommit(spec.lines);

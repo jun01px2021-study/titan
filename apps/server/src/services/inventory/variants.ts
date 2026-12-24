@@ -33,9 +33,13 @@ export const VARIANT_COPY_FIELDS = [
 
 interface VariantLike {
 	parentId?: unknown;
+	/** Titan+ only, dated and limited shop items (commerce/sale-rules.ts). */
+	plusOnly?: boolean | null;
 	quality?: string | null;
 	/** Set when staff retired the definition (staff Items manager). */
 	retiredAt?: Date | null;
+	saleEndsAt?: number | null;
+	shopLimit?: number | null;
 	type?: string | null;
 }
 
@@ -44,17 +48,22 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
 	Boolean(def.parentId) && isCraftedQuality(def.quality);
 
 /**
- * Definitions no drop pool, reward pool or shop may hold: staff and
+ * Definitions no drop pool or reward pool may hold: staff and
  * crafted-only qualities, crafted variants (a Sacred variant included;
  * standalone Sacred items keep dropping), Chemistry Sets (they come only
- * from their own drop roll, the gem shop and staff grants) and items staff
- * retired (owned copies keep working; nothing new is handed out).
+ * from their own drop roll, the gem shop and staff grants), items staff
+ * retired (owned copies keep working; nothing new is handed out) and items
+ * the shop sells to Titan+ players only, until a date or in a limited number
+ * (#1811: a chest would hand out more).
  */
 export const isNeverDropped = (def: VariantLike): boolean =>
 	(NEVER_DROPPED_QUALITIES as readonly string[]).includes(def.quality ?? "") ||
 	isCraftedVariant(def) ||
 	def.type === CHEMISTRY_SET_TYPE ||
-	Boolean(def.retiredAt);
+	Boolean(def.retiredAt) ||
+	Boolean(def.plusOnly) ||
+	(def.saleEndsAt ?? 0) > 0 ||
+	(def.shopLimit ?? 0) > 0;
 
 /** Mongo clause matching what `isNeverDropped` matches. */
 export const neverDroppedClauses = (): Record<string, unknown>[] => [
@@ -65,6 +74,9 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 	},
 	{ type: CHEMISTRY_SET_TYPE },
 	{ retiredAt: { $type: "date" } },
+	{ plusOnly: true },
+	{ saleEndsAt: { $gt: 0 } },
+	{ shopLimit: { $gt: 0 } },
 ];
 
 /** Filter to AND into a drop pool: excludes everything `isNeverDropped` matches. */

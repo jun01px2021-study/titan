@@ -1,5 +1,6 @@
 // Response shapes of /api/commerce/* (see apps/server/src/routes/commerce/*).
 // Request/response contracts shared with native live in @hype/contracts/commerce.
+import type { SaleRules } from "@hype/contracts/commerce";
 import type { ItemNumbers } from "@hype/contracts/item-sales";
 import type {
 	ExchangeOrderItem,
@@ -34,6 +35,8 @@ export interface ShopItem {
 	/** Discount fraction 0..1. */
 	sale: number;
 	salePrice: number;
+	/** Titan+ only, until a date, or limited (#1811); absent without a rule. */
+	saleRules?: SaleRules;
 	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
 	soldThisWeek?: number;
 	type: string;

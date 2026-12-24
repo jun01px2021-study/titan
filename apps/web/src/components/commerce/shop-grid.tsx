@@ -26,6 +26,7 @@ import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
 import type { ShopItem } from "./types";
+import { useSaleBlock } from "./use-sale-block";
 
 /**
  * Tiles whose art loads first (eager, high priority, preloaded): the phone's
@@ -54,6 +55,7 @@ function TileFooter({
 }) {
 	const { data: me } = useMe();
 	const addToCart = useAddToCart();
+	const block = useSaleBlock(item.saleRules);
 	if (!me) {
 		return (
 			<Button
@@ -78,7 +80,7 @@ function TileFooter({
 			<Button
 				busy={addToCart.isPending}
 				className="w-full"
-				disabled={me.balances.credits < item.salePrice}
+				disabled={block !== null || me.balances.credits < item.salePrice}
 				onClick={() => addToCart.mutate({ itemId: item.id })}
 				size="sm"
 				variant="secondary"

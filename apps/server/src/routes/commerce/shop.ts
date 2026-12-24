@@ -88,9 +88,15 @@ const cartLimit = rateLimit({
 });
 const bundleParam = z.object({ slug: bundleSlugSchema });
 const itemParam = z.object({ id: itemRefSchema });
-const purchased = (summary: string, errors?: RouteError[]) =>
+/** Titan+ only, dated and limited items (#1811): refused, nothing charged. */
+const SALE_RULES: RouteError[] = [
+	{ code: "PLUS_REQUIRED", status: 403 },
+	{ code: "SALE_ENDED", status: 409 },
+	{ code: "SOLD_OUT", status: 409 },
+];
+const purchased = (summary: string, errors: RouteError[] = []) =>
 	describe({
-		errors,
+		errors: [...errors, ...SALE_RULES],
 		response: purchaseResultSchema,
 		summary,
 		tags: ["commerce"],

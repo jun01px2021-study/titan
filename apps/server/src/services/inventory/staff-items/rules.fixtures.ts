@@ -29,9 +29,12 @@ export const OTHER: StaffItemValues = {
 	maxLevel: 10,
 	minLevel: 1,
 	name: "Renamed",
+	plusOnly: true,
 	price: 2000,
 	quality: "Rare",
 	sale: 0.25,
+	saleEndsAt: 1_893_456_000_000,
+	shopLimit: 25,
 	type: "Passive",
 	typeCustom: "Relic",
 };

@@ -1,5 +1,6 @@
 // Store item helpers: catalogue filters, prices and display formatting.
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
+import type { SaleRules } from "@hype/contracts/commerce";
 import {
 	itemLevelRange,
 	itemTypeExplanation,
@@ -20,15 +21,23 @@ export interface StoreItemLean {
 	function?: string | null;
 	image?: string | null;
 	legacyId?: unknown;
+	/** Copies sold under `shopLimit`. */
+	limitSold?: number | null;
 	maxLevel?: number | null;
 	minLevel?: number | null;
 	name: string;
 	parentId?: unknown;
+	/** Only players with Titan+ can buy it (./sale-rules). */
+	plusOnly?: boolean | null;
 	price?: number | null;
 	quality?: string | null;
 	/** Set when staff retired the item: it is no longer sold. */
 	retiredAt?: Date | null;
 	sale?: number | null;
+	/** Epoch ms after which nobody can buy it; 0: no end. */
+	saleEndsAt?: number | null;
+	/** Most copies the shop sells; 0: no limit. */
+	shopLimit?: number | null;
 	sold?: number | null;
 	type?: string | null;
 }
@@ -172,10 +181,32 @@ export async function getStoreItem(
 	return item;
 }
 
+/** Who can buy an item and for how long (#1811), or null without a rule. */
+export function saleRulesOf(
+	item: Pick<
+		StoreItemLean,
+		"limitSold" | "plusOnly" | "saleEndsAt" | "shopLimit"
+	>
+): SaleRules | null {
+	const plusOnly = Boolean(item.plusOnly);
+	const endsAt = item.saleEndsAt ?? 0;
+	const limit = item.shopLimit ?? 0;
+	if (!(plusOnly || endsAt > 0 || limit > 0)) {
+		return null;
+	}
+	return {
+		endsAt: endsAt > 0 ? new Date(endsAt).toISOString() : null,
+		left: limit > 0 ? Math.max(0, limit - (item.limitSold ?? 0)) : null,
+		limit: limit > 0 ? limit : null,
+		plusOnly,
+	};
+}
+
 /** Public JSON shape of a store item. */
 export function serializeItem(item: StoreItemLean) {
 	const price = item.price ?? 0;
 	const sale = item.sale ?? 0;
+	const saleRules = saleRulesOf(item);
 	return {
 		colouredName: colouredName(item),
 		description: cleanItemDescription(item.description),
@@ -200,6 +231,7 @@ export function serializeItem(item: StoreItemLean) {
 		quality: item.quality ?? "Common",
 		sale,
 		salePrice: salePrice(price, sale),
+		...(saleRules ? { saleRules } : {}),
 		type: item.type ?? "",
 		/** Shared text for the item's type (item-schema), shown once per type. */
 		typeExplanation: itemTypeExplanation(item.type, item.function),

@@ -18,6 +18,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { SaleRuleBadges } from "@/components/commerce/sale-rules";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { QualityChip } from "@/components/items/history/history-parts";
@@ -289,6 +290,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 							{item.status === "gone" ? (
 								<Badge variant="secondary">{CATALOG_STATUS_LABEL.gone}</Badge>
 							) : null}
+							{inShop(item) ? <SaleRuleBadges rules={item.saleRules} /> : null}
 						</div>
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]">
 							{name}

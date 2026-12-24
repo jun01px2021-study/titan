@@ -2,6 +2,7 @@
 // documents with them; web imports the inferred types.
 import { z } from "zod";
 
+import { saleRulesSchema } from "./commerce";
 import {
 	CATALOG_ITEM_STATUSES,
 	CATALOG_ORDER_VALUES,
@@ -70,6 +71,7 @@ export const catalogItemSchema = z.object({
 	retired: z.boolean(),
 	sale: z.number(),
 	salePrice: z.number(),
+	saleRules: saleRulesSchema.optional(),
 	/** Event season of the item (a seasonal chest pool), else null. */
 	season: z.string().nullable(),
 	/** The set the item belongs to (a trading card series), else null. */

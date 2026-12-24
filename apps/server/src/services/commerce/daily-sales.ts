@@ -45,6 +45,7 @@ import { isDuplicateKey } from "./errors";
 import {
 	isShopItem,
 	type StoreItemLean,
+	saleRulesOf,
 	serializeItem,
 	shopCatalogFilter,
 } from "./items";
@@ -217,11 +218,13 @@ async function choosePicks(
 			},
 			sale: NOT_ON_SALE,
 		},
-		"function name price quality retiredAt type",
+		"function name plusOnly price quality retiredAt saleEndsAt shopLimit type",
 		{ session }
 	).lean<StoreItemLean[]>();
 	const pinned = new Set(plan.pins);
+	// Titan+ only, dated and limited items (#1811) are a deal only when pinned.
 	const leftOut = (item: StoreItemLean) =>
+		saleRulesOf(item) !== null ||
 		(settings.excludedQualities as string[]).includes(item.quality ?? "") ||
 		settings.excludedTypes.includes(shopCategoryOf(item.type));
 	const candidates = items.filter((item) => {

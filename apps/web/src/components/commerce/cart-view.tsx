@@ -53,6 +53,7 @@ import {
 } from "./hooks";
 import { QualityTag } from "./item-visuals";
 import { RecipientPicker } from "./recipient-picker";
+import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
 import type { CartLine, PurchaseResult, Recipient } from "./types";
 import { toastBuyError } from "./use-api-error";
@@ -325,6 +326,7 @@ function CartLineRow({
 					<ColouredText text={shownName(line.item)} />
 				</p>
 				<QualityTag quality={line.item.quality} />
+				<SaleRuleBadges rules={line.item.saleRules} small />
 			</div>
 			{/* A row of its own on a phone, under the item. */}
 			<AmountControl

@@ -13,6 +13,7 @@ import { NewMark } from "@/components/site/new-mark";
 import { itemDescriptionLine } from "@/lib/item-description";
 import { isSoundItemType } from "@/lib/item-sounds";
 
+import { SaleRuleBadges } from "../sale-rules";
 import type { ShopItem } from "../types";
 import { DealCartButton } from "./deal-cart-button";
 import { shopArt } from "./shop-art";
@@ -130,6 +131,7 @@ export function FrontTile({
 								quality={item.quality}
 							/>
 						)}
+						<SaleRuleBadges rules={item.saleRules} small />
 						<SoldThisWeek sold={item.soldThisWeek} />
 						{wide ? (
 							<span className="@xs:line-clamp-2 hidden text-muted-foreground text-sm">
@@ -142,7 +144,7 @@ export function FrontTile({
 					</button>
 					{wide ? (
 						<div className="@xs:flex hidden flex-col px-3 pb-3">
-							<DealCartButton itemId={item.id} />
+							<DealCartButton itemId={item.id} rules={item.saleRules} />
 						</div>
 					) : null}
 				</div>

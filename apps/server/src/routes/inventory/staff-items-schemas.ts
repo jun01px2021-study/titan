@@ -31,6 +31,7 @@ function fieldSchema(field: StaffItemFieldDef, request: boolean): z.ZodType {
 			return z.boolean();
 		case "integer":
 		case "cents":
+		case "date":
 			return z.number().int().min(0).max(field.max);
 		case "fraction": {
 			const fraction = z.number().min(0).max(field.max);

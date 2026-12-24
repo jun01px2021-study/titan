@@ -14,6 +14,7 @@ import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { prefersReducedMotion } from "@/lib/a11y";
+import { SaleRuleBadges } from "../sale-rules";
 import type { ShopItem } from "../types";
 import { DealCartButton } from "./deal-cart-button";
 import { artRounding } from "./front-tile";
@@ -128,9 +129,10 @@ export function HeroTile({
 						name={shownName(item)}
 					/>
 					<QualityTag quality={item.quality} />
+					<SaleRuleBadges rules={item.saleRules} />
 					<TilePrice className="text-[34px]" item={item} />
 				</button>
-				<DealCartButton itemId={item.id} />
+				<DealCartButton itemId={item.id} rules={item.saleRules} />
 			</div>
 		</article>
 	);

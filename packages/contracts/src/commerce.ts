@@ -165,6 +165,19 @@ const levelRangeSchema = z
 	.object({ max: z.number().int(), min: z.number().int() })
 	.nullable();
 
+/** Who can buy an item and for how long (#1811); absent without a rule. */
+export const saleRulesSchema = z.object({
+	/** When its sale ends, else null. */
+	endsAt: z.string().nullable(),
+	/** Copies still for sale; null without a limit. */
+	left: z.number().int().nullable(),
+	/** Copies sold in all, at most; null without a limit. */
+	limit: z.number().int().nullable(),
+	/** Only players with Titan+ can buy it. */
+	plusOnly: z.boolean(),
+});
+export type SaleRules = z.infer<typeof saleRulesSchema>;
+
 /** One shop catalogue item as the server serializes it. */
 export const shopItemSchema = z.object({
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
@@ -184,6 +197,7 @@ export const shopItemSchema = z.object({
 	quality: z.string(),
 	sale: z.number(),
 	salePrice: z.number().int(),
+	saleRules: saleRulesSchema.optional(),
 	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
 	soldThisWeek: z.number().int().optional(),
 	type: z.string(),

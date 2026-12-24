@@ -21,6 +21,7 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { TilePrice } from "../front/tile-parts";
 import { QualityTag } from "../item-visuals";
+import { SaleRuleBadges } from "../sale-rules";
 import { useItemDialog } from "../use-item-dialog";
 import {
 	type BundleDeal,
@@ -101,6 +102,7 @@ function BundleItem({
 						<span className="sr-only">, {item.quantity} of them</span>
 					) : null}
 					<QualityTag quality={item.quality} />
+					<SaleRuleBadges rules={item.saleRules} small />
 				</span>
 				{owned ? (
 					<span className="flex shrink-0 items-center gap-1 text-sm text-success">

@@ -15,6 +15,7 @@ import { isSoundItemType } from "@/lib/item-sounds";
 
 import { QualityTag } from "./item-visuals";
 import { OwnedChip } from "./owned-count";
+import { SaleRuleBadges } from "./sale-rules";
 import type { ShopItem } from "./types";
 
 /** A grid tile's art: under half the phone screen, about 200px from sm up. */
@@ -88,6 +89,7 @@ export function ItemCard({
 							<PaintSwatch className="size-3.5" spec={paint.spec} />
 						) : null}
 						<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={item} />
+						<SaleRuleBadges rules={item.saleRules} small />
 					</div>
 					<SoldThisWeek sold={item.soldThisWeek} />
 				</div>

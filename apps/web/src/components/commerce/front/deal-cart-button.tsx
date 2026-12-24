@@ -1,10 +1,15 @@
 "use client";
 
+import type { SaleRules } from "@hype/contracts/commerce";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingBasketIcon } from "lucide-react";
 
 import { useAddToCart } from "@/components/commerce/hooks";
+import {
+	SALE_BLOCK_TEXT,
+	useSaleBlock,
+} from "@/components/commerce/use-sale-block";
 import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -12,12 +17,15 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 export function DealCartButton({
 	itemId,
 	className,
+	rules,
 }: {
 	itemId: string;
 	className?: string;
+	rules?: SaleRules;
 }) {
 	const { data: me } = useMe();
 	const addToCart = useAddToCart();
+	const block = useSaleBlock(rules);
 	if (!me) {
 		return (
 			<Button
@@ -34,10 +42,11 @@ export function DealCartButton({
 		<Button
 			busy={addToCart.isPending}
 			className={cn("max-md:h-11", className)}
+			disabled={block !== null}
 			onClick={() => addToCart.mutate({ itemId })}
 		>
 			<ShoppingBasketIcon />
-			Add to cart
+			{block ? SALE_BLOCK_TEXT[block] : "Add to cart"}
 		</Button>
 	);
 }

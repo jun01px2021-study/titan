@@ -124,9 +124,12 @@ describe("role matrix", () => {
 			maxLevel: 7,
 			minLevel: 1,
 			name: "Admin Renamed",
+			plusOnly: true,
 			price: 1,
 			quality: "Legendary",
 			sale: 0.9,
+			saleEndsAt: 1_893_456_000_000,
+			shopLimit: 25,
 			type: "Battle Call",
 			typeCustom: "Relic",
 		};

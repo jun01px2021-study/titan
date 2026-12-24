@@ -1,5 +1,6 @@
 "use client";
 
+import type { SaleRules } from "@hype/contracts/commerce";
 import type { ItemKindId } from "@hype/contracts/staff-item-kinds";
 import {
 	type StaffItemValues,
@@ -18,6 +19,20 @@ import { itemImageUrl } from "@/lib/items";
 
 import { hasChatPreview, ItemChatPreview } from "./chat-previews";
 import { cleanItemName, cleanItemText, isGemPriced } from "./items-format";
+
+/** The sale rules being typed, as the shop card gets them. */
+function typedRules(values: StaffItemValues): SaleRules | undefined {
+	const { plusOnly, saleEndsAt, shopLimit } = values;
+	if (!(plusOnly || saleEndsAt > 0 || shopLimit > 0)) {
+		return;
+	}
+	return {
+		endsAt: saleEndsAt > 0 ? new Date(saleEndsAt).toISOString() : null,
+		left: null,
+		limit: shopLimit > 0 ? shopLimit : null,
+		plusOnly,
+	};
+}
 
 /**
  * The live preview beside the editor: the item exactly as the shop card and
@@ -85,6 +100,7 @@ export function ItemPreviewPanel({
 							quality: values.quality,
 							sale: inShop ? values.sale : 0,
 							salePrice,
+							saleRules: typedRules(values),
 							type: values.type,
 						}}
 					/>

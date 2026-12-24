@@ -38,7 +38,8 @@ export type StaffItemFieldType =
 	| "integer"
 	| "cents"
 	| "fraction"
-	| "flag";
+	| "flag"
+	| "date";
 
 /** The editable values of a store item, exactly as stored. */
 export interface StaffItemValues {
@@ -53,11 +54,17 @@ export interface StaffItemValues {
 	maxLevel: number;
 	minLevel: number;
 	name: string;
+	/** Only players with Titan+ can buy it. */
+	plusOnly: boolean;
 	/** Integer cents for credits; gems for EXP packs and Titan Plus gifts. */
 	price: number;
 	quality: string;
 	/** Discount as a fraction, 0 to 1. */
 	sale: number;
+	/** Epoch ms after which nobody can buy it; 0 for no end. */
+	saleEndsAt: number;
+	/** Most copies the shop sells; 0 for no limit. */
+	shopLimit: number;
 	type: string;
 	typeCustom: string;
 }
@@ -85,6 +92,9 @@ export interface StaffItemFieldDef {
 export const STAFF_ITEM_PRICE_MAX = 100_000_000;
 export const STAFF_ITEM_LEVEL_MAX = 100;
 export const STAFF_ITEM_SLOT_MAX = 59;
+/** Latest end of a sale: 1 Jan 2100. */
+export const STAFF_ITEM_DATE_MAX = 4_102_444_800_000;
+export const STAFF_ITEM_LIMIT_MAX = 1_000_000;
 
 export const STAFF_ITEM_FIELDS: readonly StaffItemFieldDef[] = [
 	{
@@ -231,6 +241,39 @@ export const STAFF_ITEM_FIELDS: readonly StaffItemFieldDef[] = [
 		type: "flag",
 	},
 	{
+		group: "shop",
+		help: "Only players with Titan+ can buy it, also as a gift for somebody else.",
+		key: "plusOnly",
+		label: "Titan+ only",
+		max: 1,
+		minRole: "root",
+		needsReason: false,
+		ownedConfirm: false,
+		type: "flag",
+	},
+	{
+		group: "shop",
+		help: "After this moment nobody can buy the item. Empty for no end.",
+		key: "saleEndsAt",
+		label: "On sale until",
+		max: STAFF_ITEM_DATE_MAX,
+		minRole: "root",
+		needsReason: false,
+		ownedConfirm: false,
+		type: "date",
+	},
+	{
+		group: "shop",
+		help: "The shop sells this many copies in all, counted from when the limit is set. 0 for no limit.",
+		key: "shopLimit",
+		label: "Limited copies",
+		max: STAFF_ITEM_LIMIT_MAX,
+		minRole: "root",
+		needsReason: false,
+		ownedConfirm: false,
+		type: "integer",
+	},
+	{
 		group: "trading",
 		help: "Players may gift copies to each other.",
 		key: "isGiftable",
@@ -308,9 +351,12 @@ export const STAFF_ITEM_DEFAULTS: StaffItemValues = {
 	maxLevel: 0,
 	minLevel: 0,
 	name: "",
+	plusOnly: false,
 	price: 0,
 	quality: "Common",
 	sale: 0,
+	saleEndsAt: 0,
+	shopLimit: 0,
 	type: "Miscellaneous",
 	typeCustom: "",
 };
@@ -345,6 +391,15 @@ const money = (cents: number): string =>
 		minimumFractionDigits: 2,
 	});
 
+/** "2026-12-31 18:00 UTC", or "none" for 0. */
+const dateText = (ms: number): string =>
+	ms > 0
+		? `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`
+		: "none";
+
+/** Number fields whose 0 means that nothing is set. */
+const ZERO_IS_NONE: readonly StaffItemFieldKey[] = ["loadoutSlot", "shopLimit"];
+
 /** A stored value as staff read it (audit lines, the review step). */
 export function formatStaffItemValue(
 	field: StaffItemFieldKey,
@@ -362,7 +417,10 @@ export function formatStaffItemValue(
 		if (def?.type === "fraction") {
 			return percent(value);
 		}
-		return field === "loadoutSlot" && value === 0 ? "none" : String(value);
+		if (def?.type === "date") {
+			return dateText(value);
+		}
+		return value === 0 && ZERO_IS_NONE.includes(field) ? "none" : String(value);
 	}
 	return value === "" ? "empty" : value;
 }

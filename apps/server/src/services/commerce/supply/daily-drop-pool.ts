@@ -112,9 +112,13 @@ export async function dealCandidates(
 	const rows = await StoreItemModel.find(
 		{
 			...shopCatalogFilter,
+			// Titan+ only, dated and limited items (#1811) are no random deal.
+			plusOnly: { $ne: true },
 			price: { $gt: 0, $lte: maxItemPrice },
 			quality: { $ne: "Titanium" },
 			sale: NOT_ON_SALE,
+			saleEndsAt: { $not: { $gt: 0 } },
+			shopLimit: { $not: { $gt: 0 } },
 		},
 		ITEM_FIELDS,
 		{ session }

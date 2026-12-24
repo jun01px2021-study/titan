@@ -58,9 +58,11 @@ import { PartOfBundles } from "./bundles/part-of-bundles";
 import { FavouriteButton } from "./favourites";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
+import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
 import type { ShopItemDetail, ShopVariant } from "./types";
 import type { ItemPurchase } from "./use-item-purchase";
+import { SALE_BLOCK_TEXT, useSaleBlock } from "./use-sale-block";
 
 /** The profile theme an item is, by its Flair id; null for any other item. */
 function themeOf({ legacyId }: ShopItemDetail): string | null {
@@ -91,6 +93,7 @@ function ItemHeading({
 			<QualityTag quality={item.quality} />
 			<span className="text-xs">{itemKindLabel(item)}</span>
 			<MvmOnlyBadge item={item} />
+			<SaleRuleBadges rules={item.saleRules} />
 			<OwnedCount className="text-xs" itemId={item.id} />
 		</div>
 	);
@@ -140,6 +143,11 @@ export function ItemBody({
 	const [previewing, setPreviewing] = useState(false);
 	const shown = previewing && preview.kind !== "none";
 	const theme = themeOf(item);
+	const block = useSaleBlock(item.saleRules);
+	const mostCopies = Math.min(
+		MAX_BUY_AMOUNT,
+		item.saleRules?.left ?? MAX_BUY_AMOUNT
+	);
 	const siteTheme = siteThemeOfItem(siteItemOfLegacyId(item.legacyId)?.id);
 	return (
 		<div className="grid gap-4">
@@ -195,19 +203,15 @@ export function ItemBody({
 					numbers={item.numbers}
 				/>
 			) : null}
-			{buying.signedIn && item.purchasable ? (
+			{buying.signedIn && item.purchasable && block === null ? (
 				<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
 					<p className="font-medium text-sm">How many</p>
 					<AmountControl
 						className="max-sm:w-full sm:w-64"
 						disabled={buying.buyPending || buying.addPending}
 						label={`How many of ${plainText(item.name)}`}
-						limit={MAX_BUY_AMOUNT}
-						most={mostAffordable(
-							buying.credits,
-							item.salePrice,
-							MAX_BUY_AMOUNT
-						)}
+						limit={mostCopies}
+						most={mostAffordable(buying.credits, item.salePrice, mostCopies)}
 						onChange={buying.setAmount}
 						value={buying.amount}
 					/>
@@ -330,6 +334,7 @@ function ItemActions({
 	buyPending: boolean;
 	addPending: boolean;
 }) {
+	const block = useSaleBlock(item.saleRules);
 	if (!signedIn) {
 		return (
 			<Button
@@ -352,6 +357,20 @@ function ItemActions({
 		return (
 			<Button disabled size="sm" variant="outline">
 				This item is not purchasable
+			</Button>
+		);
+	}
+	if (block === "plus") {
+		return (
+			<Button nativeButton={false} render={<Link href="/plus" />} size="sm">
+				Get Titan+ to buy
+			</Button>
+		);
+	}
+	if (block) {
+		return (
+			<Button disabled size="sm" variant="outline">
+				{SALE_BLOCK_TEXT[block]}
 			</Button>
 		);
 	}
