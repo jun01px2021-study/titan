@@ -75,19 +75,15 @@ describe("GET /hub with filters", () => {
 		const names = (ids: string[] = []) =>
 			ids.map((id) => jobs.contracts.find((c) => c.id === id)?.name);
 		expect(jobs.contracts.length).toBe(all.contracts.length);
-		// Level 5 first; the held run and its board copy are both level 3.
-		expect(names(jobs.view?.ids)).toEqual([
-			"Alley Cleaner",
-			"Street Sweeper",
-			"Street Sweeper",
-		]);
+		// Level 5 first; the held job is there once, not again as an offer.
+		expect(names(jobs.view?.ids)).toEqual(["Alley Cleaner", "Street Sweeper"]);
 		expect(jobs.view?.filter).toMatchObject({
 			kind: ["job"],
 			sort: "difficulty",
 		});
 		// The kind chips count with the kind filter itself left out.
 		expect(countOf(jobs.view?.facets ?? {}, "kind", "class")).toBe(1);
-		expect(countOf(jobs.view?.facets ?? {}, "kind", "job")).toBe(3);
+		expect(countOf(jobs.view?.facets ?? {}, "kind", "job")).toBe(2);
 		expect(countOf(jobs.view?.facets ?? {}, "status", "active")).toBe(1);
 
 		const found = await hubOf(

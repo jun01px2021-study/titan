@@ -166,12 +166,11 @@ describe("POST /hub/contracts/:id/take", () => {
 			placesPlus: 5,
 		});
 		const me = await player(0);
-		const [one, two, three, four] = await Promise.all([
-			seedContract("Street Sweeper", { category: "job" }),
-			seedContract("Night Shift", { category: "job" }),
-			seedContract("Cart Duty", { category: "job" }),
-			seedContract("Quick Cap", { category: "side" }),
-		]);
+		// One after another: they share the reward items the first one makes.
+		const one = await seedContract("Street Sweeper", { category: "job" });
+		const two = await seedContract("Night Shift", { category: "job" });
+		const three = await seedContract("Cart Duty", { category: "job" });
+		const four = await seedContract("Quick Cap", { category: "side" });
 		expect((await take(one.contractId, me.userId)).status).toBe(200);
 		expect((await take(two.contractId, me.userId)).status).toBe(200);
 		const [a, b] = await Promise.all([
@@ -312,16 +311,19 @@ describe("POST /hub/contracts/:id/take", () => {
 		const body = HubTakeResultSchema.parse(await res.json());
 		expect(body.hub.side).toEqual({ perDay: 1, today: 1 });
 		expect(card(body.hub.contracts, body.runId)?.kind).toBe("side");
-		expect(card(body.hub.contracts, String(side.contractId))).toMatchObject({
-			lockedReason:
-				"You have started 1 of 1 side contracts today. The count starts again at 00:00 UTC.",
-			status: "locked",
-		});
+		// The one they hold is not on offer to them.
+		expect(card(body.hub.contracts, String(side.contractId))).toBeUndefined();
 
 		await ContractRunModel.updateOne(
 			{ _id: body.runId },
 			{ $set: { status: "abandoned" } }
 		);
+		const hub = await hubOf(await send("GET", "/hub", me.userId));
+		expect(card(hub.contracts, String(side.contractId))).toMatchObject({
+			lockedReason:
+				"You have started 1 of 1 side contracts today. The count starts again at 00:00 UTC.",
+			status: "locked",
+		});
 		const capped = await take(side.contractId, me.userId);
 		expect(capped.status).toBe(409);
 		expect(await errorOf(capped)).toEqual({
