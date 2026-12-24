@@ -1,24 +1,30 @@
-import type { MissionTimesBoard } from "@hype/contracts/mission-times";
+import type { MissionStars } from "@hype/contracts/mission-stars";
+import type {
+	MissionTimesBoard,
+	MissionTimesList,
+} from "@hype/contracts/mission-times";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { prettyMap } from "@/components/servers/rotation-model";
 import { MissionBoard } from "@/components/stats/mission-board";
 import { missionTimesHref } from "@/components/stats/mission-times";
-import { apiGetPublic } from "@/lib/api";
+import { apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 const CHOICES = ["season", "team", "x1000", "extended", "version", "invalid"];
+/** What the star times differ by; every team size is on the page. */
+const STAR_CHOICES = ["x1000", "extended"];
 
 interface Props {
 	params: Promise<{ mission: string }>;
 	searchParams: Promise<PageSearchParams>;
 }
 
-/** The records of the mission in the address, at the chosen filters. */
-async function loadBoard(props: Props): Promise<MissionTimesBoard> {
+/** The mission in the address with the chosen filters the read knows. */
+async function queryOf(props: Props, choices: readonly string[]) {
 	const search = await props.searchParams;
 	const query: Record<string, string> = {};
 	try {
@@ -26,19 +32,29 @@ async function loadBoard(props: Props): Promise<MissionTimesBoard> {
 	} catch {
 		notFound();
 	}
-	for (const key of CHOICES) {
+	for (const key of choices) {
 		const value = paramOf(search, key);
 		if (value) {
 			query[key] = value;
 		}
 	}
-	return await orNotFound(
+	return query;
+}
+
+/** The records of the mission in the address, at the chosen filters. */
+const loadBoard = async (props: Props): Promise<MissionTimesBoard> =>
+	await orNotFound(
 		apiGetPublic<MissionTimesBoard>(
 			"/api/stats/leaderboards/missions/board",
-			query
+			await queryOf(props, CHOICES)
 		)
 	);
-}
+
+const loadStars = async (props: Props): Promise<MissionStars | null> =>
+	await apiGetPublicOrNull<MissionStars>(
+		"/api/stats/leaderboards/missions/stars",
+		await queryOf(props, STAR_CHOICES)
+	);
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
 	const { mission } = await loadBoard(props);
@@ -52,5 +68,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function MissionRecordsPage(props: Props) {
-	return <MissionBoard board={await loadBoard(props)} />;
+	const [board, stars, list] = await Promise.all([
+		loadBoard(props),
+		loadStars(props),
+		apiGetPublicOrNull<MissionTimesList>("/api/stats/leaderboards/missions"),
+	]);
+	return <MissionBoard board={board} stars={stars} timed={list?.items ?? []} />;
 }

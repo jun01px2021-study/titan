@@ -1,6 +1,9 @@
 // The MvM records page (#1443): its links, labels and extra columns.
 import { describe, expect, test } from "bun:test";
-import type { MissionTimeRow } from "@hype/contracts/mission-times";
+import {
+	type MissionTimeRow,
+	missionTimeGroup,
+} from "@hype/contracts/mission-times";
 
 import {
 	bestTime,
@@ -11,6 +14,7 @@ import {
 	missionTime,
 	missionTimesHref,
 	modsText,
+	mostStars,
 	runColumns,
 	teamLabel,
 	versionText,
@@ -26,6 +30,24 @@ const row = (extra: Partial<MissionTimeRow> = {}): MissionTimeRow => ({
 	teamSize: 1,
 	waveTimes: [],
 	...extra,
+});
+
+describe("the most stars of a mission", () => {
+	const normal = missionTimeGroup();
+	const x1000 = missionTimeGroup(true);
+
+	test("are of any difficulty, and a tie goes to the one shown", () => {
+		const stars = { bestSeconds: 3, x1000BestSeconds: 4 };
+		expect(mostStars(stars, normal)).toEqual({ group: x1000, stars: 4 });
+		const same = { bestSeconds: 4, x1000BestSeconds: 4 };
+		expect(mostStars(same, normal)).toEqual({ group: normal, stars: 4 });
+		expect(mostStars(same, x1000)).toEqual({ group: x1000, stars: 4 });
+	});
+
+	test("are nothing without a run with stars", () => {
+		expect(mostStars(undefined, normal)).toBeNull();
+		expect(mostStars({}, normal)).toBeNull();
+	});
 });
 
 describe("addresses", () => {

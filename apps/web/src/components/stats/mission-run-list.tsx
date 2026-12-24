@@ -1,0 +1,81 @@
+"use client";
+
+import type { MissionRunItem } from "@hype/contracts/mission-runs";
+import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
+import { cn } from "@hype/ui/lib/utils";
+import Link from "next/link";
+
+import { MapPicture } from "@/components/servers/map-picture";
+import { prettyMap } from "@/components/servers/rotation-model";
+import { RelativeTime } from "@/components/site/relative-time";
+
+import { useMySteamId } from "./leaderboard-tables";
+import { missionRunHref, modeLabel, unrankedText } from "./mission-runs";
+import { Stars, Team } from "./mission-team";
+import { missionTime } from "./mission-times";
+
+function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
+	const { mission, mode, players, seconds, server, stars, status } = run;
+	const why = unrankedText(run);
+	const facts = [
+		prettyMap(mission.map),
+		mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
+		mode === "normal" ? null : modeLabel(mode),
+		server?.name,
+	].filter(Boolean);
+	return (
+		<li
+			className={cn(
+				"relative flex gap-3 rounded-xl bg-card p-3 transition-colors hover:bg-tint-strong has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring sm:gap-4",
+				status === "invalid" && "text-muted-foreground"
+			)}
+		>
+			<MapPicture
+				className="aspect-[16/10] h-fit w-20 shrink-0 rounded-lg sm:w-32"
+				map={mission.map}
+			/>
+			<div className="min-w-0 flex-1 space-y-1.5">
+				<div className="flex items-start justify-between gap-3">
+					<h2 className="min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
+						<Link
+							className="outline-none after:absolute after:inset-0 focus-visible:underline"
+							href={missionRunHref(run.id)}
+						>
+							{mission.name}
+						</Link>
+					</h2>
+					<span className="shrink-0 text-right text-sm">
+						{seconds === null ? null : (
+							<b className="block tabular-nums">
+								{missionTime(seconds, run.exact)}
+							</b>
+						)}
+						{stars === undefined ? null : <Stars stars={stars} />}
+					</span>
+				</div>
+				<p className="text-muted-foreground text-xs">
+					{facts.join(", ")}
+					{" · "}
+					<RelativeTime date={run.completedAt} withTitle />
+					{why ? ` · ${why}` : null}
+				</p>
+				{/* Over the link of the whole row, so the names open their profiles. */}
+				<div className="relative z-10 w-fit max-w-full text-[13px]">
+					<Team me={me} players={players} waves={run.waves} />
+				</div>
+			</div>
+		</li>
+	);
+}
+
+/** Finished runs, each a link to its page. */
+export function MissionRunItems({ runs }: { runs: MissionRunItem[] }) {
+	const me = useMySteamId();
+	return (
+		<ul className="space-y-2">
+			{runs.map((run) => (
+				<Run key={run.id} me={me} run={run} />
+			))}
+		</ul>
+	);
+}

@@ -6,6 +6,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type {
 	MissionInvalid,
+	MissionPlayedOn,
 	MissionTimeRow,
 } from "@hype/contracts/mission-times";
 import { Button } from "@hype/ui/components/button";
@@ -57,7 +58,13 @@ function MarkRun({ id, valid }: { id: string; valid: boolean }) {
 	);
 }
 
-export function RunNotes({ run, x1000 }: { run: BoardRun; x1000: boolean }) {
+export function RunNotes({
+	run,
+	x1000,
+}: {
+	run: MissionPlayedOn & Pick<BoardRun, "id" | "invalid">;
+	x1000: boolean;
+}) {
 	const { data: me } = useMe();
 	const staff = Boolean(me && hasRole(roleOf(me), "mod"));
 	const { id, invalid } = run;

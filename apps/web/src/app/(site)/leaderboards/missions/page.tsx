@@ -8,6 +8,7 @@ import { BackLink } from "@/components/site/back-link";
 import { PageHeader } from "@/components/site/page-header";
 import { MissionCards, MissionMaps } from "@/components/stats/mission-cards";
 import { MissionHeading } from "@/components/stats/mission-heading";
+import { MissionPages } from "@/components/stats/mission-pages";
 import { MissionServers } from "@/components/stats/mission-servers";
 import {
 	MISSION_TIMES_PATH,
@@ -90,6 +91,7 @@ async function Overview() {
 				}
 				title={TITLE}
 			/>
+			<MissionPages shown="missions" />
 			<div className="space-y-8">
 				{items.length > 0 ? (
 					<section aria-labelledby="missions-timed">

@@ -1,7 +1,9 @@
 import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+import type { MissionStars } from "@hype/contracts/mission-stars";
 import {
 	MISSION_TIME_GROUPS,
 	type MissionTimeGroup,
+	type MissionTimeMission,
 	type MissionTimesBoard,
 	missionTimeGroup,
 	openingGroup,
@@ -9,6 +11,7 @@ import {
 	versionKey,
 } from "@hype/contracts/mission-times";
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
+import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -24,10 +27,12 @@ import { countLabel, formatDayUtc } from "@/lib/format";
 
 import { ScopeChip } from "./board-scope-bar";
 import { MissionHeading } from "./mission-heading";
+import { missionRunsHref } from "./mission-runs";
 import { LinkSelect, LinkSwitch } from "./mission-select";
 import { MissionServers } from "./mission-servers";
+import { MissionStarTable } from "./mission-star-times";
+import { MissionStepper } from "./mission-steps";
 import {
-	bestTime,
 	type MissionChoice,
 	missionMapHref,
 	missionTimesHref,
@@ -104,18 +109,13 @@ function VersionSelect({
 	);
 }
 
-/**
- * Mission, difficulty, team size and season. Every choice is an address, so
- * a board can be shared; the other choices stay. The difficulty the page
- * opens with is left out of it. Only difficulties with a time are offered,
- * and all of them with "Show invalid runs".
- */
-function Choices({ board }: { board: MissionTimesBoard }) {
-	const { mission, missions, season, seasons, team, teams, version } = board;
+/** The address of a board with one of its choices changed; the others stay. */
+function choiceHref(board: MissionTimesBoard) {
+	const { mission, season, team, version } = board;
 	const invalid = board.invalid !== undefined;
 	const shown = missionTimeGroup(board.x1000, board.extended);
 	const opening = openingGroup(mission);
-	const href = (
+	return (
 		change: Pick<MissionChoice, "invalid" | "season" | "team" | "version">,
 		group: MissionTimeGroup = shown
 	) => {
@@ -128,32 +128,46 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 				: { extended: group.extended, x1000: group.x1000 }),
 		});
 	};
+}
+
+/**
+ * Difficulty, team size, season and version. Every choice is an address, so
+ * a board can be shared; the other choices stay. The difficulty the page
+ * opens with is left out of it. Only difficulties with a time or star times
+ * are offered, and all of them with "Show invalid runs".
+ */
+function Choices({
+	board,
+	stars,
+}: {
+	board: MissionTimesBoard;
+	stars: MissionStars | null;
+}) {
+	const { mission, seasons, team, teams } = board;
+	const invalid = board.invalid !== undefined;
+	const shown = missionTimeGroup(board.x1000, board.extended);
+	const href = choiceHref(board);
+	const starred = stars?.groups.map((group) =>
+		missionTimeGroup(group.x1000, group.extended)
+	);
 	const groups = MISSION_TIME_GROUPS.filter(
 		(group) =>
 			invalid || // a run that does not count can be on a difficulty without a time
 			group.best === "bestSeconds" ||
 			group === shown ||
+			starred?.includes(group) ||
 			typeof mission[group.best] === "number"
 	);
-	const sizes = [...new Set([...teams, ...(team === null ? [] : [team])])].sort(
-		(a, b) => a - b
-	);
+	const sizes = [
+		...new Set([
+			...teams,
+			...(stars?.teams.map(({ teamSize }) => teamSize) ?? []),
+			...(team === null ? [] : [team]),
+		]),
+	].sort((a, b) => a - b);
 	return (
 		<div className="mb-6 space-y-2">
 			<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-				{missions.length > 1 ? (
-					<LinkSelect
-						label="Mission"
-						options={missions.map((other) => {
-							const best = bestTime(other);
-							return {
-								label: best ? `${other.name}, ${best}` : other.name,
-								value: missionTimesHref(other.id),
-							};
-						})}
-						value={missionTimesHref(mission.id)}
-					/>
-				) : null}
 				{seasons.length > 0 ? (
 					<LinkSelect
 						label="Season"
@@ -212,10 +226,21 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 }
 
 /** The records of one mission: the fastest teams, then the best of each wave. */
-export function MissionBoard({ board }: { board: MissionTimesBoard }) {
+export function MissionBoard({
+	board,
+	stars,
+	timed,
+}: {
+	board: MissionTimesBoard;
+	/** The star times at the shown difficulty; `null` when they are not read. */
+	stars: MissionStars | null;
+	/** Every mission with a time, to step to. */
+	timed: MissionTimeMission[];
+}) {
 	const { extended, invalid, items, mission, older, season, team } = board;
 	const { version, waves, x1000 } = board;
 	const group = missionTimeGroup(x1000, extended);
+	const href = choiceHref(board);
 	const choice = `${mission.id}:${group.best}:${team}:${season}:${version}`;
 	const map = prettyMap(mission.map);
 	const name = `${mission.name}${GROUP_NOTES[group.best]}`;
@@ -227,12 +252,25 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 	return (
 		<>
 			<BackLink href={missionMapHref(mission.map)}>{map} missions</BackLink>
+			<MissionStepper
+				mission={mission}
+				missions={board.missions}
+				timed={timed}
+			/>
 			<div className="flex flex-col gap-x-5 sm:flex-row">
 				<MapPicture
 					className="mb-4 aspect-[16/10] w-full rounded-xl sm:w-56"
 					map={mission.map}
 				/>
 				<PageHeader
+					actions={
+						<Link
+							className={buttonVariants({ size: "sm", variant: "outline" })}
+							href={missionRunsHref({ map: mission.map })}
+						>
+							All runs on this map
+						</Link>
+					}
 					className="sm:items-start"
 					description={
 						<>
@@ -255,8 +293,16 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 				key={mission.id}
 				name="board-missions"
 			>
-				<Choices board={board} />
+				<Choices board={board} stars={stars} />
 				<div className="space-y-8">
+					{stars ? (
+						<MissionStarTable
+							name={name}
+							stars={stars}
+							team={team}
+							teamHref={(size) => href({ team: size })}
+						/>
+					) : null}
 					<section aria-labelledby="mission-teams">
 						<MissionHeading id="mission-teams">Fastest teams</MissionHeading>
 						<MissionTimesTable

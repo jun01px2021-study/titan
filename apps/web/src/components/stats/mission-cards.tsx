@@ -1,22 +1,34 @@
 "use client";
 
-import type {
-	MissionTimeMap,
-	MissionTimeMission,
+import type { MyMissionStars } from "@hype/contracts/mission-stars";
+import {
+	type MissionBestStars,
+	type MissionTimeMap,
+	type MissionTimeMission,
+	openingGroup,
 } from "@hype/contracts/mission-times";
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import { Input } from "@hype/ui/components/input";
+import { useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { MapPicture } from "@/components/servers/map-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
-import { bestTime, missionMapHref, missionTimesHref } from "./mission-times";
+import { Stars } from "./mission-team";
+import {
+	bestTime,
+	missionMapHref,
+	missionTimesHref,
+	mostStars,
+} from "./mission-times";
 
 /** Maps shown at first, and with each step. */
 const MAPS = 24;
@@ -52,6 +64,58 @@ function Card({
 	);
 }
 
+/** The viewer's most stars by mission; empty when signed out or not read yet. */
+function useMyStars(): ReadonlyMap<string, MissionBestStars> {
+	const me = useMe();
+	const { data } = useQuery({
+		enabled: Boolean(me.data),
+		queryFn: () =>
+			api.get<MyMissionStars>("/api/stats/leaderboards/missions/mine"),
+		queryKey: ["stats", "leaderboards", "missions", "mine"],
+		staleTime: 60_000,
+	});
+	return useMemo(
+		() => new Map(data?.items.map(({ id, stars }) => [id, stars])),
+		[data]
+	);
+}
+
+/** The most stars so far, and the viewer's own. */
+function CardStars({
+	mine,
+	mission,
+}: {
+	mine: MissionBestStars | undefined;
+	mission: MissionTimeMission;
+}) {
+	const opening = openingGroup(mission);
+	const most = mostStars(mission.stars, opening);
+	if (!most) {
+		return null;
+	}
+	const own = mostStars(mine, opening);
+	return (
+		<p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
+			<b className="text-foreground text-sm">
+				<Stars stars={most.stars} />
+			</b>
+			<span>
+				best
+				{most.group === opening ? "" : ` (${most.group.label.toLowerCase()})`}
+				{own ? "," : ""}
+			</span>
+			{own ? (
+				<>
+					<span>yours</span>
+					<b className="text-foreground text-sm">
+						<Stars stars={own.stars} />
+					</b>
+				</>
+			) : null}
+		</p>
+	);
+}
+
 /** Missions with their best time. On a map's page the map is left out. */
 export function MissionCards({
 	missions,
@@ -61,6 +125,7 @@ export function MissionCards({
 	withMap?: boolean;
 }) {
 	const reveal = useReveal(missions.length, MAPS);
+	const mine = useMyStars();
 	return (
 		<div className="space-y-4">
 			<ul className={GRID}>
@@ -91,6 +156,7 @@ export function MissionCards({
 								) : (
 									<p className="text-muted-foreground text-sm">No time yet</p>
 								)}
+								<CardStars mine={mine.get(mission.id)} mission={mission} />
 							</Card>
 						</li>
 					);

@@ -5,11 +5,10 @@ import type {
 	MissionOlderRun,
 	MissionRunVersions,
 	MissionRunWave,
-	MissionTimePlayer,
 	MissionTimeRow,
 	MissionWaveBest,
 } from "@hype/contracts/mission-times";
-import { StarIcon } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
@@ -18,84 +17,15 @@ import { countLabel } from "@/lib/format";
 import { type Column, DataTable } from "./data-table";
 import { useMySteamId } from "./leaderboard-tables";
 import { type BoardRun, RunNotes } from "./mission-run-notes";
-import {
-	isNamed,
-	joinedMidway,
-	missionTime,
-	runColumns,
-} from "./mission-times";
-import { PlayerCell, SteamName } from "./player-cell";
+import { missionRunHref } from "./mission-runs";
+import { Stars, Team } from "./mission-team";
+import { missionTime, runColumns } from "./mission-times";
 
 const DATE = "text-muted-foreground";
 const TEAM_CELL =
 	"w-full max-sm:min-w-0 max-sm:max-w-0 max-sm:overflow-x-clip pl-4";
 /** On a phone these stand under the time instead. */
 const WIDE_ONLY = "hidden sm:table-cell";
-
-/**
- * The team at the finish: side by side, one below the other on a phone.
- * Someone who joined midway stays listed, with the waves they played. The
- * column must not wrap: a wrapping one is as wide as its longest name.
- */
-function Team({
-	me,
-	players,
-	waves,
-}: {
-	me: string | null;
-	players: MissionTimePlayer[];
-	/** Waves of the run; left out for a single wave. */
-	waves?: number;
-}) {
-	const named = players.filter(isNamed);
-	const nameless = players.length - named.length;
-	return (
-		<ul className="flex flex-wrap gap-x-4 gap-y-1 max-sm:flex-col max-sm:flex-nowrap">
-			{named.map((member) => {
-				const { player, steamId } = member;
-				const midway = joinedMidway(member, waves);
-				return (
-					<li className="min-w-0 sm:max-w-64" key={steamId}>
-						<div className="flex min-w-0 items-center gap-2">
-							{player ? (
-								<PlayerCell player={player} showLevel={false} />
-							) : (
-								<span className="text-muted-foreground">
-									<SteamName name={steamId} steamId={steamId} />
-								</span>
-							)}
-							{me === steamId ? (
-								<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
-									You
-								</span>
-							) : null}
-						</div>
-						{midway ? (
-							<span className="block text-muted-foreground text-xs">
-								{midway}
-							</span>
-						) : null}
-					</li>
-				);
-			})}
-			{nameless > 0 ? (
-				<li className="text-muted-foreground">
-					{countLabel(nameless, "unknown player")}
-				</li>
-			) : null}
-		</ul>
-	);
-}
-
-function Stars({ stars }: { stars: number }) {
-	return (
-		<span className="inline-flex items-center gap-1">
-			{stars}
-			<StarIcon aria-hidden className="size-3.5 fill-current text-brand-text" />
-			<span className="sr-only">{stars === 1 ? "star" : "stars"}</span>
-		</span>
-	);
-}
 
 /** "Titan 3.2.2.793, mission file 3fa9c01e". */
 const filesText = ({ mission, server }: MissionRunVersions): string =>
@@ -286,6 +216,12 @@ export function MissionTimesTable({
 					<Team me={me} players={r.players} waves={r.waves} />
 					<RunNotes run={r} x1000={x1000} />
 					<RunWaves versions={r.versions} waves={r.waveTimes} />
+					<Link
+						className="inline-block rounded-sm py-1 text-xs underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						href={missionRunHref(r.id)}
+					>
+						Open this run
+					</Link>
 				</>
 			),
 			className: TEAM_CELL,
