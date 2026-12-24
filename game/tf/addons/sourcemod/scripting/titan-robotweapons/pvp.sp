@@ -1,6 +1,6 @@
 // titan-robotweapons: Titan loadout weapons on every map, not only MvM (#1648).
-// They are off in modes with their own weapons, in matches, in Medieval mode and
-// in melee-only Sudden Death; the player reads why in chat. Where players fight
+// They are off in modes with their own weapons, in matches, in Medieval mode, in
+// melee-only Sudden Death and in the random loadout event (#212); the player reads why in chat. Where players fight
 // players a custom weapon's stats stay within the list in pvp-rules.sp, on x1000
 // servers they do not. A weapon a server bans (Machine Attacks) is taken away by
 // that server's own plugin, which says why.
@@ -75,9 +75,16 @@ static int Pvp_ToldKey(int classType, PvpOff off)
 	return classType * 16 + view_as<int>(off);
 }
 
-/** Why loadout weapons are off now, PvpOff_None when they are on. titan_robotweapons_loadout 2: on everywhere. */
+/**
+ * Why loadout weapons are off now, PvpOff_None when they are on. titan_robotweapons_loadout 2: on everywhere but in the
+ * random loadout event.
+ */
 PvpOff Pvp_Off()
 {
+	if (TitanTf2Loadout_RandomRuns())
+	{
+		return PvpOff_Event;
+	}
 	if (g_cvLoadout.IntValue == 2)
 	{
 		return PvpOff_None;

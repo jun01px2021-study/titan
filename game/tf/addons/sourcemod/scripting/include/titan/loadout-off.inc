@@ -17,7 +17,9 @@ enum PvpOff
 	PvpOff_Match,
 	PvpOff_Medieval,
 	/** Sudden Death with melee weapons only. */
-	PvpOff_Melee
+	PvpOff_Melee,
+	/** The random loadout event (titan-tf2loadout, #212): everybody has its weapons. */
+	PvpOff_Event
 };
 
 /** The modes (titan-modes ids) with their own weapons, or rules a stronger weapon breaks. */
@@ -68,6 +70,7 @@ stock void Pvp_Reason(PvpOff off, char[] text, int maxlen)
 		case PvpOff_Match: strcopy(text, maxlen, "this is a ranked or mixed match");
 		case PvpOff_Medieval: strcopy(text, maxlen, "this map is in Medieval mode");
 		case PvpOff_Melee: strcopy(text, maxlen, "Sudden Death is melee only");
+		case PvpOff_Event: strcopy(text, maxlen, "a random loadout event is running");
 		default: text[0] = '\0';
 	}
 }

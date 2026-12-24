@@ -407,6 +407,12 @@
 			"description": "Checks the report signature against the titan.tf test vector",
 			"name": "sm_titan_partner_selftest",
 			"plugin": "titan-partner"
+		},
+		{
+			"args": "[on | off | next | info]",
+			"description": "Random loadout event: sm_randomloadout [on | off | next | info]",
+			"name": "sm_randomloadout",
+			"plugin": "titan-tf2loadout"
 		}
 	],
 	"convars": [
@@ -3424,6 +3430,14 @@
 			"max": "2",
 			"min": "0",
 			"name": "titan_tf2loadout_enabled",
+			"plugin": "titan-tf2loadout"
+		},
+		{
+			"default": "0",
+			"description": "Random loadout event (#212): 1 gives everyone of a class the same random weapons, new ones every minute; ends with the map",
+			"max": "1",
+			"min": "0",
+			"name": "titan_tf2loadout_random",
 			"plugin": "titan-tf2loadout"
 		}
 	]

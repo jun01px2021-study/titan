@@ -21,7 +21,7 @@ public Action Command_Tf2Loadout(int client, int args)
 		return Plugin_Handled;
 	}
 	int classType = view_as<int>(TF2_GetPlayerClass(client));
-	PvpOff off = Tf2L_Off();
+	PvpOff off = Random_Runs() ? PvpOff_Event : Tf2L_Off();
 	char steamId[32];
 	if (!Tf2L_Ready())
 	{
@@ -41,7 +41,7 @@ public Action Command_Tf2Loadout(int client, int args)
 	}
 	else
 	{
-		if (off == PvpOff_Mode || off == PvpOff_Match)
+		if (off == PvpOff_Mode || off == PvpOff_Match || off == PvpOff_Event)
 		{
 			char reason[64];
 			Pvp_Reason(off, reason, sizeof(reason));

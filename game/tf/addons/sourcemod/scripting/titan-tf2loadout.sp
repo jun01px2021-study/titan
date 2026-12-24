@@ -22,10 +22,15 @@
 // Modes with their own weapons and matches give the hats and the taunt, but no
 // weapons: the same list as for weapons kept from MvM (titan/loadout-off).
 //
+// The random loadout event (titan_tf2loadout_random, !randomloadout, #212) gives
+// everyone of a class the same random weapons, and new ones every minute.
+//
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
 // each player, from the site), items (making one item), weapons, hats, give
-// (after a spawn or resupply), menu (!tf2loadout, also in !loadout). The taunt
-// is played by titan-cosmetics (taunt_loadout.sp), which asks here.
+// (after a spawn or resupply), menu (!tf2loadout, also in !loadout), random (the
+// event; random_players for one player, random_pure its rules, random_data its
+// weapons). The taunt is played by titan-cosmetics (taunt_loadout.sp), which
+// asks here.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -41,6 +46,7 @@
 #include <titan/common/tf2>
 #include <titan/found-weapon-rules>
 #include <titan/giant>
+#include <titan/letgo>
 #include <titan/menu>
 #include <titan/skin-copy>
 #undef REQUIRE_PLUGIN
@@ -66,6 +72,8 @@ native bool TF2Econ_GetParticleAttributeSystemName(int particleIndex, char[] buf
 native int FF2_GetBossIndex(int client);
 
 #include "titan-tf2loadout/pure.sp"
+#include "titan-tf2loadout/random_data.sp"
+#include "titan-tf2loadout/random_pure.sp"
 
 ConVar g_cvEnabled;
 bool g_bApi;
@@ -78,6 +86,8 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/weapons.sp"
 #include "titan-tf2loadout/hats.sp"
 #include "titan-tf2loadout/give.sp"
+#include "titan-tf2loadout/random.sp"
+#include "titan-tf2loadout/random_players.sp"
 #include "titan-tf2loadout/menu.sp"
 
 public Plugin myinfo =
@@ -102,6 +112,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanTf2Loadout_HasKillstreak", Native_HasKillstreak);
 	CreateNative("TitanTf2Loadout_GetTaunt", Native_GetTaunt);
 	CreateNative("TitanTf2Loadout_WeaponSlots", Native_WeaponSlots);
+	CreateNative("TitanTf2Loadout_IsRandom", Native_IsRandom);
+	Random_MarkOptional();
 	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary("titan-tf2loadout");
 	return APLRes_Success;
@@ -121,6 +133,12 @@ public void OnPluginStart()
 	Items_Start();
 	Give_Start();
 	Menu_Start();
+	Random_Start();
+}
+
+public void OnPluginEnd()
+{
+	Random_Stop();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -166,12 +184,14 @@ public void OnMapEnd()
 {
 	Fetch_Reset();
 	Give_Reset();
+	Random_Reset();
 }
 
 public void OnClientDisconnect(int client)
 {
 	Fetch_Forget(client);
 	Give_Forget(client);
+	Random_Forget(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -198,6 +218,12 @@ PvpOff Tf2L_Off()
 	{
 		return PvpOff_None;
 	}
+	return Tf2L_OffNow();
+}
+
+/** The same, whatever titan_tf2loadout_enabled is. */
+PvpOff Tf2L_OffNow()
+{
 	char mode[64];
 	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
 	{

@@ -1680,6 +1680,12 @@
 		"description": "Checks the report signature against the titan.tf test vector. Staff only (admin flag m)."
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_randomloadout [on / off / next / info]",
+		"description": "Random loadout event: sm_randomloadout [on / off / next / info]. Staff only (admin flag i)."
+	},
+	{
 		"alias": "!tf2loadouts",
 		"category": "TF2 loadouts",
 		"command": "!tf2loadout",

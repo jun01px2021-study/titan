@@ -81,15 +81,8 @@ bool Weapons_HasKillstreak(int client, int weapon)
 /** The loadout's weapons for this class; what was given goes on `list`. */
 void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxlen)
 {
-	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	int out = -1;
-	for (int slot = 0; slot < TF2L_SLOTS; slot++)
-	{
-		if (active != -1 && GetPlayerWeaponSlot(client, slot) == active)
-		{
-			out = slot;
-		}
-	}
+	int active;
+	int out = Weapons_SlotInHands(client, active);
 	int ownSlots = TitanOwnWeapon_Slots(client);
 	int count = Fetch_Count(client);
 	for (int i = 0; i < count; i++)
@@ -111,6 +104,27 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 			Give_AddName(list, maxlen, item.defindex);
 		}
 	}
+	Weapons_BackInHands(client, active, out);
+}
+
+/** The slot of the weapon in the player's hands, -1 for none of ours to fill. `active`: that weapon. */
+int Weapons_SlotInHands(int client, int &active)
+{
+	active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	int out = -1;
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		if (active != -1 && GetPlayerWeaponSlot(client, slot) == active)
+		{
+			out = slot;
+		}
+	}
+	return out;
+}
+
+/** After a change: the weapon that now stands in the slot they had in their hands (Weapons_SlotInHands). */
+void Weapons_BackInHands(int client, int active, int out)
+{
 	if (out == -1 || GetPlayerWeaponSlot(client, out) == active)
 	{
 		return;
@@ -124,7 +138,7 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 }
 
 /** One item in its slot, in place of what is there. */
-static bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
+bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 {
 	char classname[64];
 	if (!TF2Econ_GetItemClassName(item.defindex, classname, sizeof(classname)))

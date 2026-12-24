@@ -16,7 +16,7 @@ void Test_PvpOff()
 	AssertEq("a ranked or mixed match", Pvp_OffFor(false, "", true, false, false), PvpOff_Match);
 	AssertEq("Medieval mode", Pvp_OffFor(false, "", false, true, false), PvpOff_Medieval);
 	AssertEq("melee-only Sudden Death", Pvp_OffFor(false, "", false, false, true), PvpOff_Melee);
-	for (PvpOff off = PvpOff_Mode; off <= PvpOff_Melee; off++)
+	for (PvpOff off = PvpOff_Mode; off <= PvpOff_Event; off++)
 	{
 		char reason[64];
 		Pvp_Reason(off, reason, sizeof(reason));

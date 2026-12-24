@@ -25,7 +25,10 @@ native bool TitanTf2Loadout_GetTaunt(int client, int &defindex, char[] effect, i
  */
 native int TitanTf2Loadout_WeaponSlots(int client);
 
-/** The player just got weapons or hats of their TF2 loadout (about 0.2 s after a spawn or resupply). */
+/** The random loadout event runs (#212): everybody of a class has the same random weapons, so give none of your own. */
+native bool TitanTf2Loadout_IsRandom();
+
+/** The player just got weapons or hats of their TF2 loadout or the random event (about 0.2 s after a spawn or resupply). */
 forward void TitanTf2Loadout_OnGiven(int client);
 
 /** TitanTf2Loadout_HasKillstreak, false without titan-tf2loadout. */
@@ -40,6 +43,13 @@ stock int TitanTf2Loadout_FindSlots(int client)
 {
 	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_WeaponSlots") == FeatureStatus_Available
 		? TitanTf2Loadout_WeaponSlots(client) : 0;
+}
+
+/** TitanTf2Loadout_IsRandom, false without titan-tf2loadout. */
+stock bool TitanTf2Loadout_RandomRuns()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_IsRandom") == FeatureStatus_Available
+		&& TitanTf2Loadout_IsRandom();
 }
 
 /** TitanTf2Loadout_GetTaunt, false without titan-tf2loadout. */
@@ -61,4 +71,5 @@ public void __pl_titan_tf2loadout_SetNTVOptional()
 	MarkNativeAsOptional("TitanTf2Loadout_HasKillstreak");
 	MarkNativeAsOptional("TitanTf2Loadout_GetTaunt");
 	MarkNativeAsOptional("TitanTf2Loadout_WeaponSlots");
+	MarkNativeAsOptional("TitanTf2Loadout_IsRandom");
 }

@@ -52,7 +52,9 @@ public void Give_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 
 public void Give_OnInventory(Event event, const char[] name, bool dontBroadcast)
 {
-	Give_Schedule(GetClientOfUserId(event.GetInt("userid")), true);
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	Random_OnInventory(client);
+	Give_Schedule(client, true);
 }
 
 /** titan-mvm refunded the player's upgrades: our weapons again, new ones without them. */
@@ -67,6 +69,7 @@ public void TitanMvm_OnUpgradesRefunded(int client)
 /** A mode with its own weapons, or a match, starts on this map: the player's own weapons again. */
 public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
 {
+	Random_OnMode();
 	PvpOff off = Tf2L_Off();
 	if (off != PvpOff_Mode && off != PvpOff_Match)
 	{
@@ -110,6 +113,12 @@ public Action Timer_Give(Handle timer, any userId)
 	{
 		return Plugin_Stop;
 	}
+	Random_CheckClock();
+	if (Random_Runs())
+	{
+		Give_Random(client);
+		return Plugin_Stop;
+	}
 	Tf2Loadout loadout;
 	PvpOff off = Tf2L_Off();
 	if (!Give_Fits(client, off)
@@ -133,9 +142,7 @@ public Action Timer_Give(Handle timer, any userId)
 	{
 		return Plugin_Stop;
 	}
-	Call_StartForward(g_hOnGiven);
-	Call_PushCell(client);
-	Call_Finish();
+	Give_Tell(client);
 	if (s_bOwn[client] && !StrEqual(list, s_sLogged[client]))
 	{
 		strcopy(s_sLogged[client], sizeof(s_sLogged[]), list);
@@ -144,6 +151,36 @@ public Action Timer_Give(Handle timer, any userId)
 		LogMessage("TF2 loadout %s given (%s): %s", loadout.slug, className, list); // no name or SteamID
 	}
 	return Plugin_Stop;
+}
+
+/** The random loadout event (#212): its weapons, with the hats of the player's own TF2 loadout. */
+static void Give_Random(int client)
+{
+	PvpOff off = Tf2L_OffNow();
+	if (!g_bAttrib || !g_bEcon || !Give_Fits(client, off))
+	{
+		return;
+	}
+	char list[512];
+	Tf2Loadout loadout;
+	TFClassType cls = TF2_GetPlayerClass(client);
+	Random_Give(client, cls, off, list, sizeof(list));
+	if (s_bOwn[client] && Tf2L_Ready() && Fetch_Loadout(client, view_as<int>(cls), loadout))
+	{
+		Hats_Give(client, cls, list, sizeof(list));
+	}
+	if (list[0] != '\0')
+	{
+		Give_Tell(client);
+	}
+}
+
+/** TitanTf2Loadout_OnGiven. */
+void Give_Tell(int client)
+{
+	Call_StartForward(g_hOnGiven);
+	Call_PushCell(client);
+	Call_Finish();
 }
 
 /** One log line per map, when loadouts are on and somebody has one. */
@@ -157,7 +194,7 @@ static void Give_TellMissing()
 }
 
 /** A living player in their own body: no giant, boss or robot. A mode with its own rules may give them another one. */
-static bool Give_Fits(int client, PvpOff off)
+bool Give_Fits(int client, PvpOff off)
 {
 	if (!Tf2L_IsHuman(client) || !IsPlayerAlive(client) || Titan_IsGiant(client))
 	{
@@ -216,12 +253,12 @@ int Give_Taunt(int client, char[] effect, int maxlen)
 	return -1;
 }
 
-/** The weapon slots (bits) the player's loadout fills for the class they play, "use my own" not counted (#1851). */
+/** The weapon slots (bits) the player's loadout fills for the class they play, "use my own" not counted (#1851); none in the random event. */
 int Give_WeaponSlots(int client)
 {
 	Tf2Loadout loadout;
 	PvpOff off = Tf2L_Off();
-	if (!Tf2L_Ready() || !Tf2L_IsHuman(client) || (IsPlayerAlive(client) && !Give_Fits(client, off))
+	if (Random_Runs() || !Tf2L_Ready() || !Tf2L_IsHuman(client) || (IsPlayerAlive(client) && !Give_Fits(client, off))
 		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
 	{
 		return 0;
