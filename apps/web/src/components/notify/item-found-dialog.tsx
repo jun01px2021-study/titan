@@ -357,7 +357,8 @@ export function ItemFoundDialog({
 						total={groups.length}
 					/>
 				)}
-				<DialogFooter className="max-md:flex-row max-md:*:flex-1 md:sticky md:bottom-0 md:z-10 md:bg-muted">
+				{/* -bottom-4: sticky counts from inside the window's padding. */}
+				<DialogFooter className="max-md:flex-row max-md:*:flex-1 md:sticky md:-bottom-4 md:z-10 md:bg-muted">
 					<Button
 						nativeButton={false}
 						onClick={close}
