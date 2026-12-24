@@ -93,16 +93,26 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 
 describe("setup.sh and titan-mvm", () => {
 	const setup = read("server/setup.sh");
+	const cfg = read("server/setup-mvm-cfg.sh");
 
 	test("server.env TITAN_MVM_DEFENDERS (6 to 10) sets TF2's MvM limits", () => {
 		expect(setup).toContain("\nTITAN_MVM_DEFENDERS=6\n");
 		expect(setup).toContain("[[ $TITAN_MVM_DEFENDERS =~ ^([6-9]|10)$ ]]");
-		expect(setup).toContain('tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG\n');
-		expect(setup).toContain(
+		expect(setup).toContain('\n. "$G/server/setup-mvm-cfg.sh"');
+		expect(cfg).toContain('tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG\n');
+		expect(cfg).toContain(
 			"\nsm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS\n"
 		);
-		expect(setup).toContain("\nsm_cvar tf_mvm_max_connected_players 10\n");
+		expect(cfg).toContain("\nsm_cvar tf_mvm_max_connected_players 10\n");
 		expect(setup).toContain("\nexec titan-mvm.cfg ");
+	});
+
+	test("server.env TITAN_MVM_EXTENDED_UPGRADES (0 or 1) sets the extended upgrades (#1640)", () => {
+		expect(setup).toContain("\nTITAN_MVM_EXTENDED_UPGRADES=1\n");
+		expect(cfg).toContain("TITAN_MVM_EXTENDED_UPGRADES:=1} == [01] ]]");
+		expect(cfg).toContain(
+			"\nsm_cvar titan_mvm_extended_upgrades $TITAN_MVM_EXTENDED_UPGRADES\n"
+		);
 	});
 
 	test("setup.sh installs the popfiles where titan-mvm reads them", () => {

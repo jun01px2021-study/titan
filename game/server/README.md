@@ -66,6 +66,7 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/`, see [Hub plugins](#hub-plugins) |
 | `TITAN_SNOWFALL` | `0` | `1`: TF2's own snowfall at Christmas on normal maps, `2`: on MvM maps too (`titan_weather_snowfall`, at most 500 flakes for each player, only over open ground). A trial on one server until it is shown that nobody drops with it (titantf/titan#1326); it turns itself off when two players drop within a minute, and `titan_snow_reset` in the server console lets it snow again. `TITAN_SNOWFLAKES=1` (default `0`): bigger flakes around each player with it (`titan_weather_snow`, at most 150 for each player); without them the snow is hard to see by day |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
+| `TITAN_MVM_EXTENDED_UPGRADES` | `1` | `1`: many more upgrades at the station of every MvM map without an upgrade list of its own, `0`: TF2's own list there; written to `cfg/titan-mvm.cfg` as `titan_mvm_extended_upgrades`, read at the next map start (titantf/titan#1640) |
 | `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The EU servers use `3` |
 | `TITAN_PLACE` | empty | where the machine runs (`US`, `DE`, `HK`: 2 or 3 capital letters, always the country), shown instead of the region in the server name (`titan.tf US \| x1000`, the Machine Attacks name too) and written to `server.cfg` as titan-server's `titan_place`. Empty: `setup.sh` asks Azure's instance metadata for the VM's location and looks it up in `places.tsv` (generated from `packages/game-contract/src/server-places.ts` by `gen-sp.ts`, do not edit), and leaves it empty off Azure. `sv_region` and the website's region (HK/US/EU) do not change |
 
@@ -232,11 +233,10 @@ sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
 sudo /srv/titan/src/game/server/setup.sh --restart
 ```
 
-Only the repo's version of each Machine Attacks episode stays on a server, and every map of the rotation
-(titantf/titan#791, #1273): [MA-SERVER.md, Episodes on disk](MA-SERVER.md#episodes-on-disk).
+Only the repo's version of each Machine Attacks episode stays on a server, and every map of the rotation (titantf/titan#791, #1273): [MA-SERVER.md, Episodes on disk](MA-SERVER.md#episodes-on-disk).
 
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the upgrade stations of
-episodes 7 and 8 (`scripts/ma_pu`), the extended upgrades of the other maps (`scripts/titan_upgrades`, off by default)
+episodes 7 and 8 (`scripts/ma_pu`), the extended upgrades of the other maps (`scripts/titan_upgrades`, `TITAN_MVM_EXTENDED_UPGRADES`)
 and two soundscapes next to them; titan-mvm picks a random mission of the current map from them and the stock ones
 (file names in any case: `mvm_TrainHouse_Exp_Expert.pop` is a mission of `mvm_trainhouse`). On `mvm_` maps `/mission`
 (or `/missions`) opens a menu of the map's missions by difficulty with their wave counts (titantf/titan#683).

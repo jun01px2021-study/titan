@@ -148,6 +148,8 @@ TITAN_HUB_PLUGINS=
 # MvM: most human defenders (RED) on MvM maps, 6 to 10 (TF2's tf_mvm_defenders_team_size, in
 # cfg/titan-mvm.cfg). TITAN_MAXPLAYERS must leave room for the robots: 10 defenders + 22 robots = 32.
 TITAN_MVM_DEFENDERS=6
+# MvM: 1 = the extended upgrade station on every MvM map without a list of its own (titan#1640), 0 = TF2's own list.
+TITAN_MVM_EXTENDED_UPGRADES=1
 # Steam server browser region (sv_region): 0 US East, 1 US West, 3 Europe, 4 Asia, 255 world.
 TITAN_SV_REGION=4
 # Where the machine runs, in the server name and the hop list (US, DE, HK: game/server/places.tsv). Empty = from Azure's location.
@@ -416,12 +418,7 @@ elif [[ -s $S/api-token ]]; then
 	say "api-token present but TITAN_API_URL is not set in $ENV: key not installed"
 fi
 hostname_q=${TITAN_HOSTNAME//\"/}
-# MvM defenders: TF2's own limits, no plugin. sm_cvar sets them even where TF2 hides them from cfgs.
-tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG
-// MvM defenders, written by game/server/setup.sh from TITAN_MVM_DEFENDERS in $ENV.
-sm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS
-sm_cvar tf_mvm_max_connected_players 10
-CFG
+. "$G/server/setup-mvm-cfg.sh"   # cfg/titan-mvm.cfg: defenders, extended upgrades (#1640)
 ma_name=${hostname_q%% |*}; [[ -z $TITAN_PLACE || $ma_name != titan.tf* ]] || ma_name="titan.tf $TITAN_PLACE"   # the place is the name's region part (#1138)
 printf 'hostname "%s | Machine Attacks"\n' "$ma_name" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644 # #929, mvm/map-cfg
 tf2_write "$TF/cfg/server.cfg" 644 <<CFG
@@ -449,7 +446,7 @@ tv_enable 0
 mp_timelimit 30; mp_autoteambalance 1
 titan_idle ${TITAN_IDLE:-0}; titan_idle_target "${TITAN_IDLE_TARGET:-}" // TITAN_IDLE=1: idle server, TITAN_IDLE_TARGET: SteamID64 of its farm target (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
-exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
+exec titan-mvm.cfg               // MvM defenders and upgrades (TITAN_MVM_*)
 titan_weather_snow ${TITAN_SNOWFLAKES:-0}; titan_weather_snowfall ${TITAN_SNOWFALL:-0} // TITAN_SNOWFALL=1 (2: MvM maps too), TITAN_SNOWFLAKES=1 for bigger flakes with it (titan#1326)
 log on
 sv_logbans 1

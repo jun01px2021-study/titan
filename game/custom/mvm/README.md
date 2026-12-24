@@ -149,7 +149,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   an entry with an unknown attribute, so a player with an older copy must see the same order: never
   insert, remove or move an entry, and add a new or repaired one at the end.
 - `scripts/titan_upgrades/`: the extended upgrades for the other MvM maps (titantf/titan#1640), on where the server
-  has `titan_mvm_extended_upgrades 1`. `extended.txt` is kept by hand: TF2's own upgrades first, then the extra ones,
+  has `titan_mvm_extended_upgrades 1` (`TITAN_MVM_EXTENDED_UPGRADES` in `server.env`, on by default). `extended.txt` is kept by hand: TF2's own upgrades first, then the extra ones,
   with who can buy each. `bun run game:upgrades` writes `extended_<class>.txt` from it, the list a player's own game
   shows on the station's panel. The files have to be on the FastDL in `scripts/titan_upgrades/` before the switch goes
   on. Never insert, remove or move an entry: add new ones at the end. After a TF2 update that changes upgrades,
