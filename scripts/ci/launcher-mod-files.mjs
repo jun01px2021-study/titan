@@ -24,6 +24,8 @@ const PORTRAITS = 25_900;
 const BIG_MS = 15 * 60_000;
 const MINE = "my-pan";
 const GAME_FILES = /^(?:materials|models)\//u;
+/** The launcher's own note about the mod, in the mod's folder. */
+const NOTE = ".gamebanana.json";
 const GOLD = /Solid Gold/u;
 const PAN = "materials/models/weapons/c_items/c_frying_pan.vmt";
 
@@ -49,7 +51,8 @@ async function done(id, mod, ms = WAIT_MS) {
 			`${one.parentPath}\\${one.name}`
 				.slice(`${CUSTOM}\\gamebanana-${id}\\`.length)
 				.replaceAll("\\", "/")
-		);
+		)
+		.filter((file) => file !== NOTE);
 	console.log(files.slice(0, 20).join("\n"));
 	return files;
 }

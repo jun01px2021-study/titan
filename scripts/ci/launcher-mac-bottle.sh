@@ -63,31 +63,39 @@ open "/Applications/Titan Launcher.app"
 sleep 25
 screencapture -x "$out/1-window.png"
 
-# Opens the menu of the icon in the menu bar and picks a line of it.
+# Right-clicks the icon in the menu bar, which opens its menu, and picks a line
+# of it by the first word of each name. A real click and real keys: the icon
+# answers no accessibility action. Keeps a picture of the open menu.
 pick() {
-  osascript - "$@" <<'S'
-on run names
-  tell application "System Events" to tell process "titan-desktop"
-    set icon to menu bar item 1 of menu bar 2
-    ignoring application responses
-      perform action "AXShowMenu" of icon
-    end ignoring
-    delay 2
-    set here to menu 1 of icon
-    if (count of names) is 2 then
-      click menu item (item 1 of names) of here
-      delay 1
-      set here to menu 1 of menu item (item 1 of names) of here
-    end if
-    repeat with entry in menu items of here
-      if name of entry starts with (item -1 of names) then
-        click entry
-        return
-      end if
-    end repeat
-    error "the menu has no " & (item -1 of names)
-  end tell
-end run
+  osascript -l JavaScript - "$@" <<'S'
+ObjC.import("CoreGraphics");
+const RIGHT_ARROW = 124;
+const RETURN = 36;
+function run([picture, ...words]) {
+  const events = Application("System Events");
+  const bar = events.processes.byName("titan-desktop").menuBars[1];
+  const [x, y] = bar.menuBarItems[0].position();
+  const [width, height] = bar.menuBarItems[0].size();
+  const at = $.CGPointMake(x + width / 2, y + height / 2);
+  for (const type of [$.kCGEventRightMouseDown, $.kCGEventRightMouseUp]) {
+    const click = $.CGEventCreateMouseEvent(null, type, at, $.kCGMouseButtonRight);
+    $.CGEventPost($.kCGHIDEventTap, click);
+    delay(0.2);
+  }
+  delay(2);
+  words.forEach((word, index) => {
+    if (index > 0) {
+      events.keyCode(RIGHT_ARROW);
+      delay(1);
+    }
+    events.keystroke(word);
+    delay(1);
+  });
+  const shell = Application.currentApplication();
+  shell.includeStandardAdditions = true;
+  shell.doShellScript(`screencapture -x '${picture}'`);
+  events.keyCode(RETURN);
+}
 S
 }
 
@@ -104,10 +112,10 @@ expect() {
   exit 1
 }
 
-pick "Play TF2"
+pick "$out/2-menu.png" Play
 expect "440"
-screencapture -x "$out/2-play.png"
-pick "Quick connect" "Test server"
+screencapture -x "$out/3-play.png"
+pick "$out/4-menu.png" Quick Test
 expect "$server"
-screencapture -x "$out/3-connect.png"
+screencapture -x "$out/5-connect.png"
 echo "::notice::the launcher found TF2 in the Wine bottle, started it and joined a server through that bottle's Steam"

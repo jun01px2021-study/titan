@@ -166,15 +166,25 @@ async function settings() {
 	);
 }
 
+/** titan.tf may have no price for a while: the card says so, and so does this. */
 async function keyPrice() {
 	const card = main.getByTestId("key-price");
+	const none = card.getByText("Too few listings right now");
 	for (const theme of ["light", "dark"]) {
 		await open("downloads", theme);
-		await card.getByText("refined").first().waitFor({ timeout: WAIT_MS });
+		await card
+			.getByText("refined")
+			.or(none)
+			.first()
+			.waitFor({ timeout: WAIT_MS });
 		await card.scrollIntoViewIfNeeded();
 		await shoot(`tools-downloads-${theme}`);
 	}
 	const text = (await card.innerText()).replace(/\s+/gu, " ");
+	if (await none.isVisible()) {
+		console.log(`::warning::titan.tf has no key price now: ${text}`);
+		return;
+	}
 	expect(DIGIT.test(text), `the price of a key: ${text}`);
 }
 
