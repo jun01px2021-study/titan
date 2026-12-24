@@ -4,6 +4,7 @@ import {
 	addChristmasEvent,
 	dressChristmasEvent,
 } from "../services/events/christmas-event";
+import { fixLegacyEventsOnce } from "../services/events/legacy-fix";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
 import {
 	linkSmissmasCampaignOnce,
@@ -119,6 +120,24 @@ const christmasEvent = defineJob({
 	timeoutMs: 60_000,
 });
 
+/**
+ * Events of the old site: right ends for the yearly copies and texts without
+ * slash escapes (#1995). A one-time step at the first deploy, then one read.
+ */
+const fixLegacyEvents = defineJob({
+	name: "fix-legacy-events",
+	async run(ctx) {
+		const result = await fixLegacyEventsOnce(new Date());
+		if (result) {
+			ctx.log("old events corrected", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "17 * * * *",
+	timeoutMs: 60_000,
+});
+
 // The seasonal event jobs (advent calendar: ./pkg-advent.ts, Secret Santa:
 // ./secret-santa.ts), the Overcharge Storms (./storms.ts), The Hunt
 // (./hunt.ts), Black vs White (./tug-of-war.ts) and the tournaments
@@ -130,6 +149,7 @@ export const eventsJobs: Job[] = [
 	eventReportFiveMinutes,
 	seedSeasonalEvents,
 	christmasEvent,
+	fixLegacyEvents,
 	familyPhotoJob,
 	stormsJob,
 	huntJob,
