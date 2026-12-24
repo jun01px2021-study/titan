@@ -12,6 +12,7 @@ export const SITE_REWARD_LEDGER_REASONS = {
 		refund: true,
 		text: "Contract entry fee returned",
 	},
+	"guild.levelReward": { group: "rewards", text: "Guild level reward" },
 	"site:contracts.campaignFeeReturn": {
 		group: "rewards",
 		text: "Contract drop fee returned",
@@ -30,4 +31,5 @@ export const SITE_REWARD_LEDGER_REASONS = {
 		text: "Piñata pieces nobody picked up",
 	},
 	"site:partner.xp": { group: "rewards", text: "XP from a partner server" },
+	"tournament.reward": { group: "rewards", text: "Tournament reward" },
 } as const;

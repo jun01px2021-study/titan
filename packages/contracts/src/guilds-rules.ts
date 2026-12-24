@@ -3,9 +3,11 @@
 // judge and runs these; the web only draws with them. No imports (zod-free,
 // see zod-free.test.ts): client components read this file without pulling a
 // schema library into their bundle. Name, tag and rank rules stay in
-// ./guilds-limits. Rival pairing is in ./guilds-rivals-rules (re-exported).
+// ./guilds-limits. Rival pairing is in ./guilds-rivals-rules, the guild level
+// and what earns guild XP in ./guilds-xp-rules (both re-exported).
 
 export * from "./guilds-rivals-rules";
+export * from "./guilds-xp-rules";
 
 /* ------------------------------ 3. capacity ------------------------------- */
 
@@ -279,87 +281,6 @@ export const countsForGuild = (joinedAt: number, earnedAt: number) =>
 export const RIVAL_WIN_XP = 500;
 /** Guild XP for finishing 1st, 2nd, 3rd (the week's board and the monthly race). */
 export const PODIUM_XP = [1000, 750, 500];
-
-/** The guild's own level (not the member GL above). */
-export const MAX_LEVEL = 30;
-/** Guild XP to go from `level` to the next one. */
-export const xpForLevel = (level: number): number => 1000 * level;
-
-export function guildLevel(xp: number): {
-	into: number;
-	level: number;
-	need: number;
-} {
-	let level = 1;
-	let left = Math.max(0, Math.floor(xp));
-	while (level < MAX_LEVEL && left >= xpForLevel(level)) {
-		left -= xpForLevel(level);
-		level += 1;
-	}
-	return level >= MAX_LEVEL
-		? { into: 0, level, need: 0 }
-		: { into: left, level, need: xpForLevel(level) };
-}
-
-/** Field patterns every guild has from day one (picked from its id). */
-export const BANNER_PATTERNS = [
-	"plain",
-	"split",
-	"chevron",
-	"stripes",
-	"border",
-] as const;
-/** Patterns a guild level unlocks; these need the stored `pattern` field. */
-export const BANNER_PATTERNS_EARNED = ["quarter", "saltire"] as const;
-export type BannerPattern =
-	| (typeof BANNER_PATTERNS)[number]
-	| (typeof BANNER_PATTERNS_EARNED)[number];
-
-export type UnlockKind = "pattern" | "shelf" | "tag" | "trim";
-export interface Unlock {
-	kind: UnlockKind;
-	label: string;
-	level: number;
-	/** The banner pattern a "pattern" unlock is drawn with. */
-	pattern?: BannerPattern;
-	/** The look of the tag a "tag" unlock gives. */
-	tagStyle?: "outlined" | "solid";
-}
-
-/** Levels unlock looks only: never power, credits or items. */
-export const UNLOCKS: Unlock[] = [
-	{
-		kind: "pattern",
-		label: "Choose your banner pattern",
-		level: 2,
-		pattern: "stripes",
-	},
-	{ kind: "tag", label: "Outlined tag", level: 3, tagStyle: "outlined" },
-	{ kind: "shelf", label: "Shelf place 7", level: 4 },
-	{ kind: "pattern", label: "Quartered banner", level: 5, pattern: "quarter" },
-	{ kind: "trim", label: "Gold banner trim", level: 7 },
-	{ kind: "shelf", label: "Shelf place 8", level: 8 },
-	{ kind: "pattern", label: "Saltire banner", level: 10, pattern: "saltire" },
-	{ kind: "tag", label: "Solid colour tag", level: 12, tagStyle: "solid" },
-	{ kind: "shelf", label: "Shelf places 9 and 10", level: 15 },
-];
-
-export const nextUnlock = (level: number): Unlock | null =>
-	UNLOCKS.find((u) => u.level > level) ?? null;
-
-const BASE_SHELF_SLOTS = 6;
-const SHELF_STEPS: [level: number, slots: number][] = [
-	[4, 7],
-	[8, 8],
-	[15, 10],
-];
-
-/** Trophies the shelf can show at this level. */
-export const shelfSlots = (level: number): number =>
-	SHELF_STEPS.reduce(
-		(slots, [at, total]) => (level >= at ? total : slots),
-		BASE_SHELF_SLOTS
-	);
 
 /** Places moved since yesterday: positive is up, 0 is the same or new. */
 export const placesMoved = (position: number, yesterday: number | null) =>

@@ -79,7 +79,7 @@ export function Suggestion({
 						</Link>
 					</h3>
 					<p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						<TagPlate tag={guild.tag} />
+						<TagPlate flag={guild} tag={guild.tag} />
 						<GuildEst
 							className="text-muted-foreground text-xs"
 							createdAt={row.createdAt}

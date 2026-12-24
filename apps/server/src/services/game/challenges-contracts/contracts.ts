@@ -23,6 +23,7 @@ import type { z } from "zod";
 
 import { earnFromEvent } from "../../coloured-gems/earn";
 import { guildPicksOf } from "../../guilds/guild-picks";
+import { addGuildXp } from "../../guilds/xp";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { shareThings } from "../../social/moment-events-site";
 import type { EventCtx } from "../core/registry";
@@ -246,6 +247,10 @@ export async function applyTurnIn(
 		reason: "contracts.turnIn",
 		xpReason: XP_REASON,
 	});
+	await addGuildXp(
+		{ at: ctx.occurredAt, id: run._id, source: "contract", userId },
+		ctx.session
+	);
 	// Our own contracts only: a player could write one to farm it (#184).
 	await earnFromEvent(ctx, userId, "contract", {
 		ref: { id: run._id, type: "ContractRun" },

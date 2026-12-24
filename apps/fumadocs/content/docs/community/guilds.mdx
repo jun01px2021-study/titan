@@ -1,6 +1,6 @@
 ---
 title: Guilds
-description: Player guilds and the guild leaderboard. Creating a guild, name and tag rules, joining by open, request or invite, the 25 seats, and the Guildmaster, Officer and Member ranks.
+description: Player guilds and the guild leaderboard. Creating a guild, name and tag rules, joining by open, request or invite, changing guild, the 25 seats, the Guildmaster, Officer and Member ranks, guild XP, guild levels and their rewards.
 ---
 
 A guild is a team of players with a name and a short **tag**. The tag shows next to every
@@ -64,6 +64,16 @@ itself. To hide the chat lines, turn off **Unread Inbox** in `!settings`.
 Invites and requests that nobody answers lapse after **14 days**. Joining a guild clears
 your other invites and requests.
 
+### Changing guild
+
+You can change guild when you like, but one thing stays: you are in one guild at a time.
+
+- **Leave first.** A Member or Officer can leave at any time and then join another guild. The
+  Guildmaster has to hand the guild over or disband it first.
+- **The first 24 hours do not count.** What you do in your first 24 hours in a guild adds no
+  points to its guild contracts and no guild XP. This also goes for a guild you come back to.
+- **What you earned stays.** The guild XP you added stays with the guild you leave.
+
 ## Ranks
 
 | Rank | Can do |
@@ -111,6 +121,52 @@ Every guild has a chat that only its members can read. Open it with **Chat** on 
 your <SiteLink href="/messages">Messages</SiteLink>. You see what is written from the moment you join.
 See [Guild and group chats](/docs/community/group-chats#guild-chat).
 
+## Guild level
+
+Every guild starts at **level 1** and can reach **level 30**. **Guild XP** fills the level, and
+all members earn it together just by playing:
+
+| What you do | Guild XP |
+| --- | --- |
+| Turn in a contract, also a guild contract | **100** |
+| Finish a Campaign contract | **50** |
+| Finish a Daily contract | **50** |
+| Finish a Group contract you earned the pay of | **50** |
+| Win a Team Contract | **25** |
+| Search a supply drop or a supply chest, for each fragment you pick up | **10** |
+
+- One member can add up to **300** guild XP a day. The day turns at 00:00 UTC.
+- [Contracts made by players](/docs/progression/player-contracts) add no guild XP.
+- Your first 24 hours in a guild do not count.
+- The guild's page shows new guild XP after about a minute.
+
+Going from a level to the next takes **1,000 guild XP times the level**: 1,000 to reach level 2,
+2,000 more to reach level 3, and so on. Guild XP never goes down.
+
+### What each level gives
+
+| Level | Reward |
+| --- | --- |
+| 2 | The Guildmaster can choose the banner's pattern, under **Settings** |
+| 3 | Outlined tag |
+| 4 | Place 7 on the trophy shelf |
+| 5 | The quartered banner pattern |
+| 7 | Gold trim on the banner |
+| 8 | Place 8 on the trophy shelf |
+| 10 | The saltire banner pattern |
+| 12 | Solid colour tag |
+| 15 | Places 9 and 10 on the trophy shelf |
+| 20 and 25 | **100** [battle pass XP](/docs/progression/battle-pass) for each member |
+| 30 | **200** battle pass XP for each member |
+| Every other level from 6 | **50** battle pass XP for each member |
+
+You get the battle pass XP of a level when you are in the guild at that moment, for more than 24
+hours, and added at least **100** guild XP to it yourself. Each level pays you **once**, also when
+you change guild later. When no battle pass is running, the reward waits for the next one. You get
+a notification when it is paid.
+
+Guild levels never give power, credits or items.
+
 ## Guild contracts
 
 Officers and the Guildmaster pick contracts for the guild each week. Members find them on the
@@ -129,6 +185,7 @@ with the times:
 - promotions, demotions and a new Guildmaster
 - guild contracts that were picked, and the medal of each one when its week ends (members
   only)
+- each new guild level and what it gave
 - posts that an Officer or the Guildmaster removed (members only)
 - items of **Legendary** quality or better that a member found while playing or unboxed. A
   player with a private profile or a private inventory is left out.
@@ -137,8 +194,14 @@ The log goes away when the guild is disbanded.
 
 ## Leaderboard
 
-Guilds are ranked by the **total XP** of their members. The guild page also shows the
-members' combined hours played. Totals refresh when someone joins or leaves, and every few
+The guilds page has two boards:
+
+- **This season**: the XP its members earned this season, plus **1,000 XP** for every point the guild
+  got from its weekly guild contracts. It starts again with each season.
+- **All time**: the **total XP** of its members.
+
+This is the members' own XP, not guild XP. The guild page also shows the members' combined hours
+played. Totals refresh when someone joins or leaves, and every few
 minutes while members play.
 
 ## Staff

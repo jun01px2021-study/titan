@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { tagLook } from "./banner/banner-model";
 import { GuildBanner } from "./banner/guild-banner";
 import type { GuildFlag, HqPlayer, Medal } from "./types";
 import { MEDAL_NAMES } from "./words";
@@ -57,20 +58,31 @@ export function PlayerFace({
 	return <PlayerPicture className={cn("size-6", className)} player={player} />;
 }
 
-/** The guild tag as a small plate: "SAP". */
+/**
+ * The guild tag as a small plate: "SAP". With `flag` it wears the look of the
+ * guild's level: outlined in the guild's colour, later solid.
+ */
 export function TagPlate({
 	className,
+	flag,
+	look = flag ? tagLook(flag) : null,
 	tag,
 }: {
 	className?: string;
+	flag?: Pick<GuildFlag, "color" | "guildXp">;
+	/** Draw this look whatever the level (the next unlock). */
+	look?: "outlined" | "solid" | null;
 	tag: string;
 }) {
 	return (
 		<span
 			className={cn(
 				"inline-flex h-5 shrink-0 items-center rounded bg-tint-strong px-1.5 font-semibold text-[11px] text-muted-foreground uppercase leading-none tracking-wide",
-				className
+				className,
+				look === "outlined" && "border-2 text-foreground",
+				look === "solid" && "bg-foreground text-background"
 			)}
+			style={look === "outlined" ? { borderColor: flag?.color } : undefined}
 		>
 			{tag}
 		</span>
@@ -88,7 +100,7 @@ export function GuildName({
 	return (
 		<span className={cn("flex min-w-0 items-center gap-2", className)}>
 			<GuildBanner flag={flag} size="sm" />
-			<TagPlate tag={flag.tag} />
+			<TagPlate flag={flag} tag={flag.tag} />
 			<span className="truncate font-medium">{flag.name}</span>
 		</span>
 	);

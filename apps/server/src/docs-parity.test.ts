@@ -35,7 +35,11 @@ import {
 	GUILD_TAG_MAX,
 	GUILD_TAG_MIN,
 } from "@hype/contracts/guilds-limits";
-import { GUILD_BASE_SEATS } from "@hype/contracts/guilds-rules";
+import {
+	GUILD_BASE_SEATS,
+	GUILD_XP_DAILY_CAP,
+	GUILD_XP_PER,
+} from "@hype/contracts/guilds-rules";
 import { ITEM_LEVEL_MAX, ITEM_LEVEL_MIN } from "@hype/contracts/item-schema";
 import {
 	MYSTERYBOX_MAX_ITEMS,
@@ -147,6 +151,13 @@ describe("community docs quote the server's rules", () => {
 			`up to **${GUILD_MAX_OPEN_REQUESTS}** open requests`
 		);
 		expect(page).toContain(`after **${GUILD_PENDING_DAYS} days**`);
+		expect(page).toContain(`up to **${GUILD_XP_DAILY_CAP}** guild XP a day`);
+		expect(page).toContain(
+			`| Turn in a contract, also a guild contract | **${GUILD_XP_PER.contract}** |`
+		);
+		expect(page).toContain(
+			`| Win a Team Contract | **${GUILD_XP_PER.team}** |`
+		);
 	});
 });
 

@@ -7,6 +7,7 @@ import {
 	type GuildEmblem,
 	type GuildJoinMode,
 } from "@hype/contracts/guilds-limits";
+import type { BannerPattern } from "@hype/contracts/guilds-rules";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -20,8 +21,10 @@ import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useState } from "react";
 
+import { bannerPattern } from "@/components/guilds-hq/banner/banner-model";
 import { api } from "@/lib/api-client";
 
+import { PatternPicker } from "./pattern-picker";
 import { ColorPicker, EmblemPicker, JoinModePicker } from "./pickers";
 import { useGuildAction } from "./use-guild-action";
 
@@ -29,16 +32,26 @@ type Detail = GuildDetail;
 
 const base = (tag: string) => `/api/guilds/${encodeURIComponent(tag)}`;
 
-/** Owner: description, emblem, colour and join mode. */
+/** Owner: description, emblem, colour, banner pattern and join mode. */
 export function SettingsDialog({ detail }: { detail: Detail }) {
 	const { guild } = detail;
 	const [open, setOpen] = useState(false);
 	const [description, setDescription] = useState(guild.description);
 	const [color, setColor] = useState(guild.color as GuildColor);
 	const [emblem, setEmblem] = useState(guild.emblem as GuildEmblem);
+	const flying = bannerPattern(guild);
+	const [pattern, setPattern] = useState<BannerPattern>(flying);
 	const [joinMode, setJoinMode] = useState<GuildJoinMode>(guild.joinMode);
 	const save = useGuildAction(
-		() => api.patch(base(guild.tag), { color, description, emblem, joinMode }),
+		() =>
+			api.patch(base(guild.tag), {
+				color,
+				description,
+				emblem,
+				joinMode,
+				// Only a new pick is sent: a guild below level 2 cannot pick one.
+				...(pattern === flying ? {} : { pattern }),
+			}),
 		{ onDone: () => setOpen(false), success: "Settings saved." }
 	);
 	return (
@@ -80,6 +93,12 @@ export function SettingsDialog({ detail }: { detail: Detail }) {
 						name="guild-settings-color"
 						onChange={setColor}
 						value={color}
+					/>
+					<PatternPicker
+						flag={{ ...guild, color, emblem }}
+						name="guild-settings-pattern"
+						onChange={setPattern}
+						value={pattern}
 					/>
 					<JoinModePicker
 						name="guild-settings-join"

@@ -35,15 +35,21 @@ export {
 
 export type BannerTrim = "gold" | "none";
 
-/** What a banner needs. `pattern` and `trim` are optional stored fields. */
+/**
+ * What a banner and a tag need. `pattern` is an optional stored field; the
+ * gold trim and the look of the tag come with the level, from `guildXp`.
+ */
 export interface GuildFlag {
 	color: string;
 	emblem: string;
+	/** Guild XP, all time: the level comes from it. Without it, level 1 looks. */
+	guildXp?: number;
 	id: string;
 	name: string;
 	/** Stored once the owner picks one (level 2); else derived from `id`. */
 	pattern?: BannerPattern | null;
 	tag: string;
+	/** Only to draw a trim the level does not give yet (the next unlock). */
 	trim?: BannerTrim | null;
 }
 
@@ -267,11 +273,6 @@ export interface HqGuild extends GuildFlag {
 	owner?: HqPlayer | null;
 	/** Member cap of this guild (guilds-rules: base 25, bought up to 50). */
 	seats: number;
-	/**
-	 * Guild XP, all time. The level comes from it (guilds-rules). Absent until
-	 * the guild weekly system sends it.
-	 */
-	xp?: number;
 }
 
 /** The week's clock: Monday 00:00 UTC to the next Monday. */

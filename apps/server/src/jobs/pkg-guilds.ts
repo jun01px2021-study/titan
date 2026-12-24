@@ -3,12 +3,15 @@
 // once; this catches up with XP and play time earned in game. Also closes
 // ended guild contract weeks (services/guilds/contracts.ts) and scores and
 // places them (services/guilds/week-scores.ts), then settles and pairs guild
-// rivals (services/guilds/rivals.ts).
+// rivals (services/guilds/rivals.ts). Every minute the guild XP the members
+// earned is added to their guild and new levels are paid
+// (services/guilds/xp-apply.ts).
 
 import { closeEndedGuildContractWeeks } from "../services/guilds/contract-weeks";
 import { runGuildRivals } from "../services/guilds/rivals";
 import { refreshStaleGuilds } from "../services/guilds/stats";
 import { scoreGuildWeeks } from "../services/guilds/week-scores";
+import { applyGuildXp, payGuildLevels } from "../services/guilds/xp-apply";
 import { defineJob, type Job } from "./types";
 
 /** Guilds re-summed per run (each reads at most 50 profiles and playtimes). */
@@ -45,4 +48,20 @@ const guildContractWeeks = defineJob({
 	schedule: "*/10 * * * *",
 });
 
-export const guildsJobs: Job[] = [guildStats, guildContractWeeks];
+/** Adds the guild XP earned since the last run, then pays new guild levels. */
+const guildXp = defineJob({
+	name: "guild-xp",
+	async run(ctx) {
+		const now = new Date();
+		const { guilds, levels } = await applyGuildXp(now, ctx.signal);
+		const { members } = await payGuildLevels(now, ctx.signal);
+		const counts = { guilds, levels, paid: members };
+		if (guilds > 0 || members > 0) {
+			ctx.log("added guild XP", counts);
+		}
+		return counts;
+	},
+	schedule: "* * * * *",
+});
+
+export const guildsJobs: Job[] = [guildStats, guildContractWeeks, guildXp];

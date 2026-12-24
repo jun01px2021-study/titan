@@ -38,6 +38,8 @@ const guildEventSchema = new Schema(
 		/** The rare item (drop). */
 		itemId: { ref: "StoreItem", type: ObjectId },
 		kind: { enum: GUILD_EVENT_KINDS, required: true, type: String },
+		/** The guild level reached (level). */
+		level: { type: Number },
 		medal: { enum: ["bronze", "silver", "gold"], type: String },
 		/** Serial of the copy, when the drop was one copy (drop). */
 		serial: { type: Number },

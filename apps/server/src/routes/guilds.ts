@@ -36,9 +36,8 @@
 //   PATCH  /admin/:id                         staff rename (mod)
 //   DELETE /admin/:id                         staff disband (admin)
 //
-// Rank checks happen in services/guilds (guards.ts, used by membership.ts and
-// ranks.ts) against the actor's member row inside each transaction; this file
-// only resolves who is asking. Contracts: ./guilds/contracts.ts; invite search and links: ./guilds/invites.ts; log and posts: ./guilds/social.ts.
+// services/guilds (guards.ts) checks the rank in each transaction; this file only resolves who is asking.
+// Contracts: ./guilds/contracts.ts; invite search and links: ./guilds/invites.ts; log and posts: ./guilds/social.ts.
 
 import {
 	createGuildSchema,
@@ -257,6 +256,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 	.patch(
 		"/:tag",
 		describe({
+			errors: [{ code: "GUILD_LEVEL_TOO_LOW", status: 403 }],
 			response: guildOkSchema,
 			summary: `Change guild settings (${RANK.owner})`,
 			tags: ["guilds"],

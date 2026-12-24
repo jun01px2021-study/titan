@@ -40,9 +40,9 @@ const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
  * members and the viewer come from the API; members also get the week's
  * picked guild contracts (pick and pin for officers and the owner). The log
  * is what the server recorded, newest lines only. Members also get this
- * week's rival and the trophy shelf (looks only). The week's points and the
- * level are absent until the guild weekly system sends them, so the page
- * draws neither. `nowMs` comes from the server so both renders match.
+ * week's rival and the trophy shelf (looks only). The guild's level comes from
+ * its guild XP and everyone sees it. The week's points are absent until the
+ * guild weekly system sends them, so the page draws none. `nowMs` comes from the server so both renders match.
  */
 export function GuildHqLive({
 	activity = null,

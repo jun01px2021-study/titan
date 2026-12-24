@@ -63,7 +63,7 @@ function RivalSide({ flag, score }: { flag: GuildFlag; score: number }) {
 	return (
 		<div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
 			<GuildBanner className="w-12" flag={flag} size="md" />
-			<TagPlate tag={flag.tag} />
+			<TagPlate flag={flag} tag={flag.tag} />
 			<span className="font-display font-extrabold text-xl tabular-nums leading-none">
 				<Num value={score} />
 			</span>

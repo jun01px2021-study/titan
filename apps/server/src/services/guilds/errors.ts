@@ -27,6 +27,14 @@ export const rankTooLow = (what: string) =>
 		`Your rank in this guild cannot ${what}.`
 	);
 
+/** The guild's level does not have this look yet. */
+export const guildLevelTooLow = (level: number) =>
+	new GuildError(
+		403,
+		"GUILD_LEVEL_TOO_LOW",
+		`Your guild needs level ${level} for this banner pattern.`
+	);
+
 export const memberNotFound = () =>
 	new GuildError(404, "MEMBER_NOT_FOUND", "That player is not in this guild.");
 

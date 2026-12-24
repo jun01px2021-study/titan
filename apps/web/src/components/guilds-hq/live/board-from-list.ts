@@ -14,8 +14,10 @@ const boardRow = (
 	guild: {
 		color: guild.color,
 		emblem: guild.emblem,
+		guildXp: guild.guildXp,
 		id: guild.id,
 		name: guild.name,
+		pattern: guild.pattern,
 		tag: guild.tag,
 	},
 	hours: guild.playtimeHours,

@@ -3,9 +3,12 @@
 // duplicate, lost-response and concurrent delivery. Shared harness in
 // economy.fixtures.ts.
 import { describe, expect, test } from "bun:test";
+import { GUILD_XP_PER } from "@hype/contracts/guilds-rules";
 import {
 	GameOdditySpawnModel,
 	GameSupplyRollModel,
+	GuildMemberModel,
+	GuildXpModel,
 	InventoryItemModel,
 	ProfileModel,
 	StoreItemModel,
@@ -143,6 +146,32 @@ describe("economy.loot", () => {
 		expect(await InventoryItemModel.countDocuments({ userId: p?.userId })).toBe(
 			3 + timerItems
 		);
+	});
+
+	test("a searched supply drop adds guild XP once, other loot none (#245)", async () => {
+		await StoreItemModel.create({
+			legacyId: 3473,
+			name: "Supply Drop Fragment",
+			quality: "Legendary",
+			type: "Crafting",
+		});
+		const sim = await simServer();
+		await joined(sim, A);
+		const userId = String((await profileOf(A))?.userId);
+		await GuildMemberModel.create({
+			guildId: "0123456789abcdef01234567",
+			joinedAt: new Date(Date.now() - 3 * 86_400_000),
+			rank: "member",
+			steamId: A,
+			userId,
+		});
+		loot(sim, A, { kind: "fragment", source: "supplyDrop" });
+		loot(sim, A, { kind: "xpBadge", source: "death" });
+		await sim.flush({ concurrent: 3 });
+		await sim.drain();
+		expect(await GuildXpModel.find({ userId }).lean()).toMatchObject([
+			{ amount: GUILD_XP_PER.supply, pending: true, source: "supply" },
+		]);
 	});
 
 	test("the play timer has its own trading card roll (#850)", async () => {

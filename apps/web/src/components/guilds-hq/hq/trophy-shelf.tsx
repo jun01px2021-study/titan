@@ -1,6 +1,7 @@
 "use client";
 
 import { shelfSlots, UNLOCKS } from "@hype/contracts/guilds-rules";
+import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
@@ -20,8 +21,8 @@ const OPEN_SHELF = 8;
  * trophies, Rival Cups, gold contracts, season wreaths. A click opens one big
  * to turn it round. Looks only.
  * Empty places are dashed. With guild levels the shelf has `shelfSlots`
- * places and the next place a level unlocks is shown locked; without them
- * (`level` null) every trophy stands and the row is filled up with dashes.
+ * places, the next place a level unlocks is shown locked, and a button shows
+ * the trophies that have no place yet; without them (`level` null) every trophy stands and the row is filled up with dashes.
  */
 export function TrophyShelf({
 	className,
@@ -36,11 +37,12 @@ export function TrophyShelf({
 	trophies: Trophy[];
 }) {
 	const [open, setOpen] = useState<string | null>(null);
+	const [all, setAll] = useState(false);
 	const slots =
 		level === null
 			? Math.ceil(Math.max(trophies.length, 1) / OPEN_SHELF) * OPEN_SHELF
 			: shelfSlots(level);
-	const shown = trophies.slice(0, slots);
+	const shown = all ? trophies : trophies.slice(0, slots);
 	const empty = Math.max(0, slots - shown.length);
 	const more =
 		level === null
@@ -112,6 +114,17 @@ export function TrophyShelf({
 					Nothing yet. Beat a rival, reach gold on a contract or finish a week
 					in the top three.
 				</p>
+			) : null}
+			{trophies.length > slots ? (
+				<Button
+					aria-expanded={all}
+					className="mt-3"
+					onClick={() => setAll(!all)}
+					size="sm"
+					variant="secondary"
+				>
+					{all ? "Show less" : `Show all ${trophies.length}`}
+				</Button>
 			) : null}
 			<TrophyViewer
 				flag={flag}

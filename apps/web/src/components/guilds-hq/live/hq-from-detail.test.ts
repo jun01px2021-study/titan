@@ -35,12 +35,14 @@ function detail(viewer: Partial<GuildDetail["viewer"]> = {}): GuildDetail {
 			createdAt: iso(NOW - 90 * 24 * HOUR),
 			description: "Late-night MvM grinders.",
 			emblem: "star",
+			guildXp: 4200,
 			id: "g1",
 			joinMode: "request",
 			memberCap: 30,
 			memberCount: 3,
 			name: "Night Owls",
 			owner: { avatar: "", name: "Player 1", steamId: "x", userId: "1" },
+			pattern: null,
 			playtimeHours: 25,
 			position: 4,
 			score: 6000,
@@ -89,23 +91,24 @@ describe("the HQ from a real guild, with no weekly parts", () => {
 			createdAt: iso(NOW - 90 * 24 * HOUR),
 			description: "Late-night MvM grinders.",
 			emblem: "star",
+			guildXp: 4200,
 			id: "g1",
 			joinMode: "request",
 			memberCount: 3,
 			name: "Night Owls",
 			owner: { avatar: "", name: "Player 1", steamId: "x", userId: "1" },
+			pattern: null,
 			seats: 30,
 			tag: "OWL",
 		});
 		expect(hq.now).toBe(iso(NOW));
 	});
 
-	test("invents no weekly part, no guild XP and no member week", () => {
+	test("invents no weekly part and no member week", () => {
 		for (const key of WEEKLY_KEYS) {
 			expect(key in hq).toBe(false);
 			expect(hq[key]).toBeUndefined();
 		}
-		expect("xp" in hq.guild).toBe(false);
 		for (const m of hq.members) {
 			expect("week" in m).toBe(false);
 			expect(m.week?.points).toBeUndefined();
@@ -207,17 +210,12 @@ describe("the HQ carries the weekly parts it is given", () => {
 		["2", weekOf(340, null)],
 		["3", weekOf(0, iso(NOW + 22 * HOUR))],
 	]);
-	const hq = hqFromDetail(
-		detail(),
-		{ ...weekly, guildXp: 4200, memberWeeks },
-		NOW
-	);
+	const hq = hqFromDetail(detail(), { ...weekly, memberWeeks }, NOW);
 
 	test("every weekly part arrives unchanged", () => {
 		for (const key of WEEKLY_KEYS) {
 			expect(hq[key]).toEqual(weekly[key]);
 		}
-		expect(hq.guild.xp).toBe(4200);
 	});
 
 	test("each member gets their own week", () => {

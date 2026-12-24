@@ -12,6 +12,7 @@ import {
 	GUILD_MAX_OPEN_REQUESTS,
 	GUILD_REQUEST_NOTIFY_HOURS,
 } from "@hype/contracts/guilds-limits";
+import { guildLevel, patternLevel } from "@hype/contracts/guilds-rules";
 import {
 	GuildInviteLogModel,
 	GuildMemberModel,
@@ -23,7 +24,12 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { clearCache } from "../stats/cache";
 import type { GuildLean, PendingLean } from "./dto";
-import { alreadyInGuild, GuildError, guildChanged } from "./errors";
+import {
+	alreadyInGuild,
+	GuildError,
+	guildChanged,
+	guildLevelTooLow,
+} from "./errors";
 import { announceGuild } from "./founding-post";
 import {
 	addMember,
@@ -126,7 +132,7 @@ export async function createGuild(
 
 /* -------------------------------- settings -------------------------------- */
 
-/** Owner: description, join mode, emblem, colour. */
+/** Owner: description, join mode, emblem, colour, banner pattern (by level). */
 export async function updateGuild(
 	actor: GuildActor,
 	tag: string,
@@ -135,8 +141,20 @@ export async function updateGuild(
 	await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
 		await requireRank(guild, actor.id, "edit", session);
+		if (input.pattern) {
+			const needed = patternLevel(input.pattern);
+			if (guildLevel(guild.xp ?? 0).level < needed) {
+				throw guildLevelTooLow(needed);
+			}
+		}
 		const set: Record<string, unknown> = {};
-		for (const key of ["color", "description", "emblem", "joinMode"] as const) {
+		for (const key of [
+			"color",
+			"description",
+			"emblem",
+			"joinMode",
+			"pattern",
+		] as const) {
 			if (input[key] !== undefined) {
 				set[key] = input[key];
 			}

@@ -3,6 +3,7 @@
 import { GameQuestStateModel, PlayerQuestModel, ProfileModel } from "@hype/db";
 import { QUESTS } from "@hype/game-contract";
 
+import { addGuildXp } from "../../guilds/xp";
 import { paySponsored } from "../../sponsored-quests/payout";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
@@ -110,6 +111,15 @@ export async function completeQuest(
 	const summary = await ctx.rewards.grant(owner.userId, rewards, {
 		reason: "quests.completed",
 	});
+	await addGuildXp(
+		{
+			at: ctx.occurredAt,
+			id: a.pq._id,
+			source: "daily",
+			userId: owner.userId,
+		},
+		session
+	);
 	ctx.touch(owner.steamId, "quests");
 	ctx.notice(owner.steamId, "quests.completed", {
 		battlepassXp: reward.battlepassXp,

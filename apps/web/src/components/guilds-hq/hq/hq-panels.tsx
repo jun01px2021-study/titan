@@ -57,7 +57,7 @@ export function HqPanels({
 }) {
 	const { activity, contracts, guild, offer, rival, trophies, week } = hq;
 	const weekEndsAt = week?.endsAt ?? new Date(weekEnd(nowMs)).toISOString();
-	const { xp } = guild;
+	const { guildXp: xp } = guild;
 	const level = xp === undefined ? null : guildLevel(xp).level;
 	const members = weekMembers(hq.members);
 	const viewerId = hq.viewer?.userId;

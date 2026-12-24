@@ -26,6 +26,7 @@ import {
 } from "../../challenges/fixed-rewards";
 import { countsAtTime } from "../../challenges/newyear-show";
 import { isLive, unlockTime } from "../../challenges/rules";
+import { addGuildXp } from "../../guilds/xp";
 import { taskPot } from "../../item-rewards/campaign";
 import { refuseIdleLaw } from "../core/idle-server";
 import type {
@@ -276,6 +277,10 @@ export async function completeChallenge(
 	if (claimed.modifiedCount !== 1) {
 		return;
 	}
+	await addGuildXp(
+		{ at: ctx.occurredAt, id: row._id, source: "challenge", userId },
+		ctx.session
+	);
 	// Unlocked with gems: it pays no random item (#1770).
 	const fixed = await hasFixedRewards(userId, set._id, ctx.session);
 	const rewardRows = await ChallengeRewardModel.find(

@@ -155,7 +155,7 @@ export function RuleTiles({
 			<Tile line="Rivals are matched on score and active members.">
 				<RivalDrawing flag={flag} rival={rival} />
 			</Tile>
-			<Tile line="Levels unlock looks. Never power, credits or items.">
+			<Tile line="Levels unlock looks and battle pass XP. Never power, credits or items.">
 				<LooksDrawing flag={flag} />
 			</Tile>
 		</Rules>

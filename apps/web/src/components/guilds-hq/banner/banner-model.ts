@@ -1,7 +1,14 @@
 // What a banner looks like, worked out from the guild alone: the pattern
 // (from the id unless one is stored) and the paints (from the colour).
 
-import { BANNER_PATTERNS, type BannerPattern, type GuildFlag } from "../types";
+import { guildLevel, levelLooks } from "@hype/contracts/guilds-rules";
+
+import {
+	BANNER_PATTERNS,
+	type BannerPattern,
+	type BannerTrim,
+	type GuildFlag,
+} from "../types";
 
 /** A stable number from a string, the same on server and browser. */
 export function hashText(text: string): number {
@@ -19,6 +26,18 @@ export const bannerPattern = (
 	flag.pattern ??
 	BANNER_PATTERNS[hashText(flag.id) % BANNER_PATTERNS.length] ??
 	"plain";
+
+const looksOf = (flag: Pick<GuildFlag, "guildXp">) =>
+	levelLooks(guildLevel(flag.guildXp ?? 0).level);
+
+/** The banner's trim: the one given, else the one the guild's level has. */
+export const bannerTrim = (
+	flag: Pick<GuildFlag, "guildXp" | "trim">
+): BannerTrim => flag.trim ?? looksOf(flag).trim;
+
+/** How the tag is drawn at the guild's level; null is the plain plate. */
+export const tagLook = (flag: Pick<GuildFlag, "guildXp">) =>
+	looksOf(flag).tagStyle;
 
 type Rgb = [number, number, number];
 const HEX_RE = /^#?([0-9a-f]{6})$/i;

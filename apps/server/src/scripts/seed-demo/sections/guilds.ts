@@ -1,7 +1,8 @@
 // Guilds: two guilds with owners, officers and members, a pending join
 // request and an open invite, so every guild screen has data. Everything
 // goes through the API; only the join dates are moved back afterwards, so
-// the HQ shows members who joined over the past weeks (and one new one).
+// the HQ shows members who joined over the past weeks (and one new one), and
+// one guild gets its guild XP, so its level shows.
 import { GuildMemberModel, GuildModel } from "@hype/db";
 
 import { daysAgo, type Seeder } from "../context";
@@ -62,6 +63,11 @@ export async function seedGuilds(s: Seeder): Promise<void> {
 			steamId: invited.steamId,
 		});
 	}
+	// Night Owls played a while: level 9 (outlined tag, gold trim), a new level near.
+	await GuildModel.updateOne(
+		{ tag: DEMO_GUILD_TAG },
+		{ $set: { level: 9, paidLevel: 9, xp: 43_200 } }
+	);
 	await spreadJoinDates(DEMO_GUILD_TAG);
 	await spreadJoinDates("IRON");
 }

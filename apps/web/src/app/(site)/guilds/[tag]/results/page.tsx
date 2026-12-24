@@ -55,8 +55,10 @@ export default async function GuildResultsPage({ params }: Props) {
 				flag={{
 					color: guild.color,
 					emblem: guild.emblem,
+					guildXp: guild.guildXp,
 					id: guild.id,
 					name: guild.name,
+					pattern: guild.pattern,
 					tag: guild.tag,
 				}}
 				links={{

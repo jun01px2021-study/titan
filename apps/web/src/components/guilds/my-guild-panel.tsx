@@ -120,7 +120,7 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 					<div className="min-w-0 flex-1">
 						<p className="text-muted-foreground text-xs">Your guild</p>
 						<p className="flex min-w-0 items-center gap-2 py-0.5">
-							<TagPlate tag={membership.guild.tag} />
+							<TagPlate flag={membership.guild} tag={membership.guild.tag} />
 							<Link
 								className="truncate font-semibold hover:underline"
 								href={guildHref(membership.guild.tag)}

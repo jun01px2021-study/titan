@@ -2,6 +2,7 @@
 // records each one as it happens; a line whose player or contract is missing
 // is left out, never filled in.
 import type { GuildEvent } from "@hype/contracts/guild-social";
+import { unlockAt } from "@hype/contracts/guilds-rules";
 
 import type { ActivityEntry } from "../types";
 
@@ -9,10 +10,16 @@ import type { ActivityEntry } from "../types";
 export const GUILD_LOG_PAGE = 30;
 
 function entryFrom(event: GuildEvent): ActivityEntry | null {
-	const { at, by, contract, drop, id, kind, medal, player } = event;
+	const { at, by, contract, drop, id, kind, level, medal, player } = event;
 	if (kind === "contract_done") {
 		return contract && medal
 			? { at, contract, id, kind: "medal", medal }
+			: null;
+	}
+	if (kind === "level") {
+		const unlock = level ? unlockAt(level) : null;
+		return level && unlock
+			? { at, id, kind, level, unlock: unlock.label }
 			: null;
 	}
 	if (!player) {

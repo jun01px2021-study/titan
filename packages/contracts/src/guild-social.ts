@@ -34,7 +34,8 @@ const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
  * demoted, owner (the guild was handed over), picked (a weekly contract),
  * contract_done (a picked contract finished its week with a medal), drop (a
  * member found or unboxed an item of GUILD_DROP_MIN_QUALITY or better),
- * post_removed (an officer or the owner removed a member's post).
+ * post_removed (an officer or the owner removed a member's post), level (the
+ * guild reached a guild level, #245).
  */
 export const GUILD_EVENT_KINDS = [
 	"founded",
@@ -48,6 +49,7 @@ export const GUILD_EVENT_KINDS = [
 	"contract_done",
 	"drop",
 	"post_removed",
+	"level",
 ] as const;
 export type GuildEventKind = (typeof GUILD_EVENT_KINDS)[number];
 
@@ -84,6 +86,8 @@ export const guildEventSchema = z.object({
 		.nullable(),
 	id: z.string(),
 	kind: z.enum(GUILD_EVENT_KINDS),
+	/** The guild level reached (level); absent on every other line. */
+	level: z.number().int().optional(),
 	medal: z.enum(["bronze", "silver", "gold"]).nullable(),
 	/** The player the line is about; null for guild-wide lines. */
 	player: guildPlayerSchema.nullable(),

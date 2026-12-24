@@ -2,14 +2,19 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
 import type { BannerPattern, GuildFlag } from "../types";
-import { type BannerPaints, bannerPaints, bannerPattern } from "./banner-model";
+import {
+	type BannerPaints,
+	bannerPaints,
+	bannerPattern,
+	bannerTrim,
+} from "./banner-model";
 import { EMBLEM_LABELS, EmblemArt, isEmblem } from "./emblems";
 
 // The cloth on its own grid: 56 wide, 84 tall, a swallowtail cut at the foot.
 const CLOTH = "M0 0H56V84L28 72L0 84Z";
 const GOLD = "#f2c14e";
 
-const PATTERN_LABELS: Record<BannerPattern, string> = {
+export const PATTERN_LABELS: Record<BannerPattern, string> = {
 	border: "bordered",
 	chevron: "chevron",
 	plain: "plain",
@@ -90,7 +95,7 @@ function Cloth({
 				<path d={CLOTH} fill={paints.field} />
 				<Pattern pattern={bannerPattern(flag)} shade={paints.shade} />
 				{shaded ? <path d={CLOTH} fill={`url(#${uid}s)`} /> : null}
-				{flag.trim === "gold" ? (
+				{bannerTrim(flag) === "gold" ? (
 					<path
 						d="M0 84L28 72L56 84"
 						fill="none"
@@ -162,7 +167,7 @@ export function GuildBanner({
 			</svg>
 		);
 	}
-	const gold = flag.trim === "gold";
+	const gold = bannerTrim(flag) === "gold";
 	return (
 		<svg
 			aria-hidden={hidden}

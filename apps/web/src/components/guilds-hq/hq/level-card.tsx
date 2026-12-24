@@ -1,12 +1,20 @@
-import { guildLevel, UNLOCKS, type Unlock } from "@hype/contracts/guilds-rules";
-import { LibraryIcon } from "lucide-react";
+import {
+	GUILD_XP_DAILY_CAP,
+	guildLevel,
+	UNLOCKS,
+	type Unlock,
+} from "@hype/contracts/guilds-rules";
+import { LibraryIcon, TicketIcon } from "lucide-react";
 import { LevelNum, Num } from "@/components/core/num";
 import { formatNumber, formatNumberFull } from "@/lib/format";
 import { GuildBanner } from "../banner/guild-banner";
 import { Panel, TagPlate } from "../parts";
 import type { GuildFlag } from "../types";
 
-/** What an unlock looks like on this guild: its own banner, tag or shelf. */
+/**
+ * What an unlock looks like on this guild: its own banner, tag or shelf, or a
+ * ticket for battle pass XP.
+ */
 export function UnlockArt({
 	flag,
 	unlock,
@@ -28,27 +36,20 @@ export function UnlockArt({
 		);
 	}
 	if (unlock.kind === "tag") {
-		return (
-			<TagPlate
-				className={
-					unlock.tagStyle === "solid"
-						? "border-transparent bg-foreground text-background"
-						: "border-(--guild) border-2 text-foreground"
-				}
-				tag={flag.tag}
-			/>
-		);
+		return <TagPlate flag={flag} look={unlock.tagStyle} tag={flag.tag} />;
 	}
+	const Icon = unlock.kind === "pass" ? TicketIcon : LibraryIcon;
 	return (
 		<span className="flex h-9 w-7 items-center justify-center rounded-md bg-tint-strong">
-			<LibraryIcon aria-hidden="true" className="size-4" />
+			<Icon aria-hidden="true" className="size-4" />
 		</span>
 	);
 }
 
 /**
- * The guild's level: XP fills it, and each level's reward is a look for the
- * banner, the tag or the shelf. Never power, credits or items.
+ * The guild's level: guild XP fills it, and each level's reward is a look for
+ * the banner, the tag or the shelf, or battle pass XP for the members. Never
+ * power, credits or items.
  */
 export function LevelCard({
 	className,
@@ -64,7 +65,7 @@ export function LevelCard({
 	const [next, ...later] = upcoming;
 	return (
 		<Panel
-			aside="Unlocks looks only"
+			aside="Looks and battle pass XP"
 			className={className}
 			id="level"
 			title="Guild level"
@@ -95,6 +96,10 @@ export function LevelCard({
 					</p>
 				</div>
 			</div>
+			<p className="mt-3 text-muted-foreground text-xs">
+				Members earn it with contracts and supply drops, up to{" "}
+				{GUILD_XP_DAILY_CAP} each a day.
+			</p>
 			{next ? (
 				<div className="mt-4 flex items-center gap-3 rounded-xl bg-tint p-3">
 					<UnlockArt flag={flag} unlock={next} />

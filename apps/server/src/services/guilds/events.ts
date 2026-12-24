@@ -1,6 +1,6 @@
 // The guild log (issue #688): one `guild_events` row per thing that happened,
 // written by the change itself in the same transaction (join, leave, kick,
-// rank, hand-over, contract picked or finished, a member's rare drop), so the
+// rank, hand-over, contract picked or finished, a member's rare drop, a guild level), so the
 // log is never made up afterwards. Disband removes every social row of the
 // guild (`deleteGuildSocial`); its posts stay rows of social_posts.
 import {
@@ -16,6 +16,7 @@ import {
 	GuildEventModel,
 	GuildInviteLinkModel,
 	GuildMemberModel,
+	GuildXpModel,
 	mongoose,
 	PostModel,
 } from "@hype/db";
@@ -30,6 +31,8 @@ export interface GuildEventInput {
 	/** Who did it, when not the player (kick, rank, accepted request, invite). */
 	byId?: Id | null;
 	contract?: string;
+	/** The guild level reached (level). */
+	level?: number;
 	medal?: "bronze" | "silver" | "gold";
 	/** The player the line is about. */
 	userId?: Id;
@@ -50,6 +53,7 @@ export async function logGuildEvent(
 				kind,
 				...(input.byId ? { byId: toId(input.byId) } : {}),
 				...(input.contract ? { contract: input.contract } : {}),
+				...(input.level ? { level: input.level } : {}),
 				...(input.medal ? { medal: input.medal } : {}),
 				...(input.userId ? { userId: toId(input.userId) } : {}),
 				...(input.via ? { via: input.via } : {}),
@@ -141,7 +145,7 @@ export async function dropLinksOf(
 }
 
 /**
- * Disband: the log and the invite links go with the guild. Its guild-only
+ * Disband: the log, the guild XP and the invite links go with the guild. Its guild-only
  * posts are removed (kept hidden, for staff only, like every removed post);
  * the public ones stay in the feed as their authors' own posts.
  */
@@ -171,4 +175,5 @@ export async function deleteGuildSocial(
 	);
 	await GuildInviteLinkModel.deleteMany({ guildId: id }, { session });
 	await GuildEventModel.deleteMany({ guildId: id }, { session });
+	await GuildXpModel.deleteMany({ guildId: id }, { session });
 }

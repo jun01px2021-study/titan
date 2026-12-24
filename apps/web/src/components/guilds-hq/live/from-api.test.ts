@@ -77,6 +77,16 @@ describe("the guild log's lines from the API", () => {
 		).toEqual([]);
 	});
 
+	test("a level says what it unlocked, and none without its number", () => {
+		const [line] = activityFrom([event("l", "level", { level: 7 })]);
+		expect(line).toMatchObject({
+			kind: "level",
+			level: 7,
+			unlock: "Gold banner trim",
+		});
+		expect(activityFrom([event("m", "level")])).toEqual([]);
+	});
+
 	test("a rare find carries its item", () => {
 		const item = {
 			id: "i1",
@@ -95,11 +105,13 @@ const guild = (id: string, position: number | null): GuildSummary => ({
 	color: "#6366f1",
 	createdAt: day(1),
 	emblem: "star",
+	guildXp: 3500,
 	id,
 	joinMode: "open",
 	memberCap: 25,
 	memberCount: 7,
 	name: `Guild ${id}`,
+	pattern: "border",
 	playtimeHours: 40.4,
 	position,
 	score: 9000,
@@ -120,6 +132,8 @@ describe("the board from the guild list", () => {
 			score: 3000,
 			seats: 25,
 		});
+		// The flag carries what the banner and the tag are drawn from.
+		expect(rows[0]?.guild).toMatchObject({ guildXp: 3500, pattern: "border" });
 		for (const key of ["counted", "level", "positionYesterday"]) {
 			expect(key in (rows[0] ?? {})).toBe(false);
 		}

@@ -16,6 +16,7 @@ import { TEAM_CONTRACT_NAMES } from "@hype/contracts/team-contracts";
 import { ContractModel, ContractRunModel } from "@hype/db";
 import type { TeamContractEntry } from "@hype/game-contract";
 
+import { addGuildXp } from "../../guilds/xp";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 
@@ -68,7 +69,8 @@ export interface TeamContractPaid {
 /**
  * One `rewarded` contract run per paid player of a won run. A player
  * who already has the entry of `runId` gets nothing more, so a retried
- * completion never writes a second one. Grants nothing.
+ * completion never writes a second one. Grants the player nothing; it adds
+ * the guild XP of the win to their guild.
  */
 export async function recordTeamContractRuns(
 	ctx: Pick<EventCtx, "occurredAt" | "session" | "touch">,
@@ -114,6 +116,16 @@ export async function recordTeamContractRuns(
 		await ContractRunModel.insertMany(rows, { session: ctx.session });
 	}
 	for (const row of rows) {
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction runs one write at a time
+		await addGuildXp(
+			{
+				at: ctx.occurredAt,
+				id: `${String(run.runId)}:${String(row.userId)}`,
+				source: "team",
+				userId: row.userId,
+			},
+			ctx.session
+		);
 		ctx.touch(row.steamId, "contracts");
 	}
 	return rows.length;

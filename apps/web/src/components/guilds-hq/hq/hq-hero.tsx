@@ -20,7 +20,8 @@ import { TotalStats } from "./total-stats";
  */
 export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 	const { guild, season, standing, week } = hq;
-	const level = guild.xp === undefined ? null : guildLevel(guild.xp).level;
+	const level =
+		guild.guildXp === undefined ? null : guildLevel(guild.guildXp).level;
 	const members = weekMembers(hq.members);
 	return (
 		<DetailHero
@@ -46,7 +47,7 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 			}
 			meta={
 				<p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm max-md:justify-center">
-					<TagPlate className="text-foreground" tag={guild.tag} />
+					<TagPlate className="text-foreground" flag={guild} tag={guild.tag} />
 					{level === null ? null : (
 						<span className="font-semibold">
 							Level <LevelNum value={level} />

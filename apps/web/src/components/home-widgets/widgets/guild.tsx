@@ -51,7 +51,7 @@ function GuildHead({ guild, rank }: { guild: GuildSummary; rank: Rank }) {
 			<span className="min-w-0 flex-1">
 				<span className="flex min-w-0 items-center gap-2">
 					<span className="truncate font-semibold text-sm">{guild.name}</span>
-					<TagPlate tag={guild.tag} />
+					<TagPlate flag={guild} tag={guild.tag} />
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
 					{RANK_LABELS[rank]} · {guild.memberCount} of {guild.memberCap} members

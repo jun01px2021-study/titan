@@ -37,6 +37,7 @@ interface EventLean {
 	how?: GuildDropHow | null;
 	itemId?: ObjectId | null;
 	kind: GuildEvent["kind"];
+	level?: number | null;
 	medal?: GuildEvent["medal"];
 	/** The copy, on drop lines written since #1621. */
 	serial?: number | null;
@@ -200,6 +201,7 @@ export async function guildActivity(
 				drop,
 				id: String(r._id),
 				kind: r.kind,
+				...(r.level ? { level: r.level } : {}),
 				medal: r.medal ?? null,
 				player: player(r.userId),
 				via: r.via ?? null,

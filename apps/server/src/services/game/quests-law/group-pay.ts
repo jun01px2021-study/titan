@@ -13,6 +13,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { groupDay, type QuestReward } from "@hype/game-contract";
 
+import { addGuildXp } from "../../guilds/xp";
 import { skipsOf } from "../../progression/seasons/rewards";
 import { logGameError } from "../core/log";
 import { queuePlayerPush } from "../core/player-push";
@@ -107,6 +108,15 @@ async function grant(
 	const summary = await ctx.rewards.grant(userId, rewardList(reward), {
 		reason: "groupquests.completed",
 	});
+	await addGuildXp(
+		{
+			at: run.completedAt ?? now,
+			id: `${String(run._id)}:${String(userId)}`,
+			source: "group",
+			userId,
+		},
+		session
+	);
 	await queuePlayerPush(
 		{
 			hot: [],

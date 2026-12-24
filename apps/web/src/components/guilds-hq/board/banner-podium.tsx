@@ -98,7 +98,7 @@ export function BannerPodium({
 								{row.guild.name}
 							</Link>
 							<span className="mt-1 flex items-center gap-1.5">
-								<TagPlate tag={row.guild.tag} />
+								<TagPlate flag={row.guild} tag={row.guild.tag} />
 								{row.positionYesterday === undefined ||
 								row.position === null ? (
 									<span className="inline-flex items-center gap-1 text-muted-foreground text-xs tabular-nums">

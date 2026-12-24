@@ -10,9 +10,11 @@ import {
 
 import {
 	GuildInviteLogModel,
+	GuildLevelRewardModel,
 	GuildMemberModel,
 	GuildModel,
 	GuildPendingModel,
+	GuildXpModel,
 } from "./guilds";
 
 type IndexSpec = [Record<string, unknown>, Record<string, unknown>];
@@ -33,6 +35,15 @@ describe("guild models", () => {
 		expect(
 			uniqueKeys(GuildPendingModel.schema.indexes() as IndexSpec[])
 		).toContain("guildId,userId");
+	});
+
+	test("guild XP counts a thing once, a level pays a player once", () => {
+		expect(uniqueKeys(GuildXpModel.schema.indexes() as IndexSpec[])).toContain(
+			"key"
+		);
+		expect(
+			uniqueKeys(GuildLevelRewardModel.schema.indexes() as IndexSpec[])
+		).toContain("userId,level");
 	});
 
 	test("look-alike keys are unique, partial so rows from before them still index", () => {

@@ -22,6 +22,8 @@ import {
 	GUILD_RANKS,
 } from "@hype/contracts/guilds-limits";
 import {
+	BANNER_PATTERNS,
+	BANNER_PATTERNS_EARNED,
 	GUILD_BASE_SEATS,
 	GUILD_MAX_SEATS,
 } from "@hype/contracts/guilds-rules";
@@ -47,6 +49,11 @@ const guildSchema = new Schema(
 		emblem: { enum: GUILD_EMBLEMS, required: true, type: String },
 		joinMode: { default: "request", enum: GUILD_JOIN_MODES, type: String },
 		/**
+		 * Guild level of `xp` (guilds-rules `guildLevel`), raised by the guild XP
+		 * job (#245). Rows from before the field read as level 1.
+		 */
+		level: { default: 1, min: 1, type: Number },
+		/**
 		 * Members right now (owner included). Kept by `$inc` in the same
 		 * transaction as the member row; the cap guard reads it
 		 * (`memberCount: { $lt: GUILD_MEMBER_CAP }`).
@@ -64,6 +71,13 @@ const guildSchema = new Schema(
 		 */
 		nameLookKey: { type: String },
 		ownerId: { ref: "User", required: true, type: ObjectId },
+		/** The level up to which the members were paid their level rewards. */
+		paidLevel: { default: 1, min: 1, type: Number },
+		/** The banner pattern the owner picked; unset: drawn from the id. */
+		pattern: {
+			enum: [...BANNER_PATTERNS, ...BANNER_PATTERNS_EARNED],
+			type: String,
+		},
 		/** Sum of the members' play time in seconds (refreshed, see `statsAt`). */
 		playtime: { default: 0, min: 0, type: Number },
 		/** Sum of the members' total XP (Profile.score); the leaderboard order. */
@@ -95,6 +109,8 @@ const guildSchema = new Schema(
 		tag: { required: true, type: String, unique: true },
 		/** Look-alike key of the tag ("T0P" and "TOP" share one); unique like `nameLookKey`. */
 		tagLookKey: { type: String },
+		/** Guild XP, all of it; the sum of the applied rows of `guild_xp`. */
+		xp: { default: 0, min: 0, type: Number },
 	},
 	{ collection: "guilds", timestamps: true }
 );
@@ -135,6 +151,11 @@ const guildMemberSchema = new Schema(
 		steamId: { default: "", type: String },
 		/** Unique: a player is in at most one guild. */
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
+		/** Guild XP this member added to this guild (#245). */
+		xp: { default: 0, min: 0, type: Number },
+		/** The daily cap: the UTC day ("2026-12-25") and the guild XP added in it. */
+		xpDay: { type: String },
+		xpToday: { default: 0, min: 0, type: Number },
 	},
 	{ collection: "guild_members", timestamps: true }
 );
@@ -297,3 +318,5 @@ export * from "./guild-rivals";
 export * from "./guild-social";
 // Each closed week's score, place and best member.
 export * from "./guild-week-scores";
+// Guild XP and the level rewards paid from it.
+export * from "./guild-xp";

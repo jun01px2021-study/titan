@@ -11,7 +11,7 @@ import type {
 	GuildPendingKind,
 	GuildRank,
 } from "@hype/contracts/guilds-limits";
-import { guildSeats } from "@hype/contracts/guilds-rules";
+import { type BannerPattern, guildSeats } from "@hype/contracts/guilds-rules";
 import type { mongoose } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 
@@ -24,10 +24,14 @@ export interface GuildLean {
 	description?: string;
 	emblem: string;
 	joinMode: GuildJoinMode;
+	/** Guild level of `xp`; absent on rows from before guild XP. */
+	level?: number;
 	memberCount?: number;
 	name: string;
 	nameKey: string;
 	ownerId: ObjectId;
+	/** The banner pattern the owner picked. */
+	pattern?: BannerPattern | null;
 	playtime?: number;
 	score?: number;
 	seasonNumber?: number;
@@ -38,6 +42,8 @@ export interface GuildLean {
 	seats?: number;
 	statsAt?: Date | null;
 	tag: string;
+	/** Guild XP the members added (#245). */
+	xp?: number;
 }
 
 export interface MemberLean {
@@ -85,11 +91,13 @@ export function toSummary(
 		color: f.color,
 		createdAt: createdIsoOf(f),
 		emblem: f.emblem,
+		guildXp: f.xp ?? 0,
 		id: String(f._id),
 		joinMode: f.joinMode,
 		memberCap: guildSeats(f.seats),
 		memberCount: f.memberCount ?? 0,
 		name: f.name,
+		pattern: f.pattern ?? null,
 		playtimeHours: hours(f.playtime ?? 0),
 		position,
 		score: f.score ?? 0,
@@ -127,4 +135,4 @@ export function toPendingDto(
 
 /** Summary projection (everything the list and the chips need). */
 export const SUMMARY_FIELDS =
-	"name nameKey tag color emblem joinMode memberCount seats score playtime seasonNumber seasonPoints seasonScore seasonXp statsAt ownerId createdAt";
+	"name nameKey tag color emblem joinMode memberCount seats score playtime seasonNumber seasonPoints seasonScore seasonXp statsAt ownerId createdAt xp pattern";

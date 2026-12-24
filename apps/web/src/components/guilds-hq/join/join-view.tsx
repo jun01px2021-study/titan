@@ -189,7 +189,7 @@ export function JoinView({
 						{first ? (
 							<div className="flex items-center gap-3">
 								<GuildBanner className="w-14" flag={first} size="md" />
-								<TagPlate tag={first.tag} />
+								<TagPlate flag={first} tag={first.tag} />
 							</div>
 						) : null}
 					</Gives>

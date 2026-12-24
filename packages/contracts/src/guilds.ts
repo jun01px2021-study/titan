@@ -27,6 +27,7 @@ import {
 	normalizeGuildName,
 	normalizeGuildTag,
 } from "./guilds-limits";
+import { BANNER_PATTERNS, BANNER_PATTERNS_EARNED } from "./guilds-rules";
 
 const STEAMID64_RE = /^\d{17}$/u;
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
@@ -60,6 +61,11 @@ export const guildNameSchema = z
 			.refine((name) => !hasBannedGuildWord(name), GUILD_NAME_BANNED_MESSAGE)
 	);
 
+const bannerPatternEnum = z.enum([
+	...BANNER_PATTERNS,
+	...BANNER_PATTERNS_EARNED,
+]);
+
 const descriptionSchema = z.string().trim().max(GUILD_DESCRIPTION_MAX);
 
 /** POST /api/guilds */
@@ -80,6 +86,8 @@ export const updateGuildSchema = z
 		description: descriptionSchema.optional(),
 		emblem: z.enum(GUILD_EMBLEMS).optional(),
 		joinMode: z.enum(GUILD_JOIN_MODES).optional(),
+		/** Needs the guild level of the pattern (guilds-rules `patternLevel`). */
+		pattern: bannerPatternEnum.optional(),
 	})
 	.refine(
 		(v) => Object.values(v).some((x) => x !== undefined),
@@ -147,11 +155,15 @@ export const guildSummarySchema = z.object({
 	color: z.string(),
 	createdAt: z.string(),
 	emblem: z.string(),
+	/** Guild XP the members added; the level is guilds-rules `guildLevel` (#245). */
+	guildXp: z.number().int(),
 	id: z.string(),
 	joinMode: z.enum(GUILD_JOIN_MODES),
 	memberCap: z.number().int(),
 	memberCount: z.number().int(),
 	name: z.string(),
+	/** The banner pattern the owner picked; null: drawn from the guild's id. */
+	pattern: bannerPatternEnum.nullable(),
 	/** Play time of all members, hours with one decimal. */
 	playtimeHours: z.number(),
 	/**

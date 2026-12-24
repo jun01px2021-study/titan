@@ -6,14 +6,21 @@ import {
 	contractProgress,
 	countedPart,
 	countsForGuild,
+	GUILD_XP_DAILY_CAP,
 	goalSize,
 	guildLevel,
+	guildXpDay,
+	guildXpToAdd,
 	headToHead,
+	levelLooks,
+	MAX_LEVEL,
 	medalFor,
 	minimumFor,
 	NEW_MEMBER_WAIT_MS,
 	nextMedal,
 	nextUnlock,
+	passRewards,
+	patternLevel,
 	percentOf,
 	placesMoved,
 	qualifies,
@@ -159,14 +166,39 @@ describe("levels", () => {
 		expect(guildLevel(10_000_000)).toEqual({ into: 0, level: 30, need: 0 });
 	});
 
-	test("unlocks are looks, in level order", () => {
-		const levels = UNLOCKS.map((u) => u.level);
-		expect(levels).toEqual([...levels].sort((a, b) => a - b));
+	test("every level from 2 to 30 gives one thing, in order", () => {
+		expect(UNLOCKS.map((u) => u.level)).toEqual(
+			Array.from({ length: MAX_LEVEL - 1 }, (_, i) => i + 2)
+		);
 		expect(nextUnlock(6)?.label).toBe("Gold banner trim");
 		expect(nextUnlock(30)).toBeNull();
 		for (const u of UNLOCKS) {
-			expect(["pattern", "shelf", "tag", "trim"]).toContain(u.kind);
+			expect(["pass", "pattern", "shelf", "tag", "trim"]).toContain(u.kind);
+			expect(u.kind === "pass").toBe((u.passXp ?? 0) > 0);
 		}
+	});
+
+	test("the pass XP of the levels between two", () => {
+		expect(passRewards(1, 5)).toEqual([]);
+		expect(passRewards(5, 9)).toEqual([
+			{ level: 6, passXp: 50 },
+			{ level: 9, passXp: 50 },
+		]);
+		expect(passRewards(9, 9)).toEqual([]);
+		expect(passRewards(29, 30)).toEqual([{ level: 30, passXp: 200 }]);
+	});
+
+	test("looks come with the level", () => {
+		expect(levelLooks(1)).toEqual({ tagStyle: null, trim: "none" });
+		expect(levelLooks(3)).toEqual({ tagStyle: "outlined", trim: "none" });
+		expect(levelLooks(12)).toEqual({ tagStyle: "solid", trim: "gold" });
+	});
+
+	test("patterns: the first five at level 2, the earned ones later", () => {
+		expect(patternLevel("plain")).toBe(2);
+		expect(patternLevel("border")).toBe(2);
+		expect(patternLevel("quarter")).toBe(5);
+		expect(patternLevel("saltire")).toBe(10);
 	});
 
 	test("the shelf grows with the level", () => {
@@ -174,6 +206,21 @@ describe("levels", () => {
 		expect(shelfSlots(4)).toBe(7);
 		expect(shelfSlots(9)).toBe(8);
 		expect(shelfSlots(20)).toBe(10);
+	});
+});
+
+describe("guild XP", () => {
+	test("each source adds its amount, cut at the daily cap", () => {
+		expect(guildXpToAdd("contract", 0)).toBe(100);
+		expect(guildXpToAdd("supply", 40)).toBe(10);
+		expect(guildXpToAdd("contract", GUILD_XP_DAILY_CAP - 30)).toBe(30);
+		expect(guildXpToAdd("contract", GUILD_XP_DAILY_CAP)).toBe(0);
+		expect(guildXpToAdd("daily", GUILD_XP_DAILY_CAP + 50)).toBe(0);
+	});
+
+	test("the day of the cap is the UTC day", () => {
+		expect(guildXpDay(Date.UTC(2026, 11, 25, 23, 59))).toBe("2026-12-25");
+		expect(guildXpDay(Date.UTC(2026, 11, 26))).toBe("2026-12-26");
 	});
 });
 

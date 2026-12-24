@@ -16,6 +16,7 @@ import {
 	type LootSource,
 } from "@hype/game-contract";
 
+import { addGuildXp } from "../../guilds/xp";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import type { ObjectId } from "../core/types";
@@ -372,6 +373,13 @@ export async function applyLoot(
 		if (granted.gems > 0 && summary.wallet.gems === undefined) {
 			granted.gems = 0;
 		}
+	}
+	if (payload.kind === "fragment") {
+		// Only out of a supply drop or a supply chest, and capped by the hour.
+		await addGuildXp(
+			{ at: ctx.occurredAt, id: ctx.gameEventId, source: "supply", userId },
+			ctx.session
+		);
 	}
 	if (payload.kind === "item") {
 		await countWeeklyDrops(ctx, granted.items.length);
