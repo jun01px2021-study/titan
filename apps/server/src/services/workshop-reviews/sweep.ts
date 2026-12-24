@@ -44,7 +44,7 @@ interface Waiting {
 
 const waiting = {
 	deleted: { $in: [false, null] },
-	result: { $in: ["pending", null] },
+	result: { $in: ["pending" as const, null] },
 };
 
 /** Opens the vote, unless it was decided or taken back since it was read. */

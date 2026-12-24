@@ -107,7 +107,7 @@ describe("an accept gives the creator a copy", () => {
 		expect(String(copy?.itemId)).toBe(itemId);
 		const history = await db.ItemHistoryModel.findOne({
 			event: "created",
-			itemId,
+			itemId: String(itemId),
 		}).lean();
 		expect(history).toMatchObject({
 			origin: "reward",
