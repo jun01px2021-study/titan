@@ -8,6 +8,7 @@ import {
 	editedContent,
 	MAX_ATTACHED,
 	picturesLength,
+	sharePosted,
 	splitPictures,
 	storedUrl,
 	withPictures,
@@ -393,5 +394,67 @@ describe("an edited post (#1574)", () => {
 	test("without its pictures only the words are left", () => {
 		const message = `words\n\n![](${A})`;
 		expect(editedContent(message, "words", [])).toBe("words");
+	});
+});
+
+describe("a GIF of the picker (#239)", () => {
+	const GIF = "https://static.klipy.com/ii/a/x.webp?a=1";
+	/** A draft with the GIF, and how often its provider heard of it. */
+	const withGif = () => {
+		const heard: string[] = [];
+		const draft = setup();
+		const taken = draft.store.attach(GIF, () => heard.push(GIF));
+		return { ...draft, heard, taken };
+	};
+
+	test("stands with the pictures, as a link and without an upload", async () => {
+		const { removed, sending, store, stored, taken } = withGif();
+		expect(taken).toBe("taken");
+		expect(sending).toHaveLength(0);
+		await stored("1");
+		const urls = store.get().flatMap((item) => storedUrl(item) ?? []);
+		expect(withPictures("hi", urls)).toBe(
+			`hi\n\n![](${GIF})\n\n![](https://media.example.com/1)`
+		);
+		store.remove(store.get()[0]?.id ?? "");
+		expect(store.get()).toHaveLength(1);
+		expect(removed).toEqual([]);
+	});
+
+	test("only from the provider's media hosts", () => {
+		const { store } = setup();
+		for (const url of [
+			A,
+			"http://static.klipy.com/x.webp",
+			"https://klipy.com/x.webp",
+			"https://static.klipy.com.example.com/x.webp",
+		]) {
+			expect(store.attach(url)).toBe("refused");
+		}
+		expect(store.get()).toEqual([]);
+	});
+
+	test("counts toward the most at once", () => {
+		const { store } = setup(Array.from({ length: MAX_ATTACHED }, () => A));
+		expect(store.attach(GIF)).toBe("full");
+		expect(store.get()).toHaveLength(MAX_ATTACHED);
+	});
+
+	test("its provider hears of it once it is posted, not before", () => {
+		const { heard, store } = withGif();
+		store.failed(store.send(), false);
+		expect(heard).toEqual([]);
+		store.posted(store.send());
+		expect(heard).toEqual([GIF]);
+		expect(store.get()).toEqual([]);
+	});
+
+	test("nor when it was taken out; an edit tells it by itself", () => {
+		const { first, heard, store } = withGif();
+		sharePosted(store.send());
+		expect(heard).toEqual([GIF]);
+		store.remove(first());
+		store.posted(store.send());
+		expect(heard).toEqual([GIF]);
 	});
 });

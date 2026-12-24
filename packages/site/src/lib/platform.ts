@@ -19,6 +19,11 @@ export interface Platform {
 	failedPicture: "hide" | "retry";
 	fetch: SiteFetch;
 	/**
+	 * The page may ask the GIF provider itself (#239). Titan Desktop's window
+	 * reaches nothing but the launcher, so it shows no GIF button.
+	 */
+	gifs?: boolean;
+	/**
 	 * Opens a video's page. Null where players run in the page (the website);
 	 * set where they can't, so a press on a video goes there instead.
 	 */
@@ -39,6 +44,7 @@ const site: Platform = {
 	failedPicture: "hide",
 	// Looked up on each call, so a test can stand in for the global.
 	fetch: (path, init) => fetch(path, init),
+	gifs: true,
 	openVideo: null,
 	origin: () => window.location.origin,
 	// Next.js keeps its own state in the entry and tells usePathname.

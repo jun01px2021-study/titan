@@ -152,6 +152,7 @@ export function ComposerCard({
 			maxLength={POST_MAX_LENGTH - pictures.length}
 			minimal
 			onChange={draft.setText}
+			onGif={pictures.attach}
 			onPictures={pictures.add}
 			pictures={
 				under || pictures.has || linkCard.preview || quoted ? (

@@ -125,6 +125,30 @@
 	object-fit: cover;
 }
 
+/* A GIF that must not move: its first frame lies over it (still-frame.tsx). */
+img.ps-photo[data-still] {
+	opacity: 0;
+}
+
+.ps-play {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.ps-play > svg {
+	box-sizing: content-box;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0.625rem;
+	color: var(--foreground);
+	background: color-mix(in oklab, var(--background) 90%, transparent);
+	border-radius: 9999px;
+}
+
 /* ---------- Position, "+N" and arrows ---------- */
 
 .ps-foot {

@@ -147,6 +147,7 @@ function Card({
 		<>
 			{src ? (
 				<StackCard
+					draft
 					eager
 					onBroken={() => setUnseen(picture.preview)}
 					onMeasure={onMeasure}

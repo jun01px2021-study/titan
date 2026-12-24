@@ -28,6 +28,7 @@ export const pictureProps = (
 	max = COMMENT_MAX_LENGTH
 ) => ({
 	maxLength: max - pictures.length,
+	onGif: pictures.attach,
 	onPictures: pictures.add,
 	pictures: pictures.has ? (
 		<PictureStrip className="pt-1 pb-1.5" pictures={pictures} />

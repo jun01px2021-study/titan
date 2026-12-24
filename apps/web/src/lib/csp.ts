@@ -30,6 +30,13 @@ export const PING_CONNECT_SOURCES = [
 ];
 
 /**
+ * KLIPY, which the GIF picker asks from the browser (#239): `GIF_API_ORIGIN`
+ * in @hype/contracts/gifs (csp.test.ts checks it). Its pictures come under
+ * `img-src https:`, like every picture in a post.
+ */
+export const GIF_CONNECT_SOURCE = "https://api.klipy.com";
+
+/**
  * `ownScripts: false` is for a page that is complete as the server sends it
  * (the game's join page, #1262): only inline scripts with the nonce run, and
  * the browser does not even download the site's script files. Next copies the
@@ -50,6 +57,7 @@ export function buildCsp(
 			// merc draws untextured white (csp.test.ts keeps it here).
 			"blob:",
 			...PING_CONNECT_SOURCES,
+			GIF_CONNECT_SOURCE,
 			// Self-hosted Plausible analytics (script and event endpoint).
 			"https://data.amajor.ai",
 			...(dev ? ["ws:", "wss:"] : []),

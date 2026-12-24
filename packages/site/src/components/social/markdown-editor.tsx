@@ -30,6 +30,7 @@ import {
 	keepFocus,
 	ONE_LINE_PROMPT,
 } from "./editor-stage";
+import { ChatGifTool, GifTool, type OnGif } from "./gif-tool";
 import { ChatItemTool, RowItemTool } from "./item-tool";
 
 // The link and picture popovers (and their popover primitives) load as their
@@ -184,6 +185,7 @@ export function MarkdownEditor({
 	trailing,
 	pictures,
 	onPictures,
+	onGif,
 	items = false,
 	keepOpen = false,
 	stage,
@@ -223,6 +225,8 @@ export function MarkdownEditor({
 	 * are uploaded and put in the text.
 	 */
 	onPictures?: (files: File[]) => void;
+	/** Takes a GIF for `pictures`. Without it: no GIF tool. */
+	onGif?: OnGif;
 	/** Item and page tools: this text shows them as cards (#1429, #1757). */
 	items?: boolean;
 	/**
@@ -309,6 +313,11 @@ export function MarkdownEditor({
 	const tools = (
 		<>
 			{toolButtons}
+			<GifTool
+				className={TOOL_CLASS[toolSize]}
+				onOpenChange={setAsking}
+				onPick={onGif}
+			/>
 			<RowItemTool
 				className={TOOL_CLASS[toolSize]}
 				editor={editor}
@@ -359,6 +368,7 @@ export function MarkdownEditor({
 							<ImageIcon aria-hidden="true" className="size-5" />
 						</PicturePopover>
 					) : null}
+					<ChatGifTool onPick={onGif} second={Boolean(onPictures)} />
 					<ChatItemTool
 						editor={editor}
 						second={Boolean(onPictures)}

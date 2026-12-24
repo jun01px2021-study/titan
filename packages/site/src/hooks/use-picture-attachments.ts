@@ -28,6 +28,7 @@ import {
 import { toast } from "@/lib/toast";
 
 const NONE: readonly AttachedPicture[] = [];
+const noRoom = () => toast.error(`At most ${MAX_ATTACHED} pictures at once.`);
 
 /** The pictures of one draft; `posted` are those it has already. */
 export const createPictureStore = (posted: readonly string[]): Attachments =>
@@ -85,7 +86,15 @@ export function usePictureAttachments(
 	const add = useCallback(
 		(files: readonly File[]) => {
 			if (store.add(files) > 0) {
-				toast.error(`At most ${MAX_ATTACHED} pictures at once.`);
+				noRoom();
+			}
+		},
+		[store]
+	);
+	const attach = useCallback(
+		(url: string, onPosted?: () => void) => {
+			if (store.attach(url, onPosted) === "full") {
+				noRoom();
 			}
 		},
 		[store]
@@ -98,6 +107,8 @@ export function usePictureAttachments(
 
 	return {
 		add,
+		/** Takes a GIF of the picker (#239): nothing is uploaded. */
+		attach,
 		/**
 		 * For the whole card: a picture dropped beside the text counts too.
 		 * With uploads off the browser does what it did before.

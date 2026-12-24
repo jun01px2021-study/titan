@@ -6,7 +6,11 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, outcomeUncertain } from "@/lib/api-client";
-import { editedContent, splitPictures } from "@/lib/picture-attachments";
+import {
+	editedContent,
+	sharePosted,
+	splitPictures,
+} from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
 import {
 	ComposerCard,
@@ -128,7 +132,8 @@ function EditForm({
 			errorToast(error, "Couldn't save your changes.");
 		},
 		onMutate: () => pictures.store.send(),
-		onSuccess: (next) => {
+		onSuccess: (next, _input, sent) => {
+			sharePosted(sent);
 			onEdited?.(next);
 			applyEdit(next);
 			toast.success("Post updated");

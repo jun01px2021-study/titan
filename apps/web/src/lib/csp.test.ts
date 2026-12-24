@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { GIF_API_ORIGIN } from "@hype/contracts/gifs";
 import { getScriptNonceFromHeader } from "next/dist/server/app-render/get-script-nonce-from-header";
 
 import { buildCsp } from "./csp";
@@ -35,6 +36,17 @@ describe("the page policy", () => {
 		expect(sources(buildCsp("nonce"), "script-src")).not.toContain(
 			"'unsafe-eval'"
 		);
+	});
+
+	test("lets the GIF picker ask its provider, and no other host of it", () => {
+		const policy = buildCsp("nonce");
+		expect(
+			sources(policy, "connect-src").filter((source) =>
+				source.includes("klipy")
+			)
+		).toEqual([GIF_API_ORIGIN]);
+		// The GIFs themselves are pictures of a post, from any https host.
+		expect(sources(policy, "img-src")).toContain("https:");
 	});
 
 	test("the game's join page runs its own inline script and no site file", () => {

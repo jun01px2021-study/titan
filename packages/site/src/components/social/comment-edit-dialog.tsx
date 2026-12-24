@@ -9,7 +9,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { usePictureAttachments } from "@/hooks/use-picture-attachments";
 import { outcomeUncertain } from "@/lib/api-client";
-import { editedContent, splitPictures } from "@/lib/picture-attachments";
+import {
+	editedContent,
+	sharePosted,
+	splitPictures,
+} from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
 import { CommentComposerCard } from "./comment-composer";
 import { canSendDraft } from "./comment-composer-parts";
@@ -55,7 +59,10 @@ function CardForm({
 			errorToast(error);
 		},
 		onMutate: () => pictures.store.send(),
-		onSuccess: saved({ onEdited, onSaved }),
+		onSuccess: (edited, _input, sent) => {
+			sharePosted(sent);
+			saved({ onEdited, onSaved })(edited);
+		},
 	});
 	useEditGuard(guard, { busy: save.isPending, dirty });
 	return (

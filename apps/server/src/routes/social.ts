@@ -12,6 +12,7 @@ import { draftRoutes } from "./social/drafts";
 import { editRoutes } from "./social/edits";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
+import { gifRoutes } from "./social/gifs";
 import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { linkCardRoutes } from "./social/link-cards";
@@ -48,6 +49,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/blocks", blockRoutes)
 	// Posts not sent yet, for their writer only (#240).
 	.route("/drafts", draftRoutes)
+	// The GIF picker of the composers (#239).
+	.route("/gifs", gifRoutes)
 	// A player's public ban history (#433), the profile's "Ban history" card.
 	.route("/profiles", profileBanRoutes)
 	.route("/profiles", profileRoutes)

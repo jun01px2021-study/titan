@@ -275,6 +275,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Game file downloads",
 						],
 						[
+							"KLIPY",
+							"When you open the GIF picker or view a post with a GIF, your browser asks KLIPY directly, which receives your IP address and browser string. The picker also sends the words you search for, a random code kept in your browser (not your name, SteamID or account) and which GIF you posted.",
+							"Finding and showing GIFs",
+						],
+						[
 							"YouTube, Twitch, Vimeo, Dailymotion and image hosts",
 							"When you view a page with a video or image that a user or staff member embedded, it loads from that provider's own site, which receives your IP address and browser string.",
 							"Showing embedded videos and images",
@@ -447,7 +452,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-23"
+			updated="2026-12-24"
 		/>
 	);
 }

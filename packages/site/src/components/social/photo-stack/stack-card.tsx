@@ -8,11 +8,16 @@
  */
 
 import type { CSSProperties } from "react";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
+
+import { movesByItself } from "@/lib/gifs";
 
 import type { StackPhoto } from "./stack-geometry";
+import { useReducedMotion } from "./stack-motion";
+import { StillFrame } from "./still-frame";
 
 export function StackCard({
+	draft = false,
 	eager = false,
 	imageRef,
 	onBroken,
@@ -20,6 +25,8 @@ export function StackCard({
 	photo,
 	ratio,
 }: {
+	/** In a composer: a press does not open it, so a still GIF has no play mark. */
+	draft?: boolean;
 	/** Load the picture at once: the first one of a post on screen first. */
 	eager?: boolean;
 	/** Lets the viewer grow out of this picture when it opens. */
@@ -37,6 +44,10 @@ export function StackCard({
 		backgroundColor: photo.color,
 	} as CSSProperties;
 	const sized = photo.width > 0 && photo.height > 0;
+	const src = photo.thumb ?? photo.url;
+	// Nothing moves until it is pressed: the viewer then plays it.
+	const still = useReducedMotion() && movesByItself(src);
+	const picture = useRef<HTMLImageElement | null>(null);
 	const read = useCallback(
 		(img: HTMLImageElement) => {
 			if (!sized && img.naturalHeight > 0) {
@@ -50,6 +61,7 @@ export function StackCard({
 	const attach = useCallback(
 		(node: HTMLImageElement | null) => {
 			imageRef?.(node);
+			picture.current = node;
 			if (node?.complete) {
 				read(node);
 			}
@@ -62,6 +74,7 @@ export function StackCard({
 			<img
 				alt={photo.alt}
 				className="ps-photo"
+				data-still={still || undefined}
 				decoding="async"
 				draggable={false}
 				height={photo.height || undefined}
@@ -69,9 +82,10 @@ export function StackCard({
 				onError={onBroken}
 				onLoad={(event) => read(event.currentTarget)}
 				ref={attach}
-				src={photo.thumb ?? photo.url}
+				src={src}
 				width={photo.width || undefined}
 			/>
+			{still ? <StillFrame key={src} mark={!draft} picture={picture} /> : null}
 		</div>
 	);
 }

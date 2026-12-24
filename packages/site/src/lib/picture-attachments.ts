@@ -8,6 +8,7 @@
  * that was sent with a post never is, also not while nobody knows whether
  * that post went through.
  */
+import { isGifMediaUrl } from "@hype/contracts/gifs";
 import type { MediaUpload } from "@hype/contracts/media-uploads";
 
 import type { UploadOptions } from "./media-upload";
@@ -20,18 +21,21 @@ export type AttachedState = "waiting" | "uploading" | "done" | "failed";
 export interface AttachedPicture {
 	/** Why it could not be sent (state "failed"). */
 	error: string | null;
-	/** Null for a picture the post had before it was edited (`posted`). */
+	/** Null for a picture that needs no upload (`posted`). */
 	file: File | null;
 	id: string;
 	/**
-	 * Its address in a post that is being edited (#1574): already stored, not
-	 * uploaded by this draft, so never deleted by it.
+	 * Its address in a post that is being edited (#1574), or that of a GIF from
+	 * the picker (#239): already stored, not uploaded by this draft, so never
+	 * deleted by it.
 	 */
 	posted: string | null;
 	/** An address of the picked file in this page, for the preview. */
 	preview: string;
 	/** How much has been sent, from 0 to 1. */
 	progress: number;
+	/** Tells the GIF provider that its GIF was posted (#239). */
+	share?: () => void;
 	state: AttachedState;
 	/** The stored picture (state "done"). */
 	upload: MediaUpload | null;
@@ -99,22 +103,39 @@ export function editedContent(
 		: withPictures(text, urls);
 }
 
+/** A picture that is on the web already. */
+const onTheWeb = (
+	id: string,
+	url: string,
+	share?: () => void
+): AttachedPicture => ({
+	error: null,
+	file: null,
+	id,
+	posted: url,
+	preview: url,
+	progress: 1,
+	share,
+	state: "done",
+	upload: null,
+	used: true,
+});
+
+/** The post with `sent` is there: its GIFs were shared. */
+export function sharePosted(sent: readonly AttachedPicture[]) {
+	for (const item of sent) {
+		item.share?.();
+	}
+}
+
 /** `posted`: the pictures of the post that is being edited, in its order. */
 export function createAttachments(
 	deps: AttachmentDeps,
 	posted: readonly string[] = []
 ) {
-	let items: readonly AttachedPicture[] = posted.map((url, index) => ({
-		error: null,
-		file: null,
-		id: `posted-${index + 1}`,
-		posted: url,
-		preview: url,
-		progress: 1,
-		state: "done",
-		upload: null,
-		used: true,
-	}));
+	let items: readonly AttachedPicture[] = posted.map((url, index) =>
+		onTheWeb(`posted-${index + 1}`, url)
+	);
 	/** The one upload that runs, and how to stop it. */
 	let running: { controller: AbortController; id: string } | null = null;
 	let closed = false;
@@ -220,6 +241,21 @@ export function createAttachments(
 			}
 			return files.length - taken.length;
 		},
+		/**
+		 * Takes a GIF by its address, which must be on the provider's media hosts
+		 * ("refused"). `share` is called once, when it was posted.
+		 */
+		attach(url: string, share?: () => void): "full" | "refused" | "taken" {
+			if (!isGifMediaUrl(url)) {
+				return "refused";
+			}
+			if (items.length >= MAX_ATTACHED) {
+				return "full";
+			}
+			made += 1;
+			set([...items, onTheWeb(`picture-${made}`, url, share)]);
+			return "taken";
+		},
 		/** The draft is dropped. */
 		clear: () => clear(),
 		/** The composer is gone from the page. */
@@ -275,6 +311,7 @@ export function createAttachments(
 		/** The post with `sent` is there: they are its pictures now. */
 		posted(sent: readonly AttachedPicture[]) {
 			const ids = new Set(sent.map(({ id }) => id));
+			sharePosted(sent);
 			for (const item of sent) {
 				if (!item.posted) {
 					deps.release(item.preview);
