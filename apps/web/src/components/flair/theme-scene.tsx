@@ -6,6 +6,7 @@
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { ThemeLook } from "@hype/contracts/theme-look";
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 import { type CSSProperties, useRef } from "react";
 
 import { ART } from "@/components/flair/art";
@@ -15,10 +16,16 @@ import {
 	wornDesign,
 	wornTheme,
 } from "@/components/flair/flair-model";
-import { MadeScene } from "@/components/flair/made-scene";
 import { MOTION_LAYERS, sceneVars } from "@/components/flair/own-theme";
 import { LIVING_VIEWS, LivingScene } from "./living-scene";
 import { useOnScreen } from "./use-on-screen";
+
+// A design with drawn layers, a finish or effects loads its code when a page
+// has one, so it stays out of every profile's first load
+// (scripts/webperf/bundle-budget.ts). The server still draws it.
+const MadeScene = dynamic(() =>
+	import("@/components/flair/made-scene").then((m) => m.MadeScene)
+);
 
 /** The moving layers of each theme, back to front. A still one has none. */
 export const THEME_LAYERS: Readonly<
