@@ -8,6 +8,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { Listing } from "@hype/contracts/market";
 import type { ProfileTrade } from "@hype/contracts/profile-trades";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -18,7 +19,6 @@ import { Credits } from "@/components/core/num";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
-import { UnusualMark } from "@/components/items/unusual-mark";
 import { TradeTag } from "@/components/market/browse/market-card";
 import type { MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -101,11 +101,17 @@ function ListingCard({ listing }: { listing: Listing }) {
 	const name = item ? plainText(item.name) : "Unknown item";
 	return (
 		<Link
-			aria-label={`${name}, for sale`}
+			aria-label={[
+				name,
+				item?.unusual ? unusualLine(item.unusual) : null,
+				"for sale",
+			]
+				.filter(Boolean)
+				.join(", ")}
 			className="item-frame group flex h-full flex-col bg-card p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={itemPage(item)}
 			prefetch={false}
-			{...itemFrame(item?.quality)}
+			{...itemFrame(item?.quality, { unusual: item?.unusual })}
 		>
 			<div className="relative flex aspect-[4/3] items-center justify-center">
 				<ItemPicture
@@ -114,12 +120,6 @@ function ListingCard({ listing }: { listing: Listing }) {
 					preview={item !== null}
 					size={160}
 				/>
-				{item?.unusual ? (
-					<UnusualMark
-						className="absolute bottom-0 left-0"
-						unusual={item.unusual}
-					/>
-				) : null}
 				{listing.forItems ? (
 					<TradeTag className="absolute top-0 left-0" />
 				) : null}

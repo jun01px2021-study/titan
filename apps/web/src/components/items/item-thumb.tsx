@@ -1,9 +1,10 @@
 "use client";
 
-import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import {
+	type UnusualEffectView,
+	unusualLine,
+} from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
-
-import { UnusualMark } from "@/components/items/unusual-mark";
 
 import type { EffectItem } from "./effect-art";
 import { ItemImg, itemFrame } from "./item-image";
@@ -17,7 +18,7 @@ import type { ShownItem } from "./preview/preview-data";
  * the corner. One tile for every item list, so none shows a bare icon (#771).
  * `size` is the tile's side in CSS pixels; with `fill` the tile is as wide as
  * its box, and `size` is about how wide that is (it picks the picture).
- * An Unusual copy has the purple border and its mark (#1724). The effect is
+ * An Unusual copy has the purple border (#1724). The effect is
  * the one of the item in `preview`; a tile without a card passes `unusual`.
  */
 export function ItemThumb({
@@ -83,15 +84,7 @@ export function ItemThumb({
 				quality={quality}
 				size={size}
 			/>
-			{unusual ? (
-				<UnusualMark
-					className={cn(
-						"absolute",
-						small ? "top-0 left-0 size-3 [&>svg]:size-2" : "top-0.5 left-0.5"
-					)}
-					unusual={unusual}
-				/>
-			) : null}
+			{unusual ? <span className="sr-only">{unusualLine(unusual)}</span> : null}
 			{count !== undefined && count > 1 ? (
 				<span
 					className={cn(

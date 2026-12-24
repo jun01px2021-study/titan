@@ -1,7 +1,7 @@
 // What an Unusual copy (#1449) looks like besides its frame (#1724): the
 // effect playing behind the picture, the effect's name large enough to notice,
-// and how many of your copies of an item are Unusual. The purple border is
-// `itemFrame`'s (item-image.tsx), the small mark on a tile is unusual-mark.tsx.
+// and how many of your copies of an item are Unusual. The purple border, the
+// one sign on a tile, is `itemFrame`'s (item-image.tsx).
 import type { UnusualCopies } from "@hype/contracts/item-places";
 import {
 	type UnusualEffectView,

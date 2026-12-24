@@ -4,10 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { strangeLine } from "@hype/contracts/strange";
-import {
-	type UnusualEffectView,
-	unusualLine,
-} from "@hype/contracts/unusual-effects";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { BookCheckIcon, HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -16,14 +13,13 @@ import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { PictureLabel } from "@/components/core/picture-label";
 import { UnusualBehind } from "@/components/items/unusual-look";
-import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearMark, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { formatNumber } from "@/lib/format";
 
 import { GiftBadge } from "./gift-badge";
 import { giftLabel } from "./gift-line";
-import { InsideMark, insideName, PresentMark } from "./inside-row";
+import { InsideMark, insideWords, PresentMark } from "./inside-row";
 import { itemFrame } from "./item-image";
 import { ItemPicture } from "./item-picture";
 import { asPresent, insideOf } from "./present";
@@ -48,7 +44,7 @@ const SIZE_CLASS = {
 	md: "size-20",
 	sm: "size-14",
 } as const;
-/** Below this side only the Unusual mark and the count fit on the picture. */
+/** Below this side only the present and the count fit on the picture. */
 const SMALL = 48;
 
 /** A deleted item: the empty box, without a card. */
@@ -70,7 +66,7 @@ const tileLabel = (
 			.join(" "),
 		item.customName ? realNameLine(item.name) : null,
 		item.customText ? quoted(item.customText) : null,
-		inside ? `inside: ${insideName(inside)}` : null,
+		inside ? `inside: ${insideWords(inside)}` : null,
 		count ? `${formatNumber(count)} copies` : null,
 		item.head ? headLabel(item.head) : null,
 		item.strange ? strangeLine(item.strange) : null,
@@ -84,17 +80,15 @@ const tileLabel = (
 		.filter(Boolean)
 		.join(", ");
 
-/** Top left corner: "New" until it was opened, "Ltd", the Unusual mark. */
+/** Top left corner: "New" until it was opened, "Ltd". */
 function CornerWords({
 	limited,
 	unseen,
-	unusual,
 }: {
 	limited: boolean;
 	unseen: boolean;
-	unusual?: UnusualEffectView | null;
 }) {
-	if (!(limited || unseen || unusual)) {
+	if (!(limited || unseen)) {
 		return null;
 	}
 	return (
@@ -109,7 +103,6 @@ function CornerWords({
 					Ltd
 				</span>
 			) : null}
-			{unusual ? <UnusualMark unusual={unusual} /> : null}
 		</span>
 	);
 }
@@ -156,7 +149,6 @@ function TileMarks({
 			<CornerWords
 				limited={Boolean(item.limited)}
 				unseen={Boolean(copy.unseen)}
-				unusual={item.unusual}
 			/>
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
@@ -191,7 +183,7 @@ function TileMarks({
 	);
 }
 
-/** The marks of a tile in a line of text or a row: effect, present, count. */
+/** The marks of a tile in a line of text or a row: present, count. */
 function SmallMarks({
 	inside,
 	item,
@@ -203,12 +195,6 @@ function SmallMarks({
 }) {
 	return (
 		<>
-			{item.unusual ? (
-				<UnusualMark
-					className="absolute top-0 left-0 size-3 [&>svg]:size-2"
-					unusual={item.unusual}
-				/>
-			) : null}
 			{many ? (
 				<span
 					className={cn(
@@ -262,9 +248,9 @@ const nameArt = (interactive: boolean, name: string, picture: ReactNode) =>
 
 /**
  * The one item tile of the site (#1621): the picture in the item frame, with
- * the marks of the copy it shows (Unusual effect, gift, wear, count, heart,
- * collection book; on a present the gift mark and, for the player who wrapped
- * it, the item inside). Its picture opens the one preview card with the
+ * the purple border of an Unusual copy and the marks of the copy it shows
+ * (gift, wear, count, heart, collection book; on a present the gift mark and,
+ * for the player who wrapped it, the item inside). Its picture opens the one preview card with the
  * same copy's details. Pass the item as the API sent it.
  *
  * Alone it is a button, so the card opens on focus. Inside a link or a button

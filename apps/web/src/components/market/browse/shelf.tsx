@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
 
@@ -11,7 +12,6 @@ import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
-import { UnusualMark } from "@/components/items/unusual-mark";
 
 import { itemHref } from "./market-card";
 
@@ -58,8 +58,8 @@ export function Shelf({
 }
 
 /**
- * One item on a shelf: the art in its quality frame, the name, one strong
- * number and a quiet line under it. The card links to the item's page.
+ * One item on a shelf: the art in its quality frame, with the purple border
+ * for an Unusual copy (#1971), the name, one strong number and a quiet line under it. The card links to the item's page.
  */
 export function ShelfCard({
 	item,
@@ -83,15 +83,12 @@ export function ShelfCard({
 				className="item-frame group flex h-full flex-col bg-card p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				href={itemHref(item.id)}
 				prefetch={false}
-				{...itemFrame(item.quality)}
+				{...itemFrame(item.quality, { unusual: item.unusual })}
 			>
 				<div className="relative flex aspect-[4/3] items-center justify-center">
 					<ItemPicture className="p-1.5" item={item} size={128} />
 					{item.unusual ? (
-						<UnusualMark
-							className="absolute right-0 bottom-0"
-							unusual={item.unusual}
-						/>
+						<span className="sr-only">{unusualLine(item.unusual)}</span>
 					) : null}
 					{tag ? <div className="absolute top-0 left-0">{tag}</div> : null}
 				</div>

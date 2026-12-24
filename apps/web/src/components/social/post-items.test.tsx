@@ -73,7 +73,7 @@ describe("ItemLink", () => {
 		expect(html).toContain(
 			'aria-label="Unusual Fancy Hat, Rare, Unusual Effect: Burning Flames, Field-Tested, 200 of 400"'
 		);
-		expect(html).toContain('title="Unusual Effect: Burning Flames"');
+		expect(html).toContain('data-unusual=""');
 		expect(html).toContain('role="meter"');
 	});
 
@@ -116,7 +116,8 @@ describe("an item card in a text", () => {
 		});
 		expect(html).toContain(">Unusual Fancy Hat</span>");
 		expect(html).toContain(">Rare · Level 42 Hat</span>");
-		expect(html).toContain('title="Unusual Effect: Burning Flames"');
+		expect(html).toContain('data-unusual=""');
+		expect(html).toContain(">Unusual Effect: Burning Flames</span>");
 	});
 });
 

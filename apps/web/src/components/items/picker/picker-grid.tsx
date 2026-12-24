@@ -18,7 +18,6 @@ import {
 import { itemFrame } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { asPresent, insideOf } from "@/components/items/present";
-import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearMark } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
@@ -90,15 +89,12 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 	);
 }
 
-/** What lies on the picture: the effect, the durability and the gift marks. */
+/** What lies on the picture: the durability and the gift marks. */
 function TileMarks({ item }: { item: PickerItem }) {
-	const { unusual, wear } = asPresent(item);
+	const { wear } = asPresent(item);
 	const inside = insideOf(item);
 	return (
 		<>
-			{unusual ? (
-				<UnusualMark className="absolute bottom-1 left-1" unusual={unusual} />
-			) : null}
 			{wear && !item.wrap ? <WearMark wear={wear} /> : null}
 			{/* The check of a picked tile goes over the gift mark. */}
 			{item.wrap ? <PresentMark /> : null}

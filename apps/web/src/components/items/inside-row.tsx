@@ -7,13 +7,12 @@ import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { strangePrefix } from "@hype/contracts/strange";
-import { unusualName } from "@hype/contracts/unusual-effects";
+import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { copyFacts } from "@/components/inventory/copy-facts";
 import { ItemFullName } from "@/components/inventory/item-full-name";
-import { UnusualMark } from "@/components/items/unusual-mark";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { GiftGlyph } from "./gift-badge";
@@ -36,6 +35,12 @@ export const insideName = (item: SiteItem): string =>
 			.filter(Boolean)
 			.join(" ")
 	)}`;
+
+/** The same with the effect, where no line under it says that. */
+export const insideWords = (item: SiteItem): string =>
+	[insideName(item), item.unusual ? unusualLine(item.unusual) : null]
+		.filter(Boolean)
+		.join(", ");
 
 /** Top right of a wrapped item, whoever wrapped it. */
 export function PresentMark({ className }: { className?: string }) {
@@ -87,14 +92,11 @@ export function InsideMark({ item }: { item: SiteItem }) {
 		<span
 			className="absolute right-0.5 bottom-0.5 size-[42%] rounded-md bg-background/90 shadow-sm"
 			data-inside=""
-			title={`Inside: ${insideName(item)}`}
+			title={`Inside: ${insideWords(item)}`}
 		>
 			<InsidePicture className="size-full" item={item} />
 			{item.unusual ? (
-				<UnusualMark
-					className="absolute -top-1 -left-1 size-3 [&>svg]:size-2"
-					unusual={item.unusual}
-				/>
+				<span className="sr-only">{unusualLine(item.unusual)}</span>
 			) : null}
 		</span>
 	);

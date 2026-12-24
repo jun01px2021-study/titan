@@ -16,7 +16,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
-import { UnusualPill } from "@/components/items/unusual-mark";
+import { UnusualPill } from "@/components/items/unusual-pill";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";

@@ -18,7 +18,7 @@ import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { itemKindLabel } from "@/components/items/item-type-info";
-import { UnusualPill } from "@/components/items/unusual-mark";
+import { UnusualPill } from "@/components/items/unusual-pill";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import {
 	ItemRevealCard,

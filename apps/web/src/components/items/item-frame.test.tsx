@@ -1,9 +1,10 @@
 /// <reference types="bun" />
-// The Unusual border and mark on every shared tile (#1724), from the copy's
-// own `unusual`.
+// The Unusual border on every shared tile (#1724), from the copy's own
+// `unusual`. No icon goes with it (#1971): the effect is said in words.
 import { describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
 
+import { ShelfCard } from "@/components/market/browse/shelf";
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
 import { itemFrame } from "./item-image";
@@ -13,11 +14,12 @@ import { shownItem } from "./preview/preview-from";
 
 const FLAMES = { id: 13, name: "Burning Flames" };
 const BORDER = 'data-unusual=""';
-const MARK = 'title="Unusual Effect: Burning Flames"';
+const EFFECT = "Unusual Effect: Burning Flames";
+const ICON = "lucide-sparkles";
 const title = { itemId: "a1", name: "Main Character", quality: "Legendary" };
 
 const draw = (node: ReactNode) => renderWithSwitches(node, null);
-const marks = (html: string) => html.split(MARK).length - 1;
+const said = (html: string) => html.split(EFFECT).length - 1;
 
 test("the frame keeps the rarity and adds the Unusual border", () => {
 	const frame = itemFrame("Legendary", { unusual: FLAMES });
@@ -36,7 +38,8 @@ describe("the small tile", () => {
 			/>
 		);
 		expect(html).toContain(BORDER);
-		expect(marks(html)).toBe(1);
+		expect(html).not.toContain(ICON);
+		expect(said(html)).toBe(1);
 	});
 
 	test("takes the effect itself where it has no card", () => {
@@ -44,7 +47,7 @@ describe("the small tile", () => {
 			<ItemThumb image="" preview={false} quality="Rare" unusual={FLAMES} />
 		);
 		expect(html).toContain(BORDER);
-		expect(marks(html)).toBe(1);
+		expect(said(html)).toBe(1);
 	});
 
 	test("leaves a plain copy as it was", () => {
@@ -52,18 +55,19 @@ describe("the small tile", () => {
 			<ItemThumb image="" preview={shownItem(title)} quality="Rare" />
 		);
 		expect(html).not.toContain("data-unusual");
-		expect(marks(html)).toBe(0);
+		expect(said(html)).toBe(0);
 	});
 });
 
 describe("the item tile", () => {
 	const copy = { ...title, unusual: FLAMES };
 
-	test("has the border and one mark, small or large", () => {
+	test("has the border and no icon, small or large", () => {
 		for (const size of ["sm", 32] as const) {
 			const html = draw(<ItemTile item={copy} size={size} />);
 			expect(html).toContain(BORDER);
-			expect(marks(html)).toBe(1);
+			expect(html).not.toContain(ICON);
+			expect(said(html)).toBe(1);
 		}
 	});
 
@@ -90,6 +94,27 @@ describe("the item tile", () => {
 		const html = draw(<ItemTile effect item={{ ...copy, wrap }} />);
 		expect(html).not.toContain("data-unusual");
 		expect(html).not.toContain("rgb(32_18_46");
-		expect(marks(html)).toBe(0);
+		expect(said(html)).toBe(0);
 	});
+});
+
+test("a card on a Market shelf has the border and says the effect", () => {
+	const item = {
+		...title,
+		description: "",
+		id: "a1",
+		image: "",
+		legacyId: null,
+		price: 0,
+		type: "Title",
+	};
+	const html = draw(
+		<ShelfCard item={{ ...item, unusual: FLAMES }} value="12" />
+	);
+	expect(html).toContain(BORDER);
+	expect(html).not.toContain(ICON);
+	expect(said(html)).toBe(1);
+	expect(draw(<ShelfCard item={item} value="12" />)).not.toContain(
+		"data-unusual"
+	);
 });
