@@ -32,7 +32,7 @@ export const PLAY_HREF = "/servers";
 
 /**
  * The rail's first level after the main tabs (#742, revised 18 Dec): one
- * short list, most used first, with no section names or dividers. The Trade
+ * short list, most used first, with no section names or dividers. The
  * Outpost comes right after the Market, and the Loadout and the Bank between
  * the Inventory and the Shop (#1635). Guilds only shows while the API serves guilds. Home,
  * Search and the main tabs (Community, Chat and Market: main-tabs.ts; Stats,

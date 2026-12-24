@@ -167,7 +167,7 @@ test("the score and the rating show, and the rated player reports it", async () 
 	ratingTicket = await report(page, RATING_REPORT);
 });
 
-test("the score shows on the Trade Outpost and in the trade window", async () => {
+test("the score shows on the Outpost and in the trade window", async () => {
 	const { api } = people.player;
 	const { page } = people.partner;
 	const url = await api.get<{ partner: string; secret: string }>(
@@ -186,7 +186,7 @@ test("the score shows on the Trade Outpost and in the trade window", async () =>
 	expect(post.status).toBe(201);
 	await page.goto("/outpost?kind=titan");
 	await expect(page.getByText(/^Trade score/).first()).toBeAttached();
-	await shoot(page, "06-player-trade-outpost");
+	await shoot(page, "06-player-outpost");
 });
 
 test("staff read the reports with the trade in them", async () => {

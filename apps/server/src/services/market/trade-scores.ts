@@ -1,5 +1,5 @@
 // The trade score of players (#1695), from the ratings that count. The profile
-// and the Trade Outpost show it (./trade-reputation.ts); a withdrawal needs one
+// and the Outpost show it (./trade-reputation.ts); a withdrawal needs one
 // that is not below zero (../commerce/withdrawal-rules.ts).
 import {
 	type TradeRatingValue,

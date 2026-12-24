@@ -55,7 +55,7 @@ import type { NavGroup } from "./nav-types";
 export const economyNavGroup: NavGroup = {
 	items: [
 		{
-			// Trades between players are the Trade Outpost's, right below.
+			// Trades between players are the Outpost's, right below.
 			children: MARKET_CHILDREN,
 			href: "/market",
 			icon: StoreIcon,
@@ -94,7 +94,7 @@ export const economyNavGroup: NavGroup = {
 			icon: HandshakeIcon,
 			id: "outpost",
 			keywords: ["trade", "trading", "trades", "tf2 outpost"],
-			title: "Trade Outpost",
+			title: "Outpost",
 		},
 		{
 			// Games of chance are 18+: hidden for under-18 players. Titan Farm and

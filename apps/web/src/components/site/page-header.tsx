@@ -13,7 +13,7 @@ const TITLE =
  * title is set in the display face; status chips go in `badge`: next to the
  * <h1>, not inside the heading text. `data-slot="page-title"` is where a site
  * theme draws its mark (@hype/ui styles/site-themes/parts.css). A page of the
- * Trade Outpost, Inventory, Bank or Shop gets that section's tabs over it
+ * Outpost, Inventory, Bank or Shop gets that section's tabs over it
  * (`SectionTabs`).
  */
 export function PageHeader({

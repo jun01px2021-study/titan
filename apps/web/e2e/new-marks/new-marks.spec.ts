@@ -304,7 +304,7 @@ test("Market: a sale, a filled order, one that ran out and an offer", async () =
 	expect(await waiting(api, "offers")).toContain("trade-offer");
 });
 
-test("Trade Outpost: new comments and a post about to end", async () => {
+test("Outpost: new comments and a post about to end", async () => {
 	const { api } = session;
 	const board = await open("/outpost");
 	const lists = board.getByRole("navigation", { name: "Outpost lists" });

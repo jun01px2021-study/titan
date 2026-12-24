@@ -105,8 +105,8 @@ export function TradeBanDialog({
 						<DialogTitle>Give {name} a trade ban?</DialogTitle>
 						<DialogDescription>
 							They can still play and chat. They can't trade, sell, buy from
-							players, gift, join giveaways or post on the Trade Outpost. Open
-							trade offers are cancelled and the items go back.
+							players, gift, join giveaways or post on the Outpost. Open trade
+							offers are cancelled and the items go back.
 						</DialogDescription>
 					</DialogHeader>
 					<Field>

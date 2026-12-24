@@ -1,5 +1,5 @@
 // The trade ban check (#1695). A trade ban stops every move of items or
-// currency between the player and someone else, and posts on the Trade Outpost;
+// currency between the player and someone else, and posts on the Outpost;
 // playing, chatting, reporting and taking back their own items stay open. The
 // site ban (./bans.ts) is a check of its own and always comes first.
 //

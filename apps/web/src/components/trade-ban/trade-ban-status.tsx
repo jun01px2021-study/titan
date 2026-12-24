@@ -43,7 +43,7 @@ export function TradeBanStatus({ initial }: { initial?: OwnTradeBanResponse }) {
 						<p className="text-muted-foreground text-sm">
 							Your items stay yours, and you can always take back what you put
 							up for sale. Until the ban ends you can't trade, sell, buy from
-							players, gift, join giveaways or post on the Trade Outpost.
+							players, gift, join giveaways or post on the Outpost.
 						</p>
 						{ban.appeal ? <AppealState appeal={ban.appeal} /> : null}
 						{query.data?.canAppeal ? <TradeBanAppealForm /> : null}

@@ -3,7 +3,7 @@
 // lasts nothing moves between the player and anyone else (trades, Marketplace,
 // buy orders, gifts, giveaways, coinflips, bounties, duels and jackpots for
 // credits, workshop contracts, the lottery pot) and they can not post on the
-// Trade Outpost. What they own stays theirs, and they can always take back what
+// Outpost. What they own stays theirs, and they can always take back what
 // they put up. From before the ban: their giveaway entries leave the draw, a
 // Secret Santa parcel for them stays closed and goes back to its giver in the
 // end, and a bounty they placed waits until the ban is over.

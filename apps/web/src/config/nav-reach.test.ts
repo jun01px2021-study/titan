@@ -55,7 +55,7 @@ describe("site navigation", () => {
 			["Market", "/market"],
 		]);
 		expect(primaryNav.map((item) => item.title)).toEqual([
-			"Trade Outpost",
+			"Outpost",
 			"Guilds",
 			"Arcade",
 			"Giveaways",
@@ -137,8 +137,8 @@ describe("site navigation", () => {
 			["/inventory/tickets", "Inventory"],
 			["/items", "Shop"],
 			["/supply/stock", "Shop"],
-			["/outpost", "Trade Outpost"],
-			["/trading", "Trade Outpost"],
+			["/outpost", "Outpost"],
+			["/trading", "Outpost"],
 			["/market", undefined],
 			["/loadout", undefined],
 		] as const) {

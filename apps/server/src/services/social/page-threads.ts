@@ -79,7 +79,7 @@ async function loadTrade(id: string): Promise<PageFacts | null> {
 			id,
 			ownerId: post.ownerId,
 			readers: post.hidden ? only(post.ownerId) : null,
-			title: "Trade Outpost post",
+			title: "Outpost post",
 		})
 	);
 }
@@ -368,7 +368,7 @@ export const canReadPage = (
 		(hasRole(viewer.role, "mod") ||
 			readers.some((id) => String(id) === viewer.id)));
 
-/** Who may not write on a page: on Trade Outpost, a trade ban (#1695). */
+/** Who may not write on a page: on the Outpost, a trade ban (#1695). */
 export async function assertMayWriteOn(
 	scope: PageScope,
 	userId: string
@@ -378,7 +378,7 @@ export async function assertMayWriteOn(
 	}
 }
 
-/** What a page forbids in its comments: Trade Outpost's rules on offers. */
+/** What a page forbids in its comments: the Outpost's rules on offers. */
 export function checkPageText(scope: PageScope, text: string): void {
 	if (scope.pageType === "trade") {
 		assertAllowedText(text, "content");

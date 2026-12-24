@@ -5,7 +5,7 @@
  * this file directly.
  */
 export const COMMENT_PAGE_TYPES = [
-	"trade", // a Trade Outpost post
+	"trade", // an Outpost post
 	"event",
 	"vote",
 	"workshop", // a workshop submission, player missions too

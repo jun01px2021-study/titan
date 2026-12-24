@@ -3,7 +3,7 @@ import { assertNotTradeBanned } from "../../services/core/trade-bans";
 import { assertNotBanned } from "../chat/context";
 
 /**
- * Posting, editing, bumping and commenting on the Trade Outpost: neither a
+ * Posting, editing, bumping and commenting on the Outpost: neither a
  * banned account nor one with a trade ban (#1695). Reports, bookmarks and
  * deleting their own post stay open.
  */

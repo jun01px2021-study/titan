@@ -39,7 +39,7 @@ const SITE_ITEMS: readonly RailItem[] = [
 	{ href: "/search", icon: SearchIcon, title: "Search" },
 	{ href: "/forum", icon: MessagesSquareIcon, title: "Community" },
 	{ href: "/market", icon: StoreIcon, title: "Market" },
-	{ href: "/outpost", icon: HandshakeIcon, title: "Trade Outpost" },
+	{ href: "/outpost", icon: HandshakeIcon, title: "Outpost" },
 	{ href: "/arcade", icon: Gamepad2Icon, title: "Arcade" },
 	{ href: "/arcade/giveaways", icon: GiftIcon, title: "Giveaways" },
 	{ href: "/shop", icon: ShoppingBagIcon, title: "Shop" },

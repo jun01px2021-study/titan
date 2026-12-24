@@ -48,7 +48,7 @@ function Tabs({
 }
 
 /**
- * The tabs of the Trade Outpost, the Inventory, the Bank and the Shop: the
+ * The tabs of the Outpost, the Inventory, the Bank and the Shop: the
  * same pages in the same order as in the sidebar (config/section-tabs.ts,
  * #1635). `PageHeader` puts them over its title, so a page that moves to
  * another section in the sidebar moves here too.
