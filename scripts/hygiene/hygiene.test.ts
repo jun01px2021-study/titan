@@ -78,8 +78,12 @@ describe("no credentials or vendored binaries are committed", () => {
 	});
 
 	test("no tracked file is over 5 MB", () => {
+		const MB = 1024 * 1024;
+		// The generated API list is text that grows with every route, so it has
+		// its own limit.
+		const limits = new Map([["apps/fumadocs/openapi.json", 8 * MB]]);
 		const big = TRACKED.filter(
-			(path) => statSync(join(ROOT, path)).size > 5 * 1024 * 1024
+			(path) => statSync(join(ROOT, path)).size > (limits.get(path) ?? 5 * MB)
 		);
 		expect(big).toEqual([]);
 	});
