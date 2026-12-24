@@ -86,6 +86,8 @@ async function looks() {
 	const pick = async (theme) => {
 		const mod = await start(LOOKS, theme);
 		await question.getByText("Pick one").waitFor({ timeout: WAIT_MS });
+		// The same files are named for the picked one only.
+		await question.getByRole("radio", { name: GOLD }).check();
 		await question
 			.getByText(`${MINE} has 1 of the same files`)
 			.waitFor({ timeout: WAIT_MS });
@@ -101,7 +103,6 @@ async function looks() {
 	);
 	const mod = await pick("dark");
 	const names = await question.getByRole("radio").count();
-	await question.getByRole("radio", { name: GOLD }).check();
 	await question.getByRole("button", { name: "Install" }).click();
 	const files = await done(LOOKS, mod);
 	expect(

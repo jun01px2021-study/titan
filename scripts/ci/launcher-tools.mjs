@@ -82,6 +82,12 @@ async function putInUse({ file, folder, kind }) {
 	throw new Error(`none of the first ${TRIES} ${kind} sounds could be used`);
 }
 
+/** Its name says "Remove" while another folder brings a sound of its own. */
+const ownAgain = (kind) =>
+	main.getByRole("main").getByRole("button", {
+		name: new RegExp(`^(?:Back to TF2's own|Remove your) ${kind} sound$`, "u"),
+	});
+
 async function soundPages() {
 	const row = main.getByRole("main").getByRole("listitem").first();
 	await both(SOUNDS, "tools-sounds", () => row);
@@ -101,11 +107,9 @@ async function soundPages() {
 		await row.waitFor({ timeout: WAIT_MS });
 		await putInUse(one);
 	}
-	await both(SOUNDS, "tools-sounds-in-use", () =>
-		button("Remove your kill sound")
-	);
+	await both(SOUNDS, "tools-sounds-in-use", () => ownAgain("kill"));
 	for (const { folder, kind } of KINDS) {
-		await button(`Remove your ${kind} sound`).click();
+		await ownAgain(kind).click();
 		await until(
 			`one click goes back to TF2's own ${kind} sound`,
 			async () => !(await readdir(CUSTOM)).includes(folder)
@@ -116,7 +120,10 @@ async function soundPages() {
 async function settings() {
 	await mkdir(CFG, { recursive: true });
 	await writeFile(`${CFG}\\autoexec.cfg`, AUTOEXEC);
-	const numbers = main.getByRole("switch", { name: "Damage numbers" });
+	const numbers = main.getByRole("switch", {
+		exact: true,
+		name: "Damage numbers",
+	});
 	await both(SETTINGS, "tools-settings", () => numbers);
 	await main.getByText("Your autoexec.cfg sets this too.").first().waitFor();
 	const fov = main.getByRole("slider", { name: "Field of view (FOV)" });
