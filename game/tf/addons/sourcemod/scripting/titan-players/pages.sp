@@ -41,7 +41,7 @@ static SitePage g_SitePages[] =
 {
 	{ "sm_advent", "/advent", "Advent calendar", "Open today's door of the advent calendar.", PageGroup_Season, 1201, 1225 },
 	{ "", "/secret-santa", "Secret Santa", "", PageGroup_Season, 1201, 123 },
-	{ "sm_calendar sm_cal", "/calendar", "Calendar", "Open the calendar of events and announcements.", PageGroup_Season, 0, 0 },
+	{ "", "/calendar", "Calendar", "", PageGroup_Season, 0, 0 },
 
 	{ "", "/shop", "Item shop", "", PageGroup_Shop, 0, 0 },
 	{ "sm_supply sm_supplies", "/supply", "Supply Store", "Open the Supply Store.", PageGroup_Shop, 0, 0 },
@@ -64,7 +64,7 @@ static SitePage g_SitePages[] =
 	{ "", "/arcade/lottery", "Lottery", "", PageGroup_Play, 0, 0 },
 	{ "", "/arcade/giveaways", "Giveaways", "", PageGroup_Play, 0, 0 },
 	{ "", "/servers", "Servers", "", PageGroup_Play, 0, 0 },
-	{ "sm_maps", "/maps", "Maps", "Open the maps: ratings, records and pictures.", PageGroup_Play, 0, 0 },
+	{ "", "/maps", "Maps", "", PageGroup_Play, 0, 0 },
 	{ "sm_worldmap", "/worldmap", "World map", "See where our players come from.", PageGroup_Play, 0, 0 },
 	{ "", "/leaderboards", "Leaderboards", "", PageGroup_Play, 0, 0 },
 
@@ -72,9 +72,9 @@ static SitePage g_SitePages[] =
 	{ "sm_forum sm_forums", "/forum", "Forum", "Open the forum.", PageGroup_People, 0, 0 },
 	{ "sm_workshop", "/workshop", "Workshop", "Open the workshop: items made by players.", PageGroup_People, 0, 0 },
 	{ "", "/forum/votes", "Community votes", "", PageGroup_People, 0, 0 },
-	{ "sm_weaponvote sm_weaponvotes", "/workshop/balance", "Weapon votes", "Vote on weapon changes, or suggest one.", PageGroup_People, 0, 0 },
-	{ "sm_referral sm_referrals", "/referrals", "Invite friends", "Invite friends to Titan with your own link.", PageGroup_People, 0, 0 },
-	{ "sm_achievements sm_achievement", "/u/<you>/achievements", "Achievements", "See your achievements and what comes next.", PageGroup_People, 0, 0 },
+	{ "", "/workshop/balance", "Weapon votes", "", PageGroup_People, 0, 0 },
+	{ "", "/referrals", "Invite friends", "", PageGroup_People, 0, 0 },
+	{ "", "/u/<you>/achievements", "Achievements", "", PageGroup_People, 0, 0 },
 	{ "", "/notifications", "Your inbox", "", PageGroup_People, 0, 0 },
 
 	{ "", "/rules", "Rules", "", PageGroup_Help, 0, 0 },

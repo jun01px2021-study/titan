@@ -150,12 +150,6 @@
 		"description": "Open today's door of the advent calendar."
 	},
 	{
-		"alias": "!cal",
-		"category": "Profile, settings and stats",
-		"command": "!calendar",
-		"description": "Open the calendar of events and announcements."
-	},
-	{
 		"alias": "!supplies",
 		"category": "Profile, settings and stats",
 		"command": "!supply",
@@ -206,12 +200,6 @@
 	{
 		"alias": "",
 		"category": "Profile, settings and stats",
-		"command": "!maps",
-		"description": "Open the maps: ratings, records and pictures."
-	},
-	{
-		"alias": "",
-		"category": "Profile, settings and stats",
 		"command": "!worldmap",
 		"description": "See where our players come from."
 	},
@@ -232,24 +220,6 @@
 		"category": "Profile, settings and stats",
 		"command": "!workshop",
 		"description": "Open the workshop: items made by players."
-	},
-	{
-		"alias": "!weaponvotes",
-		"category": "Profile, settings and stats",
-		"command": "!weaponvote",
-		"description": "Vote on weapon changes, or suggest one."
-	},
-	{
-		"alias": "!referrals",
-		"category": "Profile, settings and stats",
-		"command": "!referral",
-		"description": "Invite friends to Titan with your own link."
-	},
-	{
-		"alias": "!achievement",
-		"category": "Profile, settings and stats",
-		"command": "!achievements",
-		"description": "See your achievements and what comes next."
 	},
 	{
 		"alias": "!dl, !download, !launcher, !pu, !premium",
@@ -292,6 +262,36 @@
 		"category": "Profile, settings and stats",
 		"command": "!lottery",
 		"description": "See the lottery and buy tickets (18+)."
+	},
+	{
+		"alias": "!achievement",
+		"category": "Profile, settings and stats",
+		"command": "!achievements",
+		"description": "See your achievements and what comes next."
+	},
+	{
+		"alias": "!referrals",
+		"category": "Profile, settings and stats",
+		"command": "!referral",
+		"description": "See your code, who joined and your rewards."
+	},
+	{
+		"alias": "!cal",
+		"category": "Profile, settings and stats",
+		"command": "!calendar",
+		"description": "See what is on now and next, and sign up for events."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!maps",
+		"description": "Look up maps: ratings and records, and rate them."
+	},
+	{
+		"alias": "!weaponvote",
+		"category": "Profile, settings and stats",
+		"command": "!weaponvotes",
+		"description": "Vote on weapon changes other players suggest."
 	},
 	{
 		"alias": "!sup",

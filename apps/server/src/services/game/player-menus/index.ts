@@ -17,25 +17,35 @@ import { forbiddenError } from "../../workshop/common";
 import { checkMotdAccount } from "../core/motd";
 import type { ObjectId } from "../core/types";
 import { stripGameMarkup } from "../players-chat/util";
+import { achievementsMenu } from "./achievements";
+import { calendarMenu } from "./calendar";
 import { dailiesMenu } from "./dailies";
 import { giveawaysMenu } from "./giveaways";
 import { lotteryMenu } from "./lottery";
+import { mapsMenu } from "./maps";
+import { referralMenu } from "./referral";
 import { rulesMenu } from "./rules";
 import { santaMenu } from "./santa";
 import { fitScreen } from "./screen";
 import { supportMenu } from "./support";
 import type { MenuPlayer, PlayerMenu } from "./types";
+import { weaponvotesMenu } from "./weaponvotes";
 
 /** A name without a menu here answers 404, and the game opens the website. */
 export const PLAYER_MENU_PROVIDERS: Partial<
 	Record<PlayerMenuName, PlayerMenu>
 > = {
+	achievements: achievementsMenu,
+	calendar: calendarMenu,
 	dailies: dailiesMenu,
 	giveaways: giveawaysMenu,
 	lottery: lotteryMenu,
+	maps: mapsMenu,
+	referral: referralMenu,
 	rules: rulesMenu,
 	santa: santaMenu,
 	support: supportMenu,
+	weaponvotes: weaponvotesMenu,
 };
 
 const FIND = "find:";

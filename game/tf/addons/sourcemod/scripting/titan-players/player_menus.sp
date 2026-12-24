@@ -35,6 +35,11 @@ static PlayerMenu g_PlayerMenus[] =
 	{ "sm_santa sm_secretsanta", "santa", "/secret-santa", "Give a gift and get one: Secret Santa." },
 	{ "sm_giveaways sm_give sm_giveaway", "giveaways", "/arcade/giveaways", "See the running giveaways and join them (18+)." },
 	{ "sm_lottery sm_luck sm_lucky sm_lot", "lottery", "/arcade/lottery", "See the lottery and buy tickets (18+)." },
+	{ "sm_achievements sm_achievement", "achievements", "/u/<you>/achievements", "See your achievements and what comes next." },
+	{ "sm_referral sm_referrals", "referral", "/referrals", "See your code, who joined and your rewards." },
+	{ "sm_calendar sm_cal", "calendar", "/calendar", "See what is on now and next, and sign up for events." },
+	{ "sm_maps", "maps", "/maps", "Look up maps: ratings and records, and rate them." },
+	{ "sm_weaponvotes sm_weaponvote", "weaponvotes", "/workshop/balance", "Vote on weapon changes other players suggest." },
 	{ "sm_support sm_sup", "support", "/support", "See your tickets, answer staff or open a new one." },
 	{ "sm_rules sm_rule sm_tos", "rules", "/rules", "Read the rules." }
 };
