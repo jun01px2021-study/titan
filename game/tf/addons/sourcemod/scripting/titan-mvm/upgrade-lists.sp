@@ -69,7 +69,7 @@ UpPlayer g_UpPlayer[MAXPLAYERS + 1];
 /** From OnPluginStart. */
 void UpLists_Init()
 {
-	g_cvUpLists = CreateConVar("titan_mvm_own_lists", "0", "Machine Attacks: each player has their own upgrade list, and a sign changes it for that player only (0 one list for everybody, as the maps have it); from the next map on", _, true, 0.0, true, 1.0);
+	g_cvUpLists = CreateConVar("titan_mvm_own_lists", "1", "Machine Attacks: each player has their own upgrade list, and a sign changes it for that player only (0 one list for everybody, as the maps have it); from the next map on", _, true, 0.0, true, 1.0);
 	g_hUpPool = new ArrayList(sizeof(UpEntry));
 	g_hUpAll = new ArrayList(sizeof(UpList));
 	g_hUpKept = new ArrayList(sizeof(UpKept));

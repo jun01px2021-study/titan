@@ -330,7 +330,7 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_mission_vote` | `1` | 0 … 1 | Players may vote to switch the mission between waves (sm_mission); admins always switch at once |
 | `titan_mvm_mission_vote_percent` | `0.6` | 0 … 1 | Share of yes votes, of those who voted, a mission vote needs to pass |
 | `titan_mvm_mission_vote_cooldown` | `60` | 0 … ∞ | Seconds without a new mission vote after one that failed |
-| `titan_mvm_own_lists` | `0` | 0 … 1 | Machine Attacks: each player has their own upgrade list, and a sign changes it for that player only (0 one list for everybody, as the maps have it); from the next map on |
+| `titan_mvm_own_lists` | `1` | 0 … 1 | Machine Attacks: each player has their own upgrade list, and a sign changes it for that player only (0 one list for everybody, as the maps have it); from the next map on |
 | `titan_mvm_extended_upgrades` | `0` | 0 … 1 | Every MvM map without an upgrade list of its own: more upgrades at the station, after TF2's own (0 TF2's own only); from the next map on |
 | `titan_mvm_scale` | `1` | 0 … 1 | Scale robots to the number of human defenders on mvm_ maps (0 off) |
 | `titan_mvm_scale_health` | `10` | 0 … 15 | Percent robot and tank health taken off per defender below 6 |
