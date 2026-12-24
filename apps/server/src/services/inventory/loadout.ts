@@ -4,6 +4,7 @@
 
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
+import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { isWornMedal, WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import {
@@ -25,8 +26,8 @@ import {
 	type ItemDefView,
 	LOADOUT_PRESETS,
 	LOADOUT_SLOT_BY_ID,
-	LOADOUT_SLOTS,
 	type LoadoutSlotDef,
+	SHOWN_LOADOUT_SLOTS,
 	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
@@ -37,7 +38,8 @@ import { inventoryCopies, withCopy } from "./item-copies";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
 import { randomSlotDetails } from "./loadout-random";
-import { type WornCandidate, wornCopyOf } from "./worn-copy";
+import { assertRealPet, takeOffLostPets, wornInSlot } from "./pets/pet-slot";
+import type { WornCandidate } from "./worn-copy";
 import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -50,7 +52,8 @@ type Id = string | ObjectId;
  * transaction as the removal. With `itemIds` only those definitions are
  * checked; without, every equipped slot of the user is re-validated.
  * Returns the number of slots cleared. A look worn on the website whose last
- * copy left comes off as well (../flair/lost-look.ts, ../wardrobe/equip.ts).
+ * copy left comes off as well (../flair/lost-look.ts, ../wardrobe/equip.ts),
+ * and so does every pet whose own copy left (./pets/pet-slot.ts).
  */
 export async function pruneLoadout(
 	userId: Id,
@@ -58,6 +61,7 @@ export async function pruneLoadout(
 ): Promise<number> {
 	await takeOffLostLook(userId, session);
 	await takeOffLostWardrobe(userId, session);
+	const pets = await takeOffLostPets(userId, session);
 	const candidates = itemIds
 		? [...new Set(itemIds.map(String))]
 		: (
@@ -68,7 +72,7 @@ export async function pruneLoadout(
 				)
 			).map(String);
 	if (candidates.length === 0) {
-		return 0;
+		return pets;
 	}
 	const owned = new Set(
 		// A wrapped present (#1351) does not keep its definition worn.
@@ -82,7 +86,7 @@ export async function pruneLoadout(
 	);
 	const gone = candidates.filter((id) => !owned.has(id));
 	if (gone.length === 0) {
-		return 0;
+		return pets;
 	}
 	const wornTitle = await LoadoutSlotModel.exists({
 		itemId: { $in: gone },
@@ -96,7 +100,7 @@ export async function pruneLoadout(
 	if (wornTitle) {
 		forgetEquippedTitle(userId);
 	}
-	return res.deletedCount;
+	return pets + res.deletedCount;
 }
 
 function assertSlot(preset: number, slot: number): LoadoutSlotDef {
@@ -195,6 +199,9 @@ export function equipItem(
 				"WRONG_SLOT",
 				`This item cannot be equipped in the ${def.label} slot.`
 			);
+		}
+		if (slot === PET_SLOT_ID) {
+			assertRealPet(row);
 		}
 		assertEquippableEffect(item);
 		if (slot === WORN_MEDAL_SLOT_ID && !isWornMedal(item.function)) {
@@ -408,7 +415,7 @@ export async function getLoadout(userId: Id) {
 	const worn = new Map<string, string>();
 	for (const row of rows) {
 		const copies = row.itemId ? held.get(String(row.itemId)) : undefined;
-		const copy = wornCopyOf(copies ?? [], row.inventoryId);
+		const copy = wornInSlot(row.slot, copies ?? [], row.inventoryId);
 		if (copy) {
 			worn.set(slotKey(row), String(copy._id));
 		}
@@ -438,7 +445,7 @@ export async function getLoadout(userId: Id) {
 	};
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
 		preset,
-		slots: LOADOUT_SLOTS.map((def) => viewOf(def, preset)),
+		slots: SHOWN_LOADOUT_SLOTS.map((def) => viewOf(def, preset)),
 	}));
 	return { presets };
 }

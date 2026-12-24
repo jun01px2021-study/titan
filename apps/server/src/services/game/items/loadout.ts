@@ -6,6 +6,7 @@
 // (`equipItem`, `randomizeSlot`, `unequipSlot`, `clearPreset`,
 // `setActivePreset`); they join the event transaction through the ambient
 // session. Only the roll bookkeeping is game-specific (./rolls).
+import { PET_SLOT_KEY } from "@hype/contracts/pets";
 import { TITLE_SLOT_KEY } from "@hype/contracts/player-titles";
 import { WORN_MEDAL_SLOT_KEY } from "@hype/contracts/worn-medals";
 import {
@@ -141,6 +142,9 @@ async function equipRandom(
 	}
 	if (key === TITLE_SLOT_KEY) {
 		return ctx.reject("INVALID_SLOT", "A title is never random.");
+	}
+	if (key === PET_SLOT_KEY) {
+		return ctx.reject("INVALID_SLOT", "A pet is never random.");
 	}
 	if (key === WORN_MEDAL_SLOT_KEY) {
 		return ctx.reject("INVALID_SLOT", "A medal is never random.");

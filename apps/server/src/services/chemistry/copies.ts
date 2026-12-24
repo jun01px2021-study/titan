@@ -13,10 +13,11 @@ import { NOT_WRAPPED } from "../inventory/wrapped";
 
 /**
  * One row is one copy; stacked rows (quantity above 1) are not copies. A
- * wrapped present (#1351) and an Unusual copy (#1724) are never poured in:
- * not counted, never picked.
+ * wrapped present (#1351), an Unusual copy (#1724) and a pet (#1608) are never
+ * poured in: not counted, never picked.
  */
 const SINGLE_COPY = {
+	pet: null,
 	quantity: { $in: [1, null] },
 	...sameStack(null),
 	...NOT_WRAPPED,

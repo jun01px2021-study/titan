@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { Cents, ObjectIdString, SteamId64 } from "../common";
 import { defineEvent, defineSection } from "../registry";
+import { PetSlotSchema } from "./items-pets";
 import { LoadoutPreset, LoadoutSlotKey } from "./items-slots";
 import { ItemStyleRow } from "./items-style";
 
@@ -260,6 +261,8 @@ export const LoadoutSlotSchema = z.object({
 	...ItemDefFields,
 	/** Gradient paint of a name tag or title (#1357); one colour: `function`. */
 	gradient: z.string().optional(),
+	/** Pet slot only (#1608): the pet that is worn; `quality` is its rarity. */
+	pet: PetSlotSchema.optional(),
 	random: z.boolean(),
 	/** Effect of an Unusual copy (#1449, #1727): "<hat|taunt|weapon> <particle system>". */
 	unusual: z.string().optional(),

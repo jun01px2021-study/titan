@@ -6,6 +6,7 @@
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import type { PetCopy } from "@hype/contracts/pets";
 import {
 	InventoryItemModel,
 	type mongoose,
@@ -22,6 +23,7 @@ import { isSellable, sellPrice, toItemDefView } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
 import { createCopies, endCopy } from "./item-gateway";
 import type { ItemCause, ItemEnd } from "./item-history";
+import { notDeletableMessage } from "./keepsakes";
 import { pruneLoadout } from "./loadout";
 import { sameStack } from "./unusual-stacks";
 import { assertNotWrapped, NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
@@ -127,6 +129,8 @@ export interface GrantOptions {
 	heldUntil?: Date;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
+	/** The pet the copy is (#1608): one pet is one copy, so only with quantity 1. */
+	pet?: PetCopy;
 	/** The effect id of an Unusual title (#1449), on every copy of the grant. */
 	unusual?: number;
 	/** The custom weapon the copy is, saved with it (#1348, #1838). */
@@ -150,9 +154,13 @@ export function grantItems(
 	itemId: Id,
 	quantity: number,
 	session: ClientSession | undefined,
-	{ cause, heldUntil, paidPrice, unusual, weapon }: GrantOptions
+	{ cause, heldUntil, paidPrice, pet, unusual, weapon }: GrantOptions
 ): Promise<ObjectId[]> {
-	if (!Number.isSafeInteger(quantity) || quantity < 1) {
+	if (
+		!Number.isSafeInteger(quantity) ||
+		quantity < 1 ||
+		(pet && quantity > 1)
+	) {
 		return Promise.reject(
 			new InventoryError(400, "INVALID_QUANTITY", "Invalid quantity")
 		);
@@ -166,6 +174,7 @@ export function grantItems(
 						itemId,
 						owner,
 						paidPrice: validPaidPrice(paidPrice),
+						pet,
 						quantity,
 						unusual,
 						weapon,
@@ -266,8 +275,9 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 /* --------------------------------- delete --------------------------------- */
 
 /**
- * delete_item.php: permanently trash an unfavourited item. A badge, a medal
- * or a bounty head is never deleted, favourited or not (#1469): NOT_DELETABLE.
+ * delete_item.php: permanently trash an unfavourited item. A badge, a medal,
+ * a bounty head (#1469) or a pet (#1608) is never deleted, favourited or not:
+ * NOT_DELETABLE.
  */
 export function deleteItem(
 	owner: Owner,
@@ -279,7 +289,7 @@ export function deleteItem(
 			throw new InventoryError(
 				400,
 				"NOT_DELETABLE",
-				"Badges, medals and bounty heads can't be deleted."
+				notDeletableMessage(item.type)
 			);
 		}
 		if (row.favourite) {

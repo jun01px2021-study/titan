@@ -40,6 +40,16 @@
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_CLASS "settings"
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_FLAGS TitanEmit_Default
 
+// items.pet.feed [value], v1
+#define TITAN_EV_ITEMS_PET_FEED "items.pet.feed"
+#define TITAN_EV_ITEMS_PET_FEED_CLASS "value"
+#define TITAN_EV_ITEMS_PET_FEED_FLAGS TitanEmit_Default
+
+// items.pet.rename [settings], v1
+#define TITAN_EV_ITEMS_PET_RENAME "items.pet.rename"
+#define TITAN_EV_ITEMS_PET_RENAME_CLASS "settings"
+#define TITAN_EV_ITEMS_PET_RENAME_FLAGS TitanEmit_Default
+
 // items.preset.set [settings], v1
 #define TITAN_EV_ITEMS_PRESET_SET "items.preset.set"
 #define TITAN_EV_ITEMS_PRESET_SET_CLASS "settings"

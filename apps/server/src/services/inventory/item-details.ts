@@ -53,6 +53,7 @@ import {
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
+import { notDeletableMessage } from "./keepsakes";
 import { shownLevel } from "./levels";
 import { type HeldWeapon, heldStats, weaponBody } from "./weapon-held";
 
@@ -146,9 +147,7 @@ function defUses(def: StoreItemLike): ItemUse[] {
 		},
 		refusable(
 			"delete",
-			isKeepsakeItemType(def.type)
-				? "Badges, medals and bounty heads can't be deleted."
-				: null
+			isKeepsakeItemType(def.type) ? notDeletableMessage(def.type) : null
 		),
 	];
 }

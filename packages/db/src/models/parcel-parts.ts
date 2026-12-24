@@ -5,6 +5,7 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
+import { itemPetSchema } from "./item-pet";
 import { itemTagFields } from "./item-tags";
 import {
 	itemOriginSchema,
@@ -33,6 +34,8 @@ export const parcelItemSchema = new Schema(
 		paidPrice: { min: 0, type: Number },
 		/** InventoryItem.paint (a Paint Can's colour, #1357), carried through (ITEM_COPY_FIELDS). */
 		paint: { default: undefined, type: itemPaintSchema },
+		/** InventoryItem.pet (a pet's genes, name, level and food, #1608), carried through (ITEM_COPY_FIELDS). */
+		pet: { default: undefined, type: itemPetSchema },
 		quantity: { default: 1, min: 0, type: Number },
 		/** InventoryItem.serial, carried through: the copy's item history goes on. */
 		serial: { min: 1, type: Number },

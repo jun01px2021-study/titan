@@ -29,6 +29,12 @@ import {
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
+	PET_ITEM_TYPE,
+	PET_SLOT_ID,
+	PET_SLOT_LABEL,
+	PETS_PUBLIC,
+} from "@hype/contracts/pets";
+import {
 	TITLE_ITEM_TYPE,
 	TITLE_SLOT_ID,
 	TITLE_SLOT_KEY,
@@ -122,6 +128,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		group: "Cosmetics",
 		label: AFK_SPRITE_SLOT_LABEL,
 		slot: AFK_SPRITE_SLOT_ID,
+	},
+	// The pet that follows the owner (#1608): always one exact copy.
+	{
+		category: PET_ITEM_TYPE,
+		group: "Cosmetics",
+		label: PET_SLOT_LABEL,
+		slot: PET_SLOT_ID,
 	},
 	// The level medal on the character (#204): level medals only (`slotsForItem`).
 	{
@@ -218,9 +231,14 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	})),
 ];
 
-/** Whether a slot may be set to "Random Item": every slot but the title and the medal. */
+/** The slots the website shows: without the Pet slot until pets are out (#1608). */
+export const SHOWN_LOADOUT_SLOTS: LoadoutSlotDef[] = LOADOUT_SLOTS.filter(
+	({ slot }) => PETS_PUBLIC || slot !== PET_SLOT_ID
+);
+
+/** Whether a slot may be set to "Random Item": not the title, the medal or the pet. */
 export const canRandomizeSlot = (slot: number): boolean =>
-	slot !== TITLE_SLOT_ID && slot !== WORN_MEDAL_SLOT_ID;
+	slot !== TITLE_SLOT_ID && slot !== WORN_MEDAL_SLOT_ID && slot !== PET_SLOT_ID;
 
 export const LOADOUT_SLOT_BY_ID = new Map(
 	LOADOUT_SLOTS.map((s) => [s.slot, s])
@@ -248,19 +266,24 @@ const EQUIPPABLE_TYPES = new Set([
 	BUILDING_TITLE_ITEM_TYPE,
 	DEATH_RAGDOLL_ITEM_TYPE,
 	AFK_SPRITE_ITEM_TYPE,
+	PET_ITEM_TYPE,
 	MEDAL_ITEM_TYPE,
 	BACKBLING_ITEM_TYPE,
 	ENTRANCE_THEME_ITEM_TYPE,
 	SPRAY_SOUND_ITEM_TYPE,
 ]);
 
+/** Slot categories only their exact item type fits. */
+const EXACT_CATEGORIES: readonly string[] = [TITLE_ITEM_TYPE, PET_ITEM_TYPE];
+
 /**
  * Whether an item of `type` fits a slot of `category` (legacy `item_type LIKE
- * %category%`). The title slot takes "Player Title" only, never a "Hud Title".
+ * %category%`). The title slot takes "Player Title" only, never a "Hud Title",
+ * and the pet slot "Pet" only, never "Pet Food".
  */
 export const fitsSlot = (type: string, category: string): boolean =>
-	category === TITLE_ITEM_TYPE
-		? type === TITLE_ITEM_TYPE
+	EXACT_CATEGORIES.includes(category)
+		? type === category
 		: type.includes(category);
 
 export const isEquippableType = (type: string): boolean =>

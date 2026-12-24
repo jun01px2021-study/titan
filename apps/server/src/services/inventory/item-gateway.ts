@@ -21,12 +21,16 @@
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
-import type { NewBountyHead } from "../bounty-heads/view";
 import { assertCopiesMayLeave } from "../market/item-hold";
 import { handOverMove } from "../market/tradable";
 import { NOT_BROKEN } from "./broken";
 import { recordDrops, recordGiftDrops } from "./item-drops";
-import type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
+import {
+	type CopyMarks,
+	type InventoryRowLean,
+	type ItemOwner,
+	ownMarks,
+} from "./item-gateway-rows";
 import {
 	type ItemCause,
 	type ItemEnd,
@@ -62,29 +66,21 @@ export function pickCopyData(
 
 /* --------------------------------- create --------------------------------- */
 
-export interface CopyGrant {
-	/** Whose head a Bounty Head is (#52), written on every row of the grant. */
-	bountyHead?: NewBountyHead;
+export interface CopyGrant extends CopyMarks {
 	/** Bought with real money or new gems: the end of its hold (#483). */
 	heldUntil?: Date;
 	itemId: Id;
 	owner: ItemOwner;
-	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
-	paidPrice?: number;
 	quantity: number;
-	/** The effect id of an Unusual title (#1449), written on every row of the grant. */
-	unusual?: number;
 	/** A kept MvM weapon as it dropped (#1348), written on every row of the grant. */
 	weapon?: KeptWeapon;
 }
 
 /**
- * Create `quantity` rows (one copy each) per grant, each with a new serial,
- * its own item level (rolled here by the server from the definition's range,
- * never from a caller value; ./levels.ts) and its first history entry;
- * drops, unboxes, crafts, rewards, shop gifts and staff grants also get one
- * drops-feed row per grant.
- * Returns the new row ids per grant.
+ * Create `quantity` rows (one copy each) per grant, each with a new serial, a
+ * level rolled here from the definition's range (./levels.ts) and its first
+ * history entry; drops, unboxes, crafts, rewards, shop gifts and staff grants
+ * also get one drops-feed row per grant. Returns the new row ids per grant.
  */
 export async function createCopies(
 	grants: readonly CopyGrant[],
@@ -109,17 +105,15 @@ export async function createCopies(
 			const level = rollItemLevel(def);
 			const weapon = g.weapon ?? titanWeaponOf(def?.weaponKey);
 			return {
-				...(g.bountyHead ? { bountyHead: g.bountyHead } : {}),
+				...ownMarks(g),
 				heldUntil: g.heldUntil,
 				itemId: g.itemId,
 				...(level === undefined ? {} : { level }),
 				...(origin ? { origin } : {}),
-				...(g.paidPrice === undefined ? {} : { paidPrice: g.paidPrice }),
 				quantity: 1,
 				serial: serials.shift() as number,
 				steamId: g.owner.steamId,
 				unseen: true,
-				...(g.unusual === undefined ? {} : { unusual: g.unusual }),
 				userId: g.owner.userId,
 				...(weapon ? { weapon } : {}),
 			};

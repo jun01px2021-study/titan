@@ -9,6 +9,7 @@ import {
 	isCraftedQuality,
 	NEVER_DROPPED_QUALITIES,
 } from "@hype/contracts/items";
+import { PET_ITEM_TYPES } from "@hype/contracts/pets";
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
@@ -51,8 +52,9 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
  * Definitions no drop pool or reward pool may hold: staff and
  * crafted-only qualities, crafted variants (a Sacred variant included;
  * standalone Sacred items keep dropping), Chemistry Sets (they come only
- * from their own drop roll, the gem shop and staff grants), items staff
- * retired (owned copies keep working; nothing new is handed out) and items
+ * from their own drop roll, the gem shop and staff grants), pets, their eggs
+ * and their food (#1608), items staff retired (owned copies keep working;
+ * nothing new is handed out) and items
  * the shop sells to Titan+ players only, until a date or in a limited number
  * (#1811: a chest would hand out more).
  */
@@ -60,6 +62,7 @@ export const isNeverDropped = (def: VariantLike): boolean =>
 	(NEVER_DROPPED_QUALITIES as readonly string[]).includes(def.quality ?? "") ||
 	isCraftedVariant(def) ||
 	def.type === CHEMISTRY_SET_TYPE ||
+	(PET_ITEM_TYPES as readonly string[]).includes(def.type ?? "") ||
 	Boolean(def.retiredAt) ||
 	Boolean(def.plusOnly) ||
 	(def.saleEndsAt ?? 0) > 0 ||
@@ -73,6 +76,7 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 		quality: { $in: [...CRAFTED_QUALITIES] },
 	},
 	{ type: CHEMISTRY_SET_TYPE },
+	{ type: { $in: [...PET_ITEM_TYPES] } },
 	{ retiredAt: { $type: "date" } },
 	{ plusOnly: true },
 	{ saleEndsAt: { $gt: 0 } },

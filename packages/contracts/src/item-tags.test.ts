@@ -76,6 +76,9 @@ describe("naming and description tags (#1358)", () => {
 			"Description Tag",
 			"Naming Tag",
 			"Paint Can",
+			"Pet",
+			"Pet Egg",
+			"Pet Food",
 			"",
 			null,
 		]) {

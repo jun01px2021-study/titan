@@ -1,8 +1,10 @@
-// The rows the item gateway (./item-gateway.ts) takes and returns. Types only;
-// the gateway exports them, import them from there.
+// The rows the item gateway (./item-gateway.ts) takes and returns, and the
+// marks of a grant. The gateway exports the types, import them from there.
+import type { PetCopy } from "@hype/contracts/pets";
 import type { mongoose } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
+import type { NewBountyHead } from "../bounty-heads/view";
 import type { StoredItemOrigin } from "./item-origin";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -36,3 +38,28 @@ export interface InventoryRowLean {
 	/** A weapon kept from an MvM robot, giant or Legend (#1348), carried with the copy. */
 	weapon?: KeptWeapon | null;
 }
+
+/** What a grant itself says about its copies, written on every row of it. */
+export interface CopyMarks {
+	/** Whose head a Bounty Head is (#52). */
+	bountyHead?: NewBountyHead;
+	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
+	paidPrice?: number;
+	/** The pet the copy is (#1608); only for one copy. */
+	pet?: PetCopy;
+	/** The effect id of an Unusual title (#1449). */
+	unusual?: number;
+}
+
+/** The marks that are set, for the new row. */
+export const ownMarks = ({
+	bountyHead,
+	paidPrice,
+	pet,
+	unusual,
+}: CopyMarks) => ({
+	...(bountyHead ? { bountyHead } : {}),
+	...(paidPrice === undefined ? {} : { paidPrice }),
+	...(pet ? { pet } : {}),
+	...(unusual === undefined ? {} : { unusual }),
+});

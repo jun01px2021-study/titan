@@ -57,6 +57,7 @@ import {
 	rollSlotId,
 	slotKeyOfId,
 } from "./common";
+import { addWornPet } from "./pet-slot";
 import { safeSteamTradeUrl } from "./trade";
 
 /**
@@ -368,6 +369,7 @@ export async function loadLoadoutSection(
 		// An empty roll reads no marks ("undefined" is no copy's id).
 		bySlot.set(key, marked(view, rollMarksOf.get(String(roll?.inventoryId))));
 	}
+	await addWornPet(userId, rows, bySlot);
 	const slots: Record<string, LoadoutSlotView> = {};
 	for (const key of LOADOUT_SLOT_KEYS) {
 		const view = bySlot.get(key);

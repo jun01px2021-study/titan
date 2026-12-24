@@ -3,6 +3,7 @@
 // description) and item level ranges. The game servers get both through the
 // versioned shop catalog (`catalog` server section, GET /api/game/v1/catalog).
 import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
+import { isPetType } from "./pets";
 
 export * from "./item-level";
 
@@ -156,8 +157,8 @@ const KEEPSAKE_TYPE = /\b(badge|bounty head|medal)s?\b/i;
 
 /**
  * Badges, medals and bounty heads (#52) are keepsakes: their owner can never
- * delete one (#1469).
+ * delete one (#1469). So are pets (#1608).
  * It goes by the item type, so every new badge and medal is covered.
  */
 export const isKeepsakeItemType = (type: string | null | undefined): boolean =>
-	KEEPSAKE_TYPE.test(type ?? "");
+	KEEPSAKE_TYPE.test(type ?? "") || isPetType(type);

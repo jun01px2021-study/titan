@@ -1,6 +1,7 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted nor
-// staff-only, that are not chests, sets, medals, robot heads, trash or battle passes, do not
+// staff-only, that are not chests, sets, medals, robot heads, pets (their eggs and food too), trash or battle
+// passes, do not
 // stay with the player who earned them (a look, #438), are not a title the
 // site hands out (`titleKey`: a set would use it up, #843), are not
 // currency-like, whose function mints nothing (credits, gems, XP, other
@@ -10,6 +11,7 @@ import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
 import { CRAFTED_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
+import { PET_ITEM_TYPES } from "@hype/contracts/pets";
 import {
 	InventoryItemModel,
 	ITEM_OWNER_COUNT_ID,
@@ -34,6 +36,7 @@ export const EXCLUDED_TARGET_TYPES = [
 	CHEMISTRY_SET_TYPE,
 	"Display",
 	MEDAL_ITEM_TYPE,
+	...PET_ITEM_TYPES,
 	ROBOT_HEAD_ITEM_TYPE,
 	"Trash",
 ] as const;

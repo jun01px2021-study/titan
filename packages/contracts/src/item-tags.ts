@@ -8,6 +8,7 @@
 //
 // No zod here: client components and the item models read this file.
 import { plainText } from "./colour-codes";
+import { PET_ITEM_TYPES } from "./pets";
 
 export const ITEM_TAG_KINDS = ["name", "description"] as const;
 export type ItemTagKind = (typeof ITEM_TAG_KINDS)[number];
@@ -81,6 +82,8 @@ const NOT_TAGGABLE: ReadonlySet<string> = new Set([
 	"Trash",
 	"Weapon Reinforcement Kit",
 	"Weapon Repair Kit",
+	// A pet has a name of its own (#1608); food and eggs are used up.
+	...PET_ITEM_TYPES,
 	...ITEM_TAG_KINDS.map((kind) => ITEM_TAGS[kind].type),
 ]);
 const CHEST_RE = /\bchest\b/i;

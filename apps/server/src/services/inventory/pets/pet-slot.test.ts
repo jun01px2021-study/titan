@@ -1,0 +1,188 @@
+// The Pet slot (#1608): one exact copy per preset, never random and never
+// another pet of the same item, empty when the copy leaves, and what the game
+// reads of it.
+//
+// Run: bun test src/services/inventory/pets/pet-slot.test.ts
+import { beforeEach, describe, expect, test } from "bun:test";
+import {
+	PET_SLOT_ID,
+	PET_SLOT_KEY,
+	PETS_PUBLIC,
+	type PetCopy,
+} from "@hype/contracts/pets";
+import { InventoryItemModel, LoadoutSlotModel, StoreItemModel } from "@hype/db";
+import { LOADOUT_SLOTS, LoadoutSectionSchema } from "@hype/game-contract";
+
+import { loadLoadoutSection } from "../../game/items/sections";
+import {
+	giveCopy,
+	makePlayer,
+	type Player,
+	setupHistoryDb,
+} from "../history-test-helpers";
+import {
+	equipItem,
+	getLoadout,
+	pruneLoadout,
+	randomizeSlot,
+	unequipSlot,
+} from "../loadout";
+import { givePet } from "./testing";
+
+setupHistoryDb();
+
+let player: Player;
+
+beforeEach(async () => {
+	player = await makePlayer("holder");
+});
+
+const wear = (id: string, preset = 0) =>
+	equipItem(player, id, preset, PET_SLOT_ID);
+
+/** The Pet slot of a preset as the game reads it. */
+async function gameSlot(preset = 0) {
+	const section = await loadLoadoutSection({
+		profile: { gameSettings: { loadoutPreset: preset } } as never,
+		userId: player.userId,
+	});
+	return LoadoutSectionSchema.parse(section).slots[PET_SLOT_KEY];
+}
+
+const petSlots = () =>
+	LoadoutSlotModel.countDocuments({
+		slot: PET_SLOT_ID,
+		userId: player.userId,
+	});
+
+const change = (id: string, fields: Partial<PetCopy>) =>
+	InventoryItemModel.updateOne(
+		{ _id: id },
+		{
+			$set: Object.fromEntries(
+				Object.entries(fields).map(([key, value]) => [`pet.${key}`, value])
+			),
+		}
+	);
+
+describe("what the game reads", () => {
+	test("is the pet, with its perks at work", async () => {
+		const { id } = await givePet(player, { name: "Rex" });
+		await wear(id);
+		expect(LOADOUT_SLOTS[PET_SLOT_KEY]?.id).toBe(PET_SLOT_ID);
+		const slot = await gameSlot();
+		expect(slot).toMatchObject({ quality: "Rare", type: "Pet" });
+		expect(slot?.pet).toEqual({
+			colour: "74C0FC",
+			copy: id,
+			effect: "unusual_calmsnowfall_parent",
+			hunger: "fed",
+			level: 10,
+			mood: "playful",
+			name: "Rex",
+			perks: { credits: 18, xp: 27 },
+			size: 110,
+			skin: 1,
+			species: 1,
+		});
+	});
+
+	test("follows its hunger: half of the perks, then none", async () => {
+		const { id } = await givePet(player);
+		await wear(id);
+		await change(id, { food: 50 });
+		expect((await gameSlot())?.pet).toMatchObject({
+			hunger: "hungry",
+			perks: { credits: 9, xp: 13 },
+		});
+		await change(id, { food: 0 });
+		const starving = (await gameSlot())?.pet;
+		expect(starving?.hunger).toBe("starving");
+		expect(starving?.perks).toEqual({});
+	});
+
+	test("has no slot for a species that is no more", async () => {
+		const { id } = await givePet(player);
+		await wear(id);
+		await change(id, { species: 9999 });
+		expect(await gameSlot()).toBeUndefined();
+	});
+});
+
+describe("the copy", () => {
+	test("is its own in every preset", async () => {
+		const first = await givePet(player, { name: "One" });
+		const second = await givePet(player, { name: "Two" });
+		expect(second.itemId).toEqual(first.itemId);
+		await wear(first.id, 0);
+		await wear(second.id, 1);
+		expect((await gameSlot(0))?.pet?.name).toBe("One");
+		expect((await gameSlot(1))?.pet?.name).toBe("Two");
+		expect(await gameSlot(2)).toBeUndefined();
+	});
+
+	test("leaves the slot empty when it is gone, whatever pets are left", async () => {
+		const first = await givePet(player, { name: "One" });
+		const second = await givePet(player, { name: "Two" });
+		await wear(first.id, 0);
+		await wear(first.id, 1);
+		await wear(second.id, 2);
+		await InventoryItemModel.deleteOne({ _id: first.id });
+		// Even before the slot is cleared no other pet stands in.
+		expect(await gameSlot(0)).toBeUndefined();
+		await pruneLoadout(player.userId, { itemIds: [first.itemId] });
+		expect(await petSlots()).toBe(1);
+		expect((await gameSlot(2))?.pet?.name).toBe("Two");
+	});
+
+	test("leaves the slot when it is a wrapped present", async () => {
+		const { id, itemId } = await givePet(player);
+		await wear(id);
+		await InventoryItemModel.updateOne(
+			{ _id: id },
+			{ $set: { wrap: { at: new Date(), by: player.userId } } }
+		);
+		expect(await gameSlot()).toBeUndefined();
+		await pruneLoadout(player.userId, { itemIds: [itemId] });
+		expect(await petSlots()).toBe(0);
+	});
+
+	test("comes off when its owner takes it off", async () => {
+		const { id } = await givePet(player);
+		await wear(id);
+		await unequipSlot(player, 0, PET_SLOT_ID);
+		expect(await gameSlot()).toBeUndefined();
+	});
+});
+
+describe("the slot refuses", () => {
+	test("a random pet", async () => {
+		await givePet(player);
+		const random = randomizeSlot(player, 0, PET_SLOT_ID);
+		await expect(random).rejects.toMatchObject({ code: "NOT_RANDOM" });
+	});
+
+	test("food, eggs and a Pet item that is no pet", async () => {
+		const items = await StoreItemModel.create(
+			["Pet Food", "Pet Egg", "Pet"].map((type) => ({
+				name: `No ${type}`,
+				quality: "Common",
+				type,
+			}))
+		);
+		await Promise.all(
+			items.map(async (item) => {
+				const { id } = await giveCopy(player, item._id);
+				await expect(wear(id)).rejects.toMatchObject({ code: "WRONG_SLOT" });
+			})
+		);
+		expect(await petSlots()).toBe(0);
+	});
+});
+
+test("the website shows the slot only when pets are out", async () => {
+	const { presets } = await getLoadout(player.userId);
+	for (const { slots } of presets) {
+		expect(slots.some(({ slot }) => slot === PET_SLOT_ID)).toBe(PETS_PUBLIC);
+	}
+});

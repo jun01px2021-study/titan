@@ -3,6 +3,7 @@
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import type { SlotResult, TakeOutResult } from "@hype/contracts/inventory";
 import { isMedalItemType } from "@hype/contracts/medal-items";
+import { isPetType } from "@hype/contracts/pets";
 import { CollectionSlotModel, mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -59,6 +60,45 @@ async function shareFullSections(
 	}
 }
 
+/** Refuses what has no place in the collection book. */
+function assertCollectable(item: StoreItemDoc): void {
+	if (isManagedTitle(item)) {
+		throw new InventoryError(
+			409,
+			"TITLE_NOT_COLLECTABLE",
+			"You hold this title for a role, a rank or a result, so it can't go in the collection book."
+		);
+	}
+	if (isMedalItemType(item.type)) {
+		throw new InventoryError(
+			409,
+			"MEDAL_NOT_COLLECTABLE",
+			"Medals stay in your medal collection, so they can't go in the collection book."
+		);
+	}
+	if (isBountyHeadType(item.type)) {
+		throw new InventoryError(
+			409,
+			"HEAD_NOT_COLLECTABLE",
+			"Bounty heads stay on your trophy shelf, so they can't go in the collection book."
+		);
+	}
+	if (isPetType(item.type)) {
+		throw new InventoryError(
+			409,
+			"PET_NOT_COLLECTABLE",
+			"Pets can't go in the collection book."
+		);
+	}
+	if (staysWithOwner(item)) {
+		throw new InventoryError(
+			409,
+			"LOOK_NOT_COLLECTABLE",
+			"You earned this look, so it stays yours and can't go in the collection book."
+		);
+	}
+}
+
 /**
  * slot_item.php: put a copy into the collection book. The entry points to the
  * copy, which is out of reach until it is taken out (#1821). XP by rarity,
@@ -75,34 +115,7 @@ export function slotIntoCollection(
 	return withTransaction(
 		async (session) => {
 			const { item, row } = await loadOwned(owner, inventoryId, session);
-			if (isManagedTitle(item)) {
-				throw new InventoryError(
-					409,
-					"TITLE_NOT_COLLECTABLE",
-					"You hold this title for a role, a rank or a result, so it can't go in the collection book."
-				);
-			}
-			if (isMedalItemType(item.type)) {
-				throw new InventoryError(
-					409,
-					"MEDAL_NOT_COLLECTABLE",
-					"Medals stay in your medal collection, so they can't go in the collection book."
-				);
-			}
-			if (isBountyHeadType(item.type)) {
-				throw new InventoryError(
-					409,
-					"HEAD_NOT_COLLECTABLE",
-					"Bounty heads stay on your trophy shelf, so they can't go in the collection book."
-				);
-			}
-			if (staysWithOwner(item)) {
-				throw new InventoryError(
-					409,
-					"LOOK_NOT_COLLECTABLE",
-					"You earned this look, so it stays yours and can't go in the collection book."
-				);
-			}
+			assertCollectable(item);
 			const already = await CollectionSlotModel.exists({
 				itemId: item._id,
 				userId: owner.userId,

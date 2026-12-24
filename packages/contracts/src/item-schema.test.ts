@@ -34,6 +34,12 @@ describe("isKeepsakeItemType", () => {
 		}
 	});
 
+	test("a pet, but not what it eats or hatches from", () => {
+		expect(isKeepsakeItemType("Pet")).toBe(true);
+		expect(isKeepsakeItemType("Pet Egg")).toBe(false);
+		expect(isKeepsakeItemType("Pet Food")).toBe(false);
+	});
+
 	test("no other type", () => {
 		for (const type of ["Emote", "Event Coin", "Trash", "", null, undefined]) {
 			expect(isKeepsakeItemType(type)).toBe(false);

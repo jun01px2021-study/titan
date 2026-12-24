@@ -114,6 +114,9 @@ describe("never dropped", () => {
 		expect(isNeverDropped({ ...base, quality: "Holy" })).toBe(true);
 		expect(isNeverDropped({ ...base, quality: "Titanium" })).toBe(true);
 		expect(isNeverDropped({ ...base, type: "Chemistry Set" })).toBe(true);
+		for (const type of ["Pet", "Pet Egg", "Pet Food"]) {
+			expect(isNeverDropped({ ...base, type })).toBe(true);
+		}
 		expect(isNeverDropped({ ...base, parentId: "x", quality: "Rare" })).toBe(
 			false
 		);
@@ -125,6 +128,9 @@ describe("never dropped", () => {
 			quality: { $in: ["Titanium", "Holy", "Divine", "Grand"] },
 		});
 		expect(nor).toContainEqual({ type: "Chemistry Set" });
+		expect(nor).toContainEqual({
+			type: { $in: ["Pet", "Pet Egg", "Pet Food"] },
+		});
 		expect(nor).toContainEqual({
 			parentId: { $type: "objectId" },
 			quality: { $in: [...CRAFTED_QUALITIES] },
