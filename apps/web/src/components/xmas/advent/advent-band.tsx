@@ -4,9 +4,9 @@ import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import { XMAS } from "../shared/season";
-import { bandLine } from "./copy";
+import { bandLine, lateReady } from "./copy";
 
-/** A small window: lit when today's door can be opened, dark otherwise. */
+/** A small window: lit when a door can be opened, dark otherwise. */
 function WindowMark({ lit }: { lit: boolean }) {
 	return (
 		<svg
@@ -47,7 +47,10 @@ export function AdventBand({
 		return null;
 	}
 	const ready = state.calendar?.doors.some(
-		(d) => d.state === "ready" || d.snowReady
+		(d) =>
+			d.state === "ready" ||
+			d.snowReady ||
+			(d.state === "late" && lateReady(state.viewer))
 	);
 	return (
 		<Link

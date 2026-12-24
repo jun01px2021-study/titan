@@ -16,6 +16,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import {
 	currentStreak,
 	lastDoorLine,
+	lateLine,
 	nextDoorDay,
 	streakText,
 	tileLook,
@@ -231,7 +232,7 @@ function NextReward({
 	);
 }
 
-/** Streak, next reward, a snowed-in door to dig out and the last door's Titan+. */
+/** Streak, next reward, a door to dig out or open late, the last door's Titan+. */
 function ViewerPart({
 	calendar,
 	onDue,
@@ -251,6 +252,8 @@ function ViewerPart({
 		keep = "Open today's door to keep it.";
 	}
 	const dig = calendar.doors.find((d) => d.snowReady);
+	const late = calendar.doors.find((d) => d.state === "late");
+	const lateText = lateLine(calendar, viewer);
 	const lastDoor = lastDoorLine(calendar);
 	return (
 		<>
@@ -282,6 +285,16 @@ function ViewerPart({
 						href={adventDoorHref(dig.day)}
 					>
 						Door {dig.day} is ready to dig out of the snow.
+					</Link>
+				</p>
+			) : null}
+			{late && lateText ? (
+				<p className="text-xs">
+					<Link
+						className="font-semibold text-brand-text hover:underline"
+						href={adventDoorHref(late.day)}
+					>
+						{lateText}
 					</Link>
 				</p>
 			) : null}

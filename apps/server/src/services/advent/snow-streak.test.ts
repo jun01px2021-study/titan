@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-// The snowed-in rule (one door per day played, oldest first, shut after 7
+// The snowed-in rule (one door per day played, oldest first, for 7
 // days), the streak keepsake (once), the reminder before the last door and
 // the default calendar, at the service with a fixed clock.
 import { describe, expect, test } from "bun:test";
@@ -100,7 +100,7 @@ describe("snowed-in doors", () => {
 		expect((await holdings(player)).claims).toHaveLength(0);
 	});
 
-	test("they shut after 7 days: the 10th is the last day", async () => {
+	test("after 7 days they open late, like any missed door", async () => {
 		await lateCalendar();
 		const [inTime, tooLate] = await Promise.all([makePlayer(), makePlayer()]);
 		await playOn(inTime, [10]);
@@ -110,7 +110,9 @@ describe("snowed-in doors", () => {
 		).toBe("snowed");
 		await expect(
 			openDoor(tooLate, 1, at("2026-12-11T00:00:00.000Z"))
-		).rejects.toMatchObject({ code: "ADVENT_DOOR_MISSED", status: 409 });
+		).rejects.toMatchObject({ code: "ADVENT_NEED_PLAY", status: 409 });
+		await setPlayed(tooLate.steamId, december(11), 2 * HALF_HOUR);
+		expect((await openDoor(tooLate, 3, noon(11))).claim.kind).toBe("late");
 	});
 
 	test("three digs at once spend one played day once", async () => {
@@ -185,6 +187,20 @@ describe("streak keepsake", () => {
 		).toBe(0);
 	});
 
+	test("a missed door opened late does not mend the streak", async () => {
+		await streakCalendar();
+		const player = await makePlayer();
+		await openAll(player, [20, 21, 23, 24]);
+		await setPlayed(player.steamId, december(25), 2 * HALF_HOUR);
+		expect((await openDoor(player, 22, noon(25))).claim.kind).toBe("late");
+		const before = await getAdventState(player, noon(25));
+		expect(before.viewer?.streak).toEqual({ from: 20, intact: false });
+		expect((await openDoor(player, 25, noon(25))).keepsake).toBeNull();
+		const held = await holdings(player);
+		expect(held.claims.some((c) => c.day === 0)).toBe(false);
+		expect(held.balances.credits).toBe(6000);
+	});
+
 	test("the rule as written: a streak may start on the 25th itself", async () => {
 		await streakCalendar();
 		const player = await makePlayer();
@@ -248,7 +264,8 @@ describe("the reminder before the last door", () => {
 		expect(sent).toHaveLength(1);
 		expect(String(sent[0]?.recipientId)).toBe(keen.userId);
 		expect(sent[0]).toMatchObject({
-			message: "The last door opens at 00:00 UTC.",
+			message:
+				"The last door opens at 00:00 UTC. That day is also the last to open missed doors late.",
 			payload: { href: "/advent" },
 			title: "Advent Calendar",
 		});

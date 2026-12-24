@@ -98,8 +98,8 @@
 		color: #16284f;
 		background: linear-gradient(180deg, #eef3fb 0 38%, #cdd9ec 38%);
 	}
-	.rotl-advent-door--missed {
-		color: rgb(235 226 202 / 0.35);
+	.rotl-advent-door--late {
+		color: rgb(235 226 202 / 0.6);
 		background: #0b1530;
 	}
 	.rotl-advent-door--future {

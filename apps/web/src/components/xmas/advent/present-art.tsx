@@ -11,7 +11,8 @@
 //   ready    the same, brighter, and it wiggles
 //   opened   bow and ribbon gone, the lid tipped back on the left rim,
 //            the box open with warm light inside
-//   missed   wrapped, faded and cold
+//   late     wrapped, a little faded (missed, can still be opened)
+//   missed   wrapped, faded and cold (the calendar is over)
 //   snowed   wrapped, with snow piled on the lid
 // and the unwrap in the reveal (./reveal.tsx) animates between them by
 // moving these same parts (`.pr-bow`, `.pr-band`, `.pr-lid`, `.pr-inside`).

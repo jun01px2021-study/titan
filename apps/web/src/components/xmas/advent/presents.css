@@ -43,7 +43,11 @@
 	animation: pr-wiggle 2.8s ease-in-out infinite;
 }
 
-/* Missed: faded and cold. Snowed in: snow on the lid; ready to dig, a glow. */
+/* Open late: a little faded. Missed: faded and cold. Snowed in: snow on the
+   lid; ready to dig, a glow. */
+.pr[data-state="late"] .pr-body {
+	filter: brightness(0.88) saturate(0.7);
+}
 .pr[data-state="missed"] .pr-body {
 	filter: grayscale(0.75) brightness(0.62);
 }

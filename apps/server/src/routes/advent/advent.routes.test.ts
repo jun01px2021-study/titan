@@ -155,7 +155,7 @@ describe("GET /api/advent", () => {
 		expect(state.calendar?.snow).toMatchObject({ doors: 7, open: true });
 		expect(doorOf(state, 1).state).toBe("snowed");
 		expect(doorOf(state, 7).state).toBe("snowed");
-		expect(doorOf(state, 8).state).toBe("missed");
+		expect(doorOf(state, 8).state).toBe("late");
 		expect(doorOf(state, 12).state).toBe("today");
 		expect(doorOf(state, 13).state).toBe("future");
 		expect(state.calendar?.doors.every((d) => d.reward === null)).toBe(true);
@@ -279,7 +279,7 @@ describe("POST /api/advent/doors/:day/open", () => {
 		expect(held.claims).toHaveLength(1);
 	});
 
-	test("not enough play, a door to come and a missed door are refused without a word about the reward", async () => {
+	test("not enough play, a door to come and a late door without its own play are refused without a word about the reward", async () => {
 		const viewer = await makePlayer();
 		await playToday(viewer, 29);
 		const early = await send("POST", "/doors/12/open", viewer);
@@ -292,16 +292,36 @@ describe("POST /api/advent/doors/:day/open", () => {
 			neededSeconds: 1800,
 			playedSeconds: 29 * 60,
 		});
-		await playToday(viewer, 60);
+		await playToday(viewer, 59);
 		const future = await send("POST", "/doors/14/open", viewer);
 		expect(future.status).toBe(409);
 		const futureText = await future.text();
 		expect(futureText).toContain("ADVENT_DOOR_NOT_YET");
 		expectNoSecrets(futureText);
-		const missed = await send("POST", "/doors/9/open", viewer);
-		expect(missed.status).toBe(409);
-		expect(await codeOf(missed)).toBe("ADVENT_DOOR_MISSED");
+		const late = await send("POST", "/doors/9/open", viewer);
+		expect(late.status).toBe(409);
+		const lateText = await late.text();
+		expect(lateText).toContain("ADVENT_NEED_PLAY");
+		expect(lateText).not.toContain("43211");
 		expect((await holdings(viewer)).balances.credits).toBe(0);
+	});
+
+	test("a missed door opens late with the reward of its day", async () => {
+		const viewer = await makePlayer();
+		await playToday(viewer, 60);
+		const res = await send("POST", "/doors/9/open", viewer);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as AdventOpenResult;
+		expect(body).toMatchObject({
+			alreadyOpened: false,
+			day: 9,
+			keepsake: null,
+			paid: [{ amount: 43_211, kind: "credits" }],
+		});
+		expect(doorOf(body.state, 9).state).toBe("opened");
+		expect(doorOf(body.state, 10).state).toBe("late");
+		expect(doorOf(body.state, 12).state).toBe("ready");
+		expect(body.state.viewer?.latePlaySeconds).toBe(0);
 	});
 
 	test("under 5 hours the answer says the reward was reduced", async () => {

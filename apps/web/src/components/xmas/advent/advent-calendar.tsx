@@ -22,7 +22,7 @@ import { toast } from "@/lib/toast";
 import { warmGift3D } from "../gift-3d/gift-3d";
 import { ADVENT_QUERY_KEY, fetchAdvent } from "./advent-query";
 import { Collected, TodayBar } from "./collected";
-import { rewardListText } from "./copy";
+import { lateReady, rewardListText } from "./copy";
 import { DoorPanel } from "./door-panel";
 import { RevealCard, type Revealed } from "./reveal";
 import { lastShownDay, NextDoor, RulesPanel } from "./rules-panel";
@@ -37,7 +37,10 @@ function waitingForPlay(state: AdventState | undefined): boolean {
 	}
 	const digging = calendar.snow?.open ?? false;
 	return calendar.doors.some(
-		(d) => d.state === "today" || (digging && d.state === "snowed")
+		(d) =>
+			d.state === "today" ||
+			d.state === "late" ||
+			(digging && d.state === "snowed")
 	);
 }
 
@@ -109,7 +112,13 @@ function AdventView({
 	const todayDoor = calendar.doors.find((d) => d.day === today);
 	const canAct = viewer !== null && !viewer.banned;
 	const canOpenOne =
-		canAct && calendar.doors.some((d) => d.state === "ready" || d.snowReady);
+		canAct &&
+		calendar.doors.some(
+			(d) =>
+				d.state === "ready" ||
+				d.snowReady ||
+				(d.state === "late" && lateReady(viewer))
+		);
 	// The 3D present loads while the viewer looks, so the reveal starts in 3D.
 	useEffect(() => {
 		if (canOpenOne) {
@@ -126,6 +135,8 @@ function AdventView({
 	const pick = (day: number) => {
 		setPicked(day);
 		const target = calendar.doors.find((d) => d.day === day);
+		// A missed door is not opened by the click: the viewer picks which one the
+		// play time goes to, with the button in the door panel.
 		if (canAct && target && (target.state === "ready" || target.snowReady)) {
 			openDoor(day);
 		}

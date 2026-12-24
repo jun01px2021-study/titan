@@ -76,7 +76,7 @@ export function NextDoor({
 	);
 }
 
-/** The rules in three short lines, and the one line about snowed-in doors. */
+/** The rules in a few short lines, and the one line about snowed-in doors. */
 export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 	const range = utcDayRange(calendar.firstDate, calendar.lastDate);
 	return (
@@ -91,8 +91,12 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 					server that day.
 				</li>
 				<li>
-					A missed door stays shut. Doors cannot be bought, skipped or gifted.
+					Missed a door? You can open it late until 24:00 UTC on{" "}
+					{utcDayLabel(calendar.lastDate)}, for the same reward but not for your
+					streak. After the first {PLAY_MINUTES} minutes of a day, every{" "}
+					{PLAY_MINUTES} minutes more opens one missed door.
 				</li>
+				<li>Doors cannot be bought, skipped or gifted.</li>
 				<li>
 					Under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours of total play, a door
 					pays its credits plus{" "}

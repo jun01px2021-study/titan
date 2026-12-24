@@ -6,7 +6,10 @@
 /** Doors in a calendar. */
 export const ADVENT_DOORS = 25;
 
-/** Active play on Titan servers a door needs on its UTC day: 30 minutes. */
+/**
+ * Play on Titan servers a door needs on its UTC day: 30 minutes. A missed door
+ * opened late needs as much again, on top of the day's first 30 minutes.
+ */
 export const ADVENT_PLAY_SECONDS = 30 * 60;
 
 /** Total play an account needs for rewards other than credits: 5 hours. */
@@ -68,7 +71,9 @@ export const ADVENT_DOOR_STATES = [
 	"today",
 	/** Dated before the calendar went live and still inside the snow days. */
 	"snowed",
-	/** In the past and shut for good. */
+	/** In the past, but it can still be opened late: the calendar is running. */
+	"late",
+	/** Never opened, and the calendar is over: shut for good. */
 	"missed",
 	/** Not yet. */
 	"future",

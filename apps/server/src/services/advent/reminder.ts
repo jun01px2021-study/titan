@@ -1,6 +1,6 @@
 // The one notification of the advent calendar: on the evening before the last
-// door, players who opened at least 10 doors are told when it opens. There is
-// no daily reminder on purpose.
+// door, players who opened at least 10 doors are told when it opens and that
+// missed doors shut after it. There is no daily reminder on purpose.
 import { ADVENT_REMINDER_MIN_DOORS } from "@hype/contracts/advent-rules";
 import {
 	AdventCalendarModel,
@@ -14,7 +14,8 @@ import { currentCalendar } from "./calendar";
 import { addDays, calendarPhase, lastDate, utcDayKey } from "./rules";
 
 export const LAST_DOOR_NOTIFICATION = {
-	message: "The last door opens at 00:00 UTC.",
+	message:
+		"The last door opens at 00:00 UTC. That day is also the last to open missed doors late.",
 	title: "Advent Calendar",
 	type: "advent.last_door",
 } as const;

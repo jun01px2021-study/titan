@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import type { AdventCalendarView, AdventDoor } from "@hype/contracts/advent";
+import type {
+	AdventCalendarView,
+	AdventDoor,
+	AdventViewer,
+} from "@hype/contracts/advent";
 
 import {
 	currentStreak,
 	lastDoorLine,
+	lateLine,
 	nextDoorDay,
 	streakText,
 	tileLook,
@@ -55,6 +60,7 @@ describe("tileLook", () => {
 	test("signed in, a door shows its own state", () => {
 		expect(tileLook(door(3, "opened"), true)).toBe("opened");
 		expect(tileLook(door(4, "missed"), true)).toBe("missed");
+		expect(tileLook(door(5, "late"), true)).toBe("late");
 		expect(tileLook(door(20, "ready"), true)).toBe("ready");
 	});
 
@@ -66,7 +72,7 @@ describe("tileLook", () => {
 	});
 
 	test("signed out, past doors are only past", () => {
-		expect(tileLook(door(4, "missed"), false)).toBe("past");
+		expect(tileLook(door(4, "late"), false)).toBe("past");
 		expect(tileLook(door(2, "snowed"), false)).toBe("past");
 		expect(tileLook(door(20, "today"), false)).toBe("today");
 		expect(tileLook(door(21, "future"), false)).toBe("future");
@@ -133,6 +139,38 @@ describe("lastDoorLine", () => {
 			lastDoorLine(calendar({ doors: doors({ 25: "opened" }), today: 25 }))
 		).toBeNull();
 		expect(lastDoorLine(calendar({ lastDoorPlusMonths: 0 }))).toBeNull();
+	});
+});
+
+describe("lateLine", () => {
+	const viewer = (latePlaySeconds: number): AdventViewer => ({
+		banned: false,
+		fullRewards: true,
+		keepsake: null,
+		latePlaySeconds,
+		opened: 0,
+		playedTodaySeconds: 1800 + latePlaySeconds,
+		snowAllowance: 0,
+		streak: { from: null, intact: false },
+		totalPlaySeconds: 90_000,
+	});
+
+	test("says how many missed doors can still be opened, or that one can now", () => {
+		const two = calendar({ doors: doors({ 3: "late", 7: "late" }) });
+		expect(lateLine(two, viewer(1799))).toBe(
+			"2 missed doors can still be opened late."
+		);
+		expect(lateLine(two, viewer(1800))).toBe(
+			"You can open a missed door late now."
+		);
+		const one = calendar({ doors: doors({ 3: "late" }) });
+		expect(lateLine(one, viewer(0))).toBe(
+			"1 missed door can still be opened late."
+		);
+	});
+
+	test("nothing when no door was missed", () => {
+		expect(lateLine(calendar(), viewer(1800))).toBeNull();
 	});
 });
 

@@ -4352,7 +4352,7 @@
 																		]
 																	},
 																	"snowReady": {"type":"boolean"},
-																	"state": {"type":"string","enum":["opened","ready","today","snowed","missed","future"]}
+																	"state": {"type":"string","enum":["opened","ready","today","snowed","late","missed","future"]}
 																},
 																"required": ["date","day","flavour","openedAt","reduced","reward","snowReady","state"],
 																"additionalProperties": false
@@ -4401,13 +4401,14 @@
 																{"type":"null"}
 															]
 														},
+														"latePlaySeconds": {"type":"number"},
 														"opened": {"type":"number"},
 														"playedTodaySeconds": {"type":"number"},
 														"snowAllowance": {"type":"number"},
 														"streak": {"type":"object","properties":{"from":{"type":["number","null"]},"intact":{"type":"boolean"}},"required":["from","intact"],"additionalProperties":false},
 														"totalPlaySeconds": {"type":"number"}
 													},
-													"required": ["banned","fullRewards","keepsake","opened","playedTodaySeconds","snowAllowance","streak","totalPlaySeconds"],
+													"required": ["banned","fullRewards","keepsake","latePlaySeconds","opened","playedTodaySeconds","snowAllowance","streak","totalPlaySeconds"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -4787,7 +4788,7 @@
 																				]
 																			},
 																			"snowReady": {"type":"boolean"},
-																			"state": {"type":"string","enum":["opened","ready","today","snowed","missed","future"]}
+																			"state": {"type":"string","enum":["opened","ready","today","snowed","late","missed","future"]}
 																		},
 																		"required": ["date","day","flavour","openedAt","reduced","reward","snowReady","state"],
 																		"additionalProperties": false
@@ -4836,13 +4837,14 @@
 																		{"type":"null"}
 																	]
 																},
+																"latePlaySeconds": {"type":"number"},
 																"opened": {"type":"number"},
 																"playedTodaySeconds": {"type":"number"},
 																"snowAllowance": {"type":"number"},
 																"streak": {"type":"object","properties":{"from":{"type":["number","null"]},"intact":{"type":"boolean"}},"required":["from","intact"],"additionalProperties":false},
 																"totalPlaySeconds": {"type":"number"}
 															},
-															"required": ["banned","fullRewards","keepsake","opened","playedTodaySeconds","snowAllowance","streak","totalPlaySeconds"],
+															"required": ["banned","fullRewards","keepsake","latePlaySeconds","opened","playedTodaySeconds","snowAllowance","streak","totalPlaySeconds"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -4862,11 +4864,11 @@
 					},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ADVENT_BANNED`","x-error-codes":["ADVENT_BANNED"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ADVENT_NOT_FOUND`","x-error-codes":["ADVENT_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ADVENT_NOT_LIVE`; `ADVENT_OVER`; `ADVENT_DOOR_NOT_YET`; `ADVENT_DOOR_MISSED`; `ADVENT_NEED_PLAY`; `ADVENT_SNOW_NEED_PLAY`; `ADVENT_SNOW_ORDER`","x-error-codes":["ADVENT_NOT_LIVE","ADVENT_OVER","ADVENT_DOOR_NOT_YET","ADVENT_DOOR_MISSED","ADVENT_NEED_PLAY","ADVENT_SNOW_NEED_PLAY","ADVENT_SNOW_ORDER"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ADVENT_NOT_LIVE`; `ADVENT_OVER`; `ADVENT_DOOR_NOT_YET`; `ADVENT_NEED_PLAY`; `ADVENT_SNOW_NEED_PLAY`; `ADVENT_SNOW_ORDER`","x-error-codes":["ADVENT_NOT_LIVE","ADVENT_OVER","ADVENT_DOOR_NOT_YET","ADVENT_NEED_PLAY","ADVENT_SNOW_NEED_PLAY","ADVENT_SNOW_ORDER"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["advent"],
-				"summary": "Open a door on its UTC day after 30 minutes of play (pays once)",
+				"summary": "Open a door on its UTC day after 30 minutes of play, or a missed one late after 30 more (pays once)",
 				"parameters": [{"in":"path","name":"day","required":true,"schema":{"type":"integer","minimum":1,"maximum":25}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"

@@ -109,6 +109,7 @@ function advent(reward, startsOpen = false) {
 					banned: false,
 					fullRewards: true,
 					keepsake: null,
+					latePlaySeconds: 600,
 					opened: open ? today : today - 1,
 					playedTodaySeconds: 2400,
 					snowAllowance: 0,

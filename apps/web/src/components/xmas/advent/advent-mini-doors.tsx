@@ -19,6 +19,7 @@ import { doorLabel } from "./copy";
 export const TILE_TONE: Record<TileLook, string> = {
 	dig: "bg-[#eef3fb] text-[#16284f] ring-2 ring-[#ffd166] ring-inset",
 	future: "bg-foreground/[0.07] text-foreground/75",
+	late: "bg-foreground/[0.05] text-foreground/80 ring-1 ring-foreground/25 ring-inset",
 	missed: "bg-foreground/[0.03] text-muted-foreground/70 line-through",
 	opened: "bg-[#1f6b4c] text-white",
 	past: "bg-foreground/[0.03] text-muted-foreground/70",

@@ -19,6 +19,7 @@ import {
 	baseDoorState,
 	type CalendarLike,
 	calendarPhase,
+	latePlayLeft,
 	nextDoorAt,
 	type PartLike,
 	payable,
@@ -85,12 +86,12 @@ describe("calendar shape", () => {
 describe("door state without a viewer", () => {
 	const cal = calendar("2026-12-01T00:00:00.000Z");
 
-	test("today, future and missed on an ordinary day", () => {
+	test("today, future and open late on an ordinary day", () => {
 		const now = at("2026-12-12T15:00:00Z");
 		expect(baseDoorState(cal, doorOf(cal, 12), now)).toBe("today");
 		expect(baseDoorState(cal, doorOf(cal, 13), now)).toBe("future");
-		expect(baseDoorState(cal, doorOf(cal, 11), now)).toBe("missed");
-		expect(baseDoorState(cal, doorOf(cal, 1), now)).toBe("missed");
+		expect(baseDoorState(cal, doorOf(cal, 11), now)).toBe("late");
+		expect(baseDoorState(cal, doorOf(cal, 1), now)).toBe("late");
 	});
 
 	test("a door is today's from 00:00:00.000 to 23:59:59.999 UTC only", () => {
@@ -105,7 +106,7 @@ describe("door state without a viewer", () => {
 			"today"
 		);
 		expect(baseDoorState(cal, door, at("2026-12-13T00:00:00.000Z"))).toBe(
-			"missed"
+			"late"
 		);
 	});
 
@@ -150,7 +151,7 @@ describe("snowed-in doors", () => {
 		expect(snowWindow(calendar("2026-11-20T00:00:00.000Z"))).toBeNull();
 	});
 
-	test("they shut after 7 days: open on the 10th, missed on the 11th", () => {
+	test("they shut after 7 days: snowed in on the 10th, open late on the 11th", () => {
 		expect(snowOpen(snow, "open", "2026-12-10")).toBe(true);
 		expect(snowOpen(snow, "open", "2026-12-11")).toBe(false);
 		expect(snowOpen(snow, "keepsake", "2026-12-10")).toBe(false);
@@ -159,12 +160,12 @@ describe("snowed-in doors", () => {
 		).toBe("snowed");
 		expect(
 			baseDoorState(cal, doorOf(cal, 1), at("2026-12-11T00:00:00.000Z"))
-		).toBe("missed");
+		).toBe("late");
 	});
 
-	test("a door missed after going live is missed, not snowed in", () => {
+	test("a door missed after going live opens late, not from the snow", () => {
 		expect(baseDoorState(cal, doorOf(cal, 4), at("2026-12-06T12:00:00Z"))).toBe(
-			"missed"
+			"late"
 		);
 	});
 
@@ -203,6 +204,20 @@ describe("snowed-in doors", () => {
 		}
 		expect(standing(0, "2026-12-10")).toEqual({ allowance: 3, next: 1 });
 		expect(standing(3, "2026-12-10")).toEqual({ allowance: 0, next: null });
+	});
+});
+
+describe("play time for a missed door", () => {
+	test("the first 30 minutes are today's door's; each late door uses 30 more", () => {
+		const half = ADVENT_PLAY_SECONDS;
+		expect(latePlayLeft(0, 0)).toBe(0);
+		expect(latePlayLeft(half, 0)).toBe(0);
+		expect(latePlayLeft(2 * half - 1, 0)).toBe(half - 1);
+		expect(latePlayLeft(2 * half, 0)).toBe(half);
+		expect(latePlayLeft(2 * half, 1)).toBe(0);
+		expect(latePlayLeft(3 * half + 60, 1)).toBe(half + 60);
+		// Never below zero.
+		expect(latePlayLeft(half, 2)).toBe(0);
 	});
 });
 

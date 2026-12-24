@@ -35,7 +35,7 @@ const KEY: readonly { label: string; state: AdventDoor["state"] }[] = [
 	{ label: "Opened", state: "opened" },
 	{ label: "Today", state: "today" },
 	{ label: "Snowed in", state: "snowed" },
-	{ label: "Missed", state: "missed" },
+	{ label: "Open late", state: "late" },
 	{ label: "Still to come", state: "future" },
 ];
 

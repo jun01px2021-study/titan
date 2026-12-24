@@ -20,13 +20,14 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { utcDayLabel } from "../shared/season";
-import { PLAY_MINUTES } from "./copy";
+import { lateReady, PLAY_MINUTES } from "./copy";
 import { RewardList } from "./rewards";
 
 const TOTAL_HOURS = ADVENT_TOTAL_PLAY_SECONDS / 3600;
 
 const STATE_WORD: Record<AdventDoor["state"], string> = {
 	future: "Not open yet",
+	late: "Open late",
 	missed: "Missed",
 	opened: "Opened",
 	ready: "Ready",
@@ -36,6 +37,7 @@ const STATE_WORD: Record<AdventDoor["state"], string> = {
 
 const STATE_TONE: Record<AdventDoor["state"], string> = {
 	future: "bg-tint-strong text-muted-foreground",
+	late: "bg-tint-strong text-foreground",
 	missed: "bg-tint-strong text-muted-foreground",
 	opened: "bg-success/15 text-success",
 	ready: "bg-brand text-brand-foreground",
@@ -43,17 +45,18 @@ const STATE_TONE: Record<AdventDoor["state"], string> = {
 	today: "bg-warning/15 text-warning",
 };
 
-/** "18 of 30 minutes played today" with a bar. */
-function PlayProgress({ seconds }: { seconds: number }) {
+/** "18 of 30 minutes played today" (or "for a missed door") with a bar. */
+function PlayProgress({ late, seconds }: { late: boolean; seconds: number }) {
+	const what = late ? "played today for a missed door" : "played today";
 	const minutes = Math.min(PLAY_MINUTES, adventMinutes(seconds));
 	return (
 		<div>
 			<p className="font-semibold text-[15px]">
 				<span className="tabular-nums">{minutes}</span> of {PLAY_MINUTES}{" "}
-				minutes played today
+				minutes {what}
 			</p>
 			<div
-				aria-label="Minutes played today"
+				aria-label={`Minutes ${what}`}
 				aria-valuemax={PLAY_MINUTES}
 				aria-valuemin={0}
 				aria-valuenow={minutes}
@@ -70,7 +73,7 @@ function PlayProgress({ seconds }: { seconds: number }) {
 				{ADVENT_REFRESH_SECONDS === 60
 					? "minute"
 					: `${ADVENT_REFRESH_SECONDS} seconds`}
-				; time spent away from the keyboard does not count.
+				; time spent away from the keyboard counts too.
 			</p>
 		</div>
 	);
@@ -114,24 +117,38 @@ function OpenedBody({ door }: { door: AdventDoor }) {
 	);
 }
 
-function TodayBody({
+/** Today's door, or a missed one that can be opened late: play time and Open. */
+function PlayBody({
+	calendar,
 	door,
 	viewer,
 	opening,
 	onOpen,
 }: {
+	calendar: AdventCalendarView;
 	door: AdventDoor;
 	viewer: AdventViewer | null;
 	opening: boolean;
 	onOpen: (day: number) => void;
 }) {
+	const late = door.state === "late";
+	const lateNote = late ? (
+		<p className="text-[15px]">
+			This door's day has passed, but you can still open it late until 24:00 UTC
+			on {utcDayLabel(calendar.lastDate)}. You get the same reward; it does not
+			count for your streak. After the first {PLAY_MINUTES} minutes of a day,
+			every {PLAY_MINUTES} minutes more opens one missed door.
+		</p>
+	) : null;
 	if (!viewer) {
 		return (
 			<>
-				<p className="text-[15px]">
-					Sign in to open today's door. It needs {PLAY_MINUTES} minutes of play
-					on a Titan server today.
-				</p>
+				{lateNote ?? (
+					<p className="text-[15px]">
+						Sign in to open today's door. It needs {PLAY_MINUTES} minutes of
+						play on a Titan server today.
+					</p>
+				)}
 				<SteamSignInButton callbackURL="/advent" size="default" />
 			</>
 		);
@@ -143,10 +160,14 @@ function TodayBody({
 			</p>
 		);
 	}
-	const ready = door.state === "ready";
+	const ready = late ? lateReady(viewer) : door.state === "ready";
 	return (
 		<>
-			<PlayProgress seconds={viewer.playedTodaySeconds} />
+			{lateNote}
+			<PlayProgress
+				late={late}
+				seconds={late ? viewer.latePlaySeconds : viewer.playedTodaySeconds}
+			/>
 			<FiveHourNote viewer={viewer} />
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
@@ -154,7 +175,7 @@ function TodayBody({
 					onClick={() => onOpen(door.day)}
 					size="lg"
 				>
-					{opening ? "Opening" : `Open door ${door.day}`}
+					{opening ? "Opening" : `Open door ${door.day}${late ? " late" : ""}`}
 				</Button>
 				{ready ? null : (
 					<OpenSection href="/servers">
@@ -248,9 +269,14 @@ export function DoorPanel({
 	let body: ReactNode;
 	if (door.state === "opened") {
 		body = <OpenedBody door={door} />;
-	} else if (door.state === "today" || door.state === "ready") {
+	} else if (
+		door.state === "today" ||
+		door.state === "ready" ||
+		door.state === "late"
+	) {
 		body = (
-			<TodayBody
+			<PlayBody
+				calendar={calendar}
 				door={door}
 				onOpen={onOpen}
 				opening={opening}
@@ -268,13 +294,7 @@ export function DoorPanel({
 			/>
 		);
 	} else if (door.state === "missed") {
-		body = (
-			<p className="text-[15px]">
-				{calendar.phase === "keepsake"
-					? "This door stayed shut."
-					: "This door's day has passed. Missed doors stay shut, and a door cannot be bought."}
-			</p>
-		);
+		body = <p className="text-[15px]">This door stayed shut.</p>;
 	} else {
 		body = (
 			<p className="text-[15px]">

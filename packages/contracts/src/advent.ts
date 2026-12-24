@@ -181,6 +181,12 @@ export const adventViewerSchema = z.object({
 	fullRewards: z.boolean(),
 	/** The streak keepsake the viewer was given, null when none (yet). */
 	keepsake: z.array(adventRewardViewSchema).nullable(),
+	/**
+	 * Seconds of today's play no door has used yet: the first 30 minutes are for
+	 * today's door, and each door opened late has used 30 more. A missed door
+	 * opens late from `ADVENT_PLAY_SECONDS` of these.
+	 */
+	latePlaySeconds: z.number(),
 	/** Doors the viewer has opened. */
 	opened: z.number(),
 	/** Active seconds on Titan servers today (UTC). */

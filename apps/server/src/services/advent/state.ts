@@ -25,6 +25,7 @@ import {
 	firstDate,
 	lastDate,
 	lastDoor,
+	latePlayLeft,
 	nextDoorAt,
 	type PartLike,
 	snowOpen,
@@ -44,7 +45,7 @@ export interface AdventViewerRef {
 
 export interface ClaimRow {
 	day: number;
-	kind: "door" | "snowed" | "keepsake";
+	kind: "door" | "snowed" | "late" | "keepsake";
 	openedAt: Date;
 	paid: PartLike[];
 	reduced?: boolean;
@@ -53,6 +54,7 @@ export interface ClaimRow {
 interface ViewerContext {
 	banned: boolean;
 	claims: Map<number, ClaimRow>;
+	latePlay: number;
 	playedToday: number;
 	snowAllowance: number;
 	snowNext: number | null;
@@ -66,13 +68,14 @@ async function loadViewer(
 ): Promise<ViewerContext> {
 	const today = utcDayKey(now);
 	const snow = snowWindow(cal);
-	const digging = snowOpen(snow, calendarPhase(cal, now), today);
+	const phase = calendarPhase(cal, now);
+	const digging = snowOpen(snow, phase, today);
 	const days = digging && snow ? [today, ...snow.days] : [today];
 	const [rows, played, total, ban] = await Promise.all([
 		AdventClaimModel.find(
 			{ userId: viewer.userId, year: cal.year },
-			{ day: 1, kind: 1, openedAt: 1, paid: 1, reduced: 1 }
-		).lean<ClaimRow[]>(),
+			{ day: 1, kind: 1, openedAt: 1, paid: 1, reduced: 1, utcDay: 1 }
+		).lean<(ClaimRow & { utcDay: string })[]>(),
 		playedOn(viewer.steamId, days),
 		totalPlaySeconds(viewer.steamId),
 		getActiveBan(viewer.steamId, now),
@@ -87,10 +90,15 @@ async function loadViewer(
 					today,
 				})
 			: { allowance: 0, next: null };
+	const playedToday = played.get(today) ?? 0;
+	const lateToday = rows.filter(
+		(r) => r.kind === "late" && r.utcDay === today
+	).length;
 	return {
 		banned: ban !== null,
 		claims,
-		playedToday: played.get(today) ?? 0,
+		latePlay: phase === "open" ? latePlayLeft(playedToday, lateToday) : 0,
+		playedToday,
 		snowAllowance: standing.allowance,
 		snowNext: standing.next,
 		total,
@@ -205,6 +213,7 @@ export async function buildState(
 			banned: ctx.banned,
 			fullRewards: ctx.total >= ADVENT_TOTAL_PLAY_SECONDS,
 			keepsake: keepsake ? view(keepsake.paid) : null,
+			latePlaySeconds: ctx.latePlay,
 			opened: claimed.filter((c) => c.kind !== "keepsake").length,
 			playedTodaySeconds: ctx.playedToday,
 			snowAllowance: ctx.snowAllowance,

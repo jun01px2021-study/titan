@@ -1,8 +1,16 @@
 // The home panel's Advent card (#996), as plain functions: how each door's
 // tile looks, the viewer's current streak and the line about the next
 // reward. No React, so the rules are tested on their own.
-import type { AdventCalendarView, AdventDoor } from "@hype/contracts/advent";
+import type {
+	AdventCalendarView,
+	AdventDoor,
+	AdventViewer,
+} from "@hype/contracts/advent";
 import { ADVENT_DOORS } from "@hype/contracts/advent-rules";
+
+import { countLabel } from "@/lib/format";
+
+import { lateReady } from "./copy";
 
 /**
  * A door tile's look. "dig" is the snowed-in door the viewer can dig out
@@ -12,6 +20,7 @@ import { ADVENT_DOORS } from "@hype/contracts/advent-rules";
 export type TileLook =
 	| "dig"
 	| "future"
+	| "late"
 	| "missed"
 	| "opened"
 	| "past"
@@ -28,7 +37,7 @@ export function tileLook(door: AdventDoor, signedIn: boolean): TileLook {
 	return door.snowReady ? "dig" : door.state;
 }
 
-/** True when the viewer opened the door on its own UTC day (not dug out). */
+/** True when the viewer opened the door on its own UTC day (not later). */
 const openedOnTime = (door: AdventDoor): boolean =>
 	door.state === "opened" && door.openedAt?.slice(0, 10) === door.date;
 
@@ -73,6 +82,20 @@ export function lastDoorLine(calendar: AdventCalendarView): string | null {
 	}
 	const span = months === 1 ? "1 month" : `${months} months`;
 	return `Door ${ADVENT_DOORS} also holds ${span} of Titan+.`;
+}
+
+/** The card's line about missed doors, or null when none is left to open late. */
+export function lateLine(
+	calendar: AdventCalendarView,
+	viewer: AdventViewer
+): string | null {
+	const late = calendar.doors.filter((d) => d.state === "late").length;
+	if (late === 0) {
+		return null;
+	}
+	return lateReady(viewer)
+		? "You can open a missed door late now."
+		: `${countLabel(late, "missed door")} can still be opened late.`;
 }
 
 /** The door after today's, or null when today's is the last. */

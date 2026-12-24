@@ -40,7 +40,7 @@ const adventRewardPartSchema = new Schema(
 
 const adventDoorSchema = new Schema(
 	{
-		/** UTC day `YYYY-MM-DD` the door can be opened on. */
+		/** UTC day `YYYY-MM-DD` the door belongs to. */
 		date: { required: true, type: String },
 		day: { max: 25, min: 1, required: true, type: Number },
 		flavour: { default: "", type: String },
@@ -83,14 +83,22 @@ export const AdventCalendarModel = defineModel(
 );
 export type AdventCalendar = InferSchemaType<typeof adventCalendarSchema>;
 
-export const ADVENT_CLAIM_KINDS = ["door", "snowed", "keepsake"] as const;
+export const ADVENT_CLAIM_KINDS = [
+	"door",
+	"snowed",
+	"late",
+	"keepsake",
+] as const;
 export type AdventClaimKind = (typeof ADVENT_CLAIM_KINDS)[number];
 
 const adventClaimSchema = new Schema(
 	{
 		/** Door number, or 0 for the streak keepsake. */
 		day: { max: 25, min: 0, required: true, type: Number },
-		/** `door` on its own day, `snowed` dug out later, `keepsake` (day 0). */
+		/**
+		 * `door` on its own day, `snowed` dug out later, `late` missed and opened
+		 * on a later day, `keepsake` (day 0).
+		 */
 		kind: { enum: ADVENT_CLAIM_KINDS, required: true, type: String },
 		openedAt: { default: Date.now, immutable: true, type: Date },
 		/** What was paid (after the 5 hour rule). */

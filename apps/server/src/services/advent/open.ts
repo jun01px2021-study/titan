@@ -5,14 +5,15 @@
 // A second click, a second tab, a retry or a concurrent request either finds
 // the row (and answers "already opened" with what it paid) or loses the
 // insert and its whole transaction with it. Day 0 is the streak keepsake and
-// is guarded the same way.
+// is guarded the same way. Two different missed doors opened at once could
+// spend the same play time: `checkLatePlay` makes them take turns.
 //
 // What decides whether a door may be opened is read from the server only:
 // the UTC day of `now`, the play time buckets the game servers wrote, the
 // account's total play time and its bans. Nothing in the request but the door
 // number is used.
 import { ADVENT_PLAY_SECONDS } from "@hype/contracts/advent-rules";
-import { AdventClaimModel, mongoose } from "@hype/db";
+import { AdventClaimModel, CheatCodeLockModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -24,8 +25,8 @@ import {
 	adventNotFound,
 	adventNotLive,
 	adventOver,
-	doorMissed,
 	doorNotYet,
+	lateNeedPlay,
 	needPlay,
 	snowNeedPlay,
 	snowOrder,
@@ -35,6 +36,7 @@ import { playedOn, totalPlaySeconds } from "./playtime";
 import {
 	calendarPhase,
 	lastDoor,
+	latePlayLeft,
 	type SnowWindow,
 	snowStanding,
 	snowWindow,
@@ -82,7 +84,7 @@ function openingKind(
 	door: { date: string; day: number },
 	snow: SnowWindow | null,
 	now: Date
-): "door" | "snowed" {
+): "door" | "snowed" | "late" {
 	const phase = calendarPhase(cal, now);
 	if (phase === "upcoming") {
 		throw adventNotLive();
@@ -100,7 +102,37 @@ function openingKind(
 	if (snow?.doors.includes(door.day) && today <= snow.lastDate) {
 		return "snowed";
 	}
-	throw doorMissed(door.day);
+	return "late";
+}
+
+/**
+ * Refuses a missed door unless today's play covers it: 30 minutes that no
+ * other door has used. Two late openings of one player write the same lock
+ * row first, so one of them retries (WriteConflict) and sees the other's door.
+ */
+async function checkLatePlay(
+	base: ClaimBase,
+	playedToday: number,
+	session: ClientSession
+): Promise<void> {
+	await CheatCodeLockModel.updateOne(
+		{ key: `advent:${String(base.userId)}` },
+		{ $inc: { n: 1 } },
+		{ session, upsert: true }
+	);
+	const lateToday = await AdventClaimModel.countDocuments(
+		{
+			kind: "late",
+			userId: base.userId,
+			utcDay: base.utcDay,
+			year: base.year,
+		},
+		{ session }
+	);
+	const left = latePlayLeft(playedToday, lateToday);
+	if (left < ADVENT_PLAY_SECONDS) {
+		throw lateNeedPlay(left, ADVENT_PLAY_SECONDS);
+	}
 }
 
 /**
@@ -154,7 +186,7 @@ async function giveKeepsake(
 /**
  * Open door `day` for `viewer`. Idempotent: a door that is already open
  * answers with what it paid and pays nothing. Throws `AdventError` when the
- * door cannot be opened (not its day, not enough play, banned, missed).
+ * door cannot be opened (not its day yet, not enough play, banned, over).
  */
 export async function openDoor(
 	viewer: AdventViewerRef,
@@ -220,6 +252,9 @@ export async function openDoor(
 						? snowOrder(standing.next)
 						: snowNeedPlay();
 				}
+			}
+			if (kind === "late") {
+				await checkLatePlay(base, playedToday, session);
 			}
 			const id = new mongoose.Types.ObjectId();
 			const claim: ClaimRow = { day, kind, openedAt: now, paid, reduced };

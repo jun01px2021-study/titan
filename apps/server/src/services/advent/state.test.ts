@@ -49,7 +49,7 @@ describe("the calendar over time", () => {
 		expect(JSON.stringify(state)).not.toContain('"kind"');
 	});
 
-	test("a day in the middle: opened, missed, today, ready and to come", async () => {
+	test("a day in the middle: opened, open late, today, ready and to come", async () => {
 		await calendar();
 		const player = await makePlayer();
 		await playAndOpen(player, [9, 11]);
@@ -58,9 +58,9 @@ describe("the calendar over time", () => {
 		const states = (s: typeof before) =>
 			Object.fromEntries(s.calendar?.doors.map((d) => [d.day, d.state]) ?? []);
 		expect(states(before)).toMatchObject({
-			8: "missed",
+			8: "late",
 			9: "opened",
-			10: "missed",
+			10: "late",
 			11: "opened",
 			12: "today",
 			13: "future",
@@ -79,6 +79,25 @@ describe("the calendar over time", () => {
 		expect(states(after)[12]).toBe("ready");
 		// Door 13 holds gems; nothing of it is in the answer.
 		expect(JSON.stringify(after)).not.toContain("gems");
+	});
+
+	test("the play time left for a missed door: past the first 30 minutes, less what late doors used", async () => {
+		await calendar();
+		const player = await makePlayer();
+		const noon = at("2026-12-12T12:00:00Z");
+		const left = async () =>
+			(await getAdventState(player, noon)).viewer?.latePlaySeconds;
+		await setPlayed(player.steamId, december(12), HALF_HOUR);
+		expect(await left()).toBe(0);
+		await setPlayed(player.steamId, december(12), 2 * HALF_HOUR + 120);
+		expect(await left()).toBe(HALF_HOUR + 120);
+		await openDoor(player, 12, noon);
+		expect(await left()).toBe(HALF_HOUR + 120);
+		await openDoor(player, 4, noon);
+		expect(await left()).toBe(120);
+		const state = await getAdventState(player, noon);
+		expect(state.calendar?.doors[3]?.state).toBe("opened");
+		expect(state.viewer?.opened).toBe(2);
 	});
 
 	test("a banned viewer sees the calendar but no door is ready", async () => {
@@ -117,6 +136,7 @@ describe("the calendar over time", () => {
 		expect(doors.slice(0, 23).every((d) => d.state === "missed")).toBe(true);
 		expect(doors.slice(0, 23).every((d) => d.reward === null)).toBe(true);
 		expect(state.viewer?.streak).toEqual({ from: 24, intact: true });
+		expect(state.viewer?.latePlaySeconds).toBe(0);
 		await expect(openDoor(player, 12, now)).rejects.toMatchObject({
 			code: "ADVENT_OVER",
 		});

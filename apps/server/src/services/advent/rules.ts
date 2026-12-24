@@ -150,7 +150,15 @@ export function snowStanding(input: {
 	};
 }
 
-export type BaseDoorState = "today" | "snowed" | "missed" | "future";
+/**
+ * Seconds of today's play that no door has used yet. The first 30 minutes of
+ * a UTC day belong to that day's door, opened or not, and each door opened
+ * late today has used 30 more, so no minute counts for two doors.
+ */
+export const latePlayLeft = (playedToday: number, lateToday: number): number =>
+	Math.max(0, playedToday - ADVENT_PLAY_SECONDS * (1 + lateToday));
+
+export type BaseDoorState = "today" | "snowed" | "late" | "missed" | "future";
 
 /** A door's state before the viewer is taken into account. */
 export function baseDoorState(
@@ -175,7 +183,7 @@ export function baseDoorState(
 	const snow = snowWindow(cal);
 	return snow?.doors.includes(door.day) && today <= snow.lastDate
 		? "snowed"
-		: "missed";
+		: "late";
 }
 
 /**
@@ -203,7 +211,7 @@ export function payable(
 /**
  * The streak: `from` is the first door the player opened on its own day, and
  * it is intact when every door from it through `upTo` was opened on its own
- * day too. Snowed-in doors dug out later do not count either way.
+ * day too. Doors dug out of the snow or opened late do not count.
  */
 export function streakOf(
 	doorDays: readonly number[],

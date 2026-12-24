@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 // Opening a door, at the service with a fixed clock: only on its UTC day (the
 // 23:59 and 00:00 edges), the 30 minute gate, one payout per player and door
-// (again, and at once), the 5 hour rule, and that credits, gems, lucky coins,
-// items, flair and Titan Plus all land where the ledger and the inventory say.
+// (again, and at once), missed doors opened late, the 5 hour rule, and that
+// credits, gems, lucky coins, items, flair and Titan Plus all land where the
+// ledger and the inventory say.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { ADVENT_CONSOLATION_CENTS } from "@hype/contracts/advent-rules";
@@ -146,7 +147,7 @@ describe("today's door", () => {
 		).toBe(false);
 		await expect(
 			openDoor(late, 12, at("2026-12-13T00:00:00.000Z"))
-		).rejects.toMatchObject({ code: "ADVENT_DOOR_MISSED", status: 409 });
+		).rejects.toMatchObject({ code: "ADVENT_NEED_PLAY", status: 409 });
 		expect((await holdings(early)).balances.credits).toBe(0);
 		expect((await holdings(late)).balances.credits).toBe(0);
 	});
@@ -187,6 +188,127 @@ describe("today's door", () => {
 			status: 403,
 		});
 		expect((await holdings(player)).balances.credits).toBe(0);
+	});
+});
+
+describe("a missed door opened late", () => {
+	const DAY25 = "2026-12-25";
+	const NOON25 = at("2026-12-25T12:00:00.000Z");
+
+	test("needs 30 minutes more than today's own door, and each next one 30 more", async () => {
+		await calendar({ 9: [{ amount: 4300, kind: "credits" }] });
+		const player = await makePlayer();
+		await setPlayed(player.steamId, DAY12, 2 * HALF_HOUR - 1);
+		await expect(openDoor(player, 9, NOON12)).rejects.toMatchObject({
+			code: "ADVENT_NEED_PLAY",
+			details: { neededSeconds: HALF_HOUR, playedSeconds: HALF_HOUR - 1 },
+			status: 409,
+		});
+		await setPlayed(player.steamId, DAY12, 2 * HALF_HOUR);
+		const out = await openDoor(player, 9, NOON12);
+		expect(out).toMatchObject({
+			alreadyOpened: false,
+			claim: { day: 9, kind: "late", reduced: false },
+			keepsake: null,
+		});
+		// The second 30 minutes are spent; today's door still has the first.
+		await expect(openDoor(player, 10, NOON12)).rejects.toMatchObject({
+			code: "ADVENT_NEED_PLAY",
+			details: { playedSeconds: 0 },
+		});
+		expect((await openDoor(player, 12, NOON12)).claim.kind).toBe("door");
+		await expect(openDoor(player, 10, NOON12)).rejects.toMatchObject({
+			code: "ADVENT_NEED_PLAY",
+		});
+		await setPlayed(player.steamId, DAY12, 3 * HALF_HOUR);
+		expect((await openDoor(player, 10, NOON12)).claim.kind).toBe("late");
+		const held = await holdings(player);
+		expect(held.claims.map((c) => c.day).sort((a, b) => a - b)).toEqual([
+			9, 10, 12,
+		]);
+		expect(held.balances.credits).toBe(4300 + 1000 + 1000);
+		expect(held.ledgerSums.credits).toBe(6300);
+	});
+
+	test("play of an earlier day opens nothing, and a new day starts afresh", async () => {
+		const player = await makePlayer();
+		await setPlayed(player.steamId, DAY12, 2 * HALF_HOUR);
+		await openDoor(player, 9, NOON12);
+		const next = at("2026-12-13T12:00:00.000Z");
+		await expect(openDoor(player, 10, next)).rejects.toMatchObject({
+			code: "ADVENT_NEED_PLAY",
+			details: { playedSeconds: 0 },
+		});
+		await setPlayed(player.steamId, "2026-12-13", 2 * HALF_HOUR);
+		expect((await openDoor(player, 10, next)).claim.kind).toBe("late");
+	});
+
+	test("again, or eight times at once, pays once", async () => {
+		const player = await makePlayer();
+		await setPlayed(player.steamId, DAY12, 8 * HALF_HOUR);
+		const { failed, ok } = await race(8, () => openDoor(player, 9, NOON12));
+		expect(failed.filter((e) => !transient(e))).toEqual([]);
+		expect(ok.filter((o) => !o.alreadyOpened)).toHaveLength(1);
+		expect((await openDoor(player, 9, NOON12)).alreadyOpened).toBe(true);
+		const held = await holdings(player);
+		expect(held.balances.credits).toBe(1000);
+		expect(held.ledger).toHaveLength(1);
+		expect(held.claims).toHaveLength(1);
+	});
+
+	test("two different doors at once do not share the same 30 minutes", async () => {
+		// Flair doors write no balance, so nothing but the lock makes them wait.
+		const flair: PartLike[] = [{ flairId: "frame-ring", kind: "flair" }];
+		await calendar({ 8: flair, 9: flair, 10: flair, 11: flair });
+		const player = await makePlayer();
+		await setPlayed(player.steamId, DAY12, 2 * HALF_HOUR);
+		const { failed, ok } = await race(4, (i) =>
+			openDoor(player, 8 + i, NOON12)
+		);
+		expect(ok).toHaveLength(1);
+		expect(
+			failed.filter(
+				(e) =>
+					!transient(e) && (e as { code?: unknown }).code !== "ADVENT_NEED_PLAY"
+			)
+		).toEqual([]);
+		expect((await holdings(player)).claims).toHaveLength(1);
+	});
+
+	test("bans and the 5 hour rule count as on the day", async () => {
+		await calendar({ 9: [{ amount: 15, kind: "gems" }] });
+		const [banned, newcomer] = await Promise.all([
+			makePlayer(),
+			makePlayer({ totalHours: 2 }),
+		]);
+		await setPlayed(banned.steamId, DAY12, 2 * HALF_HOUR);
+		await setPlayed(newcomer.steamId, DAY12, 2 * HALF_HOUR);
+		await BanModel.create({
+			permanent: true,
+			reason: "test",
+			steamId: banned.steamId,
+		});
+		await expect(openDoor(banned, 9, NOON12)).rejects.toMatchObject({
+			code: "ADVENT_BANNED",
+			status: 403,
+		});
+		const small = await openDoor(newcomer, 9, NOON12);
+		expect(small.claim.reduced).toBe(true);
+		expect((await holdings(newcomer)).balances).toEqual({
+			credits: ADVENT_CONSOLATION_CENTS,
+			gems: 0,
+			luckycoins: 0,
+		});
+	});
+
+	test("until the last day ends, not after it", async () => {
+		const player = await makePlayer();
+		await setPlayed(player.steamId, DAY25, 2 * HALF_HOUR);
+		await setPlayed(player.steamId, "2026-12-26", 4 * HALF_HOUR);
+		expect((await openDoor(player, 1, NOON25)).claim.kind).toBe("late");
+		await expect(
+			openDoor(player, 2, at("2026-12-26T00:00:00.000Z"))
+		).rejects.toMatchObject({ code: "ADVENT_OVER", status: 409 });
 	});
 });
 

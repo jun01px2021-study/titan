@@ -1,5 +1,6 @@
 // Advent calendar: 25 doors, one a day (UTC), opened after 30 minutes of play
-// that day. Mounted at /api/advent by ./index.ts.
+// that day; a missed door can be opened late while the calendar runs.
+// Mounted at /api/advent by ./index.ts.
 //
 //   GET  /                      anyone  the calendar and each door's state for the viewer
 //   POST /doors/:day/open       user    open a door (pays once; idempotent)
@@ -74,14 +75,13 @@ export const adventRoutes = new Hono<AppEnv>()
 				{ code: "ADVENT_NOT_LIVE", status: 409 },
 				{ code: "ADVENT_OVER", status: 409 },
 				{ code: "ADVENT_DOOR_NOT_YET", status: 409 },
-				{ code: "ADVENT_DOOR_MISSED", status: 409 },
 				{ code: "ADVENT_NEED_PLAY", status: 409 },
 				{ code: "ADVENT_SNOW_NEED_PLAY", status: 409 },
 				{ code: "ADVENT_SNOW_ORDER", status: 409 },
 			],
 			response: adventOpenResultSchema,
 			summary:
-				"Open a door on its UTC day after 30 minutes of play (pays once)",
+				"Open a door on its UTC day after 30 minutes of play, or a missed one late after 30 more (pays once)",
 			tags: TAGS,
 		}),
 		requireUser,

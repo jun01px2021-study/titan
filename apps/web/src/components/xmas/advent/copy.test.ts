@@ -46,6 +46,7 @@ const viewer = (extra: Partial<AdventViewer> = {}): AdventViewer => ({
 	banned: false,
 	fullRewards: true,
 	keepsake: null,
+	latePlaySeconds: 0,
 	opened: 0,
 	playedTodaySeconds: 18 * 60 + 59,
 	snowAllowance: 0,
@@ -141,6 +142,9 @@ describe("door labels", () => {
 		expect(doorLabel(door({ state: "missed" }), viewer())).toBe(
 			"Door 12, 12 December, missed, shut"
 		);
+		expect(doorLabel(door({ state: "late" }), viewer())).toBe(
+			"Door 12, 12 December, missed, open late"
+		);
 		expect(doorLabel(door({ state: "future" }), viewer())).toBe(
 			"Door 12, 12 December, not open yet"
 		);
@@ -161,6 +165,26 @@ describe("the home band", () => {
 		expect(bandLine(state(door(), null))).toContain("Sign in");
 		expect(bandLine(state(door({ state: "opened" }), viewer()))).toContain(
 			"00:00 UTC"
+		);
+	});
+
+	test("speaks of missed doors once today's is open and there is play for one, or on the last day", () => {
+		const opened = door({ state: "opened" });
+		const late = door({ date: "2026-12-11", day: 11, state: "late" });
+		const line = (
+			latePlaySeconds: number,
+			extra: Partial<AdventCalendarView> = {}
+		) =>
+			bandLine(
+				state(opened, viewer({ latePlaySeconds }), {
+					doors: [late, opened],
+					...extra,
+				})
+			);
+		expect(line(1800)).toBe("you can open a missed door late now");
+		expect(line(1799)).toContain("00:00 UTC");
+		expect(line(0, { nextDoorAt: null })).toBe(
+			"door 12 is open. Today is the last day to open missed doors late"
 		);
 	});
 

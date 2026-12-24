@@ -5,6 +5,7 @@ import type {
 	AdventDoor,
 	AdventRewardView,
 	AdventState,
+	AdventViewer,
 } from "@hype/contracts/advent";
 import {
 	ADVENT_PLAY_SECONDS,
@@ -17,6 +18,12 @@ import { utcDayLabel } from "../shared/season";
 import type { GlyphKind } from "./door-glyphs";
 
 export const PLAY_MINUTES = ADVENT_PLAY_SECONDS / 60;
+
+/** True when the viewer has the play time to open one missed door late now. */
+export const lateReady = (viewer: AdventViewer | null): boolean =>
+	viewer !== null &&
+	!viewer.banned &&
+	viewer.latePlaySeconds >= ADVENT_PLAY_SECONDS;
 
 /**
  * "$10.00 credits", "15 gems", "2 x Rare Chest", "Thin ring (Avatar frame)",
@@ -107,6 +114,8 @@ export function doorLabel(
 			return door.snowReady
 				? `${base}, snowed in, ready to dig out`
 				: `${base}, snowed in`;
+		case "late":
+			return `${base}, missed, open late`;
 		case "missed":
 			return `${base}, missed, shut`;
 		default:
@@ -138,6 +147,13 @@ export function bandLine(state: AdventState): string | null {
 	}
 	if (calendar.doors.some((d) => d.snowReady)) {
 		return "a snowed-in door is ready to dig out";
+	}
+	const late = calendar.doors.some((d) => d.state === "late");
+	if (late && lateReady(viewer)) {
+		return "you can open a missed door late now";
+	}
+	if (late && !calendar.nextDoorAt) {
+		return `door ${today.day} is open. Today is the last day to open missed doors late`;
 	}
 	return calendar.nextDoorAt
 		? `door ${today.day} is open. The next door opens at 00:00 UTC`

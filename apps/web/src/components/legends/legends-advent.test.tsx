@@ -41,7 +41,7 @@ function season(
 			doors: Array.from({ length: 25 }, (_, i) => {
 				const day = i + 1;
 				if (day < 12) {
-					return door(day, who ? "opened" : "missed");
+					return door(day, who ? "opened" : "late");
 				}
 				return door(day, day === 12 ? "today" : "future");
 			}),
@@ -67,6 +67,7 @@ const viewer = (over: Partial<NonNullable<AdventState["viewer"]>> = {}) =>
 		banned: false,
 		fullRewards: true,
 		keepsake: null,
+		latePlaySeconds: 0,
 		opened: 11,
 		playedTodaySeconds: 600,
 		snowAllowance: 0,
@@ -119,6 +120,8 @@ describe("LegendsAdvent", () => {
 		expect(html.match(/class="rotl-advent-door /g)?.length).toBe(25);
 		expect(html).toContain("Door 12, 12 December, today, sign in to open");
 		expect(html).toContain('href="/advent"');
+		expect(html).toContain("Open late");
+		expect(html).toContain("Door 3, 3 December, missed, open late");
 	});
 
 	test("counts the viewer's opened doors", () => {

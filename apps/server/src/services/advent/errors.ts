@@ -48,18 +48,20 @@ export const doorNotYet = (day: number) =>
 		`Door ${day} opens on its own day (UTC)`
 	);
 
-export const doorMissed = (day: number) =>
-	new AdventError(
-		409,
-		"ADVENT_DOOR_MISSED",
-		`Door ${day} was missed. Missed doors stay shut.`
-	);
-
 export const needPlay = (playedSeconds: number, neededSeconds: number) =>
 	new AdventError(
 		409,
 		"ADVENT_NEED_PLAY",
 		"Play 30 minutes on a Titan server today to open this door",
+		{ neededSeconds, playedSeconds }
+	);
+
+/** `playedSeconds` is what no other door has used yet. */
+export const lateNeedPlay = (playedSeconds: number, neededSeconds: number) =>
+	new AdventError(
+		409,
+		"ADVENT_NEED_PLAY",
+		"After the day's first 30 minutes of play, every 30 minutes more opens one missed door",
 		{ neededSeconds, playedSeconds }
 	);
 
