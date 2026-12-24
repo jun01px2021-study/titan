@@ -84,7 +84,14 @@ sword() { # level, hand size
 	expect "level $1: the server gives it" "sword_pick $1" "Loadout weapon: gave .* \"Acrylic Sword \(Lvl $1\)\" \(item 132, 1 attributes, durability 0/0\) in slot 2"
 	send sword_out; sleep 2
 	state "level $1: in the hands, with fire, hands at $2" "tf_weapon_sword 132, from the loadout 1, in the hands 1, fire 1, hands $2"
-	expect "level $1: it hits" sword_swing 'Sword test: hit with tf_weapon_sword for [1-9]'
+	local hit='Sword test: hit with tf_weapon_sword for [1-9]' before try
+	before=$(smlog | grep -cE "$hit" || true)
+	for try in 1 2 3; do # a bot can slide out of reach of one swing
+		send sword_swing
+		wait_for 6 "$hit" $((before + 1)) && break
+	done
+	(($(smlog | grep -cE "$hit" || true) > before)) || die "level $1: it hits"
+	ok "level $1: it hits (try $try)"
 	sleep 3
 	send sword_die; sleep 4
 	send sword_out; sleep 2

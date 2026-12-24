@@ -83,6 +83,10 @@ public Action Swords_Swing(int args)
 {
 	int demo = Swords_Player(TFClass_DemoMan);
 	int scout = Swords_Player(TFClass_Scout);
+	if (!IsPlayerAlive(scout))
+	{
+		TF2_RespawnPlayer(scout);
+	}
 	float from[3], to[3], low[3] = { -24.0, -24.0, 0.0 }, high[3] = { 24.0, 24.0, 82.0 };
 	GetClientAbsOrigin(demo, from);
 	from[2] += 4.0;
@@ -94,7 +98,8 @@ public Action Swords_Swing(int args)
 		TR_TraceHullFilter(from, to, low, high, MASK_PLAYERSOLID, Swords_NoPlayers);
 		if (!TR_DidHit())
 		{
-			TeleportEntity(scout, to, NULL_VECTOR, NULL_VECTOR);
+			TeleportEntity(scout, to, NULL_VECTOR, { 0.0, 0.0, 0.0 });
+			LogMessage("Sword test: swing at yaw %.0f from %.0f %.0f %.0f, teams %d and %d, alive %d", g_flYaw, from[0], from[1], from[2], GetClientTeam(demo), GetClientTeam(scout), IsPlayerAlive(demo));
 			g_flSwingUntil = GetGameTime() + 2.0;
 			return Plugin_Handled;
 		}
