@@ -7,29 +7,17 @@
 // week apart (`freeAt`, midnight UTC). They never end. The season pack job
 // (`challenges-ensure-season-pack`, season-pack.ts) makes each one once; after
 // that it is staff's, like any other campaign.
+//
+// Weeks 11 to 15 are here, later ones in a file per month. What a new week
+// needs (#1908, checked by weekly-packs.test.ts): the next number and the
+// Thursday after the last one, a theme no week had, five kinds of goals or
+// more, at most two that only ask for waves, another mix than the eight weeks
+// before it, and its own picture with a line in the CREDITS.md next to it.
 import type { LawFilter } from "@hype/game-contract";
 
-import type { SeasonChallenge, SeasonPack } from "./season-pack";
-
-/** Store items (legacy ids). */
-const XP_ITEM = 2302;
-const GEMS_ITEM = 2303;
-
-/** The price of a weekly pack before its free day. */
-const EARLY_PRICE = 500;
-const GOAL_XP = 15_000;
-const PACK_GEMS = 1000;
-
-const MVM: LawFilter = { gamemodes: { any: ["*mvm*"] }, v: 1 };
-
-const ROBOTS = { kind: "robot", sameTeam: false, self: false } as const;
-
-/** Any enemy in any mode, player or robot (see new-year-pack.ts). */
-const ANY_ENEMY: LawFilter = {
-	gamemodes: { any: ["*"] },
-	target: { sameTeam: false, self: false },
-	v: 1,
-};
+import type { SeasonPack } from "./season-pack";
+import { ANY_ENEMY, MVM, ROBOTS, week } from "./weekly-pack";
+import { FEBRUARY_2027 } from "./weekly-packs-2027-02";
 
 const GHOST_TOWN_MAP: LawFilter = {
 	maps: {
@@ -40,40 +28,7 @@ const GHOST_TOWN_MAP: LawFilter = {
 	v: 1,
 };
 
-interface Week {
-	challenges: SeasonChallenge[];
-	/** Free for everyone from then on. Unset: from the first day. */
-	freeAt?: string;
-	/** Its theme, in one line. */
-	line: string;
-	number: number;
-	theme: string;
-}
-
-const week = ({
-	challenges,
-	freeAt,
-	line,
-	number,
-	theme,
-}: Week): SeasonPack => ({
-	category: "Weekly Challenges",
-	challenges: challenges.map((c) => ({
-		...c,
-		rewards: [{ itemLegacyId: XP_ITEM, quantity: GOAL_XP }],
-	})),
-	description: `${line} Each goal pays 15,000 XP, and all seven pay 1,000 Gems.`,
-	expiresAt: null,
-	...(freeAt ? { freeAt: new Date(freeAt), gemPrice: EARLY_PRICE } : {}),
-	image: `/art/challenges/weekly/week-${number}.webp`,
-	key: `week-${number}`,
-	name: `Week ${number}: ${theme}`,
-	plusMonths: 0,
-	rewards: [{ itemLegacyId: GEMS_ITEM, quantity: PACK_GEMS }],
-	unlockAt: new Date("2026-12-23T16:00:00Z"),
-});
-
-export const WEEK_11 = week({
+const WEEK_11 = week({
 	challenges: [
 		{
 			description: "Win 12 waves of Mann vs. Machine.",
@@ -180,7 +135,7 @@ export const WEEK_12 = week({
 	theme: "Field Hospital",
 });
 
-export const WEEK_13 = week({
+const WEEK_13 = week({
 	challenges: [
 		{
 			description: "Eliminate 200 robots in Ghost Town.",
@@ -236,7 +191,7 @@ export const WEEK_13 = week({
 	theme: "After Dark",
 });
 
-export const WEEK_14 = week({
+const WEEK_14 = week({
 	challenges: [
 		{
 			description: "Complete 2 Mann vs. Machine missions.",
@@ -296,7 +251,7 @@ export const WEEK_14 = week({
  * are played on the servers: luck and gambling games never count toward a
  * contract (./arcade-pack.ts).
  */
-export const WEEK_15 = week({
+const WEEK_15 = week({
 	challenges: [
 		{
 			description: "Finish 1 contract from the board.",
@@ -349,3 +304,13 @@ export const WEEK_15 = week({
 	number: 15,
 	theme: "Casino Night",
 });
+
+/** Every weekly pack, in order. A new month adds its list at the end. */
+export const WEEKLY_PACKS: readonly SeasonPack[] = [
+	WEEK_11,
+	WEEK_12,
+	WEEK_13,
+	WEEK_14,
+	WEEK_15,
+	...FEBRUARY_2027,
+];

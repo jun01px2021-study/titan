@@ -22,5 +22,10 @@
 | `weekly/week-13.webp` | TF2's menu character art (`hud/tf2/characters`: Sniper, Spy, Pyro) in front of titan.tf's own server cover (`servers/covers/slender.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
 | `weekly/week-14.webp` | TF2's menu character art (`hud/tf2/characters`: Engineer, Demoman, Scout) in front of titan.tf's own server cover (`servers/covers/payload.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
 | `weekly/week-15.webp` | TF2's menu character art (`hud/tf2/characters`: Heavy, Spy, Demoman) in front of titan.tf's own server cover (`servers/covers/chill.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
+| `weekly/week-16.webp` | TF2's menu character art (`hud/tf2/characters`: Pyro, Engineer, Medic) in front of titan.tf's own server cover (`servers/covers/machineattacks.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
+| `weekly/week-17.webp` | TF2's menu character art (`hud/tf2/characters`: Demoman, Soldier, Scout) in front of titan.tf's own server cover (`servers/covers/koth.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
+| `weekly/week-18.webp` | TF2's menu character art (`hud/tf2/characters`: Sniper, Medic, Heavy) in front of titan.tf's own server cover (`servers/covers/dodgeball.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
+| `weekly/week-19.webp` | TF2's menu character art (`hud/tf2/characters`: Scout, Spy, Sniper) in front of titan.tf's own server cover (`servers/covers/jailbreak.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
+| `weekly/week-20.webp` | TF2's menu character art (`hud/tf2/characters`: Soldier, Heavy, Demoman) in front of titan.tf's own server cover (`servers/covers/freak.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
 
 The TF2 item art is Valve's: Team Fortress 2 and its item, character and map art are trademarks and copyright of Valve Corporation.

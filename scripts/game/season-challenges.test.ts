@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import type { SeasonPack } from "../../apps/server/src/services/challenges/season-pack";
+import { SEASON_PACKS } from "../../apps/server/src/services/challenges/season-pack";
 import { codes, SCRIPTING, sent, source } from "./sent-law-codes";
 
 /** A direct write of the play time seconds (a reset on disconnect, #726). */
@@ -16,16 +16,9 @@ const STEP_PER_USERID =
 const NEW_USERID_RESETS =
 	/if \(owner != userid\)\s*\{\s*owner = userid;\s*seconds = 0;/u;
 
-const packs = Object.values(
-	await import("../../apps/server/src/services/challenges/season-pack")
-).filter(
-	(value): value is SeasonPack =>
-		typeof value === "object" && "challenges" in value
-);
-
 test("every season challenge uses a counter a plugin sends", () => {
-	expect(packs.length).toBeGreaterThan(0);
-	const dead = packs.flatMap((pack) =>
+	expect(SEASON_PACKS.length).toBeGreaterThan(0);
+	const dead = SEASON_PACKS.flatMap((pack) =>
 		pack.challenges
 			.filter((challenge) => !sent.has(challenge.module))
 			.map(

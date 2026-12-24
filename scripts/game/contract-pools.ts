@@ -7,7 +7,7 @@
 import { AOT_STEPS } from "../../apps/server/src/services/challenges/aot-packs";
 import { COMMUNITY_GOALS } from "../../apps/server/src/services/challenges/community-pool";
 import { MVM_SETS } from "../../apps/server/src/services/challenges/mvm-packs-data";
-import type { SeasonPack } from "../../apps/server/src/services/challenges/season-pack";
+import { SEASON_PACKS } from "../../apps/server/src/services/challenges/season-pack";
 import { SPECIAL_ROBOT_PACK } from "../../apps/server/src/services/challenges/title-packs-data";
 import { HALLOWEEN_JOBS } from "../../apps/server/src/services/game/challenges-contracts/halloween-contracts";
 import {
@@ -44,14 +44,6 @@ const jobs = (
 		}))
 	);
 
-/** Season, weekly, spell, Slender Fortress and New Year packs. */
-const seasonPacks = Object.values(
-	await import("../../apps/server/src/services/challenges/season-pack")
-).filter(
-	(value): value is SeasonPack =>
-		typeof value === "object" && "challenges" in value
-);
-
 export const POOL_TASKS: readonly PoolTask[] = [
 	...jobs("Job Market", POOL_JOBS),
 	...jobs("Guild contracts", GUILD_JOBS),
@@ -61,7 +53,8 @@ export const POOL_TASKS: readonly PoolTask[] = [
 		"Halloween jobs",
 		HALLOWEEN_JOBS.map(({ name, task }) => ({ name, tasks: [task] }))
 	),
-	...seasonPacks.flatMap((pack) =>
+	// Season, weekly, spell, Slender Fortress and New Year packs.
+	...SEASON_PACKS.flatMap((pack) =>
 		pack.challenges.map((c) => ({
 			filter: filterOf({ filter: c.filter ?? { v: 1 } }),
 			from: `${pack.name}: ${c.name}`,
