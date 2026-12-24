@@ -40,6 +40,7 @@ static Handle s_hSaxtonEquip; // CTFPlayer::EquipWearable
 void Saxton_Init()
 {
 	HookEvent("player_death", Saxton_OnDeath);
+	SaxtonMvm_Init();
 	GameData conf = new GameData("tf2.titan");
 	if (conf == null)
 	{

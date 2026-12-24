@@ -6,9 +6,21 @@
 // fists, and leaves the bomb alone. Everything else is saxton.sp.
 
 #define SAXTON_MVM_NO_BOMB 400 // attribute: cannot pick up the intelligence
+#define SAXTON_MVM_SETTLED 1.0 // seconds after a robot's spawn: by then TF2 has put its spawn shield on
 
 static int s_iSaxtonRobot;          // userid of the robot he took the place of, 0 none
 static char s_sSaxtonRobotName[MAX_NAME_LENGTH];
+static float s_flSaxtonSpawned[MAXPLAYERS + 1]; // GetGameTime() of everybody's last spawn
+
+void SaxtonMvm_Init()
+{
+	HookEvent("player_spawn", SaxtonMvm_OnSpawn);
+}
+
+public void SaxtonMvm_OnSpawn(Event event, const char[] eventName, bool dontBroadcast)
+{
+	s_flSaxtonSpawned[GetClientOfUserId(event.GetInt("userid"))] = GetGameTime();
+}
 
 /** A mission is loaded. Attack on Teufort plays normal maps, so it is not one. */
 bool SaxtonMvm_Here()
@@ -65,6 +77,10 @@ static bool SaxtonMvm_Fits(int robot)
 		|| !IsPlayerAlive(robot) || TF2_GetClientTeam(robot) != TFTeam_Blue)
 	{
 		return false;
+	}
+	if (GetGameTime() - s_flSaxtonSpawned[robot] < SAXTON_MVM_SETTLED)
+	{
+		return false; // in its spawn, but the shield below is not on yet
 	}
 	TFClassType class = TF2_GetPlayerClass(robot);
 	if (class == TFClass_Medic || class == TFClass_Engineer || class == TFClass_Spy)

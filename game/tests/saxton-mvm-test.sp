@@ -174,7 +174,12 @@ public Action Command_Kill(int args)
 	int robot = GetClientOfUserId(g_iRobot), client = Red();
 	if (robot && client)
 	{
+		float pos[3];
+		GetClientAbsOrigin(robot, pos);
+		bool shield = TF2_IsPlayerInCondition(robot, TFCond_UberchargedHidden);
 		SDKHooks_TakeDamage(robot, client, client, 100000.0);
+		LogMessage("Saxton test: kill: spawn shield %d, takes damage %d, alive after %d, health %d, at %.0f %.0f %.0f", shield,
+			GetEntProp(robot, Prop_Data, "m_takedamage"), IsPlayerAlive(robot), GetClientHealth(robot), pos[0], pos[1], pos[2]);
 	}
 	return Plugin_Handled;
 }
