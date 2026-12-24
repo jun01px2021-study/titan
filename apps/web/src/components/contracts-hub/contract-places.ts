@@ -33,7 +33,8 @@ export function yourContracts(
 
 /**
  * Said instead of the take button while every place is taken, with the
- * contract that is closest to giving one back. Null while there is room.
+ * contract that is closest to giving one back, once one has got anywhere.
+ * Null while there is room.
  */
 export function placesFull(
 	hub: Pick<ContractsHub, "contracts" | "places">
@@ -47,7 +48,11 @@ export function placesFull(
 	if (!first) {
 		return null;
 	}
-	return taken.length === 1
-		? `You can hold one contract at a time. Finish or drop ${first.name} to take this one.`
-		: `All ${max} of your contract places are taken. Finish or drop one to take this one: ${first.name} is closest to done.`;
+	if (taken.length === 1) {
+		return `You can hold one contract at a time. Finish or drop ${first.name} to take this one.`;
+	}
+	const full = `All ${max} of your contract places are taken. Finish or drop one to take this one`;
+	return fractionDone(first) > 0
+		? `${full}: ${first.name} is closest to done.`
+		: `${full}.`;
 }

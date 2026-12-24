@@ -175,6 +175,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Custom tag with \`!tag\` and \`!tcolor\`, and the colour of your chat prefix with \`!pcolor\`
 - Target HUD colour with \`!hudcolor\`
 - Trails+ with \`!ctrail\` and \`!ctc\`
+- 5 contracts at a time instead of 3, in any mix. If your Titan+ ends, you keep the ones you have
 - Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
 - Player skins (\`!skins\`), lost trails (\`!lt\`) and respawn effects (\`!re\`)
 - 116 Titan+ pets with \`!pets\`. Another 43 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both

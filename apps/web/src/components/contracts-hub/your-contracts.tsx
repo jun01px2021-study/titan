@@ -117,9 +117,9 @@ export function YourContracts({ actions, hub, nowMs }: Props) {
 	const { max, plusMax } = hub.places;
 	return (
 		<section aria-labelledby="your-contracts" className="space-y-2">
-			<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+			<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:gap-x-3">
 				<h2
-					className="font-display font-extrabold text-xl uppercase leading-none"
+					className="font-display font-extrabold text-lg uppercase leading-none sm:text-xl"
 					id="your-contracts"
 				>
 					Your contracts
@@ -130,7 +130,7 @@ export function YourContracts({ actions, hub, nowMs }: Props) {
 				</p>
 				{max < plusMax ? (
 					<Link
-						className="ml-auto text-muted-foreground text-sm underline underline-offset-2"
+						className="ml-auto text-muted-foreground text-xs underline underline-offset-2 sm:text-sm"
 						href="/plus"
 					>
 						{plusMax} with Titan+

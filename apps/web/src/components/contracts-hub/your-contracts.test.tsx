@@ -52,6 +52,18 @@ describe("placesFull", () => {
 		expect(full).toContain("All 3 of your contract places are taken.");
 		expect(full).toContain("Hold the Point is closest to done.");
 	});
+
+	test("names none while none has got anywhere", () => {
+		const hub = sampleHub(NOW, "three");
+		const contracts = hub.contracts.map((c) => ({
+			...c,
+			score: 0,
+			tasks: c.tasks.map((t) => ({ ...t, progress: 0 })),
+		}));
+		expect(placesFull({ ...hub, contracts })).toBe(
+			"All 3 of your contract places are taken. Finish or drop one to take this one."
+		);
+	});
 });
 
 describe("the section", () => {

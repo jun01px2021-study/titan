@@ -332,8 +332,8 @@ describe("admin", () => {
 			"admin"
 		);
 		expect(await put.json()).toEqual({
-			places: 1,
-			placesPlus: 1,
+			places: 3,
+			placesPlus: 5,
 			sidePerDay: 10,
 		});
 		const meta = {

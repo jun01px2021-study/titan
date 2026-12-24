@@ -128,8 +128,9 @@ describe("POST /hub/contracts/:id/take", () => {
 		const again = await take(job.contractId, me.userId);
 		expect(again.status).toBe(409);
 		expect(await errorOf(again)).toEqual({
-			code: "ALREADY_ACTIVE",
-			message: "You already have a contract running. Finish or drop it first.",
+			code: "ALREADY_HELD",
+			message:
+				"You already have this contract. Finish and claim it, or drop it, to take it again.",
 		});
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 	});
@@ -143,7 +144,12 @@ describe("POST /hub/contracts/:id/take", () => {
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 	});
 
-	test("two takes at once by one player start one run", async () => {
+	test("two takes at once with one place start one run", async () => {
+		await ContractsConfigModel.create({
+			key: CONTRACTS_CONFIG_KEY,
+			places: 1,
+			placesPlus: 1,
+		});
 		const me = await player(0);
 		const job = await seedContract("Street Sweeper", { category: "job" }, 3);
 		const side = await seedContract("Quick Cap", { category: "side" }, 3);

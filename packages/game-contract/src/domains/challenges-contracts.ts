@@ -41,8 +41,8 @@ export const MAX_CONTRACT_TASKS = 10;
  */
 export const MAX_HELD_CONTRACTS = 8;
 /** Contract places of every player, and with Titan+, when staff set none. */
-export const DEFAULT_CONTRACT_PLACES = 1;
-export const DEFAULT_CONTRACT_PLACES_PLUS = 1;
+export const DEFAULT_CONTRACT_PLACES = 3;
+export const DEFAULT_CONTRACT_PLACES_PLUS = 5;
 
 /**
  * A contract's accept voice line (#328, `Contract.acceptSound`): a stock TF2

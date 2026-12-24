@@ -80,6 +80,14 @@ export const GAME_PERKS: Perk[] = [
 	},
 	{
 		art: "/art/items-256/contract-booster.webp",
+		command: "!contracts",
+		description:
+			"Hold 5 contracts at a time, instead of 3. If your Titan+ ends, you keep the ones you have.",
+		rarity: "epic",
+		title: "5 contracts at a time",
+	},
+	{
+		art: "/art/items-256/contract-booster.webp",
 		command: "!quests",
 		description:
 			"Hold up to 8 Daily contracts at once, instead of 5. If your Titan+ ends, you keep the ones you have.",

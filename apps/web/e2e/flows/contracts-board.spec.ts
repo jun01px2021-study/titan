@@ -311,7 +311,6 @@ async function fillPlaces(
 	}: { places: number; plusLink: boolean; role: "mod" | "user" }
 ) {
 	test.setTimeout(SHOTS ? 900_000 : 240_000);
-	await setPlaces(browser);
 	const user = ROLE_USERS[role];
 	const id = runId();
 	const names = Array.from(
@@ -383,20 +382,6 @@ async function fillPlaces(
 	}
 	await count(places);
 	testContract("--user", user, "--clear");
-	await context.close();
-}
-
-/** 3 places, 5 with Titan+: what the site gets once every server is ready. */
-async function setPlaces(browser: Browser) {
-	const { api, context } = await openSession(browser, "admin");
-	await expect(async () => {
-		const saved = await api.send(
-			"PUT",
-			"/api/progression/admin/contracts/config",
-			{ places: 3, placesPlus: 5, reason: "Browser test of #1858" }
-		);
-		expect(saved.status).toBe(200);
-	}).toPass({ timeout: 20_000 });
 	await context.close();
 }
 

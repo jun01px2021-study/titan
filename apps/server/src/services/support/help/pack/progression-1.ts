@@ -55,7 +55,7 @@ Related: [Campaign contracts docs](https://titan.tf/docs/progression/challenges)
 | **Side** | Small contracts with no fees. There is a daily limit (6 per UTC day by default). |
 | **Class** | Ranked contracts, from S Class up to the 100 Year Contract. |
 
-You can hold **one open contract at a time**, across all kinds. A contract has up to 10 tasks and its own time limit (3 days if staff did not set one).
+You can hold **3 contracts at a time**, or **5** with [Titan+](/plus), in any mix. They all count at the same time, and a finished one frees its place at once. A contract has up to 10 tasks and its own time limit (3 days if staff did not set one).
 
 ## Taking and finishing a contract
 
@@ -93,7 +93,7 @@ Related: [Contracts docs](https://titan.tf/docs/progression/contracts). Still st
 		featured: false,
 		legacy: false,
 		number: 122,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-24T06:00:00.000Z",
 		slug: "progression-how-do-contracts-work",
 		title: "How do contracts work?",
 	},

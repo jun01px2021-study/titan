@@ -144,7 +144,7 @@ describe("contracts", () => {
 			"xp",
 		]);
 		const second = await accept(A, offerIds[1] as string);
-		expect(second.result?.code).toBe("ALREADY_ACTIVE");
+		expect(second.result?.code).toBe("ALREADY_HELD");
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 		expect(contractId).toBeTruthy();
 	});
@@ -196,7 +196,7 @@ describe("contracts", () => {
 			stockedAt: new Date(),
 		});
 		const late = await accept(A, offerIds[1] as string);
-		expect(late.result?.code).toBe("ALREADY_ACTIVE");
+		expect(late.result?.code).toBe("OFFER_GONE");
 	});
 
 	test("task counters complete the run; turn-in rewards once", async () => {
