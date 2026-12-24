@@ -341,8 +341,10 @@ describe("slot categories", () => {
 				sim.emit("items.equip", A, { random: true, slot: key });
 				expect(LOADOUT_SLOT_BY_ID.get(spec.id)?.category).toBe(spec.category);
 			}
+			// Small batches: a request answers "send it again" for events it has no
+			// time left for, and 60 at once can be too many on a busy test machine.
 			// biome-ignore lint/performance/noAwaitInLoops: one minute window per chunk
-			const { results } = await sim.flush();
+			const { results } = await sim.flush({ split: 10 });
 			for (const result of results.values()) {
 				expect(result.status).toBe("applied");
 			}
