@@ -49,8 +49,19 @@ export type ItemRoll = z.infer<typeof itemRollSchema>;
 export const weaponTierSchema = z.enum(["base", "mythic", "exotic"]);
 export type WeaponTier = z.infer<typeof weaponTierSchema>;
 
+/** The robot's body an Exotic gives its holder (#1657), as the 3D player shows it (#1847). */
+export const weaponBodySchema = z.object({
+	/** The look of a giant robot. */
+	giant: z.boolean(),
+	/** Body size against robots: 1 is normal. */
+	scale: z.number(),
+});
+export type WeaponBody = z.infer<typeof weaponBodySchema>;
+
 /** A weapon kept in MvM (#1348). */
 export const itemWeaponSchema = z.object({
+	/** Null for a weapon that is not an Exotic. */
+	body: weaponBodySchema.nullish(),
 	/** TF2's class number (./weapon-loadout, WEAPON_CLASSES). */
 	classType: z.number(),
 	/** The TF2 item definition it is drawn with; null when it was not stored. */

@@ -2,6 +2,8 @@
 // out the way tools/tf-assets writes it:
 //
 //   <base>/classes/<class>.glb       the nine class models (idle and proud clips)
+//   <base>/robots/<class>.glb        its robot of Mann vs. Machine (mdl_glb.py --web)
+//   <base>/robots/<class>-giant.glb  the giant one, for the classes TF2 has one of
 //   <base>/stances/<class>.json      TF2's stand poses per weapon slot
 //   <base>/anims/<class>.glb         TF2's animations per class (anims.py)
 //   <base>/anims/<class>.json        their clip index: name, length, loop...
@@ -18,7 +20,10 @@
 // asked for there first and the copy in the asset folder is the fallback
 // (fetchDataFile).
 
+import type { TfClass } from "@hype/tf-equipped";
+
 import { promiseCache } from "./cache";
+import { GIANT_ROBOTS } from "./classes";
 
 export const DEFAULT_ASSET_BASE = "/assets/tf";
 /** Where titan.tf serves the item data it keeps up to date. */
@@ -42,6 +47,13 @@ export function assetBase(base: string | undefined): string {
 
 export function classModelUrl(base: string, cls: string): string {
 	return `${base}/classes/${cls}.glb`;
+}
+
+/** A class's robot. One without a giant model of its own (GIANT_ROBOTS) is
+ * the same robot at any size, as in the game. */
+export function robotModelUrl(base: string, cls: TfClass, giant: boolean) {
+	const model = giant && GIANT_ROBOTS.has(cls) ? `${cls}-giant` : cls;
+	return `${base}/robots/${model}.glb`;
 }
 
 export function stanceUrl(base: string, cls: string): string {

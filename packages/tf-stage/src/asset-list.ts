@@ -5,6 +5,8 @@
 // use it, so a file the stage can request is never only found by a page.
 // No three.js, no fetch.
 
+import type { TfClass } from "@hype/tf-equipped";
+
 import {
 	catalogUrl,
 	classModelUrl,
@@ -13,6 +15,7 @@ import {
 	iconUrl,
 	isFullUrl,
 	itemModelUrl,
+	robotModelUrl,
 	skinIndexUrl,
 	skinTextureUrl,
 	stanceUrl,
@@ -23,10 +26,12 @@ import { type MapsIndex, mapFileUrl, mapsIndexUrl } from "./maps";
 /** The teams with a skin index of their own (RED is the models' own look). */
 export const SKIN_TEAMS = ["blu"] as const;
 
-/** The files of one class: model, stand poses, clips and their index, catalog. */
-export function classFiles(base: string, cls: string): string[] {
+/** The files of one class: model, robot models, stand poses, clips and their index, catalog. */
+export function classFiles(base: string, cls: TfClass): string[] {
+	const robots = [false, true].map((giant) => robotModelUrl(base, cls, giant));
 	return [
 		classModelUrl(base, cls),
+		...new Set(robots),
 		stanceUrl(base, cls),
 		clipsUrl(base, cls),
 		clipIndexUrl(base, cls),

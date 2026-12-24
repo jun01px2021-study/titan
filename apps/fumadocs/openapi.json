@@ -35741,6 +35741,7 @@
 														]
 													},
 													"attrs": {"type":"array","items":{"type":"object","properties":{"id":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"number"}},"required":["id","value"],"additionalProperties":false}},
+													"body": {"anyOf":[{"type":"object","properties":{"giant":{"type":"boolean"},"scale":{"type":"number"}},"required":["giant","scale"],"additionalProperties":false},{"type":"null"}]},
 													"classType": {"type":"integer","minimum":1,"maximum":9},
 													"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
@@ -36564,6 +36565,7 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"body": {"anyOf":[{"type":"object","properties":{"giant":{"type":"boolean"},"scale":{"type":"number"}},"required":["giant","scale"],"additionalProperties":false},{"type":"null"}]},
 																		"classType": {"type":"number"},
 																		"defindex": {"type":["number","null"]},
 																		"fits": {"type":"string"},
@@ -36824,6 +36826,7 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"body": {"anyOf":[{"type":"object","properties":{"giant":{"type":"boolean"},"scale":{"type":"number"}},"required":["giant","scale"],"additionalProperties":false},{"type":"null"}]},
 																		"classType": {"type":"number"},
 																		"defindex": {"type":["number","null"]},
 																		"fits": {"type":"string"},

@@ -2,6 +2,7 @@
 // items they picked (#1726), their own TF2 items in the slots left empty, and
 // the weapon of the chosen slot in their hands.
 
+import type { WeaponBody } from "@hype/contracts/item-details";
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import {
 	LOADOUT_WEAPON_SLOTS,
@@ -32,6 +33,8 @@ import { positionOf } from "./own-tf2-weapons";
 const SAPPER = 735;
 
 export interface MercWeapons {
+	/** The robot's body the weapon in their hands gives them, an Exotic's. */
+	body?: WeaponBody | null;
 	cls: WeaponClassId;
 	/** What the class has equipped in TF2; empty when it is not known. */
 	items: readonly EquippedItem[];
@@ -130,14 +133,19 @@ export function ownCosmetics(
  * The player with the chosen slot's weapon in their hands, in its own stand
  * pose. A weapon without a 3D model gives the class's stock weapon, and a
  * weapon that is worn (boots, a shield) leaves the next one in their hands,
- * as TF2 does: never empty hands.
+ * as TF2 does: never empty hands. An Exotic makes them its robot, which wears
+ * no cosmetics (#1847).
  */
 export function weaponMercSpec(
 	catalog: ClassCatalog,
 	weapons: MercWeapons
 ): MercSpec {
-	const { items, kit = {} } = weapons;
-	const own = ownOutfitOf(loadoutOf(ownCosmetics(catalog, items, kit)), "red");
+	const { body, items } = weapons;
+	// A robot wears no hats, neither the player's own nor the picked ones.
+	const kit = body ? {} : (weapons.kit ?? {});
+	const own = body
+		? null
+		: ownOutfitOf(loadoutOf(ownCosmetics(catalog, items, kit)), "red");
 	const effectSlot = drawnEffectSlot(kit);
 	const effect = effectSlot ? kit[effectSlot]?.unusual : own?.effect;
 	const picks = LOADOUT_WEAPON_SLOTS.flatMap(({ slot }) =>
@@ -152,6 +160,7 @@ export function weaponMercSpec(
 		cls: weapons.cls,
 		items: outfit.items,
 		pose: outfit.pose ?? "idle",
+		...(body ? { robot: body } : {}),
 		team: "red",
 		...(effect === undefined ? {} : { unusual: effect }),
 	};

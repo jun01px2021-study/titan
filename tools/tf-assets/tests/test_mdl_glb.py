@@ -3,9 +3,12 @@ files are Valve's and stay out of the repo): two bones, one material with
 two skin families, one body group with a triangle and an empty choice, one
 attachment."""
 
+import io
 import json
 import struct
 import unittest
+
+from PIL import Image
 
 import mdl_glb
 import mdl_mesh
@@ -188,6 +191,26 @@ class MdlGlbTest(unittest.TestCase):
         self.assertEqual(glass["pbrMetallicRoughness"]["baseColorFactor"][3], mdl_glb.GLASS_OPACITY)
         solid, = self.gltf["materials"]
         self.assertNotIn("baseColorFactor", solid["pbrMetallicRoughness"])
+
+    def test_web_keeps_colour_as_webp_and_alpha_only_where_seen_through(self):
+        image = Image.new("RGBA", (4, 4), (200, 40, 40, 90))
+        for see_through, mode in ((False, "RGB"), (True, "RGBA")):
+            glb = mdl_glb._Glb()
+            glb.gltf.update(images=[], textures=[])
+            textures = mdl_glb._Textures(glb, {}.get, 64, [], web=True)
+            mime, data, named = textures._source(image, see_through)
+            self.assertEqual(mime, "image/webp")
+            self.assertEqual(Image.open(io.BytesIO(data)).mode, mode)
+            self.assertEqual(named(3), {"extensions": {"EXT_texture_webp": {"source": 3}}})
+
+    def test_web_gives_unused_materials_no_texture(self):
+        read = {"materials/models/body.vmt": VMT}.get
+        warnings = []
+        textures = mdl_glb._Textures(None, read, 64, warnings, web=True)
+        mdl_glb._material("body", ["models"], read, textures, [], drawn=False)
+        self.assertEqual(warnings, [])
+        mdl_glb._material("body", ["models"], read, textures, [])
+        self.assertEqual(warnings, ["missing texture models/test/body"])
 
     def test_material_and_extras(self):
         mat, = self.gltf["materials"]

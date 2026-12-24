@@ -13,14 +13,23 @@ import type { MapsIndex } from "../src/maps";
 const BASE = "/assets/tf";
 
 describe("asset list", () => {
-	test("a class names its model, stand poses, clips, clip index and catalog", () => {
+	test("a class names its model, robots, stand poses, clips, clip index and catalog", () => {
 		expect(classFiles(BASE, "soldier")).toEqual([
 			"/assets/tf/classes/soldier.glb",
+			"/assets/tf/robots/soldier.glb",
+			"/assets/tf/robots/soldier-giant.glb",
 			"/assets/tf/stances/soldier.json",
 			"/assets/tf/anims/soldier.glb",
 			"/assets/tf/anims/soldier.json",
 			"/assets/tf/items-soldier.json",
 		]);
+	});
+
+	test("a class without a giant model of its own has one robot", () => {
+		const robots = classFiles(BASE, "sniper").filter((file) =>
+			file.includes("/robots/")
+		);
+		expect(robots).toEqual(["/assets/tf/robots/sniper.glb"]);
 	});
 
 	test("the index files are the maps index and the BLU skin index", () => {

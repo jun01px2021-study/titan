@@ -8,6 +8,7 @@
 import {
 	createMercStage,
 	hasWebGL,
+	type MercFigure,
 	type MercSpec,
 	type MercStage,
 } from "@hype/tf-stage";
@@ -21,6 +22,7 @@ export function MercStageView({
 	className,
 	grounded = false,
 	label,
+	onFigure,
 	onState,
 	spec,
 }: {
@@ -30,18 +32,22 @@ export function MercStageView({
 	grounded?: boolean;
 	/** What the merc is, for screen readers. */
 	label: string;
+	/** Who stands there, told just before "ready" (createMercStage). */
+	onFigure?: (figure: MercFigure) => void;
 	onState: (state: MercStageState) => void;
 	/** The merc to show; changing it swaps the merc once the new one is in. */
 	spec: MercSpec;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Promise<MercStage | null> | null>(null);
-	// The newest listener, without recreating the stage when it changes.
+	// The newest listeners, without recreating the stage when they change.
 	const report = useRef(onState);
+	const reportFigure = useRef(onFigure);
 	const grounding = useRef(grounded);
 	useEffect(() => {
 		report.current = onState;
-	}, [onState]);
+		reportFigure.current = onFigure;
+	}, [onFigure, onState]);
 	// The merc is swapped when what it is changes, not on every new object.
 	const specKey = JSON.stringify(spec);
 
@@ -61,6 +67,11 @@ export function MercStageView({
 		};
 		const pending = createMercStage(canvas, {
 			grounded: grounding.current,
+			onFigure: (figure) => {
+				if (live) {
+					reportFigure.current?.(figure);
+				}
+			},
 			onState: (next, error) => {
 				if (!live) {
 					return;

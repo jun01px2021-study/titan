@@ -168,6 +168,11 @@ The robot heads kept in Mann vs. Machine (`packages/contracts/src/robot-heads.ts
 are made the same way into `heads/` with `--centre`, from `models/bots/gibs/<class>bot_gib_head.mdl`,
 `<class>bot_gib_boss_head.mdl`, `models/bots/bot_worker/bot_worker_head_gib.mdl` and
 `models/bots/demo/bot_sentry_buster.mdl`; the item pictures are rendered from them.
+The robots an Exotic weapon turns its holder into (`robots/<class>.glb` and
+`robots/<class>-giant.glb` in `/assets/tf`) are made with `--web` from
+`models/bots/<class>/bot_<class>.mdl` and `models/bots/<class>_boss/bot_<class>_boss.mdl`
+(TF2 says `demo` for the Demoman) and renamed. `--web` keeps only the RED colour
+textures, as WebP, so a robot is about 0.5 MB.
 `--game <folder>` reads loose files instead of VPKs; `--size` caps the
 texture size (1024). It needs Pillow, so run it without `-I` when Pillow is
 in the user site. `mdl_mesh.py` reads the meshes.

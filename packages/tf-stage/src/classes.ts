@@ -20,6 +20,22 @@ export const CLASS_HEIGHTS: Readonly<Record<TfClass, number>> = {
 	spy: 1,
 };
 
+/** The same for their robots, whose bones are the class's own. The Sniper's
+ * robot model is measured lower over the same head, so it gets less here. */
+export const ROBOT_HEIGHTS: Readonly<Record<TfClass, number>> = {
+	...CLASS_HEIGHTS,
+	sniper: 0.95,
+};
+
+/** The classes with a giant robot model of their own in TF2. */
+export const GIANT_ROBOTS: ReadonlySet<TfClass> = new Set([
+	"scout",
+	"soldier",
+	"demoman",
+	"heavy",
+	"pyro",
+]);
+
 /** Where the merc turns at rest: a three-quarter view, like TF2's loadout. */
 export const STAGE_YAW = -0.42;
 

@@ -21,6 +21,10 @@ on the Play page (generator "titan mdl2glb spike", apps/web worn-look):
 --centre puts the middle of the model on the origin, for a loose piece such as
 a robot's head, which turns on the spot in the viewer.
 
+--web keeps only what the site's 3D stage draws, so a phone loads it fast: the
+colour textures of the RED skin as WebP, and see-through only where the
+material is (the game reads other alpha as a paint or shine mask).
+
 No animations: the viewer plays the class's own (as `!skins` does in game).
 Game files are Valve's: the output is served to players, never committed.
 """
@@ -130,13 +134,27 @@ class _Glb:
 
 
 class _Textures:
-    """Each game texture once, as a PNG in the GLB."""
+    """Each game texture once, as a PNG in the GLB (a WebP for the web)."""
 
-    def __init__(self, glb, read, size, warnings):
+    def __init__(self, glb, read, size, warnings, web=False):
         self.glb, self.read, self.size, self.warnings = glb, read, size, warnings
+        self.web = web
         self.done = {}
 
-    def get(self, name):
+    def _source(self, image, see_through):
+        """The picture's type, its bytes, and how a glTF texture names it."""
+        out = io.BytesIO()
+        if not self.web:
+            image.save(out, "PNG", optimize=True)
+            return "image/png", out.getvalue(), lambda number: {"source": number}
+        image.convert("RGBA" if see_through else "RGB").save(out, "WEBP", quality=82, method=6)
+        return (
+            "image/webp",
+            out.getvalue(),
+            lambda number: {"extensions": {"EXT_texture_webp": {"source": number}}},
+        )
+
+    def get(self, name, see_through=True):
         key = vmt.texture_key(name)
         if key in self.done:
             return self.done[key]
@@ -157,13 +175,14 @@ class _Textures:
             image = image.resize(
                 (max(1, round(image.width * scale)), max(1, round(image.height * scale))), 1
             )
-        out = io.BytesIO()
-        image.save(out, "PNG", optimize=True)
+        mime, data, named = self._source(image, see_through)
         g = self.glb.gltf
         g["images"].append(
-            {"bufferView": self.glb.view(out.getvalue()), "mimeType": "image/png", "name": key.split("/")[-1]}
+            {"bufferView": self.glb.view(data), "mimeType": mime, "name": key.split("/")[-1]}
         )
-        g["textures"].append({"source": len(g["images"]) - 1, "sampler": 0})
+        g["textures"].append({**named(len(g["images"]) - 1), "sampler": 0})
+        if self.web:
+            g["extensionsUsed"] = g["extensionsRequired"] = ["EXT_texture_webp"]
         self.done[key] = len(g["textures"]) - 1
         return self.done[key]
 
@@ -172,7 +191,15 @@ class _Textures:
 GLASS_OPACITY = 0.35
 
 
-def _material(name, folders, read, textures, warnings):
+def _alpha_mode(kv):
+    if kv.get("$translucent") == "1" or kv.get("$additive") == "1":
+        return "BLEND"
+    return "MASK" if kv.get("$alphatest") == "1" else None
+
+
+def _material(name, folders, read, textures, warnings, drawn=True):
+    """`drawn`: False for a material no shown triangle uses, which gets no textures."""
+
     def text(path):
         data = read(path)
         return None if data is None else data.decode("latin-1")
@@ -187,22 +214,22 @@ def _material(name, folders, read, textures, warnings):
     eye = shader == "eyerefract"
     base_name = kv.get("$iris" if eye else "$basetexture")
     pbr = {"metallicFactor": 0, "roughnessFactor": 0.75}
-    base = textures.get(base_name) if base_name else None
+    alpha = _alpha_mode(kv)
+    base = textures.get(base_name, alpha is not None) if base_name and drawn else None
     if base is not None:
         pbr["baseColorTexture"] = {"index": base}
     side = {}
-    for slot, param in _SIDE.items():
+    for slot, param in () if textures.web else _SIDE.items():
         found = textures.get(kv[param]) if kv.get(param) else None
         if found is not None:
             side[slot] = found
     out = {"name": path, "pbrMetallicRoughness": pbr}
-    if kv.get("$translucent") == "1" or kv.get("$additive") == "1":
-        out["alphaMode"] = "BLEND"
-        if kv.get("$additive") == "1":  # glass: the game adds it to what is behind it
-            pbr["baseColorFactor"] = [1, 1, 1, GLASS_OPACITY]
-    elif kv.get("$alphatest") == "1":
-        out["alphaMode"] = "MASK"
+    if alpha:
+        out["alphaMode"] = alpha
+    if alpha == "MASK":
         out["alphaCutoff"] = float(kv.get("$alphatestreference") or 0.5)
+    elif kv.get("$additive") == "1":  # glass: the game adds it to what is behind it
+        pbr["baseColorFactor"] = [1, 1, 1, GLASS_OPACITY]
     if kv.get("$nocull") == "1":
         out["doubleSided"] = True
     extras = {"vmt": vmt_path, "shader": shader}
@@ -233,7 +260,14 @@ def _outward(indices):
     return [indices[at + corner] for at in range(0, len(indices), 3) for corner in (0, 2, 1)]
 
 
-def convert(read, model_path, size=1024, centre=False):
+def _drawn_materials(model):
+    """The numbers of the materials the model's triangles use."""
+    return {
+        part.material for _, choices in model.bodygroups for choice in choices for part in choice.parts
+    }
+
+
+def convert(read, model_path, size=1024, centre=False, web=False):
     """The GLB of the model at game path `model_path` ("models/...mdl").
     `read(game_path)` answers a game file's bytes or None."""
     base = model_path[: -len(".mdl")]
@@ -267,8 +301,12 @@ def convert(read, model_path, size=1024, centre=False):
     ]
 
     names, folders = mdl.materials(data)
-    textures = _Textures(glb, read, size, warnings)
-    g["materials"] = [_material(n, folders, read, textures, warnings) for n in names]
+    textures = _Textures(glb, read, size, warnings, web)
+    drawn = _drawn_materials(model) if web else range(len(names))
+    g["materials"] = [
+        _material(name, folders, read, textures, warnings, number in drawn)
+        for number, name in enumerate(names)
+    ]
 
     groups = []
     for group, choices in model.bodygroups:
@@ -351,13 +389,14 @@ def main(argv=None):
     parser.add_argument("--out", required=True)
     parser.add_argument("--size", type=int, default=1024, help="longest texture side")
     parser.add_argument("--centre", action="store_true", help="the middle of the model on the origin")
+    parser.add_argument("--web", action="store_true", help="only what the site's 3D stage draws, as WebP")
     args = parser.parse_args(argv)
     if not (args.game or args.vpk):
         parser.error("--game or --vpk")
     read = _reader(args.game, args.vpk)
     os.makedirs(args.out, exist_ok=True)
     for path in args.models:
-        glb, warnings = convert(read, path, args.size, args.centre)
+        glb, warnings = convert(read, path, args.size, args.centre, args.web)
         name = path[: -len(".mdl")].replace("/", "__") + ".glb"
         with open(os.path.join(args.out, name), "wb") as handle:
             handle.write(glb)

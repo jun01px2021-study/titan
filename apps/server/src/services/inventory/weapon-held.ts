@@ -3,7 +3,11 @@
 // health, size and look. The game decides it (include/titan/weapon-powers-rules.inc
 // and weapon-body-rules.inc); this is the same list with the same limits, and
 // weapon-held.test.ts compares the two. Pure: no database.
-import type { ItemStat, WeaponTier } from "@hype/contracts/item-details";
+import type {
+	ItemStat,
+	WeaponBody,
+	WeaponTier,
+} from "@hype/contracts/item-details";
 import { itemStats, type StatValue } from "@hype/contracts/stats/item-stats";
 import { weaponClassOf } from "@hype/contracts/weapon-loadout";
 
@@ -187,12 +191,23 @@ const shown = (n: number) =>
 const withPvp = (value: string, pvp: string) =>
 	value === pvp ? value : `${value} (${pvp} against players)`;
 
-/** The robot's health, size and look. */
+/** The robot's body an Exotic gives its holder; null for any other weapon. */
+export function weaponBody({ robot, tier }: HeldWeapon): WeaponBody | null {
+	return robot && tier === "exotic"
+		? {
+				giant: robot.scale >= HELD_BODY.giant,
+				scale: clamp(robot.scale, HELD_BODY.scaleMin, HELD_BODY.scaleMax),
+			}
+		: null;
+}
+
+/** An Exotic's health, size and look. */
 function heldBody(weapon: HeldWeapon): ItemStat[] {
 	const { classType, robot } = weapon;
 	const cls = weaponClassOf(classType)?.name;
 	const own = CLASS_HEALTH[classType];
-	if (!(robot && cls && own)) {
+	const body = weaponBody(weapon);
+	if (!(robot && body && cls && own)) {
 		return [];
 	}
 	const lines: ItemStat[] = [];
@@ -203,13 +218,12 @@ function heldBody(weapon: HeldWeapon): ItemStat[] {
 		const pvp = shown(health(own * HELD_BODY.healthPvp));
 		lines.push({ text: `Max health ${withPvp(most, pvp)}`, tone: "good" });
 	}
-	const size = (most: number) =>
-		`${shown(clamp(robot.scale, HELD_BODY.scaleMin, most))}×`;
+	const size = (most: number) => `${shown(Math.min(body.scale, most))}×`;
 	if (size(HELD_BODY.scaleMax) !== "1×") {
 		const text = withPvp(size(HELD_BODY.scaleMax), size(HELD_BODY.scalePvp));
 		lines.push({ text: `Body size ${text}`, tone: "plain" });
 	}
-	const kind = robot.scale >= HELD_BODY.giant ? "giant robot" : "robot";
+	const kind = body.giant ? "giant robot" : "robot";
 	lines.push({ text: `You look like a ${kind} ${cls}`, tone: "plain" });
 	return lines;
 }
@@ -219,8 +233,5 @@ export function heldStats(weapon: HeldWeapon): ItemStat[] {
 	if (!weapon.robot || (weapon.tier ?? "base") === "base") {
 		return [];
 	}
-	return [
-		...(weapon.tier === "exotic" ? heldBody(weapon) : []),
-		...itemStats(heldPowers(weapon)),
-	];
+	return [...heldBody(weapon), ...itemStats(heldPowers(weapon))];
 }

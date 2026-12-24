@@ -8,23 +8,23 @@
 //   stage.dispose();
 
 import type { TfClass } from "@hype/tf-equipped";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { CLASS_HEIGHTS, CLASS_YAW, STAGE_YAW } from "./classes";
+import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
 import { createClipLibrary, holdsWeapon } from "./clips";
-import type { StageItem } from "./dress";
 import { cutHead, type HeadView, headFrame } from "./head-view";
 import type { LightId } from "./lighting";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { mercFrame } from "./merc-frame";
 import { loadJump, type MercJump, startJump } from "./merc-jump";
+import type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
 import { mercFloor, SHADOW_DEEP } from "./room";
 import {
 	createStageCore,
 	prefersReducedMotion,
 	type StageCoreOptions,
 } from "./stage-core";
-import { fetchStances, type Stances } from "./stance";
-import type { TeamId } from "./team";
+import { fetchStances, type Stances, stanceFor } from "./stance";
 import { createTurner } from "./turn";
 import { type UnusualEffectId, unusualId } from "./unusual-ids";
 import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
@@ -42,6 +42,9 @@ export interface MercStageOptions extends StageCoreOptions {
 	grounded?: boolean;
 	/** Drag to turn, click to jump. On by default. */
 	interactive?: boolean;
+	/** Called with who stands there, just before "ready", and again when the
+	 * canvas changes size. */
+	onFigure?: (figure: MercFigure) => void;
 	/** Called as the stage loads a merc, shows it, or fails to (with why). */
 	onState?: (state: "loading" | "ready" | "failed", error?: unknown) => void;
 	/** Holds still: no breathing, no clip, no spin,
@@ -51,30 +54,6 @@ export interface MercStageOptions extends StageCoreOptions {
 	/** Classes keep their size next to each other (a Scout is shorter than a
 	 * Heavy) when the view frames every class alike. On by default. */
 	relativeHeights?: boolean;
-}
-
-export interface MercSpec {
-	/** One of TF2's animations by name ("kazotsky_kick"), in place of the
-	 * pose: played, or held at a moment from 0 to 1 of its length. His hands
-	 * are empty where TF2's are. A class without it stands in his pose. */
-	act?: { clip: string; hold?: number };
-	cls: TfClass;
-	/** Items to put on, by TF2 model path or with paint and body groups. */
-	items?: readonly (string | StageItem)[];
-	/** The slot of the weapon in the merc's hands (primary, secondary,
-	 * melee...), for its stand pose; or "idle" or "proud" to play the class
-	 * model's own clip. "primary" by default. */
-	pose?: MercPose;
-	/** The team whose skin he and his items wear; RED by default. */
-	team?: TeamId;
-	/** An unusual effect over the head, by id or by TF2's particle id. */
-	unusual?: UnusualEffectId | number;
-	/** "head" shows the head alone, cut off below the jaw with what is worn
-	 * on it, holding still (head-view.ts). The whole merc by default. */
-	view?: "full" | "head";
-	/** Radians about the upright; the loadout's three-quarter view by
-	 * default. */
-	yaw?: number;
 }
 
 export interface MercStage {
@@ -141,16 +120,37 @@ export async function createMercStage(
 		/** His jump, loaded on the first one; null in it when he has none. */
 		jumps: ReturnType<typeof loadJump> | null;
 		pose: MercPose;
+		robot: MercRobot | null;
 		unusual: UnusualEffectId | null;
 	} | null = null;
+
+	/** How tall he stands in the scene. */
+	function tallOf({ cls, robot }: Pick<MercSpec, "cls" | "robot">): number {
+		const heights = robot ? ROBOT_HEIGHTS : CLASS_HEIGHTS;
+		return (relative ? heights[cls] : 1) * (robot?.scale ?? 1);
+	}
+
+	/** Tells the page who stands there, as the camera sees him now. */
+	function tellFigure() {
+		if (!(current && options.onFigure)) {
+			return;
+		}
+		const { robot } = current;
+		let normalTop: number | null = null;
+		if (robot && robot.scale !== 1) {
+			camera.updateMatrixWorld();
+			const top = new THREE.Vector3(0, tallOf(current) / robot.scale, 0);
+			normalTop = (1 - top.project(camera).y) / 2;
+		}
+		options.onFigure({ normalTop, robot });
+	}
 
 	function place() {
 		if (!current) {
 			return;
 		}
-		const { built, cls, head } = current;
-		const tall = relative ? CLASS_HEIGHTS[cls] : 1;
-		const scale = built.height > 0 ? tall / built.height : 1;
+		const { built, head } = current;
+		const scale = built.height > 0 ? tallOf(current) / built.height : 1;
 		turntable.scale.setScalar(scale);
 		if (head) {
 			floor?.hide();
@@ -197,7 +197,10 @@ export async function createMercStage(
 			aspect: camera.aspect,
 			fov: FOV,
 			ground: options.grounded ? { reach } : undefined,
-			height: options.cutout ? CUTOUT_HEIGHT : FRAME_HEIGHT,
+			// A giant is framed from further back, all of him in view.
+			height:
+				(options.cutout ? CUTOUT_HEIGHT : FRAME_HEIGHT) *
+				Math.max(1, current?.robot?.scale ?? 1),
 			width: current ? current.built.width * scale : 0,
 		});
 		camera.position.set(...position);
@@ -210,6 +213,7 @@ export async function createMercStage(
 	// again at once, or he would blink.
 	const resizeObserver = new ResizeObserver(() => {
 		frame();
+		tellFigure();
 		renderer.render(scene, camera);
 	});
 	resizeObserver.observe(canvas);
@@ -304,7 +308,7 @@ export async function createMercStage(
 	}
 
 	/** Puts a built merc on the turntable in place of the one before. */
-	function show(built: BuiltMerc, spec: MercSpec) {
+	function show(built: BuiltMerc, spec: MercSpec, robot: MercRobot | null) {
 		endJump();
 		if (current) {
 			release(current);
@@ -320,6 +324,7 @@ export async function createMercStage(
 			head,
 			jumps: null,
 			pose: spec.act ? "idle" : (spec.pose ?? "primary"),
+			robot,
 			unusual: effect,
 		};
 		place();
@@ -328,11 +333,50 @@ export async function createMercStage(
 				THREE,
 				effect,
 				built.head,
-				relative ? CLASS_HEIGHTS[spec.cls] : 1,
+				tallOf(current),
 				scene
 			);
 		}
 		turner.setYaw(yaw);
+	}
+
+	/** The model to build him from. A robot has no clips of its own to stand
+	 * in, so one without a stand pose, like one that did not load, is the
+	 * class himself. */
+	async function bodyOf(
+		{ cls, robot }: MercSpec,
+		posed: () => Promise<boolean>
+	): Promise<{ gltf: GLTF; robot: MercRobot | null }> {
+		if (robot) {
+			const [gltf, stands] = await Promise.all([
+				core.robotModel(cls, robot.giant).catch(() => null),
+				posed(),
+			]);
+			if (gltf && stands) {
+				return { gltf, robot };
+			}
+		}
+		return { gltf: await core.classModel(cls), robot: null };
+	}
+
+	/** Everything a merc is built from, loaded side by side. */
+	function loadParts(spec: MercSpec, pose: MercPose) {
+		const stances = fetchStances(base, spec.cls).catch(
+			(): Stances | null => null
+		);
+		const act = spec.act
+			? library.clip(spec.cls, spec.act.clip)
+			: Promise.resolve(null);
+		const posed = async () => {
+			const stands = await stances;
+			return Boolean((await act) ?? (stands && stanceFor(stands, pose)));
+		};
+		return Promise.all([
+			bodyOf(spec, posed),
+			stances,
+			core.skins.skin(spec.team ?? "red"),
+			act,
+		]);
 	}
 
 	async function setMerc(spec: MercSpec): Promise<boolean> {
@@ -341,12 +385,8 @@ export async function createMercStage(
 		const live = () => !disposed && mine === token;
 		options.onState?.("loading");
 		try {
-			const [gltf, stances, skin, act] = await Promise.all([
-				core.classModel(spec.cls),
-				fetchStances(base, spec.cls).catch((): Stances | null => null),
-				core.skins.skin(spec.team ?? "red"),
-				spec.act ? library.clip(spec.cls, spec.act.clip) : null,
-			]);
+			const pose = spec.pose ?? "primary";
+			const [{ gltf, robot }, stances, skin, act] = await loadParts(spec, pose);
 			if (!live()) {
 				return false;
 			}
@@ -364,7 +404,7 @@ export async function createMercStage(
 				items,
 				kit,
 				load,
-				pose: spec.pose ?? "primary",
+				pose,
 				// A head moving on its cut neck would leave its own cut.
 				reducedMotion: reducedMotion || spec.view === "head",
 				skin,
@@ -374,7 +414,8 @@ export async function createMercStage(
 				built.release();
 				return false;
 			}
-			show(built, spec);
+			show(built, spec, robot);
+			tellFigure();
 			options.onState?.("ready");
 			return true;
 		} catch (error) {

@@ -102,9 +102,9 @@ export {
 	mapUrl,
 } from "./maps";
 export type { MercPose } from "./merc-build";
+export type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
 export {
 	createMercStage,
-	type MercSpec,
 	type MercStage,
 	type MercStageOptions,
 } from "./merc-stage";

@@ -123,6 +123,18 @@ describe("the player of the loadout page", () => {
 		expect(held(scout({ kept: { 0: 123_456 } }))).toEqual(["scattergun"]);
 	});
 
+	test("an Exotic makes them its robot, without their cosmetics", () => {
+		const body = { giant: true, scale: 1.75 };
+		const spec = scout({ body, kept: { 0: 13 } });
+		expect(spec.robot).toEqual(body);
+		expect(held(spec)).toEqual(["scattergun"]);
+		expect(spec.unusual).toBeUndefined();
+		expect(spec.items).not.toContainEqual(
+			expect.objectContaining({ model: "scout_hat" })
+		);
+		expect(scout({ body: null }).robot).toBeUndefined();
+	});
+
 	test("knows which kept weapons have a 3D model in their slot", () => {
 		expect(hasWeaponModel(SCOUT, "scout", 0, 45)).toBe(true);
 		expect(hasWeaponModel(SCOUT, "scout", 1, 45)).toBe(false);

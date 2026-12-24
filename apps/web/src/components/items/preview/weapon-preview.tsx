@@ -4,6 +4,7 @@
 // the Weapons card (inventory/weapon-merc.tsx) with this copy's weapon. The
 // copy's own details say which weapon it is. One without a 3D model says so:
 // the stock weapon is never shown in its place.
+import type { ItemWeapon } from "@hype/contracts/item-details";
 import {
 	type WeaponClass,
 	weaponClassOf,
@@ -29,12 +30,14 @@ function NoModel({ className }: { className?: string }) {
 }
 
 function HeldWeapon({
+	body,
 	className,
 	cls,
 	defindex,
 	name,
 	slot,
 }: {
+	body: ItemWeapon["body"];
 	className?: string;
 	cls: WeaponClass;
 	defindex: number;
@@ -48,6 +51,7 @@ function HeldWeapon({
 	return (
 		<figure className={cn("group m-0 grid gap-1.5", className)}>
 			<WeaponMerc
+				body={body}
 				className={HEIGHT}
 				cls={cls}
 				holding={name}
@@ -57,8 +61,13 @@ function HeldWeapon({
 			/>
 			{/* Only with the 3D player: the still holds no weapon. */}
 			<figcaption className="invisible text-muted-foreground text-xs group-has-[[data-merc=ready]]:visible">
-				On the {cls.name}. Drag to turn. Its stats don't change how it looks
-				here.
+				<span className="group-has-[[data-figure=robot]]:hidden">
+					On the {cls.name}. Drag to turn. Its stats don't change how it looks
+					here.
+				</span>
+				<span className="hidden group-has-[[data-figure=robot]]:inline">
+					You look like this with it in your hands. Drag to turn.
+				</span>
 			</figcaption>
 		</figure>
 	);
@@ -84,6 +93,7 @@ export function WeaponPreview({
 	}
 	return (
 		<HeldWeapon
+			body={weapon.body}
 			className={className}
 			cls={cls}
 			defindex={weapon.defindex}

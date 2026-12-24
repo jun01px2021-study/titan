@@ -13,6 +13,7 @@ import {
 	HELD_STATS,
 	type HeldWeapon,
 	heldStats,
+	weaponBody,
 } from "./weapon-held";
 
 const INCLUDE = join(
@@ -147,5 +148,23 @@ describe("heldStats", () => {
 			{ text: "Body size 0.75×", tone: "plain" },
 			{ text: "You look like a robot Heavy", tone: "plain" },
 		]);
+	});
+});
+
+describe("weaponBody", () => {
+	const body = (scale: number, tier: HeldWeapon["tier"] = "exotic") =>
+		weaponBody(heavy({ robot: { attrs: [], health: 5000, scale }, tier }));
+
+	test("is the robot's size within the game's limits, and a giant's look", () => {
+		expect(body(1)).toEqual({ giant: false, scale: 1 });
+		expect(body(1.75)).toEqual({ giant: true, scale: 1.75 });
+		expect(body(5)).toEqual({ giant: true, scale: 2 });
+		expect(body(0.5)).toEqual({ giant: false, scale: 0.75 });
+	});
+
+	test("only an Exotic gives it", () => {
+		expect(body(1.75, "mythic")).toBeNull();
+		expect(body(1.75, "base")).toBeNull();
+		expect(weaponBody(heavy({ robot: null, tier: "exotic" }))).toBeNull();
 	});
 });

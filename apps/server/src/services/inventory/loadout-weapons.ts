@@ -41,7 +41,7 @@ import { inventoryCopies } from "./item-copies";
 import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
-import { heldStats } from "./weapon-held";
+import { heldStats, weaponBody } from "./weapon-held";
 import { weaponRarity } from "./weapon-rarity";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
 
@@ -213,6 +213,7 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 	const copies: WeaponCopy[] = owned.map((w) => ({
 		...marks.get(w.inventoryId),
 		attrs: w.attrs,
+		body: weaponBody(w),
 		classType: w.classType,
 		defindex: w.defindex,
 		held: heldStats(w),

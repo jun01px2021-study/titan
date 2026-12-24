@@ -18,7 +18,11 @@
 import { z } from "zod";
 
 import { itemCopySchema } from "./item-copy";
-import { itemStatSchema, weaponTierSchema } from "./item-details";
+import {
+	itemStatSchema,
+	weaponBodySchema,
+	weaponTierSchema,
+} from "./item-details";
 import { weaponWearSchema } from "./weapon-wear";
 
 /** TF2's classes as TFClassType numbers, in the loadout screen's order. */
@@ -88,6 +92,8 @@ export type WeaponAttr = z.infer<typeof weaponAttrSchema>;
 export const weaponCopySchema = z.object({
 	...itemCopySchema.shape,
 	attrs: z.array(weaponAttrSchema),
+	/** The robot's body it gives; null for a weapon that is not an Exotic. */
+	body: weaponBodySchema.nullish(),
 	classType: weaponClassTypeSchema,
 	defindex: z.number().int(),
 	/** What it gives the player while it is in their hands (#1657). */

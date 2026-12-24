@@ -3,10 +3,11 @@
 // once each. The loadout's one-merc stage (merc-stage.ts) and the Easy SFM
 // stage (sfm-stage.ts) both stand on it.
 
+import type { TfClass } from "@hype/tf-equipped";
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { assetBase, classModelUrl } from "./assets";
+import { assetBase, classModelUrl, robotModelUrl } from "./assets";
 import { promiseCache } from "./cache";
 import { loadStageKit, type StageKit } from "./kit";
 import { createLighting, type LightId, type Lighting } from "./lighting";
@@ -28,7 +29,7 @@ export interface StageCore {
 	camera: Three.PerspectiveCamera;
 	/** A class model, loaded once per stage; clones share its geometry. */
 	classModel: (cls: string) => Promise<GLTF>;
-	/** Frees the renderer, the light and every loaded class model. */
+	/** Frees the renderer, the light and every loaded body. */
 	dispose: () => void;
 	kit: StageKit;
 	lighting: Lighting;
@@ -46,6 +47,8 @@ export interface StageCore {
 		onProgress?: (event: ProgressEvent) => void
 	) => Promise<GLTF>;
 	renderer: Three.WebGLRenderer;
+	/** A class's robot, loaded once per stage like the class models. */
+	robotModel: (cls: TfClass, giant: boolean) => Promise<GLTF>;
 	scene: Three.Scene;
 	/** The team skins (BLU), their textures loaded once per stage. */
 	skins: TeamSkins;
@@ -130,22 +133,21 @@ export async function createStageCore(
 	};
 	const load = gltfLoader(false);
 	const loadMap = gltfLoader(true);
-	const classModels = promiseCache(
-		(cls): Promise<GLTF> => load(classModelUrl(base, cls))
-	);
+	/** The class and robot models, by URL. */
+	const bodies = promiseCache((url): Promise<GLTF> => load(url));
 	const skins = createTeamSkins(kit, base);
 
 	return {
 		base,
 		camera,
-		classModel: classModels.get,
+		classModel: (cls) => bodies.get(classModelUrl(base, cls)),
 		dispose() {
 			renderer.setAnimationLoop(null);
 			lighting.dispose();
 			skins.dispose();
 			// The clones share these, so one pass over each loaded model frees
 			// all of them, also a model that lands after the dispose.
-			for (const pending of classModels.pending()) {
+			for (const pending of bodies.pending()) {
 				pending
 					.then((gltf) => disposeTree(THREE, gltf.scene))
 					.catch(() => undefined);
@@ -162,6 +164,7 @@ export async function createStageCore(
 		load,
 		loadMap,
 		renderer,
+		robotModel: (cls, giant) => bodies.get(robotModelUrl(base, cls, giant)),
 		scene,
 		skins,
 	};

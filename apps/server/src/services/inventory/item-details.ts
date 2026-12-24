@@ -50,7 +50,7 @@ import {
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
 import { shownLevel } from "./levels";
-import { type HeldWeapon, heldStats } from "./weapon-held";
+import { type HeldWeapon, heldStats, weaponBody } from "./weapon-held";
 
 /** The fields of a kept weapon the details are read from. */
 interface StoredWeapon extends HeldWeapon, WeaponRead {
@@ -191,6 +191,7 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 	const slot = weaponSlotLabel(weapon.slot);
 	const rolls = rollsOf(weapon);
 	return {
+		body: weaponBody(weapon),
 		classType: weapon.classType,
 		defindex: weapon.defindex ?? null,
 		fits: cls ? `${cls} ${slot.toLowerCase()}` : slot,

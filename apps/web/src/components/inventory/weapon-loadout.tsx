@@ -304,6 +304,7 @@ function ClassItems({
 	return (
 		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 			<WeaponMerc
+				body={inUse(held)?.body}
 				className="h-64 md:sticky md:top-20 md:h-[28rem] md:self-start"
 				cls={cls}
 				holding={handsOf(
