@@ -86,6 +86,18 @@ describe("the mission asked for", () => {
 		expect(find).toContain("Mission_FindName(list, parts[3])");
 	});
 
+	test("loads while nobody is on, when the game clock stands still", () => {
+		const wait = read("titan-mvm/mission-wait.sp");
+		const later = body(wait, "Action Mission_LoadWaiting(");
+		expect(later).toContain("GetGameTime() < RAFMOD_VOTE_WINDOW");
+		expect(later).toContain("Mission_ShortName(g_sWaitingPopfile");
+		expect(body(wait, "Action Mission_OnPopfileCommand(")).toContain(
+			"StrEqual(popfile, g_sLetThrough)"
+		);
+		// The seconds in the log are real ones.
+		expect(server).not.toContain("GetGameTime()");
+	});
+
 	test("is reported again once it is loaded", () => {
 		const loaded = body(server, "public Action Timer_ChallengeLoaded(");
 		expect(loaded.indexOf("StrEqual(popfile, mission, false)")).toBeLessThan(

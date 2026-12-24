@@ -26,7 +26,8 @@
 
 /** "<id> <until> <map> <mission or ->" of the last request; "" = none. */
 static ConVar s_cvChallenge;
-static float s_flChallengeMapStart;
+/** On the real clock: the game clock stands still while nobody is on. */
+static int s_iChallengeMapStart;
 
 void Challenge_Init()
 {
@@ -94,7 +95,7 @@ static bool Challenge_Read(char[] id, int idLen, char[] map, int mapLen, char[] 
 
 void Challenge_OnMapStart()
 {
-	s_flChallengeMapStart = GetGameTime();
+	s_iChallengeMapStart = GetTime();
 	char id[32], map[PLATFORM_MAX_PATH], mission[PLATFORM_MAX_PATH], now[PLATFORM_MAX_PATH];
 	if (!Challenge_Read(id, sizeof(id), map, sizeof(map), mission, sizeof(mission)))
 	{
@@ -129,7 +130,7 @@ public Action Timer_ChallengeLoaded(Handle timer)
 	// The first report of a map goes out before its mission is loaded.
 	Status_SendMap();
 	LogMessage("Challenge %s: map %s and mission %s are loaded, %d s after the map start.", id, map,
-		popfile[0] == '\0' ? "-" : popfile, RoundToFloor(GetGameTime() - s_flChallengeMapStart));
+		popfile[0] == '\0' ? "-" : popfile, GetTime() - s_iChallengeMapStart);
 	s_cvChallenge.SetString("");
 	return Plugin_Stop;
 }

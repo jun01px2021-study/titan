@@ -282,7 +282,7 @@ there once setup writes them.
   `/voterestart` uses AOT's own wave restart there. A map without a navigation mesh stays a normal map:
   put only maps with one into the rotation.
 - rafmod refuses every `tf_mvm_popfile` in the first ten seconds of a map on a fresh server. titan-mvm
-  holds such a command back until those seconds are over, else the map's default mission runs.
+  holds it back that long. With nobody on, the game clock stands still: it then sends the short name (#1894).
 - `mvm_headshots` (titantf/titan#593): a player's hitscan bullet to a robot's head is a critical hit,
   as on the old Titan MvM servers. Not for robots, sentries or melee.
 - `translationhook` (titantf/titan#593): English story subtitles on the Machine Attacks maps, on

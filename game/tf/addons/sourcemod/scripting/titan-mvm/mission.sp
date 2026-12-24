@@ -9,7 +9,7 @@
 // rafmod refuses every mission name in the first ten seconds of a map until
 // somebody votes for one (it takes the start of the map for a vote), so a fresh
 // server kept the map's default mission and Attack on Teufort maps had no
-// robots (#612). Such a command waits here until those seconds are over.
+// robots (#612). Such a command waits until those seconds are over (mission-wait.sp).
 //
 // Players change the mission from a menu (catalog.sp, menu.sp, vote.sp).
 //
@@ -19,17 +19,14 @@
 
 #include <titan/common/map-trial>
 #include "challenge.sp"   // the mission of a "Challenge now" request (#1894)
+#include "mission-wait.sp" // a mission asked for in the first seconds of a map
 
 #define POPULATION_PATH "scripts/population/"
-#define RAFMOD_VOTE_WINDOW 10.5
 #define PULLED_PATH "configs/missions-pulled.txt"
 
 StringMap g_hPopfiles;   // map name → ArrayList of popfile names
 ArrayList g_hMvmMaps;    // known mvm_* maps
 StringMap g_hPulled;     // lower-case popfile names out of play (#708)
-
-static char g_sWaitingPopfile[PLATFORM_MAX_PATH];
-static Handle g_hWaitingPopfile;
 
 // TF2's own missions: popfile, the name TF2 shows, difficulty (g_sMissionTiers).
 static const char g_sStockMissions[][][] =
@@ -75,32 +72,9 @@ void Mission_Init()
 	AddCommandListener(Mission_OnPopfileCommand, "tf_mvm_popfile");
 }
 
-/** Keeps the last mission asked for in rafmod's first ten seconds for later. */
-Action Mission_OnPopfileCommand(int client, const char[] command, int argc)
-{
-	float wait = RAFMOD_VOTE_WINDOW - GetGameTime();
-	if (client != 0 || argc < 1 || wait <= 0.0 || FindConVar("sig_banned_missions_file") == null)
-	{
-		return Plugin_Continue;
-	}
-	GetCmdArg(1, g_sWaitingPopfile, sizeof(g_sWaitingPopfile));
-	if (g_hWaitingPopfile == null)
-	{
-		g_hWaitingPopfile = CreateTimer(wait, Mission_LoadWaiting);
-	}
-	return Plugin_Stop;
-}
-
-Action Mission_LoadWaiting(Handle timer)
-{
-	g_hWaitingPopfile = null;
-	ServerCommand("tf_mvm_popfile \"%s\"", g_sWaitingPopfile);
-	return Plugin_Stop;
-}
-
 void Mission_OnMapEnd()
 {
-	delete g_hWaitingPopfile;
+	MissionWait_OnMapEnd();
 	Catalog_Clear();
 	Vote_OnMapEnd();
 }
