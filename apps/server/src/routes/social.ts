@@ -22,6 +22,7 @@ import { messageRoutes } from "./social/messages";
 import { newsRoutes } from "./social/news";
 import { pageMentionRoutes } from "./social/page-mentions";
 import { playerCardRoutes } from "./social/players";
+import { postAwardRoutes } from "./social/post-awards";
 import { postExtraRoutes } from "./social/post-extras";
 import { profileBanRoutes } from "./social/profile-bans";
 import { profileInsightRoutes } from "./social/profile-insights";
@@ -37,6 +38,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", feedRoutes)
 	// Polls in posts (#354) and paid highlights (#345).
 	.route("/", postExtraRoutes)
+	// Awards on posts (#172); those of forum threads are in ./forum/awards.
+	.route("/", postAwardRoutes)
 	// Edit history and comment edits (#908).
 	.route("/", editRoutes)
 	// Reposting a post and undoing it (#789); a quote is a post of ./feed.

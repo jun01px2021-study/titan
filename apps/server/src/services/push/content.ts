@@ -37,6 +37,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"coinflip.": { body: OPEN, title: "Your coinflip finished" },
 	"event.": { body: OPEN, title: "Event update" },
 	"forum.": { body: OPEN, title: "New forum activity" },
+	"forum.award": { body: OPEN, title: "Your thread got an award" },
 	"forum.category.thread": {
 		body: OPEN,
 		title: "New thread in a category you watch",
@@ -57,6 +58,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"poker.": { body: OPEN, title: "Update from your poker table" },
 	"roulette.": { body: OPEN, title: "Your roulette round ended" },
 	"social.": { body: OPEN, title: "New activity on your profile" },
+	"social.award": { body: OPEN, title: "Your post got an award" },
 	"social.friend_accept": {
 		body: OPEN,
 		title: "Your friend request was accepted",

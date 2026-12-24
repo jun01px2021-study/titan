@@ -24,7 +24,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
@@ -35,6 +35,7 @@ import {
 	followKeys,
 	useViewerSteamId,
 } from "./follow-queries";
+import { MoreWhenSeen } from "./more-when-seen";
 import { PlayerLink } from "./profile-hover";
 import { SAMPLE_FOLLOWS } from "./social-samples";
 import type { AuthorSummary } from "./types";
@@ -144,33 +145,6 @@ function Group({
 			</ul>
 		</section>
 	);
-}
-
-/** Asks for the next page when the end of the list scrolls into view. */
-function MoreWhenSeen({ onMore }: { onMore: () => void }) {
-	const sentinel = useRef<HTMLDivElement>(null);
-	const more = useRef(onMore);
-	more.current = onMore;
-	useEffect(() => {
-		const node = sentinel.current;
-		if (!node || typeof IntersectionObserver === "undefined") {
-			return;
-		}
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
-					more.current();
-				}
-			},
-			{
-				root: node.closest<HTMLElement>("[data-slot=dialog-content]"),
-				rootMargin: "240px",
-			}
-		);
-		observer.observe(node);
-		return () => observer.disconnect();
-	}, []);
-	return <div aria-hidden="true" ref={sentinel} />;
 }
 
 function LikesList({ postId, open }: { postId: string; open: boolean }) {

@@ -12,6 +12,7 @@ import {
 	ForumThreadModel,
 } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
+import { loadAwardCounts } from "../social/award-counts";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, threadNotFound } from "./errors";
 import { buildRenderContext, forumExcerpt } from "./format";
@@ -140,7 +141,7 @@ export async function toListItems(
 	const tagIds = new Set(threads.flatMap((t) => (t.tagIds ?? []).map(String)));
 	const isLegacy = (t: ThreadDoc) => typeof t.legacyId === "number";
 	const messages = threads.map((t) => t.message ?? "");
-	const [authors, categories, context] = await Promise.all([
+	const [authors, categories, context, awards] = await Promise.all([
 		loadAuthors(threads.map((t) => t.authorId)),
 		tagIds.size > 0
 			? ForumCategoryModel.find({
@@ -151,11 +152,13 @@ export async function toListItems(
 			messages,
 			threads.filter(isLegacy).map((t) => t.message ?? "")
 		),
+		loadAwardCounts(threads.map((t) => t._id)),
 	]);
 	const byId = new Map(categories.map((c) => [String(c._id), c]));
 	return threads.map((t) => ({
 		archived: Boolean(t.archivedAt),
 		author: authorOf(authors, t.authorId),
+		awards: awards.get(String(t._id)),
 		comments: t.commentCount ?? 0,
 		createdAt: new Date(t.createdAt).toISOString(),
 		excerpt: forumExcerpt(t.message ?? "", 300, context, {

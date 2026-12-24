@@ -68,13 +68,14 @@ export interface RetentionRule {
 
 /**
  * Collections no retention rule may delete from or write to: accounts and
- * profiles, sign-in sessions, bans, the wallet ledger and every payment
- * record.
+ * profiles, sign-in sessions, bans, the wallet ledger, every payment record
+ * and the awards players paid for.
  */
 export const PROTECTED_COLLECTIONS: ReadonlySet<string> = new Set([
 	"account",
 	"bans",
 	"checkout_intents",
+	"content_awards",
 	"coupon_claims",
 	"creator_code_sales",
 	"donations",

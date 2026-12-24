@@ -2,6 +2,7 @@
  * Forum API contracts (`/api/forum/*`), shared by the server, web and native.
  * The server's forum services return exactly these shapes.
  */
+import type { AwardCount } from "./awards";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage } from "./pagination";
@@ -46,6 +47,8 @@ export interface ThreadListItem {
 	/** Archived (#451): read-only, listed under the Archive tab. */
 	archived: boolean;
 	author: ForumAuthor;
+	/** Its awards (#172), cheapest first; absent without one. */
+	awards?: AwardCount[];
 	comments: number;
 	createdAt: string;
 	excerpt: string;
@@ -219,6 +222,8 @@ export interface ThreadDetail {
 	viewer: {
 		/** The thread's author or staff: may mark a reply as the answer (#1238). */
 		canAnswer?: boolean;
+		/** May give it an award (#172): signed in, not the author, still open. */
+		canAward?: boolean;
 		canComment: boolean;
 		canDelete: boolean;
 		canEdit: boolean;

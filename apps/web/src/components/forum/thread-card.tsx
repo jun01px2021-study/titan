@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { RelativeTime } from "@/components/site/relative-time";
+import { AwardTotal } from "@/components/social/award-mark";
 import { AuthorChip } from "./author-chip";
 import { replyHref } from "./reply-href";
 import { TagPill } from "./tag-pill";
@@ -196,6 +197,7 @@ export function ThreadCard({
 						last activity{" "}
 						<RelativeTime date={thread.lastActivityAt} withTitle />
 					</span>
+					<AwardTotal awards={thread.awards} />
 					<NewReplies count={thread.newReplies} />
 					{thread.solved ? <SolvedMark /> : null}
 					{search && thread.archived ? <ArchivedMark /> : null}

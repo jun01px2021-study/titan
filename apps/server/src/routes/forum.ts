@@ -73,6 +73,7 @@ import {
 	moderateThread,
 } from "../services/forum/threads";
 import { forumAnswerRoutes } from "./forum/answer";
+import { forumAwardRoutes } from "./forum/awards";
 import { forumCategoryRoutes } from "./forum/categories";
 import { forumCommentEditRoutes } from "./forum/comment-edit";
 import { forumCommentReactionRoutes } from "./forum/comment-reactions";
@@ -146,6 +147,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	.route("/", forumCommentEditRoutes)
 	.route("/", forumCommentReactionRoutes)
 	.route("/", forumAnswerRoutes)
+	.route("/", forumAwardRoutes)
 	.route("/", forumNotifyLevelRoutes)
 
 	/* -------------------------------- threads ------------------------------- */

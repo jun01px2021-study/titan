@@ -2,6 +2,7 @@
 // options in ./post-options, likes and follows in ./post-reactions, reposts in
 // ./reposts, comments in ./comments.
 
+import type { AwardCount } from "@hype/contracts/awards";
 import type { PollView } from "@hype/contracts/forum";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { cardLinkOf } from "@hype/contracts/link-cards";
@@ -30,6 +31,7 @@ import { createPoll } from "../forum/poll-store";
 import { guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import { loadAwardCounts, takesAwards } from "./award-counts";
 import {
 	type ContentRenderContext,
 	contentText,
@@ -77,6 +79,10 @@ export interface FeedPost extends PostShares<FeedPost> {
 	/** Replies wait for the author's approval (#788). */
 	approveReplies: boolean;
 	author: AuthorSummary | null;
+	/** Its awards (#172), cheapest first. */
+	awards: AwardCount[];
+	/** The viewer may give it an award (#172). */
+	canAward: boolean;
 	canDelete: boolean;
 	canEdit: boolean;
 	/** The viewer may pay for its highlight now (#345). */
@@ -127,6 +133,7 @@ export interface FeedPost extends PostShares<FeedPost> {
 
 interface SerializeContext {
 	authors: Map<string, AuthorSummary>;
+	awards: Map<string, AwardCount[]>;
 	/** Posts the viewer may reply to (reply-rules). */
 	canReply: Set<string>;
 	guilds: Map<string, GuildLabel>;
@@ -163,6 +170,7 @@ function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
 	// The row of a page's comments (#1636) is nobody's post.
 	const isPost = p.kind !== "page";
 	return {
+		canAward: takesAwards(p) && Boolean(ctx.viewer) && !isOwner,
 		canDelete: visible && isPost && (isOwner || inTheirs || ctx.moderator),
 		canEdit: visible && isOwner && p.kind === "user",
 		canHighlight: isOwner && canHighlight(p),
@@ -214,6 +222,10 @@ function sharesOf(
 	};
 }
 
+/** The awards of a post (#172); a removed one shows none. */
+const awardsShown = (id: string, ctx: SerializeContext, visible: boolean) =>
+	visible ? (ctx.awards.get(id) ?? []) : [];
+
 function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const id = String(p._id);
 	const author = authorOf(p, ctx);
@@ -226,6 +238,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 		...sharesOf(p, ctx, visible),
 		approveReplies: Boolean(p.approveReplies),
 		author,
+		awards: awardsShown(id, ctx, visible),
 		canReply: visible && ctx.canReply.has(id),
 		commentCount: p.commentCount ?? 0,
 		createdAt: createdIsoOf(p),
@@ -293,6 +306,7 @@ export async function serializePosts(
 		trades,
 		shares,
 		quoted,
+		awards,
 	] = await Promise.all([
 		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
@@ -325,9 +339,12 @@ export async function serializePosts(
 			: loadQuotedPosts(posts, viewer, (docs) =>
 					serializePosts(docs, viewer, true)
 				),
+		// The card of a quoted post does not show them.
+		loadAwardCounts(inCard ? [] : ids),
 	]);
 	const ctx: SerializeContext = {
 		authors,
+		awards,
 		canReply,
 		guilds,
 		items,

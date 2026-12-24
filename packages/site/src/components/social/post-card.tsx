@@ -21,6 +21,7 @@ import {
 	type AnnouncementStyle,
 	announcementStyle,
 } from "./announcement-kinds";
+import { AwardBadges } from "./award-mark";
 import { CardLines } from "./card-lines";
 import { dropPlace, placeUnder } from "./comment-place";
 import { DoubleTapLike } from "./double-tap-like";
@@ -441,6 +442,13 @@ function PlainPostCard(props: CardProps) {
 							}}
 						/>
 					</Link>
+				) : null}
+				{visible ? (
+					<AwardBadges
+						address={`/api/social/posts/${post.id}`}
+						awards={post.awards}
+						className="mt-2"
+					/>
 				) : null}
 				{visible ? (
 					<PostActions

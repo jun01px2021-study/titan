@@ -42,14 +42,14 @@ interface Reaction {
 	remove: (session: ClientSession) => Promise<boolean>;
 }
 
-function assertOpen(thread: ThreadDoc): void {
+/** Archived and locked threads take no reactions, and no awards (#172). */
+export function assertOpen(
+	thread: ThreadDoc,
+	lockedText = "This thread is locked. Its reactions can no longer be changed."
+): void {
 	assertNotArchived(thread);
 	if (thread.locked) {
-		throw new ForumError(
-			403,
-			"THREAD_LOCKED",
-			"This thread is locked. Its reactions can no longer be changed."
-		);
+		throw new ForumError(403, "THREAD_LOCKED", lockedText);
 	}
 }
 

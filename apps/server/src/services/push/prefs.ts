@@ -38,10 +38,12 @@ export interface ProfilePrefsSource {
 const isPushCategory = (value: string): value is PushCategory =>
 	(PUSH_CATEGORIES as readonly string[]).includes(value);
 
-/** Likes: they obey the Activity switch, whichever category their row has. */
+/** Likes and awards: they obey the Activity switch, whichever category their row has. */
 const LIKE_TYPES: ReadonlySet<string> = new Set([
+	"forum.award",
 	"forum.comment.like",
 	"forum.reaction",
+	"social.award",
 	"social.comment_like",
 	"social.like",
 	"social.repost",

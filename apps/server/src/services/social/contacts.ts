@@ -50,6 +50,7 @@ const GUILD_READ = 60;
 /** Notification types other players cause, with their weight and reason. */
 const NOTIFICATION_KINDS: Record<string, { reason: string; weight: number }> = {
 	"birthday.gift_opened": { reason: "Opened your gift", weight: 12 },
+	"forum.award": { reason: "Gave your thread an award", weight: 8 },
 	"forum.comment.like": { reason: "Liked your reply", weight: 4 },
 	"forum.mention": { reason: "Mentioned you", weight: 10 },
 	"forum.reply": { reason: "Replied to you", weight: 10 },
@@ -60,6 +61,7 @@ const NOTIFICATION_KINDS: Record<string, { reason: string; weight: number }> = {
 	"lfg.party": { reason: "Partied with you", weight: 12 },
 	"santa.matched": { reason: "Your Secret Santa match", weight: 12 },
 	"shop.gift.cart": { reason: "Sent you a gift", weight: 15 },
+	"social.award": { reason: "Gave your post an award", weight: 8 },
 	"social.comment": { reason: "Commented on your post", weight: 10 },
 	"social.like": { reason: "Liked your post", weight: 4 },
 	"social.mention": { reason: "Mentioned you", weight: 10 },

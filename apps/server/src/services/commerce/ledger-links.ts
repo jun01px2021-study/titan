@@ -48,6 +48,7 @@ export const NO_FACTS: LinkFacts = {
 /** Pages anyone can open that end in the entry's ref id, by its ref type. */
 const REF_PAGES: Record<string, string> = {
 	Event: "/events",
+	ForumThread: "/forum/thread",
 	MarketAuction: "/market/auctions",
 	Post: "/activity",
 	Vote: "/votes",

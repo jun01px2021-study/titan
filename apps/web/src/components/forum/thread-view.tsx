@@ -30,6 +30,7 @@ import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
 import { RememberedList } from "@/components/site/remembered-list";
+import { AwardBadges } from "@/components/social/award-mark";
 import { EditedLabel } from "@/components/social/edit-history";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
@@ -331,6 +332,10 @@ export function ThreadView({
 					<ForumMarkdown className="text-[15px]" html={thread.html} />
 				)}
 
+				<AwardBadges
+					address={`/api/forum/threads/${id}`}
+					awards={thread.awards}
+				/>
 				<ThreadFooterRow actions={actions} detail={detail} />
 				<Reactions
 					canReact={viewer.canComment}

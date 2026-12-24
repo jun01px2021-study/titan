@@ -122,6 +122,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"challenge_sets",
 	"challenges",
 	"coinflip_items",
+	// An award stays on the post or thread it was given to (#172).
+	"content_awards",
 	"emotes",
 	"forum_threads",
 	"game_alerts",

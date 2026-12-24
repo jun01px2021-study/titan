@@ -20,6 +20,8 @@ describe("notification switches", () => {
 		const switchOf = (category: string, type: string) =>
 			switchCategoryOf({ category, type });
 		expect(switchOf("forum", "forum.reaction")).toBe("activity");
+		expect(switchOf("forum", "forum.award")).toBe("activity");
+		expect(switchOf("activity", "social.award")).toBe("activity");
 		expect(switchOf("activity", "lfg.invite")).toBe("team");
 		expect(switchOf("trading", "trade.received")).toBe("trading");
 		expect(switchOf("nope", "x")).toBe("system");

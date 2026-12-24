@@ -10,6 +10,7 @@ import { type ClientSession, type ObjectId, Types } from "./mongo";
 type IdLike = string | ObjectId;
 
 export type ForumNotificationType =
+	| "forum.award"
 	| "forum.category.thread"
 	| "forum.comment"
 	| "forum.comment.like"

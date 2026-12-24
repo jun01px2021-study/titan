@@ -5,12 +5,13 @@ import { useState } from "react";
 import type { FeedPage, FeedPost } from "./types";
 
 /**
- * What an edit, a vote (#354) or a highlight (#345) changes of a post; its
- * likes and the rest stay as they are.
+ * What an edit, a vote (#354), a highlight (#345) or an award (#172) changes
+ * of a post; its likes and the rest stay as they are.
  */
 const editedPart = (post: FeedPost) => ({
 	approveReplies: post.approveReplies,
 	attachments: post.attachments,
+	awards: post.awards,
 	canHighlight: post.canHighlight,
 	canReply: post.canReply,
 	editedAt: post.editedAt,

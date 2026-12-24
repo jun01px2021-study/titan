@@ -81,6 +81,8 @@ function viewerFlags(
 	const shown = asShown(viewer);
 	return {
 		canAnswer: visible && mayAnswer(thread, shown),
+		canAward:
+			viewer !== null && visible && !isAuthor && !thread.locked && !archived,
 		canComment: viewer !== null && visible && !thread.locked && !archived,
 		canDelete: visible && (isAuthor || isMod(shown)),
 		canEdit: visible && !archived && (isAuthor || isAdmin(shown)),
@@ -159,6 +161,7 @@ export async function getThreadDetail(
 				...item.author,
 				posts: posts.get(String(thread.authorId)) ?? 0,
 			},
+			awards: visible ? item.awards : undefined,
 			deleted: thread.deleted,
 			editedAt: thread.editedAt
 				? new Date(thread.editedAt).toISOString()

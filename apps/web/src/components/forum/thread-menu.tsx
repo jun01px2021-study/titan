@@ -4,6 +4,7 @@ import { CodeIcon, FlagIcon, LinkIcon, Trash2Icon } from "lucide-react";
 import { type ComponentProps, type ReactElement, useState } from "react";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { useAwardMenu } from "@/components/social/use-award";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { toast } from "@/lib/toast";
 import type { ThreadDetail } from "./types";
@@ -32,6 +33,13 @@ export function ThreadMenu({
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const { thread, viewer } = detail;
+	const award = useAwardMenu({
+		address: `/api/forum/threads/${thread.id}`,
+		canAward: Boolean(viewer.canAward),
+		onAwarded: (awards) =>
+			actions.setDetail((d) => ({ ...d, thread: { ...d.thread, awards } })),
+		what: "thread",
+	});
 	const copyLink = () => {
 		navigator.clipboard
 			.writeText(`${window.location.origin}/forum/thread/${thread.id}`)
@@ -54,6 +62,7 @@ export function ThreadMenu({
 						label: source ? "Hide source" : "View source",
 						onSelect: () => setSource((s) => !s),
 					},
+					...award.actions,
 					...when(viewer.signedIn && !viewer.isAuthor, {
 						icon: <FlagIcon />,
 						id: "report",
@@ -73,6 +82,7 @@ export function ThreadMenu({
 				title="Thread actions"
 				trigger={trigger}
 			/>
+			{award.dialogs}
 			<ConfirmDialog
 				confirmLabel="Delete"
 				description="This thread will be removed and will no longer be available for viewing. Are you sure you want to continue?"

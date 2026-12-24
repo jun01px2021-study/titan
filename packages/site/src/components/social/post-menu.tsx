@@ -34,6 +34,7 @@ import { useApplyEdit, withPostOptions } from "./post-edits";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
+import { useAwardMenu } from "./use-award";
 import { countShare } from "./view-source";
 
 /* The composer comes with it, so it loads on the first "Edit". */
@@ -45,6 +46,8 @@ const EditPostDialog = dynamic(
 interface MenuState {
 	/** Staff removing someone else's post. */
 	asStaff: boolean;
+	/** "Give an award" on someone else's post (#172). */
+	award: MenuAction[];
 	copyLink: () => void;
 	/** The paid highlight (#345): buy one, or as staff remove it. */
 	highlight: MenuAction[];
@@ -107,6 +110,7 @@ function postActions(
 			label: m.subscribed ? "Unsubscribe" : "Subscribe",
 			onSelect: m.onSubscribe,
 		}),
+		...m.award,
 		...news,
 		...when(Boolean(m.onFewer), {
 			icon: <EyeOffIcon />,
@@ -177,7 +181,7 @@ export function PostMenu({
 }: {
 	post: FeedPost;
 	onDeleted?: (id: string) => void;
-	/** The post in its new version, after an edit, new options or a highlight. */
+	/** The post in its new version: edited, highlighted, awarded and so on. */
 	onEdited?: (post: FeedPost) => void;
 	onPinned?: (pinned: boolean) => void;
 	onReported?: () => void;
@@ -237,6 +241,16 @@ export function PostMenu({
 	};
 	const pin = useHomePin(post, onPinned);
 	const highlight = useHighlightMenu(post, onEdited);
+	const award = useAwardMenu({
+		address: `/api/social/posts/${post.id}`,
+		canAward: Boolean(post.canAward),
+		onAwarded: (awards) => {
+			const next = { ...post, awards };
+			onEdited?.(next);
+			applyEdit(next);
+		},
+		what: "post",
+	});
 	const hideKind = useHideKind();
 	const news = useNewsMenuActions(
 		post.news && signedIn ? post.news.bot : null,
@@ -244,6 +258,7 @@ export function PostMenu({
 	);
 	const actions = postActions(post, news, {
 		asStaff,
+		award: award.actions,
 		copyLink,
 		highlight: highlight.actions,
 		onDelete: () => setConfirm(true),
@@ -274,6 +289,7 @@ export function PostMenu({
 				open={confirm}
 				title={words.title}
 			/>
+			{award.dialogs}
 			{highlight.dialogs}
 			{options === null ? null : (
 				<PostOptionsDialog

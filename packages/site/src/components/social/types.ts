@@ -1,5 +1,6 @@
 // Response shapes of the social API (apps/server/src/routes/social/*).
 import type { AdminBadge } from "@hype/contracts/admin-xp";
+import type { AwardCount } from "@hype/contracts/awards";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { PollView, ReactionGroup } from "@hype/contracts/forum";
@@ -118,6 +119,9 @@ export interface FeedPost extends Partial<PostShares<FeedPost>> {
 	/** Attached photos in the author's order; absent: none (no upload yet). */
 	attachments?: PostAttachment[];
 	author: AuthorSummary | null;
+	/** Awards players gave it, cheapest first, and may the viewer (#172)? */
+	awards?: AwardCount[];
+	canAward?: boolean;
 	canDelete: boolean;
 	canEdit: boolean;
 	/** The viewer wrote it and may highlight it for gems now (#345). */
