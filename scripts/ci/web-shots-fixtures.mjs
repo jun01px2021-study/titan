@@ -259,10 +259,7 @@ const TEST_VIEWER = {
 
 const MARKET_BUY = /^\/api\/market\/listings\/([0-9a-f]{24})\/buy$/;
 
-/**
- * Buying on the market (/market/6b17c160c0fdef37b62cf968, "refetch" first):
- * the live listings of one item, sold by a made-up player.
- */
+/** Buying on /market/6b17c160c0fdef37b62cf968 ("refetch" first): its live listings, sold by a made-up player. */
 function marketBuy() {
 	let listings = [];
 	let sold = null;
@@ -410,6 +407,7 @@ export const FIXTURES = {
 	"bank-auto": bank(TEST_VIEWER, { auto: true }),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
 	"bank-trade": bank(TEST_VIEWER, { trade: true }),
+	"bank-paused": bank(TEST_VIEWER, { mode: "orders-paused" }),
 	chat: chat(TEST_VIEWER),
 	chemistry: chemistry(TEST_VIEWER),
 	"chest-open": chestOpen,

@@ -48,6 +48,7 @@ const config: TradebotConfig = {
 	maxMonths: 36,
 	mode: "bot",
 	orderTtlMinutes: 30,
+	ordersPaused: false,
 	plans: [
 		{ keys: 1, months: 1 },
 		{ keys: 10, months: 12 },

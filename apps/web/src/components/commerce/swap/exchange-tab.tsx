@@ -175,6 +175,7 @@ export function ExchangeTab({
 				<DonateCard
 					blocked={Boolean((shown && isOpen(shown)) || desk?.order)}
 					online={gifts.mode === "bot" && gifts.botOnline}
+					paused={gifts.ordersPaused}
 					tradeUrl={gifts.tradeUrl}
 				/>
 			) : null}

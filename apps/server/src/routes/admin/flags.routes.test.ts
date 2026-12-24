@@ -101,43 +101,44 @@ describe("GET /api/admin/flags", () => {
 });
 
 describe("PUT /api/admin/flags/:key", () => {
-	test("an admin switches a flag: stored, logged, public read follows", async () => {
-		const res = await call("PUT", "/api/admin/flags/botWithdrawals", {
-			body: { enabled: false },
-			user: admin,
-		});
-		expect(res.status).toBe(200);
-		const flag = (await res.json()) as FlagRow;
-		expect(flag).toMatchObject({
-			enabled: false,
-			key: "botWithdrawals",
-			updatedBy: admin.id,
-		});
-		expect(typeof flag.updatedAt).toBe("string");
+	test.each(["botWithdrawals", "botOrders"])(
+		"an admin switches %s: stored, logged, public read follows",
+		async (key) => {
+			const res = await call("PUT", `/api/admin/flags/${key}`, {
+				body: { enabled: false },
+				user: admin,
+			});
+			expect(res.status).toBe(200);
+			const flag = (await res.json()) as FlagRow;
+			expect(flag).toMatchObject({
+				enabled: false,
+				key,
+				updatedBy: admin.id,
+			});
+			expect(typeof flag.updatedAt).toBe("string");
 
-		const list = (await (
-			await call("GET", "/api/admin/flags", { user: admin })
-		).json()) as { items: FlagRow[] };
-		expect(list.items.find((f) => f.key === "botWithdrawals")?.enabled).toBe(
-			false
-		);
+			const list = (await (
+				await call("GET", "/api/admin/flags", { user: admin })
+			).json()) as { items: FlagRow[] };
+			expect(list.items.find((f) => f.key === key)?.enabled).toBe(false);
 
-		const publicRead = await call("GET", "/api/core/flags");
-		expect(
-			((await publicRead.json()) as Record<string, boolean>).botWithdrawals
-		).toBe(false);
+			const publicRead = await call("GET", "/api/core/flags");
+			expect(((await publicRead.json()) as Record<string, boolean>)[key]).toBe(
+				false
+			);
 
-		const logs = await ServerLogModel.find({ actorId: admin.id }).lean();
-		expect(logs.map((l) => l.message).join("\n")).toContain(
-			"turned the botWithdrawals feature flag off"
-		);
+			const logs = await ServerLogModel.find({ actorId: admin.id }).lean();
+			expect(logs.map((l) => l.message).join("\n")).toContain(
+				`turned the ${key} feature flag off`
+			);
 
-		await call("PUT", "/api/admin/flags/botWithdrawals", {
-			body: { enabled: true },
-			user: admin,
-		});
-		clearFlagsCache();
-	});
+			await call("PUT", `/api/admin/flags/${key}`, {
+				body: { enabled: true },
+				user: admin,
+			});
+			clearFlagsCache();
+		}
+	);
 
 	test("signed out 401, players and moderators 403, unknown keys and bad bodies 400, no key 400", async () => {
 		expect(

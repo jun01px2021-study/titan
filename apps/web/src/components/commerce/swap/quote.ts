@@ -22,6 +22,8 @@ export interface TradeTerms {
 	config: TradebotConfig | null;
 	/** Trades are taken right now. */
 	open: boolean;
+	/** Staff paused new trades with the bot. */
+	paused?: boolean;
 	rates: Pick<BotRates, "creditPackages" | "gemsPerRefined" | "maxRefined"> &
 		Partial<BotRates>;
 }
@@ -35,7 +37,8 @@ export function tradeTerms(
 		return {
 			bot: true,
 			config,
-			open: config.botOnline,
+			open: config.botOnline && !config.ordersPaused,
+			paused: config.ordersPaused,
 			rates: config.exchange,
 		};
 	}
@@ -180,18 +183,32 @@ function cardClosed(pair: Pair, facts: SwapFacts): string | null {
 		: null;
 }
 
+/** Why no trade is taken; the player is always told to send nothing. */
+function whyPaused(trade: TradeTerms | null): string {
+	if (trade?.paused) {
+		return "Trades are paused right now.";
+	}
+	return trade?.bot
+		? "The trade bot is offline, so trades are paused."
+		: "Trades are paused.";
+}
+
 function tradeClosed(pair: Pair, { lifetime, trade }: SwapFacts) {
 	if (pair.get === "plus" && lifetime) {
 		return "You already have lifetime Titan+, so there is nothing to pay for. Thank you for your support!";
 	}
 	const byKeys = pair.pay === "keys";
-	if (byKeys && pair.get === "gems" && !trade?.rates.maxKeys) {
+	if (
+		byKeys &&
+		pair.get === "gems" &&
+		!(trade?.paused || trade?.rates.maxKeys)
+	) {
 		return "TF2 keys can't be exchanged for gems right now.";
 	}
 	if (trade?.open && (trade.config || !byKeys)) {
 		return null;
 	}
-	return `${trade?.bot ? "The trade bot is offline, so trades are paused." : "Trades are paused."} Don't send items to any account until this page shows your order.`;
+	return `${whyPaused(trade)} Don't send items to any account until this page shows your order.`;
 }
 
 /** Closed whatever the amount is. */

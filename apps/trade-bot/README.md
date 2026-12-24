@@ -26,8 +26,8 @@ bot  ──daily for 30 days──► trade status re-check ─► rollback? bac
 
 ## Orders and donations
 
-Both run at the same time; there is no mode to choose. (`TRADEBOT_MODE` is no
-longer used, a leftover value only gives a warning.)
+Both run at the same time; a leftover `TRADEBOT_MODE` only gives a warning. To
+stop taking new orders for a while, see [PAUSING.md](PAUSING.md).
 
 - **An offer with an order code** is an order and is checked as below. Codes
   look like `TITAN-XXXX-XXXX`; open orders with an older `HYPE-` code still work.

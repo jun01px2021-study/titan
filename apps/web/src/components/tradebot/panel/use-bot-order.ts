@@ -85,6 +85,10 @@ export function useBotOrder() {
 			if (error instanceof ApiError && error.code === "ORDER_OPEN") {
 				current.refetch();
 			}
+			// Paused since the page was opened: show it on the page too.
+			if (error instanceof ApiError && error.code === "BOT_ORDERS_PAUSED") {
+				queryClient.invalidateQueries({ queryKey: ["tradebot", "config"] });
+			}
 			toast.error(errorMessage(error));
 		},
 		onSuccess: (res) => {

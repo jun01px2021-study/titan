@@ -26,6 +26,19 @@ import {
 	giftPollInterval,
 } from "./view";
 
+/** Why the link to give items is not there; null when it is. */
+function whyNoLink(blocked: boolean, online: boolean, paused: boolean) {
+	if (blocked) {
+		return "Finish or cancel your open order first.";
+	}
+	if (paused) {
+		return "Trades are paused right now. Please don't send any items.";
+	}
+	return online
+		? null
+		: "The bot is offline right now. Please try again later.";
+}
+
 /** Gifts listed on the card; the total counts all of them. */
 const SHOWN = 5;
 
@@ -57,10 +70,13 @@ function DonationRow({ donation }: { donation: BotDonation }) {
 export function DonateCard({
 	blocked,
 	online,
+	paused,
 	tradeUrl,
 }: {
 	blocked: boolean;
 	online: boolean;
+	/** Staff paused new trades. */
+	paused: boolean;
 	tradeUrl: string;
 }) {
 	const [sent, setSent] = useState<GiftSent | null>(null);
@@ -74,6 +90,7 @@ export function DonateCard({
 	});
 	const latest = data?.latest ?? null;
 	const notice = giftNotice(latest, sent, Date.now());
+	const closed = whyNoLink(blocked, online, paused);
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -119,12 +136,8 @@ export function DonateCard({
 				) : null}
 			</CardContent>
 			<CardFooter>
-				{blocked || !online ? (
-					<p className="text-muted-foreground text-sm">
-						{blocked
-							? "Finish or cancel your open order first."
-							: "The bot is offline right now. Please try again later."}
-					</p>
+				{closed ? (
+					<p className="text-muted-foreground text-sm">{closed}</p>
 				) : (
 					<Button
 						nativeButton={false}

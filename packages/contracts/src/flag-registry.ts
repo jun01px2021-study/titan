@@ -29,6 +29,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Cross-server chat: every public chat line in game goes to all Titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
 	},
+	botOrders: {
+		default: true,
+		description:
+			"The trade bot takes new orders: keys and metal for gems, credits or Titan+. Off pauses new orders only: the site refuses them and tells players not to send items. Orders made before the pause are still accepted, checked, paid out, refunded and cancelled as usual. Withdrawals have their own switch, botWithdrawals.",
+	},
 	botWithdrawals: {
 		default: true,
 		description:

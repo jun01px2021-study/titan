@@ -41,6 +41,7 @@ const DEFAULTS = {
 	auctions: false,
 	bingo: false,
 	blackjack: false,
+	botOrders: true,
 	botWithdrawals: true,
 	challengeNow: true,
 	crash: false,
@@ -91,6 +92,7 @@ describe("flag reads", () => {
 		expect((await listFlags()).map((f) => f.key)).toEqual([
 			"challengeNow",
 			"crossServerChat",
+			"botOrders",
 			"botWithdrawals",
 			"wearLoadouts",
 			"mine",

@@ -15,6 +15,7 @@ describe("feature flag registry", () => {
 		expect(FEATURE_FLAG_KEYS).toEqual([
 			"challengeNow",
 			"crossServerChat",
+			"botOrders",
 			"botWithdrawals",
 			"wearLoadouts",
 			"mine",
@@ -32,6 +33,7 @@ describe("feature flag registry", () => {
 			auctions: false,
 			bingo: false,
 			blackjack: false,
+			botOrders: true,
 			botWithdrawals: true,
 			challengeNow: true,
 			crash: false,

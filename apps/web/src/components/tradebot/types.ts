@@ -33,6 +33,8 @@ export interface TradebotConfig {
 	maxMonths: number;
 	/** bot = the bot takes orders; paused = switched off; manual = never set up, staff check trades. */
 	mode: "bot" | "paused" | "manual";
+	/** Staff paused new orders; orders made before go on as usual. */
+	ordersPaused: boolean;
 	orderTtlMinutes: number;
 	plans: { keys: number; months: number }[];
 	tradeUrl: string;

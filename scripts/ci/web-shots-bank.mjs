@@ -137,7 +137,13 @@ export const bank =
 					backpack: { keys: 2, refined: 12, status: "ok" },
 				}),
 				"/api/tradebot/config": (live) => {
-					config = { ...live, botOnline: mode === "bot", mode };
+					// "paused" = no bot, "orders-paused" = staff paused new orders.
+					config = {
+						...live,
+						botOnline: mode !== "paused",
+						mode: mode === "orders-paused" ? "bot" : mode,
+						ordersPaused: mode === "orders-paused",
+					};
 					return config;
 				},
 				"/api/tradebot/donations": () => ({

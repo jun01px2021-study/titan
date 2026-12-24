@@ -40,6 +40,7 @@ const config: TradebotConfig = {
 	maxMonths: 12,
 	mode: "bot",
 	orderTtlMinutes: 30,
+	ordersPaused: false,
 	plans: [
 		{ keys: 1, months: 1 },
 		{ keys: 10, months: 12 },
@@ -135,6 +136,13 @@ describe("who takes a trade", () => {
 		expect(tradeTerms({ ...config, botOnline: false }, undefined)?.open).toBe(
 			false
 		);
+		expect(
+			tradeTerms({ ...config, ordersPaused: true }, undefined)
+		).toMatchObject({
+			bot: true,
+			open: false,
+			paused: true,
+		});
 	});
 
 	test("staff, on the desk's rates; unknown until both have loaded", () => {
@@ -187,6 +195,27 @@ describe("reasons", () => {
 		expect(reason(plus, "1", { lifetime: true })).toContain("lifetime");
 		expect(reason(pair("card", "refined"), "1", { cards: false })).toBe(
 			"Card payments are closed right now."
+		);
+	});
+
+	test("paused by staff: every trade says so and to send nothing", () => {
+		const paused = (over: Partial<TradebotConfig> = {}) =>
+			tradeTerms({ ...config, ordersPaused: true, ...over }, undefined);
+		const noKeys = { ...config.exchange, maxKeys: 0 };
+		for (const each of [plus, packs, pair("refined", "gems")]) {
+			for (const trade of [paused(), paused({ botOnline: false })]) {
+				const quote = swapQuote(each, "3", facts({ trade }));
+				expect(quote).toMatchObject({ closed: true, ready: false });
+				expect(quote.reason).toStartWith("Trades are paused right now. ");
+				expect(quote.reason).toContain("Don't send items");
+			}
+		}
+		expect(
+			reason(pair("keys", "gems"), "1", { trade: paused({ exchange: noKeys }) })
+		).toContain("Trades are paused right now.");
+		// What needs no trade goes on.
+		expect(swapQuote(convert, "100", facts({ trade: paused() })).ready).toBe(
+			true
 		);
 	});
 

@@ -33,12 +33,14 @@ import { useCheckout } from "./polar-checkout";
 import type { CardPlan } from "./types";
 import { toastError } from "./use-api-error";
 
-/** Can keys pay for Titan+ now? Paused: no keys at all. Not set up: staff credit them by hand. */
+/** Can keys pay for Titan+ now? Off or paused by staff: no keys at all. Not set up: staff credit them by hand. */
 const takesKeys = (
 	config: ReturnType<typeof useBotConfig>["data"],
 	tradeUrl: string | null
 ): boolean =>
-	config?.mode === "bot" || Boolean(tradeUrl && config?.mode !== "paused");
+	config?.mode === "bot"
+		? !config.ordersPaused
+		: Boolean(tradeUrl && config?.mode !== "paused");
 
 export function SubscribeCard({
 	available,
@@ -139,8 +141,10 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 				<CardHeader>
 					<CardTitle>Pay with TF2 keys</CardTitle>
 					<CardDescription>
-						This site does not take TF2 keys right now. The other tabs show the
-						ways to get Titan+.
+						{config?.ordersPaused
+							? "Trades are paused right now. Please don't send any items."
+							: "This site does not take TF2 keys right now."}{" "}
+						The other tabs show the ways to get Titan+.
 					</CardDescription>
 				</CardHeader>
 			</Card>

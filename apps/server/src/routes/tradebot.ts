@@ -3,7 +3,7 @@
 //
 //   user   GET  /config                 public prices, plans and exchange rates
 //          GET  /orders/current         my open (or just-closed) order
-//          POST /orders                 { give, amount, want } or { months }, way? + Idempotency-Key header
+//          POST /orders                 { give, amount, want } or { months }, way? + Idempotency-Key header (503 while staff pause new orders: `botOrders` in /admin/flags)
 //          POST /orders/:id/{cancel,offer,self}  offer = the bot sends me one, self = I send the items (./tradebot-order-offers.ts)
 //          GET  /donations              what I gave to the bot
 //          GET  /trade-hold             my Steam trade hold (./tradebot-trades.ts)
@@ -60,15 +60,10 @@ import {
 	recordDecline,
 	releaseOrder,
 } from "../services/tradebot/bot-orders";
-import {
-	botStatus,
-	recordHeartbeat,
-	releaseLease,
-} from "../services/tradebot/bot-status";
+import { recordHeartbeat, releaseLease } from "../services/tradebot/bot-status";
 import { isOrderCode } from "../services/tradebot/code";
 import {
 	botApiSecrets,
-	publicConfig,
 	tradebotConfigFromEnv,
 } from "../services/tradebot/config";
 import { listDonations } from "../services/tradebot/donations";
@@ -79,7 +74,6 @@ import {
 	expireStaleOrders,
 	getCurrentOrder,
 } from "../services/tradebot/orders";
-import { botRates } from "../services/tradebot/products";
 import {
 	adminFailOrder,
 	adminFlagRefund,
@@ -87,6 +81,7 @@ import {
 	listPaymentsToVerify,
 	recordTradeVerification,
 } from "../services/tradebot/refunds";
+import { siteConfig } from "../services/tradebot/site-config";
 import { adminOrdersQuery, adminPaymentsQuery } from "./tradebot-admin-queries";
 import { adminDonationRoutes, botDonationRoutes } from "./tradebot-donations";
 import { botOrderOfferRoutes, orderOfferRoutes } from "./tradebot-order-offers";
@@ -113,15 +108,7 @@ const instanceId = z.string().regex(/^[a-f0-9]{16,64}$/, "Invalid instance id");
 
 export const tradebotRoutes = new Hono<AppEnv>();
 
-tradebotRoutes.get("/config", async (c) => {
-	const bot = config.enabled
-		? await botStatus(config)
-		: { offersOff: "off" as const, online: false };
-	return c.json({
-		...publicConfig(config, bot.online, bot.offersOff),
-		exchange: await botRates(),
-	});
-});
+tradebotRoutes.get("/config", async (c) => c.json(await siteConfig(config)));
 
 tradebotRoutes.get("/orders/current", requireUser, async (c) =>
 	c.json({ order: await getCurrentOrder(currentUser(c).id, config) })
@@ -132,7 +119,10 @@ tradebotRoutes.post(
 	describe({
 		description:
 			"201 with a new order; 200 with the caller's existing open order (the stored `idempotencyKey` is the second guard behind `Idempotency-Key`).",
-		errors: [{ code: "TRADE_URL_REQUIRED", status: 400 }],
+		errors: [
+			{ code: "TRADE_URL_REQUIRED", status: 400 },
+			{ code: "BOT_ORDERS_PAUSED", status: 503 },
+		],
 		status: 201,
 		summary: "Start an order paid with TF2 keys or Refined Metal",
 	}),

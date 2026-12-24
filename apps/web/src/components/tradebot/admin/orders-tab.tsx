@@ -20,6 +20,7 @@ import type { AdminKeyOrder, Paged } from "../types";
 import { OrderActions, OrderStatus, PlayerCell } from "./admin-cells";
 import { ordersQuery } from "./admin-rules";
 import { type AdminColumn, AdminTable } from "./admin-table";
+import { NewOrdersState } from "./new-orders-state";
 import { CloseOrderDialog, FulfilOrderDialog } from "./order-dialogs";
 import { OrderFilters, useOrdersView } from "./order-filters";
 import { useOrderActions } from "./use-admin-actions";
@@ -57,6 +58,7 @@ export function OrdersTab() {
 
 	return (
 		<div className="space-y-3">
+			<NewOrdersState />
 			<OrderFilters onChange={set} view={view} />
 			{orders.isPending ? (
 				<Skeleton className="h-64 w-full" />

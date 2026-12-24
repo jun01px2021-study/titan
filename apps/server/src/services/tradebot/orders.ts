@@ -14,6 +14,7 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 import { isDuplicateKey } from "../commerce/errors";
 import { assertTradeUrl } from "../commerce/trade-url";
 import { getProfileByUserId } from "../commerce/users";
+import { isFlagEnabledFresh } from "../core/flags";
 import { botStatus } from "./bot-status";
 import { generateOrderCode } from "./code";
 import { ORDER_GRACE_MS, STUCK_AFTER_MS, type TradebotConfig } from "./config";
@@ -146,6 +147,21 @@ const blockedFromKeys = (userId: Id, steamId: string) =>
 		],
 	});
 
+/**
+ * Staff can pause new orders (`botOrders` in /admin/flags). Read past the
+ * cache, so the pause works at once. Only createOrder asks: an order made
+ * before the pause goes on as usual.
+ */
+async function assertTakingOrders(): Promise<void> {
+	if (!(await isFlagEnabledFresh("botOrders"))) {
+		throw new TradebotError(
+			503,
+			"BOT_ORDERS_PAUSED",
+			"Trades are paused right now. Please don't send any items to the bot, and try again later."
+		);
+	}
+}
+
 export async function createOrder(
 	userId: Id,
 	input: CreateOrderInput,
@@ -170,6 +186,7 @@ export async function createOrder(
 			order: serializeOrder(sameRequest(replay, input), config),
 		};
 	}
+	await assertTakingOrders();
 	if (
 		terms.product === "plus" &&
 		profile.plusUntil &&
@@ -224,6 +241,8 @@ export async function createOrder(
 		input.way !== "self" &&
 		bot.sendsOffers &&
 		tradeTokenOf(profile.tradeUrl ?? "", profile.steamId) !== null;
+	// Again: asking Steam takes a while, and staff may have paused meanwhile.
+	await assertTakingOrders();
 	const result = await insertOrder(
 		{
 			...terms,
