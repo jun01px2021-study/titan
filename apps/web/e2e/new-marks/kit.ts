@@ -8,7 +8,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { SCREENSHOT_DIR } from "../env";
 import type { Api } from "../flows/helpers";
 
-const SHOTS = join(SCREENSHOT_DIR, "new-marks");
 export const DESKTOP = { height: 900, width: 1440 };
 export const PHONE = { height: 844, width: 390 };
 
@@ -70,18 +69,22 @@ async function setTheme(page: Page, theme: "dark" | "light") {
 export async function shoot(
 	page: Page,
 	name: string,
-	sizes: readonly { height: number; width: number }[] = [PHONE, DESKTOP]
+	sizes: readonly { height: number; width: number }[] = [PHONE, DESKTOP],
+	/** `at`: what has to be in the middle of the picture. */
+	{ at, suite = "new-marks" }: { at?: Locator; suite?: string } = {}
 ) {
-	mkdirSync(SHOTS, { recursive: true });
+	const shots = join(SCREENSHOT_DIR, suite);
+	mkdirSync(shots, { recursive: true });
 	const before = page.viewportSize() ?? DESKTOP;
 	for (const theme of ["dark", "light"] as const) {
 		await setTheme(page, theme);
 		for (const size of sizes) {
 			await page.setViewportSize(size);
+			await at?.evaluate((el) => el.scrollIntoView({ block: "center" }));
 			await page.waitForTimeout(400);
 			await page.screenshot({
 				animations: "disabled",
-				path: join(SHOTS, `${name}-${theme}-${size.width}.png`),
+				path: join(shots, `${name}-${theme}-${size.width}.png`),
 			});
 		}
 	}

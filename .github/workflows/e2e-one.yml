@@ -15,6 +15,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=queue      (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=social-proof -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=new-marks -f commit=<live commit>
+#   gh workflow run e2e-one.yml --ref main -f suite=design-proof -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 on:
   workflow_dispatch:
@@ -23,7 +24,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, social-proof, new-marks, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, social-proof, new-marks, design-proof, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -68,7 +69,7 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "social-proof", "new-marks"]'), inputs.suite) }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "social-proof", "new-marks", "design-proof"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -136,6 +137,17 @@ jobs:
               E2E_SOCIAL_PROOF=1 bun run test:e2e -- --project social-proof "${args[@]}" ;;
             new-marks)
               E2E_NEW_MARKS=1 bun run test:e2e -- --project new-marks "${args[@]}" ;;
+            design-proof)
+              # Art contests (#404) take pictures: the same bucket as above,
+              # and a limit, which is what turns uploads on.
+              export MEDIA_S3_ENDPOINT=http://127.0.0.1:3198
+              export MEDIA_S3_ACCESS_KEY_ID=e2e
+              export MEDIA_S3_SECRET_ACCESS_KEY=e2e-only
+              export MEDIA_S3_BUCKET=e2e-media
+              export MEDIA_S3_PENDING_BUCKET=e2e-pending
+              export MEDIA_PUBLIC_URL=https://media.titan.tf
+              export MEDIA_UPLOADS_CAP_MB=100
+              E2E_DESIGN_PROOF=1 bun run test:e2e -- --project design-proof "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
@@ -159,6 +171,7 @@ jobs:
             apps/web/e2e/__screenshots__/queue
             apps/web/e2e/__screenshots__/social-proof
             apps/web/e2e/__screenshots__/new-marks
+            apps/web/e2e/__screenshots__/design-proof
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots

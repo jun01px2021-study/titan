@@ -130,6 +130,18 @@ const newMarksProjects = process.env.E2E_NEW_MARKS
 		]
 	: [];
 
+// New features with pictures (e2e/design-proof): only when asked for, in
+// .github/workflows/e2e-one.yml.
+const designProofProjects = process.env.E2E_DESIGN_PROOF
+	? [
+			{
+				name: "design-proof",
+				testMatch: /e2e\/design-proof\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -156,6 +168,7 @@ export default defineConfig({
 		...queueProjects,
 		...socialProofProjects,
 		...newMarksProjects,
+		...designProofProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the
