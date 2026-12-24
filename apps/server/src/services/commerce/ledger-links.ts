@@ -71,6 +71,7 @@ const OWN_PAGES: Record<string, string> = {
 	FarmSoilBuy: "/arcade/farm",
 	FortuneBoard: "/arcade/fortune",
 	Lottery: "/arcade/lottery/history",
+	MineSmelt: "/arcade/mine",
 	PaymentOrder: "/billing",
 	Poker: "/arcade/poker/history",
 	PolarOrder: "/billing",

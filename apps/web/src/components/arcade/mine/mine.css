@@ -1,0 +1,320 @@
+/*
+ * Australium Mine: the game screen. A lit tunnel in the rock with the big rock
+ * in it, and the panel with the helpers and the furnace: beside it on a wide
+ * scene, under it on a narrow one. The scene fills the height under the page
+ * chrome. The rock and its hits are in mine-rock.css, the panel in
+ * mine-panel.css.
+ *
+ * The colours are the game's own (stained timber, cream print, Australium
+ * gold) and stay the same in light and dark; dark takes the daylight out.
+ */
+.mn-scene {
+	--mn-cream: #f3e4c0;
+	--mn-soft: #d9c49c;
+	--mn-ink: #2a1a12;
+	--mn-red: #b8383b;
+	--mn-red-deep: #7c2124;
+	--mn-gold: #f0b43c;
+	--mn-wall: #a87444;
+	--mn-wall-low: #54321d;
+	--mn-ground: #c08b57;
+	--mn-sun: rgb(255 236 190 / 0.5);
+	--mn-rock-tile: url("/arcade/fortune/ground/dustbowl.webp");
+	position: relative;
+	width: 100%;
+	height: calc(100svh - var(--shell-chrome, 0rem) - var(--mn-above, 0rem));
+	min-height: 35rem;
+	container: mn-scene / inline-size;
+	overflow: hidden;
+	color: var(--mn-cream);
+	background: #2a1a12;
+	isolation: isolate;
+}
+.dark .mn-scene {
+	--mn-wall: #6b4a33;
+	--mn-wall-low: #2c1a12;
+	--mn-ground: #7d5a3c;
+	--mn-sun: rgb(150 180 230 / 0.16);
+}
+.mn-grid {
+	display: grid;
+	grid-template: minmax(0, 1.1fr) minmax(0, 1fr) / minmax(0, 1fr);
+	height: 100%;
+}
+@container mn-scene (min-width: 54rem) {
+	.mn-grid {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(23rem, 34cqw, 28rem);
+	}
+}
+
+/* The left (or upper) part: words on top, the rock, a line at the bottom. */
+.mn-stage {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	min-width: 0;
+	container: mn-stage / size;
+	overflow: hidden;
+	isolation: isolate;
+}
+.mn-land {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+}
+.mn-wall {
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(
+			ellipse 60% 70% at 50% 58%,
+			var(--mn-wall),
+			var(--mn-wall-low) 88%
+		),
+		var(--mn-rock-tile) 50% 0 / 24rem;
+	background-blend-mode: multiply;
+}
+/* The timber that holds the tunnel up: a post on each side and a beam. */
+.mn-wall::before,
+.mn-wall::after,
+.mn-land::before {
+	position: absolute;
+	content: "";
+	background:
+		linear-gradient(
+			var(--mn-grain, 90deg),
+			#3a2113,
+			#8d5a34 32%,
+			#6e4326 70%,
+			#2b180e
+		),
+		var(--mn-rock-tile) 0 0 / 7rem 28rem;
+	box-shadow: 0 0 2.5rem 0.4rem rgb(18 9 4 / 0.6);
+	background-blend-mode: multiply;
+}
+.mn-wall::before,
+.mn-wall::after {
+	top: 0;
+	bottom: 24cqh;
+	width: clamp(1.5rem, 6cqw, 3.75rem);
+}
+.mn-wall::before {
+	left: 5cqw;
+	rotate: 1.5deg;
+}
+.mn-wall::after {
+	right: 5cqw;
+	rotate: -1.5deg;
+}
+.mn-land::before {
+	--mn-grain: 180deg;
+	top: 0;
+	right: -1rem;
+	left: -1rem;
+	z-index: 1;
+	height: clamp(1rem, 5cqh, 2.75rem);
+}
+.mn-floor {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 30cqh;
+	background:
+		linear-gradient(
+			180deg,
+			var(--mn-wall-low),
+			var(--mn-ground) 34%,
+			var(--mn-wall-low)
+		),
+		var(--mn-rock-tile) 30% 0 / 30rem 9rem;
+	background-blend-mode: multiply;
+}
+/* Daylight from the way in, and the gold's own glow behind the rock. */
+.mn-light {
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(
+			ellipse 42cqh 38cqh at 50% 60%,
+			rgb(255 200 90 / 0.5),
+			transparent
+		),
+		linear-gradient(
+			112deg,
+			transparent 8%,
+			var(--mn-sun) 17%,
+			transparent 33%,
+			transparent 41%,
+			var(--mn-sun) 47%,
+			transparent 58%
+		),
+		radial-gradient(
+			ellipse 75% 80% at 50% 50%,
+			transparent 55%,
+			rgb(20 10 5 / 0.6)
+		);
+}
+.mn-prop {
+	position: absolute;
+	width: auto;
+	filter: drop-shadow(0 0.4rem 0.35rem rgb(20 10 4 / 0.55));
+}
+.mn-prop-barrel {
+	bottom: 21cqh;
+	left: 2.5cqw;
+	height: 21cqh;
+}
+.mn-prop-cart {
+	right: 2.5cqw;
+	bottom: 22cqh;
+	height: 27cqh;
+}
+@container mn-stage (max-width: 34rem) {
+	.mn-prop-barrel,
+	.mn-prop-cart {
+		opacity: 0;
+	}
+}
+
+/* Name, ore and the one line of news. */
+.mn-top {
+	z-index: 3;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.35rem 1rem;
+	align-items: start;
+	padding: clamp(1.5rem, 7cqh, 3.5rem) clamp(1rem, 4cqw, 2.5rem) 0;
+	text-shadow: 0 0.1rem 0.35rem rgb(24 12 6 / 0.95);
+	pointer-events: none;
+}
+.mn-name h1 {
+	font-size: clamp(1.15rem, 5cqw, 2.6rem);
+	line-height: 0.95;
+}
+.mn-name p {
+	margin-top: 0.25rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+.mn-ore {
+	text-align: right;
+}
+.mn-ore-count {
+	display: flex;
+	gap: 0.3em;
+	align-items: center;
+	justify-content: flex-end;
+	font-size: clamp(1.5rem, 6cqw, 2.9rem);
+	line-height: 1;
+	color: #ffd877;
+}
+.mn-ore-word {
+	font-size: 0.5em;
+	color: var(--mn-cream);
+}
+.mn-ore-rate {
+	margin-top: 0.25rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+.mn-ore-icon {
+	display: inline-block;
+	width: 1.25em;
+	height: 1.25em;
+	vertical-align: -0.25em;
+	object-fit: contain;
+}
+.mn-note {
+	grid-column: 1 / -1;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-align: center;
+	text-wrap: balance;
+}
+.mn-note[data-shown] {
+	justify-self: center;
+	padding: 0.3rem 0.85rem;
+	color: var(--mn-ink);
+	text-shadow: none;
+	background: linear-gradient(180deg, #ffe7ae, #f0c765);
+	border-radius: 0.5rem;
+	box-shadow: 0 0.2rem 0.6rem rgb(20 10 5 / 0.45);
+}
+
+/* Phones: "Back to Arcade" floats top left, so the name stands beside it. */
+@media (width < 48rem) {
+	.mn-top {
+		grid-template-columns: minmax(0, 1fr);
+		padding: max(0.75rem, env(safe-area-inset-top))
+			max(1rem, env(safe-area-inset-right)) 0
+			max(1rem, env(safe-area-inset-left));
+	}
+	.mn-name {
+		justify-self: end;
+		min-height: 2.75rem;
+		text-align: right;
+	}
+	.mn-name h1 {
+		max-width: calc(100cqw - 12.5rem);
+		font-size: 1.1rem;
+	}
+	.mn-ore {
+		display: flex;
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+	.mn-ore-rate {
+		margin: 0;
+	}
+	.mn-note[data-shown] {
+		font-size: 0.8125rem;
+		line-height: 1.25;
+	}
+}
+
+/* How far the rock is open. */
+.mn-open {
+	z-index: 3;
+	display: grid;
+	gap: 0.35rem;
+	justify-items: center;
+	padding: 0 1rem max(0.6rem, 2.2cqh);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	text-align: center;
+	text-shadow: 0 0.1rem 0.3rem rgb(24 12 6 / 0.95);
+	pointer-events: none;
+}
+.mn-open .mn-meter {
+	width: min(24rem, 80%);
+}
+.mn-meter {
+	display: block;
+	height: 0.55rem;
+	overflow: hidden;
+	background: rgb(20 10 5 / 0.75);
+	border-radius: 1rem;
+}
+.mn-meter::before {
+	display: block;
+	width: calc(var(--share, 0) * 100%);
+	height: 100%;
+	content: "";
+	background: linear-gradient(180deg, #ffe08a, #e09b22);
+	border-radius: inherit;
+	transition: width 0.4s ease-out;
+}
+
+/* A phone on its side: rock and panel beside each other. */
+@media (max-height: 34rem) and (min-width: 40rem) {
+	.mn-scene {
+		min-height: 20rem;
+	}
+	.mn-grid {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(20rem, 48%);
+	}
+}

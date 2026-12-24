@@ -2,8 +2,8 @@
 // routes/core/age.ts): a signed-in player without the 16+ answer, such as an
 // account a game server created, reaches only the confirmation; "under 16"
 // signs them out and flags the account; every play of a game of chance, every
-// chest and every card checkout needs the 18+ answer; Titan Farm and The Climb
-// are open to every player from 16 (#1753).
+// chest and every card checkout needs the 18+ answer; Titan Farm, The Climb and
+// the Australium Mine are open to every player from 16 (#1753).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
@@ -18,6 +18,7 @@ import { setAgeChecksForTests } from "./age-checks";
 
 const { app, authEnv } = await loadTestApp();
 const { mongoose, SessionModel, UserModel } = await import("@hype/db");
+const { setFlag } = await import("../services/core/flags");
 
 const makeUser = sessionUserFactory(authEnv, {
 	steamIdBase: 76_561_198_810_000_000n,
@@ -27,6 +28,8 @@ const OID = "0123456789abcdef01234567";
 beforeAll(async () => {
 	setAgeChecksForTests(true);
 	await resetTestDatabase();
+	// Off by default: its routes would answer 404 before they ask who plays.
+	await setFlag("mine", true, new mongoose.Types.ObjectId());
 }, 60_000);
 
 afterAll(async () => {
@@ -80,7 +83,7 @@ const ARCADE_PREFIXES = [
 	"/api/inventory/chests",
 ];
 /** No stake and no draw: open to every player from 16. */
-const OPEN_PREFIXES = ["/api/farm/", "/api/climb/"];
+const OPEN_PREFIXES = ["/api/farm/", "/api/climb/", "/api/mine/"];
 const CHECKOUTS = ["/api/commerce/checkout", "/api/commerce/exchange/tf2"];
 
 /** Every route of the app (handlers, not middleware) under `prefixes`. */
@@ -309,7 +312,7 @@ describe("18+ gate", () => {
 		expect(blocked).toEqual([]);
 	});
 
-	test("Titan Farm and The Climb are open with either answer and with none", async () => {
+	test("the games without a stake are open with either answer and with none", async () => {
 		for (const prefix of OPEN_PREFIXES) {
 			expect(OPEN_PLAYS.some((r) => r.path.startsWith(prefix))).toBe(true);
 		}

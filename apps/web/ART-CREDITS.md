@@ -139,6 +139,31 @@ crop bar are taken of the same models in the player's browser.
 | Scrap and grenades | `models/items/currencypack_medium.mdl`, `models/weapons/w_models/w_grenade_grenadelauncher.mdl` |
 | Sounds | Named one by one in `src/lib/tf2-sounds.ts` |
 
+## Australium Mine (`/arcade/mine`, its card on `/arcade`)
+
+All files sit in `public/arcade/mine/tf2/`. They are Team Fortress 2's own
+models from `tf/tf2_misc_dir.vpk` with their textures from
+`tf/tf2_textures_dir.vpk`, read from disk and rendered with our own software
+renderer; the game was never run. There is no AI-generated art in the mine.
+
+| File | What it is | Source in the TF2 game files |
+| --- | --- | --- |
+| `rock-0.webp` to `rock-5.webp` | The rock, from bare stone to dug wide open; the veins are drawn on the model's texture by our script, in the gold of Australium weapons | `models/props_coalmines/boulder4.mdl` |
+| `pickaxe.webp` | The Pickaxe | `models/weapons/c_models/c_pickaxe/c_pickaxe.mdl` |
+| `mini-sentry.webp` | The Mini-Sentry | `models/buildables/sentry1.mdl` |
+| `dispenser.webp` | The Dispenser | `models/buildables/dispenser_light.mdl` |
+| `teleporter.webp` | The Teleporter | `models/buildables/teleporter_light.mdl` |
+| `sentry-gun.webp` | The Sentry Gun | `models/buildables/sentry3.mdl` |
+| `payload.webp` | The Payload cart | `models/props_trainyard/bomb_cart.mdl` |
+| `mine-cart.webp` | The mine cart in the tunnel and on the arcade card | `models/props_vehicles/mining_cart_supplies001.mdl` |
+
+The tunnel's stone, sand and timber are the ground of Dustbowl
+(`public/arcade/fortune/ground/dustbowl.webp`), shaded in CSS. The gold bar is
+the Australium coin of Fort Fortune, the blast is its explosion sheet
+(`public/arcade/fortune/fx/explosion-8x8.webp`), and the dust and the barrel are
+the farm's; their sources are in `public/arcade/fortune/ART-CREDITS.md` and
+above. The sounds are the site's TF2 sounds, named in `src/lib/tf2-sounds.ts`.
+
 ## Festive lights (the Christmas trims, the season garland, the Fairy Lights frame)
 
 Every string of festive lights on the site follows the lights the Festivizer

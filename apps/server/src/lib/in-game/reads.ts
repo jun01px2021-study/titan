@@ -269,6 +269,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/media/uploads/status",
 	"GET /api/mileage",
 	"GET /api/mileage/entries",
+	"GET /api/mine",
 	"GET /api/openapi.json",
 	"GET /api/page-background",
 	"GET /api/pets",

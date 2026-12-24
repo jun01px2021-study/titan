@@ -119,8 +119,8 @@ function GameCard({
 
 const BREADCRUMBS = breadcrumbList([{ name: "Arcade", path: "/arcade" }]);
 
-/** The two games without a stake or a draw: open to every player (#1753). */
-function OpenGameCards() {
+/** The games without a stake or a draw: open to every player (#1753). */
+function OpenGameCards({ mine }: { mine: boolean }) {
 	return (
 		<>
 			<GameCard
@@ -135,6 +135,14 @@ function OpenGameCards() {
 				href="/arcade/climb"
 				title="The Climb"
 			/>
+			{mine ? (
+				<GameCard
+					art="/arcade/mine/tf2/mine-cart.webp"
+					description="Hit the rock for ore, buy helpers and smelt gold bars for credits and XP. No stakes."
+					href="/arcade/mine"
+					title="Australium Mine"
+				/>
+			) : null}
 		</>
 	);
 }
@@ -142,6 +150,7 @@ function OpenGameCards() {
 export default async function ArcadePage() {
 	const view = arcadeLandingView(await getMe());
 	if (view === "open-games") {
+		const { mine } = await getFeatureFlags();
 		return (
 			<PageContainer className="space-y-6">
 				<JsonLd data={BREADCRUMBS} />
@@ -152,7 +161,7 @@ export default async function ArcadePage() {
 				<FarmTeaser />
 				<SectionVisit section="arcade">
 					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-						<OpenGameCards />
+						<OpenGameCards mine={mine} />
 					</div>
 				</SectionVisit>
 			</PageContainer>
@@ -261,7 +270,7 @@ export default async function ArcadePage() {
 							title="Crash"
 						/>
 					) : null}
-					<OpenGameCards />
+					<OpenGameCards mine={flags.mine} />
 					<GameCard
 						art="/arcade/fortune/crate.webp"
 						description="Spin, build your maps, then attack and raid other players."

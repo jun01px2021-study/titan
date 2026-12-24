@@ -248,6 +248,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "rewards",
 		text: "Level up reward you missed",
 	},
+	"mine.smelt": {
+		group: "rewards",
+		text: "Smelted ore in the Australium Mine",
+	},
 	"mvm.episode.payback": {
 		group: "rewards",
 		text: "Machine Attacks episode bonus, paid late",

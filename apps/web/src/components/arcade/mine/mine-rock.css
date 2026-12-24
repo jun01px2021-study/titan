@@ -1,0 +1,253 @@
+/* The rock, the pickaxe, the chips of a hit and the helpers around it. */
+.mn-yard {
+	position: relative;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	min-height: 0;
+}
+.mn-rock-place {
+	position: relative;
+	width: min(66cqw, 31rem, calc(100cqh - 10.5rem));
+	aspect-ratio: 1;
+}
+.mn-rock-place::before {
+	position: absolute;
+	right: 4%;
+	bottom: 3%;
+	left: 4%;
+	height: 18%;
+	content: "";
+	background: radial-gradient(closest-side, rgb(20 9 3 / 0.75), transparent);
+}
+.mn-rock {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	cursor: pointer;
+	border-radius: 42%;
+	outline: none;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-touch-callout: none;
+}
+.mn-rock:focus-visible {
+	outline: 0.25rem solid #ffd877;
+	outline-offset: -0.25rem;
+}
+.mn-rock-body {
+	position: absolute;
+	inset: 0;
+	display: block;
+	filter: drop-shadow(0 0.75rem 0.75rem rgb(20 9 3 / 0.5));
+	transform-origin: 50% 80%;
+}
+@media (hover: hover) {
+	.mn-rock:hover .mn-rock-body {
+		filter: drop-shadow(0 0.75rem 0.75rem rgb(20 9 3 / 0.5)) brightness(1.07);
+	}
+}
+.mn-rock-art {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+.mn-rock-next {
+	opacity: 0;
+}
+/* The head is at the left end of the picture; the hand is at the right. */
+.mn-pick {
+	position: absolute;
+	top: 12%;
+	right: -14%;
+	width: 58%;
+	filter: drop-shadow(0 0.4rem 0.3rem rgb(20 9 3 / 0.55));
+	transform-origin: 92% 50%;
+	rotate: 36deg;
+}
+.mn-pick img {
+	width: 100%;
+	height: auto;
+}
+
+/* One hit: the ore it dug floats up out of a puff of TF2's dust. */
+.mn-floats {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.mn-float {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	font-size: clamp(1.35rem, 5cqh, 2rem);
+	color: #ffd877;
+	text-shadow:
+		0 0.12rem 0 #4b2509,
+		0 0 0.4rem rgb(30 14 5 / 0.9);
+	opacity: 0;
+	translate: -50% -50%;
+	animation: mn-float 0.85s ease-out;
+}
+@keyframes mn-float {
+	0% {
+		opacity: 1;
+	}
+	60% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-4.25rem);
+	}
+}
+.mn-dust {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 5rem;
+	height: 5rem;
+	background: url("/arcade/farm/tf2/fx/dust.webp") center / contain no-repeat;
+	opacity: 0;
+	translate: -50% -50%;
+	animation: mn-dust 0.45s ease-out;
+}
+@keyframes mn-dust {
+	from {
+		opacity: 0.85;
+		scale: 0.4;
+	}
+	to {
+		opacity: 0;
+		scale: 1.3;
+	}
+}
+
+/* The blast: TF2's explosion sheet, eight rows of eight. */
+.mn-boom {
+	position: absolute;
+	inset: -30%;
+	z-index: 4;
+	pointer-events: none;
+	background: url("/arcade/fortune/fx/explosion-8x8.webp") 0 0 / 800% 800%;
+	opacity: 0;
+	animation:
+		mn-frames-x 0.12s steps(8, jump-none) 8,
+		mn-frames-y 0.96s steps(8, jump-none),
+		mn-shown 0.96s linear;
+}
+@keyframes mn-frames-x {
+	from {
+		background-position-x: 0;
+	}
+	to {
+		background-position-x: 100%;
+	}
+}
+@keyframes mn-frames-y {
+	from {
+		background-position-y: 0;
+	}
+	to {
+		background-position-y: 100%;
+	}
+}
+@keyframes mn-shown {
+	from,
+	to {
+		opacity: 1;
+	}
+}
+
+/* The helpers stand on the floor around the rock. */
+.mn-crew {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.mn-mate {
+	--mn-tall: 20cqh;
+	position: absolute;
+	filter: drop-shadow(0 0.4rem 0.35rem rgb(20 9 3 / 0.6));
+	transform-origin: 50% 100%;
+	animation: mn-work 1.1s ease-in-out infinite;
+}
+.mn-mate img {
+	width: auto;
+	max-width: none;
+	height: var(--mn-tall);
+}
+.mn-mate[data-helper="miniSentry"] {
+	bottom: 0;
+	left: 5%;
+}
+.mn-mate[data-helper="dispenser"] {
+	--mn-tall: 26cqh;
+	bottom: 14%;
+	left: 15%;
+	z-index: -1;
+	animation-delay: -0.3s;
+}
+.mn-mate[data-helper="teleporter"] {
+	--mn-tall: 9cqh;
+	bottom: -3%;
+	left: 24%;
+	animation-delay: -0.55s;
+}
+.mn-mate[data-helper="sentryGun"] {
+	--mn-tall: 27cqh;
+	right: 14%;
+	bottom: 12%;
+	z-index: -1;
+	animation-delay: -0.7s;
+}
+.mn-mate[data-helper="payload"] {
+	--mn-tall: 25cqh;
+	right: 2%;
+	bottom: -2%;
+	animation-delay: -0.85s;
+}
+@keyframes mn-work {
+	0%,
+	100% {
+		transform: none;
+	}
+	50% {
+		transform: scale(1.02, 0.965);
+	}
+}
+/* Their eight hours are over: they wait, greyer. */
+.mn-crew[data-still] .mn-mate {
+	filter: grayscale(0.75) brightness(0.75);
+	animation: none;
+}
+@container mn-stage (max-width: 34rem) {
+	.mn-mate {
+		--mn-tall: 17cqh;
+	}
+	.mn-mate[data-helper="miniSentry"] {
+		left: 1%;
+	}
+	.mn-mate[data-helper="dispenser"] {
+		--mn-tall: 21cqh;
+		bottom: 26%;
+		left: 4%;
+	}
+	.mn-mate[data-helper="teleporter"] {
+		--mn-tall: 8cqh;
+		left: 17%;
+	}
+	.mn-mate[data-helper="sentryGun"] {
+		--mn-tall: 21cqh;
+		right: 3%;
+		bottom: 27%;
+	}
+	.mn-mate[data-helper="payload"] {
+		--mn-tall: 19cqh;
+		right: 1%;
+	}
+}

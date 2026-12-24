@@ -1,0 +1,247 @@
+/* The panel beside the rock: dark timber, cream print, gold for what is ready. */
+.mn-panel {
+	z-index: 3;
+	gap: 0;
+	min-width: 0;
+	min-height: 0;
+	color: var(--mn-cream);
+	background:
+		linear-gradient(180deg, #54351f, #2e1c12 45%, #24150d),
+		var(--mn-rock-tile) 0 0 / 20rem;
+	box-shadow: 0 0 1.75rem rgb(14 7 3 / 0.75);
+	background-blend-mode: multiply;
+}
+.mn-tabs {
+	flex: none;
+	width: 100%;
+	height: 3.25rem;
+	padding: 0.3rem;
+	color: var(--mn-soft);
+	background: rgb(20 10 5 / 0.55);
+	border-radius: 0;
+}
+.mn-tabs [data-slot="tabs-indicator"],
+.mn-tab[data-active] {
+	background: linear-gradient(180deg, #ffd877, #e3a02c);
+}
+.mn-tab {
+	z-index: 1;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	color: var(--mn-soft);
+}
+.mn-tab:hover {
+	color: #fff6df;
+}
+.mn-tab[data-active] {
+	color: var(--mn-ink);
+}
+.mn-count {
+	min-width: 1.35rem;
+	padding: 0 0.35rem;
+	font-size: 0.8125rem;
+	color: #fff6df;
+	background: var(--mn-red);
+	border-radius: 1rem;
+}
+.mn-panel-body {
+	min-height: 0;
+	padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.mn-panel-body:focus-visible {
+	box-shadow: inset 0 0 0 0.2rem var(--mn-gold);
+}
+.mn-soft {
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	color: var(--mn-soft);
+}
+
+/* Helpers */
+.mn-list-head {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.65rem 0.9rem 0.45rem;
+}
+.mn-step {
+	min-width: 2.75rem;
+	height: 2.25rem;
+	font-weight: 700;
+	color: var(--mn-soft);
+	background: rgb(20 10 5 / 0.5);
+}
+.mn-step:hover {
+	color: #fff6df;
+	background: rgb(20 10 5 / 0.8);
+}
+.mn-step[aria-pressed="true"] {
+	color: var(--mn-ink);
+	background: var(--mn-gold);
+}
+.mn-helper {
+	display: grid;
+	grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+	gap: 0.75rem;
+	align-items: center;
+	padding: 0.5rem 0.9rem;
+}
+.mn-helper:nth-child(odd) {
+	background: rgb(20 10 5 / 0.32);
+}
+.mn-helper-art {
+	display: grid;
+	place-items: center;
+	height: 3.25rem;
+}
+.mn-helper-art img {
+	max-width: 100%;
+	height: auto;
+	max-height: 3.25rem;
+	filter: drop-shadow(0 0.2rem 0.2rem rgb(14 7 3 / 0.6));
+}
+.mn-helper:not([data-owned]) .mn-helper-art img {
+	opacity: 0.7;
+}
+.mn-helper-name {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.5rem;
+	align-items: baseline;
+	font-size: 1rem;
+	line-height: 1.15;
+}
+.mn-level {
+	font-size: 0.75rem;
+	color: #ffd877;
+}
+.mn-top-level {
+	font-size: 0.875rem;
+	color: #ffd877;
+}
+
+/* A button that costs ore: gold when there is enough, dark wood when not. */
+.mn-buy {
+	flex-direction: column;
+	gap: 0;
+	min-width: 5.75rem;
+	height: auto;
+	min-height: 2.9rem;
+	padding: 0.3rem 0.7rem;
+	line-height: 1.2;
+	color: var(--mn-soft);
+	background: #46301f;
+	border: 0;
+	box-shadow: inset 0 -0.2rem 0 rgb(14 7 3 / 0.45);
+	opacity: 1;
+}
+:is(.mn-buy, .mn-step, .mn-tab):focus-visible {
+	outline: 0.2rem solid #fff6df;
+	outline-offset: 0.1rem;
+}
+.mn-buy[data-ready] {
+	color: var(--mn-ink);
+	background: linear-gradient(180deg, #ffd877, #e3a02c);
+	box-shadow: inset 0 -0.2rem 0 #a86a12;
+}
+.mn-buy[data-ready]:hover {
+	background: linear-gradient(180deg, #ffe398, #efb03a);
+}
+.mn-buy-count {
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+.mn-buy-price {
+	display: inline-flex;
+	gap: 0.2rem;
+	align-items: center;
+	font-size: 0.9375rem;
+	font-weight: 700;
+}
+
+/* Furnace and new vein */
+.mn-furnace {
+	display: grid;
+	gap: 0.9rem;
+	padding: 1rem 0.9rem;
+}
+.mn-bar {
+	display: grid;
+	grid-template-columns: 4.5rem minmax(0, 1fr);
+	gap: 0.9rem;
+	align-items: center;
+}
+.mn-bar-art {
+	width: 4.5rem;
+	height: 4.5rem;
+	filter: drop-shadow(0 0.25rem 0.3rem rgb(14 7 3 / 0.6));
+}
+.mn-bar-title {
+	margin-bottom: 0.2rem;
+	font-size: 1.25rem;
+	line-height: 1.05;
+}
+.mn-smelt-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+.mn-smelt {
+	flex: 1 1 9rem;
+	flex-direction: row;
+	gap: 0.35rem;
+	font-size: 0.9375rem;
+	font-weight: 700;
+}
+.mn-facts {
+	display: grid;
+	gap: 0.35rem;
+	font-size: 0.875rem;
+}
+.mn-facts > div {
+	display: flex;
+	gap: 1rem;
+	justify-content: space-between;
+}
+.mn-facts dt {
+	color: var(--mn-soft);
+}
+.mn-facts dd {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+/* Signed out: what the game is, and the way in. */
+.mn-gate {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	align-items: flex-start;
+	justify-content: safe center;
+	padding: 1.5rem;
+	overflow-y: auto;
+	font-size: 0.9375rem;
+}
+.mn-gate-title {
+	font-size: clamp(1.6rem, 7cqw, 2.25rem);
+	line-height: 0.98;
+	color: #ffd877;
+}
+.mn-gate-crew {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem 0.5rem;
+	width: 100%;
+	margin-top: 0.5rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	text-align: center;
+}
+.mn-gate-crew img {
+	width: 100%;
+	height: 3.5rem;
+	margin-bottom: 0.35rem;
+}

@@ -40,6 +40,11 @@ export const FEATURE_FLAGS = {
 			"TF2 loadouts in game: a player wears the loadout they built on /loadout/builder on every Titan server, for free, looks only. Off takes them all away: the servers give nothing and everyone wears their own Steam items. One server alone is switched off with its own setting.",
 		plugin: "titan-tf2loadout",
 	},
+	mine: {
+		default: false,
+		description:
+			"Australium Mine on /arcade/mine: hit the rock for ore, buy helpers with it and smelt it for credits inside the weekly cap of the arcade games. Off hides the page and refuses digging, buying and smelting; every player's ore and helpers stay as they are.",
+	},
 	auctions: {
 		default: false,
 		description:

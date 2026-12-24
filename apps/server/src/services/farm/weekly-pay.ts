@@ -1,6 +1,7 @@
 // The weekly credit cap the arcade games share: one FarmWeek row per user and
-// UTC week counts every credit Titan Farm and Fort Fortune pay out. Both games
-// claim through `claimWeeklyCredits`, so there is one cap and never a second.
+// UTC week counts every credit Titan Farm, Fort Fortune and the Australium Mine
+// pay out. All three claim through `claimWeeklyCredits`, so there is one cap and
+// never a second.
 import { farmWeek, farmWeeklyPay } from "@hype/contracts/farm-catalog";
 import { FarmWeekModel } from "@hype/db";
 

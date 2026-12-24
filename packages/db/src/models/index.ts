@@ -138,6 +138,8 @@ export * from "./media-uploads";
 export * from "./member-numbers";
 // Loyalty points for days played (#326).
 export * from "./mileage";
+// Australium Mine (#142): the mine of each player and every smelt it was paid for.
+export * from "./mine";
 export * from "./nav-layout";
 // The network Overcharge Storms (#1973).
 export * from "./network-storms";

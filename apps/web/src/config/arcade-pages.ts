@@ -6,6 +6,7 @@ import {
 	Grid3x3Icon,
 	LoaderPinwheelIcon,
 	MountainIcon,
+	PickaxeIcon,
 	RocketIcon,
 	SpadeIcon,
 	SproutIcon,
@@ -17,8 +18,9 @@ import type { NavChild } from "./nav-types";
 
 /**
  * The games of the Arcade, in the order of the menu (nav-groups-economy.ts).
- * Games of chance are 18+: hidden for under-18 players. Titan Farm and The
- * Climb are open to everyone, and so is the Arcade page (#1753).
+ * Games of chance are 18+: hidden for under-18 players. Titan Farm, The
+ * Climb and the Australium Mine are open to everyone, and so is the Arcade page
+ * (#1753).
  */
 export const ARCADE_CHILDREN: NavChild[] = [
 	{
@@ -32,6 +34,13 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		icon: MountainIcon,
 		keywords: ["tower", "daily game"],
 		title: "The Climb",
+	},
+	{
+		flag: "mine",
+		href: "/arcade/mine",
+		icon: PickaxeIcon,
+		keywords: ["mine", "ore", "gold", "clicker", "idle game"],
+		title: "Australium Mine",
 	},
 	{
 		adultOnly: true,

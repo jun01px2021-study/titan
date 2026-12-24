@@ -9,6 +9,7 @@ describe("arcade back link", () => {
 		for (const game of [
 			"climb",
 			"farm",
+			"mine",
 			"coinflips",
 			"jackpot",
 			"lottery",
