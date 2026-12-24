@@ -18,4 +18,12 @@ describe("event previewText", () => {
 			previewText("![banner](https://titan.tf/b.png) Double XP weekend")
 		).toBe("Double XP weekend");
 	});
+
+	test("a link keeps its words, not its address, and the sentence its marks", () => {
+		expect(
+			previewText(
+				"Join a server (any map)!\n\n[Secret Santa](https://titan.tf/secret-santa) gifts **open** soon."
+			)
+		).toBe("Join a server (any map)! Secret Santa gifts open soon.");
+	});
 });
