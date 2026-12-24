@@ -18,6 +18,7 @@ void Fireworks_RunTests()
 	Tests_Run("Fireworks without an empty gap: New Year", Test_FireworksNewYear);
 	Tests_Run("Fireworks without an empty gap: MvM", Test_FireworksMvm);
 	Tests_Run("Fireworks: an empty gap is found", Test_FireworksGapFound);
+	FireworksSky_RunTests();
 	Tests_Run("Victory fireworks steps", Test_VictorySteps);
 	Tests_Run("Victory fireworks end", Test_VictoryEnd);
 }
@@ -130,7 +131,7 @@ void Test_FireworksEffects()
 void Test_FireworksSounds()
 {
 	char name[64];
-	for (int kind = NY_SOUND_LAUNCH; kind <= NY_SOUND_CRACKLE; kind++)
+	for (int kind = NY_SOUND_LAUNCH; kind <= NY_SOUND_BOOM; kind++)
 	{
 		for (int roll = 0; roll < 12; roll++)
 		{
@@ -154,6 +155,11 @@ void Test_FireworksSounds()
 		AssertTrue("under voice chat", NY_Volume(show, NyStage_Finale) <= 0.5);
 		AssertTrue("softer in the light part", NY_Volume(show, NyStage_Light) < NY_Volume(show, NyStage_Steady));
 		AssertTrue("and fewer", NY_Voices(show, NyStage_Light) < NY_Voices(show, NyStage_Steady));
+		AssertTrue("room for each boom", NY_Booms(show, NyStage_Finale) <= NY_BOOMS_MAX);
+		AssertTrue("a boom is the loudest", NY_BoomVolume(show, NyStage_Finale) > NY_Volume(show, NyStage_Finale));
+		AssertTrue("still under voice chat", NY_BoomVolume(show, NyStage_Finale) <= 0.8);
+		AssertTrue("quiet in the light part", NY_BoomVolume(show, NyStage_Light) <= 0.4);
+		AssertTrue("and few of them", NY_Booms(show, NyStage_Light) <= 2);
 	}
 }
 

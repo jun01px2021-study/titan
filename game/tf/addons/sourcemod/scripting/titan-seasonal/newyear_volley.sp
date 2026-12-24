@@ -1,14 +1,17 @@
 // titan-seasonal: the one engine of both firework shows (titantf/titan#1540),
 // the New Year's (newyear_show.sp) and the MvM victory's
 // (fireworks_victory.sp): the first fireworks and the later ones together.
-//   - Shells climb from the ground (all over the map, every other one near RED
-//     for a victory) with a whistle and burst at different heights, every other
-//     one as the first fireworks did (#1328). They are flares with a trail, as
-//     those were (#1768, newyear_flares.sp); a player whose budget has no room
-//     for the trail, and a server with no room for the flare, gets a streak.
-//   - Bursts go off in front of every player, high and low, left and right,
-//     near and far, for as many as the plan (newyear_show_pure.sp) has for
-//     them and the shells they see have not given.
+//   - Shells climb with a whistle and burst at different heights: three of four
+//     inside the 3D skybox (newyear_skybox.sp, #1768), the others, and all on a
+//     map without one, from the ground (all over the map, every other one near
+//     RED for a victory). They are flares with a trail, as the first fireworks'
+//     were (newyear_flares.sp); a player whose budget has no room for the
+//     trail, and a server with no room for the flare, gets a streak from the
+//     ground and only the burst in the sky.
+//   - Every player gets as many bursts more as the plan (newyear_show_pure.sp)
+//     has for them and the shells they see have not given: the big ones in the
+//     sky in front of them, else as a ball over them, the small ones around
+//     them (newyear_near.sp), with fountains on the ground.
 // Eight ticks a second, each with its even share of the plan, so there is
 // always something in the sky. The limits are newyear_fx.sp's.
 
@@ -18,18 +21,17 @@
 #define VOLLEY_CLIMB      2600.0  // a shell's highest climb, on maps open up to the top of the world
 #define VOLLEY_SEE        6000.0  // a shell goes to players this close
 #define VOLLEY_SEE_BURST  3500.0
-#define VOLLEY_NEAR       250.0   // no burst closer to the player it is for
-#define VOLLEY_WALL       64.0    // and none closer to a wall or the sky
+#define VOLLEY_WALL       64.0    // no burst closer to a wall or the sky
 
 static float s_flShellFrom[VOLLEY_SHELLS][3];
 static float s_flShellTop[VOLLEY_SHELLS][3];
 static int s_iShellFlight[VOLLEY_SHELLS]; // ticks of its climb; 0 = no shell
 static int s_iShellTicks[VOLLEY_SHELLS];  // of those, behind it
 static int s_iShellNumber[VOLLEY_SHELLS];
+static bool s_bShellSky[VOLLEY_SHELLS];   // it climbs in the 3D skybox
 static int s_iShellsUp;                   // launched so far: the next one's number
 static int s_iVolleyTick;
 static int s_iNextViewer;                 // whose turn it is
-static int s_iAims[MAXPLAYERS + 1];       // bursts aimed at each player so far
 static int s_iHeavies;                    // rounds of big bursts so far
 
 /** Nothing is climbing and nobody is owed a burst: a show starts or ends, or the map does. */
@@ -44,6 +46,7 @@ void Volley_Reset()
 	{
 		g_iNYOwed[client] = 0;
 	}
+	Near_Reset();
 }
 
 /** A player the shows are for: in Low Performance Mode they get none of it, effects or sounds (titan/lowperf.inc). */
@@ -74,6 +77,7 @@ bool Volley_Tick(NyShow show, NyStage stage)
 		g_iNYOwed[client] = !Volley_Watches(client) ? 0 : NY_Owed(g_iNYOwed[client], due, stage);
 	}
 	Volley_Climb();
+	Near_Tick(stage != NyStage_Light);
 	for (int n = NY_Due(NY_PlanShells(show, stage), tick); n > 0; n--)
 	{
 		Volley_Shell(show);
@@ -112,7 +116,7 @@ bool Volley_Tick(NyShow show, NyStage stage)
 	return true;
 }
 
-/** Sends a shell up from the open ground, if the map has a spot and the air is not full. */
+/** Sends a shell up in the sky or from the open ground, if there is a spot and the air is not full. */
 static void Volley_Shell(NyShow show)
 {
 	int slot = -1;
@@ -121,11 +125,24 @@ static void Volley_Shell(NyShow show)
 		slot = s_iShellFlight[i] == 0 ? i : -1;
 	}
 	float ground[3], burstZ;
-	if (slot == -1 || !Volley_Spot(show, ground, burstZ))
+	if (slot == -1)
 	{
-		return; // an indoor map: the bursts in front of the players only
+		return;
 	}
 	int number = s_iShellsUp++;
+	s_iShellTicks[slot] = 0;
+	s_iShellNumber[slot] = number;
+	s_bShellSky[slot] = NY_IsSkyShell(number) && Skybox_ShellSpot(s_flShellFrom[slot], s_flShellTop[slot]);
+	if (s_bShellSky[slot])
+	{
+		s_iShellFlight[slot] = NY_FLIGHT_MAX;
+		Skybox_Launch(slot, s_flShellFrom[slot], s_flShellTop[slot], NY_FLIGHT_MAX);
+		return;
+	}
+	if (!Volley_Spot(show, ground, burstZ))
+	{
+		return; // an indoor map: the bursts around the players only
+	}
 	float room = burstZ - ground[2];
 	float climb = (room > VOLLEY_CLIMB ? VOLLEY_CLIMB : room) * NY_ShellHeight(number);
 	s_flShellTop[slot] = ground;
@@ -137,10 +154,10 @@ static void Volley_Shell(NyShow show)
 		climb = NY_FLARE_CLIMB;
 	}
 	s_iShellFlight[slot] = NY_Flight(climb);
-	s_iShellTicks[slot] = 0;
-	s_iShellNumber[slot] = number;
 	NYFx_Whistle(ground, VOLLEY_SEE);
-	Flare_Launch(slot, s_flShellFrom[slot], climb, s_iShellFlight[slot], VOLLEY_SEE);
+	int clients[MAXPLAYERS + 1];
+	int near = NYFx_Near(s_flShellFrom[slot], VOLLEY_SEE, clients);
+	Flare_Launch(slot, s_flShellFrom[slot], climb, s_iShellFlight[slot], clients, near);
 	Volley_Streak(slot);
 }
 
@@ -174,13 +191,25 @@ static void Volley_Climb()
 		}
 		s_iShellFlight[i] = 0;
 		Flare_Land(i, s_flShellTop[i]); // bursts where the flare is
-		NYFx_Burst(s_flShellTop[i], Volley_Kind(s_iShellNumber[i]), VOLLEY_SEE, 0, true);
+		if (s_bShellSky[i])
+		{
+			Skybox_Burst(s_flShellTop[i], Volley_Kind(s_iShellNumber[i]), true);
+		}
+		else
+		{
+			NYFx_Burst(s_flShellTop[i], Volley_Kind(s_iShellNumber[i]), VOLLEY_SEE, 0, true);
+		}
 	}
 }
 
 /** The next tick's piece of a shell's climb, for the players who do not have its flare. */
 static void Volley_Streak(int slot)
 {
+	if (s_bShellSky[slot])
+	{
+		s_iShellTicks[slot]++; // the game draws no beams in the 3D skybox
+		return;
+	}
 	float from[3], to[3];
 	from = s_flShellFrom[slot];
 	to = from;
@@ -190,65 +219,17 @@ static void Volley_Streak(int slot)
 	NYFx_Streak(from, to, VOLLEY_SEE, VOLLEY_TICK + 0.1, s_iShellNumber[slot], slot);
 }
 
-/**
- * A burst in front of `client`, over their aim, as far as the room they are in
- * allows: what is far off is big, what is near is small. Everyone else with a
- * clear view of it sees it too, unless it is for `only` one player.
- */
-void Volley_Aim(int client, int kind, int only = 0)
+/** A burst for `client`: a big one in the sky, else over them, a small one or one with no room up there around them. */
+void Volley_Aim(int client, int kind)
 {
-	float eye[3], look[3], angles[3], dir[3], pos[3];
-	GetClientEyePosition(client, eye);
-	GetClientEyeAngles(client, look);
-	float low, most;
-	Volley_Reach(kind, low, most);
-	float reach = 0.0;
-	for (int attempt = 0; attempt < 5 && reach < VOLLEY_NEAR; attempt++)
+	if (kind == NY_KIND_SPARK || (!Skybox_Aim(client, kind) && !Near_Ball(client, kind)))
 	{
-		float up, aside, away;
-		NY_Aim(s_iAims[client]++, up, aside, away);
-		angles[0] = -up + GetRandomFloat(-4.0, 4.0);
-		angles[1] = look[1] + aside + GetRandomFloat(-8.0, 8.0);
-		angles[2] = 0.0;
-		GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
-		reach = low + (most - low) * away;
-		Volley_Along(eye, dir, reach + VOLLEY_WALL, pos);
-		TR_TraceRayFilter(eye, pos, MASK_SOLID_BRUSHONLY, RayType_EndPoint, NYFx_TraceView);
-		if (TR_StartSolid())
-		{
-			reach = 0.0;
-		}
-		else if (TR_DidHit())
-		{
-			TR_GetEndPosition(pos);
-			reach = GetVectorDistance(eye, pos) - VOLLEY_WALL;
-		}
+		Near_Aim(client);
 	}
-	if (reach < VOLLEY_NEAR)
-	{
-		NYFx_NoSpot();
-		return;
-	}
-	if (reach < 500.0)
-	{
-		kind = NY_KIND_SPARK;
-	}
-	else if (reach < 900.0 && (kind == NY_KIND_BIG || kind == NY_KIND_OLD))
-	{
-		kind = NY_KIND_MID;
-	}
-	Volley_Along(eye, dir, reach, pos);
-	NYFx_Burst(pos, kind, VOLLEY_SEE_BURST, only);
 }
 
-/** How near and how far a burst of `kind` looks right. */
-static void Volley_Reach(int kind, float &low, float &most)
-{
-	low = kind == NY_KIND_BIG || kind == NY_KIND_OLD ? 900.0 : 500.0;
-	most = kind == NY_KIND_BIG || kind == NY_KIND_OLD ? 2400.0 : (kind == NY_KIND_MID ? 1100.0 : 1400.0);
-}
-
-static void Volley_Along(const float from[3], const float dir[3], float distance, float to[3])
+/** The spot `distance` units from `from` along `dir`. */
+void Volley_Along(const float from[3], const float dir[3], float distance, float to[3])
 {
 	for (int axis = 0; axis < 3; axis++)
 	{

@@ -25,7 +25,8 @@
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
 // #1540), word of the next one and of a midnight that has passed (newyear_notice:
 // #1684), the fireworks of that show and of an MvM victory (newyear_show_pure,
-// newyear_fx, newyear_flares, newyear_volley: #1540, #1768), Merry Christmas in the sky on 25 December (christmas_pure,
+// newyear_fx, newyear_fx_sound, newyear_flares, newyear_volley: #1540; in the 3D skybox and
+// around the players: newyear_skybox_pure, newyear_skybox, newyear_near: #1768), Merry Christmas in the sky on 25 December (christmas_pure,
 // christmas: #1611) and the MvM victory fireworks (fireworks_pure, fireworks,
 // fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
@@ -76,6 +77,7 @@
 #include "titan-seasonal/themes_pure.sp"
 #include "titan-seasonal/newyear_show_pure.sp"
 #include "titan-seasonal/newyear_sound_pure.sp"
+#include "titan-seasonal/newyear_skybox_pure.sp"
 #include "titan-seasonal/christmas_pure.sp"
 #include "titan-seasonal/fireworks_pure.sp"
 #include "titan-seasonal/spawntrack_pure.sp"
@@ -103,7 +105,10 @@
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/newyear_fx.sp"
+#include "titan-seasonal/newyear_fx_sound.sp"
 #include "titan-seasonal/newyear_flares.sp"
+#include "titan-seasonal/newyear_skybox.sp"
+#include "titan-seasonal/newyear_near.sp"
 #include "titan-seasonal/newyear_volley.sp"
 #include "titan-seasonal/fireworks.sp"
 #include "titan-seasonal/fireworks_victory.sp"

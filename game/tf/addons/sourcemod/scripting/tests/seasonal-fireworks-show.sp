@@ -17,10 +17,12 @@ static int s_iStageSounds[4];
 static int s_iStageTicks[4];
 static int s_iMostParticles;
 static int s_iTrails;                 // flares the player had room for
+static int s_iSprays;                 // and sparks of the fountains
 static float s_flFxEnds[TEST_LEDGER];
 static int s_iFxWeights[TEST_LEDGER];
 static float s_flBurstEnds[TEST_LEDGER];
 static float s_flSounds[NY_VOICES_MAX];
+static float s_flBoomEnds[NY_BOOMS_MAX];
 static int s_iBangs;
 static int s_iShellsUp[TEST_SKY + NY_FLIGHT_MAX + 1]; // shells that burst on each tick, a bit for each kind
 
@@ -60,6 +62,17 @@ static void PlaySound(int kind, float now, NyShow show, NyStage stage, float del
 	}
 }
 
+/** A boom, or a bang for a player who hears all their booms, as NYFx_Emit does. */
+static void PlayBoom(float now, NyShow show, NyStage stage)
+{
+	if (NY_TakeVoice(s_flBoomEnds, NY_BOOMS_MAX, now, NY_SoundLife(NY_PickSound(NY_SOUND_BOOM, TestRoll())), NY_Booms(show, stage)))
+	{
+		s_iStageSounds[view_as<int>(stage)]++;
+		return;
+	}
+	PlaySound(NY_SOUND_BANG, now, show, stage);
+}
+
 /** A shell's flare, if the player has room for its trail, as Flare_Launch does. */
 static void PlayTrail(int ticks, float now, int share)
 {
@@ -71,8 +84,8 @@ static void PlayTrail(int ticks, float now, int share)
 	}
 }
 
-/** One burst and its sounds, as NYFx_BurstSounds makes them. */
-static bool PlayBurst(int kind, bool shell, float now, int budget, int share, NyShow show, NyStage stage)
+/** One burst and its sounds, as NYFx_BurstSounds and, in the `sky`, Skybox_Burst make them. */
+static bool PlayBurst(int kind, bool shell, bool sky, float now, int budget, int share, NyShow show, NyStage stage)
 {
 	if (!PlayFx(kind, now, budget, share))
 	{
@@ -81,6 +94,14 @@ static bool PlayBurst(int kind, bool shell, float now, int budget, int share, Ny
 	s_iStageBursts[view_as<int>(stage)]++;
 	s_iSkyBursts[s_iSkyTicks]++;
 	bool even = ++s_iBangs % 2 == 0;
+	if (sky)
+	{
+		if (stage != NyStage_Light || even)
+		{
+			PlayBoom(now, show, stage);
+		}
+		return true;
+	}
 	if (stage != NyStage_Light || even)
 	{
 		PlaySound(NY_SOUND_BANG, now, show, stage);
@@ -104,6 +125,7 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 	s_iBangs = 0;
 	s_iMostParticles = 0;
 	s_iTrails = 0;
+	s_iSprays = 0;
 	for (int i = 0; i < TEST_LEDGER; i++)
 	{
 		s_flFxEnds[i] = 0.0;
@@ -112,6 +134,10 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 	for (int i = 0; i < NY_VOICES_MAX; i++)
 	{
 		s_flSounds[i] = 0.0;
+	}
+	for (int i = 0; i < NY_BOOMS_MAX; i++)
+	{
+		s_flBoomEnds[i] = 0.0;
 	}
 	for (int i = 0; i < 4; i++)
 	{
@@ -139,7 +165,7 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 		owed = NY_Owed(owed, NY_Due(NY_PlanBursts(show, stage), tick), stage);
 		for (int turn = 0; turn < sizeof(kinds); turn++)
 		{
-			if ((s_iShellsUp[tick] & (1 << turn)) && PlayBurst(kinds[turn], true, now, budget, share, show, stage))
+			if ((s_iShellsUp[tick] & (1 << turn)) && PlayBurst(kinds[turn], true, NY_IsSkyShell(turn), now, budget, share, show, stage))
 			{
 				owed--;
 			}
@@ -157,10 +183,17 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 		{
 			kind = kinds[++heavies % sizeof(kinds)];
 		}
-		while (owed > 0 && PlayBurst(kind, false, now, budget, share, show, stage))
+		while (owed > 0 && PlayBurst(kind, false, kind != NY_KIND_SPARK, now, budget, share, show, stage))
 		{
 			owed--;
 			kind = NY_KIND_SPARK;
+		}
+		// The fountain near the player sprays, with a pause for its rocket.
+		if (stage != NyStage_Light && tick % 32 < NY_FOUNTAIN_ON && tick % 2 == 0
+			&& NY_Load(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now) + NY_FX_SMALL <= share * NY_ROOM_FOUNTAIN / 100)
+		{
+			int spray = NY_PickFx(NY_KIND_SPARK, NY_FX_SMALL, TestRoll());
+			s_iSprays += NY_Take(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now, NY_FxWeight(spray), NY_FxLife(spray), budget) ? 1 : 0;
 		}
 		if (show != NyShow_Victory && tick % (stage == NyStage_Steady ? 16 : 8) == 0)
 		{
@@ -244,6 +277,8 @@ static void AssertFull(const char[] name, int length)
 	AssertTrue(what, s_iMostParticles >= NY_BUDGET * 9 / 10);
 	Format(what, sizeof(what), "%s: three trails a second (%d in %d s)", name, s_iTrails, length);
 	AssertTrue(what, s_iTrails >= 3 * length);
+	Format(what, sizeof(what), "%s: a fountain sprays most of the time (%d in %d s)", name, s_iSprays, length);
+	AssertTrue(what, s_iSprays >= length);
 }
 
 void Test_FireworksMvm()

@@ -3,7 +3,7 @@
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
 // #1243); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611); and the
 // season's spawn room music (titan-seasonal/spawntrack_pure.sp, #162); and, in
-// files of their own, the fireworks (seasonal-fireworks.sp and -show.sp, #1540),
+// files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768),
 // the snow's boxes and limits (seasonal-snowfall.sp, #1326), the themes of a map
 // (seasonal-themes.sp, #330, #1768) and the New Year contract (seasonal-newyear-contract.sp, #1684).
 // Run by `bun run game:test:sm`.
@@ -18,12 +18,14 @@
 #include "../titan-seasonal/themes_pure.sp"
 #include "../titan-seasonal/newyear_show_pure.sp"
 #include "../titan-seasonal/newyear_sound_pure.sp"
+#include "../titan-seasonal/newyear_skybox_pure.sp"
 #include "../titan-seasonal/christmas_pure.sp"
 #include "../titan-seasonal/fireworks_pure.sp"
 #include "../titan-seasonal/spawntrack_pure.sp"
 #include "../titan-seasonal/snowfall_pure.sp"
 #include "seasonal-fireworks.sp"
 #include "seasonal-fireworks-show.sp"
+#include "seasonal-fireworks-sky.sp"
 #include "seasonal-snowfall.sp"
 #include "seasonal-themes.sp"
 #include "../titan-law/newyear_pure.sp"

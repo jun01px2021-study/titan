@@ -8,7 +8,7 @@
 //   - NY_FLARES in the air at most, and none while the server is short of
 //     entities (Titan_CanSpawnEntity): the shell is a streak then.
 //   - Its trail counts in every player's budget. A player with no room for it,
-//     one out of range and one in Low Performance Mode are not sent the flare.
+//     one out of range or without a view of it (in the 3D skybox) and one in Low Performance Mode are not sent the flare.
 
 static int s_iFlareRef[NY_FLARES] = { INVALID_ENT_REFERENCE, ... };
 static bool s_bFlareSent[NY_FLARES][MAXPLAYERS + 1];
@@ -25,8 +25,8 @@ bool Flare_SentTo(int slot, int client)
 	return s_bFlareSent[slot][client] && Flare_Entity(slot) != INVALID_ENT_REFERENCE;
 }
 
-/** Sends a flare up from `from`, `climb` units in `ticks` ticks, for the players within `range` with room for its trail. */
-void Flare_Launch(int slot, const float from[3], float climb, int ticks, float range)
+/** Sends a flare up from `from`, `climb` units in `ticks` ticks, for the ones among `clients` with room for its trail. */
+void Flare_Launch(int slot, const float from[3], float climb, int ticks, const int[] clients, int near)
 {
 	Flare_Remove(slot);
 	if (!Titan_CanSpawnEntity())
@@ -38,8 +38,6 @@ void Flare_Launch(int slot, const float from[3], float climb, int ticks, float r
 	{
 		return;
 	}
-	int clients[MAXPLAYERS + 1];
-	int near = NYFx_Near(from, range, clients);
 	int sent = 0;
 	for (int i = 0; i < near; i++)
 	{

@@ -3,8 +3,8 @@
 //     the count;
 //   - at nought an opening volley, a steady middle and a finale
 //     (NY_ShowSeconds: longest in UTC+8, then the other big time zones):
-//     shells from the open ground all over the map and bursts low and high in
-//     front of every player (newyear_volley.sp), confetti around the players,
+//     shells and big bursts in the sky, in the 3D skybox where the map has one,
+//     small ones and fountains around every player (newyear_volley.sp), confetti around the players,
 //     out of the spawn doors, over the objectives and on a kill;
 //   - between the midnights of 31 December and 1 January a light burst now and
 //     then.
@@ -56,6 +56,8 @@ void NYShow_OnMapStart()
 	s_flNextRain = 0.0;
 	s_flNextKill = 0.0;
 	NYFx_OnMapStart();
+	Skybox_OnMapStart();
+	Near_OnMapStart();
 	Volley_Reset();
 }
 
@@ -118,7 +120,7 @@ void NYShow_Count(int left)
 		}
 		for (int i = 0; i < bursts; i++)
 		{
-			Volley_Aim(client, NY_KIND_SPARK, client);
+			Near_Aim(client, client);
 		}
 	}
 }

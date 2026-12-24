@@ -1,0 +1,224 @@
+// titan-seasonal: the fireworks in the sky (titantf/titan#1768): inside the 3D
+// skybox, where the first fireworks (#1328) played too. The game draws that
+// room 16 times as big, so a burst there fills a part of the sky and is seen
+// from the whole map (newyear_skybox_pure.sp has the sums).
+//
+//   - Most shells climb and burst in there (newyear_volley.sp), and so do the
+//     big bursts aimed at a player who has the sky in view.
+//   - A spot is always one somebody sees: their view that way ends on the map's
+//     sky, and there is room for it inside the skybox, off its walls and models.
+//   - Whoever sees it gets the particles, from their own budget
+//     (newyear_fx.sp); the boom is for everyone, softer without the view.
+//   - A map without a sky_camera has the big balls of newyear_near.sp instead.
+
+#define SKYBOX_FAR      32000.0
+#define SKYBOX_TRIES    4
+#define SKYBOX_VIEWERS  3       // players tried for a shell
+
+static bool s_bSkyboxLooked;
+static bool s_bSkybox;
+static float s_flSkyboxCam[3];
+static float s_flSkyboxScale;
+static int s_iSkyboxViewer;     // whose turn it is to have a shell in view
+static int s_iSkyboxAims;
+
+void Skybox_OnMapStart()
+{
+	s_bSkyboxLooked = false;
+	s_bSkybox = false;
+}
+
+/** This map has a 3D skybox. */
+static bool Skybox_Has()
+{
+	if (s_bSkyboxLooked)
+	{
+		return s_bSkybox;
+	}
+	s_bSkyboxLooked = true;
+	int camera = FindEntityByClassname(-1, "sky_camera");
+	if (camera == -1) // it has no edict, so its number may be a negative reference
+	{
+		LogMessage("fireworks: no 3D skybox on this map, big bursts over the players instead");
+		return false;
+	}
+	GetEntPropVector(camera, Prop_Data, "m_vecAbsOrigin", s_flSkyboxCam);
+	s_flSkyboxScale = HasEntProp(camera, Prop_Data, "m_skyboxData.scale") ? float(GetEntProp(camera, Prop_Data, "m_skyboxData.scale")) : NY_SKY_SCALE;
+	if (s_flSkyboxScale < 1.0)
+	{
+		s_flSkyboxScale = NY_SKY_SCALE;
+	}
+	s_bSkybox = true;
+	LogMessage("fireworks: in the 3D skybox at %.0f %.0f %.0f, scale %.0f", s_flSkyboxCam[0], s_flSkyboxCam[1], s_flSkyboxCam[2], s_flSkyboxScale);
+	return true;
+}
+
+/** Looking from `eye` along `dir`, the map ends in sky with the 3D skybox behind it. */
+static bool Skybox_Behind(const float eye[3], const float dir[3])
+{
+	float end[3];
+	Volley_Along(eye, dir, SKYBOX_FAR, end);
+	TR_TraceRayFilter(eye, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint, NYFx_TraceView);
+	if (TR_StartSolid() || !TR_DidHit())
+	{
+		return false;
+	}
+	int flags = TR_GetSurfaceFlags();
+	return (flags & SURF_SKY) != 0 && (flags & SURF_SKY2D) == 0;
+}
+
+/** The direction in which `client` sees `spot` of the room, and their eyes. */
+void Skybox_Sight(int client, const float spot[3], float eye[3], float dir[3])
+{
+	GetClientEyePosition(client, eye);
+	NY_RoomSight(s_flSkyboxCam, s_flSkyboxScale, eye, spot, dir);
+}
+
+/** The players who see `spot` of the room; with `planned`, not the ones ahead of their plan. */
+static int Skybox_Seeing(const float spot[3], bool planned, int[] clients)
+{
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Volley_Watches(client) || (planned && NYFx_Ahead(client)))
+		{
+			continue;
+		}
+		float eye[3], dir[3];
+		Skybox_Sight(client, spot, eye, dir);
+		if (Skybox_Behind(eye, dir))
+		{
+			clients[count++] = client;
+		}
+	}
+	return count;
+}
+
+/** A spot of the room in view of `client`, `turned` degrees from where they look; false when they see no sky there or the room is too small. */
+static bool Skybox_Spot(int client, float turned, float spot[3])
+{
+	float eye[3], look[3], from[3];
+	GetClientEyePosition(client, eye);
+	GetClientEyeAngles(client, look);
+	NY_RoomEye(s_flSkyboxCam, s_flSkyboxScale, eye, from);
+	for (int attempt = 0; attempt < SKYBOX_TRIES; attempt++)
+	{
+		float up, aside, away, angles[3], dir[3], end[3];
+		NY_Aim(s_iSkyboxAims++, up, aside, away);
+		angles[0] = -up + GetRandomFloat(-4.0, 4.0);
+		angles[1] = look[1] + turned + aside + GetRandomFloat(-8.0, 8.0);
+		GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
+		if (!Skybox_Behind(eye, dir))
+		{
+			continue;
+		}
+		Volley_Along(from, dir, NY_SKY_FAR + NY_SKY_WALL, end);
+		TR_TraceRayFilter(from, end, MASK_SOLID, RayType_EndPoint, NYFx_TraceView);
+		if (TR_StartSolid())
+		{
+			return false; // they look from inside a hill of the room
+		}
+		float room = NY_SKY_FAR + NY_SKY_WALL;
+		if (TR_DidHit())
+		{
+			TR_GetEndPosition(end);
+			room = GetVectorDistance(from, end);
+		}
+		float reach = NY_SkyReach(room, away);
+		if (reach > 0.0)
+		{
+			Volley_Along(from, dir, reach, spot);
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A big burst in the sky in front of `client`; false when they do not see it. */
+bool Skybox_Aim(int client, int kind)
+{
+	float spot[3];
+	if (!Skybox_Has() || !Skybox_Spot(client, 0.0, spot))
+	{
+		return false;
+	}
+	Skybox_Burst(spot, kind, false);
+	return true;
+}
+
+/** Where a shell climbs inside the room, in view of the next player, half of them on any side of them. */
+bool Skybox_ShellSpot(float from[3], float top[3])
+{
+	if (!Skybox_Has())
+	{
+		return false;
+	}
+	int viewers = 0;
+	for (int n = 0; n < MaxClients && viewers < SKYBOX_VIEWERS; n++)
+	{
+		s_iSkyboxViewer = s_iSkyboxViewer % MaxClients + 1;
+		if (!Volley_Watches(s_iSkyboxViewer))
+		{
+			continue;
+		}
+		viewers++;
+		if (!Skybox_Spot(s_iSkyboxViewer, s_iSkyboxAims % 2 == 0 ? 0.0 : GetRandomFloat(-180.0, 180.0), top))
+		{
+			continue;
+		}
+		from = top;
+		from[2] -= NY_SKY_CLIMB;
+		TR_TraceRayFilter(top, from, MASK_SOLID, RayType_EndPoint, NYFx_TraceView);
+		if (TR_DidHit())
+		{
+			TR_GetEndPosition(from);
+			from[2] += 8.0;
+		}
+		return top[2] - from[2] >= 32.0;
+	}
+	return false;
+}
+
+/** The flare of shell `slot` climbs inside the room, for the players who will see it burst. */
+void Skybox_Launch(int slot, const float from[3], const float top[3], int ticks)
+{
+	int clients[MAXPLAYERS + 1];
+	int count = Skybox_Seeing(top, false, clients);
+	Flare_Launch(slot, from, top[2] - from[2], ticks, clients, count);
+	NYFx_SkySound(NY_SOUND_LAUNCH, top, clients, count);
+}
+
+/** A burst inside the room with its flash and its boom; a `shell` is heard by everyone. */
+void Skybox_Burst(const float spot[3], int kind, bool shell)
+{
+	int clients[MAXPLAYERS + 1];
+	int count = Skybox_Seeing(spot, !shell, clients);
+	bool sees[MAXPLAYERS + 1];
+	count = NYFx_Give(spot, kind, clients, count, true, true);
+	for (int i = 0; i < count; i++)
+	{
+		sees[clients[i]] = true;
+		float eye[3], dir[3], light[3];
+		Skybox_Sight(clients[i], spot, eye, dir);
+		Volley_Along(eye, dir, 300.0, light);
+		Near_Light(light, clients[i]); // the sky lights up the ground around them
+	}
+	if (!NYFx_BoomsNow())
+	{
+		return;
+	}
+	NYFx_SkySound(NY_SOUND_BOOM, spot, clients, count);
+	if (!shell)
+	{
+		return;
+	}
+	int without = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Volley_Watches(client) && !sees[client])
+		{
+			clients[without++] = client;
+		}
+	}
+	NYFx_SkySound(NY_SOUND_BOOM, spot, clients, without, 0.5);
+}

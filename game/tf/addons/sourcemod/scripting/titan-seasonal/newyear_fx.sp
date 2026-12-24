@@ -15,9 +15,8 @@
 // one that does not fit is not sent to them (a smaller one is, NY_PickBurst, or
 // a streak in place of a flare). `titan_newyear_intensity`
 // scales it, 0 = none; a player in Low Performance Mode is sent none of it
-// (Volley_Watches). Sounds cost no particles: every burst bangs, but one
-// player hears at most NY_Voices of them at once. The closing log lines give
-// the effects launched and skipped, the most alive, the bursts and sounds per
+// (Volley_Watches). The sounds are newyear_fx_sound.sp's. The closing log lines
+// give the effects launched and skipped, the most alive, the bursts and sounds per
 // ten seconds and the edicts before and after.
 
 #define NYFX_SLOTS        128     // effects one player can have alive
@@ -30,8 +29,8 @@ static int s_iBeam;
 static int s_iFxIndex[NY_FX];
 
 // What the next effects are for (NYFx_Use).
-static NyShow s_nShow;
-static NyStage s_nStage;
+NyShow g_nNYShow;
+NyStage g_nNYStage;
 static int s_iBudget;                 // particles one player may have alive
 static int s_iShare;                  // and how many of those this stage fills
 
@@ -39,8 +38,6 @@ static int s_iShare;                  // and how many of those this stage fills
 static float s_flEnds[MAXPLAYERS + 1][NYFX_SLOTS];
 static int s_iWeights[MAXPLAYERS + 1][NYFX_SLOTS];
 static float s_flAlive[NYFX_ALIVE];
-static float s_flVoices[MAXPLAYERS + 1][NY_VOICES_MAX]; // the sounds they are hearing
-static int s_iBangs;
 
 int g_iNYOwed[MAXPLAYERS + 1];        // bursts of the plan each player has still to get (newyear_volley.sp)
 static bool s_bGot[MAXPLAYERS + 1];   // had one since the last NYFx_Count
@@ -93,10 +90,6 @@ void NYFx_OnMapStart()
 		{
 			s_flEnds[client][i] = 0.0; // game time starts over with the map
 		}
-		for (int i = 0; i < NY_VOICES_MAX; i++)
-		{
-			s_flVoices[client][i] = 0.0;
-		}
 	}
 	for (int i = 0; i < NYFX_ALIVE; i++)
 	{
@@ -108,19 +101,15 @@ void NYFx_OnMapStart()
 		NY_FxName(fx, name, sizeof(name));
 		s_iFxIndex[fx] = Titan_PrecacheParticle(name);
 	}
-	for (int sound = 0; sound < NY_SOUNDS; sound++)
-	{
-		NY_SoundName(sound, name, sizeof(name));
-		PrecacheSound(name);
-	}
+	NYFx_SoundsOnMapStart();
 	s_iBeam = PrecacheModel(NYFX_BEAM);
 }
 
 /** What the effects from here on are for; false when they may not show anything (`titan_newyear_intensity` 0). */
 bool NYFx_Use(NyShow show, NyStage stage)
 {
-	s_nShow = show;
-	s_nStage = stage;
+	g_nNYShow = show;
+	g_nNYStage = stage;
 	s_iBudget = NYFx_Budget(show);
 	s_iShare = NY_StageBudget(s_iBudget, stage);
 	return s_iShare > 0;
@@ -137,14 +126,14 @@ static int NYFx_Set(NyShow show)
 	return show == NyShow_Victory ? 1 : 0;
 }
 
-static void NYFx_Add(int number, int amount = 1)
+void NYFx_Add(int number, int amount = 1)
 {
-	s_iNumbers[NYFx_Set(s_nShow)][number] += amount;
+	s_iNumbers[NYFx_Set(g_nNYShow)][number] += amount;
 }
 
 static void NYFx_Most(int number, int value)
 {
-	int set = NYFx_Set(s_nShow);
+	int set = NYFx_Set(g_nNYShow);
 	if (value > s_iNumbers[set][number])
 	{
 		s_iNumbers[set][number] = value;
@@ -246,14 +235,14 @@ int NYFx_Near(const float pos[3], float range, int[] clients)
  * `planned`: not the ones who have had more than their plan just now, which
  * also spares the server their traces.
  */
-static int NYFx_Seeing(const float pos[3], float range, int only, bool planned, int[] clients)
+int NYFx_Seeing(const float pos[3], float range, int only, bool planned, int[] clients)
 {
 	int near = NYFx_Near(pos, range, clients);
 	int count = 0;
 	for (int i = 0; i < near; i++)
 	{
 		int client = clients[i];
-		if ((only != 0 && client != only) || (planned && g_iNYOwed[client] <= NYFX_WAIT))
+		if ((only != 0 && client != only) || (planned && NYFx_Ahead(client)))
 		{
 			continue;
 		}
@@ -266,6 +255,12 @@ static int NYFx_Seeing(const float pos[3], float range, int only, bool planned, 
 		}
 	}
 	return count;
+}
+
+/** This player has had more than their plan just now: others' bursts are not for them. */
+bool NYFx_Ahead(int client)
+{
+	return g_iNYOwed[client] <= NYFX_WAIT;
 }
 
 /** Particles of the shows this player has alive now. */
@@ -292,7 +287,7 @@ void NYFx_CountFlare(int alive)
 	NYFx_Most(NYNum_MostFlares, alive);
 }
 
-/** A piece of a shell's climb: a thin beam for `life` seconds, for the players near it who do not have its flare. */
+/** A piece of a shell's climb: a thin beam for `life` seconds, for the players near it who do not have its flare (`shell` -1: it has none). */
 void NYFx_Streak(const float from[3], const float to[3], float range, float life, int color, int shell)
 {
 	int clients[MAXPLAYERS + 1];
@@ -300,7 +295,7 @@ void NYFx_Streak(const float from[3], const float to[3], float range, float life
 	int count = 0;
 	for (int i = 0; i < near; i++)
 	{
-		if (!Flare_SentTo(shell, clients[i]))
+		if (shell == -1 || !Flare_SentTo(shell, clients[i]))
 		{
 			clients[count++] = clients[i];
 		}
@@ -313,16 +308,32 @@ void NYFx_Streak(const float from[3], const float to[3], float range, float life
 }
 
 /**
- * One burst of `kind` at `pos` for the players who can see it, each with the
- * effect their own budget has room for (NY_PickBurst), and its sounds. With
- * `only`, for that player alone and silent (the countdown, falling confetti);
- * a `shell` is heard by everyone within `range`. Returns who got one.
+ * One burst of `kind` at `pos` for the players who can see it, and its sounds.
+ * With `only`, for that player alone and silent (the countdown, falling
+ * confetti); a `shell` is heard by everyone within `range`. Returns who got one.
  */
 int NYFx_Burst(const float pos[3], int kind, float range, int only = 0, bool shell = false)
 {
 	bool planned = only == 0 && kind < NY_KIND_CONFETTI;
-	int clients[MAXPLAYERS + 1], fx[MAXPLAYERS + 1];
+	int clients[MAXPLAYERS + 1];
 	int count = NYFx_Seeing(pos, range, only, planned && !shell, clients);
+	int got = NYFx_Give(pos, kind, clients, count, planned);
+	if (planned)
+	{
+		NYFx_BurstSounds(pos, shell, clients, shell ? NYFx_Near(pos, range, clients) : got);
+	}
+	return got;
+}
+
+/**
+ * One burst of `kind` at `pos` for `clients`, each with the effect their own
+ * budget has room for (NY_PickBurst), with a flash in it when it is a big one
+ * or `glow`. A `planned` one counts in their plan. Returns how many got one:
+ * they are the first of `clients` then.
+ */
+int NYFx_Give(const float pos[3], int kind, int[] clients, int count, bool planned, bool glow = false)
+{
+	int fx[MAXPLAYERS + 1];
 	int roll = GetRandomInt(0, 1000);
 	int got = 0;
 	for (int i = 0; i < count; i++)
@@ -337,6 +348,7 @@ int NYFx_Burst(const float pos[3], int kind, float range, int only = 0, bool she
 	if (got == 0)
 	{
 		NYFx_Add(count == 0 ? NYNum_Spot : NYNum_Full);
+		return 0;
 	}
 	for (int i = 0; i < got; i++)
 	{
@@ -356,27 +368,40 @@ int NYFx_Burst(const float pos[3], int kind, float range, int only = 0, bool she
 			}
 		}
 		NYFx_Send(sent, pos, group, size);
-		if (NY_FxKind(sent) == NY_KIND_OLD)
+		if (glow || NY_FxKind(sent) == NY_KIND_OLD)
 		{
 			NYFx_Send(NY_PickFx(NY_KIND_GLOW, NY_BUDGET, 0), pos, group, size); // as the first fireworks had
 		}
 	}
-	if (!planned)
-	{
-		return got;
-	}
-	if (got > 0)
+	if (planned)
 	{
 		NYFx_Add(NYNum_Bursts);
 		NYFx_Add(NYNum_Seen, got);
+		for (int i = 0; i < got; i++)
+		{
+			g_iNYOwed[clients[i]]--;
+			s_bGot[clients[i]] = true;
+		}
 	}
-	for (int i = 0; i < got; i++)
-	{
-		g_iNYOwed[clients[i]]--;
-		s_bGot[clients[i]] = true;
-	}
-	NYFx_BurstSounds(pos, shell, clients, shell ? NYFx_Near(pos, range, clients) : got);
 	return got;
+}
+
+/** A small extra effect (a fountain, the outside of a big ball) for the ones among `clients` with less than `percent` of this stage's share alive; no burst of the plan. */
+void NYFx_Small(const float pos[3], const int[] clients, int count, int percent)
+{
+	int group[MAXPLAYERS + 1];
+	int size = 0;
+	for (int i = 0; i < count; i++)
+	{
+		if (NYFx_LoadOf(clients[i]) + NY_FX_SMALL <= s_iShare * percent / 100)
+		{
+			group[size++] = clients[i];
+		}
+	}
+	if (size > 0)
+	{
+		NYFx_Send(NY_PickFx(NY_KIND_SPARK, NY_FX_SMALL, GetRandomInt(0, 1000)), pos, group, size);
+	}
 }
 
 /** Sends one effect to `clients` and books it in their budgets and in the log's numbers. */
@@ -427,64 +452,4 @@ static void NYFx_Send(int fx, const float pos[3], const int[] clients, int count
 		}
 	}
 	NYFx_Most(NYNum_MostAlive, NY_Alive(s_flAlive, NYFX_ALIVE, now));
-}
-
-/** The bang of a burst, and by turns a crackle after it or the whistle of the next one; in the light part every other bang alone. */
-static void NYFx_BurstSounds(const float pos[3], bool shell, const int[] clients, int count)
-{
-	bool even = ++s_iBangs % 2 == 0;
-	if (s_nStage == NyStage_Light)
-	{
-		if (even)
-		{
-			NYFx_Sound(NY_SOUND_BANG, pos, clients, count);
-		}
-		return;
-	}
-	NYFx_Sound(NY_SOUND_BANG, pos, clients, count);
-	if (even)
-	{
-		NYFx_Sound(NY_SOUND_CRACKLE, pos, clients, count, GetRandomFloat(0.2, 0.5));
-	}
-	else if (!shell) // a shell had its own from the ground
-	{
-		float below[3];
-		below = pos;
-		below[2] -= 400.0;
-		NYFx_Sound(NY_SOUND_LAUNCH, below, clients, count);
-	}
-}
-
-/** A shell leaves the ground: heard by the players within `range`. */
-void NYFx_Whistle(const float pos[3], float range)
-{
-	int clients[MAXPLAYERS + 1];
-	NYFx_Sound(NY_SOUND_LAUNCH, pos, clients, NYFx_Near(pos, range, clients));
-}
-
-/** One sound of `kind` at `pos`, `delay` seconds from now, for the ones among `clients` who do not hear enough of them already. */
-static void NYFx_Sound(int kind, const float pos[3], const int[] clients, int count, float delay = 0.0)
-{
-	int sound = NY_PickSound(kind, GetRandomInt(0, 1000));
-	int voices = NY_Voices(s_nShow, s_nStage);
-	int hear[MAXPLAYERS + 1];
-	int listeners = 0;
-	float now = GetGameTime();
-	for (int i = 0; i < count; i++)
-	{
-		if (NY_TakeVoice(s_flVoices[clients[i]], NY_VOICES_MAX, now, delay + NY_SoundLife(sound), voices))
-		{
-			hear[listeners++] = clients[i];
-		}
-	}
-	if (listeners == 0)
-	{
-		return;
-	}
-	char sample[64];
-	NY_SoundName(sound, sample, sizeof(sample));
-	EmitSound(hear, listeners, sample, SOUND_FROM_WORLD, SNDCHAN_AUTO, kind == NY_SOUND_BANG ? SNDLEVEL_SNOWMOBILE : SNDLEVEL_SCREAMING,
-		SND_NOFLAGS, NY_Volume(s_nShow, s_nStage), GetRandomInt(85, 115), _, pos, _, _, delay > 0.0 ? now + delay : 0.0);
-	NYFx_Add(NYNum_Sounds);
-	NYFx_Add(NYNum_Heard, listeners);
 }

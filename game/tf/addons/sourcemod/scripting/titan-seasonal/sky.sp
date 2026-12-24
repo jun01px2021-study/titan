@@ -8,8 +8,9 @@
 //
 // The play area is measured from the map's spawn points, control points and
 // flags, never from the world bounds or the sky_camera: both include the 3D
-// skybox room, which sits far off to one side of the map (the old MvM fireworks
-// traced from the sky_camera and so fired inside the skybox room).
+// skybox room, which sits far off to one side of the map. That room is where the
+// big fireworks go off, as the old MvM ones did: the game draws it enlarged
+// behind the map (newyear_skybox.sp, #1768).
 
 #define SKY_UP          16384.0
 #define SKY_MIN_ROOM    256.0   // the sky clock needs this much air above the ground
