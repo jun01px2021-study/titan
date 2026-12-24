@@ -79,7 +79,10 @@ export async function makeUser(
 		},
 		{ method: "admin" }
 	);
-	await UserModel.updateOne({ _id: user.id }, { $set: { steamId } });
+	await UserModel.updateOne(
+		{ _id: user.id },
+		{ $set: { createdAt: new Date("2020-01-01"), steamId } }
+	);
 	await ProfileModel.create({
 		credits: balances.credits ?? 0,
 		gems: balances.gems ?? 0,

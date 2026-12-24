@@ -32,7 +32,8 @@ import {
 	toUserSummary,
 	type UserSummary,
 } from "./common";
-import { loadMoveRefusals } from "./item-refusals";
+import { copyHold, loadOwnerHold } from "./item-hold";
+import { loadMoveRefusals, withHold } from "./item-refusals";
 import { shareByKind } from "./kind-share";
 import { titanOfferAccess } from "./offer-rules";
 
@@ -252,6 +253,7 @@ const LIST_LIMIT = 5000;
 interface TradeRow extends StoredCopy {
 	_id: ObjectId;
 	favourite?: boolean;
+	heldUntil?: Date | null;
 }
 
 /**
@@ -265,17 +267,18 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 		const rows = yield* fromPromise(() =>
 			InventoryItemModel.find(
 				{ ...NOT_BROKEN, userId: toObjectId(userId) },
-				{ ...MARK_FIELDS, favourite: 1, itemId: 1, userId: 1 }
+				{ ...MARK_FIELDS, favourite: 1, heldUntil: 1, itemId: 1, userId: 1 }
 			)
 				.sort({ _id: -1 })
 				.lean<TradeRow[]>()
 		);
 		const itemIds = rows.map((r) => r.itemId);
-		const [items, copies, refusals] = yield* Effect.all(
+		const [items, copies, refusals, ownerHold] = yield* Effect.all(
 			[
 				loadItemViewsEffect(itemIds),
 				fromPromise(() => copyViews(rows, viewerId)),
 				fromPromise(() => loadMoveRefusals(itemIds)),
+				fromPromise(() => loadOwnerHold(userId)),
 			],
 			{ concurrency: "unbounded" }
 		);
@@ -292,7 +295,11 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 					return [];
 				}
 				// A present (its id is empty) does not tell which item is inside.
-				const refused = item.id ? refusals.get(String(r.itemId)) : undefined;
+				const refused = withHold(
+					item.id ? refusals.get(String(r.itemId)) : undefined,
+					copyHold(ownerHold, r),
+					String(viewerId) === String(userId)
+				);
 				return [
 					{
 						favourite: Boolean(r.favourite),

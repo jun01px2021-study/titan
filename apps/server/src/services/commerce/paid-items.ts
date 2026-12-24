@@ -2,6 +2,7 @@
 // grant names its cause for the item history: bought, with the Polar order
 // as the reference.
 import { grantItems } from "../inventory";
+import { paidHoldUntil } from "../market/item-hold";
 import type { ClientSession, ObjectId } from "./types";
 
 export function grantPaid(
@@ -16,5 +17,6 @@ export function grantPaid(
 			origin: "shop",
 			...(order.id ? { ref: { id: order.id, type: "PolarOrder" } } : {}),
 		},
+		heldUntil: paidHoldUntil(new Date()),
 	});
 }

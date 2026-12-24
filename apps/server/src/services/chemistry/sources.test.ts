@@ -113,6 +113,25 @@ describe("gem shop", () => {
 		expect(await InventoryItemModel.countDocuments()).toBe(1);
 	});
 
+	test("a set bought with new gems is on hold for 3 days (#483)", async () => {
+		const { gems } = CHEMISTRY_RULES.shop;
+		const owner = await makeOwner(gems * 2);
+		const target = await makeItem();
+		await purchaseSet(owner, target._id);
+		await LedgerEntryModel.create({
+			balanceAfter: gems,
+			currency: "gems",
+			delta: gems,
+			reason: "exchange.buy",
+			userId: owner.userId,
+		});
+		await purchaseSet(owner, target._id);
+		const sets = await InventoryItemModel.find({ userId: owner.userId })
+			.sort({ _id: 1 })
+			.lean();
+		expect(sets.map((set) => Boolean(set.heldUntil))).toEqual([false, true]);
+	});
+
 	test("racing purchases never overdraw", async () => {
 		const owner = await makeOwner(CHEMISTRY_RULES.shop.gems);
 		const target = await makeItem();

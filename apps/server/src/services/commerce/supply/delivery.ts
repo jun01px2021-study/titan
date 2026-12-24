@@ -20,6 +20,7 @@ import { credit } from "@hype/db/lib/wallet";
 import { logEvent } from "../../../lib/request-log";
 import { notify } from "../../core/notifications";
 import { grantItems, type ItemCause } from "../../inventory";
+import { gemHoldUntil } from "../../market/item-hold";
 import { SELL_GEM_CREDIT_CENTS } from "../constants";
 import { dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
@@ -185,6 +186,10 @@ export async function deliverOrder(
 		);
 	}
 	const paidPrice = unitPaidCents(order);
+	const heldUntil =
+		order.currency === "gems"
+			? await gemHoldUntil(order.buyerId, order.orderedAt, session)
+			: undefined;
 	const ref = { id: String(order._id), type: "SupplyOrder" };
 	// An order for another player is the buyer's gift (#1106): the copies
 	// carry the gift origin and the drops feed shows them as a gift, unless
@@ -207,7 +212,7 @@ export async function deliverOrder(
 			line.itemId,
 			line.quantity,
 			session,
-			{ cause, paidPrice }
+			{ cause, heldUntil, paidPrice }
 		);
 		inventoryIds.push(...ids);
 	}

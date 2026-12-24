@@ -82,6 +82,7 @@ export async function makePlayer({
 	const steamId = String(steamSeq);
 	const display = name ?? `player-${steamId.slice(-5)}`;
 	const user = await UserModel.create({
+		createdAt: new Date("2020-01-01"),
 		email: `${steamId}@steam.invalid`,
 		name: display,
 		role: "user",

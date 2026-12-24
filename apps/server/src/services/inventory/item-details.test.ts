@@ -12,7 +12,7 @@ import {
 } from "./history-test-helpers";
 import { getItemHistory } from "./history-views";
 import { detailsOfSerial } from "./item-details";
-import { listInventory } from "./queries";
+import { inspectItem, listInventory } from "./queries";
 
 setupHistoryDb();
 
@@ -27,7 +27,12 @@ async function setUp(type = "Hat") {
 	const { id, serial } = await giveCopy(owner, item._id);
 	const set = (fields: Record<string, unknown>) =>
 		InventoryItemModel.updateOne({ _id: id }, { $set: fields });
-	return { serial, set, viewer: { id: String(owner.userId), role: "user" } };
+	return {
+		id,
+		serial,
+		set,
+		viewer: { id: String(owner.userId), role: "user" },
+	};
 }
 
 describe("details of a copy", () => {
@@ -43,6 +48,31 @@ describe("details of a copy", () => {
 			kind: "trade",
 			note: null,
 		});
+	});
+
+	test("tells only the owner that a copy is on hold, and until when (#483)", async () => {
+		const { id, serial, set, viewer } = await setUp();
+		const heldUntil = new Date(Date.now() + 3_600_000);
+		await set({ heldUntil });
+		const mine = await detailsOfSerial(serial, viewer);
+		expect(mine?.hold).toMatchObject({
+			reason: "bought",
+			until: heldUntil.toISOString(),
+		});
+		for (const kind of ["trade", "gift", "market"] as const) {
+			expect(use(mine, kind)).toMatchObject({
+				allowed: false,
+				note: mine?.hold?.text,
+			});
+		}
+		const shown = await inspectItem(id, viewer);
+		expect(shown?.details?.hold).toEqual(mine?.hold ?? null);
+		expect(shown?.actions).toMatchObject({
+			refusals: { market: mine?.hold?.text },
+		});
+		const visitor = await detailsOfSerial(serial, null);
+		expect(visitor?.hold).toBeNull();
+		expect(use(visitor, "trade")?.allowed).toBe(true);
 	});
 
 	test("has a kept weapon's stats, class and wear", async () => {

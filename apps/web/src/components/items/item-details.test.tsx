@@ -23,6 +23,7 @@ const WEAPON: ItemWeapon = {
 
 const DETAILS: ItemDetails = {
 	collection: "Weapons",
+	hold: null,
 	level: 12,
 	paint: null,
 	season: null,
@@ -69,6 +70,28 @@ for (const place of ["page", "popover", "window"] as const) {
 			);
 			expect(html.split('data-allowed="false"')).toHaveLength(3);
 			expect(html).toContain("Field-Tested, 212 of 400");
+			expect(html).not.toContain("data-hold");
+		});
+
+		test("says once that the copy is on hold, why and until when", () => {
+			const text =
+				"On hold until 24 Dec 2026, 18:00 UTC: items of a new account cannot be sold, traded or given for 3 days.";
+			const html = renderToStaticMarkup(
+				<ItemDetailsBlock
+					details={{
+						...DETAILS,
+						hold: {
+							reason: "account",
+							text,
+							until: "2026-12-24T18:00:00.000Z",
+						},
+						uses: [{ allowed: false, kind: "trade", note: text }],
+					}}
+					place={place}
+				/>
+			);
+			expect(html).toContain('data-hold="account"');
+			expect(html.split(text)).toHaveLength(2);
 		});
 	});
 }

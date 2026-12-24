@@ -20,7 +20,8 @@ import {
 	mongoose,
 } from "@hype/db";
 
-import { assertMayLeave, holdMove } from "../market/tradable";
+import { assertCopiesMayLeave } from "../market/item-hold";
+import { holdMove } from "../market/tradable";
 import { isBroken, NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
@@ -125,9 +126,9 @@ export async function holdFromInventory(
 	) {
 		return null;
 	}
-	// Medals (#769) and items that may not leave their owner (#530).
-	const itemIds = found.map((row) => row.itemId);
-	await assertMayLeave(itemIds, holdMove(ref.refType), session);
+	// Medals (#769), items that may not leave their owner (#530), holds (#483).
+	const how = { actorId: owner, move: holdMove(ref.refType), ownerId: owner };
+	await assertCopiesMayLeave(found, how, session);
 	const byId = new Map(found.map((row) => [String(row._id), row]));
 	const rows = ids.flatMap((id) => {
 		const row = byId.get(String(id));

@@ -28,7 +28,8 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
-import { assertMayLeave, type ItemMove } from "./tradable";
+import { assertCopiesMayLeave } from "./item-hold";
+import type { ItemMove } from "./tradable";
 import { notifyTrade } from "./trade-notify";
 import { resolveOfferPartner } from "./trade-post-offers";
 import { transferAllowedEffect } from "./transfer-guard";
@@ -53,6 +54,7 @@ const ownedItems = Effect.fnUntraced(function* (
 	ids: string[],
 	ownerId: ObjectId,
 	move: ItemMove,
+	actorId: ObjectId,
 	session?: Session
 ) {
 	if (ids.length === 0) {
@@ -61,7 +63,7 @@ const ownedItems = Effect.fnUntraced(function* (
 	const rows = yield* fromPromise(() =>
 		InventoryItemModel.find(
 			{ _id: { $in: ids.map(toObjectId) }, userId: ownerId },
-			{ itemId: 1, serial: 1, "weapon.brokenAt": 1 },
+			{ heldUntil: 1, itemId: 1, serial: 1, "weapon.brokenAt": 1 },
 			{ session }
 		).lean()
 	);
@@ -77,12 +79,7 @@ const ownedItems = Effect.fnUntraced(function* (
 	}
 	// Asked again when the offer is accepted (the item gateway).
 	yield* tryFromPromise(
-		() =>
-			assertMayLeave(
-				rows.map((row) => row.itemId),
-				move,
-				session
-			),
+		() => assertCopiesMayLeave(rows, { actorId, move, ownerId }, session),
 		isDomainError
 	);
 	return rows;
@@ -229,11 +226,18 @@ const createOffer = Effect.fnUntraced(function* (
 			});
 			// Sequential: operations on one transaction session must not overlap.
 			const move = input.gift ? "gift" : "trade";
-			const myRows = yield* ownedItems(myItems, senderId, move, session);
+			const myRows = yield* ownedItems(
+				myItems,
+				senderId,
+				move,
+				senderId,
+				session
+			);
 			const theirRows = yield* ownedItems(
 				theirItems,
 				partnerId,
 				"trade",
+				senderId,
 				session
 			);
 			const [offer] = yield* fromPromise(() =>

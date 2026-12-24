@@ -122,6 +122,8 @@ export async function pickRandomItem(
 export interface GrantOptions {
 	/** Why the copies exist: written to the item history (and the drops feed). */
 	cause: ItemCause;
+	/** Bought with real money or new gems: the end of its hold (#483). */
+	heldUntil?: Date;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
 	/** The effect id of an Unusual title (#1449), on every copy of the grant. */
@@ -145,7 +147,7 @@ export function grantItems(
 	itemId: Id,
 	quantity: number,
 	session: ClientSession | undefined,
-	{ cause, paidPrice, unusual }: GrantOptions
+	{ cause, heldUntil, paidPrice, unusual }: GrantOptions
 ): Promise<ObjectId[]> {
 	if (!Number.isSafeInteger(quantity) || quantity < 1) {
 		return Promise.reject(
@@ -157,6 +159,7 @@ export function grantItems(
 			const [ids] = await createCopies(
 				[
 					{
+						heldUntil,
 						itemId,
 						owner,
 						paidPrice: validPaidPrice(paidPrice),

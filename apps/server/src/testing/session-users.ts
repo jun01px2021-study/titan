@@ -43,7 +43,10 @@ export interface SessionUser extends ProfileUser {
 export const sessionCookie = (token: string, secret: string): string =>
 	`hype.session_token=${signSessionToken(token, secret)}`;
 
-/** A Better Auth user row; returns its id. */
+/** Signed up long ago: the items of a new account are on hold (#483). */
+const oldAccountDate = (): Date => new Date(Date.now() - 30 * 86_400_000);
+
+/** A Better Auth user row, 30 days old; returns its id. */
 export async function createAuthUser(
 	env: Pick<TestAuthEnv, "auth">,
 	{ linkSteamId = true, name, role, steamId }: TestUserInput
@@ -58,9 +61,15 @@ export async function createAuthUser(
 		},
 		{ method: "admin" }
 	);
-	if (linkSteamId) {
-		await UserModel.updateOne({ _id: user.id }, { $set: { steamId } });
-	}
+	await UserModel.updateOne(
+		{ _id: user.id },
+		{
+			$set: {
+				createdAt: oldAccountDate(),
+				...(linkSteamId ? { steamId } : {}),
+			},
+		}
+	);
 	return user.id;
 }
 

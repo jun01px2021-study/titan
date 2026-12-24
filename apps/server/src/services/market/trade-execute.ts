@@ -32,6 +32,8 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 		session,
 	}).lean();
 	const ref = { id: offer._id, type: "TradeOffer" };
+	// Only the partner accepts.
+	const actorId = offer.partnerId;
 	// A gift offer marks what the partner receives "Gifted by" the sender (#1351).
 	const gift = offer.gift
 		? originOfTradeGift(offer.senderId, new Date())
@@ -48,8 +50,8 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 			ti.ownerId,
 			{ steamId: newSteamId, userId: newOwner },
 			given
-				? { event: "traded", origin: given, ref, via: TRADE_GIFT_VIA }
-				: { event: "traded", ref },
+				? { actorId, event: "traded", origin: given, ref, via: TRADE_GIFT_VIA }
+				: { actorId, event: "traded", ref },
 			session
 		);
 		if (serial === null) {

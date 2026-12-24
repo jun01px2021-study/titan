@@ -124,6 +124,7 @@ describe("trade offers and bans", () => {
 			_id: alice.userId,
 			banExpires: new Date(Date.now() + HOUR),
 			banned: true,
+			createdAt: new Date("2020-01-01"),
 			email: `${alice.steamId}@steam.invalid`,
 			name: "alice",
 			steamId: alice.steamId,

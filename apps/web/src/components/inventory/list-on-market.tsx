@@ -24,6 +24,7 @@ export function ListOnMarket({
 	actions,
 	id,
 	onDone,
+	onHold = false,
 }: {
 	/** `marketLocked`: no button at all. A refusal shows it switched off. */
 	actions: Pick<
@@ -34,6 +35,8 @@ export function ListOnMarket({
 	id: string;
 	/** The copy left the inventory: it is listed or sold. */
 	onDone: () => void;
+	/** The copy is on hold (#483): the details above the buttons say why. */
+	onHold?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
@@ -44,7 +47,7 @@ export function ListOnMarket({
 	if (actions.refusals?.market) {
 		return (
 			<Button disabled size="sm" variant="outline">
-				Cannot be sold on the Marketplace
+				{onHold ? "On hold" : "Cannot be sold on the Marketplace"}
 			</Button>
 		);
 	}

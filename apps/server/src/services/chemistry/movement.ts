@@ -12,6 +12,7 @@ import {
 } from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
 import { NOT_WRAPPED } from "../inventory/wrapped";
+import { gemHoldUntil } from "../market/item-hold";
 import { ChemistryError } from "./errors";
 
 /** Why an item was destroyed or granted (for the ownership log). */
@@ -75,12 +76,17 @@ export async function grantOne(
 	/** The staff member of a `chemistry.grant`. */
 	actorId?: Id
 ): Promise<string> {
+	const heldUntil =
+		reason === "chemistry.purchase"
+			? await gemHoldUntil(owner.userId, new Date(), session)
+			: undefined;
 	const [inventoryId] = await grantItems(owner, itemId, 1, session, {
 		cause: {
 			activity: "chemistry",
 			...(actorId ? { actorId } : {}),
 			origin: GRANT_ORIGIN[reason],
 		},
+		heldUntil,
 	});
 	return String(inventoryId);
 }

@@ -109,7 +109,11 @@ function ItemActions({ data }: { data: InspectResult }) {
 				))}
 				{actions.refusals?.market && !actions.marketLocked ? (
 					<Button isDisabled variant="secondary">
-						<Button.Label>Cannot be sold on the Marketplace</Button.Label>
+						<Button.Label>
+							{data.details?.hold
+								? "On hold"
+								: "Cannot be sold on the Marketplace"}
+						</Button.Label>
 					</Button>
 				) : null}
 				{item.favourite || actions.refusals?.market ? null : (
@@ -190,6 +194,11 @@ export default function InventoryItemScreen() {
 				<Text className="text-muted text-sm">
 					{item.quality} · {itemTypeName(item.type)}
 				</Text>
+				{data.details?.hold ? (
+					<Text className="text-center text-foreground text-sm">
+						{data.details.hold.text}
+					</Text>
+				) : null}
 			</View>
 			{item.description ? (
 				<Text className="px-4 pt-4 text-muted text-sm">

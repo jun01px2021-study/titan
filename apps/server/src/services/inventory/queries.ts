@@ -10,7 +10,8 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { headsOnCopies } from "../bounty-heads/view";
-import { moveRefusals } from "../market/item-refusals";
+import { copyHold, loadOwnerHold } from "../market/item-hold";
+import { moveRefusals, withHold } from "../market/item-refusals";
 import { staysWithOwner } from "../medals/locked";
 import { withoutBroken } from "./broken";
 import {
@@ -397,10 +398,22 @@ const inOwnBook = async (
 	(await CollectionSlotModel.exists({ itemId, userId })) !== null;
 
 /** `refusals` when the item has some; a present does not tell them. */
-function refusalsOf(item: Parameters<typeof moveRefusals>[0]) {
-	const refusals = moveRefusals(item);
+function refusalsOf(
+	item: Parameters<typeof moveRefusals>[0],
+	hold: Parameters<typeof withHold>[1]
+) {
+	const refusals = withHold(moveRefusals(item), hold, true);
 	return refusals ? { refusals } : {};
 }
+
+/** The hold on a copy (#483), for its owner only. */
+const holdFor = async (
+	row: { heldUntil?: Date | null; userId: Id },
+	viewer: HistoryViewer | null
+) =>
+	isOwn(row.userId, viewer)
+		? copyHold(await loadOwnerHold(row.userId), row)
+		: null;
 
 export async function inspectItem(
 	inventoryId: Id,
@@ -419,17 +432,23 @@ export async function inspectItem(
 	const hidden = hidesItem(marks?.wrap);
 	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
 	const inBook = !hidden && (await inOwnBook(row, viewer));
+	const hold = await holdFor(row, viewer);
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
 			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),
-			...(hidden ? {} : refusalsOf(item)),
+			...(hidden ? {} : refusalsOf(item, hold)),
 			sellable: !hidden && isSellable(item),
 			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
-		details: itemDetails(item as StoreItemLike, row as DetailsCopy, viewer),
+		details: itemDetails(
+			item as StoreItemLike,
+			row as DetailsCopy,
+			viewer,
+			hold
+		),
 		item: {
 			...view,
 			count: 1,

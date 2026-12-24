@@ -3,7 +3,12 @@
 // RoleGrant sync + /api/admin/staff, settings via /api/core/settings/*,
 // balances via /api/admin/users/:id/balance, Titan+ via the admin grant.
 import { ensureProfile } from "@hype/auth/lib/profile";
-import { ProfileModel, RoleGrantModel, UserModel } from "@hype/db";
+import {
+	AccountModel,
+	ProfileModel,
+	RoleGrantModel,
+	UserModel,
+} from "@hype/db";
 import { credit } from "@hype/db/lib/wallet";
 
 import { ENV } from "../../../env.server";
@@ -143,6 +148,11 @@ export async function seedUsers(s: Seeder): Promise<void> {
 		const u = s.user(person.key);
 		const joinedAt = daysAgo(30 + ((i * 37) % 1100));
 		await UserModel.updateOne({ _id: u.id }, { $set: { createdAt: joinedAt } });
+		// Linked when they joined: demo players' items are not on hold (#483).
+		await AccountModel.updateMany(
+			{ providerId: "steam", userId: u.id },
+			{ $set: { createdAt: joinedAt } }
+		);
 		// Game-sourced fields (written by the game plugins in production).
 		await ProfileModel.updateOne(
 			{ userId: u.id },

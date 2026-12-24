@@ -12,6 +12,7 @@ import type { GiftSendCheck, GiftWrapResult } from "@hype/contracts/gift-wrap";
 import { mongoose, NotificationModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { copyHold, loadOwnerHold } from "../market/item-hold";
 import { isOfferedTo, offerChoice } from "../market/offer-rules";
 import {
 	copyBlockReason,
@@ -122,6 +123,11 @@ async function checkSend(
 			own ? blocked : "This present cannot be given to another player."
 		);
 	}
+	// Told before the confirm; the item gateway asks again as the present moves.
+	const hold = copyHold(await loadOwnerHold(owner.userId, session), row);
+	if (hold) {
+		throw new InventoryError(409, "ITEM_ON_HOLD", hold.text);
+	}
 	return receiverFor(owner, recipientId, session);
 }
 
@@ -165,6 +171,7 @@ export function sendPresent(
 			owner.userId,
 			{ steamId: to.steamId, userId: to.userId },
 			{
+				actorId: owner.userId,
 				event: "traded",
 				origin: originOfParcel(SENT_REF, owner.userId, new Date()) ?? undefined,
 				ref: { id: oid(inventoryId), type: SENT_REF },

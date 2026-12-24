@@ -288,7 +288,7 @@ export async function moveToSeller(
 			copy._id,
 			toObjectId(buyerId),
 			seller,
-			{ event: "traded", ref, via: "listing" },
+			{ actorId: buyerId, event: "traded", ref, via: "listing" },
 			session
 		);
 		if (serial === null) {

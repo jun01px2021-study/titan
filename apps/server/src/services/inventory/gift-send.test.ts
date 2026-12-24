@@ -162,6 +162,22 @@ describe("who can get one", () => {
 		expect(await codeOf(sendPresent(dana, id, kim.userId))).toBe("done");
 	});
 
+	test("nobody while the item is on hold (#483), then the same present goes", async () => {
+		const { dana, id, kim } = await present();
+		const until = (heldUntil: Date) =>
+			InventoryItemModel.updateOne({ _id: id }, { $set: { heldUntil } });
+		await until(new Date(Date.now() + 60_000));
+		expect((await sendCheck(dana, id, kim.userId)).blocked).toContain(
+			"On hold until"
+		);
+		expect(await codeOf(sendPresent(dana, id, kim.userId))).toBe(
+			"ITEM_ON_HOLD"
+		);
+		expect(await ownerOf(id)).toBe(String(dana.userId));
+		await until(new Date());
+		expect(await codeOf(sendPresent(dana, id, kim.userId))).toBe("done");
+	});
+
 	test("not a blocked player, not yourself, and only a present", async () => {
 		const { dana, id, kim } = await present();
 		expect(await codeOf(sendPresent(dana, id, dana.userId))).toBe("SELF");

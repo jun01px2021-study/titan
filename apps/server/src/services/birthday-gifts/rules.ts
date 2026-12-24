@@ -12,12 +12,10 @@
 //
 // A gift moves items from one account to another, so it must pass every rule
 // a trade passes. `assertGiftTransfer` is the ONE call site for the shared
-// account rules. The transfer hold (new accounts, new Steam links, bought
-// gems: sec/hype-transfer-rules-1207) lands inside `assertTransferAllowed`
-// itself, so gifts get it with no copy here; when that branch is on main,
-// mark the unwrap `actorOnlyReceives`. The item's own "giftable" switch is
-// part of the item rules (`giftBlockReason`), and the item gateway asks it
-// again when the copies leave the sender (#530).
+// account rules. The item's own "giftable" switch is part of the item rules
+// (`giftBlockReason`), and the item gateway asks it again when the copies
+// leave the sender (#530). The 3-day hold (#483, ../market/item-hold.ts) is
+// asked there too, and only there: unwrapping a gift never asks it.
 import { BIRTHDAY_GIFT_MAX_ITEMS } from "@hype/contracts/birthday-gifts";
 import { InventoryItemModel } from "@hype/db";
 
@@ -40,6 +38,7 @@ export interface GiftContentsInput {
 export interface GiftCopy {
 	_id: ObjectId;
 	favourite?: boolean | null;
+	heldUntil?: Date | null;
 	itemId: ObjectId;
 	loadoutSlot?: number | null;
 	weapon?: object | null;
@@ -137,10 +136,8 @@ export interface GiftTransferCheck {
  * accounts passes. Throws the transfer guard's `DomainError` (`403 BANNED`
  * for the actor, `409 PARTNER_BANNED` for the other side).
  *
- * THE single call site for the shared account rules, the hook the transfer
- * hold (sec/hype-transfer-rules-1207) reaches gifts through: it lives in
- * `assertTransferAllowed`. With that branch, add `items` (catalogue ids) and,
- * on "open", `actorOnlyReceives: true` here.
+ * THE single call site for the shared account rules. The 3-day hold (#483)
+ * is not one of them: it is asked as the copies leave the sender's inventory.
  */
 export async function assertGiftTransfer(
 	check: GiftTransferCheck

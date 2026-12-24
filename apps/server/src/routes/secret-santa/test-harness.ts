@@ -10,6 +10,7 @@ import {
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
 	StoreItemModel,
+	UserModel,
 } from "@hype/db";
 
 import { createApp } from "../../app";
@@ -47,6 +48,10 @@ export async function makeUser(role = "user"): Promise<TestUser> {
 	const user = await ctx.internalAdapter.createUser(
 		{ email: `${steamId}@steam.invalid`, emailVerified: false, name, role },
 		{ method: "admin" }
+	);
+	await UserModel.updateOne(
+		{ _id: user.id },
+		{ $set: { createdAt: new Date("2020-01-01") } }
 	);
 	await ProfileModel.create({ avatar, name, steamId, userId: user.id });
 	const session = await ctx.internalAdapter.createSession(user.id);

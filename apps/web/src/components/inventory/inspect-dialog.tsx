@@ -273,6 +273,7 @@ function ItemBody({
 					item={item}
 					medalButton={medalButton}
 					onDone={onDone}
+					onHold={Boolean(details?.hold)}
 					onRedeemed={onRedeemed}
 					onToggleEquip={() => setEquipping((v) => !v)}
 					previewToggle={previewToggle}
@@ -342,6 +343,7 @@ function ActionBar({
 	medalButton,
 	onToggleEquip,
 	onDone,
+	onHold,
 	onRedeemed,
 	previewToggle,
 }: {
@@ -353,6 +355,8 @@ function ActionBar({
 	medalButton: ReactNode;
 	onToggleEquip: () => void;
 	onDone: () => void;
+	/** The copy cannot leave its owner yet (#483). */
+	onHold: boolean;
 	onRedeemed?: (reveal: RevealOptions) => void;
 	/** The Preview button, when the item gets a preview. */
 	previewToggle: ReactNode;
@@ -400,7 +404,12 @@ function ActionBar({
 							Cannot be sold to the shop
 						</Button>
 					)}
-					<ListOnMarket actions={actions} id={item.id} onDone={onDone} />
+					<ListOnMarket
+						actions={actions}
+						id={item.id}
+						onDone={onDone}
+						onHold={onHold}
+					/>
 				</>
 			)}
 			<PrimaryAction

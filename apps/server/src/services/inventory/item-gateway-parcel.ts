@@ -10,7 +10,7 @@
 // item level, the shop price paid…), so a copy comes out as it went in.
 import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
 
-import { assertMayLeave } from "../market/tradable";
+import { assertCopiesMayLeave } from "../market/item-hold";
 import { NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
@@ -61,10 +61,10 @@ export async function wrapInParcel(
 	if (rows.length !== ids.length) {
 		return null;
 	}
-	// Medals (#769) and items that may not be given (#530).
-	await assertMayLeave(
-		rows.map((row) => row.itemId),
-		"gift",
+	// Medals (#769), items that may not be given (#530), holds (#483).
+	await assertCopiesMayLeave(
+		rows,
+		{ actorId: userId, move: "gift", ownerId: userId },
 		session
 	);
 	const removed = await InventoryItemModel.deleteMany(filter, { session });

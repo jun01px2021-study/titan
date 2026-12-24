@@ -226,6 +226,7 @@ const inventoryItemSchema = new Schema(
 		/** The head of a collected bounty (itemBountyHeadSchema, #52); absent otherwise. */
 		bountyHead: { default: undefined, type: itemBountyHeadSchema },
 		favourite: { default: false, type: Boolean }, // favourite (protected from delete/sell)
+		heldUntil: { type: Date }, // #483: bought with real money or new gems, cannot leave its owner before this
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
 		/**
 		 * Item level, rolled once by the server at grant from the definition's

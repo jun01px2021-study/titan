@@ -171,7 +171,10 @@ describe.skipIf(!ctx)("chaos: fault injection", () => {
 			},
 			{ method: "admin" }
 		);
-		await db.UserModel.updateOne({ _id: user.id }, { $set: { steamId } });
+		await db.UserModel.updateOne(
+			{ _id: user.id },
+			{ $set: { createdAt: new Date("2020-01-01"), steamId } }
+		);
 		await db.ProfileModel.create({
 			credits: balances.credits ?? 0,
 			name: `chaos-${seq}`,

@@ -8,6 +8,7 @@ import type {
 	ItemUseKind,
 	ItemWeapon,
 } from "@hype/contracts/item-details";
+import type { ItemHold } from "@hype/contracts/item-hold";
 import { paintName } from "@hype/contracts/item-paint";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
@@ -23,6 +24,7 @@ import {
 
 import { isAllowedTarget } from "../chemistry/targets";
 import { cardSeriesOf, seasonOf } from "../item-catalog/view";
+import { copyHold, loadOwnerHold } from "../market/item-hold";
 import {
 	giftBlockReason,
 	marketBlockReason,
@@ -51,6 +53,7 @@ interface StoredWeapon extends HeldWeapon, WeaponRead {
 /** The fields of a copy the details are read from, wherever the copy is. */
 export interface DetailsCopy {
 	favourite?: boolean | null;
+	heldUntil?: Date | null;
 	level?: unknown;
 	loadoutSlot?: number | null;
 	paint?: PaintRead | null;
@@ -63,6 +66,7 @@ export interface DetailsCopy {
 
 const COPY_FIELDS = [
 	"favourite",
+	"heldUntil",
 	"level",
 	"loadoutSlot",
 	"paint",
@@ -125,13 +129,23 @@ function defUses(def: StoreItemLike): ItemUse[] {
 	];
 }
 
+/** What a copy on hold (#483) cannot be used for. */
+const HOLD_BLOCKS: readonly ItemUseKind[] = ["gift", "market", "trade"];
+
 /** Why the copy itself is kept from this now, or null. */
-function copyNote(copy: DetailsCopy, kind: ItemUseKind): string | null {
+function copyNote(
+	copy: DetailsCopy,
+	kind: ItemUseKind,
+	hold: ItemHold | null
+): string | null {
 	if (copy.favourite && FAVOURITE_BLOCKS.includes(kind)) {
 		return FAVOURITE;
 	}
 	const equipped = copy.loadoutSlot !== null && copy.loadoutSlot !== undefined;
-	return equipped && EQUIPPED_BLOCKS.includes(kind) ? EQUIPPED : null;
+	if (equipped && EQUIPPED_BLOCKS.includes(kind)) {
+		return EQUIPPED;
+	}
+	return hold && HOLD_BLOCKS.includes(kind) ? hold.text : null;
 }
 
 function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
@@ -155,12 +169,14 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 /**
  * The details of one copy for one viewer. Null for a wrapped present: they
  * would tell what is inside. `copy` is null once it is used up or destroyed.
- * Only its owner is told that a copy is their favourite or equipped.
+ * Only its owner is told that a copy is their favourite, equipped or on hold
+ * (`hold`: what the caller read for the owner).
  */
 export function itemDetails(
 	def: StoreItemLike,
 	copy: DetailsCopy | null,
-	viewer: HistoryViewer | null
+	viewer: HistoryViewer | null,
+	hold: ItemHold | null = null
 ): ItemDetails | null {
 	if (copy?.wrap) {
 		return null;
@@ -178,6 +194,7 @@ export function itemDetails(
 			? (COLLECTION_SECTIONS.find((section) => section.pick(view))?.title ??
 				null)
 			: null,
+		hold: mine ? hold : null,
 		level: shownLevel(copy?.level, def.type),
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
@@ -187,7 +204,7 @@ export function itemDetails(
 			if (broken) {
 				return { ...use, allowed: false, note: BROKEN };
 			}
-			const note = mine && use.allowed ? copyNote(copy, use.kind) : null;
+			const note = mine && use.allowed ? copyNote(copy, use.kind, hold) : null;
 			return note === null ? use : { ...use, allowed: false, note };
 		}),
 		weapon: weaponDetails(copy?.weapon),
@@ -240,7 +257,11 @@ export async function detailsOfCopy(
 		StoreItemModel.findById(at.itemId).lean<StoreItemLike | null>(),
 		copyOfSerial(serial, at.location),
 	]);
-	return def ? itemDetails(def, copy, viewer) : null;
+	const hold =
+		copy && viewer && String(viewer.id) === String(copy.userId)
+			? copyHold(await loadOwnerHold(viewer.id), copy)
+			: null;
+	return def ? itemDetails(def, copy, viewer, hold) : null;
 }
 
 /** The hover card's read: the details alone. Undefined for an unknown serial. */

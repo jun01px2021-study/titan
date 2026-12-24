@@ -5,6 +5,7 @@
 // refused by the button.
 import { z } from "zod";
 
+import { itemHoldSchema } from "./item-hold";
 import { weaponWearSchema } from "./weapon-wear";
 
 /** The things a player may want to do with a copy, in the order shown. */
@@ -60,6 +61,8 @@ export type ItemWeapon = z.infer<typeof itemWeaponSchema>;
 export const itemDetailsSchema = z.object({
 	/** The collection book section it belongs to. */
 	collection: z.string().nullable(),
+	/** Why and until when it cannot leave its owner (#483); told to the owner only. */
+	hold: itemHoldSchema.nullable(),
 	level: z.number().nullable(),
 	/** Name of the paint on it. */
 	paint: z.string().nullable(),

@@ -64,7 +64,10 @@ async function makeUser(credits = 0): Promise<TestUser> {
 		},
 		{ method: "admin" }
 	);
-	await UserModel.updateOne({ _id: user.id }, { $set: { steamId } });
+	await UserModel.updateOne(
+		{ _id: user.id },
+		{ $set: { createdAt: new Date("2020-01-01"), steamId } }
+	);
 	await ProfileModel.create({
 		credits,
 		name: `browser-${seq}`,

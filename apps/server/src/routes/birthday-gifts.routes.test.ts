@@ -27,6 +27,7 @@ const {
 	mongoose,
 	ProfileModel,
 	StoreItemModel,
+	UserModel,
 } = await import("@hype/db");
 const { createApp } = await import("../app");
 const { ENV } = await import("../env.server");
@@ -63,6 +64,10 @@ async function makeUser({
 			role,
 		},
 		{ method: "admin" }
+	);
+	await UserModel.updateOne(
+		{ _id: user.id },
+		{ $set: { createdAt: new Date("2020-01-01") } }
 	);
 	const today = new Date();
 	await ProfileModel.create({

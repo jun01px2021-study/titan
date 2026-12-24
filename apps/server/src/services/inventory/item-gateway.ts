@@ -22,7 +22,8 @@ import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
 import type { NewBountyHead } from "../bounty-heads/view";
-import { assertMayLeave, handOverMove } from "../market/tradable";
+import { assertCopiesMayLeave } from "../market/item-hold";
+import { handOverMove } from "../market/tradable";
 import { NOT_BROKEN } from "./broken";
 import { recordDrops, recordGiftDrops } from "./item-drops";
 import type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
@@ -64,6 +65,8 @@ export function pickCopyData(
 export interface CopyGrant {
 	/** Whose head a Bounty Head is (#52), written on every row of the grant. */
 	bountyHead?: NewBountyHead;
+	/** Bought with real money or new gems: the end of its hold (#483). */
+	heldUntil?: Date;
 	itemId: Id;
 	owner: ItemOwner;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
@@ -107,6 +110,7 @@ export async function createCopies(
 			const weapon = g.weapon ?? titanWeaponOf(def?.weaponKey);
 			return {
 				...(g.bountyHead ? { bountyHead: g.bountyHead } : {}),
+				heldUntil: g.heldUntil,
 				itemId: g.itemId,
 				...(level === undefined ? {} : { level }),
 				...(origin ? { origin } : {}),
@@ -260,6 +264,8 @@ export async function spendFromStack(
 
 /** Why a row changes hands in place. */
 export interface HandOverHow {
+	/** Who asked for the move: only the owner is told why a copy is on hold. */
+	actorId?: Id;
 	/** `traded` (trade offer, item-for-item listing) or `sold` (buy order). */
 	event: "traded" | "sold";
 	/** A gift trade (#1351): the copy carries the gift from now on. */
@@ -285,14 +291,18 @@ export async function handOver(
 	session: ClientSession,
 	extra: Record<string, unknown> = {}
 ): Promise<number | null> {
-	// Medals (#769) and items that may not leave their owner (#530).
+	// Medals (#769), items that may not leave their owner (#530), holds (#483).
 	const row = await InventoryItemModel.findOne(
-		{ _id: rowId },
-		{ itemId: 1 },
+		{ _id: rowId, userId: from },
+		{ heldUntil: 1, itemId: 1 },
 		{ session }
-	).lean<{ itemId: ObjectId }>();
+	).lean<Pick<InventoryRowLean, "heldUntil" | "itemId">>();
 	if (row) {
-		await assertMayLeave([row.itemId], handOverMove(how), session);
+		await assertCopiesMayLeave(
+			[row],
+			{ actorId: how.actorId, move: handOverMove(how), ownerId: from },
+			session
+		);
 	}
 	const before = await InventoryItemModel.findOneAndUpdate(
 		{ ...extra, _id: rowId, userId: from, ...NOT_BROKEN },
@@ -355,16 +365,19 @@ export async function moveToMarket(
 	listing: { id: Id; price: number },
 	session: ClientSession
 ): Promise<{ row: InventoryRowLean; snapshot: ListingSnapshot } | null> {
-	// Medals (#769) and items that may not be sold (#530) are never listed.
+	// Medals (#769), items that may not be sold (#530), holds (#483).
 	const first = await InventoryItemModel.findOne(
 		filter,
-		{ itemId: 1 },
-		{
-			session,
-		}
-	).lean<{ itemId: ObjectId }>();
+		{ heldUntil: 1, itemId: 1, userId: 1 },
+		{ session }
+	).lean<Pick<InventoryRowLean, "heldUntil" | "itemId" | "userId">>();
 	if (first) {
-		await assertMayLeave([first.itemId], "market", session);
+		const { userId: ownerId } = first;
+		await assertCopiesMayLeave(
+			[first],
+			{ actorId: ownerId, move: "market", ownerId },
+			session
+		);
 	}
 	const removed = await InventoryItemModel.findOneAndDelete(
 		{ ...filter, ...NOT_BROKEN },

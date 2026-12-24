@@ -13,10 +13,11 @@ import type {
 	ItemWeapon,
 	WeaponTier,
 } from "@hype/contracts/item-details";
+import type { ItemHold } from "@hype/contracts/item-hold";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, XIcon } from "lucide-react";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { WeaponWearLine } from "@/components/items/weapon-wear";
@@ -211,6 +212,27 @@ function Uses({
 	);
 }
 
+/** "On hold" with its reason and end time (#483). */
+function HoldMark({ hold, tip }: { hold: ItemHold; tip: boolean }) {
+	return (
+		<p
+			className={cn(
+				"flex items-start gap-1.5",
+				tip
+					? "text-left text-[13px] leading-snug"
+					: "rounded-md bg-warning/15 px-2.5 py-1.5 text-sm"
+			)}
+			data-hold={hold.reason}
+		>
+			<ClockIcon
+				aria-hidden="true"
+				className="mt-0.5 size-3.5 shrink-0 text-warning"
+			/>
+			<span>{hold.text}</span>
+		</p>
+	);
+}
+
 /** What the copy is and belongs to. The window has the level and effect as badges. */
 const factsOf = (
 	details: ItemDetails,
@@ -251,16 +273,21 @@ export function ItemDetailsBlock({
 }) {
 	const shownWear = details?.wear ?? wear;
 	const uses = details?.uses ?? [];
+	const hold = details?.hold ?? null;
 	const tip = place === "popover";
+	// The hold has its own mark: not a second time under the uses.
 	const notes = tip
 		? []
-		: [...new Set(uses.flatMap((use) => (use.note ? [use.note] : [])))];
+		: [...new Set(uses.flatMap((use) => (use.note ? [use.note] : [])))].filter(
+				(note) => note !== hold?.text
+			);
 	const facts = details && !tip ? factsOf(details, place) : [];
-	if (!shownWear && uses.length === 0 && facts.length === 0) {
+	if (!(shownWear || hold) && uses.length === 0 && facts.length === 0) {
 		return null;
 	}
 	return (
 		<div className={cn("grid", tip ? "mt-2.5 gap-2" : "gap-3", className)}>
+			{hold ? <HoldMark hold={hold} tip={tip} /> : null}
 			<WeaponWearLine
 				className={
 					tip

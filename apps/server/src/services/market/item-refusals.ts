@@ -2,10 +2,12 @@
 // and trade post pickers grey the copy out with it, and the item window
 // disables "List on Market". The rules are in ./tradable.ts; the item gateway
 // enforces them.
+import type { ItemHold } from "@hype/contracts/item-hold";
 import type { MoveRefusals } from "@hype/contracts/market";
 import { StoreItemModel } from "@hype/db";
 
 import type { Id, ObjectId } from "./common";
+import { holdTextFor } from "./item-hold";
 import { type ItemMove, moveBlockReason, type TradableDef } from "./tradable";
 
 const MOVES: readonly ItemMove[] = ["gift", "market", "trade"];
@@ -20,6 +22,19 @@ export function moveRefusals(def: TradableDef): MoveRefusals | undefined {
 		}
 	}
 	return Object.keys(refused).length > 0 ? refused : undefined;
+}
+
+/** `refused` with the moves a copy on hold (#483) cannot make either. */
+export function withHold(
+	refused: MoveRefusals | undefined,
+	hold: ItemHold | null,
+	toOwner: boolean
+): MoveRefusals | undefined {
+	if (!hold) {
+		return refused;
+	}
+	const text = holdTextFor(hold, toOwner);
+	return { gift: text, market: text, trade: text, ...refused };
 }
 
 /** `moveRefusals` by store item id, only of the items that have one. */

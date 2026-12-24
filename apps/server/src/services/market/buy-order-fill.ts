@@ -148,6 +148,7 @@ async function sellInTransaction(
 		actor.userId,
 		{ steamId: order.steamId ?? null, userId: order.userId },
 		{
+			actorId: actor.userId,
 			event: "sold",
 			price: order.price,
 			ref: { id: order._id, type: ORDER_REF },

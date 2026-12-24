@@ -24,6 +24,7 @@ import { logEvent } from "../../lib/request-log";
 import { emailGift } from "../email/triggers";
 import { copyLevelsOf, grantItems, type ItemCause } from "../inventory";
 import { type FoundNotice, recordFound } from "../inventory/found";
+import { gemHoldUntil } from "../market/item-hold";
 import { assertTransferAllowed } from "../market/transfer-guard";
 import { eitherBlocked } from "../social/block-checks";
 import { CommerceError, isDuplicateKey } from "./errors";
@@ -242,7 +243,7 @@ async function deliverItems(
 	lines: PurchaseLine[],
 	currency: PurchaseSpec["currency"],
 	session: ClientSession,
-	cause: ItemCause
+	{ cause, heldUntil }: { cause: ItemCause; heldUntil?: Date }
 ): Promise<Delivered[]> {
 	const counts = new Map<string, { id: ObjectId; n: number; price: number }>();
 	for (const { item, price } of lines) {
@@ -256,6 +257,7 @@ async function deliverItems(
 		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
 		const ids = await grantItems(owner, id, n, session, {
 			cause,
+			heldUntil,
 			paidPrice: currency === "credits" ? price : undefined,
 		});
 		granted.push(...ids.map((inventoryId) => ({ inventoryId, itemId: id })));
@@ -387,13 +389,20 @@ async function deliverPurchase(
 			session,
 		});
 	}
+	const heldUntil =
+		spec.currency === "gems" && !spec.deferDelivery
+			? await gemHoldUntil(buyer.userId, new Date(), session)
+			: undefined;
 	const delivered = spec.deferDelivery
 		? []
 		: await deliverItems(owner, spec.lines, spec.currency, session, {
-				...(gift ? { actorId: buyer.userId } : {}),
-				...(gift && spec.offFeed ? { feed: false } : {}),
-				origin: gift ? "gift" : "shop",
-				ref: { id: purchaseId, type: "ShopPurchase" },
+				cause: {
+					...(gift ? { actorId: buyer.userId } : {}),
+					...(gift && spec.offFeed ? { feed: false } : {}),
+					origin: gift ? "gift" : "shop",
+					ref: { id: purchaseId, type: "ShopPurchase" },
+				},
+				heldUntil,
 			});
 	if (spec.recipient && spec.giftNotice) {
 		await recordGift(buyer, owner, delivered, spec.giftNotice(total), session);

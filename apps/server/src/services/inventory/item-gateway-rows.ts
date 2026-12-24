@@ -17,6 +17,8 @@ export interface InventoryRowLean {
 	_id: ObjectId;
 	createdAt?: Date;
 	favourite?: boolean;
+	/** Bought with real money or new gems: the end of its hold (#483). */
+	heldUntil?: Date | null;
 	itemId: ObjectId;
 	legacyId?: number | string | null;
 	loadoutSlot?: number | null;

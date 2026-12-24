@@ -23,7 +23,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
-import { assertMayLeave } from "./tradable";
+import { assertCopiesMayLeave } from "./item-hold";
 import { cleanPostNotes } from "./trade-post-text";
 
 export type PostWantInput =
@@ -169,7 +169,7 @@ export async function postFields(
 	// Ownership: every Has item is an inventory row of the poster, right now.
 	const rows = await InventoryItemModel.find(
 		{ _id: { $in: hasIds.map(toObjectId) }, userId },
-		{ itemId: 1 },
+		{ heldUntil: 1, itemId: 1 },
 		{ session }
 	).lean();
 	if (rows.length !== hasIds.length) {
@@ -179,9 +179,9 @@ export async function postFields(
 			"One or more of these items is not in your inventory."
 		);
 	}
-	await assertMayLeave(
-		rows.map((r) => r.itemId),
-		"trade",
+	await assertCopiesMayLeave(
+		rows,
+		{ actorId: userId, move: "trade", ownerId: userId },
 		session
 	);
 	await assertBalances(userId, input, session);
