@@ -103,6 +103,14 @@ export const PET_PERKS = [
 ] as const;
 export type PetPerk = (typeof PET_PERKS)[number];
 
+/**
+ * The perks a rolled pet can get. `wear` stays out until items wear in a way it
+ * can slow down (#1599): no pet gets a perk that does nothing.
+ */
+export const PET_ROLLED_PERKS: readonly PetPerk[] = PET_PERKS.filter(
+	(perk) => perk !== "wear"
+);
+
 /** Size in percent of the species' own `modelscale`. */
 export const PET_SIZE_NORMAL = 100;
 
@@ -177,6 +185,14 @@ const OTHER_SKIN = 35;
 const WITH_EFFECT = [2, 4, 8, 16, 35, 70] as const;
 const WITH_SECOND_PERK = [0, 15, 35, 60, 85, 100] as const;
 
+/** The chances above in percent, for the published odds; lists go by rarity. */
+export const PET_ROLL_ODDS = {
+	colourPct: COLOURED,
+	effectPct: WITH_EFFECT,
+	secondPerkPct: WITH_SECOND_PERK,
+	skinPct: OTHER_SKIN,
+} as const;
+
 /** A whole number from 0 up to, not including, `count`. */
 const pick = (random: RandomSource, count: number): number =>
 	Math.min(count - 1, Math.floor(random() * count));
@@ -207,7 +223,13 @@ function rollSize(random: RandomSource, { max, min }: PetSizeLimits): number {
 	return Math.round(middle + away * (away < 0 ? middle - min : max - middle));
 }
 
-/** A second perk that is not `first`, or 0. */
+/** The gene of a place in PET_ROLLED_PERKS plus 1; 0 stays 0, for none. */
+const perkGene = (place: number): number => {
+	const perk = PET_ROLLED_PERKS[place - 1];
+	return perk ? PET_PERKS.indexOf(perk) + 1 : 0;
+};
+
+/** The place plus 1 of a second perk that is not `first`, or 0. */
 function rollSecondPerk(
 	random: RandomSource,
 	strength: number,
@@ -216,7 +238,7 @@ function rollSecondPerk(
 	const other = maybe(
 		random,
 		WITH_SECOND_PERK[strength] ?? 0,
-		PET_PERKS.length - 1
+		PET_ROLLED_PERKS.length - 1
 	);
 	return other >= first && other > 0 ? other + 1 : other;
 }
@@ -227,13 +249,13 @@ function rollValues(
 	species: PetSpecies
 ): Record<PetGeneKey, number> {
 	const strength = rollStrength(random);
-	const perk1 = 1 + pick(random, PET_PERKS.length);
+	const first = 1 + pick(random, PET_ROLLED_PERKS.length);
 	return {
 		colour: maybe(random, COLOURED, PET_COLOURS.length - 1),
 		effect: maybe(random, WITH_EFFECT[strength] ?? 0, PET_EFFECTS.length - 1),
 		mood: pick(random, PET_MOODS.length),
-		perk1,
-		perk2: rollSecondPerk(random, strength, perk1),
+		perk1: perkGene(first),
+		perk2: perkGene(rollSecondPerk(random, strength, first)),
 		size: rollSize(random, species.size),
 		skin: maybe(random, OTHER_SKIN, species.skins - 1),
 		strength,

@@ -1,0 +1,145 @@
+// The answers and bodies of /api/pets/* (#1608) as schemas, for the route docs
+// and the body checks. ./api has the plain types that web and native import;
+// `PET_SCHEMAS_MATCH_TYPES` fails the type check when the two differ.
+import { z } from "zod";
+
+import { itemDefSchema } from "../inventory-schemas";
+import type {
+	FeedPetRequest,
+	FeedPetResponse,
+	HatchPetRequest,
+	HatchPetResponse,
+	OwnPet,
+	PetOddsResponse,
+	PetsResponse,
+	PetView,
+	PublicPetResponse,
+	RenamePetRequest,
+	RenamePetResponse,
+} from "./api";
+import { PET_FOOD_KEYS, PET_HUNGER, type PetFoodKey } from "./care";
+import { PET_MOODS, PET_PERKS, PET_RARITIES } from "./genes";
+
+/** Longer than any name a pet can have; the name check gives the real answer. */
+const NAME_BODY_MAX = 200;
+
+const foodKey = z.enum(PET_FOOD_KEYS as [PetFoodKey, ...PetFoodKey[]]);
+
+const perkSchema = z.object({ key: z.enum(PET_PERKS), tenths: z.number() });
+
+export const petViewSchema = z.object({
+	born: z.string(),
+	colour: z.string(),
+	effect: z.string(),
+	favouriteFood: foodKey,
+	generation: z.number(),
+	id: z.string(),
+	item: itemDefSchema,
+	level: z.number(),
+	mood: z.enum(PET_MOODS),
+	name: z.string(),
+	nextLevelXp: z.number().nullable(),
+	parents: z.array(z.number()),
+	perks: z.array(perkSchema),
+	rarity: z.enum(PET_RARITIES),
+	serial: z.number().nullable(),
+	size: z.number(),
+	skin: z.number(),
+	species: z.number(),
+	speciesName: z.string(),
+	xp: z.number(),
+});
+
+export const ownPetSchema = petViewSchema.extend({
+	equipped: z.boolean(),
+	favourite: z.boolean(),
+	food: z.number(),
+	hunger: z.enum(PET_HUNGER),
+	perksNow: z.array(perkSchema),
+});
+
+export const petsResponseSchema = z.object({
+	eggs: z.array(
+		z.object({ count: z.number(), id: z.string(), item: itemDefSchema })
+	),
+	foods: z.array(
+		z.object({
+			count: z.number(),
+			fill: z.number(),
+			item: itemDefSchema,
+			key: foodKey,
+			name: z.string(),
+		})
+	),
+	page: z.number(),
+	pages: z.number(),
+	pets: z.array(ownPetSchema),
+	total: z.number(),
+	worn: ownPetSchema.nullable(),
+});
+
+export const hatchPetRequestSchema = z.object({
+	eggId: z.string().regex(/^[0-9a-f]{24}$/i),
+});
+
+export const hatchPetResponseSchema = z.object({
+	eggId: z.string(),
+	pet: ownPetSchema,
+});
+
+export const feedPetRequestSchema = z.object({ food: foodKey });
+
+export const feedPetResponseSchema = z.object({
+	favourite: z.boolean(),
+	left: z.number(),
+	pet: ownPetSchema,
+});
+
+export const renamePetRequestSchema = z.object({
+	name: z.string().max(NAME_BODY_MAX),
+});
+
+export const renamePetResponseSchema = z.object({ pet: ownPetSchema });
+
+export const publicPetResponseSchema = z.object({
+	owner: z.object({
+		avatar: z.string(),
+		name: z.string(),
+		steamId: z.string(),
+	}),
+	pet: petViewSchema,
+});
+
+export const petOddsResponseSchema = z.object({
+	colourPct: z.number(),
+	perks: z.array(z.enum(PET_PERKS)),
+	rarities: z.array(
+		z.object({
+			chancePct: z.number(),
+			effectPct: z.number(),
+			rarity: z.enum(PET_RARITIES),
+			secondPerkPct: z.number(),
+		})
+	),
+	skinPct: z.number(),
+	species: z.array(
+		z.object({ chancePct: z.number(), id: z.number(), name: z.string() })
+	),
+});
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+
+/** Compile-time proof that every schema has exactly the fields of its type. */
+export const PET_SCHEMAS_MATCH_TYPES: [
+	Same<z.infer<typeof petViewSchema>, PetView>,
+	Same<z.infer<typeof ownPetSchema>, OwnPet>,
+	Same<z.infer<typeof petsResponseSchema>, PetsResponse>,
+	Same<z.infer<typeof hatchPetRequestSchema>, HatchPetRequest>,
+	Same<z.infer<typeof hatchPetResponseSchema>, HatchPetResponse>,
+	Same<z.infer<typeof feedPetRequestSchema>, FeedPetRequest>,
+	Same<z.infer<typeof feedPetResponseSchema>, FeedPetResponse>,
+	Same<z.infer<typeof renamePetRequestSchema>, RenamePetRequest>,
+	Same<z.infer<typeof renamePetResponseSchema>, RenamePetResponse>,
+	Same<z.infer<typeof publicPetResponseSchema>, PublicPetResponse>,
+	Same<z.infer<typeof petOddsResponseSchema>, PetOddsResponse>,
+] = [true, true, true, true, true, true, true, true, true, true, true];

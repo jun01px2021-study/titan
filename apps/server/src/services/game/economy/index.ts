@@ -11,7 +11,8 @@
 // Time-based rewards (§6.1): subscribes to the players-chat `onPlaytime`
 // listener (that domain owns the `playtime` prefix) and converts the
 // connected seconds (`total`, AFK included, #799) into gems, lucky coins and
-// "Time Played" XP.
+// "Time Played" XP. The worn pet hears of the same seconds first (./pet-playtime,
+// #1608), so what they pay out already knows whether the player is AFK.
 import {
 	BoostsSectionSchema,
 	economyLoot,
@@ -36,6 +37,8 @@ import { onPlaytime } from "../players-chat";
 import { buildBoostsSection, economyXpBoost } from "./boosts";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
+import { countPetPlay } from "./pet-playtime";
+import { petXpBoost } from "./pet-xp";
 import { applyPlaytimeRewards } from "./playtime";
 import {
 	addSeasonPlaytime,
@@ -80,6 +83,8 @@ export function register(): void {
 	registerEvent(economyRebirth, (ctx, payload) =>
 		rebirthInGame(ctx, payload.from)
 	);
+	// Before the rewards below: it decides whether the pet's perks count (#1608).
+	onPlaytime(countPetPlay);
 	// AFK seconds count in full (#799).
 	onPlaytime(async (ctx, { total, window }) => {
 		await applyPlaytimeRewards(ctx, total, window);
@@ -94,6 +99,7 @@ export function register(): void {
 	registerXpBoostProvider(economyXpBoost);
 	// A region owner's bonus, on top of the boosts above (services/titles).
 	registerXpBoostProvider(regionOwnerXpBoost);
+	registerXpBoostProvider(petXpBoost);
 	registerLevelUpHook(grantLevelUpRewards);
 
 	registerSnapshotSection("wallet", {

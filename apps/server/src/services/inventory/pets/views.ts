@@ -1,0 +1,102 @@
+// What the website and the game read of a pet copy (#1608). Both levels of
+// detail are made here, and neither holds a hidden gene: a buyer or a visitor
+// must never learn more than the owner's own page shows.
+import type { PetCopy } from "@hype/contracts/pets";
+import type { OwnPet, PetPerkView, PetView } from "@hype/contracts/pets/api";
+import { petHunger, shownPetFood } from "@hype/contracts/pets/care";
+import {
+	PET_PERKS,
+	petColour,
+	petEffect,
+	petMood,
+	petRarity,
+	petSize,
+	petSkin,
+} from "@hype/contracts/pets/genes";
+import {
+	type PetPerks,
+	petLevel,
+	petNextLevelXp,
+	petPerks,
+} from "@hype/contracts/pets/perks";
+import { petSpecies } from "@hype/contracts/pets/species";
+import type { mongoose } from "@hype/db";
+
+import { type StoreItemLike, toItemDefView } from "../catalog";
+
+/** A pet's row as these views read it. */
+export interface PetRow {
+	_id: mongoose.Types.ObjectId;
+	favourite?: boolean | null;
+	itemId: mongoose.Types.ObjectId;
+	pet: PetCopy;
+	serial?: number | null;
+}
+
+/** The fields of `PetRow`, as a projection. */
+export const PET_ROW_FIELDS = {
+	favourite: 1,
+	itemId: 1,
+	pet: 1,
+	serial: 1,
+} as const;
+
+const perkViews = (perks: PetPerks): PetPerkView[] =>
+	PET_PERKS.flatMap((key) => {
+		const tenths = perks[key] ?? 0;
+		return tenths > 0 ? [{ key, tenths }] : [];
+	});
+
+/** What everyone may see of a pet; null for a species that is no more. */
+export function petView(row: PetRow, item: StoreItemLike): PetView | null {
+	const { pet } = row;
+	const species = petSpecies(pet.species);
+	if (!species) {
+		return null;
+	}
+	const level = petLevel(pet.xp);
+	return {
+		born: new Date(pet.born).toISOString(),
+		colour: petColour(pet.genes, species),
+		effect: petEffect(pet.genes),
+		favouriteFood: species.favourite,
+		generation: pet.generation,
+		id: String(row._id),
+		item: toItemDefView(item),
+		level,
+		mood: petMood(pet.genes),
+		name: pet.name,
+		nextLevelXp: petNextLevelXp(pet.xp),
+		parents: [...pet.parents],
+		perks: perkViews(petPerks(pet.genes, level, "fed")),
+		rarity: petRarity(pet.genes),
+		serial: row.serial ?? null,
+		size: petSize(pet.genes, species),
+		skin: petSkin(pet.genes, species),
+		species: species.id,
+		speciesName: species.name,
+		xp: pet.xp,
+	};
+}
+
+/** The same with what only its owner sees: how hungry it is and what it does now. */
+export function ownPetView(
+	row: PetRow,
+	item: StoreItemLike,
+	equipped: boolean
+): OwnPet | null {
+	const view = petView(row, item);
+	if (!view) {
+		return null;
+	}
+	const { food, genes } = row.pet;
+	const hunger = petHunger(food);
+	return {
+		...view,
+		equipped,
+		favourite: Boolean(row.favourite),
+		food: shownPetFood(food),
+		hunger,
+		perksNow: perkViews(petPerks(genes, view.level, hunger)),
+	};
+}

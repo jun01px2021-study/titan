@@ -8,7 +8,8 @@
 //   `items.head.keep` (./heads, #883);
 //   `items.weapon.wear` (./weapon-wear, #1599),
 //   `items.weapon.find` (./weapon-finds, #1838),
-//   `items.loadout.count` (./loadout-counts, #1911);
+//   `items.loadout.count` (./loadout-counts, #1911),
+//   `items.pet.feed`, `items.pet.rename` (./pets, #1608);
 // - snapshot sections `inventory` (private) and `loadout` (public)
 //   (./sections) plus rev watches so website changes reach the game;
 // - the active TF2 loadouts (./tf2-loadouts, #1726), told through `loadout`;
@@ -33,6 +34,7 @@ import { registerHeadEvents } from "./heads";
 import { registerInventoryEvents } from "./inventory";
 import { registerLoadoutEvents } from "./loadout";
 import { registerLoadoutCountEvent } from "./loadout-counts";
+import { registerPetEvents } from "./pets";
 import { loadInventorySection, loadLoadoutSection } from "./sections";
 import { registerTradeEvents } from "./trade";
 import { registerWeaponFindEvent } from "./weapon-finds";
@@ -64,6 +66,7 @@ export function register(): void {
 	registerHeadEvents();
 	registerWeaponFindEvent();
 	registerWeaponWearEvent();
+	registerPetEvents();
 
 	// A preset only exists for the 8 slots A–H and a sale can never pay more
 	// than the shop's buy-back ceiling; the zod schemas already bound both, the
@@ -92,7 +95,15 @@ export function register(): void {
 		// Wear is saved for every weapon after every wave (#1599) and neither
 		// section carries it: do not send the whole inventory again for it.
 		// Nor for the kills of a Strange item (#316), counted for every batch.
-		ignoreFields: ["strange.kills", "updatedAt", "weapon.durability"],
+		// Nor for a worn pet that gets older and hungrier every minute (#1608):
+		// who changes its level or hunger state says so.
+		ignoreFields: [
+			"pet.food",
+			"pet.xp",
+			"strange.kills",
+			"updatedAt",
+			"weapon.durability",
+		],
 		keyOf: steamIdKey,
 		sections: ["inventory", "loadout"],
 	});

@@ -57,6 +57,7 @@ import { mediaUploadRoutes } from "./media-uploads";
 import { oauthAppsRoutes } from "./oauth-apps";
 import { pageBackgroundRoutes } from "./page-background";
 import { partnerRoutes } from "./partner";
+import { petsRoutes } from "./pets";
 import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
@@ -135,6 +136,9 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/discord", discordRoutes)
 	.route("/github", githubRoutes)
 	.route("/partner/v1", partnerRoutes)
+	// Hatching is a random opening, as chests are; the rest is not.
+	.use("/pets/hatch", arcadeGate)
+	.route("/pets", petsRoutes)
 	// Login with Titan and the public API for registered apps (#539).
 	.route("/oauth-apps", oauthAppsRoutes)
 	.route("/v1", publicApiV1Routes)

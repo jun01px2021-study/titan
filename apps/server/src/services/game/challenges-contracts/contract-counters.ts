@@ -1,5 +1,6 @@
 // `contract:<runId>:<taskId>` counters: task progress or score CP of the
-// contracts a player is on (x2 under a Contract Booster). Several contracts
+// contracts a player is on (x2 under a Contract Booster, a little more with a
+// pet that is good at it, #1608). Several contracts
 // count at the same time (#1858): one batch may name the tasks of many runs,
 // and each run moves on its own, once per event. A run whose needed steps are
 // done still counts the bonus steps that pay credits (#1795), until it is
@@ -18,6 +19,7 @@ import type {
 	CounterWindow,
 	EventCtx,
 } from "../core/registry";
+import { petExtra, petTenths } from "../economy/pet-perks";
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
 import { clampDelta, goalCap, isObjectId, moduleCodes } from "./caps";
 import { boostDelta, contractBoostFactor } from "./contract-booster";
@@ -53,7 +55,7 @@ function accumulate(
 	modules: Map<string, string>,
 	entries: CounterEntryInput[],
 	window: CounterWindow,
-	boost = 1
+	grow: (n: number) => number
 ): RunProgress {
 	const index = new Map(tasks.map((t, i) => [String(t._id), i]));
 	const out: RunProgress = {
@@ -83,14 +85,13 @@ function accumulate(
 		const goal = Math.max(0, Math.floor(task.goal ?? 0));
 		const module = modules.get(String(task.lawModuleId)) ?? "";
 		// Score hits are capped by the module's hit rate, task points by its cap
-		// grown to the goal (#1128); a Contract Booster doubles what is left.
+		// grown to the goal (#1128); a booster and a pet raise what is left.
 		const cap =
 			info.scoreGoal > 0
 				? scoreHitCap(module)
 				: goalCap(ctx.server, module, goal);
-		const n = boostDelta(
-			clampDelta(ctx, entry.key, entry.delta, module, window, cap),
-			boost
+		const n = grow(
+			clampDelta(ctx, entry.key, entry.delta, module, window, cap)
 		);
 		if (info.scoreGoal > 0) {
 			// Each qualifying hit is worth the task's CP (legacy: score += task points).
@@ -178,14 +179,31 @@ function openEntries(
 	};
 }
 
+/** What a Contract Booster and a worn pet make of a counted number. */
+async function growthOn(
+	ctx: EventCtx,
+	{ info, run }: HeldRun
+): Promise<(n: number) => number> {
+	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
+	// Neither works on a player job: its author pays for the whole of it.
+	const tenths = info.player
+		? 0
+		: await petTenths(ctx, ctx.userId, "contracts");
+	return (n) => {
+		const boosted = boostDelta(n, boost);
+		return boosted + petExtra(boosted, tenths);
+	};
+}
+
 /** Count the entries of one run. `paths`: where the game shows its progress. */
 async function countRun(
 	ctx: EventCtx,
-	{ info, run }: HeldRun,
+	held: HeldRun,
 	paths: readonly string[],
 	entries: CounterEntryInput[],
 	window: CounterWindow
 ): Promise<string[]> {
+	const { info, run } = held;
 	// A player job counts only where it may be paid: official servers, or
 	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
 	if (info.player && !playerJobsAllowed(ctx.server)) {
@@ -201,7 +219,7 @@ async function countRun(
 		tasks.map((t) => t.lawModuleId),
 		ctx.session
 	);
-	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
+	const grow = await growthOn(ctx, held);
 	const may = await refuseTasks(ctx, open, tasks, modules, window);
 	const { changed, ignored, progress, score } = accumulate(
 		ctx,
@@ -211,7 +229,7 @@ async function countRun(
 		modules,
 		may.allowed,
 		window,
-		boost
+		grow
 	);
 	ignored.push(...closed, ...may.refused);
 	await saveTaskProgress(tasks, changed, progress, ctx.session);

@@ -30,8 +30,8 @@ import {
 	rollRandomItem,
 	rollTimerCard,
 	type TimerRoll,
-	timerRoll,
 } from "./loot-rolls";
+import { luckyTimerRoll } from "./pet-luck";
 import { claimPinataPiece } from "./pinata";
 
 export {
@@ -245,7 +245,8 @@ async function itemLoot(
 		return giveItem(await rollRandomItem(ctx), rewards, granted);
 	}
 	const weekend = isWeekend(localTime(ctx.occurredAt, ctx.server.region));
-	const skipped = await timerLoot(ctx, timerRoll(weekend), rewards, granted);
+	const roll = await luckyTimerRoll(ctx, weekend);
+	const skipped = await timerLoot(ctx, roll, rewards, granted);
 	// On top of that, a roll of its own (#1895).
 	const blueprint = await rollTimerBlueprint(ctx, weekend);
 	if (!blueprint) {

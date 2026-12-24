@@ -10,6 +10,8 @@
 //                                              commands and loadout slots (#234)
 //   GET /players/:id/weapons                   the custom weapons of the active preset
 //                                              (#1349), each with its wear (private)
+//   GET /players/:id/pets                      the pets and pet foods of the player, the
+//                                              worn pet first (#1608, private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
 //                                              name tag or title with a Paint Can (#1357)
 //   POST /style                                {steamId, itemId, style, on}: turn a style
@@ -33,6 +35,7 @@ import {
 	ItemStyleBody,
 	ItemStyleResponse,
 	ObjectIdString,
+	PlayerPetsResponse,
 	SteamId64,
 } from "@hype/game-contract";
 import { Hono } from "hono";
@@ -52,6 +55,7 @@ import {
 	repairedWeapons,
 } from "../../../services/inventory/loadout-weapons";
 import { applyPaint } from "../../../services/inventory/paint";
+import { gamePets } from "../../../services/inventory/pets/list";
 import { styleRows } from "../../../services/inventory/style-view";
 import { refreshGameTitles } from "../../../services/titles/game-tag";
 import { type GameEnv, perServerLimit, requireCapability } from "../auth";
@@ -112,6 +116,22 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 				weapons: await gameWeapons(player.userId, player.preset),
 			};
 			return c.json(body);
+		}
+	)
+	.get(
+		"/players/:steamId64/pets",
+		describe({
+			description:
+				"The pets of the player for the !pet menu, the worn one first, then the highest level, at most 100, and how many of each pet food they have. Wrapped presents are left out. Read it again after a meal, a new name or another pet. The player must be on the calling server.",
+			response: PlayerPetsResponse,
+			summary: "Pets and pet foods of a player",
+			tags: ["game"],
+		}),
+		perServerLimit("game.pets", 600),
+		validate("param", z.object({ steamId64: SteamId64 })),
+		async (c) => {
+			const player = await privatePlayer(c, c.req.valid("param").steamId64);
+			return c.json(await gamePets(player.userId, player.preset));
 		}
 	)
 	.get(

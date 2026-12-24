@@ -10,6 +10,8 @@ import {
 	PET_PERKS,
 	PET_RARITIES,
 	PET_RARITY_ODDS,
+	PET_ROLL_ODDS,
+	PET_ROLLED_PERKS,
 	type PetGene,
 	type PetGenes,
 	petColour,
@@ -154,7 +156,39 @@ describe("rollPetGenes", () => {
 				seen.add(key);
 			}
 		}
-		expect(seen.size).toBe(PET_PERKS.length);
+		expect([...seen].sort()).toEqual([...PET_ROLLED_PERKS].sort());
+	});
+
+	test("no value holds a perk that does nothing yet, hidden ones too", () => {
+		expect(PET_ROLLED_PERKS).not.toContain("wear");
+		expect(PET_ROLLED_PERKS.length).toBe(PET_PERKS.length - 1);
+		const wear = PET_PERKS.indexOf("wear") + 1;
+		for (const { perk1, perk2 } of many(3000)) {
+			const values = [perk1, perk2].flatMap((gene) => [
+				gene.shown,
+				...gene.hidden,
+			]);
+			expect(values).not.toContain(wear);
+		}
+	});
+
+	test("effects and second perks come out as often as published", () => {
+		const rolled = many(20_000);
+		for (const [strength, rarity] of PET_RARITIES.entries()) {
+			const same = rolled.filter((genes) => petRarity(genes) === rarity);
+			const share = (key: "effect" | "perk2") =>
+				(same.filter((genes) => genes[key].shown > 0).length / same.length) *
+				100;
+			// Mythics are few in 20 000 rolls: five spreads of a fair draw.
+			const near = 250 / Math.sqrt(same.length);
+			const { effectPct, secondPerkPct } = PET_ROLL_ODDS;
+			expect(
+				Math.abs(share("effect") - (effectPct[strength] ?? 0))
+			).toBeLessThan(near);
+			expect(
+				Math.abs(share("perk2") - (secondPerkPct[strength] ?? 0))
+			).toBeLessThan(near);
+		}
 	});
 
 	test("a species' own size limits hold", () => {

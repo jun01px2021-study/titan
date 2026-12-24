@@ -20,7 +20,7 @@ import {
 	recordGameFound,
 } from "./found";
 import { gameItemCause } from "./item-cause";
-import { playCents, welcomeCreditPct } from "./play-credits";
+import { petCreditTenths, playCents, welcomeCreditPct } from "./play-credits";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
 import { exactXp, grantSeasonXp, settleXp, type XpUser } from "./xp-settle";
@@ -183,6 +183,7 @@ async function resolveItem(ref: string, ctx: EventCtx) {
 }
 
 interface GrantUser extends XpUser {
+	petTenths: number;
 	welcomePct: number;
 }
 
@@ -364,6 +365,7 @@ export async function grantRewards(
 	}
 	const user = {
 		country: profile.country ?? null,
+		petTenths: await petCreditTenths(ctx, userId, opts.reason),
 		rebirths: profile.rebirth?.count ?? 0,
 		steamId: profile.steamId,
 		userId,
