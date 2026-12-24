@@ -3,7 +3,6 @@ import type { Blueprints } from "@hype/contracts/blueprints";
 import { BlueprintsPage } from "@/components/blueprints/blueprints-page";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
-import { getMe } from "@/lib/session";
 
 export const metadata = pageMetadata({
 	description:
@@ -13,9 +12,6 @@ export const metadata = pageMetadata({
 });
 
 export default async function Page() {
-	const [me, { blueprints }] = await Promise.all([
-		getMe(),
-		apiGet<Blueprints>("/api/blueprints"),
-	]);
-	return <BlueprintsPage blueprints={blueprints} signedIn={me !== null} />;
+	const { blueprints } = await apiGet<Blueprints>("/api/blueprints");
+	return <BlueprintsPage blueprints={blueprints} />;
 }

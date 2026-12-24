@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
+import { useMe } from "@/hooks/use-me";
 
 import { BlueprintsSkeleton } from "./blueprints-skeleton";
 import { BlueprintsView } from "./blueprints-view";
@@ -23,14 +24,13 @@ const LIST = "/blueprints" as Route;
 export function BlueprintsPage({
 	blueprints,
 	open,
-	signedIn,
 }: {
 	blueprints: Blueprint[];
 	/** The blueprint on the workbench; without it, the list. */
 	open?: string;
-	signedIn: boolean;
 }) {
 	const router = useRouter();
+	const signedIn = Boolean(useMe().data);
 	const crafting = useCrafting(signedIn);
 	const [result, setResult] = useState<CraftRecord | null>(null);
 	const craft = useCraft(({ record }) => setResult(record));

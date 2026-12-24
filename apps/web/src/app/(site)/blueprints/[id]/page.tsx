@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { BlueprintsPage } from "@/components/blueprints/blueprints-page";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
-import { getMe } from "@/lib/session";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -30,15 +29,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-	const [me, { blueprint, blueprints }] = await Promise.all([
-		getMe(),
-		load(props),
-	]);
-	return (
-		<BlueprintsPage
-			blueprints={blueprints}
-			open={blueprint.id}
-			signedIn={me !== null}
-		/>
-	);
+	const { blueprint, blueprints } = await load(props);
+	return <BlueprintsPage blueprints={blueprints} open={blueprint.id} />;
 }
