@@ -24,7 +24,12 @@ import type { KeptWeapon } from "@hype/game-contract";
 import { assertCopiesMayLeave } from "../market/item-hold";
 import { handOverMove } from "../market/tradable";
 import { NOT_BROKEN } from "./broken";
-import { recordDrops, recordGiftDrops } from "./item-drops";
+import {
+	type DropInput,
+	dropsOf,
+	recordDrops,
+	recordGiftDrops,
+} from "./item-drops";
 import {
 	type CopyMarks,
 	type InventoryRowLean,
@@ -41,6 +46,7 @@ import {
 } from "./item-history";
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
 import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
+import { rollShiny, shinyMark } from "./shiny";
 import { titanWeaponOf } from "./titan-weapons";
 
 export type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
@@ -78,9 +84,10 @@ export interface CopyGrant extends CopyMarks {
 
 /**
  * Create `quantity` rows (one copy each) per grant, each with a new serial, a
- * level rolled here from the definition's range (./levels.ts) and its first
- * history entry; drops, unboxes, crafts, rewards, shop gifts and staff grants
- * also get one drops-feed row per grant. Returns the new row ids per grant.
+ * level rolled here from the definition's range (./levels.ts), the Shiny roll
+ * of a drop or a chest (./shiny.ts) and its first history entry; drops,
+ * unboxes, crafts, rewards, shop gifts and staff grants also get one drops-feed
+ * row per grant. Returns the new row ids per grant.
  */
 export async function createCopies(
 	grants: readonly CopyGrant[],
@@ -112,6 +119,7 @@ export async function createCopies(
 				...(origin ? { origin } : {}),
 				quantity: 1,
 				serial: serials.shift() as number,
+				...shinyMark(rollShiny(def?.type, cause)),
 				steamId: g.owner.steamId,
 				unseen: true,
 				userId: g.owner.userId,
@@ -132,23 +140,13 @@ export async function createCopies(
 		at
 	);
 	const ids: ObjectId[][] = [];
-	const drops: Parameters<typeof recordDrops>[0][number][] = [];
+	const drops: DropInput[] = [];
 	let offset = 0;
 	for (const g of grants) {
 		const mine = rows.slice(offset, offset + g.quantity);
 		offset += g.quantity;
 		ids.push(mine.map((row) => row._id));
-		if (g.quantity > 0) {
-			drops.push({
-				itemId: g.itemId,
-				quantity: g.quantity,
-				serials: mine.map((row) => row.serial as number),
-				steamId: g.owner.steamId,
-				unusual: g.unusual,
-				userId: g.owner.userId,
-				weapon: g.weapon,
-			});
-		}
+		drops.push(...dropsOf(g, mine));
 	}
 	await recordDrops(drops, cause, session);
 	// Shop gifts and staff grants show in the feed as gifts (#1061).
@@ -243,7 +241,8 @@ export async function spendFromStack(
 	const stack = await InventoryItemModel.findOneAndUpdate(
 		{ itemId, quantity: { $gte: 1 }, userId },
 		{ $inc: { quantity: -1 } },
-		{ returnDocument: "after", session }
+		// A plain copy before a Shiny one (#313).
+		{ returnDocument: "after", session, sort: { shiny: 1, _id: 1 } }
 	).lean<InventoryRowLean>();
 	if (!stack) {
 		return false;

@@ -1,8 +1,8 @@
 // Which copies of a target a set may take. Plain copies are rows of the base
 // definition that are not favourited, minus one copy kept for an equipped
 // slot. Favourites and that kept copy are "protected": taken only when the
-// player picked them (`includeProtected`). An Unusual copy (#1449) is a stack
-// of its own and never one of these (#1724), and rarity variants are other
+// player picked them (`includeProtected`). An Unusual (#1449) or Shiny copy
+// (#313) is a stack of its own and never one of these (#1724), and rarity variants are other
 // definitions: neither is counted or taken.
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
@@ -13,8 +13,8 @@ import { NOT_WRAPPED } from "../inventory/wrapped";
 
 /**
  * One row is one copy; stacked rows (quantity above 1) are not copies. A
- * wrapped present (#1351), an Unusual copy (#1724) and a pet (#1608) are never
- * poured in: not counted, never picked.
+ * wrapped present (#1351), an Unusual (#1724) or Shiny copy (#313) and a pet
+ * (#1608) are never poured in: not counted, never picked.
  */
 const SINGLE_COPY = {
 	pet: null,

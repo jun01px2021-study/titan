@@ -4,7 +4,7 @@ import type { ItemCopyView } from "./item-copy";
 
 /**
  * Two copies of an item with the same key look the same and are worth the same
- * to a player: same level, effect, paint, wear, size, styles, head, own name
+ * to a player: same level, effect, Shiny mark, paint, wear, size, styles, head, own name
  * and text and Strange count (#1358), and the same pet in every detail (#1608).
  * The serial and who gave it are not part of it.
  */
@@ -21,4 +21,5 @@ export const copyKey = (copy: ItemCopyView): string =>
 		copy.styles?.picked ?? [],
 		copy.head ?? null,
 		copy.pet ?? null,
+		Boolean(copy.shiny),
 	]);

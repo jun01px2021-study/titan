@@ -1,11 +1,12 @@
-// What a bulk job gave: one `bulk_job_drops` row per item and Unusual effect,
-// and the job's best item. Both are written in the transaction of the group
+// What a bulk job gave: one `bulk_job_drops` row per item, Unusual effect and
+// Shiny mark (#313), and the job's best item. Both are written in the transaction of the group
 // that gave them (./engine.ts).
 import type { BulkDrop } from "@hype/contracts/bulk-jobs";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { BULK_JOB_KEEP_MS, BulkJobDropModel } from "@hype/db";
 
 import { plainItem } from "../inventory/plain-item";
+import { shinyMark } from "../inventory/shiny";
 import type { BulkGain, ObjectId, Session } from "./types";
 
 /**
@@ -17,11 +18,12 @@ export const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 /** Sort values: the order a Golden Key picks by (inventory/chests.ts betterRoll). */
 export const dropRank = ({
 	item,
+	shiny,
 	unusual,
-}: Pick<BulkDrop, "item" | "unusual">) => ({
+}: Pick<BulkDrop, "item" | "shiny" | "unusual">) => ({
 	price: item.price,
 	qualityRank: ITEM_QUALITIES.indexOf(item.quality as ItemQuality),
-	unusualRank: unusual ? 1 : 0,
+	unusualRank: (unusual ? 1 : 0) + (shiny ? 1 : 0),
 });
 
 /** The better of two drops; `a` on a tie, so the first one found stays. */
@@ -48,10 +50,12 @@ export function bestDrop(
 	return kept;
 }
 
-function dropKey({ bonus, item, unusual, weaponName }: BulkGain): string {
+function dropKey(gain: BulkGain): string {
+	const { bonus, item, shiny, unusual, weaponName } = gain;
 	const effect = unusual ? `:u${unusual.id}` : "";
 	const rolled = weaponName ? `:w:${weaponName}` : "";
-	return `${item.itemId}${effect}${rolled}${bonus ? ":bonus" : ""}`;
+	const mark = shiny ? ":shiny" : "";
+	return `${item.itemId}${effect}${rolled}${mark}${bonus ? ":bonus" : ""}`;
 }
 
 /** Adds up the same items: one drop per key, with the best level. */
@@ -70,6 +74,7 @@ export function tallyDrops(gains: readonly BulkGain[]): BulkDrop[] {
 				item: plainItem(gain.item),
 				key,
 				level,
+				...shinyMark(gain.shiny),
 				unusual: gain.unusual ?? null,
 			});
 			continue;
@@ -105,6 +110,7 @@ export async function saveDrops(
 						bonus: drop.bonus,
 						item: stored(drop.item),
 						...dropRank(drop),
+						...shinyMark(drop.shiny),
 						...(drop.unusual ? { unusual: drop.unusual.id } : {}),
 					},
 				},

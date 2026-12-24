@@ -1,7 +1,7 @@
 "use client";
 
 import { auctionPhase, msLeft } from "@hype/contracts/auction-rules";
-import { shownName } from "@hype/contracts/colour-codes";
+import { shownCopyName } from "@hype/contracts/shiny";
 import type { CSSProperties } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { Credits } from "@/components/core/num";
@@ -72,7 +72,7 @@ export function AuctionHero({
 							quality={item.quality}
 						/>
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.5rem,6.4vw,2.5rem)] uppercase leading-[0.95]">
-							<ColouredText text={shownName(item)} />
+							<ColouredText text={shownCopyName(item)} />
 						</h1>
 						{item.description ? (
 							<p

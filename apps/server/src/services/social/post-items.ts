@@ -28,6 +28,7 @@ import {
 	PRESENT,
 } from "../core/item-links";
 import { withRolledName } from "../inventory/copy-marks";
+import { shinyMark } from "../inventory/shiny";
 import { isObjectIdString } from "./ids";
 import { countOf, POST_ITEMS_KEPT, type PostItemRef } from "./item-refs";
 
@@ -194,7 +195,10 @@ function tileOf(ref: StoredRef, lookup: PostItemLookup): PostItem | null {
 	// Who holds a copy in a private inventory is theirs to say: its tile opens
 	// the item's catalog page, not the copy's, and shows no head taken.
 	const unusual = unusualByName(ref.effect ?? "");
-	const found: ItemCopyView = unusual ? { unusual } : {};
+	const found: ItemCopyView = {
+		...shinyMark(ref.shiny),
+		...(unusual ? { unusual } : {}),
+	};
 	return copy && ref.serial && !copy.privateOwner
 		? tile(withRolledName(item, marks), copyHref, 1, {
 				...found,
@@ -213,6 +217,7 @@ const oneOfAKind = (one: PostItem): boolean =>
 			one.customText ||
 			one.paint ||
 			one.pet ||
+			(one.serial && one.shiny) ||
 			one.strange ||
 			one.styles?.picked.length ||
 			one.titleSize ||
@@ -220,11 +225,11 @@ const oneOfAKind = (one: PostItem): boolean =>
 			(one.serial && one.unusual)
 	);
 
-/** What tiles have in common to be one: the item and its Unusual effect. */
+/** What tiles have in common to be one: the item, its Unusual effect and Shiny. */
 const groupKey = (one: PostItem, place: number): string =>
 	oneOfAKind(one)
 		? `${one.href} ${place}`
-		: `${one.id} ${one.unusual?.id ?? ""}`;
+		: `${one.id} ${one.unusual?.id ?? ""} ${one.shiny ? "shiny" : ""}`;
 
 /** Several copies of one item: the tile of the item, not of a copy. */
 const together = (

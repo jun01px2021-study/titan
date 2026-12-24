@@ -92,7 +92,7 @@ async function eatOne(
 		{ itemId: 1 },
 		{ session }
 	)
-		.sort({ favourite: 1, _id: 1 })
+		.sort({ favourite: 1, shiny: 1, _id: 1 })
 		.lean();
 	if (!copy) {
 		throw new InventoryError(409, "NOT_OWNED", "You have none of this food.");

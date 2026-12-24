@@ -4,7 +4,8 @@ import {
 	msLeft,
 	viewerState,
 } from "@hype/contracts/auction-rules";
-import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { plainText } from "@hype/contracts/colour-codes";
+import { shinyName, shownCopyName } from "@hype/contracts/shiny";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import type { Route } from "next";
@@ -65,9 +66,9 @@ export function AuctionCard({
 			<div className="min-w-0 space-y-0.5">
 				<p
 					className="truncate font-medium text-sm"
-					title={plainText(item.name)}
+					title={shinyName(item.shiny, plainText(item.name))}
 				>
-					<ColouredText text={shownName(item)} />
+					<ColouredText text={shownCopyName(item)} />
 				</p>
 				<QualityTag quality={item.quality} />
 			</div>

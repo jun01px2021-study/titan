@@ -9,7 +9,11 @@ import { CHANGED_COPY, type WornCandidate, wornCopyOf } from "./worn-copy";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
-type HeldCopy = WornCandidate & { _id: ObjectId; itemId: ObjectId };
+type HeldCopy = WornCandidate & {
+	_id: ObjectId;
+	itemId: ObjectId;
+	shiny?: boolean | null;
+};
 
 /** One filled slot and the `stackKey` of the copy in it. */
 export interface WornStack {
@@ -38,7 +42,7 @@ export async function wornStacks(
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
+		{ itemId: 1, paint: 1, shiny: 1, styles: 1, titleSize: 1, unusual: 1 }
 	)
 		.sort({ _id: 1 })
 		.lean<HeldCopy[]>();
@@ -46,6 +50,6 @@ export async function wornStacks(
 	return slots.map(({ inventoryId, itemId, slot }) => {
 		const worn = wornCopyOf(copiesOf.get(String(itemId)) ?? [], inventoryId);
 		// No changed copy at all: a plain one is worn.
-		return { slot, stack: stackKey(itemId, worn?.unusual) };
+		return { slot, stack: stackKey(itemId, worn?.unusual, worn?.shiny) };
 	});
 }

@@ -25,12 +25,13 @@ export const takeoutHandler: BulkHandler = {
 			});
 			const copy = await InventoryItemModel.findById(
 				id,
-				{ level: 1, unusual: 1 },
+				{ level: 1, shiny: 1, unusual: 1 },
 				{ session }
 			).lean();
 			gains.push({
 				item,
 				level: copy?.level ?? null,
+				shiny: copy?.shiny,
 				unusual: unusualView(copy?.unusual),
 			});
 		}

@@ -77,6 +77,7 @@ export function copyRows(
 				paint: copy.paint ?? null,
 				pet: copy.pet ?? null,
 				serial: copy.serial ?? null,
+				shiny: copy.shiny ?? null,
 				strange: copy.strange ?? null,
 				styles: copy.styles ?? null,
 				titleSize: copy.titleSize ?? null,

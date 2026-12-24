@@ -39,6 +39,7 @@ describe("parseMarketFilters", () => {
 				page: "3",
 				q: "  trail ",
 				quality: "Rare",
+				shiny: "1",
 				sort: "price_asc",
 				tradable: "1",
 				type: "Name Tag",
@@ -51,6 +52,7 @@ describe("parseMarketFilters", () => {
 			page: 3,
 			q: "trail",
 			quality: "Rare",
+			shiny: true,
 			sort: "price_asc",
 			tradable: true,
 			type: "Name Tag",
@@ -205,11 +207,18 @@ describe("browseApiQuery", () => {
 				page: 1,
 				q: undefined,
 				quality: undefined,
+				shiny: undefined,
 				sort: "recent",
 				tradable: undefined,
 				type: undefined,
 			}
 		);
+	});
+
+	test("Shiny is asked for by anyone (#313)", () => {
+		expect(
+			browseApiQuery(filtersWith({ shiny: true }), { signedIn: false }).shiny
+		).toBe("1");
 	});
 
 	test("prices travel in cents", () => {
@@ -250,11 +259,12 @@ describe("counting and clearing", () => {
 					min: "1",
 					mode: "items",
 					quality: "Rare",
+					shiny: true,
 					tradable: true,
 					type: "Trail",
 				})
 			)
-		).toBe(6);
+		).toBe(7);
 	});
 
 	test("isFiltered counts the search too; isPersonal only the viewer's filters", () => {

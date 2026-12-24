@@ -16,6 +16,8 @@ export interface PostItemRef {
 	/** Left out for a present: the post must not say what is in it. */
 	itemId?: string;
 	serial?: number;
+	/** The copies are Shiny (#313). */
+	shiny?: boolean;
 }
 
 /** Stored on the payload next to the kind's own fields. */
@@ -49,16 +51,16 @@ function tally<T extends PostItemRef>(
 
 /**
  * Copies of one item as one ref with a count. A present has no item to
- * compare, and Unusual copies and the items in `apart` differ from copy to
+ * compare, and Unusual or Shiny copies and the items in `apart` differ from copy to
  * copy.
  */
 export const groupRefs = (
 	refs: readonly PostItemRef[],
 	apart: ReadonlySet<string>
 ): PostItemRef[] =>
-	tally(refs, ({ effect, itemId, serial }) =>
-		itemId && !(serial && (effect || apart.has(itemId)))
-			? `${itemId} ${effect ?? ""}`
+	tally(refs, ({ effect, itemId, serial, shiny }) =>
+		itemId && !(serial && (effect || shiny || apart.has(itemId)))
+			? `${itemId} ${effect ?? ""} ${shiny ? "shiny" : ""}`
 			: `serial ${serial}`
 	).map(({ count, first }) =>
 		count > 1 && first.itemId
@@ -66,15 +68,20 @@ export const groupRefs = (
 					count,
 					...(first.effect && { effect: first.effect }),
 					itemId: first.itemId,
+					...(first.shiny && { shiny: true }),
 				}
 			: first
 	);
 
 /** Finds of one item as one find with a count, the best quality first. */
 export const mergeFinds = (finds: readonly FoundItem[]): FoundItem[] =>
-	tally(finds, ({ itemId, name, quality }) => itemId ?? `${name}\n${quality}`)
+	tally(
+		finds,
+		({ itemId, name, quality, shiny }) =>
+			`${itemId ?? `${name}\n${quality}`}${shiny ? " shiny" : ""}`
+	)
 		.map(({ count, first: { itemId, name, quality, ...rest } }) => ({
-			...(count > 1 ? { count } : rest),
+			...(count > 1 ? { count, ...(rest.shiny && { shiny: true }) } : rest),
 			...(itemId && { itemId }),
 			name,
 			quality,

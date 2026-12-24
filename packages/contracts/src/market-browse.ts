@@ -74,6 +74,8 @@ export const browseQuerySchema = z
 		/** Part of "quality name", any case. */
 		q: z.string().trim().max(BROWSE_SEARCH_MAX).optional(),
 		quality: z.string().trim().min(1).max(32).optional(),
+		/** Only items with a Shiny copy listed (#313). */
+		shiny: flag,
 		sort: z.enum(BROWSE_SORTS).default(BROWSE_DEFAULT_SORT),
 		/**
 		 * Only items with a listing that asks for items the caller owns
@@ -108,6 +110,8 @@ export const browseGroupSchema = z.object({
 	median24h: z.number().nullable(),
 	/** Lowest credit price, in cents. Null: every listing asks for items. */
 	minPrice: z.number().nullable(),
+	/** Of the listings, the Shiny copies; left out when there are none. */
+	shinyCount: z.number().optional(),
 	/**
 	 * Median sale price per UTC day with a sale, oldest first, over the last
 	 * `BROWSE_SPARK_DAYS` days. A line needs two points.

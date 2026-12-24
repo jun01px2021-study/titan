@@ -62,12 +62,22 @@ const NONE: BrowseFilters = {
 	mode: "any",
 	q: undefined,
 	quality: undefined,
+	shiny: false,
 	tradable: false,
 	type: undefined,
 };
 const namesOf = (entries: BrowseEntry[]) => entries.map((e) => e.item.name);
 
 describe("filterEntries", () => {
+	test("Shiny only keeps items with a Shiny copy for sale (#313)", () => {
+		const glint = entry("Glint", { count: 3, shinyCount: 1 });
+		const all = [entry("Plain"), glint];
+		expect(namesOf(filterEntries(all, { ...NONE, shiny: true }, null))).toEqual(
+			["Glint"]
+		);
+		expect(filterEntries(all, NONE, null)).toHaveLength(2);
+	});
+
 	const hat = entry("Hat", { minPrice: 500, quality: "Rare", type: "Weapon" });
 	const dye = entry("Dye", { minPrice: 50, type: "Chat Dye" });
 	const swap = entry("Swap", { count: 2, forItemsCount: 2, minPrice: null });

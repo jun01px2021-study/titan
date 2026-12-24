@@ -43,6 +43,7 @@ export const NEVER_WORDS: Record<AutoSlotNever, string> = {
 	equipped: "Equipped",
 	favourite: "Favourites",
 	painted: "Painted",
+	shiny: "Shiny",
 	unusual: "Unusual",
 };
 
@@ -53,6 +54,7 @@ const LEFT_WORDS: Record<AutoSlotLeft, string> = {
 	favourite: "favourite",
 	few: "with too few copies",
 	painted: "painted",
+	shiny: "Shiny",
 	trade: "in a trade",
 	unusual: "Unusual",
 	wrapped: "gift wrapped",

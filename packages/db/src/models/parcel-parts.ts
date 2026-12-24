@@ -39,6 +39,8 @@ export const parcelItemSchema = new Schema(
 		quantity: { default: 1, min: 0, type: Number },
 		/** InventoryItem.serial, carried through: the copy's item history goes on. */
 		serial: { min: 1, type: Number },
+		/** InventoryItem.shiny (a Shiny copy, #313), carried through (ITEM_COPY_FIELDS). */
+		shiny: { type: Boolean },
 		/** InventoryItem.styles (the look its owner picked, #1678), carried through (ITEM_COPY_FIELDS). */
 		styles: { default: undefined, type: [String] },
 		/** InventoryItem.titleSize (a resized title, #1676), carried through (ITEM_COPY_FIELDS). */

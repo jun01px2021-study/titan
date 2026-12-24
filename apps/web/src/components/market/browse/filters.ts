@@ -42,6 +42,8 @@ export interface MarketFilters {
 	page: number;
 	q: string;
 	quality: string;
+	/** Only items with a Shiny copy for sale (#313). */
+	shiny: boolean;
 	sort: BrowseSort;
 	/** Only what the viewer could trade for with items they own (signed in). */
 	tradable: boolean;
@@ -56,6 +58,7 @@ export const DEFAULT_MARKET_FILTERS: MarketFilters = {
 	page: 1,
 	q: "",
 	quality: "",
+	shiny: false,
 	sort: BROWSE_DEFAULT_SORT,
 	tradable: false,
 	type: "",
@@ -106,6 +109,7 @@ export function parseMarketFilters(params: SearchParams): MarketFilters {
 				: DEFAULT_MARKET_FILTERS.page,
 		q: first(params.q).trim().slice(0, BROWSE_SEARCH_MAX),
 		quality: first(params.quality).trim().slice(0, 32),
+		shiny: first(params.shiny) === "1",
 		sort: (BROWSE_SORTS as readonly string[]).includes(sort)
 			? (sort as BrowseSort)
 			: DEFAULT_MARKET_FILTERS.sort,
@@ -139,6 +143,9 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 	}
 	if (filters.tradable) {
 		qs.set("tradable", "1");
+	}
+	if (filters.shiny) {
+		qs.set("shiny", "1");
 	}
 	if (filters.sort !== DEFAULT_MARKET_FILTERS.sort) {
 		qs.set("sort", filters.sort);
@@ -230,6 +237,7 @@ export function browseApiQuery(
 		page: filters.page,
 		q: filters.q || undefined,
 		quality: filters.quality || undefined,
+		shiny: filters.shiny ? "1" : undefined,
 		sort: filters.sort,
 		tradable: signedIn && filters.tradable ? "1" : undefined,
 		type: filters.type || undefined,
@@ -245,6 +253,7 @@ export function activeFilterCount(filters: MarketFilters): number {
 		filters.mode !== "any",
 		filters.afford,
 		filters.tradable,
+		filters.shiny,
 	].filter(Boolean).length;
 }
 

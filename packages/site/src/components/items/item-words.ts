@@ -9,6 +9,7 @@ import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { normalizeQuality } from "@hype/contracts/items";
 import { petLines } from "@hype/contracts/pets/words";
+import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
@@ -27,12 +28,15 @@ const qualityWord = ({ quality }: ItemCardProps) =>
 export const severalOf = ({ count = 1 }: ItemCardProps): string =>
 	count > 1 ? formatNumber(count) : "";
 
-/** "3x Fancy Hat", "Unusual Champion", "Architect Lv 5". */
+/** "3x Fancy Hat", "Shiny Champion", "Unusual Champion", "Architect Lv 5". */
 export function itemLabel(item: ItemCardProps): string {
-	const name = `${strangePrefix(item.strange, item.customName)}${unusualName(
-		item.unusual,
-		styledName(item.name, item.styles, item.customName)
-	)}`;
+	const name = shinyName(
+		item.shiny,
+		`${strangePrefix(item.strange, item.customName)}${unusualName(
+			item.unusual,
+			styledName(item.name, item.styles, item.customName)
+		)}`
+	);
 	const several = severalOf(item);
 	return several ? `${several}x ${name}` : name;
 }

@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
+import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine } from "@hype/contracts/strange";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
@@ -12,6 +13,7 @@ import type { ReactNode } from "react";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { PictureLabel } from "@/components/core/picture-label";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { UnusualBehind } from "@/components/items/unusual-look";
 import { WearMark, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
@@ -58,12 +60,15 @@ const tileLabel = (
 	count?: number
 ): string =>
 	[
-		[
-			item.wrap ? null : item.quality,
-			styledName(plainText(item.name), item.styles, item.customName),
-		]
-			.filter(Boolean)
-			.join(" "),
+		shinyName(
+			item.shiny,
+			[
+				item.wrap ? null : item.quality,
+				styledName(plainText(item.name), item.styles, item.customName),
+			]
+				.filter(Boolean)
+				.join(" ")
+		),
 		item.customName ? realNameLine(item.name) : null,
 		item.customText ? quoted(item.customText) : null,
 		inside ? `inside: ${insideWords(inside)}` : null,
@@ -144,12 +149,16 @@ function TileMarks({
 	/** The count, when it is above 1. */
 	many?: number;
 }) {
+	const limited = Boolean(item.limited);
+	const unseen = Boolean(copy.unseen);
 	return (
 		<>
-			<CornerWords
-				limited={Boolean(item.limited)}
-				unseen={Boolean(copy.unseen)}
+			<ShinyMark
+				shiny={item.shiny}
+				// "New" and "Ltd" have the corner: the star goes under them.
+				starClassName={limited || unseen ? "top-5" : undefined}
 			/>
+			<CornerWords limited={limited} unseen={unseen} />
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
 				className={cn(
@@ -195,6 +204,7 @@ function SmallMarks({
 }) {
 	return (
 		<>
+			<ShinyMark shiny={item.shiny} />
 			{many ? (
 				<span
 					className={cn(
@@ -246,9 +256,14 @@ function tileRole(
 const nameArt = (interactive: boolean, name: string, picture: ReactNode) =>
 	interactive ? <PictureLabel label={name}>{picture}</PictureLabel> : picture;
 
+/** An item you do not have is shown without the light and star of a Shiny one. */
+const shineOf = (copy: TileItem, missing: boolean | undefined): TileItem =>
+	missing ? { ...copy, shiny: undefined } : copy;
+
 /**
  * The one item tile of the site (#1621): the picture in the item frame, with
- * the purple border of an Unusual copy and the marks of the copy it shows
+ * the purple border of an Unusual copy, the light and star of a Shiny one
+ * (#313) and the marks of the copy it shows
  * (gift, wear, count, heart, collection book; on a present the gift mark and,
  * for the player who wrapped it, the item inside). Its picture opens the one preview card with the
  * same copy's details. Pass the item as the API sent it.
@@ -315,7 +330,7 @@ export function ItemTile({
 	turning?: boolean;
 }) {
 	const copy = given ?? GONE;
-	const item = asPresent(copy);
+	const item = asPresent(shineOf(copy, missing));
 	const inside = insideOf(copy);
 	// A present someone else wrapped hides what is inside, its card too.
 	const hidden = item !== copy && !inside;

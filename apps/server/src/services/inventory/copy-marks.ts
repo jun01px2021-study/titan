@@ -6,7 +6,8 @@
 // (#1449); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
 // (#52, ../bounty-heads/view.ts); its styles (#1678, ./style-view.ts); and the
 // name and the line its owner wrote on it (#1358, ./item-tags.ts), and the
-// kills of a Strange copy (#316, ./strange.ts), and what pet it is (#1608).
+// kills of a Strange copy (#316, ./strange.ts), what pet it is (#1608) and
+// whether it is Shiny (#313, ./shiny.ts).
 // Read side only; wrapping and unwrapping are in ./gift-wrap.ts, painting in
 // ./paint.ts, resizing in ./title-size.ts, picking a style in ./item-styles.ts.
 import {
@@ -33,6 +34,7 @@ import type { HistoryViewer } from "./history-players";
 import { giftViews, type OriginRead } from "./item-gifts";
 import { shownLevel } from "./levels";
 import { isRandomWeapon } from "./random-weapons/source";
+import { shinyMark } from "./shiny";
 import { copyStyles, type StyledItem } from "./style-view";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -87,6 +89,8 @@ export interface MarkRead {
 	/** The pet it is (#1608). */
 	pet?: PetCopy | null;
 	serial?: number | null;
+	/** A Shiny copy (#313). */
+	shiny?: boolean | null;
 	/** The count of a Strange copy (#316). */
 	strange?: StrangeRead | null;
 	/** The styles that are on (#1678). */
@@ -112,6 +116,7 @@ export const MARK_FIELDS = {
 	paint: 1,
 	pet: 1,
 	serial: 1,
+	shiny: 1,
 	strange: 1,
 	styles: 1,
 	titleSize: 1,
@@ -219,13 +224,14 @@ export function withRolledName<T extends object>(
 }
 
 /**
- * What its owner put on one copy, the name it was rolled and the pet it is,
+ * What its owner put on one copy, the name it was rolled, Shiny and the pet it is,
  * all named: null when there is nothing.
  */
 export const ownWords = (marks: CopyMarks | undefined) => ({
 	customName: marks?.customName ?? null,
 	customText: marks?.customText ?? null,
 	pet: marks?.pet ?? null,
+	...shinyMark(marks?.shiny),
 	strange: marks?.strange ?? null,
 	weaponName: marks?.weaponName ?? null,
 });
@@ -337,6 +343,7 @@ export async function copyMarks(
 			// A row that stands for several copies is no one pet.
 			pet: styled ? petCopyView(row.pet) : null,
 			serial: row.serial ?? null,
+			...shinyMark(row.shiny),
 			strange: strangeView(row.strange),
 			...styleMarks(styled?.items[i], styles[i]),
 			titleSize: titleSizeView(row.titleSize),
@@ -359,6 +366,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.pet ? { pet: marks.pet } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
+	...shinyMark(marks?.shiny),
 	...(marks?.strange ? { strange: marks.strange } : {}),
 	...(marks?.styles ? { styles: marks.styles } : {}),
 	...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),

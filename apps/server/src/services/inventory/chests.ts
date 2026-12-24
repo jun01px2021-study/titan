@@ -377,7 +377,7 @@ export async function consumeSet(
 			{ itemId: card._id, userId: owner.userId, ...NOT_WRAPPED },
 			{ event: "used", via: "craft" },
 			session,
-			sortSpec(["favourite", 1], ["_id", 1])
+			sortSpec(["favourite", 1], ["shiny", 1], ["_id", 1])
 		);
 		if (!removed) {
 			throw new InventoryError(

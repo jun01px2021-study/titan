@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -57,6 +58,7 @@ function CopyPicker({
 				const note = [
 					copy.equipped ? "equipped" : null,
 					copy.favourite ? "favourite" : null,
+					copy.shiny ? SHINY_LABEL : null,
 					copy.unusual ? "Unusual" : null,
 				]
 					.filter(Boolean)
@@ -94,7 +96,7 @@ function CopyPicker({
  * "Trade for it": lists exactly what leaves the viewer's inventory and what
  * arrives before they confirm. Every copy they own of a wanted item is shown
  * with its own details, and they choose which ones go; the default never takes
- * an equipped, favourited or Unusual copy.
+ * an equipped, favourited, Unusual or Shiny copy.
  */
 export function TradeForItDialog({
 	listing,
@@ -186,7 +188,7 @@ export function TradeForItDialog({
 													<p className="text-destructive text-xs" role="alert">
 														{want.copies.length < want.quantity
 															? `You need ${want.quantity - want.copies.length} more.`
-															: `Pick ${want.quantity - given.length} more. Equipped, favourited and Unusual copies are only given when you pick them.`}
+															: `Pick ${want.quantity - given.length} more. Equipped, favourited, Unusual and Shiny copies are only given when you pick them.`}
 													</p>
 												) : null}
 											</div>

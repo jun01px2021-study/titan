@@ -121,6 +121,7 @@ interface CopyLean {
 	_id: ObjectId;
 	favourite?: boolean | null;
 	itemId: ObjectId;
+	shiny?: boolean | null;
 	unusual?: number | null;
 }
 
@@ -152,7 +153,7 @@ async function copiesOf(
 			{ ...COPY_FIELDS, favourite: 1 },
 			session ? { session } : {}
 		)
-			.sort({ unusual: 1, _id: 1 })
+			.sort({ unusual: 1, shiny: 1, _id: 1 })
 			.limit(COPY_SCAN)
 			.lean<OwnedCopy[]>();
 		byItem.set(String(want.itemId), rows);
@@ -160,7 +161,7 @@ async function copiesOf(
 	return byItem;
 }
 
-/** The plainest copies: never `worn`, favourited or Unusual, oldest first. */
+/** The plainest copies: never `worn`, favourited, Unusual or Shiny, oldest first. */
 const defaultPick = (
 	copies: CopyLean[],
 	quantity: number,
@@ -168,7 +169,9 @@ const defaultPick = (
 ): CopyLean[] =>
 	copies
 		.filter(
-			(copy) => isPlainCopy(copy, worn.has(String(copy._id))) && !copy.unusual
+			(copy) =>
+				isPlainCopy(copy, worn.has(String(copy._id))) &&
+				!(copy.unusual || copy.shiny)
 		)
 		.slice(0, quantity);
 

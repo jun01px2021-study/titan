@@ -124,6 +124,14 @@ function ResultLine<T extends PickerItem>({
 					Unusual only
 				</FilterPill>
 			) : null}
+			{offer.shiny ? (
+				<FilterPill
+					on={query.shinyOnly}
+					onChange={(shinyOnly) => set({ shinyOnly })}
+				>
+					Shiny only
+				</FilterPill>
+			) : null}
 			{offer.painted ? (
 				<FilterPill
 					on={query.paintedOnly}

@@ -15,6 +15,7 @@ import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { petLines } from "@hype/contracts/pets/words";
+import { shinyName } from "@hype/contracts/shiny";
 import {
 	type StrangeView,
 	strangeLine,
@@ -85,6 +86,8 @@ export interface PreviewItem {
 	quality?: string | null;
 	/** Serial of this copy, when the place shows one: links to its history. */
 	serial?: number | null;
+	/** A Shiny copy (#313): the light and the star, "Shiny" before the name. */
+	shiny?: boolean | null;
 	/** The kills of a Strange copy (#316): its rank before the name, and a line. */
 	strange?: StrangeView | null;
 	/** How its owner styled this copy (#1678): its level, still colours. */
@@ -181,13 +184,17 @@ export const previewNameColor = (item: PreviewItem): string =>
  * The name as the card shows it: the quality in front, as TF2 writes
  * "Strange Rocket Launcher", except for Common (TF2 leaves out Unique too).
  * "Unusual" goes before it on a title with an effect (#1449), and before all of
- * it the rank of a Strange copy, "Face-Melting" (#316). A present has no
+ * it the rank of a Strange copy, "Face-Melting" (#316). "Shiny" (#313) comes
+ * first of all. A present has no
  * quality of its own (#1778). A copy its owner named shows only that name, in
  * quotes (#1358); `previewLines` says what it really is.
  */
 export function previewTitle(item: PreviewItem): string {
 	if (item.customName) {
-		return unusualName(item.unusual, quoted(item.customName));
+		return shinyName(
+			item.shiny,
+			unusualName(item.unusual, quoted(item.customName))
+		);
 	}
 	const quality =
 		item.tf2 || item.type === PRESENT_TYPE
@@ -196,10 +203,13 @@ export function previewTitle(item: PreviewItem): string {
 	const name = styledName(shownName(item), item.styles);
 	const plainName =
 		!quality || quality === "Common" || item.name.startsWith(quality);
-	return `${strangePrefix(item.strange)}${unusualName(
-		item.unusual,
-		plainName ? name : `${quality} ${name}`
-	)}`;
+	return shinyName(
+		item.shiny,
+		`${strangePrefix(item.strange)}${unusualName(
+			item.unusual,
+			plainName ? name : `${quality} ${name}`
+		)}`
+	);
 }
 
 /** "Level 42 Death Cry", "Level 1 to 100 Name Tag", "Primary weapon". */

@@ -15,6 +15,7 @@ import { dollarInputToCents } from "@hype/contracts/money";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
+import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	mongoose,
@@ -294,7 +295,12 @@ export function parseDollars(value: unknown): number {
 
 /** "Rare Cool Hat", "Unusual Rare Title: Boss" (notification / toast copy). */
 export const itemLabel = (item: ItemView | null | undefined): string =>
-	item ? unusualName(item.unusual, `${item.quality} ${item.name}`) : "item";
+	item
+		? shinyName(
+				item.shiny,
+				unusualName(item.unusual, `${item.quality} ${item.name}`)
+			)
+		: "item";
 
 /**
  * The label with what this copy has, for a notification about it (#1621):

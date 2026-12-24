@@ -224,6 +224,8 @@ const itemDropSchema = new Schema(
 		serverId: { ref: "GameServer", type: ObjectId },
 		serverMap: { type: String },
 		serverName: { type: String },
+		/** The copies of the row are Shiny (#313); plain ones have a row of their own. */
+		shiny: { type: Boolean },
 		/** The chest, bundle or fragment it came out of. */
 		sourceItemId: { ref: "StoreItem", type: ObjectId },
 		steamId: { type: String },

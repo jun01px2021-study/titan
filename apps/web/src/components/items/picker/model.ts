@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/item-type-filter";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 
 import { asKnown } from "../present";
 import type { SiteItem } from "../preview/preview-from";
@@ -77,6 +78,8 @@ export interface PickerQuery {
 	/** Only this quality ("" for any). */
 	quality: string;
 	search: string;
+	/** Only Shiny copies (#313). */
+	shinyOnly: boolean;
 	sort: PickerSort;
 	/** Only items that can be traded. */
 	tradableOnly: boolean;
@@ -93,6 +96,7 @@ export const EMPTY_QUERY: PickerQuery = {
 	pickedOnly: false,
 	quality: "",
 	search: "",
+	shinyOnly: false,
 	sort: "popular",
 	tradableOnly: false,
 	type: "",
@@ -167,19 +171,21 @@ export function popularRank(item: PickerItem): number {
 		: STAPLES.length + 1;
 }
 
-/** Whether `search` finds an item by its name, type, quality or Unusual effect: the one item search. */
+/** Whether `search` finds an item by its name, type, quality, Shiny mark or Unusual effect: the one item search. */
 export function itemSearch(search: string): (item: PickerItem) => boolean {
 	if (search.trim() === "") {
 		return () => true;
 	}
 	const found = itemSearchMatcher(search);
-	return ({ name, quality, type, unusual }) =>
+	return ({ name, quality, shiny, type, unusual }) =>
 		found(
 			itemSearchText(
 				{ name, quality },
 				type ?? "",
 				itemTypeName(type ?? ""),
-				unusual ? `Unusual ${unusual.name}` : ""
+				[shiny ? SHINY_LABEL : "", unusual ? `Unusual ${unusual.name}` : ""]
+					.filter(Boolean)
+					.join(" ")
 			)
 		);
 }
@@ -226,6 +232,7 @@ function filterTest(query: PickerQuery, picked: ReadonlySet<string>) {
 	return (item: PickerItem, seen: PickerItem): boolean =>
 		(!query.pickedOnly || picked.has(item.id)) &&
 		(!query.tradableOnly || item.tradable !== false) &&
+		(!query.shinyOnly || Boolean(seen.shiny)) &&
 		(!query.unusualOnly || Boolean(seen.unusual)) &&
 		(!query.paintedOnly || Boolean(seen.paint)) &&
 		fitsType(seen) &&
@@ -325,6 +332,10 @@ export const hasUnusualChoice = (items: readonly PickerItem[]): boolean =>
 	items.some((i) => asKnown(i).unusual) &&
 	items.some((i) => !asKnown(i).unusual);
 
+/** True when the list mixes Shiny and plain copies (#313). */
+export const hasShinyChoice = (items: readonly PickerItem[]): boolean =>
+	items.some((i) => asKnown(i).shiny) && items.some((i) => !asKnown(i).shiny);
+
 /** True when the list mixes painted and plain copies. */
 export const hasPaintedChoice = (items: readonly PickerItem[]): boolean =>
 	items.some((i) => asKnown(i).paint) && items.some((i) => !asKnown(i).paint);
@@ -356,6 +367,7 @@ export function pickerSorts(
 export interface PickerOffer {
 	facets: ReturnType<typeof pickerFacets>;
 	painted: boolean;
+	shiny: boolean;
 	sorts: PickerSort[];
 	tradable: boolean;
 	unusual: boolean;
@@ -368,6 +380,7 @@ export const pickerOffer = (
 ): PickerOffer => ({
 	facets: pickerFacets(items),
 	painted: hasPaintedChoice(items),
+	shiny: hasShinyChoice(items),
 	sorts: pickerSorts(items, given),
 	tradable: hasTradableChoice(items),
 	unusual: hasUnusualChoice(items),
@@ -380,7 +393,7 @@ export const pickerOffer = (
  */
 export function usableQuery(
 	query: PickerQuery,
-	{ facets, painted, sorts, tradable, unusual }: PickerOffer,
+	{ facets, painted, shiny, sorts, tradable, unusual }: PickerOffer,
 	{ kept, picks }: { kept: boolean; picks: number }
 ): PickerQuery {
 	const held = (value: string, among: readonly Facet[]): string =>
@@ -391,6 +404,7 @@ export function usableQuery(
 		pickedOnly: query.pickedOnly && picks > 0,
 		quality: held(query.quality, facets.qualities),
 		search: query.search,
+		shinyOnly: query.shinyOnly && shiny,
 		sort: sorts.includes(query.sort) ? query.sort : (sorts[0] ?? "name"),
 		tradableOnly: query.tradableOnly && tradable,
 		type: held(query.type, facets.types),

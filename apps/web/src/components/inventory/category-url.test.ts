@@ -121,6 +121,7 @@ describe("the inventory's search and filters in the address", () => {
 		order: 1,
 		quality: "",
 		search: "",
+		shiny: false,
 		tradable: false,
 		unusual: false,
 	};
@@ -132,6 +133,7 @@ describe("the inventory's search and filters in the address", () => {
 			{ ...DEFAULTS, fresh: true, order: 8, search: "50% & more" },
 			{ ...DEFAULTS, quality: "Mythic", tradable: true },
 			{ ...DEFAULTS, search: "title", unusual: true },
+			{ ...DEFAULTS, shiny: true },
 			{ ...DEFAULTS, book: "in" as const },
 			{ ...DEFAULTS, book: "missing" as const, item: "42" },
 			{ ...DEFAULTS, map: "Coal Town", quality: "Rare" },
@@ -146,7 +148,7 @@ describe("the inventory's search and filters in the address", () => {
 		expect(withFilters("", DEFAULTS)).toBe("");
 		expect(
 			withFilters(
-				"q=hat&sort=3&new=1&rarity=Epic&tradable=1&unusual=1",
+				"q=hat&sort=3&new=1&rarity=Epic&tradable=1&unusual=1&shiny=1",
 				DEFAULTS
 			)
 		).toBe("");
@@ -185,8 +187,14 @@ describe("the inventory's search and filters in the address", () => {
 	test("remembered choices leave the search and the item alone (#1771)", () => {
 		const now = { ...DEFAULTS, quality: "Rare", search: "hat" };
 		expect(
-			rememberedFilters("/inventory/me?sort=2&unusual=1&q=old", now)
-		).toEqual({ ...DEFAULTS, order: 2, search: "hat", unusual: true });
+			rememberedFilters("/inventory/me?sort=2&unusual=1&shiny=1&q=old", now)
+		).toEqual({
+			...DEFAULTS,
+			order: 2,
+			search: "hat",
+			shiny: true,
+			unusual: true,
+		});
 	});
 
 	test("the map of a kept weapon is remembered and has a limit (#1652)", () => {

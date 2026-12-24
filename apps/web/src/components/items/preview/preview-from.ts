@@ -48,6 +48,7 @@ const copyFields = (item: SiteItem) => ({
 	paint: item.paint ?? null,
 	pet: item.pet ?? null,
 	serial: item.serial ?? null,
+	shiny: item.shiny ?? null,
 	strange: item.strange ?? null,
 	styles: item.styles ?? null,
 	titleSize: item.titleSize ?? null,

@@ -6,11 +6,13 @@ import {
 	normalizeQuality,
 	qualityColor,
 } from "@hype/contracts/items";
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { GiftIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { severalOf } from "@/components/items/item-words";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { WearMark } from "@/components/items/weapon-wear";
 import { shineRef } from "@/lib/item-shine";
 import type { ItemCardProps } from "@/lib/item-slots";
@@ -41,7 +43,8 @@ function PlainMarks({ item }: { item: ItemCardProps }) {
  * box: the one tile of Titan Desktop, in the feed and in texts, and the empty
  * frame while the site's own tile loads (`picture` off). It has the marks of
  * the site's tile. What is around it names the item; the tile itself says the
- * effect of an Unusual copy, which has the purple border.
+ * effect of an Unusual copy, which has the purple border, and that a copy is
+ * Shiny.
  */
 export function PlainTile({
 	item,
@@ -56,7 +59,10 @@ export function PlainTile({
 	const quality = normalizeQuality(item.quality) ?? "Common";
 	const image = picture ? itemImageUrl(item.image) : null;
 	const several = severalOf(item);
-	const effect = item.unusual ? unusualLine(item.unusual) : null;
+	const words = [
+		item.shiny ? SHINY_LABEL : null,
+		item.unusual ? unusualLine(item.unusual) : null,
+	].filter(Boolean);
 	return (
 		<span
 			className="item-frame relative flex aspect-square w-full items-center justify-center overflow-hidden p-[5%]"
@@ -64,9 +70,7 @@ export function PlainTile({
 			data-unusual={item.unusual ? "" : undefined}
 			ref={shineRef(quality)}
 			style={{ "--q": qualityColor(quality) } as CSSProperties}
-			title={
-				picture ? [item.name, effect].filter(Boolean).join("\n") : undefined
-			}
+			title={picture ? [item.name, ...words].join("\n") : undefined}
 		>
 			{image ? (
 				// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction
@@ -85,8 +89,11 @@ export function PlainTile({
 					width={size}
 				/>
 			) : null}
+			{picture ? <ShinyMark shiny={item.shiny} /> : null}
 			{picture && size >= SMALL ? <PlainMarks item={item} /> : null}
-			{picture && effect ? <span className="sr-only">{effect}</span> : null}
+			{picture && words.length > 0 ? (
+				<span className="sr-only">{words.join(", ")}</span>
+			) : null}
 			{several ? (
 				<span className="absolute right-0.5 bottom-0.5 rounded bg-background/90 px-0.5 text-[11px] text-foreground tabular-nums leading-tight">
 					x{several}

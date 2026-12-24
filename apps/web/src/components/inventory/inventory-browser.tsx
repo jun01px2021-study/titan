@@ -169,7 +169,7 @@ export function InventoryBrowser({
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
 			<RememberedList
-				choices="sort rarity book map tradable unusual"
+				choices="sort rarity book map tradable unusual shiny"
 				className="block"
 				go={(href) => {
 					shown.clear();

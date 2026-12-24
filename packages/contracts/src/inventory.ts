@@ -73,6 +73,8 @@ export interface InventoryRow extends ItemDef, Pick<ItemCopyView, "pet"> {
 	 * someone else wrapped (its history names the item inside).
 	 */
 	serial?: number | null;
+	/** A Shiny copy (#313, ./shiny); grouped, the Shiny copies are a row of their own. */
+	shiny?: boolean;
 	/** The kills of a Strange copy (#316, ./strange). Single copies only. */
 	strange?: StrangeView | null;
 	/**
@@ -91,15 +93,9 @@ export interface InventoryRow extends ItemDef, Pick<ItemCopyView, "pet"> {
 	 * Single copies only. `titleSizeLine` (./title-size) words it.
 	 */
 	titleSize?: TitleSizeView | null;
-	/**
-	 * True while the owner has not opened this copy since it arrived (#226).
-	 * Sent to the owner only, on single copies; absent otherwise.
-	 */
+	/** True until its owner opens this new copy (#226): single copies, sent to them only. */
 	unseen?: boolean;
-	/**
-	 * The effect of an Unusual copy (#1449). Grouped, the Unusual copies of an
-	 * item are a row per effect, next to the row of the plain ones (#1724).
-	 */
+	/** The effect of an Unusual copy (#1449); grouped, a row per effect (#1724). */
 	unusual?: UnusualEffectView | null;
 	/** The name a weapon with random stats was rolled (#1838); `name` is the same. Single copies only. */
 	weaponName?: string | null;
@@ -146,6 +142,8 @@ export interface InventoryFacets {
 	maps?: InventoryFacet[];
 	/** Rarest first. */
 	qualities: InventoryFacet[];
+	/** Rows of Shiny copies (#313); absent when there are none. */
+	shiny?: number;
 	/** Rows that may be listed or traded. */
 	tradable: number;
 	/** By stored item type. */

@@ -92,7 +92,7 @@ function itemFilters({
 	return shown;
 }
 
-/** "Tradable only" and "Unusual only", where they would change the list. */
+/** "Tradable only", "Unusual only" and "Shiny only", where they would change the list. */
 function itemPills({
 	facets,
 	filters,
@@ -112,6 +112,13 @@ function itemPills({
 			label: "Unusual only",
 			on: filters.unusual,
 			onChange: (unusual) => onChange({ unusual }),
+		});
+	}
+	if (facets?.shiny || filters.shiny) {
+		pills.push({
+			label: "Shiny only",
+			on: filters.shiny,
+			onChange: (shiny) => onChange({ shiny }),
 		});
 	}
 	return pills;
@@ -234,6 +241,7 @@ export function InventoryFilters({
 						book: "",
 						map: "",
 						quality: "",
+						shiny: false,
 						tradable: false,
 						unusual: false,
 					});

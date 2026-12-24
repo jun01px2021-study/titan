@@ -35,6 +35,7 @@ export const AUTO_SLOT_NEVER = [
 	"equipped",
 	"favourite",
 	"unusual",
+	"shiny",
 	"painted",
 	"changed",
 ] as const;

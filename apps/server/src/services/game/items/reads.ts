@@ -15,6 +15,7 @@ import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { namedOr, quoted, realNameLine } from "@hype/contracts/item-tags";
+import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import {
@@ -48,6 +49,7 @@ import { rolledName, wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import { copyStyles, styleRows } from "../../inventory/style-view";
 import {
+	SHINY_KEY,
 	sameStack,
 	stackKey,
 	UNUSUAL_KEY,
@@ -103,26 +105,33 @@ function tauntSystemOf(id: unknown): { tauntSystem?: string } {
 /**
  * The item of an Unusual copy says so in its name, as the menu prints it
  * (#1724): "Unusual Title: Boss (Burning Flames)", and names its effect in
- * `unusual`. The rarity stays as it is: the plugin filters by it.
+ * `unusual`. The rarity stays as it is: the plugin filters by it. A Shiny copy
+ * (#313) has the word in front.
  */
 function withEffect(
 	fields: ReturnType<typeof itemFields>,
-	id: number | null | undefined
+	copy: { shiny?: boolean | null; unusual?: number | null }
 ) {
-	const effect = unusualView(id);
+	const effect = unusualView(copy.unusual);
 	return effect
 		? {
 				...fields,
-				name: `${unusualName(effect, fields.name)} (${effect.name})`,
+				name: shinyName(
+					copy.shiny,
+					`${unusualName(effect, fields.name)} (${effect.name})`
+				),
 				unusual: effect.name,
 			}
-		: fields;
+		: { ...fields, name: shinyName(copy.shiny, fields.name) };
 }
 
 /** The item of a backpack row, with what the row's copies add to it. */
-const rowItem = (item: ItemDoc, id: number | null) => ({
-	...withEffect(itemFields(item), id),
-	...tauntSystemOf(id),
+const rowItem = (
+	item: ItemDoc,
+	copy: { shiny: boolean | null; unusual: number | null }
+) => ({
+	...withEffect(itemFields(item), copy),
+	...tauntSystemOf(copy.unusual),
 });
 
 /** What a backpack row stands for, in the order of the list. */
@@ -220,7 +229,12 @@ export async function inventoryPage(
 		: null;
 	const [result] = await InventoryItemModel.aggregate<{
 		items: {
-			_id: { item: ObjectId | null; kind: number; unusual: number | null };
+			_id: {
+				item: ObjectId | null;
+				kind: number;
+				shiny: boolean | null;
+				unusual: number | null;
+			};
 			count: number;
 			favourite: boolean;
 			firstId: ObjectId;
@@ -234,6 +248,7 @@ export async function inventoryPage(
 				_id: {
 					item: unlessPresent(userId, "$itemId"),
 					kind: kindOf(userId),
+					shiny: unlessPresent(userId, SHINY_KEY),
 					unusual: unlessPresent(userId, UNUSUAL_KEY),
 				},
 				count: { $sum: 1 },
@@ -270,6 +285,7 @@ export async function inventoryPage(
 				"_id.item": 1,
 				// Null, the plain copies, sorts first.
 				"_id.unusual": 1,
+				"_id.shiny": 1,
 			},
 		},
 		{
@@ -292,11 +308,11 @@ export async function inventoryPage(
 			count: r.count,
 			equipped:
 				r._id.kind === KIND.plain &&
-				equipped.has(stackKey(r._id.item, r._id.unusual)),
+				equipped.has(stackKey(r._id.item, r._id.unusual, r._id.shiny)),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
 			...(r.item && r._id.kind === KIND.plain
-				? rowItem(r.item, r._id.unusual)
+				? rowItem(r.item, r._id)
 				: PRESENT_FIELDS),
 		})),
 		page: q.page,
@@ -313,21 +329,26 @@ export async function inventoryPage(
 async function presentDetail(
 	userId: ObjectId,
 	preset: number,
-	row: { _id: ObjectId; itemId: ObjectId; unusual?: number | null },
+	row: {
+		_id: ObjectId;
+		itemId: ObjectId;
+		shiny?: boolean | null;
+		unusual?: number | null;
+	},
 	wrap: ItemWrapView,
 	item: ItemDoc
 ): Promise<z.input<typeof InventoryItemDetailSchema>> {
 	const count = await InventoryItemModel.countDocuments(
 		wrap.self
 			? {
-					...sameStack(row.unusual),
+					...sameStack(row.unusual, row.shiny),
 					itemId: row.itemId,
 					userId,
 					"wrap.by": userId,
 				}
 			: { userId, "wrap.by": { $nin: [null, userId] } }
 	);
-	const inside = withEffect(itemFields(item), row.unusual).name;
+	const inside = withEffect(itemFields(item), row).name;
 	return {
 		count: Math.max(1, count),
 		description: wrap.self
@@ -370,7 +391,7 @@ export async function inventoryDetail(
 	const [count, worn, [shown], [gift], [styles]] = await Promise.all([
 		InventoryItemModel.countDocuments({
 			...UNWRAPPED,
-			...sameStack(row.unusual),
+			...sameStack(row.unusual, row.shiny),
 			itemId: row.itemId,
 			userId,
 		}),
@@ -401,7 +422,7 @@ export async function inventoryDetail(
 	]
 		.filter(Boolean)
 		.join("\n \n");
-	const stack = stackKey(row.itemId, row.unusual);
+	const stack = stackKey(row.itemId, row.unusual, row.shiny);
 	const fields = itemFields(shown ?? item);
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
@@ -413,7 +434,7 @@ export async function inventoryDetail(
 				row.customName?.text
 			),
 		},
-		row.unusual
+		row
 	);
 	return {
 		count: Math.max(1, count),

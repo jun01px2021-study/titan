@@ -40,6 +40,17 @@ describe("Fill for me", () => {
 		expect(ids(picked)).not.toContain(dupes[2]?.id);
 	});
 
+	test("a Shiny copy goes after every plain one (#313)", () => {
+		const shiny = own(ITEMS.cookies, { shiny: true });
+		const plain = own(ITEMS.cookies);
+		expect(ids(fillOrder([shiny, plain]))).toEqual([plain.id, shiny.id]);
+		// With enough plain copies it is not used at all.
+		const recipe = bp("grind-common");
+		const stock = [shiny, ...copies(ITEMS.cookies, 60)];
+		const used = Object.values(autoFill(recipe, stock).picks);
+		expect(used.map((item) => item.id)).not.toContain(shiny.id);
+	});
+
 	test("a favourite copy counts as the copy you keep", () => {
 		const fav = own(ITEMS.bullets, { favourite: true });
 		const spare = own(ITEMS.bullets);

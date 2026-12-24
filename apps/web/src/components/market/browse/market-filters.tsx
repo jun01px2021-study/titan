@@ -176,8 +176,13 @@ export function MarketBar({
 				},
 			]}
 			onClear={onClear}
-			pills={
-				signedIn
+			pills={[
+				{
+					label: "Shiny only",
+					on: filters.shiny,
+					onChange: (shiny) => onChange({ shiny }),
+				},
+				...(signedIn
 					? [
 							{
 								label: "I can afford",
@@ -190,8 +195,8 @@ export function MarketBar({
 								onChange: (tradable) => onChange({ tradable }),
 							},
 						]
-					: undefined
-			}
+					: []),
+			]}
 			shown={shown}
 			sort={{
 				labels: SORT_LABELS,

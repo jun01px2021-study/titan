@@ -8,6 +8,7 @@ import {
 	bulkLeftCount,
 } from "@hype/contracts/bulk-jobs";
 import { plainText } from "@hype/contracts/colour-codes";
+import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { formatNumber, formatNumberFull } from "@/lib/format";
 
@@ -97,11 +98,16 @@ export function bulkTitle(
 		: `${capital(done)} ${formatNumberFull(job.done)} of ${amount(job.kind, job.total)}`;
 }
 
-/** "Unusual Fabled Team Captain". */
-export const dropName = (drop: Pick<BulkDrop, "item" | "unusual">): string =>
-	unusualName(
-		drop.unusual,
-		`${drop.item.quality} ${plainText(drop.item.name)}`.trim()
+/** "Unusual Fabled Team Captain", "Shiny Rare Trail". */
+export const dropName = (
+	drop: Pick<BulkDrop, "item" | "shiny" | "unusual">
+): string =>
+	shinyName(
+		drop.shiny,
+		unusualName(
+			drop.unusual,
+			`${drop.item.quality} ${plainText(drop.item.name)}`.trim()
+		)
 	);
 
 /** The toast's second line: trouble first, else the best item. */

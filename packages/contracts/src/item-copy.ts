@@ -1,5 +1,5 @@
 // What one copy of an item has besides its definition (#1621): its Unusual
-// effect, level, paint, title size, wear, serial, gift, styles, whose head it is,
+// effect, the Shiny mark, level, paint, title size, wear, serial, gift, styles, whose head it is,
 // the pet it is and its Gift Wrap. Every place that shows a copy sends these fields next to the
 // item's own, under the same names, so the one tile and the one preview card
 // draw the same copy the same way everywhere. The server builds them in
@@ -61,6 +61,8 @@ export const itemCopySchema = z.object({
 	pet: petCopySchema.nullable().optional(),
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial: z.number().int().nullable().optional(),
+	/** True on a Shiny copy (#313, ./shiny); absent on any other. */
+	shiny: z.boolean().optional(),
 	/** The kills of a Strange copy (#316, ./strange). */
 	strange: strangeSchema.nullable().optional(),
 	/** The styles it offers its owner and the ones that are on (#1678). */

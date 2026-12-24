@@ -205,6 +205,8 @@ const inventoryItemSchema = new Schema(
 		 * Absent on rows older than the history until their first move or the backfill.
 		 */
 		serial: { min: 1, type: Number },
+		/** True on a Shiny copy (#313): looks only. Rolled once by the item gateway (services/inventory/shiny.ts), absent on any other copy and carried like the serial. */
+		shiny: { type: Boolean },
 		steamId: { type: String }, // steamid (denormalized)
 		/** A resized title's size (itemTitleSizeSchema, #1676); absent at the normal size. */
 		titleSize: { default: undefined, type: itemTitleSizeSchema },
@@ -268,6 +270,8 @@ export const ITEM_COPY_FIELDS = [
 	"pet",
 	"quantity",
 	"serial",
+	// A Shiny copy stays Shiny (#313).
+	"shiny",
 	// The look its owner picked goes with the copy (#1678).
 	"styles",
 	// A resized title keeps its size (#1676).
@@ -288,6 +292,7 @@ export const BANK_COPY_FIELDS = [
 	"paint",
 	"pet",
 	"serial",
+	"shiny",
 	"styles",
 	"titleSize",
 	"unusual",
@@ -320,6 +325,11 @@ inventoryItemSchema.index(
 inventoryItemSchema.index(
 	{ userId: 1, unusual: 1, _id: 1 },
 	{ partialFilterExpression: { unusual: { $gt: 0 } } }
+);
+// Their Shiny copies (#313), which have stacks of their own as well.
+inventoryItemSchema.index(
+	{ userId: 1, shiny: 1, _id: 1 },
+	{ partialFilterExpression: { shiny: true } }
 );
 inventoryItemSchema.plugin(legacyPlugin);
 inventoryItemSchema.plugin(strangePlugin);
@@ -362,6 +372,8 @@ const bankItemSchema = new Schema(
 		pet: { default: undefined, type: itemPetSchema },
 		/** InventoryItem.serial, carried while the copy is held (closed rows keep it). */
 		serial: { min: 1, type: Number },
+		/** InventoryItem.shiny, carried while the copy is held (#313). */
+		shiny: { type: Boolean },
 		/** _id of the InventoryItem it was taken from; re-used when it goes back to its owner (legacy id_of_item semantics). */
 		sourceInventoryItemId: { type: ObjectId }, // id_of_item (resolved)
 		sourceInventoryLegacyId: { type: Number }, // id_of_item (original store_inventory.id)

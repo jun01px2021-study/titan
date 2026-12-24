@@ -62,6 +62,8 @@ export interface BulkGain {
 	count?: number;
 	item: ItemDef;
 	level?: number | null;
+	/** A Shiny copy (#313). */
+	shiny?: boolean | null;
 	unusual?: UnusualEffectView | null;
 	/** The name a weapon with random stats was rolled (#1838): each is a drop of its own. */
 	weaponName?: string | null;

@@ -106,7 +106,7 @@ export function useItemPicker<T extends PickerItem>(
 		picks: pickedSet.size,
 	});
 	const { cls, paintedOnly, pickedOnly, quality, sort } = query;
-	const { tradableOnly, type, unusualOnly } = query;
+	const { shinyOnly, tradableOnly, type, unusualOnly } = query;
 	const remote = useServerSearch(onSearch, query.search);
 	// Typing stays smooth on a big inventory: the list catches up.
 	const typed = useDeferredValue(query.search);
@@ -121,6 +121,7 @@ export function useItemPicker<T extends PickerItem>(
 					pickedOnly,
 					quality,
 					search,
+					shinyOnly,
 					sort,
 					tradableOnly,
 					type,
@@ -135,6 +136,7 @@ export function useItemPicker<T extends PickerItem>(
 			pickedOnly,
 			quality,
 			search,
+			shinyOnly,
 			sort,
 			tradableOnly,
 			type,
@@ -143,7 +145,13 @@ export function useItemPicker<T extends PickerItem>(
 		]
 	);
 	const on = [query.search, type, quality, cls];
-	const switches = [paintedOnly, pickedOnly, tradableOnly, unusualOnly];
+	const switches = [
+		paintedOnly,
+		pickedOnly,
+		shinyOnly,
+		tradableOnly,
+		unusualOnly,
+	];
 	return {
 		/** The kept choices are not the default ones. */
 		changed: asked.changed,

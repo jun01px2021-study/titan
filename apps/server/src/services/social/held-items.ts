@@ -4,6 +4,7 @@ import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
+import { shinyMark } from "../inventory/shiny";
 import { groupRefs, POST_ITEMS_KEPT, type PostItemRef } from "./item-refs";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -22,6 +23,7 @@ export interface HeldRow {
 interface HeldCopy {
 	itemId: unknown;
 	serial?: number | null;
+	shiny?: boolean | null;
 	unusual?: number | null;
 	wrap?: unknown;
 }
@@ -36,7 +38,12 @@ export function itemRefOf(held: HeldCopy): PostItemRef | null {
 		return serial;
 	}
 	const effect = unusualView(held.unusual)?.name;
-	return { ...(effect && { effect }), itemId: String(held.itemId), ...serial };
+	return {
+		...(effect && { effect }),
+		itemId: String(held.itemId),
+		...serial,
+		...shinyMark(held.shiny),
+	};
 }
 
 /** The items among `itemIds` whose copies each look different: heads (#52). */
@@ -67,7 +74,7 @@ export async function heldRefs(
 	const held = await BankItemModel.find({
 		_id: { $in: rows.map((row) => row.bankItemId) },
 	})
-		.select("itemId serial unusual wrap")
+		.select("itemId serial shiny unusual wrap")
 		.session(session ?? null)
 		.lean();
 	const heads = await headItems(

@@ -57,6 +57,7 @@ const isNarrowed = (input: PageFilters): boolean =>
 			input.map ||
 			input.search ||
 			input.quality ||
+			input.shiny ||
 			input.tradable ||
 			input.unusual
 	);

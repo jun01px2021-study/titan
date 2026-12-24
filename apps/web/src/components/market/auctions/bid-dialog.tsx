@@ -12,7 +12,7 @@ import {
 	toInput,
 	winningBid,
 } from "@hype/contracts/auction-rules";
-import { shownName } from "@hype/contracts/colour-codes";
+import { shownCopyName } from "@hype/contracts/shiny";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -64,7 +64,8 @@ function BidItemLine({
 			<ItemTile item={auction.item} preview={false} size={48} tooltip={false} />
 			<div className="min-w-0 text-sm">
 				<p className="truncate font-medium">
-					{auction.item.quality} <ColouredText text={shownName(auction.item)} />
+					{auction.item.quality}{" "}
+					<ColouredText text={shownCopyName(auction.item)} />
 				</p>
 				<p className="text-muted-foreground tabular-nums">
 					{auction.currentBid === null ? "Starts at " : "Current bid "}

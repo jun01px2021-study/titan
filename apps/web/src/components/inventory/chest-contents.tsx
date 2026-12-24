@@ -9,6 +9,7 @@ import type {
 	ChestRandomWeapon,
 } from "@hype/contracts/chest-contents";
 import type { ChestKind } from "@hype/contracts/inventory";
+import { canBeShiny, SHINY_ODDS_TEXT } from "@hype/contracts/shiny";
 import { unusualTypeWords } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -227,9 +228,23 @@ export function ChestContentsPanel({
 					effects.
 				</p>
 			) : null}
+			{canGiveShiny(contents.data) ? (
+				<p className="text-muted-foreground text-xs">
+					An item you keep, so not one you use up, has a{" "}
+					<span className="font-medium text-foreground">
+						{SHINY_ODDS_TEXT} chance
+					</span>{" "}
+					to come out Shiny. That only changes how it looks.
+				</p>
+			) : null}
 		</section>
 	);
 }
+
+/** The chest can give something that may come out Shiny (#313). */
+const canGiveShiny = ({ pools, randomWeapon }: ChestContents): boolean =>
+	Boolean(randomWeapon) ||
+	pools.some((pool) => pool.items.some(({ type }) => canBeShiny(type)));
 
 /** "What's inside" for each kind of chest the player holds. */
 export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {

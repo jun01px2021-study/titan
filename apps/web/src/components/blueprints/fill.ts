@@ -18,8 +18,13 @@ import type {
 const newestFirst = (a: OwnedItem, b: OwnedItem) =>
 	b.acquiredAt.localeCompare(a.acquiredAt) || a.id.localeCompare(b.id);
 
+/** Plain copies first: a Shiny one (#313) is the last to be used up. */
+const plainFirst = (a: OwnedItem, b: OwnedItem) =>
+	Number(Boolean(a.shiny)) - Number(Boolean(b.shiny));
+
 /**
- * The usable items in the order "Fill for me" takes them:
+ * The usable items in the order "Fill for me" takes them. A Shiny copy (#313)
+ * goes after every plain one. Then:
  * 1. tradable before untradable (one untradable input makes the result
  *    untradable, so it is the last resort),
  * 2. spare copies before the last copy of an item (a locked copy counts as
@@ -43,7 +48,10 @@ export function fillOrder(inventory: readonly OwnedItem[]): OwnedItem[] {
 	const usable = inventory
 		.filter((item) => !lockOf(item))
 		.sort(
-			(a, b) => Number(b.tradable) - Number(a.tradable) || newestFirst(a, b)
+			(a, b) =>
+				plainFirst(a, b) ||
+				Number(b.tradable) - Number(a.tradable) ||
+				newestFirst(a, b)
 		);
 	// The copy that would go last is the one a player keeps.
 	const lastCopy = new Map<string, string>();
@@ -56,6 +64,7 @@ export function fillOrder(inventory: readonly OwnedItem[]): OwnedItem[] {
 	const left = (item: OwnedItem) => item.wear?.percent ?? 100;
 	return usable.sort(
 		(a, b) =>
+			plainFirst(a, b) ||
 			Number(b.tradable) - Number(a.tradable) ||
 			Number(keeper(a)) - Number(keeper(b)) ||
 			qualityRank(a.quality) - qualityRank(b.quality) ||
@@ -92,13 +101,15 @@ function pickCopies(
 			enough: items.length >= need,
 			items,
 			order,
+			plain: items.filter((item) => !item.shiny).length >= need,
 			spare: owned(items[0]?.itemId ?? "") > need,
 		}))
 		.sort(
 			(a, b) =>
 				Number(b.enough) - Number(a.enough) ||
 				(a.enough
-					? Number(b.clean) - Number(a.clean) ||
+					? Number(b.plain) - Number(a.plain) ||
+						Number(b.clean) - Number(a.clean) ||
 						Number(b.spare) - Number(a.spare) ||
 						qualityRank(a.items[0]?.quality) - qualityRank(b.items[0]?.quality)
 					: 0) ||

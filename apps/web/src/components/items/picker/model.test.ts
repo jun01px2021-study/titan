@@ -5,6 +5,7 @@ import { weaponWear } from "@hype/contracts/weapon-wear";
 
 import {
 	EMPTY_QUERY,
+	hasShinyChoice,
 	hasTradableChoice,
 	hasUnusualChoice,
 	type PickerItem,
@@ -102,6 +103,16 @@ describe("item picker", () => {
 		expect(find({ search: "sunbeams" })).toEqual(["beams"]);
 		expect(hasUnusualChoice(list)).toBe(true);
 		expect(hasUnusualChoice([item("plain")])).toBe(false);
+	});
+
+	test("Shiny copies have a filter and are found by the word (#313)", () => {
+		const list = [item("plain"), item("glint", { shiny: true })];
+		const find = (query: Partial<typeof EMPTY_QUERY>) =>
+			ids(pickerResults(list, { ...EMPTY_QUERY, ...query }, new Set()));
+		expect(find({ shinyOnly: true })).toEqual(["glint"]);
+		expect(find({ search: "shiny" })).toEqual(["glint"]);
+		expect(hasShinyChoice(list)).toBe(true);
+		expect(hasShinyChoice([item("plain")])).toBe(false);
 	});
 
 	test("sorts, with items that cannot be picked last but still listed", () => {

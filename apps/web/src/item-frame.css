@@ -328,7 +328,49 @@
 			background-position: 0 0;
 		}
 	}
+	/*
+	 * A Shiny copy (#313): a slow light that passes over the picture and rests
+	 * (components/items/shiny-mark.tsx). Where it stands is where it stays with
+	 * reduced motion and in low performance mode (lite.css).
+	 */
+	.shiny-mark {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		border-radius: inherit;
+	}
+	.item-tip-art > .shiny-mark {
+		filter: none;
+	}
+	.shiny-mark::before {
+		position: absolute;
+		inset: 0;
+		content: "";
+		background: linear-gradient(
+			115deg,
+			transparent 34%,
+			rgb(255 246 214 / 0.18) 42%,
+			rgb(255 255 255 / 0.55) 50%,
+			rgb(255 246 214 / 0.18) 58%,
+			transparent 66%
+		);
+		transform: translateX(18%);
+		animation: item-shiny-sweep 7s ease-in-out infinite;
+	}
+	@keyframes item-shiny-sweep {
+		0% {
+			transform: translateX(-100%);
+		}
+		50%,
+		100% {
+			transform: translateX(100%);
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
+		.shiny-mark::before {
+			animation: none;
+		}
 		.item-frame[data-quality] {
 			animation: none;
 		}

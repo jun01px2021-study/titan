@@ -36,6 +36,8 @@ export interface BrowseEntry {
 	listedAt: number;
 	/** Lowest credit price in cents; null when every listing asks for items. */
 	minPrice: number | null;
+	/** Of them, the Shiny copies (#313); left out when there are none. */
+	shinyCount?: number;
 }
 
 interface GroupRow {
@@ -44,6 +46,7 @@ interface GroupRow {
 	forItems: number;
 	listedAt: Date | null;
 	minPrice: number | null;
+	shiny: number;
 }
 
 async function readBrowseIndex(): Promise<BrowseEntry[]> {
@@ -60,6 +63,7 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 				minPrice: {
 					$min: { $cond: [{ $eq: ["$forItems", true] }, null, "$price"] },
 				},
+				shiny: { $sum: { $cond: [{ $eq: ["$snapshot.shiny", true] }, 1, 0] } },
 			},
 		},
 		// Past the cap the items with the fewest listings fall off; `_id` makes
@@ -81,6 +85,7 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 				item,
 				listedAt: g.listedAt ? g.listedAt.getTime() : 0,
 				minPrice: g.minPrice ?? null,
+				...(g.shiny > 0 ? { shinyCount: g.shiny } : {}),
 			},
 		];
 	});

@@ -75,7 +75,7 @@ export async function craftCopies(
 			...NOT_BROKEN,
 			...NOT_WRAPPED,
 		},
-		{ favourite: 1, heldUntil: 1, itemId: 1, weapon: 1 }
+		{ favourite: 1, heldUntil: 1, itemId: 1, shiny: 1, weapon: 1 }
 	)
 		.sort({ _id: -1 })
 		.session(session)
@@ -110,6 +110,7 @@ export async function craftCopies(
 			inTrade: traded.has(id),
 			listed: false,
 			name: (weapon ? rolledName(weapon) : null) ?? itemDef.name,
+			...(row.shiny ? { shiny: true } : {}),
 			tradable,
 			uncraftable: !tradable,
 		};

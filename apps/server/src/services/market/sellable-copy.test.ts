@@ -52,6 +52,15 @@ describe("the copy Sell offers", () => {
 		expect(await mine(def)).toEqual({ copies: 1, sellableId: unusual });
 	});
 
+	test("is a Shiny one only without a plain copy (#313)", async () => {
+		const def = await makeItem({});
+		const plain = await give(def);
+		const shiny = await give(def, { shiny: true });
+		expect(await mine(def)).toEqual({ copies: 2, sellableId: plain });
+		await InventoryItemModel.deleteOne({ _id: plain });
+		expect(await mine(def)).toEqual({ copies: 1, sellableId: shiny });
+	});
+
 	test("skips a copy staked in a game", async () => {
 		const def = await makeItem({});
 		const plain = await give(def);

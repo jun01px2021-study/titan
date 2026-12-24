@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { namedOr } from "@hype/contracts/item-tags";
+import { SHINY_LABEL, shinyName } from "@hype/contracts/shiny";
 import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
@@ -18,6 +19,7 @@ import {
 import { itemFrame } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { asPresent, insideOf } from "@/components/items/present";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { WearMark } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
@@ -71,6 +73,7 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 					blocked && "text-muted-foreground"
 				)}
 			>
+				{shown.shiny ? `${SHINY_LABEL} ` : null}
 				{strangePrefix(shown.strange, shown.customName)}
 				{shown.unusual ? "Unusual " : null}
 				<ColouredText text={namedOr(shown.name, shown.customName)} />
@@ -89,12 +92,17 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 	);
 }
 
-/** What lies on the picture: the durability and the gift marks. */
+/** What lies on the picture: the Shiny mark, the durability and the gift marks. */
 function TileMarks({ item }: { item: PickerItem }) {
-	const { wear } = asPresent(item);
+	const { shiny, wear } = asPresent(item);
 	const inside = insideOf(item);
 	return (
 		<>
+			{/* The count has the corner: the star goes under it. */}
+			<ShinyMark
+				shiny={shiny}
+				starClassName={item.count && item.count > 1 ? "top-5" : undefined}
+			/>
 			{wear && !item.wrap ? <WearMark wear={wear} /> : null}
 			{/* The check of a picked tile goes over the gift mark. */}
 			{item.wrap ? <PresentMark /> : null}
@@ -149,9 +157,12 @@ function PickerTile<T extends PickerItem>({
 				{...itemFrame(shown.quality, { unusual: shown.unusual })}
 			>
 				<ItemPicture
-					alt={unusualName(
-						shown.unusual,
-						`${shown.quality} ${styledName(plainText(shown.name), shown.styles, shown.customName)}`
+					alt={shinyName(
+						shown.shiny,
+						unusualName(
+							shown.unusual,
+							`${shown.quality} ${styledName(plainText(shown.name), shown.styles, shown.customName)}`
+						)
 					)}
 					className="p-1.5"
 					item={{ ...item, itemId: item.itemId ?? null }}

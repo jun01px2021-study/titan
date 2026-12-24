@@ -1,5 +1,6 @@
 // The view of the inventory grid: what it asks the server for, page by page.
 import { PRESENT_TYPE } from "@hype/contracts/gift-wrap";
+import type { ShinyFilter } from "@hype/contracts/shiny";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
 import type { GridFilters } from "./category-url";
@@ -14,6 +15,16 @@ export interface GridView extends GridFilters {
 	presents?: boolean;
 	/** One stack of an item: an Unusual effect's id, or "none" (#1724). */
 	stack?: string;
+	/** The same stack: its Shiny copies, or the ones that are not (#313). */
+	stackShiny?: ShinyFilter;
+}
+
+/** What sets a stack apart from the plain copies of its item. */
+export interface StackMarks {
+	shiny?: boolean;
+	unusual?: UnusualEffectView | null;
+	/** The copies you wrapped (#1778). */
+	wrapped?: boolean;
 }
 
 /** True when a search or a filter besides the category is on. */
@@ -22,6 +33,7 @@ export const isNarrowed = (view: GridView) =>
 		view.search ||
 			view.fresh ||
 			view.quality ||
+			view.shiny ||
 			view.tradable ||
 			view.unusual ||
 			view.book ||
@@ -31,14 +43,13 @@ export const isNarrowed = (view: GridView) =>
 
 /**
  * The copies in one stack (#1624), with the filters that are on in `view`: the
- * plain copies of an item, or those with the same Unusual effect (#1724). The
- * copies you wrapped are a stack of their own (#1778).
+ * plain copies of an item, or those with the same Unusual effect (#1724), Shiny
+ * or not (#313). The copies you wrapped are a stack of their own (#1778).
  */
 export const copiesView = (
 	view: GridView,
 	item: string,
-	unusual?: UnusualEffectView | null,
-	wrapped = false
+	{ shiny, unusual, wrapped }: StackMarks = {}
 ): GridView => ({
 	...view,
 	category: wrapped ? PRESENT_TYPE : view.category,
@@ -46,6 +57,7 @@ export const copiesView = (
 	mode: "inspect",
 	presents: undefined,
 	stack: unusual ? String(unusual.id) : "none",
+	stackShiny: shiny ? "only" : "none",
 });
 
 /** The view the server page already fetched, in `mode` (see `initialPage`). */
@@ -67,6 +79,7 @@ export const pageParams = (view: GridView, page: number) => ({
 	presents: view.presents ? 1 : undefined,
 	quality: view.quality || undefined,
 	search: view.search || undefined,
+	shiny: view.stackShiny ?? (view.shiny ? "only" : undefined),
 	tradable: view.tradable ? 1 : undefined,
 	unseen: view.fresh ? 1 : undefined,
 	unusual: view.stack ?? (view.unusual ? "any" : undefined),

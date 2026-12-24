@@ -95,6 +95,8 @@ export interface GridFilters {
 	/** A rarity; "" for all. */
 	quality: string;
 	search: string;
+	/** Only Shiny copies (#313). */
+	shiny: boolean;
 	/** Only what may be listed or traded. */
 	tradable: boolean;
 	/** Only copies with an Unusual effect (#1724). */
@@ -126,6 +128,7 @@ export function filtersFromParams(
 			: INVENTORY_FIRST_PAGE.order,
 		quality: qualityKey(params.get("rarity") ?? ""),
 		search: params.get("q") ?? "",
+		shiny: params.get("shiny") === "1",
 		tradable: params.get("tradable") === "1",
 		unusual: params.get("unusual") === "1",
 	};
@@ -133,10 +136,9 @@ export function filtersFromParams(
 
 /** `now` with the sort and filters of a remembered address (#1623). */
 export function rememberedFilters(href: string, now: GridFilters): GridFilters {
-	const { book, map, order, quality, tradable, unusual } = filtersFromParams(
-		new URLSearchParams(href.split("?")[1])
-	);
-	return { ...now, book, map, order, quality, tradable, unusual };
+	const { book, map, order, quality, shiny, tradable, unusual } =
+		filtersFromParams(new URLSearchParams(href.split("?")[1]));
+	return { ...now, book, map, order, quality, shiny, tradable, unusual };
 }
 
 /** `query` with the filters set, the defaults left out; the rest stays. */
@@ -148,6 +150,7 @@ export function withFilters(query: string, filters: GridFilters): string {
 		new: filters.fresh ? "1" : null,
 		q: filters.search.trim() || null,
 		rarity: filters.quality || null,
+		shiny: filters.shiny ? "1" : null,
 		sort:
 			filters.order === INVENTORY_FIRST_PAGE.order
 				? null

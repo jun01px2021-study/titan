@@ -39,6 +39,7 @@ import {
 import { serialCopies } from "./item-copies";
 import { giftViews, type OriginRead } from "./item-gifts";
 import { hidesItem } from "./present-view";
+import { shinyMark } from "./shiny";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -148,7 +149,13 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 				gift: gifts[i] ?? null,
 				how: d.how,
 				id: String(d._id),
-				item: historyCopy(view, copy),
+				item: {
+					...historyCopy(view, copy),
+					// Several Shiny copies in one row have no serial to read it from.
+					...shinyMark(
+						d.shiny && !(hidesItem(copy?.wrap) || players.isPrivate(d.userId))
+					),
+				},
 				player,
 				quantity: d.quantity ?? 1,
 				// The serial's page would tell what was in the present.

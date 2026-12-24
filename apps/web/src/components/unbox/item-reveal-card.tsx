@@ -1,8 +1,8 @@
 "use client";
 
-import { shownName } from "@hype/contracts/colour-codes";
 import { itemLevelLabel } from "@hype/contracts/item-schema";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { shownCopyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
@@ -10,6 +10,7 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { asPresent } from "@/components/items/present";
 import type { SiteItem } from "@/components/items/preview/preview-from";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { TitanMark } from "@/components/site/logo";
 import { prefersReducedMotion } from "@/lib/a11y";
@@ -217,9 +218,10 @@ export function ItemRevealCard({
 							priority
 							size={size === "lg" ? 256 : 192}
 						/>
+						<ShinyMark shiny={item.shiny} />
 					</div>
 					<p className="ir-name">
-						<ColouredText text={shownName(item)} />
+						<ColouredText text={shownCopyName(item)} />
 					</p>
 					{kind ? <p className="ir-kind">{kind}</p> : null}
 					{item.unusual ? (

@@ -2,8 +2,8 @@
 // own inventory of an item that may be given away. The gift rules decide
 // (`giftBlockReason`): medals, Flair and stand-ins for currency are out.
 // Equipped and favourited copies stay with the player, and so does a copy
-// that is one of a kind (wrapped, an unusual effect, a kept weapon, a pet): the
-// author picks an item, not a copy, so it could not be told apart.
+// that is one of a kind (wrapped, an unusual effect, Shiny, a kept weapon, a
+// pet): the author picks an item, not a copy, so it could not be told apart.
 import type { RewardItemChoice } from "@hype/contracts/item-rewards";
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import { itemTypeName } from "@hype/contracts/item-type-names";
@@ -56,6 +56,7 @@ export const offerableCopies = (
 	pet: null,
 	// A row without a quantity is one copy; an empty stack is none.
 	quantity: { $not: { $lt: 1 } },
+	shiny: { $ne: true },
 	unusual: null,
 	userId: oid(userId),
 	weapon: null,

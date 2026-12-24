@@ -334,17 +334,18 @@ export async function setFavourite(
 
 /**
  * Speed-favourite mode: toggle every copy of an item definition, or only its
- * stack with `effect` (null: the plain copies, #1724).
+ * stack with `effect` (null: the plain copies, #1724), Shiny or not (#313).
  */
 export async function setFavouriteForItem(
 	owner: Owner,
 	itemId: Id,
 	favourite: boolean,
-	effect?: number | null
+	effect?: number | null,
+	shiny?: boolean
 ): Promise<{ favourite: boolean; updated: number }> {
 	const res = await InventoryItemModel.updateMany(
 		{
-			...(effect === undefined ? {} : sameStack(effect)),
+			...(effect === undefined ? {} : sameStack(effect, shiny)),
 			itemId,
 			userId: owner.userId,
 		},

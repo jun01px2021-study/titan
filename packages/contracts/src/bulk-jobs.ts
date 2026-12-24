@@ -59,7 +59,7 @@ export const BULK_REEL_MAX = 10;
 /** Rows of one page of `GET /api/bulk-jobs/:id/drops`. */
 export const BULK_DROPS_PAGE = 60;
 
-/** Every copy of one item a job gave (one row per item and Unusual effect). */
+/** Every copy of one item a job gave (one row per item, Unusual effect and Shiny mark). */
 export interface BulkDrop {
 	/** Dropped on top of the normal item (a Chemistry Set). */
 	bonus: boolean;
@@ -69,6 +69,8 @@ export interface BulkDrop {
 	key: string;
 	/** The best level a copy rolled; null when the item has no level. */
 	level: number | null;
+	/** The copies are Shiny (#313): a row of their own. */
+	shiny?: boolean;
 	unusual: UnusualEffectView | null;
 }
 

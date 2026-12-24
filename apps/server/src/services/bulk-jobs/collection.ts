@@ -72,6 +72,7 @@ export const collectionHandler: BulkHandler = {
 			gains.push({
 				item,
 				level: copy.level ?? null,
+				shiny: copy.shiny,
 				unusual: unusualView(copy.unusual),
 			});
 		}

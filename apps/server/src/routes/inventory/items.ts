@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/inventory-schemas";
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
+import { SHINY_FILTERS } from "@hype/contracts/shiny";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -133,6 +134,8 @@ export const itemRoutes = new Hono<AppEnv>()
 				presents: z.enum(["1"]).optional(),
 				quality: z.string().max(32).optional(),
 				search: z.string().max(100).optional(),
+				// Shiny copies only, or none of them (#313).
+				shiny: z.enum(SHINY_FILTERS).optional(),
 				// Only what may be listed or traded.
 				tradable: z.enum(["1"]).optional(),
 				// Only the copies you have not looked at yet (#226).
@@ -252,7 +255,8 @@ export const itemRoutes = new Hono<AppEnv>()
 
 	/**
 	 * Speed favourite: every copy of an item definition, or one stack of them
-	 * (#1724): `unusual` is its effect's id, null for the plain copies.
+	 * (#1724): `unusual` is its effect's id, null for the plain copies, and
+	 * `shiny` picks the Shiny ones or the others (#313).
 	 */
 	.post(
 		"/items/favourite",
@@ -263,17 +267,19 @@ export const itemRoutes = new Hono<AppEnv>()
 			z.object({
 				favourite: z.boolean(),
 				itemId: objectId,
+				shiny: z.boolean().optional(),
 				unusual: z.number().int().positive().nullable().optional(),
 			})
 		),
 		async (c) => {
 			const owner = me(c);
-			const { favourite, itemId, unusual } = c.req.valid("json");
+			const { favourite, itemId, shiny, unusual } = c.req.valid("json");
 			const result = await setFavouriteForItem(
 				owner,
 				itemId,
 				favourite,
-				unusual
+				unusual,
+				shiny
 			);
 			await fillRandomSlotsFromWebsite(owner);
 			return c.json(result);

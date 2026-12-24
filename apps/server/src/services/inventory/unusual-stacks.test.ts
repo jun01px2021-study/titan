@@ -198,12 +198,21 @@ test("an item in general says which of your copies are Unusual", async () => {
 test("the shared rule: no effect, null and 0 are the plain stack", () => {
 	for (const plain of [undefined, null, 0]) {
 		expect(stackKey("item", plain)).toBe("item");
-		expect(sameStack(plain)).toEqual({ unusual: { $not: { $gt: 0 } } });
+		expect(sameStack(plain)).toEqual({
+			shiny: { $ne: true },
+			unusual: { $not: { $gt: 0 } },
+		});
 		expect(fitsUnusual(plain, "none")).toBe(true);
 		expect(fitsUnusual(plain, "any")).toBe(false);
 	}
 	expect(stackKey("item", 13)).toBe("item:13");
-	expect(sameStack(13)).toEqual({ unusual: 13 });
+	expect(sameStack(13)).toEqual({ shiny: { $ne: true }, unusual: 13 });
+	expect(stackKey("item", 13, true)).toBe("item:13:shiny");
+	expect(stackKey("item", null, true)).toBe("item:shiny");
+	expect(sameStack(null, true)).toEqual({
+		shiny: true,
+		unusual: { $not: { $gt: 0 } },
+	});
 	expect(fitsUnusual(13, "13")).toBe(true);
 	expect(fitsUnusual(13, "14")).toBe(false);
 	expect(fitsUnusual(13, undefined)).toBe(true);

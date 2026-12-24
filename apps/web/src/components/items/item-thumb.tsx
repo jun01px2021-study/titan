@@ -1,5 +1,6 @@
 "use client";
 
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 import {
 	type UnusualEffectView,
 	unusualLine,
@@ -9,6 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { EffectItem } from "./effect-art";
 import { ItemImg, itemFrame } from "./item-image";
 import type { ShownItem } from "./preview/preview-data";
+import { ShinyMark } from "./shiny-mark";
 
 /**
  * titan's item tile for lists and rows (Recent drops, the guild log, supply
@@ -32,6 +34,7 @@ export function ItemThumb({
 	preview,
 	priority,
 	quality,
+	shiny = preview ? preview.shiny : false,
 	size = 32,
 	unusual = preview ? preview.unusual : null,
 }: {
@@ -47,6 +50,8 @@ export function ItemThumb({
 	preview: ShownItem | false | null;
 	priority?: boolean;
 	quality: string | null | undefined;
+	/** A Shiny copy (#313), when `preview` does not carry it. */
+	shiny?: boolean | null;
 	size?: number;
 	/** The effect of the copy it shows, when `preview` does not carry it. */
 	unusual?: UnusualEffectView | null;
@@ -84,6 +89,8 @@ export function ItemThumb({
 				quality={quality}
 				size={size}
 			/>
+			<ShinyMark shiny={shiny} />
+			{shiny ? <span className="sr-only">{SHINY_LABEL}</span> : null}
 			{unusual ? <span className="sr-only">{unusualLine(unusual)}</span> : null}
 			{count !== undefined && count > 1 ? (
 				<span

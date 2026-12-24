@@ -12,6 +12,7 @@ import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { type BulkJobDropDoc, BulkJobDropModel, BulkJobModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
+import { shinyMark } from "../inventory/shiny";
 import type { BulkJobRow } from "./types";
 
 /** Results nobody looked at that one answer lists. */
@@ -77,6 +78,7 @@ const toBulkDrop = (row: BulkJobDropDoc): BulkDrop => ({
 	item: row.item,
 	key: row.key,
 	level: row.level ?? null,
+	...shinyMark(row.shiny),
 	unusual: unusualView(row.unusual),
 });
 

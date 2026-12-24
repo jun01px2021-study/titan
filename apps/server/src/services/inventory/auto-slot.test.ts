@@ -136,6 +136,7 @@ const MARKS: Record<AutoSlotNever, (id: string) => PromiseLike<unknown>> = {
 		mark(id, {
 			paint: { at: new Date(), key: "pink-as-hell", spec: "#ff69b4" },
 		}),
+	shiny: (id) => mark(id, { shiny: true }),
 	unusual: (id) => mark(id, { unusual: 13 }),
 };
 
@@ -163,6 +164,16 @@ describe("never use", () => {
 			});
 		});
 	}
+
+	test("with the Shiny rule off, a plain copy still goes first (#313)", async () => {
+		const owner = await player();
+		const { ids } = await seed(owner, 2);
+		await mark(ids[0], { shiny: true });
+		const never = AUTO_SLOT_NEVER.filter((one) => one !== "shiny");
+		expect((await picks(owner, { never, order: "oldest" })).ids).toEqual([
+			ids[1] ?? "",
+		]);
+	});
 
 	test("equipped once and taken off: free again (#1899)", async () => {
 		const owner = await player();

@@ -3,6 +3,7 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { BrowseGroup } from "@hype/contracts/market-browse";
 import { BROWSE_SPARK_DAYS } from "@hype/contracts/market-browse-limits";
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -104,6 +105,7 @@ export function MarketCard({
 					</p>
 					<p className="pt-1 text-muted-foreground text-xs">
 						{countLabel(group.count, "for sale", "for sale")}
+						{group.shinyCount ? `, ${group.shinyCount} ${SHINY_LABEL}` : null}
 					</p>
 				</div>
 				<Sparkline days={BROWSE_SPARK_DAYS} values={group.spark} />

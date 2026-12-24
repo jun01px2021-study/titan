@@ -27,12 +27,46 @@ export interface DropInput {
 	quantity: number;
 	/** Serials of the copies; the row links to one only when it is one copy. */
 	serials: readonly number[];
+	/** The copies are Shiny (#313). */
+	shiny?: boolean;
 	steamId: string;
 	/** The Unusual effect the copies carry. */
 	unusual?: number | undefined;
 	userId: Id;
 	/** The weapon as it was dropped, for one a player kept. */
 	weapon?: KeptWeapon | undefined;
+}
+
+/**
+ * What the feed says of one grant: a line for its plain copies and one for the
+ * Shiny ones (#313), so a rare find is never lost in a stack.
+ */
+export function dropsOf(
+	grant: {
+		itemId: Id;
+		owner: { steamId: string; userId: Id };
+		unusual?: number;
+		weapon?: KeptWeapon;
+	},
+	rows: readonly { serial?: number | null; shiny?: boolean | null }[]
+): DropInput[] {
+	return [false, true].flatMap((shiny) => {
+		const mine = rows.filter((row) => Boolean(row.shiny) === shiny);
+		return mine.length === 0
+			? []
+			: [
+					{
+						itemId: grant.itemId,
+						quantity: mine.length,
+						serials: mine.map((row) => row.serial as number),
+						...(shiny ? { shiny } : {}),
+						steamId: grant.owner.steamId,
+						unusual: grant.unusual,
+						userId: grant.owner.userId,
+						weapon: grant.weapon,
+					},
+				];
+	});
 }
 
 /** One given grant: the recipient, the copies and who gave them how. */
@@ -104,7 +138,7 @@ const saidOn = ({ activity, origin, server }: ItemCause): ObjectId | null =>
 		: null;
 
 /**
- * One feed row per grant (player, item, quantity) when the cause is a drop,
+ * One feed row per grant (player, item, quantity; `dropsOf`) when the cause is a drop,
  * an unbox, a craft or a reward. Purchases, trades, market sales and refunds
  * write nothing; gifts and staff grants are written by `recordGiftDrops`.
  * A pet writes nothing while players don't see pets yet (#1608).
@@ -136,11 +170,13 @@ export async function recordDrops(
 			...(earned ? { earned } : {}),
 			how,
 			itemId: oid(drop.itemId),
-			notable: isNotableDrop(how, quality(drop)),
+			// A Shiny copy is a find whatever its quality.
+			notable: Boolean(drop.shiny) || isNotableDrop(how, quality(drop)),
 			quality: quality(drop),
 			qualityRank: qualityRankOf(quality(drop)),
 			quantity: drop.quantity,
 			...serialOf(drop),
+			...(drop.shiny ? { shiny: true } : {}),
 			...(cause.server
 				? {
 						serverId: oid(cause.server.id),

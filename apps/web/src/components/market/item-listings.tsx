@@ -87,6 +87,7 @@ export function ItemListings({
 						level: d.level ?? null,
 						name: d.item.name,
 						quality: d.item.quality,
+						shiny: d.item.shiny,
 						type: d.item.type,
 						unusual: d.item.unusual ?? null,
 					},

@@ -21,6 +21,7 @@ export function useFiltersInAddress({
 	order,
 	quality,
 	search,
+	shiny,
 	tradable,
 	unusual,
 }: GridFilters) {
@@ -39,6 +40,7 @@ export function useFiltersInAddress({
 			order,
 			quality,
 			search,
+			shiny,
 			tradable,
 			unusual,
 		});
@@ -58,6 +60,7 @@ export function useFiltersInAddress({
 		pathname,
 		quality,
 		search,
+		shiny,
 		tradable,
 		unusual,
 	]);

@@ -1,5 +1,6 @@
 // What the buttons of the item window do on the server, and what they say after.
 import { plainText } from "@hype/contracts/colour-codes";
+import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -17,9 +18,9 @@ export async function runAction(
 	kind: ActionKind,
 	item: InventoryRow
 ): Promise<{ message: string; credits?: boolean }> {
-	const name = unusualName(
-		item.unusual,
-		`${item.quality} ${plainText(item.name)}`
+	const name = shinyName(
+		item.shiny,
+		unusualName(item.unusual, `${item.quality} ${plainText(item.name)}`)
 	);
 	const base = `/api/inventory/items/${item.id}`;
 	if (kind === "sell") {

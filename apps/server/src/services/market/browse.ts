@@ -62,6 +62,7 @@ export type BrowseFilters = Pick<
 	| "mode"
 	| "q"
 	| "quality"
+	| "shiny"
 	| "tradable"
 	| "type"
 >;
@@ -115,6 +116,7 @@ export function filterEntries(
 			matchesSearch(entry.item, filters.q) &&
 			matchesMode(entry, filters.mode) &&
 			matchesPrice(entry, filters) &&
+			(!filters.shiny || Boolean(entry.shinyCount)) &&
 			(!filters.afford || canAfford(entry, viewer)) &&
 			(!filters.tradable || Boolean(viewer?.tradable?.has(entry.item.id)))
 	);
@@ -291,6 +293,7 @@ async function toGroups(
 			listedAt: new Date(entry.listedAt).toISOString(),
 			median24h: stats?.median24h ?? null,
 			minPrice: entry.minPrice,
+			...(entry.shinyCount ? { shinyCount: entry.shinyCount } : {}),
 			spark: stats?.spark ?? [],
 			topOrder: topOrders.get(entry.item.id) ?? null,
 			volume24h: stats?.volume24h ?? 0,

@@ -81,7 +81,11 @@ export function ItemCopiesDialog({
 }) {
 	const query = useItemPages(
 		user,
-		copiesView(view, item.itemId, item.unusual, Boolean(item.wrap)),
+		copiesView(view, item.itemId, {
+			shiny: item.shiny,
+			unusual: item.unusual,
+			wrapped: Boolean(item.wrap),
+		}),
 		true
 	);
 	const copies = query.data?.pages.flatMap((page) => page.items) ?? [];

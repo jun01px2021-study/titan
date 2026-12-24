@@ -43,6 +43,8 @@ export const ownedItemSchema = craftItemDefSchema.extend({
 	inTrade: z.boolean(),
 	/** Listed on the market. */
 	listed: z.boolean(),
+	/** A Shiny copy (#313): "Fill for me" takes the plain ones first. */
+	shiny: z.boolean().optional(),
 	/** A copy with stats of its own: always shown by itself, never in a stack. */
 	single: z.boolean().optional(),
 	/** A custom weapon's stats in TF2's words, good ones first. */

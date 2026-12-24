@@ -1,7 +1,7 @@
 // The presents (#1351) a player wrapped and still has, for the inventory list
 // (./queries.ts). A wrapped copy never stands in the stack of the plain ones,
-// as an Unusual one does not (./unusual-stacks.ts): presents share a tile only
-// when the same item, with the same effect, is inside (#1778). Only the wrapper
+// as an Unusual or Shiny one does not (./unusual-stacks.ts): presents share a
+// tile only when the same item, with the same marks, is inside (#1778). Only the wrapper
 // gets these stacks; presents from others are listed one by one, without a word
 // on what is inside (./present-view.ts).
 import type { ItemWrapView } from "@hype/contracts/gift-wrap";
@@ -13,9 +13,10 @@ import type { HistoryViewer } from "./history-players";
 import { shownLevel } from "./levels";
 import type { PageFilters } from "./page-filters";
 import { isPresentFilter } from "./present-view";
+import { shinyMark } from "./shiny";
 import {
 	askedCopies,
-	fitsUnusual,
+	fitsMarks,
 	stackKey,
 	type UnusualStack,
 	withoutStacks,
@@ -33,6 +34,8 @@ export interface WrappedStack {
 	first: CopyRow;
 	ids: ObjectId[];
 	itemId: string;
+	/** The item inside is Shiny (#313). */
+	shiny?: boolean;
 }
 
 /** The presents `match.userId` wrapped that `match` finds, one stack per inside. */
@@ -49,7 +52,7 @@ async function wrappedStacks(
 	);
 	const stacks = new Map<string, WrappedStack>();
 	for (const copy of copies) {
-		const key = stackKey(copy.itemId, copy.unusual);
+		const key = stackKey(copy.itemId, copy.unusual, copy.shiny);
 		const stack = stacks.get(key);
 		if (stack) {
 			stack.count += 1;
@@ -63,6 +66,7 @@ async function wrappedStacks(
 				first: copy,
 				ids: [copy._id],
 				itemId: String(copy.itemId),
+				...shinyMark(copy.shiny),
 			});
 		}
 	}
@@ -71,12 +75,21 @@ async function wrappedStacks(
 
 /** The row of a stack in a grouped list; one present has its copy's marks. */
 export function wrappedRow(stack: WrappedStack, item: CatalogItem): PageRow {
-	const { count, effect, favourite, first } = stack;
+	const { count, effect, favourite, first, shiny } = stack;
 	const [row] = copyRows([first], new Map([[item.id, item]]));
 	const { id, userId, wrap } = row as PageRow;
 	return count === 1 && row
 		? { ...row, unseen: false }
-		: { count, favourite, id, item, unusual: effect ?? null, userId, wrap };
+		: {
+				count,
+				favourite,
+				id,
+				item,
+				shiny,
+				unusual: effect ?? null,
+				userId,
+				wrap,
+			};
 }
 
 /** The level inside a present its wrapper looks at; a grouped row has no other. */
@@ -106,7 +119,8 @@ export async function ownPresents(
 		return { listed: [], wrapped: [] };
 	}
 	const wrapped = await wrappedStacks(match);
-	const plainStack = input.item && input.unusual && !isPresentFilter(input);
+	const plainStack =
+		input.item && (input.unusual || input.shiny) && !isPresentFilter(input);
 	return { listed: plainStack ? [] : wrapped, wrapped };
 }
 
@@ -118,15 +132,11 @@ export function listedCopies(
 	{ listed, wrapped }: OwnPresents
 ): Record<string, unknown> {
 	if (isPresentFilter(input)) {
-		const asked = listed.filter(({ effect }) =>
-			fitsUnusual(effect, input.unusual)
-		);
+		const asked = listed.filter((stack) => fitsMarks(stack, input));
 		return { ...match, _id: { $in: asked.flatMap(({ ids }) => ids) } };
 	}
 	const shown =
 		listed.length < wrapped.length ? withoutStacks(match, wrapped) : match;
-	const effects = listed.flatMap(({ effect, ids }) =>
-		effect ? [{ effect, ids }] : []
-	);
-	return askedCopies(shown, [...unusual, ...effects], input.unusual);
+	const marked = listed.filter(({ effect, shiny }) => effect || shiny);
+	return askedCopies(shown, [...unusual, ...marked], input);
 }

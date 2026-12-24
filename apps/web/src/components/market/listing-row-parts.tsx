@@ -1,6 +1,6 @@
 "use client";
 
-import { shownName } from "@hype/contracts/colour-codes";
+import { shownCopyName } from "@hype/contracts/shiny";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -16,6 +16,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
+import { ShinyPill } from "@/components/items/shiny-mark";
 import { UnusualPill } from "@/components/items/unusual-pill";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits, formatNumber } from "@/lib/format";
@@ -83,7 +84,7 @@ export function RowItem({
 			<ItemTile item={item} size={44} tooltip={false} />
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">
-					{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}
+					{item ? <ColouredText text={shownCopyName(item)} /> : "Unknown item"}
 				</span>
 				{item ? <QualityTag quality={item.quality} /> : null}
 			</span>
@@ -95,20 +96,24 @@ export function RowItem({
 export function RowAttributes({
 	stack,
 	serial,
+	shiny,
 	unusual,
 }: {
 	/** "Stack of 3". */
 	stack: string | null;
 	/** Copy number from the old site. */
 	serial: string | null | undefined;
+	/** A Shiny copy (#313). */
+	shiny?: boolean | null;
 	/** The effect of an Unusual title (#1449). */
 	unusual?: UnusualEffectView | null;
 }) {
-	if (!(stack || serial || unusual)) {
+	if (!(stack || serial || shiny || unusual)) {
 		return null;
 	}
 	return (
 		<p className="flex flex-wrap gap-1.5 text-xs">
+			{shiny ? <ShinyPill /> : null}
 			{unusual ? <UnusualPill unusual={unusual} /> : null}
 			{stack ? (
 				<span className="rounded-md bg-tint-strong px-1.5 py-0.5 font-medium">

@@ -23,6 +23,8 @@ export interface Find {
 	quantity: number;
 	/** Serials of the copies: a find of one copy opens that copy (#840). */
 	serials?: readonly number[];
+	/** The copies are Shiny (#313). */
+	shiny?: boolean | undefined;
 	/** The Unusual effect the copies carry. */
 	unusual?: number | undefined;
 	userId: Id;
@@ -48,7 +50,7 @@ function postOf({ quality, unusual, weapon }: Find): FindKind | null {
 
 /** What a post stores of a find of an item with this name. */
 function foundItem(
-	{ itemId, quality, quantity, serials }: Find,
+	{ itemId, quality, quantity, serials, shiny }: Find,
 	name: string
 ): FoundItem {
 	const serial = quantity === 1 && serials?.[0];
@@ -58,6 +60,7 @@ function foundItem(
 		name,
 		quality,
 		...(serial && { serial }),
+		...(shiny && { shiny: true }),
 	};
 }
 

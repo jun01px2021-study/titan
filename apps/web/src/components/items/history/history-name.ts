@@ -1,5 +1,6 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemHistory } from "@hype/contracts/item-history";
+import { SHINY_LABEL } from "@hype/contracts/shiny";
 
 import { headLabel } from "@/components/bounty-heads/head-text";
 
@@ -15,6 +16,11 @@ export const historyName = (
 ): string =>
 	head
 		? headLabel(head)
-		: [details?.unusual && "Unusual", quality, plainText(item.name)]
+		: [
+				item.shiny && SHINY_LABEL,
+				details?.unusual && "Unusual",
+				quality,
+				plainText(item.name),
+			]
 				.filter(Boolean)
 				.join(" ");

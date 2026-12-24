@@ -101,16 +101,18 @@ const bulkJobDropSchema = new Schema(
 		/** The item as it was drawn (contracts ItemDef). */
 		item: { required: true, type: Mixed },
 		jobId: { ref: "BulkJob", required: true, type: ObjectId },
-		/** Item id, plus the Unusual effect and the bonus mark. */
+		/** Item id, plus the Unusual effect, the Shiny mark and the bonus mark. */
 		key: { required: true, type: String },
 		/** Best level a copy rolled. */
 		level: { default: null, type: Number },
 		price: { default: 0, type: Number },
 		/** Rank of the quality in ITEM_QUALITIES. */
 		qualityRank: { default: 0, type: Number },
+		/** The copies are Shiny (#313). */
+		shiny: { type: Boolean },
 		/** Unusual effect id. */
 		unusual: { type: Number },
-		/** 1 when Unusual: before the price within one quality. */
+		/** 1 when Unusual or Shiny, 2 when both: before the price within one quality. */
 		unusualRank: { default: 0, type: Number },
 	},
 	{ collection: "bulk_job_drops", timestamps: false, versionKey: false }

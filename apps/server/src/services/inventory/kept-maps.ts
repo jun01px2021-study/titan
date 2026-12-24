@@ -20,6 +20,7 @@ type Owned = Parameters<typeof pageFacets>[0][number];
 /** A copy with a map, as read. */
 interface KeptRow {
 	itemId: unknown;
+	shiny?: boolean | null;
 	unusual?: number | null;
 	weapon?: { from?: { map?: string | null } | null } | null;
 	wrap?: { by?: unknown } | null;
@@ -29,6 +30,7 @@ interface KeptRow {
 interface Kept {
 	itemId: string;
 	raw: string;
+	shiny: boolean;
 	title: string;
 	unusual: number | null;
 	wrapped: boolean;
@@ -52,6 +54,7 @@ async function readKept(
 	};
 	const rows = await InventoryItemModel.find(filter, {
 		itemId: 1,
+		shiny: 1,
 		unusual: 1,
 		"weapon.from.map": 1,
 		"wrap.by": 1,
@@ -59,11 +62,12 @@ async function readKept(
 	const files = [...new Set(rows.map((row) => row.weapon?.from?.map ?? ""))];
 	const views = await Promise.all(files.map(mapView));
 	const titles = new Map(files.map((raw, i) => [raw, views[i]?.title ?? ""]));
-	return rows.map(({ itemId, unusual, weapon, wrap }) => {
+	return rows.map(({ itemId, shiny, unusual, weapon, wrap }) => {
 		const raw = weapon?.from?.map ?? "";
 		return {
 			itemId: String(itemId),
 			raw,
+			shiny: shiny === true,
 			title: titles.get(raw) ?? "",
 			unusual: unusual && unusual > 0 ? unusual : null,
 			wrapped: Boolean(wrap?.by),
@@ -78,12 +82,12 @@ function countMaps(
 	filters: PageFilters
 ): InventoryFacet[] {
 	const entries = new Map<string, Owned & { title: string }>();
-	for (const { itemId, title, unusual, wrapped } of kept) {
+	for (const { itemId, shiny, title, unusual, wrapped } of kept) {
 		const item = items.get(itemId);
 		if (!item) {
 			continue;
 		}
-		const key = `${title}|${stackKey(itemId, unusual)}|${wrapped}`;
+		const key = `${title}|${stackKey(itemId, unusual, shiny)}|${wrapped}`;
 		const entry = entries.get(key);
 		if (entry) {
 			entry.count += 1;
@@ -92,6 +96,7 @@ function countMaps(
 				count: 1,
 				effect: unusual,
 				item,
+				shiny,
 				title,
 				...(wrapped ? { wrapped: {} } : {}),
 			});

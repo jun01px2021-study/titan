@@ -11,6 +11,7 @@ import {
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { CraftBatchItem } from "@hype/contracts/inventory";
 import type { PageResult } from "@hype/contracts/pagination";
+import { shownCopyName } from "@hype/contracts/shiny";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -54,9 +55,10 @@ const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 	"takeout",
 ]);
 
-const tileItem = ({ item, level, unusual }: BulkDrop) => ({
+const tileItem = ({ item, level, shiny, unusual }: BulkDrop) => ({
 	...item,
 	level,
+	shiny,
 	unusual,
 });
 
@@ -71,7 +73,7 @@ function BestDrop({ drop }: { drop: BulkDrop }) {
 					className="font-medium"
 					style={{ color: qualityTextColor(drop.item.quality) }}
 				>
-					<ColouredText text={shownName(drop.item)} />
+					<ColouredText text={shownCopyName(tileItem(drop))} />
 				</p>
 				{drop.unusual ? <UnusualPill unusual={drop.unusual} /> : null}
 			</div>

@@ -29,6 +29,8 @@ export interface InventoryRowLean {
 	paidPrice?: number | null;
 	quantity?: number;
 	serial?: number | null;
+	/** A Shiny copy (#313), carried with the copy. */
+	shiny?: boolean | null;
 	steamId?: string | null;
 	/** The styles its owner turned on (#1678), carried with the copy. */
 	styles?: string[] | null;

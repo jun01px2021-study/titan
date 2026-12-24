@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { shinyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -18,6 +19,7 @@ import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { itemKindLabel } from "@/components/items/item-type-info";
+import { ShinyPill } from "@/components/items/shiny-mark";
 import { UnusualPill } from "@/components/items/unusual-pill";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import {
@@ -205,8 +207,11 @@ function OpeningStatus({
 			{landed ? (
 				<>
 					<p className="sr-only">
-						{featured.item.quality} {plainText(featured.item.name)},{" "}
-						{itemKindLabel({ ...featured.item, level: featured.level })}
+						{shinyName(
+							featured.item.shiny,
+							`${featured.item.quality} ${plainText(featured.item.name)}`
+						)}
+						, {itemKindLabel({ ...featured.item, level: featured.level })}
 						{featured.unusual ? `, ${unusualLine(featured.unusual)}` : null}
 					</p>
 					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm max-md:flex-col max-md:items-start max-md:gap-2">
@@ -286,10 +291,11 @@ function LandedActions({
 	);
 }
 
-/** The pills after the landed item: its Unusual effect (#1449), a rarity upgrade, a Golden Key's second roll (#1050). */
+/** The pills after the landed item: Shiny (#313), its Unusual effect (#1449), a rarity upgrade, a Golden Key's second roll (#1050). */
 function ResultPills({ result }: { result: ChestResult }) {
 	return (
 		<>
+			{result.item.shiny ? <ShinyPill /> : null}
 			{result.unusual ? <UnusualPill unusual={result.unusual} /> : null}
 			{result.upgraded ? (
 				<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">

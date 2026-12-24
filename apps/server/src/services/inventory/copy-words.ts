@@ -9,6 +9,7 @@ import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { petLines } from "@hype/contracts/pets/words";
+import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
@@ -23,6 +24,7 @@ export interface WordedCopy
 		| "level"
 		| "paint"
 		| "pet"
+		| "shiny"
 		| "strange"
 		| "styles"
 		| "titleSize"
@@ -33,18 +35,22 @@ export interface WordedCopy
 	readonly type?: string | null;
 }
 
-/** "Unusual Champion", "Face-Melting Trail", or the name its owner gave it. */
+/** "Unusual Champion", "Shiny Face-Melting Trail", or the name its owner gave it. */
 export const copyName = ({
 	customName,
 	name,
+	shiny,
 	strange,
 	styles,
 	unusual,
 }: WordedCopy): string =>
-	`${strangePrefix(strange, customName)}${unusualName(
-		unusual,
-		styledName(plainText(name).trim() || "Item", styles, customName)
-	)}`;
+	shinyName(
+		shiny,
+		`${strangePrefix(strange, customName)}${unusualName(
+			unusual,
+			styledName(plainText(name).trim() || "Item", styles, customName)
+		)}`
+	);
 
 /**
  * "Level 42 Title, Unusual Effect: Burning Flames, Paint Color: Aurora", or

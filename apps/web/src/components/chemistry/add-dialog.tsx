@@ -78,8 +78,8 @@ function AddCopiesForm({
 						: ""}
 					. The set takes {room} more.
 					{canBeUnusual(run.target.type)
-						? " Unusual copies are never added."
-						: ""}
+						? " Unusual and Shiny copies are never added."
+						: " Shiny copies are never added."}
 				</DialogDescription>
 			</DialogHeader>
 			<div className="space-y-4">

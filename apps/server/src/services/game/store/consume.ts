@@ -212,7 +212,7 @@ async function spendUnit(
 			via: "in-game",
 		},
 		ctx.session,
-		sortSpec(["favourite", 1], ["_id", 1])
+		sortSpec(["favourite", 1], ["shiny", 1], ["_id", 1])
 	);
 	if (!removed) {
 		const present = await InventoryItemModel.exists({

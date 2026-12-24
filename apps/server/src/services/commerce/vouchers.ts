@@ -101,7 +101,7 @@ const usableCopy = (
 		"_id",
 		{ session }
 	)
-		.sort(sortBy(["favourite", 1], ["_id", 1]))
+		.sort(sortBy(["favourite", 1], ["shiny", 1], ["_id", 1]))
 		.lean<{ _id: ObjectId }>();
 
 /** Whether this player can use the voucher now. */

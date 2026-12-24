@@ -28,7 +28,7 @@ async function offeredThings(
 	const catalog = await storeCatalog(has.map(({ itemId }) => String(itemId)));
 	const copies = await InventoryItemModel.find(
 		{ _id: { $in: has.map(({ inventoryItemId }) => inventoryItemId) } },
-		{ serial: 1, unusual: 1, wrap: 1 },
+		{ serial: 1, shiny: 1, unusual: 1, wrap: 1 },
 		{ session }
 	).lean();
 	const copyOf = new Map(copies.map((copy) => [String(copy._id), copy]));
@@ -38,6 +38,7 @@ async function offeredThings(
 			...itemRefOf({
 				itemId,
 				serial: copy?.serial,
+				shiny: copy?.shiny,
 				unusual: copy?.unusual,
 				wrap: copy?.wrap,
 			}),

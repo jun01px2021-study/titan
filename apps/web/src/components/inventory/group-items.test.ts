@@ -23,6 +23,7 @@ const VIEW: GridView = {
 	order: 1,
 	quality: "",
 	search: "",
+	shiny: false,
 	tradable: false,
 	unusual: false,
 };
@@ -124,6 +125,7 @@ describe("what the server is asked", () => {
 			mode: "inspect",
 			presents: undefined,
 			search: "robot",
+			shiny: "none",
 			unseen: 1,
 			unusual: "none",
 		});
@@ -134,16 +136,28 @@ describe("what the server is asked", () => {
 		expect(pageParams(grouped, 1).unusual).toBe("any");
 		expect(pageParams(VIEW, 1).unusual).toBeUndefined();
 		const effect = { id: 13, name: "Burning Flames" };
-		const unusual = copiesView(grouped, ROW.itemId, effect);
+		const unusual = copiesView(grouped, ROW.itemId, { unusual: effect });
 		expect(pageParams(unusual, 1).unusual).toBe("13");
 		expect(pageParams(copiesView(VIEW, ROW.itemId), 1).unusual).toBe("none");
+	});
+
+	test("the Shiny copies are a stack of their own (#313)", () => {
+		const grouped: GridView = { ...VIEW, mode: "group", shiny: true };
+		expect(pageParams(grouped, 1).shiny).toBe("only");
+		expect(pageParams(VIEW, 1).shiny).toBeUndefined();
+		const shiny = copiesView(VIEW, ROW.itemId, { shiny: true });
+		expect(pageParams(shiny, 1)).toMatchObject({
+			shiny: "only",
+			unusual: "none",
+		});
+		expect(isFirstView({ ...VIEW, shiny: true }, "inspect")).toBe(false);
 	});
 
 	test("the copies you wrapped are a stack of their own (#1778)", () => {
 		const hats: GridView = { ...VIEW, category: "Hat", mode: "group" };
 		expect(copiesView(hats, ROW.itemId).category).toBe("Hat");
 		expect(
-			pageParams(copiesView(hats, ROW.itemId, null, true), 1)
+			pageParams(copiesView(hats, ROW.itemId, { wrapped: true }), 1)
 		).toMatchObject({ category: "Present", item: ROW.itemId, unusual: "none" });
 	});
 });

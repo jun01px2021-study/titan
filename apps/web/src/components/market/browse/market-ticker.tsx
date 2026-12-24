@@ -1,6 +1,6 @@
 "use client";
 
-import { shownName } from "@hype/contracts/colour-codes";
+import { shownCopyName } from "@hype/contracts/shiny";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
 
@@ -54,7 +54,7 @@ function TapeEntries({
 							/>
 						</span>
 						<span className="max-w-40 truncate">
-							<ColouredText text={shownName(sale.item)} />
+							<ColouredText text={shownCopyName(sale.item)} />
 						</span>
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
 							<Credits cents={sale.price} />

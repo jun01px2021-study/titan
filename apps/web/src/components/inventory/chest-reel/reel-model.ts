@@ -151,16 +151,24 @@ const RANK = new Map<string, number>(
 export const qualityRank = (quality: string): number =>
 	RANK.get(quality.toLowerCase()) ?? -1;
 
-const extraOf = (pull: { unusual?: unknown; upgraded: boolean }): number =>
-	(pull.unusual ? 2 : 0) + (pull.upgraded ? 1 : 0);
+const extraOf = (pull: {
+	item: { shiny?: boolean | null };
+	unusual?: unknown;
+	upgraded: boolean;
+}): number =>
+	(pull.item.shiny ? 4 : 0) + (pull.unusual ? 2 : 0) + (pull.upgraded ? 1 : 0);
 
 /**
  * The opening to feature when several chests were opened at once: the rarest
- * item; among equals an Unusual title (#1449), then an upgraded one, then the
+ * item; among equals a Shiny one (#313), then an Unusual title (#1449), then an upgraded one, then the
  * first.
  */
 export function bestPull<
-	R extends { item: { quality: string }; unusual?: unknown; upgraded: boolean },
+	R extends {
+		item: { quality: string; shiny?: boolean | null };
+		unusual?: unknown;
+		upgraded: boolean;
+	},
 >(results: R[]): R | undefined {
 	let best: R | undefined;
 	for (const result of results) {

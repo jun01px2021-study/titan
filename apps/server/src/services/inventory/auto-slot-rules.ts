@@ -36,6 +36,8 @@ export interface RuleCopy extends WornCandidate {
 	itemId: ObjectId;
 	level?: number | null;
 	serial?: number | null;
+	/** It came out Shiny (#313). */
+	shiny?: boolean | null;
 	/** It counts kills (#316). */
 	strange?: object | null;
 	weapon?: object | null;
@@ -50,6 +52,7 @@ const COPY_FIELDS = {
 	level: 1,
 	paint: 1,
 	serial: 1,
+	shiny: 1,
 	strange: 1,
 	styles: 1,
 	titleSize: 1,
@@ -186,6 +189,7 @@ const NEVER: Record<
 	equipped: (copy, { equipped }) => equipped.has(String(copy._id)),
 	favourite: (copy) => Boolean(copy.favourite),
 	painted: (copy) => Boolean(copy.paint?.key && copy.paint.spec),
+	shiny: (copy) => Boolean(copy.shiny),
 	unusual: (copy) => Boolean(copy.unusual),
 };
 
@@ -231,6 +235,10 @@ function inOrder(
 	}
 }
 
+/** Shiny copies go last, whatever the order (#313). */
+const shinyLast = (copies: readonly RuleCopy[]): RuleCopy[] =>
+	copies.toSorted((a, b) => Number(a.shiny ?? 0) - Number(b.shiny ?? 0));
+
 /** The copy an Auto slot uses of one item the player has. */
 export function pickCopy(
 	copies: readonly RuleCopy[],
@@ -238,7 +246,7 @@ export function pickCopy(
 	{ moreThan, never, order }: AutoSlotRules & { order: AutoSlotOrder }
 ): ItemPick {
 	const owned = ownedOf(copies);
-	const ordered = inOrder(copies, order);
+	const ordered = shinyLast(inOrder(copies, order));
 	const copy = ordered.find((one) => blockOf(one, uses, never) === null);
 	if (copy && owned > moreThan) {
 		return { copy, owned };
@@ -256,6 +264,7 @@ const REFUSED: Record<AutoSlotLeft, string> = {
 	favourite: "This copy is a favourite, so it was left alone.",
 	few: "You no longer have enough copies of it.",
 	painted: "This copy is painted, so it was left alone.",
+	shiny: "This copy is Shiny, so it was left alone.",
 	trade: "This copy is in a trade, so it was left alone.",
 	unusual: "This copy is Unusual, so it was left alone.",
 	wrapped: "This copy is gift wrapped, so it was left alone.",

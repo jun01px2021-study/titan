@@ -7,6 +7,7 @@
 // winner's inventory, so its entries are inventory rows like any other.
 import { FOUND_HEADLINES, type FoundSurface } from "@hype/contracts/found";
 import { sourceLine } from "@hype/contracts/item-source";
+import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { FoundEntryModel, mongoose } from "@hype/db";
 
@@ -49,7 +50,9 @@ async function defaultNotice(
 		recipient.userId,
 		session
 	);
-	const name = first ? unusualName(first.unusual, first.name) : "A new item";
+	const name = first
+		? shinyName(first.shiny, unusualName(first.unusual, first.name))
+		: "A new item";
 	const more = recipient.refs.length - 1;
 	const items = more > 0 ? `${name} and ${more} more` : name;
 	const from = batch.method === "gift" ? batch.from?.name : null;

@@ -63,6 +63,7 @@
 :root[data-lite] .flair-anim::after,
 :root[data-lite] .item-frame::after,
 :root[data-lite] .item-tip-art::after,
+:root[data-lite] .shiny-mark::before,
 :root[data-lite] .streak-fire::before,
 :root[data-lite] .streak-fire::after,
 :root[data-lite] [class*="--theme-"]::before,

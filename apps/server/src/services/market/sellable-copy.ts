@@ -34,7 +34,7 @@ export async function sellableCopyId(
 		},
 		{ _id: 1 }
 	)
-		.sort({ unusual: 1, _id: -1 })
+		.sort({ unusual: 1, shiny: 1, _id: -1 })
 		.lean();
 	return copy ? String(copy._id) : null;
 }

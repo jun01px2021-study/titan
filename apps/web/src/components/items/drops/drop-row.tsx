@@ -2,6 +2,7 @@
 
 import type { DropRow } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
+import { shinyName } from "@hype/contracts/shiny";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
@@ -79,7 +80,7 @@ export function DropRowItem({
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
 					<span className="min-w-0 font-semibold leading-tight">
-						<ColouredText text={item.name} />
+						<ColouredText text={shinyName(item.shiny, item.name)} />
 						{row.quantity > 1 ? (
 							<span className="text-muted-foreground tabular-nums">
 								{" "}

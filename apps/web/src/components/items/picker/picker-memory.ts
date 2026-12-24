@@ -34,6 +34,7 @@ export const pickerList = (
 			cls: word(),
 			paintedOnly: flag(),
 			quality: word(),
+			shinyOnly: flag(),
 			sort: oneOf(SORTS, defaultSort),
 			tradableOnly: flag(),
 			type: word(),

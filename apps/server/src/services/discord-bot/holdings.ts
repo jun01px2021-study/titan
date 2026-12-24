@@ -32,7 +32,7 @@ async function topItems(rows: Rows, userId: string) {
 				quality: row.quality,
 				type: row.type,
 			},
-			copies.get(row.id) ?? { unusual: row.unusual }
+			copies.get(row.id) ?? { shiny: row.shiny, unusual: row.unusual }
 		);
 		return {
 			count: row.count,

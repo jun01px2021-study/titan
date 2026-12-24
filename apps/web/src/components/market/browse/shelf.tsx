@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { plainText } from "@hype/contracts/colour-codes";
+import { shinyName, shownCopyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
@@ -12,6 +13,7 @@ import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
+import { ShinyMark } from "@/components/items/shiny-mark";
 
 import { itemHref } from "./market-card";
 
@@ -59,7 +61,7 @@ export function Shelf({
 
 /**
  * One item on a shelf: the art in its quality frame, with the purple border
- * for an Unusual copy (#1971), the name, one strong number and a quiet line under it. The card links to the item's page.
+ * for an Unusual copy (#1971) and the mark of a Shiny one, the name, one strong number and a quiet line under it. The card links to the item's page.
  */
 export function ShelfCard({
 	item,
@@ -87,6 +89,10 @@ export function ShelfCard({
 			>
 				<div className="relative flex aspect-[4/3] items-center justify-center">
 					<ItemPicture className="p-1.5" item={item} size={128} />
+					<ShinyMark
+						shiny={item.shiny}
+						starClassName={tag ? "top-7" : undefined}
+					/>
 					{item.unusual ? (
 						<span className="sr-only">{unusualLine(item.unusual)}</span>
 					) : null}
@@ -94,9 +100,9 @@ export function ShelfCard({
 				</div>
 				<p
 					className="truncate pt-1 font-medium text-sm"
-					title={plainText(item.name)}
+					title={shinyName(item.shiny, plainText(item.name))}
 				>
-					<ColouredText text={shownName(item)} />
+					<ColouredText text={shownCopyName(item)} />
 				</p>
 				<QualityTag quality={item.quality} />
 				<p className="flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">

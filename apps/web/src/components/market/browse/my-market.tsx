@@ -1,6 +1,6 @@
 "use client";
 
-import { shownName } from "@hype/contracts/colour-codes";
+import { shownCopyName } from "@hype/contracts/shiny";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -98,7 +98,11 @@ function ItemLine({
 				<ItemTile item={item} size={40} tooltip={false} />
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-sm">
-						{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}
+						{item ? (
+							<ColouredText text={shownCopyName(item)} />
+						) : (
+							"Unknown item"
+						)}
 					</span>
 					{item ? <QualityTag quality={item.quality} /> : null}
 				</span>

@@ -1,6 +1,6 @@
 // A Gift Wrap present (#1351) as every place shows it: until it is unwrapped it
 // is the present, not the item inside (its name, picture, quality, level, gift
-// mark, Unusual effect, paint, title size, styles, wear and the serial of its
+// mark, Shiny mark, Unusual effect, paint, title size, styles, wear and the serial of its
 // history page). The player who wrapped it sees the present too, with the item
 // next to it (`insideOf`, #1778).
 import {
@@ -70,6 +70,7 @@ export function asPresent<T extends PresentLike>(item: T): T {
 		pet: null,
 		quality: "Uncommon",
 		serial: null,
+		shiny: undefined,
 		strange: null,
 		styles: null,
 		titleKey: undefined,

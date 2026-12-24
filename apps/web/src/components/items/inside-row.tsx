@@ -6,6 +6,7 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { shinyName } from "@hype/contracts/shiny";
 import { strangePrefix } from "@hype/contracts/strange";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
@@ -20,21 +21,25 @@ import { itemHref } from "./history/item-href";
 import { itemFrame } from "./item-image";
 import { ItemPicture } from "./item-picture";
 import type { SiteItem } from "./preview/preview-from";
+import { ShinyMark } from "./shiny-mark";
 
 /** The smallest picture the art comes in. */
 const PICTURE = 48;
 
 /** "Unusual Rare Party Hat", in plain words. */
 export const insideName = (item: SiteItem): string =>
-	`${strangePrefix(item.strange, item.customName)}${unusualName(
-		item.unusual,
-		[
-			item.quality,
-			styledName(plainText(shownName(item)), item.styles, item.customName),
-		]
-			.filter(Boolean)
-			.join(" ")
-	)}`;
+	shinyName(
+		item.shiny,
+		`${strangePrefix(item.strange, item.customName)}${unusualName(
+			item.unusual,
+			[
+				item.quality,
+				styledName(plainText(shownName(item)), item.styles, item.customName),
+			]
+				.filter(Boolean)
+				.join(" ")
+		)}`
+	);
 
 /** The same with the effect, where no line under it says that. */
 export const insideWords = (item: SiteItem): string =>
@@ -70,7 +75,7 @@ function InsidePicture({
 	return (
 		<span
 			className={cn(
-				"item-frame flex items-center justify-center overflow-hidden",
+				"item-frame relative flex items-center justify-center overflow-hidden",
 				className
 			)}
 			{...frame}
@@ -82,6 +87,7 @@ function InsidePicture({
 				preview={false}
 				size={PICTURE}
 			/>
+			<ShinyMark shiny={item.shiny} />
 		</span>
 	);
 }

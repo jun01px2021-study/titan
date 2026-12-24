@@ -8,6 +8,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { Listing } from "@hype/contracts/market";
 import type { ProfileTrade } from "@hype/contracts/profile-trades";
+import { shinyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -19,6 +20,7 @@ import { Credits } from "@/components/core/num";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
+import { ShinyMark } from "@/components/items/shiny-mark";
 import { TradeTag } from "@/components/market/browse/market-card";
 import type { MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -98,7 +100,9 @@ function AskedPrice({ listing }: { listing: Listing }) {
 /** One item for sale, as the Market grid shows items. */
 function ListingCard({ listing }: { listing: Listing }) {
 	const { item } = listing;
-	const name = item ? plainText(item.name) : "Unknown item";
+	const name = item
+		? shinyName(item.shiny, plainText(item.name))
+		: "Unknown item";
 	return (
 		<Link
 			aria-label={[
@@ -120,6 +124,10 @@ function ListingCard({ listing }: { listing: Listing }) {
 					preview={item !== null}
 					size={160}
 				/>
+				<ShinyMark
+					shiny={item?.shiny}
+					starClassName={listing.forItems ? "top-7" : undefined}
+				/>
 				{listing.forItems ? (
 					<TradeTag className="absolute top-0 left-0" />
 				) : null}
@@ -131,7 +139,11 @@ function ListingCard({ listing }: { listing: Listing }) {
 			</div>
 			<div className="min-w-0 space-y-0.5 pt-1">
 				<p className="truncate font-medium text-sm" title={name}>
-					{item ? <ColouredText text={item.name} /> : "Unknown item"}
+					{item ? (
+						<ColouredText text={shinyName(item.shiny, item.name)} />
+					) : (
+						"Unknown item"
+					)}
 				</p>
 				{item ? <QualityTag quality={item.quality} /> : null}
 			</div>
@@ -225,7 +237,11 @@ function TradeLine({ trade }: { trade: ProfileTrade }) {
 				<ItemTile item={item} size={44} tooltip={false} />
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-sm">
-						{item ? <ColouredText text={item.name} /> : "Unknown item"}
+						{item ? (
+							<ColouredText text={shinyName(item.shiny, item.name)} />
+						) : (
+							"Unknown item"
+						)}
 					</span>
 					{item ? <QualityTag quality={item.quality} /> : null}
 				</span>

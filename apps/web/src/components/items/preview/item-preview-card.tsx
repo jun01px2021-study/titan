@@ -27,6 +27,7 @@ import { ItemImg, itemFrame } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
 import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
+import { ShinyMark } from "../shiny-mark";
 import { UnusualBehind, unusualCopiesText } from "../unusual-look";
 import { HowToGetLine } from "../ways/how-to-get-line";
 import { CardStage } from "./exotic-robot";
@@ -156,11 +157,12 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<CardStage item={item} weapon={details?.weapon}>
 				<div
 					aria-hidden
-					className="item-tip-art"
+					className="item-tip-art relative"
 					data-unusual={frame["data-unusual"]}
 				>
 					<UnusualBehind unusual={item.unusual} />
 					<Render item={item} />
+					<ShinyMark shiny={item.shiny} />
 				</div>
 			</CardStage>
 			<p className="item-tip-name" style={{ color }}>

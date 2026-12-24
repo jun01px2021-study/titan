@@ -13,13 +13,14 @@ import {
 	typeFilterTest,
 } from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
+import type { ShinyFilter } from "@hype/contracts/shiny";
 
 import { moveBlockReason } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
 import { type InventoryMode, isChestFunction } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
 import { isPresentFilter } from "./present-view";
-import { fitsUnusual } from "./unusual-stacks";
+import { fitsShiny, fitsUnusual, type StackMarks } from "./unusual-stacks";
 
 /** What the owner's collection book has, and what it has a place for (#1619). */
 export interface OwnBook {
@@ -44,16 +45,17 @@ export interface PageFilters {
 	ownBook?: OwnBook | null;
 	quality?: string;
 	search?: string;
+	/** Shiny copies (#313): only them, or none of them. */
+	shiny?: ShinyFilter;
 	/** Only what may be listed or traded on the Marketplace. */
 	tradable?: boolean;
 	/** Unusual copies (#1724): "any", "none" or one effect's id. */
 	unusual?: string;
 }
 
-interface Owned {
+/** A stack of copies, with what tells it from the plain ones. */
+interface Owned extends StackMarks {
 	count: number;
-	/** The effect of a stack of Unusual copies (./unusual-stacks.ts). */
-	effect?: number | null;
 	item: CatalogItem;
 	/** Presents their owner wrapped (./wrapped-stacks.ts): what is inside is `item`. */
 	wrapped?: object;
@@ -117,6 +119,7 @@ function filterTests(filters: PageFilters) {
 		book: (item: CatalogItem) => !book || bookSide(item, ownBook) === book,
 		quality: (item: CatalogItem) =>
 			quality === null || qualityOf(item.quality) === quality,
+		shiny: ({ shiny }: Owned) => fitsShiny(shiny, filters.shiny),
 		tradable: (item: CatalogItem) => !filters.tradable || isTradable(item),
 		type: ({ item, wrapped }: Owned) =>
 			presents ? Boolean(wrapped) : fitsType(asListed(item)),
@@ -133,6 +136,7 @@ export function pageDefs<T extends Owned>(
 	return owned.filter(
 		(def) =>
 			tests.unusual(def) &&
+			tests.shiny(def) &&
 			tests.type(def) &&
 			tests.quality(def.item) &&
 			tests.tradable(def.item) &&
@@ -160,6 +164,7 @@ const failedFilters = (tests: Tests, def: Owned): string[] =>
 		tests.book(def.item) ? null : "book",
 		tests.tradable(def.item) ? null : "tradable",
 		tests.unusual(def) ? null : "unusual",
+		tests.shiny(def) ? null : "shiny",
 	].filter((name) => name !== null);
 
 /** The rows counted so far for each choice of each filter. */
@@ -167,6 +172,7 @@ const newTally = () => ({
 	book: { in: 0, missing: 0 },
 	locked: 0,
 	qualities: new Map<string, number>(),
+	shiny: 0,
 	tradable: 0,
 	types: new Map<string, number>(),
 	unusual: 0,
@@ -176,7 +182,7 @@ const newTally = () => ({
 /** Counts one definition's rows for the choices that would list it. */
 function tallyDef(
 	tally: ReturnType<typeof newTally>,
-	{ effect, item, wrapped }: Owned,
+	{ effect, item, shiny, wrapped }: Owned,
 	rows: number,
 	side: ReturnType<typeof bookSide>,
 	/** Listed when only this one filter is changed. */
@@ -204,6 +210,9 @@ function tallyDef(
 	if (effect && fits("unusual")) {
 		tally.unusual += rows;
 	}
+	if (shiny && fits("shiny")) {
+		tally.shiny += rows;
+	}
 }
 
 /**
@@ -222,7 +231,7 @@ export function pageFacets(
 		add(tally.types, PRESENT_TYPE, presents);
 	}
 	for (const def of owned.filter(({ item }) => tests.base(item))) {
-		// Grouped, a definition is one row, and one more for each effect.
+		// Grouped, a definition is one row, and one more for each effect and the Shiny ones.
 		const rows = filters.mode === "group" ? 1 : def.count;
 		const failed = failedFilters(tests, def);
 		tallyDef(tally, def, rows, bookSide(def.item, filters.ownBook), (filter) =>
@@ -236,6 +245,7 @@ export function pageFacets(
 			(a, b) =>
 				rarity(b.value) - rarity(a.value) || a.value.localeCompare(b.value)
 		),
+		...(tally.shiny > 0 ? { shiny: tally.shiny } : {}),
 		tradable: tally.tradable,
 		types: facetsOf(tally.types),
 		...(tally.unusual > 0 ? { unusual: tally.unusual } : {}),

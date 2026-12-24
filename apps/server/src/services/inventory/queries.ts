@@ -93,10 +93,11 @@ export interface ListInventoryInput extends PageFilters {
 
 interface OwnedDef {
 	count: number;
-	effect?: number; // The effect of a stack of Unusual copies (#1724).
+	effect?: number | null; // The effect of a stack of Unusual copies (#1724).
 	favourite?: boolean; // Known for those stacks and presents only.
 	firstId: string; // Oldest copy (`_id` of the grouped row).
 	item: CatalogItem;
+	shiny?: boolean; // A stack of Shiny copies (#313).
 	wrapped?: WrappedStack; // Presents the viewer wrapped (#1778).
 }
 
@@ -131,12 +132,12 @@ async function ownedDefs(
 	return { defs, orphans };
 }
 
-/** The stacks of Unusual copies (./unusual-stacks.ts) next to the plain ones. */
+/** The stacks of Unusual and Shiny copies (./unusual-stacks.ts) next to the plain ones. */
 async function stackDefs(stacks: readonly UnusualStack[]): Promise<OwnedDef[]> {
 	const catalog = await storeCatalog(stacks.map((stack) => stack.itemId));
-	return stacks.flatMap(({ count, effect, favourite, firstId, itemId }) => {
-		const item = catalog.get(itemId);
-		return item ? [{ count, effect, favourite, firstId, item }] : [];
+	return stacks.flatMap((stack) => {
+		const item = catalog.get(stack.itemId);
+		return item ? [{ ...stack, item }] : [];
 	});
 }
 
@@ -146,10 +147,9 @@ async function wrappedDefs(
 ): Promise<OwnedDef[]> {
 	const catalog = await storeCatalog(stacks.map((stack) => stack.itemId));
 	return stacks.flatMap((wrapped) => {
-		const { count, effect, favourite, first, itemId } = wrapped;
-		const item = catalog.get(itemId);
-		const firstId = String(first._id);
-		return item ? [{ count, effect, favourite, firstId, item, wrapped }] : [];
+		const item = catalog.get(wrapped.itemId);
+		const firstId = String(wrapped.first._id);
+		return item ? [{ ...wrapped, firstId, item, wrapped }] : [];
 	});
 }
 
@@ -188,7 +188,7 @@ async function presentRows(
 }
 
 /**
- * Grouped mode: one row per definition and Unusual effect, and one for the
+ * Grouped mode: one row per definition, Unusual effect and Shiny mark, and one for the
  * presents with that inside, identified by its oldest copy. `q.match` finds
  * the plain copies.
  */
@@ -226,6 +226,7 @@ async function groupedPage(
 					favourite: d.favourite ?? favourites.has(d.item.id),
 					id: d.firstId,
 					item: d.item,
+					shiny: d.shiny,
 					unusual: d.effect ?? null,
 				}
 	);
@@ -328,8 +329,8 @@ export async function listInventory(
 		base.unseen = true;
 	}
 	const { facets, match } = await keptMaps(base, input);
-	// An Unusual copy never counts as one of the plain ones (#1724), and
-	// neither does a present (#1778).
+	// An Unusual (#1724) or Shiny (#313) copy never counts as one of the plain
+	// ones, and neither does a present (#1778).
 	const [stacks, own] = await Promise.all([
 		unusualStacks(match, null),
 		ownPresents(match, input, viewer),

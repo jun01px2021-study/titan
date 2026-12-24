@@ -33,6 +33,7 @@ export const bulkDropSchema = z.object({
 	item: itemDefSchema,
 	key: z.string(),
 	level: z.number().nullable(),
+	shiny: z.boolean().optional(),
 	unusual: unusualEffectSchema.nullable(),
 });
 
