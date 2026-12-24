@@ -46,6 +46,12 @@ static bool Weather_NewYear()
 	return GetFeatureStatus(FeatureType_Native, "TitanSeasonal_NewYearTheme") == FeatureStatus_Available && TitanSeasonal_NewYearTheme();
 }
 
+/** ... and so it is in Christmas week. */
+static bool Weather_ChristmasWeek()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanSeasonal_ChristmasWeek") == FeatureStatus_Available && TitanSeasonal_ChristmasWeek();
+}
+
 /** The next theme that can start now, from `index` on; false when there is none left. */
 static bool Weather_NextTheme(int &index, char[] name, int nameLen, char[] title, int titleLen)
 {
@@ -107,6 +113,11 @@ bool Weather_CheckUsable(int client)
 	if (!Weather_On())
 	{
 		Titan_PrintPlain(client, "\x07FF4040The weather cannot be changed on this server. The item was not consumed.");
+		return false;
+	}
+	if (Weather_ChristmasWeek())
+	{
+		Titan_PrintPlain(client, "\x07FF4040Christmas week is on, so every server has the Twilight theme until New Year is over. The item was not consumed.");
 		return false;
 	}
 	if (Weather_NewYear())

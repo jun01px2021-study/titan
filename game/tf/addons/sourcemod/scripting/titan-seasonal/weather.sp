@@ -25,10 +25,11 @@
 // growing a little brighter for a moment (weather_fog.sp, titantf/titan#1299).
 //
 // The weather of the map, first to last: while New Year is on that of its theme, Twilight
-// (themes_choose.sp, titantf/titan#1768: the two below wait), an admin's `sm_weather` (this map), a
+// (themes_dates.sp, titantf/titan#1768: the two below wait), an admin's `sm_weather` (this map), a
 // Weather Machine (TitanSeasonal_StartWeather of titan-consumables,
 // titantf/titan#1064, #1299: snow, ash, fog or a storm until the map ends, any
-// time of year), the fog of the map's theme (themes.sp, titantf/titan#330), Christmas (snow and fog).
+// time of year), the fog of the map's theme (themes.sp, titantf/titan#330), Christmas (snow and fog). In
+// Christmas week (themes_dates.sp, titantf/titan#1917) it snows heavily and the Weather Machine waits.
 //
 // Snow is off unless titan_weather_snowfall is on, and turns itself off when
 // players drop together (snowwatch.sp). The two kinds before it are gone from
@@ -108,10 +109,10 @@ public void Event_WeatherRoundStart(Event event, const char[] name, bool dontBro
 	Weather_Refresh();
 }
 
-/** The weather that sm_weather or a Weather Machine set counts now; while New Year is on it waits. */
+/** The weather that sm_weather or a Weather Machine set counts now; at New Year it waits, and a Weather Machine's in Christmas week too. */
 static bool Weather_ByHand()
 {
-	return Theme_HandWeather(s_bWeatherOverride, ThemeChoose_NewYear());
+	return Theme_HandWeather(s_bWeatherOverride, s_bWeatherAdmin, ThemeDate_Now());
 }
 
 /** What should be around the players and how much: rain by hand, else what the theme of the map has. True when there is anything. */
@@ -142,13 +143,19 @@ static int Weather_SnowWanted()
 	{
 		return s_eWeatherOverride == Weather_Snow ? THEME_AIR_NORMAL : 0;
 	}
-	int snow = Weather_ThemeSnow(Theme_Current());
+	int snow = Weather_MapSnow();
 	if (snow > 0)
 	{
 		return snow;
 	}
 	int amounts[Fall_Count];
 	return !Weather_FallWanted(amounts) && Holiday_Active(Holiday_Christmas) ? THEME_AIR_NORMAL : 0;
+}
+
+/** The snow of the map's theme, in Christmas week that of the week. */
+static int Weather_MapSnow()
+{
+	return ThemeChoose_Christmas() ? ThemeDate_Snow() : Weather_ThemeSnow(Theme_Current());
 }
 
 static int Weather_ThemeSnow(ThemeId theme)
@@ -239,7 +246,7 @@ void Weather_Refresh()
 	if (!s_bMapWeather)
 	{
 		bool other = Weather_FallWanted(amounts);
-		if (!Weather_ByHand() && Weather_ThemeSnow(Theme_Current()) > 0 && Fall_Can(Fall_Flakes)
+		if (!Weather_ByHand() && Weather_MapSnow() > 0 && Fall_Can(Fall_Flakes)
 			&& (!Snowfall_Possible() || snow == THEME_AIR_MOST || (bigger && other)))
 		{
 			amounts[Fall_Flakes] = snow;
@@ -309,10 +316,10 @@ static WeatherType Weather_ItemLook()
 	return Weather_None;
 }
 
-/** A Weather Machine may set `look` now: an allowed look, not on yet, no weather of the map's own, none set by an admin and no New Year. */
+/** A Weather Machine may set `look` now: an allowed look, not on yet, no weather of the map's own, none set by an admin, and neither Christmas week nor New Year. */
 static bool Weather_ItemCan(WeatherType look)
 {
-	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn() && !ThemeChoose_NewYear()
+	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn() && ThemeDate_Now() == ThemeDate_None
 		&& (look != Weather_Snow || Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()));
 }
 
@@ -447,11 +454,10 @@ public Action Command_Weather(int client, int args)
 		Seasonal_Reply(client, "This map has weather of its own, so it keeps it.");
 		return Plugin_Handled;
 	}
-	char newYear[64];
-	ThemeChoose_NewYearText(newYear, sizeof(newYear), "");
-	if (newYear[0] != '\0')
+	char dates[64];
+	if (ThemeDate_Text(dates, sizeof(dates), "") == ThemeDate_NewYear)
 	{
-		Seasonal_Reply(client, "%s, with Twilight on every server. Your weather shows after it, if this map still runs.", newYear);
+		Seasonal_Reply(client, "%s, with Twilight on every server. Your weather shows after it, if this map still runs.", dates);
 		return Plugin_Handled;
 	}
 	if (Weather_Current() != Weather_Wanted())

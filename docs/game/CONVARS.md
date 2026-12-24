@@ -488,6 +488,8 @@ No config file: set these in `server.cfg`.
 | `titan_weather_fall` | `1` | 0 … 1 | 1 = leaves, rain, fireflies, mist, dust and snowflakes are around each player in the themes that have them, and rain with sm_weather rain (titantf/titan#1857). Goes off with the snow when players drop. |
 | `titan_weather_snowfall` | `0` | 0 … 2 | 1 = TF2's own snowfall (at most 500 flakes) over the open ground of the map, 2 = on MvM maps too (titantf/titan#1326). Goes off by itself, and stays off, when two players drop within a minute. |
 | `titan_newyear_night` | `1` | 0 … 1 | The theme Twilight on every map at New Year, before every other choice, from an hour before the first midnight in the world until the last show is over (1 = on) |
+| `titan_christmas_week` | `1` | 0 … 1 | The theme Twilight with heavy snow on every map from 24 December until New Year; only an admin's choice for the map goes before it (1 = on) |
+| `titan_christmas_week_mvm_snow` | `0` | 0 … 3 | Snowflakes around each player on MvM maps in Christmas week: 0 = only the fog of snow, 1 = light, 2 = normal, 3 = heavy |
 | `titan_fools_ducks` | `1` | 0 … 1 | Ducks out of players who take damage during April Fools (1 = on) |
 | `titan_orange_no_cap_win` | `1` | 0 … 1 | On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off) |
 | `titan_newyear_intensity` | `1.0` | 0 … 2 | How much of the New Year fireworks and confetti each player is sent (1 = normal, 0 = countdown only) |

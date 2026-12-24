@@ -15,6 +15,14 @@ type TitleOf = (name: string) => string;
 
 type Slots = Pick<ServerThemeState, "always" | "every" | "from" | "now">;
 
+/** Christmas week, until New Year takes over; the servers report both as "date" (titantf/titan#1917). */
+const isChristmasWeek = (now: Date): boolean =>
+	now.getUTCMonth() === 11 &&
+	now.getTime() < Date.UTC(now.getUTCFullYear(), 11, 31, 9);
+
+const CHRISTMAS =
+	"Christmas week is on: every server has Twilight and snow until New Year takes over on 31 December";
+
 const WHY: Record<ServerThemeFrom, string> = {
 	admin: "An admin chose it for this map, until it ends",
 	date: "New Year is on: every server has Twilight until it ends on 1 January",
@@ -39,8 +47,9 @@ function chosenWord({ always, every, from, now }: Slots): string {
 }
 
 /** Why the map looks as it does, in one line. */
-export function themeWhy(state: Slots): string {
-	const why = WHY[state.from];
+export function themeWhy(state: Slots, now = new Date()): string {
+	const why =
+		state.from === "date" && isChristmasWeek(now) ? CHRISTMAS : WHY[state.from];
 	return chosenWord(state) === THEME_RANDOM ? `Picked at random. ${why}` : why;
 }
 
@@ -81,10 +90,16 @@ export function choiceNote(
 	state: Pick<ServerThemeState, "always" | "from" | "map" | "night">,
 	theme: string,
 	where: ThemeWhere,
-	titleOf: TitleOf = themeTitle
+	titleOf: TitleOf = themeTitle,
+	now = new Date()
 ): string {
 	if (theme === THEME_NONE && where === "every") {
 		return "This removes every theme saved on this server, also the ones for single maps.";
+	}
+	if (state.from === "date" && isChristmasWeek(now)) {
+		return where === "now"
+			? ""
+			: "Christmas week is on, so every server has Twilight and snow. Your choice is kept and shows after New Year.";
 	}
 	if (state.from === "date") {
 		return "New Year is on, so every server has Twilight. Your choice is kept and shows after it.";

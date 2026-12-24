@@ -1,6 +1,6 @@
 // The themes of a map of titan-seasonal (titan-seasonal/themes_pure.sp,
 // titantf/titan#330, #1768): the table, who chooses, the maps that are night already and the
-// hours of New Year, when every map has Twilight. Part of test-titan-seasonal.sp.
+// hours of Christmas week (#1917) and New Year, when every map has Twilight. Part of test-titan-seasonal.sp.
 
 #define TEST_NIGHT_UTC 1798761600 // 2027-01-01 00:00 UTC
 
@@ -19,6 +19,8 @@ void Themes_RunTests()
 	Tests_Run("Themes: the light of a map", Test_ThemeLight);
 	Tests_Run("Themes: the hours of New Year", Test_ThemeNightHours);
 	Tests_Run("Themes: Twilight beats every choice at New Year", Test_ThemeNewYear);
+	Tests_Run("Themes: the hours of Christmas week", Test_ThemeWeekHours);
+	Tests_Run("Themes: what Christmas week goes before", Test_ThemeWeek);
 }
 
 void Test_ThemeTable()
@@ -209,23 +211,23 @@ void Test_ThemeOrder()
 	int twilight = view_as<int>(Theme_Twilight);
 	int storm = view_as<int>(Theme_Storm);
 	int foggy = view_as<int>(Theme_Foggy);
-	AssertEq("nobody chose", Theme_Choose(THEME_UNSET, false, THEME_UNSET, THEME_UNSET, THEME_UNSET, from), 0);
+	AssertEq("nobody chose", Theme_Choose(THEME_UNSET, ThemeDate_None, THEME_UNSET, THEME_UNSET, THEME_UNSET, from), 0);
 	AssertEq("and says so", view_as<int>(from), view_as<int>(ThemeFrom_Nobody));
-	AssertEq("every map", Theme_Choose(THEME_UNSET, false, THEME_UNSET, storm, THEME_UNSET, from), storm);
-	AssertEq("this map goes before it", Theme_Choose(THEME_UNSET, false, foggy, storm, THEME_UNSET, from), foggy);
-	AssertEq("its own look too", Theme_Choose(THEME_UNSET, false, 0, storm, THEME_UNSET, from), 0);
+	AssertEq("every map", Theme_Choose(THEME_UNSET, ThemeDate_None, THEME_UNSET, storm, THEME_UNSET, from), storm);
+	AssertEq("this map goes before it", Theme_Choose(THEME_UNSET, ThemeDate_None, foggy, storm, THEME_UNSET, from), foggy);
+	AssertEq("its own look too", Theme_Choose(THEME_UNSET, ThemeDate_None, 0, storm, THEME_UNSET, from), 0);
 	AssertEq("because it is saved for it", view_as<int>(from), view_as<int>(ThemeFrom_Map));
-	AssertEq("New Year goes before both", Theme_Choose(THEME_UNSET, true, foggy, storm, THEME_UNSET, from), twilight);
-	AssertEq("because of the date", view_as<int>(from), view_as<int>(ThemeFrom_Date));
-	AssertEq("an admin goes before what is saved", Theme_Choose(foggy, false, storm, storm, THEME_UNSET, from), foggy);
-	AssertEq("also with the map's own look", Theme_Choose(0, false, storm, storm, THEME_UNSET, from), 0);
+	AssertEq("New Year goes before both", Theme_Choose(THEME_UNSET, ThemeDate_NewYear, foggy, storm, THEME_UNSET, from), twilight);
+	AssertEq("because of the date", view_as<int>(from), view_as<int>(ThemeFrom_NewYear));
+	AssertEq("an admin goes before what is saved", Theme_Choose(foggy, ThemeDate_None, storm, storm, THEME_UNSET, from), foggy);
+	AssertEq("also with the map's own look", Theme_Choose(0, ThemeDate_None, storm, storm, THEME_UNSET, from), 0);
 	AssertEq("because of the admin", view_as<int>(from), view_as<int>(ThemeFrom_Admin));
-	AssertEq("a Weather Machine when nobody chose", Theme_Choose(THEME_UNSET, false, THEME_UNSET, THEME_UNSET, storm, from), storm);
+	AssertEq("a Weather Machine when nobody chose", Theme_Choose(THEME_UNSET, ThemeDate_None, THEME_UNSET, THEME_UNSET, storm, from), storm);
 	AssertEq("and says so too", view_as<int>(from), view_as<int>(ThemeFrom_Item));
-	AssertEq("every map goes before it", Theme_Choose(THEME_UNSET, false, THEME_UNSET, foggy, storm, from), foggy);
-	AssertEq("this map too, with its own look", Theme_Choose(THEME_UNSET, false, 0, THEME_UNSET, storm, from), 0);
-	AssertEq("and New Year", Theme_Choose(THEME_UNSET, true, THEME_UNSET, THEME_UNSET, storm, from), twilight);
-	AssertEq("and an admin", Theme_Choose(foggy, false, THEME_UNSET, THEME_UNSET, storm, from), foggy);
+	AssertEq("every map goes before it", Theme_Choose(THEME_UNSET, ThemeDate_None, THEME_UNSET, foggy, storm, from), foggy);
+	AssertEq("this map too, with its own look", Theme_Choose(THEME_UNSET, ThemeDate_None, 0, THEME_UNSET, storm, from), 0);
+	AssertEq("and New Year", Theme_Choose(THEME_UNSET, ThemeDate_NewYear, THEME_UNSET, THEME_UNSET, storm, from), twilight);
+	AssertEq("and an admin", Theme_Choose(foggy, ThemeDate_None, THEME_UNSET, THEME_UNSET, storm, from), foggy);
 }
 
 void Test_ThemeItem()
@@ -312,11 +314,11 @@ void Test_ThemeNightHours()
 	AssertTrue("a year later too", Theme_NightHours(TEST_NIGHT_UTC + 365 * 86400 - 3600));
 }
 
-/** The theme at that time on a map where this was chosen. */
-static int Test_ThemeAt(int now, int hand, int saved, int every, int item)
+/** The theme at that time on a map where this was chosen; `week`: with Christmas week. */
+static int Test_ThemeAt(int now, int hand, int saved, int every, int item, bool week = false)
 {
 	ThemeFrom from;
-	return Theme_Choose(hand, Theme_NightHours(now), saved, every, item, from);
+	return Theme_Choose(hand, Theme_DateAt(now, true, week), saved, every, item, from);
 }
 
 void Test_ThemeNewYear()
@@ -359,7 +361,65 @@ void Test_ThemeNewYear()
 	AssertEq("and has its own look after it", Test_ThemeAt(until, THEME_UNSET, THEME_UNSET, THEME_UNSET, THEME_UNSET), own);
 	AssertEq("a Weather Machine's theme waits", Test_ThemeAt(from, THEME_UNSET, THEME_UNSET, THEME_UNSET, storm), twilight);
 	AssertEq("and is back after it", Test_ThemeAt(until, THEME_UNSET, THEME_UNSET, THEME_UNSET, storm), storm);
-	AssertTrue("a weather set by hand counts", Theme_HandWeather(true, false));
-	AssertFalse("but waits at New Year", Theme_HandWeather(true, true));
-	AssertFalse("and there is none when nobody set one", Theme_HandWeather(false, false));
+	AssertTrue("a weather set by hand counts", Theme_HandWeather(true, false, ThemeDate_None) && Theme_HandWeather(true, true, ThemeDate_None));
+	AssertFalse("but waits at New Year", Theme_HandWeather(true, false, ThemeDate_NewYear) || Theme_HandWeather(true, true, ThemeDate_NewYear));
+	AssertFalse("and there is none when nobody set one", Theme_HandWeather(false, false, ThemeDate_None));
+}
+
+void Test_ThemeWeekHours()
+{
+	int from, until, night, last;
+	Theme_WeekWindow(TEST_NIGHT_UTC - 5 * 86400, from, until);
+	Theme_NightWindow(TEST_NIGHT_UTC - 5 * 86400, night, last);
+	AssertEq("from 24 December 00:00 UTC", from, TEST_NIGHT_UTC - 8 * 86400);
+	AssertEq("until 31 December 09:00 UTC", until, TEST_NIGHT_UTC - 15 * 3600);
+	AssertEq("when New Year begins", until, night);
+	AssertEq("not yet a second before", view_as<int>(Theme_DateAt(from - 1, true, true)), view_as<int>(ThemeDate_None));
+	AssertEq("on at midnight", view_as<int>(Theme_DateAt(from, true, true)), view_as<int>(ThemeDate_Christmas));
+	AssertEq("on Christmas Day", view_as<int>(Theme_DateAt(TEST_NIGHT_UTC - 7 * 86400, true, true)), view_as<int>(ThemeDate_Christmas));
+	AssertEq("to the last second", view_as<int>(Theme_DateAt(until - 1, true, true)), view_as<int>(ThemeDate_Christmas));
+	AssertEq("then New Year, without a gap", view_as<int>(Theme_DateAt(until, true, true)), view_as<int>(ThemeDate_NewYear));
+	AssertEq("and after it nothing", view_as<int>(Theme_DateAt(last, true, true)), view_as<int>(ThemeDate_None));
+	AssertEq("a year later too", view_as<int>(Theme_DateAt(from + 365 * 86400, true, true)), view_as<int>(ThemeDate_Christmas));
+	AssertEq("not in summer", view_as<int>(Theme_DateAt(TEST_NIGHT_UTC + 180 * 86400, true, true)), view_as<int>(ThemeDate_None));
+	AssertEq("off with its setting", view_as<int>(Theme_DateAt(from, true, false)), view_as<int>(ThemeDate_None));
+	AssertEq("which leaves New Year alone", view_as<int>(Theme_DateAt(until, true, false)), view_as<int>(ThemeDate_NewYear));
+	AssertEq("without New Year it ends at the same time", view_as<int>(Theme_DateAt(until, false, true)), view_as<int>(ThemeDate_None));
+}
+
+void Test_ThemeWeek()
+{
+	int from, until;
+	Theme_WeekWindow(TEST_NIGHT_UTC, from, until);
+	int twilight = view_as<int>(Theme_Twilight);
+	int storm = view_as<int>(Theme_Storm);
+	int choices[4];
+	choices[0] = storm;
+	choices[1] = THEME_PRESET;
+	choices[2] = THEME_RANDOM;
+	choices[3] = view_as<int>(Theme_None);
+	for (int i = 0; i < sizeof(choices); i++)
+	{
+		int choice = choices[i];
+		for (int t = 0; t < 2; t++)
+		{
+			int now = t == 0 ? from : until - 1;
+			AssertEq("an admin's choice for the map goes before it", Test_ThemeAt(now, choice, storm, storm, storm, true), choice);
+			AssertEq("what is saved for the map waits", Test_ThemeAt(now, THEME_UNSET, choice, THEME_UNSET, THEME_UNSET, true), twilight);
+			AssertEq("and for every map", Test_ThemeAt(now, THEME_UNSET, THEME_UNSET, choice, THEME_UNSET, true), twilight);
+		}
+		AssertEq("the admin's shows until it begins", Test_ThemeAt(from - 1, choice, THEME_UNSET, THEME_UNSET, THEME_UNSET, true), choice);
+		AssertEq("New Year goes before the admin", Test_ThemeAt(until, choice, choice, choice, storm, true), twilight);
+		AssertEq("after both the saved one is back", Test_ThemeAt(until + 3 * 86400, THEME_UNSET, choice, storm, THEME_UNSET, true), choice);
+	}
+	AssertEq("a map without a choice has it too", Test_ThemeAt(from, THEME_UNSET, THEME_UNSET, THEME_UNSET, THEME_UNSET, true), twilight);
+	AssertEq("a Weather Machine waits", Test_ThemeAt(from, THEME_UNSET, THEME_UNSET, THEME_UNSET, storm, true), twilight);
+	ThemeFrom why;
+	Theme_Choose(THEME_UNSET, ThemeDate_Christmas, storm, storm, storm, why);
+	AssertEq("and it says why", view_as<int>(why), view_as<int>(ThemeFrom_Christmas));
+	AssertTrue("an admin's weather counts", Theme_HandWeather(true, true, ThemeDate_Christmas));
+	AssertFalse("a Weather Machine's does not", Theme_HandWeather(true, false, ThemeDate_Christmas));
+	AssertEq("heavy snow", Theme_WeekSnow(false, 0), THEME_AIR_MOST);
+	AssertEq("on MvM maps what the setting says", Theme_WeekSnow(true, 0), 0);
+	AssertEq("and no more", Theme_WeekSnow(true, THEME_AIR_NORMAL), THEME_AIR_NORMAL);
 }

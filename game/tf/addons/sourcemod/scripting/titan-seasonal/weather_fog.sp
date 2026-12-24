@@ -132,7 +132,8 @@ static void Fog_Name(WeatherType look, char[] name, int maxlen)
 			Format(name, maxlen, "%s_%d", FOG_THEME_NAME, own.version); // a changed mix blends into the new one
 			return;
 		}
-		Format(name, maxlen, "%s_%s", FOG_THEME_NAME, own.name);
+		int snow[3];
+		Format(name, maxlen, "%s_%s", FOG_THEME_NAME, ThemeDate_SnowFog(snow) ? "christmas" : own.name);
 		return;
 	}
 	strcopy(name, maxlen, s_sFogName[look]);
@@ -145,6 +146,11 @@ static void Fog_Values(WeatherType look, ThemeId theme, char[] color, int maxlen
 	{
 		ThemeLook own;
 		Look_Of(theme, own);
+		int snow[3];
+		if (theme == Theme_Current() && ThemeDate_SnowFog(snow))
+		{
+			own.fogColor = snow; // Christmas week where no flakes fall
+		}
 		Format(color, maxlen, "%d %d %d", own.fogColor[0], own.fogColor[1], own.fogColor[2]);
 		start = own.fogStart;
 		end = own.fogEnd;

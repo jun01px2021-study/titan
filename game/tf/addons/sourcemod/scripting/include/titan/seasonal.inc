@@ -46,7 +46,7 @@ native bool TitanSeasonal_ItemTheme(int index, char[] name, int nameLen, char[] 
 
 /**
  * True when a Weather Machine may give this map that theme now: no admin chose
- * or saved a theme or a weather for it, and New Year is not on.
+ * or saved a theme or a weather for it, and neither Christmas week nor New Year is on.
  *
  * @param name      a name from TitanSeasonal_ItemTheme
  */
@@ -65,6 +65,12 @@ native bool TitanSeasonal_StartTheme(const char[] name);
  * a Weather Machine can set nothing. False with `titan_newyear_night` 0.
  */
 native bool TitanSeasonal_NewYearTheme();
+
+/**
+ * True in Christmas week (#1917): every server has the theme Twilight and snow then, so
+ * a Weather Machine can set nothing. False with `titan_christmas_week` 0.
+ */
+native bool TitanSeasonal_ChristmasWeek();
 
 /**
  * The TF2 music for spawn rooms today (#162): a track that ships with the game,
@@ -160,6 +166,7 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_CanStartTheme");
 	MarkNativeAsOptional("TitanSeasonal_StartTheme");
 	MarkNativeAsOptional("TitanSeasonal_NewYearTheme");
+	MarkNativeAsOptional("TitanSeasonal_ChristmasWeek");
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
 	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");

@@ -2750,6 +2750,22 @@
 		},
 		{
 			"default": "1",
+			"description": "The theme Twilight with heavy snow on every map from 24 December until New Year; only an admin's choice for the map goes before it (1 = on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_christmas_week",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "0",
+			"description": "Snowflakes around each player on MvM maps in Christmas week: 0 = only the fog of snow, 1 = light, 2 = normal, 3 = heavy",
+			"max": "3",
+			"min": "0",
+			"name": "titan_christmas_week_mvm_snow",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
 			"description": "Ducks out of players who take damage during April Fools (1 = on)",
 			"max": "1",
 			"min": "0",

@@ -10,14 +10,21 @@ import {
 } from "./theme-model";
 
 const NOTHING = { always: "", every: "", next: "", now: "" };
+const CHRISTMAS = new Date("2026-12-24T00:00:00Z");
+const NEW_YEAR = new Date("2026-12-31T09:00:00Z");
 
 describe("why a theme is on", () => {
 	test("says who chose it", () => {
 		expect(themeWhy({ ...NOTHING, from: "nobody" })).toBe(
 			"Nobody chose a theme for this map"
 		);
-		expect(themeWhy({ ...NOTHING, from: "date", now: "storm" })).toBe(
+		const date = { ...NOTHING, from: "date", now: "storm" } as const;
+		expect(themeWhy(date, NEW_YEAR)).toBe(
 			"New Year is on: every server has Twilight until it ends on 1 January"
+		);
+		expect(themeWhy(date, CHRISTMAS)).toContain("Christmas week is on");
+		expect(themeWhy(date, new Date(NEW_YEAR.getTime() - 1))).toContain(
+			"Christmas week is on"
 		);
 		expect(themeWhy({ ...NOTHING, from: "map", always: "night" })).toBe(
 			"Saved for this map, every time it runs"
@@ -67,8 +74,13 @@ describe("the choices of a server", () => {
 		expect(
 			choiceNote({ ...state, always: "sunset" }, "storm", "every")
 		).toContain("own saved theme (Sunset)");
-		expect(choiceNote({ ...state, from: "date" }, "storm", "now")).toContain(
+		const date = { ...state, from: "date" } as const;
+		expect(choiceNote(date, "storm", "now", undefined, NEW_YEAR)).toContain(
 			"shows after it"
+		);
+		expect(choiceNote(date, "storm", "now", undefined, CHRISTMAS)).toBe("");
+		expect(choiceNote(date, "storm", "every", undefined, CHRISTMAS)).toContain(
+			"shows after New Year"
 		);
 	});
 

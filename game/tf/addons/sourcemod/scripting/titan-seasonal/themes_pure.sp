@@ -1,6 +1,6 @@
 // titan-seasonal: the pure part of the map themes (themes.sp, titantf/titan#330,
-// #1768): the table of themes, which one a map gets, which maps are night already
-// and the hours when New Year gives every map Twilight. The idea and most skies, lights and fog colours
+// #1768, #1917): the table of themes, which one a map gets, which maps are night already
+// and the hours when Christmas week and New Year give every map Twilight. The idea and most skies, lights and fog colours
 // are those of "[TF2] Themes" by J-Factor (GPL v3,
 // https://forums.alliedmods.net/showthread.php?t=105608). Included by
 // titan-seasonal.sp and by tests/test-titan-seasonal.sp (`bun run
@@ -19,6 +19,7 @@
 #define THEME_FOG_MAX     0.30 // at most this much fog at any distance, so nobody can hide in it
 #define THEME_ITEM_FOG    2500.0 // a Weather Machine offers no theme whose fog is thickest nearer than this ...
 #define THEME_ITEM_LIGHT  'i'  // ... and none darker than this, so players and robots stay easy to see
+#define THEME_WEEK_DAYS   8    // Christmas week begins this many days before the new year: 24 December
 
 enum ThemeId
 {
@@ -178,28 +179,38 @@ void Theme_ChoiceTitle(int choice, char[] title, int maxlen)
 	}
 }
 
+/** What the date gives every server: Twilight, in Christmas week with snow. */
+enum ThemeDate
+{
+	ThemeDate_None = 0,
+	ThemeDate_Christmas,
+	ThemeDate_NewYear
+}
+
 enum ThemeFrom
 {
 	ThemeFrom_Nobody = 0,
-	ThemeFrom_Admin,  // for this map, by hand
-	ThemeFrom_Date,   // New Year: Twilight on every server
-	ThemeFrom_Map,    // saved for this map
-	ThemeFrom_Every,  // saved for every map of this server
-	ThemeFrom_Item    // a Weather Machine, until the map ends
+	ThemeFrom_Admin,     // for this map, by hand
+	ThemeFrom_NewYear,   // Twilight on every server
+	ThemeFrom_Christmas, // Twilight and snow on every server
+	ThemeFrom_Map,       // saved for this map
+	ThemeFrom_Every,     // saved for every map of this server
+	ThemeFrom_Item       // a Weather Machine, until the map ends
 }
 
-/** Which choice a map gets, first to last: Twilight while New Year is on, an admin's for this map, the one saved for the map, the one for every map, a Weather Machine's. */
-int Theme_Choose(int hand, bool newYear, int saved, int every, int item, ThemeFrom &from)
+/** Which choice a map gets, first to last: New Year's Twilight, an admin's for this map, Christmas week's Twilight, the one saved for the map, the one for every map, a Weather Machine's. */
+int Theme_Choose(int hand, ThemeDate date, int saved, int every, int item, ThemeFrom &from)
 {
-	from = newYear ? ThemeFrom_Date : hand != THEME_UNSET ? ThemeFrom_Admin : saved != THEME_UNSET ? ThemeFrom_Map
-		: every != THEME_UNSET ? ThemeFrom_Every : item != THEME_UNSET ? ThemeFrom_Item : ThemeFrom_Nobody;
+	from = date == ThemeDate_NewYear ? ThemeFrom_NewYear : hand != THEME_UNSET ? ThemeFrom_Admin
+		: date == ThemeDate_Christmas ? ThemeFrom_Christmas : saved != THEME_UNSET ? ThemeFrom_Map : every != THEME_UNSET ? ThemeFrom_Every
+		: item != THEME_UNSET ? ThemeFrom_Item : ThemeFrom_Nobody;
 	switch (from)
 	{
 		case ThemeFrom_Admin:
 		{
 			return hand;
 		}
-		case ThemeFrom_Date:
+		case ThemeFrom_NewYear, ThemeFrom_Christmas:
 		{
 			return view_as<int>(Theme_Twilight);
 		}
@@ -327,8 +338,34 @@ bool Theme_NightHours(int now)
 	return now >= from && now < until;
 }
 
-/** A weather that was set by hand counts: it waits while New Year is on. */
-bool Theme_HandWeather(bool set, bool newYear)
+/** The hours of Christmas week on every server: from 24 December 00:00 UTC until New Year takes over. */
+void Theme_WeekWindow(int now, int &from, int &until)
 {
-	return set && !newYear;
+	int last;
+	Theme_NightWindow(now, until, last);
+	from = (NY_DaysFromCivil(NY_YearNear(now), 1, 1) - THEME_WEEK_DAYS) * 86400;
+}
+
+/** What the date gives every server now; `newYear` and `week`: the settings that turn each of them off. */
+ThemeDate Theme_DateAt(int now, bool newYear, bool week)
+{
+	if (Theme_NightHours(now))
+	{
+		return newYear ? ThemeDate_NewYear : ThemeDate_None;
+	}
+	int from, until;
+	Theme_WeekWindow(now, from, until);
+	return week && now >= from && now < until ? ThemeDate_Christmas : ThemeDate_None;
+}
+
+/** How much snow Christmas week has on a map: all there is, on MvM maps as much as the setting allows. */
+int Theme_WeekSnow(bool mvm, int mvmMost)
+{
+	return mvm ? mvmMost : THEME_AIR_MOST;
+}
+
+/** A weather that was set by hand counts: all of them wait for New Year, and a Weather Machine's for Christmas week too. */
+bool Theme_HandWeather(bool set, bool admin, ThemeDate date)
+{
+	return set && (date == ThemeDate_None || (admin && date == ThemeDate_Christmas));
 }
