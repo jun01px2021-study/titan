@@ -22016,6 +22016,29 @@
 			}
 		},
 		"/api/game/v1/players/{steamId64}/favorite-servers": {"get":{"operationId":"get_api_game_v1_players_steamId64_favorite_servers","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"serverIds":{"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["serverIds"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"summary":"Favourite servers of a player present on this server","parameters":[{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
+		"/api/game/v1/players/{steamId64}/gifts": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_gifts",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"maxItems":40,"type":"array","items":{"type":"object","properties":{"from":{"type":"string"},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"kind":{"type":"string","enum":["birthday","santa","wrap","offer"]},"label":{"type":"string"}},"required":["from","id","kind","label"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Gifts a player present on this server can open",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/gifts/open": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_gifts_open",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"contents":{"type":"string"},"from":{"type":"string"},"message":{"type":"string"},"note":{"type":"string"},"status":{"type":"string","enum":["opened","already","gone","refused","banned","not_linked"]}},"required":["contents","from","message","note","status"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Open a gift for a present player",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"kind":{"type":"string","enum":["birthday","santa","wrap","offer"]}},"required":["id","kind"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/guild-invites": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_guild_invites",

@@ -27,6 +27,8 @@
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
 //   GET /players/:id/guild-invites   open guild invites (#718, ./guild-invites.ts; private read)
 //   POST /players/:id/guild-invites/answer  accept or decline one for that player
+//   GET /players/:id/gifts           gifts that wait for the player (#1934, ./gifts.ts; private read)
+//   POST /players/:id/gifts/open     opens one [value]
 //   GET /players/:id/inbox           website notifications (#1933, ./inbox.ts; private read)
 //   POST /players/:id/inbox/read     marks one read
 //   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read);
@@ -101,6 +103,7 @@ import {
 	requireCapability,
 } from "../auth";
 import { assertPrivateRead } from "../private-reads";
+import { giftsGameRoutes } from "./gifts";
 import { guildInvitesGameRoutes } from "./guild-invites";
 import { inboxGameRoutes } from "./inbox";
 
@@ -395,5 +398,6 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 			return c.json(body);
 		}
 	)
+	.route("/", giftsGameRoutes)
 	.route("/", guildInvitesGameRoutes)
 	.route("/", inboxGameRoutes);
