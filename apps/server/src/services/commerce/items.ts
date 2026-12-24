@@ -7,8 +7,12 @@ import {
 } from "@hype/contracts/item-schema";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
+import { LOOKALIKE_IDS } from "@hype/contracts/pose-lookalikes";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
-import { TF2_WARDROBE_FUNCTION } from "@hype/contracts/site-items";
+import {
+	siteItemFunction,
+	TF2_WARDROBE_FUNCTION,
+} from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
@@ -91,6 +95,11 @@ const CHEAT_CODE = /^Item_CheatCode_/iu;
  * picker: as shop tiles they would bury everything else. */
 const TF2_LOOK = TF2_WARDROBE_FUNCTION;
 
+/** The poses that look the same as another one (#1968): not sold any more. */
+const LOOKALIKES = LOOKALIKE_IDS.map((id) =>
+	siteItemFunction({ id, source: "wardrobe" })
+);
+
 const fn = (item: Pick<StoreItemLean, "function">) => item.function ?? "";
 
 /** For sale at all: priced and not retired by staff (StoreItem.retiredAt). */
@@ -99,7 +108,7 @@ const forSale = (item: StoreItemLean): boolean =>
 
 /**
  * Shop catalogue / cart / buy-now: credits-priced, not a gift, EXP pack, cheat
- * code or TF2 look, and nothing that gives a random item (./random-items, #1770).
+ * code, TF2 look or lookalike pose, and nothing that gives a random item (./random-items, #1770).
  */
 export const isShopItem = (item: StoreItemLean): boolean =>
 	forSale(item) &&
@@ -107,6 +116,7 @@ export const isShopItem = (item: StoreItemLean): boolean =>
 	!EXP_PACK.test(fn(item)) &&
 	!CHEAT_CODE.test(fn(item)) &&
 	!TF2_LOOK.test(fn(item)) &&
+	!LOOKALIKES.includes(fn(item)) &&
 	!givesRandomItem(item);
 
 /** Gift card (credits, sale ignored): Gift and not plus, not Titanium. */
@@ -135,6 +145,7 @@ export const shopCatalogFilter = {
 		{ function: EXP_PACK },
 		{ function: CHEAT_CODE },
 		{ function: TF2_LOOK },
+		{ function: { $in: LOOKALIKES } },
 		{ function: RANDOM_ITEM_FUNCTION },
 	],
 	price: { $gt: 0 },

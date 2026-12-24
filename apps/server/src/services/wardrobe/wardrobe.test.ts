@@ -2,6 +2,7 @@
 // never charged twice, insufficient credits write nothing, concurrent unlocks
 // of one item spend once, and idempotent replays.
 import { describe, expect, test } from "bun:test";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import { priceCents, WARDROBE } from "@hype/contracts/wardrobe";
 import { LedgerEntryModel, ProfileModel, WardrobeUnlockModel } from "@hype/db";
 
@@ -19,6 +20,8 @@ setupTestDb("wardrobe");
 const key = () => crypto.randomUUID();
 const STANCE = "stance-1"; // $18
 const UNUSUAL = "unusual-burning-flames"; // $360
+const ON_SALE = WARDROBE.filter(({ id }) => !isLookalike(id));
+const LOOKALIKE = "avatar-laugh";
 
 describe("unlock", () => {
 	test("spends exactly the price, owns the item and names it in the ledger", async () => {
@@ -47,9 +50,9 @@ describe("unlock", () => {
 
 	test("every item costs its catalogue price", async () => {
 		const userId = await makeUser({
-			credits: WARDROBE.reduce((sum, item) => sum + priceCents(item), 0),
+			credits: ON_SALE.reduce((sum, item) => sum + priceCents(item), 0),
 		});
-		for (const item of WARDROBE) {
+		for (const item of ON_SALE) {
 			// biome-ignore lint/performance/noAwaitInLoops: one balance, checked after each unlock
 			const before = (await profileOf(userId))?.credits ?? 0;
 			await unlockItem(userId, item.id, key());
@@ -57,9 +60,28 @@ describe("unlock", () => {
 				priceCents(item)
 			);
 		}
-		expect((await getWardrobe(userId)).owned).toEqual(
-			WARDROBE.map((i) => i.id)
-		);
+		expect((await getWardrobe(userId)).owned).toEqual(ON_SALE.map((i) => i.id));
+	});
+
+	test("a pose not sold any more: nobody buys it, who owns it wears it", async () => {
+		const userId = await makeUser({ credits: 100_000 });
+		await expect(unlockItem(userId, LOOKALIKE, key())).rejects.toMatchObject({
+			code: "NOT_SOLD",
+			status: 409,
+		});
+		expect((await profileOf(userId))?.credits).toBe(100_000);
+		await WardrobeUnlockModel.create({
+			itemId: LOOKALIKE,
+			priceCents: 15_000,
+			requestId: key(),
+			userId,
+		});
+		expect(await equipWardrobe(userId, "avatar", LOOKALIKE)).toEqual({
+			equipped: { avatar: LOOKALIKE },
+		});
+		const mine = await getWardrobe(userId);
+		expect(mine.owned).toEqual([LOOKALIKE]);
+		expect(mine.items.some(({ id }) => id === LOOKALIKE)).toBe(true);
 	});
 
 	test("a second unlock of an owned item answers ALREADY_OWNED and spends nothing", async () => {

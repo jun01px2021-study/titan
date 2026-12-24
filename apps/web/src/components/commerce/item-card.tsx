@@ -11,6 +11,7 @@ import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { canLookOf } from "@/components/paint/paint-look";
 import { PaintSwatch } from "@/components/paint/paint-swatch";
 import { NewMark } from "@/components/site/new-mark";
+import { PoseTile, poseOfImage } from "@/components/wardrobe/pose-tile";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import { QualityTag } from "./item-visuals";
@@ -44,6 +45,8 @@ export function ItemCard({
 }) {
 	// A Paint Can's paint, beside its quality (#1357).
 	const paint = canLookOf(item);
+	const pose = poseOfImage(item.image);
+	const name = plainText(item.name);
 	return (
 		<div
 			className={cn(
@@ -68,7 +71,17 @@ export function ItemCard({
 			>
 				<div className="flex aspect-square items-center justify-center overflow-hidden rounded-md">
 					<ItemPicture
-						className="p-2"
+						className={pose ? "p-0.5" : "p-2"}
+						drawn={
+							pose ? (
+								<PoseTile
+									id={pose}
+									image={item.image}
+									label={name}
+									size="large"
+								/>
+							) : null
+						}
 						iconClassName="size-8"
 						item={item}
 						priority={priority}
@@ -102,7 +115,7 @@ export function ItemCard({
 					<ItemSoundChip
 						className="pointer-events-auto absolute right-1.5 bottom-1.5"
 						item={{ function: item.effect, itemId: item.id, type: item.type }}
-						name={plainText(item.name)}
+						name={name}
 					/>
 				) : null}
 			</div>

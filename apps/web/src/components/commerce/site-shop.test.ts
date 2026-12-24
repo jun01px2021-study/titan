@@ -3,6 +3,7 @@
 // for has a shop entry at that price, and nothing earned is sold.
 import { describe, expect, test } from "bun:test";
 import { FLAIR, flairPriceCents } from "@hype/contracts/flair-catalog";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import { priceCents, WARDROBE } from "@hype/contracts/wardrobe-catalog";
 
 import { lookItemId } from "./shop-filters";
@@ -30,10 +31,12 @@ describe("site look items in the shop", () => {
 			expect(lookItemId(entry?.ref ?? null)).not.toBeNull();
 		}
 	});
-	test("every Wardrobe item has an entry at its catalogue price", () => {
+	test("every Wardrobe item has an entry at its catalogue price, a lookalike none", () => {
 		for (const item of WARDROBE) {
 			const entry = findSiteShopItem(siteShopRef("wardrobe", item.id));
-			expect(entry?.priceCents).toBe(priceCents(item));
+			expect(entry?.priceCents).toBe(
+				isLookalike(item.id) ? undefined : priceCents(item)
+			);
 		}
 	});
 	test("no earned, season, event, birthday or medal item is sold", () => {

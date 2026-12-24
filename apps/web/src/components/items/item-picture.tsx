@@ -2,7 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { drawnSpec } from "@/components/styles/style-look";
 
@@ -21,6 +21,7 @@ export function ItemPicture({
 	className,
 	copyId,
 	count,
+	drawn,
 	extra,
 	iconClassName,
 	item,
@@ -37,6 +38,8 @@ export function ItemPicture({
 	copyId?: string;
 	/** Copies held: a line in the card. */
 	count?: number;
+	/** What the place draws in place of the picture (see ItemImg). */
+	drawn?: ReactElement | null;
 	/** Something the place adds under the item in the card (a price). */
 	extra?: ReactNode;
 	iconClassName?: string;
@@ -62,6 +65,7 @@ export function ItemPicture({
 					? undefined
 					: (tagColours(shown) ?? shown.color ?? undefined)
 			}
+			drawn={drawn}
 			effect={{ fn: drawnSpec(shown), head: shown.head, type: shown.type }}
 			iconClassName={iconClassName}
 			image={shown.image}

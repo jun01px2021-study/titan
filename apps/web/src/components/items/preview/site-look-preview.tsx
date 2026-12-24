@@ -95,7 +95,7 @@ function WardrobePreview({
 	piece: NonNullable<ReturnType<typeof wardrobePiece>>;
 }) {
 	const unusual = piece.kind === "unusual";
-	const live = !compact && (unusual || tf2Wardrobe(piece.id) !== null);
+	const live = !compact;
 	return (
 		<>
 			{live ? (
@@ -115,10 +115,9 @@ function WardrobePreview({
 
 /**
  * The preview of a Site Look item (#933), by its store item's function. An
- * unusual plays over the head of your class in 3D, and so do TF2's own
- * poses; `compact` (the hover
- * card) keeps the clip, still or drawing, so moving over a shop never loads 3D
- * or a page of the website.
+ * unusual plays over the head of your class in 3D, and so does every pose;
+ * `compact` (the hover card) keeps the clip, still or drawing, so moving over
+ * a shop never loads 3D or a page of the website.
  */
 export function SiteLookPreview({
 	fn,

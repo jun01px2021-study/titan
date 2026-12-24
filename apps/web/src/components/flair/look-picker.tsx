@@ -185,7 +185,7 @@ function SlotPreview({
 /** The line under the title: the slot, and where it shows. */
 function slotLine(slot: LookSlot): string {
 	const place: Partial<Record<LookSlot["kind"], string>> = {
-		pose: "Shown on your profile and podiums",
+		pose: "Shown on your avatar, your profile and podiums",
 		siteTheme: "Website",
 	};
 	return `${slotLabel(slot)} · ${place[slot.kind] ?? "Profile look"}`;

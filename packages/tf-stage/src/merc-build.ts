@@ -63,13 +63,15 @@ export interface BuiltMerc {
 	height: number;
 	/** Poses again, or plays `act`, then stands the feet back on the floor. */
 	pose: (pose: MercPose, act?: MercAct | null) => void;
-	/** The outermost points he gets to over all of the clip he plays (at the
-	 * one moment he holds), items in, in model units from the floor under
-	 * his hips; none in a stand pose. */
-	reach: () => readonly Vec3[];
+	/** The outermost points he gets to over all of the clip he plays, or at
+	 * `parts` of it (0 to 1 of its length); at the one moment he holds. Items
+	 * in, in model units from the floor under his hips; none in a stand pose. */
+	reach: (parts?: readonly number[]) => readonly Vec3[];
 	release: () => void;
 	/** The class model, feet at its parent's origin. */
 	root: Three.Object3D;
+	/** How long the clip he plays is; 0 when he holds a moment or stands. */
+	seconds: () => number;
 	/** Shows one second of the clip he plays; nothing in a stand pose. */
 	seek: (seconds: number) => void;
 	/** How far his soles reach from under his hips, any way he turns, in
@@ -241,7 +243,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			}
 			stand();
 		},
-		reach() {
+		reach(parts) {
 			const action = playing;
 			if (!action) {
 				return [];
@@ -249,9 +251,10 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			const { parent } = root;
 			parent?.remove(root);
 			const now = action.time;
+			const { duration } = action.getClip();
 			const moments = action.paused
 				? [now]
-				: clipMoments(action.getClip().duration);
+				: (parts?.map((part) => part * duration) ?? clipMoments(duration));
 			const points = clipReach(THREE, root, moments, merc.seek);
 			merc.seek(now);
 			parent?.add(root);
@@ -263,6 +266,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			dressed.undress();
 		},
 		root,
+		seconds: () => (playing?.paused ? 0 : (playing?.getClip().duration ?? 0)),
 		seek(seconds) {
 			if (playing) {
 				playing.time = seconds;

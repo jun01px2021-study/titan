@@ -130,6 +130,7 @@ export {
 	type PlayPlace,
 	type PlayStage,
 } from "./play-stage";
+export { createPoseStage, type PoseStage, type PoseTake } from "./pose-stage";
 export {
 	addMerc,
 	frontMarks,

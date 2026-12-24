@@ -48,6 +48,22 @@ const FIRST = [
 /** Nobody's: the avatar needs one to follow what is worn. */
 const STEAM_ID = "0";
 
+/** What the player last wore in game: a Soldier in The Team Captain and the
+ * Fancy Dress Uniform (TF2's item numbers). */
+const LOOK = {
+	class: "soldier",
+	items: [378, 446].map((def) => ({
+		def,
+		effect: null,
+		model: null,
+		paint: null,
+		quality: null,
+		style: null,
+	})),
+	seenAt: "2026-12-20T00:00:00.000Z",
+	team: "blu",
+};
+
 /** Credit cents, as in packages/contracts/src/wardrobe-catalog.ts. */
 const PRICE = { avatar: 6000, stance: 1800, taunt: 6000, unusual: 36_000 };
 const priceOf = ({ kind }) => PRICE[kind];
@@ -132,6 +148,11 @@ export const wardrobeLooks = (viewer) => () => {
 				catalog = live.items;
 				return live;
 			},
+			[`/api/worn-look/players/${STEAM_ID}`]: () => ({
+				hidden: false,
+				looks: [LOOK],
+				wardrobe: equipped,
+			}),
 		},
 		writes: [
 			{

@@ -95,6 +95,7 @@ export function ItemImg({
 	priority = false,
 	quality,
 	color,
+	drawn,
 	effect,
 	preview,
 	turning,
@@ -118,6 +119,8 @@ export function ItemImg({
 	quality?: string | null;
 	/** The item's own colour (legacy item_function), for drawn titles and dyes. */
 	color?: string | null;
+	/** Shown in place of the picture: a pose that moves on a shop card. */
+	drawn?: ReactElement | null;
 	/** Type and function of the item: a text item draws its own text. */
 	effect?: EffectItem;
 	/**
@@ -137,6 +140,7 @@ export function ItemImg({
 		alt,
 		className,
 		color: color ?? (preview ? tagColours(preview) : undefined),
+		drawn,
 		effect: effect ?? previewEffect(preview),
 		iconClassName,
 		image,
@@ -230,6 +234,7 @@ function useItemArt({
 	priority,
 	quality,
 	color,
+	drawn: placed,
 	effect,
 	turning,
 }: {
@@ -242,6 +247,7 @@ function useItemArt({
 	priority: boolean;
 	quality?: string | null;
 	color?: string | null;
+	drawn?: ReactElement | null;
 	effect?: EffectItem;
 	turning?: boolean;
 }): ReactElement {
@@ -281,7 +287,7 @@ function useItemArt({
 			</span>
 		);
 	}
-	const own = ownArt(effect, alt, image, quality);
+	const own = placed ?? ownArt(effect, alt, image, quality);
 	if (own) {
 		return (
 			<span className={cn("block size-full select-none", className)}>

@@ -99,6 +99,7 @@ export const wardrobeRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "ITEM_NOT_FOUND", status: 404 },
 				{ code: "ALREADY_OWNED", status: 409 },
+				{ code: "NOT_SOLD", status: 409 },
 				{ code: "INSUFFICIENT_FUNDS", status: 400 },
 			],
 			response: wardrobeUnlockResultSchema,

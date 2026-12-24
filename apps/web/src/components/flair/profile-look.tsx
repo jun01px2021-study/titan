@@ -22,6 +22,7 @@ import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { DesignThumb } from "@/components/flair/theme-scene";
 import { LookImage } from "@/components/wardrobe/look-image";
+import { PoseTile } from "@/components/wardrobe/pose-tile";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 
@@ -57,7 +58,8 @@ const noWardrobe = () => undefined;
 /** The slots of the panel: every kind the inventory's Site Look holds. */
 const PANEL_SLOTS = LOOK_GROUPS.flatMap(({ slots }) => slots);
 
-/** A Wardrobe slot with what is worn in it; a press opens the picker. */
+/** A Wardrobe slot with what is worn in it, moving when it moves; a press
+ * opens the picker. */
 function WardrobeSlotTile({
 	kind,
 	label,
@@ -77,6 +79,20 @@ function WardrobeSlotTile({
 			mine.data?.items.find((listed) => listed.id === id))
 		: undefined;
 	const name = item ? plainText(item.name) : "a TF2 look";
+	const image = item?.image ?? "";
+	let picture = <PlusIcon className="size-5 text-muted-foreground" />;
+	if (id) {
+		picture =
+			kind === "pose" ? (
+				<PoseTile
+					className="absolute inset-0.5 size-auto"
+					id={id}
+					image={image}
+				/>
+			) : (
+				<LookImage className="p-1" id={id} image={image} live={Boolean(item)} />
+			);
+	}
 	return (
 		<SlotTile
 			ariaLabel={id ? `${label}: ${name}` : `${label} (empty)`}
@@ -85,16 +101,7 @@ function WardrobeSlotTile({
 			quality={id && (kind === "unusual" ? "Unusual" : "Unique")}
 			tip={id ? item?.blurb : "Press to see them all."}
 		>
-			{id ? (
-				<LookImage
-					className="p-1"
-					id={id}
-					image={item?.image ?? ""}
-					live={Boolean(item)}
-				/>
-			) : (
-				<PlusIcon className="size-5 text-muted-foreground" />
-			)}
+			{picture}
 		</SlotTile>
 	);
 }

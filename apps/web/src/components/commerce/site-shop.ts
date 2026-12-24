@@ -10,7 +10,8 @@
 //
 // Only items with a price are here. Earned Flair (play time, battle pass,
 // achievements, contracts), season rewards, event rewards, birthday hats and
-// medals are never sold; the Loadout says how to earn them instead.
+// medals are never sold; the Loadout says how to earn them instead. Nor is a
+// pose that looks the same as another one (#1968).
 //
 // The Titan+ perks a player sets in the Loadout's Website part (#933: name
 // colour, banner, URL, badge, chat tag, target HUD, trails) are listed too.
@@ -27,6 +28,7 @@ import {
 } from "@hype/contracts/flair-catalog";
 import { formatFlairCredits } from "@hype/contracts/flair-source";
 import { flairBlurb } from "@hype/contracts/flair-words";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import {
 	listedKind,
 	POSE_GROUPS,
@@ -153,7 +155,7 @@ export const SITE_PERK_ITEMS: readonly SitePerkItem[] =
  */
 export const SITE_SHOP_ITEMS: readonly SiteShopItem[] = [
 	...FLAIR.flatMap(fromFlair),
-	...WARDROBE.map(fromWardrobe),
+	...WARDROBE.filter(({ id }) => !isLookalike(id)).map(fromWardrobe),
 	...SITE_PERK_ITEMS,
 ];
 

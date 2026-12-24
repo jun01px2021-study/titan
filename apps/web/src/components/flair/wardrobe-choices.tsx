@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { formatFlairCredits } from "@hype/contracts/flair-catalog";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import { POSE_GROUPS } from "@hype/contracts/poses";
 import type { WardrobeCatalogItem } from "@hype/contracts/wardrobe";
 import {
@@ -32,6 +33,7 @@ import {
 	lookSections,
 	shownLooks,
 } from "@/components/wardrobe/look-list";
+import { PoseTile } from "@/components/wardrobe/pose-tile";
 import { useWardrobeCatalog } from "@/components/wardrobe/use-wardrobe-catalog";
 import { countLabel } from "@/lib/format";
 
@@ -40,9 +42,10 @@ import { inLookSlot, type LookListKind, wornLook } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
 
 const SEARCH_MAX = 80;
-const SORT_LABELS: Record<LookSort, string> = {
-	catalog: "TF2 order",
-	name: "Name, A to Z",
+/** The names of the sorts; the poses have an order of their own (#1968). */
+const SORT_LABELS: Record<LookListKind, Record<LookSort, string>> = {
+	pose: { catalog: "Most different first", name: "Name, A to Z" },
+	unusual: { catalog: "TF2 order", name: "Name, A to Z" },
 };
 /** What the entries of a list are called, one and many. */
 const NOUNS: Record<LookListKind, readonly [string, string]> = {
@@ -120,11 +123,16 @@ export function WardrobeChoices({
 	const [search, setSearch] = useState("");
 	const query = useDeferredValue(search);
 	const worn = wornLook(equipped, kind);
-	// The site's own stand there at once, while TF2's are read.
+	// The site's own stand there at once, while TF2's are read. A pose that is
+	// not sold any more is there only for who owns it.
 	const items = useMemo(() => {
 		const all: readonly WardrobeCatalogItem[] = catalog.data?.items ?? WARDROBE;
-		return all.filter((item) => inLookSlot(item.kind, kind));
-	}, [catalog.data, kind]);
+		return all.filter(
+			(item) =>
+				inLookSlot(item.kind, kind) &&
+				(owned.has(item.id) || !isLookalike(item.id))
+		);
+	}, [catalog.data, kind, owned]);
 	const list = useMemo(
 		() => shownLooks(items, { act, group, mineOnly, owned, query, sort, worn }),
 		[act, group, items, mineOnly, owned, query, sort, worn]
@@ -195,7 +203,7 @@ export function WardrobeChoices({
 				}}
 				shown={list.length}
 				sort={{
-					labels: SORT_LABELS,
+					labels: SORT_LABELS[kind],
 					onChange: (next) =>
 						memory.set({ sort: next === "name" ? "name" : "catalog" }),
 					options: LOOK_SORTS,
@@ -249,12 +257,21 @@ export function WardrobeChoices({
 									}
 									selected={worn === item.id}
 								>
-									<LookImage
-										className="p-1"
-										cls={group}
-										id={item.id}
-										image={item.image}
-									/>
+									{poses ? (
+										<PoseTile
+											className="absolute inset-0.5 size-auto"
+											cls={group}
+											id={item.id}
+											image={item.image}
+										/>
+									) : (
+										<LookImage
+											className="p-1"
+											cls={group}
+											id={item.id}
+											image={item.image}
+										/>
+									)}
 								</ChoiceTile>
 							);
 						})}

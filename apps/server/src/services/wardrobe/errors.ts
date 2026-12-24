@@ -15,6 +15,9 @@ export class WardrobeError extends DomainError {
 export const itemNotFound = (itemId: string) =>
 	new WardrobeError(404, "ITEM_NOT_FOUND", `No wardrobe item ${itemId}`);
 
+export const notSold = () =>
+	new WardrobeError(409, "NOT_SOLD", "This pose is not sold any more");
+
 export const wrongKind = () =>
 	new WardrobeError(400, "WRONG_KIND", "That item does not go in that slot");
 

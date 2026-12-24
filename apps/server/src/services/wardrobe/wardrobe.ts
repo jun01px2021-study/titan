@@ -9,6 +9,7 @@
 // stored unlock instead of failing. The unlock then becomes an inventory item
 // (#933, ../inventory/site-unlocks.ts): from then on, holding a copy is what
 // owning the cosmetic means.
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import {
 	cleanWardrobe,
 	priceCents,
@@ -28,7 +29,8 @@ import { debit } from "@hype/db/lib/wallet";
 import { heldSiteItems } from "../inventory/site-items";
 import { ensureTf2LookItem } from "../inventory/tf2-look-items";
 import { Tf2CatalogUnavailable } from "../tf2/catalog/json-source";
-import { alreadyOwned, itemNotFound, WardrobeError } from "./errors";
+import { alreadyOwned, itemNotFound, notSold, WardrobeError } from "./errors";
+import { inPoseOrder } from "./pose-order";
 import { type LookItem, tf2Looks } from "./tf2-looks";
 
 export type Id = string | mongoose.Types.ObjectId;
@@ -119,7 +121,11 @@ async function tf2LooksOf(ids: Iterable<string>): Promise<LookItem[]> {
 	return found.filter((item) => item !== undefined);
 }
 
-/** `GET /api/wardrobe/catalog`: the Wardrobe's own items and every TF2 look. */
+/**
+ * `GET /api/wardrobe/catalog`: the Wardrobe's own items and every TF2 look, the
+ * poses in their order. The ones not sold any more are among them, for who owns
+ * one; a list leaves them out for everyone else (isLookalike).
+ */
 export async function getCatalog(): Promise<WardrobeCatalog> {
 	const items: LookItem[] = [
 		...WARDROBE.map((item) =>
@@ -128,14 +134,16 @@ export async function getCatalog(): Promise<WardrobeCatalog> {
 		...(await tf2Looks().list()),
 	];
 	return {
-		items: items.map(({ classes, group, id, image, kind, name }) => ({
-			...(classes ? { classes } : {}),
-			...(group ? { group } : {}),
-			id,
-			image,
-			kind,
-			name,
-		})),
+		items: inPoseOrder(items).map(
+			({ classes, group, id, image, kind, name }) => ({
+				...(classes ? { classes } : {}),
+				...(group ? { group } : {}),
+				id,
+				image,
+				kind,
+				name,
+			})
+		),
 	};
 }
 
@@ -217,8 +225,8 @@ async function settleExisting(
 /**
  * Spend the item's price in credits and own it, in one transaction. Already
  * owned: `409 ALREADY_OWNED`, nothing spent (a retry of the same request
- * replays the unlock). Not enough credits: the wallet's `INSUFFICIENT_FUNDS`,
- * nothing written.
+ * replays the unlock). A pose that is not sold any more: `409 NOT_SOLD`. Not
+ * enough credits: the wallet's `INSUFFICIENT_FUNDS`, nothing written.
  */
 export async function unlockItem(
 	userId: Id,
@@ -230,6 +238,9 @@ export async function unlockItem(
 	const settled = await settleExisting(userId, item.id, requestId);
 	if (settled) {
 		return settled;
+	}
+	if (isLookalike(item.id)) {
+		throw notSold();
 	}
 	try {
 		return await withTransaction(async (session) => {

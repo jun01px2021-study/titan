@@ -22,7 +22,8 @@ import { CLASSES } from "@/components/tf2/classes";
 /** Every group, as it is saved; the bar writes it as "". */
 export const ANY_GROUP = "any";
 
-/** The order of TF2's item data (the newest last), or by name. */
+/** The catalogue's order (effects as in TF2's item data, the newest last; poses
+ * the most different first), or by name. */
 export const LOOK_SORTS = ["catalog", "name"] as const;
 export type LookSort = (typeof LOOK_SORTS)[number];
 

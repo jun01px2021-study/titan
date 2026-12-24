@@ -1,7 +1,6 @@
 "use client";
 
-// An unusual effect of the Wardrobe, or one of TF2's own taunts and stances,
-// as a profile shows it: on the viewer's class, the one they picked on the Play
+// An unusual effect or a pose of the Wardrobe as a profile shows it: on the viewer's class, the one they picked on the Play
 // page (the Soldier until they picked one), or on the first class that can do
 // it, in the wardrobe's lit room. Loaded only when the preview opens; three.js
 // comes with it.
