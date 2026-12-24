@@ -194,6 +194,13 @@ test("the game's link signs the player in, as a player", async () => {
 	expect(me).toMatchObject({ inGame: true, plus: true });
 });
 
+test("the panel is in low performance mode, without snow (#1852)", async () => {
+	const page = await context.newPage();
+	await page.goto("/calendar");
+	await expect(page.locator("html")).toHaveAttribute("data-lite", "");
+	await page.close();
+});
+
 test("every menu page loads in game", async () => {
 	test.setTimeout(20 * 60_000);
 	const queue = menuPages();

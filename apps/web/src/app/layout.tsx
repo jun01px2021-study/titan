@@ -12,6 +12,7 @@ import { SeenBadgesScript } from "@/components/site/seen-badges-script";
 import { StaffConsoleMark } from "@/components/site/staff-console-mark";
 import { ENV } from "@/env";
 import {
+	ingameLook,
 	LEGACY_TEAM_COOKIE,
 	LOOK_COOKIE,
 	lookAttributes,
@@ -117,10 +118,11 @@ export default async function RootLayout({
 	// The look (accent, dark depth, site theme, full width, nav colour) is on
 	// <html> from the first byte: no flash of Titan blue, of the wrong page
 	// width or of the default nav.
-	const look = parseLook(
+	const saved = parseLook(
 		cookieStore.get(LOOK_COOKIE)?.value,
 		cookieStore.get(LEGACY_TEAM_COOKIE)?.value
 	);
+	const look = ingame ? ingameLook(saved) : saved;
 	const fonts = `${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`;
 	const navbar = navbarStyle(look.navbar);
 	return (

@@ -264,6 +264,13 @@ export const isLiteLook = ({ lite, liteAuto }: Look) =>
 	lite === "on" || (lite === "auto" && liteAuto);
 
 /**
+ * The look in the game's panel: "auto" is low performance mode there, as the
+ * game needs the computer (#1852). A pick of On or Off stays.
+ */
+export const ingameLook = (look: Look): Look =>
+	look.lite === "auto" ? { ...look, liteAuto: true } : look;
+
+/**
  * The attributes for <html>: none for the defaults. The nav colour's custom
  * properties go on its `style` (navbarProperties in lib/navbar.ts).
  */

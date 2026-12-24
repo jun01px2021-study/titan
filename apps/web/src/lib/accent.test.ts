@@ -5,6 +5,7 @@ import { SITE_THEMES } from "@hype/contracts/site-themes";
 
 import {
 	DEFAULT_LOOK,
+	ingameLook,
 	lookAttributes,
 	parseLook,
 	serializeLook,
@@ -27,6 +28,17 @@ describe("low performance mode (#1646)", () => {
 			expect(parseLook(serializeLook(look))).toEqual(look);
 			expect(lookAttributes(look)["data-lite"]).toBe(on ? "" : undefined);
 		}
+	});
+});
+
+describe("the game's panel (#1852)", () => {
+	const lite = (choice: "auto" | "off" | "on") =>
+		lookAttributes(ingameLook({ ...DEFAULT_LOOK, lite: choice }))["data-lite"];
+
+	test("is in low performance mode unless the player turned it off", () => {
+		expect(lite("auto")).toBe("");
+		expect(lite("on")).toBe("");
+		expect(lite("off")).toBeUndefined();
 	});
 });
 
