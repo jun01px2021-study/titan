@@ -16,6 +16,7 @@ import { XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
+import { Settled } from "@/components/site/settled";
 import {
 	SKULLET_BLOCK,
 	SkeletonOf,
@@ -85,19 +86,22 @@ function CardPicture({
 		return <div className={cn("bg-muted", frame)} {...SKULLET_BLOCK} />;
 	}
 	return (
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction
-		// biome-ignore lint/performance/noImgElement: an outside picture the server checked; the site has no image proxy
-		<img
-			alt=""
-			className={cn("bg-muted object-cover", frame, large ? "h-auto" : "")}
-			decoding="async"
-			height={card.image.height ?? undefined}
-			loading="lazy"
-			onError={onBroken}
-			referrerPolicy="no-referrer"
-			src={card.image.url}
-			width={card.image.width ?? undefined}
-		/>
+		// Without it Chrome held the picture and its post after the page (#1819).
+		<Settled>
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction */}
+			{/* biome-ignore lint/performance/noImgElement: an outside picture the server checked; the site has no image proxy */}
+			<img
+				alt=""
+				className={cn("bg-muted object-cover", frame, large ? "h-auto" : "")}
+				decoding="async"
+				height={card.image.height ?? undefined}
+				loading="lazy"
+				onError={onBroken}
+				referrerPolicy="no-referrer"
+				src={card.image.url}
+				width={card.image.width ?? undefined}
+			/>
+		</Settled>
 	);
 }
 

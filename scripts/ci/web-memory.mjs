@@ -12,6 +12,9 @@
 // low performance mode, "on" or "off". Prints Markdown tables and writes them
 // to `GITHUB_STEP_SUMMARY`. `MEMORY_MAX_GROWTH_MB`: fail when the memory after
 // the page changes is more than this over the first time on that page.
+// `MEMORY_DRAWING`: "card" draws pages as a computer with a graphics card does
+// (here the card is software too), "plain" without one. They keep drawn
+// pictures in very different ways, so the tab's size differs a lot.
 import { appendFileSync, readFileSync } from "node:fs";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
@@ -30,6 +33,7 @@ const WATCH_MS = 10_000;
 const plan = process.env.MEMORY_PLAN || "pages";
 const lite = process.env.MEMORY_LITE === "on" ? "on" : "off";
 const changes = Number(process.env.MEMORY_CHANGES || 20);
+const drawing = process.env.MEMORY_DRAWING === "plain" ? "plain" : "card";
 const minutes = Number(process.env.MEMORY_MINUTES || 30);
 const maxGrowth = Number(process.env.MEMORY_MAX_GROWTH_MB || 0);
 let pages = (process.env.MEMORY_PAGES ?? "").split(/\s+/).filter(Boolean);
@@ -49,7 +53,18 @@ const mb = (bytes) => `${Math.round(bytes / MB)} MB`;
 // Only the whole Chromium hides a tab behind another one, and only without the
 // switches that keep hidden pages awake for tests.
 const browser = await chromium.launch({
-	args: ["--enable-unsafe-swiftshader", "--js-flags=--expose-gc"],
+	args: [
+		"--enable-unsafe-swiftshader",
+		"--js-flags=--expose-gc",
+		...(drawing === "card"
+			? [
+					"--enable-gpu-rasterization",
+					"--ignore-gpu-blocklist",
+					"--use-angle=swiftshader",
+					"--use-gl=angle",
+				]
+			: []),
+	],
 	...(plan === "hidden" && {
 		channel: "chromium",
 		ignoreDefaultArgs: [
@@ -251,7 +266,11 @@ if (pages.some((path) => path.includes("{top}"))) {
 const shown = (path) => `\`${path.replace(STEAM_ID, "{top}")}\``;
 
 let failed = 0;
-say(`\n### ${plan}, low performance mode ${lite}, signed out, 1440x900`);
+say(
+	`\n### ${plan}, low performance mode ${lite}, drawing ${drawing}, signed out, 1440x900`
+);
+const { gpu } = await whole.send("SystemInfo.getInfo");
+say(`Drawn by: ${JSON.stringify(gpu.featureStatus ?? {})}`);
 if (plan === "pages") {
 	startTable("Page");
 	for (const path of pages) {
@@ -311,6 +330,15 @@ if (plan === "changes") {
 		row(`${done + others.length + 1}, back on ${shown(home)}`, m);
 	}
 	note("after the changes", seen.at(-1), await parts());
+	// What Chrome keeps only while there is room, and drops when a computer
+	// runs low: the rest is what the site holds.
+	await whole.send("Memory.simulatePressureNotification", {
+		level: "critical",
+	});
+	await tab.page.waitForTimeout(SETTLE_MS);
+	const low = await measure(tab);
+	row("the same, once the computer runs low on memory", low);
+	note("once the computer runs low", low, await parts());
 	const grown = (seen.at(-1).heap - seen[1].heap) / MB;
 	say(
 		`\nScripts after round 1 to the last round: ${grown.toFixed(1)} MB; nodes ${seen.at(-1).nodes - seen[1].nodes}; listeners ${seen.at(-1).listeners - seen[1].listeners}.`
