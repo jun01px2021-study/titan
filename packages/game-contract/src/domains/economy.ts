@@ -261,6 +261,7 @@ export const LOOT_SOURCES = [
 	"supplyChest",
 	"vault",
 	"faucet",
+	"pinata",
 ] as const;
 export type LootSource = (typeof LOOT_SOURCES)[number];
 
@@ -303,7 +304,7 @@ export type LootResult = z.infer<typeof LootResult>;
 export const economyLoot = defineEvent({
 	class: "value",
 	description:
-		"A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, faucet XP, item drops) or 20 minutes of their play time went by (it carries over map changes). The server rolls every amount with fair RNG (gems: 50 % a boosted gem drop, else 1 lucky coin; xpBadge 100–250 XP; xpVial 1 000–50 000 XP; timer items 1/30, 1/20 on weekends, and when that misses a trading card 1/15, 1/10 on weekends), enforces hourly caps per kind (`LOOT_CAP`) and grants through the reward kernel. `faucet` needs the roll ticket of `GET /supply/faucet`; each player claims a ticket once and only the first claimer may be `looter`.",
+		"A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, faucet XP, item drops) or 20 minutes of their play time went by (it carries over map changes). The server rolls every amount with fair RNG (gems: 50 % a boosted gem drop, else 1 lucky coin, or the XP of a badge when they came from a Piñata; xpBadge 100–250 XP; xpVial 1 000–50 000 XP; timer items 1/30, 1/20 on weekends, and when that misses a trading card 1/15, 1/10 on weekends), enforces hourly caps per kind (`LOOT_CAP`) and grants through the reward kernel. `faucet` needs the roll ticket of `GET /supply/faucet`; each player claims a ticket once and only the first claimer may be `looter`.",
 	domain: "economy",
 	emitters: ["titan-supply", "titan-economy"],
 	limits: { perPlayerPerMinute: 60, perServerPerMinute: 600 },

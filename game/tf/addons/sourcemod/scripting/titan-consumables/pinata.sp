@@ -4,7 +4,8 @@
 // damage it breaks with confetti and a party horn and spills the loot of a
 // landed supply chest for everyone nearby (titan-supply's
 // TitanSupply_SpillChestLoot: gems, gold, XP badges, crumpkins at Halloween,
-// each an ordinary `economy.loot` under the normal hourly caps). Left alone
+// each an ordinary `economy.loot` under the normal hourly caps; its gems give
+// gems or XP, never Lucky Coins, #1770). Left alone
 // for PINATA_LIFETIME seconds it bursts by itself. One live piñata per server.
 // Refused (not spent) while dead, while one hangs, without a clear spot (wall,
 // player in the way), when titan-supply is not loaded and during the server

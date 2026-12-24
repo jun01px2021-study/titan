@@ -42,7 +42,8 @@
 #define SOURCE_FAUCET 4
 #define SOURCE_DROP 5
 #define SOURCE_TIMER 6
-#define SOURCE_COUNT 7
+#define SOURCE_PINATA 7 // its gems never hold a Lucky Coin (#1770)
+#define SOURCE_COUNT 8
 
 char g_sSourceNames[SOURCE_COUNT][] =
 {
@@ -52,7 +53,8 @@ char g_sSourceNames[SOURCE_COUNT][] =
 	"vault",
 	"faucet",
 	"drop",
-	"timer"
+	"timer",
+	"pinata"
 };
 
 /** Holidays that change models (legacy g_bIsEventActive). */

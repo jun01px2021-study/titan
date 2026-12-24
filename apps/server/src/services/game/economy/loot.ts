@@ -36,7 +36,7 @@ const ALLOWED_SOURCES: Readonly<Record<LootKind, readonly LootSource[]>> = {
 	crumpkin: ["death", "supplyDrop", "supplyChest", "vault"],
 	faucet: ["faucet"],
 	fragment: ["supplyDrop", "supplyChest"],
-	gems: ["death", "supplyDrop", "supplyChest", "vault", "drop"],
+	gems: ["death", "supplyDrop", "supplyChest", "vault", "drop", "pinata"],
 	item: ["drop", "timer"],
 	xpBadge: ["death", "supplyDrop", "supplyChest", "faucet", "vault", "drop"],
 	xpVial: ["death", "drop", "supplyDrop"],
@@ -165,7 +165,19 @@ export async function rollRandomItem(ctx: Pick<EventCtx, "session">) {
 		.lean();
 }
 
-async function gemPickup(ctx: EventCtx, rewards: Reward[], granted: Granted) {
+/** The XP of one floor badge. Legacy `Hook_BadgeTouch` paid skin 0..48 + 1 XP; now XP_BADGE_XP (boosted). */
+const badgeXp = (): Reward => ({
+	baseMilliXp: randomInt(XP_BADGE_XP.min, XP_BADGE_XP.max + 1) * 1000,
+	kind: "xp",
+	reason: "loot:xpBadge",
+});
+
+async function gemPickup(
+	ctx: EventCtx,
+	payload: LootPayload,
+	rewards: Reward[],
+	granted: Granted
+) {
 	const local = localTime(ctx.occurredAt, ctx.server.region);
 	// Legacy `Hook_GemTouch`: 50 % a full (boosted) gem drop, else one lucky coin.
 	if (randomInt(0, 2) === 0) {
@@ -177,6 +189,9 @@ async function gemPickup(ctx: EventCtx, rewards: Reward[], granted: Granted) {
 		const gems = await gemsOfOneDrop(ctx, player?.accrual?.adsSeenAt);
 		granted.gems = gems;
 		rewards.push({ amount: gems, kind: "gems" });
+	} else if (payload.source === "pinata") {
+		// A Piñata is bought in the shop, and Lucky Coins only come from playing (#1770).
+		rewards.push(badgeXp());
 	} else {
 		granted.luckycoins = luckyPerCoin(local);
 		rewards.push({ amount: granted.luckycoins, kind: "luckycoins" });
@@ -375,15 +390,10 @@ async function collectLoot(
 		case "item":
 			return await itemLoot(ctx, payload, rewards, granted);
 		case "gems":
-			await gemPickup(ctx, rewards, granted);
+			await gemPickup(ctx, payload, rewards, granted);
 			return;
 		case "xpBadge":
-			// Legacy `Hook_BadgeTouch` paid skin 0..48 + 1 XP; now XP_BADGE_XP (boosted).
-			rewards.push({
-				baseMilliXp: randomInt(XP_BADGE_XP.min, XP_BADGE_XP.max + 1) * 1000,
-				kind: "xp",
-				reason: "loot:xpBadge",
-			});
+			rewards.push(badgeXp());
 			return;
 		case "xpVial": {
 			const r = randomInt(1, 101);

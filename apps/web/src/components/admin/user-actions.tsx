@@ -140,6 +140,12 @@ export function BalanceDialog({
 						{currency === "credits" ? (
 							<FieldDescription>Dollars; stored in cents.</FieldDescription>
 						) : null}
+						{currency === "luckycoins" && direction === "add" ? (
+							<FieldDescription>
+								Only to correct a mistake. Lucky Coins come from playing: never
+								sell them or give them as a prize.
+							</FieldDescription>
+						) : null}
 					</Field>
 					<Field className="col-span-2">
 						<FieldLabel htmlFor="bal-note">Reason (required)</FieldLabel>

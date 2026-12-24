@@ -115,7 +115,11 @@ export async function adjustBalance(
 							: `${SUPPORT_SENDER} has removed ${abs} ${label} from your account.`,
 					payload: { amount, currency },
 					recipientId: targetUserId,
-					title: amount > 0 ? "Order Delivered" : "Balance Adjusted",
+					// Lucky Coins are never sold, so adding them is only ever a correction (#1770).
+					title:
+						amount > 0 && currency !== "luckycoins"
+							? "Order Delivered"
+							: "Balance Adjusted",
 					type: "admin.balance",
 				},
 			],

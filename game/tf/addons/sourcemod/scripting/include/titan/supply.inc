@@ -21,8 +21,9 @@ native bool TitanSupply_DropXpBadges(const float pos[3], int count);
 
 /**
  * Spill the loot of a landed supply chest from `pos` (gems, gold, XP badges,
- * crumpkins at Halloween; source `supplyChest`). False when no round is
- * running or there is no room for one more entity.
+ * crumpkins at Halloween); its gems report source `pinata` and never give
+ * Lucky Coins. False when no round is running or there is no room for one more
+ * entity.
  */
 native bool TitanSupply_SpillChestLoot(const float pos[3]);
 
