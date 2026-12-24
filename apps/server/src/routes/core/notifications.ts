@@ -9,7 +9,6 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { errorMessage } from "../../lib/errors";
 import {
 	type AppEnv,
 	currentUser,
@@ -17,7 +16,6 @@ import {
 	requireUser,
 	validate,
 } from "../../lib/http";
-import { logEvent } from "../../lib/request-log";
 import { describe } from "../../lib/route-meta";
 import { toNotificationDto } from "../../services/core/dto";
 import { loadNotificationRewards } from "../../services/core/notification-rewards";
@@ -26,9 +24,9 @@ import {
 	notificationActor,
 	notificationViewQuery,
 } from "../../services/core/notifications";
+import { markNotifications } from "../../services/core/notifications-read";
 import { loadProfileCards } from "../../services/core/user-cards";
 import { launcherFeed, readOrGone } from "../../services/push/launcher-feed";
-import { clearReadInBrowsers } from "../../services/push/web-dispatch";
 import { quoteLikedPosts } from "../../services/social/like-quotes";
 import {
 	launcherNotifications,
@@ -282,29 +280,14 @@ export const notificationsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const body = c.req.valid("json");
-			const filter =
-				"ids" in body
-					? { _id: { $in: body.ids }, recipientId: user.id }
-					: { read: false, recipientId: user.id };
-			const markUnread = "ids" in body && body.read === false;
-			const result = await NotificationModel.updateMany(filter, {
-				$set: markUnread ? { read: false } : { read: true, viewed: true },
-			});
-			if (!markUnread && result.modifiedCount > 0) {
-				// Not awaited: the answer never waits for a push service.
-				clearReadInBrowsers(
-					{
-						sessionId: c.get("session")?.id ?? null,
-						userId: String(user.id),
-					},
-					"ids" in body ? body.ids : "all"
-				).catch((error: unknown) =>
-					logEvent("warn", {
-						action: "webpush.clear_failed",
-						error: errorMessage(error),
-					})
-				);
-			}
-			return c.json({ updated: result.modifiedCount });
+			const updated = await markNotifications(
+				{
+					sessionId: c.get("session")?.id ?? null,
+					userId: String(user.id),
+				},
+				"ids" in body ? body.ids : "all",
+				!("ids" in body && body.read === false)
+			);
+			return c.json({ updated });
 		}
 	);

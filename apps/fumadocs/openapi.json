@@ -22039,6 +22039,33 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/inbox": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_inbox",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"at":{"type":"integer","minimum":0,"maximum":4102444800},"id":{"type":"string"},"link":{"type":"string"},"read":{"type":"boolean"},"text":{"type":"string"},"title":{"type":"string"}},"required":["at","id","link","read","text","title"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]},"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["items","nextCursor","unread"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Website notifications of a player present on this server",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":80}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/inbox/read": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_inbox_read",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["unread"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Mark a notification of a present player read",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["id"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/inventory": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_inventory",

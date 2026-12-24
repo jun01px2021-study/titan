@@ -27,6 +27,8 @@
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
 //   GET /players/:id/guild-invites   open guild invites (#718, ./guild-invites.ts; private read)
 //   POST /players/:id/guild-invites/answer  accept or decline one for that player
+//   GET /players/:id/inbox           website notifications (#1933, ./inbox.ts; private read)
+//   POST /players/:id/inbox/read     marks one read
 //   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read);
 //                                    a line handed out is counted as shown for this server (#953)
 //   GET /stats/online
@@ -100,6 +102,7 @@ import {
 } from "../auth";
 import { assertPrivateRead } from "../private-reads";
 import { guildInvitesGameRoutes } from "./guild-invites";
+import { inboxGameRoutes } from "./inbox";
 
 /** Concurrent chat long-polls per server (the plugin keeps one open). */
 const CHAT_LONG_POLLS_PER_SERVER = 4;
@@ -392,4 +395,5 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 			return c.json(body);
 		}
 	)
-	.route("/", guildInvitesGameRoutes);
+	.route("/", guildInvitesGameRoutes)
+	.route("/", inboxGameRoutes);
