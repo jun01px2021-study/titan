@@ -8,7 +8,9 @@ name: Try a change
 #   gh workflow run try.yml -f patch=<base commit>:<blob>
 # After a fix, only the parts that failed:
 #   -f parts="types tests" -f groups="[2,5]"
-# It takes few runners at a time: 20 are shared with main. Restores caches, saves none.
+# It takes few runners at a time: 20 are shared with main, so at most two of these runs go at
+# once and the rest wait in line (eight at once held main's own checks up, 24 Dec). A run that
+# only repeats the failed parts and groups is through sooner. Restores caches, saves none.
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +29,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: try-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 1 || 2 }}
+  queue: max
 
 env:
   # Same non-secret values as ci.yml, for the server's varlock schemas.

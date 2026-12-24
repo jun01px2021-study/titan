@@ -62,18 +62,6 @@ jobs:
               --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
               --build-arg NEXT_PUBLIC_SITE_URL=https://titan.tf
               --build-arg NEXT_SKIP_TYPECHECK=1
-          # The Discord command bot: every deploy moves it to the same commit when its files changed (#991).
-          - app: discord-bot
-            file: apps/discord-bot/Dockerfile
-            args: ""
-          # Its presence service (gateway, roles, chat bridge): moved the same way (#194).
-          - app: discord-presence
-            file: apps/discord-bot/Dockerfile.presence
-            args: ""
-          # The trade bot: built here only; no deploy starts it.
-          - app: trade-bot
-            file: apps/trade-bot/Dockerfile
-            args: ""
     steps:
       # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,6 +108,73 @@ jobs:
         with:
           name: hype-${{ matrix.app }}-${{ env.S7 }}
           path: ${{ runner.temp }}/out/hype-${{ matrix.app }}.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+  # The three small bot images in one job, one after the other: half a minute each, and a job of its own for each
+  # took three of the 20 shared runners from the tests (#966). The artifact names are the same as above.
+  bots:
+    name: Image bots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0
+          filter: tree:0
+          persist-credentials: false
+      # discord-bot: the Discord command bot, every deploy moves it to the same commit when its files changed (#991).
+      # discord-presence: its presence service (gateway, roles, chat bridge), moved the same way (#194).
+      # trade-bot: built here only; no deploy starts it.
+      - name: Build the bots
+        run: |
+          set -uo pipefail
+          SHA=$(git rev-parse HEAD)
+          S7=${SHA::7}
+          N=$(git rev-list --count HEAD)
+          echo "S7=$S7" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out"
+          bad=0
+          build() {
+            local app=$1 file=$2 img=hype-$1:$S7 out=$RUNNER_TEMP/out/hype-$1.tar.zst
+            docker build -f "$file" \
+              --build-arg HYPE_COMMIT="$SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY" \
+              --label hype.builder=github --label hype.commit="$S7" \
+              --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" -t "$img" . &&
+              docker save "$img" | zstd -T0 -3 -q > "$out" &&
+              echo "$img build $N, download $(du -m "$out" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY" && return
+            # The other bots still get their image; this job ends red.
+            rm -f "$out"
+            echo "::error::the image of $app was not built"
+            bad=1
+          }
+          build discord-bot apps/discord-bot/Dockerfile
+          build discord-presence apps/discord-bot/Dockerfile.presence
+          build trade-bot apps/trade-bot/Dockerfile
+          exit $bad
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: hype-discord-bot-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-discord-bot.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: hype-discord-presence-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-discord-presence.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: hype-trade-bot-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-trade-bot.tar.zst
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
