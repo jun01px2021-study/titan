@@ -11,6 +11,8 @@ export interface LivingShow {
 /** What happens in one scene. */
 export interface LivingAct {
 	draw: () => void;
+	/** Moves rain or sand along, in every frame, also while the act rests. */
+	fly?: () => void;
 	/** Loads the act's own pictures, before the scene shows. */
 	load?: () => Promise<unknown>;
 	/** Moves everything on by this many seconds. */
@@ -31,6 +33,9 @@ export interface LivingStage {
 	ratio: number;
 	readonly touch: boolean;
 }
+
+/** A scene that flies on draws its act again after this long, when it rests. */
+const SHORTEST_REST = 0.045;
 
 const isNight = () => document.documentElement.classList.contains("dark");
 
@@ -71,6 +76,9 @@ export function present(
 	const { canvas, touch } = stage;
 	const aim = { x: 0, y: 0 };
 	const now = { x: 0, y: 0 };
+	/** The time of the scene when its act draws again, and what it still moves. */
+	let due = 0;
+	let owed = 0;
 	let frame = 0;
 	let nap = 0;
 	let last = 0;
@@ -119,12 +127,25 @@ export function present(
 		const dt = Math.min(0.05, Math.max(0, (at - last) / 1000));
 		last = at;
 		stage.clock += dt;
-		stage.night = isNight();
-		act.move(dt);
+		owed += dt;
 		follow(dt);
+		if (act.fly) {
+			act.fly();
+			frame = requestAnimationFrame(tick);
+			if (stage.clock < due) {
+				return;
+			}
+		}
+		stage.night = isNight();
+		act.move(owed);
+		owed = 0;
 		act.draw();
 		const wait = act.rest();
 		const shifts = Math.abs(aim.x - now.x) + Math.abs(aim.y - now.y);
+		if (act.fly) {
+			due = wait > 0 ? stage.clock + Math.max(SHORTEST_REST, wait) : 0;
+			return;
+		}
 		if (wait <= 0 || shifts > 0.002) {
 			frame = requestAnimationFrame(tick);
 			return;

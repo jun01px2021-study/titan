@@ -3,12 +3,13 @@
 // dunes, torches burn, low by day. A gust bends the palms and takes a leaf along.
 // Rarely the wall of sand that creeps closer all the time rolls over
 // everything: only the eyes of the stone jackal are left, and then it clears.
-// The thin streaks near the camera are in themes/egypt-sandstorm.css.
+// The thin streaks near the camera are layers that flyOf moves.
 import {
 	artOf,
 	type Cell,
 	DOT,
 	dotOf,
+	flyOf,
 	lightsOf,
 	part,
 	type Range,
@@ -480,6 +481,7 @@ export function createLivingShow(
 			drawFront(pen, pictures.front, at, power);
 			drawEyes(pen, power);
 		},
+		fly: flyOf(root, stage, [0.95, 0.72], true),
 		load: art.load,
 		move: () => weather.move(stage.clock),
 		open: () => undefined,

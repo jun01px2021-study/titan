@@ -47,17 +47,16 @@
 	--night: url("/themes/sawmill/thumb-night.webp");
 }
 
-/* The rain falls straight down, soft and thin. The act brings it in with a few
- * drops first, and lights the shed only while the saw runs. */
+/* The rain falls straight down, soft and thin. The act moves it, brings it in
+ * with a few drops first, and lights the shed only while the saw runs. */
 .living-stage--sawmill > .theme-layer--snow {
 	opacity: 0.55;
-	animation-duration: 1.5s;
+	animation: none;
 	will-change: opacity, transform;
 }
 .living-stage--sawmill > .theme-layer--snow-1 {
 	--tile: 640px;
 	opacity: 0.5;
-	animation-duration: 1.05s;
 }
 .living-stage--sawmill .theme-layer--lamp-a {
 	opacity: 0;

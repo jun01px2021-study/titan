@@ -100,6 +100,32 @@ export function lightsOf(root: HTMLElement, names: readonly string[]) {
 	};
 }
 
+/**
+ * Rain or sand that goes by fast: `seconds` for one tile of each of its layers,
+ * down, or `across` from the left. As CSS animations, layers this large and
+ * fast held back every other picture of the page for a second at a time.
+ */
+export function flyOf(
+	root: HTMLElement,
+	stage: LivingStage,
+	seconds: readonly number[],
+	across = false
+) {
+	const layers = seconds.map((_, i) =>
+		root.querySelector<HTMLElement>(`.theme-layer--snow-${i}`)
+	);
+	return () => {
+		for (const [i, layer] of layers.entries()) {
+			const gone = (stage.clock / (seconds[i] ?? 1)) % 1;
+			const by = `calc(var(--tile) * ${gone.toFixed(4)})`;
+			layer?.style.setProperty(
+				"transform",
+				across ? `translate3d(${by}, 0, 0)` : `translate3d(0, ${by}, 0)`
+			);
+		}
+	};
+}
+
 /** Empties the canvas. Its pen then draws in the pixels of the layers. */
 export function wipe(
 	{ canvas, pen }: LivingStage,

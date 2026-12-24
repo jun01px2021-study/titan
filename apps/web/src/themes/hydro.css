@@ -47,18 +47,17 @@
 	--night: url("/themes/hydro/thumb-night.webp");
 }
 
-/* The rain is one tile that falls straight down, leaned into the wind. The box
- * is larger than the scene, so a leaned edge never shows. */
+/* The rain is one tile that the act moves straight down, leaned into the wind.
+ * The box is larger than the scene, so a leaned edge never shows. */
 .living-stage--hydro > .theme-layer--snow {
 	inset: calc(-1 * var(--tile) - 14cqw) -16cqh -14cqw;
 	opacity: 0.75;
 	rotate: 9deg;
-	animation-duration: 0.95s;
+	animation: none;
 }
 .living-stage--hydro > .theme-layer--snow-1 {
 	--tile: 640px;
 	opacity: 0.6;
-	animation-duration: 0.6s;
 }
 /* The act sets how bright they are; until then the lamp is out. */
 .living-stage--hydro :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {

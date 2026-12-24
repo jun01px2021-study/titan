@@ -21,12 +21,16 @@ async function bundleOf(params: Props["params"]): Promise<ShopBundle> {
 const leadOf = ({ description, items }: ShopBundle): string =>
 	description || `${items.length} items for less than one by one.`;
 
+/** A bundle whose own name ends in "Bundle" does not say it twice. */
+const titleOf = ({ name }: ShopBundle): string =>
+	name.toLowerCase().endsWith("bundle") ? name : `${name} bundle`;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const bundle = await bundleOf(params);
 	return pageMetadata({
 		description: describe(`${bundle.name}, a shop bundle. ${leadOf(bundle)}`),
 		path: bundlePath(bundle.slug),
-		title: `${bundle.name} bundle`,
+		title: titleOf(bundle),
 	});
 }
 

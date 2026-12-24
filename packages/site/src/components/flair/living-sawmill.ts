@@ -2,12 +2,13 @@
 // starts with a few drops, a crow comes in and shakes itself dry now and then,
 // water drips from the eaves and mist climbs out of the trees. Rarely the big
 // saw runs: its light fills the shed, a log goes through, and the crow leaves
-// until it is quiet. The rain itself is in themes/sawmill.css.
+// until it is quiet. The rain itself is two layers that flyOf moves.
 import { createCrow, crowArt } from "./living-crow";
 import {
 	artOf,
 	between,
 	type Cell,
+	flyOf,
 	lightsOf,
 	motes,
 	part,
@@ -416,6 +417,7 @@ export function createLivingShow(
 			drips.draw(pen, clock, night ? "#a9c4ba" : "#f7faf6");
 			crow.draw(pen, clock, pictures.crows);
 		},
+		fly: flyOf(root, stage, [1.5, 1.05]),
 		load: art.load,
 		move: (dt) => {
 			const { clock } = stage;

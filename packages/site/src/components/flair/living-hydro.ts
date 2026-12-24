@@ -3,7 +3,7 @@
 // everything. Then the work lamp swings in the wind, water runs down the dam
 // and far lightning lights a cloud from inside. Rarely a bolt finds the rod:
 // the land shows as the lightning sees it, sparks go down the mast and the
-// lamp is out until it stutters back. The rain itself is in themes/hydro.css.
+// lamp is out until it stutters back. flyOf moves the rain.
 //
 // Every flash comes up once and goes down slowly, and no two are close
 // together: at most two in any second (WCAG 2.3.1).
@@ -13,6 +13,7 @@ import {
 	type Cell,
 	DOT,
 	dotOf,
+	flyOf,
 	lightsOf,
 	motes,
 	part,
@@ -353,6 +354,7 @@ export function createLivingShow(
 			drawBolt(pen, since);
 			sparks.draw(pen, clock, 1);
 		},
+		fly: flyOf(root, stage, [0.95, 0.6]),
 		load: art.load,
 		move: () => {
 			const { clock } = stage;

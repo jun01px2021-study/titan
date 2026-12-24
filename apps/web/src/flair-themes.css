@@ -80,16 +80,22 @@ html.dark:not([data-flair-others="off"]) [data-profile-theme],
 	) {
 	background-image: var(--night);
 }
-/* The scene of the theme under a veil of its paper, so the name reads. */
+/* The scene of the theme under a veil of its paper, so the name reads. A plate
+ * with more to see at its right end can set a thicker --veil-end. */
 [class*="flair-plate--theme-"] {
 	--veil: color-mix(in srgb, var(--pt-paper) 74%, transparent);
+	--fade: linear-gradient(
+		90deg,
+		var(--veil) 60%,
+		var(--veil-end, var(--veil)) 68%
+	);
 	background:
-		linear-gradient(var(--veil), var(--veil)),
+		var(--fade),
 		var(--day) center / cover no-repeat;
 }
 .dark [class*="flair-plate--theme-"] {
 	--veil: color-mix(in srgb, var(--pt-paper) 70%, transparent);
-	background-image: linear-gradient(var(--veil), var(--veil)), var(--night);
+	background-image: var(--fade), var(--night);
 }
 [class*="flair-name--theme-"] {
 	-webkit-text-fill-color: transparent;
