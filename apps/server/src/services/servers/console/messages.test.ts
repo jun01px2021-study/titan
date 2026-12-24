@@ -59,4 +59,15 @@ describe("console lines in Discord (titantf/titan#1748)", () => {
 			"**#7 a b c 1**"
 		);
 	});
+
+	test("a server without a name has its number, and an emoji is never cut", () => {
+		expect(consoleTitle({ label: "7", name: "" })).toBe("**#7**");
+		const long = consoleTitle({ label: "7", name: `a${"😀".repeat(90)}` });
+		expect(long).toBe(`**#7 a${"😀".repeat(79)}**`);
+	});
+
+	test("half an emoji at the end of a cut line is left out", () => {
+		const { messages } = packConsoleMessages("**#7**", [line(1, "hi \ud83d")]);
+		expect(messages[0]?.message.content).toContain("hi \n");
+	});
 });

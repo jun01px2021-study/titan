@@ -18,14 +18,31 @@ export interface PostWebhookOptions {
 	timeoutMs?: number;
 }
 
-/** POST `body` as JSON to `url`. Resolves true on a 2xx, false otherwise. */
-export async function postJsonWebhook(
+export interface WebhookAnswer {
+	ok: boolean;
+	/** How long a 429 asks to wait; null when it does not say. */
+	retryAfterMs: number | null;
+	/** Null: no answer (network error, timeout). */
+	status: number | null;
+}
+
+function retryAfterOf(res: Response): number | null {
+	const seconds =
+		res.status === 429 ? Number(res.headers.get("retry-after")) : 0;
+	return Number.isFinite(seconds) && seconds > 0
+		? Math.ceil(seconds * 1000)
+		: null;
+}
+
+/** POST `body` as JSON to `url`, and what came back. */
+export async function sendJsonWebhook(
 	target: string,
 	url: string,
 	body: unknown,
 	{ fetchImpl = fetch, timeoutMs = 10_000 }: PostWebhookOptions = {}
-): Promise<boolean> {
-	let status: number | undefined;
+): Promise<WebhookAnswer> {
+	let retryAfterMs: number | null = null;
+	let status: number | null = null;
 	let error: unknown;
 	try {
 		const res = await fetchImpl(url, {
@@ -34,10 +51,11 @@ export async function postJsonWebhook(
 			method: "POST",
 			signal: AbortSignal.timeout(timeoutMs),
 		});
-		if (res.ok) {
-			return true;
-		}
 		({ status } = res);
+		if (res.ok) {
+			return { ok: true, retryAfterMs, status };
+		}
+		retryAfterMs = retryAfterOf(res);
 	} catch (caught) {
 		error = caught;
 	}
@@ -48,9 +66,19 @@ export async function postJsonWebhook(
 		"warn",
 		{
 			action: "webhook.failed",
-			webhook: { failures: count, status: status ?? null, target },
+			webhook: { failures: count, status, target },
 		},
 		error
 	);
-	return false;
+	return { ok: false, retryAfterMs, status };
+}
+
+/** POST `body` as JSON to `url`. Resolves true on a 2xx, false otherwise. */
+export async function postJsonWebhook(
+	target: string,
+	url: string,
+	body: unknown,
+	options?: PostWebhookOptions
+): Promise<boolean> {
+	return (await sendJsonWebhook(target, url, body, options)).ok;
 }

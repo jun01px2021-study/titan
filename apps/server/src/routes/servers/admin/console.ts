@@ -43,7 +43,10 @@ import {
 	readConsoleFeed,
 	readConsoleHistory,
 } from "../../../services/servers/console/store";
-import { saveConsoleWebhook } from "../../../services/servers/console/webhook";
+import {
+	saveConsoleWebhook,
+	WEBHOOK_FAILING,
+} from "../../../services/servers/console/webhook";
 import { isDiscordWebhookUrl } from "../../../services/servers/discord";
 import { cleanHostname } from "../../../services/servers/format";
 import { getLivePings, serverLabel } from "../../../services/servers/live";
@@ -163,7 +166,7 @@ export const consoleRoutes = new Hono<AppEnv>()
 					webhook:
 						access.commands === "all"
 							? {
-									failing: (state?.webhookFailures ?? 0) > 2,
+									failing: (state?.webhookFailures ?? 0) >= WEBHOOK_FAILING,
 									kinds: (state?.webhookKinds ?? []) as ConsoleKind[],
 									set: state?.webhookSet ?? false,
 								}
@@ -314,13 +317,13 @@ export const consoleRoutes = new Hono<AppEnv>()
 			const { address, kinds } = c.req.valid("json");
 			const actor = staffActorOf(c);
 			await assertServersWithinScope(actor, [id]);
-			await saveConsoleWebhook(id, { address, kinds });
+			const label = await saveConsoleWebhook(id, { address, kinds });
 			const what = kinds.length ? kinds.join(", ") : "all lines";
 			await logStaffAction(
 				actor,
 				address === null
-					? `removed the console webhook of server ${id}`
-					: `${address ? "set" : "changed"} the console webhook of server ${id} (${what})`
+					? `removed the console webhook of Server #${label}`
+					: `${address ? "set" : "changed"} the console webhook of Server #${label} (${what})`
 			);
 			return c.json({ ok: true as const });
 		}

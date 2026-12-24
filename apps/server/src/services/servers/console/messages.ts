@@ -8,15 +8,21 @@ const POSTS_PER_FLUSH = 3;
 const MESSAGE_MAX = 1900;
 
 const MARKDOWN_RE = /[*_~`|\\<>@]/g;
+/** Half an emoji, left where a long line was cut: Discord refuses it. */
+const HALF_CHARACTER_RE = /\p{Cs}/gu;
 
 /** "#12 titan.tf | Payload", in bold, on top of every message. */
-export const consoleTitle = (server: { label: string; name: string }) =>
-	`**#${server.label} ${server.name.replace(MARKDOWN_RE, "").slice(0, 80)}**`;
+export function consoleTitle(server: { label: string; name: string }): string {
+	// Cut between whole characters: Discord refuses a message with half an emoji.
+	const name = [...server.name.replace(MARKDOWN_RE, "")].slice(0, 80).join("");
+	return `**${`#${server.label} ${name}`.trim()}**`;
+}
 
 const lineOf = ({ by, t, text }: ConsoleLine) =>
 	`[${new Date(t).toISOString().slice(11, 19)}] ${by ? `${by}: ` : ""}${text}`
 		// Nothing in a line may close the code block.
-		.replaceAll("`", "'");
+		.replaceAll("`", "'")
+		.replace(HALF_CHARACTER_RE, "");
 
 /**
  * Pack lines into at most `max` messages, each with the number of its last

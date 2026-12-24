@@ -10,9 +10,11 @@ export interface PostedWebhook {
 	url: string;
 }
 
-/** The posts so far and the status the next posts are answered with. */
+/** The posts so far and what the next posts are answered with. */
 export interface WebhookCapture {
 	posted: PostedWebhook[];
+	/** The `Retry-After` header in seconds; "" = none. */
+	retryAfter: string;
 	status: number;
 }
 
@@ -44,11 +46,11 @@ const OK = 204;
 /**
  * Replaces the global fetch for the file: Discord posts are recorded and
  * answered with `capture.status` (204 unless a test sets it), anything else
- * goes out. Posts and status are reset after each test and the real fetch is
- * restored after the file.
+ * goes out. All of it is reset after each test and the real fetch is restored
+ * after the file.
  */
 export function captureDiscordWebhooks(): WebhookCapture {
-	const capture: WebhookCapture = { posted: [], status: OK };
+	const capture: WebhookCapture = { posted: [], retryAfter: "", status: OK };
 	const realFetch = globalThis.fetch;
 	beforeAll(() => {
 		globalThis.fetch = ((input: Request | string | URL, init?: RequestInit) => {
@@ -61,13 +63,20 @@ export function captureDiscordWebhooks(): WebhookCapture {
 					>,
 					url,
 				});
-				return Promise.resolve(new Response(null, { status: capture.status }));
+				const { retryAfter, status } = capture;
+				return Promise.resolve(
+					new Response(null, {
+						headers: retryAfter ? { "retry-after": retryAfter } : {},
+						status,
+					})
+				);
 			}
 			return realFetch(input, init);
 		}) as typeof fetch;
 	});
 	afterEach(() => {
 		capture.posted.length = 0;
+		capture.retryAfter = "";
 		capture.status = OK;
 	});
 	afterAll(() => {

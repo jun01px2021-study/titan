@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/server-console";
 import {
 	GameServerModel,
+	RateLimitModel,
 	RconCommandModel,
 	RoleGrantModel,
 	ServerConsoleAccessModel,
@@ -68,6 +69,8 @@ const textsOf = async (res: Response) =>
 	((await res.json()) as ConsoleFeed).servers[0]?.lines.map((l) => l.text);
 const queued = async () =>
 	(await RconCommandModel.find().lean()).map((row) => row.command);
+const failures = async () =>
+	(await ServerConsoleModel.findOne({ serverId }).lean())?.webhookFailures;
 const logged = async () =>
 	(await ServerLogModel.find().sort({ _id: 1 }).lean())
 		.map((row) => row.message)
@@ -76,6 +79,7 @@ const logged = async () =>
 beforeEach(async () => {
 	await Promise.all([
 		GameServerModel.deleteMany({}),
+		RateLimitModel.deleteMany({}),
 		RconCommandModel.deleteMany({}),
 		RoleGrantModel.deleteMany({}),
 		ServerConsoleAccessModel.deleteMany({}),
@@ -96,9 +100,41 @@ describe("who may use it", () => {
 			call("GET", `${BASE}/history?server=${serverId}`, { user: player }),
 			send(player, "status"),
 			setHook({ address: HOOK }, player),
+			setHook({ address: null }, player),
+			call("PUT", `${BASE}/access`, { body: { mods: "send" }, user: player }),
 		]);
-		expect(answers.map((res) => res.status)).toEqual([403, 403, 403, 403, 403]);
-		expect((await call("GET", `${BASE}/servers`)).status).toBe(401);
+		expect(answers.map((res) => res.status)).toEqual(answers.map(() => 403));
+		expect(await queued()).toEqual([]);
+		expect(webhook.posted).toEqual([]);
+		expect(await ServerConsoleModel.findOne({ webhookSet: true })).toBeNull();
+		expect(await ServerConsoleAccessModel.findOne()).toBeNull();
+	});
+
+	test("a refused player learns nothing about the servers or their lines", async () => {
+		await setHook({ address: HOOK });
+		await feed("World starts");
+		const player = await makeUser("user");
+		const bodies = await Promise.all(
+			[await list(player), await lines(player)].map((res) => res.text())
+		);
+		for (const body of bodies) {
+			expect(body).not.toContain("World starts");
+			expect(body).not.toContain("10.8.2.1");
+			expect(body).not.toContain("webhook");
+		}
+	});
+
+	test("somebody who is not signed in is refused", async () => {
+		const answers = await Promise.all([
+			call("GET", `${BASE}/servers`),
+			call("GET", `${BASE}/lines?servers=${serverId}`),
+			call("GET", `${BASE}/history?server=${serverId}`),
+			call("POST", `${BASE}/command`, {
+				body: { command: "status", serverId },
+			}),
+			call("PUT", `${BASE}/${serverId}/webhook`, { body: { address: HOOK } }),
+		]);
+		expect(answers.map((res) => res.status)).toEqual(answers.map(() => 401));
 		expect(await queued()).toEqual([]);
 	});
 
@@ -205,7 +241,7 @@ describe("the Discord webhook", () => {
 		expect((await setHook({ address: HOOK, kinds: ["chat"] })).status).toBe(
 			200
 		);
-		expect(webhook.posted[0]?.url).toBe(HOOK);
+		expect(webhook.posted[0]?.url).toBe(`${HOOK}?wait=true`);
 		const body = await (await list(staff.root)).text();
 		expect(body).not.toContain("console-secret");
 		const stored = await ServerConsoleModel.findOne()
@@ -214,6 +250,7 @@ describe("the Discord webhook", () => {
 		expect(stored?.webhookSealed).toBeTruthy();
 		expect(JSON.stringify(stored)).not.toContain("console-secret");
 		expect(await logged()).not.toContain("console-secret");
+		expect(await logged()).toContain("console webhook of Server #951 (chat)");
 		const { servers } = JSON.parse(body) as ConsoleServerList;
 		expect(servers.find((row) => row.id === serverId)?.webhook).toEqual({
 			failing: false,
@@ -230,6 +267,26 @@ describe("the Discord webhook", () => {
 		expect((await setHook({ address: "https://example.com/x" })).status).toBe(
 			400
 		);
+	});
+
+	test("says when Discord is away or the channel is full", async () => {
+		const messageOf = async (status: number) => {
+			webhook.status = status;
+			return JSON.stringify(await (await setHook({ address: HOOK })).json());
+		};
+		expect(await messageOf(503)).toContain("Discord did not answer");
+		expect(await messageOf(429)).toContain("too many messages");
+		expect(await messageOf(401)).toContain("Copy the webhook URL again");
+		expect(await ServerConsoleModel.findOne({ webhookSet: true })).toBeNull();
+	});
+
+	test("a server that does not exist gets none", async () => {
+		const res = await call("PUT", `${BASE}/${"a".repeat(24)}/webhook`, {
+			body: { address: HOOK },
+			user: staff.admin,
+		});
+		expect(res.status).toBe(404);
+		expect(webhook.posted).toEqual([]);
 	});
 
 	test("posts the chosen lines together, once", async () => {
@@ -255,6 +312,22 @@ describe("the Discord webhook", () => {
 		expect(String(webhook.posted[1]?.body.content)).not.toContain('"two"');
 	});
 
+	test("no secret and no full player address goes to Discord", async () => {
+		await setHook({ address: HOOK });
+		webhook.posted.length = 0;
+		await feed(
+			'"A<2><[U:1:3]><>" connected, address "203.0.113.77:27005"',
+			'"sv_password" = "hunter2"',
+			"posting to https://discord.com/api/webhooks/88/other-secret"
+		);
+		await flushConsoleWebhook(serverId);
+		const content = String(webhook.posted[0]?.body.content);
+		expect(content).toContain("203.0.x.x");
+		expect(content).not.toContain("203.0.113.77");
+		expect(content).not.toContain("hunter2");
+		expect(content).not.toContain("other-secret");
+	});
+
 	test("a failed post is tried again later", async () => {
 		await setHook({ address: HOOK });
 		await feed("World starts");
@@ -266,6 +339,51 @@ describe("the Discord webhook", () => {
 		expect(String(webhook.posted.at(-1)?.body.content)).toContain(
 			"World starts"
 		);
+	});
+
+	test("a full channel is no fault: it waits as long as Discord asks", async () => {
+		await setHook({ address: HOOK });
+		await feed("World starts");
+		webhook.posted.length = 0;
+		webhook.status = 429;
+		webhook.retryAfter = "90";
+		const start = Date.now();
+		await flushConsoleWebhook(serverId, new Date(start));
+		expect(await failures()).toBe(0);
+		webhook.status = 204;
+		await flushConsoleWebhook(serverId, new Date(start + 80_000));
+		expect(webhook.posted).toHaveLength(1);
+		await flushConsoleWebhook(serverId, new Date(start + 91_000));
+		expect(webhook.posted).toHaveLength(2);
+	});
+
+	test("a deleted webhook is shown at once", async () => {
+		await setHook({ address: HOOK });
+		await feed("World starts");
+		webhook.status = 404;
+		await flushConsoleWebhook(serverId);
+		const { servers } = (await (
+			await list(staff.admin)
+		).json()) as ConsoleServerList;
+		expect(servers.find((row) => row.id === serverId)?.webhook?.failing).toBe(
+			true
+		);
+	});
+
+	test("a message Discord can not take does not hold up the next", async () => {
+		await setHook({ address: HOOK });
+		await feed("World starts");
+		webhook.status = 400;
+		await flushConsoleWebhook(serverId);
+		await feed("World ends");
+		webhook.posted.length = 0;
+		webhook.status = 204;
+		await flushConsoleWebhook(serverId, new Date(Date.now() + 60_000));
+		expect(webhook.posted).toHaveLength(1);
+		const content = String(webhook.posted[0]?.body.content);
+		expect(content).toContain("World ends");
+		expect(content).not.toContain("World starts");
+		expect(await failures()).toBe(0);
 	});
 
 	test("can be taken away", async () => {
