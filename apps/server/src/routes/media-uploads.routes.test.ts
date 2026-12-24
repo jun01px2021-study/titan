@@ -25,6 +25,7 @@ import {
 	PUBLIC_URL,
 	pastUploads,
 	registerMediaUploadSuite,
+	remove,
 	setUploadsSetUp,
 	upload,
 	uploaded,
@@ -140,6 +141,55 @@ describe("POST stores the picture", () => {
 			415,
 			CODES.notAPicture
 		);
+	});
+});
+
+describe("the same try sent again", () => {
+	test("is the picture already there: one file, one row, one of the share", async () => {
+		const user = await makeUser();
+		const attempt = crypto.randomUUID();
+		await pastUploads(user, LIMITS.perHour - 1, 60_000);
+		const first = await uploaded(user, png(16, 16), attempt);
+		// The hour's share is used up, and a repeat takes nothing of it.
+		expect(await uploaded(user, png(16, 16), attempt)).toEqual(first);
+		expect(objects.size).toBe(1);
+		expect(await db.MediaUploadModel.countDocuments({ userId: user.id })).toBe(
+			LIMITS.perHour
+		);
+	});
+
+	test("the same file in another try is its own picture, and stays when the first goes", async () => {
+		const user = await makeUser();
+		const first = await uploaded(user, png(16, 16), crypto.randomUUID());
+		const second = await uploaded(user, png(16, 16), crypto.randomUUID());
+		expect(second.id).not.toBe(first.id);
+		await remove(user, first.id);
+		expect(objects.has(keyOf(second))).toBe(true);
+	});
+
+	test("another player's try or a removed picture is a new one", async () => {
+		const user = await makeUser();
+		const attempt = crypto.randomUUID();
+		const first = await uploaded(user, png(16, 16), attempt);
+		const theirs = await uploaded(await makeUser(), png(16, 16), attempt);
+		await remove(user, first.id);
+		const again = await uploaded(user, png(16, 16), attempt);
+		expect(new Set([first.id, theirs.id, again.id]).size).toBe(3);
+		expect(objects.has(keyOf(again))).toBe(true);
+	});
+
+	test("after a bucket that failed it is stored", async () => {
+		const user = await makeUser();
+		const attempt = crypto.randomUUID();
+		failures.put = true;
+		await expectError(
+			await upload(user, png(16, 16), { attempt }),
+			502,
+			CODES.storageFailed
+		);
+		failures.put = false;
+		const picture = await uploaded(user, png(16, 16), attempt);
+		expect(objects.has(keyOf(picture))).toBe(true);
 	});
 });
 

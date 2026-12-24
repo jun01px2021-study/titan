@@ -1,7 +1,10 @@
 /// <reference types="bun" />
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { RequestTimeoutError } from "@hype/contracts/http-client";
-import { MEDIA_UPLOAD_LIMITS } from "@hype/contracts/media-uploads";
+import {
+	MEDIA_UPLOAD_ATTEMPT_FIELD,
+	MEDIA_UPLOAD_LIMITS,
+} from "@hype/contracts/media-uploads";
 
 import { ApiError } from "@/lib/api-client";
 import {
@@ -9,6 +12,7 @@ import {
 	pictureProblem,
 	picturesOf,
 	uploadErrorText,
+	uploadPicture,
 } from "@/lib/media-upload";
 
 const file = (type: string, name = "a") => new File(["x"], name, { type });
@@ -58,6 +62,49 @@ describe("a file that cannot be sent", () => {
 		for (const type of ["image/jpeg", "image/heic"]) {
 			expect(pictureProblem({ size: stillBytes * 3, type })).toBeNull();
 		}
+	});
+});
+
+describe("a picture sent again", () => {
+	const realFetch = globalThis.fetch;
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+	});
+
+	/** Sends `picture` and says which try the page named. */
+	const attemptOf = async (picture: File, answer: () => Promise<Response>) => {
+		let attempt: unknown;
+		globalThis.fetch = ((_url: string, init: RequestInit) => {
+			attempt = (init.body as FormData).get(MEDIA_UPLOAD_ATTEMPT_FIELD);
+			return answer();
+		}) as unknown as typeof fetch;
+		await uploadPicture(picture).catch(() => undefined);
+		return attempt;
+	};
+	const gif = (name: string) =>
+		new File(["GIF89a"], name, { lastModified: 1, type: "image/gif" });
+	const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+	const stored = () => Promise.resolve(Response.json({ id: "a" }));
+	const refused = () =>
+		Promise.resolve(
+			Response.json(
+				{ error: { code: "MEDIA_UNREADABLE", message: "No." } },
+				{ status: 422 }
+			)
+		);
+
+	test("keeps its try until there is an answer, then is a new picture", async () => {
+		const first = await attemptOf(gif("lost.gif"), lost);
+		expect(first).toBeString();
+		expect(await attemptOf(gif("lost.gif"), lost)).toBe(first);
+		expect(await attemptOf(gif("other.gif"), stored)).not.toBe(first);
+		expect(await attemptOf(gif("lost.gif"), stored)).toBe(first);
+		expect(await attemptOf(gif("lost.gif"), stored)).not.toBe(first);
+	});
+
+	test("a refusal is an answer", async () => {
+		const first = await attemptOf(gif("refused.gif"), refused);
+		expect(await attemptOf(gif("refused.gif"), refused)).not.toBe(first);
 	});
 });
 

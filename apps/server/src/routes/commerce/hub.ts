@@ -2,6 +2,7 @@
 //
 // GET  /wallets                     balances, 24 hour change, 30 day line
 // GET  /ledger?currency&kind&from&to&cursor&limit   the caller's own history
+// GET  /ledger/csv?currency&kind&from&to          the same as one CSV file
 // GET  /ledger/chart?currency&from&to&timezone   daily balance, in and out (own)
 // GET  /ledger/items?kind&from&to&cursor&limit   own item history entries
 // GET  /profit?range=7d|30d|all     the caller's own profit report
@@ -59,6 +60,11 @@ import {
 	setGiftSetting,
 } from "../../services/market/gift-partner";
 import { purchaseLimit, requestKey } from "./common";
+import {
+	describeLedgerCsv,
+	ledgerCsvQuerySchema,
+	sendLedgerCsv,
+} from "./ledger-csv";
 import {
 	itemLedgerQuerySchema,
 	itemLedgerResponse,
@@ -140,10 +146,18 @@ const metalDeskResponse = z.object({
 	ttlHours: z.number().int(),
 });
 
-/** History pages and the CSV download (pages of 100) share this limit. */
+/** History pages and the chart share this limit. */
 const readLimit = rateLimit({
 	key: "commerce.ledger",
 	max: 120,
+	store: "memory",
+	windowMs: 60_000,
+});
+
+/** One file reads up to 5,000 rows. */
+const csvLimit = rateLimit({
+	key: "commerce.ledger-csv",
+	max: 10,
 	store: "memory",
 	windowMs: 60_000,
 });
@@ -178,6 +192,21 @@ export const hubRoutes = new Hono<AppEnv>()
 				c.req.valid("query")
 			);
 			return c.json(body);
+		}
+	)
+	.get(
+		"/ledger/csv",
+		describeLedgerCsv("The caller's own XP and wallet history as CSV", [
+			"commerce",
+		]),
+		requireUser,
+		csvLimit,
+		validate("query", ledgerCsvQuerySchema),
+		(c) => {
+			const { id } = currentUser(c);
+			return sendLedgerCsv(c, c.req.valid("query"), (query) =>
+				listLedger(id, query)
+			);
 		}
 	)
 	.get(

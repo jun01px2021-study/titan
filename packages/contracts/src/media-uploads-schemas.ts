@@ -5,14 +5,16 @@
 import { z } from "zod";
 
 import {
+	MEDIA_UPLOAD_ATTEMPT_FIELD,
 	MEDIA_UPLOAD_FIELD,
 	type MediaUpload,
 	type MediaUploadRemoved,
 	type MediaUploadStatus,
 } from "./media-uploads";
 
-/** POST body (multipart): the one file field. */
+/** POST body (multipart): the file, and the try it belongs to. */
 export const mediaUploadFormSchema = z.object({
+	[MEDIA_UPLOAD_ATTEMPT_FIELD]: z.uuid().optional(),
 	[MEDIA_UPLOAD_FIELD]: z.instanceof(File, {
 		message: `Send the picture as the file field "${MEDIA_UPLOAD_FIELD}"`,
 	}),

@@ -93,7 +93,6 @@ export default async function AdminEconomyLedgerPage({
 			}}
 			scope={{
 				api: economyLedgerApi(country),
-				csvName: country ?? "economy",
 				empty: country
 					? `Changes to the balances of players in ${country} are listed here as they happen.`
 					: "Changes to every player's balances are listed here as they happen.",

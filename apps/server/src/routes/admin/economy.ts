@@ -4,7 +4,8 @@
 //   POST /economy/snapshot                               read every profile now
 //   GET  /economy/ledger?currency&kind&from&to&cursor    every player's rows, newest first
 //   GET  /economy/ledger/chart?currency&from&to&timezone in, out and supply per day
-//   GET  /economy/countries/:country/ledger[/chart]      the same for one country
+//   GET  /economy/ledger/csv?currency&kind&from&to       every player's rows as one CSV file
+//   GET  /economy/countries/:country/ledger[/chart|/csv] the same for one country
 //
 // Each player's own ledger stays at /ledger/:id (./ledger.ts).
 import { ECONOMY_RANGES, type EconomyOverview } from "@hype/contracts/economy";
@@ -23,6 +24,11 @@ import {
 	economyChart,
 	listEconomyLedger,
 } from "../../services/commerce/economy-ledger";
+import {
+	describeLedgerCsv,
+	ledgerCsvQuerySchema,
+	sendLedgerCsv,
+} from "../commerce/ledger-csv";
 import {
 	ledgerChartQuerySchema,
 	ledgerChartResponse,
@@ -94,7 +100,7 @@ const snapshotResponse = z.object({
 	tookMs: z.number(),
 });
 
-/** Pages, charts and the CSV download (pages of 100) share this limit. */
+/** Pages, charts and the CSV download share this limit. */
 const readLimit = rateLimit({
 	key: "admin.economy",
 	max: 240,
@@ -158,6 +164,20 @@ export const economyAdminRoutes = new Hono<AppEnv>()
 		async (c) => c.json(await listEconomyLedger(c.req.valid("query")))
 	)
 	.get(
+		"/economy/ledger/csv",
+		describeLedgerCsv("Every player's XP and wallet rows as CSV"),
+		requireRole("admin"),
+		readLimit,
+		validate("query", ledgerCsvQuerySchema),
+		(c) =>
+			sendLedgerCsv(
+				c,
+				c.req.valid("query"),
+				(query) => listEconomyLedger(query),
+				"economy"
+			)
+	)
+	.get(
 		"/economy/ledger/chart",
 		describe({
 			errors: RANGE_ERROR,
@@ -190,6 +210,23 @@ export const economyAdminRoutes = new Hono<AppEnv>()
 					c.req.valid("param").country
 				)
 			)
+	)
+	.get(
+		"/economy/countries/:country/ledger/csv",
+		describeLedgerCsv("One country's XP and wallet rows as CSV"),
+		requireRole("admin"),
+		readLimit,
+		validate("param", countryParam),
+		validate("query", ledgerCsvQuerySchema),
+		(c) => {
+			const { country } = c.req.valid("param");
+			return sendLedgerCsv(
+				c,
+				c.req.valid("query"),
+				(query) => listEconomyLedger(query, country),
+				country
+			);
+		}
 	)
 	.get(
 		"/economy/countries/:country/ledger/chart",

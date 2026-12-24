@@ -214,6 +214,23 @@ describe("flows", () => {
 });
 
 describe("every player's ledger", () => {
+	test("as CSV: each row with its player, by country, for admins", async () => {
+		const w = await seed();
+		const world = await call("/economy/ledger/csv?currency=gems");
+		expect(world.status).toBe(200);
+		expect(world.headers.get("content-disposition")).toContain(
+			"titan-ledger-economy-"
+		);
+		const [header, first, ...rest] = (await world.text()).split("\r\n");
+		expect(header).toContain("Date (UTC),Player,Player ID,Country,");
+		expect(first).toContain(`,Dee,${String(w.dee)},Unknown,`);
+		// Four more rows and the end of the file.
+		expect(rest).toHaveLength(5);
+		const thai = await call("/economy/countries/Thailand/ledger/csv");
+		expect((await thai.text()).split("\r\n")).toHaveLength(5);
+		expect((await call("/economy/ledger/csv", "mod")).status).toBe(403);
+	});
+
 	test("newest first, each row with its player, by country", async () => {
 		const w = await seed();
 		const page = await get<CursorPage<LedgerItem>>(

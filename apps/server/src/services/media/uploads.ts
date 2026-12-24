@@ -1,6 +1,9 @@
 // Picture uploads: check the account's caps, prepare the file (./prepare),
 // record who sent it, take its space (./space) and put it in the media bucket
-// under a random name. The uploader or staff can remove a picture: the object
+// under a random name. A try sent again after its answer got lost is the picture
+// that is already there, not a second one (#1721).
+//
+// The uploader or staff can remove a picture: the object
 // goes and its space is free again, the row stays (marked removed) so it still
 // counts against the account's caps. A picture shown in a Workshop look stays
 // with it (./workshop-use): only staff can remove that one. The same goes for
@@ -93,15 +96,50 @@ async function assertUnderCaps(
 	}
 }
 
-/** Checks, converts and stores one picture for `userId`. */
+/** The picture this very try stored, if its answer got lost. */
+async function storedBefore(
+	userId: string,
+	attempt: string,
+	bucket: MediaBucket
+): Promise<MediaUpload | null> {
+	const row = await MediaUploadModel.findOne({
+		attempt,
+		createdAt: { $gt: new Date(Date.now() - DAY_MS) },
+		removedAt: { $exists: false },
+		userId: new mongoose.Types.ObjectId(userId),
+	}).lean<Omit<MediaUpload, "id" | "url"> & { key: string }>();
+	if (!row) {
+		return null;
+	}
+	const [name = ""] = row.key.slice(UPLOADS_PREFIX.length).split(".");
+	return {
+		animated: row.animated,
+		bytes: row.bytes,
+		height: row.height,
+		id: name,
+		type: row.type,
+		url: bucket.publicUrl(row.key),
+		width: row.width,
+	};
+}
+
+/**
+ * Checks, converts and stores one picture for `userId`. `attempt` names the
+ * try: the same one again gives the picture it stored.
+ */
 export async function uploadMedia(
 	userId: string,
-	input: Uint8Array
+	input: Uint8Array,
+	attempt?: string
 ): Promise<MediaUpload> {
 	const bucket = requireMediaBucket();
 	const limit = uploadsCap();
 	if (limit === null) {
 		throw notSetUp();
+	}
+	const before = attempt && (await storedBefore(userId, attempt, bucket));
+	if (before) {
+		return before;
 	}
 	await assertUnderCaps(userId, { recorded: false });
 	const prepared = await prepareMedia(input);
@@ -154,6 +192,14 @@ export async function uploadMedia(
 			"The picture could not be stored. Try again in a moment.",
 			undefined,
 			{ cause }
+		);
+	}
+	if (attempt) {
+		// Only now: until here the row may still go away again.
+		await MediaUploadModel.updateOne({ key }, { $set: { attempt } }).catch(
+			(error: unknown) => {
+				logEvent("warn", { action: "media.upload_not_marked", key }, error);
+			}
 		);
 	}
 	return {

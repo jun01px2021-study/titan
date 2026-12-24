@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, expect } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import {
+	MEDIA_UPLOAD_ATTEMPT_FIELD,
 	MEDIA_UPLOAD_FIELD,
 	MEDIA_UPLOADS_PATH,
 	type MediaUpload,
@@ -138,9 +139,16 @@ export async function call(
 /** A form with `bytes` in the file field, under a name and type the client chose. */
 export function pictureForm(
 	bytes: Uint8Array,
-	{ name = "holiday.png", type = "image/png" } = {}
+	{
+		attempt,
+		name = "holiday.png",
+		type = "image/png",
+	}: { attempt?: string; name?: string; type?: string } = {}
 ): FormData {
 	const form = new FormData();
+	if (attempt) {
+		form.append(MEDIA_UPLOAD_ATTEMPT_FIELD, attempt);
+	}
 	form.append(MEDIA_UPLOAD_FIELD, new File([bytes], name, { type }));
 	return form;
 }
@@ -149,16 +157,21 @@ export function pictureForm(
 export const upload = (
 	user: SessionUser | null,
 	bytes: Uint8Array,
-	options: CallOptions & { name?: string; type?: string } = {}
+	options: CallOptions & {
+		attempt?: string;
+		name?: string;
+		type?: string;
+	} = {}
 ): Promise<Response> =>
 	call("POST", "", user, { ...options, form: pictureForm(bytes, options) });
 
 /** Uploads `bytes` for `user` and answers the contract-checked body. */
 export async function uploaded(
 	user: SessionUser,
-	bytes: Uint8Array
+	bytes: Uint8Array,
+	attempt?: string
 ): Promise<MediaUpload> {
-	const res = await upload(user, bytes);
+	const res = await upload(user, bytes, { attempt });
 	if (res.status !== 201) {
 		throw new Error(`expected 201, got ${res.status}: ${await res.text()}`);
 	}

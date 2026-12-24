@@ -1,6 +1,7 @@
 // Any player's ledger for staff (admin+). Mounted at /api/admin by ../admin.ts.
 //
 //   GET /ledger/:id?currency&kind&from&to&cursor&limit   XP and wallet history
+//   GET /ledger/:id/csv?currency&kind&from&to            the same as one CSV file
 //   GET /ledger/:id/chart?currency&from&to&timezone      balance, in and out per day
 //   GET /ledger/:id/items?kind&from&to&cursor&limit      item history entries
 //   GET /ledger/:id/check                                balances against the ledger
@@ -33,6 +34,12 @@ import {
 	latestLedgerCheck,
 	runLedgerCheck,
 } from "../../services/commerce/ledger-check";
+import { loadProfileCards } from "../../services/core/user-cards";
+import {
+	describeLedgerCsv,
+	ledgerCsvQuerySchema,
+	sendLedgerCsv,
+} from "../commerce/ledger-csv";
 import {
 	itemLedgerQuerySchema,
 	itemLedgerResponse,
@@ -45,7 +52,7 @@ import {
 } from "../commerce/ledger-schemas";
 import { idParam } from "./shared";
 
-/** Pages, the chart and the CSV download (pages of 100) share this limit. */
+/** Pages, the chart and the CSV download share this limit. */
 const readLimit = rateLimit({
 	key: "admin.ledger",
 	max: 240,
@@ -80,6 +87,24 @@ export const ledgerAdminRoutes = new Hono<AppEnv>()
 				"staff"
 			);
 			return c.json(body);
+		}
+	)
+	.get(
+		"/ledger/:id/csv",
+		describeLedgerCsv("A player's XP and wallet history as CSV"),
+		requireRole("admin"),
+		readLimit,
+		validate("param", idParam),
+		validate("query", ledgerCsvQuerySchema),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const card = (await loadProfileCards([id])).get(id);
+			return await sendLedgerCsv(
+				c,
+				c.req.valid("query"),
+				(query) => listLedger(id, query, "staff"),
+				card?.name
+			);
 		}
 	)
 	.get(

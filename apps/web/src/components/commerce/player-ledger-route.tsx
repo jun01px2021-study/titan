@@ -71,7 +71,6 @@ export async function PlayerLedgerRoute({
 			notice={<PlayerLedgerCheck userId={userId} />}
 			scope={{
 				api: `/api/admin/ledger/${userId}`,
-				csvName: name,
 				empty:
 					"Changes to this player's XP, credits, gems, coins and reward tickets are listed here as they happen.",
 				items: {

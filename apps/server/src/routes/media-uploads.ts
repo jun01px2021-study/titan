@@ -17,6 +17,7 @@ import { hasRole } from "@hype/auth";
 import {
 	MEDIA_UPLOAD_ERROR_CODES as CODES,
 	MEDIA_UPLOAD_LIMITS as LIMITS,
+	MEDIA_UPLOAD_ATTEMPT_FIELD,
 	MEDIA_UPLOAD_FIELD,
 	type MediaUploadRemoved,
 	type MediaUploadStatus,
@@ -104,7 +105,7 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 	.post(
 		"/",
 		describe({
-			description: `Multipart with one file field "${MEDIA_UPLOAD_FIELD}": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most ${LIMITS.stillBytes / MB} MB and is stored as WebP at most ${LIMITS.storedEdge} pixels a side, without metadata. An animated GIF or WebP is at most ${LIMITS.animatedBytes / MB} MB and is kept as sent, less its metadata. Each account may store ${LIMITS.perHour} pictures an hour and ${LIMITS.perDay} a day. All pictures together have a limit too: at it the answer is MEDIA_STORAGE_FULL until pictures are removed or the limit is raised.`,
+			description: `Multipart with the file field "${MEDIA_UPLOAD_FIELD}": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most ${LIMITS.stillBytes / MB} MB and is stored as WebP at most ${LIMITS.storedEdge} pixels a side, without metadata. An animated GIF or WebP is at most ${LIMITS.animatedBytes / MB} MB and is kept as sent, less its metadata. The same "${MEDIA_UPLOAD_ATTEMPT_FIELD}" again within a day gives the picture that try stored, for when the answer got lost. Each account may store ${LIMITS.perHour} pictures an hour and ${LIMITS.perDay} a day. All pictures together have a limit too: at it the answer is MEDIA_STORAGE_FULL until pictures are removed or the limit is raised.`,
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: CODES.tooLarge, status: 413 },
@@ -118,6 +119,10 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 				{ code: CODES.storageFull, status: 503 },
 			],
 			request: z.object({
+				[MEDIA_UPLOAD_ATTEMPT_FIELD]: z
+					.uuid()
+					.optional()
+					.describe("Names this try, so sending it again is safe"),
 				[MEDIA_UPLOAD_FIELD]: z
 					.string()
 					.describe("The picture file (multipart/form-data)"),
@@ -133,10 +138,11 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 		validate("form", mediaUploadFormSchema),
 		async (c) => {
 			assertNotBanned(c);
-			const file = c.req.valid("form")[MEDIA_UPLOAD_FIELD];
+			const form = c.req.valid("form");
 			const upload = await uploadMedia(
 				currentUser(c).id,
-				new Uint8Array(await file.arrayBuffer())
+				new Uint8Array(await form[MEDIA_UPLOAD_FIELD].arrayBuffer()),
+				form[MEDIA_UPLOAD_ATTEMPT_FIELD]
 			);
 			return c.json(upload, 201);
 		}

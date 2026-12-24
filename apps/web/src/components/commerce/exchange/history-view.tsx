@@ -15,20 +15,15 @@ import {
 import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { SubNav } from "@/components/site/sub-nav";
 import type { LedgerView } from "@/config/ledger-pages";
-import { api } from "@/lib/api-client";
-import { saveBlob } from "@/lib/file-downloads";
-import { formatNumber } from "@/lib/format";
-import { toast } from "@/lib/toast";
 
-import { toastError } from "../use-api-error";
-import { CSV_MAX_ROWS, CSV_PAGE_SIZE, csvFileName, ledgerCsv } from "./csv";
 import { sampleLedger } from "./exchange-sample";
 import {
 	HistoryFilterForm,
@@ -40,16 +35,14 @@ import {
 import { ITEM_LEDGER_SAMPLE, ItemLedgerRows } from "./item-ledger-rows";
 import { LedgerChartPanel } from "./ledger-chart";
 import { LedgerRows } from "./ledger-rows";
-import type { CursorPage, LedgerCurrency, LedgerItem } from "./types";
+import type { LedgerCurrency, LedgerItem } from "./types";
 
 export type { HistoryParams } from "./history-filters";
 
 /** Whose ledger a page shows. */
 export interface LedgerScope {
-	/** List endpoint; the chart is `${api}/chart`. */
+	/** List endpoint; the chart is `${api}/chart`, the file `${api}/csv`. */
 	api: string;
-	/** Name put in the CSV file name (staff downloads of a player). */
-	csvName?: string;
 	/** Text under the list when nothing has happened yet. */
 	empty: string;
 	/**
@@ -64,35 +57,16 @@ export interface LedgerScope {
 /** A screen of history rows. */
 const SAMPLE_ROWS = sampleLedger(10);
 
-/**
- * Every filtered row, newest first, up to the cap (CSV download). `onRows`
- * hears how many came so far; the list never says how many there are.
- */
-async function collectRows(
-	path: string,
-	filters: HistoryFilters,
-	signal: AbortSignal,
-	onRows: (count: number) => void
-) {
-	const rows: LedgerItem[] = [];
-	let cursor: string | null = null;
-	do {
-		// biome-ignore lint/performance/noAwaitInLoops: pages follow each other through the cursor
-		const page: CursorPage<LedgerItem> = await api.get<CursorPage<LedgerItem>>(
-			path,
-			{
-				...queryOf(filters),
-				cursor: cursor ?? undefined,
-				limit: CSV_PAGE_SIZE,
-			},
-			{ signal }
-		);
-		signal.throwIfAborted();
-		rows.push(...page.items);
-		onRows(Math.min(rows.length, CSV_MAX_ROWS));
-		cursor = page.nextCursor;
-	} while (cursor && rows.length < CSV_MAX_ROWS);
-	return { capped: Boolean(cursor), rows: rows.slice(0, CSV_MAX_ROWS) };
+/** The filters as a query string with its "?", or nothing. */
+function searchOf(filters: HistoryFilters): string {
+	const params = new URLSearchParams();
+	for (const [key, value] of Object.entries(queryOf(filters))) {
+		if (value) {
+			params.set(key, value);
+		}
+	}
+	const text = params.toString();
+	return text ? `?${text}` : "";
 }
 
 /** What the other tab knows too; a kind it lacks is left out there. */
@@ -256,9 +230,6 @@ export function HistoryView({
 	const [chartCurrency, setChartCurrency] = useState<LedgerCurrency>(
 		() => filters.currency || "credits"
 	);
-	// Rows read for the CSV so far; null while none is being made.
-	const [rowsRead, setRowsRead] = useState<number | null>(null);
-	const csvStop = useRef<AbortController | null>(null);
 
 	const update = (patch: Partial<HistoryFilters>) => {
 		if (patch.currency) {
@@ -266,15 +237,8 @@ export function HistoryView({
 		}
 		const next = { ...filters, ...patch };
 		setFilters(next);
-		const params = new URLSearchParams();
-		for (const [key, value] of Object.entries(queryOf(next))) {
-			if (value) {
-				params.set(key, value);
-			}
-		}
-		const qs = params.toString();
 		const page = view === "items" && items ? items.page : scope.page;
-		router.replace(`${page}${qs ? `?${qs}` : ""}` as Route, {
+		router.replace(`${page}${searchOf(next)}` as Route, {
 			scroll: false,
 		});
 	};
@@ -297,75 +261,33 @@ export function HistoryView({
 	const invalidRange = Boolean(
 		filters.from && filters.to && filters.from > filters.to
 	);
-
-	const exportCsv = async () => {
-		if (csvStop.current) {
-			return;
-		}
-		const stop = new AbortController();
-		csvStop.current = stop;
-		setRowsRead(0);
-		try {
-			const { capped, rows } = await collectRows(
-				scope.api,
-				filters,
-				stop.signal,
-				setRowsRead
-			);
-			if (rows.length === 0) {
-				toast.info("There are no rows to download for these filters.");
-				return;
-			}
-			saveBlob(
-				new Blob([ledgerCsv(rows, window.location.origin)], {
-					type: "text/csv;charset=utf-8",
-				}),
-				csvFileName(new Date(), scope.csvName)
-			);
-			toast.success(
-				capped
-					? `Downloaded the newest ${formatNumber(rows.length)} rows. Narrow the dates to get older ones.`
-					: `Downloaded ${formatNumber(rows.length)} rows.`
-			);
-		} catch (error) {
-			if (stop.signal.aborted) {
-				toast.info("Cancelled the download.");
-			} else {
-				toastError(error, "Couldn't build the file. Try again.");
-			}
-		} finally {
-			csvStop.current = null;
-			setRowsRead(null);
-		}
-	};
+	// The server makes the file, so it does not end with this page (#1721).
+	const csv =
+		view === "wallet" && !invalidRange
+			? { href: `${scope.api}/csv${searchOf(filters)}`, label: "the CSV file" }
+			: null;
 
 	return (
 		<PageContainer className={className}>
 			<PageHeader
 				actions={
 					<>
-						{view === "wallet" ? (
-							<>
-								<Button
-									disabled={rowsRead !== null || invalidRange}
-									onClick={exportCsv}
-									variant="outline"
-								>
-									<DownloadIcon />
-									{rowsRead === null
-										? "Download CSV"
-										: `Read ${formatNumber(rowsRead)} rows`}
-								</Button>
-								{rowsRead === null ? null : (
-									<Button
-										aria-label="Cancel the CSV download"
-										onClick={() => csvStop.current?.abort()}
-										variant="ghost"
-									>
-										Cancel
-									</Button>
-								)}
-							</>
+						{csv ? (
+							<Button
+								nativeButton={false}
+								onClick={fileClick(csv)}
+								render={<a download href={csv.href} />}
+								variant="outline"
+							>
+								<DownloadIcon />
+								Download CSV
+							</Button>
+						) : null}
+						{view === "wallet" && invalidRange ? (
+							<Button disabled variant="outline">
+								<DownloadIcon />
+								Download CSV
+							</Button>
 						) : null}
 						{actions}
 					</>
@@ -373,6 +295,13 @@ export function HistoryView({
 				description={description}
 				title={title}
 			/>
+			{csv ? (
+				<DownloadStatus
+					className="mb-4 md:max-w-md"
+					file={csv}
+					waitingText="Reading the entries"
+				/>
+			) : null}
 			{notice}
 			{items ? (
 				<SubNav

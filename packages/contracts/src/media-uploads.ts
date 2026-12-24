@@ -25,6 +25,12 @@ export const MEDIA_UPLOADS_PATH = "/api/media/uploads";
 /** The multipart field of the picture. */
 export const MEDIA_UPLOAD_FIELD = "file";
 
+/**
+ * The optional multipart field that names a try: a UUID the page keeps until
+ * it has an answer. The same one again gives the picture already stored.
+ */
+export const MEDIA_UPLOAD_ATTEMPT_FIELD = "attempt";
+
 /** What a file picker offers; the server still reads the type from the bytes. */
 export const MEDIA_UPLOAD_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 

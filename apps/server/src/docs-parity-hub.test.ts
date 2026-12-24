@@ -10,6 +10,7 @@ import { LEDGER_GROUP_LABELS, LEDGER_GROUPS } from "@hype/contracts/ledger";
 import { REFERRAL_REWARD_GEMS } from "@hype/db";
 
 import { WALLET_SERIES_DAYS } from "./services/commerce/ledger";
+import { CSV_MAX_ROWS } from "./services/commerce/ledger-csv";
 import {
 	METAL_CREDIT_PACKAGES,
 	METAL_ORDER_TTL_HOURS,
@@ -27,7 +28,6 @@ const DOCS = join(import.meta.dir, "../../fumadocs/content/docs");
 const doc = (path: string) => readFileSync(join(DOCS, path), "utf8");
 const n = (value: number) => value.toLocaleString("en-US");
 const EM_DASH = "—";
-const CSV_MAX_ROWS_RE = /CSV_MAX_ROWS = (\d+)/;
 
 describe("economy/referrals.mdx", () => {
 	const page = doc("economy/referrals.mdx");
@@ -75,16 +75,7 @@ describe("economy/gems.mdx", () => {
 
 	test("wallets, history and profit", () => {
 		expect(page).toContain(`last **${WALLET_SERIES_DAYS} days**`);
-		// The CSV cap lives in the web app (components/commerce/exchange/csv.ts).
-		const csv = readFileSync(
-			join(
-				import.meta.dir,
-				"../../web/src/components/commerce/exchange/csv.ts"
-			),
-			"utf8"
-		);
-		const cap = Number(CSV_MAX_ROWS_RE.exec(csv)?.[1]);
-		expect(page).toContain(`newest **${n(cap)}** entries`);
+		expect(page).toContain(`newest **${n(CSV_MAX_ROWS)}** entries`);
 		expect(page).toContain(
 			LEDGER_GROUPS.map((g) => LEDGER_GROUP_LABELS[g]).join(", ")
 		);

@@ -27,9 +27,12 @@ const { call, errorCode, json } = await import("./hub-test-app");
 const { clearProfitCache } = await import("../../services/commerce/profit");
 const { clearCache } = await import("../../services/stats/cache");
 const { reasonFilterOf } = await import("../../services/commerce/ledger");
+const { CSV_MAX_ROWS } = await import("../../services/commerce/ledger-csv");
 
 setupTestDb("hub");
 
+const LEDGER_FILE =
+	/^attachment; filename="titan-ledger-\d{4}-\d{2}-\d{2}\.csv"$/;
 const DAY = 86_400_000;
 const NOW = Date.now();
 const daysAgo = (days: number) => new Date(NOW - days * DAY);
@@ -188,6 +191,59 @@ describe("GET /ledger", () => {
 			const res = await call("GET", `/ledger?kind=${kind}`, { as: a });
 			expect(res.status).toBe(200);
 		}
+	});
+});
+
+describe("GET /ledger/csv", () => {
+	const file = async (as: Oid, query = "") => {
+		const res = await call("GET", `/ledger/csv${query}`, { as });
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toContain("text/csv");
+		return {
+			lines: (await res.text()).split("\r\n").slice(1, -1),
+			name: res.headers.get("content-disposition"),
+		};
+	};
+
+	test("needs a session", async () => {
+		expect((await call("GET", "/ledger/csv")).status).toBe(401);
+	});
+
+	test("is the caller's own rows that match the filters, newest first", async () => {
+		const [a, b] = [await makeUser(), await makeUser()];
+		await seedLedger(a, [
+			{ at: daysAgo(3), delta: 5000, reason: "seed.demo" },
+			{ at: daysAgo(2), delta: -400, reason: "shop.purchase" },
+			{ at: daysAgo(1), currency: "gems", delta: 20, reason: "game:levelUp" },
+		]);
+		await seedLedger(b, [
+			{ at: daysAgo(1), delta: 999, reason: "market.listing.buy" },
+		]);
+		const all = await file(a);
+		expect(all.lines).toHaveLength(3);
+		expect(all.lines[0]).toContain(",gems,20,20,game:levelUp,");
+		expect(all.lines[2]).toContain(",credits,50.00,50.00,seed.demo,");
+		expect(all.name).toMatch(LEDGER_FILE);
+		expect((await file(a, "?currency=gems")).lines).toHaveLength(1);
+		const none = await call("GET", "/ledger/csv?kind=trades", { as: a });
+		expect(none.status).toBe(404);
+		expect(await errorCode(none)).toBe("LEDGER_EMPTY");
+	});
+
+	test("reads past one page and stops at the newest 5,000, which it says", async () => {
+		const a = await makeUser();
+		await seedLedger(
+			a,
+			Array.from({ length: CSV_MAX_ROWS + 2 }, (_, i) => ({
+				at: new Date(NOW - i * 1000),
+				delta: 100,
+				reason: "inventory.sell",
+			}))
+		);
+		const { lines, name } = await file(a);
+		expect(lines).toHaveLength(CSV_MAX_ROWS);
+		expect(new Set(lines).size).toBe(CSV_MAX_ROWS);
+		expect(name).toContain("titan-ledger-newest-5000-");
 	});
 });
 

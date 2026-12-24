@@ -12,6 +12,7 @@ import {
 } from "@hype/contracts/http-client";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import {
+	MEDIA_UPLOAD_ATTEMPT_FIELD,
 	MEDIA_UPLOAD_FIELD,
 	MEDIA_UPLOAD_LIMITS,
 	MEDIA_UPLOADS_PATH,
@@ -23,6 +24,7 @@ import {
 import {
 	ApiError,
 	api,
+	attemptFinished,
 	newIdempotencyKey,
 	parseApiResponse,
 } from "./api-client";
@@ -108,17 +110,47 @@ export interface UploadOptions {
 	signal?: AbortSignal;
 }
 
+/**
+ * Tries that ended without an answer, by file: the picture may be stored all
+ * the same. The next try with that file takes the name over, and the server
+ * gives back the picture it has (#1721).
+ */
+const unanswered = new Map<string, string>();
+
+const sameFile = ({ lastModified, name, size, type }: File) =>
+	JSON.stringify([name, size, type, lastModified]);
+
 /** Send one picture and get back where it is served from. */
 export async function uploadPicture(
 	file: File,
-	{ onProgress, signal }: UploadOptions = {}
+	options: UploadOptions = {}
 ): Promise<MediaUpload> {
 	const problem = pictureProblem(file);
 	if (problem) {
 		throw new PictureError(problem);
 	}
+	const which = sameFile(file);
+	const attempt = unanswered.get(which) ?? newIdempotencyKey();
+	// Taken, not shared: the same file sent twice at once is two pictures.
+	unanswered.delete(which);
+	try {
+		return await sendPicture(file, attempt, options);
+	} catch (error) {
+		if (!(attemptFinished(error) || error instanceof PictureError)) {
+			unanswered.set(which, attempt);
+		}
+		throw error;
+	}
+}
+
+async function sendPicture(
+	file: File,
+	attempt: string,
+	{ onProgress, signal }: UploadOptions
+): Promise<MediaUpload> {
 	const { fitPicture } = await import("./picture-fit");
 	const body = new FormData();
+	body.set(MEDIA_UPLOAD_ATTEMPT_FIELD, attempt);
 	body.set(MEDIA_UPLOAD_FIELD, await fitPicture(file));
 	const send = onProgress
 		? (await import("./upload-request")).sendWithProgress(onProgress)

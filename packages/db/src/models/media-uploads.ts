@@ -14,6 +14,11 @@ const { ObjectId } = Schema.Types;
 const mediaUploadSchema = new Schema(
 	{
 		animated: { default: false, type: Boolean },
+		/**
+		 * The try the page named, once the file is stored: the same try sent
+		 * again after a lost answer is this picture (#1721).
+		 */
+		attempt: { maxlength: 64, type: String },
 		/** Size of the stored file. */
 		bytes: { min: 1, required: true, type: Number },
 		height: { min: 1, required: true, type: Number },
