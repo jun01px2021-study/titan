@@ -58,7 +58,11 @@ export interface Settlement {
 	/** Count value flow against the server budget (event context: `ctx.budget`). */
 	budget?: (field: "creditsSpentCents", amount: number) => void;
 	/** Report a changed balance (event context: `ctx.hot`). */
-	hot?: (steamId: string, credits: number) => void;
+	hot?: (
+		steamId: string,
+		field: "wallet.credits" | "wallet.luckycoins",
+		amount: number
+	) => void;
 	meta?: Record<string, unknown>;
 	reason: string;
 	ref: WalletRef;
@@ -72,7 +76,7 @@ export function eventSettlement(
 ): Settlement {
 	return {
 		budget: (field, amount) => ctx.budget(field, amount),
-		hot: (steamId, credits) => ctx.hot(steamId, "wallet.credits", credits),
+		hot: (steamId, field, amount) => ctx.hot(steamId, field, amount),
 		meta: { eventId: ctx.eventId, ...meta },
 		reason: `game:${ctx.type}`,
 		ref: { id: ctx.gameEventId, type: "GameEvent" },
@@ -81,22 +85,44 @@ export function eventSettlement(
 }
 
 /**
- * Pay `cents` credits to a player (escrow return or winnings). Zero is a no-op
- * that still returns the balance. Returns the new credits balance.
+ * What a game holds or pays: Lucky Coins, or the credits of a game from before
+ * #1770 (and the credits a towers run pays).
  */
-export async function payCredits(
+export interface Stake {
+	cents: number;
+	coins: number;
+}
+
+/**
+ * Pay a player (stake back or winnings). Nothing to pay is a no-op that still
+ * returns the balances.
+ */
+export async function payOut(
+	s: Settlement,
+	player: Player,
+	{ cents, coins }: Stake
+): Promise<{ credits: number; luckycoins: number }> {
+	const balances = await applyDeltas(
+		player.userId,
+		{
+			...(cents > 0 ? { credits: cents } : {}),
+			...(coins > 0 ? { luckycoins: coins } : {}),
+		},
+		{ meta: s.meta, reason: s.reason, ref: s.ref, session: s.session }
+	);
+	s.hot?.(player.steamId, "wallet.credits", balances.credits);
+	if (coins > 0) {
+		s.hot?.(player.steamId, "wallet.luckycoins", balances.luckycoins);
+	}
+	return { credits: balances.credits, luckycoins: balances.luckycoins };
+}
+
+/** Pay `cents` credits to a player; returns the new credits balance. */
+export const payCredits = async (
 	s: Settlement,
 	player: Player,
 	cents: number
-): Promise<number> {
-	const balances = await applyDeltas(
-		player.userId,
-		cents > 0 ? { credits: cents } : {},
-		{ meta: s.meta, reason: s.reason, ref: s.ref, session: s.session }
-	);
-	s.hot?.(player.steamId, balances.credits);
-	return balances.credits;
-}
+): Promise<number> => (await payOut(s, player, { cents, coins: 0 })).credits;
 
 /**
  * Refuse a new credit stake while they are closed (#1770); a game for nothing
@@ -108,8 +134,27 @@ export function requireOpenStakes(ctx: EventCtx, cents: number): void {
 	}
 }
 
+/** Refuse a game the player has too few Lucky Coins for. */
+export async function requireCoins(
+	ctx: EventCtx,
+	player: Player,
+	coins: number
+): Promise<void> {
+	if (coins <= 0) {
+		return;
+	}
+	const profile = await ProfileModel.findOne(
+		{ userId: player.userId },
+		{ luckycoins: 1 },
+		{ session: ctx.session }
+	).lean<{ luckycoins?: number }>();
+	if ((profile?.luckycoins ?? 0) < coins) {
+		ctx.reject("NOT_ENOUGH_LUCKY_COINS", `This costs ${coins} Lucky Coins`);
+	}
+}
+
 /**
- * Refuse a move of credits between players while one of them has a trade ban
+ * Refuse a move of credits or Lucky Coins between players while one of them has a trade ban
  * (#1695, ../../core/trade-bans.ts). What was put in before the ban is settled
  * or refunded as ever.
  */
@@ -152,7 +197,10 @@ export async function takeStake(
 		ref: s.ref,
 		session: s.session,
 	});
-	s.hot?.(player.steamId, balances.credits);
+	s.hot?.(player.steamId, "wallet.credits", balances.credits);
+	if (luckyCoins > 0) {
+		s.hot?.(player.steamId, "wallet.luckycoins", balances.luckycoins);
+	}
 	return { credits: balances.credits, luckycoins: balances.luckycoins };
 }
 
@@ -179,6 +227,8 @@ export const unix = (d: Date): number => Math.floor(d.getTime() / 1000);
  * beneficiary through repeated duels with the same account.
  */
 export const P2P_DAILY_LOSS_CENTS = 1_000_000;
+/** The same cap for Lucky Coins lost in duels (#1770). */
+export const P2P_DAILY_LOSS_COINS = 100_000;
 /** Settled duels between the same two accounts per UTC day. */
 export const P2P_PAIR_DUELS_PER_DAY = 20;
 
@@ -194,17 +244,21 @@ const bumpDaily = (
 		session: ctx.session,
 	});
 
-/** Count `cents` lost by `steamId` today (duel loss, bounty placed); rejects above the cap. */
+/** Count what `steamId` lost today (duel loss, bounty placed); rejects above the caps. */
 export async function meterP2pLoss(
 	ctx: EventCtx,
 	steamId: string,
-	cents: number
+	cents: number,
+	coins = 0
 ): Promise<void> {
-	if (cents <= 0) {
-		return;
-	}
-	const total = await bumpDaily(ctx, `p2p:loss:${steamId}`, cents);
-	if (total > P2P_DAILY_LOSS_CENTS) {
+	const over =
+		(cents > 0 &&
+			(await bumpDaily(ctx, `p2p:loss:${steamId}`, cents)) >
+				P2P_DAILY_LOSS_CENTS) ||
+		(coins > 0 &&
+			(await bumpDaily(ctx, `p2p:coins:${steamId}`, coins)) >
+				P2P_DAILY_LOSS_COINS);
+	if (over) {
 		ctx.reject(
 			"P2P_DAILY_LIMIT",
 			"Daily limit for player-to-player losses reached"

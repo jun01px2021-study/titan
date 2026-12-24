@@ -8,7 +8,9 @@
 // cashedOut | refunded), `GameBounty` (open → claimed). `GameTargetRound`
 // records each paid target elimination (unique per server and roundKey).
 //
-// Money is integer cents. Players are `userId` (User) + `steamId` (SteamID64).
+// Money is integer cents. The jackpot, duels and towers are played with Lucky
+// Coins (`coins`, `totalCoins`, `stakeCoins`, `luckyCoins`; #1770): their cents
+// fields are 0 except on games from before. Players are `userId` (User) + `steamId` (SteamID64).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -34,6 +36,7 @@ export const GAME_JACKPOT_STATUSES = ["open", "drawn", "refunded"] as const;
 const jackpotEntrySchema = new Schema(
 	{
 		cents: { min: 0, required: true, type: Number },
+		coins: { default: 0, min: 0, type: Number },
 		/** `<installId>:<seq>` of the deposit. */
 		eventId: { required: true, type: String },
 		name: { default: "", type: String },
@@ -69,6 +72,7 @@ const gameJackpotRoundSchema = new Schema(
 		startedAt: { required: true, type: Date },
 		status: { default: "open", enum: GAME_JACKPOT_STATUSES, type: String },
 		totalCents: { default: 0, min: 0, type: Number },
+		totalCoins: { default: 0, min: 0, type: Number },
 		winnerSteamId: { type: String },
 		winnerUserId: { ref: "User", type: ObjectId },
 	},
@@ -116,6 +120,8 @@ const gameDuelSchema = new Schema(
 		outcome: { enum: ["challenger", "opponent", "draw"], type: String },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },
 		stakeCents: { min: 0, required: true, type: Number },
+		/** Lucky Coins from each player; 0 with stakeCents 0 is a free game. */
+		stakeCoins: { default: 0, min: 0, type: Number },
 		status: { default: "open", enum: GAME_DUEL_STATUSES, type: String },
 		winnerSteamId: { type: String },
 	},
@@ -169,6 +175,7 @@ const gameTowerRunSchema = new Schema(
 		serverId: { ref: "GameServer", required: true, type: ObjectId },
 		/** Connection-scoped session of the runner (refund on its `session.end`). */
 		sessionId: { required: true, type: String },
+		/** 0: a Lucky Coins run, paid by TOWERS_PAY (#1770). */
 		stakeCents: { min: 0, required: true, type: Number },
 		startEventId: { required: true, type: String },
 		/** occurredAt of the start. */

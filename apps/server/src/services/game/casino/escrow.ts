@@ -13,19 +13,19 @@ import { log } from "evlog";
 
 import { presentOnServer } from "../core/presence";
 import type { ObjectId } from "../core/types";
-import { payCredits, type Settlement } from "./common";
+import { payOut, type Settlement, type Stake } from "./common";
 
-export interface RefundTotals {
-	cents: number;
+export interface RefundTotals extends Stake {
 	count: number;
 }
 
 const add = (a: RefundTotals, b: RefundTotals): RefundTotals => ({
 	cents: a.cents + b.cents,
+	coins: a.coins + b.coins,
 	count: a.count + b.count,
 });
 
-export const NO_REFUND: RefundTotals = { cents: 0, count: 0 };
+export const NO_REFUND: RefundTotals = { cents: 0, coins: 0, count: 0 };
 
 /** Jackpot refunds with the refunded entries (log and chat lines). */
 export interface JackpotRefundTotals extends RefundTotals {
@@ -41,9 +41,9 @@ const AWAY_REASONS: ReadonlySet<JackpotRefundReason> = new Set([
 	"restart",
 ]);
 
-/** `[jackpot] refund round=<id> steamid=<id> amount=<cents> reason=<reason>` */
+/** `[jackpot] refund round=<id> steamid=<id> amount=<cents> coins=<coins> reason=<reason>` */
 export const jackpotRefundLine = (r: JackpotRefund): string =>
-	`[jackpot] refund round=${r.roundId} steamid=${r.steamId} amount=${r.amountCents} reason=${r.reason}`;
+	`[jackpot] refund round=${r.roundId} steamid=${r.steamId} amount=${r.amountCents} coins=${r.coins} reason=${r.reason}`;
 
 /** One log line per refunded entry; call after the transaction committed. */
 export function logJackpotRefunds(refunds: readonly JackpotRefund[]): void {
@@ -51,6 +51,7 @@ export function logJackpotRefunds(refunds: readonly JackpotRefund[]): void {
 		log.info({
 			action: "casino.jackpot.refund",
 			amountCents: r.amountCents,
+			coins: r.coins,
 			message: jackpotRefundLine(r),
 			reason: r.reason,
 			roundId: r.roundId,
@@ -106,8 +107,10 @@ export async function refundJackpotRound(
 	}
 	let totals: JackpotRefundTotals = { ...NO_REFUND, refunds: [] };
 	for (const entry of round.entries) {
+		// `coins` is missing on entries from before #1770.
+		const stake = { cents: entry.cents, coins: entry.coins ?? 0 };
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered ledger
-		await payCredits(
+		await payOut(
 			{
 				...s,
 				meta: {
@@ -118,14 +121,15 @@ export async function refundJackpotRound(
 				},
 			},
 			{ steamId: entry.steamId, userId: entry.userId },
-			entry.cents
+			stake
 		);
 		totals = {
-			...add(totals, { cents: entry.cents, count: 1 }),
+			...add(totals, { ...stake, count: 1 }),
 			refunds: [
 				...totals.refunds,
 				{
-					amountCents: entry.cents,
+					amountCents: stake.cents,
+					coins: stake.coins,
 					notify: here.has(entry.steamId),
 					reason: why,
 					roundId: round.roundId,
@@ -157,7 +161,10 @@ export async function refundJackpotRounds(
 	return totals;
 }
 
-/** Refund the stake (not the lucky coins) of an active tower run (status → refunded). */
+/**
+ * Refund an active tower run (status → refunded): its Lucky Coins, or the
+ * credit stake alone of a run from before #1770.
+ */
 export async function refundTowerRun(
 	s: Settlement,
 	runId: ObjectId,
@@ -179,12 +186,16 @@ export async function refundTowerRun(
 	if (!run) {
 		return NO_REFUND;
 	}
-	await payCredits(
+	const stake = {
+		cents: run.stakeCents,
+		coins: run.stakeCents > 0 ? 0 : run.luckyCoins,
+	};
+	await payOut(
 		{ ...s, meta: { ...s.meta, runId: String(run._id), why } },
 		{ steamId: run.steamId, userId: run.userId },
-		run.stakeCents
+		stake
 	);
-	return { cents: run.stakeCents, count: 1 };
+	return { ...stake, count: 1 };
 }
 
 /** Cancel an open duel and refund the challenger's escrowed stake (status → cancelled). */
@@ -209,12 +220,13 @@ export async function cancelDuel(
 	if (!duel) {
 		return NO_REFUND;
 	}
-	await payCredits(
+	const stake = { cents: duel.stakeCents, coins: duel.stakeCoins ?? 0 };
+	await payOut(
 		{ ...s, meta: { ...s.meta, duelId: String(duel._id), why } },
 		{ steamId: duel.challengerSteamId, userId: duel.challengerUserId },
-		duel.stakeCents
+		stake
 	);
-	return { cents: duel.stakeCents, count: 1 };
+	return { ...stake, count: 1 };
 }
 
 /** Apply `fn` to every id in order, summing the refunds. */

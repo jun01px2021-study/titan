@@ -1,7 +1,9 @@
 // titan-casino: !jackpot and the jackpot menu entry (legacy titan/casino/jackpot.sp).
 // Every answer to a deposit command is local (the round kept in memory by
-// jackpot.sp, the player's credits); only the escrowed deposit itself
+// jackpot.sp, the player's Lucky Coins); only the escrowed deposit itself
 // (Jackpot_Deposit) waits on the server.
+
+#define JACKPOT_MAX_COINS 100000
 
 public Action Command_Jackpot(int client, int args)
 {
@@ -27,8 +29,8 @@ void Jackpot_Command(int client, const char[] amount)
 	bool sent = false;
 	int left = Casino_MapTimeLeft();
 	int mine = Jackpot_DepositOf(client);
-	int cents = 0;
-	char money[24];
+	int coins = 0;
+	char text[40];
 	if (left <= 1 && left > 0)
 	{
 		Casino_Reply(client, "Jackpot is no longer available. Please wait for the next map.");
@@ -39,30 +41,30 @@ void Jackpot_Command(int client, const char[] amount)
 	}
 	else if (mine > 0)
 	{
-		Casino_Money(mine, money, sizeof(money));
-		Casino_Reply(client, "You're already in! You entered with %s$%s%s. You have a %.2f%% chance of winning the jackpot.", CASINO_BLUE, money, CASINO_WHITE, Jackpot_Chance(mine));
+		Casino_CoinsText(mine, text, sizeof(text));
+		Casino_Reply(client, "You're already in! You entered with %s%s%s. You have a %.2f%% chance of winning the jackpot.", CASINO_BLUE, text, CASINO_WHITE, Jackpot_Chance(mine));
 	}
 	else if (Jackpot_IsDepositPending(client))
 	{
 		Casino_Reply(client, "Your deposit is being processed…");
 	}
-	else if (!Casino_ParseCents(amount, cents) || cents < 10 || cents > 500000)
+	else if (!Casino_ParseCoins(amount, coins) || coins < 1 || coins > JACKPOT_MAX_COINS)
 	{
-		Casino_Reply(client, "You have entered an invalid amount. Please only enter numerals within $0.10 to $5000. (eg. !deposit 12.99)");
+		Casino_Reply(client, "Enter the jackpot with 1 to 100,000 Lucky Coins. (eg. !jackpot 25)");
 	}
-	else if (cents > Casino_Credits(client))
+	else if (coins > Casino_LuckyCoins(client))
 	{
-		Casino_Reply(client, "You do not have enough money to deposit that amount.");
+		Casino_Reply(client, "You do not have that many Lucky Coins. You get more by playing on our servers.");
 	}
 	else if (Casino_RequireOnline(client))
 	{
-		sent = Jackpot_Deposit(client, cents, startedAt);
+		sent = Jackpot_Deposit(client, coins, startedAt);
 	}
 	TitanPerf_Log("jackpot", "cache", startedAt);
 	if (sent)
 	{
-		// Instant feedback; the server still escrows the credits and answers in the result.
-		Casino_Money(cents, money, sizeof(money));
-		Casino_Reply(client, "Depositing %s$%s%s into the jackpot…", CASINO_BLUE, money, CASINO_WHITE);
+		// Instant feedback; the server still takes the Lucky Coins and answers in the result.
+		Casino_CoinsText(coins, text, sizeof(text));
+		Casino_Reply(client, "Putting %s%s%s into the jackpot…", CASINO_BLUE, text, CASINO_WHITE);
 	}
 }

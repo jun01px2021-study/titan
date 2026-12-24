@@ -62,7 +62,7 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "play",
 		href: "/commands",
-		line: "Coinflip duels, Rock paper scissors and Towers: !coinbet, !rpsbet, !towers",
+		line: "Jackpot, duels and Towers with Lucky Coins: !jackpot, !coinbet, !rpsbet, !towers",
 		name: "Casino in the game",
 	},
 	{

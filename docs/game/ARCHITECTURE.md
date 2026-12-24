@@ -1209,7 +1209,7 @@ is on that server. The server therefore bounds what each token can do.
   Destructive flows are metered too (purchases, fees and casino stakes as
   `creditsSpentCents`; consumed, used, sold and deleted items as `itemsDestroyed`).
   Game-originated player-to-player flows (duels, bounties) are additionally capped per
-  player (1 000 000 cents lost per UTC day) and per pair (20 settled duels per day):
+  player (1 000 000 cents and 100 000 Lucky Coins lost per UTC day) and per pair (20 settled duels per day):
   official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 5 000 000 cents player-to-player/h (sized from real traffic in #1134: about 10 × the busiest real hour), 60 new users/h;
   community: 200 000 / 0 / 10. Before applying an event, the current hour is read; an event whose own flow would go over a limit is
   stopped, and only that event: a background value-flow event is **held** (stored `rejected` `BUDGET_HELD` with its envelope) and applied by the `game-budget-replay` job (every 5 min, oldest first per server) once the budget has room, at most once, given up as `BUDGET_EXCEEDED` after 24 h (#1134); an immediate event (casino, store: a player waits on it) and `newUsers` are rejected `BUDGET_EXCEEDED`. A budget **never suspends the token** (#825, one purchase used to cut a public
@@ -1787,10 +1787,10 @@ is in brackets where it is not obvious.
     `casino.towers.start|step|cashout`, `casino.bounty.place`, `casino.bounty.claim`, `casino.age.answer {answer: 18plus|under18}` (the in-game 18+ question, #1447),
     `minigames.target.win {winners[]}` (older plugins only, #1588), and the non-imm server-scoped `casino.mapEnd {map}`
     (emitted at `OnMapEnd`): refunds every open jackpot deposit of the round on this server,
-    **refunds the stake** of unfinished tower runs (legacy parity with `core.sp:1196,1205`),
-    and cancels open duels with refunds
-  - towers on disconnect: `session.end` of the runner refunds the stake of an unfinished run
-    (same rule as map end)
+    **gives back the Lucky Coins** of unfinished tower runs, and cancels open duels with refunds
+  - towers on disconnect: `session.end` of the runner gives back the coins (same rule as map end)
+  - stakes: jackpot, duels and towers take Lucky Coins only (#1770; credits: `STAKES_CLOSED`, a
+    duel for 0 is free); towers pay credits by the rows cleared (`TOWERS_PAY`)
   - bounty and duel rules: the target/opponent must be present (§5.4); placing and claiming
     count as player-to-player transfers against the server budget (§9.2)
   - endpoints: `GET /bounties/top`, `GET /casino/jackpot/current` (this server's open jackpot
@@ -2210,13 +2210,13 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | 153 | `titan/bounty/function.sp:263` | read | `SELECT SUM(reward) FROM bounty WHERE target_steamid = '<steam3>' AND claimed = '0' GROUP BY target_steamid LI…` | snapshot section `bounty` `{openCents}`. | casino |
 | 154 | `titan/bounty/function.sp:289` | write | `(indirect) UPDATE user SET currency = currency + <g_flBounty[target]> -- Client_AddCredits` | event `casino.bounty.claim` `{victimSteamId}` from the killer's session (server pays all open bounties once; both players must be present; idempotent by event id). | casino |
 | 155 | `titan/bounty/function.sp:300` | write | `UPDATE bounty SET claimed = '<killer steam3>', claimed_date = UNIX_TIMESTAMP(NOW()) WHERE target_steamid = '<…` | event `casino.bounty.claim` `{victimSteamId}` from the killer's session (server pays all open bounties once; both players must be present; idempotent by event id). | casino |
-| 156 | `titan/casino/jackpot.sp:34` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.jackpot.deposit` `{roundId, amountCents}` (escrow) / server-side draw on `casino.jackpot.draw` `{roundId}` with provably-fair seed; payout by server. | casino |
-| 157 | `titan/casino/jackpot.sp:158` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.jackpot.deposit` `{roundId, amountCents}` (escrow) / server-side draw on `casino.jackpot.draw` `{roundId}` with provably-fair seed; payout by server. | casino |
+| 156 | `titan/casino/jackpot.sp:34` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.jackpot.deposit` `{roundId, coins}` (escrow) / server-side draw on `casino.jackpot.draw` `{roundId}` with provably-fair seed; payout by server. | casino |
+| 157 | `titan/casino/jackpot.sp:158` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.jackpot.deposit` `{roundId, coins}` (escrow) / server-side draw on `casino.jackpot.draw` `{roundId}` with provably-fair seed; payout by server. | casino |
 | 158 | `titan/casino/coinflip.sp:290` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.duel.create\|accept` (escrow both stakes) → server flips with `lib/fair` and settles atomically; plugin only animates the returned result. | casino |
 | 159 | `titan/casino/coinflip.sp:304` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.duel.create\|accept` (escrow both stakes) → server flips with `lib/fair` and settles atomically; plugin only animates the returned result. | casino |
 | 160 | `titan/casino/rps.sp:324` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.duel.create\|accept` with `game:"rps"` and sealed choices → server settles from both choices (no plugin-side payout). | casino |
-| 161 | `titan/casino/tower.sp:42` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.towers.start\|step\|cashout` → server-side ladder state + fair RNG (`GameTowerRun`); 15 lucky coins + stake debited at start. | casino |
-| 162 | `titan/casino/tower.sp:1002` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.towers.start\|step\|cashout` → server-side ladder state + fair RNG (`GameTowerRun`); 15 lucky coins + stake debited at start. | casino |
+| 161 | `titan/casino/tower.sp:42` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.towers.start\|step\|cashout` → server-side ladder state + fair RNG (`GameTowerRun`); 15 lucky coins debited at start. | casino |
+| 162 | `titan/casino/tower.sp:1002` | write | `(indirect) UPDATE user SET currency = currency +/- %.2f WHERE steamid = '<steam3>' LIMIT 1 -- via Client_AddC…` | events `casino.towers.start\|step\|cashout` → server-side ladder state + fair RNG (`GameTowerRun`); 15 lucky coins debited at start. | casino |
 | 163 | `titan/function/time.sp:13` | read | `SELECT UNIX_TIMESTAMP(NOW())` | **dropped**: every API response carries `serverTime`; `titan-api` keeps the offset (`TitanAPI_Now()`), replacing the SGT DB-clock hack. | foundation |
 | 164 | `titan/function/block.sp:57` | write | `INSERT INTO disconnect (steamid, server, ip, map, reason, sessiontime, date) VALUES ('<steam3>', '<g_sHostnam…` | event `session.end` `{reason, sessionSeconds, map}` → `ServerDisconnect` (foundation). | foundation |
 | 165 | `titan/plus/tag.sp:19` | read | `SELECT admintag, admincolor FROM user WHERE steamid = '<steam3>'` | snapshot section `plus` (`customTitle`, `customTitleColor`). | presentation-gamemodes |
@@ -2381,7 +2381,7 @@ so they had no row in revision 1. They are part of the mapping and owned as list
 |---|---|---|---|---|
 | I1 | `titan/currency/gem.sp:129` | **gem auto-convert**: credits 0.30 per gem through `Client_AddCredits` when `gameSettings.autoConvert` is set | reward kernel `gems` grant converts to credits (30 cents/gem) when `settings.autoConvert` is on; applies to every gem source (playtime rewards, loot, quest/contract rewards) | foundation (kernel) |
 | I2 | `titan/quest/function.sp:136,146` | quest gem rewards via `Client_AddGems` | quest completion handler grants `{kind:"gems"}` through the kernel (honours I1) | quests-law |
-| I3 | `core.sp:1196,1205`, `titan-core.sp:1163,1172` (`OnMapEnd`) | **map-end refunds** of jackpot deposits and towers stakes via `Client_AddCredits` | server-scoped `casino.mapEnd {map}`: refunds open jackpot deposits, refunds unfinished tower stakes, cancels open duels; `session.end` does the same for a disconnecting tower runner; `game-casino-expire` is the crash fallback | casino |
+| I3 | `core.sp:1196,1205`, `titan-core.sp:1163,1172` (`OnMapEnd`) | **map-end refunds** of jackpot deposits and towers stakes via `Client_AddCredits` | server-scoped `casino.mapEnd {map}`: refunds open jackpot deposits, gives back the coins of unfinished tower runs, cancels open duels; `session.end` does the same for a disconnecting tower runner; `game-casino-expire` is the crash fallback | casino |
 | I4 | `titan/item/type/consumable/stackofchests.sp` (5× `Item_Create`) | consumable grants 5 chests | `store.consume` grants through the kernel; `result.grants` lists them | store |
 | I5 | `titan/item/type/consumable/egg/basketofeggs.sp` (3× `Item_Create`) | consumable grants 3 eggs | same as I4 | store |
 | I6 | `titan/event.sp:20,32` | SF2 page collected (20 XP), escaped (50 XP) via `Client_AddXP` | counters `xp:pageCollected`, `xp:escaped` (base milli-XP, per-reason caps; boosts server-side) | presentation-gamemodes |

@@ -1,5 +1,5 @@
-// titan-casino duels: the challenger's setup. `!coinbet` / `!rpsbet <amount>`,
-// the opponent list (only players who can afford the stake), the side and
+// titan-casino duels: the challenger's setup. `!coinbet` / `!rpsbet <coins>`,
+// the opponent list (only players with enough Lucky Coins), the side and
 // (rps) the bluff, then `casino.duel.create`, which escrows the stake.
 
 float g_DuelCreateAt[MAXPLAYERS + 1];   // GetEngineTime() of the create press (perf log)
@@ -48,20 +48,20 @@ static void Duels_SetBet(int client, DuelGame game)
 		Casino_Reply(client, "You were already in an ongoing %s battle! Your existing battle session has been cancelled.", gameName);
 		return;
 	}
-	int cents = 0;
-	if (!Casino_ParseCents(amount, cents) || cents > DUEL_MAX_CENTS)
+	int coins = 0;
+	if (!Casino_ParseCoins(amount, coins) || coins > DUEL_MAX_COINS)
 	{
-		Casino_Reply(client, "You have entered an invalid amount. Please only enter numerals within $0 to $100,000. (eg. !%sbet 99)", game == Duel_Coinflip ? "coin" : "rps");
+		Casino_Reply(client, "Play for 0 (just for fun) to 100,000 Lucky Coins. (eg. !%sbet 25)", game == Duel_Coinflip ? "coin" : "rps");
 		return;
 	}
-	if (cents > Casino_Credits(client))
+	if (coins > Casino_LuckyCoins(client))
 	{
-		Casino_Reply(client, "You do not have enough money to do that.");
+		Casino_Reply(client, "You do not have that many Lucky Coins. You get more by playing on our servers.");
 		return;
 	}
 	Duels_ClearSetup(client);
 	g_DuelSetup[client].game = game;
-	g_DuelSetup[client].betCents = cents;
+	g_DuelSetup[client].betCoins = coins;
 	Duels_ShowSelectPlayer(client);
 }
 
@@ -97,10 +97,10 @@ static void Duels_TogetherLabel(const char[] name, int seconds, char[] label, in
 static void Duels_ShowSelectPlayer(int client)
 {
 	DuelGame game = g_DuelSetup[client].game;
-	char money[24];
-	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
+	char stake[40];
+	Duels_StakeText(g_DuelSetup[client].betCoins, stake, sizeof(stake));
 	Menu menu = new Menu(Duels_SelectPlayerHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "%s -> Start a Battle ($%s)\n(only players who can afford\nequivalent betting credits will appear here)\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", money);
+	Titan_MenuTitle(menu, "%s -> Start a Battle\nfor %s\n(only players with enough Lucky Coins\nwill appear here)\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", stake);
 	// The players you have played with longest on this server come first
 	// (#1056): the in-game side of "people you played with lately".
 	int targets[MAXPLAYERS + 1];
@@ -113,7 +113,7 @@ static void Duels_ShowSelectPlayer(int client)
 		{
 			continue;
 		}
-		if (Casino_Credits(i) < g_DuelSetup[client].betCents)
+		if (Casino_LuckyCoins(i) < g_DuelSetup[client].betCoins)
 		{
 			continue;
 		}
@@ -195,10 +195,10 @@ static void Duels_ShowChoice(int client)
 	{
 		return;
 	}
-	char money[24];
-	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
+	char stake[40];
+	Duels_StakeText(g_DuelSetup[client].betCoins, stake, sizeof(stake));
 	Menu menu = new Menu(Duels_ChoiceHandler);
-	Titan_MenuTitle(menu, "%s Battle\nwith %N ($%s)\n \n", g_DuelSetup[client].game == Duel_Coinflip ? "Coinflip" : "Betrayal RPS", target, money);
+	Titan_MenuTitle(menu, "%s Battle\nwith %N (%s)\n \n", g_DuelSetup[client].game == Duel_Coinflip ? "Coinflip" : "Betrayal RPS", target, stake);
 	Duels_AddChoiceItems(menu, g_DuelSetup[client].game);
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -238,10 +238,10 @@ static void Duels_ShowBluff(int client)
 	{
 		return;
 	}
-	char money[24];
-	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
+	char stake[40];
+	Duels_StakeText(g_DuelSetup[client].betCoins, stake, sizeof(stake));
 	Menu menu = new Menu(Duels_BluffHandler);
-	Titan_MenuTitle(menu, "Betrayal RPS Battle\nwith %N ($%s)\n(now this time tell your opponent what\nyou have chosen.. trick them or not?)\n \n", target, money);
+	Titan_MenuTitle(menu, "Betrayal RPS Battle\nwith %N (%s)\n(now this time tell your opponent what\nyou have chosen.. trick them or not?)\n \n", target, stake);
 	menu.AddItem("0", "Skip");
 	Duels_AddChoiceItems(menu, Duel_Rps);
 	menu.ExitBackButton = true;
@@ -288,7 +288,7 @@ static void Duels_EmitCreate(int client, int bluff)
 	JSONObject payload = new JSONObject();
 	payload.SetString("game", coin ? "coinflip" : "rps");
 	payload.SetString("opponentSteamId", targetSteamId);
-	payload.SetInt("stakeCents", g_DuelSetup[client].betCents);
+	payload.SetInt("stakeCoins", g_DuelSetup[client].betCoins);
 	payload.SetString("choice", coin ? g_sCoinSides[g_DuelSetup[client].choice] : g_sRpsKeys[g_DuelSetup[client].choice]);
 	if (!coin && bluff >= 1 && bluff <= 3)
 	{

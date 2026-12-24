@@ -114,9 +114,9 @@ void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code,
 	{
 		return;
 	}
-	int stake = result.GetInt("stakeCents");
-	char money[24], cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES];
-	Casino_Money(stake, money, sizeof(money));
+	int stake = result.GetInt("stakeCoins");
+	char amount[40], cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES];
+	Casino_CoinsText(stake * 2, amount, sizeof(amount));
 	Casino_Name(challenger, cName, sizeof(cName));
 	Casino_Name(opponent, oName, sizeof(oName));
 	char cUpper[16], oUpper[16];
@@ -146,7 +146,14 @@ void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code,
 		bool challengerWon = StrEqual(outcome, "challenger");
 		int winner = challengerWon ? challenger : opponent;
 		int loser = challengerWon ? opponent : challenger;
-		Casino_ItemMessageAll("%s has won: %s$%s", challengerWon ? cName : oName, CASINO_MYTHIC, money);
+		if (stake > 0)
+		{
+			Casino_ItemMessageAll("%s has won: %s%s", challengerWon ? cName : oName, CASINO_MYTHIC, amount);
+		}
+		else
+		{
+			Casino_ItemMessageAll("%s has won the battle!", challengerWon ? cName : oName);
+		}
 		Casino_SoundFrom(winner, CASINO_SND_CHEER);
 		Casino_SoundFrom(loser, CASINO_SND_BOO);
 	}

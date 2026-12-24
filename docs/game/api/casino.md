@@ -211,7 +211,7 @@ Result:
 
 ### `casino.duel.accept`
 
-The opponent accepts with a choice: the server escrows the opponent's stake and settles atomically — coinflip with a fair flip (the challenger wins when the coin shows their side), rps from both sealed choices (draw refunds both). The winner receives both stakes; the stake counts as a player-to-player transfer. Only the named opponent (NOT_OPPONENT), within 30 s (+grace) of the challenge (DUEL_EXPIRED), while open (DUEL_CLOSED), with a valid choice (INVALID_CHOICE).
+The opponent accepts with a choice: the server takes the same number of Lucky Coins from the opponent (NOT_ENOUGH_LUCKY_COINS) and settles atomically — coinflip with a fair flip (the challenger wins when the coin shows their side), rps from both sealed choices (draw refunds both). The winner receives both stakes, with no cut. Only the named opponent (NOT_OPPONENT), within 30 s (+grace) of the challenge (DUEL_EXPIRED), while open (DUEL_CLOSED), with a valid choice (INVALID_CHOICE).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -351,6 +351,11 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "stakeCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "winnerSteamId": {
       "type": [
         "string",
@@ -369,6 +374,7 @@ Result:
     "outcome",
     "proof",
     "stakeCents",
+    "stakeCoins",
     "winnerSteamId"
   ]
 }
@@ -443,6 +449,11 @@ Result:
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
+    },
+    "refundedCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
     }
   },
   "required": [
@@ -451,14 +462,15 @@ Result:
     "game",
     "opponentSteamId",
     "reason",
-    "refundedCents"
+    "refundedCents",
+    "refundedCoins"
   ]
 }
 ```
 
 ### `casino.duel.create`
 
-Challenge a player on this server to a coinflip or betrayal rock-paper-scissors duel (legacy casino/coinflip.sp + rps.sp, rows 158–160). The challenger's stake is escrowed; the choice stays sealed until settlement. The opponent must be present on the same server (NOT_PRESENT), not yourself (CANNOT_TARGET_SELF), and neither player may have another open duel (ALREADY_IN_DUEL, OPPONENT_BUSY).
+Challenge a player on this server to a coinflip or betrayal rock-paper-scissors duel (legacy casino/coinflip.sp + rps.sp, rows 158–160). The challenger's Lucky Coins are held (NOT_ENOUGH_LUCKY_COINS; 0 is a free game, credits are STAKES_CLOSED since #1770); the choice stays sealed until settlement. The opponent must be present on the same server (NOT_PRESENT), not yourself (CANNOT_TARGET_SELF), and neither player may have another open duel (ALREADY_IN_DUEL, OPPONENT_BUSY).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -502,13 +514,17 @@ Payload:
       "type": "integer",
       "minimum": 0,
       "maximum": 10000000
+    },
+    "stakeCoins": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
     }
   },
   "required": [
     "choice",
     "game",
-    "opponentSteamId",
-    "stakeCents"
+    "opponentSteamId"
   ]
 }
 ```
@@ -520,6 +536,11 @@ Result:
   "type": "object",
   "properties": {
     "balanceCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "balanceCoins": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -562,23 +583,30 @@ Result:
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
+    },
+    "stakeCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
     }
   },
   "required": [
     "balanceCents",
+    "balanceCoins",
     "claimedChoice",
     "duelId",
     "expiresAt",
     "game",
     "opponentSteamId",
-    "stakeCents"
+    "stakeCents",
+    "stakeCoins"
   ]
 }
 ```
 
 ### `casino.jackpot.deposit`
 
-Deposit credits into this server's jackpot round (legacy casino/jackpot.sp, row 156). The deposit is debited into escrow (INSUFFICIENT_FUNDS); the round is created by its first deposit. One deposit per player and round (ALREADY_ENTERED), at most 32 entrants (ROUND_FULL), only while the round is open (ROUND_CLOSED).
+Put Lucky Coins into this server's jackpot round (legacy casino/jackpot.sp, row 156; coins only since #1770, credits are STAKES_CLOSED). The coins are held until the draw (NOT_ENOUGH_LUCKY_COINS); the round is created by its first deposit. One deposit per player and round (ALREADY_ENTERED), at most 32 entrants (ROUND_FULL), only while the round is open (ROUND_CLOSED).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -595,13 +623,17 @@ Payload:
       "minimum": 10,
       "maximum": 500000
     },
+    "coins": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
     "roundId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{6,64}$"
     }
   },
   "required": [
-    "amountCents",
     "roundId"
   ]
 }
@@ -618,12 +650,22 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "balanceCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "chanceBp": {
       "type": "integer",
       "minimum": 0,
       "maximum": 10000
     },
     "depositCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "depositCoins": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -643,23 +685,31 @@ Result:
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
+    },
+    "totalCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
     }
   },
   "required": [
     "balanceCents",
+    "balanceCoins",
     "chanceBp",
     "depositCents",
+    "depositCoins",
     "entrants",
     "roundId",
     "started",
-    "totalCents"
+    "totalCents",
+    "totalCoins"
   ]
 }
 ```
 
 ### `casino.jackpot.draw`
 
-Close the round and pay the pot (legacy Jackpot_GetWinner, row 157). Server-scoped, emitted by the plugin when the 15 s countdown ends. The server draws the winner weighted by deposit with a provably-fair roll (sha256 of the server seed was committed when the round opened) and credits the whole pot; the transferred part counts as player-to-player. Needs 2 entrants (NOT_ENOUGH_ENTRANTS); a closed round is ROUND_CLOSED.
+Close the round and pay the pot (legacy Jackpot_GetWinner, row 157). Server-scoped, emitted by the plugin when the 15 s countdown ends. The server draws the winner weighted by deposit with a provably-fair roll (sha256 of the server seed was committed when the round opened) and pays the whole pot, every Lucky Coin of it. Needs 2 entrants (NOT_ENOUGH_ENTRANTS); a closed round is ROUND_CLOSED.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -731,7 +781,17 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "winnerDepositCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "winnerDepositCoins": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -749,7 +809,9 @@ Result:
     "proof",
     "roundId",
     "totalCents",
+    "totalCoins",
     "winnerDepositCents",
+    "winnerDepositCoins",
     "winnerName",
     "winnerSteamId"
   ]
@@ -811,12 +873,22 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "refundedCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "refunds": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "amountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "coins": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -843,6 +915,7 @@ Result:
         },
         "required": [
           "amountCents",
+          "coins",
           "notify",
           "reason",
           "roundId",
@@ -854,6 +927,7 @@ Result:
   "required": [
     "reason",
     "refundedCents",
+    "refundedCoins",
     "refunds"
   ]
 }
@@ -861,7 +935,7 @@ Result:
 
 ### `casino.mapEnd`
 
-Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, refunds the stake (not the lucky coins) of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).
+Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, gives back the Lucky Coins of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -905,6 +979,11 @@ Result:
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "coins": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "notify": {
             "type": "boolean"
           },
@@ -927,6 +1006,7 @@ Result:
         },
         "required": [
           "amountCents",
+          "coins",
           "notify",
           "reason",
           "roundId",
@@ -944,6 +1024,11 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "refundedCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "towerRefunds": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -955,6 +1040,7 @@ Result:
     "jackpot",
     "jackpotRefunds",
     "refundedCents",
+    "refundedCoins",
     "towerRefunds"
   ]
 }
@@ -962,7 +1048,7 @@ Result:
 
 ### `casino.towers.cashout`
 
-Bail out with the current winnings: stake × the multiplier of the rows cleared (×1.0 before the first row). The profit beyond the stake counts as credits out. RUN_NOT_ACTIVE when the run already ended.
+Leave with the credits of the rows cleared (credits out). Before the first row it pays nothing and gives the 15 Lucky Coins back. RUN_NOT_ACTIVE when the run already ended.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1038,6 +1124,11 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "refundedCoins": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "runId": {
       "type": "string",
       "pattern": "^[a-f0-9]{24}$"
@@ -1055,6 +1146,7 @@ Result:
     "layout",
     "multiplier",
     "payoutCents",
+    "refundedCoins",
     "runId",
     "stakeCents"
   ]
@@ -1063,7 +1155,7 @@ Result:
 
 ### `casino.towers.start`
 
-Start a towers run (legacy casino/tower.sp, rows 161–162): debits the stake and 15 lucky coins atomically (INSUFFICIENT_FUNDS, NOT_ENOUGH_LUCKY_COINS). Rows follow the legacy stake tables per difficulty; the bomb layout is derived from a server seed committed now. Starting again cancels the player's unfinished run and refunds its stake (legacy "previous game session has been cancelled").
+Start a towers run (legacy casino/tower.sp, rows 161–162) for 15 Lucky Coins and nothing else (NOT_ENOUGH_LUCKY_COINS; a credit stake is STAKES_CLOSED since #1770). The difficulty sets the height and the credits each row pays (`payouts`); the bomb layout is derived from a server seed committed now. Starting again cancels the player's unfinished run and gives its coins back (legacy "previous game session has been cancelled").
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1090,8 +1182,7 @@ Payload:
     }
   },
   "required": [
-    "difficulty",
-    "stakeCents"
+    "difficulty"
   ]
 }
 ```
@@ -1133,7 +1224,20 @@ Result:
         "maximum": 9007199254740991
       }
     },
+    "payouts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
+    },
     "replacedRefundCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "replacedRefundCoins": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -1162,7 +1266,9 @@ Result:
     "difficulty",
     "luckyCoins",
     "multipliers",
+    "payouts",
     "replacedRefundCents",
+    "replacedRefundCoins",
     "runId",
     "serverSeedHash",
     "stakeCents",
@@ -1173,7 +1279,7 @@ Result:
 
 ### `casino.towers.step`
 
-Climb one row by picking a staircase. Easy/medium: the bomb column loses; hard: only the one safe column survives. A loss ends the run (stake kept by the house); clearing the last row cashes out automatically at the top multiplier. RUN_NOT_ACTIVE when the run already ended, INVALID_COLUMN for a column the difficulty does not have.
+Climb one row by picking a staircase. Easy/medium: the bomb column loses; hard: only the one safe column survives. A loss ends the run (the coins are gone); clearing the last row cashes out automatically at the top amount. RUN_NOT_ACTIVE when the run already ended, INVALID_COLUMN for a column the difficulty does not have.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

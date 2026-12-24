@@ -2,11 +2,14 @@
 // generated the bomb layout in memory; here the server owns the ladder: the
 // layout of every row is derived from a seed committed at start
 // (HMAC(serverSeed, `${runId}:${row}`)), so the plugin can never peek or
-// replay, and every step is one exactly-once event.
-import { GameTowerRunModel, ProfileModel } from "@hype/db";
+// replay, and every step is one exactly-once event. A run costs Lucky Coins only
+// and pays credits by the rows cleared (TOWERS_PAY, #1770); a run with a credit
+// stake is from before and pays by its multiplier.
+import { GameTowerRunModel } from "@hype/db";
 import { rollInt } from "@hype/db/lib/fair";
 import {
 	TOWERS_LUCKY_COINS,
+	TOWERS_PAY,
 	TOWERS_RULES,
 	type TowersCashoutPayload,
 	type TowersCashoutResult,
@@ -15,6 +18,7 @@ import {
 	type TowersStartResult,
 	type TowersStepPayload,
 	type TowersStepResult,
+	towersCoinPay,
 	towersMultiplier,
 	towersPayout,
 	towersRows,
@@ -26,7 +30,8 @@ import {
 	commitSeed,
 	eventSettlement,
 	newObjectId,
-	payCredits,
+	payOut,
+	requireCoins,
 	requireOpenStakes,
 	takeStake,
 } from "./common";
@@ -62,15 +67,29 @@ function layoutOf(
 	}));
 }
 
+/** Multiplier (tenths, 0 for a Lucky Coins run) and credits (cents) of a run after `cleared` rows. */
+function payOf(
+	difficulty: TowersDifficulty,
+	stakeCents: number,
+	cleared: number
+): { multiplier: number; payoutCents: number } {
+	if (stakeCents <= 0) {
+		return { multiplier: 0, payoutCents: towersCoinPay(difficulty, cleared) };
+	}
+	const multiplier = towersMultiplier(difficulty, cleared);
+	return { multiplier, payoutCents: towersPayout(stakeCents, multiplier) };
+}
+
 export async function applyTowersStart(
 	ctx: EventCtx,
 	p: TowersStartPayload
 ): Promise<TowersStartResult> {
 	const me = actor(ctx);
-	requireOpenStakes(ctx, p.stakeCents);
+	const stakeCents = p.stakeCents ?? 0;
+	requireOpenStakes(ctx, stakeCents);
 	const { session } = ctx;
 	// Starting again cancels the previous run (legacy "Your previous game session has
-	// been cancelled"); its stake is refunded instead of being forfeited.
+	// been cancelled"); what it cost is given back instead of being forfeited.
 	const active = await GameTowerRunModel.findOne(
 		{ status: "active", userId: me.userId },
 		{ _id: 1 },
@@ -84,27 +103,19 @@ export async function applyTowersStart(
 				ctx.occurredAt
 			)
 		: null;
-	const profile = await ProfileModel.findOne(
-		{ userId: me.userId },
-		{ luckycoins: 1 },
-		{ session }
-	).lean<{ luckycoins?: number }>();
-	if ((profile?.luckycoins ?? 0) < TOWERS_LUCKY_COINS) {
-		ctx.reject(
-			"NOT_ENOUGH_LUCKY_COINS",
-			`Towers costs ${TOWERS_LUCKY_COINS} lucky coins`
-		);
-	}
+	await requireCoins(ctx, me, TOWERS_LUCKY_COINS);
 	const runId = newObjectId();
 	const seed = commitSeed(String(runId));
 	const balances = await takeStake(
 		eventSettlement(ctx, { runId: String(runId) }),
 		me,
-		p.stakeCents,
+		stakeCents,
 		TOWERS_LUCKY_COINS
 	);
-	ctx.hot(me.steamId, "wallet.luckycoins", balances.luckycoins);
-	const totalRows = towersRows(p.difficulty, p.stakeCents);
+	const totalRows =
+		stakeCents > 0
+			? towersRows(p.difficulty, stakeCents)
+			: TOWERS_PAY[p.difficulty].length;
 	await GameTowerRunModel.create(
 		[
 			{
@@ -117,7 +128,7 @@ export async function applyTowersStart(
 				luckyCoins: TOWERS_LUCKY_COINS,
 				serverId: ctx.server._id,
 				sessionId: ctx.sessionId ?? "",
-				stakeCents: p.stakeCents,
+				stakeCents,
 				startEventId: ctx.eventId,
 				startedAt: ctx.occurredAt,
 				status: "active",
@@ -128,18 +139,23 @@ export async function applyTowersStart(
 		],
 		{ session }
 	);
-	ctx.audit({ runId: String(runId), stakeCents: p.stakeCents });
+	ctx.audit({ runId: String(runId), stakeCents });
 	const rules = TOWERS_RULES[p.difficulty];
 	return {
 		balanceCents: balances.credits,
 		columns: rules.columns,
 		difficulty: p.difficulty,
 		luckyCoins: balances.luckycoins,
-		multipliers: rules.multipliers.slice(0, totalRows),
+		multipliers: stakeCents > 0 ? rules.multipliers.slice(0, totalRows) : [],
+		payouts: Array.from(
+			{ length: totalRows },
+			(_, row) => payOf(p.difficulty, stakeCents, row + 1).payoutCents
+		),
 		replacedRefundCents: replaced?.cents ?? 0,
+		replacedRefundCoins: replaced?.coins ?? 0,
 		runId: String(runId),
 		serverSeedHash: seed.serverSeedHash,
-		stakeCents: p.stakeCents,
+		stakeCents,
 		totalRows,
 	};
 }
@@ -180,8 +196,8 @@ export async function applyTowersStep(
 	const safe = !bombs.includes(p.column);
 	const cleared = safe ? run.cleared + 1 : run.cleared;
 	const finished = safe && cleared >= run.totalRows;
-	const multiplier = towersMultiplier(difficulty, cleared);
-	const payoutCents = finished ? towersPayout(run.stakeCents, multiplier) : 0;
+	const pay = payOf(difficulty, run.stakeCents, cleared);
+	const payoutCents = finished ? pay.payoutCents : 0;
 	let status: TowersStepResult["status"] = "active";
 	if (!safe) {
 		status = "lost";
@@ -206,20 +222,20 @@ export async function applyTowersStep(
 		return ctx.retry("RUN_CHANGED", 500);
 	}
 	const s = eventSettlement(ctx, { runId: p.runId });
-	const balanceCents = await payCredits(s, me, payoutCents);
+	const { credits } = await payOut(s, me, { cents: payoutCents, coins: 0 });
 	if (payoutCents > run.stakeCents) {
 		ctx.budget("creditsOutCents", payoutCents - run.stakeCents);
 	}
 	ctx.audit({ cleared, runId: p.runId, status });
 	return {
-		balanceCents,
+		balanceCents: credits,
 		cleared,
 		column: p.column,
 		layout:
 			status === "active"
 				? null
 				: layoutOf(difficulty, run.serverSeed, run.clientSeed, run.totalRows),
-		multiplier,
+		multiplier: pay.multiplier,
 		payoutCents,
 		rowBombs: bombs,
 		runId: p.runId,
@@ -236,8 +252,14 @@ export async function applyTowersCashout(
 ): Promise<TowersCashoutResult> {
 	const { me, run } = await loadActiveRun(ctx, p.runId);
 	const difficulty = run.difficulty as TowersDifficulty;
-	const multiplier = towersMultiplier(difficulty, run.cleared);
-	const payoutCents = towersPayout(run.stakeCents, multiplier);
+	const { multiplier, payoutCents } = payOf(
+		difficulty,
+		run.stakeCents,
+		run.cleared
+	);
+	// Left before the first row: nothing was won and the coins come back.
+	const refundedCoins =
+		run.stakeCents > 0 || run.cleared > 0 ? 0 : run.luckyCoins;
 	const updated = await GameTowerRunModel.findOneAndUpdate(
 		{ _id: run._id, cleared: run.cleared, status: "active" },
 		{
@@ -253,22 +275,23 @@ export async function applyTowersCashout(
 	if (!updated) {
 		return ctx.retry("RUN_CHANGED", 500);
 	}
-	const balanceCents = await payCredits(
+	const { credits } = await payOut(
 		eventSettlement(ctx, { runId: p.runId }),
 		me,
-		payoutCents
+		{ cents: payoutCents, coins: refundedCoins }
 	);
 	if (payoutCents > run.stakeCents) {
 		ctx.budget("creditsOutCents", payoutCents - run.stakeCents);
 	}
 	ctx.audit({ cleared: run.cleared, payoutCents, runId: p.runId });
 	return {
-		balanceCents,
+		balanceCents: credits,
 		cleared: run.cleared,
 		difficulty,
 		layout: layoutOf(difficulty, run.serverSeed, run.clientSeed, run.totalRows),
 		multiplier,
 		payoutCents,
+		refundedCoins,
 		runId: p.runId,
 		stakeCents: run.stakeCents,
 	};

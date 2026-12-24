@@ -740,8 +740,8 @@
 	{
 		"alias": "!dep, !deposit, !jp, !jack, !pot",
 		"category": "In-game casino",
-		"command": "!jackpot <amount>",
-		"description": "Deposit credits into the jackpot: !jackpot <amount>"
+		"command": "!jackpot <coins>",
+		"description": "Enter the jackpot with Lucky Coins: !jackpot <coins>"
 	},
 	{
 		"alias": "!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf",
@@ -758,20 +758,20 @@
 	{
 		"alias": "",
 		"category": "In-game casino",
-		"command": "!coinbet <amount>",
-		"description": "Start a coinflip duel: !coinbet <amount>"
+		"command": "!coinbet <coins>",
+		"description": "Start a coinflip duel for Lucky Coins: !coinbet <coins>"
 	},
 	{
 		"alias": "",
 		"category": "In-game casino",
-		"command": "!rpsbet <amount>",
-		"description": "Start an rps duel: !rpsbet <amount>"
+		"command": "!rpsbet <coins>",
+		"description": "Start an rps duel for Lucky Coins: !rpsbet <coins>"
 	},
 	{
 		"alias": "!tow, !tower",
 		"category": "In-game casino",
-		"command": "!towers <amount>",
-		"description": "Play towers: !towers <amount>"
+		"command": "!towers",
+		"description": "Play towers (15 Lucky Coins)"
 	},
 	{
 		"alias": "!b, !bounty, !listbounties, !topbounties",

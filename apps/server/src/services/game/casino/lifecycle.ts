@@ -1,6 +1,6 @@
 // Escrow lifecycle outside the games themselves:
 // - `casino.mapEnd` (legacy core.sp:1196,1205 / titan-core.sp:1163,1172):
-//   refunds open jackpot deposits and unfinished tower stakes and cancels open
+//   refunds open jackpot deposits and unfinished tower runs and cancels open
 //   duels of the server — only escrow created at or before the event;
 // - `session.start` of a player: the `casino.jackpot.refunded` notice of each
 //   jackpot refund they were away for (#1254), chained like `session.end`;
@@ -36,6 +36,7 @@ import { eventSettlement, type Settlement } from "./common";
 import {
 	cancelDuel,
 	logJackpotRefunds,
+	NO_REFUND,
 	type RefundTotals,
 	refundAll,
 	refundJackpotRound,
@@ -87,6 +88,7 @@ export async function applyMapEnd(
 		jackpot: jackpot.refunds,
 		jackpotRefunds: jackpot.count,
 		refundedCents: jackpot.cents + towers.cents + duelRefunds.cents,
+		refundedCoins: jackpot.coins + towers.coins + duelRefunds.coins,
 		towerRefunds: towers.count,
 	};
 }
@@ -95,7 +97,7 @@ export async function applyMapEnd(
 export async function settleLeaver(ctx: EventCtx): Promise<RefundTotals> {
 	const { session, userId } = ctx;
 	if (!userId) {
-		return { cents: 0, count: 0 };
+		return NO_REFUND;
 	}
 	const serverId = ctx.server._id;
 	const upTo = ctx.occurredAt;
@@ -123,6 +125,7 @@ export async function settleLeaver(ctx: EventCtx): Promise<RefundTotals> {
 	);
 	return {
 		cents: towers.cents + duelRefunds.cents,
+		coins: towers.coins + duelRefunds.coins,
 		count: towers.count + duelRefunds.count,
 	};
 }
@@ -176,11 +179,10 @@ export async function deliverRefundNotices(ctx: EventCtx): Promise<number> {
 		return 0;
 	}
 	for (const round of rounds) {
-		const cents = round.entries
-			.filter((e) => e.steamId === steamId)
-			.reduce((sum, e) => sum + e.cents, 0);
+		const mine = round.entries.filter((e) => e.steamId === steamId);
 		ctx.notice(steamId, JACKPOT_REFUNDED_NOTICE, {
-			amountCents: cents,
+			amountCents: mine.reduce((sum, e) => sum + e.cents, 0),
+			coins: mine.reduce((sum, e) => sum + (e.coins ?? 0), 0),
 			reason: round.refundReason ?? "",
 			roundId: round.roundId,
 		});

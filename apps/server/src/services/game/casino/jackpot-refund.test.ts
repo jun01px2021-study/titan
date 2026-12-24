@@ -1,7 +1,7 @@
 // In-game jackpot refunds (titantf/titan#1254): `casino.jackpot.refund`
 // (timeout, disconnect, restart), the map-end refund list, the notice on the
 // next join for a player who was away, the job's lone-round backstop and the
-// log line. Every refund pays once, whatever is replayed.
+// log line, all with Lucky Coins (#1770). Every refund pays once, whatever is replayed.
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_casino?replicaSet=rs0 \
 //      bun test src/services/game/casino/jackpot-refund.test.ts
@@ -25,7 +25,7 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
-import { credits, join, ok, run } from "./casino-test-helpers";
+import { join, luckycoins, ok, run } from "./casino-test-helpers";
 import { jackpotRefundLine } from "./escrow";
 import { expireCasinoEscrow } from "./lifecycle";
 
@@ -47,7 +47,7 @@ beforeEach(async () => {
 async function deposit(sim: SimServer, steamId: string, roundId: string) {
 	ok(
 		await run(sim, "casino.jackpot.deposit", steamId, {
-			amountCents: 1000,
+			coins: 10,
 			roundId,
 		})
 	);
@@ -75,16 +75,18 @@ describe("casino.jackpot.refund", () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);
 		await deposit(sim, A, "round-to");
-		expect(await credits(A)).toBe(99_000);
+		expect(await luckycoins(A)).toBe(90);
 		const res = ok<JackpotRefundResult>(
 			await refund(sim, { reason: "timeout", roundId: "round-to" })
 		);
 		expect(res).toEqual({
 			reason: "timeout",
-			refundedCents: 1000,
+			refundedCents: 0,
+			refundedCoins: 10,
 			refunds: [
 				{
-					amountCents: 1000,
+					amountCents: 0,
+					coins: 10,
 					notify: true,
 					reason: "timeout",
 					roundId: "round-to",
@@ -92,13 +94,13 @@ describe("casino.jackpot.refund", () => {
 				},
 			],
 		});
-		expect(await credits(A)).toBe(100_000);
+		expect(await luckycoins(A)).toBe(100);
 		// A retry (new event) after the refund pays nothing more.
 		const again = ok<JackpotRefundResult>(
 			await refund(sim, { reason: "timeout", roundId: "round-to" })
 		);
 		expect(again.refunds).toEqual([]);
-		expect(await credits(A)).toBe(100_000);
+		expect(await luckycoins(A)).toBe(100);
 		const round = await GameJackpotRoundModel.findOne({
 			roundId: "round-to",
 		}).lean();
@@ -126,7 +128,7 @@ describe("casino.jackpot.refund", () => {
 			steamId: A,
 		});
 		expect(gone.code).toBe("NOT_REFUNDABLE");
-		expect(await credits(A)).toBe(99_000);
+		expect(await luckycoins(A)).toBe(90);
 		const unknown = await refund(sim, { reason: "timeout", roundId: "nope-1" });
 		expect(unknown.code).toBe("ROUND_NOT_FOUND");
 	});
@@ -152,14 +154,15 @@ describe("casino.jackpot.refund", () => {
 		);
 		expect(res.refunds).toEqual([
 			{
-				amountCents: 1000,
+				amountCents: 0,
+				coins: 10,
 				notify: false,
 				reason: "disconnect",
 				roundId: "round-dc",
 				steamId: A,
 			},
 		]);
-		expect(await credits(A)).toBe(100_000);
+		expect(await luckycoins(A)).toBe(100);
 		const waiting = await GameJackpotRoundModel.findOne({
 			roundId: "round-dc",
 		}).lean();
@@ -167,7 +170,12 @@ describe("casino.jackpot.refund", () => {
 
 		expect(await rejoinNotices(sim, A)).toContainEqual(
 			expect.objectContaining({
-				data: { amountCents: 1000, reason: "disconnect", roundId: "round-dc" },
+				data: {
+					amountCents: 0,
+					coins: 10,
+					reason: "disconnect",
+					roundId: "round-dc",
+				},
 				kind: JACKPOT_REFUNDED_NOTICE,
 				steamId: A,
 			})
@@ -184,7 +192,7 @@ describe("casino.jackpot.refund", () => {
 				(n) => n.kind === JACKPOT_REFUNDED_NOTICE
 			)
 		).toEqual([]);
-		expect(await credits(A)).toBe(100_000);
+		expect(await luckycoins(A)).toBe(100);
 	});
 
 	test("restart refunds every open round of the server; map end lists its refunds", async () => {
@@ -194,9 +202,9 @@ describe("casino.jackpot.refund", () => {
 		const res = ok<JackpotRefundResult>(
 			await refund(sim, { reason: "restart" })
 		);
-		expect(res.refundedCents).toBe(1000);
+		expect(res.refundedCoins).toBe(10);
 		expect(res.refunds[0]).toMatchObject({ notify: false, reason: "restart" });
-		expect(await credits(A)).toBe(100_000);
+		expect(await luckycoins(A)).toBe(100);
 
 		await deposit(sim, A, "round-me");
 		await deposit(sim, B, "round-me");
@@ -205,21 +213,23 @@ describe("casino.jackpot.refund", () => {
 		);
 		expect(end.jackpot).toEqual([
 			{
-				amountCents: 1000,
+				amountCents: 0,
+				coins: 10,
 				notify: true,
 				reason: "map_end",
 				roundId: "round-me",
 				steamId: A,
 			},
 			{
-				amountCents: 1000,
+				amountCents: 0,
+				coins: 10,
 				notify: true,
 				reason: "map_end",
 				roundId: "round-me",
 				steamId: B,
 			},
 		]);
-		expect(await credits(B)).toBe(100_000);
+		expect(await luckycoins(B)).toBe(100);
 		const none = ok<JackpotRefundResult>(
 			await refund(sim, { reason: "restart" })
 		);
@@ -235,7 +245,7 @@ describe("casino.jackpot.refund", () => {
 		);
 		await GameJackpotRoundModel.updateMany({}, { $set: { startedAt: old } });
 		expect((await expireCasinoEscrow()).jackpotRounds).toBe(1);
-		expect(await credits(A)).toBe(100_000);
+		expect(await luckycoins(A)).toBe(100);
 		const round = await GameJackpotRoundModel.findOne({
 			roundId: "round-lo",
 		}).lean();
@@ -246,14 +256,15 @@ describe("casino.jackpot.refund", () => {
 	test("log line format", () => {
 		expect(
 			jackpotRefundLine({
-				amountCents: 250,
+				amountCents: 0,
+				coins: 25,
 				notify: true,
 				reason: "timeout",
 				roundId: "jp170000000012345",
 				steamId: A,
 			})
 		).toBe(
-			`[jackpot] refund round=jp170000000012345 steamid=${A} amount=250 reason=timeout`
+			`[jackpot] refund round=jp170000000012345 steamid=${A} amount=0 coins=25 reason=timeout`
 		);
 	});
 });

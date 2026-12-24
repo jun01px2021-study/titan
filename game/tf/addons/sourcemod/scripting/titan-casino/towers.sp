@@ -2,8 +2,8 @@
 // per-row switch statements, here table-driven). This file holds the run
 // state and the requests and results; towers_panel.sp draws it.
 //
-// `!towers <amount>` → difficulty menu → `casino.towers.start` (stake + 15 lucky
-// coins). The server owns the ladder: each staircase pick is a
+// `!towers` → difficulty menu → `casino.towers.start` (15 Lucky Coins, #1770; the
+// rows cleared pay credits). The server owns the ladder: each staircase pick is a
 // `casino.towers.step` whose result says whether it was safe and which columns
 // held bombs; the full layout is revealed when the run ends. "Claim" is
 // `casino.towers.cashout`. The panel is redrawn every second (legacy
@@ -12,8 +12,6 @@
 
 #define TOWERS_MAX_ROWS     10
 #define TOWERS_LUCKY_COINS  15
-#define TOWERS_MIN_CENTS    10
-#define TOWERS_MAX_CENTS    10000
 
 enum struct TowerRun
 {
@@ -21,16 +19,14 @@ enum struct TowerRun
 	bool playing;
 	bool pending;
 	int difficulty;            // 1 easy, 2 medium, 3 hard
-	int stakeCents;
 	int totalRows;
 	int columns;
 	int cleared;
-	int multipliers[TOWERS_MAX_ROWS];
+	int payouts[TOWERS_MAX_ROWS];    // credits (cents) for claiming after row r + 1
 	int bombMask[TOWERS_MAX_ROWS];   // revealed bombs per row (bit c-1 = column c)
 }
 
 TowerRun g_TowerRun[MAXPLAYERS + 1];
-static int s_PendingStake[MAXPLAYERS + 1];
 static float s_SentAt[MAXPLAYERS + 1];   // GetEngineTime() of the press whose result is pending (perf log)
 
 static const char s_Difficulty[][] = { "", "easy", "medium", "hard" };
@@ -39,9 +35,9 @@ static const char s_DifficultyTitle[][] = { "", "Easy", "Medium", "Hard" };
 
 void Towers_Init()
 {
-	RegConsoleCmd("sm_tow", Command_Towers, "Play towers: !towers <amount>");
-	RegConsoleCmd("sm_tower", Command_Towers, "Play towers: !towers <amount>");
-	RegConsoleCmd("sm_towers", Command_Towers, "Play towers: !towers <amount>");
+	RegConsoleCmd("sm_tow", Command_Towers, "Play towers (15 Lucky Coins)");
+	RegConsoleCmd("sm_tower", Command_Towers, "Play towers (15 Lucky Coins)");
+	RegConsoleCmd("sm_towers", Command_Towers, "Play towers (15 Lucky Coins)");
 	Towers_ResetAll();
 }
 
@@ -59,34 +55,25 @@ void Towers_ResetClient(int client)
 	g_TowerRun[client].playing = false;
 	g_TowerRun[client].pending = false;
 	g_TowerRun[client].difficulty = 0;
-	g_TowerRun[client].stakeCents = 0;
 	g_TowerRun[client].totalRows = 0;
 	g_TowerRun[client].columns = 0;
 	g_TowerRun[client].cleared = 0;
 	for (int r = 0; r < TOWERS_MAX_ROWS; r++)
 	{
-		g_TowerRun[client].multipliers[r] = 10;
+		g_TowerRun[client].payouts[r] = 0;
 		g_TowerRun[client].bombMask[r] = 0;
 	}
-	s_PendingStake[client] = 0;
 }
 
-/** `stake` times a multiplier in tenths (12 = 1.2x), rounded to the cent. */
-int Towers_Payout(int stake, int multiplierTenths)
-{
-	return RoundToNearest(float(stake) * float(multiplierTenths) / 10.0);
-}
-
-/** What claiming now pays: the stake at the multiplier of the rows cleared (1.0x before the first). */
+/** What claiming now pays in credits (cents): nothing before the first row. */
 int Towers_CurrentPayout(int client)
 {
 	int cleared = g_TowerRun[client].cleared;
-	int multiplier = 10;
-	if (cleared > 0)
+	if (cleared <= 0)
 	{
-		multiplier = g_TowerRun[client].multipliers[cleared > TOWERS_MAX_ROWS ? TOWERS_MAX_ROWS - 1 : cleared - 1];
+		return 0;
 	}
-	return Towers_Payout(g_TowerRun[client].stakeCents, multiplier);
+	return g_TowerRun[client].payouts[cleared > TOWERS_MAX_ROWS ? TOWERS_MAX_ROWS - 1 : cleared - 1];
 }
 
 public Action Command_Towers(int client, int args)
@@ -96,13 +83,11 @@ public Action Command_Towers(int client, int args)
 	{
 		return gate;
 	}
-	char amount[32];
-	GetCmdArgString(amount, sizeof(amount));
-	Towers_Command(client, amount);
+	Towers_Command(client);
 	return Plugin_Handled;
 }
 
-void Towers_Command(int client, const char[] amount)
+void Towers_Command(int client)
 {
 	if (!Casino_IsHuman(client))
 	{
@@ -111,9 +96,6 @@ void Towers_Command(int client, const char[] amount)
 	// Every answer here is local (snapshot + run state); the difficulty menu opens at once.
 	float startedAt = GetEngineTime();
 	int left = Casino_MapTimeLeft();
-	int lucky = 0;
-	TitanAPI_GetInt(client, "wallet.luckycoins", lucky);
-	int cents = 0;
 	if (left <= 5 && left > 0)
 	{
 		Casino_Reply(client, "Towers is no longer available. Please wait for the next map.");
@@ -122,25 +104,16 @@ void Towers_Command(int client, const char[] amount)
 	{
 		Casino_Reply(client, "Your towers game is being processed…");
 	}
-	else if (lucky < TOWERS_LUCKY_COINS)
+	else if (Casino_LuckyCoins(client) < TOWERS_LUCKY_COINS && !g_TowerRun[client].playing)
 	{
-		Casino_Reply(client, "You need %d lucky coins for each attempt at towers.", TOWERS_LUCKY_COINS);
-	}
-	else if (!Casino_ParseCents(amount, cents) || cents < TOWERS_MIN_CENTS || cents > TOWERS_MAX_CENTS)
-	{
-		Casino_Reply(client, "You have entered an invalid amount. Please only enter numerals within $0.10 to $100. (eg. !towers 12.99)");
-	}
-	else if (cents > Casino_Credits(client))
-	{
-		Casino_Reply(client, "You do not have enough money to play that amount.");
+		Casino_Reply(client, "You need %d Lucky Coins for each attempt at towers.", TOWERS_LUCKY_COINS);
 	}
 	else if (Casino_RequireOnline(client))
 	{
 		if (g_TowerRun[client].playing)
 		{
-			Casino_Reply(client, "You are already playing Towers. Your previous game session will be cancelled and its stake refunded.");
+			Casino_Reply(client, "You are already playing Towers. If you start a new game, this one is cancelled and its Lucky Coins are given back.");
 		}
-		s_PendingStake[client] = cents;
 		Towers_ShowDifficulty(client);
 	}
 	TitanPerf_Log("towers", "cache", startedAt);
@@ -149,10 +122,10 @@ void Towers_Command(int client, const char[] amount)
 static void Towers_ShowDifficulty(int client)
 {
 	Menu menu = new Menu(Towers_DifficultyHandler);
-	Titan_MenuTitle(menu, "Towers -> Select Difficulty\n3 to 10 rows to climb");
-	menu.AddItem("1", "Easy: 1 bomb in 3, 1.2x to 3.0x");
-	menu.AddItem("2", "Medium: 1 bomb in 2, 1.3x to 4.0x");
-	menu.AddItem("3", "Hard: 2 bombs in 3, 1.4x to 5.0x");
+	Titan_MenuTitle(menu, "Towers -> Select Difficulty\nA game costs %d Lucky Coins", TOWERS_LUCKY_COINS);
+	menu.AddItem("1", "Easy: 8 rows, 1 bomb in 3, $0.30 to $4.60");
+	menu.AddItem("2", "Medium: 6 rows, 1 bomb in 2, $0.40 to $12.00");
+	menu.AddItem("3", "Hard: 5 rows, 2 bombs in 3, $0.60 to $45.00");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -172,7 +145,7 @@ public int Towers_DifficultyHandler(Menu menu, MenuAction action, int client, in
 		char info[4];
 		menu.GetItem(param, info, sizeof(info));
 		int difficulty = StringToInt(info);
-		if (difficulty < 1 || difficulty > 3 || s_PendingStake[client] <= 0)
+		if (difficulty < 1 || difficulty > 3)
 		{
 			return 0;
 		}
@@ -184,17 +157,15 @@ public int Towers_DifficultyHandler(Menu menu, MenuAction action, int client, in
 		}
 		JSONObject payload = new JSONObject();
 		payload.SetString("difficulty", s_Difficulty[difficulty]);
-		payload.SetInt("stakeCents", s_PendingStake[client]);
 		char eventId[80];
 		if (Casino_Emit(client, TITAN_EV_CASINO_TOWERS_START, payload, TITAN_EV_CASINO_TOWERS_START_FLAGS, eventId, sizeof(eventId)))
 		{
 			g_TowerRun[client].pending = true;
 			s_SentAt[client] = GetEngineTime();
-			// Instant feedback; the server takes the stake and lucky coins and builds the tower.
+			// Instant feedback; the server takes the Lucky Coins and builds the tower.
 			Casino_Reply(client, "Starting your towers game…");
 		}
 		delete payload;
-		s_PendingStake[client] = 0;
 	}
 	return 0;
 }
@@ -253,7 +224,7 @@ void Towers_OnStartResult(int client, TitanEventStatus status, const char[] code
 	{
 		if (StrEqual(code, "NOT_ENOUGH_LUCKY_COINS"))
 		{
-			Casino_Reply(client, "You need %d lucky coins for each attempt at towers.", TOWERS_LUCKY_COINS);
+			Casino_Reply(client, "You need %d Lucky Coins for each attempt at towers.", TOWERS_LUCKY_COINS);
 		}
 		else
 		{
@@ -276,23 +247,22 @@ void Towers_OnStartResult(int client, TitanEventStatus status, const char[] code
 	strcopy(g_TowerRun[client].runId, sizeof(TowerRun::runId), runId);
 	g_TowerRun[client].playing = true;
 	g_TowerRun[client].difficulty = Towers_DifficultyIndex(difficulty);
-	g_TowerRun[client].stakeCents = result.GetInt("stakeCents");
 	g_TowerRun[client].totalRows = result.GetInt("totalRows");
 	g_TowerRun[client].columns = result.GetInt("columns");
-	JSONArray multipliers = view_as<JSONArray>(result.Get("multipliers"));
-	for (int r = 0; r < multipliers.Length && r < TOWERS_MAX_ROWS; r++)
+	JSONArray payouts = view_as<JSONArray>(result.Get("payouts"));
+	for (int r = 0; r < payouts.Length && r < TOWERS_MAX_ROWS; r++)
 	{
-		g_TowerRun[client].multipliers[r] = multipliers.GetInt(r);
+		g_TowerRun[client].payouts[r] = payouts.GetInt(r);
 	}
-	delete multipliers;
-	int refunded = result.GetInt("replacedRefundCents");
+	delete payouts;
+	int refunded = result.GetInt("replacedRefundCoins");
 	if (refunded > 0)
 	{
-		char money[24];
-		Casino_Money(refunded, money, sizeof(money));
-		Casino_Reply(client, "Your previous towers session has been cancelled and $%s was refunded.", money);
+		char coins[40];
+		Casino_CoinsText(refunded, coins, sizeof(coins));
+		Casino_Reply(client, "Your previous towers game was cancelled and you got %s back.", coins);
 	}
-	Casino_Chat(client, "%sYou have %s%d%s lucky coins remaining.", CASINO_GREY, CASINO_LIGHTYELLOW, result.GetInt("luckyCoins"), CASINO_GREY);
+	Casino_Chat(client, "%sYou have %s%d%s Lucky Coins remaining.", CASINO_GREY, CASINO_LIGHTYELLOW, result.GetInt("luckyCoins"), CASINO_GREY);
 	Casino_Chat(client, "You are playing on %s%s%s.", CASINO_BLUE, s_DifficultyTitle[g_TowerRun[client].difficulty], CASINO_WHITE);
 	Towers_ShowPanel(client);
 }
@@ -416,10 +386,16 @@ void Towers_OnCashoutResult(int client, TitanEventStatus status, const char[] co
 	}
 	int payout = result.GetInt("payoutCents");
 	int cleared = result.GetInt("cleared");
-	Towers_ShowSuccess(client, payout);
 	if (cleared > 0)
 	{
+		Towers_ShowSuccess(client, payout);
 		Towers_AnnounceWin(client, payout, cleared);
+	}
+	else
+	{
+		char coins[40];
+		Casino_CoinsText(result.GetInt("refundedCoins"), coins, sizeof(coins));
+		Casino_Reply(client, "You left the tower before the first row and got %s back.", coins);
 	}
 	Towers_ResetClient(client);
 }

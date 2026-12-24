@@ -44,13 +44,13 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	{
 		result.GetString("claimedChoice", claimed, sizeof(claimed));
 	}
-	int stake = result.GetInt("stakeCents");
+	int stake = result.GetInt("stakeCoins");
 	int opponent = Casino_ClientOf(opponentSteamId);
 
 	strcopy(g_Duel[challenger].duelId, sizeof(DuelState::duelId), duelId);
 	g_Duel[challenger].game = coin ? Duel_Coinflip : Duel_Rps;
 	g_Duel[challenger].role = Role_Challenger;
-	g_Duel[challenger].stakeCents = stake;
+	g_Duel[challenger].stakeCoins = stake;
 	if (opponent == 0)
 	{
 		Casino_Reply(challenger, "The target has left the server and is no longer valid.");
@@ -62,14 +62,14 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	g_Duel[opponent].game = g_Duel[challenger].game;
 	g_Duel[opponent].role = Role_Opponent;
 	g_Duel[opponent].peerUserId = GetClientUserId(challenger);
-	g_Duel[opponent].stakeCents = stake;
+	g_Duel[opponent].stakeCoins = stake;
 
-	char money[24], cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES], gameName[48];
-	Casino_Money(stake, money, sizeof(money));
+	char amount[40], cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES], gameName[48];
+	Duels_StakeText(stake, amount, sizeof(amount));
 	Casino_Name(challenger, cName, sizeof(cName));
 	Casino_Name(opponent, oName, sizeof(oName));
 	Duels_GameName(g_Duel[challenger].game, gameName, sizeof(gameName));
-	Casino_ChatAll("%s has challenged %s to a %s for %s$%s%s!", cName, oName, gameName, CASINO_GREEN2, money, CASINO_WHITE);
+	Casino_ChatAll("%s has challenged %s to a %s for %s%s%s!", cName, oName, gameName, CASINO_GREEN2, amount, CASINO_WHITE);
 
 	int choice = g_DuelSetup[challenger].choice;
 	int bluff = Duels_RpsIndex(claimed);
@@ -81,11 +81,14 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	{
 		Casino_ChatAll("%s has claimed that he chose %s%s%s! Will he keep to his words?", cName, CASINO_GREEN2, g_sRpsUpper[bluff], CASINO_WHITE);
 	}
-	Casino_Chat(opponent, "%sYou will lose $%s to %s%s if you lose this battle but you will win $%s from them if you win. Good luck!", CASINO_LIGHTYELLOW, money, cName, CASINO_LIGHTYELLOW, money);
+	if (stake > 0)
+	{
+		Casino_Chat(opponent, "%sThis battle costs you %s. The winner gets what you both put in. Good luck!", CASINO_LIGHTYELLOW, amount);
+	}
 	Casino_Chat(challenger, "%sThe challenge will expire in 30 seconds..", CASINO_GREY);
 	Casino_Chat(opponent, "%sThe challenge will expire in 30 seconds..", CASINO_GREY);
 
-	Duels_ShowOpponentMenu(opponent, challenger, coin, choice, bluff, money);
+	Duels_ShowOpponentMenu(opponent, challenger, coin, choice, bluff, amount);
 	Casino_SoundTo(challenger, SND_DUEL);
 	Casino_SoundTo(opponent, SND_DUEL);
 	Casino_ClearTimer(g_Duel[challenger].expireTimer);
@@ -93,20 +96,20 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	Duels_ClearSetup(challenger);
 }
 
-static void Duels_ShowOpponentMenu(int opponent, int challenger, bool coin, int choice, int bluff, const char[] money)
+static void Duels_ShowOpponentMenu(int opponent, int challenger, bool coin, int choice, int bluff, const char[] amount)
 {
 	Menu menu = new Menu(Duels_OpponentHandler);
 	if (coin)
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a coinflip battle\nfor $%s\n%N has chose %s!\n \n", challenger, money, challenger, g_sCoinSideNames[choice]);
+		Titan_MenuTitle(menu, "%N challenged you to a coinflip battle\nfor %s\n%N has chose %s!\n \n", challenger, amount, challenger, g_sCoinSideNames[choice]);
 	}
 	else if (bluff > 0)
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor $%s\n%N has claimed that he chose %s!\nBut did he?\n \n", challenger, money, challenger, g_sRpsUpper[bluff]);
+		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor %s\n%N has claimed that he chose %s!\nBut did he?\n \n", challenger, amount, challenger, g_sRpsUpper[bluff]);
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor $%s\n%N did not tell you what he chose.\n \n", challenger, money, challenger);
+		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor %s\n%N did not tell you what he chose.\n \n", challenger, amount, challenger);
 	}
 	menu.AddItem("withdraw", "Run Away (withdraw)");
 	if (coin)

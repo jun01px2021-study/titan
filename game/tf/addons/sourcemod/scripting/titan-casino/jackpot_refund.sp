@@ -10,8 +10,8 @@
 //               of this server from before the start
 // Map end is the answer of `casino.mapEnd` (titan-casino.sp). Every refund in
 // an answer logs one line
-//   [jackpot] refund round=<id> steamid=<steamid64> amount=<cents> reason=<why>
-// and tells the player in chat when they are here; a player who was away gets
+//   [jackpot] refund round=<id> steamid=<steamid64> amount=<cents> coins=<coins> reason=<why>
+// (amount: credits of a round from before #1770) and tells the player in chat when they are here; a player who was away gets
 // the `casino.jackpot.refunded` notice on their next join. The server's own
 // expiry job refunds what the plugin never asked for (lone round after 15 min).
 
@@ -23,6 +23,7 @@ static Handle s_hLoneTimer;
 static char s_RefundingRoundId[48];   // asked for, not answered yet: resync must not adopt it
 static bool s_SweepOnStart;
 static int s_NoticeCents[MAXPLAYERS + 1];
+static int s_NoticeCoins[MAXPLAYERS + 1];
 static int s_NoticeCount[MAXPLAYERS + 1];
 static int s_NoticeTries[MAXPLAYERS + 1];
 static char s_NoticeReason[MAXPLAYERS + 1][16];
@@ -55,6 +56,7 @@ void JackpotRefund_OnApiReady()
 void JackpotRefund_ResetClient(int client)
 {
 	s_NoticeCents[client] = 0;
+	s_NoticeCoins[client] = 0;
 	s_NoticeCount[client] = 0;
 	s_NoticeTries[client] = 0;
 }
@@ -128,22 +130,20 @@ public void Event_JackpotPlayerDisconnect(Event event, const char[] name, bool d
 static void JackpotRefund_OnLeave(const char[] steamId)
 {
 	char lone[32];
-	int cents;
-	if (s_Players == 1 && !Jackpot_IsDrawing() && JackpotRefund_LoneEntrant(lone, sizeof(lone), cents) && StrEqual(lone, steamId))
+	if (s_Players == 1 && !Jackpot_IsDrawing() && JackpotRefund_LoneEntrant(lone, sizeof(lone)) && StrEqual(lone, steamId))
 	{
 		JackpotRefund_Begin("disconnect", steamId);
 	}
 }
 
 /** The one entrant of the open round (from the deposits this plugin saw). */
-static bool JackpotRefund_LoneEntrant(char[] steamId, int maxlen, int &cents)
+static bool JackpotRefund_LoneEntrant(char[] steamId, int maxlen)
 {
 	StringMapSnapshot snap = s_Deposits.Snapshot();
 	bool one = snap.Length == 1;
 	if (one)
 	{
 		snap.GetKey(0, steamId, maxlen);
-		s_Deposits.GetValue(steamId, cents);
 	}
 	delete snap;
 	return one;
@@ -246,11 +246,12 @@ static int JackpotRefund_Report(JSONObject result, const char[] key)
 		refund.GetString("steamId", steamId, sizeof(steamId));
 		refund.GetString("reason", reason, sizeof(reason));
 		int cents = refund.GetInt("amountCents");
-		LogMessage("[jackpot] refund round=%s steamid=%s amount=%d reason=%s", roundId, steamId, cents, reason);
-		PrintToServer("[jackpot] refund round=%s steamid=%s amount=%d reason=%s", roundId, steamId, cents, reason);
+		int coins = refund.HasKey("coins") ? refund.GetInt("coins") : 0;
+		LogMessage("[jackpot] refund round=%s steamid=%s amount=%d coins=%d reason=%s", roundId, steamId, cents, coins, reason);
+		PrintToServer("[jackpot] refund round=%s steamid=%s amount=%d coins=%d reason=%s", roundId, steamId, cents, coins, reason);
 		if (refund.GetBool("notify"))
 		{
-			JackpotRefund_Queue(Casino_ClientOf(steamId), cents, reason, true);
+			JackpotRefund_Queue(Casino_ClientOf(steamId), cents, coins, reason, true);
 		}
 		if (s_RoundId[0] != '\0' && StrEqual(roundId, s_RoundId) && !Jackpot_IsDrawing())
 		{
@@ -262,17 +263,34 @@ static int JackpotRefund_Report(JSONObject result, const char[] key)
 	return count;
 }
 
-static void JackpotRefund_Tell(int client, int cents, const char[] reason, int count)
+/** "25 Lucky Coins", "$1.50" (a round from before #1770) or both. */
+static void JackpotRefund_AmountText(int cents, int coins, char[] out, int maxlen)
+{
+	if (cents <= 0)
+	{
+		Casino_CoinsText(coins, out, maxlen);
+		return;
+	}
+	Titan_FormatCredits(cents, out, maxlen);
+	if (coins > 0)
+	{
+		char text[40];
+		Casino_CoinsText(coins, text, sizeof(text));
+		Format(out, maxlen, "%s and %s", out, text);
+	}
+}
+
+static void JackpotRefund_Tell(int client, int cents, int coins, const char[] reason, int count)
 {
 	if (!Casino_IsHuman(client))
 	{
 		return;
 	}
-	char money[24];
-	Casino_Money(cents, money, sizeof(money));
+	char amount[72];
+	JackpotRefund_AmountText(cents, coins, amount, sizeof(amount));
 	if (count > 1)
 	{
-		Casino_Reply(client, "Your jackpot deposits (%s$%s%s) were refunded while you were away.", CASINO_BLUE, money, CASINO_WHITE);
+		Casino_Reply(client, "Your jackpot deposits (%s%s%s) were given back while you were away.", CASINO_BLUE, amount, CASINO_WHITE);
 		return;
 	}
 	char why[40] = "the round was closed";
@@ -292,7 +310,7 @@ static void JackpotRefund_Tell(int client, int cents, const char[] reason, int c
 	{
 		strcopy(why, sizeof(why), "the server restarted");
 	}
-	Casino_Reply(client, "Your jackpot deposit of %s$%s%s was refunded: %s.", CASINO_BLUE, money, CASINO_WHITE, why);
+	Casino_Reply(client, "Your jackpot deposit of %s%s%s was given back: %s.", CASINO_BLUE, amount, CASINO_WHITE, why);
 }
 
 /**
@@ -300,7 +318,7 @@ static void JackpotRefund_Tell(int client, int cents, const char[] reason, int c
  * else once they are (a map-end answer can arrive while they load, notices
  * arrive on join and are summed into one line).
  */
-static void JackpotRefund_Queue(int client, int cents, const char[] reason, bool now)
+static void JackpotRefund_Queue(int client, int cents, int coins, const char[] reason, bool now)
 {
 	if (client <= 0 || client > MaxClients || !IsClientConnected(client) || IsFakeClient(client))
 	{
@@ -308,10 +326,11 @@ static void JackpotRefund_Queue(int client, int cents, const char[] reason, bool
 	}
 	if (now && s_NoticeCount[client] == 0 && Casino_IsHuman(client))
 	{
-		JackpotRefund_Tell(client, cents, reason, 1);
+		JackpotRefund_Tell(client, cents, coins, reason, 1);
 		return;
 	}
 	s_NoticeCents[client] += cents;
+	s_NoticeCoins[client] += coins;
 	strcopy(s_NoticeReason[client], sizeof(s_NoticeReason[]), reason);
 	if (s_NoticeCount[client]++ == 0)
 	{
@@ -329,7 +348,7 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	}
 	char reason[16];
 	data.GetString("reason", reason, sizeof(reason));
-	JackpotRefund_Queue(client, data.GetInt("amountCents"), reason, false);
+	JackpotRefund_Queue(client, data.GetInt("amountCents"), data.HasKey("coins") ? data.GetInt("coins") : 0, reason, false);
 }
 
 public Action Timer_JackpotNotice(Handle timer, int userId)
@@ -343,7 +362,7 @@ public Action Timer_JackpotNotice(Handle timer, int userId)
 	{
 		return Plugin_Continue;
 	}
-	JackpotRefund_Tell(client, s_NoticeCents[client], s_NoticeReason[client], s_NoticeCount[client]);
+	JackpotRefund_Tell(client, s_NoticeCents[client], s_NoticeCoins[client], s_NoticeReason[client], s_NoticeCount[client]);
 	JackpotRefund_ResetClient(client);
 	return Plugin_Stop;
 }

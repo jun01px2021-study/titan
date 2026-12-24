@@ -4,7 +4,7 @@
 // left, and sweeps every open round of the server after a restart
 // (`casino.jackpot.refund`); `casino.mapEnd` refunds the rest at map end and
 // the `game-casino-expire` job is the crash backstop. Each refund is logged as
-// `[jackpot] refund round=<id> steamid=<id> amount=<cents> reason=<reason>`;
+// `[jackpot] refund round=<id> steamid=<id> amount=<cents> coins=<coins> reason=<reason>`;
 // a player who was not on the server gets the `casino.jackpot.refunded`
 // notice on their next join.
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
@@ -45,7 +45,10 @@ export const JACKPOT_REFUNDED_NOTICE = "casino.jackpot.refunded";
 
 /** One refunded jackpot entry. */
 export const JackpotRefund = z.object({
+	/** Credits, for a round from before #1770; else 0. */
 	amountCents: z.number().int(),
+	/** Lucky Coins given back. */
+	coins: z.number().int(),
 	/** true: the player is on the server (chat now); false: notice on their next join. */
 	notify: z.boolean(),
 	reason: z.enum(JACKPOT_REFUND_REASONS),
@@ -84,6 +87,7 @@ export type JackpotRefundPayload = z.infer<typeof JackpotRefundPayload>;
 export const JackpotRefundResult = z.object({
 	reason: z.enum(JACKPOT_PLUGIN_REFUND_REASONS),
 	refundedCents: z.number().int(),
+	refundedCoins: z.number().int(),
 	/** Empty when the round was already drawn or refunded (idempotent). */
 	refunds: z.array(JackpotRefund),
 });

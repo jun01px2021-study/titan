@@ -1,6 +1,7 @@
 // Coinflip and betrayal rock-paper-scissors duels (legacy titan/casino/
 // {coinflip,rps}.sp, rows 158–160). The legacy plugin moved money only when the
-// duel was settled; here both stakes are escrowed (challenge, accept) and the
+// duel was settled; here both stakes (Lucky Coins, #1770; 0 is a free game) are
+// held (challenge, accept) and the
 // server settles from its own flip or the sealed choices in one transaction.
 import { GameDuelModel } from "@hype/db";
 import { rollInt } from "@hype/db/lib/fair";
@@ -30,8 +31,9 @@ import {
 	meterP2pPair,
 	newObjectId,
 	type Player,
-	payCredits,
+	payOut,
 	playerBySteamId,
+	requireCoins,
 	requireMayTrade,
 	requireOpenStakes,
 	takeStake,
@@ -80,8 +82,10 @@ export async function applyDuelCreate(
 	p: DuelCreatePayload
 ): Promise<DuelCreateResult> {
 	const me = actor(ctx);
-	requireOpenStakes(ctx, p.stakeCents);
-	if (p.stakeCents > 0) {
+	const stakeCents = p.stakeCents ?? 0;
+	const stakeCoins = p.stakeCoins ?? 0;
+	requireOpenStakes(ctx, stakeCents);
+	if (stakeCents + stakeCoins > 0) {
 		await requireMayTrade(ctx, me);
 	}
 	if (p.opponentSteamId === me.steamId) {
@@ -97,7 +101,8 @@ export async function applyDuelCreate(
 	}
 	const duelId = newObjectId();
 	const s = eventSettlement(ctx, { duelId: String(duelId), game: p.game });
-	const { credits } = await takeStake(s, me, p.stakeCents);
+	await requireCoins(ctx, me, stakeCoins);
+	const balances = await takeStake(s, me, stakeCents, stakeCoins);
 	const expiresAt = new Date(
 		ctx.occurredAt.getTime() + DUEL_EXPIRE_SECONDS * 1000
 	);
@@ -119,21 +124,24 @@ export async function applyDuelCreate(
 				opponentSteamId: opponent.steamId,
 				opponentUserId: opponent.userId,
 				serverId: ctx.server._id,
-				stakeCents: p.stakeCents,
+				stakeCents,
+				stakeCoins,
 				status: "open",
 			},
 		],
 		{ session: ctx.session }
 	);
-	ctx.audit({ duelId: String(duelId), stakeCents: p.stakeCents });
+	ctx.audit({ duelId: String(duelId), stakeCents, stakeCoins });
 	return {
-		balanceCents: credits,
+		balanceCents: balances.credits,
+		balanceCoins: balances.luckycoins,
 		claimedChoice: p.game === "rps" ? (p.claimedChoice ?? null) : null,
 		duelId: String(duelId),
 		expiresAt: unix(expiresAt),
 		game: p.game,
 		opponentSteamId: opponent.steamId,
-		stakeCents: p.stakeCents,
+		stakeCents,
+		stakeCoins,
 	};
 }
 
@@ -225,14 +233,18 @@ export async function applyDuelAccept(
 ): Promise<DuelAcceptResult> {
 	const me = actor(ctx);
 	const duel = await loadAcceptableDuel(ctx, me, p);
-	if (duel.stakeCents > 0) {
+	const { stakeCents } = duel;
+	// Missing on a duel from before #1770.
+	const stakeCoins = duel.stakeCoins ?? 0;
+	if (stakeCents + stakeCoins > 0) {
 		await requireMayTrade(ctx, me, [
 			{ steamId: duel.challengerSteamId, userId: duel.challengerUserId },
 		]);
 	}
 	const challengerChoice = duel.challengerChoice as DuelChoice;
 	const s = eventSettlement(ctx, { duelId: p.duelId, game: duel.game });
-	await takeStake(s, me, duel.stakeCents);
+	await requireCoins(ctx, me, stakeCoins);
+	await takeStake(s, me, stakeCents, stakeCoins);
 
 	const { flip, outcome } = settle(duel.game, duel, challengerChoice, p.choice);
 	const challenger: Player = {
@@ -263,14 +275,14 @@ export async function applyDuelAccept(
 	}
 	await meterP2pPair(ctx, challenger.steamId, me.steamId);
 	if (draw) {
-		await payCredits(s, challenger, duel.stakeCents);
-		await payCredits(s, me, duel.stakeCents);
+		await payOut(s, challenger, { cents: stakeCents, coins: stakeCoins });
+		await payOut(s, me, { cents: stakeCents, coins: stakeCoins });
 	} else {
-		await meterP2pLoss(ctx, loser.steamId, duel.stakeCents);
-		await payCredits(s, winner, duel.stakeCents * 2);
+		await meterP2pLoss(ctx, loser.steamId, stakeCents, stakeCoins);
+		await payOut(s, winner, { cents: stakeCents * 2, coins: stakeCoins * 2 });
 		// Report the loser's balance too (unchanged since the escrow).
-		await payCredits(s, loser, 0);
-		ctx.budget("p2pTransfersCents", duel.stakeCents);
+		await payOut(s, loser, { cents: 0, coins: 0 });
+		ctx.budget("p2pTransfersCents", stakeCents);
 	}
 	ctx.audit({ duelId: p.duelId, outcome });
 	const proof =
@@ -292,7 +304,8 @@ export async function applyDuelAccept(
 		opponentSteamId: duel.opponentSteamId,
 		outcome,
 		proof,
-		stakeCents: duel.stakeCents,
+		stakeCents,
+		stakeCoins,
 		winnerSteamId: draw ? null : winner.steamId,
 	};
 }
@@ -335,5 +348,6 @@ export async function applyDuelCancel(
 		opponentSteamId: duel.opponentSteamId,
 		reason: p.reason,
 		refundedCents: refund.cents,
+		refundedCoins: refund.coins,
 	};
 }

@@ -95,12 +95,12 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !challenges|!cha, !challenge|Open your campaign contracts.|Challenges
 !contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu.|Contracts
 !casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
-!jackpot <amount>|!dep, !deposit, !jp, !jack, !pot|Deposit credits into the jackpot: !jackpot <amount>|In-game casino
+!jackpot <coins>|!dep, !deposit, !jp, !jack, !pot|Enter the jackpot with Lucky Coins: !jackpot <coins>|In-game casino
 !coinflip|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel|In-game casino
 !rps|!rock, !stone, !paper, !scissor, !scissors|Betrayal rock, paper, scissors|In-game casino
-!coinbet <amount>||Start a coinflip duel: !coinbet <amount>|In-game casino
-!rpsbet <amount>||Start an rps duel: !rpsbet <amount>|In-game casino
-!towers <amount>|!tow, !tower|Play towers: !towers <amount>|In-game casino
+!coinbet <coins>||Start a coinflip duel for Lucky Coins: !coinbet <coins>|In-game casino
+!rpsbet <coins>||Start an rps duel for Lucky Coins: !rpsbet <coins>|In-game casino
+!towers|!tow, !tower|Play towers (15 Lucky Coins)|In-game casino
 !bounties|!b, !bounty, !listbounties, !topbounties|Show the open bounties|Bounties
 !setbounty <amount>||Set the bounty reward: !setbounty <amount>|Bounties
 !version|!v|Show the running Titan build.|Server, links and fun

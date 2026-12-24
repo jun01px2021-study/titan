@@ -1,6 +1,6 @@
 // titan-casino duels: the game menus (`!coin`, `!rps` and their aliases) and
 // the practice modes, flip for fun and rps against the AI, which are local and
-// move no money.
+// move nothing.
 
 static const char s_CoinVerbs[][] = { "threw", "flipped", "tossed", "hurled", "casted", "flung", "shot", "twirled", "fired", "launched" };
 
@@ -75,7 +75,7 @@ public int Duels_GameMenuHandler(Menu menu, MenuAction action, int client, int p
 		}
 		else if (StrEqual(info, "cf:compete"))
 		{
-			Casino_Reply(client, "To set the betting amount for this coinflip battle, use the %s/coinbet <bet in $>%s command to continue.", CASINO_BLUE, CASINO_WHITE);
+			Casino_Reply(client, "To start, type %s/coinbet <coins>%s, for example /coinbet 25 for 25 Lucky Coins. With 0 you play just for fun.", CASINO_BLUE, CASINO_WHITE);
 		}
 		else if (StrEqual(info, "rps:practice"))
 		{
@@ -83,7 +83,7 @@ public int Duels_GameMenuHandler(Menu menu, MenuAction action, int client, int p
 		}
 		else if (StrEqual(info, "rps:compete"))
 		{
-			Casino_Reply(client, "To set the betting amount for this rps battle, use the %s/rpsbet <bet in $>%s command to continue.", CASINO_BLUE, CASINO_WHITE);
+			Casino_Reply(client, "To start, type %s/rpsbet <coins>%s, for example /rpsbet 25 for 25 Lucky Coins. With 0 you play just for fun.", CASINO_BLUE, CASINO_WHITE);
 		}
 	}
 	return 0;

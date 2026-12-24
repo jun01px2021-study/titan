@@ -136,6 +136,49 @@ stock int Casino_Credits(int client)
 	return value;
 }
 
+/** Parse a whole number of Lucky Coins typed by a player ("250", "1,250"): digits and commas only. */
+stock bool Casino_ParseCoins(const char[] text, int &coins)
+{
+	char buf[32];
+	strcopy(buf, sizeof(buf), text);
+	TrimString(buf);
+	StripQuotes(buf);
+	ReplaceString(buf, sizeof(buf), ",", "");
+	int len = strlen(buf);
+	if (len == 0 || len > 9)
+	{
+		return false;
+	}
+	for (int i = 0; i < len; i++)
+	{
+		if (!IsCharNumeric(buf[i]))
+		{
+			return false;
+		}
+	}
+	coins = StringToInt(buf);
+	return true;
+}
+
+/** "1,250 Lucky Coins", "1 Lucky Coin". */
+stock void Casino_CoinsText(int coins, char[] out, int maxlen)
+{
+	char amount[24];
+	Titan_FormatAmount(coins, amount, sizeof(amount));
+	Format(out, maxlen, "%s Lucky Coin%s", amount, coins == 1 ? "" : "s");
+}
+
+/** Lucky Coins from the snapshot (wallet.luckycoins); 0 when unknown. */
+stock int Casino_LuckyCoins(int client)
+{
+	int value = 0;
+	if (!TitanAPI_GetInt(client, "wallet.luckycoins", value))
+	{
+		return 0;
+	}
+	return value;
+}
+
 /** Client of a SteamID64 (0 when not in game). */
 stock int Casino_ClientOf(const char[] steamId64)
 {
@@ -233,6 +276,18 @@ stock void Casino_FailureText(TitanEventStatus status, const char[] code, char[]
 	else if (StrEqual(code, "INSUFFICIENT_FUNDS"))
 	{
 		strcopy(out, maxlen, "You do not have enough money to do that.");
+	}
+	else if (StrEqual(code, "NOT_ENOUGH_LUCKY_COINS"))
+	{
+		strcopy(out, maxlen, "You do not have enough Lucky Coins to do that.");
+	}
+	else if (StrEqual(code, "P2P_DAILY_LIMIT"))
+	{
+		strcopy(out, maxlen, "The daily limit for losses between players is reached. Please try again tomorrow.");
+	}
+	else if (StrEqual(code, "P2P_PAIR_LIMIT"))
+	{
+		strcopy(out, maxlen, "You two have played enough battles today. Please try again tomorrow.");
 	}
 	else if (StrEqual(code, "NOT_PRESENT"))
 	{

@@ -1,5 +1,6 @@
 // titan-casino: jackpot (legacy titan/casino/jackpot.sp).
 //
+// Played with Lucky Coins (#1770).
 // One round per server, keyed by a plugin-chosen round id. Each deposit is an
 // escrowed `casino.jackpot.deposit`; the countdown (15 s after the 2nd entrant,
 // reset by every deposit) ends with the server-scoped `casino.jackpot.draw`.
@@ -14,7 +15,7 @@
 #define JACKPOT_MAX_DRAW_TRIES 6
 
 char s_RoundId[48];                     // also read by jackpot_refund.sp (with s_Players, s_Deposits)
-static int s_TotalCents;
+static int s_TotalCoins;
 int s_Players;
 static int s_TimeLeft;
 static bool s_Selecting;
@@ -23,7 +24,7 @@ static int s_WinnerUserId;
 static char s_WinnerName[MAX_NAME_LENGTH];
 static int s_WinnerChanceBp;
 static int s_DrawTries;
-StringMap s_Deposits;                   // steamId64 → cents (entrants of the open round)
+StringMap s_Deposits;                   // steamId64 → Lucky Coins (entrants of the open round)
 static bool s_PendingDeposit[MAXPLAYERS + 1];
 static float s_DepositAt[MAXPLAYERS + 1];  // GetEngineTime() of the press, for "jackpot api"
 static float s_ResyncAt;                    // GetEngineTime() of the open /current read, for "jackpot bg"
@@ -36,7 +37,7 @@ void Jackpot_Init()
 	static const char aliases[][] = { "sm_dep", "sm_deposit", "sm_jp", "sm_jack", "sm_pot", "sm_jackpot" };
 	for (int i = 0; i < sizeof(aliases); i++)
 	{
-		RegConsoleCmd(aliases[i], Command_Jackpot, "Deposit credits into the jackpot: !jackpot <amount>");
+		RegConsoleCmd(aliases[i], Command_Jackpot, "Enter the jackpot with Lucky Coins: !jackpot <coins>");
 	}
 	s_Deposits = new StringMap();
 	s_hHud = CreateHudSynchronizer();
@@ -61,7 +62,7 @@ void Jackpot_OnDisconnect(int client)
 void Jackpot_Reset(bool announce)
 {
 	s_RoundId[0] = '\0';
-	s_TotalCents = 0;
+	s_TotalCoins = 0;
 	s_Players = 0;
 	s_TimeLeft = 0;
 	s_Selecting = false;
@@ -87,17 +88,17 @@ void Jackpot_Reset(bool announce)
 int Jackpot_DepositOf(int client)
 {
 	char steamId[32];
-	int cents = 0;
+	int coins = 0;
 	if (TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
-		s_Deposits.GetValue(steamId, cents);
+		s_Deposits.GetValue(steamId, coins);
 	}
-	return cents;
+	return coins;
 }
 
-float Jackpot_Chance(int cents)
+float Jackpot_Chance(int coins)
 {
-	return s_TotalCents > 0 ? 100.0 * float(cents) / float(s_TotalCents) : 0.0;
+	return s_TotalCoins > 0 ? 100.0 * float(coins) / float(s_TotalCoins) : 0.0;
 }
 
 /** The server is picking the winner of the open round: no deposits until the next one. */
@@ -112,7 +113,7 @@ bool Jackpot_IsDepositPending(int client)
 	return s_PendingDeposit[client];
 }
 
-bool Jackpot_Deposit(int client, int cents, float startedAt)
+bool Jackpot_Deposit(int client, int coins, float startedAt)
 {
 	if (s_RoundId[0] == '\0')
 	{
@@ -120,7 +121,7 @@ bool Jackpot_Deposit(int client, int cents, float startedAt)
 	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("roundId", s_RoundId);
-	payload.SetInt("amountCents", cents);
+	payload.SetInt("coins", coins);
 	char eventId[80];
 	bool sent = Casino_Emit(client, TITAN_EV_CASINO_JACKPOT_DEPOSIT, payload, TITAN_EV_CASINO_JACKPOT_DEPOSIT_FLAGS, eventId, sizeof(eventId));
 	if (sent)
@@ -181,8 +182,8 @@ void Jackpot_OnDepositResult(int client, TitanEventStatus status, const char[] c
 	{
 		return;
 	}
-	int deposit = result.GetInt("depositCents");
-	s_TotalCents = result.GetInt("totalCents");
+	int deposit = result.GetInt("depositCoins");
+	s_TotalCoins = result.GetInt("totalCoins");
 	s_Players = result.GetInt("entrants");
 	if (client > 0)
 	{
@@ -196,13 +197,13 @@ void Jackpot_OnDepositResult(int client, TitanEventStatus status, const char[] c
 	{
 		Casino_ChatAll("A new jackpot round has started.");
 	}
-	char total[24];
-	Casino_Money(s_TotalCents, total, sizeof(total));
+	char total[40];
+	Casino_CoinsText(s_TotalCoins, total, sizeof(total));
 	if (client > 0)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		Casino_Name(client, name, sizeof(name));
-		Casino_ChatAll("%s has entered the jackpot. The pot is now worth %s$%s%s with %i players.", name, CASINO_BLUE, total, CASINO_WHITE, s_Players);
+		Casino_ChatAll("%s has entered the jackpot. The pot now holds %s%s%s with %i players.", name, CASINO_BLUE, total, CASINO_WHITE, s_Players);
 	}
 	if (s_Players >= 2)
 	{
@@ -258,8 +259,8 @@ public Action Timer_JackpotHud(Handle timer)
 			Jackpot_BeginDraw();
 		}
 	}
-	char total[24], mine[24];
-	Casino_Money(s_TotalCents, total, sizeof(total));
+	char total[40], mine[40];
+	Casino_CoinsText(s_TotalCoins, total, sizeof(total));
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Casino_IsHuman(i) || !Casino_NotInScore(i))
@@ -273,9 +274,9 @@ public Action Timer_JackpotHud(Handle timer)
 		}
 		if (!s_Selecting)
 		{
-			Casino_Money(deposit, mine, sizeof(mine));
+			Casino_CoinsText(deposit, mine, sizeof(mine));
 			SetHudTextParams(0.02, -1.0, 1.1, 255, 255, 255, 255);
-			ShowSyncHudText(i, s_hHud, "Timeleft: %i seconds\nJackpot: $%s\nPlayers: %i\nChance: %.2f%% ($%s)", s_TimeLeft < 0 ? 0 : s_TimeLeft, total, s_Players, Jackpot_Chance(deposit), mine);
+			ShowSyncHudText(i, s_hHud, "Timeleft: %i seconds\nJackpot: %s\nPlayers: %i\nChance: %.2f%% (%s)", s_TimeLeft < 0 ? 0 : s_TimeLeft, total, s_Players, Jackpot_Chance(deposit), mine);
 		}
 	}
 	return Plugin_Continue;
@@ -347,7 +348,7 @@ void Jackpot_OnDrawResult(TitanEventStatus status, const char[] code, JSONObject
 		}
 		Slide_CleanName(s_WinnerName);
 		s_WinnerUserId = winner > 0 ? GetClientUserId(winner) : 0;
-		s_TotalCents = result.GetInt("totalCents");
+		s_TotalCoins = result.GetInt("totalCoins");
 		s_WinnerChanceBp = result.GetInt("chanceBp");
 		Slide_Land(winnerSteamId, s_WinnerName);
 		return;
@@ -376,8 +377,8 @@ void Jackpot_OnSlideLanded()
 		return;
 	}
 	s_HasWinner = true;
-	char total[24];
-	Casino_Money(s_TotalCents, total, sizeof(total));
+	char total[40];
+	Casino_CoinsText(s_TotalCoins, total, sizeof(total));
 	// The styled name when the winner is here (#747); the API name otherwise. The slide row keeps the plain name.
 	int winner = GetClientOfUserId(s_WinnerUserId);
 	char name[TITAN_CHAT_NAME_BYTES];
@@ -386,7 +387,7 @@ void Jackpot_OnSlideLanded()
 	{
 		Casino_Name(winner, name, sizeof(name));
 	}
-	Casino_ChatAll("JACKPOT! %s %shas won the jackpot of %s$%s %swith a %.2f%% chance of winning! Jackpot resets in 5 seconds..", name, CASINO_WHITE, CASINO_BLUE, total, CASINO_WHITE, float(s_WinnerChanceBp) / 100.0);
+	Casino_ChatAll("JACKPOT! %s %shas won the jackpot of %s%s %swith a %.2f%% chance of winning! Jackpot resets in 5 seconds..", name, CASINO_WHITE, CASINO_BLUE, total, CASINO_WHITE, float(s_WinnerChanceBp) / 100.0);
 	if (winner > 0)
 	{
 		Casino_SoundFrom(winner, CASINO_SND_CHEER);
@@ -430,13 +431,15 @@ public void Jackpot_OnCurrent(int httpStatus, JSON body, const char[] error, any
 	JSONObject round = view_as<JSONObject>(root.Get("round"));
 	char roundId[48];
 	round.GetString("roundId", roundId, sizeof(roundId));
-	if (JackpotRefund_IsRefunding(roundId))
+	// A round without Lucky Coins is one of credits from before #1770: the server refunds it.
+	int total = round.HasKey("totalCoins") ? round.GetInt("totalCoins") : 0;
+	if (total <= 0 || JackpotRefund_IsRefunding(roundId))
 	{
 		delete round;
 		return;
 	}
 	strcopy(s_RoundId, sizeof(s_RoundId), roundId);
-	s_TotalCents = round.GetInt("totalCents");
+	s_TotalCoins = total;
 	s_Deposits.Clear();
 	JSONArray entries = view_as<JSONArray>(round.Get("entries"));
 	char steamId[32];
@@ -444,7 +447,7 @@ public void Jackpot_OnCurrent(int httpStatus, JSON body, const char[] error, any
 	{
 		JSONObject entry = view_as<JSONObject>(entries.Get(i));
 		entry.GetString("steamId", steamId, sizeof(steamId));
-		s_Deposits.SetValue(steamId, entry.GetInt("cents"));
+		s_Deposits.SetValue(steamId, entry.GetInt("coins"));
 		delete entry;
 	}
 	s_Players = entries.Length;
@@ -464,7 +467,7 @@ void Jackpot_TestDraw(int players)
 	Jackpot_Reset(false);
 	strcopy(s_RoundId, sizeof(s_RoundId), "slidetest");
 	s_Selecting = true;
-	s_TotalCents = 1000;
+	s_TotalCoins = 1000;
 	s_Players = players;
 }
 

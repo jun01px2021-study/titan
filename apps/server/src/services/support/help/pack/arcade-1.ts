@@ -168,21 +168,21 @@ Related: [Coinflips](/arcade/coinflips), [Super Jackpot](/arcade/jackpot), [Arca
 	},
 	{
 		category: "arcade",
-		content: `When you play on a Titan server, type \`!casino\` to open the casino menu, or use the commands below. Duels for $0 and bounties are open. The jackpot, Towers and duels with a bet are closed while they change from credits to lucky coins, and no credits are taken for them.
+		content: `When you play on a Titan server, type \`!casino\` to open the casino menu, or use the commands below. The games are played with lucky coins, which you earn by playing. No game takes credits, gems or items as a bet.
 
-## The games
+## Commands
 
-| Game | Command | Now |
+| Game | Command | You put in |
 | --- | --- | --- |
-| Coinflip duel | \`!coinbet 0\` | Open for $0 |
-| Rock, paper, scissors duel | \`!rpsbet 0\` | Open for $0 |
-| Jackpot | \`!jackpot\` | Closed |
-| Towers | \`!towers\` | Closed |
-| Bounties | \`!bounty\`, then \`!setbounty <amount>\` | Open, $0.10 to $100,000 of credits |
+| Coinflip duel | \`!coinbet <coins>\` | 0 to 100,000 lucky coins |
+| Rock, paper, scissors duel | \`!rpsbet <coins>\` | 0 to 100,000 lucky coins |
+| Jackpot | \`!jackpot <coins>\` | 1 to 100,000 lucky coins |
+| Towers | \`!towers\` | 15 lucky coins, pays credits |
+| Bounties | \`!bounty\`, then \`!setbounty <amount>\` | $0.10 to $100,000 of credits |
 
 ## Duels
 
-Pick an opponent on the server. They have 30 seconds to accept. \`!coinflip\` (or \`!flip\`) and \`!rps\` are free practice modes.
+Pick an opponent on the server. They put in the same number of coins and have 30 seconds to accept. The winner gets all the coins, and a duel for 0 is free. \`!coinflip\` (or \`!flip\`) and \`!rps\` are free practice modes.
 
 ## Bounties
 
@@ -190,10 +190,10 @@ Pick an opponent on the server. They have 30 seconds to accept. \`!coinflip\` (o
 
 ## Limits and refunds
 
-- You can lose at most $10,000 in bounties per UTC day.
+- You can lose at most 100,000 lucky coins in duels and $10,000 in bounties per UTC day.
 - The same two players can play at most 20 duels a day.
-- When you leave the server or the map changes, your open duel challenges are cancelled.
-- A stake from before the change that is still held is refunded 2 hours after its last action.
+- When you leave the server or the map changes, your open duel challenges are cancelled and the coins come back. So do the 15 coins of a Towers climb you did not finish.
+- Coins still held after a server crash come back 2 hours after the last action.
 
 In-game seeds are not shown, so you can't verify these results yourself.
 
@@ -202,7 +202,7 @@ Related: [Arcade](/arcade), [In-game casino docs](https://titan.tf/docs/casino/i
 		featured: false,
 		legacy: false,
 		number: 166,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-24T00:45:00.000Z",
 		slug: "arcade-in-game-casino",
 		title: "How does the in-game casino work?",
 	},

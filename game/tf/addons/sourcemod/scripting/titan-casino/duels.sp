@@ -2,13 +2,14 @@
 // (legacy titan/casino/coinflip.sp + rps.sp). This file holds the duel state,
 // the choice tables and the helpers every duel step shares.
 //
-// Flow (both games): `!coinbet` / `!rpsbet <amount>` → pick an opponent who can
-// afford it → pick a side (rps: then the bluff "tell your opponent what you
+// Flow (both games): `!coinbet` / `!rpsbet <coins>` → pick an opponent who
+// has as many → pick a side (rps: then the bluff "tell your opponent what you
 // chose") → `casino.duel.create` escrows the challenger's stake → the opponent
 // gets a 30 s menu: run away (`casino.duel.cancel` withdraw) or answer
 // (`casino.duel.accept`: the server escrows, flips / compares and pays).
 // The challenger's 30 s timer cancels an unanswered challenge ("expired").
-// Practice modes (flip for fun, rps vs AI) are local and move no money.
+// Both sides put in the same Lucky Coins and the winner gets all (#1770); 0 is a free game.
+// Practice modes (flip for fun, rps vs AI) are local and move nothing.
 //
 // Steps: duels_entry.sp (game menus, practice), duels_challenge.sp (the
 // challenger's setup and casino.duel.create), duels_opponent.sp (the challenge
@@ -29,12 +30,12 @@ enum DuelRole
 };
 
 #define DUEL_EXPIRE_SECONDS 30.0
-#define DUEL_MAX_CENTS      10000000
+#define DUEL_MAX_COINS      100000
 
 enum struct DuelSetup
 {
 	DuelGame game;
-	int betCents;
+	int betCoins;
 	int targetUserId;
 	int choice;        // coinflip: 1 heads / 2 tails; rps: 1 rock / 2 paper / 3 scissors
 	bool pending;      // create emitted, waiting for the server
@@ -46,7 +47,7 @@ enum struct DuelState
 	DuelGame game;
 	DuelRole role;
 	int peerUserId;
-	int stakeCents;
+	int stakeCoins;
 	bool pending;      // accept / cancel emitted
 	Handle expireTimer;
 }
@@ -73,8 +74,8 @@ void Duels_Init()
 	{
 		RegConsoleCmd(rps[i], Command_Rps, "Betrayal rock, paper, scissors");
 	}
-	RegConsoleCmd("sm_coinbet", Command_CoinBet, "Start a coinflip duel: !coinbet <amount>");
-	RegConsoleCmd("sm_rpsbet", Command_RpsBet, "Start an rps duel: !rpsbet <amount>");
+	RegConsoleCmd("sm_coinbet", Command_CoinBet, "Start a coinflip duel for Lucky Coins: !coinbet <coins>");
+	RegConsoleCmd("sm_rpsbet", Command_RpsBet, "Start an rps duel for Lucky Coins: !rpsbet <coins>");
 	Duels_ResetAll();
 }
 
@@ -90,7 +91,7 @@ void Duels_ResetAll()
 void Duels_ClearSetup(int client)
 {
 	g_DuelSetup[client].game = Duel_Coinflip;
-	g_DuelSetup[client].betCents = 0;
+	g_DuelSetup[client].betCoins = 0;
 	g_DuelSetup[client].targetUserId = 0;
 	g_DuelSetup[client].choice = 0;
 	g_DuelSetup[client].pending = false;
@@ -101,7 +102,7 @@ void Duels_ClearState(int client)
 	g_Duel[client].duelId[0] = '\0';
 	g_Duel[client].role = Role_None;
 	g_Duel[client].peerUserId = 0;
-	g_Duel[client].stakeCents = 0;
+	g_Duel[client].stakeCoins = 0;
 	g_Duel[client].pending = false;
 	Casino_ClearTimer(g_Duel[client].expireTimer);
 }
@@ -116,6 +117,17 @@ bool Duels_InDuel(int client)
 bool Duels_Holds(int client, const char[] duelId)
 {
 	return client > 0 && StrEqual(g_Duel[client].duelId, duelId);
+}
+
+/** What a duel is for: "25 Lucky Coins", or "fun" without a stake. */
+void Duels_StakeText(int coins, char[] out, int maxlen)
+{
+	if (coins <= 0)
+	{
+		strcopy(out, maxlen, "fun");
+		return;
+	}
+	Casino_CoinsText(coins, out, maxlen);
 }
 
 /** The DuelGame of a wire `game` value ("coinflip" or "rps"). */

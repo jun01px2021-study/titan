@@ -50,6 +50,7 @@ import {
 } from "@hype/contracts/season-rewards";
 import { LOTTERY_RULES, MAX_ACTIVE_CHALLENGES } from "@hype/db";
 import {
+	CASINO_COINS_MAX,
 	CASINO_ESCROW_TIMEOUT_SECONDS,
 	CASINO_LIMITS,
 	CHEAT_CODES,
@@ -60,8 +61,8 @@ import {
 	JACKPOT_MAX_ENTRANTS,
 	STORE_USE_COOLDOWN_SECONDS,
 	TOWERS_LUCKY_COINS,
+	TOWERS_PAY,
 	TOWERS_RULES,
-	towersRows,
 } from "@hype/game-contract";
 import {
 	SEASON_LEVEL_BASE_XP,
@@ -78,6 +79,7 @@ import { COINFLIP_EXPIRY_MS } from "./services/coinflip/coinflips";
 import { JACKPOT_LONE_REFUND_MS } from "./services/coinflip/jackpot";
 import {
 	P2P_DAILY_LOSS_CENTS,
+	P2P_DAILY_LOSS_COINS,
 	P2P_PAIR_DUELS_PER_DAY,
 } from "./services/game/casino/common";
 import { SELL_RATE, sellPrice } from "./services/inventory/catalog";
@@ -311,18 +313,22 @@ describe("progression docs quote the server's limits", () => {
 describe("in-game casino docs quote the contract", () => {
 	const page = doc("casino/in-game.mdx");
 
+	const coins = (n: number) => n.toLocaleString("en-US");
+	const upTo = (min: number) => `**${min} to ${coins(CASINO_COINS_MAX)}**`;
+
 	test("stakes", () => {
-		const range = (r: { max: number; min: number }) =>
-			`**${usd(r.min)} to ${usd(r.max)}**`;
 		expect(page).toContain(
-			`| Jackpot | \`!jackpot <amount>\` | ${range(CASINO_LIMITS.jackpot)} |`
+			`| Jackpot | \`!jackpot <coins>\` | ${upTo(1)} lucky coins |`
 		);
-		expect(page).toContain(`${range(CASINO_LIMITS.duel)} | A coin flip`);
-		expect(page).toContain(`${range(CASINO_LIMITS.duel)} | Both players pick`);
+		expect(page).toContain(`${upTo(0)} lucky coins | A coin flip`);
+		expect(page).toContain(`${upTo(0)} lucky coins | Both players pick`);
 		expect(page).toContain(
-			`${range(CASINO_LIMITS.towers)}, plus **${TOWERS_LUCKY_COINS} lucky coins** per attempt`
+			`| Towers | \`!towers\` | **${TOWERS_LUCKY_COINS} lucky coins** per attempt |`
 		);
-		expect(page).toContain(`${range(CASINO_LIMITS.bounty)} | Whoever kills`);
+		const { max, min } = CASINO_LIMITS.bounty;
+		expect(page).toContain(
+			`**${usd(min)} to ${usd(max)}** of credits | Whoever kills`
+		);
 	});
 
 	test("jackpot, duels, limits and refunds", () => {
@@ -330,7 +336,7 @@ describe("in-game casino docs quote the contract", () => {
 		expect(page).toContain(`**${JACKPOT_COUNTDOWN_SECONDS}-second** countdown`);
 		expect(page).toContain(`**${DUEL_EXPIRE_SECONDS} seconds** to accept`);
 		expect(page).toContain(
-			`at most **${usd(P2P_DAILY_LOSS_CENTS)}** in duels and bounties per day`
+			`at most **${coins(P2P_DAILY_LOSS_COINS)} lucky coins** in duels and at most **${usd(P2P_DAILY_LOSS_CENTS)}** in bounties per day`
 		);
 		expect(page).toContain(`at most **${P2P_PAIR_DUELS_PER_DAY} duels** a day`);
 		expect(CASINO_ESCROW_TIMEOUT_SECONDS).toBe(2 * 3600);
@@ -339,22 +345,14 @@ describe("in-game casino docs quote the contract", () => {
 
 	test("the Towers table", () => {
 		const names = { easy: "Easy", hard: "Hard", medium: "Medium" } as const;
-		for (const [difficulty, rules] of Object.entries(TOWERS_RULES)) {
-			const label = names[difficulty as keyof typeof names];
-			const first = (rules.multipliers[0] ?? 0) / 10;
-			const last = (rules.multipliers.at(-1) ?? 0) / 10;
-			expect(rules.multipliers).toHaveLength(10);
+		for (const [difficulty, pay] of Object.entries(TOWERS_PAY)) {
+			const key = difficulty as keyof typeof names;
+			const { bombs, columns } = TOWERS_RULES[key];
+			const credits = pay.map((c) => `$${(c / 100).toFixed(2)}`).join(", ");
 			expect(page).toContain(
-				`| ${label} | ${rules.columns} | ${rules.columns - rules.bombs} | ×${first.toFixed(1)} → ×${last.toFixed(1)} |`
+				`| ${names[key]} | ${pay.length} | ${columns} | ${columns - bombs} | ${credits} |`
 			);
-			expect(
-				towersRows(
-					difficulty as keyof typeof TOWERS_RULES,
-					CASINO_LIMITS.towers.max
-				)
-			).toBe(3);
 		}
-		expect(page).toContain("down to 3 rows at $100");
 	});
 
 	test("only website games are called provably fair", () => {

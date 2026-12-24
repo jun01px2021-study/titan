@@ -52,10 +52,8 @@ public Action Command_Casino(int client, int args)
 
 void Menu_ShowHub(int client)
 {
-	int lucky = 0;
-	TitanAPI_GetInt(client, "wallet.luckycoins", lucky);
 	char coins[24];
-	Titan_FormatAmount(lucky, coins, sizeof(coins));
+	Titan_FormatAmount(Casino_LuckyCoins(client), coins, sizeof(coins));
 
 	Menu menu = new Menu(Menu_HubHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
 	Titan_MenuTitle(menu, "Casino\nLucky Coins: %s", coins);
@@ -104,7 +102,7 @@ static void Menu_Play(int client)
 	{
 		case Game_Bounty: FakeClientCommand(client, "sm_bounty");
 		case Game_Jackpot: Jackpot_Command(client, "");
-		case Game_Towers: Towers_Command(client, "");
+		case Game_Towers: Towers_Command(client);
 		case Game_Rps: Duels_ShowGameMenu(client, Duel_Rps);
 		case Game_Coinflip: Duels_ShowGameMenu(client, Duel_Coinflip);
 		default: Menu_ShowHub(client);
@@ -135,9 +133,9 @@ static void Menu_ShowExplanation(int client)
 		}
 		case Game_Jackpot:
 		{
-			panel.DrawText("Deposit any amount into the pot to enter. The");
-			panel.DrawText("winner takes the entire pot of bets home.");
-			panel.DrawText("The more a player deposits, the higher the");
+			panel.DrawText("Put Lucky Coins into the pot to enter. The");
+			panel.DrawText("winner takes the entire pot home.");
+			panel.DrawText("The more a player puts in, the higher the");
 			panel.DrawText("chance to win the pot.");
 			panel.DrawText("The pot will start picking the winner in 15 seconds");
 			panel.DrawText("after there are 2 players in the pot. The pot will");
@@ -145,29 +143,28 @@ static void Menu_ShowExplanation(int client)
 		}
 		case Game_Towers:
 		{
-			panel.DrawText("You can bet any amount you want for this game.");
+			panel.DrawText("A game costs 15 Lucky Coins.");
 			panel.DrawText("This game functions as minesweeper, avoid the");
-			panel.DrawText("bomb and climb to the last level of the tower to");
-			panel.DrawText("win.");
-			panel.DrawText("Number of levels vary depending on the amount you");
-			panel.DrawText("bet and the type differs from difficulty to");
-			panel.DrawText("difficulty.");
+			panel.DrawText("bombs and climb the tower. Every row you clear");
+			panel.DrawText("pays more credits.");
 			panel.DrawText("You can leave the tower with your current winnings");
 			panel.DrawText("any time you wish, if you think you cannot continue.");
+			panel.DrawText("Leave before the first row and you get your Lucky");
+			panel.DrawText("Coins back.");
 		}
 		case Game_Rps:
 		{
 			panel.DrawText("Practice with AI or challenge someone on the server");
 			panel.DrawText("to an intense battle of RPS!");
 			panel.DrawText("Make your selection and crown the winner. The winner");
-			panel.DrawText("will receive the winning bet from the loser's wallet.");
+			panel.DrawText("gets the Lucky Coins of both players.");
 		}
 		case Game_Coinflip:
 		{
 			panel.DrawText("Flip a coin for fun or challenge someone on the server");
 			panel.DrawText("to an intense battle of coinflip!");
 			panel.DrawText("Make your selection and crown the winner. The winner");
-			panel.DrawText("will receive the winning bet from the loser's wallet.");
+			panel.DrawText("gets the Lucky Coins of both players.");
 		}
 	}
 	panel.DrawItem("Play Game");
@@ -220,25 +217,25 @@ static void Menu_ShowRules(int client)
 		{
 			panel.DrawItem("Players: 2 - 32");
 			panel.DrawItem("Game Type: Party");
-			panel.DrawItem("Entry Type: Credit Betting");
+			panel.DrawItem("Entry Type: Lucky Coins");
 			panel.DrawItem("Winners: 1");
-			panel.DrawItem("Betting Range: $0.10 - $5,000");
+			panel.DrawItem("To Enter: 1 - 100,000 Lucky Coins");
 		}
 		case Game_Towers:
 		{
 			panel.DrawItem("Players: 1");
 			panel.DrawItem("Game Type: Solo");
-			panel.DrawItem("Entry Type: Credit Betting + 15 Lucky Coins");
+			panel.DrawItem("Entry Type: 15 Lucky Coins");
 			panel.DrawItem("Winners: 0 or 1");
-			panel.DrawItem("Betting Range: $0.10 - $100");
+			panel.DrawItem("Wins: $0.30 - $45.00 in credits");
 		}
 		default:
 		{
 			panel.DrawItem("Players: 2");
 			panel.DrawItem("Game Type: Duo");
-			panel.DrawItem("Entry Type: Credit Betting");
+			panel.DrawItem("Entry Type: Lucky Coins");
 			panel.DrawItem("Winners: 1");
-			panel.DrawItem("Betting Range: $0.10 - $100,000");
+			panel.DrawItem("To Enter: 0 - 100,000 Lucky Coins");
 		}
 	}
 	panel.DrawItem("Play Game");

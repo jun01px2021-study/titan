@@ -8,8 +8,8 @@ static const char g_sArcadeTipCommands[][] = { "sm_bounties", "sm_rps", "sm_coin
 static const char g_sArcadeTips[][] =
 {
 	"Type `/bounties` to see who has a price on their head, or `/setbounty (amount)` to put one on a player.",
-	"Challenge another player to Betrayal Rock, Paper, Scissors with `/rpsbet 0`, or practise with `/rps`.",
-	"Flip a coin for fun with `/coinflip`, or challenge someone to a duel with `/coinbet 0`.",
+	"Challenge another player to Betrayal Rock, Paper, Scissors for Lucky Coins with `/rpsbet (coins)`, or practise with `/rps`.",
+	"Flip a coin for fun with `/coinflip`, or challenge someone for Lucky Coins with `/coinbet (coins)`.",
 	"Type `/casino` to open the casino: bounty hunt, rock paper scissors and coinflip.",
 	"Kill a player with a bounty to collect every open bounty on them. See the list with `/bounties`."
 };

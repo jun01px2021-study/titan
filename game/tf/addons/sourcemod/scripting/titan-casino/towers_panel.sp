@@ -12,24 +12,21 @@ void Towers_OnMapStart()
 }
 
 /**
- * "TOWERS / $<stake> <state> / <levelLabel> <level>" and the column numbers.
+ * "TOWERS / <state> / <levelLabel> <level>" and the column numbers.
  * The two-column header differs between the live and game-over panels (legacy
  * padding), so the caller passes it.
  */
 static void Towers_FormatTitle(int client, const char[] state, const char[] levelLabel, const char[] twoColumns, char[] out, int maxlen)
 {
-	char money[24];
-	Casino_Money(g_TowerRun[client].stakeCents, money, sizeof(money));
-	Format(out, maxlen, "TOWERS\n$%s %s\n \n%s %d\n \n%s", money, state, levelLabel, g_TowerRun[client].cleared + 1,
+	Format(out, maxlen, "TOWERS\n%s\n \n%s %d\n \n%s", state, levelLabel, g_TowerRun[client].cleared + 1,
 		g_TowerRun[client].columns == 2 ? twoColumns : TOWERS_THREE_COLUMNS);
 }
 
 /** One row of the tower: amounts on unknown rows, XXXX where bombs were revealed. */
 static void Towers_FormatRow(int client, int row, char[] out, int maxlen)
 {
-	int amount = Towers_Payout(g_TowerRun[client].stakeCents, g_TowerRun[client].multipliers[row]);
 	char money[24], cell[32];
-	Casino_Money(amount, money, sizeof(money));
+	Casino_Money(g_TowerRun[client].payouts[row], money, sizeof(money));
 	out[0] = '\0';
 	for (int c = 1; c <= g_TowerRun[client].columns; c++)
 	{
@@ -76,7 +73,7 @@ void Towers_ShowPanel(int client)
 		return;
 	}
 	char title[160];
-	Towers_FormatTitle(client, "WAGERED", "Level", "      1                 2       ", title, sizeof(title));
+	Towers_FormatTitle(client, "15 LUCKY COINS PLAYED", "Level", "      1                 2       ", title, sizeof(title));
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, true);
@@ -95,8 +92,15 @@ void Towers_ShowPanel(int client)
 		panel.DrawItem("     3\n \n", style);
 	}
 	char claim[64], payout[24];
-	Casino_Money(Towers_CurrentPayout(client), payout, sizeof(payout));
-	Format(claim, sizeof(claim), "Claim $%s\n \n", payout);
+	if (g_TowerRun[client].cleared > 0)
+	{
+		Casino_Money(Towers_CurrentPayout(client), payout, sizeof(payout));
+		Format(claim, sizeof(claim), "Claim $%s\n \n", payout);
+	}
+	else
+	{
+		strcopy(claim, sizeof(claim), "Leave, get 15 Lucky Coins back\n \n");
+	}
 	panel.DrawItem(claim, style);
 	panel.Send(client, Towers_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
@@ -159,7 +163,7 @@ public int Towers_IgnoreHandler(Menu menu, MenuAction action, int client, int ke
 void Towers_ShowGameOver(int client)
 {
 	char title[160];
-	Towers_FormatTitle(client, "LOST", "Lost at Level", "      1                 2         ", title, sizeof(title));
+	Towers_FormatTitle(client, "15 LUCKY COINS LOST", "Lost at Level", "      1                 2         ", title, sizeof(title));
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, false);

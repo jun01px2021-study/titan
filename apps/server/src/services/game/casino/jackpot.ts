@@ -1,6 +1,7 @@
 // In-game jackpot (legacy titan/casino/jackpot.sp, rows 156–157): deposits
-// are escrowed into this server's open round; the draw picks the winner
-// weighted by deposit with a provably-fair roll and pays the whole pot.
+// of Lucky Coins (#1770) are held in this server's open round; the draw picks
+// the winner weighted by deposit with a provably-fair roll and pays the whole
+// pot. Rounds from before hold credits and end or are refunded in credits.
 // `casino.jackpot.refund` (#1254) refunds a round nobody joined in time, a
 // round whose only entrant left, or every open round after a restart.
 import { GameJackpotRoundModel } from "@hype/db";
@@ -24,25 +25,30 @@ import {
 	commitSeed,
 	eventSettlement,
 	namesOf,
-	payCredits,
+	payOut,
+	requireCoins,
 	requireMayTrade,
 	requireOpenStakes,
 	takeStake,
 } from "./common";
 import { logJackpotRefunds, refundJackpotRounds } from "./escrow";
 
-const chanceBp = (cents: number, total: number) =>
-	total > 0 ? Math.round((cents * 10_000) / total) : 0;
+const chanceBp = (deposit: number, total: number) =>
+	total > 0 ? Math.round((deposit * 10_000) / total) : 0;
+
+/** A deposit's weight: a round holds Lucky Coins or (before #1770) credits, never both. */
+const weightOf = (e: { cents: number; coins?: number | null }) =>
+	e.cents + (e.coins ?? 0);
 
 export async function applyJackpotDeposit(
 	ctx: EventCtx,
 	p: JackpotDepositPayload
 ): Promise<JackpotDepositResult> {
 	const me = actor(ctx);
-	requireOpenStakes(ctx, p.amountCents);
-	if (p.amountCents > 0) {
-		await requireMayTrade(ctx, me);
-	}
+	const cents = p.amountCents ?? 0;
+	const coins = p.coins ?? 0;
+	requireOpenStakes(ctx, cents);
+	await requireMayTrade(ctx, me);
 	const { session } = ctx;
 	const serverId = ctx.server._id;
 	const other = await GameJackpotRoundModel.findOne(
@@ -58,12 +64,15 @@ export async function applyJackpotDeposit(
 	}
 	const existing = await GameJackpotRoundModel.findOne(
 		{ roundId: p.roundId, serverId },
-		{ entries: 1, status: 1 },
+		{ entries: 1, status: 1, totalCents: 1 },
 		{ session }
 	).lean();
 	if (existing) {
 		if (existing.status !== "open") {
 			ctx.reject("ROUND_CLOSED", "This jackpot round has ended");
+		}
+		if (existing.entries.length > 0 && existing.totalCents > 0 !== cents > 0) {
+			ctx.reject("ROUND_CLOSED", "This round holds another currency");
 		}
 		if (existing.entries.some((e) => String(e.userId) === String(me.userId))) {
 			ctx.reject("ALREADY_ENTERED", "You already entered this round");
@@ -86,13 +95,15 @@ export async function applyJackpotDeposit(
 					startedAt: ctx.occurredAt,
 					status: "open",
 					totalCents: 0,
+					totalCoins: 0,
 				},
 			},
 			{ session, upsert: true }
 		);
 	}
 	const s = eventSettlement(ctx, { roundId: p.roundId });
-	const { credits } = await takeStake(s, me, p.amountCents);
+	await requireCoins(ctx, me, coins);
+	const balances = await takeStake(s, me, cents, coins);
 	const name = ctx.profile?.name ?? "";
 	const round = await GameJackpotRoundModel.findOneAndUpdate(
 		{
@@ -103,11 +114,12 @@ export async function applyJackpotDeposit(
 			status: "open",
 		},
 		{
-			$inc: { totalCents: p.amountCents },
+			$inc: { totalCents: cents, totalCoins: coins },
 			$max: { lastEventAt: ctx.occurredAt },
 			$push: {
 				entries: {
-					cents: p.amountCents,
+					cents,
+					coins,
 					eventId: ctx.eventId,
 					name,
 					steamId: me.steamId,
@@ -121,15 +133,20 @@ export async function applyJackpotDeposit(
 		// Changed between the read and the write (another deposit, a draw).
 		return ctx.retry("ROUND_CHANGED", 500);
 	}
-	ctx.audit({ roundId: p.roundId, totalCents: round.totalCents });
+	const { totalCents } = round;
+	const totalCoins = round.totalCoins ?? 0;
+	ctx.audit({ roundId: p.roundId, totalCents, totalCoins });
 	return {
-		balanceCents: credits,
-		chanceBp: chanceBp(p.amountCents, round.totalCents),
-		depositCents: p.amountCents,
+		balanceCents: balances.credits,
+		balanceCoins: balances.luckycoins,
+		chanceBp: chanceBp(cents + coins, totalCents + totalCoins),
+		depositCents: cents,
+		depositCoins: coins,
 		entrants: round.entries.length,
 		roundId: p.roundId,
 		started: round.entries.length === 1,
-		totalCents: round.totalCents,
+		totalCents,
+		totalCoins,
 	};
 }
 
@@ -156,9 +173,12 @@ export async function applyJackpotDraw(
 	}
 	const nonce = round.entries.length;
 	const rand = roll(round.serverSeed, round.clientSeed, nonce);
-	const winner = pickWeighted(round.entries, (e) => e.cents, rand);
+	const winner = pickWeighted(round.entries, weightOf, rand);
+	const { totalCents } = round;
+	const totalCoins = round.totalCoins ?? 0;
 	const closed = await GameJackpotRoundModel.findOneAndUpdate(
-		{ _id: round._id, status: "open", totalCents: round.totalCents },
+		// A deposit since the read adds an entry.
+		{ _id: round._id, entries: { $size: nonce }, status: "open" },
 		{
 			$set: {
 				drawEventId: ctx.eventId,
@@ -174,21 +194,22 @@ export async function applyJackpotDraw(
 	if (!closed) {
 		return ctx.retry("ROUND_CHANGED", 500);
 	}
-	await payCredits(
+	await payOut(
 		eventSettlement(ctx, { roundId: p.roundId }),
 		{ steamId: winner.steamId, userId: winner.userId },
-		round.totalCents
+		{ cents: totalCents, coins: totalCoins }
 	);
 	// Only the other entrants' deposits move between players.
-	ctx.budget("p2pTransfersCents", round.totalCents - winner.cents);
+	ctx.budget("p2pTransfersCents", totalCents - winner.cents);
 	const names = await namesOf([winner.steamId], session);
 	ctx.notice(winner.steamId, "casino.jackpot.won", {
 		roundId: p.roundId,
-		totalCents: round.totalCents,
+		totalCents,
+		totalCoins,
 	});
 	ctx.audit({ roundId: p.roundId, winnerSteamId: winner.steamId });
 	return {
-		chanceBp: chanceBp(winner.cents, round.totalCents),
+		chanceBp: chanceBp(weightOf(winner), totalCents + totalCoins),
 		entrants: round.entries.length,
 		proof: {
 			clientSeed: round.clientSeed,
@@ -197,8 +218,10 @@ export async function applyJackpotDraw(
 			serverSeedHash: round.serverSeedHash,
 		},
 		roundId: p.roundId,
-		totalCents: round.totalCents,
+		totalCents,
+		totalCoins,
 		winnerDepositCents: winner.cents,
+		winnerDepositCoins: winner.coins ?? 0,
 		winnerName: names.get(winner.steamId) || winner.name || "",
 		winnerSteamId: winner.steamId,
 	};
@@ -231,7 +254,12 @@ export async function applyJackpotRefund(
 		}
 		if (round.status !== "open") {
 			// Drawn or already refunded: nothing left to refund (idempotent).
-			return { reason: p.reason, refundedCents: 0, refunds: [] };
+			return {
+				reason: p.reason,
+				refundedCents: 0,
+				refundedCoins: 0,
+				refunds: [],
+			};
 		}
 		if (round.entries.length >= JACKPOT_MIN_ENTRANTS) {
 			ctx.reject("NOT_REFUNDABLE", "A second player joined this round");
@@ -251,7 +279,12 @@ export async function applyJackpotRefund(
 	);
 	ctx.afterCommit(() => logJackpotRefunds(totals.refunds));
 	ctx.audit({ jackpotEntries: totals.count, reason: why });
-	return { reason: why, refundedCents: totals.cents, refunds: totals.refunds };
+	return {
+		reason: why,
+		refundedCents: totals.cents,
+		refundedCoins: totals.coins,
+		refunds: totals.refunds,
+	};
 }
 
 /** This server's open round (the plugin resumes its HUD after a reload). */
@@ -271,12 +304,14 @@ export async function currentJackpot(
 		round: {
 			entries: round.entries.map((e) => ({
 				cents: e.cents,
+				coins: e.coins ?? 0,
 				name: e.name ?? "",
 				steamId: e.steamId,
 			})),
 			roundId: round.roundId,
 			serverSeedHash: round.serverSeedHash,
 			totalCents: round.totalCents,
+			totalCoins: round.totalCoins ?? 0,
 		},
 	};
 }

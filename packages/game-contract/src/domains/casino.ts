@@ -10,15 +10,21 @@
 //   escrows the challenger's stake, `casino.duel.accept` escrows the
 //   opponent's and the server settles (flip / sealed choices) atomically,
 //   `casino.duel.cancel` refunds (withdraw, expiry, cancel);
-// - towers: `casino.towers.start` (stake + 15 lucky coins), `step` (the server
-//   owns the ladder: bomb layout from a committed seed), `cashout`;
+// - towers: `casino.towers.start` (15 Lucky Coins), `step` (the server owns the
+//   ladder: bomb layout from a committed seed), `cashout` (credits by the rows
+//   cleared, TOWERS_PAY);
 // - bounties: `casino.bounty.place` (escrow) and `casino.bounty.claim` (the
 //   killer collects every open bounty on the victim);
 // - `minigames.target.win`: target elimination, $1–20 per winner (kernel);
 // - `casino.mapEnd` (server-scoped, not immediate): refunds open jackpot
-//   deposits and unfinished tower stakes and cancels open duels (legacy
-//   `core.sp:1196,1205`); `session.end` refunds the leaver's tower stake and
+//   deposits and unfinished tower runs and cancels open duels (legacy
+//   `core.sp:1196,1205`); `session.end` refunds the leaver's tower run and
 //   cancels their duels; the `game-casino-expire` job is the crash fallback.
+//
+// The jackpot, duels and towers are played with Lucky Coins only (#1770). The
+// `...Cents` fields beside the coin fields are the credit stakes from before:
+// a new one is refused with STAKES_CLOSED, a game opened with one still ends
+// or is refunded in credits.
 //
 // Every type is class `casino` (official servers only by default). Duel and
 // bounty transfers count against the server's `p2pTransfersCents` budget, and
@@ -31,13 +37,17 @@ import { LIMITS } from "../envelope/limits";
 import { defineEvent, defineSection } from "../registry";
 import { BountyClaimPayload, BountyClaimResult } from "./casino-bounty";
 import { JackpotRefund, JackpotRoundId } from "./casino-jackpot";
+import { TOWERS_DIFFICULTIES } from "./casino-towers";
 
 /** Domain key. */
 export const casinoDomain = "casino" as const;
 
 /* -------------------------------- constants -------------------------------- */
 
-/** Betting ranges in cents (legacy casino/menu.sp rulesets + command checks). */
+/** Lucky Coins one player can put into one in-game jackpot or duel (a duel for 0 is a free game). */
+export const CASINO_COINS_MAX = 100_000;
+
+/** Ranges in cents (legacy casino/menu.sp rulesets + command checks); only the bounty still takes credits (#1770). */
 export const CASINO_LIMITS = {
 	/** Bounty: $0.10 – $100,000 (bounty/function.sp Command_SetBounty). */
 	bounty: { max: 10_000_000, min: 10 },
@@ -60,105 +70,6 @@ export const JACKPOT_MAX_ENTRANTS = 32;
 export const JACKPOT_MIN_ENTRANTS = 2;
 /** Jackpot countdown after the 2nd entrant (reset by every deposit). */
 export const JACKPOT_COUNTDOWN_SECONDS = 15;
-
-/** Towers costs 15 lucky coins per attempt (tower.sp). */
-export const TOWERS_LUCKY_COINS = 15;
-
-export const TOWERS_DIFFICULTIES = ["easy", "medium", "hard"] as const;
-export type TowersDifficulty = (typeof TOWERS_DIFFICULTIES)[number];
-
-/**
- * Towers ladder rules (legacy titan/casino/{variable,tower}.sp):
- * - `columns`: staircases per row; `bombs`: bombs per row (easy 3/1, medium
- *   2/1, hard 3/2 — on hard only one staircase is safe);
- * - `multipliers`: payout multiplier in tenths after clearing row i+1
- *   (stake × multiplier; 0 rows cleared = ×1.0);
- * - `rows`: total rows by stake — the first `[maxStakeCents, rows]` whose
- *   bound is ≥ the stake.
- */
-export const TOWERS_RULES: Readonly<
-	Record<
-		TowersDifficulty,
-		{
-			bombs: number;
-			columns: number;
-			multipliers: readonly number[];
-			rows: readonly (readonly [number, number])[];
-		}
-	>
-> = {
-	easy: {
-		bombs: 1,
-		columns: 3,
-		multipliers: [12, 14, 16, 18, 20, 22, 24, 26, 28, 30],
-		rows: [
-			[1000, 10],
-			[2000, 8],
-			[4000, 7],
-			[6000, 6],
-			[8000, 5],
-			[10_000, 3],
-		],
-	},
-	hard: {
-		bombs: 2,
-		columns: 3,
-		multipliers: [14, 18, 22, 26, 30, 34, 38, 42, 46, 50],
-		rows: [
-			[100, 10],
-			[300, 9],
-			[500, 6],
-			[1000, 5],
-			[2500, 4],
-			[10_000, 3],
-		],
-	},
-	medium: {
-		bombs: 1,
-		columns: 2,
-		multipliers: [13, 16, 19, 22, 25, 28, 31, 34, 37, 40],
-		rows: [
-			[300, 10],
-			[500, 9],
-			[1000, 8],
-			[2000, 7],
-			[4000, 6],
-			[6000, 5],
-			[8000, 4],
-			[10_000, 3],
-		],
-	},
-};
-
-/** Rows of a tower for a stake (legacy Towers_Play{Easy,Medium,Hard}). */
-export function towersRows(
-	difficulty: TowersDifficulty,
-	stakeCents: number
-): number {
-	const table = TOWERS_RULES[difficulty].rows;
-	for (const [bound, rows] of table) {
-		if (stakeCents <= bound) {
-			return rows;
-		}
-	}
-	return table.at(-1)?.[1] ?? 3;
-}
-
-/** Multiplier in tenths after `cleared` rows (0 → 10 = ×1.0). */
-export function towersMultiplier(
-	difficulty: TowersDifficulty,
-	cleared: number
-): number {
-	if (cleared <= 0) {
-		return 10;
-	}
-	const m = TOWERS_RULES[difficulty].multipliers;
-	return m[Math.min(cleared, m.length) - 1] ?? 10;
-}
-
-/** stake × multiplier (tenths), rounded to whole cents. */
-export const towersPayout = (stakeCents: number, multiplierTenths: number) =>
-	Math.round((stakeCents * multiplierTenths) / 10);
 
 /** Target elimination pays each winner a random $1.00 – $20.00 (legacy target/function.sp). */
 export const TARGET_REWARD_CENTS = { max: 2000, min: 100 } as const;
@@ -194,6 +105,8 @@ export function rpsOutcome(a: RpsChoice, b: RpsChoice): -1 | 0 | 1 {
 /* ------------------------------- shared shapes ------------------------------ */
 
 const Balance = z.number().int();
+/** Lucky Coins held, moved or left in a wallet. */
+const Coins = z.number().int();
 
 /** Revealed seed of a provably-fair draw (sha256(serverSeed) was committed first). */
 export const FairProof = z.object({
@@ -206,33 +119,50 @@ export type FairProof = z.infer<typeof FairProof>;
 
 /* ---------------------------------- jackpot --------------------------------- */
 
-export const JackpotDepositPayload = z.object({
-	amountCents: z
-		.number()
-		.int()
-		.min(CASINO_LIMITS.jackpot.min)
-		.max(CASINO_LIMITS.jackpot.max),
-	roundId: JackpotRoundId,
-});
+export const JackpotDepositPayload = z
+	.object({
+		/** Credits: closed (STAKES_CLOSED, #1770). */
+		amountCents: z
+			.number()
+			.int()
+			.min(CASINO_LIMITS.jackpot.min)
+			.max(CASINO_LIMITS.jackpot.max)
+			.optional(),
+		/** Lucky Coins to put in. */
+		coins: z.number().int().min(1).max(CASINO_COINS_MAX).optional(),
+		roundId: JackpotRoundId,
+	})
+	.superRefine((p, issue) => {
+		if ((p.amountCents === undefined) === (p.coins === undefined)) {
+			issue.addIssue({
+				code: "custom",
+				message: "Send coins (or amountCents), not both",
+				path: ["coins"],
+			});
+		}
+	});
 export type JackpotDepositPayload = z.infer<typeof JackpotDepositPayload>;
 
 export const JackpotDepositResult = z.object({
 	balanceCents: Balance,
+	balanceCoins: Coins,
 	/** Chance of winning in basis points (1/100 %) at the time of the deposit. */
 	chanceBp: z.number().int().min(0).max(10_000),
 	depositCents: z.number().int(),
+	depositCoins: Coins,
 	entrants: z.number().int(),
 	roundId: z.string(),
 	/** The round was created by this deposit ("A new jackpot round has started"). */
 	started: z.boolean(),
 	totalCents: z.number().int(),
+	totalCoins: Coins,
 });
 export type JackpotDepositResult = z.infer<typeof JackpotDepositResult>;
 
 export const casinoJackpotDeposit = defineEvent({
 	class: "casino",
 	description:
-		"Deposit credits into this server's jackpot round (legacy casino/jackpot.sp, row 156). The deposit is debited into escrow (INSUFFICIENT_FUNDS); the round is created by its first deposit. One deposit per player and round (ALREADY_ENTERED), at most 32 entrants (ROUND_FULL), only while the round is open (ROUND_CLOSED).",
+		"Put Lucky Coins into this server's jackpot round (legacy casino/jackpot.sp, row 156; coins only since #1770, credits are STAKES_CLOSED). The coins are held until the draw (NOT_ENOUGH_LUCKY_COINS); the round is created by its first deposit. One deposit per player and round (ALREADY_ENTERED), at most 32 entrants (ROUND_FULL), only while the round is open (ROUND_CLOSED).",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -252,7 +182,9 @@ export const JackpotDrawResult = z.object({
 	proof: FairProof,
 	roundId: z.string(),
 	totalCents: z.number().int(),
+	totalCoins: Coins,
 	winnerDepositCents: z.number().int(),
+	winnerDepositCoins: Coins,
 	winnerName: z.string(),
 	winnerSteamId: SteamId64,
 });
@@ -261,7 +193,7 @@ export type JackpotDrawResult = z.infer<typeof JackpotDrawResult>;
 export const casinoJackpotDraw = defineEvent({
 	class: "casino",
 	description:
-		"Close the round and pay the pot (legacy Jackpot_GetWinner, row 157). Server-scoped, emitted by the plugin when the 15 s countdown ends. The server draws the winner weighted by deposit with a provably-fair roll (sha256 of the server seed was committed when the round opened) and credits the whole pot; the transferred part counts as player-to-player. Needs 2 entrants (NOT_ENOUGH_ENTRANTS); a closed round is ROUND_CLOSED.",
+		"Close the round and pay the pot (legacy Jackpot_GetWinner, row 157). Server-scoped, emitted by the plugin when the 15 s countdown ends. The server draws the winner weighted by deposit with a provably-fair roll (sha256 of the server seed was committed when the round opened) and pays the whole pot, every Lucky Coin of it. Needs 2 entrants (NOT_ENOUGH_ENTRANTS); a closed round is ROUND_CLOSED.",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -282,11 +214,15 @@ export const DuelCreatePayload = z
 		choice: DuelChoice,
 		game: z.enum(DUEL_GAMES),
 		opponentSteamId: SteamId64,
+		/** Credits: closed above 0 (STAKES_CLOSED, #1770). */
 		stakeCents: z
 			.number()
 			.int()
 			.min(CASINO_LIMITS.duel.min)
-			.max(CASINO_LIMITS.duel.max),
+			.max(CASINO_LIMITS.duel.max)
+			.optional(),
+		/** Lucky Coins each player puts in; 0 or left out is a free game. */
+		stakeCoins: z.number().int().min(0).max(CASINO_COINS_MAX).optional(),
 	})
 	.superRefine((p, issue) => {
 		const allowed: readonly string[] =
@@ -305,11 +241,19 @@ export const DuelCreatePayload = z
 				path: ["claimedChoice"],
 			});
 		}
+		if (p.stakeCents && p.stakeCoins) {
+			issue.addIssue({
+				code: "custom",
+				message: "Send stakeCoins (or stakeCents), not both",
+				path: ["stakeCoins"],
+			});
+		}
 	});
 export type DuelCreatePayload = z.infer<typeof DuelCreatePayload>;
 
 export const DuelCreateResult = z.object({
 	balanceCents: Balance,
+	balanceCoins: Coins,
 	claimedChoice: z.enum(RPS_CHOICES).nullable(),
 	duelId: ObjectIdString,
 	/** Unix seconds after which the challenge can no longer be accepted. */
@@ -317,13 +261,14 @@ export const DuelCreateResult = z.object({
 	game: z.enum(DUEL_GAMES),
 	opponentSteamId: SteamId64,
 	stakeCents: z.number().int(),
+	stakeCoins: Coins,
 });
 export type DuelCreateResult = z.infer<typeof DuelCreateResult>;
 
 export const casinoDuelCreate = defineEvent({
 	class: "casino",
 	description:
-		"Challenge a player on this server to a coinflip or betrayal rock-paper-scissors duel (legacy casino/coinflip.sp + rps.sp, rows 158–160). The challenger's stake is escrowed; the choice stays sealed until settlement. The opponent must be present on the same server (NOT_PRESENT), not yourself (CANNOT_TARGET_SELF), and neither player may have another open duel (ALREADY_IN_DUEL, OPPONENT_BUSY).",
+		"Challenge a player on this server to a coinflip or betrayal rock-paper-scissors duel (legacy casino/coinflip.sp + rps.sp, rows 158–160). The challenger's Lucky Coins are held (NOT_ENOUGH_LUCKY_COINS; 0 is a free game, credits are STAKES_CLOSED since #1770); the choice stays sealed until settlement. The opponent must be present on the same server (NOT_PRESENT), not yourself (CANNOT_TARGET_SELF), and neither player may have another open duel (ALREADY_IN_DUEL, OPPONENT_BUSY).",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -354,6 +299,7 @@ export const DuelAcceptResult = z.object({
 	outcome: z.enum(["challenger", "opponent", "draw"]),
 	proof: FairProof.nullable(),
 	stakeCents: z.number().int(),
+	stakeCoins: Coins,
 	/** Null on a draw (both stakes refunded). */
 	winnerSteamId: SteamId64.nullable(),
 });
@@ -362,7 +308,7 @@ export type DuelAcceptResult = z.infer<typeof DuelAcceptResult>;
 export const casinoDuelAccept = defineEvent({
 	class: "casino",
 	description:
-		"The opponent accepts with a choice: the server escrows the opponent's stake and settles atomically — coinflip with a fair flip (the challenger wins when the coin shows their side), rps from both sealed choices (draw refunds both). The winner receives both stakes; the stake counts as a player-to-player transfer. Only the named opponent (NOT_OPPONENT), within 30 s (+grace) of the challenge (DUEL_EXPIRED), while open (DUEL_CLOSED), with a valid choice (INVALID_CHOICE).",
+		"The opponent accepts with a choice: the server takes the same number of Lucky Coins from the opponent (NOT_ENOUGH_LUCKY_COINS) and settles atomically — coinflip with a fair flip (the challenger wins when the coin shows their side), rps from both sealed choices (draw refunds both). The winner receives both stakes, with no cut. Only the named opponent (NOT_OPPONENT), within 30 s (+grace) of the challenge (DUEL_EXPIRED), while open (DUEL_CLOSED), with a valid choice (INVALID_CHOICE).",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -392,6 +338,7 @@ export const DuelCancelResult = z.object({
 	opponentSteamId: SteamId64,
 	reason: z.enum(DUEL_CANCEL_REASONS),
 	refundedCents: z.number().int(),
+	refundedCoins: Coins,
 });
 export type DuelCancelResult = z.infer<typeof DuelCancelResult>;
 
@@ -413,11 +360,13 @@ export const casinoDuelCancel = defineEvent({
 
 export const TowersStartPayload = z.object({
 	difficulty: z.enum(TOWERS_DIFFICULTIES),
+	/** Credits on top of the coins: closed (STAKES_CLOSED, #1770). Leave out. */
 	stakeCents: z
 		.number()
 		.int()
 		.min(CASINO_LIMITS.towers.min)
-		.max(CASINO_LIMITS.towers.max),
+		.max(CASINO_LIMITS.towers.max)
+		.optional(),
 });
 export type TowersStartPayload = z.infer<typeof TowersStartPayload>;
 
@@ -425,11 +374,16 @@ export const TowersStartResult = z.object({
 	balanceCents: Balance,
 	columns: z.number().int(),
 	difficulty: z.enum(TOWERS_DIFFICULTIES),
-	luckyCoins: z.number().int(),
-	/** Multiplier (tenths) after clearing each row. */
+	/** Lucky Coins left after the start. */
+	luckyCoins: Coins,
+	/** Multiplier (tenths) after clearing each row of a run with a credit stake; else empty. */
 	multipliers: z.array(z.number().int()),
+	/** Credits (cents) claiming pays after clearing each row. */
+	payouts: z.array(z.number().int()),
 	/** Stake refunded from a previous unfinished run that this start replaced. */
 	replacedRefundCents: z.number().int(),
+	/** Lucky Coins given back from that run. */
+	replacedRefundCoins: Coins,
 	runId: ObjectIdString,
 	/** sha256 of the run's server seed (the layout is fixed at start). */
 	serverSeedHash: z.string(),
@@ -441,7 +395,7 @@ export type TowersStartResult = z.infer<typeof TowersStartResult>;
 export const casinoTowersStart = defineEvent({
 	class: "casino",
 	description:
-		'Start a towers run (legacy casino/tower.sp, rows 161–162): debits the stake and 15 lucky coins atomically (INSUFFICIENT_FUNDS, NOT_ENOUGH_LUCKY_COINS). Rows follow the legacy stake tables per difficulty; the bomb layout is derived from a server seed committed now. Starting again cancels the player\'s unfinished run and refunds its stake (legacy "previous game session has been cancelled").',
+		'Start a towers run (legacy casino/tower.sp, rows 161–162) for 15 Lucky Coins and nothing else (NOT_ENOUGH_LUCKY_COINS; a credit stake is STAKES_CLOSED since #1770). The difficulty sets the height and the credits each row pays (`payouts`); the bomb layout is derived from a server seed committed now. Starting again cancels the player\'s unfinished run and gives its coins back (legacy "previous game session has been cancelled").',
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -470,6 +424,7 @@ export const TowersStepResult = z.object({
 	column: z.number().int(),
 	/** Full layout, revealed when the run ended (lost or finished). */
 	layout: z.array(TowersRowReveal).nullable(),
+	/** Tenths of a credit stake; 0 for a Lucky Coins run. */
 	multiplier: z.number().int(),
 	/** Credits paid (finished run: auto cash-out at the top). */
 	payoutCents: z.number().int(),
@@ -486,7 +441,7 @@ export type TowersStepResult = z.infer<typeof TowersStepResult>;
 export const casinoTowersStep = defineEvent({
 	class: "casino",
 	description:
-		"Climb one row by picking a staircase. Easy/medium: the bomb column loses; hard: only the one safe column survives. A loss ends the run (stake kept by the house); clearing the last row cashes out automatically at the top multiplier. RUN_NOT_ACTIVE when the run already ended, INVALID_COLUMN for a column the difficulty does not have.",
+		"Climb one row by picking a staircase. Easy/medium: the bomb column loses; hard: only the one safe column survives. A loss ends the run (the coins are gone); clearing the last row cashes out automatically at the top amount. RUN_NOT_ACTIVE when the run already ended, INVALID_COLUMN for a column the difficulty does not have.",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -504,8 +459,11 @@ export const TowersCashoutResult = z.object({
 	cleared: z.number().int(),
 	difficulty: z.enum(TOWERS_DIFFICULTIES),
 	layout: z.array(TowersRowReveal),
+	/** Tenths of a credit stake; 0 for a Lucky Coins run. */
 	multiplier: z.number().int(),
 	payoutCents: z.number().int(),
+	/** Lucky Coins given back (left before the first row). */
+	refundedCoins: Coins,
 	runId: ObjectIdString,
 	stakeCents: z.number().int(),
 });
@@ -514,7 +472,7 @@ export type TowersCashoutResult = z.infer<typeof TowersCashoutResult>;
 export const casinoTowersCashout = defineEvent({
 	class: "casino",
 	description:
-		"Bail out with the current winnings: stake × the multiplier of the rows cleared (×1.0 before the first row). The profit beyond the stake counts as credits out. RUN_NOT_ACTIVE when the run already ended.",
+		"Leave with the credits of the rows cleared (credits out). Before the first row it pays nothing and gives the 15 Lucky Coins back. RUN_NOT_ACTIVE when the run already ended.",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	immediate: true,
@@ -646,6 +604,7 @@ export const MapEndResult = z.object({
 	jackpot: z.array(JackpotRefund),
 	jackpotRefunds: z.number().int(),
 	refundedCents: z.number().int(),
+	refundedCoins: Coins,
 	towerRefunds: z.number().int(),
 });
 export type MapEndResult = z.infer<typeof MapEndResult>;
@@ -653,7 +612,7 @@ export type MapEndResult = z.infer<typeof MapEndResult>;
 export const casinoMapEnd = defineEvent({
 	class: "casino",
 	description:
-		"Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, refunds the stake (not the lucky coins) of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).",
+		"Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, gives back the Lucky Coins of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	limits: { perServerPerMinute: 10 },
@@ -713,6 +672,7 @@ export const JackpotCurrent = z.object({
 			entries: z.array(
 				z.object({
 					cents: z.number().int(),
+					coins: Coins,
 					name: z.string(),
 					steamId: SteamId64,
 				})
@@ -720,6 +680,7 @@ export const JackpotCurrent = z.object({
 			roundId: z.string(),
 			serverSeedHash: z.string(),
 			totalCents: z.number().int(),
+			totalCoins: Coins,
 		})
 		.nullable(),
 });
