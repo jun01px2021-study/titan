@@ -4,7 +4,12 @@
 // a few more players unbox chests, one crafts a card set and one receives a
 // shop gift. Copies seeded before the history get their first entry from
 // the backfill, like a live database would.
-import { InventoryItemModel, ItemHistoryModel, StoreItemModel } from "@hype/db";
+import {
+	InventoryItemModel,
+	ItemHistoryModel,
+	mongoose,
+	StoreItemModel,
+} from "@hype/db";
 
 import { backfillItemHistory } from "../../../services/inventory/history-backfill";
 import { grantItems } from "../../../services/inventory/items";
@@ -16,19 +21,19 @@ const itemIdByName = async (name: string): Promise<string | null> => {
 	return item ? String(item._id) : null;
 };
 
-/** Buy a Supply Chest and open it; returns the serial of what came out. */
+/** Give a Supply Chest (no shop sells one) and open it; returns the serial of what came out. */
 async function unbox(
 	s: Seeder,
 	user: SeedUser,
 	chestId: string,
 	key: string
 ): Promise<number | null> {
-	await s.attempt(
-		user,
-		"POST",
-		"/commerce/shop/buy",
-		{ itemId: chestId },
-		{ key: `story:${key}:buy` }
+	await grantItems(
+		{ steamId: user.steamId, userId: user.id },
+		new mongoose.Types.ObjectId(chestId),
+		1,
+		undefined,
+		{ cause: { origin: "drop" } }
 	);
 	const chest = await InventoryItemModel.findOne({
 		itemId: chestId,

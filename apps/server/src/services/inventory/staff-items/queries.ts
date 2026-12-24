@@ -24,6 +24,7 @@ import {
 import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
+import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
 import { noSourceItemIds } from "../../item-catalog";
 import { LOADOUT_SLOTS, slotsForType } from "../catalog";
 import { type SortDir, sortSpec } from "../sort";
@@ -54,7 +55,12 @@ type Filter = Record<string, unknown>;
 const HISTORY_MAX = 50;
 const LEGACY_ID = /^\d{1,9}$/;
 const NOT_RETIRED = { retiredAt: null };
-const PRICED = { price: { $gt: 0 } };
+/** Priced, and not a random item: the shop never sells those (#1770). */
+const SOLD = {
+	function: { $not: RANDOM_ITEM_FUNCTION },
+	price: { $gt: 0 },
+	...NOT_RETIRED,
+};
 
 /**
  * Mongo filter of a `state=` value (see STAFF_ITEM_STATES). `noSource` is not
@@ -65,11 +71,17 @@ export function stateFilter(
 ): Filter {
 	switch (state) {
 		case "shop":
-			return { ...PRICED, ...NOT_RETIRED };
+			return SOLD;
 		case "discounted":
-			return { ...PRICED, ...NOT_RETIRED, sale: { $gt: 0 } };
+			return { ...SOLD, sale: { $gt: 0 } };
 		case "hidden":
-			return { ...NOT_RETIRED, price: { $not: { $gt: 0 } } };
+			return {
+				...NOT_RETIRED,
+				$or: [
+					{ price: { $not: { $gt: 0 } } },
+					{ function: RANDOM_ITEM_FUNCTION },
+				],
+			};
 		case "retired":
 			return { retiredAt: { $ne: null } };
 		case "featured":

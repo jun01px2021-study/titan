@@ -9,6 +9,7 @@ import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
+import { givesRandomItem, RANDOM_ITEM_FUNCTION } from "./random-items";
 import type { ClientSession, ObjectId } from "./types";
 
 export interface StoreItemLean {
@@ -66,7 +67,7 @@ export const salePrice = (price: number, sale: number | null | undefined) =>
 
 /* ------------------------------ item classes ------------------------------ */
 
-/** Gift cards and passes. The Giftapult (#276) is an ordinary consumable. */
+/** Gift cards and passes. The Giftapult (#276) is a consumable, not money. */
 const GIFT = /gift(?!apult)/iu;
 const EXP_PACK = /exppack/iu;
 const PLUS = /plus/iu;
@@ -79,12 +80,16 @@ const fn = (item: Pick<StoreItemLean, "function">) => item.function ?? "";
 const forSale = (item: StoreItemLean): boolean =>
 	(item.price ?? 0) > 0 && !item.retiredAt;
 
-/** Shop catalogue / cart / buy-now: credits-priced, not a gift, EXP pack or cheat code. */
+/**
+ * Shop catalogue / cart / buy-now: credits-priced, not a gift, EXP pack or
+ * cheat code, and nothing that gives a random item (./random-items, #1770).
+ */
 export const isShopItem = (item: StoreItemLean): boolean =>
 	forSale(item) &&
 	!GIFT.test(fn(item)) &&
 	!EXP_PACK.test(fn(item)) &&
-	!CHEAT_CODE.test(fn(item));
+	!CHEAT_CODE.test(fn(item)) &&
+	!givesRandomItem(item);
 
 /** Gift card (credits, sale ignored): Gift and not plus, not Titanium. */
 export const isGiftCard = (item: StoreItemLean): boolean =>
@@ -107,7 +112,12 @@ export const isCheatCode = (item: StoreItemLean): boolean =>
 
 /** Mongo filters equivalent to the predicates above (`retiredAt: null` also matches a missing field). */
 export const shopCatalogFilter = {
-	$nor: [{ function: GIFT }, { function: EXP_PACK }, { function: CHEAT_CODE }],
+	$nor: [
+		{ function: GIFT },
+		{ function: EXP_PACK },
+		{ function: CHEAT_CODE },
+		{ function: RANDOM_ITEM_FUNCTION },
+	],
 	price: { $gt: 0 },
 	retiredAt: null,
 };

@@ -97,6 +97,8 @@ test("a chest names itself and the chance of each item", async () => {
 		price: 100,
 		quality: "Rare",
 	});
+	// A pass gives the chest: no shop sells one (#1770).
+	await makePass(chest._id, { ...OLD_PASS, endsAt: inDays(5) });
 	const item = await makeItem({ price: 500, quality: "Rare" });
 	const way = (await waysOf(item)).find(({ source }) => source === "chest");
 	expect(way?.label).toBe("Rare Chest");

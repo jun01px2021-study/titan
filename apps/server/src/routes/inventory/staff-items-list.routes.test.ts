@@ -175,7 +175,7 @@ describe("GET /api/inventory/admin/items", () => {
 			Legendary: 1,
 			Rare: 2,
 		});
-		expect(page.stats).toEqual({ retired: 1, rewards: 2, shop: 4, total: 6 });
+		expect(page.stats).toEqual({ retired: 1, rewards: 2, shop: 3, total: 6 });
 	});
 
 	test("rows carry price with sale, owned, listed, sold, state and kind", async () => {
@@ -224,10 +224,11 @@ describe("GET /api/inventory/admin/items", () => {
 			discounted: ["Bravo"],
 			featured: ["Alpha"],
 			giftable: ["Echo"],
-			hidden: ["Charlie"],
+			// Delta has a price, but the shop sells no random item (#1770).
+			hidden: ["Charlie", "Delta"],
 			marketable: ["Delta"],
 			retired: ["Foxtrot"],
-			shop: ["Alpha", "Bravo", "Delta", "Echo"],
+			shop: ["Alpha", "Bravo", "Echo"],
 			tradable: ["Charlie"],
 		};
 		await eachInTurn(Object.entries(expected), async ([state, want]) => {

@@ -8,6 +8,7 @@ import { dayKey } from "../daily-sales-pick";
 import { CommerceError, isDuplicateKey } from "../errors";
 import type { StoreItemLean } from "../items";
 import type { PurchaseLine } from "../purchase";
+import { givesRandomItem } from "../random-items";
 import type { ClientSession } from "../types";
 import { type Id, isLimited, type OfferLean, offerState } from "./dto";
 import { offerNotFound } from "./offers";
@@ -57,7 +58,10 @@ export function saleRefusal(
 	return null;
 }
 
-/** One purchase line per unit; the unit prices add up to the offer's price. */
+/**
+ * One purchase line per unit; the unit prices add up to the offer's price.
+ * An older offer with an item that gives a random item is not sold (#1770).
+ */
 export function purchaseLines(
 	offer: OfferLean,
 	items: Map<string, StoreItemLean>
@@ -65,7 +69,7 @@ export function purchaseLines(
 	const units: StoreItemLean[] = [];
 	for (const line of offer.items) {
 		const item = items.get(String(line.itemId));
-		if (!item) {
+		if (!item || givesRandomItem(item)) {
 			throw unavailable();
 		}
 		for (let n = 0; n < line.quantity; n += 1) {

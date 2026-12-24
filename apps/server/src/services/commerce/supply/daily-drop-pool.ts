@@ -25,6 +25,7 @@ import {
 	type StoreItemLean,
 	shopCatalogFilter,
 } from "../items";
+import { givesRandomItem } from "../random-items";
 import { sortBy } from "../sort";
 import type { ClientSession, ObjectId } from "../types";
 import { dropPrice, medianOf } from "./daily-drop-pick";
@@ -48,6 +49,9 @@ const DROP_QUALITIES: ReadonlySet<string> = new Set(SUPPLY_DROP_QUALITIES);
 export function dropBlock(item: StoreItemLean | undefined): string | null {
 	if (!item) {
 		return "The item was deleted";
+	}
+	if (givesRandomItem(item)) {
+		return "It gives a random item, so it is never sold";
 	}
 	if (isShopItem(item)) {
 		return "Players can buy it in the shop";

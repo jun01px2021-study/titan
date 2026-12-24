@@ -13,6 +13,7 @@ import { passName } from "./reward-ways";
 import type { CatalogDoc } from "./view";
 import { statusOf } from "./ways";
 
+const SHOP_RE = /shop/iu;
 const NOW = new Date("2026-12-20T12:00:00Z");
 
 const doc = (over: Partial<CatalogDoc>): CatalogDoc => ({
@@ -40,6 +41,17 @@ describe("itemWays", () => {
 		const { ways } = itemWays(doc({ price: 500, retiredAt: NOW }), NOW);
 		expect(ways.map((way) => way.label)).toContain("Was sold in the Shop");
 		expect(statusOf(ways)).toBe("gone");
+	});
+
+	test("an item that gives a random item is in no shop, whatever its price", () => {
+		const chests = { function: "Item_StackOfChests", price: 500 };
+		const never = itemWays(doc(chests), NOW).ways.map((way) => way.label);
+		expect(never.filter((label) => SHOP_RE.test(label))).toEqual([]);
+		const sold = itemWays(doc({ ...chests, sold: 3 }), NOW).ways;
+		expect(sold.find((way) => way.source === "shop")).toMatchObject({
+			label: "Was sold in the Shop",
+			state: "past",
+		});
 	});
 
 	test("a retired reward says it was one", () => {

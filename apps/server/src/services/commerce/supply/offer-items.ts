@@ -4,7 +4,8 @@
 // The rule follows the Challenge Factory's (docs/staff-roles.md): admins
 // offer ordinary items, at most 5 copies of one item per order. Gift cards,
 // Titan+ passes and EXP packs turn into credits, Titan+ time and XP when
-// used, so an offer holding one is root only. Titanium items are never sold.
+// used, so an offer holding one is root only. Titanium items and items that
+// give a random item (../random-items, #1770) are never sold.
 // An offer takes as long to arrive as its slowest item (./delivery-times).
 import {
 	SUPPLY_NON_ROOT_LINE_QUANTITY,
@@ -15,6 +16,7 @@ import { itemSearchFilter, StoreItemModel } from "@hype/db";
 import { VALUE_ITEM_FUNCTION_RE } from "../../challenges/factory-rewards";
 import { CommerceError } from "../errors";
 import { cleanItemName, isShopItem, type StoreItemLean } from "../items";
+import { givesRandomItem } from "../random-items";
 import { sortBy } from "../sort";
 import type { ClientSession } from "../types";
 import type { BundleItem } from "./delivery-times";
@@ -94,6 +96,14 @@ export async function assertOfferItems(
 			"Titanium items cannot be sold in the Supply Store"
 		);
 	}
+	const random = items.find(givesRandomItem);
+	if (random) {
+		throw new CommerceError(
+			400,
+			"INVALID_ITEMS",
+			`${cleanItemName(random.name)} gives a random item, so it cannot be sold`
+		);
+	}
 	const valueItems = items.some(isValueItem);
 	if (!isRoot && valueItems) {
 		throw rootOnly(
@@ -142,7 +152,7 @@ export async function searchOfferItems(
 		.lean<StoreItemLean[]>();
 	return {
 		items: rows
-			.filter((i) => isRoot || !isValueItem(i))
+			.filter((i) => !givesRandomItem(i) && (isRoot || !isValueItem(i)))
 			.slice(0, 30)
 			.map((i) => ({
 				id: String(i._id),

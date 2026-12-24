@@ -1,7 +1,9 @@
 // Purchases, carts, gifts, chests, loadouts, favourites and the collection
 // book, all through the commerce/inventory API as each player.
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
+import { givesRandomItem } from "../../../services/commerce/random-items";
+import { grantItems } from "../../../services/inventory/items";
 import { rng, type Seeder, type SeedUser } from "../context";
 
 /** Loadout slot per equippable item type (first slot of the category). */
@@ -48,7 +50,10 @@ export async function seedEconomy(s: Seeder): Promise<void> {
 	const r = rng("economy");
 	const catalog = await StoreItemModel.find({}).lean<ItemRow[]>();
 	const shop = catalog.filter(
-		(i) => (i.price ?? 0) > 0 && !SPECIAL_FN_RE.test(i.function ?? "")
+		(i) =>
+			(i.price ?? 0) > 0 &&
+			!SPECIAL_FN_RE.test(i.function ?? "") &&
+			!givesRandomItem(i)
 	);
 	const byName = (name: string) => {
 		const item = catalog.find((i) => i.name === name);
@@ -72,12 +77,12 @@ export async function seedEconomy(s: Seeder): Promise<void> {
 			);
 		}
 		// Everyone gets at least one chest and one trail to play with.
-		await s.attempt(
-			u,
-			"POST",
-			"/commerce/shop/buy",
-			{ itemId: byName("Supply Chest") },
-			{ key: `buy:${u.key}:chest` }
+		await grantItems(
+			{ steamId: u.steamId, userId: u.id },
+			new mongoose.Types.ObjectId(byName("Supply Chest")),
+			1,
+			undefined,
+			{ cause: { origin: "drop" } }
 		);
 		await s.attempt(
 			u,

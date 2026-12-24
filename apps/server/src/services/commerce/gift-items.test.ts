@@ -1,6 +1,6 @@
 // Which items with "gift" in their function are money. Gift cards and passes
-// are; the Giftapult (#276) is a consumable that is sold, traded and sold back
-// like the Medal Shower.
+// are; the Giftapult (#276) is a consumable that is traded and sold back like
+// the Medal Shower. No shop sells it: it gives a random chest (#1770).
 import { describe, expect, test } from "bun:test";
 
 import { isSellable } from "../inventory/catalog";
@@ -28,16 +28,16 @@ const GIFT_CARD = {
 };
 
 describe("the Giftapult is not a gift card (#276)", () => {
-	test("the shop sells it", () => {
-		expect(isShopItem(lean(GIFTAPULT))).toBe(true);
+	test("neither the shop nor the gift shop sells it", () => {
+		expect(isShopItem(lean(GIFTAPULT))).toBe(false);
 		expect(isGiftCard(lean(GIFTAPULT))).toBe(false);
 	});
 
-	test("the shop's list has it, and the gift card list has not", () => {
+	test("it is on neither the shop's list nor the gift card list", () => {
 		const excluded = shopCatalogFilter.$nor.some((rule) =>
 			rule.function.test(GIFTAPULT.function)
 		);
-		expect(excluded).toBe(false);
+		expect(excluded).toBe(true);
 		expect(giftCardFilter.$and.at(0)?.function).toEqual(GIFT);
 	});
 

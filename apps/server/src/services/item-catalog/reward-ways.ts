@@ -13,10 +13,18 @@ import {
 	ContractModel,
 	ContractOfferModel,
 	GameContractRewardModel,
+	StoreItemModel,
 } from "@hype/db";
 
-import { isEventSet, isExpired, isLive, unlockTime } from "../challenges/rules";
+import {
+	isEventSet,
+	isExpired,
+	isLive,
+	needsGems,
+	unlockTime,
+} from "../challenges/rules";
 import { cleanItemName } from "../commerce/items";
+import { RANDOM_ITEM_FUNCTION } from "../commerce/random-items";
 import {
 	addWay,
 	makeWay,
@@ -124,6 +132,9 @@ interface SetRow {
 	enabled: boolean;
 	eventId?: RowId | null;
 	expiresAt?: Date | null;
+	/** Unlocked with gems until then (#190). */
+	freeAt?: Date | null;
+	gemPrice?: number | null;
 	/** Set on rows of the old site: those were published there. */
 	legacyId?: number | null;
 	name: string;
@@ -139,6 +150,8 @@ const SET_FIELDS = {
 	enabled: 1,
 	eventId: 1,
 	expiresAt: 1,
+	freeAt: 1,
+	gemPrice: 1,
 	legacyId: 1,
 	name: 1,
 	parkedAt: 1,
@@ -228,16 +241,21 @@ const goalText = (goal: string | null, quantity?: number | null): string =>
 		.join(", ");
 
 export async function campaignWays(now: Date): Promise<WayTable> {
-	const [rewards, categories] = await Promise.all([
+	const [rewards, random, categories] = await Promise.all([
 		setRewards(),
+		StoreItemModel.distinct("_id", { function: RANDOM_ITEM_FUNCTION }),
 		ChallengeCategoryModel.find({ enabled: true }, { _id: 1 }).lean<
 			{ _id: RowId }[]
 		>(),
 	]);
 	const open = new Set(categories.map((category) => String(category._id)));
+	const randomIds = new Set(random.map(String));
 	const table = newWayTable();
 	for (const { goal, itemId, quantity, set } of rewards) {
-		const stand = setStand(set, open, now);
+		// A pack to unlock with gems pays no random item any more (#1770).
+		const stopped = needsGems(set, now) && randomIds.has(String(itemId));
+		const played = setStand(set, open, now);
+		const stand = stopped && played === "now" ? "past" : played;
 		if (stand === "planned") {
 			table.planned.add(String(itemId));
 			continue;

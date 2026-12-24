@@ -151,11 +151,14 @@ export async function insertRows(
 	setId: Id,
 	challengeIds: Id[],
 	now: Date,
-	session: ClientSession
+	session: ClientSession,
+	/** Unlocked with gems: the pack pays no random item (fixed-rewards.ts). */
+	paid = false
 ) {
 	try {
 		await UserChallengeModel.insertMany(
 			challengeIds.map((challengeId) => ({
+				...(paid ? { fixedRewards: true } : {}),
 				challengeId,
 				receivedAt: now,
 				setId,

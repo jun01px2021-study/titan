@@ -280,6 +280,8 @@ const userChallengeSchema = new Schema(
 		challengeId: { ref: "Challenge", required: true, type: ObjectId }, // challenge_id
 		/** null = not recorded (legacy 0). */
 		completedAt: { default: null, type: Date }, // challenge_completed
+		/** Unlocked with gems (#1770): the pack pays no random item (challenges/fixed-rewards.ts). */
+		fixedRewards: Boolean,
 		pinned: { default: false, type: Boolean }, // challenge_pinned
 		progress: { default: 0, min: 0, type: Number }, // challenge_progress
 		receivedAt: { default: Date.now, type: Date }, // challenge_received

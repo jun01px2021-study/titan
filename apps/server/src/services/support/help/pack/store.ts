@@ -343,12 +343,14 @@ You can sell an item from your inventory back to the shop for 60% of the lower o
 
 Gift cards, Titan+ gift passes and EXP packs are not in the item shop. Find them in [Gifts](/gifts).
 
+Items that give a random item are not sold for credits, gems or money: chests, the Stack of Chests, Basket of Eggs, Golden Key, Giftapult, MvM Tour Ticket and Legend Eggs. Copies you own keep working, and events, contracts and rewards can still give you one.
+
 Related: [Shop docs](https://titan.tf/docs/economy/shop), [Loadout](/loadout). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 143,
-		revised: "2026-12-22T12:00:00.000Z",
+		revised: "2026-12-24T02:00:00.000Z",
 		slug: "store-shop",
 		title: "How does the item shop work?",
 	},

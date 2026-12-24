@@ -25,6 +25,7 @@ import { moduleCodes } from "../game/challenges-contracts/caps";
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
+import { fixedSetIds } from "./fixed-rewards";
 import { packArt } from "./mvm-pack-art";
 import {
 	isExpired,
@@ -80,6 +81,8 @@ interface ChallengeDoc {
 
 interface RowDoc {
 	challengeId: Id;
+	/** Unlocked with gems (fixed-rewards.ts). */
+	fixedRewards?: boolean | null;
 	pinned: boolean;
 	progress: number;
 	setId: Id;
@@ -321,7 +324,7 @@ export async function buildHub(
 	}).lean<SetDoc[]>();
 	const setIds = sets.map((s) => s._id);
 
-	const [stored, rows, requirements, setRewardMap, activeCount, hosts, events] =
+	const [stored, rows, requirements, activeCount, hosts, events] =
 		await Promise.all([
 			ChallengeModel.find(
 				{ ...STEP_IN_PLAY, setId: { $in: setIds } },
@@ -340,13 +343,19 @@ export async function buildHub(
 			).lean<ChallengeDoc[]>(),
 			UserChallengeModel.find(
 				{ userId },
-				{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
+				{
+					challengeId: 1,
+					fixedRewards: 1,
+					pinned: 1,
+					progress: 1,
+					setId: 1,
+					status: 1,
+				}
 			).lean<RowDoc[]>(),
 			ChallengeRequirementModel.find(
 				{ setId: { $in: setIds } },
 				{ requiredSetId: 1, setId: 1 }
 			).lean<RequirementDoc[]>(),
-			setRewards(setIds),
 			countActiveChallenges(userId, now),
 			userViews(sets.map((s) => s.authorId)),
 			EventModel.find(
@@ -363,11 +372,19 @@ export async function buildHub(
 		return { ...c, description, name };
 	});
 
-	const [rewardMap, lockedBy, art] = await Promise.all([
+	// What this player gets: a pack unlocked with gems pays no random item.
+	const fixed = fixedSetIds(sets, rows, now);
+	const [setRewardMap, rewardMap, lockedBy, art] = await Promise.all([
+		setRewards(setIds, fixed),
 		challengeRewards(
 			challenges
 				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
-				.map((c) => c._id)
+				.map((c) => c._id),
+			new Set(
+				challenges
+					.filter((c) => fixed.has(String(c.setId)))
+					.map((c) => String(c._id))
+			)
 		),
 		lockedByMap(requirements, rows),
 		// A pack without its picture still shows, with its group's.

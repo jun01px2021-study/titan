@@ -21,6 +21,8 @@ import type {
 import { cleanItemName, type mongoose } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { givesRandomItem } from "../../commerce/random-items";
+
 type ObjectId = mongoose.Types.ObjectId;
 
 /** A lean StoreItem as the staff services read it. */
@@ -49,12 +51,16 @@ export function valuesOf(doc: StaffItemDoc): StaffItemValues {
 	return values as unknown as StaffItemValues;
 }
 
-/** Sold in the shop now, kept out of it by a price of 0, or retired. */
+/**
+ * Sold in the shop now, kept out of it (a price of 0, or it gives a random
+ * item: ../../commerce/random-items), or retired.
+ */
 export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
 	if (doc.retiredAt) {
 		return "retired";
 	}
-	return typeof doc.price === "number" && doc.price > 0 ? "shop" : "hidden";
+	const priced = typeof doc.price === "number" && doc.price > 0;
+	return priced && !givesRandomItem(doc) ? "shop" : "hidden";
 }
 
 const legacyIdOf = (doc: StaffItemDoc): number | null =>

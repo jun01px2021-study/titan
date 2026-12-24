@@ -7,6 +7,7 @@ import {
 	PLUS_MONTH_MS,
 } from "@hype/db";
 
+import { fixRandomRewards } from "../../challenges/fixed-rewards";
 import { plusMonthsLabel } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import { finishPot } from "../../item-rewards/campaign";
@@ -77,7 +78,16 @@ export async function paySetBonus(
 	ctx: EventCtx,
 	player: { steamId: string | null; userId: Id },
 	set: Pack,
-	{ held, plusMonths }: { held: boolean; plusMonths: number }
+	{
+		fixed,
+		held,
+		plusMonths,
+	}: {
+		/** Unlocked with gems: it pays no random item (#1770). */
+		fixed: boolean;
+		held: boolean;
+		plusMonths: number;
+	}
 ): Promise<{ name: string; rewards: NoticeReward[] } | null> {
 	const { userId } = player;
 	const marked = await ChallengeUserStateModel.updateOne(
@@ -97,7 +107,10 @@ export async function paySetBonus(
 		{ itemId: 1, quantity: 1 },
 		{ session: ctx.session }
 	).lean();
-	const rewards = await payRewards(ctx, player, rows, {
+	const rowsPaid = fixed
+		? await fixRandomRewards(rows, () => "", ctx.session)
+		: rows;
+	const rewards = await payRewards(ctx, player, rowsPaid, {
 		name: set.name,
 		pot: held ? finishPot(set._id) : null,
 		reason: "challenges.setCompleted",

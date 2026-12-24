@@ -34,6 +34,7 @@ import { z } from "zod";
 
 import type { App } from "../../../app";
 import { profiledReads } from "../../../testing/plan-checks";
+import { shopCatalogFilter } from "../../commerce/items";
 import { registerEvent } from "../core/registry";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -61,9 +62,6 @@ import {
 	seedCatalog,
 } from "./test-kit";
 import { kindOfUse } from "./use";
-
-const GIFT_RE = /gift/i;
-const EXP_PACK_RE = /exppack/i;
 
 let app: App;
 
@@ -452,10 +450,7 @@ describe("catalog", () => {
 		const res = await sim.request("GET", "/catalog?limit=5");
 		expect(res.status).toBe(200);
 		const page = (await res.json()) as CatalogPage;
-		const shopCount = await StoreItemModel.countDocuments({
-			$nor: [{ function: GIFT_RE }, { function: EXP_PACK_RE }],
-			price: { $gt: 0 },
-		});
+		const shopCount = await StoreItemModel.countDocuments(shopCatalogFilter);
 		expect(page.total).toBe(shopCount);
 		expect(page.items).toHaveLength(5);
 		expect(page.pages).toBe(Math.ceil(shopCount / 5));
@@ -474,8 +469,9 @@ describe("catalog", () => {
 		const delta = (await (
 			await sim.request("GET", `/catalog?since=${later}`)
 		).json()) as CatalogPage;
-		expect(delta.items.map((i) => i.id)).toEqual([String(SHOP_ITEM)]);
-		expect(delta.items[0]?.gone).toBe(true);
+		// With the items no shop sells (#1770), for servers that still list them.
+		expect(delta.items.map((i) => i.id)).toContain(String(SHOP_ITEM));
+		expect(delta.items.every((i) => i.gone)).toBe(true);
 
 		const detail = await sim.request("GET", `/catalog/items/${CONSUMABLE}`);
 		expect(((await detail.json()) as { item: { n: string } }).item.n).toBe(

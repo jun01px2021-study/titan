@@ -12,7 +12,7 @@ There is nothing to accept. Every live contract that is free counts while you pl
 
 ## Unlock a pack with gems
 
-The newest weekly packs cost 500 gems until their free day, and the battle pass packs cost 10,000 gems (Destruction) or 2,000 gems (each Act). Open the pack on the [Campaign tab](/contracts/campaign) and press **Unlock for**. You pay once and the pack stays yours. If you already had goals of a pack before it got a price, you keep it and pay nothing.
+The newest weekly packs cost 500 gems until their free day, and the battle pass packs cost 10,000 gems (Destruction) or 2,000 gems (each Act). Open the pack on the [Campaign tab](/contracts/campaign) and press **Unlock for**. You pay once and the pack stays yours. If you already had goals of a pack before it got a price, you keep it and pay nothing. The pack lists every reward before you pay, and a pack you unlock with gems pays fixed rewards only: gems where it used to pay chests.
 
 ## Goals and rules
 
@@ -39,7 +39,7 @@ Related: [Campaign contracts docs](https://titan.tf/docs/progression/challenges)
 		featured: false,
 		legacy: false,
 		number: 121,
-		revised: "2026-12-23T00:00:00.000Z",
+		revised: "2026-12-24T02:00:00.000Z",
 		slug: "progression-how-do-challenges-work",
 		title: "How do Campaign contracts work?",
 	},

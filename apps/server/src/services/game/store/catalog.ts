@@ -23,6 +23,7 @@ import {
 	type StoreItemLean,
 	shopCatalogFilter,
 } from "../../commerce/items";
+import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
 import { itemRefFilter, itemRefOf } from "./items";
 
 /**
@@ -144,6 +145,8 @@ export function clearCatalogCache(): void {
  * `_id` so pages are stable). With `since` (unix seconds): every item changed
  * at or after that second, including items no longer sold (`gone: true`), so
  * the plugin can patch its cache (re-sending an unchanged item is harmless).
+ * The items no shop sells any more (#1770) go with every delta: they did not
+ * change themselves, and a server that is up still has them on its shelf.
  */
 export async function catalogPage(query: {
 	limit: number;
@@ -153,7 +156,12 @@ export async function catalogPage(query: {
 	const filter =
 		query.since === undefined
 			? shopCatalogFilter
-			: { updatedAt: { $gte: new Date(query.since * 1000) } };
+			: {
+					$or: [
+						{ updatedAt: { $gte: new Date(query.since * 1000) } },
+						{ function: RANDOM_ITEM_FUNCTION, price: { $gt: 0 } },
+					],
+				};
 	const [total, docs, section] = await Promise.all([
 		StoreItemModel.countDocuments(filter),
 		StoreItemModel.find(filter, PROJECTION)

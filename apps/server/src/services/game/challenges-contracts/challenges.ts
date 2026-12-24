@@ -19,6 +19,10 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import {
+	fixRandomRewards,
+	hasFixedRewards,
+} from "../../challenges/fixed-rewards";
 import { countsAtTime } from "../../challenges/newyear-show";
 import { isLive, unlockTime } from "../../challenges/rules";
 import { taskPot } from "../../item-rewards/campaign";
@@ -267,6 +271,8 @@ export async function completeChallenge(
 	if (claimed.modifiedCount !== 1) {
 		return;
 	}
+	// Unlocked with gems: it pays no random item (#1770).
+	const fixed = await hasFixedRewards(userId, set._id, ctx.session);
 	const rewardRows = await ChallengeRewardModel.find(
 		{ challengeId: challenge._id },
 		{ itemId: 1, quantity: 1 },
@@ -280,7 +286,10 @@ export async function completeChallenge(
 	const player = { steamId, userId };
 	// Items a host gave are in a pot of their own, one per reward (#1496).
 	const held = Boolean(setDoc?.rewardsFrom);
-	const rewards = await payRewards(ctx, player, rewardRows, {
+	const rowsPaid = fixed
+		? await fixRandomRewards(rewardRows, () => "", ctx.session)
+		: rewardRows;
+	const rewards = await payRewards(ctx, player, rowsPaid, {
 		name: challenge.name,
 		pot: held ? taskPot(challenge._id) : null,
 		reason: "challenges.completed",
@@ -309,6 +318,7 @@ export async function completeChallenge(
 	const requirement = setDoc?.rewardRequirement ?? -1;
 	const bonus = setBonusReached(requirement, completed, total)
 		? await paySetBonus(ctx, player, set, {
+				fixed,
 				held,
 				plusMonths: setDoc?.plusMonths ?? 0,
 			})

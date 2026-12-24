@@ -1,0 +1,117 @@
+// Nothing bought with credits, gems or money gives a random item or better
+// odds on one (titantf/titan#1770). A new item that does so fails here until
+// random-items.ts knows its function; every shop then refuses it. Lucky Coins
+// are the only thing a chance may cost (game/economy/lucky-coins-free.test.ts).
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { CartItemModel, InventoryItemModel } from "@hype/db";
+
+import { SEASONAL_CHESTS } from "../inventory/catalog";
+import { RELEASED_ITEMS } from "../inventory/released-items";
+import { addToCart, checkoutCart } from "./cart";
+import { isShopItem, type StoreItemLean, shopCatalogFilter } from "./items";
+import { givesRandomItem } from "./random-items";
+import { buyItem } from "./shop";
+import { dealBlock, dropBlock } from "./supply/daily-drop-pool";
+import { assertOfferItems } from "./supply/offer-items";
+import { buySupplyOffer } from "./supply/orders";
+import { codeOf, key, makeOffer } from "./supply/supply-fixtures";
+import { makeItem, makeUser, profileOf, setupTestDb } from "./test-helpers";
+
+setDefaultTimeout(60_000);
+setupTestDb("random_items");
+
+/** Every item function that rolls an item, or makes a roll better. */
+const RANDOM = [
+	"Item_StackOfChests",
+	"Item_BasketOfEggs",
+	"Item_GoldenKey",
+	"Item_Giftapult",
+	"Item_MvMTourTicket",
+	...[1, 2, 3, 4, 5, 6, 7].map((n) => `Item_LegendEgg${n}`),
+	"Chest",
+	"Item_Chest2",
+	"Chest_SupplyDrop_Fragment",
+	...Object.keys(SEASONAL_CHESTS),
+];
+
+const priced = (fn: string) =>
+	({
+		function: fn,
+		name: "Test item",
+		price: 500,
+		quality: "Rare",
+		type: "Consumable",
+	}) as unknown as StoreItemLean;
+
+const PROMISES_LOOT = /\b(?:chests?|crates?|loot)\b/iu;
+
+/** Its text may name a chest: it spills gems, gold and XP badges, no item. */
+const NO_ITEM_INSIDE = new Set(["Item_Pinata"]);
+
+describe("which items give a random item", () => {
+	test.each(RANDOM)("%s is on no shop's list", (fn) => {
+		const item = priced(fn);
+		expect(givesRandomItem(item)).toBe(true);
+		expect(isShopItem(item)).toBe(false);
+		expect(shopCatalogFilter.$nor.some((rule) => rule.function.test(fn))).toBe(
+			true
+		);
+		expect(dropBlock(item)).not.toBeNull();
+		expect(dealBlock(item, 1_000_000)).not.toBeNull();
+	});
+
+	test("ordinary items stay on sale", () => {
+		for (const fn of ["", "Item_Nuke", "Item_MerasmusEgg", "Item_Pinata"]) {
+			expect(isShopItem(priced(fn))).toBe(true);
+		}
+	});
+
+	test("a released item whose text promises a chest or loot is one of them", () => {
+		const missed = RELEASED_ITEMS.filter(
+			(item) =>
+				PROMISES_LOOT.test(item.description) &&
+				!NO_ITEM_INSIDE.has(item.function) &&
+				!givesRandomItem(item)
+		);
+		expect(missed.map((item) => item.name)).toEqual([]);
+	});
+});
+
+const refused = async (buy: Promise<unknown>) =>
+	codeOf(
+		await buy.then(
+			() => null,
+			(error: unknown) => error
+		)
+	);
+
+test("every way to buy one on the website is refused, and nothing is charged", async () => {
+	const userId = await makeUser({ credits: 10_000, gems: 10_000 });
+	const itemId = await makeItem({ function: "Item_StackOfChests" });
+	const offerId = await makeOffer({ items: [{ itemId, quantity: 1 }] });
+
+	expect(await refused(buyItem(userId, itemId, key()))).toBe("NOT_PURCHASABLE");
+	expect(await refused(addToCart(userId, itemId))).toBe("NOT_PURCHASABLE");
+	// A copy put in the cart while the shop still sold it.
+	await CartItemModel.create({ itemId, userId });
+	expect(await refused(checkoutCart(userId, key()))).toBe("CART_EMPTY");
+	expect(await refused(assertOfferItems([{ itemId, quantity: 1 }], true))).toBe(
+		"INVALID_ITEMS"
+	);
+	expect(
+		await refused(
+			buySupplyOffer(
+				userId,
+				offerId,
+				{ currency: "credits", price: 500 },
+				key()
+			)
+		)
+	).toBe("OFFER_UNAVAILABLE");
+
+	expect(await profileOf(userId)).toMatchObject({
+		credits: 10_000,
+		gems: 10_000,
+	});
+	expect(await InventoryItemModel.countDocuments({ userId })).toBe(0);
+});

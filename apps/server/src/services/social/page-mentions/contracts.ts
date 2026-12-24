@@ -13,6 +13,7 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 
+import { fixedSetsFor } from "../../challenges/fixed-rewards";
 import { packArt } from "../../challenges/mvm-pack-art";
 import { isExpired, plusMonthsLabel, setBonus } from "../../challenges/rules";
 import { shownNow } from "../../challenges/season-preview";
@@ -39,6 +40,8 @@ async function loadSets(refs: readonly string[], now: Date) {
 			code: 1,
 			eventId: 1,
 			expiresAt: 1,
+			freeAt: 1,
+			gemPrice: 1,
 			image: 1,
 			name: 1,
 			plusMonths: 1,
@@ -151,7 +154,12 @@ export const contractPages: PageSource = {
 		const [steps, finished, rewards, pictureOf] = await Promise.all([
 			stepsOf(sets),
 			finishedBy(sets, viewer),
-			setRewards(sets.map((set) => set._id)),
+			fixedSetsFor(sets, viewer.userId, now).then((fixed) =>
+				setRewards(
+					sets.map((set) => set._id),
+					fixed
+				)
+			),
 			picturesOf(sets),
 		]);
 		// Items a host gave run out: a reward nobody can earn is not shown.

@@ -155,6 +155,8 @@ The main way is to level up by earning XP. Each new level gives you a chest:
 
 When a community goal is completed, every player who contributed gets a **Legendary** chest, and the top 100 get more when the week ends.
 
+No shop sells chests, for credits, gems or money. The Stack of Chests and the Golden Key are not sold either. The ones you own keep working.
+
 ## How to open them
 
 - **One chest:** open its inspect window in your [inventory](/inventory) and press **Open chest**.
@@ -183,7 +185,7 @@ Related: [Chests docs](https://titan.tf/docs/economy/chests), [Chemistry Sets](/
 		featured: false,
 		legacy: false,
 		number: 151,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-24T02:00:00.000Z",
 		slug: "market-chests",
 		title: "How do I get and open chests? Do I need a key?",
 	},

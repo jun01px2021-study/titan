@@ -3,7 +3,8 @@
 // the unlock: once they are there, the pack counts for good and no price is
 // shown again. The gems and the rows go in one transaction, fenced per user,
 // so two clicks at once pay once. The page sends the price it showed; another
-// price is refused instead of taken.
+// price is refused instead of taken. A pack unlocked this way pays no random
+// item (fixed-rewards.ts).
 import type { ActivationResult } from "@hype/contracts/challenges";
 import {
 	ChallengeModel,
@@ -76,7 +77,8 @@ async function unlockOnce(
 		set._id,
 		challenges.map((c) => c._id),
 		now,
-		session
+		session,
+		true
 	);
 	return {
 		activeCount: await countActiveChallenges(actor.userId, now, session),

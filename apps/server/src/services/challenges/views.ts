@@ -8,6 +8,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { loadProfileCards } from "../core/user-cards";
+import { fixRandomRewards } from "./fixed-rewards";
 import { cleanItemText, rewardLabel } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
@@ -79,8 +80,30 @@ export async function rewardViews<K extends string>(
 	return out;
 }
 
-/** challenge_reward rows keyed by challenge id. */
-export async function challengeRewards(challengeIds: Id[]) {
+/** The rows, without random items for the ids in `fixed` (fixed-rewards.ts). */
+async function rowsShown<K extends string, R extends RewardRow & Record<K, Id>>(
+	rows: R[],
+	key: K,
+	fixed: ReadonlySet<string>
+): Promise<R[]> {
+	const idOf = (row: R) => String(row[key]);
+	const paid = rows.filter((row) => fixed.has(idOf(row)));
+	return paid.length === 0
+		? rows
+		: [
+				...rows.filter((row) => !fixed.has(idOf(row))),
+				...(await fixRandomRewards(paid, idOf)),
+			];
+}
+
+/**
+ * challenge_reward rows keyed by challenge id. The challenges in `fixed` show
+ * what they pay after an unlock with gems.
+ */
+export async function challengeRewards(
+	challengeIds: Id[],
+	fixed: ReadonlySet<string> = new Set()
+) {
 	if (challengeIds.length === 0) {
 		return new Map<string, RewardView[]>();
 	}
@@ -88,11 +111,17 @@ export async function challengeRewards(challengeIds: Id[]) {
 		{ challengeId: { $in: challengeIds } },
 		{ challengeId: 1, itemId: 1, quantity: 1 }
 	).lean();
-	return rewardViews(rows, "challengeId");
+	return rewardViews(
+		await rowsShown(rows, "challengeId", fixed),
+		"challengeId"
+	);
 }
 
-/** challenge_set_reward rows keyed by set id. */
-export async function setRewards(setIds: Id[]) {
+/** challenge_set_reward rows keyed by set id; `fixed` as in challengeRewards. */
+export async function setRewards(
+	setIds: Id[],
+	fixed: ReadonlySet<string> = new Set()
+) {
 	if (setIds.length === 0) {
 		return new Map<string, RewardView[]>();
 	}
@@ -100,7 +129,7 @@ export async function setRewards(setIds: Id[]) {
 		{ setId: { $in: setIds } },
 		{ itemId: 1, quantity: 1, setId: 1 }
 	).lean();
-	return rewardViews(rows, "setId");
+	return rewardViews(await rowsShown(rows, "setId", fixed), "setId");
 }
 
 /** Public display info for users, keyed by user id. */

@@ -34,6 +34,7 @@ import {
 	type StoreItemLean,
 	salePrice,
 } from "../commerce/items";
+import { givesRandomItem } from "../commerce/random-items";
 import { isFarmCosmetic } from "../farm/rolls";
 import {
 	DROP_EXCLUDED_FUNCTION_RE,
@@ -89,7 +90,10 @@ function shopWays(doc: CatalogDoc): CatalogWay[] {
 		return [];
 	}
 	// The same rules, had it still been on sale: which shop it was.
-	const inShop = isShopItem({ ...doc, price: price || 1, retiredAt: null });
+	// The items no shop sells any more (#1770) were on the item shop's shelf.
+	const inShop =
+		givesRandomItem(doc) ||
+		isShopItem({ ...doc, price: price || 1, retiredAt: null });
 	return [
 		makeWay(
 			inShop ? "shop" : "giftShop",
