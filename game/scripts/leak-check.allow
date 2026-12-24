@@ -15,6 +15,7 @@
 handoff CreateTimer 3          # TIMER_DATA_HNDL_CLOSE, or the callback deletes it
 handoff RequestFrame 2
 handoff TitanAPI_Get 4
+handoff TitanAPI_Post 4
 handoff TitanAPI_EmitWithCallback 6
 method HTTPRequest Get 2       # request callback data
 method HTTPRequest Delete 2

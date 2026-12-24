@@ -42,7 +42,7 @@ const HARMLESS = new Set(
 	sm_buildinghats sm_rerollhat sm_reloadpets sm_updatertd sm_deletewheel sm_specialrobot_guest
 	sm_titan_partner sm_titan_partner_selftest sm_titanapi_flush sm_titanapi_reload
 	sm_titanapi_selftest sm_titanapi_status sm_hiddenurl sm_nexttip sm_shop_categories
-	sm_itemdrop sm_destroydrop sm_destroyvault sm_vault sm_fakeitem sm_jackpot_slidetest
+	sm_community_overtime sm_itemdrop sm_destroydrop sm_destroyvault sm_vault sm_fakeitem sm_jackpot_slidetest
 	sm_spawnbadges sm_spawngems sm_spawngold sm_spawnoddities sm_spawnxp
 	sm_randomloadout sm_legends sm_spots sm_titanmode sm_lawdebug sm_deathnotify sm_matalk_status sm_autoplay_trial
 	sm_ragdoll_check sm_golden_check sm_ice_check sm_silver_check sm_fireworks_test sm_updatespeed
