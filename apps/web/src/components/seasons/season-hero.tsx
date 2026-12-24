@@ -136,7 +136,7 @@ export function SeasonHero({
 				season={season}
 				size="lg"
 			/>
-			<div className="relative z-10 max-w-lg space-y-4 pr-28 sm:pr-40">
+			<div className="relative z-10 max-w-lg space-y-4 pr-28 sm:max-w-2xl sm:pr-40">
 				<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
 					Season {season.number}
 				</p>
