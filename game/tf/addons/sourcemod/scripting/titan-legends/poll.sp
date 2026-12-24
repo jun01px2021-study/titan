@@ -35,7 +35,6 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 	{
 		// No route (event off on this API): nothing to fight.
 		g_iLegendCount = 0;
-		g_iRematchCount = 0;
 		g_fPolledAt = GetEngineTime();
 		Poll_CheckBoss();
 		Raids_Clear();
@@ -73,42 +72,13 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 	}
 	delete list;
 	g_iLegendCount = count;
-	Poll_ReadRematches(root);
+	EggRoster_Read(root); // all seven, for the eggs (#1974)
 	g_fPolledAt = GetEngineTime();
 	Poll_CheckBoss();
 	Poll_ReadNews(root);
 	Heal_Read(root);
 	Target_Read(root);
 	Raids_Read(root);
-}
-
-/** The beaten Legends that can come back (#1715); none when the API sends no list. */
-static void Poll_ReadRematches(JSONObject root)
-{
-	g_iRematchCount = 0;
-	if (!root.HasKey("rematches") || root.IsNull("rematches"))
-	{
-		return;
-	}
-	JSONArray list = view_as<JSONArray>(root.Get("rematches"));
-	if (list == null)
-	{
-		return;
-	}
-	for (int i = 0; i < list.Length && g_iRematchCount < LEGENDS_MAX; i++)
-	{
-		JSONObject row = view_as<JSONObject>(list.Get(i));
-		if (row == null)
-		{
-			continue;
-		}
-		if (Poll_ReadLegend(row, g_Rematches[g_iRematchCount]))
-		{
-			g_iRematchCount++;
-		}
-		delete row;
-	}
-	delete list;
 }
 
 static bool Poll_NewsSeen(const char[] id)
@@ -256,8 +226,8 @@ static int Poll_ReadItems(JSONObject row, const char[] key, int[] items, int max
 	return count;
 }
 
-/** One legend of the answer; false when it is not usable (bad id). */
-static bool Poll_ReadLegend(JSONObject row, Legend legend)
+/** One legend of the answer (or of egg-roster.sp); false when it is not usable (bad id). */
+bool Poll_ReadLegend(JSONObject row, Legend legend)
 {
 	Poll_String(row, "id", legend.id, sizeof(legend.id));
 	if (!Legends_IsObjectId(legend.id))
@@ -315,7 +285,8 @@ bool Poll_IsLive()
  * The legend to spawn now: a random awake one, not the one this server fought
  * last (#871). The list is the last poll (every minute and at map start), so a
  * new day's legends are picked up at the next wave or round with no restart.
- * False when none can fight or the list is stale.
+ * False when none can fight or the list is stale: a beaten legend stays beaten,
+ * no wave and no cadence brings it back (#1975).
  */
 bool Poll_Pick(Legend out)
 {
@@ -339,79 +310,16 @@ bool Poll_Pick(Legend out)
 	return true;
 }
 
-/** A beaten legend to fight again: a random one, not the one this server fought last. False when none can. */
-static bool Poll_PickRematch(Legend out)
-{
-	if (g_iRematchCount == 0 || g_fPolledAt <= 0.0 || GetEngineTime() - g_fPolledAt > LEGENDS_STALE_SECONDS)
-	{
-		return false;
-	}
-	int slots[LEGENDS_MAX];
-	bool canFight[LEGENDS_MAX];
-	for (int i = 0; i < g_iRematchCount; i++)
-	{
-		slots[i] = g_Rematches[i].slot;
-		canFight[i] = Poll_CanFight(g_Rematches[i]);
-	}
-	int index = Legends_PickIndex(slots, canFight, g_iRematchCount, g_iLastSlot, GetURandomInt());
-	if (index == -1)
-	{
-		return false;
-	}
-	out = g_Rematches[index];
-	return true;
-}
-
 /**
- * The next legend of a wave or of the neutral cadence and its `origin` (LEGENDS_ORIGIN_*): one still to
- * beat, or a rematch with a beaten one (#1715), always the latter when every legend is beaten.
+ * After a poll: each legend robot of the shared pool leaves when its legend is beaten or asleep. One from
+ * an egg or a test has a fight of its own: it stays until it is destroyed or its time is up (#1974).
  */
-bool Poll_PickNext(Legend out, int &origin)
-{
-	bool standing = Poll_Pick(out);
-	if (Legends_RematchDue(standing, g_iRematchCount, GetURandomInt(), LEGENDS_REMATCH_PERCENT))
-	{
-		Legend rematch;
-		if (Poll_PickRematch(rematch))
-		{
-			out = rematch;
-			origin = LEGENDS_ORIGIN_REMATCH;
-			return true;
-		}
-	}
-	origin = LEGENDS_ORIGIN_POOL;
-	return standing;
-}
-
-/** The legend with `id` can still be fought again. */
-static bool Poll_HasRematch(const char[] id)
-{
-	for (int i = 0; i < g_iRematchCount; i++)
-	{
-		if (StrEqual(g_Rematches[i].id, id))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-/** After a poll: each legend robot on this server leaves when its legend is beaten or asleep. */
 static void Poll_CheckBoss()
 {
 	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
-		if (g_iBoss[slot] == 0)
+		if (g_iBoss[slot] == 0 || !Legends_ReportsPool(slot))
 		{
-			continue;
-		}
-		if (g_iBossOrigin[slot] == LEGENDS_ORIGIN_REMATCH)
-		{
-			// Beaten for good: only a new roster or the event's end sends it away (#1715).
-			if (!Poll_HasRematch(g_Boss[slot].id))
-			{
-				Fight_Despawn(slot, "has left the fight");
-			}
 			continue;
 		}
 		int index = Poll_Find(g_Boss[slot].id);

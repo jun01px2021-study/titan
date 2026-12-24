@@ -269,12 +269,6 @@ public Action Command_SpawnLegend(int client, int args)
 		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Cannot bring another legend: %s. Use sm_despawnlegend first.", reason);
 		return Plugin_Handled;
 	}
-	if (!Poll_IsLive())
-	{
-		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No legend is awake in the last poll (event off or the API did not answer): nothing to spawn.");
-		return Plugin_Handled;
-	}
-
 	bool test = false;
 	char query[96];
 	query[0] = '\0';
@@ -316,13 +310,22 @@ public Action Command_SpawnLegend(int client, int args)
 	Legend legend;
 	if (query[0] != '\0')
 	{
-		int index = Admin_Find(query);
-		if (index == -1)
+		int index = Poll_IsLive() ? Admin_Find(query) : -1;
+		int beaten = index == -1 ? EggRoster_Find(query) : -1;
+		if (index == -1 && beaten == -1)
 		{
-			ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No awake legend matches \"%s\". See sm_legends.", query);
+			ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No legend matches \"%s\". See sm_legends.", query);
 			return Plugin_Handled;
 		}
-		legend = g_Legends[index];
+		if (index != -1)
+		{
+			legend = g_Legends[index];
+		}
+		else
+		{
+			legend = g_EggRoster[beaten]; // beaten or asleep: it comes back for fun, nothing is reported (#1975)
+			test = true;
+		}
 		if (legend.classType == 0 || legend.health <= 0 || legend.robotHealth <= 0)
 		{
 			ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "%s cannot fight (no pool health left, or no class or robot health).", legend.name);
@@ -331,7 +334,7 @@ public Action Command_SpawnLegend(int client, int args)
 	}
 	else if (!Poll_Pick(legend))
 	{
-		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No awake legend can fight right now.");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No legend is standing. Name one (sm_spawnlegend III) to bring a beaten one back; its fight is not reported.");
 		return Plugin_Handled;
 	}
 
@@ -461,7 +464,7 @@ static void Admin_ListOut(int client)
 		Legends_Title(g_Boss[slot], title, sizeof(title));
 		ReplyToCommand(client, "  %s  id %s  #%d  %d / %d HP%s", title, g_Boss[slot].id, g_iBossUserId[slot],
 			IsPlayerAlive(boss) ? GetClientHealth(boss) : 0, g_iBossRobotHealth[slot],
-			Legends_ReportsPool(slot) ? "" : (Legends_IsEggBoss(slot) ? "  (egg)" : (g_iBossOrigin[slot] == LEGENDS_ORIGIN_REMATCH ? "  (rematch)" : "  (test)")));
+			Legends_ReportsPool(slot) ? "" : (Legends_IsEggBoss(slot) ? "  (egg)" : "  (test)"));
 	}
 }
 

@@ -27,9 +27,9 @@ public void OnPluginStart()
 	Tests_Begin("titan-legends-egg");
 	Tests_Run("Legends_OriginReports", Test_OriginReports);
 	Tests_Run("Legends_OriginCountsContract", Test_OriginCountsContract);
-	Tests_Run("Legends_RematchDue", Test_RematchDue);
 	Tests_Run("Legends_MarkedOrigin", Test_MarkedOrigin);
 	Tests_Run("Legends_EggSlotValid", Test_EggSlotValid);
+	Tests_Run("Legends_EggRowUsable", Test_EggRowUsable);
 	Tests_Run("Legends_EggCooldownLeft", Test_EggCooldownLeft);
 	Tests_Run("Legends_EggRefusal", Test_EggRefusal);
 	Tests_Run("Legends_EggMapBlocked", Test_EggMapBlocked);
@@ -47,9 +47,6 @@ void Test_OriginReports()
 	AssertFalse("test legend drops none", Legends_OriginReportsLoot(LEGENDS_ORIGIN_TEST));
 	AssertTrue("egg legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_EGG));
 	AssertTrue("staff's legend hits the pool", Legends_OriginReportsPool(LEGENDS_ORIGIN_STAFF));
-	AssertFalse("a rematch never does", Legends_OriginReportsPool(LEGENDS_ORIGIN_REMATCH));
-	AssertFalse("a rematch drops none", Legends_OriginReportsLoot(LEGENDS_ORIGIN_REMATCH));
-	AssertTrue("a rematch is the wave's legend", Legends_OriginIsWave(LEGENDS_ORIGIN_REMATCH));
 	AssertFalse("an egg legend is not", Legends_OriginIsWave(LEGENDS_ORIGIN_EGG));
 }
 
@@ -58,18 +55,8 @@ void Test_OriginCountsContract()
 {
 	AssertTrue("pool legend", Legends_OriginCountsContract(LEGENDS_ORIGIN_POOL));
 	AssertTrue("egg legend", Legends_OriginCountsContract(LEGENDS_ORIGIN_EGG));
-	AssertTrue("rematch", Legends_OriginCountsContract(LEGENDS_ORIGIN_REMATCH));
 	AssertFalse("spawned by staff", Legends_OriginCountsContract(LEGENDS_ORIGIN_STAFF));
 	AssertFalse("test spawn", Legends_OriginCountsContract(LEGENDS_ORIGIN_TEST));
-}
-
-void Test_RematchDue()
-{
-	AssertFalse("none beaten yet", Legends_RematchDue(true, 0, 0, 25));
-	AssertFalse("nothing at all", Legends_RematchDue(false, 0, 0, 25));
-	AssertTrue("a low roll", Legends_RematchDue(true, 2, 24, 25));
-	AssertFalse("a high roll", Legends_RematchDue(true, 2, 25, 25));
-	AssertTrue("every spawn once all are beaten", Legends_RematchDue(false, 7, 99, 25));
 }
 
 void Test_MarkedOrigin()
@@ -98,6 +85,18 @@ void Test_EggSlotValid()
 	AssertTrue("slot 7", Legends_EggSlotValid(7));
 	AssertFalse("slot 8", Legends_EggSlotValid(8));
 	AssertFalse("slot -1", Legends_EggSlotValid(-1));
+}
+
+/** #1974: beaten, asleep or over does not matter, only that a robot can be built. */
+void Test_EggRowUsable()
+{
+	AssertTrue("slot 1", Legends_EggRowUsable(1, 7, 60000, 5000000));
+	AssertTrue("slot 7", Legends_EggRowUsable(7, 1, 60000, 5000000));
+	AssertFalse("no slot", Legends_EggRowUsable(0, 7, 60000, 5000000));
+	AssertFalse("not on the roster", Legends_EggRowUsable(8, 7, 60000, 5000000));
+	AssertFalse("no class yet", Legends_EggRowUsable(1, 0, 60000, 5000000));
+	AssertFalse("no robot health", Legends_EggRowUsable(1, 7, 0, 5000000));
+	AssertFalse("no health", Legends_EggRowUsable(1, 7, 60000, 0));
 }
 
 void Test_EggCooldownLeft()

@@ -23,9 +23,9 @@ enum TitanLegendsEgg
 	TitanLegendsEgg_Cooldown,
 	/** Nowhere to hatch: no aim point, no room for a giant, or a map without a nav mesh. */
 	TitanLegendsEgg_BadPlace,
-	/** The legends are not ready here: no fresh poll, no tf2attributes, the player is dead. */
+	/** The legends are not ready here: no tf2attributes, or the player is dead. */
 	TitanLegendsEgg_NotLoaded,
-	/** No awake legend of that slot can fight (asleep, beaten or not on the roster). */
+	/** This server does not know the legend of that slot yet: the API never sent it and there is no saved copy (#1974). */
 	TitanLegendsEgg_UnknownLegend,
 	/** Eggs are off on this server (titan_legends_eggs 0). */
 	TitanLegendsEgg_ModeOff,

@@ -21,24 +21,18 @@ public any Native_NormalModeHere(Handle plugin, int params)
 	return !g_bRobotServer && Legends_StoryAllows(g_bStoryMap, false) && Egg_ModeAllows(reason, sizeof(reason));
 }
 
-/** Index in the poll of the awake legend of `slot`, -1 when none can fight or the poll is old. */
-static int PlayerLook_Find(int slot)
-{
-	return Legends_EggSlotValid(slot) && Poll_IsLive() ? Egg_FindSlot(slot) : -1;
-}
-
 public any Native_GetLegend(Handle plugin, int params)
 {
-	int index = PlayerLook_Find(GetNativeCell(1));
+	int index = Egg_FindSlot(GetNativeCell(1));
 	char title[128], model[PLATFORM_MAX_PATH];
-	if (index == -1 || !Legends_RobotModel(g_Legends[index].classType, model, sizeof(model)))
+	if (index == -1 || !Legends_RobotModel(g_EggRoster[index].classType, model, sizeof(model)))
 	{
 		return false;
 	}
-	Legends_Title(g_Legends[index], title, sizeof(title));
+	Legends_Title(g_EggRoster[index], title, sizeof(title));
 	SetNativeString(2, title, GetNativeCell(3), true);
-	SetNativeCellRef(4, g_Legends[index].classType);
-	SetNativeCellRef(5, Legends_PowerFromKey(g_Legends[index].power));
+	SetNativeCellRef(4, g_EggRoster[index].classType);
+	SetNativeCellRef(5, Legends_PowerFromKey(g_EggRoster[index].power));
 	SetNativeString(6, model, GetNativeCell(7), true);
 	return true;
 }
@@ -51,13 +45,13 @@ static bool PlayerLook_CanDress(int client)
 public any Native_DressPlayer(Handle plugin, int params)
 {
 	int client = GetNativeCell(1);
-	int index = PlayerLook_Find(GetNativeCell(2));
-	if (index == -1 || !PlayerLook_CanDress(client) || view_as<int>(TF2_GetPlayerClass(client)) != g_Legends[index].classType)
+	int index = Egg_FindSlot(GetNativeCell(2));
+	if (index == -1 || !PlayerLook_CanDress(client) || view_as<int>(TF2_GetPlayerClass(client)) != g_EggRoster[index].classType)
 	{
 		return false;
 	}
 	Legend legend;
-	legend = g_Legends[index];
+	legend = g_EggRoster[index];
 	Spawn_StripWearables(client);
 	for (int i = 0; i < legend.weaponCount; i++)
 	{

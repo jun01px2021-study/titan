@@ -75,9 +75,9 @@ static void LegendEgg_PrintRefusal(int client, TitanLegendsEgg result, int secon
 		case TitanLegendsEgg_BadPlace:
 			Titan_PrintPlain(client, "\x07FF4040The legend does not fit where you aim. Aim at open ground. The item was not consumed.");
 		case TitanLegendsEgg_NotLoaded:
-			Titan_PrintPlain(client, "\x07FF4040The legends are not ready on this server yet. Try again in a moment. The item was not consumed.");
+			Titan_PrintPlain(client, "\x07FF4040The legends are not running right on this server. Try again on the next map. The item was not consumed.");
 		case TitanLegendsEgg_UnknownLegend:
-			Titan_PrintPlain(client, "\x07FF4040This legend cannot hatch right now. The item was not consumed.");
+			Titan_PrintPlain(client, "\x07FF4040This server does not know this legend yet. Try again in a minute. The item was not consumed.");
 		case TitanLegendsEgg_ModeOff:
 			Titan_PrintPlain(client, "\x07FF4040Legend Eggs are off on this server. The item was not consumed.");
 		case TitanLegendsEgg_NoWave:

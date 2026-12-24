@@ -90,11 +90,10 @@ public Action Timer_Promote(Handle timer, int userid)
 		return Plugin_Stop;
 	}
 	Legend legend;
-	int origin;
-	if (Poll_PickNext(legend, origin))
+	if (Poll_Pick(legend)) // none standing: the wave goes on without one (#1975)
 	{
 		// The wave's own origin, even on a bot that was an egg or test legend before (#1075).
-		Spawn_Promote(client, legend, origin);
+		Spawn_Promote(client, legend, LEGENDS_ORIGIN_POOL);
 	}
 	return Plugin_Stop;
 }
@@ -162,8 +161,8 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	{
 		g_bSpawnedThisWindow = true;
 		// The random pick, for the server logs (#871): never the last one twice in a row.
-		LogMessage("Legends: spawned Legend %s %s (slot %d) as robot slot %d, last pool legend here was slot %d%s",
-			legend.numeral, legend.name, legend.slot, slot, g_iLastSlot, origin == LEGENDS_ORIGIN_REMATCH ? " (rematch)" : "");
+		LogMessage("Legends: spawned Legend %s %s (slot %d) as robot slot %d, last pool legend here was slot %d",
+			legend.numeral, legend.name, legend.slot, slot, g_iLastSlot);
 	}
 	g_iLastSlot = legend.slot;
 

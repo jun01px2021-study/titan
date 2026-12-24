@@ -4,6 +4,9 @@
 // Legends_SpawnAt): on MvM and Attack on Teufort the nearest robot becomes the
 // giant legend where the player aims (during a wave only); on a normal server
 // a bot joins and becomes the neutral legend there.
+// - An egg hatches any of the seven at any time, awake, asleep or beaten, with
+//   the event on or over (#1974): the legends come from egg-roster.sp, not from
+//   the awake ones of the poll. It stays until it is destroyed or its time is up.
 // - An egg legend never touches the shared pool (no `legend:<id>` counters,
 //   no `legend.killed`, no `legend.wave.lost`, no Law code for hitting it);
 //   its robot loot (`legend.loot`) and the API's per-life and daily limits
@@ -127,24 +130,17 @@ bool Egg_ModeAllows(char[] reason, int maxlen)
 	return true;
 }
 
-/** Index in the poll of the awake legend of `slot` that can fight; -1 when none. */
+/** Index in g_EggRoster of the legend of `slot`, awake or not (#1974); -1 while this server does not know it. */
 int Egg_FindSlot(int slot)
 {
-	for (int i = 0; i < g_iLegendCount; i++)
-	{
-		if (g_Legends[i].slot == slot)
-		{
-			return g_Legends[i].classType != 0 && g_Legends[i].health > 0 && g_Legends[i].robotHealth > 0 ? i : -1;
-		}
-	}
-	return -1;
+	return Legends_EggSlotValid(slot) && g_EggRoster[slot - 1].id[0] != '\0' ? slot - 1 : -1;
 }
 
-/** Every egg rule for `client` and `slot`; on Ok `index` is the legend's index in the poll. */
+/** Every egg rule for `client` and `slot`; on Ok `index` is the legend's index in g_EggRoster. */
 static TitanLegendsEgg Egg_Check(int client, int slot, bool dryRun, int &index, int &seconds, char[] reason, int maxlen)
 {
 	reason[0] = '\0';
-	index = Legends_EggSlotValid(slot) ? Egg_FindSlot(slot) : -1;
+	index = Egg_FindSlot(slot);
 	seconds = client > 0 && IsClientInGame(client) ? Legends_EggCooldownLeft(GetEngineTime(), Egg_LastHatch(client), s_cvEggCooldown.FloatValue) : 0;
 
 	LegendEggGate gate;
@@ -155,7 +151,7 @@ static TitanLegendsEgg Egg_Check(int client, int slot, bool dryRun, int &index, 
 		strcopy(reason, maxlen, "a story-boss map (titan_legends_story_maps, #1155)");
 	}
 	gate.wrongMode = gate.enabled && !gate.storyMap && !g_bRobotServer && !Egg_ModeAllows(reason, maxlen);
-	gate.ready = Poll_IsLive() && g_bAttrib && client > 0 && IsClientInGame(client) && IsPlayerAlive(client);
+	gate.ready = g_bAttrib && client > 0 && IsClientInGame(client) && IsPlayerAlive(client);
 	gate.capReached = Legends_ActiveCount() + Neutral_ComingCount() >= Legends_MaxActive();
 	gate.cooldownLeft = seconds;
 	gate.legendFound = index != -1;
@@ -167,21 +163,29 @@ static TitanLegendsEgg Egg_Check(int client, int slot, bool dryRun, int &index, 
 	{
 		Legends_CapReached(reason, maxlen);
 	}
+	else if (result == TitanLegendsEgg_NotLoaded)
+	{
+		strcopy(reason, maxlen, g_bAttrib ? "the player is not alive" : "tf2attributes is not loaded");
+	}
+	else if (result == TitanLegendsEgg_UnknownLegend)
+	{
+		strcopy(reason, maxlen, "the API never sent this legend here and there is no saved copy");
+	}
 	if (result != TitanLegendsEgg_Ok)
 	{
 		return result;
 	}
-	return Legends_SpawnAt(client, g_Legends[index], LEGENDS_ORIGIN_EGG, dryRun, reason, maxlen);
+	return Legends_SpawnAt(client, g_EggRoster[index], LEGENDS_ORIGIN_EGG, dryRun, reason, maxlen);
 }
 
-/** The server log line of every egg the native saw (`index`: the legend in the poll, -1 when none). */
+/** The server log line of every egg the native saw (`index`: the legend in g_EggRoster, -1 when none). */
 static void Egg_Log(int client, int slot, const char[] what, TitanLegendsEgg result, const char[] reason, int index)
 {
 	char steamId[32], mode[16], name[24], legendId[32];
 	strcopy(legendId, sizeof(legendId), "-");
 	if (index != -1)
 	{
-		strcopy(legendId, sizeof(legendId), g_Legends[index].id);
+		strcopy(legendId, sizeof(legendId), g_EggRoster[index].id);
 	}
 	if (client <= 0 || !IsClientInGame(client) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId)))
 	{
@@ -233,7 +237,7 @@ public any Native_SpawnFromEgg(Handle plugin, int numParams)
 		return result;
 	}
 	char title[128];
-	Legends_Title(g_Legends[index], title, sizeof(title));
+	Legends_Title(g_EggRoster[index], title, sizeof(title));
 	if (maxlen > 0)
 	{
 		SetNativeString(3, title, maxlen);

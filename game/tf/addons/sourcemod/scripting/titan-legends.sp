@@ -61,7 +61,7 @@
 // weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
 // robot-loot, target-pure, target, scale,
 // neutral-place, neutral-player, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-hunt, neutral-log, admin, egg-pure, egg, playerlook,
-// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, mvm-support, escort, raids.
+// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, mvm-support, escort, raids, egg-roster.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -108,6 +108,7 @@
 #include "titan-legends/egg-pure.sp"
 #include "titan-legends/globals.sp"
 #include "titan-legends/poll.sp"
+#include "titan-legends/egg-roster.sp"
 #include "titan-legends/heal.sp"
 #include "titan-legends/escort.sp"
 #include "titan-legends/spawn.sp"
@@ -217,6 +218,8 @@ public void OnPluginStart()
 	Hunt_Init(); // neutral robots hunt players, not objectives (#1960)
 	Admin_Register();
 	Egg_Init();
+	EggRoster_Init(); // all seven for the eggs, from disk until the API answers (#1974)
+	LogMessage("legends: a beaten Legend stays beaten: no wave or timed spawn brings one back, only a Legend Egg or staff (#1975)");
 	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
 	Raids_Init(); // !raids: the scheduled raids of every server (#383)
 
@@ -279,6 +282,7 @@ public void OnMapStart()
 	Hunt_OnMapStart();
 	Unstick_OnMapStart(); // the spot finder's spawn room self check (#1265)
 	Raids_OnMapStart();
+	EggRoster_OnMapStart();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();

@@ -285,12 +285,11 @@ static void Neutral_Check()
 		return;
 	}
 	Legend legend;
-	int origin;
-	if (!Poll_PickNext(legend, origin))
+	if (!Poll_Pick(legend)) // none standing: a beaten one stays beaten (#1975)
 	{
 		return;
 	}
-	if (!Neutral_Start(legend, origin, NULL_VECTOR, false, reason, sizeof(reason)))
+	if (!Neutral_Start(legend, LEGENDS_ORIGIN_POOL, NULL_VECTOR, false, reason, sizeof(reason)))
 	{
 		LogMessage("Neutral legend not started: %s", reason);
 		return;

@@ -1,6 +1,6 @@
 // titan-legends: the contract progress of a destroyed legend (#1715), for the "Defeat the Legends"
-// campaign. fight.sp calls it at each legend's death: a wave or neutral legend, a Legend Egg and a
-// rematch of a beaten legend all count, a legend staff spawned does not.
+// campaign. fight.sp calls it at each legend's death: a wave or neutral legend and a Legend Egg's
+// (which brings a beaten one back, #1975) count, a legend staff spawned does not.
 
 /**
  * The contract of the legend of `slot` (#1715): one for everyone here who hurt it, its killer and the

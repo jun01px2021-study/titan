@@ -7,12 +7,8 @@
 /** Where a legend came from (g_iBossOrigin of its slot, set at every promote, #1080). */
 #define LEGENDS_ORIGIN_POOL 0 /* the wave or the neutral cadence: the fight hits the shared pool */
 #define LEGENDS_ORIGIN_TEST 1 /* sm_spawnlegend test: nothing is reported */
-#define LEGENDS_ORIGIN_EGG  2 /* a Legend Egg: no pool, but the robot loot and its limits */
-#define LEGENDS_ORIGIN_REMATCH 3 /* a beaten Legend back in the rotation (#1715): no pool, no loot, its contract counts */
-#define LEGENDS_ORIGIN_STAFF 4 /* sm_spawnlegend: the fight hits the shared pool, its contract does not count (#1715) */
-
-/** Rematches in a hundred spawns while a Legend is still to beat (#1715). */
-#define LEGENDS_REMATCH_PERCENT 25
+#define LEGENDS_ORIGIN_EGG  2 /* a Legend Egg, any time (#1974): no pool, but the robot loot and its limits; its contract counts */
+#define LEGENDS_ORIGIN_STAFF 3 /* sm_spawnlegend: the fight hits the shared pool, its contract does not count (#1715) */
 
 /** Legend slots of the roster (Legend I … VII). */
 #define LEGENDS_EGG_SLOTS 7
@@ -26,32 +22,19 @@ bool Legends_OriginReportsPool(int origin)
 /** A legend from `origin` drops robot loot (`legend.loot`, under the API's per-life and daily limits). */
 bool Legends_OriginReportsLoot(int origin)
 {
-	return origin != LEGENDS_ORIGIN_TEST && origin != LEGENDS_ORIGIN_REMATCH;
+	return origin != LEGENDS_ORIGIN_TEST;
 }
 
 /** A legend from `origin` takes the place of the wave's legend: one of them at a time. */
 bool Legends_OriginIsWave(int origin)
 {
-	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_STAFF || origin == LEGENDS_ORIGIN_REMATCH;
+	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_STAFF;
 }
 
 /** Helping to destroy a legend from `origin` counts for its contract (#1715): never one staff spawned. */
 bool Legends_OriginCountsContract(int origin)
 {
-	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_EGG || origin == LEGENDS_ORIGIN_REMATCH;
-}
-
-/**
- * The next legend is a rematch with a beaten one (#1715): `percent` of the spawns while a Legend is
- * still `standing`, every spawn when none is, so its contract can always be finished. `roll`: any number.
- */
-bool Legends_RematchDue(bool standing, int rematches, int roll, int percent)
-{
-	if (rematches <= 0)
-	{
-		return false;
-	}
-	return !standing || (roll & 0x7FFFFFFF) % 100 < percent;
+	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_EGG;
 }
 
 /**
@@ -81,6 +64,15 @@ stock int Legends_MarkedOrigin(int bossUserId, int markUserId, int markOrigin)
 bool Legends_EggSlotValid(int slot)
 {
 	return slot >= 1 && slot <= LEGENDS_EGG_SLOTS;
+}
+
+/**
+ * A legend of the API's answer can hatch (#1974): a slot of the roster, a class and health for its robot.
+ * Whether it is awake, asleep or beaten does not matter.
+ */
+bool Legends_EggRowUsable(int slot, int classType, int robotHealth, int maxHealth)
+{
+	return Legends_EggSlotValid(slot) && classType != 0 && robotHealth > 0 && maxHealth > 0;
 }
 
 /**
@@ -156,13 +148,13 @@ enum struct LegendEggGate
 	bool wrongMode;
 	/** This map's story has its own boss (#1155, Legends_StoryMap): no egg legend, on any server. */
 	bool storyMap;
-	/** A fresh poll, tf2attributes, the player alive. */
+	/** tf2attributes runs and the player is alive. */
 	bool ready;
 	/** The cap of legends out at once (titan_legends_max_active) is reached, bots coming included (#1080). */
 	bool capReached;
 	/** Seconds left of this player's egg cooldown. */
 	int cooldownLeft;
-	/** An awake legend of the slot that can fight (pool health, class, robot health). */
+	/** The legend of the slot is known here (egg-roster.sp), awake or not (#1974). */
 	bool legendFound;
 	/** MvM or Attack on Teufort: a robot becomes the legend. */
 	bool robotServer;

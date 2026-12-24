@@ -300,12 +300,12 @@ static void Fight_WaveLost(int team)
 	{
 		int boss = g_iBoss[slot];
 		if (boss == 0 || !IsPlayerAlive(boss) || (team != 0 && g_iBossTeam[slot] != team)
-			|| g_iBossOrigin[slot] == LEGENDS_ORIGIN_REMATCH) // it has no pool to heal (#1715)
+			|| !Legends_ReportsPool(slot)) // an egg or a test has no pool to heal (#1974)
 		{
 			continue;
 		}
 		g_bWaveLostSent = true;
-		if (g_bApi && Legends_ReportsPool(slot))
+		if (g_bApi)
 		{
 			JSONObject payload = new JSONObject();
 			payload.SetString("legendId", g_Boss[slot].id);
