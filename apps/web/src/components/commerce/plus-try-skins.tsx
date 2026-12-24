@@ -5,7 +5,8 @@
 // as the game plays your class's animations on it (m_bUseClassAnimations).
 // It keeps your team's skin: the Skeletons turn blue on BLU and Merasmus
 // spectral. The still pictures (TF2 Wiki renders of the same models,
-// public/art/tf2/CREDITS.md) show while it loads and without WebGL.
+// public/art/tf2/CREDITS.md) show while it loads and without WebGL. The two
+// props have no converted model: their picture is all there is.
 "use client";
 
 import Image from "next/image";
@@ -14,7 +15,10 @@ import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
 import type { Team } from "@/components/tf2-scene/screen/lines";
 import type { WornModels } from "@/components/worn-look/look";
-import { WornStageScene } from "@/components/worn-look/worn-look-stage";
+import {
+	WornStageRoom,
+	WornStageScene,
+} from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
 import { PLUS_SKINS, type PlusSkin, SKIN_MODEL_DIR } from "./plus-skins";
@@ -38,6 +42,10 @@ const entryOf = (skin: PlusSkin) =>
 /** Whether the skin looks different on BLU (it has a skin per team). */
 export const skinHasTeams = (skin: PlusSkin): boolean => entryOf(skin).teamed;
 
+/** Whether the skin is a prop in place of the class, not a character. */
+export const skinIsProp = (skin: PlusSkin): boolean =>
+	entryOf(skin).model === null;
+
 function pictureOf(skin: PlusSkin, team: Team): string {
 	const { file } = entryOf(skin);
 	const teamed = file === "skeleton" ? `skeleton-${team}` : file;
@@ -45,16 +53,12 @@ function pictureOf(skin: PlusSkin, team: Team): string {
 }
 
 /** The model files of a skin worn by a class: the skin, moving as the class. */
-export function skinModels(
-	skin: PlusSkin,
-	tfClass: TfClass,
-	team: Team
-): WornModels {
+function skinModels(model: string, tfClass: TfClass, team: Team): WornModels {
 	return {
 		bodygroups: {},
 		items: [],
 		motion: lobbyModels({ class: tfClass, items: [], team })?.player,
-		player: `${SKIN_MODEL_DIR}${entryOf(skin).model}`,
+		player: `${SKIN_MODEL_DIR}${model}`,
 		team,
 	};
 }
@@ -72,23 +76,37 @@ export function SkinStage({
 	team: Team;
 	tfClass: TfClass;
 }) {
+	const { model } = entryOf(skin);
+	const picture = (
+		<Image
+			alt=""
+			height={480}
+			key={skin}
+			src={pictureOf(skin, team)}
+			unoptimized
+			width={400}
+		/>
+	);
+	if (!model) {
+		return (
+			<figure aria-label={`${skin} skin`} className="tf2-skin-stage">
+				<WornStageRoom
+					figure={<span className="worn-look-fallback">{picture}</span>}
+					fill
+					hint="Picture"
+					team={team}
+				/>
+			</figure>
+		);
+	}
 	const label = `${skin} skin on the ${classTitle(tfClass)}`;
 	return (
 		<figure aria-label={label} className="tf2-skin-stage">
 			<WornStageScene
-				fallback={
-					<Image
-						alt=""
-						height={480}
-						key={skin}
-						src={pictureOf(skin, team)}
-						unoptimized
-						width={400}
-					/>
-				}
+				fallback={picture}
 				fill
 				label={`${label}, drag to turn`}
-				models={skinModels(skin, tfClass, team)}
+				models={skinModels(model, tfClass, team)}
 				turn="sway"
 			/>
 		</figure>

@@ -54,4 +54,7 @@ export const SKIN_MODELS_PLUS = [
 	"models/bots/skeleton_sniper/skeleton_sniper.mdl",
 	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl",
 	"models/player/items/taunts/yeti/yeti.mdl",
+	// Props: titan-cosmetics/skin_prop.sp (#367).
+	"models/props_gameplay/resupply_locker.mdl",
+	"models/props_foliage/cactus01.mdl",
 ] as const;

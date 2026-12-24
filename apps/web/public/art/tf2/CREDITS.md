@@ -45,6 +45,8 @@ Renders of the Titan+ player skin models (titan-cosmetics/skin_data.sp) for the 
 | `skins/skeleton-blu.webp` | [Skeleton_Blue.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_Blue.png) | trimmed, 480px webp |
 | `skins/skeleton-king.webp` | [Skeleton_King.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_King.png) | trimmed, 480px webp |
 | `skins/yeti.webp` | [Taunt_Yeti_Smash.png](https://wiki.teamfortress.com/wiki/File%3ATaunt_Yeti_Smash.png) | trimmed, 480px webp |
+| `skins/resupply-locker.webp` | [Resupply_locker_open.png](https://wiki.teamfortress.com/wiki/File%3AResupply_locker_open.png), downloaded 24 December 2026 | 480px webp |
+| `skins/cactus.webp` | [Cactus_Canyon_Stage_One_Cacti_on_the_Rocks.png](https://wiki.teamfortress.com/wiki/File%3ACactus_Canyon_Stage_One_Cacti_on_the_Rocks.png), a screenshot of Cactus Canyon, downloaded 24 December 2026 | cropped to 380 x 480, webp |
 
 ## Shop item pictures (`../items/`)
 

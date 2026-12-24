@@ -4,7 +4,8 @@
 // the moment it is cleared. Nothing here changes the class (m_iClass) or
 // respawns the player, so health, ammo, charge and buildings stay.
 //
-// Two ways to show a skin (Skin_BonesMatch, skin_data.sp):
+// Two ways to show a skin (Skin_BonesMatch, skin_data.sp); a prop has its own
+// (skin_prop.sp, #367):
 //   - Bone merge: a skin built on the player's own class skeleton (that
 //     class's robot, giant robot, plain or fitted model) is a wearable merged onto
 //     the bones of the player's own class model. The class model stays
@@ -37,7 +38,8 @@ enum SkinMode
 	SkinMode_BoneMerge,     // class model hidden, skin wearable on its bones
 	SkinMode_CustomModel,   // skin as the custom model (+ wearable)
 	SkinMode_Golden,        // Golden (skin_statue.sp): statue model, gold statue ragdoll on death
-	SkinMode_Ice            // Ice (skin_statue.sp): the same in ice
+	SkinMode_Ice,           // Ice (skin_statue.sp): the same in ice
+	SkinMode_Prop           // a prop (skin_prop.sp) in place of the hidden class model
 }
 
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
@@ -47,6 +49,7 @@ char g_sSkinLive[MAXPLAYERS + 1][SKIN_VALUE_MAX];
 
 void SkinApply_Reset(int client)
 {
+	SkinProp_Kill(client);
 	g_eSkinMode[client] = SkinMode_None;
 	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
 	g_sSkinLive[client][0] = '\0';
@@ -171,6 +174,11 @@ void SkinApply_Put(int client)
 		LogError("Skin model %s could not be precached; %N's body stays visible.", model, client);
 		return;
 	}
+	if (SkinProp_Is(model))
+	{
+		SkinProp_Put(client, model, index);
+		return;
+	}
 	bool merge = Skin_BonesMatch(model, Skin_ClassIndex(client));
 	if (!merge && !Titan_ModelAnimates(model))
 	{
@@ -280,6 +288,7 @@ int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearab
 
 void SkinApply_KillWearable(int client)
 {
+	SkinProp_Kill(client);
 	int wearable = EntRefToEntIndex(g_iSkinWearable[client]);
 	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
 	if (wearable <= MaxClients || !IsValidEntity(wearable))
@@ -340,6 +349,7 @@ void SkinApply_Remove(int client)
  * model, so a bone merged skin becomes the custom model now and the body
  * looks like the skin. A real death also clears the hidden render; the next
  * spawn takes everything off and puts it on again (Skin_OnInventory).
+ * A prop leaves the class's own body, for both.
  */
 void SkinApply_OnDeath(int client, bool feign)
 {
@@ -385,5 +395,9 @@ void SkinApply_OnCondition(int client, TFCond condition, bool added)
 			SkinCopy_RemoveFor(client, SKIN_END_TAUNT);
 		}
 		SkinWeapons_OnTaunt(client);
+	}
+	else if (SkinProp_UberCondition(condition))
+	{
+		SkinProp_OnUber(client);
 	}
 }

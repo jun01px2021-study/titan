@@ -30,6 +30,19 @@ export const PLUS_SKINS = [
 		name: "Skeleton King",
 		teamed: true,
 	},
+	// Props (titan-cosmetics/skin_prop.sp, #367): no converted model, so a picture only.
+	{
+		file: "resupply-locker",
+		model: null,
+		name: "Resupply Locker",
+		teamed: false,
+	},
+	{
+		file: "cactus",
+		model: null,
+		name: "Cactus",
+		teamed: false,
+	},
 	// The Yeti is on the in-game menu again (#1591); its model is not converted for the site yet.
 ] as const;
 
@@ -37,4 +50,6 @@ export type PlusSkin = (typeof PLUS_SKINS)[number]["name"];
 
 /** The served URL of every skin model ("/assets/tf2/skins/…glb"). */
 export const plusSkinFiles = (): string[] =>
-	PLUS_SKINS.map(({ model }) => `${SKIN_MODEL_DIR}${model}`);
+	PLUS_SKINS.flatMap(({ model }) =>
+		model ? [`${SKIN_MODEL_DIR}${model}`] : []
+	);

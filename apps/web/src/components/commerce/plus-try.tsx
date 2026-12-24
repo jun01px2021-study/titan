@@ -51,6 +51,7 @@ import {
 	SKIN_START_CLASS,
 	SkinStage,
 	skinHasTeams,
+	skinIsProp,
 } from "./plus-try-skins";
 import { PlusTagSave, type TagLook } from "./plus-try-tag";
 import {
@@ -368,16 +369,21 @@ export function PlusTry({
 						options={SKIN_OPTIONS}
 						value={look.skin}
 					/>
-					<ChipField
-						label="On your class"
-						onChange={(skinClass) => setLook((now) => ({ ...now, skinClass }))}
-						options={SKIN_CLASS_OPTIONS}
-						value={look.skinClass}
-					/>
+					{skinIsProp(look.skin) ? null : (
+						<ChipField
+							label="On your class"
+							onChange={(skinClass) =>
+								setLook((now) => ({ ...now, skinClass }))
+							}
+							options={SKIN_CLASS_OPTIONS}
+							value={look.skinClass}
+						/>
+					)}
 				</>
 			);
-			caption =
-				"Your class turns into this model and keeps its own moves. Pick one per class.";
+			caption = skinIsProp(look.skin)
+				? "This prop stands in place of your body. Your hats, weapon and hitbox stay. Pick one per class."
+				: "Your class turns into this model and keeps its own moves. Pick one per class.";
 			break;
 		case "Custom banner":
 		case "Custom URL":

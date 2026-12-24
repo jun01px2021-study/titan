@@ -13,10 +13,9 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_prop, skin_statue, skin_cast_data,
 // skin_cast, skin_stock, skin_paint, skin_copy, skin_covers, skin_weapons, skin_weapons_check, skin_bow, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, disguise, disguise_skin, disguise_model, disguise_items, thirdperson, taunt_data,
-// taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
-// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets, resize, glow.
+// taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie, speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets, resize, glow.
 //
 // Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
 // to be saved per server by other plugins; choices.sp and pets.sp keep them on the account.
@@ -72,6 +71,7 @@
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_menu.sp"
 #include "titan-cosmetics/skin_apply.sp"
+#include "titan-cosmetics/skin_prop.sp"
 #include "titan-cosmetics/skin_statue.sp"
 #include "titan-cosmetics/skin_cast_data.sp"
 #include "titan-cosmetics/skin_cast.sp"
@@ -195,6 +195,7 @@ public void OnPluginEnd()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Titan_DisguiseReset(client);
+		SkinProp_OnPluginEnd(client);
 	}
 }
 
@@ -251,6 +252,7 @@ public void OnEntityDestroyed(int entity)
 {
 	SkinCopy_OnDestroyed(entity);
 	DisguiseModel_OnDestroyed(entity);
+	SkinProp_OnDestroyed(entity);
 }
 
 public void OnClientPutInServer(int client)

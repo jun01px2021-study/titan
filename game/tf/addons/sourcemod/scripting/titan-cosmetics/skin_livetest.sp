@@ -3,11 +3,12 @@
 // scripts/game/live adds one RED bot per class, then runs `sm_titantest_skins`:
 //   - the skin tables are consistent: one class per skin, every free skin fits
 //     exactly one class, a fitted one (#1591) all nine, every class has skins to
-//     pick, and every model animates;
+//     pick, and every model animates, but for the props;
 //   - on each class's bot, every skin the menu offers goes on at once through
 //     SkinApply_Refresh, the path a menu pick takes: a skin of the class's own
 //     skeleton is a wearable merged onto the hidden class model (no custom
-//     model), any other is the custom model plus the wearable. The class,
+//     model), a prop (#367) stands on the hidden class model, any other is the
+//     custom model plus the wearable. The class,
 //     health and primary weapon stay the same. A clear takes it all off;
 //   - Golden (#1346) and Ice (#1487) on each class's bot are that class's statue
 //     models, merged onto the hidden class model like the others, with the hat
@@ -91,7 +92,7 @@ static void SkinLiveTest_Tables()
 		char model[SKIN_VALUE_MAX];
 		strcopy(model, sizeof(model), i < sizeof(g_sSkinFree) ? g_sSkinFree[i] : g_sSkinPlus[i - sizeof(g_sSkinFree)]);
 		SkinFitted_Resolve(model, sizeof(model), 1);
-		TitanTest_Check(Titan_ModelAnimates(model), "%s has animations", model);
+		TitanTest_Check(SkinProp_Is(model) || Titan_ModelAnimates(model), "%s has animations or is a prop", model);
 	}
 	for (int cls = 1; cls <= 9; cls++)
 	{
@@ -177,7 +178,14 @@ static void SkinLiveTest_Shows(int client, const char[] model, bool merge, const
 	GetEntPropString(client, Prop_Send, "m_iszCustomModel", custom, sizeof(custom));
 	TitanTest_Check(worn, "%s: skin wearable on the player", label);
 	TitanTest_Check(GetEntProp(client, Prop_Send, "m_nRenderFX") == SKIN_RENDERFX_HIDDEN, "%s: class model hidden", label);
-	if (merge)
+	if (SkinProp_Is(model))
+	{
+		int prop = SkinProp_Entity(client);
+		TitanTest_Check(g_eSkinMode[client] == SkinMode_Prop && custom[0] == '\0' && prop != -1
+			&& GetEntPropEnt(prop, Prop_Send, "moveparent") == wearable && GetEntityRenderMode(wearable) == RENDER_NONE,
+			"%s: the prop stands on the undrawn wearable, no custom model", label);
+	}
+	else if (merge)
 	{
 		TitanTest_Check(g_eSkinMode[client] == SkinMode_BoneMerge && custom[0] == '\0', "%s: merged on the class bones, no custom model", label);
 	}
@@ -195,7 +203,7 @@ static void SkinLiveTest_Off(int client, const char[] fmt, any ...)
 	VFormat(label, sizeof(label), fmt, 3);
 	GetEntPropString(client, Prop_Send, "m_iszCustomModel", custom, sizeof(custom));
 	TitanTest_Check(g_eSkinMode[client] == SkinMode_None && g_iSkinWearable[client] == INVALID_ENT_REFERENCE
-		&& custom[0] == '\0' && GetEntProp(client, Prop_Send, "m_nRenderFX") == 0, "%s: plain class model", label);
+		&& SkinProp_Entity(client) == -1 && custom[0] == '\0' && GetEntProp(client, Prop_Send, "m_nRenderFX") == 0, "%s: plain class model", label);
 }
 
 public Action Timer_SkinLiveTestSpy(Handle timer)
@@ -252,6 +260,15 @@ static void SkinLiveTest_Spy(int spy)
 	TF2_AddCondition(spy, TFCond_Ubercharged, 2.0);
 	SkinLiveTest_Shows(spy, robot, true, "spy ubered: Robot Spy stays");
 	TF2_RemoveCondition(spy, TFCond_Ubercharged);
+
+	// A prop cannot show the uber: the plain body does, and the prop is back after it (#367).
+	char locker[] = "models/props_gameplay/resupply_locker.mdl";
+	SkinLiveTest_Pick(spy, locker);
+	TF2_AddCondition(spy, TFCond_Ubercharged, 2.0);
+	SkinLiveTest_Off(spy, "spy ubered with Resupply Locker");
+	TF2_RemoveCondition(spy, TFCond_Ubercharged);
+	SkinLiveTest_Shows(spy, locker, false, "spy after the uber: Resupply Locker back");
+	SkinLiveTest_Pick(spy, robot);
 
 	// Death: the ragdoll is made from the custom model, so the skin becomes it.
 	ForcePlayerSuicide(spy);

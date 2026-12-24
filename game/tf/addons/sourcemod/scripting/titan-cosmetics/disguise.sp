@@ -96,6 +96,7 @@ public Action Timer_Disguise(Handle timer)
 			DisguiseModel_Draw(client);
 		}
 		DisguiseModel_Check(client);
+		SkinProp_Check(client);
 	}
 	return Plugin_Continue;
 }
