@@ -8,7 +8,7 @@ import {
 
 import { formatNumberFull } from "@/lib/format";
 
-import { currencyLabel } from "./user-detail-sections";
+import { BalanceAmount, currencyLabel } from "./user-detail-sections";
 
 /** "store_inventory" → "store inventory". */
 const collectionLabel = (name: string) => name.replaceAll("_", " ");
@@ -153,7 +153,9 @@ export function MovePreview({ preview }: { preview: AccountMovePreview }) {
 						{held.map(([currency, amount]) => (
 							<div className="flex justify-between gap-3" key={currency}>
 								<dt>{currencyLabel(currency)}</dt>
-								<dd className="tabular-nums">{formatNumberFull(amount)}</dd>
+								<dd className="tabular-nums">
+									<BalanceAmount amount={amount} currency={currency} />
+								</dd>
 							</div>
 						))}
 					</dl>
