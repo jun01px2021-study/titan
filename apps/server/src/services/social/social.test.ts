@@ -1,41 +1,16 @@
 // Social package business logic tests. Run against the local replica set:
 //   cd apps/server && bun test src/services/social
 // Services are free of lib/http and the server env, so they import statically.
+import { describe, expect, test } from "bun:test";
 import {
-	afterAll,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	test,
-} from "bun:test";
-import {
-	ActivityModel,
-	BlogPostModel,
-	BlogViewModel,
-	LedgerEntryModel,
-	mongoose,
 	NotificationModel,
 	PostLikeModel,
 	PostModel,
-	PostSubscriptionModel,
 	ProfileModel,
-	ReplyModel,
-	ServerConnectModel,
-	ServerDisconnectModel,
-	ServerPlaytimeModel,
-	UserModel,
 } from "@hype/db";
-import {
-	resetTestDatabase,
-	SERVER_TEST_DB_URL,
-	SERVER_TEST_SCOPE,
-	testDatabaseName,
-} from "../../testing/db";
+
 import { calculateLevel } from "../core/level";
-import { mapActivity, syncActivityPosts } from "./activity-bridge";
 import { ACTIVITY_WEIGHTS, activityScore } from "./activity-score";
-import { badgeFor } from "./authors";
 import { createBlog, getBlog, recordBlogView } from "./blog";
 import { addComment, setCommentLike } from "./comments";
 import { estimateReadingTime } from "./content-common";
@@ -44,87 +19,18 @@ import { rewardTemperatureOfLove } from "./love";
 import { extractMentions } from "./notify";
 import { setPostLike } from "./post-reactions";
 import { createPost, deletePost } from "./posts";
-import { bucketOf, listSessions, profileAnalysis } from "./profile-analysis";
-import { presenceOf, resolveProfile } from "./profiles";
+import { presenceOf } from "./profiles";
+import { makeUser, registerSocialSuite } from "./social.fixtures";
 import {
 	describeSystemPost,
 	ordinal,
 	parseLegacyPostPayload,
 } from "./system-posts";
-import { addWallComment, deleteWallComment, listWallComments } from "./wall";
-
-const TEST_DB = SERVER_TEST_DB_URL;
-
-let seq = 0;
-async function makeUser(name: string, extra: Record<string, unknown> = {}) {
-	seq += 1;
-	const steamId = `7656119${String(9_000_000_000 + seq).padStart(10, "0")}`;
-	const user = await UserModel.create({
-		email: `${steamId}@steam.invalid`,
-		name,
-		steamId,
-	});
-	await ProfileModel.collection.insertOne({
-		activityStreak: 0,
-		gems: 0,
-		name,
-		steamId,
-		userId: user._id,
-		...extra,
-	});
-	return { id: String(user._id), name, role: "user", steamId };
-}
 
 const gemsOf = async (id: string) =>
 	(await ProfileModel.findOne({ userId: id }).lean())?.gems ?? 0;
 
-/** Models this suite writes to (cleared instead of dropping the database, which races autoIndex builds). */
-const touched = () => [
-	UserModel,
-	ProfileModel,
-	PostModel,
-	PostLikeModel,
-	PostSubscriptionModel,
-	ReplyModel,
-	NotificationModel,
-	LedgerEntryModel,
-	ActivityModel,
-	BlogPostModel,
-	BlogViewModel,
-	ServerConnectModel,
-	ServerDisconnectModel,
-	ServerPlaytimeModel,
-];
-
-beforeAll(async () => {
-	if (mongoose.connection.readyState !== 1) {
-		await mongoose.connect(TEST_DB);
-	}
-	// Safety: never touch anything but the throwaway test database.
-	if (mongoose.connection.name !== testDatabaseName(SERVER_TEST_SCOPE)) {
-		throw new Error(`Refusing to run against ${mongoose.connection.name}`);
-	}
-	// Fresh database: an older schema's indexes make `createIndexes` fail.
-	await resetTestDatabase();
-	await Promise.all(touched().map((m) => m.createIndexes()));
-}, 60_000);
-
-afterAll(async () => {
-	if (mongoose.connection.name === testDatabaseName(SERVER_TEST_SCOPE)) {
-		await Promise.all(touched().map((m) => m.collection.deleteMany({})));
-	}
-	await mongoose.disconnect();
-});
-
-beforeEach(async () => {
-	await Promise.all([
-		PostModel.deleteMany({}),
-		PostLikeModel.deleteMany({}),
-		NotificationModel.deleteMany({}),
-		ReplyModel.deleteMany({}),
-		ActivityModel.deleteMany({}),
-	]);
-});
+registerSocialSuite();
 
 describe("pure rules", () => {
 	test("CalculateLevel", () => {
@@ -298,21 +204,6 @@ describe("temperature of love job", () => {
 	});
 });
 
-describe("authors", () => {
-	test("badge uses the highest of a multi-role string", () => {
-		expect(badgeFor("admin,mod", false)?.kind).toBe("admin");
-		expect(badgeFor("user", true)?.kind).toBe("plus");
-		expect(badgeFor(undefined, false)).toBeNull();
-		expect(calculateLevel(Number.NaN)).toBe(1);
-	});
-
-	test("resolveProfile accepts the user id fallback", async () => {
-		const u = await makeUser("resolver");
-		expect((await resolveProfile(u.id))?.steamId).toBe(u.steamId);
-		expect((await resolveProfile(u.steamId))?.steamId).toBe(u.steamId);
-	});
-});
-
 describe("comment likes", () => {
 	test("parallel comment likes count once and stay idempotent", async () => {
 		const author = await makeUser("c-op");
@@ -325,36 +216,6 @@ describe("comment likes", () => {
 		expect(results.every((r) => r.likeCount === 1)).toBe(true);
 		expect((await setCommentLike(fan, comment.id, false)).likeCount).toBe(0);
 		expect((await setCommentLike(fan, comment.id, false)).likeCount).toBe(0);
-	});
-});
-
-describe("guestbook", () => {
-	test("write, list (cursor) and delete permissions", async () => {
-		const owner = await makeUser("wall-owner");
-		const guest = await makeUser("wall-guest");
-		const stranger = await makeUser("wall-stranger");
-		const { post: first } = await addWallComment(guest, owner.steamId, "hi");
-		await addWallComment(guest, owner.steamId, "second");
-		const page = await listWallComments(owner.steamId, null, undefined, 1);
-		expect(page.items.length).toBe(1);
-		expect(page.nextCursor).not.toBeNull();
-		const rest = await listWallComments(
-			owner.steamId,
-			null,
-			page.nextCursor ?? undefined,
-			10
-		);
-		expect(rest.items.length).toBe(1);
-		await expect(deleteWallComment(stranger, first.id)).rejects.toMatchObject({
-			status: 403,
-		});
-		await deleteWallComment(owner, first.id);
-		await expect(deleteWallComment(owner, first.id)).rejects.toMatchObject({
-			status: 404,
-		});
-		await expect(
-			addWallComment(guest, owner.steamId, "   ")
-		).rejects.toMatchObject({ code: "EMPTY" });
 	});
 });
 
@@ -380,150 +241,5 @@ describe("blog views", () => {
 		expect(await recordBlogView(id, editor)).toBe(2);
 		// The publish created exactly one feed announcement.
 		expect(await PostModel.countDocuments({ kind: "blog", refId: id })).toBe(1);
-	});
-});
-
-describe("activity bridge", () => {
-	test("maps casino / lfg / plus activities to system posts", () => {
-		const base = { _id: new mongoose.Types.ObjectId(), createdAt: new Date() };
-		const safe = mapActivity(
-			{
-				...base,
-				actorId: new mongoose.Types.ObjectId(),
-				payload: { number: 3, pot: 12_500 },
-				type: "casino.safe.unlocked",
-			},
-			{ name: "Winner", steamId: "76561198000000001" }
-		);
-		expect(safe?.kind).toBe("safe_unlocked");
-		const title = describeSystemPost(safe?.kind ?? "user", safe?.payload, {
-			postId: "abcd",
-		})?.title;
-		expect(title).toBe("The 3rd safe was unlocked by Winner");
-		const plus = mapActivity(
-			{
-				...base,
-				payload: { amountCents: 500, currency: "usd", months: 1 },
-				type: "plus.purchase",
-			},
-			null
-		);
-		expect(
-			describeSystemPost("plus_donation", plus?.payload, {
-				actorName: "Alice",
-				postId: "a",
-			})?.title
-		).toBe("Alice has donated USD 5.00");
-		expect(mapActivity({ ...base, type: "coinflip.won" }, null)).toBeNull();
-	});
-
-	test("mirrors each public activity exactly once, even when runs overlap", async () => {
-		const actor = await makeUser("bridge-actor");
-		await ActivityModel.create([
-			{
-				actorId: actor.id,
-				payload: { description: "", players: 4, title: "Mvm" },
-				refId: "p1",
-				type: "lfg.party",
-			},
-			{ payload: { number: 9 }, type: "casino.safe.spawned" },
-			{
-				actorId: actor.id,
-				payload: { number: 2, pot: 900, ticket: 5 },
-				type: "casino.lottery.drawn",
-			},
-			{
-				payload: { log: "x" },
-				type: "admin.titanium.grant",
-				visibility: "private",
-			},
-			{ payload: {}, type: "coinflip.won" },
-		]);
-		const runs = await Promise.all([
-			syncActivityPosts(),
-			syncActivityPosts(),
-			syncActivityPosts(),
-		]);
-		expect(runs.reduce((n, r) => n + r.created, 0)).toBe(3);
-		expect(await PostModel.countDocuments({ refType: "Activity" })).toBe(3);
-		expect((await syncActivityPosts()).created).toBe(0);
-		const lfg = await PostModel.findOne({ kind: "lfg" }).lean();
-		expect(String(lfg?.authorId)).toBe(actor.id);
-		const lottery = await PostModel.findOne({ kind: "lottery_winner" }).lean();
-		expect(lottery?.authorId).toBeUndefined();
-		expect(
-			describeSystemPost("lottery_winner", lottery?.payload, { postId: "a" })
-				?.title
-		).toBe("bridge-actor has won $9 from Lottery #2");
-	});
-});
-
-describe("profile analysis", () => {
-	test("buckets connects and playtime; sessions are cursor-paged", async () => {
-		const steamId = "76561198000004242";
-		const now = new Date("2026-10-21T12:30:00Z"); // Wednesday
-		await ServerConnectModel.create([
-			{
-				createdAt: new Date("2026-10-21T10:05:00Z"),
-				ip: "1.1.1.1:27015",
-				server: "A",
-				steamId,
-			},
-			{
-				createdAt: new Date("2026-10-21T10:45:00Z"),
-				ip: "1.1.1.1:27015",
-				server: "A",
-				steamId,
-			},
-			{
-				createdAt: new Date("2026-10-19T08:00:00Z"),
-				ip: "2.2.2.2:27015",
-				server: "B",
-				steamId,
-			},
-		]);
-		await ServerDisconnectModel.create([
-			{
-				createdAt: new Date("2026-10-21T11:00:00Z"),
-				ip: "1.1.1.1:27015",
-				sessionTime: 3600,
-				steamId,
-			},
-			{
-				createdAt: new Date("2026-10-19T09:00:00Z"),
-				ip: "2.2.2.2:27015",
-				sessionTime: 600,
-				steamId,
-			},
-		]);
-		await ServerPlaytimeModel.create({
-			blu: 10,
-			red: 20,
-			spectator: 5,
-			steamId,
-			total: 35,
-		});
-		const day = await profileAnalysis(steamId, "day", now);
-		expect(day.buckets.length).toBe(24);
-		expect(day.buckets.find((b) => b.label === "10:00")?.sessions).toBe(2);
-		expect(day.buckets.find((b) => b.label === "11:00")?.seconds).toBe(3600);
-		const all = await profileAnalysis(steamId, "all", now);
-		expect(all.buckets.map((b) => b.label)[0]).toBe("Monday");
-		expect(all.buckets.find((b) => b.label === "Monday")?.sessions).toBe(1);
-		expect(all.buckets.find((b) => b.label === "Wednesday")?.sessions).toBe(2);
-		expect(all.servers[0]).toMatchObject({
-			ip: "1.1.1.1:27015",
-			seconds: 3600,
-			sessions: 2,
-		});
-		expect(all.playtime?.total).toBe(35);
-		const week = await profileAnalysis(steamId, "week", now);
-		expect(week.buckets.at(-1)?.label).toBe("2026-10-21");
-		expect(bucketOf("all", new Date("2026-10-25T00:00:00Z"))).toBe("Sunday");
-		const first = await listSessions(steamId, undefined, 1);
-		expect(first.items[0]?.seconds).toBe(3600);
-		const next = await listSessions(steamId, first.nextCursor ?? undefined, 5);
-		expect(next.items.map((i) => i.seconds)).toEqual([600]);
-		expect(next.nextCursor).toBeNull();
 	});
 });

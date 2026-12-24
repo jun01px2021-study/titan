@@ -1,0 +1,201 @@
+// The loadout events: equip, random slots, unequip and presets.
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+	GameLoadoutRollModel,
+	InventoryItemModel,
+	LoadoutSlotModel,
+} from "@hype/db";
+import { LoadoutSectionSchema } from "@hype/game-contract";
+
+import type { App } from "../../../app";
+import { clearGameDb, setupGameTests } from "../testing/setup";
+import { createSimServer } from "../testing/sim";
+import {
+	give,
+	joined,
+	profileOf,
+	resultsOf,
+	run,
+	type Snap,
+	sectionOf,
+	storeItem,
+} from "./items.fixtures";
+
+const A = "76561198000004321";
+
+let app: App;
+
+beforeAll(async () => {
+	app = await setupGameTests(["GameLoadoutRoll", "LoadoutSlot"]);
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+});
+
+const flatOf = (snap: Snap, name: string) =>
+	(snap.body?.flat as Record<string, Record<string, string>> | undefined)?.[
+		name
+	];
+
+/* ---------------------------------- loadout -------------------------------- */
+
+describe("loadout events", () => {
+	test("equip uses the item's own slot, an explicit slot, and rejects a wrong slot", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		const trail = await storeItem({
+			function: "materials/trail.vmt",
+			loadoutSlot: 16,
+			name: "Fire Trail",
+			type: "Trail",
+		});
+		const emote = await storeItem({
+			function: "smile",
+			name: "Smile",
+			type: "Emote",
+		});
+		const t = await give(A, trail._id);
+		const e = await give(A, emote._id);
+
+		expect(await run(sim, "items.equip", A, { inventoryId: t })).toMatchObject({
+			result: {
+				function: "materials/trail.vmt",
+				preset: 0,
+				random: false,
+				slot: "trail",
+			},
+			status: "applied",
+		});
+		expect(
+			await run(sim, "items.equip", A, { inventoryId: e, slot: "spray3" })
+		).toMatchObject({ result: { slot: "spray3" }, status: "applied" });
+		expect(await run(sim, "items.equip", A, { inventoryId: e })).toMatchObject({
+			result: { slot: "emote1" },
+		});
+		expect(
+			await run(sim, "items.equip", A, { inventoryId: t, slot: "emote2" })
+		).toMatchObject({ code: "WRONG_SLOT", status: "rejected" });
+		expect(
+			await run(sim, "items.equip", A, { inventoryId: e, slot: "nope" })
+		).toMatchObject({ code: "INVALID_PAYLOAD", status: "rejected" });
+
+		const snap = await sim.snapshot(A, { sections: ["loadout"] });
+		const loadout = LoadoutSectionSchema.parse(sectionOf(snap, "loadout"));
+		expect(Object.keys(loadout.slots)).toEqual(["trail", "emote1", "spray3"]);
+		expect(flatOf(snap, "loadout")?.["loadout.slots.trail.function"]).toBe(
+			"materials/trail.vmt"
+		);
+	});
+
+	test("random slots are rolled from favourites, persisted, deterministic and re-rolled only by events", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		const items = await Promise.all(
+			["One", "Two", "Three", "Four"].map((name) =>
+				storeItem({ function: name.toLowerCase(), name, type: "Emote" })
+			)
+		);
+		for (const item of items) {
+			// biome-ignore lint/performance/noAwaitInLoops: fixture order matters
+			await give(A, item._id, { favourite: true });
+		}
+		await give(A, (await storeItem({ name: "Other", type: "Trail" }))._id, {
+			favourite: true,
+		});
+
+		const equip = await run(sim, "items.equip", A, {
+			random: true,
+			slot: "emote4",
+		});
+		expect(equip?.status).toBe("applied");
+		const rolled =
+			(equip?.result as { itemRef: string } | undefined)?.itemRef ?? "";
+		expect(items.map((i) => String(i.legacyId))).toContain(rolled);
+
+		const first = await sim.snapshot(A, { sections: ["loadout"] });
+		const again = await sim.snapshot(A, { sections: ["loadout"] });
+		expect(first.etag).toBeTruthy();
+		expect(again.etag).toBe(first.etag);
+		const section = LoadoutSectionSchema.parse(sectionOf(first, "loadout"));
+		expect(section.slots.emote4).toMatchObject({
+			itemRef: rolled,
+			random: true,
+		});
+
+		const reroll = sim.emit("items.loadout.reroll", A, {});
+		const { responses } = await sim.flush({ duplicate: true });
+		const [r1, r2] = resultsOf(sim, responses, reroll.seq);
+		expect(r1?.status).toBe("applied");
+		expect(r2?.status).toBe("duplicate");
+		const roll = await GameLoadoutRollModel.findOne({
+			slot: "0:emote4",
+		}).lean();
+		expect(roll?.eventId).toBe(sim.eventId(reroll.seq));
+		expect(
+			(r1?.result as { rolled: Record<string, string> } | undefined)?.rolled
+				.emote4
+		).toBe(roll?.itemRef);
+
+		// The rolled row is unfavourited: the section shows an unresolved random slot
+		// (no stale item) until the next roll.
+		await InventoryItemModel.updateMany({}, { $set: { favourite: false } });
+		const stale = await sim.snapshot(A, { sections: ["loadout"] });
+		expect(
+			LoadoutSectionSchema.parse(sectionOf(stale, "loadout")).slots.emote4
+		).toMatchObject({ itemRef: "", random: true });
+		expect(await run(sim, "items.loadout.reroll", A, {})).toMatchObject({
+			result: { rolled: { emote4: "" } },
+		});
+	});
+
+	test("unequip, unequip all and preset switch (last write wins)", async () => {
+		const sim = await createSimServer(app);
+		sim.connect(A, "Player", sim.now() - 120);
+		await sim.flush();
+		const dye = await storeItem({
+			function: "FF0000",
+			name: "Red",
+			type: "Chat Dye",
+		});
+		const d = await give(A, dye._id);
+		await run(sim, "items.equip", A, { inventoryId: d });
+		await run(sim, "items.equip", A, { inventoryId: d, preset: 2 });
+		expect(await LoadoutSlotModel.countDocuments({})).toBe(2);
+
+		expect(
+			await run(sim, "items.unequip", A, { slot: "chatdye" })
+		).toMatchObject({
+			result: { preset: 0, slot: "chatdye" },
+			status: "applied",
+		});
+		expect(await LoadoutSlotModel.countDocuments({ preset: 0 })).toBe(0);
+		expect(await run(sim, "items.unequipAll", A, { preset: 2 })).toMatchObject({
+			result: { cleared: 1, preset: 2 },
+		});
+
+		const now = sim.now();
+		expect(
+			await run(sim, "items.preset.set", A, { preset: 3 }, { occurredAt: now })
+		).toMatchObject({ result: { applied: true, preset: 3 } });
+		// An older replayed switch does not override the newer one.
+		expect(
+			await run(
+				sim,
+				"items.preset.set",
+				A,
+				{ preset: 5 },
+				{ occurredAt: now - 30 }
+			)
+		).toMatchObject({ result: { applied: false, preset: 5 } });
+		const p = await profileOf(A);
+		expect(p?.gameSettings?.loadoutPreset).toBe(3);
+		const snap = await sim.snapshot(A, { sections: ["loadout", "settings"] });
+		expect(
+			(sectionOf(snap, "loadout") as { preset: number } | undefined)?.preset
+		).toBe(3);
+		// Events now default to the active preset.
+		await run(sim, "items.equip", A, { inventoryId: d });
+		expect(await LoadoutSlotModel.countDocuments({ preset: 3 })).toBe(1);
+	});
+});

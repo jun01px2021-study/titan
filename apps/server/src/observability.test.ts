@@ -1,36 +1,23 @@
 // Observability of the HTTP layer: request id correlation, wide event context
-// (route, client, user role, idempotency, economy), PII redaction, the staff
-// audit trail (explicit entries, generic fallback, route-table coverage),
-// webhook and Polar failure events, and Better Auth's origin check under test.
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHmac } from "node:crypto";
+// (route, client, user role, idempotency, economy), PII redaction, and webhook
+// and Polar failure events. Staff audit trail: observability-staff.test.ts.
+// Client errors and the origin check: observability-client.test.ts.
+import { describe, expect, test } from "bun:test";
+
 import {
-	clearTestDatabase,
-	resetTestDatabase,
-	SERVER_TEST_DB_URL,
-} from "./testing/db";
+	call,
+	eventFor,
+	events,
+	makeUser,
+	member,
+	registerObservabilitySuite,
+	root,
+	settle,
+} from "./observability.fixtures";
 
-const DB_URL = SERVER_TEST_DB_URL;
-process.env.DATABASE_URL = DB_URL;
-process.env.JOBS_ENABLED = "false";
-
-const {
-	ForumThreadModel,
-	GAME_SERVER_REGIONS,
-	IdempotencyRecordModel,
-	mongoose,
-	ProfileModel,
-	ServerLogModel,
-	UserModel,
-} = await import("@hype/db");
-const { hasRole } = await import("@hype/auth");
-const { initLogger, log } = await import("evlog");
-const { createApp } = await import("./app");
-const { auth } = await import("./services");
-const { ENV } = await import("./env.server");
-const { REDACT_CONFIG, truncateIp } = await import("./lib/logging");
-const { routeMetaOf } = await import("./lib/route-meta");
-const { isStaffAudited } = await import("./lib/staff-audit");
+const { mongoose, ServerLogModel } = await import("@hype/db");
+const { log } = await import("evlog");
+const { truncateIp } = await import("./lib/logging");
 const { postJsonWebhook, webhookFailureCount } = await import("./lib/webhook");
 const { onOrderPaid, registerPolarFulfilment } = await import(
 	"@hype/auth/lib/polar-hooks"
@@ -38,128 +25,9 @@ const { onOrderPaid, registerPolarFulfilment } = await import(
 const { orderPayloadOf } = await import("@hype/auth/lib/polar-testing");
 const { reportPolarFailure } = await import("./services/commerce/polar");
 
-const app = createApp();
-const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
-
-type Event = Record<string, unknown> & {
-	error?: Record<string, unknown>;
-	path?: string;
-	requestId?: string;
-};
-const events: Event[] = [];
-// The app's logger config, plus a drain that captures every wide event.
-initLogger({
-	drain: (ctx) => {
-		events.push(ctx.event as Event);
-	},
-	env: { service: "hype-server" },
-	redact: REDACT_CONFIG,
-	silent: true,
-});
-
 const REQUEST_ID_SHAPE = /^[\w-]{8,}$/;
-const GENERIC_TOPIC_ENTRY = /POST \/api\/support\/admin\/help\/categories/;
-const SPECIFIC_STOCK_ENTRY = /set key stock: priceCents/;
 
-const settle = () => new Promise((r) => setTimeout(r, 20));
-
-async function eventFor(requestId: string): Promise<Event> {
-	for (let i = 0; i < 50; i += 1) {
-		const found = events.find((e) => e.requestId === requestId);
-		if (found) {
-			return found;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: polling for the drain
-		await settle();
-	}
-	throw new Error(`no wide event for ${requestId}`);
-}
-
-interface TestUser {
-	cookie: string;
-	id: string;
-	steamId: string;
-}
-
-let seq = 0;
-async function makeUser(role: string): Promise<TestUser> {
-	seq += 1;
-	const steamId = String(76_561_198_100_000_000n + BigInt(seq));
-	const ctx = await auth.$context;
-	const user = await ctx.internalAdapter.createUser(
-		{
-			email: `${steamId}@steam.invalid`,
-			emailVerified: false,
-			name: `${role}-${seq}`,
-			role,
-		},
-		{ method: "admin" }
-	);
-	await ProfileModel.create({
-		name: `${role}-${seq}`,
-		steamId,
-		userId: new mongoose.Types.ObjectId(user.id),
-	});
-	const session = await ctx.internalAdapter.createSession(user.id);
-	const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
-		.update(session.token)
-		.digest("base64");
-	return {
-		cookie: `hype.session_token=${encodeURIComponent(`${session.token}.${signature}`)}`,
-		id: user.id,
-		steamId,
-	};
-}
-
-const call = (
-	method: string,
-	path: string,
-	{
-		body,
-		headers: extra = {},
-		user,
-	}: { body?: unknown; headers?: Record<string, string>; user?: TestUser } = {}
-) => {
-	const headers: Record<string, string> = { origin: ORIGIN, ...extra };
-	if (user) {
-		headers.cookie = user.cookie;
-	}
-	if (body !== undefined) {
-		headers["content-type"] = "application/json";
-	}
-	if (method !== "GET" && !("idempotency-key" in headers)) {
-		// Staff mutations require one (routes/admin/staff-mutations.test.ts).
-		headers["idempotency-key"] = crypto.randomUUID();
-	}
-	return app.request(path, {
-		body: body === undefined ? undefined : JSON.stringify(body),
-		headers,
-		method,
-	});
-};
-
-let member: TestUser;
-let admin: TestUser;
-let root: TestUser;
-
-beforeAll(async () => {
-	await resetTestDatabase();
-	// Unique indexes (idempotency keys, profiles) must exist before the tests.
-	await Promise.all([
-		UserModel.init(),
-		ProfileModel.init(),
-		ServerLogModel.init(),
-		IdempotencyRecordModel.init(),
-	]);
-	member = await makeUser("user");
-	admin = await makeUser("admin");
-	root = await makeUser("root");
-}, 60_000);
-
-afterAll(async () => {
-	await clearTestDatabase();
-	await mongoose.disconnect();
-});
+registerObservabilitySuite();
 
 describe("request id correlation", () => {
 	test("every response carries an id; a valid client id is kept", async () => {
@@ -312,151 +180,6 @@ describe("production redaction", () => {
 	});
 });
 
-describe("staff audit trail", () => {
-	test("a staff mutation without its own entry gets a generic one", async () => {
-		const res = await call("POST", "/api/support/admin/help/categories", {
-			body: { name: "Audit topic" },
-			user: admin,
-		});
-		expect(res.status).toBe(201);
-		const row = await ServerLogModel.findOne({
-			actorId: admin.id,
-			message: GENERIC_TOPIC_ENTRY,
-		}).lean();
-		expect(row?.message).toContain(`<${admin.steamId}>`);
-	});
-
-	test("value routes write their own entry (stock: old → new), not the generic one", async () => {
-		const res = await call("PUT", "/api/commerce/admin/stock", {
-			body: { priceCents: 199, type: "key" },
-			user: admin,
-		});
-		expect(res.status).toBe(200);
-		const rows = await ServerLogModel.find({ actorId: admin.id }).lean();
-		expect(rows.some((r) => SPECIFIC_STOCK_ENTRY.test(r.message))).toBe(true);
-		expect(
-			rows.some((r) => r.message.includes("PUT /api/commerce/admin/stock"))
-		).toBe(false);
-	});
-
-	test("denied and failed staff requests are not logged", async () => {
-		const before = await ServerLogModel.countDocuments({});
-		expect(
-			(
-				await call("PUT", "/api/commerce/admin/stock", {
-					body: { type: "key" },
-					user: member,
-				})
-			).status
-		).toBe(403);
-		expect(
-			(
-				await call("PUT", "/api/commerce/admin/stock", {
-					body: { type: "nope" },
-					user: admin,
-				})
-			).status
-		).toBe(400);
-		expect(await ServerLogModel.countDocuments({})).toBe(before);
-	});
-
-	test("game server registration and token rotation are attributed", async () => {
-		const res = await call("POST", "/api/servers/admin/registry", {
-			body: { address: "10.0.0.1:27015", region: GAME_SERVER_REGIONS[0] },
-			headers: { "idempotency-key": crypto.randomUUID() },
-			user: admin,
-		});
-		expect(res.status).toBe(201);
-		const { server } = (await res.json()) as { server: { _id: string } };
-		expect(
-			(
-				await call("POST", `/api/servers/admin/registry/${server._id}/token`, {
-					headers: { "idempotency-key": crypto.randomUUID() },
-					user: admin,
-				})
-			).status
-		).toBe(200);
-		const messages = (
-			await ServerLogModel.find({ actorId: admin.id }).lean()
-		).map((r) => r.message);
-		expect(messages.some((m) => m.includes("registered game server"))).toBe(
-			true
-		);
-		expect(
-			messages.some((m) =>
-				m.includes(`rotated the plugin token of game server ${server._id}`)
-			)
-		).toBe(true);
-	});
-
-	test("forum moderation stores the moderator and logs it", async () => {
-		const thread = await ForumThreadModel.create({
-			authorId: new mongoose.Types.ObjectId(member.id),
-			steamId: member.steamId,
-			title: "Locked soon",
-		});
-		const res = await call(
-			"PATCH",
-			`/api/forum/threads/${thread._id}/moderation`,
-			{ body: { locked: true }, user: admin }
-		);
-		expect(res.status).toBe(200);
-		const after = await ForumThreadModel.findById(thread._id).lean();
-		expect(String(after?.moderatedById)).toBe(admin.id);
-		expect(
-			await ServerLogModel.exists({
-				actorId: admin.id,
-				message: new RegExp(`moderated forum thread ${thread._id}`),
-			})
-		).toBeTruthy();
-	});
-
-	test("every staff mutation route runs through the audit trail", () => {
-		const MUTATING = new Set(["DELETE", "PATCH", "POST", "PUT"]);
-		const prefixes: { audited: boolean; prefix: string; staff: boolean }[] = [];
-		const chains = new Map<string, { audited: boolean; staff: boolean }>();
-		for (const route of app.routes) {
-			if (!route.path.startsWith("/api/")) {
-				continue;
-			}
-			const meta = routeMetaOf(route.handler);
-			const staff =
-				meta?.kind === "auth" &&
-				["mod", "admin", "root"].some((r) => r === meta.role) &&
-				hasRole(meta.role, "mod");
-			const audited = isStaffAudited(route.handler);
-			if (route.path.endsWith("/*")) {
-				if (staff || audited) {
-					prefixes.push({ audited, prefix: route.path.slice(0, -2), staff });
-				}
-				continue;
-			}
-			if (!MUTATING.has(route.method)) {
-				continue;
-			}
-			const key = `${route.method} ${route.path}`;
-			const chain = chains.get(key) ?? { audited: false, staff: false };
-			chain.audited ||= audited;
-			chain.staff ||= staff;
-			chains.set(key, chain);
-		}
-		const unaudited: string[] = [];
-		for (const [key, chain] of chains) {
-			const path = key.slice(key.indexOf(" ") + 1);
-			const covering = prefixes.filter(
-				(p) => path === p.prefix || path.startsWith(`${p.prefix}/`)
-			);
-			const staff = chain.staff || covering.some((p) => p.staff);
-			const audited = chain.audited || covering.some((p) => p.audited);
-			if (staff && !audited) {
-				unaudited.push(key);
-			}
-		}
-		expect(chains.size).toBeGreaterThan(100);
-		expect(unaudited).toEqual([]);
-	});
-});
-
 describe("failure events", () => {
 	test("a failed webhook post is logged once with its target and status", async () => {
 		const fakeFetch = (() =>
@@ -505,94 +228,5 @@ describe("failure events", () => {
 		expect(event?.level).toBe("error");
 		expect(event?.polar).toEqual({ event: "order.paid", id: "ord_123" });
 		expect(JSON.stringify(event?.error)).toContain("grant failed");
-	});
-});
-
-describe("client error intake", () => {
-	test("a boundary report becomes a warn event with the client's context", async () => {
-		const res = await call("POST", "/api/core/client-errors", {
-			body: {
-				app: "web",
-				digest: "4242",
-				message: "Cannot read properties of undefined",
-				requestId: "req-12345678",
-				route: "/market?page=3",
-			},
-			headers: { "x-request-id": "client-error-0001" },
-		});
-		expect(res.status).toBe(204);
-		const event = await eventFor("client-error-0001");
-		expect(event.level).toBe("warn");
-		expect(event.clientError).toMatchObject({
-			app: "web",
-			digest: "4242",
-			requestId: "req-12345678",
-			route: "/market",
-		});
-	});
-
-	test("the extension popup reports without cookies from its own origin", async () => {
-		const res = await app.request("/api/core/client-errors", {
-			body: JSON.stringify({
-				app: "extension",
-				message: "popup crashed",
-				version: "0.1.0",
-			}),
-			headers: {
-				"content-type": "application/json",
-				origin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
-				"x-request-id": "client-error-ext-0001",
-			},
-			method: "POST",
-		});
-		expect(res.status).toBe(204);
-		const event = await eventFor("client-error-ext-0001");
-		expect(event.clientError).toMatchObject({ app: "extension" });
-	});
-
-	test("a report carrying cookies still needs a trusted origin", async () => {
-		const res = await app.request("/api/core/client-errors", {
-			body: JSON.stringify({ app: "web", message: "x" }),
-			headers: {
-				"content-type": "application/json",
-				cookie: member.cookie,
-				origin: "https://evil.example",
-			},
-			method: "POST",
-		});
-		expect(res.status).toBe(403);
-	});
-
-	test("malformed reports are rejected", async () => {
-		const res = await call("POST", "/api/core/client-errors", {
-			body: { app: "toaster", message: "x" },
-		});
-		expect(res.status).toBe(400);
-	});
-});
-
-describe("Better Auth origin check runs under NODE_ENV=test", () => {
-	test("a cross-site state-changing auth POST is refused", async () => {
-		const res = await app.request("/api/auth/sign-out", {
-			body: "{}",
-			headers: {
-				"content-type": "application/json",
-				cookie: member.cookie,
-				origin: "https://evil.example",
-			},
-			method: "POST",
-		});
-		expect(res.status).toBe(403);
-		const body = (await res.json()) as { code?: string };
-		expect(body.code).toBe("INVALID_ORIGIN");
-	});
-
-	test("the same POST from the site origin is accepted", async () => {
-		const user = await makeUser("user");
-		const res = await call("POST", "/api/auth/sign-out", {
-			body: {},
-			user,
-		});
-		expect(res.status).toBe(200);
 	});
 });
