@@ -124,6 +124,8 @@ async function portraits() {
 	const installed = main.getByText(`${mod.name} is installed.`);
 	await asks.or(installed).first().waitFor({ timeout: BIG_MS });
 	if (await asks.isVisible()) {
+		// Install waits for a pick.
+		await question.getByRole("radio").first().check();
 		await shoot("modfiles-25900-pick-dark");
 		await question.getByRole("button", { name: "Install" }).click();
 	}
