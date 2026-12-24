@@ -4,7 +4,6 @@
 //   inv_bots              a Scout and a Soldier join RED
 //   inv_wave              the next wave starts
 //   inv_kill <0 | 1>      robots die as they come, so the wave is won
-//   inv_admin             the Scout gets every right
 //   inv_type <command>    the Scout types a command, as a player does
 //
 // Lines: "INV loaded", "INV bots in", "INV wave runs", "INV typed <command>".
@@ -35,7 +34,6 @@ public void OnPluginStart()
 	RegServerCmd("inv_bots", Command_Bots);
 	RegServerCmd("inv_wave", Command_Wave);
 	RegServerCmd("inv_kill", Command_Kill);
-	RegServerCmd("inv_admin", Command_Admin);
 	RegServerCmd("inv_type", Command_Type);
 }
 
@@ -94,14 +92,6 @@ Action Command_Kill(int args)
 	char value[8];
 	GetCmdArg(1, value, sizeof(value));
 	g_bKill = StringToInt(value) != 0;
-	return Plugin_Handled;
-}
-
-Action Command_Admin(int args)
-{
-	AdminId admin = CreateAdmin("invalid runs test");
-	admin.SetFlag(Admin_Root, true);
-	SetUserAdmin(g_iScout, admin, true);
 	return Plugin_Handled;
 }
 

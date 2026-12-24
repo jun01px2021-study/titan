@@ -111,14 +111,13 @@ check "and makes the run invalid" 'time: run invalid, cash \(cash given\), wave 
 win
 check "the wave is invalid" "time: wave 2 of $MAP \($MISSION\) won in $CLOCK, .*, invalid: cash was set by a command"
 
-say "staff commands before wave 1"
-send "inv_admin"
+say "staff commands before wave 1" # from the console: SourceMod gives a bot no rights, also not with an admin id
 kind() { # what is sent to the console, reason, by what
 	load; send "$1"
 	check "$3: $2" "time: run invalid, $2 \($3\), wave 0\$"
 }
-kind 'inv_type sm_slap @me 0' command sm_slap
-kind 'inv_type sm_noclip @me' noclip sm_noclip
+kind 'sm_slap "Test Scout" 0' command sm_slap
+kind 'sm_noclip "Test Scout"' noclip sm_noclip
 kind 'sv_cheats 1' cheats sv_cheats
 send 'sv_cheats 0'
 
