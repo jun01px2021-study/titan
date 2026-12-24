@@ -7,6 +7,9 @@ import type { Mission } from "./mission";
 import { exportPop } from "./pop-export";
 import { importPop } from "./pop-import";
 
+/** A comment to the end of its line, with the space before it. */
+const COMMENT = / ?\/\/.*$/;
+
 const WRITTEN = `// By a mapper
 // Play it with six
 #base robot_giant.pop
@@ -99,6 +102,20 @@ describe("a file with comments and conditions", () => {
 		expect(changed).toContain("StartingCurrency 900 // was 600");
 		expect(changed).not.toContain("spawnbot_left");
 		expect(changed).toContain("\t// left door\n");
+	});
+
+	test("a copy for others has none of them, and the same mission", () => {
+		const copy = exportPop(mission, { comments: false });
+		const [first, ...rest] = linesOf(copy);
+		expect(first).toStartWith("//");
+		expect(rest.join("\n")).not.toContain("//");
+		expect(rest).toContain("#base robot_giant.pop");
+		expect(rest).toContain('CustomUpgradesFile "my upgrades.txt" [$SIGSEGV]');
+		expect(rest).toContain("UseHumanModel 1 [$SIGSEGV]");
+		const words = linesOf(out)
+			.map((line) => line.replace(COMMENT, ""))
+			.filter(Boolean);
+		expect(rest).toEqual(words);
 	});
 
 	test("cannot end a comment or a condition early", () => {

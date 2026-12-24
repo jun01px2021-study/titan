@@ -124,7 +124,8 @@ export function checkSaved(
 		missionName,
 		name,
 		needsRafmod: mission.needsRafmod,
-		popfile: exportPop(mission),
+		// Staff and players read this copy: the maker's own comments stay private.
+		popfile: exportPop(mission, { comments: false }),
 		waveCount: waveList.length,
 		waveList,
 	};

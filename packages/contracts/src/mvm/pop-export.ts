@@ -15,7 +15,7 @@ import {
 	type Wave,
 	type WaveSpawn,
 } from "./mission";
-import { blockWithNotes } from "./pop-notes";
+import { blockWithNotes, withoutNotes } from "./pop-notes";
 
 /** The first line of a mission that needs the sigsegv-mvm extension. */
 export const RAFMOD_NOTE =
@@ -186,19 +186,24 @@ export function scheduleNodes(mission: Mission): KvNode[] {
 	return Array.isArray(value) ? value : [];
 }
 
-/** The whole .pop file. */
-export function exportPop(mission: Mission): string {
+/**
+ * The whole .pop file. Without `comments` it has none of its maker's: for a
+ * copy that other people read.
+ */
+export function exportPop(mission: Mission, { comments = true } = {}): string {
+	const ends = comments ? mission.fileNotes : undefined;
+	const schedule = [scheduleNode(mission)];
 	const bases = mission.bases
 		.filter((base) => base.trim())
 		.map((base) => `#base ${kvWord(base.trim())}`);
 	const top = [
 		mission.needsRafmod ? RAFMOD_NOTE : MADE_WITH,
-		...writeComments(mission.fileNotes?.head),
+		...writeComments(ends?.head),
 		...bases,
 	];
 	const body = [
-		writeKv([scheduleNode(mission)]),
-		...writeComments(mission.fileNotes?.tail),
+		writeKv(comments ? schedule : withoutNotes(schedule)),
+		...writeComments(ends?.tail),
 	];
 	return `${top.join("\n")}\n\n${body.join("\n")}\n`;
 }
