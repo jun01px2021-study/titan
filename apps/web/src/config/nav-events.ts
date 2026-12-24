@@ -10,6 +10,7 @@ import {
 	SwordsIcon,
 	TreePineIcon,
 	UnfoldHorizontalIcon,
+	WalletCardsIcon,
 } from "lucide-react";
 
 import type { NavItem } from "./nav-types";
@@ -39,8 +40,8 @@ export const eventsNavItem: NavItem = {
 			keywords: ["halloween", "smissmas", "lunar new year"],
 			title: "Seasonal events",
 		},
-		// Both have a row of their own in the main menu while they run
-		// (lib/festive-nav.ts); the rest of the year Seasonal events links them.
+		// These have a row of their own in the main menu while they run
+		// (festive-nav.tsx); the rest of the year Seasonal events links them.
 		{
 			href: "/advent",
 			icon: TreePineIcon,
@@ -62,6 +63,13 @@ export const eventsNavItem: NavItem = {
 			keywords: ["tug of war", "rope", "side"],
 			paletteOnly: true,
 			title: "Black vs White",
+		},
+		{
+			href: "/hunt",
+			icon: WalletCardsIcon,
+			keywords: ["scavenger hunt", "hidden cards", "clues"],
+			paletteOnly: true,
+			title: "The Hunt",
 		},
 		{
 			href: "/thanks",

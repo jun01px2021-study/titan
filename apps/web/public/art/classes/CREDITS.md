@@ -17,3 +17,5 @@ Each file was rendered on 19 December 2026 from the stock class model the site a
 | `spy-red.webp`, `spy-blu.webp` | `models__player__spy.glb` | RED, BLU |
 
 `pick/<class>.webp` is the same RED still cut to 132x165, head to belt, for the row of nine portraits that picks a class (#1912).
+
+The RED stills are also the nine cards of The Hunt (#387), on its page and its share picture. A card nobody has found yet is the same still drawn dark.

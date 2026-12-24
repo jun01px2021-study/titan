@@ -107,6 +107,7 @@ const OWN_KEYS = new Set([
 	"components/contests/contest-view.tsx",
 	"components/hire/use-hire.ts",
 	"components/home-widgets/widgets/hunt.tsx",
+	"components/hunt/use-hunt.ts",
 	"components/items/drops/drops-view.tsx",
 	"components/items/drops/use-drops-feed.ts",
 	"components/legends/legends-boss-stats.tsx",

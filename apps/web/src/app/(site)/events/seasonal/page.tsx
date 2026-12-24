@@ -1,9 +1,11 @@
+import type { HuntAnswer } from "@hype/contracts/hunt";
 import type { SeasonalEvents } from "@hype/contracts/seasonal-events";
 import type { SantaState } from "@hype/contracts/secret-santa";
 import type { Metadata } from "next";
 
 import { EventsNav } from "@/components/events/events-nav";
 import { SeasonalEventsView } from "@/components/events/seasonal-events";
+import { HuntLink } from "@/components/hunt/hunt-link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet, apiGetPublic } from "@/lib/api";
@@ -22,9 +24,10 @@ export const metadata: Metadata = pageMetadata({
  * page wins over /events/[id].
  */
 export default async function SeasonalEventsPage() {
-	const [{ items }, santa] = await Promise.all([
+	const [{ items }, santa, hunt] = await Promise.all([
 		apiGetPublic<SeasonalEvents>("/api/events/seasonal"),
 		apiGet<SantaState>("/api/secret-santa/state").catch(() => null),
+		apiGet<HuntAnswer>("/api/hunt").catch(() => null),
 	]);
 	return (
 		<PageContainer>
@@ -39,6 +42,7 @@ export default async function SeasonalEventsPage() {
 				description="Titan's big events of the year, what they give and when they run. Dates are in UTC."
 				title="Seasonal events"
 			/>
+			{hunt?.hunt ? <HuntLink hunt={hunt.hunt} /> : null}
 			<SeasonalEventsView
 				events={items}
 				now={Date.now()}

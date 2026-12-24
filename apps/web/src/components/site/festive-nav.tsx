@@ -1,9 +1,16 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { CalendarDaysIcon, GiftIcon, type LucideIcon } from "lucide-react";
+import {
+	CalendarDaysIcon,
+	GiftIcon,
+	type LucideIcon,
+	WalletCardsIcon,
+} from "lucide-react";
+import type { Route } from "next";
 import type { ComponentType } from "react";
 
+import { useHuntInMenu } from "@/components/hunt/use-hunt-menu";
 import {
 	ICON_BOX,
 	label,
@@ -27,37 +34,49 @@ import { CalendarArt, PresentArt } from "./festive-art";
 import { IntentLink } from "./intent-link";
 import { SpokenCount } from "./nav-row-parts";
 
-const ICONS: Record<FestiveNavId, LucideIcon> = {
-	advent: CalendarDaysIcon,
-	"secret-santa": GiftIcon,
+interface Row {
+	/** Its own picture while the Christmas look is on. */
+	Art?: ComponentType;
+	href: Route;
+	icon: LucideIcon;
+	title: string;
+}
+
+const ROWS: Record<FestiveNavId, Row> = {
+	advent: { ...FESTIVE_NAV.advent, Art: CalendarArt, icon: CalendarDaysIcon },
+	"secret-santa": {
+		...FESTIVE_NAV["secret-santa"],
+		Art: PresentArt,
+		icon: GiftIcon,
+	},
 };
 
-const ART: Record<FestiveNavId, ComponentType> = {
-	advent: CalendarArt,
-	"secret-santa": PresentArt,
+/** Only while a hunt runs, and for two weeks after somebody won it (#387). */
+const HUNT_ROW: Row = {
+	href: "/hunt",
+	icon: WalletCardsIcon,
+	title: "The Hunt",
 };
 
 function FestiveRow({
-	id,
+	row: { Art, href, icon, title },
 	decor,
 	mode,
 	onNavigate,
 	pathname,
 }: {
-	id: FestiveNavId;
+	row: Row;
 	decor: boolean;
 	mode: Mode;
 	onNavigate?: () => void;
 	pathname: string;
 }) {
 	const rail = mode === "rail";
-	const { href, title } = FESTIVE_NAV[id];
 	const active = isActivePath(pathname, href);
-	const Art = ART[id];
 	const mark = useNavMarks()([{ href }]);
 	const glyph = (
 		<span className="relative grid size-6 place-items-center">
-			{decor ? (
+			{decor && Art ? (
 				<>
 					<Art />
 					<span aria-hidden="true" className="absolute -top-1.5 -right-2 flex">
@@ -69,7 +88,7 @@ function FestiveRow({
 					active={active}
 					badge={mark.count || undefined}
 					claim={mark.claim}
-					icon={ICONS[id]}
+					icon={icon}
 					why={mark.why}
 				/>
 			)}
@@ -118,6 +137,7 @@ export function useOnFestiveRow(pathname: string): boolean {
  * is on each has a picture of its own (festive-art.tsx), a gift box and a
  * calendar with numbered doors; plain icons with the quiet look. They render
  * after hydration, so the server HTML stays the same whatever the date.
+ * The Hunt (#387) comes first while staff run one.
  */
 export function FestiveNav({
 	mode,
@@ -130,24 +150,26 @@ export function FestiveNav({
 }) {
 	const hydrated = useHydrated();
 	const decor = useSeasonDecor() === "christmas";
+	const hunt = useHuntInMenu(hydrated);
 	if (!hydrated) {
 		return null;
 	}
-	const ids = festiveNavAt(Date.now());
-	if (ids.length === 0) {
+	const festive = festiveNavAt(Date.now()).map((id) => ROWS[id]);
+	const rows = hunt ? [HUNT_ROW, ...festive] : festive;
+	if (rows.length === 0) {
 		return null;
 	}
 	return (
 		<li className="mb-1" data-festive-nav="">
 			<ul className="space-y-0.5">
-				{ids.map((id) => (
+				{rows.map((row) => (
 					<FestiveRow
 						decor={decor}
-						id={id}
-						key={id}
+						key={row.href}
 						mode={mode}
 						onNavigate={onNavigate}
 						pathname={pathname}
+						row={row}
 					/>
 				))}
 			</ul>
