@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Badge } from "@hype/ui/components/badge";
 
 import { Flag } from "@/components/core/flag";
@@ -45,7 +46,10 @@ export function ProfileDirectoryList({
 			<ul className="divide-y rounded-lg bg-tint">
 				{items.map((p) => (
 					<li className="flex items-center gap-3 px-3 py-2" key={p.id}>
-						<PlayerLink aria-label={p.name} steamId={p.steamId}>
+						<PlayerLink
+							aria-label={plainPlayerName(p.name) || p.name}
+							steamId={p.steamId}
+						>
 							<AuthorAvatar author={p} size="sm" />
 						</PlayerLink>
 						<AuthorLine author={p} className="min-w-0 flex-1" />

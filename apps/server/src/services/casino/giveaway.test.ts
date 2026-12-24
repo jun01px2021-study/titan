@@ -73,6 +73,17 @@ describe("giveaways", () => {
 		);
 	});
 
+	test("the winner's name has no chat colour code", async () => {
+		const host = await makeUser();
+		const g = await createGiveaway(
+			host,
+			input(await makeStakeItems(host, [100]), { maxEntries: 1 })
+		);
+		await joinGiveaway(await makeUser({}, "<#ef8141>Poot Man"), g.id);
+		const [ended] = (await listEndedGiveaways({ limit: 1 })).items;
+		expect(ended?.winner?.name).toBe("Poot Man");
+	});
+
 	test("concurrency: the same items cannot back two giveaways", async () => {
 		const host = await makeUser();
 		const items = await makeStakeItems(host, [500]);

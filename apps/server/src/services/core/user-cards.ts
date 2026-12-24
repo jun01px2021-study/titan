@@ -3,6 +3,7 @@
 // (forum ForumAuthor, chat ChatAuthor, social AuthorSummary, workshop
 // AuthorView) instead of each re-querying and re-deriving badge/level rules.
 import { highestRole, type Role } from "@hype/auth";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { NameTags } from "@hype/contracts/name-tags";
@@ -71,6 +72,14 @@ export interface UserCard {
 	username: string | null;
 }
 
+/**
+ * The name every card carries: without the chat colour codes some players keep
+ * in their Steam name (`<#ef8141>Name`), so no page has to remember to strip
+ * them. A name that is only a code stays as written, so it is never empty.
+ */
+export const shownName = (name: string | null | undefined): string =>
+	plainPlayerName(name) || (name ?? "");
+
 interface ProfileRow {
 	avatar?: string;
 	birthday?: StoredBirthday | null;
@@ -116,7 +125,7 @@ function toCard(
 		hasProfile: Boolean(profile),
 		legacyId: profile?.legacyId ?? null,
 		...levelTag(profile),
-		name: profile?.name || user?.name || "Unknown",
+		name: shownName(profile?.name || user?.name) || "Unknown",
 		nameColor: profile?.nameColor ?? "",
 		plus: isPlusActive(plusUntil, now),
 		plusUntil,
@@ -230,7 +239,7 @@ export interface ProfileCard {
 	/** Equipped flair ids, null when nothing is worn (services/flair/ref.ts). */
 	flair: FlairLoadout | null;
 	legacyId: number | string | null;
-	/** Stored display name; "" when unset (callers choose their placeholder). */
+	/** Display name (`shownName`); "" when unset (callers choose their placeholder). */
 	name: string;
 	nameColor: string;
 	steamId: string;
@@ -286,7 +295,7 @@ export async function loadProfileCards(
 			avatar: p.avatar ?? "",
 			flair: flairRefOf(p),
 			legacyId: p.legacyId ?? null,
-			name: p.name ?? "",
+			name: shownName(p.name),
 			nameColor: p.nameColor ?? "",
 			steamId: p.steamId,
 			userId: String(p.userId),
