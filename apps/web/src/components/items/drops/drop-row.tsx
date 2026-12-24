@@ -11,8 +11,9 @@ import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { QualityChip, qualityVar, Sentence } from "../history/history-parts";
+import { Sentence } from "../history/history-parts";
 import { itemHref } from "../history/item-href";
+import { QualityChip, qualityVar } from "../quality-chip";
 import { dropStory } from "./drop-text";
 
 /**

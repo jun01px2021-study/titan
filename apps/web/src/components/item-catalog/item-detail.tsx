@@ -23,7 +23,6 @@ import { SaleRuleBadges } from "@/components/commerce/sale-rules";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { docsUrl } from "@/components/core/docs-link";
 import { Num } from "@/components/core/num";
-import { QualityChip } from "@/components/items/history/history-parts";
 import { QualityDot } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ItemPreview } from "@/components/items/preview/item-preview";
@@ -35,6 +34,7 @@ import {
 	previewLines,
 } from "@/components/items/preview/preview-data";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
+import { QualityChip } from "@/components/items/quality-chip";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { HowToGetList } from "@/components/items/ways/how-to-get-list";
 import { BackLink } from "@/components/site/back-link";

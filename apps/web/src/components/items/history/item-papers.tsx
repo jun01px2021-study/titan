@@ -20,11 +20,12 @@ import { ItemTile } from "@/components/items/item-tile";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
+import { QualityChip, qualityVar } from "@/components/items/quality-chip";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PetFacts } from "@/components/pets/pet-facts";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { HistoryPlayerChip, QualityChip, qualityVar } from "./history-parts";
+import { HistoryPlayerChip } from "./history-parts";
 
 // Few copies are a bounty head: its picture code loads with one.
 const HeadStage = dynamic(() =>

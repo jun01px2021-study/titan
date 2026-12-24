@@ -19,7 +19,7 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { QualityChip } from "@/components/items/history/history-parts";
+import { QualityChip } from "@/components/items/quality-chip";
 import { Highlight } from "@/components/site/highlight";
 import {
 	InfiniteEnd,

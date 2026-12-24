@@ -259,6 +259,11 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await KeyPaymentOrderModel.deleteMany({});
+	// Accepted offers of the tests before: without their orders each one
+	// would raise an alert. They stay listed, so that no offer id comes twice.
+	for (const id of orderSteam.offers.keys()) {
+		orderSteam.set(id, OfferState.Declined);
+	}
 	orderSteam.asked.length = 0;
 	api.state.dies = null;
 	api.state.fulfils = 0;

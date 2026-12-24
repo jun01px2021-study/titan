@@ -13,7 +13,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
-import { QualityChip, qualityVar } from "../history/history-parts";
+import { QualityChip, qualityVar } from "../quality-chip";
 import { DropStory, SerialLink } from "./drop-row";
 
 const PANEL = "rounded-3xl bg-card p-4 sm:p-6";

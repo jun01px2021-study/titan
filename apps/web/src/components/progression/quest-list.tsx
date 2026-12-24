@@ -3,7 +3,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { Progress } from "@hype/ui/components/progress";
 import type { ReactNode } from "react";
 
-import { QualityChip } from "@/components/items/history/history-parts";
+import { QualityChip } from "@/components/items/quality-chip";
 import { Highlight } from "@/components/site/highlight";
 import { formatCreditsFull, formatNumber } from "@/lib/format";
 

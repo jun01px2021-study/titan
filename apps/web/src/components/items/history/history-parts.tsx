@@ -1,7 +1,6 @@
 import type { HistoryItem, HistoryPlayer } from "@hype/contracts/item-history";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeOffIcon } from "lucide-react";
-import type { CSSProperties } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PlayerName } from "@/components/flair/player-name";
 import { QualityDot } from "@/components/items/item-image";
@@ -10,7 +9,6 @@ import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { profileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { qualityColor } from "@/lib/items";
 import type { Part } from "./event-text";
 
 /**
@@ -113,34 +111,5 @@ export function Sentence({ parts }: { parts: readonly Part[] }) {
 				);
 			})}
 		</>
-	);
-}
-
-/** `--q`: the quality colour, for washes and markers of one item. */
-export const qualityVar = (quality: string | null | undefined) =>
-	({ "--q": qualityColor(quality) }) as CSSProperties;
-
-/**
- * The quality as a chip: a wash of the quality colour under normal ink, so
- * it reads in light and dark whatever the colour is.
- */
-export function QualityChip({
-	quality,
-	className,
-}: {
-	quality: string;
-	className?: string;
-}) {
-	return (
-		<span
-			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--q)_22%,transparent)] px-2.5 py-0.5 font-semibold text-xs",
-				className
-			)}
-			style={qualityVar(quality)}
-		>
-			<QualityDot quality={quality} />
-			{quality}
-		</span>
 	);
 }
