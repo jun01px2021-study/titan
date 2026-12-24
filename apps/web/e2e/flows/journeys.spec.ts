@@ -113,7 +113,7 @@ test("market: list an item, another player buys it", async ({ browser }) => {
 		/\/api\/market\/listings\/[a-f0-9]+\/buy$/.test(r.url())
 	);
 	await buyer.page
-		.getByRole("button", { name: /Buy \(\$0\.75\)/ })
+		.getByRole("button", { name: /Buy \(\s*\$0\.75 credits/ })
 		.first()
 		.click();
 	// Buying asks first, restating the price.

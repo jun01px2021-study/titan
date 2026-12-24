@@ -56,13 +56,14 @@ async function expectBurning(page: Page, mode: "cpu" | "gpu") {
 		)
 		.toBeGreaterThanOrEqual(25);
 	const before = await readFires(page);
-	// Each one moves on; a slow graphics card needs longer for all of them.
+	// Each one moves on; a slow machine needs longer for all of them.
 	await expect
 		.poll(
 			async () =>
 				(await readFires(page)).filter(
 					(fire, i) => fire.picture === before[i]?.picture
-				).length
+				).length,
+			{ timeout: 20_000 }
 		)
 		.toBe(0);
 }

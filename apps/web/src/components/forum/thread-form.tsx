@@ -90,6 +90,7 @@ function NewThread({ categories }: ThreadFormProps) {
 				) : null
 			}
 			key={key}
+			ready={session !== null}
 			session={session}
 		/>
 	);
@@ -102,6 +103,7 @@ function ThreadFields({
 	message,
 	onMessage,
 	onThread,
+	ready = true,
 	session = null,
 	thread,
 }: ThreadFormProps & {
@@ -110,6 +112,8 @@ function ThreadFields({
 	message: string;
 	onMessage: (message: string) => void;
 	onThread: (part: Partial<ThreadDraftPart>) => void;
+	/** False until its draft is there: what is typed before that would be lost. */
+	ready?: boolean;
 	session?: DraftSession | null;
 	thread: ThreadDraftPart;
 }) {
@@ -155,12 +159,13 @@ function ThreadFields({
 						form.clear("thread-title");
 					}}
 					placeholder="Title"
+					readOnly={!ready}
 					value={title}
 					{...form.invalid("thread-title")}
 				/>
 				{form.error("thread-title")}
 			</div>
-			<div className="space-y-1.5">
+			<div className="space-y-1.5" inert={!ready}>
 				<Label htmlFor="thread-content">Content</Label>
 				<MarkdownEditor
 					describedBy={form.invalid("thread-content")["aria-describedby"]}
@@ -243,7 +248,7 @@ function ThreadFields({
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>
-				<Button busy={mutation.isPending} type="submit">
+				<Button busy={mutation.isPending} disabled={!ready} type="submit">
 					{buttonLabel}
 				</Button>
 			</div>
