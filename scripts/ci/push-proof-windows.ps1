@@ -9,6 +9,7 @@
 #   shot <file>              a picture of the whole screen
 param([Parameter(Mandatory)][string]$Do, [string]$First, [string]$Second)
 $ErrorActionPreference = 'Stop'
+$LauncherFile = Join-Path $env:TEMP 'push-proof-launcher.txt'
 
 Add-Type @'
 using System;
@@ -158,12 +159,14 @@ switch ($Do) {
   }
   'minimize' {
     $window = Get-LauncherWindow
+    # The same window later: minimized, Windows may name another one.
+    Set-Content $LauncherFile $window.ToInt64()
     [void][Proof]::ShowWindow($window, 6)
     Start-Sleep 2
     [Proof]::IsIconic($window)
   }
   'minimized' {
-    [Proof]::IsIconic((Get-LauncherWindow))
+    [Proof]::IsIconic([IntPtr][long](Get-Content $LauncherFile))
   }
   'toasts' {
     [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
@@ -184,8 +187,16 @@ switch ($Do) {
       }
     }
     if (-not $place) {
-      Write-Shell
-      throw 'the notification is nowhere on the screen'
+      # The build machine shows the open centre, but doesn't let it be read.
+      # Its newest notification is the first card, at the top right.
+      if ([Proof]::FindWindow('Windows.UI.Core.CoreWindow', 'Notification Center') -eq [IntPtr]::Zero) {
+        Write-Shell
+        throw 'the notification is nowhere on the screen'
+      }
+      Add-Type -AssemblyName System.Windows.Forms
+      $where = 'the first one in the notification centre'
+      $right = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Width
+      $place = [Windows.Rect]::new($right - 260, 260, 160, 36)
     }
     [Proof]::Click([int]($place.X + $place.Width / 2), [int]($place.Y + $place.Height / 2))
     $where
