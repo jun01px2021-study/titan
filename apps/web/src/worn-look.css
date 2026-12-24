@@ -89,9 +89,7 @@
 			var(--wall-edge) 100%
 		);
 		border-radius: 1.5rem;
-		box-shadow:
-			inset 0 0 0 1px oklch(1 0 0 / 0.08),
-			inset 0 -5rem 4rem -2rem oklch(0 0 0 / 0.45);
+		box-shadow: inset 0 -5rem 4rem -2rem oklch(0 0 0 / 0.45);
 		transition: background 0.4s ease;
 	}
 	@container worn-stage (min-width: 40rem) {

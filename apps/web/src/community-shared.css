@@ -202,7 +202,6 @@
 				transparent 70%
 			),
 			var(--card);
-		border: 1px solid var(--border);
 		border-radius: 1.75rem;
 	}
 	@media (min-width: 40rem) {
@@ -259,7 +258,6 @@
 		min-width: 0;
 		padding: 1.25rem;
 		background: var(--card);
-		border: 1px solid var(--border);
 		border-radius: 1.75rem;
 	}
 	.cg-parts .cg-you[data-state="in"] {

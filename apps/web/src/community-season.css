@@ -127,12 +127,11 @@
 		min-width: 0;
 		padding: 0.875rem 1rem 1rem;
 		background: rgb(255 255 255 / 0.06);
-		border: 1.5px solid rgb(255 255 255 / 0.08);
 		border-radius: 1rem;
 	}
 	.cg-trackcard[data-lagging] {
-		border-color: rgb(255 190 80 / 0.55);
-		border-style: dashed;
+		outline: 1.5px dashed rgb(255 190 80 / 0.55);
+		outline-offset: -1.5px;
 	}
 	.cg-track-label {
 		min-width: 0;

@@ -42,7 +42,6 @@
 			),
 			var(--wall);
 		border-radius: 1.5rem;
-		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
 		isolation: isolate;
 	}
 	.dark .podium-scene {
@@ -53,7 +52,6 @@
 		--beam: rgb(255 250 235 / 0.17);
 		--beam-gold: rgb(255 228 160 / 0.24);
 		--kicker: oklch(0.78 0.04 80);
-		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 	}
 
 	.podium-kicker {

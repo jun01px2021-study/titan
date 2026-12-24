@@ -153,9 +153,7 @@ export function ExchangeTab({
 		<div
 			className={cn(
 				"grid gap-4 lg:items-start",
-				gifts
-					? "lg:grid-cols-[minmax(0,36rem)_20rem] lg:justify-center"
-					: "mx-auto max-w-xl"
+				gifts ? "lg:grid-cols-[minmax(0,36rem)_20rem]" : "max-w-xl"
 			)}
 		>
 			{orderPair && swap.pair.kind === "trade" ? (
