@@ -5,19 +5,22 @@ import type {
 	LegendBoardSort,
 	LegendSortOrder,
 } from "@hype/contracts/legends-stats";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import Link from "next/link";
+import { useRef } from "react";
 
 import { Num } from "@/components/core/num";
+import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { profileHref } from "@/components/site/user-chip";
+import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
 
 import type { BossState } from "./legends-boss-url";
 import { LegendsHuntTime } from "./legends-hunt-time";
 
-/** Players per page of the board. */
-export const BOSS_BOARD_PAGE = 25;
+/** Players read at a time. */
+const BOSS_BOARD_PAGE = 25;
 
 const COLUMNS: readonly { label: string; sort: LegendBoardSort }[] = [
 	{ label: "Damage", sort: "damage" },
@@ -58,50 +61,85 @@ function SortHead({
 	);
 }
 
+/** The end of the board: the next players load as it nears the view. */
+function BoardEnd({
+	canLoad,
+	failed,
+	load,
+	loading,
+}: {
+	canLoad: boolean;
+	failed: boolean;
+	load: () => unknown;
+	loading: boolean;
+}) {
+	const end = useRef<HTMLDivElement>(null);
+	useNearEnd(end, canLoad && !(failed || loading), load);
+	return (
+		<div className="rotl-boss-more" ref={end}>
+			{failed ? <p role="alert">The next players did not load.</p> : null}
+			{canLoad ? (
+				<button
+					className="rotl-boss-chip"
+					disabled={loading}
+					onClick={() => load()}
+					type="button"
+				>
+					{loading ? "Loading more players" : "Load more players"}
+				</button>
+			) : null}
+		</div>
+	);
+}
+
 /**
- * The legend's full leaderboard (GET /api/legends/stats/:slot/players), a
- * page at a time, sorted by any column; the rank is always by damage.
+ * The legend's full leaderboard (GET /api/legends/stats/:slot/players),
+ * sorted by any column; the rank is always by damage. It scrolls in its own
+ * box and keeps loading (#873), so what stands below it stays in reach.
  */
 export function BossBoard({
 	order,
-	page,
 	set,
 	slot,
 	sort,
 }: {
 	order: LegendSortOrder;
-	page: number;
 	set: (next: Partial<BossState>) => void;
 	slot: number;
 	sort: LegendBoardSort;
 }) {
-	const { data, isError, isFetched } = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: (last: LegendBoard) => nextPageParam(last),
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<LegendBoard>(`/api/legends/stats/${slot}/players`, {
 				limit: BOSS_BOARD_PAGE,
 				order,
-				page,
+				page: pageParam,
 				sort,
 			}),
-		queryKey: ["legends", "stats", slot, "players", sort, order, page],
+		queryKey: ["legends", "stats", slot, "players", sort, order],
 		retry: 1,
 	});
-	if (isError) {
+	const { data } = query;
+	if (query.isError && !data) {
 		return <p className="rotl-board-empty">The leaderboard did not load.</p>;
 	}
-	if (!(isFetched && data)) {
+	if (!data) {
 		return <div aria-busy="true" className="rotl-boss-wait" />;
 	}
 	const onSort = (next: LegendBoardSort) =>
 		set({
 			order: next === sort && order === "desc" ? "asc" : "desc",
-			page: 1,
 			sort: next,
 		});
-	const pages = Math.max(1, data.pages);
+	const rows = uniqueItems(
+		data.pages,
+		(row) => row.player.steamId ?? `${row.rank}-${row.firstAt}`
+	);
 	return (
-		<div className="rotl-boss-board">
+		<div className="rotl-boss-board" key={`${slot}-${sort}-${order}`}>
 			<div className="rotl-boss-scroll scroll-fade-x">
 				<table className="rotl-boss-table">
 					<thead>
@@ -120,7 +158,7 @@ export function BossBoard({
 						</tr>
 					</thead>
 					<tbody>
-						{data.items.map((row) => {
+						{rows.map((row) => {
 							const href = profileHref(row.player.steamId);
 							return (
 								<tr key={`${row.rank}-${row.player.steamId ?? row.firstAt}`}>
@@ -157,29 +195,12 @@ export function BossBoard({
 					</tbody>
 				</table>
 			</div>
-			{pages > 1 ? (
-				<nav aria-label="Leaderboard pages" className="rotl-boss-pager">
-					<button
-						className="rotl-boss-chip"
-						disabled={page <= 1}
-						onClick={() => set({ page: page - 1 })}
-						type="button"
-					>
-						Previous
-					</button>
-					<span>
-						{Math.min(page, pages)} / {pages}
-					</span>
-					<button
-						className="rotl-boss-chip"
-						disabled={page >= pages}
-						onClick={() => set({ page: page + 1 })}
-						type="button"
-					>
-						Next
-					</button>
-				</nav>
-			) : null}
+			<BoardEnd
+				canLoad={query.hasNextPage}
+				failed={query.isFetchNextPageError}
+				load={query.fetchNextPage}
+				loading={query.isFetchingNextPage}
+			/>
 		</div>
 	);
 }

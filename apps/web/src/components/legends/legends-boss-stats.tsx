@@ -129,7 +129,6 @@ function BossBody({
 			{state.view === "players" ? (
 				<BossBoard
 					order={state.order}
-					page={state.page}
 					set={set}
 					slot={legend.slot}
 					sort={state.sort}
@@ -143,7 +142,7 @@ function BossBody({
 
 /**
  * The boss stats of the hunt (#870, behind a toggle per #775): pick one of
- * the seven, then its full leaderboard (sortable, paged), its damage by
+ * the seven, then its full leaderboard (sortable, endless), its damage by
  * class, weapon, server and team, its damage over time, how many took part
  * and who landed the final blow, from GET /api/legends/stats/:slot. Its
  * state lives in the URL (legends-boss-url.ts).
@@ -170,9 +169,7 @@ export function LegendsBossStats({
 					aria-controls="rotl-boss-body"
 					aria-expanded={open}
 					className="rotl-board-link"
-					onClick={() =>
-						set(open ? { slot: null } : { page: 1, slot: defaultSlot })
-					}
+					onClick={() => set(open ? { slot: null } : { slot: defaultSlot })}
 					type="button"
 				>
 					{open ? "Hide" : "Show"}
@@ -192,7 +189,7 @@ export function LegendsBossStats({
 								className="rotl-boss-chip"
 								data-team={l.team}
 								key={l.slot}
-								onClick={() => set({ page: 1, slot: l.slot })}
+								onClick={() => set({ slot: l.slot })}
 								type="button"
 							>
 								<span aria-hidden="true">{l.numeral}</span> {l.name}

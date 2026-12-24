@@ -18,14 +18,23 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { staffPlayerHref } from "@/components/admin/kit/person";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
@@ -133,13 +142,15 @@ export function OrdersQueue({
 }) {
 	const queryClient = useQueryClient();
 	const { set, view } = useSupplyOrdersView();
-	const [page, setPage] = useState(1);
-	const query = supplyOrdersQuery({ ...view, offerId: offer?.id }, page);
-	const orders = useQuery({
-		queryFn: () =>
+	const query = supplyOrdersQuery({ ...view, offerId: offer?.id }, 1);
+	const orders = useInfiniteQuery({
+		getNextPageParam: (last: PageResult<SupplyAdminOrder>) =>
+			nextPageParam(last),
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
 			api.get<PageResult<SupplyAdminOrder>>(
 				"/api/commerce/admin/supply/orders",
-				query
+				{ ...query, page: pageParam }
 			),
 		queryKey: ["commerce", "supply", "admin", "orders", query],
 		refetchInterval: livePoll(30_000),
@@ -172,15 +183,10 @@ export function OrdersQueue({
 		},
 	});
 	const { data } = orders;
+	const rows = uniqueItems(data?.pages, (row) => row.id);
 	return (
 		<div className="space-y-4">
-			<SupplyOrderFilters
-				onChange={(patch) => {
-					set(patch);
-					setPage(1);
-				}}
-				view={view}
-			/>
+			<SupplyOrderFilters onChange={set} view={view} />
 			{offer ? (
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<span className="text-muted-foreground">Showing the buyers of</span>
@@ -210,12 +216,12 @@ export function OrdersQueue({
 					title="Couldn't load the orders"
 				/>
 			) : null}
-			{data && data.items.length === 0 ? (
+			{data && rows.length === 0 ? (
 				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
 					{emptyText(Boolean(query.player), offer !== null)}
 				</p>
 			) : null}
-			{data && data.items.length > 0 ? (
+			{rows.length > 0 ? (
 				<div className="rounded-xl bg-card p-2">
 					<Table aria-label="Supply orders">
 						<TableHeader>
@@ -229,7 +235,7 @@ export function OrdersQueue({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{data.items.map((order) => (
+							{rows.map((order) => (
 								<TableRow key={order.id}>
 									<TableCell className="max-w-64 whitespace-normal">
 										<p className="font-medium">{order.title}</p>
@@ -308,29 +314,12 @@ export function OrdersQueue({
 					</Table>
 				</div>
 			) : null}
-			{data && data.pages > 1 ? (
-				<div className="flex items-center justify-end gap-2 text-sm">
-					<Button
-						disabled={page <= 1}
-						onClick={() => setPage(page - 1)}
-						size="sm"
-						variant="outline"
-					>
-						Previous
-					</Button>
-					<span className="tabular-nums">
-						Page {data.page} of {data.pages}
-					</span>
-					<Button
-						disabled={page >= data.pages}
-						onClick={() => setPage(page + 1)}
-						size="sm"
-						variant="outline"
-					>
-						Next
-					</Button>
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={rows.length}
+				noun="orders"
+				query={orders}
+				skeletonClassName="h-16 rounded-lg"
+			/>
 		</div>
 	);
 }

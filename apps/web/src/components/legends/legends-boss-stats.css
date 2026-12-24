@@ -133,13 +133,18 @@
 	.rotl-boss-sort:hover {
 		color: #fff;
 	}
-	.rotl-boss-pager {
-		display: flex;
+	.rotl-boss-board {
+		max-height: 36rem;
+		overflow-y: auto;
+	}
+	.rotl-boss-more {
+		display: grid;
 		gap: 0.75rem;
-		align-items: center;
-		justify-content: center;
+		justify-items: center;
 		margin-top: 0.75rem;
-		font-variant-numeric: tabular-nums;
+	}
+	.rotl-boss-more:empty {
+		display: none;
 	}
 	.rotl-boss-splits {
 		display: grid;

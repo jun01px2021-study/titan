@@ -17,11 +17,14 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+
+import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 
 import { EmoteCell, Favourites, Submitter, When } from "./emote-cells";
 
-const PAGE_SIZE = 25;
+/** Rows shown at first and with each step. */
+const CHUNK = 50;
 
 /** Searched words, marked in the emote names. */
 type Words = readonly string[];
@@ -154,8 +157,9 @@ export function FavouritesTable({
 }
 
 /**
- * Client-paginated table of every other emote (already filtered by the page
- * search; give it a `key` per search so it starts again on page 1).
+ * Every other emote (already filtered by the page search), more rows as the
+ * end nears the screen (#873); give it a `key` per search and order so it
+ * starts again at the top.
  */
 export function AllEmotesSection({
 	items,
@@ -167,10 +171,7 @@ export function AllEmotesSection({
 	star?: (emote: EmoteItem) => ReactNode;
 	words?: Words;
 }) {
-	const [page, setPage] = useState(1);
-	const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-	const current = Math.min(page, pages);
-	const pageItems = items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+	const reveal = useReveal(items.length, CHUNK);
 	return (
 		<section className="space-y-2">
 			<h2 className="font-semibold text-sm">All emotes</h2>
@@ -196,7 +197,7 @@ export function AllEmotesSection({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{pageItems.map((emote) => (
+							{items.slice(0, reveal.shown).map((emote) => (
 								<TableRow key={emote.id}>
 									{star ? <TableCell>{star(emote)}</TableCell> : null}
 									<TableCell>
@@ -217,29 +218,7 @@ export function AllEmotesSection({
 					</Table>
 				</div>
 			)}
-			{pages > 1 ? (
-				<div className="flex items-center justify-end gap-2 text-sm">
-					<span className="text-muted-foreground">
-						Page {current} of {pages}
-					</span>
-					<Button
-						disabled={current <= 1}
-						onClick={() => setPage(current - 1)}
-						size="sm"
-						variant="outline"
-					>
-						Previous
-					</Button>
-					<Button
-						disabled={current >= pages}
-						onClick={() => setPage(current + 1)}
-						size="sm"
-						variant="outline"
-					>
-						Next
-					</Button>
-				</div>
-			) : null}
+			<RevealEnd noun="emotes" reveal={reveal} />
 		</section>
 	);
 }

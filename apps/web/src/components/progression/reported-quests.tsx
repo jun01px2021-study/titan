@@ -1,7 +1,6 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -17,10 +16,15 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Highlight } from "@/components/site/highlight";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -61,17 +65,24 @@ const SAMPLE_REPORTS: QuestReportsResponse = {
 };
 
 function ReportsTable({ questId }: { questId: string }) {
-	const [page, setPage] = useState(1);
-	const { data, isPending, isError } = useQuery({
-		queryFn: () =>
+	const query = useInfiniteQuery({
+		getNextPageParam: (last: QuestReportsResponse) => nextPageParam(last),
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
 			api.get<QuestReportsResponse>(
 				`/api/progression/quests/${questId}/reports`,
-				{ limit: 25, page }
+				{ limit: 25, page: pageParam }
 			),
-		queryKey: ["progression", "quest-reports", questId, page],
+		queryKey: ["progression", "quest-reports", questId],
 	});
-	if (!isPending) {
-		if (isError) {
+	const first = query.data?.pages[0];
+	// Every page loaded so far, as one.
+	const data = first && {
+		...first,
+		items: uniqueItems(query.data?.pages, (r) => r.id),
+	};
+	if (!query.isPending) {
+		if (!data) {
 			return <SectionEmpty>Could not load reports.</SectionEmpty>;
 		}
 		if (data.items.length === 0) {
@@ -80,72 +91,55 @@ function ReportsTable({ questId }: { questId: string }) {
 	}
 	return (
 		<SkeletonOf
-			data={isPending ? null : data}
+			data={data ?? null}
 			label="Loading reports"
 			sample={SAMPLE_REPORTS}
 		>
 			{(reports) => (
-				<div className="space-y-3">
-					<div className="max-h-[60vh] overflow-auto">
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead className="w-16">ID</TableHead>
-									<TableHead className="w-40">Date</TableHead>
-									<TableHead className="w-44">Steam ID</TableHead>
-									<TableHead>Description</TableHead>
+				<div className="max-h-[60vh] overflow-auto">
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead className="w-16">ID</TableHead>
+								<TableHead className="w-40">Date</TableHead>
+								<TableHead className="w-44">Steam ID</TableHead>
+								<TableHead>Description</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{reports.items.map((r) => (
+								<TableRow key={r.id}>
+									<TableCell className="font-mono text-xs">
+										{r.legacyId ?? r.id.slice(-6)}
+									</TableCell>
+									<TableCell className="text-xs">
+										{formatDateTime(r.createdAt)}
+										<div className="text-muted-foreground">
+											<RelativeTime date={r.createdAt} />
+										</div>
+									</TableCell>
+									<TableCell className="font-mono text-xs">
+										{r.reporter.name ? (
+											<div className="font-sans">{r.reporter.name}</div>
+										) : null}
+										{r.reporter.steamId}
+									</TableCell>
+									<TableCell className="whitespace-pre-wrap text-xs">
+										{r.description}
+									</TableCell>
 								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{reports.items.map((r) => (
-									<TableRow key={r.id}>
-										<TableCell className="font-mono text-xs">
-											{r.legacyId ?? r.id.slice(-6)}
-										</TableCell>
-										<TableCell className="text-xs">
-											{formatDateTime(r.createdAt)}
-											<div className="text-muted-foreground">
-												<RelativeTime date={r.createdAt} />
-											</div>
-										</TableCell>
-										<TableCell className="font-mono text-xs">
-											{r.reporter.name ? (
-												<div className="font-sans">{r.reporter.name}</div>
-											) : null}
-											{r.reporter.steamId}
-										</TableCell>
-										<TableCell className="whitespace-pre-wrap text-xs">
-											{r.description}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+							))}
+						</TableBody>
+					</Table>
 					{reports.pages > 1 ? (
-						<div className="flex items-center justify-between text-muted-foreground text-xs">
-							<span>
-								Page {reports.page} of {reports.pages} · {reports.total} reports
-							</span>
-							<div className="flex gap-1">
-								<Button
-									disabled={page <= 1}
-									onClick={() => setPage((p) => p - 1)}
-									size="xs"
-									variant="outline"
-								>
-									Previous
-								</Button>
-								<Button
-									disabled={page >= reports.pages}
-									onClick={() => setPage((p) => p + 1)}
-									size="xs"
-									variant="outline"
-								>
-									Next
-								</Button>
-							</div>
-						</div>
+						<InfiniteEnd
+							className="sticky left-0"
+							count={reports.items.length}
+							inPanel
+							noun="reports"
+							query={query}
+							skeletonClassName="h-10"
+						/>
 					) : null}
 				</div>
 			)}

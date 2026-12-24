@@ -16,12 +16,21 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -187,15 +196,17 @@ export function OffersTable({
 }) {
 	const queryClient = useQueryClient();
 	const { set, view } = useOffersView();
-	const [page, setPage] = useState(1);
 	const [editing, setEditing] = useState<SupplyAdminOffer | "new" | null>(null);
 	const [restocking, setRestocking] = useState<SupplyAdminOffer | null>(null);
-	const query = offersQuery(view, page);
-	const offers = useQuery({
-		queryFn: () =>
+	const query = offersQuery(view, 1);
+	const offers = useInfiniteQuery({
+		getNextPageParam: (last: PageResult<SupplyAdminOffer>) =>
+			nextPageParam(last),
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
 			api.get<PageResult<SupplyAdminOffer>>(
 				"/api/commerce/admin/supply/offers",
-				query
+				{ ...query, page: pageParam }
 			),
 		queryKey: [...OFFERS_KEY, query],
 	});
@@ -215,14 +226,12 @@ export function OffersTable({
 		},
 	});
 	const { data } = offers;
+	const rows = uniqueItems(data?.pages, (row) => row.id);
 	return (
 		<div className="space-y-4">
 			<OfferFilters
 				action={<Button onClick={() => setEditing("new")}>New offer</Button>}
-				onChange={(patch) => {
-					set(patch);
-					setPage(1);
-				}}
+				onChange={set}
 				view={view}
 			/>
 			{offers.isPending ? (
@@ -235,14 +244,14 @@ export function OffersTable({
 					title="Couldn't load the offers"
 				/>
 			) : null}
-			{data && data.items.length === 0 ? (
+			{data && rows.length === 0 ? (
 				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
 					{filtered
 						? "No offer matches. Try another title or state."
 						: "No supply offers yet. Create the first one with New offer."}
 				</p>
 			) : null}
-			{data && data.items.length > 0 ? (
+			{rows.length > 0 ? (
 				<div className="rounded-xl bg-card p-2">
 					<Table aria-label="Supply offers">
 						<TableHeader>
@@ -257,7 +266,7 @@ export function OffersTable({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{data.items.map((offer) => (
+							{rows.map((offer) => (
 								<OfferRow
 									actions={
 										<OfferActions
@@ -278,29 +287,12 @@ export function OffersTable({
 					</Table>
 				</div>
 			) : null}
-			{data && data.pages > 1 ? (
-				<div className="flex items-center justify-end gap-2 text-sm">
-					<Button
-						disabled={page <= 1}
-						onClick={() => setPage(page - 1)}
-						size="sm"
-						variant="outline"
-					>
-						Previous
-					</Button>
-					<span className="tabular-nums">
-						Page {data.page} of {data.pages}
-					</span>
-					<Button
-						disabled={page >= data.pages}
-						onClick={() => setPage(page + 1)}
-						size="sm"
-						variant="outline"
-					>
-						Next
-					</Button>
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={rows.length}
+				noun="offers"
+				query={offers}
+				skeletonClassName="h-16 rounded-lg"
+			/>
 			{editing ? (
 				<OfferForm
 					isRoot={isRoot}

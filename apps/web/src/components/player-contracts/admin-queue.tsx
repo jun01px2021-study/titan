@@ -17,7 +17,7 @@ import {
 } from "@hype/contracts/staff-list-options";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,10 +25,12 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useEndless } from "@/components/site/use-endless";
 import { BOUNTY_QUEUE_PAGES } from "@/config/admin-tab-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { listHref } from "@/lib/search-query";
@@ -41,6 +43,9 @@ import {
 	taskSentence,
 } from "./format";
 import { RewardChips } from "./reward-chips";
+
+/** The query cache name of the queue, whatever its tab and filters. */
+const QUEUE_KEY = ["player-contracts", "admin-queue"] as const;
 
 type Action = "approve" | "reject" | "takedown";
 
@@ -63,6 +68,7 @@ const ACTION: Record<Action, { done: string; label: string; title: string }> = {
 };
 
 function ActionButton({ action, id }: { action: Action; id: string }) {
+	const queryClient = useQueryClient();
 	const router = useRouter();
 	const run = useMutation({
 		mutationFn: (reason: string) =>
@@ -71,6 +77,8 @@ function ActionButton({ action, id }: { action: Action; id: string }) {
 			toast.error(error instanceof ApiError ? error.message : "Request failed"),
 		onSuccess: () => {
 			toast.success(ACTION[action].done);
+			// The rows live in the query cache, the tab counts on the page.
+			queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
 			router.refresh();
 		},
 	});
@@ -178,7 +186,17 @@ export function PlayerContractQueueView({
 	tab: PlayerContractQueue;
 }) {
 	const query = searchWords(q).length > 0 ? q : "";
-	// Search and order stay when the tab or page changes.
+	const { items, lastPage, list } = useEndless<
+		PlayerContractQueueItem,
+		PlayerContractQueuePage
+	>({
+		first: data,
+		key: (item) => item.id,
+		path: "/api/player-contracts/admin/queue",
+		query: { q, sort, tab },
+		queryKey: QUEUE_KEY,
+	});
+	// Search and order stay when the tab changes.
 	const hrefOf = (to: PlayerContractQueue, page?: number) =>
 		listHref(BOUNTY_QUEUE_PAGES[to].path, {
 			page,
@@ -228,48 +246,36 @@ export function PlayerContractQueueView({
 					query={query}
 				/>
 			</div>
-			{query && data.items.length === 0 ? (
+			{query && items.length === 0 ? (
 				<NoMatches
 					clearHref={BOUNTY_QUEUE_PAGES[tab].path}
 					query={query}
 					what="bounties"
 				/>
 			) : null}
-			{!query && data.items.length === 0 ? (
+			{!query && items.length === 0 ? (
 				<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
 					Nothing here.
 				</p>
 			) : null}
-			{data.items.length > 0 ? (
+			{items.length > 0 ? (
 				<ul className="space-y-3">
-					{data.items.map((item) => (
+					{items.map((item) => (
 						<Item item={item} key={item.id} />
 					))}
 				</ul>
 			) : null}
-			{data.pages > 1 ? (
-				<div className="flex items-center gap-3 text-muted-foreground text-xs">
-					{data.page > 1 ? (
-						<Link
-							className="hover:text-foreground"
-							href={hrefOf(tab, data.page - 1)}
-						>
-							Previous
-						</Link>
-					) : null}
-					<span>
-						Page {data.page} of {data.pages}
-					</span>
-					{data.page < data.pages ? (
-						<Link
-							className="hover:text-foreground"
-							href={hrefOf(tab, data.page + 1)}
-						>
-							Next
-						</Link>
-					) : null}
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={items.length}
+				nextHref={
+					lastPage && lastPage.page < lastPage.pages
+						? hrefOf(tab, lastPage.page + 1)
+						: undefined
+				}
+				noun="bounties"
+				query={list}
+				skeletonClassName="h-40 rounded-xl"
+			/>
 		</div>
 	);
 }

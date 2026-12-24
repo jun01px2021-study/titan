@@ -23,8 +23,8 @@ import {
 } from "@hype/ui/components/table";
 import {
 	keepPreviousData,
+	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -32,6 +32,11 @@ import { SortSelect } from "@/components/admin/kit/controls";
 import { CopyButton } from "@/components/core/copy-button";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
@@ -149,30 +154,35 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 	const [state, setState] = useState<CouponState | "">("");
 	const [kind, setKind] = useState<CouponKind | "">("");
 	const [sort, setSort] = useState<CouponSort>("newest");
-	const [page, setPage] = useState(1);
 	const [editing, setEditing] = useState<AdminCoupon | null>(null);
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			setQ(search.trim());
-			setPage(1);
 		}, 300);
 		return () => clearTimeout(timer);
 	}, [search]);
 
-	const coupons = useQuery({
+	const coupons = useInfiniteQuery({
+		getNextPageParam: (last: PageResult<AdminCoupon>) => nextPageParam(last),
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<PageResult<AdminCoupon>>("/api/commerce/admin/coupons", {
 				limit: PAGE_SIZE,
-				page,
+				page: pageParam,
 				kind: kind || undefined,
 				q: q || undefined,
 				sort,
 				state: state || undefined,
 			}),
-		queryKey: [...KEY, q, state, kind, sort, page],
+		queryKey: [...KEY, q, state, kind, sort],
 	});
-	const { data } = coupons;
+	const first = coupons.data?.pages[0];
+	// Every page loaded so far, as one.
+	const data = first && {
+		...first,
+		items: uniqueItems(coupons.data?.pages, (c) => c.id),
+	};
 
 	return (
 		<Card size="sm">
@@ -195,10 +205,7 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 					<div className="w-40">
 						<OptionSelect
 							aria-label="State"
-							onValueChange={(next) => {
-								setState(next as CouponState | "");
-								setPage(1);
-							}}
+							onValueChange={(next) => setState(next as CouponState | "")}
 							options={[
 								{ label: "Any state", value: "" },
 								...STATES.map((s) => ({ label: STATE_LABEL[s], value: s })),
@@ -209,22 +216,12 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 					<div className="w-48">
 						<OptionSelect
 							aria-label="Kind"
-							onValueChange={(next) => {
-								setKind(next as CouponKind | "");
-								setPage(1);
-							}}
+							onValueChange={(next) => setKind(next as CouponKind | "")}
 							options={KIND_OPTIONS}
 							value={kind}
 						/>
 					</div>
-					<SortSelect
-						onChange={(next) => {
-							setSort(next);
-							setPage(1);
-						}}
-						options={SORT_OPTIONS}
-						value={sort}
-					/>
+					<SortSelect onChange={setSort} options={SORT_OPTIONS} value={sort} />
 				</div>
 				<QueryView
 					data={data}
@@ -310,27 +307,12 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 								</Table>
 							</div>
 							{shown.pages > 1 ? (
-								<div className="flex items-center justify-center gap-2">
-									<Button
-										disabled={page <= 1}
-										onClick={() => setPage((p) => p - 1)}
-										size="sm"
-										variant="outline"
-									>
-										Previous
-									</Button>
-									<span className="text-muted-foreground text-xs tabular-nums">
-										Page {shown.page} of {shown.pages}
-									</span>
-									<Button
-										disabled={page >= shown.pages}
-										onClick={() => setPage((p) => p + 1)}
-										size="sm"
-										variant="outline"
-									>
-										Next
-									</Button>
-								</div>
+								<InfiniteEnd
+									count={shown.items.length}
+									noun="codes"
+									query={coupons}
+									skeletonClassName="h-12 rounded-lg"
+								/>
 							) : null}
 						</>
 					)}

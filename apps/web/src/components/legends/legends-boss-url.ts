@@ -12,7 +12,6 @@ export type BossView = (typeof BOSS_VIEWS)[number];
 /** Search params the boss stats keep their state in (Back and Forward). */
 export const BOSS_PARAMS = {
 	order: "bossOrder",
-	page: "bossPage",
 	slot: "boss",
 	sort: "bossSort",
 	view: "bossView",
@@ -20,7 +19,6 @@ export const BOSS_PARAMS = {
 
 export interface BossState {
 	order: LegendSortOrder;
-	page: number;
 	/** The open legend, or null while the stats are closed. */
 	slot: number | null;
 	sort: LegendBoardSort;
@@ -48,7 +46,6 @@ function whole(value: string | null, min: number, max: number): number | null {
 export function readBossState(params: ParamsLike, slots: number): BossState {
 	return {
 		order: pick(params.get(BOSS_PARAMS.order), LEGEND_SORT_ORDERS, "desc"),
-		page: whole(params.get(BOSS_PARAMS.page), 1, 10_000) ?? 1,
 		slot: whole(params.get(BOSS_PARAMS.slot), 1, slots),
 		sort: pick(params.get(BOSS_PARAMS.sort), LEGEND_BOARD_SORTS, "damage"),
 		view: pick(params.get(BOSS_PARAMS.view), BOSS_VIEWS, "players"),
@@ -74,9 +71,6 @@ export function bossSearch(current: string, next: BossState): string {
 		}
 		if (next.order !== "desc") {
 			params.set(BOSS_PARAMS.order, next.order);
-		}
-		if (next.page > 1) {
-			params.set(BOSS_PARAMS.page, String(next.page));
 		}
 	}
 	const text = params.toString();

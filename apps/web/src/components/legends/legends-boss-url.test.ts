@@ -8,7 +8,6 @@ describe("readBossState", () => {
 	test("defaults while closed", () => {
 		expect(readBossState(params(""), 7)).toEqual({
 			order: "desc",
-			page: 1,
 			slot: null,
 			sort: "damage",
 			view: "players",
@@ -18,34 +17,31 @@ describe("readBossState", () => {
 	test("reads the params and drops bad ones", () => {
 		expect(
 			readBossState(
-				params("boss=3&bossView=time&bossSort=kills&bossOrder=asc&bossPage=4"),
+				params("boss=3&bossView=time&bossSort=kills&bossOrder=asc"),
 				7
 			)
 		).toEqual({
 			order: "asc",
-			page: 4,
 			slot: 3,
 			sort: "kills",
 			view: "time",
 		});
 		const bad = readBossState(
-			params("boss=9&bossView=x&bossSort=y&bossOrder=z&bossPage=0"),
+			params("boss=9&bossView=x&bossSort=y&bossOrder=z"),
 			7
 		);
 		expect(bad.slot).toBeNull();
 		expect(bad.view).toBe("players");
 		expect(bad.sort).toBe("damage");
 		expect(bad.order).toBe("desc");
-		expect(bad.page).toBe(1);
 	});
 });
 
 describe("bossSearch", () => {
 	test("keeps other params and leaves defaults out", () => {
 		expect(
-			bossSearch("x=1&bossPage=2", {
+			bossSearch("x=1&bossView=time", {
 				order: "desc",
-				page: 1,
 				slot: 2,
 				sort: "damage",
 				view: "players",
@@ -57,7 +53,6 @@ describe("bossSearch", () => {
 		expect(
 			bossSearch("boss=2&bossView=time&bossSort=kills", {
 				order: "asc",
-				page: 3,
 				slot: null,
 				sort: "kills",
 				view: "time",
@@ -68,7 +63,6 @@ describe("bossSearch", () => {
 	test("round trip", () => {
 		const state = {
 			order: "asc",
-			page: 5,
 			slot: 4,
 			sort: "lastAt",
 			view: "breakdown",
