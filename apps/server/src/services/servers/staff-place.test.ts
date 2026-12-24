@@ -7,7 +7,7 @@ describe("staffPlace (#951)", () => {
 		expect(
 			staffPlace(
 				{
-					address: "20.24.65.106:27015",
+					address: "172.197.202.150:27015",
 					alias: "titan.tf HK 2 | MvM",
 					countryId: "hk",
 					region: "SEA",
@@ -15,7 +15,7 @@ describe("staffPlace (#951)", () => {
 				"Machine Attacks"
 			)
 		).toEqual({
-			address: "20.24.65.106:27015",
+			address: "172.197.202.150:27015",
 			countryId: "HK",
 			flagId: "",
 			name: "titan.tf HK 2 | MvM",
