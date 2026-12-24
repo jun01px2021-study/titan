@@ -22,7 +22,7 @@ const include = read("include/titan/hud.inc");
 const server = readFileSync(
 	join(
 		import.meta.dir,
-		"../../apps/server/src/services/game/challenges-contracts/contracts.ts"
+		"../../apps/server/src/services/game/challenges-contracts/contract-section.ts"
 	),
 	"utf8"
 );
