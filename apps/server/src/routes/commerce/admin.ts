@@ -10,7 +10,10 @@ import {
 	adminCreditsRequestSchema,
 	centsSchema,
 } from "@hype/contracts/commerce";
-import { seenRequirementsSchema } from "@hype/contracts/withdrawal-requirements";
+import {
+	metalLookupSchema,
+	seenRequirementsSchema,
+} from "@hype/contracts/withdrawal-requirements";
 import type { ExchangeOrderType } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -314,7 +317,10 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	 * (409 STEAM_CHECK_REQUIRED with the offers known).
 	 * Delivering one whose player does not meet the requirements needs
 	 * `seenRequirements`, everything staff were shown by order (409
-	 * REQUIREMENTS_NOT_MET when there is more), and is logged.
+	 * REQUIREMENTS_NOT_MET when there is more), and is logged. Gems from a metal
+	 * trade that staff confirmed by hand need `lookupNote` and the order in
+	 * `metalStillThere` (409 LOOKUP_REQUIRED), once Steam can no longer take it
+	 * back (409 LOOKUP_TOO_EARLY). Nobody delivers their own withdrawal (403).
 	 */
 	.post(
 		"/orders/:action",
@@ -329,11 +335,13 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 			z.union([
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
+					...metalLookupSchema.shape,
 					orderId: objectIdStr,
 					seenRequirements: seenRequirementsSchema.optional(),
 				}),
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
+					...metalLookupSchema.shape,
 					seenRequirements: seenRequirementsSchema.optional(),
 					type: z
 						.enum(QUEUE_TYPES as [ExchangeOrderType, ...ExchangeOrderType[]])

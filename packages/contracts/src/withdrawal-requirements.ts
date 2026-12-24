@@ -61,6 +61,21 @@ export const seenRequirementsSchema = z
 	.max(2000);
 export type SeenRequirements = z.infer<typeof seenRequirementsSchema>;
 
+/**
+ * What staff looked up on Steam about metal trades that were confirmed by hand,
+ * before a withdrawal those gems may have paid goes out.
+ */
+export const metalLookupSchema = z.object({
+	/** Who looked, and what Steam showed. */
+	lookupNote: z.string().trim().min(3).max(500).optional(),
+	/** Staff ticked that the metal of these orders is still in the account. */
+	metalStillThere: z
+		.array(z.string().regex(OBJECT_ID, "Invalid id"))
+		.max(500)
+		.optional(),
+});
+export type MetalLookup = z.infer<typeof metalLookupSchema>;
+
 /** GET /api/commerce/exchange/requirements */
 export const withdrawalRequirementsResponse = z.object({
 	/** Every requirement is met: the player may withdraw now. */

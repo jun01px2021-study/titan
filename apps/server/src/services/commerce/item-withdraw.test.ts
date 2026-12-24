@@ -473,7 +473,11 @@ describe("giving it back", () => {
 		await processOrders(
 			"deliver",
 			{ orderId: order.id },
-			{ id: String(player), name: "Staff", steamId: "76561198000000009" }
+			{
+				id: String(new mongoose.Types.ObjectId()),
+				name: "Staff",
+				steamId: "76561198000000009",
+			}
 		);
 		expect(await rowNamed("Scattergun")).toBeUndefined();
 	});

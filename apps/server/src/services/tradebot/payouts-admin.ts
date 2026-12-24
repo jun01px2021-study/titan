@@ -1,6 +1,7 @@
 // Withdrawals by the bot, the staff's side: hand one over, take it back, and
 // the list in the admin.
 import type { BotPayoutList } from "@hype/contracts/bot-exchange";
+import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import { ExchangeOrderModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -12,13 +13,15 @@ import { itemsOpen, PAYOUTS_NOT_BEFORE, type TradebotConfig } from "./config";
 import { TradebotError } from "./errors";
 import {
 	isLookupTooEarly,
-	metalTradesToLookUp,
+	metalTradesBehind,
 	recordLookup,
 } from "./metal-lookups";
 import {
+	assertNotOwn,
 	assertOpen,
 	conflict,
 	findOrder,
+	isOwn,
 	orderValue,
 	PAYOUT_SENDING_MAX_MS,
 	type PayoutOrderLean,
@@ -38,11 +41,6 @@ import {
 } from "./payout-review";
 import { sentToday } from "./payouts";
 
-const isOwn = (
-	order: Pick<PayoutOrderLean, "userId">,
-	staffId: StaffActor["id"] | undefined
-): boolean => String(order.userId) === String(staffId);
-
 /** Picked items have a switch of their own (./config). */
 const takesKind = (order: PayoutOrderLean, config: TradebotConfig): boolean =>
 	itemsOpen(config) || !isItemOrder(order);
@@ -50,26 +48,20 @@ const takesKind = (order: PayoutOrderLean, config: TradebotConfig): boolean =>
 /**
  * Staff hand one withdrawal to the bot, never their own. Again from review only
  * when the bot stopped before it made an offer (./payout-review); every other
- * one is closed by hand. `lookupNote` is what Steam showed about metal trades
- * that staff confirmed by hand (./metal-lookups): needed when there is one.
+ * one is closed by hand. `lookup` is what Steam showed about metal trades that
+ * staff confirmed by hand (./metal-lookups): needed when there is one.
  */
 export async function approvePayout(
 	orderId: string,
 	actor: StaffActor,
 	config: TradebotConfig,
 	now = new Date(),
-	lookupNote?: string
+	lookup: MetalLookup = {}
 ): Promise<{ approved: boolean }> {
 	await assertOpen(config, now);
 	return await withTransaction(async (session) => {
 		const order = await findOrder(orderId, session);
-		if (isOwn(order, actor.id)) {
-			throw new TradebotError(
-				403,
-				"PAYOUT_OWN",
-				"Another admin has to approve your own withdrawal"
-			);
-		}
+		assertNotOwn([order], actor.id);
 		if (order.payout?.state === "approved") {
 			return { approved: true };
 		}
@@ -85,7 +77,7 @@ export async function approvePayout(
 			config,
 			session
 		);
-		const lookup = await recordLookup(order, lookupNote, actor, now, session);
+		const lookedUp = await recordLookup([order], lookup, actor, now, session);
 		const content = items ? `${items.length} items` : `${refined} refined`;
 		const { modifiedCount } = await ExchangeOrderModel.updateOne(
 			{ _id: order._id, ...WITHDRAWAL, ...APPROVABLE },
@@ -112,7 +104,7 @@ export async function approvePayout(
 		}
 		await logStaffAction(
 			actor,
-			`approved withdrawal ${orderId} for the trade bot (${content} to ${steamId})${lookup}`,
+			`approved withdrawal ${orderId} for the trade bot (${content} to ${steamId})${lookedUp}`,
 			{ session }
 		);
 		return { approved: true };
@@ -184,7 +176,7 @@ export async function adminListPayouts(
 		sendingAllowed(config, now),
 		payoutPlayers(rows, now),
 		missingRequirements(rows, now),
-		metalTradesToLookUp(rows.filter((r) => r.status === "pending")),
+		metalTradesBehind(rows.filter((r) => r.status === "pending")),
 	]);
 	const metalTradesOf = (r: PayoutOrderLean) =>
 		r.status === "pending" ? tradesOf(r) : [];

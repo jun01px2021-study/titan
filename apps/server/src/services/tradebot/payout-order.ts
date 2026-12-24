@@ -10,6 +10,7 @@ import { tradeOfferPartner } from "@hype/contracts/tf2-trading/steam";
 import { ExchangeOrderModel, ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
+import type { StaffActor } from "../admin/logs";
 import { SCRAP_PER_REFINED } from "../commerce/constants";
 import { type ExchangeOrderLean, orderDate } from "../commerce/exchange";
 import { isItemOrder, orderItems } from "../commerce/item-order";
@@ -99,6 +100,26 @@ export async function reservedAssetIds(): Promise<string[]> {
 
 export const conflict = (code: string, message: string) =>
 	new TradebotError(409, code, message);
+
+/** Placed by this staff member. */
+export const isOwn = (
+	order: Pick<PayoutOrderLean, "userId">,
+	staffId: StaffActor["id"] | undefined
+): boolean => String(order.userId) === String(staffId);
+
+/** 403: nobody lets their own withdrawal go out, by the bot or by hand. */
+export function assertNotOwn(
+	orders: Pick<PayoutOrderLean, "userId">[],
+	staffId: StaffActor["id"]
+): void {
+	if (orders.some((order) => isOwn(order, staffId))) {
+		throw new TradebotError(
+			403,
+			"PAYOUT_OWN",
+			"Another admin has to handle your own withdrawal"
+		);
+	}
+}
 
 export const payoutMessage = (orderId: string): string =>
 	`titan.tf withdrawal ${orderId}`;

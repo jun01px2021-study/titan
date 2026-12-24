@@ -1,7 +1,9 @@
 // A withdrawal of a player with gems from a metal trade that staff confirmed by
-// hand: the bot gets it only after a look on Steam, with a note about it.
+// hand: it goes out, by the bot or by staff, only after a look on Steam, with a
+// note about it and the tick that the metal is still there.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { BOT_GEMS_HOLD_DAYS } from "@hype/contracts/withdrawal-limits";
+import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import {
 	ExchangeOrderModel,
 	LedgerEntryModel,
@@ -12,6 +14,7 @@ import {
 } from "@hype/db";
 
 import { withdrawGems } from "../commerce/exchange";
+import { previewOrders, processOrders } from "../commerce/exchange-admin";
 import { confirmMetalOrder } from "../commerce/metal-orders";
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
 import { openWithdrawals } from "../commerce/testing/open-withdrawals";
@@ -91,8 +94,13 @@ async function metalOrder(userId: Oid, ago: number): Promise<string> {
 	return id;
 }
 
-const approve = (id: string, note?: string) =>
-	approvePayout(id, staff, config, NOW, note);
+/** The note, and the tick for these metal orders. */
+const looked = (...metalStillThere: string[]) => ({
+	lookupNote: NOTE,
+	metalStillThere,
+});
+const approve = (id: string, lookup?: MetalLookup) =>
+	approvePayout(id, staff, config, NOW, lookup);
 const rowOf = async (id: string) =>
 	(await adminListPayouts(config, NOW, staff.id)).items.find(
 		(r) => r.id === id
@@ -117,6 +125,7 @@ describe("gems from a metal trade that staff confirmed by hand", () => {
 		const trade = {
 			confirmedAt: new Date(NOW.getTime() - HOLD - HOUR).toISOString(),
 			gems: 1800,
+			lookup: null,
 			lookupFrom: new Date(NOW.getTime() - HOUR).toISOString(),
 			orderId: metal,
 			refined: 2,
@@ -134,23 +143,54 @@ describe("gems from a metal trade that staff confirmed by hand", () => {
 		expect((await stored(metal))?.tradeLookup).toBeUndefined();
 	});
 
+	test("the note without the tick, or the tick without the note, is refused", async () => {
+		const player = await makePlayer();
+		const id = await withdrawal(player);
+		const metal = await metalOrder(player, HOLD + HOUR);
+		const other = await metalOrder(player, HOLD + 2 * HOUR);
+		for (const lookup of [
+			{ lookupNote: NOTE },
+			looked(),
+			looked(metal),
+			{ metalStillThere: [metal, other] },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one order, tried in turn
+			await expect(approve(id, lookup)).rejects.toMatchObject({
+				code: "LOOKUP_REQUIRED",
+				status: 409,
+			});
+		}
+		expect((await stored(id))?.payout).toBeUndefined();
+		expect((await stored(metal))?.tradeLookup).toBeUndefined();
+		expect((await stored(other))?.tradeLookup).toBeUndefined();
+	});
+
 	test("the note is kept on the metal order and in the staff log, and asked once", async () => {
 		const player = await makePlayer();
 		const first = await withdrawal(player);
 		const second = await withdrawal(player);
 		const metal = await metalOrder(player, HOLD + HOUR);
-		expect(await approve(first, NOTE)).toEqual({ approved: true });
+		expect(await approve(first, looked(metal))).toEqual({ approved: true });
 		expect((await stored(first))?.payout?.state).toBe("approved");
 		const lookup = (await stored(metal))?.tradeLookup;
-		expect(lookup).toMatchObject({ at: NOW, note: NOTE });
+		expect(lookup).toMatchObject({ at: NOW, byName: "Staff", note: NOTE });
 		expect(String(lookup?.byId)).toBe(staff.id);
 		const log = await ServerLogModel.findOne({
 			message: { $regex: `approved withdrawal ${first}` },
 		}).lean();
 		expect(log?.message).toContain(
-			`metal order ${metal} looked up on Steam: ${NOTE}`
+			`metal order ${metal} looked up on Steam, metal still there: ${NOTE}`
 		);
-		expect((await rowOf(second))?.metalTrades).toEqual([]);
+		// The next withdrawal still shows the trade, with who wrote what and when.
+		expect(await rowOf(second)).toMatchObject({
+			canApprove: true,
+			metalTrades: [
+				{
+					lookup: { at: NOW.toISOString(), byName: "Staff", note: NOTE },
+					orderId: metal,
+				},
+			],
+		});
 		expect(await approve(second)).toEqual({ approved: true });
 	});
 
@@ -158,11 +198,11 @@ describe("gems from a metal trade that staff confirmed by hand", () => {
 		const player = await makePlayer();
 		const id = await withdrawal(player);
 		const old = await metalOrder(player, HOLD + HOUR);
-		await metalOrder(player, HOLD - HOUR);
+		const fresh = await metalOrder(player, HOLD - HOUR);
 		const row = await rowOf(id);
 		expect(row?.canApprove).toBe(false);
 		expect(row?.metalTrades).toHaveLength(2);
-		await expect(approve(id, NOTE)).rejects.toMatchObject({
+		await expect(approve(id, looked(old, fresh))).rejects.toMatchObject({
 			code: "LOOKUP_TOO_EARLY",
 			status: 409,
 		});
@@ -180,5 +220,141 @@ describe("gems from a metal trade that staff confirmed by hand", () => {
 			metalTrades: [],
 		});
 		expect(await approve(id)).toEqual({ approved: true });
+	});
+});
+
+describe("delivering it by hand", () => {
+	const deliver = (target: Parameters<typeof processOrders>[1]) =>
+		processOrders("deliver", target, staff);
+	const statusOf = async (id: string) => (await stored(id))?.status;
+	const placedAt = (id: string, ago: number) =>
+		ExchangeOrderModel.updateOne(
+			{ _id: id },
+			{ $set: { date: new Date(NOW.getTime() - ago) } }
+		);
+
+	test("needs the note and the tick too, for a failed one as well", async () => {
+		const player = await makePlayer();
+		const orderId = await withdrawal(player);
+		const metal = await metalOrder(player, HOLD + HOUR);
+		await processOrders("fail", { orderId }, staff);
+		expect(await previewOrders("deliver", { orderId })).toMatchObject({
+			lookupTooEarly: false,
+			metalTrades: [{ lookup: null, orderId: metal }],
+		});
+		for (const lookup of [{}, { lookupNote: NOTE }, looked()]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one order, tried in turn
+			await expect(deliver({ orderId, ...lookup })).rejects.toMatchObject({
+				code: "LOOKUP_REQUIRED",
+				status: 409,
+			});
+		}
+		expect(await statusOf(orderId)).toBe("failed");
+		expect((await stored(metal))?.tradeLookup).toBeUndefined();
+
+		await deliver({ orderId, ...looked(metal) });
+		expect(await statusOf(orderId)).toBe("delivered");
+		expect((await stored(metal))?.tradeLookup).toMatchObject({
+			byName: "Staff",
+			note: NOTE,
+		});
+		expect(
+			await ServerLogModel.countDocuments({
+				message: {
+					$regex: `${orderId}.*metal order ${metal} looked up on Steam`,
+				},
+			})
+		).toBe(1);
+	});
+
+	test("asks for nothing when the bot had it: the note came at approval", async () => {
+		const player = await makePlayer();
+		const orderId = await withdrawal(player);
+		const metal = await metalOrder(player, HOLD + HOUR);
+		await approve(orderId, looked(metal));
+		await ExchangeOrderModel.updateOne(
+			{ _id: orderId },
+			{
+				$set: { "payout.reason": "SEND_UNCLEAR", "payout.state": "review" },
+			}
+		);
+		expect(await previewOrders("deliver", { orderId })).toMatchObject({
+			lookupTooEarly: false,
+			metalTrades: [{ lookup: { note: NOTE }, orderId: metal }],
+		});
+		await deliver({ checkedOnSteam: true, orderId });
+		expect(await statusOf(orderId)).toBe("delivered");
+	});
+
+	test("too early is refused, whatever else staff confirmed", async () => {
+		const player = await makePlayer();
+		const orderId = await withdrawal(player);
+		const metal = await metalOrder(player, HOLD - HOUR);
+		expect((await previewOrders("deliver", { orderId })).lookupTooEarly).toBe(
+			true
+		);
+		await expect(
+			deliver({
+				...looked(metal),
+				orderId,
+				seenRequirements: [{ key: "newGems", orderId, state: "missing" }],
+			})
+		).rejects.toMatchObject({ code: "LOOKUP_TOO_EARLY", status: 409 });
+		expect(await statusOf(orderId)).toBe("pending");
+		expect((await stored(metal))?.tradeLookup).toBeUndefined();
+	});
+
+	test("one that is too early closes none of the player's orders", async () => {
+		const player = await makePlayer();
+		const early = await withdrawal(player);
+		const fine = await withdrawal(player);
+		// Placed before the metal came in, so no trade stands behind it.
+		await placedAt(fine, HOLD);
+		const metal = await metalOrder(player, HOLD - HOUR);
+		await expect(
+			deliver({
+				...looked(metal),
+				seenRequirements: [
+					{ key: "newGems", orderId: early, state: "missing" },
+				],
+				userId: String(player),
+			})
+		).rejects.toMatchObject({
+			code: "LOOKUP_TOO_EARLY",
+			details: { metalTrades: [{ orderId: metal }] },
+		});
+		expect(await statusOf(early)).toBe("pending");
+		expect(await statusOf(fine)).toBe("pending");
+		await deliver({ orderId: fine });
+		expect(await statusOf(fine)).toBe("delivered");
+	});
+
+	test("nobody delivers their own withdrawal", async () => {
+		const player = await makePlayer();
+		const orderId = await withdrawal(player);
+		const owner = { id: String(player), name: "Staff" };
+		for (const target of [{ orderId }, { userId: owner.id }]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one order, tried in turn
+			await expect(
+				processOrders("deliver", target, owner)
+			).rejects.toMatchObject({ code: "PAYOUT_OWN", status: 403 });
+		}
+		expect(await statusOf(orderId)).toBe("pending");
+		await deliver({ orderId });
+		expect(await statusOf(orderId)).toBe("delivered");
+	});
+
+	test("marking it failed and refunding it ask for nothing", async () => {
+		const player = await makePlayer();
+		const orderId = await withdrawal(player);
+		const metal = await metalOrder(player, HOLD - HOUR);
+		expect(await previewOrders("refund", { orderId })).toMatchObject({
+			lookupTooEarly: false,
+			metalTrades: [],
+		});
+		await processOrders("fail", { orderId }, staff);
+		await processOrders("refund", { orderId }, staff);
+		expect(await statusOf(orderId)).toBe("refunded");
+		expect((await stored(metal))?.tradeLookup).toBeUndefined();
 	});
 });

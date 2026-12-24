@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { Checkbox } from "@hype/ui/components/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -23,7 +24,8 @@ export const MIN_REASON_LENGTH = 3;
  * Confirmation for a consequential staff action that also asks why (stored
  * in the staff audit log). `onConfirm(reason)` runs only with a reason of at
  * least MIN_REASON_LENGTH characters; the dialog closes on confirm. `label`
- * and `emptyError` are for a note that is not a reason.
+ * and `emptyError` are for a note that is not a reason; `tick` is something
+ * the staff member must tick as well.
  */
 export function ReasonDialog({
 	children,
@@ -35,6 +37,7 @@ export function ReasonDialog({
 	onConfirm,
 	onOpenChange,
 	open,
+	tick,
 	title,
 	trigger,
 }: {
@@ -47,13 +50,16 @@ export function ReasonDialog({
 	onConfirm: (reason: string) => void;
 	onOpenChange?: (open: boolean) => void;
 	open?: boolean;
+	tick?: string;
 	title: ReactNode;
 	trigger?: ReactElement;
 }) {
 	const id = useId();
 	const fieldId = `reason-${id}`;
+	const tickId = `tick-${id}`;
 	const [ownOpen, setOwnOpen] = useState(false);
 	const [reason, setReason] = useState("");
+	const [ticked, setTicked] = useState(false);
 	const form = useFormErrors();
 	const isOpen = open ?? ownOpen;
 	const setOpen = (next: boolean) => {
@@ -61,6 +67,7 @@ export function ReasonDialog({
 		onOpenChange?.(next);
 		if (!next) {
 			setReason("");
+			setTicked(false);
 		}
 	};
 	const submit = form.onSubmit(
@@ -71,6 +78,7 @@ export function ReasonDialog({
 		},
 		() => ({
 			[fieldId]: reason.trim().length >= MIN_REASON_LENGTH ? null : emptyError,
+			[tickId]: tick && !ticked ? "Tick this to go on." : null,
 		})
 	);
 	return (
@@ -109,6 +117,26 @@ export function ReasonDialog({
 						/>
 						{form.error(fieldId)}
 					</Field>
+					{tick ? (
+						<div className="space-y-1">
+							<label
+								className="flex items-center gap-2 text-sm"
+								htmlFor={tickId}
+							>
+								<Checkbox
+									checked={ticked}
+									id={tickId}
+									onCheckedChange={(next) => {
+										setTicked(next === true);
+										form.clear(tickId);
+									}}
+									{...form.invalid(tickId)}
+								/>
+								{tick}
+							</label>
+							{form.error(tickId)}
+						</div>
+					) : null}
 					<DialogFooter>
 						<Button
 							onClick={() => setOpen(false)}

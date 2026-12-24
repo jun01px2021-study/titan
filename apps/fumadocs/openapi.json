@@ -9502,8 +9502,8 @@
 						"application/json": {
 							"schema": {
 								"anyOf": [
-									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"seenRequirements":{"maxItems":2000,"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","newGems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["key","state","orderId"]}}},"required":["orderId"]},
-									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"seenRequirements":{"maxItems":2000,"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","newGems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["key","state","orderId"]}},"type":{"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["userId"]}
+									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"lookupNote":{"type":"string","minLength":3,"maxLength":500},"metalStillThere":{"maxItems":500,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"seenRequirements":{"maxItems":2000,"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","newGems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["key","state","orderId"]}}},"required":["orderId"]},
+									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"lookupNote":{"type":"string","minLength":3,"maxLength":500},"metalStillThere":{"maxItems":500,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"seenRequirements":{"maxItems":2000,"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","newGems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["key","state","orderId"]}},"type":{"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["userId"]}
 								]
 							}
 						}
@@ -57518,11 +57518,12 @@
 															"properties": {
 																"confirmedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 																"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"lookup": {"anyOf":[{"type":"object","properties":{"at":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},"byName":{"type":"string"},"note":{"type":"string"}},"required":["at","byName","note"],"additionalProperties":false},{"type":"null"}]},
 																"lookupFrom": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 																"orderId": {"type":"string"},
 																"refined": {"type":"number"}
 															},
-															"required": ["confirmedAt","gems","lookupFrom","orderId","refined"],
+															"required": ["confirmedAt","gems","lookup","lookupFrom","orderId","refined"],
 															"additionalProperties": false
 														}
 													},
@@ -57568,14 +57569,14 @@
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"approved":{"type":"boolean"}},"required":["approved"],"additionalProperties":false}}},"description":"Success"},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYOUT_OWN`: Another admin has to approve it; `REAUTH_REQUIRED`: Needs a Steam sign-in from the last 10 minutes","x-error-codes":["PAYOUT_OWN","REAUTH_REQUIRED"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOOKUP_REQUIRED`: A metal trade that staff confirmed by hand needs a look on Steam: send lookupNote; `LOOKUP_TOO_EARLY`: Steam can still take that metal trade back","x-error-codes":["LOOKUP_REQUIRED","LOOKUP_TOO_EARLY"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOOKUP_REQUIRED`: A metal trade that staff confirmed by hand needs a look on Steam: send lookupNote, and its order in metalStillThere; `LOOKUP_TOO_EARLY`: Steam can still take that metal trade back","x-error-codes":["LOOKUP_REQUIRED","LOOKUP_TOO_EARLY"]},
 					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYOUTS_OFF`: The bot does not send withdrawals yet","x-error-codes":["PAYOUTS_OFF"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["tradebot"],
 				"summary": "Let the bot send one withdrawal",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"lookupNote":{"type":"string","minLength":3,"maxLength":500}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"lookupNote":{"type":"string","minLength":3,"maxLength":500},"metalStillThere":{"maxItems":500,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}

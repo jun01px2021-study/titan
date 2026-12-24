@@ -50,8 +50,9 @@ export const exchangeItemSchema = new Schema(
 export const tradeLookupSchema = new Schema(
 	{
 		at: { required: true, type: Date },
-		/** The admin who approved the withdrawal with this note. */
+		/** The admin who let the withdrawal go out with this note. */
 		byId: { ref: "User", required: true, type: ObjectId },
+		byName: { required: true, type: String },
 		/** Who looked, and what Steam showed. */
 		note: { required: true, type: String },
 	},

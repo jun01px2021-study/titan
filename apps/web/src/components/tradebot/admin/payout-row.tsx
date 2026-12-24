@@ -5,16 +5,23 @@ import type {
 	BotPayoutState,
 } from "@hype/contracts/bot-exchange";
 import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
+import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
+import {
+	LOOKUP_NOTE_LABEL,
+	METAL_STILL_THERE,
+	MetalTradeText,
+	openTrades,
+} from "@/components/commerce/metal-trades";
 import { ItemNames } from "@/components/commerce/withdraw/item-strip";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel, formatDateTime } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 
 import { itemsLabel } from "../panel/view";
 import { PlayerName } from "./admin-cells";
@@ -75,14 +82,8 @@ function PlayerFlags({ row }: { row: BotPayoutRow }) {
 				</div>
 			) : null}
 			{row.metalTrades.map((t) => (
-				<div
-					className="max-w-60 whitespace-normal break-words text-destructive text-xs"
-					key={t.orderId}
-				>
-					<CurrencyAmount amount={t.gems} currency="gems" /> from{" "}
-					{itemsLabel("refined", t.refined)}, confirmed by staff by hand (order{" "}
-					{t.orderId}). Look the trade up on Steam from{" "}
-					{formatDateTime(t.lookupFrom)}.
+				<div className="max-w-60" key={t.orderId}>
+					<MetalTradeText trade={t} />
 				</div>
 			))}
 			{row.steamCheckedAt ? (
@@ -139,6 +140,7 @@ const goodsLabel = (row: BotPayoutRow): string =>
 function approveText(row: BotPayoutRow): ReactNode {
 	const owed = owedAmounts(row.owed);
 	const missing = missingText(row);
+	const toLookUp = openTrades(row.metalTrades);
 	return (
 		<>
 			{row.banned ? "This player is banned. " : null}
@@ -146,8 +148,8 @@ function approveText(row: BotPayoutRow): ReactNode {
 				? `Not met: ${missing}. ${onlyUnchecked(row) ? "The bot asks Steam again and waits until it answers. " : "The bot will not send it and it comes back to staff. "}`
 				: null}
 			{owed ? <>This player owes {owed}. </> : null}
-			{row.metalTrades.length > 0
-				? `Staff confirmed a metal trade of this player by hand (order ${row.metalTrades.map((t) => t.orderId).join(", ")}). Approve only if somebody who can open the account saw on Steam that the metal is still there. `
+			{toLookUp.length > 0
+				? `Staff confirmed a metal trade of this player by hand (order ${toLookUp.map((t) => t.orderId).join(", ")}). Approve only if somebody who can open the account saw on Steam that the metal is still there. `
 				: null}
 			The bot sends {row.items.length > 0 ? "these items" : "this metal"} to the
 			player's trade link. Staff still confirm the offer in the Steam app.
@@ -162,20 +164,22 @@ function ApproveButton({
 	row,
 }: {
 	busy: boolean;
-	onApprove: (lookupNote?: string) => void;
+	onApprove: (lookup?: MetalLookup) => void;
 	row: BotPayoutRow;
 }) {
+	const metalStillThere = openTrades(row.metalTrades).map((t) => t.orderId);
 	const text = {
 		confirmLabel: "Let the bot send it",
 		description: approveText(row),
 		title: `Send ${goodsLabel(row)} to ${row.name || row.steamId}?`,
 	};
-	return row.metalTrades.length > 0 ? (
+	return metalStillThere.length > 0 ? (
 		<ReasonDialog
 			{...text}
 			emptyError="Write down who looked, and what Steam showed."
-			label="Who looked the metal trade up, when, and what Steam showed"
-			onConfirm={onApprove}
+			label={LOOKUP_NOTE_LABEL}
+			onConfirm={(lookupNote) => onApprove({ lookupNote, metalStillThere })}
+			tick={METAL_STILL_THERE}
 			trigger={<Button busy={busy} size="sm" variant="outline" />}
 		>
 			Approve
@@ -196,7 +200,7 @@ export function PayoutRow({
 }: {
 	busy: boolean;
 	enabled: boolean;
-	onApprove: (lookupNote?: string) => void;
+	onApprove: (lookup?: MetalLookup) => void;
 	onTakeBack: () => void;
 	row: BotPayoutRow;
 }) {

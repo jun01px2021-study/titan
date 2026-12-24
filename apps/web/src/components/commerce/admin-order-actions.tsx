@@ -2,22 +2,26 @@
 
 // Staff actions on exchange orders (deliver, fail, refund) with a server
 // preview of what each one touches, shared by the queue and the per-player view.
+import type { BotMetalTrade } from "@hype/contracts/bot-exchange";
 import {
 	unmetRequirementsText,
 	type WithdrawalRequirementFacts,
 } from "@hype/contracts/withdrawal-limits";
+import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import { Button } from "@hype/ui/components/button";
-import { Checkbox } from "@hype/ui/components/checkbox";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckIcon, Undo2Icon, XIcon } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { formatRefined, SCRAP_PER_REFINED } from "./format";
+import { MetalTradesField, openTrades } from "./metal-trades";
+import { MustConfirm } from "./must-confirm";
 import type { OrderStatus, OrderType } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -49,6 +53,9 @@ interface UnmetWithdrawal {
 
 interface OrdersPreview {
 	count: number;
+	/** Steam can still take one of the metal trades back. */
+	lookupTooEarly: boolean;
+	metalTrades: BotMetalTrade[];
 	refundGems: number;
 	steamCheck: SteamCheck[];
 	types: string[];
@@ -56,7 +63,7 @@ interface OrdersPreview {
 }
 
 /** What the staff member confirmed in the dialog, for the server to check. */
-export interface OrderConfirmations {
+export interface OrderConfirmations extends MetalLookup {
 	checkedOnSteam: boolean;
 	/** What was not met, by order, when staff ticked "Deliver it anyway". */
 	seenRequirements: (Pick<WithdrawalRequirementFacts, "key" | "state"> & {
@@ -128,34 +135,6 @@ function previewText(
 				? " Only confirm once the items were actually sent."
 				: null}
 		</>
-	);
-}
-
-/** Something staff must read and tick before the action goes through. */
-function MustConfirm({
-	checked,
-	children,
-	label,
-	onChange,
-}: {
-	checked: boolean;
-	children: ReactNode;
-	label: string;
-	onChange: (checked: boolean) => void;
-}) {
-	const id = useId();
-	return (
-		<div className="space-y-2 rounded-lg bg-tint p-3 text-sm">
-			{children}
-			<label className="flex items-center gap-2" htmlFor={id}>
-				<Checkbox
-					checked={checked}
-					id={id}
-					onCheckedChange={(next) => onChange(next === true)}
-				/>
-				{label}
-			</label>
-		</div>
 	);
 }
 
@@ -249,6 +228,9 @@ function OrderActionButton({
 	const [checked, setChecked] = useState(false);
 	/** The requirements staff ticked. A newer list has to be ticked again. */
 	const [ticked, setTicked] = useState<string | null>(null);
+	const [note, setNote] = useState("");
+	/** The metal orders staff ticked, the same way. */
+	const [metalTicked, setMetalTicked] = useState<string | null>(null);
 	const { data, error } = useQuery({
 		enabled: open,
 		queryFn: () =>
@@ -263,8 +245,16 @@ function OrderActionButton({
 	const unmet = data?.unmet ?? [];
 	const shown = JSON.stringify(unmet);
 	const override = ticked === shown;
+	const metalTrades = data?.metalTrades ?? [];
+	const tooEarly = data?.lookupTooEarly ?? false;
+	const toLookUp = openTrades(metalTrades).map((t) => t.orderId);
+	const metalStillThere = metalTicked === toLookUp.join();
+	const lookedUp = metalStillThere && note.trim().length >= MIN_REASON_LENGTH;
 	const unconfirmed =
-		(checks.length > 0 && !checked) || (unmet.length > 0 && !override);
+		(checks.length > 0 && !checked) ||
+		(unmet.length > 0 && !override) ||
+		tooEarly ||
+		(toLookUp.length > 0 && !lookedUp);
 	return (
 		<ConfirmDialog
 			body={
@@ -283,6 +273,16 @@ function OrderActionButton({
 							unmet={unmet}
 						/>
 					) : null}
+					{metalTrades.length > 0 ? (
+						<MetalTradesField
+							checked={metalStillThere}
+							note={note}
+							onChange={(next) => setMetalTicked(next ? toLookUp.join() : null)}
+							onNote={setNote}
+							tooEarly={tooEarly}
+							trades={metalTrades}
+						/>
+					) : null}
 				</div>
 			}
 			confirmDisabled={unconfirmed}
@@ -292,6 +292,9 @@ function OrderActionButton({
 			onConfirm={() =>
 				onConfirm({
 					checkedOnSteam: checked,
+					...(toLookUp.length > 0
+						? { lookupNote: note.trim(), metalStillThere: toLookUp }
+						: {}),
 					seenRequirements: override ? requirementsShown(unmet) : [],
 				})
 			}
@@ -299,6 +302,8 @@ function OrderActionButton({
 				setOpen(next);
 				setChecked(false);
 				setTicked(null);
+				setNote("");
+				setMetalTicked(null);
 			}}
 			open={open}
 			title={`${ACTION_VERB[action]}?`}

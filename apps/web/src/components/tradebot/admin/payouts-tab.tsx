@@ -1,6 +1,7 @@
 "use client";
 
 import type { BotPayoutList } from "@hype/contracts/bot-exchange";
+import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -51,7 +52,7 @@ export function PayoutsTab() {
 	const act = async (
 		id: string,
 		action: "approve" | "take-back",
-		body: { lookupNote?: string } = {}
+		body: MetalLookup = {}
 	) => {
 		const scope = `${action}:${id}`;
 		try {
@@ -65,8 +66,8 @@ export function PayoutsTab() {
 		}
 	};
 	const approve = useAdminMutation(
-		({ id, lookupNote }: { id: string; lookupNote?: string }) =>
-			act(id, "approve", { lookupNote }),
+		({ id, lookup }: { id: string; lookup?: MetalLookup }) =>
+			act(id, "approve", lookup),
 		"Handed to the trade bot",
 		nothing
 	);
@@ -145,9 +146,7 @@ export function PayoutsTab() {
 						busy={busy}
 						enabled={data.enabled}
 						key={row.id}
-						onApprove={(lookupNote) =>
-							approve.mutate({ id: row.id, lookupNote })
-						}
+						onApprove={(lookup) => approve.mutate({ id: row.id, lookup })}
 						onTakeBack={() => takeBack.mutate(row.id)}
 						row={row}
 					/>

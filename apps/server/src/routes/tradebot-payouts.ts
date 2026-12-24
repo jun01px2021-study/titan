@@ -11,6 +11,7 @@ import {
 	botPayoutOrderSchema,
 } from "@hype/contracts/bot-exchange";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
+import { metalLookupSchema } from "@hype/contracts/withdrawal-requirements";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -416,7 +417,7 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 				{
 					code: "LOOKUP_REQUIRED",
 					description:
-						"A metal trade that staff confirmed by hand needs a look on Steam: send lookupNote",
+						"A metal trade that staff confirmed by hand needs a look on Steam: send lookupNote, and its order in metalStillThere",
 					status: 409,
 				},
 				{
@@ -433,10 +434,7 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 		limit,
 		idempotent(),
 		validate("param", idParam),
-		validate(
-			"json",
-			z.object({ lookupNote: staffReasonSchema.shape.reason.optional() })
-		),
+		validate("json", metalLookupSchema),
 		async (c) =>
 			c.json(
 				await approvePayout(
@@ -444,7 +442,7 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 					staffActorOf(c),
 					config,
 					new Date(),
-					c.req.valid("json").lookupNote
+					c.req.valid("json")
 				)
 			)
 	);

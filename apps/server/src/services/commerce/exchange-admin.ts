@@ -1,7 +1,10 @@
 // Exchange staff tools: delivery queue (orders.php / update_order.php /
 // external/admin/_order_update.php) and stock. Grants: ./exchange-grants.
 import type { ExchangeOrderItem } from "@hype/contracts/item-withdrawals";
-import type { SeenRequirements } from "@hype/contracts/withdrawal-requirements";
+import type {
+	MetalLookup,
+	SeenRequirements,
+} from "@hype/contracts/withdrawal-requirements";
 import {
 	ExchangeOrderModel,
 	type ExchangeOrderStatus,
@@ -13,6 +16,13 @@ import {
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import {
+	isLookupTooEarly,
+	metalTradesBehind,
+	recordLookup,
+	uniqueTrades,
+} from "../tradebot/metal-lookups";
+import { assertNotOwn } from "../tradebot/payout-order";
 import {
 	assertSteamChecked,
 	needsSteamCheck,
@@ -238,11 +248,13 @@ const ACTION_TO: Record<AdminOrderAction, ExchangeOrderStatus> = {
 /**
  * update_order.php / _order_update.php — applies to all of a user's queued
  * delivery orders (legacy behaviour) or to a single order.
- * deliver: → delivered, "Order Delivered" notification.
+ * deliver: → delivered, "Order Delivered" notification. For withdrawals never
+ * the staff member's own, and with the look on Steam that a metal trade needs
+ * (../tradebot/metal-lookups): one that is too early refuses the whole call.
  * fail: pending → failed, "Order Failed" notification (no refund).
  * refund: → refunded, gems returned (1,000 gems per refined) + stock released.
  */
-export interface OrderTarget {
+export interface OrderTarget extends MetalLookup {
 	/** Staff saw on Steam that no offer of the bot is open or accepted. */
 	checkedOnSteam?: boolean;
 	orderId?: string;
@@ -272,10 +284,10 @@ export async function processOrders(
 	// May ask Steam, so before the transaction.
 	const steam = await steamBansFor(action, target);
 	return await withTransaction(async (session) => {
-		const { done, unmet } = await transitionOrders(
+		const { done, lookedUp, unmet } = await transitionOrders(
 			action,
 			target,
-			actor.id,
+			actor,
 			steam,
 			session
 		);
@@ -293,7 +305,7 @@ export async function processOrders(
 			action === "refund" ? done.reduce((n, o) => n + refundGemsOf(o), 0) : 0;
 		await logStaffAction(
 			actor,
-			`${ACTION_TO[action]} ${done.length} exchange order(s) of ${[...byUser.keys()].map((u) => `"${u}"`).join(", ")}: ${done.map((o) => `${String(o._id)} (${o.type}, ${o.amount})`).join(", ")}${action === "refund" ? `; refunded ${refundedGems} gems` : ""}${steamCheckNote(steamChecksOf(done))}${unmetNote(unmet)}`,
+			`${ACTION_TO[action]} ${done.length} exchange order(s) of ${[...byUser.keys()].map((u) => `"${u}"`).join(", ")}: ${done.map((o) => `${String(o._id)} (${o.type}, ${o.amount})`).join(", ")}${action === "refund" ? `; refunded ${refundedGems} gems` : ""}${steamCheckNote(steamChecksOf(done))}${unmetNote(unmet)}${lookedUp}`,
 			{ session }
 		);
 		return {
@@ -306,8 +318,8 @@ export async function processOrders(
 
 /**
  * Count and gem refund of what an action would touch, the withdrawals to look
- * up on Steam first and the requirements their players do not meet (confirm
- * dialog).
+ * up on Steam first, the requirements their players do not meet and the metal
+ * trades that staff confirmed by hand (confirm dialog).
  */
 export async function previewOrders(
 	action: AdminOrderAction,
@@ -316,8 +328,17 @@ export async function previewOrders(
 	const orders = await ExchangeOrderModel.find(orderFilter(action, target))
 		.limit(500)
 		.lean<ExchangeOrderLean[]>();
+	const withdrawals = action === "deliver" ? orders.filter(isWithdrawal) : [];
+	const now = new Date();
+	const metalTrades = uniqueTrades(
+		withdrawals,
+		await metalTradesBehind(withdrawals)
+	);
 	return {
 		count: orders.length,
+		/** Steam can still take one of `metalTrades` back: not to be delivered. */
+		lookupTooEarly: isLookupTooEarly(metalTrades, now),
+		metalTrades,
 		refundGems:
 			action === "refund" ? orders.reduce((n, o) => n + refundGemsOf(o), 0) : 0,
 		steamCheck: steamChecksOf(orders),
@@ -327,7 +348,7 @@ export async function previewOrders(
 				? await unmetWithdrawals(
 						orders,
 						await steamBansFor(action, target),
-						new Date()
+						now
 					)
 				: [],
 	};
@@ -359,20 +380,27 @@ function orderFilter(
 async function transitionOrders(
 	action: AdminOrderAction,
 	target: OrderTarget,
-	adminId: Id,
+	actor: StaffActor,
 	steam: ReadonlyMap<string, SteamBanState>,
 	session: ClientSession
-): Promise<{ done: ExchangeOrderLean[]; unmet: UnmetWithdrawal[] }> {
+): Promise<{
+	done: ExchangeOrderLean[];
+	/** The staff log's words for the metal trades that were looked up. */
+	lookedUp: string;
+	unmet: UnmetWithdrawal[];
+}> {
 	const filter = orderFilter(action, target);
 	const candidates = await ExchangeOrderModel.find(filter, null, {
 		session,
 	}).lean<ExchangeOrderLean[]>();
+	const withdrawals =
+		action === "deliver" ? candidates.filter(isWithdrawal) : [];
+	const now = new Date();
+	assertNotOwn(withdrawals, actor.id);
 	assertSteamChecked(steamChecksOf(candidates), target.checkedOnSteam);
-	const unmet =
-		action === "deliver"
-			? await unmetWithdrawals(candidates, steam, new Date(), session)
-			: [];
+	const unmet = await unmetWithdrawals(withdrawals, steam, now, session);
 	assertUnmetSeen(unmet, target.seenRequirements);
+	const lookedUp = await recordLookup(withdrawals, target, actor, now, session);
 	const done: ExchangeOrderLean[] = [];
 	for (const o of candidates) {
 		// biome-ignore lint/performance/noAwaitInLoops: conditional per-order transition inside one transaction
@@ -381,7 +409,7 @@ async function transitionOrders(
 			{
 				$set: {
 					handledAt: new Date(),
-					handledById: adminId,
+					handledById: actor.id,
 					status: ACTION_TO[action],
 					// Staff close a withdrawal the bot gave up on.
 					...(o.payout && action !== "fail"
@@ -390,7 +418,7 @@ async function transitionOrders(
 					...(needsSteamCheck(o.payout)
 						? {
 								"payout.steamCheckedAt": new Date(),
-								"payout.steamCheckedById": adminId,
+								"payout.steamCheckedById": actor.id,
 							}
 						: {}),
 				},
@@ -405,5 +433,9 @@ async function transitionOrders(
 		throw new CommerceError(404, "NO_ORDERS", "No matching orders to update");
 	}
 	const moved = new Set(done.map((o) => String(o._id)));
-	return { done, unmet: unmet.filter((u) => moved.has(u.id)) };
+	return {
+		done,
+		lookedUp,
+		unmet: unmet.filter((u) => moved.has(u.id)),
+	};
 }
