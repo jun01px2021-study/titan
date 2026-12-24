@@ -80,10 +80,12 @@ function PlaceName({
 	steamId,
 }: Pick<PodiumEntry, "href" | "name" | "steamId">) {
 	if (steamId) {
+		// Marks that do not fit beside the name go under it, so a phone never cuts
+		// a short name for them (#766).
 		return (
-			<span className="flex min-w-0 items-center justify-center gap-1">
+			<span className="flex min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
 				<PlayerLink
-					className="podium-name"
+					className="podium-name max-w-full"
 					href={href as Route | undefined}
 					steamId={steamId}
 				>

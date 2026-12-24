@@ -168,9 +168,11 @@ export function ThreadCard({
 				fresh && "fade-in slide-in-from-top-1 animate-in"
 			)}
 		>
-			<div className="flex items-start gap-3">
-				<div className="min-w-0 flex-1 space-y-1">
-					<h3 className="flex min-w-0 items-center gap-1.5 font-medium text-[15px] leading-snug">
+			<div className="space-y-1">
+				{/* The counts share the title's line only, so the line with the name has the
+				    whole width of a phone. */}
+				<div className="flex items-start gap-3">
+					<h3 className="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-[15px] leading-snug">
 						<StateIcons thread={thread} />
 						<Link
 							className="truncate after:absolute after:inset-0"
@@ -180,27 +182,27 @@ export function ThreadCard({
 							{thread.title}
 						</Link>
 					</h3>
-					{match ? <ReplyMatch match={match} threadId={thread.id} /> : null}
-					{!match && thread.excerpt ? (
-						<p className="line-clamp-2 text-muted-foreground text-sm">
-							{thread.excerpt}
-						</p>
-					) : null}
-					<div className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-muted-foreground text-xs">
-						<AuthorChip author={thread.author} />
-						<span>
-							last activity{" "}
-							<RelativeTime date={thread.lastActivityAt} withTitle />
-						</span>
-						<NewReplies count={thread.newReplies} />
-						{thread.solved ? <SolvedMark /> : null}
-						{search && thread.archived ? <ArchivedMark /> : null}
-						{thread.tags.map((tag) => (
-							<TagPill key={tag.id} tag={tag} />
-						))}
-					</div>
+					<Counters thread={thread} />
 				</div>
-				<Counters thread={thread} />
+				{match ? <ReplyMatch match={match} threadId={thread.id} /> : null}
+				{!match && thread.excerpt ? (
+					<p className="line-clamp-2 text-muted-foreground text-sm">
+						{thread.excerpt}
+					</p>
+				) : null}
+				<div className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-muted-foreground text-xs">
+					<AuthorChip author={thread.author} />
+					<span>
+						last activity{" "}
+						<RelativeTime date={thread.lastActivityAt} withTitle />
+					</span>
+					<NewReplies count={thread.newReplies} />
+					{thread.solved ? <SolvedMark /> : null}
+					{search && thread.archived ? <ArchivedMark /> : null}
+					{thread.tags.map((tag) => (
+						<TagPill key={tag.id} tag={tag} />
+					))}
+				</div>
 			</div>
 		</article>
 	);
