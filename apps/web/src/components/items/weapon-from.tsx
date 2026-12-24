@@ -66,6 +66,22 @@ const closePopover = () => {
 	}
 };
 
+// Plain functions: a choice between a typed link and nothing in one expression
+// is a union too complex for TypeScript (TS2590).
+function mapPage(name: string | null | undefined): Route | null {
+	if (!name) {
+		return null;
+	}
+	return mapHref(name);
+}
+
+function missionPage(id: string | null | undefined): Route | null {
+	if (!id) {
+		return null;
+	}
+	return missionTimesHref(id);
+}
+
 /** A name that leads to its page, or the name alone without one. */
 function PageName({
 	href,
@@ -125,16 +141,12 @@ export function WeaponFromLine({
 			) : null}
 			<p className="min-w-0">
 				{takenFrom(source, carrier)} on{" "}
-				<PageName
-					href={map.name ? mapHref(map.name) : null}
-					name={map.title}
-					tip={tip}
-				/>
+				<PageName href={mapPage(map.name)} name={map.title} tip={tip} />
 				{mission ? (
 					<>
 						, mission{" "}
 						<PageName
-							href={mission.id ? missionTimesHref(mission.id) : null}
+							href={missionPage(mission.id)}
 							name={mission.name}
 							tip={tip}
 						/>
