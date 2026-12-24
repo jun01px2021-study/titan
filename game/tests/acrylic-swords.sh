@@ -97,5 +97,6 @@ sword 1 '1\.00'
 sword 5 '3\.00'
 smlog | grep -E 'Sword test: |Loadout weapon' | cut -c1-250 >"$OUT/log.txt" || true
 cat "$OUT/log.txt"
-cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | tee "$OUT/errors.txt" | head -n 20 || true
+# titan-api says once that it has no key here, which is on purpose; the two header lines come with any error
+cat $SM/logs/errors_*.log 2>/dev/null | grep -vE 'api\.cfg missing|error session started|Info \(map|Error log file session closed' | cut -c1-200 | tee "$OUT/errors.txt" | head -n 20 || true
 [[ ! -s $OUT/errors.txt ]] || die "the plugin had errors"
