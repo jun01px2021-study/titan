@@ -53294,8 +53294,8 @@
 					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PROFILE_NOT_FOUND`: No game profile","x-error-codes":["PROFILE_NOT_FOUND"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`ALREADY_ACTIVE`: You already have an open contract; `OFFER_GONE`: No copy of this contract is left on the board; `CONTRACT_DISABLED`: The contract was taken off the board; `LEVEL_REQUIRED`: The contract needs a higher level; `RANK_LOCKED`: The class rank is not unlocked yet; `SIDE_LIMIT`: The side contracts of today are used up; `NO_TASKS`: The contract has no tasks",
-						"x-error-codes": ["ALREADY_ACTIVE","OFFER_GONE","CONTRACT_DISABLED","LEVEL_REQUIRED","RANK_LOCKED","SIDE_LIMIT","NO_TASKS"]
+						"description": "`ALREADY_ACTIVE`: All of your contract places are taken; `ALREADY_HELD`: You already have this contract; `OFFER_GONE`: No copy of this contract is left on the board; `CONTRACT_DISABLED`: The contract was taken off the board; `LEVEL_REQUIRED`: The contract needs a higher level; `RANK_LOCKED`: The class rank is not unlocked yet; `SIDE_LIMIT`: The side contracts of today are used up; `NO_TASKS`: The contract has no tasks",
+						"x-error-codes": ["ALREADY_ACTIVE","ALREADY_HELD","OFFER_GONE","CONTRACT_DISABLED","LEVEL_REQUIRED","RANK_LOCKED","SIDE_LIMIT","NO_TASKS"]
 					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
