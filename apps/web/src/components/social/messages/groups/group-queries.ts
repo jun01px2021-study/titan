@@ -33,7 +33,7 @@ import {
 import { pollInterval } from "@/lib/query-policy";
 
 import { useReadOnView, useSendTo } from "../message-queries";
-import { typingDue } from "./group-text";
+import { chatAddress, typingDue } from "./group-text";
 
 export type ChatCard = GroupChatCard;
 export type ChatView = GroupChat<AuthorSummary>;
@@ -138,5 +138,11 @@ export function useReadGroupChat(
 		messagesKey(id),
 		NEWS_KEY,
 	];
-	useReadOnView({ newest, path: chatPath(ref), refresh, unread });
+	useReadOnView({
+		href: chatAddress(ref),
+		newest,
+		path: chatPath(ref),
+		refresh,
+		unread,
+	});
 }

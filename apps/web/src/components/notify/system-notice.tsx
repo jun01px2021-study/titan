@@ -134,7 +134,7 @@ export function useNoticeToasts(unread: number) {
 						continue;
 					}
 					shown.current.add(n.id);
-					if (isToldHere(n.type)) {
+					if (isToldHere(n)) {
 						continue;
 					}
 					if (n.category === "items") {

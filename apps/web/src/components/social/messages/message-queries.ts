@@ -22,6 +22,7 @@ import { errorToast } from "@/components/social/feedback";
 import type { AuthorSummary } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { MESSAGES_KEY, NEWS_KEY } from "@/lib/live/query-keys";
+import { tellHere } from "@/lib/told-here";
 
 export type InboxPage = ConversationPage<AuthorSummary>;
 export type InboxRow = InboxPage["items"][number];
@@ -154,14 +155,18 @@ export const useSendMessage = (steamId: string) =>
 
 /**
  * Marks a conversation read up to its newest message, once the page is on
- * screen: a tab in the background leaves it unread.
+ * screen: a tab in the background leaves it unread. While it is open, no
+ * corner notice covers it to say the same.
  */
 export function useReadOnView({
+	href,
 	newest,
 	path,
 	refresh,
 	unread,
 }: {
+	/** The page of the conversation, as its notices link it. */
+	href: string;
 	/** `seq` of the newest message. */
 	newest: number | undefined;
 	/** The address of the conversation. */
@@ -180,6 +185,7 @@ export function useReadOnView({
 			}
 		},
 	});
+	useEffect(() => tellHere([href]), [href]);
 	useEffect(() => {
 		if (!newest || unread === 0) {
 			return;
@@ -204,6 +210,7 @@ export const useReadConversation = (
 	unread: number
 ) =>
 	useReadOnView({
+		href: `/messages/${steamId}`,
 		newest,
 		path: `${PATH}/${steamId}`,
 		refresh: READ_REFRESH,
