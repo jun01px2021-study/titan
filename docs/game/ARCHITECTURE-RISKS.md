@@ -58,11 +58,12 @@ Section 17 of [ARCHITECTURE.md](ARCHITECTURE.md); the section numbers (§) point
   needs its own token, a fresh `titan_local.sq3` and the right trust tier). Legacy
   `core.sp`/`titan-core.sp` are removed after the last server switches; SBPP is retired at
   the same time.
-- **In-game sign-in (MOTD, §9.5, #481): switching off and incidents.** The switch is the
-  `feature_flags` row `{ key: "motdSignIn" }` (on only with `enabled: true`, read with a 5 s
-  cache). Switching it off stops new tickets and new landings, but scoped sessions already
-  made live on for up to 2 h from creation. In an incident, switch off and also delete those
-  sessions in the app database. There is no admin page or route for this yet:
+- **In-game sign-in (MOTD, §9.5, #481): incidents.** It has no switch of its own any more
+  (#1377): it is on for every official server whose key has the capability `sso`. To stop
+  it for one server, revoke its key or lower its trust; to stop it everywhere, do that for
+  each official server. New tickets and new landings then stop, but scoped sessions already
+  made live on for up to 2 h from creation, so also delete those sessions in the app
+  database. There is no admin page or route for this yet:
 
   ```js
   db.session.deleteMany({ scope: "game-motd" })
@@ -88,10 +89,9 @@ Section 17 of [ARCHITECTURE.md](ARCHITECTURE.md); the section numbers (§) point
   1. Rotate the key with revoke: `POST /api/servers/admin/registry/:id/token` with
      `{ "revoke": true }` (admin role, logged to the staff log). The old key is refused at
      once.
-  2. If sign-ins may have happened with it, switch `motdSignIn` off (new tickets stop
-     within 5 s).
-  3. Delete the limited sessions: `db.session.deleteMany({ scope: "game-motd" })`.
-  4. Put the new key on the game server.
+  2. If sign-ins may have happened with it, delete the limited sessions:
+     `db.session.deleteMany({ scope: "game-motd" })`.
+  3. Put the new key on the game server.
 
   Suspending is not a step here. `POST /api/game/v1/admin/servers/:id/suspend` with a
   `reason` (admin role, logged to the staff log, #731) pauses a server that misbehaves,
