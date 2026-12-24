@@ -243,7 +243,13 @@ export async function banIpFromWebsite(
 		await logStaffAction(
 			actor,
 			`banned an IP address for ${input.expiresInDays} days (${reason}) [IP ban ${ipBanId}]`,
-			{ session }
+			{
+				on: {
+					target: `ip-ban:${ipBanId}`,
+					undo: { id: ipBanId, kind: "ip-ban" },
+				},
+				session,
+			}
 		);
 		return ipBanId;
 	});
@@ -351,6 +357,7 @@ export async function liftIpBan(
 			{ session }
 		);
 		await logStaffAction(actor, `lifted IP ban ${id} (${hideIps(reason)})`, {
+			on: { target: `ip-ban:${id}` },
 			session,
 		});
 	});

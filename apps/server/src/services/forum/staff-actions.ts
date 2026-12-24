@@ -29,6 +29,7 @@ import {
 import { deleteComment } from "./comments";
 import { commentNotFound, threadNotFound } from "./errors";
 import type { ObjectId } from "./mongo";
+import { threadUpdateLog } from "./removal";
 import { findThread, resolveTagIds, type Viewer } from "./shared";
 import {
 	getStaffReplyRow,
@@ -109,7 +110,7 @@ export async function staffRestoreThread(
 		await logStaffAction(
 			actor,
 			`restored forum thread ${String(thread._id)} by "${thread.steamId}" (removed by staff -> visible) reason: ${reason}`,
-			{ session }
+			{ on: { target: `thread:${String(thread._id)}` }, session }
 		);
 	});
 	// The removal was wrong: its admin XP goes back (#1164).
@@ -131,12 +132,14 @@ const listNames = (ids: string[], names: Map<string, string>) =>
 /**
  * `PATCH /api/forum/staff/threads/:id` { archived?, pinned?, locked?, tagIds? }: staff
  * moderation of a visible thread (a removed one answers 409 THREAD_REMOVED).
- * Only what really changes is written; the staff log gets before and after.
+ * Only what really changes is written; the staff log gets before and after,
+ * and the reason when the change is an undo from that log.
  */
 export async function staffUpdateThread(
 	actor: StaffModerator,
 	id: string,
-	patch: StaffThreadPatch
+	patch: StaffThreadPatch,
+	reason?: string
 ): Promise<StaffThreadRow> {
 	const thread = await findThread(id, { includeDeleted: true });
 	if ((thread.deleted ?? FORUM_DELETED.none) !== FORUM_DELETED.none) {
@@ -148,11 +151,14 @@ export async function staffUpdateThread(
 	}
 	const set: Record<string, unknown> = {};
 	const changes: string[] = [];
+	// The values this replaces, to undo it from the staff log.
+	const previous: StaffThreadPatch = {};
 	for (const key of ["pinned", "locked"] as const) {
 		const next = patch[key];
 		const before = Boolean(thread[key]);
 		if (next !== undefined && next !== before) {
 			set[key] = next;
+			previous[key] = before;
 			changes.push(`${key}: ${before} -> ${next}`);
 		}
 	}
@@ -169,6 +175,7 @@ export async function staffUpdateThread(
 			unset.archivedAt = 1;
 			unset.archivedById = 1;
 		}
+		previous.archived = !patch.archived;
 		changes.push(`archived: ${!patch.archived} -> ${patch.archived}`);
 	}
 	let tagIds: ObjectId[] | null = null;
@@ -179,6 +186,7 @@ export async function staffUpdateThread(
 		if ([...before].sort().join() !== [...after].sort().join()) {
 			tagIds = next;
 			set.tagIds = next;
+			previous.tagIds = before;
 			const names = await categoryNames([...before, ...after]);
 			changes.push(
 				`categories: ${listNames(before, names)} -> ${listNames(after, names)}`
@@ -214,8 +222,8 @@ export async function staffUpdateThread(
 		}
 		await logStaffAction(
 			actor,
-			`updated forum thread ${String(thread._id)} by "${thread.steamId}" (${changes.join(", ") || "no change"})`,
-			{ session }
+			`updated forum thread ${String(thread._id)} by "${thread.steamId}" (${changes.join(", ") || "no change"})${reason ? ` reason: ${reason}` : ""}`,
+			{ on: threadUpdateLog(String(thread._id), previous), session }
 		);
 	});
 	return getStaffThreadRow(String(thread._id), actor);
@@ -287,7 +295,7 @@ export async function staffRestoreReply(
 		await logStaffAction(
 			actor,
 			`restored forum comment ${String(reply._id)} by "${reply.steamId}" in thread ${String(reply.threadId)} (removed by staff -> visible) reason: ${reason}`,
-			{ session }
+			{ on: { target: `reply:${String(reply._id)}` }, session }
 		);
 	});
 	// The removal was wrong: its admin XP goes back (#1164).

@@ -174,7 +174,7 @@ export async function staffRestoreContent(
 		await logStaffAction(
 			actor,
 			`restored ${CONTENT_NOUN[kind]} ${id} by ${authorLabel(doc.authorSteamId, doc.authorId)} (removed by staff -> visible) reason: ${reason}`,
-			{ session }
+			{ on: { target: `${kind}:${id}` }, session }
 		);
 	});
 	// The removal was wrong: its admin XP goes back (#1164).

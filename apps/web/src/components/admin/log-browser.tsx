@@ -35,6 +35,7 @@ import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import type { CursorPage } from "@/lib/types";
+import { LogUndo } from "./log-undo";
 import { errorMessage, LogStatusBadge, TableSkeleton, When } from "./shared";
 import { SimpleSelect } from "./simple-select";
 import { userHref } from "./users-table";
@@ -178,6 +179,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 								<TableHead>Description</TableHead>
 								<TableHead>Explanation</TableHead>
 								<TableHead className="w-28">Status</TableHead>
+								<TableHead className="w-32">Undo</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -203,6 +205,9 @@ export function LogBrowser({ actor }: { actor?: string }) {
 									</TableCell>
 									<TableCell>
 										<LogStatusBadge status={r.status} />
+									</TableCell>
+									<TableCell>
+										<LogUndo row={r} />
 									</TableCell>
 								</TableRow>
 							))}

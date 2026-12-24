@@ -13,6 +13,7 @@ actions.
 | Tool | Legacy | Hype | Why |
 |---|---|---|---|
 | Users: search, detail, ban, unban (lifts website **and** in-game bans), ban history | mod | mod | unchanged; unban needs a reason |
+| Staff audit log (`/admin/logs`): read it, undo an action from it | mod or admin (read) | admin | undo needs a reason, is logged and works once per entry, and not after staff changed the same thing again or on an action by a higher role; covers removed posts, comments and forum content, thread lock, pin, archive and categories, trade bans, address-only IP bans and feature flags. Entries from before undo existed have no button |
 | Strikes (on the player's admin page, `!strike` in game) | (new) | mod | only below your own role and never the owner; needs a reason; the third (a root setting) bans for good and takes a staff member's rights; staff strikes show to higher roles only; taking back someone else's strike is admin, and staff whose role covers some servers can not decide a permanent ban |
 | Sign a user out everywhere | admin | admin | needs a reason |
 | Adjust balances, Titan+ / gem / credit payments recorded by hand, promo codes | master | root | money; the recipient is confirmed by name first |

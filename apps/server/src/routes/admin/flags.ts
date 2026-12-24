@@ -51,10 +51,20 @@ export const flagsAdminRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { key } = c.req.valid("param");
 			const { enabled } = c.req.valid("json");
+			const before = (await listFlags()).find((f) => f.key === key);
 			const flag = await setFlag(key, enabled, currentUser(c).id);
 			await logStaffAction(
 				actorOf(c),
-				`turned the ${key} feature flag ${enabled ? "on" : "off"}`
+				`turned the ${key} feature flag ${enabled ? "on" : "off"}`,
+				{
+					on:
+						before && before.enabled !== enabled
+							? {
+									target: `flag:${key}`,
+									undo: { enabled: before.enabled, key, kind: "flag" },
+								}
+							: undefined,
+				}
 			);
 			return c.json(flag);
 		}

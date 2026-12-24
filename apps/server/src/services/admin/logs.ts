@@ -4,6 +4,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import { FOLLOWUP_MAX_LENGTH, type ServerLogRow } from "@hype/contracts/admin";
+import type {
+	StaffContentKind,
+	StaffThreadPatch,
+} from "@hype/contracts/staff-content";
 import {
 	type mongoose,
 	NotificationModel,
@@ -44,6 +48,23 @@ export interface StaffAuditScope {
 
 export const staffAuditScope = new AsyncLocalStorage<StaffAuditScope>();
 
+/** How an action is taken back from the staff log (./log-undo.ts, #498). */
+export type LogUndo =
+	| { enabled: boolean; key: string; kind: "flag" }
+	| { content: StaffContentKind; id: string; kind: "content" }
+	| { id: string; kind: "ip-ban" | "reply" | "thread" | "trade-ban" }
+	| { id: string; kind: "thread-update"; patch: StaffThreadPatch };
+
+/**
+ * What the action changed ("post:<id>"). An older entry with the same target
+ * can no longer be undone, so a restore names its target too. `undo` only
+ * when there is a safe way back.
+ */
+export interface LogTarget {
+	target: string;
+	undo?: LogUndo;
+}
+
 /**
  * Append a staff action to the audit log (legacy rows written by titanium.php,
  * rcon.php, …). Message format mirrors legacy: `"<name> <<steamid>><>" <action>`.
@@ -54,8 +75,13 @@ export async function logStaffAction(
 	action: string,
 	{
 		hostname = "Website",
+		on,
 		session,
-	}: { hostname?: string; session?: mongoose.ClientSession } = {}
+	}: {
+		hostname?: string;
+		on?: LogTarget;
+		session?: mongoose.ClientSession;
+	} = {}
 ) {
 	const steamId = actor.steamId ?? "";
 	const [doc] = await ServerLogModel.create(
@@ -67,6 +93,7 @@ export async function logStaffAction(
 				name: actor.name,
 				status: "optional",
 				steamId,
+				...on,
 			},
 		],
 		{ session }
@@ -89,6 +116,14 @@ const LIST_FIELDS = {
 	reviewedAt: 1,
 	status: 1,
 	steamId: 1,
+} as const;
+
+/** Read by the log browser only, for its Undo button. */
+const UNDO_FIELDS = {
+	target: 1,
+	undo: 1,
+	undoneAt: 1,
+	undoneBy: 1,
 } as const;
 
 const MAX_ROWS = 500;
@@ -319,7 +354,7 @@ export async function searchLogs(input: LogSearch, cursorFilter = {}) {
 	if (input.q) {
 		filter.message = { $options: "i", $regex: escapeRegex(input.q) };
 	}
-	return await ServerLogModel.find(filter, LIST_FIELDS)
+	return await ServerLogModel.find(filter, { ...LIST_FIELDS, ...UNDO_FIELDS })
 		.sort({ _id: input.oldestFirst ? 1 : -1 })
 		.limit(input.limit + 1)
 		.lean();

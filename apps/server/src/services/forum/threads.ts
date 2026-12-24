@@ -32,7 +32,12 @@ import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
 import { notifyForum, postThreadToDiscord } from "./notify";
-import { forumDeleteAction, forumDeletedFields, removalXp } from "./removal";
+import {
+	forumDeleteAction,
+	forumDeletedFields,
+	removalXp,
+	threadUpdateLog,
+} from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import {
 	findThread,
@@ -335,9 +340,17 @@ export async function moderateThread(
 		.filter(([, v]) => v !== undefined)
 		.map(([k, v]) => `${k}=${v}`)
 		.join(", ");
+	const patch: typeof input = {};
+	for (const key of ["locked", "pinned"] as const) {
+		const before = Boolean(thread[key]);
+		if (input[key] !== undefined && input[key] !== before) {
+			patch[key] = before;
+		}
+	}
 	await logStaffAction(
 		moderator,
-		`moderated forum thread ${String(thread._id)} (${changes || "no change"})`
+		`moderated forum thread ${String(thread._id)} (${changes || "no change"})`,
+		{ on: threadUpdateLog(String(thread._id), patch) }
 	);
 	return {
 		locked: Boolean(updated?.locked),
@@ -389,7 +402,10 @@ export async function deleteThread(
 					`forum thread ${String(thread._id)} by "${thread.steamId}"`,
 					options.reason
 				),
-				{ session }
+				{
+					on: { target: `thread:${id}`, undo: { id, kind: "thread" } },
+					session,
+				}
 			);
 		}
 	});

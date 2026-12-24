@@ -7,6 +7,7 @@ import {
 	reviewInputSchema,
 	SERVER_LOG_SORTS,
 	SERVER_LOG_STATUS_VALUES,
+	staffReasonSchema,
 } from "@hype/contracts/admin";
 import {
 	cursorFilter,
@@ -26,6 +27,11 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { describe } from "../../lib/route-meta";
+import {
+	toLogRowsWithUndo,
+	undoStaffAction,
+} from "../../services/admin/log-undo";
 import {
 	listLogHostnames,
 	listMyActivity,
@@ -33,9 +39,8 @@ import {
 	reviewFollowup,
 	searchLogs,
 	submitFollowup,
-	toServerLogDto,
 } from "../../services/admin/logs";
-import { isRoot } from "./shared";
+import { actorOf, idParam, isRoot } from "./shared";
 
 export const activityRoutes = new Hono<AppEnv>()
 	/** GET /api/admin/activity?view=team|mine — root defaults to team, staff to mine. */
@@ -117,7 +122,38 @@ export const activityRoutes = new Hono<AppEnv>()
 				id: d._id,
 				v: String(d._id),
 			}));
-			return c.json({ ...page, items: page.items.map(toServerLogDto) });
+			return c.json({
+				...page,
+				items: await toLogRowsWithUndo(page.items, actorOf(c)),
+			});
+		}
+	)
+	/** POST /api/admin/logs/:id/undo { reason }: once per entry, admin+. */
+	.post(
+		"/logs/:id/undo",
+		describe({
+			errors: [
+				{ code: "FORBIDDEN", status: 403 },
+				{ code: "NOT_FOUND", status: 404 },
+				{ code: "NOT_UNDOABLE", status: 409 },
+				{ code: "ALREADY_UNDONE", status: 409 },
+				{ code: "CHANGED_SINCE", status: 409 },
+			],
+			response: z.object({ ok: z.literal(true) }),
+			summary: "Undo a staff action from the staff log, once (logged)",
+		}),
+		requireRole("admin"),
+		rateLimit({ key: "admin.log-undo", max: 30, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		validate("json", staffReasonSchema),
+		async (c) => {
+			await undoStaffAction(
+				actorOf(c),
+				c.req.valid("param").id,
+				c.req.valid("json").reason
+			);
+			return c.json({ ok: true as const });
 		}
 	)
 	/** GET /api/admin/logs/hostnames — filter options. */

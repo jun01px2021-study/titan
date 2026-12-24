@@ -412,7 +412,13 @@ export async function deleteComment(
 					`forum comment ${String(comment._id)} by "${comment.steamId}" in thread ${String(comment.threadId)}`,
 					options.reason
 				),
-				{ session }
+				{
+					on: {
+						target: `reply:${String(comment._id)}`,
+						undo: { id: String(comment._id), kind: "reply" },
+					},
+					session,
+				}
 			);
 		}
 		if (!comment.parentId) {

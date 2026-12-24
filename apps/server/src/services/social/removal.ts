@@ -1,6 +1,7 @@
 // Deleting activity posts, and what every social delete shares: the option
 // that marks a staff console removal and the staff log line. Comments delete
 // in ./comments with the same options, guestbook posts (#1552) here.
+import type { StaffContentKind } from "@hype/contracts/staff-content";
 import {
 	DELETED,
 	mongoose,
@@ -67,14 +68,28 @@ export async function logStaffDelete(
 	viewer: Viewer,
 	what: string,
 	options: DeleteOptions,
-	session?: mongoose.ClientSession
+	{
+		content,
+		id,
+		session,
+	}: {
+		content: StaffContentKind;
+		id: string;
+		session?: mongoose.ClientSession;
+	}
 ) {
 	await logStaffAction(
 		options.staff ?? { id: viewer.id, name: viewer.name },
 		options.reason
 			? `removed ${what} (visible -> removed by staff) reason: ${options.reason}`
 			: `deleted ${what}`,
-		{ session }
+		{
+			on: {
+				target: `${content}:${id}`,
+				undo: { content, id, kind: "content" },
+			},
+			session,
+		}
 	);
 }
 
@@ -137,6 +152,7 @@ export async function deletePost(
 	}
 	const state = isOwner && !asStaff ? DELETED.author : DELETED.admin;
 	const what = await loggedPost(post);
+	const content = post.guestbookOfId ? "wall" : "post";
 	const removed = await withTransaction(async (session) => {
 		const res = await PostModel.updateOne(
 			{ _id: post._id, deleted: DELETED.visible },
@@ -148,18 +164,17 @@ export async function deletePost(
 			{ session }
 		);
 		if (res.modifiedCount === 1 && state === DELETED.admin) {
-			await logStaffDelete(viewer, what, options, session);
+			await logStaffDelete(viewer, what, options, {
+				content,
+				id: String(post._id),
+				session,
+			});
 			return true;
 		}
 		return false;
 	});
 	if (removed) {
-		await removalXp(
-			viewer,
-			post.guestbookOfId ? "wall" : "post",
-			post._id,
-			post
-		);
+		await removalXp(viewer, content, post._id, post);
 	}
 	return state;
 }

@@ -119,7 +119,13 @@ export async function giveTradeBan(
 		await logStaffAction(
 			actor,
 			`gave ${label(target)} a trade ban, ${lengthText(input.days)} (${input.reason})${banCleanupNote(cleanup)}`,
-			{ session }
+			{
+				on: {
+					target: `trade-ban:${String(doc._id)}`,
+					undo: { id: String(doc._id), kind: "trade-ban" },
+				},
+				session,
+			}
 		);
 		return { closed: cleanup, id: String(doc._id) };
 	});
@@ -232,7 +238,7 @@ export async function liftTradeBan(
 		await logStaffAction(
 			actor,
 			`lifted the trade ban of ${label(target)} (${reason})`,
-			{ session }
+			{ on: { target: `trade-ban:${banId}` }, session }
 		);
 	});
 }
@@ -284,7 +290,8 @@ export async function answerTradeBanAppeal(
 		await logStaffAction(
 			actor,
 			`${accept ? "accepted" : "declined"} the trade ban appeal of ${label(target)} (${answer})`,
-			{ session }
+			// Declining keeps the ban, so giving it can still be undone.
+			{ on: accept ? { target: `trade-ban:${banId}` } : undefined, session }
 		);
 	});
 }

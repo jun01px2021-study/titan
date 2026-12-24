@@ -221,6 +221,11 @@ export const followupInputSchema = z.object({
 /* Responses (JSON: dates are ISO strings)                                     */
 /* -------------------------------------------------------------------------- */
 
+/** Whether a log entry can be taken back by the viewer, or who already did. */
+export type ServerLogUndo =
+	| { state: "ready" }
+	| { at: string; by: string; state: "undone" };
+
 export interface ServerLogRow {
 	/** @deprecated alias of `id` (removed after 2027-01-31). */
 	_id: string;
@@ -236,6 +241,8 @@ export interface ServerLogRow {
 	reviewedAt?: string;
 	status: ServerLogStatus;
 	steamId: string;
+	/** Only in `GET /api/admin/logs`; absent when there is nothing to undo. */
+	undo?: ServerLogUndo;
 }
 
 export interface AdminOverview {

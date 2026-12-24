@@ -214,6 +214,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	"site settings and jobs": [
 		"* /api/content/packs",
 		"* /api/content/packs/*",
+		// Takes back a flag or an address ban, which ask too.
+		"POST /api/admin/logs/:id/undo",
 		"POST /api/admin/sponsor-lines/:id/approve",
 		"POST /api/jobs/*",
 		"PUT /api/admin/alerts/:key",

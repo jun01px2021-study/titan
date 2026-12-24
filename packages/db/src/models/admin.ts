@@ -129,6 +129,13 @@ const serverLogSchema = new Schema(
 		reviewedBy: { ref: "User", type: ObjectId },
 		status: { default: "optional", enum: SERVER_LOG_STATUSES, type: String }, // status
 		steamId: { default: "", type: String }, // steamid (Steam3 → SteamID64)
+		// Undo (#498, services/admin/log-undo.ts): what the action changed
+		// ("post:<id>"), how to take it back, and who did.
+		target: { type: String },
+		undo: { type: Schema.Types.Mixed },
+		undoneAt: { type: Date },
+		undoneBy: { type: String }, // display name at the time
+		undoneById: { ref: "User", type: ObjectId },
 	},
 	{ collection: "server_logs", versionKey: false }
 );
@@ -142,6 +149,11 @@ serverLogSchema.index({ steamId: 1, createdAt: -1 });
 serverLogSchema.index({ status: 1, _id: -1 });
 serverLogSchema.index({ hostname: 1, _id: -1 });
 serverLogSchema.index({ actorId: 1, _id: -1 });
+// Whether something newer happened to the same target.
+serverLogSchema.index(
+	{ target: 1, createdAt: -1 },
+	{ partialFilterExpression: { target: { $exists: true } } }
+);
 
 export const ServerLogModel = defineModel("ServerLog", serverLogSchema);
 export type ServerLog = InferSchemaType<typeof serverLogSchema>;

@@ -377,7 +377,7 @@ export async function deleteComment(
 				viewer,
 				`feed comment ${String(comment._id)} by ${authorLabel(comment.authorSteamId, comment.authorId)} on post ${String(comment.postId)}`,
 				options,
-				session
+				{ content: "comment", id: String(comment._id), session }
 			);
 		}
 		return state === DELETED.admin;
