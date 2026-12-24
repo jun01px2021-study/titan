@@ -13,6 +13,7 @@ import { weaponKits } from "./web-shots-blueprints.mjs";
 import { chat } from "./web-shots-chat.mjs";
 import { chemistry } from "./web-shots-chemistry.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
+import { climbHat } from "./web-shots-climb.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { contractsEmpty } from "./web-shots-contracts.mjs";
 import { equip } from "./web-shots-equip.mjs";
@@ -396,6 +397,7 @@ export const FIXTURES = {
 	chat: chat(TEST_VIEWER),
 	chemistry: chemistry(TEST_VIEWER),
 	"chest-open": chestOpen,
+	"climb-hat": climbHat,
 	"coinflip-settles": coinflipSettles,
 	"contract-item": contractItem,
 	"contracts-empty": contractsEmpty(TEST_VIEWER),
