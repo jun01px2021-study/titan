@@ -6,8 +6,16 @@ import {
 	attributeSays,
 } from "./attributes";
 import { CONDITIONS, conditionInfo, conditionText } from "./conditions";
-import { blockKeys, KEY_BLOCKS, KEY_TYPES, keyInfo } from "./keys";
+import {
+	ANY_BLOCK,
+	ANY_NAME,
+	blockKeys,
+	KEY_BLOCKS,
+	KEY_TYPES,
+	keyInfo,
+} from "./keys";
 import { near, search, searchIndex, stem } from "./search";
+import { wikiPage } from "./wiki";
 
 const KINDS = "color cond item number particle share switch text times";
 
@@ -129,6 +137,46 @@ describe("key list", () => {
 			(info) => info.block && !KEY_BLOCKS.includes(info.block)
 		);
 		expect(missing.map((info) => info.at)).toEqual([]);
+	});
+
+	test("a block that can be one word says how it is set", () => {
+		const types: readonly string[] = KEY_TYPES;
+		const broken = all.filter(
+			({ alone }) => alone !== undefined && !types.includes(alone)
+		);
+		expect(broken.map((info) => info.at)).toEqual([]);
+		expect(keyInfo("bot", "SpawnTemplate")).toMatchObject({
+			alone: "pointTemplate",
+			block: "spawnTemplate",
+			many: true,
+		});
+		expect(keyInfo("schedule", "ExtraLoadoutItems")?.alone).toBeUndefined();
+	});
+
+	test("a weapon in a weapon is told from an attribute", () => {
+		expect(keyInfo("customWeapon", ANY_NAME)?.type).toBe("attribute");
+		expect(keyInfo("customWeapon", ANY_BLOCK)?.block).toBe("customWeapon");
+	});
+
+	test("the parts a map object can have are a list to pick from", () => {
+		const parts = keyInfo("templateEntity", "$modules");
+		expect(parts?.type).toBe("several");
+		expect(parts?.choices?.map(({ value }) => value).toSorted()).toEqual([
+			"aimfollow",
+			"fakeparent",
+			"forwardvelocity",
+			"rotator",
+		]);
+	});
+
+	test("a block Rafmod adds to has a wiki page, and no other", () => {
+		const wrong = KEY_BLOCKS.filter(
+			(block) =>
+				(wikiPage(block) !== null) !==
+				blockKeys(block).some((info) => info.rafmod)
+		);
+		expect(wrong).toEqual([]);
+		expect(wikiPage("bot")).toBe("https://sigwiki.potato.tf/index.php/TFBot");
 	});
 
 	test("a stock choice shows what Rafmod adds to it", () => {

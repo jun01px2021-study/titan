@@ -75,6 +75,14 @@ describe("lists of names", () => {
 		expect(trigger?.classes).toContain("logic_relay");
 	});
 
+	test("map objects only Rafmod has are marked", async () => {
+		const objects = await loadNames("entityClass", PLACE);
+		const added = objects.filter(({ rafmod }) => rafmod);
+		expect(added.map(({ name }) => name)).toContain("$weapon_spawner");
+		expect(added.every(({ name }) => name.startsWith("$"))).toBe(true);
+		expect(objects.filter(({ name }) => name.startsWith("$"))).toEqual(added);
+	});
+
 	test("a map without a list has no spawn points to offer", async () => {
 		expect(
 			await loadNames("spawnpoint", { bases: [], map: "mvm_nowhere" })

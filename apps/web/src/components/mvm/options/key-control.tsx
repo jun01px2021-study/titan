@@ -14,6 +14,7 @@ import { BOT_CLASSES } from "@/lib/mvm/mission";
 import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
 import { classLabel } from "@/lib/mvm/robots";
 
+import { ChipField } from "../chip-field";
 import { ChoiceField, PickField, TextField, ToggleField } from "../fields";
 import { AttributeItemDialog } from "../item-pick";
 import { NumberField } from "../number-field";
@@ -112,6 +113,29 @@ function ChoiceControl({ info, look, node, onChange }: KeyControlProps) {
 		/>
 	) : (
 		<PickField {...look} onChange={onChange} options={options} value={value} />
+	);
+}
+
+/** More than one of a list, with a comma between them in the file. */
+function SeveralControl({ info, look, node, onChange }: KeyControlProps) {
+	const choices = info.choices ?? [];
+	const value = textOf(node)
+		.split(",")
+		.map((name) => name.trim())
+		.filter(Boolean);
+	return (
+		<ChipField
+			{...look}
+			addLabel="Another one"
+			lookOf={(name) => ({
+				group: info.group,
+				label: choices.find((choice) => choice.value === name)?.label ?? name,
+				tip: `In the file: ${name}`,
+			})}
+			onChange={(names) => onChange(names.join(","))}
+			options={choices.map((choice) => choice.value)}
+			value={value}
+		/>
 	);
 }
 
@@ -354,6 +378,7 @@ export const CONTROLS = {
 	pointTemplate: NameControl,
 	raw: RawControl,
 	robotPreset: NameControl,
+	several: SeveralControl,
 	slot: SlotControl,
 	sound: NameControl,
 	soundscript: NameControl,

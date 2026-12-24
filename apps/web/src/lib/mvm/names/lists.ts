@@ -9,6 +9,7 @@ import { loadRobotFile } from "../presets/load";
 import { fileRobots } from "../presets/pieces";
 import { CLASS_IDS, READY_ROBOTS } from "../robots";
 import { listedMap, type NameEntry, plainName, readLine } from "./entry";
+import { RAFMOD_CLASSES } from "./rafmod-classes";
 
 /** What a list depends on of the mission. */
 export interface NamePlace {
@@ -97,7 +98,10 @@ async function objectClasses(): Promise<NameEntry[]> {
 		.join(" ");
 	const seen = new Map(readLine(line).map((entry) => [entry.name, entry]));
 	seen.delete(EVERY);
-	return [...seen.values()].map((entry) => ({ ...entry, group: "map" }));
+	return [
+		...[...seen.values()].map((entry) => ({ ...entry, group: "map" })),
+		...RAFMOD_CLASSES,
+	];
 }
 
 const SHOWN_CLASSES = 3;

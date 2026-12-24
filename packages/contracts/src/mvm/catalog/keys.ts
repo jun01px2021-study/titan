@@ -2,7 +2,8 @@
 // stock game's and the ones Rafmod adds, read from the code of the build our
 // servers run (20250703). One line per key in the JSON files,
 // `type | group | label | means | default | words`. Which file a key stands
-// in decides its Rafmod mark. A `block:` type names the block with its keys.
+// in decides its Rafmod mark. A `block:` type names the block with its keys,
+// and after a slash how the key is set when it holds one word instead.
 
 import { attributeInfo } from "./attributes";
 import rafmodMap from "./keys.rafmod-map.json";
@@ -38,6 +39,7 @@ export const KEY_TYPES = [
 	"pointTemplate",
 	"raw",
 	"robotPreset",
+	"several",
 	"slot",
 	"sound",
 	"soundscript",
@@ -57,8 +59,15 @@ export interface KeyChoice {
 
 /** The key of a block whose children have names of the maker's choice. */
 export const ANY_NAME = "*";
+/** The same, for a `{ ... }` where the block has both. */
+export const ANY_BLOCK = "*{}";
 
 export interface KeyInfo {
+	/**
+	 * How a `block` key is set that has one word in place of a block:
+	 * `SpawnTemplate gate` says the same as `SpawnTemplate { Name gate }`.
+	 */
+	alone?: KeyType;
 	/** The block of a `block` key, by its name in the catalog. */
 	block?: string;
 	choices?: readonly KeyChoice[];
@@ -85,7 +94,7 @@ export interface KeyInfo {
 
 type Shape = Pick<
 	KeyInfo,
-	"block" | "choices" | "line" | "max" | "min" | "pair" | "step"
+	"alone" | "block" | "choices" | "line" | "max" | "min" | "pair" | "step"
 >;
 
 const optional = (text: string | undefined) =>
@@ -93,9 +102,12 @@ const optional = (text: string | undefined) =>
 
 function shapeOf(type: string, detail: string): Shape {
 	switch (type) {
-		case "block":
-			return { block: detail };
+		case "block": {
+			const [block, alone] = detail.split("/");
+			return { alone: alone as KeyType | undefined, block };
+		}
 		case "choice":
+		case "several":
 			return {
 				choices: detail.split(",").map((choice) => {
 					const [value = "", label = value] = choice.split("=");

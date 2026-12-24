@@ -3,12 +3,14 @@
 // a mission that is opened and exported stays the same.
 
 import {
+	ANY_BLOCK,
 	ANY_NAME,
 	blockKeys,
 	type KeyInfo,
 	type KeyType,
 	keyInfo,
 } from "@hype/contracts/mvm/catalog/keys";
+import { near } from "@hype/contracts/mvm/catalog/search";
 
 import type { KvNode } from "./keyvalues";
 
@@ -90,14 +92,54 @@ function fits(info: KeyInfo, node: KvNode): boolean {
 export const anyNamed = (block: string): KeyInfo | null =>
 	keyInfo(block, ANY_NAME);
 
+/** The entry a name of the maker's choice opens: a block may have its own. */
+function namedLike(block: string, node: KvNode): KeyInfo | null {
+	const nested = Array.isArray(node.value) ? keyInfo(block, ANY_BLOCK) : null;
+	return nested ? { ...nested, key: ANY_NAME } : anyNamed(block);
+}
+
 /**
  * What a node is set with: its own control, the block's attribute list, the
  * control of a named entry, or null for one that stays as typed text.
  */
 export function controlOf(block: string, node: KvNode): KeyInfo | null {
 	const own = node.key === ANY_NAME ? null : keyInfo(block, node.key);
-	const info = own ?? anyNamed(block);
-	return info && fits(info, node) ? info : null;
+	const info = own ?? namedLike(block, node);
+	if (!info) {
+		return null;
+	}
+	const shown =
+		info.alone && typeof node.value === "string"
+			? { ...info, block: undefined, type: info.alone }
+			: info;
+	return fits(shown, node) ? shown : null;
+}
+
+/** The nearest name may be this many letters off, for its length. */
+const typosIn = (key: string) => (key.length < 7 ? 1 : 2);
+
+/** The key a maker meant with one that has no control: a typo in its name. */
+export function meantKey(
+	block: string,
+	nodes: readonly KvNode[],
+	node: KvNode
+): string | null {
+	const key = node.key.trim().toLowerCase();
+	if (keyInfo(block, key) || key.length < 4) {
+		return null;
+	}
+	for (let most = 1; most <= typosIn(key); most += 1) {
+		const close = blockKeys(block).filter(
+			(info) =>
+				near(key, info.key.toLowerCase(), most) &&
+				controlOf(block, { ...node, key: info.key }) !== null &&
+				(info.many || !nodeOf(nodes, info.key))
+		);
+		if (close.length > 0) {
+			return close.length === 1 ? (close[0]?.key ?? null) : null;
+		}
+	}
+	return null;
 }
 
 /** Keys a new block starts with, so its main setting is there to fill in. */
@@ -208,5 +250,6 @@ export const pickableKeys = (
 	own: ReadonlySet<string>
 ): KeyInfo[] =>
 	blockKeys(block).filter(
-		({ key }) => key !== ANY_NAME && !own.has(key.toLowerCase())
+		({ key }) =>
+			key !== ANY_NAME && key !== ANY_BLOCK && !own.has(key.toLowerCase())
 	);

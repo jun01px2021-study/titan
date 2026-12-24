@@ -1,5 +1,6 @@
 // The community's missions through the Mission Maker (#919, #1618): opened
-// and exported, each still tells the game the same.
+// and exported, each still tells the game the same. The second folder is the
+// one with Rafmod's features.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,10 +10,7 @@ import type { Mission } from "./mission";
 import { exportPop, RAFMOD_NOTE } from "./pop-export";
 import { importPop } from "./pop-import";
 
-const FOLDER = join(
-	import.meta.dir,
-	"../../../../game/custom/mvm/population-community"
-);
+const FOLDERS = ["population-community", "potato-memes/scripts/population"];
 
 /** Keys the game keeps one value of, the last. */
 const ONE_VALUE = new Set(
@@ -142,14 +140,15 @@ function changed(pop: string, mission: Mission): string | null {
 	return `${near(was)} became ${near(is)}`;
 }
 
-describe("the community's missions", () => {
-	const files = readdirSync(FOLDER).filter((name) => name.endsWith(".pop"));
+describe.each(FOLDERS)("the community's missions in %s", (folder) => {
+	const path = join(import.meta.dir, "../../../../game/custom/mvm", folder);
+	const files = readdirSync(path).filter((name) => name.endsWith(".pop"));
 
 	test("say the same after opening and exporting", () => {
 		const opened: string[] = [];
 		const wrong: string[] = [];
 		for (const file of files) {
-			const pop = readFileSync(join(FOLDER, file), "utf8");
+			const pop = readFileSync(join(path, file), "utf8");
 			const mission = read(pop);
 			if (mission) {
 				opened.push(file);

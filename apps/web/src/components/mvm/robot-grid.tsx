@@ -31,6 +31,7 @@ import { useMissionScene } from "./mission-scene";
 import { OptionButton } from "./options/option-button";
 import { RAFMOD_TIP, RafmodMark } from "./options/rafmod-mark";
 import { Tip } from "./options/tip";
+import { useStandardOnly } from "./options/use-option-prefs";
 import { OtherIcon } from "./other-icon";
 import { RobotIcon } from "./robot-face";
 import { TOUCH_ICON } from "./touch";
@@ -86,9 +87,11 @@ export interface OtherSends {
 }
 
 function OtherTiles({ onPick, picks }: OtherSends) {
-	return picks.length > 0 ? (
+	const [standardOnly] = useStandardOnly();
+	const shown = picks.filter((pick) => !(standardOnly && pick.rafmod));
+	return shown.length > 0 ? (
 		<Section title="Not a robot">
-			{picks.map((pick) => (
+			{shown.map((pick) => (
 				<Tile
 					icon={<OtherIcon name={pick.key} size="lg" />}
 					key={pick.key}

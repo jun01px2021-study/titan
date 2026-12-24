@@ -1,9 +1,9 @@
 {
   "schedule": {
     "PointTemplates": "block:pointTemplates | template | Point templates | Named groups of map objects you can spawn later, one per child block |  | prop build object spawn group",
-    "SpawnTemplate": "block:missionSpawnTemplate* | template | Spawn template at start | Places a point template on the map when the mission loads |  | place prop build map",
-    "PlayerSpawnTemplate": "block:playerSpawnTemplate* | template | Template on player spawn | Attaches a point template to players each time they spawn |  | hat effect attach respawn",
-    "PlayerSpawnOnceTemplate": "block:missionSpawnTemplate* | template | Template on first spawn | Gives each player a point template once, kept after death |  | attach join permanent",
+    "SpawnTemplate": "block:missionSpawnTemplate/pointTemplate* | template | Spawn template at start | Places a point template on the map when the mission loads |  | place prop build map",
+    "PlayerSpawnTemplate": "block:playerSpawnTemplate/pointTemplate* | template | Template on player spawn | Attaches a point template to players each time they spawn |  | hat effect attach respawn",
+    "PlayerSpawnOnceTemplate": "block:missionSpawnTemplate/pointTemplate* | template | Template on first spawn | Gives each player a point template once, kept after death |  | attach join permanent",
     "PlayerItemEquipSpawnTemplate": "block:playerItemTemplate* | template | Template on item equip | Attaches a point template to players who equip a matching item |  | weapon hat wearable",
     "PlayerWeaponDeploySpawnTemplate": "block:playerItemTemplate* | template | Template on weapon draw | Attaches a point template while a matching weapon is held |  | deploy switch hold",
     "PlayerShootTemplate": "block:playerShootTemplate* | template | Shoot a template | Firing a matching weapon launches a point template |  | projectile custom weapon fire",
@@ -217,7 +217,7 @@
     "FinishingWaveAndPlayerWipeCausesWaveLoss": "flag | lose | Finish plus wipe loses | Lost if the wave ends while all players are dead | 0 | fail death",
     "CustomWaveNumber": "number | other | Shown wave number | Changes the wave number on screen |  | counter hud",
     "CustomMaxWaveNumber": "number | other | Shown wave total | Changes the total waves on screen |  | counter hud",
-    "SpawnTemplate": "block:spawnTemplate* | template | Spawn template | Places a point template when the wave loads |  | prop map",
+    "SpawnTemplate": "block:spawnTemplate/pointTemplate* | template | Spawn template | Places a point template when the wave loads |  | prop map",
     "PlayerAddCond": "block:playerAddCond* | conditions | Player condition | Gives players a status effect during the wave |  | buff effect"
   },
   "mission": {
@@ -302,7 +302,8 @@
   "customWeapon": {
     "Name": "text | weapons | Weapon name | Name used to give this weapon elsewhere | CustomWeapon | custom title",
     "OriginalItemName": "item | weapons | Base item | Existing item the new weapon is built from |  | copy from",
-    "*": "attribute* | attributes | Attribute | An attribute this weapon gets |  | stat"
+    "*": "attribute* | attributes | Attribute | An attribute this weapon gets |  | stat",
+    "*{}": "block:customWeapon* | weapons | Custom weapon | Another new weapon, named by its block |  | create item"
   },
   "extraLoadoutItems": {
     "AllowEquipOutsideSpawn": "flag | weapons | Equip anywhere | Extra weapons can be switched outside spawn | 0 | loadout menu",
@@ -316,20 +317,20 @@
     "Spy": "block:extraLoadoutClass | weapons | Spy items | Extra weapons only for this class |  | class loadout",
     "Engineer": "block:extraLoadoutClass | weapons | Engineer items | Extra weapons only for this class |  | class loadout",
     "Civilian": "block:extraLoadoutClass | weapons | Civilian items | Extra weapons only for this class |  | class loadout",
-    "Primary": "block:extraLoadoutItem* | weapons | Primary slot item | Offers an item in the primary slot, as a name or a detailed block |  | buy loadout",
-    "Secondary": "block:extraLoadoutItem* | weapons | Secondary slot item | Offers an item in the secondary slot, as a name or a detailed block |  | buy loadout",
-    "Melee": "block:extraLoadoutItem* | weapons | Melee slot item | Offers an item in the melee slot, as a name or a detailed block |  | buy loadout",
-    "PDA": "block:extraLoadoutItem* | weapons | PDA slot item | Offers an item in the PDA slot, as a name or a detailed block |  | buy loadout",
-    "Canteen": "block:extraLoadoutItem* | weapons | Canteen slot item | Offers an item in the canteen slot, as a name or a detailed block |  | buy loadout",
-    "Action": "block:extraLoadoutItem* | weapons | Action slot item | Offers an item in the action slot, as a name or a detailed block |  | buy loadout"
+    "Primary": "block:extraLoadoutItem/item* | weapons | Primary slot item | Offers an item in the primary slot, as a name or a detailed block |  | buy loadout",
+    "Secondary": "block:extraLoadoutItem/item* | weapons | Secondary slot item | Offers an item in the secondary slot, as a name or a detailed block |  | buy loadout",
+    "Melee": "block:extraLoadoutItem/item* | weapons | Melee slot item | Offers an item in the melee slot, as a name or a detailed block |  | buy loadout",
+    "PDA": "block:extraLoadoutItem/item* | weapons | PDA slot item | Offers an item in the PDA slot, as a name or a detailed block |  | buy loadout",
+    "Canteen": "block:extraLoadoutItem/item* | weapons | Canteen slot item | Offers an item in the canteen slot, as a name or a detailed block |  | buy loadout",
+    "Action": "block:extraLoadoutItem/item* | weapons | Action slot item | Offers an item in the action slot, as a name or a detailed block |  | buy loadout"
   },
   "extraLoadoutClass": {
-    "Primary": "block:extraLoadoutItem* | weapons | Primary slot item | Offers an item in the primary slot, as a name or a detailed block |  | buy loadout",
-    "Secondary": "block:extraLoadoutItem* | weapons | Secondary slot item | Offers an item in the secondary slot, as a name or a detailed block |  | buy loadout",
-    "Melee": "block:extraLoadoutItem* | weapons | Melee slot item | Offers an item in the melee slot, as a name or a detailed block |  | buy loadout",
-    "PDA": "block:extraLoadoutItem* | weapons | PDA slot item | Offers an item in the PDA slot, as a name or a detailed block |  | buy loadout",
-    "Canteen": "block:extraLoadoutItem* | weapons | Canteen slot item | Offers an item in the canteen slot, as a name or a detailed block |  | buy loadout",
-    "Action": "block:extraLoadoutItem* | weapons | Action slot item | Offers an item in the action slot, as a name or a detailed block |  | buy loadout"
+    "Primary": "block:extraLoadoutItem/item* | weapons | Primary slot item | Offers an item in the primary slot, as a name or a detailed block |  | buy loadout",
+    "Secondary": "block:extraLoadoutItem/item* | weapons | Secondary slot item | Offers an item in the secondary slot, as a name or a detailed block |  | buy loadout",
+    "Melee": "block:extraLoadoutItem/item* | weapons | Melee slot item | Offers an item in the melee slot, as a name or a detailed block |  | buy loadout",
+    "PDA": "block:extraLoadoutItem/item* | weapons | PDA slot item | Offers an item in the PDA slot, as a name or a detailed block |  | buy loadout",
+    "Canteen": "block:extraLoadoutItem/item* | weapons | Canteen slot item | Offers an item in the canteen slot, as a name or a detailed block |  | buy loadout",
+    "Action": "block:extraLoadoutItem/item* | weapons | Action slot item | Offers an item in the action slot, as a name or a detailed block |  | buy loadout"
   },
   "extraLoadoutItem": {
     "Item": "item | weapons | Item | Weapon or item offered |  | weapon name",

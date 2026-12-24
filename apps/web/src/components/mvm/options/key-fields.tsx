@@ -20,6 +20,7 @@ import { type ComponentType, useMemo, useState } from "react";
 import {
 	anyNamed,
 	controlOf,
+	meantKey,
 	nodeOf,
 	nodesOf,
 	pickableKeys,
@@ -42,6 +43,7 @@ import { OptionIcon } from "./look";
 import { NameBox, NamedRow } from "./named-row";
 import { SearchPicker } from "./search-picker";
 import { useRecent } from "./use-option-prefs";
+import { WikiLink } from "./wiki-link";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 const NO_NAMES: readonly string[] = [];
@@ -260,16 +262,19 @@ function AddKey({
 				boost={(info) => (recent.includes(info.key) ? 0.25 : 0)}
 				description="Search in plain words or by the name in the file."
 				footer={
-					named ? null : (
-						<TypedName
-							label="Add by full name"
-							onAdd={(name) => {
-								setOpen(false);
-								const info = keyInfo(block, name);
-								onAdd(info ? startNode(info) : { key: name, value: "1" });
-							}}
-						/>
-					)
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						{named ? null : (
+							<TypedName
+								label="Add by full name"
+								onAdd={(name) => {
+									setOpen(false);
+									const info = keyInfo(block, name);
+									onAdd(info ? startNode(info) : { key: name, value: "1" });
+								}}
+							/>
+						)}
+						<WikiLink block={block} />
+					</div>
 				}
 				index={index}
 				onOpenChange={setOpen}
@@ -286,6 +291,49 @@ function AddKey({
 				})}
 				title="Add a setting"
 			/>
+		</div>
+	);
+}
+
+/** The keys without a control; one with a typo can be put right. */
+function OtherKeys({
+	block,
+	isOther,
+	nodes,
+	onChange,
+	own,
+}: {
+	block: string;
+	isOther: (node: KvNode) => boolean;
+	nodes: readonly KvNode[];
+	onChange: (nodes: KvNode[]) => void;
+	own: ReadonlySet<string>;
+}) {
+	const typos = nodes.flatMap((node, at) => {
+		const key = isOther(node) ? meantKey(block, nodes, node) : null;
+		return key && !own.has(key.toLowerCase()) ? [{ at, key, node }] : [];
+	});
+	return (
+		<div className="grid min-w-0 gap-2">
+			<KvField
+				hint="Keys the editor has no control for, kept as they are."
+				label="Other keys"
+				nodes={nodes.filter(isOther)}
+				onChange={(next) => onChange(replaceMatching(nodes, isOther, next))}
+			/>
+			{typos.map(({ at, key, node }) => (
+				<Button
+					className={cn("h-auto justify-self-start text-left", TOUCH_ROW)}
+					key={`${at}-${key}`}
+					onClick={() =>
+						onChange(nodes.map((old, i) => (i === at ? { ...old, key } : old)))
+					}
+					size="sm"
+					variant="outline"
+				>
+					Change {node.key} to {key}
+				</Button>
+			))}
 		</div>
 	);
 }
@@ -307,10 +355,11 @@ export function KeyFields({
 	const isAttributes = anyNamed(block)?.type === "attribute";
 	const infoOf = (node: KvNode) =>
 		own.has(node.key.toLowerCase()) ? null : controlOf(block, node);
-	const isAttribute = (node: KvNode) =>
-		isAttributes && infoOf(node)?.key === ANY_NAME;
+	const isAttribute = (node: KvNode) => {
+		const info = infoOf(node);
+		return info?.key === ANY_NAME && info.type === "attribute";
+	};
 	const isOther = (node: KvNode) => infoOf(node) === null;
-	const others = nodes.filter(isOther);
 	const cards = nodes.flatMap((node, at) => {
 		const info = infoOf(node);
 		return info && !isAttribute(node) ? [{ at, info, node }] : [];
@@ -367,12 +416,13 @@ export function KeyFields({
 					onChange={onChange}
 				/>
 			) : null}
-			{others.length > 0 ? (
-				<KvField
-					hint="Keys the editor has no control for, kept as they are."
-					label="Other keys"
-					nodes={others}
-					onChange={(next) => onChange(replaceMatching(nodes, isOther, next))}
+			{nodes.some(isOther) ? (
+				<OtherKeys
+					block={block}
+					isOther={isOther}
+					nodes={nodes}
+					onChange={onChange}
+					own={own}
 				/>
 			) : null}
 		</div>
