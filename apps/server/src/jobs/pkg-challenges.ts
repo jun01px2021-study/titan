@@ -136,6 +136,7 @@ const ensureMvmPacksJob = defineJob({
 			packs.parked.length +
 			packs.unparked.length +
 			packs.addedSteps +
+			packs.renewedTexts +
 			packs.missing.length;
 		if (changed > 0) {
 			ctx.log("mvm packs", { ...packs });

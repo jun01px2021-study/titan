@@ -5,7 +5,8 @@
 //
 // The `challenges-ensure-mvm-packs` job makes what is missing and hides the
 // set of a mission that is out of play until the mission is back. Names, texts
-// and rewards are staff's after that, like the season packs. A step counts in
+// and rewards are staff's after that, like the season packs: a rewritten text
+// only replaces the old one (./mvm-packs-old-texts.ts). A step counts in
 // game/presentation-gamemodes/mvm-challenges.ts.
 import {
 	ChallengeModel,
@@ -28,6 +29,7 @@ import {
 	type MvmSet,
 	type MvmStep,
 } from "./mvm-packs-data";
+import { OLD_STEP_TEXTS } from "./mvm-packs-old-texts";
 import {
 	bannerOf,
 	categoryId,
@@ -153,6 +155,8 @@ export interface EnsureMvmResult {
 	missing: string[];
 	/** Sets hidden because their mission went out of play. */
 	parked: string[];
+	/** Steps that got the catalogue's new text. */
+	renewedTexts: number;
 	/** Sets shown again because their mission is back. */
 	unparked: string[];
 }
@@ -187,6 +191,25 @@ async function park(
 	}
 }
 
+/** Gives the steps that still have their old text the new one (#1741). */
+async function renewTexts(): Promise<number> {
+	const writes = MVM_SETS.flatMap((set) => set.steps).flatMap((step) => {
+		const old = OLD_STEP_TEXTS.get(step.key);
+		return old
+			? [
+					{
+						updateOne: {
+							filter: { description: old, stepKey: step.key },
+							update: { $set: { description: step.description } },
+						},
+					},
+				]
+			: [];
+	});
+	const { modifiedCount } = await ChallengeModel.bulkWrite(writes);
+	return modifiedCount;
+}
+
 async function itemIds(): Promise<Omit<Ids, "module"> | string[]> {
 	const found = await rewardItems([
 		{ itemLegacyId: XP_ITEM, quantity: 1 },
@@ -215,6 +238,7 @@ export async function ensureMvmPacks(
 		created: [],
 		missing: [],
 		parked: [],
+		renewedTexts: 0,
 		unparked: [],
 	};
 	await ensureModeModules();
@@ -256,5 +280,6 @@ export async function ensureMvmPacks(
 		}
 		await park(row, set.key, live, now, out);
 	}
+	out.renewedTexts = await renewTexts();
 	return out;
 }
