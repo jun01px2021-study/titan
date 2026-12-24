@@ -9,7 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
 
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 /** What the player needs to withdraw, as the server checks it (#1695). */
@@ -58,6 +58,23 @@ function RequirementRow({
 	);
 }
 
+/** The full list as a new player reads it: only the skeleton's layout. */
+const SAMPLE_REQUIREMENTS: WithdrawalRequirementsResponse = {
+	allowed: false,
+	requirements: [
+		{ have: null, key: "steam", need: null, state: "met" },
+		{ have: 10, key: "level", need: 25, state: "missing" },
+		{ have: 5, key: "playtime", need: 10, state: "missing" },
+		{ have: 100, key: "accountAge", need: 14, state: "met" },
+		{ have: null, key: "titanBan", need: null, state: "met" },
+		{ have: null, key: "tradeBan", need: null, state: "met" },
+		{ have: null, key: "steamBan", need: null, state: "met" },
+		{ have: 0, key: "reputation", need: 0, state: "met" },
+		{ have: 0, key: "gems", need: 0, state: "met" },
+		{ have: 0, key: "dailyLimit", need: 10, state: "met" },
+	],
+};
+
 /** Every requirement with a tick, or what is still missing. */
 export function WithdrawRequirements({
 	query,
@@ -66,7 +83,6 @@ export function WithdrawRequirements({
 	query: UseQueryResult<WithdrawalRequirementsResponse>;
 	title: string;
 }) {
-	const { data } = query;
 	return (
 		<section
 			aria-labelledby="withdraw-requirements"
@@ -75,20 +91,22 @@ export function WithdrawRequirements({
 			<h3 className="font-semibold" id="withdraw-requirements">
 				{title}
 			</h3>
-			<QueryState
-				empty={null}
+			<QueryView
+				data={query.data}
 				error={query.error}
-				isEmpty={false}
+				label="Loading what you need to withdraw"
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-9" count={4} />}
+				sample={SAMPLE_REQUIREMENTS}
 			>
-				<ul className="grid gap-3 sm:grid-cols-2">
-					{data?.requirements.map((r) => (
-						<RequirementRow key={r.key} requirement={r} />
-					))}
-				</ul>
-			</QueryState>
+				{({ requirements }) => (
+					<ul className="grid gap-3 sm:grid-cols-2">
+						{requirements.map((r) => (
+							<RequirementRow key={r.key} requirement={r} />
+						))}
+					</ul>
+				)}
+			</QueryView>
 		</section>
 	);
 }

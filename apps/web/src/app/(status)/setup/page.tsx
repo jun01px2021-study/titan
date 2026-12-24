@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { SetupActions } from "@/components/core/setup-actions";
 import { StatusScreen } from "@/components/core/status-screen";
+import { SkulletShell } from "@/components/site/skullet-shell";
 import { getMe } from "@/lib/session";
 import { SetupProfile } from "./setup-profile";
 
@@ -17,9 +18,12 @@ export default async function SetupPage() {
 	return (
 		<StatusScreen
 			content={
-				<Suspense>
-					<SetupProfile />
-				</Suspense>
+				// The form's skeleton needs the request's CSP nonce (#1424).
+				<SkulletShell>
+					<Suspense>
+						<SetupProfile />
+					</Suspense>
+				</SkulletShell>
 			}
 			description={
 				<div className="space-y-3">

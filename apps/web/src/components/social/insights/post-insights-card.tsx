@@ -196,13 +196,14 @@ export function PrivateNote({
 	own: boolean;
 }) {
 	return (
-		<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+		// Not a <p>: a page header puts it in its own one (#1424).
+		<span className="flex items-center gap-1.5 text-muted-foreground text-xs">
 			<LockIcon aria-hidden className="size-3" />
 			{children ??
 				(own
 					? "Only you and staff can see these numbers."
 					: "Only the author and staff can see these numbers.")}
-		</p>
+		</span>
 	);
 }
 

@@ -59,7 +59,8 @@ const LEGACY_ASSETS_CONFIGURED = Boolean(
  * API calls, and 429s from per-user rate limits that only trip because the
  * crawl visits pages of one account in parallel (recorded, not counted),
  * /assets/*, game fonts and item files that are 404 when the run has no legacy
- * art and game data configured, and redirects the browser moves to https.
+ * art and game data configured, the player's own TF2 loadout without a Steam
+ * key, and redirects the browser moves to https.
  */
 function expectedReason(
 	issue: { failure?: string; status: number; url: string },
@@ -94,20 +95,32 @@ function expectedReason(
 	if (issue.status === 404 && new URL(issue.url).pathname === "/api/legends") {
 		return "no-legend-hunt";
 	}
+	// What the player has equipped is read from Steam. A run without a key for
+	// it (CI) answers 503, and /loadout shows the slots as empty.
+	if (
+		issue.status === 503 &&
+		!process.env.TF2_STEAM_WEB_API_KEY &&
+		new URL(issue.url).pathname === "/api/tf2/steam/me/equipped"
+	) {
+		return "no-steam-key";
+	}
 	// The page asks the browser to upgrade http (lib/csp.ts), and it does so for
-	// the target of a redirect too. The test server only speaks http.
+	// the target of a redirect too. The test server only speaks http. A fetch
+	// that was redirected (a link of a post to an old address) is listed under
+	// the http address it started with.
 	if (
 		issue.failure?.includes("ERR_SSL_PROTOCOL_ERROR") &&
-		issue.url.startsWith("https://localhost:")
+		new URL(issue.url).hostname === "localhost"
 	) {
 		return "https-upgrade-on-localhost";
 	}
 	return null;
 }
 
-/** Files that come from the asset store: art, the TF2 fonts and the item files. */
+/** Files that come from the asset store: art, the TF2 fonts, the item files
+ * and the list of taunts. */
 const LEGACY_PATH_RE =
-	/^\/(?:assets\/|update\/tf2-[a-z]+\.ttf$|api\/tf2-data\/files\/items-)/;
+	/^\/(?:assets\/|update\/tf2-[a-z]+\.ttf$|api\/tf2-data\/files\/(?:items-|taunts\.json$))/;
 
 const RESOURCE_FAILURE_RE = /Failed to load resource: (net::\S+)/;
 const RESOURCE_STATUS_RE =

@@ -144,20 +144,25 @@ export function OfferCard({
 	return (
 		<article className="rounded-lg bg-tint" id={`trade-${offer.id}`}>
 			<header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-				<div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+				<div className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-sm:w-full">
 					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />
 					<span className="font-medium">
 						{offer.role === "sender" ? "To" : "From"}{" "}
 						<Highlight text={theirs.user.name} words={words} />
 					</span>
-					<TradeScore always={pending} steamId={theirs.user.steamId} />
-					<span className="font-mono text-muted-foreground text-xs">
-						#{offer.ref}
+					{/* The score and "New" come after the card is drawn. On a phone
+					    they have a line that is always there, beside the number, so
+					    the offer below stays where it is (#1424). */}
+					<span className="flex min-h-5 items-center gap-2 max-sm:order-last max-sm:w-full sm:contents">
+						<TradeScore always={pending} steamId={theirs.user.steamId} />
+						<span className="font-mono text-muted-foreground text-xs">
+							#{offer.ref}
+						</span>
+						<NewHere className="sm:order-1" id={offer.id} />
 					</span>
 					<Badge variant={STATUS_VARIANT[offer.status]}>
 						{STATUS_LABEL[offer.status]}
 					</Badge>
-					<NewHere id={offer.id} />
 				</div>
 				<div className="flex items-center gap-2">
 					<span className="text-muted-foreground text-xs" title={subtitle}>

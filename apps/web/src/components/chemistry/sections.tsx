@@ -24,7 +24,7 @@ import { setNote } from "./set-note";
 export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 	const start = useStartSet();
 	return (
-		<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+		<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{sets.map((s) => (
 				<li
 					className="flex items-center gap-3 rounded-lg bg-muted/50 p-3"

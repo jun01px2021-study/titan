@@ -39,8 +39,9 @@ describe("providers first-load imports", () => {
 	for (const layout of [
 		"../app/(site)/layout.tsx",
 		"../app/(admin)/admin/layout.tsx",
+		"../app/(status)/setup/page.tsx",
 	]) {
-		test(`${layout} wraps its shell in SkulletShell`, () => {
+		test(`${layout} draws its skeletons in SkulletShell`, () => {
 			const shell = read(layout);
 			expect(staticImportsOf(shell)).toContain(
 				"@/components/site/skullet-shell"

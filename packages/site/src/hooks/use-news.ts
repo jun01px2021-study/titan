@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
@@ -21,10 +22,14 @@ import { livePoll } from "@/lib/query-policy";
 /**
  * What is new since the player last looked, in every section at once (#1559):
  * the one request behind every counter. Signed out there is nothing to count.
+ * Nothing until the caller has hydrated: a streamed page hydrates after the
+ * sidebar has fetched this, and would mark and reorder what the server drew
+ * without it (#1424).
  */
 export function useNews(): News | undefined {
 	const { data: me } = useMe();
 	const signedIn = Boolean(me);
+	const hydrated = useHydrated();
 	const { data } = useQuery({
 		enabled: signedIn,
 		queryFn: () => api.get<News>(NEWS_PATH),
@@ -33,7 +38,7 @@ export function useNews(): News | undefined {
 		refetchInterval: livePoll(60_000),
 		staleTime: 60_000,
 	});
-	return signedIn ? data : undefined;
+	return signedIn && hydrated ? data : undefined;
 }
 
 /** The section once seen: only what waits to be claimed stays. */

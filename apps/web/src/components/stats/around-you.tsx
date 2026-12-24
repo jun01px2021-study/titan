@@ -21,11 +21,16 @@ import { PlaytimeTable } from "./time-and-wealth-tables";
  * The signed-in viewer's window of a board (GET .../around): nothing while
  * signed out or loading, and nothing when they are not on the board.
  */
-function useAround<Row>(path: string, query: Query) {
+function useAround<Row>(
+	path: string,
+	query: Query,
+	initial?: AroundYou<Row> | null
+) {
 	const me = useMe();
 	const signedIn = Boolean(me.data);
 	const around = useQuery({
 		enabled: signedIn,
+		initialData: initial ?? undefined,
 		queryFn: () => api.get<AroundYou<Row>>(path, query),
 		queryKey: ["stats", "around", path, query],
 		retry: (count, error) => !(error instanceof ApiError) && count < 2,
@@ -98,10 +103,18 @@ export function OverallAroundYou({
 }
 
 /** "Around you" on the Time played board, for the open period. */
-export function PlaytimeAroundYou({ period }: { period: PlaytimePeriod }) {
+export function PlaytimeAroundYou({
+	initial,
+	period,
+}: {
+	/** The window as the page's server read it, so the board does not jump down. */
+	initial?: AroundYou<PlaytimeRow> | null;
+	period: PlaytimePeriod;
+}) {
 	const { around, signedIn } = useAround<PlaytimeRow>(
 		"/api/stats/leaderboards/playtime/around",
-		{ period }
+		{ period },
+		initial
 	);
 	if (!signedIn) {
 		return null;

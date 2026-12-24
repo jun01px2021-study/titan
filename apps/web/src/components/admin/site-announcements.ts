@@ -10,6 +10,7 @@ import type {
 	SiteAlerts,
 } from "@hype/contracts/admin";
 import { useSyncExternalStore } from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
 	RENOWN_PROMO_COPY,
 	RENOWN_PROMO_STORAGE_KEY,
@@ -92,12 +93,15 @@ export function dismissAnnouncement(item: Announcement) {
  * The active alerts of `which` the viewer has not closed, in that order, then
  * the Renown card when it is on and not closed. Dismissal is remembered per
  * alert version (editing an alert shows it again) and per promotion copy.
+ * Until the caller has hydrated only `initial` counts: the right column
+ * hydrates after the shell has the alerts, which its HTML does not (#1424).
  */
 export function useSiteAlerts(
 	which: readonly SiteAlertKey[],
 	initial?: SiteAlerts | null
 ): Announcement[] {
-	const { data } = useSiteAlertsQuery(initial);
+	const query = useSiteAlertsQuery(initial);
+	const data = useHydrated() ? query.data : initial;
 	const dismissed = useSyncExternalStore(
 		subscribe,
 		readDismissed,

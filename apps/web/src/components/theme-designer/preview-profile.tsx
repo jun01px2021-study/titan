@@ -216,7 +216,12 @@ export function PreviewProfile({
 			<ThemeScene flair={worn} steamId={player.steamId} />
 			<PageContainer className="theme-sheet space-y-4">
 				{header}
-				<SubNav items={tabsOf(player.steamId)} label="Profile" />
+				{/* The preview is inert, and a visitor has no profile to load. */}
+				<SubNav
+					items={tabsOf(player.steamId)}
+					label="Profile"
+					prefetch={false}
+				/>
 				<SampleCards flair={worn} player={player} />
 			</PageContainer>
 		</ThemeScope>

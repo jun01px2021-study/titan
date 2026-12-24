@@ -75,7 +75,9 @@ export function PrivacySettings() {
 function TradingSettings() {
 	const { data, error, isPending, refetch } = useSettings();
 	if (isPending) {
-		return <SettingsSkeleton rows={2} />;
+		// As tall as a screen, like the cards it stands for: the card under it
+		// would jump down when they come (#1424).
+		return <SettingsSkeleton rows={9} />;
 	}
 	if (!data) {
 		return (

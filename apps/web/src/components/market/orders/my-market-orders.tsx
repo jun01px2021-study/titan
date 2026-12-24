@@ -79,7 +79,12 @@ function HeldBand() {
 					</p>
 				</>
 			) : (
-				<Skeleton className="mt-1 h-10 w-40" />
+				// The height of the figure and its note, so the lists below stay
+				// where they are (#1424).
+				<>
+					<Skeleton className="h-10 w-40 sm:h-12" />
+					<Skeleton className="mt-1.5 h-10 w-full sm:h-5 sm:max-w-md" />
+				</>
 			)}
 		</section>
 	);
@@ -338,7 +343,12 @@ export function MyOrdersHead() {
 	return (
 		<>
 			<HeldBand />
-			<nav aria-label="Lists" className="flex flex-wrap gap-2">
+			{/* One line that scrolls sideways on a phone: a counter that comes or
+			    goes must not wrap it and move the list (#1424). */}
+			<nav
+				aria-label="Lists"
+				className="flex gap-2 max-sm:page-bleed max-sm:overflow-x-auto max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap"
+			>
 				{ORDER_VIEW_LIST.map((view) => {
 					const { label, path } = ORDER_VIEWS[view];
 					const here = pathname === path;

@@ -45,6 +45,8 @@ interface SubNavProps {
 	keepQuery?: string[];
 	/** The nav landmark's name for screen readers. */
 	label?: string;
+	/** False: loads no tab ahead (a bar that is only a picture). */
+	prefetch?: false;
 	/** False: switching tabs keeps the scroll position (no jump to the top). */
 	scroll?: boolean;
 }
@@ -126,6 +128,7 @@ function SubNavBar({
 	label = "Section",
 	className,
 	params,
+	prefetch,
 }: SubNavProps & { params: Params }) {
 	const pathname = usePathname();
 	const navRef = useRef<HTMLElement>(null);
@@ -199,6 +202,7 @@ function SubNavBar({
 									}
 								: undefined
 						}
+						prefetch={prefetch}
 						scroll={scroll}
 					>
 						{item.title}

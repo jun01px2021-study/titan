@@ -1,4 +1,9 @@
-import type { PlaytimeLeaderboard } from "@hype/contracts/stats";
+import type {
+	AroundYou,
+	PlaytimeLeaderboard,
+	PlaytimePeriod,
+	PlaytimeRow,
+} from "@hype/contracts/stats";
 import type { Metadata } from "next";
 import { PlaytimePodium } from "@/components/leaderboards/podium/board-podiums";
 import { PageHeader } from "@/components/site/page-header";
@@ -6,10 +11,11 @@ import { PlaytimeAroundYou } from "@/components/stats/around-you";
 import { playtimePeriodOf } from "@/components/stats/period";
 import { PeriodSwitch } from "@/components/stats/period-switch";
 import { PlaytimeTable } from "@/components/stats/time-and-wealth-tables";
-import { apiGetPublic } from "@/lib/api";
+import { apiGetOrNull, apiGetPublic } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
+import { getMe } from "@/lib/session";
 
 const BASE = "/leaderboards/playtime";
 const API = "/api/stats/leaderboards/playtime";
@@ -37,6 +43,20 @@ async function load(searchParams: Props["searchParams"]) {
 	return { data, period };
 }
 
+/**
+ * The viewer's window of the board, in the page's HTML: read by the browser it
+ * came late and pushed the board down (#1424). Without an answer the browser
+ * asks itself.
+ */
+async function loadAround(period: PlaytimePeriod) {
+	if (!(await getMe())) {
+		return null;
+	}
+	return apiGetOrNull<AroundYou<PlaytimeRow>>(`${API}/around`, {
+		period,
+	}).catch(() => null);
+}
+
 export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
@@ -50,6 +70,7 @@ export async function generateMetadata({
 
 export default async function PlaytimeLeaderboardPage({ searchParams }: Props) {
 	const { data, period } = await load(searchParams);
+	const around = await loadAround(period);
 	const when = WHEN[period].caption;
 	return (
 		<>
@@ -59,7 +80,7 @@ export default async function PlaytimeLeaderboardPage({ searchParams }: Props) {
 			/>
 			<PeriodSwitch basePath={BASE} period={period} />
 			<PlaytimePodium rows={data.items} />
-			<PlaytimeAroundYou period={period} />
+			<PlaytimeAroundYou initial={around} period={period} />
 			<PlaytimeTable
 				caption={`Time played, ${when}`}
 				empty={

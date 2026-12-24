@@ -18,7 +18,11 @@ export function Tf2LoadoutPage({
 		<PageContainer>
 			<PageHeader actions={<LoadoutSwitch at="tf2" />} title="Loadout" />
 			<LoadoutViews at={at} className="pb-4" />
-			<Suspense>{children}</Suspense>
+			{/* A phone keeps the notice below the screen while the list loads: with
+			    few or no loadouts it would jump up and down (#1424). */}
+			<div className="max-sm:min-h-[85svh]">
+				<Suspense>{children}</Suspense>
+			</div>
 			<ValveNotice />
 		</PageContainer>
 	);
