@@ -13,7 +13,7 @@
 // open ground of the map (snowfall.sp, titantf/titan#1326): the client draws at
 // most 500 flakes, close around a player who stands in the snow. With
 // titan_weather_snow on, bigger flakes fall in front of each player too
-// (weather_snow.sp). Maps with precipitation of their own keep theirs and get
+// (weather_snow.sp) and further off from the sky down (weather_snow_far.sp). Maps with precipitation of their own keep theirs and get
 // none from us. A round restart removes runtime entities, so every round start
 // checks they are still there.
 //

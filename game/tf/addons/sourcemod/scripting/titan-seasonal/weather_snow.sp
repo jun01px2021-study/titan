@@ -11,6 +11,8 @@
 // eyes: there even a small one looks like a big lump. It never uses the particle
 // system env_snow_light_001, a suspect of titantf/titan#900, gone from the code.
 //
+// The snow further off, from the sky down, is weather_snow_far.sp.
+//
 // The flakes stop (the entity stays) without open sky over the player, read
 // SNOW_FLIP_CHECKS times so a doorway does not flicker, and while they are dead.
 // The entity goes with the `snow` setting, the player, the map and the weather.
@@ -60,12 +62,19 @@ void Snow_OnMapStart()
 		s_bSnowClient[client] = false;
 		s_iSnowFlip[client] = -1;
 	}
+	SnowFar_OnMapStart();
 }
 
 /** titan_weather_snow is on. */
 bool Snow_Allowed()
 {
 	return s_cvSnow != null && s_cvSnow.BoolValue;
+}
+
+/** titan_weather_snow_max: players with the bigger flakes, near and far. */
+int Snow_MaxPlayers()
+{
+	return s_cvSnowMax.IntValue;
 }
 
 /** The bigger flakes are on for this map. */
@@ -95,7 +104,7 @@ void Snow_SetFalling(bool on)
 	int gone = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		gone += Snow_Remove(client) ? 1 : 0;
+		gone += Snow_Remove(client);
 	}
 	LogMessage("Weather: bigger flakes off (%d entities removed)", gone);
 }
@@ -107,9 +116,14 @@ public Action Timer_Snow(Handle timer)
 		s_hSnowTimer = null;
 		return Plugin_Stop;
 	}
+	SnowFar_Pass();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Snow_Update(client);
+		if (Seasonal_IsHuman(client) && g_bSnowSetting[client])
+		{
+			SnowFar_Update(client); // indoors and dead too: they see it outside
+		}
 	}
 	return Plugin_Continue;
 }
@@ -220,19 +234,38 @@ static int Snow_Create(int client, const float at[3])
 		}
 		return -1;
 	}
+	int entity = Snow_Make(at, float(SNOWFLAKE_RATE), float(SNOWFLAKE_SPEED), float(SNOWFLAKE_FALL), SNOWFLAKE_SPREAD, SNOWFLAKE_DRIFT, SNOWFLAKE_SIZE, 1.0);
+	if (entity == -1)
+	{
+		return -1;
+	}
+	SDKHook(entity, SDKHook_SetTransmit, Hook_SnowTransmit);
+	s_iSnowRef[client] = EntIndexToEntRef(entity);
+	s_iSnowEntity[client] = entity;
+	s_flSnowAt[client] = at;
+	return entity;
+}
+
+/**
+ * One env_smokestack that snows down from `at`: `rate` flakes a second for
+ * `fall` units each, from a ring of `spread` units, drifting at most `drift` a
+ * second along x and y. -1 when there is no room for an entity.
+ */
+int Snow_Make(const float at[3], float rate, float speed, float fall, float spread, float drift, float size, float twist)
+{
 	int entity = Titan_CanSpawnEntity() ? CreateEntityByName("env_smokestack") : -1;
 	if (entity <= MaxClients)
 	{
 		return -1;
 	}
-	DispatchKeyValueInt(entity, "Rate", SNOWFLAKE_RATE);
-	DispatchKeyValueInt(entity, "Speed", SNOWFLAKE_SPEED);
-	DispatchKeyValueInt(entity, "JetLength", SNOWFLAKE_FALL);
-	DispatchKeyValueFloat(entity, "BaseSpread", SNOWFLAKE_SPREAD);
-	DispatchKeyValueFloat(entity, "SpreadSpeed", SNOWFLAKE_DRIFT);
-	DispatchKeyValueFloat(entity, "StartSize", SNOWFLAKE_SIZE);
-	DispatchKeyValueFloat(entity, "EndSize", SNOWFLAKE_SIZE);
-	DispatchKeyValue(entity, "Twist", "1");
+	DispatchKeyValueFloat(entity, "Rate", rate);
+	DispatchKeyValueFloat(entity, "Speed", speed);
+	DispatchKeyValueFloat(entity, "JetLength", fall);
+	DispatchKeyValueFloat(entity, "BaseSpread", spread);
+	DispatchKeyValueFloat(entity, "SpreadSpeed", drift);
+	DispatchKeyValueFloat(entity, "StartSize", size);
+	DispatchKeyValueFloat(entity, "EndSize", size);
+	DispatchKeyValueFloat(entity, "Twist", twist);
 	DispatchKeyValue(entity, "Roll", "60"); // each flake turns at its own pace, as TF2's own do
 	DispatchKeyValue(entity, "RenderColor", "255 255 255");
 	DispatchKeyValue(entity, "RenderAmt", "150");
@@ -246,10 +279,6 @@ static int Snow_Create(int client, const float at[3])
 		return -1;
 	}
 	ActivateEntity(entity);
-	SDKHook(entity, SDKHook_SetTransmit, Hook_SnowTransmit);
-	s_iSnowRef[client] = EntIndexToEntRef(entity);
-	s_iSnowEntity[client] = entity;
-	s_flSnowAt[client] = at;
 	return entity;
 }
 
@@ -269,18 +298,20 @@ static void Snow_Emit(int client, bool on)
 	}
 }
 
-static bool Snow_Remove(int client)
+/** Takes the player's flakes, near and far. Returns how many entities went. */
+static int Snow_Remove(int client)
 {
+	int gone = SnowFar_Remove(client);
 	int entity = Snow_Entity(client);
 	s_iSnowRef[client] = INVALID_ENT_REFERENCE;
 	s_iSnowEntity[client] = 0;
 	s_bSnowClient[client] = false;
 	if (entity == -1)
 	{
-		return false;
+		return gone;
 	}
 	RemoveEntity(entity);
-	return true;
+	return gone + 1;
 }
 
 /** The index of a client effect in the EffectDispatch table (added when missing), or INVALID_STRING_INDEX. */

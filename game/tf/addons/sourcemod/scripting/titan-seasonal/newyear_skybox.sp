@@ -64,6 +64,18 @@ static bool Skybox_Has()
 	return true;
 }
 
+/** The middle and the scale of this map's 3D skybox, for the far snow too (weather_snow_far.sp); false without one. */
+bool Skybox_Room(float cam[3], float &scale)
+{
+	if (!Skybox_Has())
+	{
+		return false;
+	}
+	cam = s_flSkyboxCam;
+	scale = s_flSkyboxScale;
+	return true;
+}
+
 /** Looking from `eye` along `dir`, the map ends in sky with the 3D skybox behind it. */
 static bool Skybox_Behind(const float eye[3], const float dir[3])
 {

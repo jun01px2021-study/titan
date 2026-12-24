@@ -285,6 +285,7 @@ static bool Snowfall_PlanSlice()
 		}
 		if (s_iSnowfallColumn > columns)
 		{
+			SnowFar_Plan(s_flSnowGround, s_flSnowSky, columns, rows, s_flSnowfallGrid); // before the corners are gone
 			Snowfall_PlanCells(columns, rows);
 		}
 		return false;
