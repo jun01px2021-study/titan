@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("Times_Pack", Test_Pack);
 	Tests_Run("Times_IsLate, Times_IsSkip", Test_Start);
 	Tests_Run("Times_ReasonId", Test_ReasonId);
+	Tests_Run("Times_IsAgain", Test_Again);
 	Tests_Run("Times_Compare", Test_Compare);
 	Tests_End();
 }
@@ -135,6 +136,19 @@ void Test_ReasonId()
 	AssertStrEq("first", out, "cash");
 	Times_ReasonId(TIMES_LATE, out, sizeof(out));
 	AssertStrEq("last", out, "late");
+}
+
+/** A command that ends a ranked run: the same one twice within 10 seconds (#1982). */
+void Test_Again()
+{
+	AssertFalse("nothing before", Times_IsAgain("", 0.0, "7 sm_slay @blue", 5.0));
+	AssertTrue("the same", Times_IsAgain("7 sm_slay @blue", 100.0, "7 sm_slay @blue", 104.0));
+	AssertTrue("just in time", Times_IsAgain("7 sm_slay @blue", 100.0, "7 sm_slay @blue", 110.0));
+	AssertFalse("too late", Times_IsAgain("7 sm_slay @blue", 100.0, "7 sm_slay @blue", 110.5));
+	AssertFalse("another target", Times_IsAgain("7 sm_slay @blue", 100.0, "7 sm_slay @red", 101.0));
+	AssertFalse("another command", Times_IsAgain("7 sm_slay @blue", 100.0, "7 sm_burn @blue", 101.0));
+	AssertFalse("somebody else", Times_IsAgain("7 sm_slay @blue", 100.0, "8 sm_slay @blue", 101.0));
+	AssertFalse("the clock started over", Times_IsAgain("7 sm_slay @blue", 100.0, "7 sm_slay @blue", 3.0));
 }
 
 static void Compare_Is(int time, int best, bool record, const char[] want)

@@ -1519,6 +1519,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Staff",
+		"command": "sm_validrun <reason>",
+		"description": "Make the invalid MvM run that is played count again: sm_validrun <reason>. Staff only (admin flag d)."
+	},
+	{
+		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!hint",
 		"description": "Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints)"

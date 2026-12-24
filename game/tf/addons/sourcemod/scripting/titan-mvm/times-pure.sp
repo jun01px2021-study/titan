@@ -15,6 +15,9 @@
 /** Most waves a mission has times of, the website's MVM_MAX_WAVES. The longest one we have is of 181. */
 #define TIMES_WAVES 300
 
+/** Seconds to enter a command again that would end a ranked run (times-ask.sp). */
+#define TIMES_AGAIN 10.0
+
 // Times_Pack: a cell has the mission's times first (74 hours of them), then 3.7 hours for each wave.
 #define TIMES_PACK_MISSION (1 << 28)
 #define TIMES_PACK_WAVE 13400000
@@ -54,6 +57,12 @@ stock void Times_ReasonText(int why, char[] out, int maxlen)
 		"it did not start at wave 1"
 	};
 	strcopy(out, maxlen, why >= 0 && why < sizeof(texts) ? texts[why] : "");
+}
+
+/** The same line was entered not long ago. `before` is empty when there was none. */
+stock bool Times_IsAgain(const char[] before, float at, const char[] line, float now)
+{
+	return before[0] != '\0' && StrEqual(before, line) && now >= at && now - at <= TIMES_AGAIN;
 }
 
 /** Wave 1 was not seen: the plugin came later. */

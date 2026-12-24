@@ -18,10 +18,8 @@
 // line for every wave that ends, on every map (#1855).
 // tank-line and tank-line-pure: the health of a new tank in chat and in the HUD (#1694).
 // mission-files puts the custom files of the map's missions in the download list and precaches them (#890). mission-pool,
-// mission-pool-list and mission-pool-files: the missions staff switched on for this server in the admin panel, and the
-// files of those that do not ship with the servers (#1488).
-// ma-intel lets RED humans take the buff intel of the Machine Attacks maps, which MvM never does (#987).
-// ma-bonus and ma-bonus-pure: a buff briefcase for the defenders on the other MvM maps (#1792).
+// -list and -files: the missions staff switched on for this server, and files that do not ship with it (#1488).
+// ma-intel lets RED humans take the buff intel of the Machine Attacks maps (#987); ma-bonus, -pure: one on other maps (#1792).
 // chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645), voted on with !chaos, with an effect vote
 // every minute (#693). chaos-mission: where Chaos may run, judged on the mission running now (#1291).
 // ma-vanilla: which Machine Attacks features run on the map (#307, #1345), with a log line per map.
@@ -48,10 +46,10 @@
 // get nowhere, #1543), tank-stuck and tank-stuck-pure (tanks that are stuck or off their path, #1853), navfix (spots
 // of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers, !mvmmod), heads
 // and heads-pure (robots leave their head, an item to keep), spells, spells-pure and spells-cast (spell books robots
-// drop, H or !spell), perks, perks-pure, perks-effects and perks-menu (a perk to pick after every won wave, !perk).
-// extras: what heads, spells and perks share.
-// times, times-cheats and times-pure: the time of each wave and mission, records in chat, !times, and what makes a
-// run unranked (#1443) or invalid (#1831, titan/cheat-commands.inc). versions, -pure: what it was played with (#1845).
+// drop, H or !spell), perks, -pure, -effects and -menu (a perk after every won wave, !perk), extras (what these share).
+// times, -answer, -cheats and -pure: the time of each wave and mission, records in chat, !times, and what makes a run
+// unranked (#1443) or invalid (#1831, titan/cheat-commands.inc); times-ask: a command that ends a ranked run asks first,
+// and !validrun (#1982). versions, -pure: what it was played with (#1845).
 // timer and timer-pure: the run timer on the screen: the clock, the best times and the stars (#1653).
 // guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
 // rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
@@ -190,6 +188,8 @@
 #include "titan-mvm/rating-pure.sp"
 #include "titan-mvm/times.sp"
 #include "titan-mvm/times-cheats.sp"
+#include "titan-mvm/times-ask.sp"
+#include "titan-mvm/times-answer.sp"
 #include "titan-mvm/versions-pure.sp"
 #include "titan-mvm/versions.sp"
 #include "titan-mvm/guide-pure.sp"

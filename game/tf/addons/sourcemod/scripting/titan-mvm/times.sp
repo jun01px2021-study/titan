@@ -8,7 +8,7 @@
 //                  is won it keeps its lost tries: the website has them in one game (its session key).
 //
 // Times are in milliseconds (#1832), counted in game ticks (times-pure.sp). What sees a cheat is in
-// times-cheats.sp.
+// times-cheats.sp, the website's answers are in times-answer.sp.
 //
 // A run is off the ranked boards in two ways:
 //   unranked   a Cash Pack, Fast mode, Chaos, a modifier, or a start after wave 1 (TIMES_*). The first
@@ -17,7 +17,7 @@
 //   invalid    a cheat did something in it (#1831): sv_cheats, another game speed, cash by command, a
 //              skipped wave, or a command of titan/cheat-commands.inc. The run is still saved, with
 //              the reason and the wave, and never counts for a record, stars or bonus XP. It stays
-//              invalid to its end.
+//              invalid to its end, unless staff make it count again (times-ask.sp, #1982).
 // Cash and every cheat before or in wave 1 count for each new try of wave 1 too, as what they did
 // stays after a lost wave (cash-keep.sp), until the mission starts over.
 //
@@ -27,8 +27,6 @@
 //   time: wave <n> of <map> (<popfile>) lost after <time>, <n> lost tries in this run
 //   time: mission <map> (<popfile>) won in <time>, <n> waves, <n> lost tries, <ranked | ...>
 //   time: wave <n>|mission <time> stored: <how it compares>
-
-#define TIMES_ANSWER_MAX 60.0 // an answer that comes later than this is only logged
 
 static bool s_bTimesRun;                      // a run is under way
 static int s_iTimesWhy;                       // TIMES_*, of the run
@@ -41,13 +39,13 @@ static int s_iTimesFight;                     // ms in won waves
 static int s_iTimesLost;                      // lost tries of the run
 static int s_iTimesLast;                      // ms of the wave won last, 0 once the next one starts
 static bool s_bTimesDone;                     // the run finished its mission
-static float s_flTimesSent;                   // when the last time was sent
 static int s_iTimesWave[TIMES_WAVES + 1];     // ms, 0 not won yet
 static char s_sTimesPopfile[PLATFORM_MAX_PATH];
 
 void Times_Init()
 {
 	TimesCheats_Init();
+	TimesAsk_Init();
 	HookEventEx("mvm_reset_stats", Times_OnReset, EventHookMode_PostNoCopy);
 	RegConsoleCmd("sm_times", Command_Times, "The times of this MvM run's waves and the best ones");
 }
@@ -58,6 +56,7 @@ void Times_OnMapStart()
 	s_iTimesCarry = TIMES_RANKED;
 	s_iTimesCheatCarry = CHEAT_NONE;
 	s_sTimesPopfile[0] = '\0';
+	TimesAsk_OnMapStart();
 	Times_Clear();
 }
 
@@ -140,6 +139,30 @@ void Times_Cheat(int reason, const char[] what)
 	Cheat_Label(reason, label, sizeof(label));
 	LogMessage("time: run invalid, %s (%s), wave %d", id, what, before ? 0 : s_iTimesCheatWave);
 	Titan_PrintToChatAll("This run is invalid: %s. It is saved, but does not count for records, stars or bonus XP.", label);
+}
+
+/** A run is played that still counts, so a cheat would end that. Not before wave 1: nothing is lost then. */
+bool Times_CanLose()
+{
+	return Mvm_Playing() && s_bTimesRun && !s_bTimesDone && s_iTimesCheat == CHEAT_NONE
+		&& (Mvm_CurrentWave() > 1 || g_bWaveActive);
+}
+
+/** The run that is played, or the one that starts next, is no longer invalid. What it was, CHEAT_NONE when it was not. */
+int Times_Restore(int &wave)
+{
+	int reason = s_iTimesCheat != CHEAT_NONE ? s_iTimesCheat : s_iTimesCheatCarry;
+	wave = s_iTimesCheatWave;
+	s_iTimesCheat = CHEAT_NONE;
+	s_iTimesCheatWave = 0;
+	s_iTimesCheatCarry = CHEAT_NONE;
+	return reason;
+}
+
+/** Why the run is not ranked, apart from cheats: TIMES_*. */
+int Times_Why()
+{
+	return s_iTimesWhy;
 }
 
 /** Staff tests something here (#1639): the run is invalid. `what` goes to the log. */
@@ -267,7 +290,7 @@ void Times_AddTo(JSONObject payload)
 	payload.SetBool("x1000", Scale_X1000());
 	payload.SetBool("extendedUpgrades", UpExt_Run());
 	Load_AddMods(payload);
-	s_flTimesSent = GetEngineTime();
+	TimesAnswer_OnSent();
 }
 
 /** From Novus_EndWave, before the wave is sent. */
@@ -369,53 +392,6 @@ static void Times_Rank(char[] out, int maxlen)
 	}
 	Times_ReasonText(s_iTimesWhy, text, sizeof(text));
 	FormatEx(out, maxlen, "not ranked: %s", text);
-}
-
-/** The best time of an answer, 0 without one: in milliseconds, or as one of whole seconds (an old time, or an old website). */
-static int Times_BestOf(JSONObject result)
-{
-	if (result.HasKey("bestMs") && !result.IsNull("bestMs"))
-	{
-		return result.GetInt("bestMs");
-	}
-	return result.IsNull("best") ? 0 : Times_Whole(result.GetInt("best"));
-}
-
-/** The website's answer to mvm.wave and mvm.mission.complete: the best time before this one. */
-public void Times_OnAnswer(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
-{
-	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || result == null
-		|| !result.HasKey("best") || !result.HasKey("record"))
-	{
-		return; // still queued, refused, or a website from before the times
-	}
-	int wave = Times_PackedWave(data);
-	int ms = Times_PackedMs(data);
-	int best = Times_BestOf(result);
-	bool record = result.GetBool("record");
-	char line[96], what[16], clock[TIMES_LEN];
-	Times_Text(ms, clock, sizeof(clock));
-	Times_Compare(ms, best, record, line, sizeof(line));
-	if (wave > 0)
-	{
-		FormatEx(what, sizeof(what), "wave %d", wave);
-	}
-	else
-	{
-		strcopy(what, sizeof(what), "mission");
-	}
-	LogMessage("time: %s %s stored: %s", what, clock, line);
-	RatingTimes_OnStored();
-	if (GetEngineTime() - s_flTimesSent > TIMES_ANSWER_MAX)
-	{
-		return;
-	}
-	if (best <= 0 && !record)
-	{
-		return;
-	}
-	what[0] = CharToUpper(what[0]);
-	Titan_PrintToChatAll("%s: %s%s%s.", what, record ? TITAN_COLOR_GOOD : TITAN_COLOR_DEFAULT, line, TITAN_COLOR_DEFAULT);
 }
 
 public Action Command_Times(int client, int args)

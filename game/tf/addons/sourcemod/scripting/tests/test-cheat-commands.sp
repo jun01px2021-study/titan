@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Cheat_Judge: each reason", Test_Reasons);
 	Tests_Run("Cheat_Judge: did nothing", Test_Nothing);
 	Tests_Run("Cheat_Judge: a setting", Test_Cvar);
+	Tests_Run("Cheat_Tells", Test_Tells);
 	Tests_Run("Cheat_Check: no such command", Test_Check);
 	Tests_Run("Cheat_FromLog", Test_Log);
 	Tests_End();
@@ -78,6 +79,9 @@ void Test_Nothing()
 	Judge_Is("sm_tf2x1000_enable", false, 0, "", "", false, CHEAT_NONE);
 	Judge_Is("sm_tf2x1000_enable", true, 0, "", "", false, CHEAT_COMMAND);
 	Judge_Is("sm_times", true, 0, "", "", false, CHEAT_NONE);
+	Judge_Is("sm_spawnlegend", true, 1, "x", "", false, CHEAT_SPAWNED);
+	Judge_Is("sm_despawnlegend", true, 0, "", "", false, CHEAT_NONE);
+	Judge_Is("sm_validrun", true, 1, "x", "", false, CHEAT_NONE);
 	Judge_Is("sm_warn", true, 2, "somebody", "x", true, CHEAT_NONE);
 }
 
@@ -90,6 +94,33 @@ void Test_Cvar()
 	Judge_Is("sm_cvar", true, 2, "hostname", "x", false, CHEAT_NONE);
 	Judge_Is("sm_cvar", true, 2, "titan_mvm_timer_rate", "0.2", false, CHEAT_NONE);
 	Judge_Is("sm_resetcvar", true, 1, "sv_gravity", "", false, CHEAT_COMMAND);
+}
+
+static void Tells_Is(const char[] command, bool person, int args, const char[] first, const char[] second, bool target, bool want)
+{
+	AssertTrue(command, Cheat_Tells(command, person, args, first, second, target) == want);
+}
+
+/** What asks first although the list leaves it to its plugin (#1982). */
+void Test_Tells()
+{
+	Tells_Is("sm_setcash", false, 2, "somebody", "5000", true, true);
+	Tells_Is("sm_setcash", true, 2, "nobody", "5000", false, false);
+	Tells_Is("sm_setcash", true, 1, "somebody", "", true, false);
+	Tells_Is("sm_specialrobot", true, 1, "gold", "", false, true);
+	Tells_Is("sm_specialrobot", true, 0, "", "", false, false);
+	Tells_Is("sm_forcecontract", true, 1, "menu", "", false, false);
+	Tells_Is("sm_sidequest", true, 1, "stop", "", false, false);
+	Tells_Is("sm_sidequest", true, 1, "escort", "", false, true);
+	Tells_Is("sm_startmission", true, 0, "", "", false, true);
+	Tells_Is("sm_setmission", true, 0, "", "", false, false);
+	Tells_Is("sm_cvar", true, 2, "sv_cheats", "1", false, true);
+	Tells_Is("sm_cvar", true, 2, "sv_cheats", "0", false, false);
+	Tells_Is("sm_cvar", false, 2, "sv_cheats", "1", false, false);
+	Tells_Is("sm_rcon", true, 2, "host_timescale", "2", false, true);
+	Tells_Is("sm_rcon", true, 2, "host_timescale", "1", false, false);
+	Tells_Is("sm_kick", true, 2, "sv_cheats", "1", false, false);
+	Tells_Is("tf_mvm_jump_to_wave", false, 1, "5", "", false, false);
 }
 
 /** A command whose plugin is not loaded does nothing, whoever types it. */

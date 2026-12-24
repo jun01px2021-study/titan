@@ -289,6 +289,12 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"args": "<reason>",
+			"description": "Make the invalid MvM run that is played count again: sm_validrun <reason>",
+			"name": "sm_validrun",
+			"plugin": "titan-mvm"
+		},
+		{
 			"args": "<0-11>",
 			"description": "Force a holiday: sm_fh <0-11>",
 			"name": "sm_fh",

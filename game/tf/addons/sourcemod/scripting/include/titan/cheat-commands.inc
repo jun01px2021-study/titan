@@ -112,7 +112,6 @@ static const char s_sCheatCommands[][][] =
 	{ "sm_move", "command", "target" },
 	{ "sm_switch", "command", "target" },
 	{ "sm_deleteboss", "command", "" },
-	{ "sm_despawnlegend", "command", "" },
 	{ "sm_store_use", "command", "1" },
 	{ "sm_forcecontract", "command", "own" },        // TitanMvm_MarkTestRun
 	{ "sm_sidequest", "command", "own" },
@@ -286,9 +285,50 @@ stock int Cheat_Judge(const char[] command, bool person, int args, const char[] 
 	return CHEAT_NONE;
 }
 
-/** Whether a command on the list does something now. CHEAT_NONE when not, also for a player without the rights. */
-stock int Cheat_Check(int client, const char[] command, int args)
+/**
+ * What Cheat_Judge leaves to others and still ends a ranked run (#1982): a command that tells itself what it
+ * did, and sv_cheats or the game speed set by a player. So staff can be asked before it runs.
+ */
+stock bool Cheat_Tells(const char[] command, bool person, int args, const char[] first, const char[] second, bool target)
 {
+	if (StrEqual(command, "sm_setcash", false) || StrEqual(command, "sm_addcash", false) || StrEqual(command, "sm_removecash", false))
+	{
+		return args >= 2 && target;
+	}
+	if (StrEqual(command, "sm_startmission", false))
+	{
+		return true;
+	}
+	if (StrEqual(command, "sm_setmission", false))
+	{
+		return args >= 1;
+	}
+	if (StrEqual(command, "sm_specialrobot", false) || StrEqual(command, "sm_forcecontract", false) || StrEqual(command, "sm_sidequest", false))
+	{
+		return args >= 1 && !StrEqual(first, "menu", false) && !StrEqual(first, "stop", false) && !StrEqual(first, "goto", false);
+	}
+	if (!person || args < 2)
+	{
+		return false;
+	}
+	for (int i = 0; i < sizeof(s_sCheatCommands); i++)
+	{
+		if (StrEqual(command, s_sCheatCommands[i][0], false) && StrEqual(s_sCheatCommands[i][2], "cvar"))
+		{
+			return (StrEqual(first, "sv_cheats", false) && StringToInt(second) != 0)
+				|| (StrEqual(first, "host_timescale", false) && StringToFloat(second) != 1.0);
+		}
+	}
+	return false;
+}
+
+/**
+ * Whether a command on the list does something now. CHEAT_NONE when not, also for a player without the rights.
+ * `ends` is true when it makes a run invalid, whoever tells it.
+ */
+stock int Cheat_Check(int client, const char[] command, int args, bool &ends = false)
+{
+	ends = false;
 	// Anyone can type it: it only runs for those who may use it, and where its plugin is loaded.
 	if (!CommandExists(command) || (client > 0 && !CheckCommandAccess(client, command, ADMFLAG_GENERIC)))
 	{
@@ -307,7 +347,9 @@ stock int Cheat_Check(int client, const char[] command, int args)
 	bool multi;
 	bool target = args >= 1
 		&& ProcessTargetString(first, client, targets, sizeof(targets), 0, name, sizeof(name), multi) > 0;
-	return Cheat_Judge(command, client > 0, args, first, second, target);
+	int reason = Cheat_Judge(command, client > 0, args, first, second, target);
+	ends = reason != CHEAT_NONE || Cheat_Tells(command, client > 0, args, first, second, target);
+	return reason;
 }
 
 /**

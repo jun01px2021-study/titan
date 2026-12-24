@@ -1,6 +1,6 @@
 // titan-mvm: what makes an MvM run invalid (#1831): sv_cheats, another game speed, a skipped wave and
 // every command of titan/cheat-commands.inc, typed or from the admin menu. Times_Cheat (times.sp)
-// does the rest.
+// does the rest. In a run that still counts such a command asks first (times-ask.sp, #1982).
 
 static ConVar s_cvTimesCheats;
 static ConVar s_cvTimesSpeed;
@@ -32,7 +32,12 @@ void TimesCheats_Init()
 	}
 }
 
-/** Settings that are a cheat for as long as they are on. */
+/** A setting that is a cheat for as long as it is on, is on. */
+bool TimesCheats_On()
+{
+	return (s_cvTimesCheats != null && s_cvTimesCheats.BoolValue) || (s_cvTimesSpeed != null && s_cvTimesSpeed.FloatValue != 1.0);
+}
+
 void TimesCheats_Check()
 {
 	if (s_cvTimesCheats != null && s_cvTimesCheats.BoolValue)
@@ -52,10 +57,17 @@ public void Times_OnCheats(ConVar convar, const char[] oldValue, const char[] ne
 
 public Action Times_OnCheatCommand(int client, const char[] command, int args)
 {
-	if (Mvm_Playing())
+	if (!Mvm_Playing())
 	{
-		Times_Cheat(Cheat_Check(client, command, args), command);
+		return Plugin_Continue;
 	}
+	bool ends;
+	int reason = Cheat_Check(client, command, args, ends);
+	if (ends && TimesAsk_First(client, command))
+	{
+		return Plugin_Stop;
+	}
+	Times_Cheat(reason, command);
 	return Plugin_Continue;
 }
 

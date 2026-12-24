@@ -106,10 +106,27 @@ check "wave 1 is ranked, its time has milliseconds" "time: wave 1 of $MAP \($MIS
 say "cash by command in wave 2"
 sleep 8; fight
 send 'sm_setcash "Test Scout" 5000'
+check "in a run that counts sm_setcash asks first" 'time: sm_setcash asks first, the run still counts, wave 2$'
+never "and does nothing yet" 'run invalid|cash: gave'
+send 'sm_setcash "Test Scout" 4000'
+sleep 2
+never "another command is no second time" 'run invalid|cash: gave'
+send 'sm_setcash "Test Scout" 5000'; sleep 1; send 'sm_setcash "Test Scout" 5000'
 check "sm_setcash gives the cash" 'cash: gave [1-9][0-9]* to Test Scout<.*, [0-9]+ -> 5000'
 check "and makes the run invalid" 'time: run invalid, cash \(cash given\), wave 2$'
 win
 check "the wave is invalid" "time: wave 2 of $MAP \($MISSION\) won in $CLOCK, .*, invalid: cash was set by a command"
+
+say "staff make the run count again"
+mark; send 'sm_validrun'
+sleep 2
+never "not without a reason" 'counts again'
+send 'sm_validrun a mistake of ours, nobody was slayed'
+check "with a reason it does" 'time: the run counts again, was cash of wave 2, ranked$'
+sleep 8; fight
+send 'sm_slap "Test Scout" 0'
+check "it counts: the next command asks again" 'time: sm_slap asks first, the run still counts, wave 3$'
+never "and it stays valid" 'run invalid'
 
 say "staff commands before wave 1" # from the console: SourceMod gives a bot no rights, also not with an admin id
 kind() { # what is sent to the console, reason, by what
