@@ -117,6 +117,51 @@ public int Handler_Bad(Menu menu, MenuAction action, int a, int b)
 	return 0;
 }
 
+void Ok_MenuHelper(int client)
+{
+	Menu menu = new Menu(Handler_Helped);
+	menu.Display(client, 0);
+}
+
+public int Handler_Helped(Menu menu, MenuAction action, int a, int b)
+{
+	if (!Helper_Deletes(menu, action))
+	{
+		PrintToServer("%d", b);
+	}
+	return 0;
+}
+
+bool Helper_Deletes(Menu menu, MenuAction action)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	return action != MenuAction_Select;
+}
+
+void Leak_MenuHelper(int client)
+{
+	Menu menu = new Menu(Handler_Forgets);
+	menu.Display(client, 0);
+}
+
+public int Handler_Forgets(Menu menu, MenuAction action, int a, int b)
+{
+	if (Helper_Forgets(menu, action))
+	{
+		return 0;
+	}
+	PrintToServer("%d", b);
+	return 0;
+}
+
+bool Helper_Forgets(Menu menu, MenuAction action)
+{
+	return menu != null && action == MenuAction_End;
+}
+
 void Leak_Legacy(int client)
 {
 	Handle hPanel = CreatePanel();

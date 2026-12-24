@@ -220,9 +220,9 @@ function check_unit(   k, s, t, nm, rhs, r2, pre, m, ok, a, callee, p) {
 		for (k = 1; k <= un; k++) a = a " " uc[k]
 		unitseen[uname] = 1
 		if (a ~ /MenuAction_End/ && (a ~ /(^|[^A-Za-z0-9_])delete[ \t]+[A-Za-z_]/ || a ~ /CloseHandle[ \t]*\(/)) menu_ok[uname] = 1
-		# a handler that ends in `return Other(menu, action, ...)` is as good as Other
-		if (match(a, "return[ \t]+" ID "[ \t]*\\([ \t]*" ID "[ \t]*,[ \t]*action")) {
-			p = substr(a, RSTART, RLENGTH); sub(/^return[ \t]+/, "", p); sub(/[ \t]*\(.*$/, "", p); mdeleg[uname] = p
+		# a handler that ends in `return Other(menu, action, ...)`, or asks `if (Other(menu, action, ...))`, is as good as Other
+		if (match(a, "(return[ \t]+|if[ \t]*\\([ \t]*!?[ \t]*)" ID "[ \t]*\\([ \t]*" ID "[ \t]*,[ \t]*action")) {
+			p = substr(a, RSTART, RLENGTH); sub(/^(return[ \t]+|if[ \t]*\([ \t]*!?[ \t]*)/, "", p); sub(/[ \t]*\(.*$/, "", p); mdeleg[uname] = p
 		}
 	}
 }
