@@ -21,7 +21,7 @@ const STEAM_ID = "steamId";
 const USER_IDS = ["userId", "authorId"] as const;
 
 /** Paths a plain lookup finds by index: leading keys, partial indexes not. */
-export function lookupKeys(schema: Schema): Set<string> {
+export function lookupKeys(schema: Pick<Schema, "indexes">): Set<string> {
 	const out = new Set<string>(["_id"]);
 	for (const [keys, options] of schema.indexes()) {
 		const [first] = Object.keys(keys);

@@ -43,6 +43,7 @@ export const buildSponsored = (
 			hard: false,
 			pay: { battlepassXp: 0, gems: 0, xp: 0 },
 			plusOnly: false,
+			rarity: null,
 			scope: "player",
 			startsAt: null,
 			task: quest.task,

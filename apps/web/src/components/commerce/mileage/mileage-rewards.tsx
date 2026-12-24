@@ -124,7 +124,7 @@ export function MileageRewards({
 					const name = plainText(item.name);
 					return (
 						<li
-							className="flex flex-col gap-3 rounded-xl border bg-card p-3"
+							className="flex flex-col gap-3 rounded-xl bg-card p-3"
 							key={item.id}
 						>
 							<Swatch item={item} kind={item.kind} owner={owner} />

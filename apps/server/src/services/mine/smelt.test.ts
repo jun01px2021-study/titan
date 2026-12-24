@@ -67,7 +67,7 @@ describe("smelting", () => {
 		const lines = await ledger(p.userId, "mine.smelt");
 		expect(lines).toHaveLength(1);
 		const row = await MineSmeltModel.findOne({ userId: p.userId }).lean();
-		expect(String(lines[0]?.ref?.id)).toBe(String(row?._id));
+		expect(String(lines[0]?.refId)).toBe(String(row?._id));
 	});
 
 	test("several requests at the same moment pay once", async () => {

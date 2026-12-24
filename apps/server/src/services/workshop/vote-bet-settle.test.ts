@@ -192,7 +192,7 @@ describe("a vote that ends early", () => {
 		expect(codes).toEqual(["OK", "OK"]);
 		const [mine] = await balances();
 		// Whichever came first: everything back, or the share of the result.
-		expect([1000, 1040]).toContain(mine);
+		expect([1000, 1040]).toContain(mine ?? 0);
 		expect(await ledgerOf(ann)).toHaveLength(2);
 	});
 

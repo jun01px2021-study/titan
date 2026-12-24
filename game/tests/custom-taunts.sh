@@ -109,6 +109,7 @@ send "taunt_end scout"; sleep 3
 
 say "who may start it"
 expect "a Soldier can't" "taunt_try soldier sm_floss" 'custom taunts: refused: .* floss \(other class\)'
+sleep 3 # the spam protection
 expect "a Soldier dances one of two classes" "taunt_try soldier sm_jacks" 'custom taunts: played: .* jacks \(not in the shop yet\)'
 sleep 1
 expect "with the Soldier's model of it" "taunt_state soldier" 'Taunt test: state: taunting 1, dancing 1, model "models/titan/taunts/jacks_soldier_v1.mdl"'

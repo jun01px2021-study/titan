@@ -138,8 +138,13 @@ describe("earning", () => {
 	test("the reward kernel pays the colour of what was done, and nothing else", async () => {
 		const user = await makePlayer();
 		const grant = (reason: string) =>
-			runSiteAction({ type: "site.test", userId: user.id }, (ctx) =>
-				ctx.rewards.grant(oid(user.id), [], { reason })
+			runSiteAction(
+				{
+					ledgerRef: { id: oid(user.id), type: "Test" },
+					type: "site.test",
+					userId: user.id,
+				},
+				(ctx) => ctx.rewards.grant(oid(user.id), [], { reason })
 			);
 		await grant("mvmRating");
 		await grant("groupquests.completed");

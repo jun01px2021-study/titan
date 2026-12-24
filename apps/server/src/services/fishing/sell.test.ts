@@ -48,7 +48,7 @@ describe("selling", () => {
 		const lines = await ledger(p.userId, "fishing.sell");
 		expect(lines).toHaveLength(1);
 		const row = await FishingSaleModel.findOne({ userId: p.userId }).lean();
-		expect(String(lines[0]?.ref?.id)).toBe(String(row?._id));
+		expect(String(lines[0]?.refId)).toBe(String(row?._id));
 	});
 
 	test("several requests at the same moment pay once", async () => {
@@ -63,7 +63,7 @@ describe("selling", () => {
 		]);
 		expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
 		expect([0, item.cents]).toContain(await creditsOf(p.userId));
-		expect((await rowOf(p.userId))?.basket).toEqual([]);
+		expect((await rowOf(p.userId))?.basket).toHaveLength(0);
 	});
 
 	test("only what is named goes, and only what is there", async () => {

@@ -145,7 +145,7 @@ export function GemLooks({ summary }: { summary: ColouredGemSummary }) {
 					const item = findFlairItem(look.id);
 					return item ? (
 						<li
-							className="relative flex flex-col gap-2 rounded-lg border bg-card p-2"
+							className="relative flex flex-col gap-2 rounded-lg bg-card p-2"
 							key={look.id}
 						>
 							<span className="aspect-square overflow-hidden rounded-md">

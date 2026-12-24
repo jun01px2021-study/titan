@@ -49,14 +49,16 @@ async function makePlayer(role = "user") {
 	seq += 1;
 	const steamId = String(76_561_198_178_000_000n + BigInt(seq));
 	const name = `Player ${seq}`;
-	const user = await UserModel.create({
+	const id = new mongoose.Types.ObjectId();
+	await UserModel.create({
+		_id: id,
 		email: `${steamId}@steam.invalid`,
 		name,
 		role,
 		steamId,
 	});
-	await ProfileModel.collection.insertOne({ name, steamId, userId: user._id });
-	return { id: user._id, name, steamId };
+	await ProfileModel.collection.insertOne({ name, steamId, userId: id });
+	return { id, name, steamId };
 }
 type Player = Awaited<ReturnType<typeof makePlayer>>;
 

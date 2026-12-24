@@ -105,7 +105,10 @@ type RunFields = Pick<SponsoredQuest, "serverId" | "steamId" | "userId"> & {
  */
 export async function runBy(
 	quests: readonly RunFields[],
-	player: { steamId?: string | null; userId: unknown },
+	player: {
+		steamId?: string | null;
+		userId: mongoose.Types.ObjectId | string;
+	},
 	session?: Session
 ): Promise<Set<string>> {
 	const serverIds = quests.flatMap((q) => (q.serverId ? [q.serverId] : []));

@@ -321,7 +321,7 @@ describe("opening a gift", () => {
 		await done(await pick("open", { key }));
 		await done(await pick("open"));
 		expect(await inventoryOf(player)).toHaveLength(1);
-		const opened = { recipientId: player.userId, state: "opened" };
+		const opened = { recipientId: player.userId, state: "opened" } as const;
 		expect(await SecretSantaParcelModel.countDocuments(opened)).toBe(1);
 		expect(
 			await NotificationModel.countDocuments({

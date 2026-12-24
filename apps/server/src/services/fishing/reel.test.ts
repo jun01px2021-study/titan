@@ -144,7 +144,7 @@ describe("a fight that does not", () => {
 		await expect(
 			reelIn(p.id, { ...order, toggles: machine }, { now: done })
 		).rejects.toMatchObject({ code: "FISHING_REEL_REFUSED" });
-		expect((await rowOf(p.userId))?.basket).toEqual([]);
+		expect((await rowOf(p.userId))?.basket).toHaveLength(0);
 	});
 
 	test("a line that never hooked, or long ago, lands nothing", async () => {

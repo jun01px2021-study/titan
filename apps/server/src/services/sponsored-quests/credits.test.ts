@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import type { SponsoredQuestCreateInput } from "@hype/contracts/sponsored-quests";
 import {
+	type mongoose,
 	NotificationModel,
 	PlayerQuestModel,
 	QuestModel,
@@ -64,7 +65,7 @@ async function live(over: Partial<SponsoredQuestCreateInput> = {}) {
 const statusOf = async (copyId: unknown) =>
 	(await PlayerQuestModel.findById(copyId).lean())?.status;
 
-const told = (userId: unknown, type: string) =>
+const told = (userId: mongoose.Types.ObjectId, type: string) =>
 	NotificationModel.countDocuments({ recipientId: userId, type });
 
 describe("before players have it", () => {

@@ -14,7 +14,6 @@ import {
 	ProfileModel,
 	XpEntryModel,
 } from "@hype/db";
-import { getBalances } from "@hype/db/lib/wallet";
 
 import {
 	chartZone,
@@ -106,20 +105,14 @@ async function balanceNow(
 	userId: mongoose.Types.ObjectId,
 	currency: LedgerCurrency
 ): Promise<number> {
-	if (currency === "xp") {
-		const profile = await ProfileModel.findOne({ userId }, { score: 1 }).lean<{
-			score?: number;
-		}>();
-		if (!profile) {
-			throw new CommerceError(404, "PROFILE_NOT_FOUND", "Profile not found");
-		}
-		return profile.score ?? 0;
-	}
-	const balances = await getBalances(String(userId));
-	if (!balances) {
+	const field = currency === "xp" ? "score" : currency;
+	const profile = await ProfileModel.findOne({ userId }, { [field]: 1 }).lean<
+		Partial<Record<string, number>>
+	>();
+	if (!profile) {
 		throw new CommerceError(404, "PROFILE_NOT_FOUND", "Profile not found");
 	}
-	return balances[currency];
+	return profile[field] ?? 0;
 }
 
 /** One player's chart of one currency. */
