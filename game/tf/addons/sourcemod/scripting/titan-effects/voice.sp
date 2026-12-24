@@ -132,6 +132,15 @@ static const char g_VoiceTable[][] =
 	"death|1395|5|Titan2.1/Content/Items/15/1395/medic0%i.mp3|4",
 	"death|1395|2|Titan2.1/Content/Items/15/1395/sniper0%i.mp3|5",
 	"death|1395|8|Titan2.1/Content/Items/15/1395/spy0%i.mp3|3",
+	"death|reversed|1|Titan2.1/Content/Items/15/reversed/scout.mp3|1",
+	"death|reversed|3|Titan2.1/Content/Items/15/reversed/soldier.mp3|1",
+	"death|reversed|7|Titan2.1/Content/Items/15/reversed/pyro.mp3|1",
+	"death|reversed|4|Titan2.1/Content/Items/15/reversed/demo.mp3|1",
+	"death|reversed|6|Titan2.1/Content/Items/15/reversed/heavy.mp3|1",
+	"death|reversed|9|Titan2.1/Content/Items/15/reversed/engie.mp3|1",
+	"death|reversed|5|Titan2.1/Content/Items/15/reversed/medic.mp3|1",
+	"death|reversed|2|Titan2.1/Content/Items/15/reversed/sniper.mp3|1",
+	"death|reversed|8|Titan2.1/Content/Items/15/reversed/spy.mp3|1",
 };
 
 /**

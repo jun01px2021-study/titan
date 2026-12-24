@@ -304,6 +304,21 @@ export const VOICE_PACKS: Readonly<Record<string, readonly PackRow[]>> = {
 	),
 	"6/1889": [[0, "1889/%i.mp3", 7]],
 	"6/2085": [[0, "2085/trager%02i.mp3", 11]],
+	"15/reversed": nine(
+		"reversed",
+		{
+			[SCOUT]: "scout.mp3",
+			[SOLDIER]: "soldier.mp3",
+			[PYRO]: "pyro.mp3",
+			[DEMO]: "demo.mp3",
+			[HEAVY]: "heavy.mp3",
+			[ENGI]: "engie.mp3",
+			[MEDIC]: "medic.mp3",
+			[SNIPER]: "sniper.mp3",
+			[SPY]: "spy.mp3",
+		},
+		{}
+	),
 	"15/1395": nine(
 		"1395",
 		{

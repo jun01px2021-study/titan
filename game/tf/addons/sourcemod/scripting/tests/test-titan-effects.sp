@@ -212,6 +212,7 @@ void Test_VoiceFiles()
 	AssertEq("another category has no rows", VoiceFiles("taunt", "1399", first, sizeof(first)), 1);
 	// 36 variants in the table; the sniper's second is never played.
 	AssertEq("death cry", VoiceFiles("death", "1395", first, sizeof(first)), 35);
+	AssertEq("reversed death cry", VoiceFiles("death", "reversed", first, sizeof(first)), 9);
 	AssertEq("unsafe name", VoiceFiles("battle", "../x", first, sizeof(first)), 0);
 	AssertEq("empty slot", VoiceFiles("battle", "", first, sizeof(first)), 0);
 }
