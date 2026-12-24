@@ -7,6 +7,7 @@
 //   <base>/stances/<class>.json      TF2's stand poses per weapon slot
 //   <base>/anims/<class>.glb         TF2's animations per class (anims.py)
 //   <base>/anims/<class>.json        their clip index: name, length, loop...
+//   <base>/anims/<class>/<clip>.glb  the clips the index marks "own"
 //   <base>/models/<item path>.glb    converted item models, by TF2 model path
 //   <base>/icons/<icon path>.webp    backpack icons
 //   <base>/items-<class>.json        the item catalog of one class
@@ -62,6 +63,11 @@ export function stanceUrl(base: string, cls: string): string {
 
 export function clipsUrl(base: string, cls: string): string {
 	return `${base}/anims/${cls}.glb`;
+}
+
+/** The file of a clip that has one of its own, not in the class's. */
+export function ownClipUrl(base: string, cls: string, name: string): string {
+	return `${base}/anims/${cls}/${name}.glb`;
 }
 
 export function clipIndexUrl(base: string, cls: string): string {

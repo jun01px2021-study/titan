@@ -37,6 +37,12 @@ class AddClipsTest(unittest.TestCase):
         view = document["bufferViews"][accessor["bufferView"]]
         self.assertEqual(struct.unpack_from("<3f", binary, view["byteOffset"]), (5.0, 6.0, 4.0))
 
+    def test_a_file_of_its_own_has_the_skeleton_and_no_other_clip(self):
+        bare = add_clips.bare_skeleton({**DOCUMENT, "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [1]}]})
+        self.assertEqual(bare["nodes"], DOCUMENT["nodes"])
+        self.assertEqual(bare["scenes"], [{"nodes": [1]}])
+        self.assertEqual((bare["animations"], bare["accessors"], bare["bufferViews"]), ([], [], []))
+
     def test_a_bone_that_never_moves_has_one_key(self):
         still, moving = [(0.0, 0.0, 0.0)] * 3, [(0.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 0.0)]
         self.assertEqual(len(add_clips.held(still)), 1)

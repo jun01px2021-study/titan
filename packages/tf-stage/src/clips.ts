@@ -1,13 +1,14 @@
 // TF2's animations for a class, by name: the clips tools/tf-assets/anims.py
-// extracts (anims/<class>.glb, listed in anims/<class>.json) and the class
-// model's own (idle, proud). A scene asks for "kazotsky_kick" or "idle"
+// extracts (anims/<class>.glb, listed in anims/<class>.json), the ones with a
+// file of their own beside it (add_clips.py --own) and the class model's own
+// (idle, proud). A scene asks for "kazotsky_kick" or "idle"
 // alike; a class whose clips are not extracted yet still has its own.
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { z } from "zod";
 
-import { clipIndexUrl, clipsUrl, fetchJsonOnce } from "./assets";
+import { clipIndexUrl, clipsUrl, fetchJsonOnce, ownClipUrl } from "./assets";
 import { promiseCache } from "./cache";
 import { clipTitle } from "./clip-title";
 import { clipWeaponRule } from "./clip-weapons";
@@ -32,6 +33,8 @@ const clipInfoSchema = z.object({
 	loop: z.boolean(),
 	/** The id a scene names it by, such as "kazotsky_kick". */
 	name: z.string().min(1),
+	/** In a file of its own, so a page that shows one taunt loads that one. */
+	own: z.boolean().optional(),
 	/** What a person reads, such as "Kazotsky Kick". */
 	title: z.string().min(1),
 });
@@ -101,6 +104,7 @@ export function createClipLibrary(
 		fetchClipList(base, cls).catch((): ClipInfo[] => [])
 	);
 	const clipFiles = promiseCache((cls) => load(clipsUrl(base, cls)));
+	const ownFiles = promiseCache(load);
 
 	async function list(cls: string): Promise<ClipInfo[]> {
 		const [extracted, model] = await Promise.all([
@@ -125,7 +129,12 @@ export function createClipLibrary(
 		}
 		const extracted = (await indexes.get(cls)).includes(info);
 		const model = await classModel(cls);
-		const source = extracted ? await clipFiles.get(cls) : model;
+		let source = model;
+		if (extracted) {
+			source = await (info.own
+				? ownFiles.get(ownClipUrl(base, cls, name))
+				: clipFiles.get(cls));
+		}
 		const found = source.animations.find((entry) => entry.name === name);
 		return found ? { clip: dropFlyaways(found, model.scene), info } : null;
 	}

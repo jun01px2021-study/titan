@@ -126,6 +126,11 @@ It reads the motion with `mdl_anim.py` and puts it after the clips the file
 has, which stay as they are. `--loose <folder>` reads extracted game files
 (`models/...`) in place of the install.
 
+`--own` writes each clip to a file of its own, `anims/<class>/<clip>.glb`
+(about 150 KB), and marks it `"own": true` in the class's index. Use it for
+taunts: a page that shows one loads that file and not the class's whole
+animation set. The stage reads both kinds.
+
 ## Stand poses
 
 ```sh

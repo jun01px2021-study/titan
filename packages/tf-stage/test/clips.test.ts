@@ -104,6 +104,26 @@ describe("createClipLibrary", () => {
 		expect(loaded).toEqual(["/b/anims/soldier.glb"]);
 	});
 
+	test("a clip with a file of its own loads that file only", async () => {
+		const [kick] = index.clips;
+		serveIndex("/own", {
+			...index,
+			clips: [kick, { ...kick, name: "yeti_punch", own: true }],
+		});
+		const loaded: string[] = [];
+		const library = createClipLibrary(
+			"/own",
+			(url) => {
+				loaded.push(url);
+				return Promise.resolve(glb("yeti_punch"));
+			},
+			() => Promise.resolve(glb("idle"))
+		);
+		const clip = await library.clip("soldier", "yeti_punch");
+		expect(clip?.clip.name).toBe("yeti_punch");
+		expect(loaded).toEqual(["/own/anims/soldier/yeti_punch.glb"]);
+	});
+
 	test("without extracted clips the class model's own still play", async () => {
 		serveIndex("/c", null);
 		const library = createClipLibrary(

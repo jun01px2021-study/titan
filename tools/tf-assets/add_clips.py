@@ -1,7 +1,7 @@
 """Adds clips to a class's finished clip file without Blender.
 
   python -I tools/tf-assets/add_clips.py --clips schadenfreude,commending_clap,bear_hug
-      [--out E:\\party-tf\\assets] [--game <TF2 install>\\tf] [--loose <folder>] [--classes demoman,scout]
+      [--out E:\\party-tf\\assets] [--game <TF2 install>\\tf] [--loose <folder>] [--classes demoman,scout] [--own]
 
 anims.py converts every clip of a class again; this one leaves the clips
 that are there as they are, byte for byte, and puts the named ones of
@@ -10,6 +10,11 @@ reads the motion with mdl_anim.py, turns it into the bones' own frame as
 stances.py does, and writes one key a frame. A clip the file already has is
 left alone, so running it again is safe. Clips that are laid over another
 pose (gestures) still need anims.py.
+
+--own writes each clip to a file of its own, <out>/anims/<class>/<clip>.glb
+(about 150 KB), and marks it "own" in the index. The class's shared file is
+only read, for its skeleton: a page that shows one of these taunts loads that
+one and not the 4 MB of the shared file.
 
 --loose names a folder of game files (models/..., as in the VPKs) used in
 place of the install.
@@ -157,6 +162,12 @@ class ClipWriter:
         return write_glb(self.document, bytes(self.binary))
 
 
+def bare_skeleton(document):
+    """The nodes and the scene of a clip file, with no clip in it."""
+    kept = {key: document[key] for key in ("asset", "nodes", "scene", "scenes") if key in document}
+    return {**kept, "accessors": [], "animations": [], "bufferViews": [], "buffers": [{"byteLength": 0}]}
+
+
 def index_entry(clip):
     """The clip as anims.py lists it in <class>.json."""
     return {
@@ -168,9 +179,10 @@ def index_entry(clip):
     }
 
 
-def add_to_class(game, root, folder, cls, wanted, entries):
-    """Adds the wanted clips the class has and its file lacks. Answers the
-    names added and {name: why} for the rest."""
+def add_to_class(game, root, folder, cls, wanted, entries, own=False):
+    """Adds the wanted clips the class has and its file lacks, each in a file
+    of its own with `own`. Answers the names added and {name: why} for the
+    rest."""
     clips, _missing = expand(entries, cls, class_sequences(game, CLASS_MODELS[cls], root))
     by_name = {clip["clip"]: clip for clip in clips}
     glb_path, index_path = (os.path.join(folder, f"{cls}{ext}") for ext in (".glb", ".json"))
@@ -190,12 +202,23 @@ def add_to_class(game, root, folder, cls, wanted, entries):
         else:
             data = game.extract(clip["source"], root)
             ani = game.extract(clip["source"][: -len(".mdl")] + ".ani", root)
-            writer.add(name, *bone_tracks(data, ani, clip["anim"]))
-            index["clips"] = [entry for entry in index["clips"] if entry["name"] != name] + [index_entry(clip)]
+            tracks = bone_tracks(data, ani, clip["anim"])
+            entry = index_entry(clip)
+            if own:
+                alone = ClipWriter(bare_skeleton(writer.document), b"")
+                alone.add(name, *tracks)
+                os.makedirs(os.path.join(folder, cls), exist_ok=True)
+                with open(os.path.join(folder, cls, f"{name}.glb"), "wb") as handle:
+                    handle.write(alone.glb())
+                entry["own"] = True
+            else:
+                writer.add(name, *tracks)
+            index["clips"] = [other for other in index["clips"] if other["name"] != name] + [entry]
             added.append(name)
     if added:
-        with open(glb_path, "wb") as handle:
-            handle.write(writer.glb())
+        if not own:
+            with open(glb_path, "wb") as handle:
+                handle.write(writer.glb())
         with open(index_path, "w", encoding="utf-8", newline="\n") as handle:
             json.dump(index, handle, indent="\t")
     return added, left
@@ -208,6 +231,7 @@ def main(argv=None):
     parser.add_argument("--game", default=DEFAULT_GAME)
     parser.add_argument("--loose", help="a folder of game files, in place of the install")
     parser.add_argument("--out", default=DEFAULT_ASSETS)
+    parser.add_argument("--own", action="store_true", help="write each clip to a file of its own")
     parser.add_argument("--classes", default=",".join(CLASS_MODELS))
     args = parser.parse_args(argv)
     game = Vpk([] if args.loose else [os.path.join(args.game, "tf2_misc_dir.vpk")])
@@ -215,7 +239,7 @@ def main(argv=None):
     entries = read_clip_list(args.list)
     wanted = [name.strip() for name in args.clips.split(",") if name.strip()]
     for cls in [name.strip() for name in args.classes.split(",") if name.strip()]:
-        added, left = add_to_class(game, root, os.path.join(args.out, "anims"), cls, wanted, entries)
+        added, left = add_to_class(game, root, os.path.join(args.out, "anims"), cls, wanted, entries, args.own)
         print(f"{cls}: added {', '.join(added) or 'nothing'}", *(f"({name}: {why})" for name, why in left.items()))
     return 0
 
