@@ -1,70 +1,22 @@
 "use client";
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
-import type { MercSpec } from "@hype/tf-stage";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
-import { ShowIn3dButton } from "@/components/site/show-in-3d";
-import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import {
 	CLASS_NAME,
 	TeamToggle,
 	WornStageRoom,
-	WornStageScene,
 } from "@/components/worn-look/worn-look-stage";
-import { useStill3d } from "@/hooks/use-lite";
 import { useLook } from "@/hooks/use-look";
 import { accentTeam, type FigureTeam } from "@/lib/accent";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
-import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
-
-/** The merc in one of TF2's animations; the picture until he is in, and when
- * he cannot be drawn. Low performance mode keeps the picture until asked. */
-function WardrobeMerc({
-	label,
-	picture,
-	spec,
-}: {
-	label: string;
-	picture: ReactNode;
-	spec: MercSpec;
-}) {
-	const { hold, offer, show } = useStill3d();
-	const [state, setState] = useState<MercStageState>("loading");
-	// Once he stands there, he stays while the next class loads.
-	const [stood, setStood] = useState(false);
-	return (
-		<>
-			{hold ? null : (
-				<MercStageView
-					className="worn-card-canvas"
-					label={label}
-					onState={(next) => {
-						setState(next);
-						setStood(
-							(before) => next !== "failed" && (before || next === "ready")
-						);
-					}}
-					spec={spec}
-				/>
-			)}
-			{stood && state !== "failed" && !hold ? null : (
-				<div className="worn-card-cover">{picture}</div>
-			)}
-			{offer ? <ShowIn3dButton onClick={show} /> : null}
-		</>
-	);
-}
+import { WardrobeMerc } from "./wardrobe-merc";
+import { wardrobeMerc } from "./wardrobe-models";
 
 /**
  * A Wardrobe item on a live 3D figure: a stance holds its pose, a taunt or
- * animated avatar plays, an unusual effect burns over the hat. It stands in
+ * animated avatar plays, an unusual effect circles his head. It stands in
  * the team of the viewer's accent; RED and BLU switch it, and every item can
  * be tried on every class. `picture` (the item's still or clip) shows while
  * the model loads and when it cannot.
@@ -118,29 +70,16 @@ export function Wardrobe3D({
 	);
 	const label = `${item.name} on the ${CLASS_NAME[tfClass]}, ${team === "red" ? "RED" : "BLU"}, 3D model`;
 	const merc = wardrobeMerc(item, tfClass, team);
-	if (merc) {
-		return (
-			<WornStageRoom
-				bar={bar}
-				figure={<WardrobeMerc label={label} picture={picture} spec={merc} />}
-				fill
-				hint="Drag to turn, tap to jump"
-				team={team}
-			/>
-		);
-	}
-	const models = wardrobeModels(item, tfClass, team);
-	if (!models) {
+	if (!merc) {
 		return picture;
 	}
 	return (
-		<WornStageScene
+		<WornStageRoom
 			bar={bar}
-			fallback={picture}
+			figure={<WardrobeMerc label={label} picture={picture} spec={merc} />}
 			fill
-			label={label}
-			models={models}
-			turn={wardrobeTurn(item)}
+			hint="Drag to turn, tap to jump"
+			team={team}
 		/>
 	);
 }

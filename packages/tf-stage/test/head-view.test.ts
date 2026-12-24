@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ITEM_MARK } from "../src/dress";
 import { cutHead, headFrame } from "../src/head-view";
+import { haloReach } from "../src/unusual-sprite";
 
 const THREE = await import("three");
 
@@ -112,12 +113,13 @@ describe("cutHead", () => {
 
 describe("headFrame", () => {
 	const view = {
+		bone: 70,
 		cut: 60,
 		reach: 10,
 		seen: { front: 4, left: -6, right: 2 },
 		top: 80,
 	};
-	const input = { aspect: 1, effect: false, fov: 24, scale: 0.01 };
+	const input = { aspect: 1, effect: null, fov: 24, scale: 0.01 };
 
 	test("a still looks at the middle of the head as it stands", () => {
 		const still = headFrame(view, { ...input, turns: false });
@@ -132,10 +134,28 @@ describe("headFrame", () => {
 		expect(turning.distance).toBeGreaterThan(still.distance);
 	});
 
-	test("an unusual effect gets room over the crown", () => {
+	test("an unusual effect gets room over the crown and to both sides", () => {
 		const plain = headFrame(view, { ...input, turns: false });
-		const effect = headFrame(view, { ...input, effect: true, turns: false });
-		expect(effect.y).toBeGreaterThan(plain.y);
-		expect(effect.distance).toBeGreaterThan(plain.distance);
+		const over = headFrame(view, {
+			...input,
+			effect: { side: 0, up: 20 },
+			turns: false,
+		});
+		expect(over.y).toBeCloseTo(0.75);
+		expect(over.distance).toBeGreaterThan(plain.distance);
+		const wide = headFrame(view, {
+			...input,
+			effect: { side: 30, up: 0 },
+			turns: false,
+		});
+		expect(wide.x).toBeCloseTo(0);
+		expect(wide.distance).toBeGreaterThan(over.distance);
+	});
+
+	test("the reach of an effect grows with the merc", () => {
+		const { side, up } = haloReach(80);
+		expect(side).toBeCloseTo(14.4);
+		expect(up).toBeCloseTo(15.88, 1);
+		expect(haloReach(160).side).toBeCloseTo(side * 2);
 	});
 });

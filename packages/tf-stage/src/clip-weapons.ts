@@ -175,11 +175,25 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 		hold: null,
 		source: `items_game.txt: each taunt item has a custom_taunt_prop_per_class and no prop intro scene: ${PROP_TAUNT}`,
 	},
+	{
+		clips:
+			/^(yeti_punch|mourning_mercs|critical_fail|unleashed_rage|scaredy_cat|killer_joke|neck_snap|square_dance|curtain_call|disco_fever|i_see_you|most_wanted|killer_time|bucking_bronco|soviet_showoff|table_flip|boston_breakdance|showrunners_spirit|roasty_toasty)$/,
+		hold: null,
+		source:
+			"taunt sequences of models/player/<class>_animations.mdl and models/workshop/player/animations: AE_WPN_HIDE in the first frame, an AE_WPN_UNHIDE only at 0.9 or later, if any",
+	},
+	{
+		clips:
+			/^(burstchester|second_rate_sorcery|cheers|peace|final_score|flag|star_spangled_strategy|maggots_condolence|rocket_jockey|one_eyed_punt|homerunners_hobby|chair_holder|foul_play|skating_scorcher|hot_wheeler|gas_blast|cremators_condolences|true_scotsmans_call|pooped_deck|drunk_manns_cannon|dead_manns_drink|woohoo|road_rager|ring_king|crushing_headache|texas_twirl_em|texas_truckin|texan_trickshot|surgeons_squeezebox|time_out_therapy|mannbulance|xray|hippocratic_hypocrite|killer_solo|shooters_stakeout|luxury_lounge|travel_agent|buy_a_life)$/,
+		hold: null,
+		source: `items_game.txt: each taunt item has a custom_taunt_prop_per_class: ${PROP_TAUNT}`,
+	},
 	// Partner taunts: the wait loop hides the weapon and the rest keeps it away.
 	{
-		clips: /^(high_five_wait|high_five|flippin_wait|rps_start)$/,
+		clips:
+			/^(high_five_wait|high_five|flippin_(wait|flip|flipped)|rps_start|rps_(rock|paper|scissors)_(win|lose)|skullcracker(_wait)?|fist_bump(_wait)?)$/,
 		hold: null,
-		source: `${MDL} taunt_highFiveStart(_idle), taunt_highFiveSuccessFull, taunt_flip_start, taunt_rps_start: AE_WPN_HIDE in the first frame; an AE_WPN_UNHIDE only at 1.00, where the wait loop hides it again`,
+		source: `${MDL} taunt_highFiveStart(_idle), taunt_highFiveSuccessFull, the taunt_flip, taunt_rps, taunt_headbutt and taunt_fist_bump sequences: AE_WPN_HIDE in the first frame; an AE_WPN_UNHIDE only at 1.00, where the wait loop hides it again`,
 	},
 	// Weapon sets that belong to some weapons only.
 	{

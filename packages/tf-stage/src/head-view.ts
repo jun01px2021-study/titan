@@ -18,8 +18,6 @@ const CUT_BELOW = 0.033;
 const HEAD_SHARE = 0.5;
 /** Room around the head, over its size. */
 const MARGIN = 1.12;
-/** Room over the crown for an unusual effect, over the head's height. */
-const EFFECT_ROOM = 0.3;
 
 /** What the head view reads of a built merc. */
 export interface HeadSource {
@@ -29,6 +27,8 @@ export interface HeadSource {
 }
 
 export interface HeadView {
+	/** How high the head bone is. */
+	bone: number;
 	/** Where the level cut is, and the top of what is worn. */
 	cut: number;
 	/** Half as wide as the head gets, any way it turns. */
@@ -202,14 +202,14 @@ export function cutHead(
 		reach = Math.max(reach, Math.hypot(x, z));
 		top = Math.max(top, y);
 	});
-	return { cut, reach, release, seen, top };
+	return { bone: at.y, cut, reach, release, seen, top };
 }
 
 export interface HeadFrameInput {
 	/** The canvas's width over its height. */
 	aspect: number;
-	/** Room over the head for an unusual effect. */
-	effect: boolean;
+	/** How far an unusual effect reaches from the head bone; null for none. */
+	effect: { side: number; up: number } | null;
 	/** Vertical field of view, in degrees. */
 	fov: number;
 	/** World units per unit of the merc. */
@@ -221,12 +221,13 @@ export interface HeadFrameInput {
 /** Where the camera stands to have the whole head in view. Level with its
  * middle, so the cut is seen from above and never shows. */
 export function headFrame(
-	{ cut, reach, seen, top }: Omit<HeadView, "release">,
+	{ bone, cut, reach, seen, top }: Omit<HeadView, "release">,
 	{ aspect, effect, fov, scale, turns }: HeadFrameInput
 ): { distance: number; x: number; y: number } {
-	const tall = (top - cut) * (effect ? 1 + EFFECT_ROOM : 1);
-	const left = turns ? -reach : seen.left;
-	const right = turns ? reach : seen.right;
+	const { side, up } = effect ?? { side: 0, up: 0 };
+	const tall = Math.max(top, bone + up) - cut;
+	const left = Math.min(turns ? -reach : seen.left, -side);
+	const right = Math.max(turns ? reach : seen.right, side);
 	const half = Math.max(tall / 2, (right - left) / 2 / aspect) * MARGIN;
 	const front = turns ? reach : seen.front;
 	const away = half / Math.tan((fov * Math.PI) / 360) + front;

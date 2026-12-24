@@ -61,6 +61,11 @@ describe("clipHold", () => {
 			"schadenfreude",
 			"commending_clap",
 			"bear_hug",
+			"yeti_punch",
+			"luxury_lounge",
+			"rps_rock_lose",
+			"flippin_flipped",
+			"fist_bump",
 		]) {
 			expect(clipHold("spy", name).hold).toBeNull();
 		}

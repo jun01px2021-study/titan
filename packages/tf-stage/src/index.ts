@@ -9,6 +9,7 @@ export {
 	TF_CLASSES,
 	type TfClass,
 } from "@hype/tf-equipped";
+export type { ActClips } from "./act-clip";
 export {
 	catalogFiles,
 	classFiles,
@@ -29,6 +30,7 @@ export {
 	iconUrl,
 	isFullUrl,
 	itemModelUrl,
+	ownClipUrl,
 	skinIndexUrl,
 	skinTextureUrl,
 	stanceUrl,

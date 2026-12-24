@@ -17,8 +17,6 @@ import { WardrobeFigure } from "@/components/wardrobe/wardrobe-figure";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
-import { unusualEffectOf } from "./unusual-effects";
-
 // The 3D figure: loaded when an unusual's preview opens.
 const UnusualStage = dynamic(
 	() => import("./unusual-stage").then((module) => module.UnusualStage),
@@ -75,7 +73,7 @@ function FlairTryOn({ compact, item }: { compact: boolean; item: FlairItem }) {
 
 /**
  * The preview of a Site Look item (#933), by its store item's function. An
- * unusual plays its game effect on your class in 3D; `compact` (the hover
+ * unusual plays over the head of your class in 3D; `compact` (the hover
  * card) keeps the clip or still, so moving over a shop never loads 3D.
  */
 export function SiteLookPreview({
@@ -91,7 +89,7 @@ export function SiteLookPreview({
 	const flair = ref?.source === "flair" ? findFlairItem(ref.id) : undefined;
 	const piece =
 		ref?.source === "wardrobe" ? findWardrobeItem(ref.id) : undefined;
-	const effect = piece && !compact ? unusualEffectOf(piece) : undefined;
+	const live = piece?.kind === "unusual" && !compact;
 	// It is on no profile: a page of the website shows it.
 	const siteTheme = siteThemeOfItem(flair?.id);
 	return (
@@ -105,8 +103,8 @@ export function SiteLookPreview({
 			{flair && !siteTheme ? (
 				<FlairTryOn compact={compact} item={flair} />
 			) : null}
-			{piece && effect ? <UnusualStage effect={effect} item={piece} /> : null}
-			{piece && !effect ? (
+			{piece && live ? <UnusualStage item={piece} /> : null}
+			{piece && !live ? (
 				<div className="aspect-[4/3]">
 					<WardrobeFigure item={piece} />
 				</div>

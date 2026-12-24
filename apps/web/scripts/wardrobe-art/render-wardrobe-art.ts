@@ -3,31 +3,32 @@
 // taunts, animated avatars and unusual effects. Writes, under --out <dir>:
 //
 //   <file>.webp        the still, for apps/web/public/wardrobe
-//   <file>-loop.webp   the moving picture of an item that has a `clip`. An
-//                      animated WebP and not a video: Safari shows no
+//   <file>-loop.webp   the moving picture of all but a stance. An animated WebP and not a video: Safari shows no
 //                      see-through WebM
 //   review/dark.png    every still on the site's dark and light card
 //   review/light.png
-//   review/<file>.png  the moments of a moving item or an effect, to choose
-//                      STILL_AT from
+//   review/<file>.png  the moments of a moving item, to choose its still from
+//                      (./timings.ts)
 //
 // It fails when a figure runs into the edge of the canvas, so no hand, foot or
-// flame is ever cut off; the pictures still come out, to look at. A new item needs its animation in
-// components/wardrobe/wardrobe-acts.ts first. After new pictures, raise
-// DRAWING in packages/contracts/src/wardrobe-art.ts: browsers keep
-// the old ones.
+// flame is ever cut off; the pictures still come out, to look at. An item
+// named by its id is drawn from what it does on a figure (components/wardrobe/
+// wardrobe-acts.ts), so its pictures can be made before the shop has it. After
+// new pictures of old items, raise DRAWING in packages/contracts/src/
+// wardrobe-art.ts: browsers keep the old ones.
 //
 // The models come from titan.tf, so this runs on GitHub Actions:
 //   gh workflow run item-art.yml -f wardrobe=true -f items=all
 import { mkdirSync } from "node:fs";
-import { basename, join } from "node:path";
-import { WARDROBE, type WardrobeItem } from "@hype/contracts/wardrobe-catalog";
+import { join } from "node:path";
+import { WARDROBE } from "@hype/contracts/wardrobe-catalog";
 import { chromium } from "@playwright/test";
 import { build, serve } from "bun";
 import sharp from "sharp";
 
 import type { ArtPage, Cut } from "./art-page";
 import { bestLoop, crossFade, type Frame } from "./loops";
+import { fadeOf, timing } from "./timings";
 
 const SITE = "https://titan.tf";
 /** What the page may read through this server: models and the item data. */
@@ -35,40 +36,27 @@ const REMOTE = ["/assets/", "/api/tf2-data/files/"];
 const LOAD_MS = 2 * 60_000;
 /** The longest side of a still and of a moving picture, in pixels. */
 const STILL = 720;
-const LOOP = 440;
+const LOOP = 360;
 const FPS = 15;
 /** Each side's room around the figure, over its longest side. */
 const MARGIN = 0.02;
-/** How long each moving item is filmed, in seconds, and where its still is
- * taken (STILL_AT). TF2's animations are filmed whole; an effect never repeats, so its
- * end fades into its start (`fade`). */
-const FILMED: Record<string, { fade?: number; seconds: number }> = {
-	"avatar-laugh": { seconds: 5 },
-	"taunt-kazotsky": { seconds: 11.7 },
-	"unusual-burning-flames": { fade: 0.6, seconds: 3 },
-};
-const STILL_AT: Record<string, number> = {
-	"avatar-laugh": 2,
-	"taunt-kazotsky": 1.6,
-	"unusual-burning-flames": 1,
-	"unusual-circling-heart": 0.8,
-};
-/** An effect with no moving picture is filmed this long for the review. */
-const EFFECT_SECONDS = 5;
 const CARDS = { dark: "#1c1c20", light: "#f1f1f3" };
 const CELL = 260;
+const STANCE = /^stance-/;
 
 const args = process.argv.slice(2);
 const at = args.indexOf("--out");
 const out = at < 0 ? "wardrobe-art" : (args[at + 1] ?? "wardrobe-art");
 const wanted = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
-const items = WARDROBE.filter(
-	({ id }) =>
-		wanted.length === 0 || wanted.includes("all") || wanted.includes(id)
-);
-if (items.length === 0) {
-	throw new Error(`no Wardrobe item in: ${wanted.join(" ")}`);
-}
+const items = [
+	...new Set(
+		wanted.length === 0 || wanted.includes("all")
+			? WARDROBE.map(({ id }) => id)
+			: wanted
+	),
+];
+/** The picture's name in public/wardrobe: "pose-1", "taunt-kazotsky". */
+const fileOf = (id: string) => id.replace(STANCE, "pose-");
 mkdirSync(join(out, "review"), { recursive: true });
 
 const built = await build({
@@ -242,11 +230,10 @@ async function sheet(
 		.toFile(join(out, "review", file));
 }
 
-async function moving(item: WardrobeItem, file: string) {
-	const { fade = 0, seconds } = FILMED[item.id] ?? { seconds: 4 };
-	const count = Math.round(seconds * FPS);
-	const extra = Math.round(fade * FPS);
-	const cuts = await film(item.id, count + extra);
+async function moving(id: string, file: string) {
+	const count = Math.round(timing(id).seconds * FPS);
+	const extra = Math.round(fadeOf(id) * FPS);
+	const cuts = await film(id, count + extra);
 	const all = await framed(cuts, LOOP);
 	const chosen = extra > 0 ? crossFade(all, extra) : bestLoop(all, FPS);
 	const start = all.indexOf(chosen[0] as Frame);
@@ -297,9 +284,9 @@ async function moments(all: Frame[], file: string) {
 	);
 }
 
-async function still(item: WardrobeItem, file: string) {
-	const skip = Math.round((STILL_AT[item.id] ?? 0) * FPS);
-	const [frame] = await framed(await film(item.id, 1, skip), STILL);
+async function still(id: string, file: string) {
+	const skip = Math.round(timing(id).still * FPS);
+	const [frame] = await framed(await film(id, 1, skip), STILL);
 	if (!frame) {
 		throw new Error("no picture");
 	}
@@ -314,20 +301,17 @@ async function still(item: WardrobeItem, file: string) {
 
 try {
 	const stills: Frame[] = [];
-	for (const item of items) {
-		const file = basename(new URL(item.image, SITE).pathname, ".webp");
+	for (const id of items) {
+		const file = fileOf(id);
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: the runner draws on its processor, one figure at a time
-			stills.push(await still(item, file));
-			if (item.clip) {
-				await moving(item, file);
-			} else if (item.id.startsWith("unusual-")) {
-				const cuts = await film(item.id, EFFECT_SECONDS * FPS);
-				await moments(await framed(cuts, LOOP), file);
+			stills.push(await still(id, file));
+			if (!STANCE.test(id)) {
+				await moving(id, file);
 			}
 		} catch (e) {
 			// The others still come out, for review.
-			const why = `${item.id}: ${(e as Error).message}`;
+			const why = `${id}: ${(e as Error).message}`;
 			console.error(why);
 			failures.add(why);
 		}

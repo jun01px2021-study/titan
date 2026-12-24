@@ -1,10 +1,38 @@
-// Six TF2 unusual effects drawn with the 2D canvas. Each effect draws in a
+// TF2 unusual effects drawn with the 2D canvas, six here and the rest in the
+// unusual-drawn-*.ts files. Each effect draws in a
 // 260 x 260 box with the head at (55, 80) to (205, 230), so the top edge,
 // where the hat sits, is at y = 80. An effect has a back layer (behind the
 // head) and a front layer (over the head and hat), so things can circle the
 // hat the way TF2 unusuals do. unusual-sprite.ts puts them over a 3D merc's
 // head; a flat avatar can draw them directly, stepped by ticker.ts.
 
+import {
+	circlingHeart,
+	fallingPaperwork,
+	foulBalls,
+	openJar,
+	pumpkinCommittee,
+} from "./unusual-drawn-common";
+import { unboxingLoop } from "./unusual-drawn-crate";
+import {
+	breadTeleport,
+	pocketSentry,
+	tinyAbduction,
+} from "./unusual-drawn-epic";
+import { payloadLap } from "./unusual-drawn-payload";
+import {
+	circlingDoves,
+	circlingSandvich,
+	rocketCrossfire,
+	stickyHalo,
+} from "./unusual-drawn-rare";
+import {
+	arrowPractice,
+	blizzardyStorm,
+	contestedPoints,
+	ghostConga,
+	hatTower,
+} from "./unusual-drawn-uncommon";
 import type { UnusualEffectId } from "./unusual-ids";
 import {
 	blob,
@@ -354,6 +382,44 @@ export function createUnusual(id: UnusualEffectId, seed = 7): UnusualEffect {
 				glowOuter: "rgba(110,50,170,0.14)",
 				halo: "rgba(160,90,255,1)",
 			});
+		case "circling-heart":
+			return circlingHeart();
+		case "open-jar":
+			return openJar();
+		case "falling-paperwork":
+			return fallingPaperwork(seed);
+		case "foul-balls":
+			return foulBalls();
+		case "pumpkin-committee":
+			return pumpkinCommittee();
+		case "blizzardy-storm":
+			return blizzardyStorm(seed);
+		case "contested-points":
+			return contestedPoints();
+		case "arrow-practice":
+			return arrowPractice();
+		case "ghost-conga":
+			return ghostConga();
+		case "hats-on-hats":
+			return hatTower();
+		case "circling-sandvich":
+			return circlingSandvich();
+		case "circling-doves":
+			return circlingDoves();
+		case "sticky-halo":
+			return stickyHalo();
+		case "rocket-crossfire":
+			return rocketCrossfire();
+		case "pocket-sentry":
+			return pocketSentry();
+		case "bread-teleport":
+			return breadTeleport();
+		case "tiny-abduction":
+			return tinyAbduction();
+		case "payload-lap":
+			return payloadLap();
+		case "unboxing-loop":
+			return unboxingLoop();
 		default:
 			return sunbeams();
 	}

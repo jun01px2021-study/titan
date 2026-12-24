@@ -17,6 +17,16 @@ const BOX_SHARE = 0.36;
 /** How far the crown sits above the head bone, as a share of the height. */
 const CROWN_LIFT = 0.085;
 
+/** How far an effect reaches from the head bone of a merc of this height: to
+ * each side, and up. A camera that shows the head alone leaves room for it. */
+export function haloReach(height: number): { side: number; up: number } {
+	const size = height * BOX_SHARE;
+	return {
+		side: size / 2,
+		up: height * CROWN_LIFT + (size * UNUSUAL_HEAD.y) / UNUSUAL_BOX,
+	};
+}
+
 export interface UnusualHalo {
 	dispose: () => void;
 	/** Moves the sprites to the head and, at most 30 times a second, steps

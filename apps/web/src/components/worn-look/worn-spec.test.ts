@@ -73,7 +73,7 @@ describe("a worn look on the stage", () => {
 		});
 		expect(spec).toMatchObject({
 			act: { clip: "kazotsky_kick" },
-			unusual: 19,
+			unusual: "circling-heart",
 		});
 		expect(spec.yaw).toBeUndefined();
 		expect(wornSpec(CATALOG, worn, { stance: "stance-2" }).unusual).toBe(13);

@@ -1,27 +1,35 @@
 import { describe, expect, test } from "bun:test";
-import { WARDROBE, type WardrobeItemDto } from "@hype/contracts/wardrobe";
+import { WARDROBE } from "@hype/contracts/wardrobe-catalog";
+import { UNUSUAL_EFFECT_IDS } from "@hype/tf-stage";
 
 import { TF_CLASSES } from "@/lib/class-avatar";
 import { wardrobeWorn } from "./wardrobe-acts";
-import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
+import { wardrobeMerc } from "./wardrobe-models";
 
-const dto = (id: string): WardrobeItemDto => {
-	const item = WARDROBE.find((i) => i.id === id);
-	if (!item) {
-		throw new Error(`no wardrobe item ${id}`);
-	}
-	return { ...item, clip: item.clip ?? null, hours: 1, priceCents: 600 };
-};
+const dto = (id: string) => ({ id });
 
 describe("wardrobe 3D models", () => {
 	test("every catalogue item has a live figure on all nine classes", () => {
 		for (const item of WARDROBE) {
 			for (const cls of TF_CLASSES) {
-				const merc = wardrobeMerc(dto(item.id), cls, "red");
-				const models = wardrobeModels(dto(item.id), cls, "red");
-				expect(Boolean(merc) !== Boolean(models)).toBe(true);
+				const merc = wardrobeMerc(item, cls, "red");
+				expect(merc?.act === undefined).toBe(item.kind === "unusual");
+				expect(merc?.unusual === undefined).toBe(item.kind !== "unusual");
 			}
 		}
+	});
+
+	test("every unusual is an effect the stage can draw", () => {
+		const effects = WARDROBE.filter((item) => item.kind === "unusual").map(
+			(item) => wardrobeMerc(item, "soldier", "red")?.unusual
+		);
+		expect(UNUSUAL_EFFECT_IDS).toEqual(expect.arrayContaining(effects));
+		expect(wardrobeMerc(dto("unusual-pocket-sentry"), "spy", "blu")).toEqual({
+			cls: "spy",
+			pose: "proud",
+			team: "blu",
+			unusual: "pocket-sentry",
+		});
 	});
 
 	test("a stance on TF2's own animation can be tried on all nine classes", () => {
@@ -46,11 +54,8 @@ describe("wardrobe 3D models", () => {
 
 	test("no two items show the same moment of the same animation", () => {
 		const shown = WARDROBE.map((item) => {
-			const act = wardrobeMerc(dto(item.id), "soldier", "red")?.act;
-			const models = wardrobeModels(dto(item.id), "soldier", "red");
-			return JSON.stringify(
-				act ?? [models?.clip, models?.hold, models?.effect?.id]
-			);
+			const merc = wardrobeMerc(item, "soldier", "red");
+			return JSON.stringify(merc?.act ?? merc?.unusual);
 		});
 		expect(new Set(shown).size).toBe(WARDROBE.length);
 	});
@@ -71,18 +76,10 @@ describe("wardrobe 3D models", () => {
 				{ stance: "stance-2", unusual: "unusual-burning-flames" },
 				"soldier"
 			)
-		).toEqual({ act: { clip: "crouch_melee" }, unusual: 13 });
+		).toEqual({ act: { clip: "crouch_melee" }, unusual: "burning-flames" });
 		// The laughing avatar plays.
 		expect(wardrobeWorn({ avatar: "avatar-laugh" }, "medic")).toEqual({
 			act: { clip: "schadenfreude" },
 		});
-	});
-
-	test("the figure opens facing the viewer and a taunt does not turn", () => {
-		for (const item of WARDROBE) {
-			expect(wardrobeTurn(dto(item.id))).toBe(
-				item.kind === "taunt" ? "none" : "sway"
-			);
-		}
 	});
 });

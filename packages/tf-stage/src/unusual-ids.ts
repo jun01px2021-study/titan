@@ -7,6 +7,25 @@ export const UNUSUAL_EFFECT_IDS = [
 	"sunbeams",
 	"green-energy",
 	"purple-energy",
+	"circling-heart",
+	"open-jar",
+	"falling-paperwork",
+	"foul-balls",
+	"pumpkin-committee",
+	"blizzardy-storm",
+	"contested-points",
+	"arrow-practice",
+	"ghost-conga",
+	"hats-on-hats",
+	"circling-sandvich",
+	"circling-doves",
+	"sticky-halo",
+	"rocket-crossfire",
+	"pocket-sentry",
+	"bread-teleport",
+	"tiny-abduction",
+	"payload-lap",
+	"unboxing-loop",
 ] as const;
 
 export type UnusualEffectId = (typeof UNUSUAL_EFFECT_IDS)[number];
@@ -20,6 +39,8 @@ export const UNUSUAL_BY_TF_ID: Readonly<Record<number, UnusualEffectId>> = {
 	13: "burning-flames",
 	14: "scorching-flames",
 	17: "sunbeams",
+	19: "circling-heart",
+	30: "blizzardy-storm",
 };
 
 /** An effect by our id or TF2's particle id; undefined when not drawn here. */

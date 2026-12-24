@@ -10,6 +10,7 @@
 import type { TfClass } from "@hype/tf-equipped";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { actClip } from "./act-clip";
 import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
 import { createClipLibrary } from "./clips";
 import { createCloseUp } from "./close-up";
@@ -29,7 +30,7 @@ import {
 import { fetchStances, type Stances, stanceFor } from "./stance";
 import { createTurner } from "./turn";
 import { type UnusualEffectId, unusualId } from "./unusual-ids";
-import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
+import { haloReach, type UnusualHalo, unusualHalo } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
 	/** For a cut-out picture (apps/web/scripts/wardrobe-art): no shadow and no
@@ -197,7 +198,7 @@ export async function createMercStage(
 		if (current?.head) {
 			const { distance, x, y } = headFrame(current.head, {
 				aspect: camera.aspect,
-				effect: current.unusual !== null,
+				effect: current.unusual ? haloReach(current.built.height) : null,
 				fov: FOV,
 				scale,
 				turns,
@@ -397,7 +398,7 @@ export async function createMercStage(
 			(): Stances | null => null
 		);
 		const act = spec.act
-			? library.clip(spec.cls, spec.act.clip)
+			? actClip(THREE, library, spec.cls, spec.act)
 			: Promise.resolve(null);
 		const posed = async () => {
 			const stands = await stances;
@@ -426,7 +427,7 @@ export async function createMercStage(
 				typeof item === "string" ? { model: item } : item
 			);
 			const built = await buildMerc({
-				act: actOf(spec.cls, spec.act, act, reducedMotion),
+				act: actOf(spec.act, act, reducedMotion),
 				base,
 				gltf,
 				items,
