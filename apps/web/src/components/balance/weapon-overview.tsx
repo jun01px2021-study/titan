@@ -73,6 +73,11 @@ function Weapon({
 	weapon: OverviewWeapon;
 }) {
 	const [vote] = open;
+	// Typed here: worked out inside the Link, TypeScript gives up on it (TS2590).
+	const openHref: Route =
+		open.length > 1
+			? votesHref(list, id)
+			: (`/workshop/balance/${vote}` as Route);
 	const none = isBanList(list) ? "Allowed" : "Same as in normal TF2";
 	const text = stats.length > 0 ? stats.join(" · ") : none;
 	return (
@@ -94,11 +99,7 @@ function Weapon({
 							buttonVariants({ size: "sm", variant: "secondary" }),
 							TOUCH
 						)}
-						href={
-							open.length > 1
-								? votesHref(list, id)
-								: (`/workshop/balance/${vote}` as Route)
-						}
+						href={openHref}
 						prefetch={false}
 					>
 						{open.length > 1
