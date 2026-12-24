@@ -259,8 +259,10 @@ describe("MOTD single sign-on", () => {
 		expect(
 			((await admin.json()) as { error: { code: string } }).error.code
 		).toBe("SCOPE");
+		// A second landing goes to the same page and signs nobody in.
 		const reuse = await app.request(path);
-		expect(reuse.headers.get("location")).toContain("error=motd_expired");
+		expect(reuse.headers.get("location")).toEndWith("/inventory");
+		expect(reuse.headers.get("set-cookie")).toBeNull();
 	});
 
 	test("the scoped session is never refreshed and never blocks the next exchange", async () => {
