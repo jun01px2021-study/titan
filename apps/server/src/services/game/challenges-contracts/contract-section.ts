@@ -23,7 +23,7 @@ import {
 } from "./contract-info";
 import { authorFor } from "./guild-author";
 import { taskFilterOn } from "./player-jobs";
-import { isBonus } from "./steps";
+import { bonusCentsOf, isBonus } from "./steps";
 import { taskObjectives } from "./task-objective";
 
 type ContractView = ContractsSection["list"][number];
@@ -61,6 +61,10 @@ async function viewOf(
 		status: run.status === "complete" ? "complete" : "active",
 		tasks: tasks.map((t, i) => ({
 			...(isBonus(t) ? { bonus: true } : {}),
+			// Only these still count once the run is done (openEntries).
+			...(info.player && bonusCentsOf(t) > 0
+				? { bonusCents: bonusCentsOf(t) }
+				: {}),
 			// The plugin loads the run again when a rule it lacked arrives.
 			...(taskWaits(tasks, i)
 				? {}

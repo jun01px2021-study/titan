@@ -147,7 +147,7 @@ static void ConTracker_State(int client, int n, char[] out, int maxlen)
 {
 	if (g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE)
 	{
-		strcopy(out, maxlen, "Ready to turn in");
+		strcopy(out, maxlen, Contracts_BonusOpen(client, n) > 0 ? "Ready to turn in, bonus still open" : "Ready to turn in");
 		return;
 	}
 	if (g_Contract[client][n].status == CONTRACT_STATUS_TURNING_IN)
@@ -383,7 +383,13 @@ void ConTracker_Active(int client, const char[] runId)
 
 	if (g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE)
 	{
-		menu.AddItem("TurnIn", ">>> Turn in contract");
+		int open = Contracts_BonusOpen(client, n);
+		strcopy(text, sizeof(text), ">>> Turn in contract");
+		if (open > 0)
+		{
+			Format(text, sizeof(text), ">>> Turn in without the open bonus (%d Credits)", open);
+		}
+		menu.AddItem("TurnIn", text);
 	}
 	else if (g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE)
 	{

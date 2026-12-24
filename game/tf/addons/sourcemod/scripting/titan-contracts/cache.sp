@@ -244,6 +244,8 @@ static void Cache_LoadTask(int client, int n, int i)
 	task.progress = Cache_Int(client, path);
 	Cache_TaskPath(client, n, i, "bonus", path, sizeof(path));
 	task.bonus = Cache_Bool(client, path);
+	Cache_TaskPath(client, n, i, "bonusCents", path, sizeof(path));
+	task.bonusCents = Cache_Int(client, path);
 	task.filter = -1;
 	task.local = false;
 	Cache_TaskPath(client, n, i, "filter", path, sizeof(path));

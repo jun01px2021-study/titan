@@ -83,6 +83,7 @@ enum struct ContractTask
 	int progress;
 	bool local;
 	bool bonus;            // the contract is done without it (#1003)
+	int bonusCents;        // credits this bonus pays (#1795), 0 = none
 	int filter;            // index into g_hFilters[client], -1 = none
 	int classMask;         // classes it counts for (bit 1 << TFClassType), 0 = any
 	TitanObjectiveState st;
@@ -383,6 +384,32 @@ int Contracts_TaskCurrent(int client, int n, int i)
 	int pending = g_bApi ? TitanAPI_GetPendingCounter(client, g_Tasks[client][task].key) : 0;
 	int current = g_Tasks[client][task].progress + pending;
 	return current > g_Tasks[client][task].goal ? g_Tasks[client][task].goal : current;
+}
+
+/**
+ * Credits of the bonuses that contract `n`, done here, can still earn (#1795):
+ * they count until the turn in or the deadline, as on the server.
+ */
+int Contracts_BonusOpen(int client, int n)
+{
+	if (!g_Contract[client][n].active || g_Contract[client][n].scoreMode)
+	{
+		return 0;
+	}
+	if (g_Contract[client][n].status != CONTRACT_STATUS_COMPLETE
+		&& (g_Contract[client][n].status != CONTRACT_STATUS_ACTIVE || !g_Contract[client][n].completing))
+	{
+		return 0;
+	}
+	int cents = 0;
+	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
+	{
+		if (g_Tasks[client][TASK(n, i)].bonusCents > 0 && Contracts_TaskCurrent(client, n, i) < g_Tasks[client][TASK(n, i)].goal)
+		{
+			cents += g_Tasks[client][TASK(n, i)].bonusCents;
+		}
+	}
+	return cents > 0 && Contracts_Now() <= g_Contract[client][n].deadline ? cents / 100 : 0;
 }
 
 /** Score including unflushed hits (each hit is worth the task CP). */

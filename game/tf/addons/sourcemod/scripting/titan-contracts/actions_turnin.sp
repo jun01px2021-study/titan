@@ -15,6 +15,10 @@ void Actions_TurnIn(int client, const char[] runId)
 		return;
 	}
 	Titan_ShowLoading(client, "Transmitting Results..", TitanLoading_Slash);
+	if (Progress_Pending(client, n))
+	{
+		TitanAPI_FlushCounters(client, true); // the last points of a bonus go first (#1795)
+	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("runId", runId);
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_TURN_IN, payload, TITAN_EV_CONTRACTS_TURN_IN_FLAGS))

@@ -3,7 +3,8 @@
 // Task contracts add the law points to `contract:<runId>:<taskId>`; score
 // contracts add one hit per qualifying event (the server adds the task CP).
 // When the goal is reached locally the counters are flushed at once; the
-// server marks the run complete (notice `contracts.completed`).
+// server marks the run complete (notice `contracts.completed`). After that only
+// a bonus that pays credits still counts, until the turn in (#1795).
 
 void Progress_Init()
 {
@@ -82,7 +83,7 @@ void Progress_CheckGoalSoon(int client)
 }
 
 /** Points of contract `n` the server has not answered yet. */
-static bool Progress_Pending(int client, int n)
+bool Progress_Pending(int client, int n)
 {
 	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 	{
@@ -159,9 +160,13 @@ static bool Progress_Runs(int client, int n)
 }
 
 /** Whether an event counts for task `i` of contract `n`, its streak and timers included. */
-static bool Progress_TaskHit(int client, int n, int i, const char[] code, int amount, int client2, int extra)
+static bool Progress_TaskHit(int client, int n, int i, bool late, const char[] code, int amount, int client2, int extra)
 {
 	int task = TASK(n, i);
+	if (late && g_Tasks[client][task].bonusCents <= 0)
+	{
+		return false;
+	}
 	if (!g_Tasks[client][task].local || g_Tasks[client][task].filter < 0 || !StrEqual(g_Tasks[client][task].module, code))
 	{
 		return false;
@@ -175,14 +180,21 @@ static bool Progress_TaskHit(int client, int n, int i, const char[] code, int am
 		&& Objective_Gate(g_Tasks[client][task].st, amount, g_fRoundStart);
 }
 
+/** Told at once, and sent at once: a turn in right after it pays the bonus (#1795). */
+static void Progress_BonusDone(int client, int n, int task)
+{
+	TitanAPI_FlushCounters(client, true);
+	Titan_PrintToChat(client, "Bonus done for '%s': %d more Credits when you turn it in.", g_Contract[client][n].name, g_Tasks[client][task].bonusCents / 100);
+}
+
 /** Count one event for contract `n` and add its lines to `hint`. False when none of its tasks moved. */
-static bool Progress_Count(int client, int n, const char[] label, const char[] code, int amount, int client2, int extra, char[] hint, int maxlen)
+static bool Progress_Count(int client, int n, bool late, const char[] label, const char[] code, int amount, int client2, int extra, char[] hint, int maxlen)
 {
 	bool moved = false;
 	char line[256], gained[16], current[16], goal[16];
 	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 	{
-		if (!Progress_TaskHit(client, n, i, code, amount, client2, extra))
+		if (!Progress_TaskHit(client, n, i, late, code, amount, client2, extra))
 		{
 			continue;
 		}
@@ -205,6 +217,10 @@ static bool Progress_Count(int client, int n, const char[] label, const char[] c
 		Progress_Summary(client, n, i, label, before);
 		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][task].name, gained, current, goal);
 		Titan_HintAdd(hint, maxlen, line);
+		if (g_Tasks[client][task].bonusCents > 0 && Contracts_TaskCurrent(client, n, i) >= g_Tasks[client][task].goal)
+		{
+			Progress_BonusDone(client, n, task);
+		}
 		moved = true;
 	}
 	return moved;
@@ -222,12 +238,13 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	int reached = 0;
 	for (int n = 0; n < g_iHeld[client]; n++)
 	{
-		if (!Progress_Runs(client, n))
+		bool late = !Progress_Runs(client, n);
+		if (late && Contracts_BonusOpen(client, n) <= 0)
 		{
 			continue;
 		}
 		Progress_Label(client, n, label, sizeof(label));
-		if (!Progress_Count(client, n, label, code, amount, client2, extra, hint, sizeof(hint)))
+		if (!Progress_Count(client, n, late, label, code, amount, client2, extra, hint, sizeof(hint)))
 		{
 			continue;
 		}
@@ -240,7 +257,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 		{
 			strcopy(shared, sizeof(shared), "Contracts");
 		}
-		if (Progress_GoalReached(client, n))
+		if (!late && Progress_GoalReached(client, n))
 		{
 			g_Contract[client][n].completing = true;
 			done[reached++] = n;

@@ -333,6 +333,8 @@ export const challengesSection = defineSection({
 export const ContractTaskViewSchema = z.object({
 	/** An optional step (#1003): the contract is done without it. */
 	bonus: z.boolean().optional(),
+	/** Credits this bonus pays (#1795): it still counts once the contract is done, until the turn-in or the deadline. */
+	bonusCents: z.number().int().min(1).optional(),
 	/** Left out while the task waits for the one before it: the plugin counts nothing. */
 	filter: LawFilterSchema.optional(),
 	/** Task contracts: points to reach. Score contracts: CP per qualifying hit. */

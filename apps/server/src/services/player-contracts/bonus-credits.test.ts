@@ -280,7 +280,11 @@ describe("paid at the turn-in", () => {
 		expect(done?.status).toBe("complete");
 		await count(B, [DAMAGE, 1500]);
 		await sim.flush();
-		expect((await held(B)).tasks.map((t) => t.progress)).toEqual([10, 1500, 0]);
+		const late = await held(B);
+		expect(late.tasks.map((t) => t.progress)).toEqual([10, 1500, 0]);
+		// What titan-contracts needs to keep counting them.
+		expect(late.tasks.map((t) => t.bonusCents)).toEqual([undefined, 500, 300]);
+		expect(late.tasks[DAMAGE]?.filter).toBeDefined();
 		await count(B, [DAMAGE, 1500]);
 		await sim.flush();
 		const after = await ContractRunModel.findById(runId).lean();
@@ -444,7 +448,9 @@ describe("a contract from before", () => {
 		expect(await rewardLabels(B)).toEqual(["20 Credits"]);
 		await count(B, [DAMAGE, 2000]);
 		await sim.flush();
-		expect((await held(B)).tasks.map((t) => t.progress)).toEqual([10, 0, 0]);
+		const { tasks } = await held(B);
+		expect(tasks.map((t) => t.progress)).toEqual([10, 0, 0]);
+		expect(tasks.some((t) => t.bonusCents !== undefined)).toBe(false);
 		await emit("contracts.turnIn", B, { runId });
 		expect(await creditsOf(bId)).toBe(2000);
 		const after = await expectBalanced(pc._id);
