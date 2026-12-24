@@ -15,3 +15,5 @@ Each file was rendered on 19 December 2026 from the stock class model the site a
 | `medic-red.webp`, `medic-blu.webp` | `models__player__medic.glb` | RED, BLU |
 | `sniper-red.webp`, `sniper-blu.webp` | `models__player__sniper.glb` | RED, BLU |
 | `spy-red.webp`, `spy-blu.webp` | `models__player__spy.glb` | RED, BLU |
+
+`pick/<class>.webp` is the same RED still cut to 132x165, head to belt, for the row of nine portraits that picks a class (#1912).

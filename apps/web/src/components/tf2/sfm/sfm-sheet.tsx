@@ -184,7 +184,7 @@ export function SfmSheet({
 			</SfmStep>
 
 			<SfmStep n={2} title="Cast">
-				<ClassPicker at={cls} className="sm:grid-cols-3" onPick={onClass} />
+				<ClassPicker at={cls} onPick={onClass} />
 				{wardrobe}
 			</SfmStep>
 

@@ -6,7 +6,6 @@
 
 import type { BrowseSort } from "@hype/contracts/tf2-creations/index";
 import { isTfClass, type TfClass } from "@hype/tf-stage";
-import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -19,8 +18,8 @@ import {
 } from "@/components/site/remembered-list";
 import { Choice } from "@/components/tf2/choice";
 import { useMe } from "@/hooks/use-me";
-import { CLASS_CHOICE } from "../class-picker";
-import { CLASSES, classTitle } from "../classes";
+import { ClassPicker } from "../class-picker";
+import { classTitle } from "../classes";
 import { LoadoutCard } from "./loadout-card";
 import { LoadoutGrid, NoLoadouts } from "./loadout-grid";
 import { pageItems, useBrowseLoadouts, useSavedSlugs } from "./loadout-queries";
@@ -36,10 +35,6 @@ const SORTS: readonly { id: BrowseSort; name: string }[] = [
 	{ id: "new", name: "New" },
 	{ id: "saves", name: "Most saved" },
 ];
-
-/** A class of the filter: as wide as its name on a phone, a column from
- * tablet up. */
-const CLASS_PILL = cn(CLASS_CHOICE, "px-3 sm:px-1");
 
 /** A path with its query, without a bare `?`. */
 const withQuery = (path: string, query: { toString: () => string }) => {
@@ -62,34 +57,21 @@ function writeParam(key: string, value: string) {
 	);
 }
 
-/** The class filter: a row of ten columns from tablet up, wrapping pills in the phone's sheet. */
+/** The class filter: every class, or one of the nine. */
 function ClassChoices({
 	cls,
 	className,
 }: {
 	cls: TfClass | null;
-	className: string;
+	className?: string;
 }) {
 	return (
-		<fieldset aria-label="Class" className={cn("min-w-0 gap-1.5", className)}>
-			<Choice
-				className={CLASS_PILL}
-				on={cls === null}
-				onClick={() => writeParam("cls", "")}
-			>
-				All
-			</Choice>
-			{CLASSES.map((entry) => (
-				<Choice
-					className={CLASS_PILL}
-					key={entry.id}
-					on={entry.id === cls}
-					onClick={() => writeParam("cls", entry.id)}
-				>
-					{entry.name}
-				</Choice>
-			))}
-		</fieldset>
+		<ClassPicker
+			at={cls}
+			className={className}
+			onAll={() => writeParam("cls", "")}
+			onPick={(next) => writeParam("cls", next)}
+		/>
 	);
 }
 
@@ -121,7 +103,7 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 					onClick={() => setSheetOpen(true)}
 				/>
 			</div>
-			<ClassChoices className="hidden sm:grid sm:grid-cols-10" cls={cls} />
+			<ClassChoices className="hidden sm:block" cls={cls} />
 			{sheetMounted ? (
 				<FilterSheet
 					canClear={cls !== null}
@@ -130,7 +112,7 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 					open={sheetOpen}
 					showLabel="Show loadouts"
 				>
-					<ClassChoices className="flex flex-wrap pb-2" cls={cls} />
+					<ClassChoices className="pb-2" cls={cls} />
 				</FilterSheet>
 			) : null}
 		</div>

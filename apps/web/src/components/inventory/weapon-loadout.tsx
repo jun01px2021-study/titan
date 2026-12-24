@@ -36,20 +36,17 @@ import {
 	slotAt,
 	slotKind,
 	slotsFor,
-	type WeaponSlot,
 	withItem,
 } from "@/components/tf2/loadout-kit";
 import { LoadoutSlots, type SlotStandIn } from "@/components/tf2/loadout-slots";
-import {
-	loadoutPayload,
-	payloadLoadout,
-} from "@/components/tf2/loadouts/loadout-payload";
+import { loadoutPayload } from "@/components/tf2/loadouts/loadout-payload";
 import {
 	usePresetLoadouts,
 	useSavePresetLoadout,
 } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useKitCatalog } from "@/components/tf2/use-catalog";
 
+import { filledClasses, keptIn, wornBy } from "./class-wear";
 import { PRESETS } from "./constants";
 import {
 	type ClassSlot,
@@ -59,7 +56,7 @@ import {
 } from "./loadout-filter";
 import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
 import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
-import { pickedIn, useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
+import { useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
 import { ownCosmetics } from "./weapon-merc-spec";
 
@@ -71,39 +68,6 @@ const Tf2SlotPicker = dynamic(
 );
 
 type OwnItems = ReturnType<typeof useOwnTf2Weapons>["data"];
-
-/** The kept weapons of a class slot by TF2's name of the slot, and the one in
- * use there. */
-function keptIn(
-	data: WeaponLoadoutData,
-	{ classType, id }: WeaponClass,
-	preset: number,
-	slot: EquippedPosition | SlotId
-): { copies: WeaponCopy[]; inUse: WeaponCopy | null; place: number | null } {
-	const place = LOADOUT_WEAPON_SLOTS.find(
-		(entry) => positionOf(id, entry.slot) === slot
-	)?.slot;
-	if (place === undefined) {
-		return { copies: [], inUse: null, place: null };
-	}
-	const copies = data.copies.filter(
-		(copy) => copy.classType === classType && copy.slot === place
-	);
-	const picked = pickedIn(data, { classType, preset, slot: place });
-	const inUse = copies.find((copy) => copy.inventoryId === picked) ?? null;
-	return { copies, inUse, place };
-}
-
-/** What a class wears in the preset. Nothing picked is an empty kit: the
- * player's own Steam items. */
-function wornBy(
-	data: PresetLoadouts | undefined,
-	cls: WeaponClassId
-): { held: WeaponSlot; kit: Kit } {
-	const payload = data?.loadouts.find((row) => row.class === cls)?.payload;
-	const worn = payload && payloadLoadout(payload, "");
-	return { held: worn?.held ?? "primary", kit: worn?.kit ?? {} };
-}
 
 /** What the slots show that is not a TF2 pick: the kept weapons in use, and
  * the player's own Steam items in the slots left empty. */
@@ -319,7 +283,11 @@ function ClassItems({
 				slot={keptIn(data, cls, preset, held).place ?? 0}
 			/>
 			<div className="min-w-0 space-y-3">
-				<ClassPicker at={cls.id} className="sm:grid-cols-3" onPick={onCls} />
+				<ClassPicker
+					at={cls.id}
+					filled={filledClasses(data, worn.data, preset)}
+					onPick={onCls}
+				/>
 				<WhenLoaded worn={worn}>
 					<LoadoutSlots
 						at={open ? slot : at.slot}

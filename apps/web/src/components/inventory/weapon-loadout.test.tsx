@@ -140,6 +140,17 @@ describe("the TF2 slots", () => {
 		expect(html).toContain('aria-label="Melee: your own item"');
 	});
 
+	test("a dot marks each class with something in this preset (#1912)", () => {
+		const marked = (html: string) =>
+			[...html.matchAll(/title="(\w+), key \d, has items picked"/g)].map(
+				([, name]) => name
+			);
+		expect(marked(render(KEPT))).toEqual([]);
+		const both = withPick(KEPT, PICK);
+		expect(marked(render(both, 0, DRESSED))).toEqual(["Scout", "Soldier"]);
+		expect(marked(render(both, 1))).toEqual([]);
+	});
+
 	test("says when a pick is worn", () => {
 		expect(render(KEPT)).toContain("from your next spawn");
 		expect(render(KEPT, 1)).toContain("once you use preset B");
