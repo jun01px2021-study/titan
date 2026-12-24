@@ -1,5 +1,6 @@
 // default-dance and smugdance (#916): the files each plugin puts in the download table, the files setup-addons.sh
 // installs into tf/ (game/server/dances.sha256, the Titan Core pack's) and the plugins setup.sh builds stay in step.
+// The .dx80.vtx and .sw.vtx meshes are installed but not offered: no player's game reads them (#1690).
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -12,6 +13,7 @@ const read = (rel: string) =>
 const QUOTED = /"([^"]*)"/g;
 const SHA_LINE =
 	/^([0-9a-f]{64}) {2}((?:models|materials|sound)\/[A-Za-z0-9_./-]+)$/;
+const OLD_MESH = /\.(?:dx80|sw)\.vtx$/;
 const MUSIC = /#define DANCE_MUSIC\s+"([^"]+)"/;
 const BUILT = /for p in [^;]*\bdefault-dance smugdance\b[^;]*; do/;
 
@@ -27,6 +29,7 @@ const LINES = read("game/server/dances.sha256")
 	.split("\n")
 	.filter((line) => line !== "" && !line.startsWith("#"));
 const PINNED = LINES.map((line) => line.match(SHA_LINE)?.[2] ?? line);
+const OFFERED = PINNED.filter((path) => !OLD_MESH.test(path));
 const DEFAULT = read("game/server/plugins/default-dance.sp");
 const SMUG = read("game/server/plugins/smugdance.sp");
 
@@ -38,7 +41,7 @@ describe("dance plugin files (#916)", () => {
 		}
 	});
 
-	test("Default Dance downloads exactly its pinned files", () => {
+	test("Default Dance downloads exactly its pinned files, without the old meshes", () => {
 		const classes = stringArray(DEFAULT, "g_ClassName").filter(Boolean);
 		const kinds = stringArray(DEFAULT, "g_ModelFiles");
 		const music = DEFAULT.match(MUSIC)?.[1];
@@ -48,14 +51,14 @@ describe("dance plugin files (#916)", () => {
 			`sound/${music}`,
 		];
 		expect(files.sort()).toEqual(
-			PINNED.filter((p) => p.includes("tf2_fdd/")).sort()
+			OFFERED.filter((p) => p.includes("tf2_fdd/")).sort()
 		);
 	});
 
-	test("Smug dance downloads exactly its pinned files", () => {
+	test("Smug dance downloads exactly its pinned files, without the old meshes", () => {
 		const files = stringArray(SMUG, "g_Files");
 		expect(files.sort()).toEqual(
-			PINNED.filter((p) => !p.includes("tf2_fdd/")).sort()
+			OFFERED.filter((p) => !p.includes("tf2_fdd/")).sort()
 		);
 		expect(SMUG).toContain("AddFileToDownloadsTable(g_Files[i]);");
 	});

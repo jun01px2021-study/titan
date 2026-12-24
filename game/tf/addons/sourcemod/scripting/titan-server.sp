@@ -199,6 +199,7 @@ public void OnPluginEnd()
 	Edicts_OnPluginEnd();
 	ContentOff_OnPluginEnd();
 	BotQuota_OnPluginEnd();
+	LauncherLog_OnPluginEnd();
 	NetLimits_RestoreEyes();
 }
 

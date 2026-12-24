@@ -32,10 +32,14 @@ stock bool Titan_ModelAnimates(const char[] model)
 	return !read || includes > 0 || sequences > 2;
 }
 
-/** At map start: the .mdl and the files next to it into the downloads table. */
+/**
+ * At map start: the .mdl and the files next to it into the downloads table. Not .dx80.vtx and
+ * .sw.vtx, the meshes for DirectX 8 and older: TF2 ships its own models with .dx90.vtx only, so
+ * no player's game reads them, and each one is a download of its own (titantf/titan#1690).
+ */
 stock void Titan_AddModelDownloads(const char[] model)
 {
-	static const char parts[][] = { ".mdl", ".vvd", ".phy", ".dx80.vtx", ".dx90.vtx", ".sw.vtx" };
+	static const char parts[][] = { ".mdl", ".vvd", ".phy", ".dx90.vtx" };
 	char base[PLATFORM_MAX_PATH], file[PLATFORM_MAX_PATH];
 	strcopy(base, sizeof(base), model);
 	int dot = FindCharInString(base, '.', true);

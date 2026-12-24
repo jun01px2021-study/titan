@@ -1,7 +1,7 @@
 // titan-server: does a player who joins have the Titan launcher (#45)? Log only:
 // nobody is ever refused or kicked for the answer.
 //
-// One line per join, once the API answered (map changes write none):
+// One line per join, once the API answered (map changes write none, also with an update of this plugin):
 //   [Join] [U:1:123] joined: launcher=yes cl_allowdownload=1 cl_downloadfilter=all map=<map>
 // one when that player is in the game, with the time from connecting to entering
 // (download and loading together, #1690):
@@ -23,15 +23,24 @@
 // The API only answers once titan-api's session.start is applied, so the
 // question is repeated for some seconds. A player who is gone by then has both
 // lines waiting in s_Waiting.
+//
+// An update of this plugin is applied at a map change and empties its memory, so the joins
+// go through LAUNCHERLOG_CARRY: without it everyone who stayed was a new join (#1690).
 
 #define LAUNCHERLOG_TRIES 6
 #define LAUNCHERLOG_FIRST_WAIT 1.0
 #define LAUNCHERLOG_WAIT 3.0
 #define LAUNCHERLOG_LINE 512
 #define LAUNCHERLOG_ANSWER "{launcher}"
+/** The time, then "<userid> <joined> <load time> <launcher> <allow> <filter>" per player: no names, no Steam ids. */
+#define LAUNCHERLOG_CARRY "data/titan-joins.txt"
+/** Seconds from unloading to loading again; an older file is of an earlier run of the server. */
+#define LAUNCHERLOG_CARRY_AGE 120.0
 
 /** Lines of players who left before the answer: "j<userid>", "e<userid>" and "d<userid>". */
 static StringMap s_Waiting;
+/** Joins from before this plugin was reloaded: userid to its line of LAUNCHERLOG_CARRY. */
+static StringMap s_Carried;
 
 static int s_iUserId[MAXPLAYERS + 1];
 static bool s_bEntered[MAXPLAYERS + 1];
@@ -49,7 +58,88 @@ static char s_sFilter[MAXPLAYERS + 1][16];
 void LauncherLog_Init()
 {
 	s_Waiting = new StringMap();
+	s_Carried = new StringMap();
+	LauncherLog_ReadCarried();
 	HookEvent("player_disconnect", Event_LauncherLogDisconnect, EventHookMode_Pre);
+}
+
+void LauncherLog_OnPluginEnd()
+{
+	char path[PLATFORM_MAX_PATH], launcher[8];
+	BuildPath(Path_SM, path, sizeof(path), LAUNCHERLOG_CARRY);
+	File file = OpenFile(path, "w");
+	if (file == null)
+	{
+		return;
+	}
+	file.WriteLine("%f", GetEngineTime());
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (s_iUserId[client] != 0)
+		{
+			strcopy(launcher, sizeof(launcher), s_sLauncher[client]);
+			if (launcher[0] == '\0')
+			{
+				launcher = "-";
+			}
+			file.WriteLine("%d %f %d %s %s %s", s_iUserId[client], s_fJoined[client], s_iLoadTime[client],
+				launcher, s_sAllow[client], s_sFilter[client]);
+		}
+	}
+	delete file;
+}
+
+/** The file is used once. A restarted server counts its time and its userids from the start again. */
+static void LauncherLog_ReadCarried()
+{
+	char path[PLATFORM_MAX_PATH], line[128], userid[16];
+	BuildPath(Path_SM, path, sizeof(path), LAUNCHERLOG_CARRY);
+	File file = OpenFile(path, "r");
+	if (file == null)
+	{
+		return;
+	}
+	if (file.ReadLine(line, sizeof(line)))
+	{
+		float age = GetEngineTime() - StringToFloat(line);
+		while (age >= 0.0 && age <= LAUNCHERLOG_CARRY_AGE && file.ReadLine(line, sizeof(line)))
+		{
+			TrimString(line);
+			if (SplitString(line, " ", userid, sizeof(userid)) > 0)
+			{
+				s_Carried.SetString(userid, line);
+			}
+		}
+	}
+	delete file;
+	DeleteFile(path);
+}
+
+/**
+ * A join from before the reload goes on. The API is asked again, because packwarn.sp lost its
+ * answer too; LauncherLog_Finish writes nothing for a player who has one here.
+ */
+static void LauncherLog_TakeCarried(int client, int userid)
+{
+	char key[16], line[128], part[6][24];
+	IntToString(userid, key, sizeof(key));
+	if (!s_Carried.GetString(key, line, sizeof(line)))
+	{
+		return;
+	}
+	s_Carried.Remove(key);
+	if (ExplodeString(line, " ", part, sizeof(part), sizeof(part[])) != sizeof(part))
+	{
+		return;
+	}
+	s_fJoined[client] = StringToFloat(part[1]);
+	s_iLoadTime[client] = StringToInt(part[2]);
+	if (!StrEqual(part[3], "-"))
+	{
+		strcopy(s_sLauncher[client], sizeof(s_sLauncher[]), part[3]);
+	}
+	strcopy(s_sAllow[client], sizeof(s_sAllow[]), part[4]);
+	strcopy(s_sFilter[client], sizeof(s_sFilter[]), part[5]);
 }
 
 /** Also runs on a map change: the userid stays, so that is not a new join. */
@@ -73,6 +163,7 @@ void LauncherLog_OnClientConnected(int client)
 		s_sLauncher[client][0] = '\0';
 		strcopy(s_sAllow[client], sizeof(s_sAllow[]), "?");
 		strcopy(s_sFilter[client], sizeof(s_sFilter[]), "?");
+		LauncherLog_TakeCarried(client, userid);
 	}
 	LauncherLog_AskSettings(client);
 }
@@ -248,6 +339,10 @@ static void LauncherLog_Finish(int userid, const char[] id, const char[] launche
 	int client = LauncherLog_Client(userid);
 	if (client != 0)
 	{
+		if (s_sLauncher[client][0] != '\0')
+		{
+			return; // answered before this plugin was reloaded: the lines are in the log
+		}
 		strcopy(s_sLauncher[client], sizeof(s_sLauncher[]), launcher);
 		LauncherLog_Line(client, id, "joined:", line, sizeof(line));
 		LauncherLog_Write(line, launcher);

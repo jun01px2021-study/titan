@@ -48,11 +48,10 @@ public Plugin myinfo =
 #define SMUG_MODEL    "models/ahit_smug_dance/hatkid.mdl"
 #define SMUG_MUSIC    "player/hatkid_taunt.wav"
 
+// Not hatkid.dx80.vtx and hatkid.sw.vtx: no player's game reads them (titantf/titan#1690).
 static const char g_Files[][] = {
 	"models/ahit_smug_dance/hatkid.mdl",
-	"models/ahit_smug_dance/hatkid.sw.vtx",
 	"models/ahit_smug_dance/hatkid.vvd",
-	"models/ahit_smug_dance/hatkid.dx80.vtx",
 	"models/ahit_smug_dance/hatkid.dx90.vtx",
 	"materials/models/a_hat_in_time/hats/hat_kid_base_hat/kidhat.vmt",
 	"materials/models/a_hat_in_time/hats/hat_kid_base_hat/kidhat.vtf",

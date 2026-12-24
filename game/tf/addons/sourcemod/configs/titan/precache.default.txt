@@ -39,11 +39,6 @@ download	materials/models/player/civilian_vip/shades/eye.vtf
 download	materials/models/player/civilian_vip/shades/eyeball_invun.vmt
 download	materials/models/player/civilian_vip/shades/eyeball_l.vmt
 download	materials/models/player/civilian_vip/shades/eyeball_r.vmt
-download	models/player/civilian/civilian.dx80.vtx
-download	models/player/civilian/civilian.dx90.vtx
-download	models/player/civilian/civilian.mdl
-download	models/player/civilian/civilian.sw.vtx
-download	models/player/civilian/civilian.vvd
 model	models/props_island/mannco_case_small.mdl
 model	models/props_lakeside_event/bomb_temp.mdl
 model	models/items/medkit_large_bday.mdl

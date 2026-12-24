@@ -40,6 +40,11 @@ void SkinFitted_OnMapStart()
 		{
 			Titan_AddFolderDownloads(s_sCivilianMaterials);
 		}
+		if (ready < 9 && kind == SKIN_FITTED_CIVILIAN)
+		{
+			// Shown only on a class without its own model (SkinFitted_Resolve).
+			Titan_AddModelDownloads(s_sSkin[kind]);
+		}
 		LogMessage("%s skin: %d of 9 class models ready.", s_sName[kind], ready);
 	}
 }

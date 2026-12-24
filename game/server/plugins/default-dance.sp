@@ -37,7 +37,8 @@ public Plugin myinfo =
 // Per TFClassType (scout 1 ... engineer 9): the dance model and the gesture speed that fits the music.
 static const char g_ClassName[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
 static const float g_Speed[] = { 1.0, 0.67, 0.47, 0.67, 0.71, 0.67, 0.67, 0.67, 0.89, 0.47 };
-static const char g_ModelFiles[][] = { "dx80.vtx", "dx90.vtx", "mdl", "phy", "sw.vtx", "vvd" };
+// Not dx80.vtx and sw.vtx: no player's game reads them (titantf/titan#1690).
+static const char g_ModelFiles[][] = { "dx90.vtx", "mdl", "phy", "vvd" };
 
 ConVar g_cvBots;
 Handle g_hStop[MAXPLAYERS + 1];

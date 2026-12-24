@@ -5,7 +5,8 @@
 // "IDST", the first 4 bytes of a model file.
 #define MISSION_FILES_MDL_ID 0x54534449
 
-static const char g_sMissionFilesModelParts[][] = { ".vvd", ".dx90.vtx", ".dx80.vtx", ".sw.vtx", ".phy" };
+// No .dx80.vtx and .sw.vtx: include/titan/common/model.inc says why.
+static const char g_sMissionFilesModelParts[][] = { ".vvd", ".dx90.vtx", ".phy" };
 
 /**
  * True when a string table (downloadables, modelprecache, soundprecache) has `entry` already, as after a
