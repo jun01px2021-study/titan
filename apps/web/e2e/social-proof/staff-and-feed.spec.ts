@@ -166,8 +166,13 @@ test("a report shows what it is about, and staff act there (#529)", async ({
 			).toBeVisible();
 			await panel.scrollIntoViewIfNeeded();
 			await staff.shoot("report-removed");
-			const seen = await reporter.api.get(`/api/social/posts/${post.id}`);
-			expect(seen.status).toBe(404);
+			// Its page only says that a post was removed, not what was in it.
+			const seen = await reporter.api.get<{
+				post: { deleted: number; html: string; message: string };
+			}>(`/api/social/posts/${post.id}`);
+			expect(seen.status).toBe(200);
+			expect(seen.body.post).toMatchObject({ html: "", message: "" });
+			expect(seen.body.post.deleted).not.toBe(0);
 			await staff.context.close();
 		});
 	}

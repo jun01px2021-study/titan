@@ -61,14 +61,24 @@ async function pick(page: Page, root: Locator, label: string) {
 /** The post in the feed, opened in the dialog over it. */
 async function openDialog(page: Page, id: string) {
 	const card = page.locator(`main #post-${id}`);
-	// Before the page's own code runs, the link opens the whole page instead.
 	await quietNetwork(page, 5000);
 	// A row holds its time twice, for a phone and for a desktop.
-	await card
+	const link = card
 		.locator(`a[href="/activity/${id}"]`)
 		.filter({ visible: true })
-		.first()
-		.click();
+		.first();
+	// Before the page's own code runs, the link opens the whole page instead.
+	// React puts its props on a link once it answers to a click.
+	await expect
+		.poll(
+			() =>
+				link.evaluate((node) =>
+					Object.keys(node).some((key) => key.startsWith("__reactProps$"))
+				),
+			{ timeout: 20_000 }
+		)
+		.toBe(true);
+	await link.click();
 	const dialog = page.getByRole("dialog", { exact: true, name: "Post" });
 	await expect(dialog.locator(`#post-${id}`)).toBeVisible({ timeout: 20_000 });
 	return dialog;

@@ -56,6 +56,9 @@ async function start(browser: Browser, size: (typeof SIZES)[number]) {
 	return { api, page };
 }
 
+/** A box is drawn once the page knows who is signed in. */
+const SIGNED_IN = { timeout: 20_000 };
+
 // No apostrophe in the name: `.or()` cannot read a selector with one.
 const homeBox = (page: Page) =>
 	page.getByRole("textbox", { name: /^What.s happening/u });
@@ -65,8 +68,7 @@ const replyBox = (page: Page) =>
 async function type(page: Page, box: Locator, words: string) {
 	// A reply bar is folded until it is tapped.
 	const pill = page.locator("[data-composer-pill]");
-	// Drawn once the page knows who is signed in.
-	await expect(box.or(pill).first()).toBeVisible({ timeout: 20_000 });
+	await expect(box.or(pill).first()).toBeVisible(SIGNED_IN);
 	if (await pill.isVisible()) {
 		await pill.click();
 	}
@@ -79,7 +81,7 @@ async function type(page: Page, box: Locator, words: string) {
 async function survives(page: Page, box: Locator, words: string) {
 	await type(page, box, words);
 	await page.reload();
-	await expect(box).toBeVisible();
+	await expect(box).toBeVisible(SIGNED_IN);
 	await expect(box).toContainText(words);
 }
 
@@ -94,14 +96,14 @@ for (const size of SIZES) {
 		// On another device, which has no copy of its own.
 		const other = await openSession(browser, "user");
 		await other.page.goto("/");
-		await expect(homeBox(other.page)).toContainText(words);
+		await expect(homeBox(other.page)).toContainText(words, SIGNED_IN);
 
 		// Thrown away, it stays away.
 		await homeBox(page).click();
 		await page.keyboard.press("ControlOrMeta+a");
 		await page.keyboard.press("Backspace");
 		await page.reload();
-		await expect(homeBox(page)).toBeVisible();
+		await expect(homeBox(page)).toBeVisible(SIGNED_IN);
 		await expect.poll(() => boxTexts(api)).not.toContain(words);
 		await expect(homeBox(page)).not.toContainText(words);
 	});
@@ -133,7 +135,7 @@ for (const size of SIZES) {
 		await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/u);
 		await expect.poll(() => boxTexts(api)).not.toContain(words);
 		await page.goto("/");
-		await expect(homeBox(page)).toBeVisible();
+		await expect(homeBox(page)).toBeVisible(SIGNED_IN);
 		await expect(homeBox(page)).not.toContainText(words);
 	});
 
