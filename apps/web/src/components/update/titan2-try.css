@@ -276,6 +276,8 @@
 	gap: 1rem;
 }
 .t2-wardrobe li {
+	display: flex;
+	flex-direction: column;
 	overflow: hidden;
 	background: rgb(255 255 255 / 0.08);
 	border-radius: 10px;
@@ -294,7 +296,8 @@
 	object-fit: contain;
 }
 .t2-wardrobe span {
-	display: block;
+	/* Down to the card's edge beside a name of two lines. */
+	flex: 1;
 	padding: 0.5rem 0.7rem;
 	font-family: var(--t2-display);
 	color: #fff;
