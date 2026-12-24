@@ -63,7 +63,10 @@ const authorOf = ({ user }, flair = WORN) => ({
 const testPost = (item, viewer, text, flair) => ({
 	...item,
 	author: authorOf(viewer, flair),
+	// The live item can be a card, such as a drop: this one is a plain post.
+	event: null,
 	html: `<p>${text}</p>`,
+	kind: "user",
 	message: text,
 });
 
