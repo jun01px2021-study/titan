@@ -3,7 +3,8 @@
 # .github/workflows/plugin-release.yml through titantf/.github sourcemod-plugin.yml
 # (its `build` command), or by hand. Into $DIST/addons/sourcemod/plugins:
 #   - every plugin of game/plugins.txt, each standalone, warnings are errors
-#     (compile.sh), stamped with $VERSION and the commit;
+#     (compile.sh), stamped with $VERSION and the commit; titan-saysounds with the
+#     last good list merged in titantf/Saysounds (saysounds.py, titantf/titan#153);
 #   - the server's own plugins (game/server/plugins/*.sp), as setup.sh builds them;
 #   - Slender Fortress (compile-sf2.sh), for plugins/disabled/slender/ on the servers that have it;
 #   - Roll the Dice (compile-rtd.sh, #1813), for plugins/ and plugins/disabled/ on the servers that have it.
@@ -21,8 +22,21 @@ SM="$ROOT/.sm/addons/sourcemod/scripting"
 [[ -x $SM/spcomp64 ]] || "$G/scripts/vendor.sh" fetch compiler "$ROOT/.sm"
 OUT="$DIST/addons/sourcemod/plugins"
 mkdir -p "$OUT"
+# A broken list is skipped for the last good one. When none can be read (GitHub does not answer), this release has no
+# titan-saysounds.smx: the servers keep the one they have, with its list.
+LIST=$(mktemp -d)
+HAS_LIST=1
+python3 "$G/scripts/saysounds.py" build "$LIST" || HAS_LIST=0
 SPCOMP="$SM/spcomp64" SM_INCLUDE="$SM/include" bash "$G/scripts/compile.sh" \
-	--each-standalone --out "$OUT" --version "$VERSION" --commit "$COMMIT"
+	--each-standalone --out "$OUT" --version "$VERSION" --commit "$COMMIT" --include "$LIST"
+if (( HAS_LIST )); then
+	# manifest.json then names the list in this release: saysounds.yml compares it with the newest one.
+	[[ -z ${EXTRA:-} ]] || cp "$LIST/saysounds-commit.txt" "$EXTRA/"
+else
+	rm -f "$OUT/titan-saysounds.smx"
+	echo "::warning::The list of say sounds could not be read, this release has no titan-saysounds.smx"
+fi
+rm -rf "$LIST"
 # The server's own titan-* plugins carry the build number too (titantf/titan#952): the same
 # include/titan/version.inc that compile.sh --version writes, first in their include path.
 VINC=$(mktemp -d)

@@ -101,6 +101,8 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   by hand with `promote` set to the older tag (new servers and the published build follow that). Servers that already
   have a newer release refuse it: also put that tag in place of `stable` in `/etc/plugin-pull/<instance>.sources` on
   each server (`titan plugins-v3.1.0.<n>`), and `stable` again once a fixed release is out.
+  Keep `PLUGINS_STABLE_HOLD=true` until the fixed release is out: without it a newer say sounds list starts a release
+  from main by itself, and that undoes the rollback.
 - With `titan` in the file, the stable release also replaces plugins that `setup.sh` built from another commit.
   Set `updates off` before testing such a build.
 
@@ -131,6 +133,32 @@ service brings it to the server: `plugin_uploads.py` runs first in `plugin-pull@
 - Turn it on: run `plugin-pull-install.sh` again on the host with the same arguments. The timer stays as it was.
 - Look: `journalctl -u plugin-pull@<instance> -n 50` and `<sm>/plugin-uploads/installed.json`.
 - Tests: `python3 game/server/plugin_uploads_test.py`.
+
+## Say sounds from titantf/Saysounds (Titan #153)
+
+A list merged into `master` of `titantf/Saysounds` (`saysounds.cfg`) reaches every server by itself, in
+`titan-saysounds.smx`. The servers need nothing new: it comes with the plugin release above, with its checks, backup and
+rollback, and plays from the next map change on (at once on an empty server).
+
+- Every 15 minutes `.github/workflows/saysounds.yml` compares the newest good list with the one in the stable release
+  (`saysounds-commit.txt` under `extras` in `manifest.json`, the sha256 of its commit id) and starts
+  `plugin-release.yml` when they differ, at most once an hour. GitHub often starts such runs some minutes late. Without
+  the wait: `gh workflow run saysounds.yml --repo titantf/titan`.
+- `game/scripts/saysounds.py` checks the list in the build: the whole file must parse, a word has only small letters,
+  digits, spaces and `* ' ! ? . , -`, a file is a plain path under `sound/` that TF2 has (names from
+  `SteamDatabase/GameTracking-TF2`), and all of it must fit the plugin (64 sounds with those of the shop). One mistake
+  and the whole list is skipped.
+- A bad list never ships: the newest good merged one stays and the run says `titantf/Saysounds <commit> is not used`
+  with the line and the reason. Pull requests, forks and other branches are never read.
+- The list or TF2's file names cannot be read: the run is red, and a plugin release made at that moment has no
+  `titan-saysounds.smx`. The servers keep the one they have; the next run brings it.
+- The list changes clips and adds words. It cannot take away a sound of the shop (`packages/contracts/src/say-sounds.ts`).
+  A new word has no shop item: everyone can play it while `titan_saysounds_must_own` is 0, nobody while it is 1. To sell
+  it, add it to that file and to `titan-saysounds/sounds.sp`.
+- Undo a list: revert the merge in `titantf/Saysounds`. Stop all lists: `PLUGINS_STABLE_HOLD=true`, which also stops
+  every other plugin release.
+- Players download nothing, because only TF2's own sounds are allowed. A sound file of our own is refused.
+- The plugin says at each start `say sounds: <n> sounds, <n> in the shop`. Test: `python3 game/scripts/saysounds_test.py`.
 
 ## x1000 weapon config from Weapon-Multipliers (Titan #60)
 

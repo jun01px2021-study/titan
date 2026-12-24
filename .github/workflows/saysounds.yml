@@ -1,0 +1,60 @@
+name: Say sounds
+
+# A list merged in titantf/Saysounds reaches every game server by itself (titantf/titan#153). Every 15 minutes this
+# compares the newest good list there with the one in the stable plugin release and starts a release when they differ.
+# The release build checks and compiles the list (game/scripts/saysounds.py), the servers load it at the next map change.
+# A broken list is skipped with a warning here, the last good one stays. A red run: the list or the names of TF2's sound
+# files could not be read. Off with every other plugin release: the repository variable PLUGINS_STABLE_HOLD=true.
+# Without the wait: gh workflow run saysounds.yml --repo titantf/titan
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    if: >-
+      github.repository_owner == 'titantf' && github.ref == 'refs/heads/main' && vars.PLUGINS_STABLE_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: saysounds
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            game/scripts
+            game/tf/addons/sourcemod/scripting/titan-saysounds
+          persist-credentials: false
+      - name: Release a newer list
+        shell: bash
+        run: |
+          commit=$(python3 -I game/scripts/saysounds.py commit)
+          newest=$(printf '%s\n' "$commit" | sha256sum | cut -d ' ' -f 1)
+          released=$(gh release download plugins-stable --pattern manifest.json --output - \
+            | jq -r '.extras[]? | select(.asset == "saysounds-commit.txt") | .sha256')
+          if [[ $released == "$newest" ]]; then
+            echo "The servers' release has the newest good list, titantf/Saysounds $commit"
+            exit 0
+          fi
+          # A release that runs now may bring the list. One start an hour, so a release that keeps failing is not
+          # started again and again.
+          busy=$(gh run list --workflow plugin-release.yml --branch main --limit 30 --json status,event,createdAt \
+            --jq '[.[] | select(.status != "completed"
+                  or (.event == "workflow_dispatch" and (.createdAt | fromdateiso8601) > now - 3600))] | length')
+          if (( busy > 0 )); then
+            echo "::notice::titantf/Saysounds $commit waits: a plugin release runs, or one was started in the last hour"
+            exit 0
+          fi
+          gh workflow run plugin-release.yml --ref main
+          echo "::notice::started a plugin release with the list of titantf/Saysounds $commit"

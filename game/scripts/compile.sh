@@ -11,8 +11,8 @@
 # by !version). --commit needs --version.
 #
 # --define and --include are for test builds only (scripts/game/live: the live
-# tests compile with --define TITAN_LIVETEST --include game/tests/include);
-# release builds never pass them.
+# tests compile with --define TITAN_LIVETEST --include game/tests/include). Release
+# builds pass one --include, the list of say sounds (plugin-release.sh, #153).
 #
 # Env: SPCOMP (default /opt/sourcemod/addons/sourcemod/scripting/spcomp64)
 #      SM_INCLUDE (default: <dir of SPCOMP>/include)

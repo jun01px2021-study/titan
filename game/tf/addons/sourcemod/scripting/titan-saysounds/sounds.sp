@@ -3,10 +3,16 @@
 // the two the same). It is in the plugin and not in a config file, because a
 // plugin update of a server does not bring config files. Every file is one of
 // TF2's own, so players download nothing.
+// A release build puts the list merged in titantf/Saysounds over this one
+// (game/scripts/saysounds.py, titantf/titan#153): its clips and its new words.
 
 #define SAY_SOUND_MAX 64
 #define SAY_SLUG_LEN 32
 #define SAY_WORD_LEN 32
+
+// Only in a release build.
+#tryinclude <titan/saysounds_list>
+#if !defined TITAN_SAYSOUNDS_LIST
 
 /** "slug|name|word": the item's function, its name, and the chat message that plays it. */
 static const char s_sSoundRows[][] =
@@ -102,6 +108,8 @@ static const char s_sClipRows[][] =
 	"lmao|vo/sniper_laughlong01.mp3",
 	"lmao|vo/spy_laughlong01.mp3"
 };
+
+#endif
 
 int g_iSounds;
 char g_sSlug[SAY_SOUND_MAX][SAY_SLUG_LEN];

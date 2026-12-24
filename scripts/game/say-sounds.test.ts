@@ -11,6 +11,8 @@ import {
 } from "../../packages/contracts/src/say-sounds";
 
 const OLD_PLUGIN = /TITAN_HUB_PLUGINS="[^"]*\bsaysounds\b/;
+const LIST_INCLUDE = /^INCLUDE = "(.+)\.inc"$/m;
+const LIST_RECORD = /^RECORD = "(.+)"$/m;
 const NOT_PLAIN = /[^a-z0-9]/g;
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -58,6 +60,17 @@ describe("say sounds in the plugin", () => {
 				expect(file.length).toBeLessThan(64);
 			}
 		}
+	});
+
+	test("a release build can put the list of titantf/Saysounds over it (#153)", () => {
+		const script = read("scripts/saysounds.py");
+		const include = LIST_INCLUDE.exec(script)?.[1];
+		const record = LIST_RECORD.exec(script)?.[1];
+		expect(sounds).toContain(`#tryinclude <${include}>\n`);
+		expect(sounds).toContain("#if !defined TITAN_SAYSOUNDS_LIST\n");
+		expect(script).toContain('"#define TITAN_SAYSOUNDS_LIST"');
+		expect(read("scripts/plugin-release.sh")).toContain(`$LIST/${record}`);
+		expect(read("../.github/workflows/saysounds.yml")).toContain(`"${record}"`);
 	});
 
 	test("asks for the item type of the shop, and only when it is switched on", () => {

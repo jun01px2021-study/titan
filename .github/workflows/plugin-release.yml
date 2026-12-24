@@ -8,6 +8,7 @@ name: Plugin release
 # plugins-stable) that servers with GitHub updates on follow. GitHub "latest" stays with the desktop
 # releases. The steps live in titantf/.github .github/workflows/sourcemod-plugin.yml.
 # The version counts up by itself: game/scripts/release_version.py (titantf/titan#1414).
+# saysounds.yml starts it too, when titantf/Saysounds has a newer list than the last release (titantf/titan#153).
 # Rollback: set the repository variable PLUGINS_STABLE_HOLD=true, then
 #   gh workflow run plugin-release.yml -f promote=plugins-v<version>.<n>
 # A server that already has a newer release refuses the older one: name the tag in its sources file
@@ -29,6 +30,7 @@ on:
       - game/scripts/fetch-sf2.sh
       - game/scripts/plugin-release.sh
       - game/scripts/release_version.py
+      - game/scripts/saysounds.py
       - game/scripts/vendor.sh
       - .github/workflows/plugin-release.yml
   workflow_dispatch:

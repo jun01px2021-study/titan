@@ -65,6 +65,10 @@ jobs:
         run: python3 game/server/plugin_github_test.py
       - name: Release numbers (release_version.py)
         run: python3 game/scripts/release_version_test.py
+      - name: Say sounds list of titantf/Saysounds (saysounds.py)
+        env:
+          SPCOMP: ${{ github.workspace }}/.sm/addons/sourcemod/scripting/spcomp64
+        run: python3 game/scripts/saysounds_test.py
       - name: Staged plugin updates (plugin_load.py, plugin-pull.py --say)
         run: python3 game/server/plugin_load_test.py
       - name: Plugins uploaded in the portal (plugin_uploads.py)
