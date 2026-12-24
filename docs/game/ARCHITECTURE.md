@@ -1022,7 +1022,7 @@ sections). Headers: `If-None-Match`.
      and bumps with the change event's `clusterTime`. `fields` filters on
      `updateDescription.updatedFields`, so a write to an unrelated field (e.g.
      `Profile.lastIp`) bumps nothing. Watches with `beforeImage: true`
-     (`store_inventory`, `store_loadout`) also bump the player the document belonged to
+     (`store_inventory`, `store_loadout`, `guild_pending`) also bump the player the document belonged to
      **before** the change, from change-stream pre-images the watcher enables on those
      collections at start (`collMod changeStreamPreAndPostImages`, MongoDB ≥ 6.0): website
      deletes (sell-back, a stake in a game, market listing, unequip, refunds) and trades (the
@@ -1653,7 +1653,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 |---|---|---|---|
 | `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}, username` |
 | `settings` | foundation | private | every `Profile.gameSettings` key (camelCase, as in `core.ts`), incl. `autoConvert` |
-| `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
+| `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, guildInvites, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
 | `wallet` | economy | private | `credits` (cents), `gems, luckycoins` |
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, passives{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (`passives`: items that work while owned, read with `TitanPassive_Owned`, #308; the URL itself only via `items.tradeLink`) |
@@ -1716,7 +1716,7 @@ is in brackets where it is not obvious.
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
     proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs that the map in `?map=` uses, `null` without a report; what the server does with it: [CONTENT-OFF.md](CONTENT-OFF.md)), `GET /events/upcoming`, `GET /votes/open` (open community votes for titan-players' chat line, featured first, at most 5), `GET /chat/throwback` (`Cache-Control: no-store`: one random old line of the global chat for titan-chat's `!throwback`, `null` when none fits), `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `POST /chat/mentions` (`Cache-Control: no-store`: a line of this server with the players it mentions drawn by name; titan-chat prints the returned `styled` line), `GET /players/random-names`, `GET /stats/online`,
-    `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
+    `GET /players/:id/guild-invites` (private read, `Cache-Control: no-store`: the player's open guild invites for titan-players' `!invites`), `POST /players/:id/guild-invites/answer {tag, accept}` (accept or decline one for the player on this server, through the website's guild services; 200 with a `status` and a `message` for the chat line), `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
     phrases for titan-chat's `sm_wts` line; `post: null` when they have none), `GET /players/:id/sponsor-line` (private read, `Cache-Control: no-store`: the labelled sponsor line for titan-chat, `line: null` when none runs, for Titan+ members and players under 18), `GET /players/:id/news` (the `!news` menu, `Cache-Control: no-store`: the active in-game news, each with the like count and the player's own like of the titan.tf blog post, patch note or activity post it links to; `likeable: false` for any other link), `POST /players/:id/news/:newsId/like` `{liked}` (sets or removes that like, the same `PostLike` as the button on the site; trusted server with the player on it), `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
     for titan-api's read-only HTTP native: same rules, `Cache-Control: no-store`, token auth
     only — the one documented GET that mints a one-time token, see CONVENTIONS → Idempotency)

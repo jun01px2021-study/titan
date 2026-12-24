@@ -1,5 +1,6 @@
 !clearmotd||Close the MOTD panel|Profile, settings and stats
 !afk||Mark yourself AFK, or back again.|Profile, settings and stats
+!invites|!guildinvites|See your open guild invites, and accept or decline them.|Profile, settings and stats
 !settings|!hud, !set, !setting, !titan|Open the settings menu|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
 !bhop [on/off]|!bunnyhop|Turn bunny hopping on or off for you: !bhop [on/off]|Profile, settings and stats

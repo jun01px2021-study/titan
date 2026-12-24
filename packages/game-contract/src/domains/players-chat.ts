@@ -313,6 +313,8 @@ export const SocialSection = z.object({
 	contentInstalled: z.boolean(),
 	creator: z.object({ twitch: z.string(), youtube: z.string() }),
 	discordInvited: z.boolean(),
+	/** Open guild invites; the plugin lists and answers them (./guild-invites.ts, #718). */
+	guildInvites: z.number().int(),
 	/** What the chat prefixes 27 to 31 show, by the `needs` of the option (#814). */
 	prefixes: z.object({
 		guild: PrefixText,
@@ -342,7 +344,7 @@ export type SocialSection = z.infer<typeof SocialSection>;
 
 export const socialSection = defineSection({
 	description:
-		"Public social data: unread website notifications, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, rebirths, guild tag, season badge).",
+		"Public social data: unread website notifications, the count of open guild invites, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, rebirths, guild tag, season badge).",
 	domain: "players-chat",
 	name: "social",
 	schema: SocialSection,

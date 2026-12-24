@@ -19819,6 +19819,29 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/guild-invites": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_guild_invites",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"by":{"type":"string"},"expiresAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"tag":{"type":"string"}},"required":["by","expiresAt","name","tag"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Open guild invites of a player present on this server",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/guild-invites/answer": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_guild_invites_answer",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string"},"status":{"type":"string","enum":["joined","requested","declined","gone","refused","not_linked","banned"]},"tag":{"type":"string"}},"required":["message","status","tag"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Accept or decline a guild invite for a present player",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"},"tag":{"type":"string","pattern":"^[A-Za-z0-9]{2,5}$"}},"required":["accept","tag"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/inventory": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_inventory",

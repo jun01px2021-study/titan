@@ -4,6 +4,7 @@
 // hub and events browser, the lines about open votes, the help menu, MOTD pages with game sign-in
 // (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
+// guild invites with an accept / decline menu (invites.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
 // the ad window between rounds (ads.sp) and the join messages of core.sp
 // ("is joining." / "joined from", setting `connectNotifications`),
@@ -70,6 +71,8 @@
 #include "titan-players/discord.sp"
 #include "titan-players/weekly.sp"
 #include "titan-players/party.sp"
+#include "titan-players/invites_pure.sp"
+#include "titan-players/invites.sp"
 #include "titan-players/settings.sp"
 #include "titan-players/settings_place.sp"
 #include "titan-players/fov.sp"
@@ -126,6 +129,7 @@ public void OnPluginStart()
 	Look_Init();
 	Notifications_Init();
 	Discord_Init();
+	Invites_Init();
 	Settings_Init();
 	Fov_Init();
 	Bhop_Init();
@@ -158,6 +162,7 @@ public void OnAllPluginsLoaded()
 			if (Players_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 			{
 				Cache_Load(client);
+				Invites_OnPlayerLoaded(client);
 			}
 		}
 	}
@@ -202,6 +207,7 @@ public void OnMapStart()
 	SpawnProtect_OnMapStart();
 	ArenaAfk_OnMapStart();
 	Notifications_OnMapStart();
+	Invites_OnMapStart();
 	Plus_OnMapStart();
 	Bhop_OnMapStart();
 	HelpGuide_OnMapStart();
@@ -213,6 +219,7 @@ public void OnMapStart()
 public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);
+	Invites_Reset(client);
 	Idle_OnClientPutInServer(client);
 	Fov_OnClientPutInServer(client);
 	Bhop_OnClientPutInServer(client);
@@ -243,6 +250,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 	{
 		Connect_OnPlayerLoaded(client);
 		Found_OnPlayerLoaded(client);
+		Invites_OnPlayerLoaded(client);
 	}
 }
 
@@ -260,6 +268,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Fov_Load(client);
 		Bhop_Load(client);
 	}
+	else if (StrEqual(section, "social"))
+	{
+		Invites_OnSocial(client);
+	}
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
@@ -267,6 +279,7 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 	// Last chance to add the seconds since the last tick before the flush.
 	Playtime_Tick(client);
 	Connect_OnUnloading(client, mapChange);
+	Invites_OnUnloading(client, mapChange);
 }
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)

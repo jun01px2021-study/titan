@@ -20,6 +20,7 @@ import {
 	registerSnapshotSection,
 	type SectionLoadCtx,
 } from "../core/registry";
+import { countGuildInvites } from "./guild-invites";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { hoursOf } from "./util";
 
@@ -128,26 +129,28 @@ export async function refreshRank(
 
 export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 	const now = new Date();
-	const [social, unread, weekSeconds, rank, prefixes] = await Promise.all([
-		GamePlayerSocialModel.findOne({ steamId: ctx.steamId }).lean<{
-			contentInstalledAt?: Date | null;
-			creator?: { twitch?: string; youtube?: string };
-			discordInvitedAt?: Date | null;
-		}>(),
-		ctx.userId
-			? NotificationModel.countDocuments({
-					recipientId: ctx.userId,
-					viewed: false,
-				})
-			: 0,
-		secondsSince(ctx.steamId, now, 7),
-		cachedRank(ctx.steamId, now),
-		chatPrefixTexts({
-			rebirth: ctx.profile?.rebirth,
-			steamId: ctx.steamId,
-			userId: ctx.userId,
-		}),
-	]);
+	const [social, unread, weekSeconds, rank, prefixes, guildInvites] =
+		await Promise.all([
+			GamePlayerSocialModel.findOne({ steamId: ctx.steamId }).lean<{
+				contentInstalledAt?: Date | null;
+				creator?: { twitch?: string; youtube?: string };
+				discordInvitedAt?: Date | null;
+			}>(),
+			ctx.userId
+				? NotificationModel.countDocuments({
+						recipientId: ctx.userId,
+						viewed: false,
+					})
+				: 0,
+			secondsSince(ctx.steamId, now, 7),
+			cachedRank(ctx.steamId, now),
+			chatPrefixTexts({
+				rebirth: ctx.profile?.rebirth,
+				steamId: ctx.steamId,
+				userId: ctx.userId,
+			}),
+			ctx.userId ? countGuildInvites(ctx.userId, now) : 0,
+		]);
 	const profile = ctx.profile as
 		| (typeof ctx.profile & {
 				gameSettings?: { installed?: boolean };
@@ -163,6 +166,7 @@ export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 			youtube: social?.creator?.youtube ?? "",
 		},
 		discordInvited: Boolean(social?.discordInvitedAt),
+		guildInvites,
 		prefixes,
 		rank,
 		unreadNotifications: unread,
@@ -191,6 +195,17 @@ export function registerSocialSection(): void {
 	registerRevWatch({
 		collection: "guild_members",
 		fields: ["guildId"],
+		keyOf: (doc) => {
+			const userId = idOf(doc.userId);
+			return userId ? { userId } : null;
+		},
+		sections: ["social"],
+	});
+	// A guild invite sent, answered, withdrawn or lapsed (TTL delete) reaches the
+	// game within ~1 s (#718). Deletes need the row from before.
+	registerRevWatch({
+		beforeImage: true,
+		collection: "guild_pending",
 		keyOf: (doc) => {
 			const userId = idOf(doc.userId);
 			return userId ? { userId } : null;

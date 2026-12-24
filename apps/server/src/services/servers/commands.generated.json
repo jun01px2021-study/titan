@@ -36,6 +36,12 @@
 		"description": "Mark yourself AFK, or back again."
 	},
 	{
+		"alias": "!guildinvites",
+		"category": "Profile, settings and stats",
+		"command": "!invites",
+		"description": "See your open guild invites, and accept or decline them."
+	},
+	{
 		"alias": "!hud, !set, !setting, !titan",
 		"category": "Profile, settings and stats",
 		"command": "!settings",
