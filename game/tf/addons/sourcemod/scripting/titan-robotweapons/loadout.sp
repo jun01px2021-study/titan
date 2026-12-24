@@ -8,7 +8,7 @@
 // Broken in the inventory when they break (copies.sp, #1599, #1658); a Legend's never wears.
 // There is only ever one of a copy: while it lies on the ground or somebody
 // holds it as a robot weapon (hold.sp), the loadout does not give it. The drop
-// key does nothing with them. One with the stats of an x1000 server is given on
+// key does nothing with them; "use my own TF2 weapon" keeps them off a slot (own.sp, #1851). One with the stats of an x1000 server is given on
 // those only. TF2's own dropped copy of one is removed (hold.sp).
 // Where they are off, and their limits against players: pvp.sp (#1648).
 
@@ -161,6 +161,7 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 		return;
 	}
 	s_iTries[client] = 0;
+	ArrayList old = s_hPicks[client].Clone();
 	s_hPicks[client].Clear();
 	JSONArray weapons = view_as<JSONArray>(root.Get("weapons"));
 	for (int i = 0; i < weapons.Length; i++)
@@ -174,18 +175,20 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 		delete weapon;
 	}
 	delete weapons;
-	LogMessage("Loadout weapons: %L has %d custom weapon(s) in preset %d", client, s_hPicks[client].Length,
-		root.HasKey("preset") ? root.GetInt("preset") : 0);
+	int preset = root.HasKey("preset") ? root.GetInt("preset") : 0;
+	LogMessage("Loadout weapons: %L has %d custom weapon(s) in preset %d", client, s_hPicks[client].Length, preset);
+	Own_OnPicks(client, old, s_hPicks[client], preset, s_bLoaded[client]);
+	delete old;
 	int before = s_iSignature[client];
 	Loadout_Sign(client);
 	if (s_bLoaded[client] && before != s_iSignature[client] && IsPlayerAlive(client) && Pvp_Off() == PvpOff_None)
 	{
-		Titan_PrintPlain(client, "\x05Your Titan loadout weapons changed:\x01 you get them at your next resupply.");
+		Titan_PrintPlain(client, "\x05Your Titan loadout weapons changed:\x01 your next resupply brings the change.");
 	}
 	if (before != s_iSignature[client] && IsPlayerAlive(client))
 	{
 		Pvp_ForgetTold(client);
-		Loadout_TellRefused(client);
+		Pvp_TellRefused(client);
 	}
 	s_bLoaded[client] = true;
 }
@@ -210,41 +213,6 @@ public Action Loadout_RetryTimer(Handle timer, any userId)
 		Loadout_Fetch(client);
 	}
 	return Plugin_Stop;
-}
-
-/** Why the player does not get a weapon they picked for the class they play (#1648). */
-void Loadout_TellRefused(int client)
-{
-	int classType = view_as<int>(TF2_GetPlayerClass(client));
-	PvpOff off = Pvp_Off();
-	if (!Loadout_Active() || !Pvp_MayTell(client, classType, off))
-	{
-		return;
-	}
-	RobotWeaponItem item;
-	for (int i = 0; i < s_hPicks[client].Length; i++)
-	{
-		s_hPicks[client].GetArray(i, item, sizeof(item));
-		if (item.classType != classType)
-		{
-			continue;
-		}
-		if (off != PvpOff_None)
-		{
-			char reason[64];
-			Pvp_Reason(off, reason, sizeof(reason));
-			Titan_PrintPlain(client, "Your Titan loadout weapons are off here: %s.", reason);
-			Pvp_SetTold(client, classType, off);
-			return;
-		}
-		if (Loadout_IsTooStrong(item))
-		{
-			char painted[TITAN_PAINTED_BYTES];
-			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
-			Titan_PrintPlain(client, "%s has x1000 stats, so your Titan loadout gives it on x1000 servers only.", painted);
-			Pvp_SetTold(client, classType, off);
-		}
-	}
 }
 
 static void Loadout_Sign(int client)
@@ -276,34 +244,39 @@ bool Loadout_HasPicks(int client)
 }
 
 /** The weapon has x1000 stats and this server does not. */
-static bool Loadout_IsTooStrong(const RobotWeaponItem item)
+bool Loadout_IsTooStrong(const RobotWeaponItem item)
 {
 	ConVar x1000 = FindConVar("tf2x1000_enabled");
 	return (x1000 == null || !x1000.BoolValue) && RobotWeapon_IsX1000(item);
 }
 
-/**
- * The weapon to give the player in `slot` for the class they play now. False
- * for their own: nothing picked, it broke, that copy is somewhere on this map
- * already, the robot weapon they hold takes the slot, it has x1000 stats and
- * this is a normal server, or loadout weapons are off here (Pvp_Off).
- */
-static bool Loadout_Pick(int client, int slot, RobotWeaponItem item)
+/** What the player picked on the site for `slot` of the class they play now, given or not. */
+bool Loadout_Find(int client, int slot, RobotWeaponItem item)
 {
-	if (!Loadout_Active() || Pvp_Off() != PvpOff_None || Hold_Fits(client, slot))
-	{
-		return false;
-	}
 	int classType = view_as<int>(TF2_GetPlayerClass(client));
 	for (int i = 0; i < s_hPicks[client].Length; i++)
 	{
 		s_hPicks[client].GetArray(i, item, sizeof(item));
 		if (item.classType == classType && item.slot == slot)
 		{
-			return !Loadout_IsTooStrong(item) && !Copies_IsBroken(item.copy) && !Hold_AnyHas(item.copy) && !Drop_HasCopy(item.copy);
+			return true;
 		}
 	}
 	return false;
+}
+
+/**
+ * The weapon to give the player in `slot` for the class they play now. False
+ * for their own: nothing picked, they want their own there (own.sp), it broke,
+ * that copy is somewhere on this map already, the robot weapon they hold takes
+ * the slot, it has x1000 stats and this is a normal server, or loadout weapons
+ * are off here (Pvp_Off).
+ */
+bool Loadout_Pick(int client, int slot, RobotWeaponItem item)
+{
+	return Loadout_Active() && Pvp_Off() == PvpOff_None && !Hold_Fits(client, slot) && !Own_Has(client, slot)
+		&& Loadout_Find(client, slot, item) && !Loadout_IsTooStrong(item) && !Copies_IsBroken(item.copy)
+		&& !Hold_AnyHas(item.copy) && !Drop_HasCopy(item.copy);
 }
 
 /**

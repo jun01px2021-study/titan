@@ -3,7 +3,8 @@
 // after the resupply) stands in its slot already and stays; a Legend's comes
 // after ours (0.2 s) and takes the slot. A Spy keeps their Sapper and Disguise
 // Kit, an Engineer their PDAs and toolbox. No free ammo: a slot that was not
-// full stays as it was (a weapon let go of in the field, #1468).
+// full stays as it was (a weapon let go of in the field, #1468). A slot in which the
+// player wants their own weapon (titan/own-weapon, #1851) is left alone.
 
 /* What stood in the slot when TF2 gave the player their items (client * TF2L_SLOTS + slot): 0 for
    no weapon, INVALID_ENT_REFERENCE when the slot is not ours to fill. */
@@ -89,18 +90,18 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 			out = slot;
 		}
 	}
+	int ownSlots = TitanOwnWeapon_Slots(client);
 	int count = Fetch_Count(client);
 	for (int i = 0; i < count; i++)
 	{
 		Tf2Item item;
 		Fetch_Get(client, i, item);
-		if (item.classType != view_as<int>(cls) || item.slot == Tf2Slot_Cosmetic || item.slot == Tf2Slot_Taunt
-			|| !Tf2L_GivesIn(item.slot, off))
+		if (item.classType != view_as<int>(cls) || !Tf2L_IsWeapon(item.slot) || !Tf2L_GivesIn(item.slot, off))
 		{
 			continue;
 		}
 		int slot = Tf2L_WeaponSlot(item.classType, TF2Econ_GetItemLoadoutSlot(item.defindex, cls));
-		if (slot == -1 || s_iOwnRef[client * TF2L_SLOTS + slot] != Weapons_InSlot(client, slot)
+		if (!Tf2L_FillsSlot(slot, ownSlots) || s_iOwnRef[client * TF2L_SLOTS + slot] != Weapons_InSlot(client, slot)
 			|| (slot == 4 && TF2_IsPlayerInCondition(client, TFCond_Cloaked)))
 		{
 			continue;

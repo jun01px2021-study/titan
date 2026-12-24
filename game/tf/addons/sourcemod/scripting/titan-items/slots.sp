@@ -32,11 +32,13 @@ static const char g_SlotKeys[SLOT_COUNT][] =
  * tag after the name joined page 1, so Trail and Dispenser Music have their
  * own page, before the reactions and cries. The title (#945), Spawn Music
  * (#305), the Building Title (#1346) and Upgrade Station Music (#1448) share
- * that page.
+ * that page. The first row is no slot: it opens the weapons of titan-robotweapons
+ * (SLOTS_WEAPONS, #1851); "-" is no item type.
  */
+#define SLOTS_WEAPONS "weapons"
 static const char g_MenuSlots[MENU_SLOTS][] =
 {
-	"consumable1|Consumable 1|Consumable", "badge|Badge|Badge", "nametag|Name Tag|Name Tag", "nametagpost|Name Tag (after name)|Name Tag", "namedye|Name Paint|Name Dye", "chatdye|Chat Paint|Chat Dye",
+	"weapons|Weapons|-", "badge|Badge|Badge", "nametag|Name Tag|Name Tag", "nametagpost|Name Tag (after name)|Name Tag", "namedye|Name Paint|Name Dye", "chatdye|Chat Paint|Chat Dye",
 	"trail|Trail|Trail", "dispenser|Dispenser Music|Dispenser Theme", "title|Title|Player Title", "spawnmusic|Spawn Music|Spawn Music", "buildingtitle|Building Title|Building Title", "upgrademusic|Upgrade Station Music|Upgrade Station Music",
 	"taunt|Taunt Music|Taunt Reaction", "ubercharge|Ubercharge Music|Ubercharge Reaction", "charge|Charge Reaction|Charge Reaction", "mediccry|Medic Call|Medic Cry", "deathcry|Death Cry|Death Cry", "afksprite|AFK Sprite|AFK Sprite",
 	"battlecall1|Battle Cry 1|Battle Call", "battlecall2|Battle Cry 2|Battle Call", "battlecall3|Battle Cry 3|Battle Call", "battlecall4|Battle Cry 4|Battle Call", "battlecall5|Battle Cry 5|Battle Call", "battlecall6|Battle Cry 6|Battle Call",

@@ -65,6 +65,7 @@ public void LetGo_DropFrame(any userId)
 		return;
 	}
 	Titan_PrintPlain(client, "You dropped %s and have your own weapon back.", painted);
+	Own_TellDropped(client);
 }
 
 /** Neither this plugin nor titan-legends had a weapon to drop. */
@@ -73,6 +74,10 @@ public void LetGo_NothingFrame(any userId)
 	int client = GetClientOfUserId(userId);
 	if (client == 0 || !IsClientInGame(client)
 		|| (GetFeatureStatus(FeatureType_Native, "TitanLegends_LetGoNow") == FeatureStatus_Available && TitanLegends_LetGoNow(client)))
+	{
+		return;
+	}
+	if (Own_TellNotDropped(client))
 	{
 		return;
 	}

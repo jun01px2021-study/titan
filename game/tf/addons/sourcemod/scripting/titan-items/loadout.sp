@@ -105,6 +105,12 @@ void Loadout_Menu(int client)
 			panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 			continue;
 		}
+		if (StrEqual(key, SLOTS_WEAPONS))
+		{
+			bool here = TitanOwnWeapon_Has();
+			panel.DrawItem(here ? "Weapons: Titan's or your own" : " ", here ? ITEMDRAW_DEFAULT : ITEMDRAW_NOTEXT);
+			continue;
+		}
 		int i = Slots_IndexOf(key);
 		if (i < 0 || (!g_bSlotFilled[client][i] && !g_bSlotRandom[client][i]))
 		{
@@ -153,6 +159,18 @@ public int Loadout_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		if (!Slots_MenuRow(page * LOADOUT_ROWS_PER_PAGE + key - 1, slot, sizeof(slot), label, sizeof(label), filter, sizeof(filter)))
 		{
 			Loadout_Menu(client);
+			return 0;
+		}
+		if (StrEqual(slot, SLOTS_WEAPONS))
+		{
+			if (TitanOwnWeapon_Has())
+			{
+				TitanRobotWeapons_OwnMenu(client); // "use my own TF2 weapon" per slot (#1851)
+			}
+			else
+			{
+				Loadout_Menu(client);
+			}
 			return 0;
 		}
 		g_Menu[client].fromLoadout = true;
@@ -226,13 +244,29 @@ public int Loadout_UnequipAllHandler(Menu menu, MenuAction action, int client, i
 	}
 	if (key == 3)
 	{
-		Actions_UnequipAll(client); // shows the emptied panel itself
+		if (Actions_UnequipAll(client)) // shows the emptied panel itself
+		{
+			Loadout_PutWeaponsAway(client);
+		}
 	}
 	else if (key == 4)
 	{
 		Loadout_Menu(client);
 	}
 	return 0;
+}
+
+/** "Unequip All" is for the weapons in the hands too (#1851); a TF2 loadout is not part of the preset. */
+static void Loadout_PutWeaponsAway(int client)
+{
+	if (TitanOwnWeapon_Has())
+	{
+		TitanRobotWeapons_PutAway(client);
+	}
+	if (TitanTf2Loadout_FindSlots(client) != 0)
+	{
+		PrintToChat(client, "%s Your TF2 loadout is still in use. !tf2loadout turns it off.", CHAT_TAG);
+	}
 }
 
 public Action Command_RefreshLoadout(int client, int args)

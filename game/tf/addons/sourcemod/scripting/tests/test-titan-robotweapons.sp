@@ -13,11 +13,13 @@
 #include "../titan-robotweapons/pure.sp"
 #include "../titan-robotweapons/copy-rules.sp"
 #include "../titan-robotweapons/pvp-rules.sp"
+#include "../titan-robotweapons/own-rules.sp"
 #include "../titan-robotweapons/kind-rules.sp"
 #include "robotweapons-found.sp"
 #include "robotweapons-kinds.sp"
 #include "robotweapons-place.sp"
 #include "robotweapons-pvp.sp"
+#include "robotweapons-own.sp"
 #include <titan/letgo-rules>
 
 public Plugin myinfo =
@@ -69,6 +71,9 @@ public void OnPluginStart()
 	Tests_Run("TitanFound_Title", Test_Title);
 	Tests_Run("where loadout weapons are off", Test_PvpOff);
 	Tests_Run("Pvp_Limit", Test_PvpLimits);
+	Tests_Run("use my own TF2 weapon", Test_OwnChoice);
+	Tests_Run("who fills a slot", Test_OwnFill);
+	Tests_Run("a weapon taken off on the site", Test_OwnSite);
 	Tests_Run("no one-shot the stock weapon has not", Test_PvpOneShot);
 	Tests_Run("the kinds are titan-mvm's", Test_KindNames);
 	Tests_Run("the drop chance of each kind", Test_KindChances);

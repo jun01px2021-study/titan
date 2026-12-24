@@ -47,6 +47,8 @@
 #undef REQUIRE_PLUGIN
 #include <basecomm>
 #include <titan/effects>
+#include <titan/own-weapon>
+#include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
 
 #include "titan-items/style-pure.sp"
@@ -92,6 +94,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanItems_OfferChest", Native_OfferChest);
 	CreateNative("TitanItems_CanOfferChest", Native_CanOfferChest);
 	CreateNative("TitanItems_GetUsedItem", Native_GetUsedItem);
+	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary(TITAN_ITEMS_LIBRARY);
 	return APLRes_Success;
 }

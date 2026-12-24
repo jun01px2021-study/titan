@@ -4,7 +4,8 @@
 // slot, #1348), made active, with the robot's stats. It wears with use (wear.sp).
 // At zero it breaks: chat and a hint say so, it is Broken in the inventory
 // of the player who kept it (copies.sp, #1599) and they get their own weapon back
-// (health kept). Until then it is theirs for the map: a death or a
+// (health kept). Until then it is theirs for the map, or until they put it away
+// (own.sp, #1851): a death or a
 // resupply gives it back (regive.sp, same class), a class change keeps it for
 // when they return. A player has one robot weapon per slot at a time (#1682): a
 // new one puts only the one of its own slot on the ground. The ones from their
@@ -88,7 +89,7 @@ void Hold_Forget(int client)
 }
 
 /** The player's robot weapon of `slot` is gone; those of the other slots stay. */
-static void Hold_ForgetSlot(int client, int slot)
+void Hold_ForgetSlot(int client, int slot)
 {
 	Carry_Forget(client);
 	TitanWeaponName_Hide(client);
@@ -336,7 +337,7 @@ bool Hold_PutDown(int client, int slot)
 }
 
 /** The robot weapon of `slot` goes from the player to the floor under them, with the rounds left in it. */
-static bool Hold_ToGround(int client, int slot)
+bool Hold_ToGround(int client, int slot)
 {
 	int at = TitanFound_At(client, slot);
 	int weapon = EntRefToEntIndex(s_iHeldWeapon[at]);

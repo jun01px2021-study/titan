@@ -38,7 +38,8 @@ public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcas
 	if (RobotWeapons_IsHuman(client))
 	{
 		Regive_Schedule(client, true, TitanAmmo_IsKept(client));
-		Loadout_TellRefused(client);
+		Pvp_TellRefused(client);
+		Own_OnInventory(client);
 	}
 }
 

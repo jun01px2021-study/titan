@@ -215,3 +215,28 @@ int Give_Taunt(int client, char[] effect, int maxlen)
 	}
 	return -1;
 }
+
+/** The weapon slots (bits) the player's loadout fills for the class they play, "use my own" not counted (#1851). */
+int Give_WeaponSlots(int client)
+{
+	Tf2Loadout loadout;
+	PvpOff off = Tf2L_Off();
+	if (!Tf2L_Ready() || !Tf2L_IsHuman(client) || (IsPlayerAlive(client) && !Give_Fits(client, off))
+		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
+	{
+		return 0;
+	}
+	int slots = 0;
+	int count = Fetch_Count(client);
+	for (int i = 0; i < count; i++)
+	{
+		Tf2Item item;
+		Fetch_Get(client, i, item);
+		if (item.classType == loadout.classType && Tf2L_IsWeapon(item.slot) && Tf2L_GivesIn(item.slot, off))
+		{
+			slots |= Tf2L_SlotBit(Tf2L_WeaponSlot(item.classType,
+				TF2Econ_GetItemLoadoutSlot(item.defindex, view_as<TFClassType>(item.classType))));
+		}
+	}
+	return slots;
+}

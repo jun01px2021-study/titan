@@ -94,6 +94,24 @@ int Tf2L_WeaponSlot(int classType, int loadoutSlot)
 	return loadoutSlot >= 0 && loadoutSlot <= 2 ? loadoutSlot : -1;
 }
 
+/** Neither a hat nor a taunt. */
+bool Tf2L_IsWeapon(Tf2Slot slot)
+{
+	return slot != Tf2Slot_Cosmetic && slot != Tf2Slot_Taunt;
+}
+
+/** The bit of primary, secondary or melee (titan/own-weapon); 0 for any other slot, a Spy's watch too. */
+int Tf2L_SlotBit(int slot)
+{
+	return slot >= 0 && slot <= 2 ? 1 << slot : 0;
+}
+
+/** The loadout fills this weapon slot: the player does not want their own weapon there (`ownSlots`, #1851). */
+bool Tf2L_FillsSlot(int slot, int ownSlots)
+{
+	return slot != -1 && (Tf2L_SlotBit(slot) & ownSlots) == 0;
+}
+
 /** A hat or other cosmetic (TF2's loadout slots head, misc and misc2). */
 bool Tf2L_IsHatSlot(int loadoutSlot)
 {

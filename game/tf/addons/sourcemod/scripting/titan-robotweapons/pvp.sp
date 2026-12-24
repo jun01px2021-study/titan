@@ -36,6 +36,40 @@ void Pvp_SetTold(int client, int classType, PvpOff off)
 	s_iPvpTold[client] = Pvp_ToldKey(classType, off);
 }
 
+/** Why the player does not get a weapon they picked for the class they play (#1648). */
+void Pvp_TellRefused(int client)
+{
+	int classType = view_as<int>(TF2_GetPlayerClass(client));
+	PvpOff off = Pvp_Off();
+	if (!Loadout_Active() || !Pvp_MayTell(client, classType, off))
+	{
+		return;
+	}
+	RobotWeaponItem item;
+	for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
+	{
+		if (Own_Has(client, slot) || !Loadout_Find(client, slot, item))
+		{
+			continue;
+		}
+		if (off != PvpOff_None)
+		{
+			char reason[64];
+			Pvp_Reason(off, reason, sizeof(reason));
+			Titan_PrintPlain(client, "Your Titan loadout weapons are off here: %s.", reason);
+			Pvp_SetTold(client, classType, off);
+			return;
+		}
+		if (Loadout_IsTooStrong(item))
+		{
+			char painted[TITAN_PAINTED_BYTES];
+			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
+			Titan_PrintPlain(client, "%s has x1000 stats, so your Titan loadout gives it on x1000 servers only.", painted);
+			Pvp_SetTold(client, classType, off);
+		}
+	}
+}
+
 static int Pvp_ToldKey(int classType, PvpOff off)
 {
 	return classType * 16 + view_as<int>(off);

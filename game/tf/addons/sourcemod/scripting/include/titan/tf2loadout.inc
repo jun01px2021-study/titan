@@ -18,6 +18,13 @@ native bool TitanTf2Loadout_HasKillstreak(int client, int weapon);
  */
 native bool TitanTf2Loadout_GetTaunt(int client, int &defindex, char[] effect, int maxlen);
 
+/**
+ * The weapon slots (1 = primary, 2 = secondary, 4 = melee) the player's TF2
+ * loadout has a weapon for, for the class they play; 0 when it gives none here.
+ * A slot in which they want their own weapon (titan/own-weapon) counts too.
+ */
+native int TitanTf2Loadout_WeaponSlots(int client);
+
 /** The player just got weapons or hats of their TF2 loadout (about 0.2 s after a spawn or resupply). */
 forward void TitanTf2Loadout_OnGiven(int client);
 
@@ -26,6 +33,13 @@ stock bool TitanTf2Loadout_KeepsKillstreak(int client, int weapon)
 {
 	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_HasKillstreak") == FeatureStatus_Available
 		&& TitanTf2Loadout_HasKillstreak(client, weapon);
+}
+
+/** TitanTf2Loadout_WeaponSlots, 0 without titan-tf2loadout. */
+stock int TitanTf2Loadout_FindSlots(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_WeaponSlots") == FeatureStatus_Available
+		? TitanTf2Loadout_WeaponSlots(client) : 0;
 }
 
 /** TitanTf2Loadout_GetTaunt, false without titan-tf2loadout. */
@@ -46,4 +60,5 @@ public void __pl_titan_tf2loadout_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanTf2Loadout_HasKillstreak");
 	MarkNativeAsOptional("TitanTf2Loadout_GetTaunt");
+	MarkNativeAsOptional("TitanTf2Loadout_WeaponSlots");
 }

@@ -67,7 +67,7 @@ public void Pickup_Frame(any userId)
 }
 
 /** The Legend weapon the player holds in `slot` goes to the ground (titan-legends). False when it could not. */
-static bool Pickup_LegendDown(int client, int slot)
+bool Pickup_LegendDown(int client, int slot)
 {
 	return !TitanFound_HasNative("TitanLegends_PutDown") || TitanLegends_PutDown(client, slot);
 }

@@ -5,7 +5,9 @@
 // spawn and resupply, whatever is in their Steam backpack.
 //
 // The order in a weapon slot: a Legend's weapon (titan-legends), a weapon kept
-// from MvM (titan-robotweapons), the TF2 loadout, the player's own item. The
+// from MvM (titan-robotweapons), the TF2 loadout, the player's own item. A slot
+// in which they chose "use my own TF2 weapon" (!loadout, Weapons, #1851) gets no
+// weapon of the TF2 loadout. The
 // loadout's hats come first; the player's own stay when they share no place on
 // the body with one of them, up to three hats in all.
 //
@@ -45,6 +47,7 @@
 #include <titan/api>
 #include <titan/modes>
 #include <titan/mvm-upgrades>
+#include <titan/own-weapon>
 #include <titan/tf2loadout>
 #include <titan/x1000>
 #include <tf2attributes>
@@ -98,6 +101,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	CreateNative("TitanTf2Loadout_HasKillstreak", Native_HasKillstreak);
 	CreateNative("TitanTf2Loadout_GetTaunt", Native_GetTaunt);
+	CreateNative("TitanTf2Loadout_WeaponSlots", Native_WeaponSlots);
+	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary("titan-tf2loadout");
 	return APLRes_Success;
 }
@@ -211,6 +216,11 @@ bool Tf2L_IsOn(const char[] convar)
 public any Native_HasKillstreak(Handle plugin, int params)
 {
 	return Weapons_HasKillstreak(GetNativeCell(1), GetNativeCell(2));
+}
+
+public any Native_WeaponSlots(Handle plugin, int params)
+{
+	return Give_WeaponSlots(GetNativeCell(1));
 }
 
 public any Native_GetTaunt(Handle plugin, int params)

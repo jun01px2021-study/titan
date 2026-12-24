@@ -18,7 +18,7 @@
 // switch to it and over it on the ground. Chat warns at 25% and 10%. At zero it breaks and the player gets their own
 // weapon back. It stays the player's for the map: a death or resupply gives
 // it back (same class), a class change keeps it for when they return. Map
-// change or leaving the server ends it, but the copy in their titan inventory
+// change, leaving the server or taking it off (#1851) ends it, but the copy in their titan inventory
 // stays, as worn as it is (#1599), until it breaks. TF2's drop key or
 // !dropweapon puts it back on the ground as it is, for anyone, and the player has
 // their own weapon again (#1468).
@@ -48,7 +48,7 @@
 // weapons picked on titan.tf), equip (a custom weapon into the hands), pvp and
 // pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability,
 // the name on the screen), pickup (the pickup key, the titan inventory), letgo (the drop key and
-// !dropweapon).
+// !dropweapon), own-rules, own and own-menu ("use my own TF2 weapon" per slot, #1851).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -64,6 +64,7 @@
 #include <titan/common/tf2>
 #include <titan/giant>
 #include <titan/letgo>
+#include <titan/menu>
 #undef REQUIRE_PLUGIN
 #include <titan/api>
 #include <titan/chat>
@@ -72,14 +73,20 @@
 #include <titan/robot-kind>
 #include <titan/stafftest>
 #include <titan/mvm-upgrades>
+#include <titan/own-weapon>
+#include <titan/tf2loadout>
 #include <titan/weapon-name>
 #include <titan/x1000>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <clientprefs>
+#define REQUIRE_EXTENSIONS
 
 #include "titan-robotweapons/pure.sp"
 #include "titan-robotweapons/copy-rules.sp"
 #include "titan-robotweapons/pvp-rules.sp"
+#include "titan-robotweapons/own-rules.sp"
 #include "titan-robotweapons/kind-rules.sp"
 
 ConVar g_cvEnabled;
@@ -103,6 +110,8 @@ bool g_bAttrib;
 #include "titan-robotweapons/wear.sp"
 #include "titan-robotweapons/pickup.sp"
 #include "titan-robotweapons/letgo.sp"
+#include "titan-robotweapons/own.sp"
+#include "titan-robotweapons/own-menu.sp"
 
 public Plugin myinfo =
 {
@@ -116,6 +125,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Pickup_RegisterNatives();
+	Own_RegisterNatives();
 	LetGo_MarkOptional();
 	return APLRes_Success;
 }
@@ -150,6 +160,7 @@ public void OnPluginStart()
 	Drop_Start();
 	Hold_Start();
 	LetGo_Start();
+	Own_Start();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -214,6 +225,7 @@ public void OnClientDisconnect(int client)
 	Hold_Forget(client);
 	Loadout_Forget(client);
 	Regive_Forget(client);
+	Own_Forget(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)

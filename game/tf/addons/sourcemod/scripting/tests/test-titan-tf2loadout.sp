@@ -19,6 +19,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-tf2loadout");
 	Tests_Run("slots", Test_Slots);
+	Tests_Run("use my own TF2 weapon", Test_OwnSlots);
 	Tests_Run("looks", Test_Looks);
 	Tests_Run("hats", Test_Hats);
 	Tests_Run("drops", Test_Drops);
@@ -51,6 +52,21 @@ public void Test_Slots()
 	AssertTrue("misc2", Tf2L_IsHatSlot(10));
 	AssertTrue("action is no hat", !Tf2L_IsHatSlot(9));
 	AssertTrue("taunt is no hat", !Tf2L_IsHatSlot(11));
+}
+
+/** #1851: a slot in which the player wants their own weapon gets none of the loadout. */
+public void Test_OwnSlots()
+{
+	AssertTrue("nothing chosen: filled", Tf2L_FillsSlot(0, 0) && Tf2L_FillsSlot(1, 0) && Tf2L_FillsSlot(2, 0));
+	AssertTrue("own primary: not filled", !Tf2L_FillsSlot(0, 1));
+	AssertTrue("own primary: the others are", Tf2L_FillsSlot(1, 1) && Tf2L_FillsSlot(2, 1));
+	AssertTrue("own secondary and melee", Tf2L_FillsSlot(0, 6) && !Tf2L_FillsSlot(1, 6) && !Tf2L_FillsSlot(2, 6));
+	AssertTrue("a Spy's watch is not one of the three", Tf2L_FillsSlot(4, 7));
+	AssertTrue("no weapon slot", !Tf2L_FillsSlot(-1, 0));
+	AssertEq("melee bit", Tf2L_SlotBit(2), 4);
+	AssertEq("no bit for the watch", Tf2L_SlotBit(4), 0);
+	AssertTrue("a watch is a weapon here", Tf2L_IsWeapon(Tf2Slot_Pda2));
+	AssertTrue("a hat and a taunt are not", !Tf2L_IsWeapon(Tf2Slot_Cosmetic) && !Tf2L_IsWeapon(Tf2Slot_Taunt));
 }
 
 public void Test_Looks()

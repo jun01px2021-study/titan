@@ -169,6 +169,11 @@ public void Menu_OnSavedPick(int httpStatus, JSON body, const char[] error, any 
 	if (Fetch_Loadout(client, s_iMenuClass[client], loadout))
 	{
 		Titan_PrintToChat(client, "TF2 loadout: %s. You get it at your next resupply.", loadout.name);
+		if (view_as<int>(TF2_GetPlayerClass(client)) == s_iMenuClass[client]
+			&& (TitanOwnWeapon_Slots(client) & Give_WeaponSlots(client)) != 0)
+		{
+			Titan_PrintToChat(client, "You chose your own TF2 weapon for some slots, and that stays. To change it: !loadout, then Weapons.");
+		}
 	}
 	else
 	{
