@@ -29,23 +29,33 @@ const marked = (page: Page) =>
 		.filter({ visible: true })
 		.getAttribute("data-set");
 
-/** Turns the wheel until the campaign's top is `y` pixels down the screen. */
-async function wheelTo(page: Page, id: string, y: number) {
+/**
+ * Turns the wheel until the campaign's top is `y` pixels down the screen. A
+ * distance that depends on the layout is measured again on every try: the menu
+ * folds to its icons just after the page opens, and the cards grow with it.
+ */
+async function wheelTo(
+	page: Page,
+	id: string,
+	y: number | (() => Promise<number>)
+) {
 	const size = page.viewportSize();
+	const off = async () =>
+		(await topOf(page, id)) - (typeof y === "number" ? y : await y());
 	await page.mouse.move((size?.width ?? 0) * 0.7, (size?.height ?? 0) / 2);
 	await expect(async () => {
-		await page.mouse.wheel(0, (await topOf(page, id)) - y);
+		await page.mouse.wheel(0, await off());
 		await page.waitForTimeout(250);
-		expect(Math.abs((await topOf(page, id)) - y)).toBeLessThanOrEqual(3);
+		expect(Math.abs(await off())).toBeLessThanOrEqual(3);
 	}).toPass({ timeout: 15_000 });
 }
 
-/** How far a campaign has to scroll for its full head to be gone. */
+/** Where a campaign's top has to be for its full head to be gone. */
 const pastHead = (page: Page, id: string) =>
 	slot(page, id).evaluate((el) => {
 		const head = el.querySelector("header");
 		const { top } = el.getBoundingClientRect();
-		return Math.round((head?.getBoundingClientRect().bottom ?? 0) - top) + 20;
+		return Math.round(top - (head?.getBoundingClientRect().bottom ?? 0)) - 20;
 	});
 
 /** The bar is at the very top of the screen, and only this one. */
@@ -105,7 +115,7 @@ for (const size of SIZES) {
 		expect(named(page)).toBeNull();
 
 		// Mid-list its bar is pinned.
-		await wheelTo(page, one, -(await pastHead(page, one)));
+		await wheelTo(page, one, () => pastHead(page, one));
 		await expectPinned(page, one);
 		await expectAt(page, one);
 
@@ -117,7 +127,7 @@ for (const size of SIZES) {
 			(end?.y ?? 0) + (end?.height ?? 0) + 1
 		);
 		await expectAt(page, two);
-		await wheelTo(page, two, -(await pastHead(page, two)));
+		await wheelTo(page, two, () => pastHead(page, two));
 		await expectPinned(page, two);
 		await expectAt(page, two);
 		expect(await page.evaluate(() => window.history.length)).toBe(steps);
