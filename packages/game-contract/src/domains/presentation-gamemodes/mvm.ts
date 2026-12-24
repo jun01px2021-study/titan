@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { SteamId64 } from "../../common";
 import { defineEvent } from "../../registry";
-import { MvmLoad, MvmMods } from "./mvm-estimate";
+import { MVM_MAX_WAVES, MvmLoad, MvmMods } from "./mvm-estimate";
 import { MVM_CREDIT_GRADES } from "./mvm-rating";
 
 const INT32_MAX = 2_147_483_647;
@@ -129,7 +129,7 @@ export type MvmInvalidReason = (typeof MVM_INVALID_REASONS)[number];
 const Invalid = z
 	.object({
 		reason: z.enum(MVM_INVALID_REASONS).catch("command"),
-		wave: Clamped(0, 100).optional(),
+		wave: Clamped(0, MVM_MAX_WAVES).optional(),
 	})
 	.optional();
 
@@ -181,6 +181,9 @@ const TimeResult = {
  */
 export const MvmStarTimesSchema = z.array(z.number().int()).max(4);
 
+/** The longest time a mission can have: two days, in seconds. */
+const MISSION_MAX_SEC = 172_800;
+
 /** What the star times are worked out from (mvm-estimate.ts), sent by plugins since #1483. */
 const Estimate = {
 	load: MvmLoad.optional(),
@@ -211,7 +214,7 @@ export const mvmWave = defineEvent({
 		success: z.boolean(),
 		unranked: Unranked,
 		versions: Versions,
-		wave: z.number().int().min(1).max(100),
+		wave: z.number().int().min(1).max(MVM_MAX_WAVES),
 		x1000: z.boolean().optional(),
 	}),
 	referencedPlayers: (p) => p.players.map((x) => x.steamId),
@@ -240,12 +243,12 @@ export const mvmMissionComplete = defineEvent({
 		...Estimate,
 		creditsAcquired: Clamped(0, INT32_MAX).optional(),
 		creditsDropped: Clamped(0, INT32_MAX).optional(),
-		durationSec: Clamped(1, 43_200),
+		durationSec: Clamped(1, MISSION_MAX_SEC),
 		/** The extended upgrade list was on (#1640): times of such runs are a group of their own. */
 		extendedUpgrades: z.boolean().optional(),
 		/** The won waves in milliseconds (#1832); it is the one that counts. */
-		fightMs: Clamped(0, 43_200_000).optional(),
-		fightSec: Clamped(0, 43_200).optional(),
+		fightMs: Clamped(0, MISSION_MAX_SEC * 1000).optional(),
+		fightSec: Clamped(0, MISSION_MAX_SEC).optional(),
 		invalid: Invalid,
 		map: MvmMapName,
 		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),
@@ -253,7 +256,7 @@ export const mvmMissionComplete = defineEvent({
 		sessionKey: SessionKey,
 		unranked: Unranked,
 		versions: Versions,
-		waves: z.number().int().min(1).max(100),
+		waves: z.number().int().min(1).max(MVM_MAX_WAVES),
 		x1000: z.boolean().optional(),
 	}),
 	referencedPlayers: (p) => p.players,

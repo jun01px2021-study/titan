@@ -81,6 +81,33 @@ describe("mvm (Novus ingestion)", () => {
 		expect(popfileSuffix("mvm_bigrock", "custom")).toBe("custom");
 	});
 
+	test("a mission of 181 waves is saved to its last one (#1981)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		for (const n of [64, 65, 100, 101, 181]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one wave after the other.
+			ok(await run(sim, "mvm.wave", null, wave(n, true, [A, B])));
+		}
+		expect(await NovusWaveModel.distinct("wave")).toEqual([
+			64, 65, 100, 101, 181,
+		]);
+		ok(
+			await run(sim, "mvm.mission.complete", null, {
+				durationSec: 50_000, // more than half a day
+				map: "mvm_bigrock",
+				players: [A, B],
+				popfile: "mvm_bigrock_advanced1",
+				sessionKey: SESSION,
+				waves: 181,
+			})
+		);
+		expect(await NovusMissionCompletionModel.findOne({}).lean()).toMatchObject({
+			time: 50_000,
+			waves: 181,
+			wavesPlayed: 5,
+		});
+	});
+
 	test("waves and the completion land in one session, mission resolved, exactly once", async () => {
 		const map = await NovusMapModel.create({ name: "mvm_bigrock" });
 		const mission = await NovusMissionModel.create({

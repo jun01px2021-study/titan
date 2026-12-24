@@ -2,13 +2,11 @@
 // and the best ranked time of each wave. The board: ./mission-times.
 import type { MissionRunWave } from "@hype/contracts/mission-times";
 import { type mongoose, NovusWaveModel } from "@hype/db";
+import { MVM_MAX_WAVES } from "@hype/game-contract";
 
 import { type Choice, rowsOf } from "./mission-records";
 
 type Id = mongoose.Types.ObjectId;
-
-/** Waves read for the best time of each. */
-const MAX_WAVES = 200;
 
 /** A wave row's fields that are read. */
 interface WaveRow {
@@ -104,7 +102,7 @@ export async function readBestWaves(choice: Choice): Promise<BestWave[]> {
 			},
 		},
 		{ $sort: { _id: 1 } },
-		{ $limit: MAX_WAVES },
+		{ $limit: MVM_MAX_WAVES },
 	]);
 	if (bests.length === 0) {
 		return [];

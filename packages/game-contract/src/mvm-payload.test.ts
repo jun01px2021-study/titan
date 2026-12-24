@@ -6,6 +6,7 @@ import {
 	normalizeMvmMap,
 	normalizePopfile,
 } from "./domains/presentation-gamemodes/mvm";
+import { MVM_MAX_WAVES } from "./domains/presentation-gamemodes/mvm-estimate";
 
 const STEAM = "76561198000000001";
 
@@ -125,6 +126,15 @@ describe("mvm.wave payload", () => {
 		);
 	});
 
+	// #1981: Skullcove's Int Ultimate has 181 waves.
+	it.each([64, 65, 100, 101, 181, MVM_MAX_WAVES])("takes wave %i", (n) => {
+		const p = mvmWave.payload.parse(
+			wave({ invalid: { reason: "command", wave: n }, wave: n })
+		);
+		expect(p.wave).toBe(n);
+		expect(p.invalid?.wave).toBe(n);
+	});
+
 	it("takes more than 32 players (100-slot servers)", () => {
 		const players = Array.from({ length: 40 }, (_, i) => ({
 			steamId: String(76_561_198_000_000_100n + BigInt(i)),
@@ -148,6 +158,29 @@ describe("mvm.mission.complete payload", () => {
 		// Plugins from before the ratings (#1483) send no credits.
 		expect(p.creditsDropped).toBeUndefined();
 	});
+
+	it.each([64, 65, 100, 101, 181, MVM_MAX_WAVES])(
+		"takes a mission of %i waves, with its whole time",
+		(waves) => {
+			const seconds = waves * 300; // 25 hours for the longest one
+			const p = mvmMissionComplete.payload.parse({
+				durationSec: seconds,
+				fightMs: seconds * 1000,
+				fightSec: seconds,
+				map: "mvm_skullcove",
+				players: [STEAM],
+				popfile: "mvm_skullcove_int_ultimate",
+				sessionKey: "0f1e2d3c4b5a4987",
+				waves,
+			});
+			expect(p).toMatchObject({
+				durationSec: seconds,
+				fightMs: seconds * 1000,
+				fightSec: seconds,
+				waves,
+			});
+		}
+	);
 
 	it("clamps the credit totals instead of refusing the mission", () => {
 		const p = mvmMissionComplete.payload.parse({

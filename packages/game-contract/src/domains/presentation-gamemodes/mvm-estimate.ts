@@ -9,6 +9,12 @@ import { z } from "zod";
 
 import { MVM_RATING, type MvmStarTimes, perStar } from "./mvm-rating";
 
+/**
+ * The most waves a mission can have (#1981). The longest one on the servers has
+ * 181. A refused wave is lost for everyone, so there is room to spare.
+ */
+export const MVM_MAX_WAVES = 300;
+
 export const MVM_ESTIMATE = {
 	/** What a run modifier does to the damage of the team. */
 	modDamage: {
@@ -67,7 +73,7 @@ export const MvmLoad = z.object({
 	keepPercent: whole(1, 100),
 	/** Tank health in percent, on top of `healthPercent`. */
 	tankPercent: whole(1, 100_000),
-	waves: z.array(MvmWaveLoad).min(1).max(100),
+	waves: z.array(MvmWaveLoad).min(1).max(MVM_MAX_WAVES),
 });
 export type MvmLoad = z.infer<typeof MvmLoad>;
 

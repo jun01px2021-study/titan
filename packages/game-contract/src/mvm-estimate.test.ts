@@ -5,6 +5,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	expectedWaveTimes,
 	MVM_ESTIMATE,
+	MVM_MAX_WAVES,
 	MvmLoad,
 	type MvmStarTimes,
 	type MvmWaveLoad,
@@ -116,6 +117,16 @@ describe("star times from the mission", () => {
 			expect(times[i]).toBe(waves.reduce((sum, one) => sum + one[i], 0));
 		}
 	});
+
+	it.each([64, 65, 100, 101, 181, MVM_MAX_WAVES])(
+		"a mission of %i waves has star times for each of them",
+		(n) => {
+			const long = MvmLoad.parse(load(Array.from({ length: n }, () => wave())));
+			const { times, waves } = estimate(long, solo);
+			expect(waves).toHaveLength(n);
+			expect(times[0]).toBe((waves[0]?.[0] ?? 0) * n);
+		}
+	);
 
 	it("each star takes longer than the one above it", () => {
 		for (const times of estimate(oneWave, solo).waves) {
