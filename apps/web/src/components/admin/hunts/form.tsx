@@ -72,6 +72,7 @@ function PrizePicker({
 						alt=""
 						className="size-12 shrink-0 object-contain"
 						image={image}
+						preview={false}
 						quality={quality}
 						size={48}
 					/>

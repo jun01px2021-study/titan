@@ -36,6 +36,7 @@ export function HuntPrize({
 						alt=""
 						className="size-40 object-contain"
 						image={prize.image}
+						preview={prize}
 						quality={prize.quality}
 						size={160}
 					/>

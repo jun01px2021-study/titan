@@ -148,6 +148,7 @@ function HuntRow({
 						alt=""
 						className="size-16 shrink-0 object-contain"
 						image={prize.image}
+						preview={prize}
 						quality={prize.quality}
 						size={64}
 					/>
