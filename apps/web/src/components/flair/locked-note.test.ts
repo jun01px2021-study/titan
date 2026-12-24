@@ -8,7 +8,7 @@ import { WARDROBE } from "@hype/contracts/wardrobe-catalog";
 
 import { findSiteShopItem, siteShopRef } from "@/components/commerce/site-shop";
 
-import { flairLockedNote, type LockedNote, wardrobeNote } from "./look-picker";
+import { flairLockedNote, type LockedNote, wardrobeNote } from "./locked-note";
 
 /** The shop entry of the item a note sells, if it sells one. */
 const entryOf = ({ itemId }: LockedNote) => {
@@ -46,5 +46,14 @@ describe("locked tile notes", () => {
 			expect(locked.href).toBeUndefined();
 			expect(entryOf(locked)?.id).toBe(item.id);
 		}
+	});
+	test("one of TF2's own looks opens itself: the Shop does not list it", () => {
+		const note = wardrobeNote({
+			id: "unusual-34",
+			kind: "unusual",
+			name: "Bubbling",
+		});
+		expect(note.itemId).toBe("unusual-34");
+		expect(note.text).toContain("Bubbling is sold for");
 	});
 });

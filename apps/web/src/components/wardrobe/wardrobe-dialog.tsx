@@ -63,7 +63,7 @@ function WearAction({
 }
 
 /** The dialog's action: sign in, wear, hold to unlock, or the play left. */
-function UnlockAction({
+export function UnlockAction({
 	item,
 	viewer,
 	rate,

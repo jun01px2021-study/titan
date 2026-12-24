@@ -15,6 +15,7 @@ import {
 } from "@/components/servers/lobby/lobby-look";
 import { classTitle } from "@/components/tf2/classes";
 import { useCatalog } from "@/components/tf2/use-catalog";
+import { drawnLook, LookImage } from "@/components/wardrobe/look-image";
 import { useCatalogItem } from "@/components/wardrobe/use-wardrobe-catalog";
 import { WardrobeMerc } from "@/components/wardrobe/wardrobe-merc";
 import {
@@ -54,7 +55,9 @@ export function UnusualStage({
 	const { catalog } = useCatalog(tfClass, wardrobeArmed(item, tfClass));
 	const spec = wardrobeMerc(item, tfClass, team, catalog);
 	const label = `${item.name} on the ${classTitle(tfClass)}`;
-	const still = (
+	const still = drawnLook(item.id, item.image) ? (
+		<LookImage id={item.id} image={item.image} live={false} />
+	) : (
 		// biome-ignore lint/performance/noImgElement: static stills from public/wardrobe
 		<img alt="" height={600} src={item.image} width={450} />
 	);

@@ -10,6 +10,7 @@ import { sortList } from "@/components/items/picker/list-sort";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { SectionTitle } from "@/components/supply/section-title";
+import { FullListLink } from "@/components/wardrobe/full-list-link";
 import { useMe } from "@/hooks/use-me";
 
 import { useShopFavourites } from "./favourites";
@@ -28,6 +29,9 @@ import { pickSiteShopGroup, SITE_SHOP_ITEMS } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
 const SORTS = sortList(SHOP_ORDERS);
+
+/** The kinds the shop shows a short pick of: the Loadout has the full list. */
+const PICKED_KINDS = new Set<string | null>(["stance", "taunt", "unusual"]);
 
 // The kind chips of Site Look and Consumable, and the Titan+ perks listed with
 // Site Look: chunks of their own, loaded there or by a search that finds a perk.
@@ -211,6 +215,7 @@ export function ShopBrowse({
 					onGroup={(next) => onChange({ kind: next, page: 1 })}
 				/>
 			) : null}
+			{siteLooks && PICKED_KINDS.has(shownKind) ? <FullListLink /> : null}
 			{siteLooks ? null : <PerkShelf items={perks} onOpen={onLook} />}
 			{perksOnly ? null : (
 				<ShopGrid

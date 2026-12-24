@@ -7,14 +7,7 @@ import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, MinusIcon } from "lucide-react";
-import {
-	type ReactNode,
-	useEffect,
-	useId,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useId } from "react";
 
 import { withCurrency } from "@/components/core/currency-amount";
 import {
@@ -30,9 +23,7 @@ import { WearMark } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import type { PickerItem } from "./model";
-
-/** Tiles drawn at first and added each time the end of the grid comes near. */
-const CHUNK = 60;
+import { useChunks } from "./use-chunks";
 
 /** The tile grid: as many columns as fit, never sideways scroll. */
 export const PICKER_GRID =
@@ -200,8 +191,8 @@ function PickerTile<T extends PickerItem>({
 }
 
 /**
- * The picker's tiles. A big inventory draws CHUNK tiles at a time as the
- * end of the grid scrolls near, so thousands of items stay fast.
+ * The picker's tiles. A big inventory draws them in chunks as the end of the
+ * grid scrolls near (useChunks), so thousands of items stay fast.
  */
 export function PickerGrid<T extends PickerItem>({
 	blockedAction,
@@ -226,39 +217,10 @@ export function PickerGrid<T extends PickerItem>({
 	steps?: PickerSteps<T>;
 	className?: string;
 }) {
-	const [shown, setShown] = useState(CHUNK);
-	const end = useRef<HTMLLIElement>(null);
-	const more = shown < items.length;
-	// A new search or filter starts from the top again. Picking a tile
-	// rebuilds the list with the same items, so that keeps the place.
-	const listKey = useMemo(
-		() => items.map((item) => item.id).join("\n"),
-		[items]
-	);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reset on a new list
-	useEffect(() => setShown(CHUNK), [listKey]);
-	// A fresh observer after each chunk reports at once when the end is
-	// still near (a tall screen), so the grid keeps filling.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-observe per chunk
-	useEffect(() => {
-		const node = end.current;
-		if (!(node && more)) {
-			return;
-		}
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((e) => e.isIntersecting)) {
-					setShown((n) => n + CHUNK);
-				}
-			},
-			{ rootMargin: "600px 0px" }
-		);
-		observer.observe(node);
-		return () => observer.disconnect();
-	}, [more, shown]);
+	const { end, more, shown } = useChunks<HTMLLIElement, T>(items);
 	return (
 		<ul className={cn(PICKER_GRID, className)}>
-			{items.slice(0, shown).map((item) => (
+			{shown.map((item) => (
 				<li className="relative min-w-0" key={item.id}>
 					<PickerTile
 						counted={Boolean(steps)}

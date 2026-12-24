@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { LookImage } from "@/components/wardrobe/look-image";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 
@@ -28,7 +29,6 @@ import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
 import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
-import { WardrobePicture } from "./wardrobe-picture";
 
 /**
  * The profile look in the Loadout's Site part: Flair (hats, frames,
@@ -64,19 +64,28 @@ function WardrobeSlotTile({
 	worn: WardrobeLoadout;
 }) {
 	const id = worn[kind];
-	const item = id ? findWardrobeItem(id) : undefined;
+	const mine = useMyWardrobe();
+	// One of TF2's own (#1888) has its name and picture from the server.
+	const item = id
+		? (findWardrobeItem(id) ??
+			mine.data?.items.find((listed) => listed.id === id))
+		: undefined;
+	const name = item ? plainText(item.name) : "a TF2 look";
 	return (
 		<SlotTile
-			ariaLabel={
-				item ? `${label}: ${plainText(item.name)}` : `${label} (empty)`
-			}
+			ariaLabel={id ? `${label}: ${name}` : `${label} (empty)`}
 			label={label}
 			onClick={onClick}
-			quality={item && (kind === "unusual" ? "Unusual" : "Unique")}
-			tip={item ? item.blurb : "Sold in the Shop."}
+			quality={id && (kind === "unusual" ? "Unusual" : "Unique")}
+			tip={id ? item?.blurb : "Press to see them all."}
 		>
-			{item ? (
-				<WardrobePicture item={item} />
+			{id ? (
+				<LookImage
+					className="p-1"
+					id={id}
+					image={item?.image ?? ""}
+					live={Boolean(item)}
+				/>
 			) : (
 				<PlusIcon className="size-5 text-muted-foreground" />
 			)}

@@ -2,25 +2,18 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import {
-	type FlairItem,
 	type FlairKind,
 	type FlairLoadout,
 	findFlairItem,
-	flairPriceCents,
-	formatFlairCredits,
 	shownFlair,
 	themeHides,
 } from "@hype/contracts/flair-catalog";
 import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import {
-	formatPlay,
-	HOURS,
-	priceCents,
-	WARDROBE,
-	type WardrobeItem,
 	type WardrobeKind,
 	type WardrobeLoadout,
+	wardrobeKindOf,
 } from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -36,11 +29,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 
-import {
-	lookItemId,
-	SITE_SHELF_HREF,
-} from "@/components/commerce/shop-filters";
-import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemView } from "@/components/commerce/use-item-view";
 import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
@@ -52,50 +40,15 @@ import {
 	type FlairSelf,
 	listedFlairOfKind,
 	lockedLabel,
-	lockedReason,
 } from "./flair-preview";
+import { flairLockedNote, type LockedNote } from "./locked-note";
 import { type LookSlot, slotLabel } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
-import { WardrobePicture } from "./wardrobe-picture";
-
-/**
- * What a press on a locked tile says: how to get the item
- * and, for one sold for credits, its shop item, which opens and is bought in
- * this same window. An earned item has neither: its text says how to earn it.
- */
-export interface LockedNote {
-	href?: string;
-	/** The shop item its button opens. */
-	itemId?: string;
-	label?: string;
-	text: string;
-}
-
-/** The button of an item sold for credits, or nothing. */
-const saleOf = (ref: string): Pick<LockedNote, "itemId" | "label"> => {
-	const itemId = lookItemId(ref);
-	return itemId === null ? {} : { itemId, label: "See and buy" };
-};
-
-/** The note of a locked Flair tile (lockedReason, and its shop item). */
-export const flairLockedNote = (item: FlairItem): LockedNote => ({
-	text: lockedReason(item),
-	...(flairPriceCents(item) === null
-		? {}
-		: saleOf(siteShopRef("flair", item.id))),
-});
-
-/** The note of a locked Wardrobe tile: its shop item. */
-export const wardrobeNote = (item: WardrobeItem): LockedNote => ({
-	...saleOf(siteShopRef("wardrobe", item.id)),
-	text: `${plainText(item.name)} is sold in the Shop for ${formatFlairCredits(priceCents(item))}.`,
-});
+import { WardrobeChoices } from "./wardrobe-choices";
 
 /** The Wardrobe picker's note before a tile is pressed. */
 const WARDROBE_HINT: LockedNote = {
-	href: SITE_SHELF_HREF,
-	label: "Browse Site Look items",
-	text: "Wardrobe cosmetics are sold in the Shop for credits.",
+	text: "Press one to see it on a 3D figure. They are sold for credits, which you earn by playing.",
 };
 
 /** What an item of a slot does once worn, for a player who owns one. */
@@ -111,8 +64,12 @@ function openNote(
 	note: LockedNote | null,
 	owned: ReadonlySet<string>
 ): LockedNote | null {
-	const sold = note?.itemId ? siteItemOfLegacyId(Number(note.itemId)) : null;
-	return sold && owned.has(sold.id) ? null : note;
+	if (!note?.itemId) {
+		return note;
+	}
+	// One of TF2's own looks goes by its own id.
+	const sold = siteItemOfLegacyId(Number(note.itemId))?.id ?? note.itemId;
+	return owned.has(sold) ? null : note;
 }
 
 /** The note under the tiles, pinned to the bottom of the phone drawer. */
@@ -310,58 +267,6 @@ export function FlairChoices({
 }
 
 /**
- * The Wardrobe tiles of one kind: the empty slot, then every item. An owned
- * one goes on with a press; a locked one says where it is sold.
- */
-function WardrobeChoices({
-	equipped,
-	kind,
-	onLocked,
-	onPick,
-	owned,
-	pending,
-}: {
-	equipped: WardrobeLoadout;
-	kind: WardrobeKind;
-	onLocked: (note: LockedNote) => void;
-	onPick: (itemId: string | null) => void;
-	owned: ReadonlySet<string>;
-	pending: boolean;
-}) {
-	return (
-		<div className="flex max-h-[50vh] flex-wrap gap-2 overflow-y-auto pt-1">
-			<ChoiceTile
-				disabled={pending}
-				name="Empty slot"
-				onClick={() => onPick(null)}
-				selected={equipped[kind] === undefined}
-			>
-				<CircleSlashIcon className="size-6 text-muted-foreground" />
-			</ChoiceTile>
-			{WARDROBE.filter((i) => i.kind === kind).map((item) => {
-				const mine = owned.has(item.id);
-				return (
-					<ChoiceTile
-						disabled={pending}
-						key={item.id}
-						locked={!mine}
-						lockText={mine ? undefined : formatPlay(HOURS[item.kind])}
-						name={plainText(item.name)}
-						note={mine ? "Owned" : undefined}
-						onClick={() =>
-							mine ? onPick(item.id) : onLocked(wardrobeNote(item))
-						}
-						selected={equipped[kind] === item.id}
-					>
-						<WardrobePicture item={item} />
-					</ChoiceTile>
-				);
-			})}
-		</div>
-	);
-}
-
-/**
  * The "Select item to wear" dialog of one slot. A chunk of its own:
  * profile-look.tsx loads it when a slot is first pressed.
  */
@@ -442,13 +347,12 @@ export function LookPicker({
 		);
 	} else if (slot?.source === "wardrobe") {
 		const { kind } = slot;
-		const mine = WARDROBE.some(
-			(i) => i.kind === kind && wardrobeOwned.has(i.id)
-		);
+		const mine = [...wardrobeOwned].some((id) => wardrobeKindOf(id) === kind);
 		body = (
 			<>
 				<WardrobeChoices
 					equipped={wardrobeEquipped}
+					key={kind}
 					kind={kind}
 					onLocked={setNote}
 					onPick={(id) => {

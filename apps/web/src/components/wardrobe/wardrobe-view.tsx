@@ -3,7 +3,6 @@
 import type {
 	WardrobeItemDto,
 	WardrobeResponse,
-	WardrobeUnlockResult,
 } from "@hype/contracts/wardrobe";
 import { wardrobeArt } from "@hype/contracts/wardrobe-art";
 import {
@@ -11,21 +10,21 @@ import {
 	type WardrobeKind,
 } from "@hype/contracts/wardrobe-catalog";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookmarkIcon, ClockIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toastError } from "@/components/commerce/use-api-error";
 import { WARDROBE_KEY } from "@/components/commerce/use-site-shop";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { RubberThumb } from "@/components/core/micro/rubber-thumb";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { Credits } from "@/components/core/num";
-import { useInvalidateMe, useMe } from "@/hooks/use-me";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { useAttemptKeys } from "@/lib/attempt-keys";
 import { instantView, useInstantSave } from "@/lib/instant-save";
-import { toast } from "@/lib/toast";
+import { FullListLink } from "./full-list-link";
+import { LookImage } from "./look-image";
 import { progressOf } from "./state";
+import { useUnlockWardrobe } from "./use-unlock-wardrobe";
 import { useWearWardrobe } from "./use-wear-wardrobe";
 import { PreviewDialog } from "./wardrobe-dialog";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
@@ -91,14 +90,10 @@ function Tile({
 				onClick={onOpen}
 				type="button"
 			>
-				{/* biome-ignore lint/performance/noImgElement: static preview art */}
-				<img
-					alt=""
-					className="size-full object-contain p-3 pt-10 transition-transform duration-500 group-hover:scale-[1.04]"
-					height={300}
-					loading="lazy"
-					src={item.image}
-					width={300}
+				<LookImage
+					className="p-3 pt-10 transition-transform duration-500 group-hover:scale-[1.04]"
+					id={item.id}
+					image={item.image}
 				/>
 				<span className="sr-only">Preview {item.name}, </span>
 				<span className="absolute top-2.5 left-2.5">
@@ -183,14 +178,7 @@ function GoalCard({
 				onClick={() => onOpen(item)}
 				type="button"
 			>
-				{/* biome-ignore lint/performance/noImgElement: static preview art */}
-				<img
-					alt=""
-					className="size-full object-contain"
-					height={80}
-					src={item.image}
-					width={80}
-				/>
+				<LookImage id={item.id} image={item.image} />
 			</button>
 			<div className="min-w-0 flex-1 space-y-2">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -235,8 +223,6 @@ export function WardrobeView({
 	const { data: me } = useMe();
 	const signedIn = Boolean(me);
 	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
-	const attempts = useAttemptKeys();
 	const key = [...WARDROBE_KEY, me?.user.id ?? null] as const;
 	const { data = initial } = useQuery({
 		// The server answer is for the viewer the page was rendered for.
@@ -252,13 +238,6 @@ export function WardrobeView({
 
 	const [localGoal, setLocalGoal] = useLocalGoal();
 	const goal = signedIn ? data.goal : localGoal;
-	const patch = (fn: (d: WardrobeResponse) => WardrobeResponse) =>
-		queryClient.setQueryData<WardrobeResponse>(key, (d) => (d ? fn(d) : d));
-	const refresh = () =>
-		Promise.all([
-			invalidateMe(),
-			queryClient.invalidateQueries({ queryKey: WARDROBE_KEY }),
-		]);
 
 	const saveGoal = useInstantSave<string | null, { itemId: string | null }>({
 		failed: () => "Your goal was not changed",
@@ -279,31 +258,7 @@ export function WardrobeView({
 	const setGoal = (id: string | null) =>
 		signedIn ? saveGoal.mutate(id) : setLocalGoal(id);
 
-	const unlock = useMutation({
-		meta: { refreshed: true },
-		mutationFn: (item: Item) =>
-			api.post<WardrobeUnlockResult>(
-				`/api/wardrobe/${encodeURIComponent(item.id)}/unlock`,
-				undefined,
-				{ idempotencyKey: attempts.keyFor(`unlock:${item.id}`) }
-			),
-		onError: (e, item) => {
-			attempts.settle(`unlock:${item.id}`, e);
-			toastError(e);
-			refresh();
-		},
-		onSuccess: (res, item) => {
-			attempts.done(`unlock:${item.id}`);
-			patch((d) => ({
-				...d,
-				goal: d.goal === res.itemId ? null : d.goal,
-				owned: [...new Set([...(d.owned ?? []), res.itemId])],
-			}));
-			toast.success(`${item.name} unlocked. It's yours.`);
-			refresh();
-		},
-	});
-
+	const unlock = useUnlockWardrobe();
 	const wear = useWearWardrobe();
 
 	const [filter, setFilter] =
@@ -405,6 +360,7 @@ export function WardrobeView({
 					/>
 				))}
 			</ul>
+			<FullListLink />
 
 			<PreviewDialog
 				balance={balance}

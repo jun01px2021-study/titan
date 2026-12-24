@@ -5,6 +5,7 @@ import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import { tf2WardrobeOfImage } from "@hype/contracts/wardrobe-tf2";
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -50,6 +51,10 @@ const HeadArt = dynamic(() =>
 // A site look (#933) is drawn by the Flair parts, loaded with the first one.
 const SiteLookArt = dynamic(() =>
 	import("./site-look-art").then((m) => m.SiteLookArt)
+);
+// One of TF2's own effects or stances (#1888), loaded with the first one.
+const LookImage = dynamic(() =>
+	import("@/components/wardrobe/look-image").then((m) => m.LookImage)
 );
 
 /**
@@ -169,6 +174,10 @@ function ownArt(
 	const look = siteFlairOfImage(image);
 	if (look) {
 		return <SiteLookArt id={look} name={alt} />;
+	}
+	const tf2Look = tf2WardrobeOfImage(image);
+	if (tf2Look) {
+		return <LookImage id={tf2Look} image={image ?? ""} label={alt} />;
 	}
 	if (effect && isPaintCanType(effect.type)) {
 		return <PaintCanArt fn={effect.fn} name={alt} />;

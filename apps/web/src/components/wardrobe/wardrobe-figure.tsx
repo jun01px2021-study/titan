@@ -7,11 +7,13 @@ import { useState } from "react";
 
 import { useLite } from "@/hooks/use-lite";
 
+import { drawnLook, LookImage } from "./look-image";
+
 /**
  * A Wardrobe item's figure with nothing behind it, whole, in the middle of
  * its box: moving when the item moves, else its still. In low performance
  * mode a moving one waits for a press on Play; `play={false}` leaves the
- * button out, where the box has a button of its own.
+ * button out, where the box has a button or a 3D figure of its own.
  */
 export function WardrobeFigure({
 	item,
@@ -29,14 +31,18 @@ export function WardrobeFigure({
 	const moving = lite === false || asked === item.id;
 	return (
 		<div className="relative size-full p-4">
-			{/* biome-ignore lint/performance/noImgElement: static art from public/wardrobe */}
-			<img
-				alt=""
-				className="size-full object-contain"
-				height={600}
-				src={(moving && item.clip) || item.image}
-				width={450}
-			/>
+			{drawnLook(item.id, item.image) ? (
+				<LookImage id={item.id} image={item.image} live={play} />
+			) : (
+				// biome-ignore lint/performance/noImgElement: static art from public/wardrobe
+				<img
+					alt=""
+					className="size-full object-contain"
+					height={600}
+					src={(moving && item.clip) || item.image}
+					width={450}
+				/>
+			)}
 			{item.clip && lite && play && !moving ? (
 				<Button
 					aria-label={`Play ${item.name}`}

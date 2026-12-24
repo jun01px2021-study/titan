@@ -3,19 +3,26 @@
 // A shop item opened inside the window the player is in (#1781), such as a
 // picker with a locked look: its card takes the place of the picker's
 // content, with Back. Never a window on a window. Its code loads when it is
-// first opened.
+// first opened. TF2's own effects, taunts and stances have no shop item and
+// open their own card (#1888).
+import { tf2Wardrobe } from "@hype/contracts/wardrobe-tf2";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import dynamic from "next/dynamic";
 import { type ReactNode, useRef, useState } from "react";
 
+const Loading = () => (
+	<div className="p-4" data-item-view="">
+		<Skeleton className="h-64 w-full" />
+	</div>
+);
 const ItemView = dynamic(() => import("./item-view").then((m) => m.ItemView), {
-	loading: () => (
-		<div className="p-4" data-item-view="">
-			<Skeleton className="h-64 w-full" />
-		</div>
-	),
+	loading: Loading,
 	ssr: false,
 });
+const LookView = dynamic(
+	() => import("@/components/wardrobe/look-view").then((m) => m.LookView),
+	{ loading: Loading, ssr: false }
+);
 
 /**
  * Hides the picker's own parts while an item is open. They stay mounted, so
@@ -30,7 +37,7 @@ interface ItemViewState {
 	close: () => void;
 	/** For the window's DialogContent, last in its `cn`. */
 	contentClass: string | undefined;
-	/** Takes the shop item's id. */
+	/** Takes the shop item's id, or the id of a TF2 look ("taunt-1118"). */
 	open: (itemId: string) => void;
 	/** An item is open: leave the window's own DialogHeader out. */
 	opened: boolean;
@@ -72,6 +79,19 @@ export function useItemView({
 		});
 	};
 	const opened = itemId !== null;
+	let view: ReactNode = null;
+	if (itemId !== null) {
+		view = tf2Wardrobe(itemId) ? (
+			<LookView id={itemId} onBack={back} />
+		) : (
+			<ItemView
+				itemId={itemId}
+				onBack={back}
+				onSelect={setItemId}
+				sheet={sheet}
+			/>
+		);
+	}
 	return {
 		close: () => {
 			place.current = null;
@@ -80,14 +100,6 @@ export function useItemView({
 		contentClass: opened && !sheet ? ITEM_ONLY : undefined,
 		open,
 		opened,
-		view:
-			itemId === null ? null : (
-				<ItemView
-					itemId={itemId}
-					onBack={back}
-					onSelect={setItemId}
-					sheet={sheet}
-				/>
-			),
+		view,
 	};
 }
