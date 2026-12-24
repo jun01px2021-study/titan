@@ -11,7 +11,11 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useInfiniteQuery,
+	useQuery,
+} from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -24,13 +28,69 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { TodoMark } from "@/components/site/section-count";
+import {
+	isOpen,
+	orderGets,
+	orderGives,
+} from "@/components/tradebot/panel/view";
+import type { KeyOrder } from "@/components/tradebot/types";
 import { api } from "@/lib/api-client";
-import { EXCHANGE_ORDERS_KEY } from "@/lib/live/query-keys";
+import { EXCHANGE_ORDERS_KEY, KEY_ORDER_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { SAMPLE_ORDER_HISTORY } from "./commerce-sample";
 import { OrderList } from "./order-list";
 import type { OrderHistory } from "./types";
+
+/** The player's Steam trade order while it is open; null otherwise. */
+function useOpenTrade(): KeyOrder | null {
+	const { data } = useQuery({
+		queryFn: () =>
+			api.get<{ order: KeyOrder | null }>("/api/tradebot/orders/current"),
+		queryKey: KEY_ORDER_KEY,
+		refetchInterval: livePoll(30_000),
+	});
+	const order = data?.order;
+	return order && isOpen(order) ? order : null;
+}
+
+/** An open Steam trade: it goes on, and is cancelled, on the exchange. */
+function OpenTrade({ order }: { order: KeyOrder }) {
+	return (
+		<div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-card p-4">
+			<div className="min-w-0 flex-1">
+				<p className="font-semibold">
+					{orderGives(order)} for {orderGets(order)}
+				</p>
+				<p className="text-muted-foreground text-sm">
+					Steam trade {order.code}
+				</p>
+			</div>
+			<Button
+				nativeButton={false}
+				render={<Link href="/bank/exchange" />}
+				variant="outline"
+			>
+				Open the trade
+			</Button>
+		</div>
+	);
+}
+
+function emptyWords(view: "history" | "pending", trading: boolean) {
+	if (view === "history") {
+		return {
+			text: "You haven't used the Bank before.",
+			title: "No history",
+		};
+	}
+	return trading
+		? { text: "Only your Steam trade is open.", title: "No other orders" }
+		: {
+				text: "All of your orders were delivered, great!",
+				title: "Delivered",
+			};
+}
 
 /**
  * history.php / history_pending.php / gems.php Orders tab. `query` is the
@@ -38,6 +98,8 @@ import type { OrderHistory } from "./types";
  */
 export function OrdersView({ query = "" }: { query?: string }) {
 	const [view, setView] = useState<"history" | "pending">("history");
+	const trade = useOpenTrade();
+	const none = emptyWords(view, trade !== null);
 	const words = searchWords(query);
 	const searching = words.length > 0;
 	const q = searching ? query.trim() : "";
@@ -59,6 +121,7 @@ export function OrdersView({ query = "" }: { query?: string }) {
 	const { error, isPending, refetch } = list;
 	// Every page's orders in one list; the totals come from the latest page.
 	const last = list.data?.pages.at(-1);
+	const pending = (last?.pendingCount ?? 0) + (trade ? 1 : 0);
 	const data = last
 		? { ...last, items: uniqueItems(list.data?.pages, (o) => o.id) }
 		: undefined;
@@ -98,15 +161,16 @@ export function OrdersView({ query = "" }: { query?: string }) {
 					<TabsTrigger value="history">History</TabsTrigger>
 					<TabsTrigger value="pending">
 						Pending
-						{data?.pendingCount ? (
+						{pending ? (
 							<Badge className="ml-1" variant="secondary">
-								{data.pendingCount}
+								{pending}
 							</Badge>
 						) : null}
 						<TodoMark className="ml-1" kinds={["item-offer"]} />
 					</TabsTrigger>
 				</TabsList>
 			</Tabs>
+			{trade && view === "pending" ? <OpenTrade order={trade} /> : null}
 			{showSearch ? (
 				<div className="mb-4 max-w-xl space-y-2">
 					<ListSearch
@@ -129,14 +193,8 @@ export function OrdersView({ query = "" }: { query?: string }) {
 					) : (
 						<Empty className="border border-dashed">
 							<EmptyHeader>
-								<EmptyTitle>
-									{view === "pending" ? "Delivered" : "No history"}
-								</EmptyTitle>
-								<EmptyDescription>
-									{view === "pending"
-										? "All of your orders were delivered, great!"
-										: "You haven't used the Bank before."}
-								</EmptyDescription>
+								<EmptyTitle>{none.title}</EmptyTitle>
+								<EmptyDescription>{none.text}</EmptyDescription>
 							</EmptyHeader>
 							<EmptyContent>
 								<Button

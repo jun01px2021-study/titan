@@ -123,6 +123,15 @@ jobs:
             queue)
               E2E_QUEUE=1 bun run test:e2e -- --project queue "${args[@]}" ;;
             social-proof)
+              # Players' screenshots (#426) need a picture bucket: the walk
+              # runs one itself on this port (social-proof/picture-store.ts).
+              # Nothing leaves the runner, so these are no secrets.
+              export MEDIA_S3_ENDPOINT=http://127.0.0.1:3198
+              export MEDIA_S3_ACCESS_KEY_ID=e2e
+              export MEDIA_S3_SECRET_ACCESS_KEY=e2e-only
+              export MEDIA_S3_BUCKET=e2e-media
+              export MEDIA_S3_PENDING_BUCKET=e2e-pending
+              export MEDIA_PUBLIC_URL=https://media.titan.tf
               E2E_SOCIAL_PROOF=1 bun run test:e2e -- --project social-proof "${args[@]}" ;;
             new-marks)
               E2E_NEW_MARKS=1 bun run test:e2e -- --project new-marks "${args[@]}" ;;
