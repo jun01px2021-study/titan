@@ -94,6 +94,7 @@ export const MVM_UNRANKED_REASONS = [
 	"settings",
 	"late",
 ] as const;
+export type MvmUnrankedReason = (typeof MVM_UNRANKED_REASONS)[number];
 const Unranked = z.enum(["", ...MVM_UNRANKED_REASONS]).optional();
 
 /**

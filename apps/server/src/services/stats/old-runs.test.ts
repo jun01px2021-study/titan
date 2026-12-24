@@ -154,6 +154,10 @@ describe("a player's times", () => {
 				teamSize: 1,
 			},
 		]);
-		expect(await playerMissionTimes(sid(9))).toEqual({ items: [], total: 0 });
+		expect(await playerMissionTimes(sid(9))).toEqual({
+			invalid: [],
+			items: [],
+			total: 0,
+		});
 	});
 });
