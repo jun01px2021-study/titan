@@ -1,7 +1,8 @@
 // Which animation each of TF2's taunt items plays, by definition index: the
 // clip names of tools/tf-assets/lists/anims.txt. TF2's files name many of
 // them after the workshop entry and not the item (The Carlton is
-// "fresh_beats", Bad Pipes "true_scotsmans_call"), so titles don't match.
+// "fresh_beats", Bad Pipes "true_scotsmans_call"), so titles don't match. The
+// scene (.vcd) the item names in items_game.txt says which one it is.
 // A partner taunt plays the wait for a partner: he is alone here. A taunt
 // that is not in the table (the ones TF2 plays with a vehicle or a machine,
 // and newer ones) has no animation extracted yet.
@@ -22,20 +23,19 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
 	1111: ["skullcracker_wait", "skullcracker"], // Skullcracker
 	1112: ["party_trick"], // Party Trick
 	1113: ["coffee"], // Fresh Brewed Victory
-	1114: ["woohoo"], // Spent Well Spirits
+	1114: ["nuke"], // Spent Well Spirits
 	1115: ["killer_time"], // Rancho Relaxo
 	1116: ["i_see_you"], // I See You
 	1117: ["bat_man"], // Battin' a Thousand
 	1118: ["conga"], // Conga
 	1119: ["chicken"], // Deep Fried Desire
-	1120: ["nuke"], // Oblooterated
+	1120: ["woohoo"], // Oblooterated
 	1157: ["kazotsky_kick"], // Kazotsky Kick
 	1162: ["mannrobics"], // Mannrobics
 	1168: ["fresh_beats"], // The Carlton
 	1174: ["table_flip"], // The Table Tantrum
 	1182: ["yeti_punch"], // Yeti Punch
 	1183: ["yeti_smash"], // Yeti Smash
-	1197: ["come_and_get_me"], // The Scooty Scoot
 	30570: ["pool_party"], // Pool Party
 	30572: ["boston_breakdance"], // The Boston Breakdance
 	30609: ["killer_solo"], // The Killer Solo

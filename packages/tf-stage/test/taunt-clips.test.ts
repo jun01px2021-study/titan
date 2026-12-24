@@ -33,6 +33,16 @@ describe("tauntClip", () => {
 		expect(new Set(clips).size).toBe(clips.length);
 	});
 
+	test("the Demoman's two drinks, as items_game.txt names their scenes", () => {
+		const both = has("nuke", "woohoo");
+		expect(tauntClip(1114, both)).toBe("nuke");
+		expect(tauntClip(1120, both)).toBe("woohoo");
+	});
+
+	test("The Scooty Scoot is a ride and has no clip", () => {
+		expect(tauntClip(1197, has("come_and_get_me"))).toBeUndefined();
+	});
+
 	test("the first clip the class has", () => {
 		expect(tauntClip(167, has("high_five", "high_five_wait"))).toBe(
 			"high_five_wait"
