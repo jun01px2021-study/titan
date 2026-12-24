@@ -1,7 +1,7 @@
 // titan-cosmetics: what a disguised Spy copies of the player in the disguise
 // (#1841): the respawn effect that player shows right now, and their skin
-// (disguise_skin.sp). The hats and weapons are copied by TF2 itself, and
-// disguise_items.sp logs what came along. The enemies of the Spy see it; the
+// (disguise_skin.sp, disguise_model.sp). The hats and weapons are copied by TF2
+// itself, and disguise_items.sp logs what came along. The enemies of the Spy see it; the
 // Spy and their team see none, as before. When to copy comes from
 // include/titan/disguise.inc.
 
@@ -39,6 +39,7 @@ public void Disguise_Copy(int spy, int target, bool first)
 		LogMessage("Disguise: %N copies the respawn effect of %N for the enemy team: %s", spy, target, particle);
 	}
 	DisguiseSkin_Copy(spy, target, first);
+	DisguiseModel_Copy(spy, target, first);
 	if (first)
 	{
 		DisguiseItems_Log(spy, target);
@@ -50,6 +51,7 @@ public void Disguise_End(int spy)
 {
 	Disguise_EndRespawn(spy);
 	DisguiseSkin_End(spy);
+	DisguiseModel_End(spy);
 }
 
 static void Disguise_EndRespawn(int spy)
@@ -64,6 +66,7 @@ void Disguise_Hide(int spy)
 {
 	Disguise_HideRespawn(spy);
 	DisguiseSkin_Hide(spy);
+	DisguiseModel_Hide(spy);
 }
 
 static void Disguise_HideRespawn(int spy)
@@ -82,11 +85,17 @@ public Action Timer_Disguise(Handle timer)
 	Titan_DisguiseTick();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Titan_DisguiseOn(client) && IsClientInGame(client))
+		if (!IsClientInGame(client))
+		{
+			continue;
+		}
+		if (Titan_DisguiseOn(client))
 		{
 			Disguise_Draw(client);
 			DisguiseSkin_Draw(client);
+			DisguiseModel_Draw(client);
 		}
+		DisguiseModel_Check(client);
 	}
 	return Plugin_Continue;
 }

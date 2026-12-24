@@ -15,7 +15,7 @@
 // (skin-copy.inc), and without our model: the disguise wore a stray hat then.
 // Those come off.
 //
-// Other skins need the plain body hidden, so they are not copied here.
+// Other skins need the plain body hidden: disguise_model.sp.
 
 /** The statue the disguise copied, -1 is none; kept until it ends, also when the target dies or leaves. */
 static int s_iKind[MAXPLAYERS + 1] = { -1, ... };
@@ -152,7 +152,7 @@ static void DisguiseSkin_Dress(int spy, int kind)
 		while ((entity = FindEntityByClassname(entity, worn[i])) != -1)
 		{
 			if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != spy || GetEntProp(entity, Prop_Send, "m_bDisguiseWearable") == 0
-				|| EntIndexToEntRef(entity) == s_iBody[spy] || SkinCopy_Owns(spy, entity))
+				|| EntIndexToEntRef(entity) == s_iBody[spy] || DisguiseModel_Is(spy, entity) || SkinCopy_Owns(spy, entity))
 			{
 				continue;
 			}

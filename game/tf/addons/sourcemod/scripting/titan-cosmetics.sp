@@ -14,7 +14,7 @@
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
-// skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, disguise, disguise_skin, disguise_items, thirdperson, taunt_data,
+// skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, disguise, disguise_skin, disguise_model, disguise_items, thirdperson, taunt_data,
 // taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets, resize, glow.
 //
@@ -88,6 +88,7 @@
 #include "titan-cosmetics/respawn.sp"
 #include "titan-cosmetics/disguise.sp"
 #include "titan-cosmetics/disguise_skin.sp"
+#include "titan-cosmetics/disguise_model.sp"
 #include "titan-cosmetics/disguise_items.sp"
 #include "titan-cosmetics/thirdperson.sp"
 #include "titan-cosmetics/taunt_data.sp"
@@ -250,6 +251,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 public void OnEntityDestroyed(int entity)
 {
 	SkinCopy_OnDestroyed(entity);
+	DisguiseModel_OnDestroyed(entity);
 }
 
 public void OnClientPutInServer(int client)
