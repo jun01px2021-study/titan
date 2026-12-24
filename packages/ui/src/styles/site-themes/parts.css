@@ -78,7 +78,7 @@
 /* Headings. Two attributes outrank `.font-display` in globals.css, no more, so
    a feature's own lettering keeps its own rules. */
 [data-site-theme]:where(:not([data-staff-console], [data-quiet]))
-.font-display {
+	.font-display {
 	font-stretch: var(--site-display-stretch, 120%);
 }
 [data-site-theme]:where(:not([data-staff-console], [data-quiet]))
@@ -87,7 +87,7 @@
 }
 /* The mark under a page's title, as wide as the title block. */
 [data-site-theme]:where(:not([data-staff-console], [data-quiet]))
-[data-slot="page-title"]::after {
+	[data-slot="page-title"]::after {
 	display: block;
 	height: var(--site-title-mark-height, 0);
 	margin-top: var(--site-title-mark-gap, 0);
@@ -120,13 +120,13 @@
 }
 /* The quiet look's rail has no fill: it stands on the page. */
 [data-site-theme][data-quiet]:where(:not([data-staff-console]))
-[data-navbar-surface="rail"] {
+	[data-navbar-surface="rail"] {
 	background: none;
 }
 
 /* Badges: every one of them, a rarity's too, in that badge's own colour. */
 [data-site-theme]:where(:not([data-staff-console], [data-quiet]))
-[data-slot="badge"] {
+	[data-slot="badge"] {
 	border-radius: var(--site-badge-radius, calc(var(--radius) + 16px));
 }
 
@@ -134,17 +134,17 @@
 	/* Cards, and the panels built like one. A card with a picture or a colour
 	   of its own in `style` keeps it. */
 	[data-site-theme]:not([data-staff-console], [data-quiet])
-	:is(
-		[data-slot="card"],
-		[class~="bg-card"]:is([class*="rounded-xl"], [class*="rounded-2xl"])
-	):not([style*="background"]) {
+		:is(
+			[data-slot="card"],
+			[class~="bg-card"]:is([class*="rounded-xl"], [class*="rounded-2xl"])
+		):not([style*="background"]) {
 		background: var(--site-card-art, none), var(--card);
 	}
 
 	/* Loading: the site's own bars and Skullet's, which sets `no-repeat` in its
 	   `style`, hence the `!important`. */
 	[data-site-theme]:not([data-staff-console], [data-quiet])
-	:is([data-slot="skeleton"], [skullet-rect]) {
+		:is([data-slot="skeleton"], [skullet-rect]) {
 		background-image: var(--site-skeleton-art, none);
 		background-repeat: repeat !important;
 		background-size: var(--site-skeleton-size, auto);
@@ -162,7 +162,7 @@
 
 	/* Buttons: a line inside a filled one, a line around a pale one. */
 	[data-site-theme]:not([data-staff-console], [data-quiet])
-	[class~="group/button"]:is([class~="bg-primary"], [class~="bg-brand"]) {
+		[class~="group/button"]:is([class~="bg-primary"], [class~="bg-brand"]) {
 		background: var(--site-button-line, none);
 	}
 	[data-site-theme]:not([data-staff-console], [data-quiet])

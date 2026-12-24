@@ -69,12 +69,12 @@
 	@supports (animation-timeline: view()) {
 		@media (prefers-reduced-motion: no-preference) {
 			:where(
-					.rotl-band-copy,
-					.rotl-stage,
-					.rotl-more-grid > *,
-					.rotl-notes-group,
-					.rotl-finale-lineup
-				) {
+				.rotl-band-copy,
+				.rotl-stage,
+				.rotl-more-grid > *,
+				.rotl-notes-group,
+				.rotl-finale-lineup
+			) {
 				animation: rotl-rise linear both;
 				animation-timeline: view();
 				animation-range: entry 0% entry 55%;

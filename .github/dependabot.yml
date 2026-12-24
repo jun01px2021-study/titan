@@ -42,13 +42,6 @@ updates:
       - dependency-name: "mongodb"
       - dependency-name: "mongoose"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      # Biome 2.6 renames rules in biome.json and brings 400+ new findings across
-      # every app: a repo-wide migration, made by hand in titantf/titan#656.
-      # Drop these two entries when that lands.
-      - dependency-name: "@biomejs/biome"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "ultracite"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
       # Expo-managed native modules take their version from the SDK
       # (expo/bundledNativeModules.json, `bunx expo install --check`).
       - dependency-name: "@react-native-async-storage/async-storage"

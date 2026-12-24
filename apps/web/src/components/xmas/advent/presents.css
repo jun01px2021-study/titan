@@ -195,16 +195,16 @@
 }
 @keyframes pr-bow-off {
 	0% {
-		transform: translate(0, 0) rotate(0deg) scale(1);
 		opacity: 1;
+		transform: translate(0, 0) rotate(0deg) scale(1);
 	}
 	35% {
-		transform: translate(4px, -26px) rotate(-12deg) scale(1.12);
 		opacity: 1;
+		transform: translate(4px, -26px) rotate(-12deg) scale(1.12);
 	}
 	100% {
-		transform: translate(46px, -90px) rotate(70deg) scale(0.5);
 		opacity: 0;
+		transform: translate(46px, -90px) rotate(70deg) scale(0.5);
 	}
 }
 @keyframes pr-band-off {

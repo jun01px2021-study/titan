@@ -171,20 +171,20 @@
 @layer base {
 	@supports (animation-timeline: scroll()) {
 		:where(
-				[class*="overflow-auto"],
-				[class*="overflow-scroll"],
-				[class*="overflow-y-auto"],
-				[class*="overflow-y-scroll"],
-				[class*="overflow-x-auto"],
-				[class*="overflow-x-scroll"],
-				[data-slot="scroll-area-viewport"],
-				.scroll-fade,
-				.scroll-fade-x,
-				.scroll-fade-y,
-				.scroll-fade-t,
-				.scroll-fade-b,
-				pre
-			) {
+			[class*="overflow-auto"],
+			[class*="overflow-scroll"],
+			[class*="overflow-y-auto"],
+			[class*="overflow-y-scroll"],
+			[class*="overflow-x-auto"],
+			[class*="overflow-x-scroll"],
+			[data-slot="scroll-area-viewport"],
+			.scroll-fade,
+			.scroll-fade-x,
+			.scroll-fade-y,
+			.scroll-fade-t,
+			.scroll-fade-b,
+			pre
+		) {
 			/* Fade length (24px top and bottom, 32px left and right, at most a
 			 * fifth of the box) and the solid margin drawn around the box. The
 			 * mask is the box plus that margin on each side, so 100% minus two
@@ -227,10 +227,10 @@
 		 * and the page shows through the menu's edge (#1359). Its edges stay
 		 * solid; a list inside it with its own scroll box still fades. */
 		:where(
-				[data-slot="dropdown-menu-content"],
-				[data-slot="dropdown-menu-sub-content"],
-				[data-slot="select-content"]
-			) {
+			[data-slot="dropdown-menu-content"],
+			[data-slot="dropdown-menu-sub-content"],
+			[data-slot="select-content"]
+		) {
 			--sf-on-t: 0;
 			--sf-on-b: 0;
 			--sf-on-l: 0;
@@ -244,20 +244,20 @@
 		 * follows the scroll, so the fade froze half on and cut off the right
 		 * and bottom edge of every drawer and list (#1624). */
 		:where(
-				[class*="overflow-auto"],
-				[class*="overflow-scroll"],
-				[class*="overflow-y-auto"],
-				[class*="overflow-y-scroll"],
-				[class*="overflow-x-auto"],
-				[class*="overflow-x-scroll"],
-				[data-slot="scroll-area-viewport"],
-				.scroll-fade,
-				.scroll-fade-x,
-				.scroll-fade-y,
-				.scroll-fade-t,
-				.scroll-fade-b,
-				pre
-			):where([data-ending-style], [data-closed], :root[data-lite] *) {
+			[class*="overflow-auto"],
+			[class*="overflow-scroll"],
+			[class*="overflow-y-auto"],
+			[class*="overflow-y-scroll"],
+			[class*="overflow-x-auto"],
+			[class*="overflow-x-scroll"],
+			[data-slot="scroll-area-viewport"],
+			.scroll-fade,
+			.scroll-fade-x,
+			.scroll-fade-y,
+			.scroll-fade-t,
+			.scroll-fade-b,
+			pre
+		):where([data-ending-style], [data-closed], :root[data-lite] *) {
 			animation: none;
 		}
 	}

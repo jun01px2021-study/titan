@@ -5,7 +5,8 @@
 // work and must not fail your push.
 //
 //   - Biome on the pushed files as committed, in a copy of their own: the
-//     folder may hold other versions of them.
+//     folder may hold other versions of them. In the version the pushed commit
+//     pins: when the folder's install is older, one of its own in tmp (#656).
 //   - No file goes back to how it was before a recent commit on main, unless the
 //     message says so (undo.ts).
 //   - File length on the pushed files as committed (pure git).
@@ -19,7 +20,14 @@
 //   bun run check:push                    Biome and file length
 //   PRECHECK_TYPES=1 bun run check:push   plus the type check (CI machines)
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { text as readAll } from "node:stream/consumers";
 import { spawn, spawnSync } from "bun";
@@ -38,6 +46,8 @@ const TSC_ERROR = /^(\S+?):check-types: (.+?)\(\d+,\d+\): error TS\d+/;
 const ANSI = /\u001b\[[0-9;]*m/g;
 const BLOB = /^[0-9a-f]+ blob (\d+)$/;
 const NEWLINE = 10;
+const EXACT = /^\d+\.\d+\.\d+$/;
+const LINT_TOOLS = ["@biomejs/biome", "ultracite"];
 // Files per Biome call (the Windows command line holds about 32k characters).
 const MAX_FILE_ARGS = 200;
 const PASSED = join(ROOT, "tmp", "precheck-passed");
@@ -138,19 +148,60 @@ function manifestsOf(path: string): string[] {
 		: [`${dir}/package.json`, ...manifestsOf(dir)];
 }
 
+function installed(home: string, tool: string): string {
+	const file = join(home, "node_modules", tool, "package.json");
+	return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).version : "";
+}
+
+/**
+ * The folder with the Biome and shared rules that a commit pins. Nobody runs
+ * an install in the shared folder, and an older Biome rejects newer settings,
+ * so another version gets a small install in tmp, made once.
+ */
+async function lintHome(commit: string): Promise<string> {
+	const manifest = JSON.parse(git(["show", `${commit}:package.json`]) || "{}");
+	const wanted = LINT_TOOLS.map((tool) => ({
+		tool,
+		version: String(manifest.devDependencies?.[tool] ?? ""),
+	}));
+	const has = (dir: string) =>
+		wanted.every(({ tool, version }) => installed(dir, tool) === version);
+	if (!wanted.every(({ version }) => EXACT.test(version)) || has(ROOT)) {
+		return ROOT;
+	}
+	const name = `lint-${wanted.map(({ version }) => version).join("-")}`;
+	const home = join(ROOT, "tmp", name);
+	if (has(home)) {
+		return home;
+	}
+	const fresh = `${home}.${process.pid}`;
+	mkdirSync(fresh, { recursive: true });
+	writeFileSync(join(fresh, "package.json"), '{ "private": true }\n');
+	const specs = wanted.map(({ tool, version }) => `${tool}@${version}`);
+	const add = [process.execPath, "add", "--exact", "--ignore-scripts"];
+	await step(`Install ${specs.join(" ")}`, [...add, ...specs], fresh);
+	try {
+		renameSync(fresh, home);
+	} catch {
+		rmSync(fresh, { force: true, recursive: true }); // another push was first
+	}
+	return home;
+}
+
 /**
  * Biome on the pushed content. The copy is in tmp: git ignores it, Biome finds
  * its shared rules in the node_modules above, and reads no package.json in a
  * folder that starts with a dot.
  */
 async function lintPushed(commit: string, paths: string[]) {
-	const copy = join(ROOT, "tmp", `precheck-${process.pid}`);
+	const home = await lintHome(commit);
+	const copy = join(home, "tmp", `precheck-${process.pid}`);
 	const wanted = new Set([
 		"biome.json",
 		...paths,
 		...paths.flatMap(manifestsOf),
 	]);
-	const biome = join(ROOT, "node_modules", "@biomejs", "biome", "bin", "biome");
+	const biome = join(home, "node_modules", "@biomejs", "biome", "bin", "biome");
 	const batches: Promise<boolean>[] = [];
 	try {
 		for (const [path, content] of filesAt(commit, [...wanted])) {

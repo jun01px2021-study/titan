@@ -211,8 +211,8 @@
 }
 @keyframes flair-piece-pulse {
 	to {
-		transform: scale(1.05);
 		opacity: 0.6;
+		transform: scale(1.05);
 	}
 }
 /* A picture has no line to shine along: it lights up instead. */

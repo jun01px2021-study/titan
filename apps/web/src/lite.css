@@ -30,7 +30,7 @@
 
 /* ---------------------------- without blur ---------------------------- */
 :root[data-lite]
-:is(.coin-shadow, .flair-effect i, .ff-reel[data-state="roll"] .ff-strip),
+	:is(.coin-shadow, .flair-effect i, .ff-reel[data-state="roll"] .ff-strip),
 :root[data-lite] .streak-fire::after {
 	filter: none;
 }
@@ -42,23 +42,23 @@
 
 /* ------------------------- moving, held still ------------------------- */
 :root[data-lite]
-:is(
-	.adv-marker,
-	.coin-face,
-	.coin-lift,
-	.coin-ring,
-	.coin-shadow,
-	.coin-spin,
-	.flair-anim,
-	.flair-anim *,
-	.flair-effect i,
-	.item-frame,
-	.market-tape-row,
-	.rm-ember,
-	.rm-flake,
-	.streak-fire,
-	.tl-reel
-),
+	:is(
+		.adv-marker,
+		.coin-face,
+		.coin-lift,
+		.coin-ring,
+		.coin-shadow,
+		.coin-spin,
+		.flair-anim,
+		.flair-anim *,
+		.flair-effect i,
+		.item-frame,
+		.market-tape-row,
+		.rm-ember,
+		.rm-flake,
+		.streak-fire,
+		.tl-reel
+	),
 :root[data-lite] .flair-anim::before,
 :root[data-lite] .flair-anim::after,
 :root[data-lite] .item-frame::after,

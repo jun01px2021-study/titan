@@ -258,9 +258,10 @@ html.dark:not([data-flair-others="off"]) [data-profile-theme],
 /* -------------------------------- sheet -------------------------------- */
 /* The profile itself, a sheet of paper over the scene. */
 :is(
-	html:not([data-flair-others="off"]) [data-profile-theme],
-	[data-profile-theme][data-theme-own]
-) .theme-sheet {
+		html:not([data-flair-others="off"]) [data-profile-theme],
+		[data-profile-theme][data-theme-own]
+	)
+	.theme-sheet {
 	margin-bottom: 2.5rem;
 	background: color-mix(in oklab, var(--background) 90%, transparent);
 	border-radius: 1.5rem;

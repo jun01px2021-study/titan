@@ -92,16 +92,13 @@
         }
       },
       "correctness": {
-        "useExhaustiveDependencies": "info"
+        "useExhaustiveDependencies": "info",
+        "noComponentHookFactories": "off",
+        "noReactNativeRawText": "off",
+        "usePlaywrightValidDescribeCallback": "off"
       },
       "nursery": {
-        "useSortedClasses": {
-          "level": "warn",
-          "fix": "safe",
-          "options": {
-            "functions": ["clsx", "cva", "cn"]
-          }
-        }
+        "useTailwindSortedClasses": "off"
       },
       "style": {
         "noParameterAssign": "error",
@@ -113,11 +110,45 @@
         "noUnusedTemplateLiteral": "error",
         "useNumberNamespace": "error",
         "noInferrableTypes": "error",
-        "noUselessElse": "error"
+        "noUselessElse": "error",
+        "useImportType": {
+          "level": "error",
+          "options": {
+            "style": "auto"
+          }
+        },
+        "noDescendingSpecificity": "info",
+        "useUnicodeRegex": "off",
+        "useNamedCaptureGroup": "off",
+        "useDomQuerySelector": "off",
+        "useImportsFirst": "off",
+        "useThisInClassMethods": "off",
+        "noExcessiveClassesPerFile": "off"
       },
       "performance": {
         "noJsxPropsBind": "off",
-        "noBarrelFile": "off"
+        "noBarrelFile": "off",
+        "noNamespaceImport": "error",
+        "useDomNodeTextContent": "off"
+      },
+      "complexity": {
+        "noVoid": "error",
+        "noUnnecessaryTemplateExpression": "off",
+        "useWhile": "off",
+        "useArraySome": "off",
+        "useMathMinMax": "off"
+      },
+      "security": {
+        "useIframeSandbox": "off"
+      },
+      "suspicious": {
+        "noUnnecessaryConditions": "info",
+        "noDuplicateSelectors": "off",
+        "noImportCycles": "off",
+        "noJsxLeakedDollar": "off",
+        "noLoopFunc": "off",
+        "noReactNativeDeepImports": "off",
+        "useBaseline": "off"
       }
     }
   },
@@ -133,6 +164,16 @@
   },
   "overrides": [
     {
+      "includes": ["**/*.{test,spec}.{ts,tsx,js,jsx,mjs}", "**/__tests__/**/*"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "apps/web/e2e/**",
         "apps/web/playwright.config.ts",
@@ -141,7 +182,11 @@
         "apps/extension/lib/*.test.ts"
       ],
       "linter": {
-        "rules": { "performance": { "useTopLevelRegex": "off" } }
+        "rules": {
+          "performance": {
+            "useTopLevelRegex": "off"
+          }
+        }
       }
     },
     {
@@ -153,8 +198,12 @@
       ],
       "linter": {
         "rules": {
-          "complexity": { "noExcessiveCognitiveComplexity": "off" },
-          "performance": { "noAwaitInLoops": "off" }
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          },
+          "performance": {
+            "noAwaitInLoops": "off"
+          }
         }
       }
     },
@@ -179,12 +228,34 @@
       "includes": ["apps/native/**"],
       "linter": {
         "rules": {
-          "a11y": { "noLabelWithoutControl": "off" },
+          "a11y": {
+            "noLabelWithoutControl": "off"
+          },
           "performance": {
             "noNamespaceImport": "off"
           }
         }
       }
     }
-  ]
+  ],
+  "tailwind": {
+    "mergeFunctions": ["clsx", "cn"],
+    "variantFunctions": ["cva"]
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    },
+    "linter": {
+      "enabled": false
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": false
+    },
+    "linter": {
+      "enabled": false
+    }
+  }
 }
