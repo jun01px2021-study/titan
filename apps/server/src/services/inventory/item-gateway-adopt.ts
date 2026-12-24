@@ -134,12 +134,49 @@ export async function armCopies(
 	const arm = {
 		updateMany: {
 			filter: { itemId, "weapon.classType": { $exists: false } },
+			// Not an edit by the player: `updatedAt` stays.
+			timestamps: false,
 			update: { $set: { weapon } },
 		},
 	};
 	const [held, banked] = await Promise.all([
 		InventoryItemModel.bulkWrite([arm]),
 		BankItemModel.bulkWrite([arm]),
+	]);
+	return held.modifiedCount + banked.modifiedCount;
+}
+
+/**
+ * The way back from `armCopies`, for the rows `ids` only: how many had the
+ * weapon. Takes it off only with `write`.
+ */
+export async function disarmCopies(
+	itemId: ObjectId,
+	ids: readonly ObjectId[],
+	write: boolean
+): Promise<number> {
+	const filter = {
+		_id: { $in: [...ids] },
+		itemId,
+		"weapon.source": "titan",
+	};
+	if (!write) {
+		const counts = await Promise.all([
+			InventoryItemModel.countDocuments(filter),
+			BankItemModel.countDocuments(filter),
+		]);
+		return counts[0] + counts[1];
+	}
+	const disarm = {
+		updateMany: {
+			filter,
+			timestamps: false,
+			update: { $unset: { weapon: 1 } },
+		},
+	};
+	const [held, banked] = await Promise.all([
+		InventoryItemModel.bulkWrite([disarm]),
+		BankItemModel.bulkWrite([disarm]),
 	]);
 	return held.modifiedCount + banked.modifiedCount;
 }

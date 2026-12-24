@@ -2,6 +2,8 @@
 //
 // Run: bun test src/services/inventory/titan-weapons.test.ts (test env, see BRIEF)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
@@ -9,9 +11,15 @@ import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 import { keptWeaponKey } from "../game/items/weapons";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createCopies } from "./item-gateway";
-import { getWeaponLoadout } from "./loadout-weapons";
+import { gameWeapons, getWeaponLoadout, setWeapon } from "./loadout-weapons";
 import { TITAN_WEAPONS, titanWeaponOf } from "./titan-weapons";
 import { convertTitanWeapons } from "./titan-weapons-convert";
+import {
+	compareTitanWeapons,
+	type SavedTitanWeapon,
+	saveTitanWeapons,
+	undoTitanWeapons,
+} from "./titan-weapons-undo";
 
 const LEVEL_3 = "Acrylic Sword (Lvl 3)";
 
@@ -62,6 +70,39 @@ describe("Titan weapons", () => {
 		);
 		expect(titanWeaponOf(null)).toBe(undefined);
 	});
+});
+
+describe("what the game servers read", () => {
+	// The game server test plays with this file: game/tests/acrylic-swords.sh.
+	const FILE = join(
+		import.meta.dir,
+		"../../../../../game/tests/acrylic-swords.json"
+	);
+
+	test.each([1, 5])(
+		"is the file of the game server test: level %d",
+		async (level) => {
+			const { legacyId, weapon } = TITAN_WEAPONS[level - 1] ?? {};
+			const def = await StoreItemModel.create({
+				legacyId,
+				loadoutSlot: 60,
+				name: weapon?.title,
+				quality: weapon?.rarity,
+				type: "Weapon",
+			});
+			const owner = { steamId: "76561198000000000", userId: user() };
+			const copy = await InventoryItemModel.create({
+				itemId: def._id,
+				userId: owner.userId,
+			});
+			await convertTitanWeapons(true);
+			await setWeapon(owner, 0, 4, 2, String(copy._id));
+			const file = JSON.parse(readFileSync(FILE, "utf8"))[`level${level}`];
+			expect(await gameWeapons(owner.userId, 0)).toEqual([
+				{ ...file.weapons[0], inventoryId: String(copy._id) },
+			]);
+		}
+	);
 });
 
 describe("convertTitanWeapons", () => {
@@ -150,5 +191,85 @@ describe("convertTitanWeapons", () => {
 			scale: 2,
 			source: "titan",
 		});
+	});
+});
+
+describe("undoTitanWeapons", () => {
+	/** The other four levels, so all five can be saved. */
+	async function otherLevels() {
+		await StoreItemModel.create(
+			TITAN_WEAPONS.filter(({ legacyId }) => legacyId !== 3221).map(
+				({ legacyId, weapon }) => ({
+					legacyId,
+					name: weapon.title,
+					quality: weapon.rarity,
+					type: "Weapon",
+				})
+			)
+		);
+	}
+
+	/** Saved, and read back from its file. */
+	const save = async () =>
+		JSON.parse(JSON.stringify(await saveTitanWeapons())) as SavedTitanWeapon[];
+
+	const checked = async (saved: SavedTitanWeapon[]) =>
+		(await compareTitanWeapons(saved)).find((row) => row.name === LEVEL_3);
+
+	const undone = async (saved: SavedTitanWeapon[], write: boolean) =>
+		(await undoTitanWeapons(saved, write)).find((row) => row.name === LEVEL_3);
+
+	test("change, undo, change again: the undo leaves everything as saved", async () => {
+		await otherLevels();
+		await oldSword(user(), user());
+		const saved = await save();
+		await level3(true);
+		expect(await checked(saved)).toMatchObject({
+			definition: false,
+			held: { added: 0, same: 0, saved: 2 },
+		});
+		expect(await undone(saved, false)).toMatchObject({ copies: 2, later: 0 });
+		expect(await level3(false)).toMatchObject({ ready: 2 });
+
+		expect(await undone(saved, true)).toMatchObject({
+			copies: 2,
+			definition: true,
+			later: 0,
+		});
+		for (const row of await compareTitanWeapons(saved)) {
+			expect(row.definition).toBe(true);
+			expect(row.held.same).toBe(row.held.saved);
+		}
+		expect(await undone(saved, true)).toMatchObject({
+			copies: 0,
+			definition: false,
+		});
+		expect(await level3(true)).toMatchObject({ armed: 2, ready: 2 });
+	});
+
+	test("a new owner since then stays, and a copy made since is only counted", async () => {
+		await otherLevels();
+		const itemId = await oldSword(user());
+		const saved = await save();
+		await level3(true);
+		const buyer = user();
+		await InventoryItemModel.updateOne({ itemId }, { userId: buyer });
+		await InventoryItemModel.create({
+			itemId,
+			serial: 950,
+			userId: user(),
+			weapon: TITAN_WEAPONS[2]?.weapon,
+		});
+		expect(await undone(saved, true)).toMatchObject({ copies: 1, later: 1 });
+		const row = await InventoryItemModel.findOne({ serial: 900 }).lean();
+		expect(String(row?.userId)).toBe(String(buyer));
+		expect(row?.weapon).toBe(undefined);
+	});
+
+	test("nothing is saved once it is changed", async () => {
+		await otherLevels();
+		await oldSword(user());
+		await level3(true);
+		await expect(saveTitanWeapons()).rejects.toThrow("changed already");
 	});
 });

@@ -1,0 +1,177 @@
+// Gives the Acrylic Swords of titan.tf to a Demoman (a bot), for game/tests/acrylic-swords.sh (titantf/titan#1650). Never
+// on a live server. This is the whole of titan-robotweapons with two changes: a bot counts as a player, and the site's
+// answer comes from acrylic-swords.json, which a test of the site keeps equal to what the site really sends.
+//
+//   sword_pick <1|5>  the answer with that sword, then a resupply
+//   sword_out         the sword in the hands
+//   sword_swing       a Scout stands in front of the Demoman, who swings for 2 seconds
+//   sword_die         the Demoman dies and spawns again
+//   sword_state       what the Demoman has in the melee slot, and the size of the hands
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+
+bool Swords_IsFake(int client)
+{
+	return client < 0;
+}
+
+#define IsFakeClient Swords_IsFake
+#define OnPluginStart RobotWeapons_OnPluginStart
+#include "titan-robotweapons.sp"
+#undef OnPluginStart
+#undef IsFakeClient
+
+#define ANSWERS "addons/sourcemod/data/acrylic-swords.json"
+#define FIRE_ATTRIBUTE 134
+
+float g_flSwingUntil;
+float g_flYaw;
+
+public void OnPluginStart()
+{
+	RobotWeapons_OnPluginStart();
+	RegServerCmd("sword_pick", Swords_Pick);
+	RegServerCmd("sword_out", Swords_Out);
+	RegServerCmd("sword_swing", Swords_Swing);
+	RegServerCmd("sword_die", Swords_Die);
+	RegServerCmd("sword_state", Swords_State);
+	HookEvent("player_hurt", Swords_OnHurt);
+	LogMessage("Sword test: ready");
+}
+
+static int Swords_Player(TFClassType class)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && TF2_GetPlayerClass(client) == class)
+		{
+			return client;
+		}
+	}
+	SetFailState("Sword test: the bot is missing");
+	return 0;
+}
+
+public Action Swords_Pick(int args)
+{
+	char key[16];
+	GetCmdArg(1, key, sizeof(key));
+	Format(key, sizeof(key), "level%s", key);
+	int client = Swords_Player(TFClass_DemoMan);
+	JSONObject all = JSONObject.FromFile(ANSWERS);
+	JSONObject answer = view_as<JSONObject>(all.Get(key));
+	Loadout_OnWeapons(200, answer, "", GetClientUserId(client));
+	delete answer;
+	delete all;
+	TF2_RegeneratePlayer(client);
+	return Plugin_Handled;
+}
+
+public Action Swords_Out(int args)
+{
+	Titan_SwitchToSlot(Swords_Player(TFClass_DemoMan), 2);
+	return Plugin_Handled;
+}
+
+public Action Swords_Swing(int args)
+{
+	int demo = Swords_Player(TFClass_DemoMan);
+	int scout = Swords_Player(TFClass_Scout);
+	float from[3], to[3], low[3] = { -24.0, -24.0, 0.0 }, high[3] = { 24.0, 24.0, 82.0 };
+	GetClientAbsOrigin(demo, from);
+	from[2] += 4.0;
+	for (g_flYaw = 0.0; g_flYaw < 360.0; g_flYaw += 45.0)
+	{
+		to[0] = from[0] + 60.0 * Cosine(DegToRad(g_flYaw));
+		to[1] = from[1] + 60.0 * Sine(DegToRad(g_flYaw));
+		to[2] = from[2];
+		TR_TraceHullFilter(from, to, low, high, MASK_PLAYERSOLID, Swords_NoPlayers);
+		if (!TR_DidHit())
+		{
+			TeleportEntity(scout, to, NULL_VECTOR, NULL_VECTOR);
+			g_flSwingUntil = GetGameTime() + 2.0;
+			return Plugin_Handled;
+		}
+	}
+	LogMessage("Sword test: no room for the Scout");
+	return Plugin_Handled;
+}
+
+public bool Swords_NoPlayers(int entity, int mask)
+{
+	return entity > MaxClients;
+}
+
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
+{
+	if (GetGameTime() >= g_flSwingUntil || TF2_GetPlayerClass(client) != TFClass_DemoMan)
+	{
+		return Plugin_Continue;
+	}
+	buttons |= IN_ATTACK;
+	angles[0] = 0.0;
+	angles[1] = g_flYaw;
+	angles[2] = 0.0;
+	TeleportEntity(client, NULL_VECTOR, angles, NULL_VECTOR);
+	return Plugin_Changed;
+}
+
+public void Swords_OnHurt(Event event, const char[] name, bool dontBroadcast)
+{
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if (attacker < 1 || GetClientOfUserId(event.GetInt("userid")) == attacker || TF2_GetPlayerClass(attacker) != TFClass_DemoMan)
+	{
+		return;
+	}
+	char class[64] = "nothing";
+	int weapon = GetEntPropEnt(attacker, Prop_Send, "m_hActiveWeapon");
+	if (weapon != -1)
+	{
+		GetEntityClassname(weapon, class, sizeof(class));
+	}
+	LogMessage("Sword test: hit with %s for %d", class, event.GetInt("damageamount"));
+}
+
+public Action Swords_Die(int args)
+{
+	int client = Swords_Player(TFClass_DemoMan);
+	ForcePlayerSuicide(client);
+	CreateTimer(1.0, Swords_Respawn, GetClientUserId(client));
+	return Plugin_Handled;
+}
+
+public Action Swords_Respawn(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client != 0)
+	{
+		TF2_RespawnPlayer(client);
+	}
+	return Plugin_Stop;
+}
+
+public Action Swords_State(int args)
+{
+	int client = Swords_Player(TFClass_DemoMan);
+	int weapon = GetPlayerWeaponSlot(client, 2);
+	char class[64] = "nothing";
+	int item = -1;
+	float fire;
+	if (weapon != -1)
+	{
+		GetEntityClassname(weapon, class, sizeof(class));
+		item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+		Address attribute = TF2Attrib_GetByDefIndex(weapon, FIRE_ATTRIBUTE);
+		fire = attribute == Address_Null ? 0.0 : TF2Attrib_GetValue(attribute);
+	}
+	LogMessage("Sword test: state: %s %d, from the loadout %d, in the hands %d, fire %.0f, hands %.2f, alive %d", class, item,
+		Loadout_Weapon(client, 2) != -1, weapon != -1 && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == weapon, fire,
+		GetEntPropFloat(client, Prop_Send, "m_flHandScale"), IsPlayerAlive(client));
+	return Plugin_Handled;
+}

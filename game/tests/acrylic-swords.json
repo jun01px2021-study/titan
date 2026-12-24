@@ -1,0 +1,46 @@
+{
+  "level1": {
+    "preset": 0,
+    "weapons": [
+      {
+        "attrs": [{ "id": 134, "value": 1 }],
+        "classType": 4,
+        "defindex": 132,
+        "durability": 0,
+        "entityClass": "tf_weapon_sword",
+        "inventoryId": "000000000000000000000001",
+        "maxDurability": 0,
+        "quality": "Epic",
+        "rarity": "Epic",
+        "robot": null,
+        "scale": 1,
+        "slot": 2,
+        "source": "titan",
+        "tier": "base",
+        "title": "Acrylic Sword (Lvl 1)"
+      }
+    ]
+  },
+  "level5": {
+    "preset": 0,
+    "weapons": [
+      {
+        "attrs": [{ "id": 134, "value": 1 }],
+        "classType": 4,
+        "defindex": 132,
+        "durability": 0,
+        "entityClass": "tf_weapon_sword",
+        "inventoryId": "000000000000000000000005",
+        "maxDurability": 0,
+        "quality": "Mythic",
+        "rarity": "Mythic",
+        "robot": null,
+        "scale": 3,
+        "slot": 2,
+        "source": "titan",
+        "tier": "base",
+        "title": "Acrylic Sword (Lvl 5)"
+      }
+    ]
+  }
+}

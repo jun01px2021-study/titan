@@ -41,7 +41,7 @@ export async function convertTitanWeapons(
 	for (const { key, legacyId, weapon } of TITAN_WEAPONS) {
 		const { title } = weapon;
 		// biome-ignore lint/performance/noAwaitInLoops: one definition at a time keeps a live database quiet
-		const def = await StoreItemModel.findOne({ legacyId });
+		const def = await StoreItemModel.findOne({ legacyId }).lean();
 		const old = def?.type === OLD_TYPE;
 		// Another item under that number, or a renamed one, is not touched.
 		if (!(def && def.name === title && (old || def.weaponKey === key))) {
@@ -61,13 +61,18 @@ export async function convertTitanWeapons(
 		if (write) {
 			if (old) {
 				// First, so a copy handed out from here on comes with its weapon.
-				def.set({
-					function: "",
-					loadoutSlot: 0,
-					type: KEPT_WEAPON_ITEM_TYPE,
-					weaponKey: key,
-				});
-				await def.save();
+				// These four fields only: titan-weapons-undo.ts puts them back.
+				await StoreItemModel.updateOne(
+					{ _id: def._id, type: OLD_TYPE },
+					{
+						$set: {
+							function: "",
+							loadoutSlot: 0,
+							type: KEPT_WEAPON_ITEM_TYPE,
+							weaponKey: key,
+						},
+					}
+				);
 			}
 			armed = await armCopies(def._id, weapon);
 		}
