@@ -1924,7 +1924,7 @@
 									"properties": {
 										"countries": {"type":"array","items":{"type":"object","properties":{"in":{"type":"number"},"net":{"type":"number"},"out":{"type":"number"},"country":{"type":"string"},"players":{"type":"number"},"total":{"type":"number"}},"required":["in","net","out","country","players","total"],"additionalProperties":false}},
 										"country": {"type":["string","null"]},
-										"currency": {"type":"string","enum":["credits","gems","luckycoins","xp"]},
+										"currency": {"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},
 										"flows": {
 											"type": "object",
 											"properties": {
@@ -1940,7 +1940,7 @@
 											"additionalProperties": false
 										},
 										"from": {"type":["string","null"]},
-										"holdings": {"type":"array","items":{"type":"object","properties":{"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"holders":{"type":"number"},"total":{"type":"number"}},"required":["currency","holders","total"],"additionalProperties":false}},
+										"holdings": {"type":"array","items":{"type":"object","properties":{"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"holders":{"type":"number"},"total":{"type":"number"}},"required":["currency","holders","total"],"additionalProperties":false}},
 										"players": {"type":"number"},
 										"range": {"type":"string","enum":["24h","7d","30d","all"]},
 										"snapshotAt": {"type":"string"},
@@ -1957,7 +1957,7 @@
 				},
 				"tags": ["admin"],
 				"summary": "What every player holds, by country, and where it moved",
-				"parameters": [{"in":"query","name":"country","required":false,"schema":{"type":"string","minLength":1,"maxLength":80}},{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","xp"]}},{"in":"query","name":"range","required":false,"schema":{"default":"7d","type":"string","enum":["24h","7d","30d","all"]}}],
+				"parameters": [{"in":"query","name":"country","required":false,"schema":{"type":"string","minLength":1,"maxLength":80}},{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},{"in":"query","name":"range","required":false,"schema":{"default":"7d","type":"string","enum":["24h","7d","30d","all"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -1979,7 +1979,7 @@
 												"properties": {
 													"balanceAfter": {"type":"number"},
 													"createdAt": {"type":"string"},
-													"currency": {"type":"string","enum":["credits","gems","luckycoins","xp"]},
+													"currency": {"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},
 													"delta": {"type":"number"},
 													"group": {"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]},
 													"href": {"type":["string","null"]},
@@ -2010,7 +2010,7 @@
 					{"in":"path","name":"country","required":true,"schema":{"type":"string","minLength":1,"maxLength":80}},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},
-					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -2056,7 +2056,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
+									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
 									"required": ["currency","days"],
 									"additionalProperties": false
 								}
@@ -2071,7 +2071,7 @@
 				"summary": "One country's holdings, in and out per day for one currency",
 				"parameters": [
 					{"in":"path","name":"country","required":true,"schema":{"type":"string","minLength":1,"maxLength":80}},
-					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -2125,7 +2125,7 @@
 												"properties": {
 													"balanceAfter": {"type":"number"},
 													"createdAt": {"type":"string"},
-													"currency": {"type":"string","enum":["credits","gems","luckycoins","xp"]},
+													"currency": {"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},
 													"delta": {"type":"number"},
 													"group": {"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]},
 													"href": {"type":["string","null"]},
@@ -2155,7 +2155,7 @@
 				"parameters": [
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},
-					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -2201,7 +2201,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
+									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
 									"required": ["currency","days"],
 									"additionalProperties": false
 								}
@@ -2215,7 +2215,7 @@
 				"tags": ["admin"],
 				"summary": "Everything held, in and out per day for one currency",
 				"parameters": [
-					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -3494,7 +3494,7 @@
 									"type": "object",
 									"properties": {
 										"checked": {"type":"number"},
-										"flagged": {"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"last":{"type":["number","null"]},"ledger":{"type":"number"},"name":{"type":"string"},"userId":{"type":"string"}},"required":["balance","currency","last","ledger","name","userId"],"additionalProperties":false}},
+										"flagged": {"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"last":{"type":["number","null"]},"ledger":{"type":"number"},"name":{"type":"string"},"userId":{"type":"string"}},"required":["balance","currency","last","ledger","name","userId"],"additionalProperties":false}},
 										"flaggedCount": {"type":"number"},
 										"ranAt": {"type":["string","null"]}
 									},
@@ -3524,7 +3524,7 @@
 									"type": "object",
 									"properties": {
 										"checked": {"type":"number"},
-										"flagged": {"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"last":{"type":["number","null"]},"ledger":{"type":"number"},"name":{"type":"string"},"userId":{"type":"string"}},"required":["balance","currency","last","ledger","name","userId"],"additionalProperties":false}},
+										"flagged": {"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"last":{"type":["number","null"]},"ledger":{"type":"number"},"name":{"type":"string"},"userId":{"type":"string"}},"required":["balance","currency","last","ledger","name","userId"],"additionalProperties":false}},
 										"flaggedCount": {"type":"number"},
 										"ranAt": {"type":["string","null"]}
 									},
@@ -3561,7 +3561,7 @@
 												"properties": {
 													"balanceAfter": {"type":"number"},
 													"createdAt": {"type":"string"},
-													"currency": {"type":"string","enum":["credits","gems","luckycoins","xp"]},
+													"currency": {"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},
 													"delta": {"type":"number"},
 													"group": {"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]},
 													"href": {"type":["string","null"]},
@@ -3592,7 +3592,7 @@
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},
-					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -3638,7 +3638,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
+									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
 									"required": ["currency","days"],
 									"additionalProperties": false
 								}
@@ -3654,7 +3654,7 @@
 				"summary": "A player's balance, in and out per day for one currency",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -3704,7 +3704,7 @@
 										"checkedAt": {"type":"string"},
 										"lines": {
 											"type": "array",
-											"items": {"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"last":{"type":["number","null"]},"ledger":{"type":"number"},"ok":{"type":"boolean"},"opening":{"type":"number"},"rows":{"type":"number"}},"required":["balance","currency","last","ledger","ok","opening","rows"],"additionalProperties":false}
+											"items": {"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"last":{"type":["number","null"]},"ledger":{"type":"number"},"ok":{"type":"boolean"},"opening":{"type":"number"},"rows":{"type":"number"}},"required":["balance","currency","last","ledger","ok","opening","rows"],"additionalProperties":false}
 										},
 										"ok": {"type":"boolean"}
 									},
@@ -5445,104 +5445,6 @@
 				"x-required-role": "admin"
 			}
 		},
-		"/api/admin/tickets/users/{id}": {
-			"get": {
-				"operationId": "get_api_admin_tickets_users_id",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"balance": {"type":"number"},
-										"earned": {"type":"number"},
-										"plusLifetime": {"type":"boolean"},
-										"plusUntil": {"type":["string","null"]},
-										"settings": {"type":"object","properties":{"perReport":{"type":"integer","minimum":0,"maximum":100},"perWorkshop":{"type":"integer","minimum":0,"maximum":100},"redeemCost":{"type":"integer","minimum":1,"maximum":10000},"redeemDays":{"type":"integer","minimum":1,"maximum":365}},"required":["perReport","perWorkshop","redeemCost","redeemDays"],"additionalProperties":false},
-										"spent": {"type":"number"}
-									},
-									"required": ["balance","earned","plusLifetime","plusUntil","settings","spent"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "A player's reward ticket balance",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
-		"/api/admin/tickets/users/{id}/adjust": {
-			"post": {
-				"operationId": "post_api_admin_tickets_users_id_adjust",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"balance":{"type":"number"},"delta":{"type":"number"},"shortfall":{"type":"number"}},"required":["balance","delta","shortfall"],"additionalProperties":false}}},"description":"Success"},
-					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "Grant or remove a player's reward tickets",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"delta":{"type":"integer","minimum":-1000,"maximum":1000},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["delta","reason"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
-		"/api/admin/tickets/users/{id}/entries": {
-			"get": {
-				"operationId": "get_api_admin_tickets_users_id_entries",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"balanceAfter": {"type":"number"},
-													"createdAt": {"type":"string"},
-													"delta": {"type":"number"},
-													"id": {"type":"string"},
-													"note": {"type":"string"},
-													"reason": {"type":"string","enum":["report.approved","report.reversed","workshop.accepted","workshop.reversed","staff.grant","staff.remove","redeem.plus"]},
-													"refId": {"type":["string","null"]},
-													"refType": {"type":["string","null"]},
-													"shortfall": {"type":"number"},
-													"text": {"type":"string"}
-												},
-												"required": ["balanceAfter","createdAt","delta","id","note","reason","refId","refType","shortfall","text"],
-												"additionalProperties": false
-											}
-										},
-										"nextCursor": {"type":["string","null"]}
-									},
-									"required": ["items","nextCursor"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["admin"],
-				"summary": "A player's reward ticket history, newest first",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}}],
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			}
-		},
 		"/api/admin/trade-bans": {
 			"get": {
 				"operationId": "get_api_admin_trade_bans",
@@ -5795,11 +5697,11 @@
 				"operationId": "post_api_admin_users_id_balance",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
-				"summary": "Adjust a user's balance (root)",
+				"summary": "Adjust a user's balance (root; reward tickets: admin)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"currency":{"type":"string","enum":["credits","gems","luckycoins"]},"note":{"type":"string","minLength":3,"maxLength":200}},"required":["amount","currency","note"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets"]},"note":{"type":"string","minLength":3,"maxLength":200}},"required":["amount","currency","note"]}}},"required":true},
 				"security": [{"session":[]}],
-				"x-required-role": "root"
+				"x-required-role": "admin"
 			}
 		},
 		"/api/admin/users/{id}/ban": {
@@ -15990,7 +15892,7 @@
 												"properties": {
 													"balanceAfter": {"type":"number"},
 													"createdAt": {"type":"string"},
-													"currency": {"type":"string","enum":["credits","gems","luckycoins","xp"]},
+													"currency": {"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},
 													"delta": {"type":"number"},
 													"group": {"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]},
 													"href": {"type":["string","null"]},
@@ -16019,7 +15921,7 @@
 				"parameters": [
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},
-					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -16065,7 +15967,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
+									"properties": {"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets","xp"]},"days":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"date":{"type":"string"},"in":{"type":"number"},"out":{"type":"number"}},"required":["balance","date","in","out"],"additionalProperties":false}}},
 									"required": ["currency","days"],
 									"additionalProperties": false
 								}
@@ -16079,7 +15981,7 @@
 				"tags": ["commerce"],
 				"summary": "The caller's balance, in and out per day for one currency",
 				"parameters": [
-					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","xp"]}},
+					{"in":"query","name":"currency","required":false,"schema":{"default":"credits","type":"string","enum":["credits","gems","luckycoins","tickets","xp"]}},
 					{
 						"in": "query",
 						"name": "from",
@@ -16300,7 +16202,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"currency": {"type":"string","enum":["credits","gems","luckycoins"]},
+													"currency": {"type":"string","enum":["credits","gems","luckycoins","tickets"]},
 													"groups": {"type":"array","items":{"type":"object","properties":{"group":{"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]},"in":{"type":"number"},"net":{"type":"number"},"out":{"type":"number"}},"required":["group","in","net","out"],"additionalProperties":false}},
 													"in": {"type":"number"},
 													"net": {"type":"number"},
@@ -17179,55 +17081,6 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/commerce/tickets/entries": {
-			"get": {
-				"operationId": "get_api_commerce_tickets_entries",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"balanceAfter": {"type":"number"},
-													"createdAt": {"type":"string"},
-													"delta": {"type":"number"},
-													"id": {"type":"string"},
-													"note": {"type":"string"},
-													"reason": {"type":"string","enum":["report.approved","report.reversed","workshop.accepted","workshop.reversed","staff.grant","staff.remove","redeem.plus"]},
-													"refId": {"type":["string","null"]},
-													"refType": {"type":["string","null"]},
-													"shortfall": {"type":"number"},
-													"text": {"type":"string"}
-												},
-												"required": ["balanceAfter","createdAt","delta","id","note","reason","refId","refType","shortfall","text"],
-												"additionalProperties": false
-											}
-										},
-										"nextCursor": {"type":["string","null"]}
-									},
-									"required": ["items","nextCursor"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["commerce"],
-				"summary": "Your reward ticket history, newest first",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
 		"/api/commerce/tickets/redeem": {
 			"post": {
 				"operationId": "post_api_commerce_tickets_redeem",
@@ -17255,7 +17108,7 @@
 									"type": "object",
 									"properties": {
 										"days": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"wallets": {"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"change24h":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins"]},"series":{"type":"array","items":{"type":"number"}}},"required":["balance","change24h","currency","series"],"additionalProperties":false}}
+										"wallets": {"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"change24h":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets"]},"series":{"type":"array","items":{"type":"number"}}},"required":["balance","change24h","currency","series"],"additionalProperties":false}}
 									},
 									"required": ["days","wallets"],
 									"additionalProperties": false
@@ -17915,8 +17768,14 @@
 										"age": {"type":"object","properties":{"adultConfirmedAt":{"type":["string","null"]},"bracket":{"anyOf":[{"type":"string","enum":["under16","16plus","under18","18plus"]},{"type":"null"}]},"confirmedAt":{"type":["string","null"]}},"required":["adultConfirmedAt","bracket","confirmedAt"],"additionalProperties":false},
 										"balances": {
 											"type": "object",
-											"properties": {"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Integer cents"},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"luckycoins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"tokens":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-											"required": ["credits","gems","luckycoins","tokens"],
+											"properties": {
+												"credits": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Integer cents"},
+												"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"luckycoins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"tokens": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["credits","gems","luckycoins","tickets","tokens"],
 											"additionalProperties": false
 										},
 										"ban": {
@@ -20238,8 +20097,14 @@
 												"age": {"type":"object","properties":{"adultConfirmedAt":{"type":["string","null"]},"bracket":{"anyOf":[{"type":"string","enum":["under16","16plus","under18","18plus"]},{"type":"null"}]},"confirmedAt":{"type":["string","null"]}},"required":["adultConfirmedAt","bracket","confirmedAt"],"additionalProperties":false},
 												"balances": {
 													"type": "object",
-													"properties": {"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Integer cents"},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"luckycoins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"tokens":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-													"required": ["credits","gems","luckycoins","tokens"],
+													"properties": {
+														"credits": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Integer cents"},
+														"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"luckycoins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"tokens": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["credits","gems","luckycoins","tickets","tokens"],
 													"additionalProperties": false
 												},
 												"ban": {
@@ -21235,7 +21100,7 @@
 									"oneOf": [
 										{
 											"type": "object",
-											"properties": {"status":{"type":"string","const":"ok"},"wallets":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"change24h":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins"]}},"required":["balance","change24h","currency"],"additionalProperties":false}}},
+											"properties": {"status":{"type":"string","const":"ok"},"wallets":{"type":"array","items":{"type":"object","properties":{"balance":{"type":"number"},"change24h":{"type":"number"},"currency":{"type":"string","enum":["credits","gems","luckycoins","tickets"]}},"required":["balance","change24h","currency"],"additionalProperties":false}}},
 											"required": ["status","wallets"],
 											"additionalProperties": false
 										},
@@ -73800,7 +73665,16 @@
 				"description": "201 with a new order; 200 with the caller's existing open order (the stored `idempotencyKey` is the second guard behind `Idempotency-Key`).",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"amount":{"type":"integer","exclusiveMinimum":0,"maximum":200},"give":{"type":"string","enum":["keys","refined"]},"want":{"type":"string","enum":["gems","credits"]}},"required":["amount","give","want"]},{"type":"object","properties":{"months":{"type":"integer","exclusiveMinimum":0,"maximum":120}},"required":["months"]}]}}},
+					"content": {
+						"application/json": {
+							"schema": {
+								"anyOf": [
+									{"type":"object","properties":{"amount":{"type":"integer","exclusiveMinimum":0,"maximum":200},"give":{"type":"string","enum":["keys","refined"]},"want":{"type":"string","enum":["gems","credits"]},"way":{"type":"string","enum":["bot","self"]}},"required":["amount","give","want"]},
+									{"type":"object","properties":{"months":{"type":"integer","exclusiveMinimum":0,"maximum":120},"way":{"type":"string","enum":["bot","self"]}},"required":["months"]}
+								]
+							}
+						}
+					},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -73864,7 +73738,60 @@
 				},
 				"tags": ["tradebot"],
 				"summary": "Let the bot send a trade offer for my order",
-				"description": "Asks for the first offer, or for a new one after the last is gone. While one is on its way or open, nothing changes.",
+				"description": "Asks for the first offer, for a new one after the last is gone, or for one instead of sending the items with the code. While one is on its way or open, no second one is made.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tradebot/orders/{id}/self": {
+			"post": {
+				"operationId": "post_api_tradebot_orders_id_self",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"order": {
+											"type": "object",
+											"properties": {
+												"botOffer": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"message": {"type":["string","null"]},
+																"reason": {"type":["string","null"]},
+																"sentAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},
+																"state": {"type":"string","enum":["wanted","sending","sent","cancelling","closed","failed","extra"]},
+																"tradeOfferId": {"type":["string","null"]}
+															},
+															"required": ["message","reason","sentAt","state","tradeOfferId"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"id": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+											},
+											"required": ["botOffer","id"],
+											"additionalProperties": {}
+										}
+									},
+									"required": ["order"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tradebot"],
+				"summary": "Send the items for my order myself",
+				"description": "The same order goes on with its code. The bot makes no offer for it and takes an open one back; if that one was accepted first, it still pays the order.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
