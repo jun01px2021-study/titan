@@ -324,6 +324,11 @@ export async function completeChallenge(
 		row._id,
 		rowsPaid,
 		{
+			earned: {
+				id: String(set._id),
+				kind: "challenge",
+				name: challenge.name,
+			},
 			name: challenge.name,
 			pot: held ? taskPot(challenge._id) : null,
 			reason: "challenges.completed",
@@ -405,9 +410,8 @@ export async function applyChallengeCounters(
 	const ignored = [...paid.refused, ...refused];
 	let touched = false;
 	const hot: [string, number][] = [];
-	// Progress writes go out in one bulkWrite (was one updateOne per entry).
-	// They are flushed before each completion and at the end, so the writes
-	// reach the database in the same order as before.
+	// Progress writes go out in one bulkWrite, flushed before each completion
+	// and at the end, so they reach the database in order.
 	let pending: {
 		_id: Id;
 		set: { objectiveProgress?: number[]; progress: number };

@@ -6,6 +6,7 @@
 // makes a second entry (and never fails the grant). A won pot lands in the
 // winner's inventory, so its entries are inventory rows like any other.
 import { FOUND_HEADLINES, type FoundSurface } from "@hype/contracts/found";
+import { sourceLine } from "@hype/contracts/item-source";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { FoundEntryModel, mongoose } from "@hype/db";
 
@@ -30,7 +31,14 @@ export const FOUND_HREF = "/inventory";
 const toObjectId = (id: Id) =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
 
-/** Default text: the method's headline, then the item (and how many more). */
+/** A gift is told by its giver: it never carries what somebody did for it. */
+const earnedOf = ({ earned, method }: FoundBatch) =>
+	method === "gift" ? null : (earned ?? null);
+
+/**
+ * Default text: the method's headline, then the item (and how many more) and
+ * what the player did for it.
+ */
 async function defaultNotice(
 	batch: FoundBatch,
 	recipient: FoundRecipient,
@@ -45,8 +53,10 @@ async function defaultNotice(
 	const more = recipient.refs.length - 1;
 	const items = more > 0 ? `${name} and ${more} more` : name;
 	const from = batch.method === "gift" ? batch.from?.name : null;
+	const earned = earnedOf(batch);
+	const told = earned ? `${items}. ${sourceLine(earned)}.` : items;
 	return {
-		message: from ? `${from} has sent you: ${items}` : items,
+		message: from ? `${from} has sent you: ${items}` : told,
 		title: FOUND_HEADLINES[batch.method],
 		type: FOUND_NOTIFICATION_TYPE,
 		...(batch.from?.userId ? { senderId: batch.from.userId } : {}),
@@ -88,8 +98,10 @@ function entryFields(
 	seen: { at: Date; claimId: mongoose.Types.ObjectId } | null,
 	now: Date
 ) {
+	const earned = earnedOf(batch);
 	return {
 		createdAt: now,
+		...(earned ? { earned } : {}),
 		...(batch.from
 			? {
 					from: {

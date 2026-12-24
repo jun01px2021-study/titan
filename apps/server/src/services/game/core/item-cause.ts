@@ -2,6 +2,11 @@
 // cause the item history and the drops feed record, and names the server
 // and map the event came from.
 import type { ItemGiftVia } from "@hype/contracts/item-origin";
+import type {
+	ItemActivity,
+	ItemSource,
+	ItemSourceKind,
+} from "@hype/contracts/item-source";
 import { GameInstallModel } from "@hype/db";
 
 import type { CauseServer, ItemCause } from "../../inventory";
@@ -14,9 +19,10 @@ type Origin = ItemCause["origin"];
 /**
  * First match wins. `origin` decides the feed: drop and event are server
  * drops, chest is an unbox, reward is a reward (contracts, quests, missions,
- * battle pass, challenges, level ups, weekly play time).
+ * battle pass, challenges, level ups, weekly play time). The kind is what the
+ * player is told, so a reason that hands out items needs a row here (tested).
  */
-const REASON_RULES: readonly [RegExp, Origin, string][] = [
+const REASON_RULES: readonly [RegExp, Origin, ItemSourceKind][] = [
 	[/^loot:/, "drop", "loot"],
 	[/^Item_StackOfChests$/, "drop", "stack-of-chests"],
 	[/^Item_BasketOfEggs$/, "drop", "basket-of-eggs"],
@@ -24,12 +30,17 @@ const REASON_RULES: readonly [RegExp, Origin, string][] = [
 	[/^Item_GiftWrap$/, "drop", "gift_wrap"],
 	[/Fragment/, "chest", "fragment"],
 	[/^contracts?\./, "reward", "contract"],
+	[/^teamcontracts\./, "reward", "team-contract"],
 	[/^quests?\./, "reward", "quest"],
 	[/^missions?\./, "reward", "mission"],
 	[/^battlepass\./, "reward", "battlepass"],
 	[/^challenges\./, "reward", "challenge"],
 	[/^levelUp$/, "reward", "level-up"],
 	[/^weekly-/, "reward", "weekly-playtime"],
+	[/^rebirth$/, "reward", "rebirth"],
+	[/^event:armageddon$/, "reward", "armageddon"],
+	[/^petPresent$/, "reward", "pet-present"],
+	[/^legends\.loot$/, "reward", "legend"],
 	[/^(playtime|timePlayed)$/, "drop", "playtime"],
 	[/^chest$/, "reward", "reward-chest"],
 	[/boss|seasonal/i, "event", "boss"],
@@ -37,7 +48,7 @@ const REASON_RULES: readonly [RegExp, Origin, string][] = [
 
 /** A reason nobody mapped is a reward of the event that granted it. */
 export function classifyGameReason(reason: string): {
-	activity: string;
+	activity: ItemActivity;
 	origin: Origin;
 } {
 	for (const [test, origin, activity] of REASON_RULES) {
@@ -84,17 +95,26 @@ const GIFT_VIA_BY_REASON: ReadonlyMap<string, ItemGiftVia> = new Map([
  * `found` says another player gave (a Basket of Eggs or Stack of Chests
  * used by someone else, #1106) is that player's gift: the copy carries the
  * gift origin and the drops feed shows it as a gift, not as a drop.
+ * `earned` names what the player did when the caller knows more than `reason`.
  */
 export async function gameItemCause(
 	ctx: EventCtx,
 	reason: string,
-	sourceItemId?: ObjectId | string,
-	found?: FoundVia
+	{
+		earned,
+		found,
+		sourceItemId,
+	}: {
+		earned?: ItemSource;
+		found?: FoundVia;
+		sourceItemId?: ObjectId | string;
+	} = {}
 ): Promise<ItemCause> {
 	const giverId = found?.method === "gift" ? found.from?.userId : null;
 	const via = GIFT_VIA_BY_REASON.get(reason);
 	return {
 		...classifyGameReason(reason),
+		...(earned ? { activity: earned.kind, earned } : {}),
 		...(giverId && via
 			? { actorId: giverId, giftVia: via, origin: "gift" as const }
 			: {}),

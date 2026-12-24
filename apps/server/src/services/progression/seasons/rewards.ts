@@ -209,6 +209,11 @@ async function payPlace(
 					{
 						cause: {
 							activity: "season",
+							earned: {
+								kind: "season",
+								name: season.name,
+								numbers: [rank],
+							},
 							origin: "reward",
 							ref: { id: String(row?._id), type: "SeasonReward" },
 						},

@@ -206,6 +206,12 @@ export const grantBattlepassXp: RewardHandler = async (
 			const summary = await ctx.rewards.grant(
 				userId,
 				rewards.map((r) => ({
+					earned: {
+						id: campaign.slug,
+						kind: "battlepass" as const,
+						name: campaign.name,
+						numbers: [r.level],
+					},
 					itemRef: String(r.itemId),
 					kind: "item" as const,
 					qty: 1,

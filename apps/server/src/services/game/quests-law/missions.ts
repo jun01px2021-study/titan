@@ -31,6 +31,7 @@ import {
 import {
 	recordTeamContractRuns,
 	type TeamContractPaid,
+	teamContractName,
 } from "./team-contracts";
 
 const MS = 1000;
@@ -170,6 +171,10 @@ export async function completeMission(
 			grant.push({ itemRef: String(item._id), kind: "item", qty: 1 });
 		}
 		const summary = await ctx.rewards.grant(profile.userId, grant, {
+			earned: {
+				kind: "team-contract",
+				name: teamContractName(TEAM_CONTRACT_GOAL),
+			},
 			reason: "missions.complete",
 		});
 		const reward = {

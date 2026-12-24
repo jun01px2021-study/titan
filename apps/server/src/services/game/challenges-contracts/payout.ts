@@ -8,6 +8,7 @@
 // (#1715): the title grants give it, one per player, and a retried payout
 // finds it held.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
+import type { ItemSource } from "@hype/contracts/item-source";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { isTitleKey } from "@hype/contracts/title-keys";
 import { FlairUnlockModel, type mongoose } from "@hype/db";
@@ -35,6 +36,8 @@ type Id = mongoose.Types.ObjectId;
 const XP_REASON = "challenge";
 
 export interface PayoutHow {
+	/** The finished challenge or pack: every item paid says so (#1963). */
+	earned: ItemSource;
 	/** What was finished, for the message that nothing was left. */
 	name: string;
 	/** The items the host gave; null: the rewards are from titan.tf. */
@@ -62,7 +65,8 @@ function seasonLook({ item }: ResolvedReward): string | null {
 async function giveSeasonLook(
 	ctx: EventCtx,
 	{ steamId, userId }: Player,
-	itemId: string
+	itemId: string,
+	earned: ItemSource
 ): Promise<boolean> {
 	const { session } = ctx;
 	if (!steamId || (await ownsFlair(steamId, itemId, session))) {
@@ -76,7 +80,7 @@ async function giveSeasonLook(
 	if (unlock.upsertedCount === 0) {
 		return false;
 	}
-	await itemiseEarnedFlair({ steamId, userId }, itemId, session);
+	await itemiseEarnedFlair({ steamId, userId }, itemId, session, earned);
 	await shareFlair(userId, itemId, { session });
 	ctx.touch(steamId, "inventory");
 	return true;
@@ -107,11 +111,12 @@ async function giveTitle(
 async function giveOnce(
 	ctx: EventCtx,
 	player: Player,
-	reward: ResolvedReward
+	reward: ResolvedReward,
+	earned: ItemSource
 ): Promise<boolean | null> {
 	const look = seasonLook(reward);
 	if (look) {
-		return await giveSeasonLook(ctx, player, look);
+		return await giveSeasonLook(ctx, player, look, earned);
 	}
 	const { titleKey } = reward.item;
 	return titleKey && isTitleKey(titleKey)
@@ -124,12 +129,12 @@ async function payFromSite(
 	ctx: EventCtx,
 	player: Player,
 	rewards: readonly ResolvedReward[],
-	reason: string
+	{ earned, reason }: Pick<PayoutHow, "earned" | "reason">
 ): Promise<ResolvedReward[]> {
 	const once = new Map<ResolvedReward, boolean>();
 	for (const reward of rewards) {
 		// biome-ignore lint/performance/noAwaitInLoops: one reward at a time, inside the completion's transaction
-		const got = await giveOnce(ctx, player, reward);
+		const got = await giveOnce(ctx, player, reward, earned);
 		if (got !== null) {
 			once.set(reward, got);
 		}
@@ -138,7 +143,7 @@ async function payFromSite(
 		ctx,
 		player.userId,
 		rewards.filter((r) => !once.has(r)),
-		{ reason, xpReason: XP_REASON }
+		{ earned, reason, xpReason: XP_REASON }
 	);
 	return rewards.filter((r) => once.get(r) ?? !skipped.includes(r.view.label));
 }
@@ -148,17 +153,20 @@ export async function payRewards(
 	ctx: EventCtx,
 	player: Player,
 	rows: readonly RewardRow[],
-	{ name, pot, reason }: PayoutHow
+	{ earned, name, pot, reason }: PayoutHow
 ): Promise<NoticeReward[]> {
 	const rewards = await resolveRewards(rows, ctx.session);
 	if (!pot) {
-		const paid = await payFromSite(ctx, player, rewards, reason);
+		const paid = await payFromSite(ctx, player, rewards, {
+			earned,
+			reason,
+		});
 		return paid.map(noticeReward);
 	}
 	if (rows.length === 0) {
 		return [];
 	}
-	const copies = await payFromPot(pot, rows, player, ctx.session);
+	const copies = await payFromPot(pot, rows, player, ctx.session, earned);
 	if (copies === null) {
 		await notify(
 			{

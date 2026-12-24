@@ -11,6 +11,7 @@
 // itself. A row that is an old stack (quantity above 1) is followed as one
 // row; units inside it are not tracked.
 import type { ItemGiftVia } from "@hype/contracts/item-origin";
+import type { ItemActivity, ItemSource } from "@hype/contracts/item-source";
 import {
 	ITEM_SERIAL_COUNTER,
 	ItemCounterModel,
@@ -23,6 +24,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { ensureItemCounter } from "./item-counter";
+import { causeSource } from "./item-earned";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -43,10 +45,16 @@ export interface CauseServer {
 
 /** Why a copy exists. Required by every creation. */
 export interface ItemCause {
-	/** What the player was doing (`contract`, `quest`, `card-set`…), for the drops feed. */
-	activity?: string;
+	/**
+	 * What the player was doing (`contract`, `card-set`…). Every kind has its
+	 * wording in @hype/contracts/item-source: a new one does not compile
+	 * without it.
+	 */
+	activity?: ItemActivity;
 	/** Staff member of a staff grant, or the giver of a gift. */
 	actorId?: Id;
+	/** The same with its name, level or number, when the caller knows them. */
+	earned?: ItemSource;
 	/** False keeps the copies off the public drops feed (titles, #945). */
 	feed?: boolean;
 	/** How a gift (`origin: "gift"`) was given; a shop gift when absent (#1106). */
@@ -227,10 +235,12 @@ export async function recordCreated(
 	if (rows.length === 0) {
 		return;
 	}
+	const earned = causeSource(cause);
 	await ItemHistoryModel.insertMany(
 		rows.map((row) => ({
 			...(cause.actorId ? { actorId: oid(cause.actorId) } : {}),
 			at,
+			...(earned ? { earned } : {}),
 			event: "created" as const,
 			holderId: oid(row.userId),
 			itemId: oid(row.itemId),

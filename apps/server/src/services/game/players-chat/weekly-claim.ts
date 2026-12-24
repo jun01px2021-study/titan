@@ -112,7 +112,10 @@ async function claimTier(
 	await ctx.rewards.grant(
 		userId,
 		tier.items.map((i) => ({ itemRef: i.itemRef, kind: "item", qty: i.qty })),
-		{ reason: `weekly-${tier.hours}h` }
+		{
+			earned: { kind: "weekly-playtime", numbers: [tier.hours] },
+			reason: `weekly-${tier.hours}h`,
+		}
 	);
 	// The plugin shows `label` in its panel and announces each of `items`
 	// (dropped for site claims: the site answers with the result).

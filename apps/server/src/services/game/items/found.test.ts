@@ -104,6 +104,7 @@ describe("items.found.claim", () => {
 					method: "gift",
 					name: "Gift Hat",
 					quality: "Epic",
+					source: null,
 				},
 			],
 		});
@@ -114,6 +115,27 @@ describe("items.found.claim", () => {
 		expect((await claim(sim, A))?.result).toEqual({ items: [] });
 		// B's entry is untouched by A's claim.
 		expect(await FoundEntryModel.countDocuments({ seenAt: null })).toBe(1);
+	});
+
+	test("says what the player did for an item, in the website's words (#1963)", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		const owner = await ownerOf(A);
+		const item = await hat("Level Hat");
+		const row = await InventoryItemModel.create({ itemId: item._id, ...owner });
+		await recordFound({
+			earned: { kind: "level-up", numbers: [42] },
+			method: "reward",
+			recipients: [
+				{
+					...owner,
+					refs: [{ id: String(row._id), itemId: item._id, kind: "item" }],
+				},
+			],
+		});
+		expect((await claim(sim, A))?.result).toMatchObject({
+			items: [{ name: "Level Hat", source: "Reached level 42" }],
+		});
 	});
 
 	test("what the website showed first is never returned in game", async () => {

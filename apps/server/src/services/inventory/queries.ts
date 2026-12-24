@@ -34,6 +34,7 @@ import {
 	withRolledName,
 } from "./copy-marks";
 import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
+import { sourceOfCopy } from "./found/known-source";
 import { cmpId, compareDefs, idDirection } from "./grid-order";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails, type OwnState } from "./item-details";
@@ -418,7 +419,7 @@ function refusalsOf(
 	return refusals ? { refusals } : {};
 }
 
-/** The hold on a copy (#483) and whether it is worn, for its owner only. */
+/** How a copy was earned, its hold (#483) and whether it is worn, for its owner only. */
 async function ownState(
 	row: { heldUntil?: Date | null } & Parameters<typeof isWorn>[0],
 	viewer: HistoryViewer | null
@@ -426,11 +427,12 @@ async function ownState(
 	if (!isOwn(row.userId, viewer)) {
 		return { hold: null, worn: false };
 	}
-	const [hold, worn] = await Promise.all([
+	const [earned, hold, worn] = await Promise.all([
+		sourceOfCopy(row._id, row.userId),
 		loadOwnerHold(row.userId),
 		isWorn(row),
 	]);
-	return { hold: copyHold(hold, row), worn };
+	return { earned, hold: copyHold(hold, row), worn };
 }
 
 export async function inspectItem(

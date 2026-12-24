@@ -139,7 +139,16 @@ const giveHat = (userId: Id, pack: Pack, itemId: Id, now: Date) =>
 				ctx,
 				{ steamId: ctx.steamId, userId },
 				[{ itemId, quantity: 1 }],
-				{ name: pack.name, pot: null, reason: "challenges.setCompleted" }
+				{
+					earned: {
+						id: String(pack._id),
+						kind: "challenge-set",
+						name: pack.name,
+					},
+					name: pack.name,
+					pot: null,
+					reason: "challenges.setCompleted",
+				}
 			);
 			return got.length > 0;
 		}

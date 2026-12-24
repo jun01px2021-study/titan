@@ -7,6 +7,7 @@
 // - anyone else (a gift to a player who left, a reward settled later): unseen,
 //   with one `items` notification, until the website or a game join claims it.
 import type { FoundMethod } from "@hype/contracts/found";
+import { type ItemSource, sourceKey } from "@hype/contracts/item-source";
 import { GamePresenceModel } from "@hype/db";
 
 import { type FoundRef, recordFound } from "../../inventory/found";
@@ -15,6 +16,8 @@ import type { ObjectId } from "./types";
 
 /** How an item reached the player, when the grant reason alone does not say it. */
 export interface FoundVia {
+	/** What the player did for it (the reward kernel fills it in). */
+	earned?: ItemSource | null;
 	from?: { name: string; userId?: ObjectId | null } | null;
 	method: FoundMethod;
 }
@@ -43,13 +46,14 @@ export interface GameFound {
 	via: FoundVia;
 }
 
-/** Add refs to the group of `via` (one group per method and sender). */
+/** Add refs to the group of `via` (one group per method, sender and source). */
 export function addGameFound(
 	groups: GameFound[],
 	via: FoundVia,
 	refs: readonly FoundRef[]
 ): void {
-	const key = (v: FoundVia) => `${v.method}:${String(v.from?.userId ?? "")}`;
+	const key = (v: FoundVia) =>
+		`${v.method}:${String(v.from?.userId ?? "")}:${sourceKey(v.earned)}`;
 	const group = groups.find((g) => key(g.via) === key(via));
 	if (group) {
 		group.refs.push(...refs);
@@ -86,6 +90,7 @@ export async function recordGameFound(
 		// biome-ignore lint/performance/noAwaitInLoops: one write per group in the event transaction
 		await recordFound(
 			{
+				earned: via.earned ?? null,
 				from: via.from ?? null,
 				method: via.method,
 				recipients: [{ ...user, refs }],

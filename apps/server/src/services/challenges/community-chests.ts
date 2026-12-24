@@ -9,6 +9,7 @@ import {
 	communityTopText,
 	multiplyCommunityReward,
 } from "@hype/contracts/community-rewards";
+import type { ItemSource } from "@hype/contracts/item-source";
 import type { SeasonChestTier } from "@hype/contracts/season-rewards";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
@@ -88,6 +89,10 @@ export async function grantGoalReward(
 		Array.from({ length: count }, () => tier)
 	);
 	const refs = players.map((): FoundRef[] => []);
+	const earned: ItemSource = {
+		kind: "community-challenge",
+		numbers: [week.week],
+	};
 	for (const tier of copies) {
 		const itemId = items.get(tier);
 		if (!itemId) {
@@ -98,6 +103,7 @@ export async function grantGoalReward(
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
 		const ids = await grantItemToMany(players, itemId, session, {
 			activity: "community-challenge",
+			earned,
 			origin: "reward",
 			ref: { id: week._id, type: "CommunityChallengeWeek" },
 		});
@@ -108,6 +114,7 @@ export async function grantGoalReward(
 	// The found-items inbox: one entry and one notification each.
 	await recordFound(
 		{
+			earned,
 			method: "reward",
 			notice: () => ({
 				message: goalMessage(week),

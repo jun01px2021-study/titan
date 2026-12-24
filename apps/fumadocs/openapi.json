@@ -26464,6 +26464,17 @@
 													"wrap": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},"required":["at","by","self"],"additionalProperties":false},{"type":"null"}]},
 													"catalogId": {"type":["string","null"]},
 													"color": {"type":["string","null"]},
+													"earned": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"required": ["kind"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"from": {"type":["string","null"]},
 													"id": {"type":"string"},
 													"image": {"type":["string","null"]},
@@ -27672,6 +27683,17 @@
 												"properties": {
 													"activity": {"type":["string","null"]},
 													"at": {"type":"string"},
+													"earned": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"required": ["kind"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"gift": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"giver":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"kind":{"type":"string","enum":["gift","giveaway","staff-grant"]},"via":{"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}},"required":["at","giver","kind","via"],"additionalProperties":false},{"type":"null"}]},
 													"how": {"type":"string","enum":["drop","unbox","craft","reward","gift"]},
 													"id": {"type":"string"},
@@ -27790,6 +27812,17 @@
 												"properties": {
 													"activity": {"type":["string","null"]},
 													"at": {"type":"string"},
+													"earned": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																"required": ["kind"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"gift": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"giver":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"kind":{"type":"string","enum":["gift","giveaway","staff-grant"]},"via":{"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}},"required":["at","giver","kind","via"],"additionalProperties":false},{"type":"null"}]},
 													"how": {"type":"string","enum":["drop","unbox","craft","reward","gift"]},
 													"id": {"type":"string"},
@@ -27912,6 +27945,17 @@
 														"collection": {"type":["string","null"]},
 														"customName": {"type":["string","null"]},
 														"customText": {"type":["string","null"]},
+														"earned": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																	"required": ["kind"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
 														"hold": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string","enum":["account","steam","bought"]},"text":{"type":"string"},"until":{"type":"string"}},"required":["reason","text","until"],"additionalProperties":false},{"type":"null"}]},
 														"level": {"type":["number","null"]},
 														"paint": {"type":["string","null"]},
@@ -28107,6 +28151,17 @@
 														"collection": {"type":["string","null"]},
 														"customName": {"type":["string","null"]},
 														"customText": {"type":["string","null"]},
+														"earned": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"kind":{"type":"string","enum":["advent","armageddon","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},"name":{"type":"string"},"numbers":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"server":{"type":"string"}},
+																	"required": ["kind"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
 														"hold": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string","enum":["account","steam","bought"]},"text":{"type":"string"},"until":{"type":"string"}},"required":["reason","text","until"],"additionalProperties":false},{"type":"null"}]},
 														"level": {"type":["number","null"]},
 														"paint": {"type":["string","null"]},

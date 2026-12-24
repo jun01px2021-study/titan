@@ -129,6 +129,7 @@ export async function payParts(
 			await grantItems(owner, part.itemId, part.quantity ?? 1, session, {
 				cause: {
 					activity: "advent",
+					earned: { kind: "advent", numbers: [claim.day] },
 					origin: "event",
 					ref: { id: claim.id, type: "AdventClaim" },
 				},

@@ -3,6 +3,7 @@
 // currency kinds by magic id (titan/challenge/function.sp, titan/contract/turnin.sp):
 // 2301 credits ($), 2302 XP, 2303 gems, 3226 battle-pass XP. Other Display
 // items were announced only, never granted.
+import type { ItemSource } from "@hype/contracts/item-source";
 import { type mongoose, StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
@@ -165,8 +166,9 @@ export async function grantResolved(
 	ctx: EventCtx,
 	userId: Id,
 	rewards: readonly ResolvedReward[],
-	opts: { reason: string; xpReason: string }
+	opts: { earned?: ItemSource; reason: string; xpReason: string }
 ): Promise<{ granted: RewardView[]; skipped: string[] }> {
+	const { earned, reason } = opts;
 	const granted: RewardView[] = [];
 	const skipped: string[] = [];
 	const rest: Reward[] = [];
@@ -178,7 +180,7 @@ export async function grantResolved(
 		if (reward.kind === "battlepassXp") {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: grants are ordered in one transaction
-				await ctx.rewards.grant(userId, [reward], { reason: opts.reason });
+				await ctx.rewards.grant(userId, [reward], { earned, reason });
 				granted.push(r.view);
 			} catch (error) {
 				if (
@@ -196,7 +198,7 @@ export async function grantResolved(
 		granted.push(r.view);
 	}
 	if (rest.length > 0) {
-		await ctx.rewards.grant(userId, rest, { reason: opts.reason });
+		await ctx.rewards.grant(userId, rest, { earned, reason });
 	}
 	if (skipped.length > 0) {
 		ctx.audit({ skippedRewards: skipped });

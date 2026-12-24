@@ -6,7 +6,8 @@
 // seen in game and returns exactly those, so what the website showed is never
 // printed here and what is printed here never shows on the website.
 // Each item is printed to that player only, in its rarity colour:
-// "You have found: <Item>", a gift "<Name> has sent you: <Item>".
+// "You have found: <Item>", with what the player did for it when the server
+// says so ("(Reached level 42)"), a gift "<Name> has sent you: <Item>".
 // Server without this plugin version: the entries simply wait for the website.
 
 #define FOUND_CLAIM_DELAY 6.0
@@ -57,7 +58,7 @@ static void Found_Verb(const char[] method, char[] out, int maxlen)
 
 static void Found_Print(int client, JSONObject item)
 {
-	char name[128], quality[32], method[16], from[64], color[16], verb[16];
+	char name[128], quality[32], method[16], from[64], color[16], verb[16], source[96];
 	item.GetString("name", name, sizeof(name));
 	item.GetString("quality", quality, sizeof(quality));
 	item.GetString("method", method, sizeof(method));
@@ -66,10 +67,17 @@ static void Found_Print(int client, JSONObject item)
 	{
 		item.GetString("from", from, sizeof(from));
 	}
+	source[0] = '\0';
+	if (item.HasKey("source") && !item.IsNull("source"))
+	{
+		item.GetString("source", source, sizeof(source));
+	}
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
 	TitanAPI_SanitizeRemoteText(quality, sizeof(quality));
 	TitanAPI_SanitizeRemoteText(from, sizeof(from));
+	TitanAPI_SanitizeRemoteText(source, sizeof(source));
 	Titan_RemoveHexColors(name, sizeof(name));
+	Titan_RemoveHexColors(source, sizeof(source));
 	if (name[0] == '\0')
 	{
 		return;
@@ -81,6 +89,11 @@ static void Found_Print(int client, JSONObject item)
 		return;
 	}
 	Found_Verb(method, verb, sizeof(verb));
+	if (source[0] != '\0')
+	{
+		PrintToChat(client, "%sYou have %s: \x07%s%s %s(%s)", C_WHITE, verb, color, name, C_WHITE, source);
+		return;
+	}
 	PrintToChat(client, "%sYou have %s: \x07%s%s", C_WHITE, verb, color, name);
 }
 

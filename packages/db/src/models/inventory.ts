@@ -15,6 +15,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { itemSourceFields } from "./item-source";
 
 const { ObjectId } = Schema.Types;
 
@@ -69,6 +70,8 @@ const foundEntrySchema = new Schema(
 		/** The claim that marked it seen (one id per claim call). */
 		claimId: { type: ObjectId },
 		createdAt: { default: () => new Date(), type: Date },
+		/** What the player did for it (itemSourceFields). */
+		earned: { default: undefined, type: itemSourceFields },
 		/** Gifts: who sent it (name kept as it was at the time). */
 		from: {
 			name: { type: String },

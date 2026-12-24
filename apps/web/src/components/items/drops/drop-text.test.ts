@@ -58,8 +58,32 @@ describe("drops feed wording", () => {
 			"crafted from a card set"
 		);
 		expect(text({ activity: "contract", how: "reward" })).toBe(
-			"contract reward"
+			"finished a contract"
 		);
+		expect(
+			text({
+				activity: "contract",
+				earned: { kind: "contract", name: "Rocket Man" },
+				how: "reward",
+			})
+		).toBe("finished the contract Rocket Man");
+		expect(
+			text({ earned: { kind: "level-up", numbers: [42] }, how: "reward" })
+		).toBe("reached level 42");
+		expect(
+			text({
+				activity: "loot",
+				how: "drop",
+				server: { id: "s", map: "", name: "Dodgeball 1" },
+			})
+		).toBe("found while playing on Dodgeball 1");
+		expect(
+			text({
+				activity: "fragment",
+				how: "reward",
+				source: { ...item, name: "Supply Fragment" },
+			})
+		).toBe("reward from Supply Fragment");
 		expect(text({ activity: "something-new", how: "reward" })).toBe("reward");
 	});
 });

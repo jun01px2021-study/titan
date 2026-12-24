@@ -2,6 +2,7 @@
 // day's 70 gems also gives an Uncommon chest, in the same transaction, so a
 // streak pays both or neither. It reaches the player like any other reward:
 // their inventory, the found window and one notification.
+import type { ItemSource } from "@hype/contracts/item-source";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
 import { CHEST_ITEM_IDS } from "../game/economy/levelup";
@@ -15,6 +16,9 @@ export const STREAK_CHEST = {
 	name: "Uncommon Chest",
 	quality: "Uncommon",
 } as const;
+
+/** What the player did for it (#1963). */
+const EARNED: ItemSource = { kind: "daily-streak", numbers: [7] };
 
 /**
  * Give the streak chest. False when the catalogue has no such chest: the post
@@ -36,6 +40,7 @@ export async function grantStreakChest(
 	const ids = await grantItems(owner, chest._id, 1, session, {
 		cause: {
 			activity: "daily-streak",
+			earned: EARNED,
 			// Everyone who keeps posting gets it: no news for the feed or chat.
 			news: false,
 			origin: "reward",
@@ -44,6 +49,7 @@ export async function grantStreakChest(
 	});
 	await recordFound(
 		{
+			earned: EARNED,
 			method: "reward",
 			notice: () => ({
 				message:

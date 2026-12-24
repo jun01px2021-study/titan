@@ -13,6 +13,7 @@
 // be sold like a bought one.
 import { plainText } from "@hype/contracts/colour-codes";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
+import type { ItemSource } from "@hype/contracts/item-source";
 import {
 	FlairUnlockModel,
 	type mongoose,
@@ -56,15 +57,25 @@ const claimFlair =
 			{ session }
 		);
 
+interface ItemiseOptions {
+	/** What just paid the look, when it is known (#1963). */
+	earned?: ItemSource;
+	session?: ClientSession;
+}
+
 /** A season item into the inventory, and the news of it. */
 async function giveSeasonItem(
 	owner: Owner,
 	storeItemId: ObjectId,
 	{ name, season }: FlairItem,
-	session: ClientSession
+	session: ClientSession,
+	earned: ItemSource = {
+		kind: "season",
+		...(season ? { name: `the ${season.label} season` } : {}),
+	}
 ): Promise<void> {
 	await grantItems(owner, storeItemId, 1, session, {
-		cause: SEASON_CAUSE,
+		cause: { ...SEASON_CAUSE, earned },
 		paidPrice: 0,
 	});
 	const title = plainText(name);
@@ -87,7 +98,7 @@ const itemise = (
 	storeItemId: ObjectId,
 	row: UnlockRow,
 	claim: Claim,
-	session?: ClientSession
+	{ earned, session }: ItemiseOptions = {}
 ): Promise<boolean> =>
 	withTransaction(
 		async (tx) => {
@@ -96,7 +107,7 @@ const itemise = (
 			}
 			const item = findFlairItem(row.itemId);
 			if (item?.season) {
-				await giveSeasonItem(owner, storeItemId, item, tx);
+				await giveSeasonItem(owner, storeItemId, item, tx, earned);
 				return true;
 			}
 			await grantItems(owner, storeItemId, 1, tx, {
@@ -111,12 +122,13 @@ const itemise = (
 /**
  * The season item a player earned just now, into their inventory in the
  * caller's transaction. False when the catalogue does not have the item yet:
- * the job turns the row into a copy later.
+ * the job turns the row into a copy later. `earned`: what paid it.
  */
 export async function itemiseEarnedFlair(
 	owner: Owner,
 	itemId: string,
-	session?: ClientSession
+	session?: ClientSession,
+	earned?: ItemSource
 ): Promise<boolean> {
 	const items = await siteStoreItems("flair", [itemId], session);
 	const storeItemId = items.get(itemId);
@@ -133,7 +145,10 @@ export async function itemiseEarnedFlair(
 	if (!(storeItemId && row)) {
 		return false;
 	}
-	return await itemise(owner, storeItemId, row, claimFlair(row), session);
+	return await itemise(owner, storeItemId, row, claimFlair(row), {
+		earned,
+		session,
+	});
 }
 
 type FlairRow = UnlockRow & { steamId: string };

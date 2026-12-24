@@ -1,6 +1,7 @@
 // Reward kernel (ARCHITECTURE.md §10.5): every grant goes through
 // `ctx.rewards.grant(...)` in the event transaction, with its wallet lines, hot
 // values, notices and server budgets. No domain writes balances or items itself.
+import { type ItemSource, sourceKindOf } from "@hype/contracts/item-source";
 import { mongoose, ProfileModel, StoreItemModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
@@ -10,6 +11,7 @@ import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
 import type { XpLedgerLine } from "../../core/xp-ledger";
 import { itemRefs } from "../../inventory/found";
+import { causeSource } from "../../inventory/item-earned";
 import { grantItems } from "../../inventory/items";
 import { GameRejection } from "./errors";
 import {
@@ -19,7 +21,7 @@ import {
 	type GameFound,
 	recordGameFound,
 } from "./found";
-import { gameItemCause } from "./item-cause";
+import { classifyGameReason, gameItemCause } from "./item-cause";
 import { petCreditTenths, playCents, welcomeCreditPct } from "./play-credits";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
@@ -34,8 +36,15 @@ export type Reward =
 	/**
 	 * `itemRef`: StoreItem `_id` (24 hex) or legacy item id (digits). `found`:
 	 * how it reached the player (default: from the grant reason, ./found).
+	 * `earned`: what the player did for this one (default: the grant's).
 	 */
-	| { kind: "item"; itemRef: string; qty: number; found?: FoundVia }
+	| {
+			kind: "item";
+			itemRef: string;
+			qty: number;
+			earned?: ItemSource;
+			found?: FoundVia;
+	  }
 	/**
 	 * Base milli-XP; boosts from the registered XP boost providers, then rebirth.
 	 * `exact`: this much XP and no more, whatever boosts the player has (what a
@@ -55,8 +64,13 @@ export type Reward =
 			reason: string;
 	  }
 	| { kind: "battlepassXp"; amount: number }
-	/** `found`: how it reached the player (default: a reward, ./found). */
-	| { kind: "chest"; tier?: string; found?: FoundVia };
+	/** `earned` and `found` as for an item (default: a reward, ./found). */
+	| {
+			kind: "chest";
+			tier?: string;
+			earned?: ItemSource;
+			found?: FoundVia;
+	  };
 
 export interface GrantSummary {
 	/** Results of pluggable kinds (battlepassXp, chest), in order. */
@@ -68,6 +82,8 @@ export interface GrantSummary {
 }
 
 export interface GrantOpts {
+	/** What the player did, with its name or level; `reason` alone says the kind. */
+	earned?: ItemSource;
 	/** Granted items: the hold of the copy they are made from (#483). */
 	heldUntil?: Date;
 	reason: string;
@@ -288,11 +304,25 @@ async function grantXp(
 	}
 }
 
+/** What a reward was earned with: its own source, the grant's, or the reason's kind. */
+function earnedWith(
+	reward: { earned?: ItemSource },
+	opts: GrantOpts
+): ItemSource | undefined {
+	const known = reward.earned ?? opts.earned;
+	if (known) {
+		return known;
+	}
+	const kind = sourceKindOf(classifyGameReason(opts.reason).activity);
+	return kind ? { kind } : undefined;
+}
+
 /** A reward kind implemented by a domain handler (battle-pass XP, chests). */
 async function grantPluggable(
 	ctx: EventCtx,
 	reward: Extract<Reward, { kind: PluggableKind }>,
-	user: { steamId: string; userId: ObjectId }
+	user: { steamId: string; userId: ObjectId },
+	opts: GrantOpts
 ): Promise<{ kind: PluggableKind; result: unknown }> {
 	if (reward.kind === "battlepassXp") {
 		ctx.budget("battlepassXpOut", reward.amount);
@@ -307,7 +337,10 @@ async function grantPluggable(
 	return {
 		kind: reward.kind,
 		result: await handler(ctx, {
-			reward,
+			reward:
+				reward.kind === "chest"
+					? { ...reward, earned: earnedWith(reward, opts) }
+					: reward,
 			steamId: user.steamId,
 			userId: user.userId,
 		}),
@@ -330,12 +363,11 @@ async function grantItemReward(
 		throw new GameRejection("INVALID_REWARD", "Invalid item quantity");
 	}
 	const itemId = await resolveItem(reward.itemRef, ctx);
-	const cause = await gameItemCause(
-		ctx,
-		opts.reason,
-		opts.sourceItemId,
-		reward.found
-	);
+	const cause = await gameItemCause(ctx, opts.reason, {
+		earned: reward.earned ?? opts.earned,
+		found: reward.found,
+		sourceItemId: opts.sourceItemId,
+	});
 	const ids = await grantItems(user, itemId, reward.qty, ctx.session, {
 		cause,
 		heldUntil: opts.heldUntil,
@@ -347,7 +379,10 @@ async function grantItemReward(
 	});
 	addGameFound(
 		found,
-		reward.found ?? { method: foundMethodForReason(opts.reason) },
+		{
+			...(reward.found ?? { method: foundMethodForReason(opts.reason) }),
+			earned: causeSource(cause),
+		},
 		itemRefs(ids, itemId)
 	);
 	ctx.touch(user.steamId, "inventory");
@@ -428,7 +463,7 @@ export async function grantRewards(
 				break;
 			case "battlepassXp":
 			case "chest":
-				summary.extra.push(await grantPluggable(ctx, reward, user));
+				summary.extra.push(await grantPluggable(ctx, reward, user, opts));
 				break;
 			default:
 				throw new GameRejection("INVALID_REWARD", "Unknown reward kind");

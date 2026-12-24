@@ -4,6 +4,7 @@
 // what the website showed first is never returned, and what this returns the
 // website never shows. Only the acting player's own entries; the payload
 // carries nothing the server would trust.
+import { foundLine } from "@hype/contracts/found-source";
 import { itemsFoundClaim } from "@hype/game-contract";
 
 import { claimFoundForGame } from "../../inventory/found";
@@ -24,6 +25,7 @@ export function registerFoundEvents(): void {
 				method: item.method,
 				name: item.name,
 				quality: item.quality ?? "",
+				source: item.earned ? foundLine(item) : null,
 			})),
 		};
 	});

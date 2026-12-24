@@ -3,6 +3,7 @@
 // grants (Stack of Chests, Basket of Eggs — legacy stackofchests.sp and
 // egg/basketofeggs.sp, rows I4/I5) and supply fragment rolls (legacy
 // misc/fragment/supply{drop,chest}.sp, rows 91–95).
+import type { ItemSource } from "@hype/contracts/item-source";
 import { GamePresenceModel, StoreItemModel } from "@hype/db";
 import { pick, randomInt } from "@hype/db/lib/fair";
 import {
@@ -48,10 +49,16 @@ async function grantOne(
 	item: StoreItemDoc,
 	reason: string,
 	{
+		earned,
 		found,
 		heldUntil,
 		sourceItemId,
-	}: { found?: FoundVia; heldUntil?: Date; sourceItemId?: ObjectId } = {}
+	}: {
+		earned?: ItemSource;
+		found?: FoundVia;
+		heldUntil?: Date;
+		sourceItemId?: ObjectId;
+	} = {}
 ): Promise<GrantedItem> {
 	const summary = await grantRewards(
 		ctx,
@@ -64,7 +71,7 @@ async function grantOne(
 				...(found ? { found } : {}),
 			},
 		],
-		{ heldUntil, reason, sourceItemId }
+		{ earned, heldUntil, reason, sourceItemId }
 	);
 	const inventoryId = summary.items[0]?.inventoryIds[0];
 	if (!inventoryId) {
@@ -84,15 +91,20 @@ const CHEST_BY_TIER = new Map(
  * `{ kind: "chest", tier?, found? }` for every domain (level-ups, quests,
  * contracts, rebirth): one chest item of that rarity (default Common).
  * `found` names how it reached the player (a rebirth's chests say so in the
- * new items window); left out, it is a reward.
+ * new items window); left out, it is a reward. `earned` is what the player did.
  */
 export const chestRewardHandler: RewardHandler = async (
 	ctx,
 	{ reward, steamId, userId }
 ) => {
-	const { found, tier = "common" } =
-		reward.kind === "chest" ? reward : { found: undefined, tier: "" };
-	return await grantChest(ctx, { steamId, userId }, tier, { found });
+	const {
+		earned,
+		found,
+		tier = "common",
+	} = reward.kind === "chest"
+		? reward
+		: { earned: undefined, found: undefined, tier: "" };
+	return await grantChest(ctx, { steamId, userId }, tier, { earned, found });
 };
 
 /** One chest item of rarity `tier`. `heldUntil`: of what it is made from (#483). */
@@ -100,7 +112,7 @@ export async function grantChest(
 	ctx: EventCtx,
 	recipient: { steamId: string; userId: ObjectId },
 	tier: string,
-	how: { found?: FoundVia; heldUntil?: Date }
+	how: { earned?: ItemSource; found?: FoundVia; heldUntil?: Date }
 ): Promise<GrantedItem> {
 	const legacyId = CHEST_BY_TIER.get(tier.toLowerCase());
 	if (legacyId === undefined) {

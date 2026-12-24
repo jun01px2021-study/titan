@@ -12,6 +12,7 @@ import {
 	type DropHow,
 	NOTABLE_MIN_QUALITY,
 } from "./item-history-limits";
+import { itemSourceSchema } from "./item-source-schema";
 import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 // Serials, page sizes and the drop kinds live in ./item-history-limits
@@ -330,6 +331,11 @@ export const dropRowSchema = z.object({
 	/** What the player was doing: `contract`, `quest`, `card-set`… */
 	activity: z.string().nullable(),
 	at: z.string(),
+	/**
+	 * What the player did for it, with its name or numbers (#1963). Only the
+	 * kind for a private player, null when the row does not say.
+	 */
+	earned: itemSourceSchema.nullish(),
 	/**
 	 * Set on `gift` rows: a gift, a giveaway prize or a staff grant. `player`
 	 * received it; the giver is named unless it is a staff grant (#1061).

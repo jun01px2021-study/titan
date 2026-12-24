@@ -12,6 +12,7 @@ import type {
 	ItemGiftView,
 	ItemGiver,
 } from "@hype/contracts/item-origin";
+import { sourceKindOf, sourceLine } from "@hype/contracts/item-source";
 import {
 	ITEM_QUALITIES,
 	type ItemQuality,
@@ -20,39 +21,33 @@ import {
 
 import type { Part } from "../history/event-text";
 
-/** What the player was doing, for rewards (`DropRow.activity`). */
-const REWARD_OF: Record<string, string> = {
-	battlepass: "battle pass reward",
-	challenge: "campaign reward",
-	"community-challenge": "community goal reward",
-	contract: "contract reward",
-	"daily-streak": "posting streak reward",
-	game: "reward",
-	"level-up": "level up reward",
-	mission: "mission reward",
-	quest: "daily contract reward",
-	"reward-chest": "reward chest",
-	season: "season reward",
-	"weekly-playtime": "weekly play time reward",
+/** The verb of each kind of row, when nothing says what the player did. */
+const HOW_TEXT: Record<DropHow, string> = {
+	craft: "crafted",
+	drop: "dropped",
+	gift: "received as a gift",
+	reward: "reward",
+	unbox: "unboxed",
 };
 
-const CRAFT_OF: Record<string, string> = {
-	blueprint: "crafted from a blueprint",
-	"card-set": "crafted from a card set",
-};
-
-/** The verb of each kind of row; rewards and crafts may name the activity. */
-const HOW_TEXT: Record<DropHow, (row: DropRow) => string> = {
-	craft: (row) => CRAFT_OF[row.activity ?? ""] ?? "crafted",
-	drop: () => "dropped",
-	gift: () => "received as a gift",
-	reward: (row) => REWARD_OF[row.activity ?? ""] ?? "reward",
-	unbox: () => "unboxed",
-};
+/**
+ * What the player did for it, in the site's one wording (#1963): "reached
+ * level 42". A row that names what the item came out of keeps its verb
+ * ("unboxed from Supply Chest"), and so does one that does not say how.
+ */
+function howText({ activity, earned, how, source }: DropRow): string {
+	const kind = sourceKindOf(activity);
+	const known = earned ?? (kind ? { kind } : null);
+	if (!known || source || how === "gift" || how === "unbox") {
+		return HOW_TEXT[how];
+	}
+	const line = sourceLine(known);
+	return `${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+}
 
 /** "unboxed from Supply Chest on Dodgeball #1 (tfdb_octagon)". */
 export function dropParts(row: DropRow): Part[] {
-	const parts: Part[] = [HOW_TEXT[row.how](row)];
+	const parts: Part[] = [howText(row)];
 	if (row.source) {
 		parts.push(" from ", { item: row.source });
 	}

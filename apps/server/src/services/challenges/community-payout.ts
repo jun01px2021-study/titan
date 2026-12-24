@@ -27,6 +27,7 @@ import {
 	communityRewardTier,
 	multiplyCommunityReward,
 } from "@hype/contracts/community-rewards";
+import type { ItemSource } from "@hype/contracts/item-source";
 import {
 	placeText,
 	type SeasonChestTier,
@@ -228,6 +229,10 @@ async function payRow(
 			});
 		}
 		const refs: FoundRef[] = [];
+		const earned: ItemSource = {
+			kind: "community-rank",
+			numbers: [week.week, rank],
+		};
 		for (const chest of row.chests) {
 			const itemId = items.get(chest.tier);
 			if (!itemId) {
@@ -241,7 +246,8 @@ async function payRow(
 				session,
 				{
 					cause: {
-						activity: "community-challenge",
+						activity: "community-rank",
+						earned,
 						origin: "reward",
 						ref: { id, type: "CommunityReward" },
 					},
@@ -252,6 +258,7 @@ async function payRow(
 		// The found-items inbox and one notification; every row has a chest.
 		await recordFound(
 			{
+				earned,
 				method: "reward",
 				notice: () => ({
 					href: "/contracts/community",

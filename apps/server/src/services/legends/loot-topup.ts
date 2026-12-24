@@ -151,7 +151,7 @@ async function topUpOne(
 		}
 		const drops = bestFirst(resolved);
 		const owner = { steamId: row.steamId, userId: row.userId };
-		await giveDrops(owner, drops, boss._id, session);
+		await giveDrops(owner, drops, boss, session);
 		await LegendLootModel.create(
 			[
 				{

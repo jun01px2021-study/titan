@@ -29,6 +29,7 @@ import { FOUND_CLAIM_MAX } from "@hype/game-contract";
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../../testing/db";
 import { openChest } from "../chests";
 import { awardHeldItems, holdItems } from "../holds";
+import type { ItemCause } from "../item-history";
 import type { Owner } from "../items";
 import { grantItems } from "../testing";
 import { grantTitanium } from "../titanium";
@@ -41,6 +42,7 @@ import {
 	registerDerivedAwardCheck,
 	unregisterDerivedAwardCheck,
 } from ".";
+import { sourceOfCopy } from "./known-source";
 
 let owner: Owner;
 let other: Owner;
@@ -173,6 +175,93 @@ describe("recordFound", () => {
 		const note = await NotificationModel.findOne().lean();
 		expect(note?.title).toBe("You received a gift!");
 		expect(note?.message).toBe(`Gifter has sent you: Item ${seq}`);
+	});
+});
+
+describe("what the player did for an item (#1963)", () => {
+	const LEVEL = { kind: "level-up" as const, numbers: [42] };
+
+	/** One item for the owner with this cause, waiting without a source. */
+	async function waiting(cause: ItemCause) {
+		const item = await makeItem({ name: "Crown" });
+		const [id] = await grantItems(owner, item._id, 1, undefined, { cause });
+		await recordFound({
+			method: "reward",
+			recipients: [
+				{
+					...owner,
+					refs: [{ id: String(id), itemId: item._id, kind: "item" }],
+				},
+			],
+		});
+		return String(id);
+	}
+
+	test("the inbox and its notification tell it", async () => {
+		const item = await makeItem({ name: "Crown" });
+		const [id] = await grantItems(owner, item._id, 1);
+		await recordFound({
+			earned: LEVEL,
+			method: "reward",
+			recipients: [
+				{
+					...owner,
+					refs: [{ id: String(id), itemId: item._id, kind: "item" }],
+				},
+			],
+		});
+		expect((await listFound(owner))[0]?.earned).toEqual(LEVEL);
+		const note = await NotificationModel.findOne().lean();
+		expect(note?.message).toBe("Crown. Reached level 42.");
+	});
+
+	test("a gift and a wrapped present never tell it", async () => {
+		const item = await makeItem();
+		const ids = await grantItems(owner, item._id, 2);
+		const refs = ids.map((id) => ({
+			id: String(id),
+			itemId: item._id,
+			kind: "item" as const,
+		}));
+		await recordFound({
+			earned: LEVEL,
+			from: { name: "Gifter" },
+			method: "gift",
+			recipients: [{ ...owner, refs: refs.slice(0, 1) }],
+		});
+		await recordFound({
+			earned: LEVEL,
+			method: "reward",
+			recipients: [{ ...owner, refs: refs.slice(1) }],
+		});
+		await InventoryItemModel.updateOne(
+			{ _id: ids[1] },
+			{ $set: { wrap: { at: new Date(), by: other.userId } } }
+		);
+		const list = await listFound(owner);
+		expect(list.map((entry) => entry.earned)).toEqual([null, null]);
+	});
+
+	test("an item that was already waiting is told from its own records", async () => {
+		await waiting({ activity: "contract", origin: "reward" });
+		await waiting({ activity: "level-up", earned: LEVEL, origin: "reward" });
+		await waiting({ activity: "game", origin: "reward" });
+		const told = (await listFound(owner)).map((entry) => entry.earned ?? null);
+		expect(told).toHaveLength(3);
+		expect(told).toContainEqual({ kind: "contract" });
+		expect(told).toContainEqual(LEVEL);
+		// Nobody wrote down what the third was for: it is not guessed.
+		expect(told).toContainEqual(null);
+	});
+
+	test("the item's details know it for its owner's own copy only", async () => {
+		const id = await waiting({
+			activity: "level-up",
+			earned: LEVEL,
+			origin: "reward",
+		});
+		expect(await sourceOfCopy(id, owner.userId)).toEqual(LEVEL);
+		expect(await sourceOfCopy(id, other.userId)).toBeNull();
 	});
 });
 

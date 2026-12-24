@@ -26,11 +26,12 @@ import { credit, formatCredits } from "@hype/db/lib/wallet";
 import { notify } from "../../core/notifications";
 import { grantItems } from "../../inventory";
 import { itemRefs, recordFound } from "../../inventory/found/record";
-import type { FoundRef } from "../../inventory/found/types";
 import {
 	CHEST_ITEM_IDS,
 	type ChestRarity,
 	chestCounts,
+	type LevelPay,
+	levelsOf,
 	levelUpPays,
 } from "./levelup";
 import { allMissed, byUser, keyOf, type MissedLevel } from "./levelup-missed";
@@ -141,7 +142,7 @@ const payPart = (
 			return { cents: 0, levels: 0, notified: false };
 		}
 		let cents = 0;
-		const won = new Map<string, { id: ObjectId; list: ChestRarity[] }>();
+		const won = new Map<string, { id: ObjectId; list: LevelPay[] }>();
 		for (const { level, rebirths, xpEntryId } of due) {
 			const [pay] = levelUpPays(level - 1, level, rebirthPerks(rebirths));
 			if (!pay) {
@@ -160,18 +161,16 @@ const payPart = (
 				id: xpEntryId,
 				list: [],
 			};
-			crossing.list.push(pay.chest);
+			crossing.list.push(pay);
 			won.set(String(xpEntryId), crossing);
 		}
-		const refs: FoundRef[] = [];
 		for (const { id, list } of won.values()) {
-			for (const { qty, rarity } of chestCounts(
-				list.map((chest) => ({ chest }))
-			)) {
+			for (const { qty, rarity } of chestCounts(list)) {
 				const itemId = chests.get(rarity);
 				if (!itemId) {
 					throw new Error(`No item for a ${rarity} chest`);
 				}
+				const earned = levelsOf(list, rarity);
 				// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
 				const ids = await grantItems(
 					{ steamId, userId },
@@ -181,25 +180,26 @@ const payPart = (
 					{
 						cause: {
 							activity: "level-up",
+							earned,
 							feed: false,
 							origin: "reward",
 							ref: { id: String(id), type: "XpEntry" },
 						},
 					}
 				);
-				refs.push(...itemRefs(ids, itemId));
+				// New in the inventory, on the site and in game. The notification is
+				// ours: one for everything, with the last levels.
+				await recordFound(
+					{
+						earned,
+						method: "reward",
+						recipients: [{ refs: itemRefs(ids, itemId), steamId, userId }],
+						silent: true,
+					},
+					session
+				);
 			}
 		}
-		// New in the inventory, on the site and in game. The notification is
-		// ours: one for everything, with the last levels.
-		await recordFound(
-			{
-				method: "reward",
-				recipients: [{ refs, steamId, userId }],
-				silent: true,
-			},
-			session
-		);
 		const rows = await paidBack(userId, session);
 		const paid = new Set(rows.map((row) => keyOf(row.meta)));
 		const notified = player.missed.every((one) => paid.has(keyOf(one)));

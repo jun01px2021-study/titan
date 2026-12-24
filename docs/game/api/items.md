@@ -260,6 +260,12 @@ Result:
           },
           "quality": {
             "type": "string"
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -267,7 +273,8 @@ Result:
           "id",
           "method",
           "name",
-          "quality"
+          "quality",
+          "source"
         ]
       }
     }

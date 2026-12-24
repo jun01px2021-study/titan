@@ -7,7 +7,8 @@
 // first live load) the plugin claims them with `items.found.claim`: the server
 // marks the oldest unseen entries seen on "game" inside the event transaction
 // and returns exactly those, and the plugin prints them the TF2 way
-// ("You have found: <Item>", a gift "<Name> has sent you: <Item>"). What the
+// ("You have earned: <Item> (Reached level 42)", a gift
+// "<Name> has sent you: <Item>"). What the
 // website showed first is never returned. Servers without this call simply
 // leave the entries for the website.
 //
@@ -35,6 +36,8 @@ export const FoundClaimItem = z.object({
 	name: z.string(),
 	/** Rarity (`ITEM_RARITY_ORDER`), "" for none. */
 	quality: z.string(),
+	/** What the player did for it ("Reached level 42"), null when nobody wrote it down. */
+	source: z.string().nullable(),
 });
 
 export const itemsFoundClaim = defineEvent({

@@ -22,6 +22,7 @@ import { eventHost } from "./web-shots-event-host.mjs";
 import { gameSettings } from "./web-shots-game-settings.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
+import { foundGrid, foundSteps } from "./web-shots-items-found.mjs";
 import { loadout } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { marks } from "./web-shots-marks.mjs";
@@ -412,6 +413,8 @@ export const FIXTURES = {
 	"event-host": eventHost,
 	"game-settings": gameSettings(TEST_VIEWER),
 	inventory: () => inventory(),
+	"items-found": foundSteps(TEST_VIEWER),
+	"items-found-grid": foundGrid(TEST_VIEWER),
 	"legends-place": legendsPlace,
 	loadout: loadout(TEST_VIEWER),
 	"look-designer": lookDesigner(TEST_VIEWER),

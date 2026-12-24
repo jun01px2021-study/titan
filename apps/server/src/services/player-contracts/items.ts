@@ -10,6 +10,7 @@ import {
 	ITEM_REWARD_LIMITS as I,
 	type RewardItems,
 } from "@hype/contracts/item-rewards";
+import type { ItemSource } from "@hype/contracts/item-source";
 import { mongoose } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
@@ -131,7 +132,7 @@ export async function holdItemsFor(
 /** Pay one completion's items (inside the turn-in transaction). */
 export async function payItems(
 	ctx: EventCtx,
-	pc: WithItems & { _id: Id; itemsHeld?: boolean | null },
+	pc: WithItems & { _id: Id; itemsHeld?: boolean | null; name: string },
 	winner: { steamId: string; userId: Id }
 ): Promise<{ rewards: RewardView[]; skipped: string[] }> {
 	const lines = linesOf(pc);
@@ -139,16 +140,27 @@ export async function payItems(
 		return { rewards: [], skipped: [] };
 	}
 	const resolved = await resolveRewards(lines, ctx.session);
+	const earned: ItemSource = {
+		id: String(pc._id),
+		kind: "player-contract",
+		name: pc.name,
+	};
 	if (!pc.itemsHeld) {
 		const { granted, skipped } = await grantResolved(
 			ctx,
 			winner.userId,
 			resolved,
-			{ reason: "contracts.turnIn", xpReason: "contract" }
+			{ earned, reason: "contracts.turnIn", xpReason: "contract" }
 		);
 		return { rewards: granted, skipped };
 	}
-	const paid = await payFromPot(potOf(pc._id), lines, winner, ctx.session);
+	const paid = await payFromPot(
+		potOf(pc._id),
+		lines,
+		winner,
+		ctx.session,
+		earned
+	);
 	if (paid === null) {
 		// Every slot was held at create and each completion takes one share, so a
 		// free slot without its items means the books are wrong: pay nothing.

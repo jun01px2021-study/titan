@@ -39,6 +39,7 @@ import {
 import {
 	recordTeamContractRuns,
 	type TeamContractPaid,
+	teamContractName,
 } from "./team-contracts";
 
 const MS = 1000;
@@ -83,6 +84,7 @@ async function payOne(
 		grant.push({ itemRef: String(item._id), kind: "item", qty: 1 });
 	}
 	const summary = await ctx.rewards.grant(who.userId, grant, {
+		earned: { kind: "team-contract", name: teamContractName(entry) },
 		reason: "teamcontracts.complete",
 	});
 	const reward: RewardRow = {

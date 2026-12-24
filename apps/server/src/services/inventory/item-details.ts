@@ -16,6 +16,7 @@ import type {
 import type { ItemHold } from "@hype/contracts/item-hold";
 import { paintName } from "@hype/contracts/item-paint";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import type { ItemSource } from "@hype/contracts/item-source";
 import { tf2Stat, tf2StatRange } from "@hype/contracts/stats/item-stats";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
@@ -55,6 +56,7 @@ import {
 	titleSizeView,
 	type WeaponRead,
 } from "./copy-marks";
+import { sourceOfCopy } from "./found/known-source";
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
 import { notDeletableMessage } from "./keepsakes";
@@ -169,6 +171,8 @@ const HOLD_BLOCKS: readonly ItemUseKind[] = ["gift", "market", "trade"];
 
 /** What only the owner of a copy is told, read for them by the caller. */
 export interface OwnState {
+	/** What the owner did to get it, when its records say so (#1963). */
+	earned?: ItemSource | null;
 	hold: ItemHold | null;
 	/** It is in a loadout now, in any preset (./worn-now.ts). */
 	worn: boolean;
@@ -253,6 +257,7 @@ function plainDetails(
 		hold: mine ? own.hold : null,
 		customName: tagText(copy?.customName),
 		customText: tagText(copy?.customText),
+		...(mine && own.earned ? { earned: own.earned } : {}),
 		level: shownLevel(copy?.level, def.type),
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
@@ -361,11 +366,13 @@ export async function detailsOfCopy(
 	if (!(copy && viewer && String(viewer.id) === String(copy.userId))) {
 		return itemDetails(def, copy, viewer);
 	}
-	const [ownerHold, worn] = await Promise.all([
+	const [earned, ownerHold, worn] = await Promise.all([
+		sourceOfCopy(copy._id, viewer.id),
 		loadOwnerHold(viewer.id),
 		isWorn({ _id: copy._id, itemId: String(at.itemId), userId: viewer.id }),
 	]);
 	return itemDetails(def, copy, viewer, {
+		earned,
 		hold: copyHold(ownerHold, copy),
 		worn,
 	});

@@ -191,7 +191,10 @@ async function applyRebirth(
 			kind: "chest" as const,
 			tier: REBIRTH_CHEST_TIER,
 		})),
-		{ reason: "rebirth" }
+		{
+			earned: { kind: "rebirth", numbers: [plan.to] },
+			reason: "rebirth",
+		}
 	);
 	const record = toRecord(row);
 	await shareRebirth(

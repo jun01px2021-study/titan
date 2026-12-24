@@ -7,6 +7,7 @@
 //   returnPot   held -> back into the author's inventory
 // Two payouts that reach for the same copy conflict in the database: one
 // commits, the other runs again and takes the next copy.
+import type { ItemSource } from "@hype/contracts/item-source";
 import { BankItemModel, InventoryItemModel, mongoose } from "@hype/db";
 
 import {
@@ -113,13 +114,14 @@ export async function holdPot(
 /**
  * Hand one player the `lines` of a pot. All or nothing: null, and nothing
  * moved, when the pot does not hold enough of each item any more. Returns how
- * many copies the player got.
+ * many copies the player got. `earned`: what they finished for it (#1963).
  */
 export async function payFromPot(
 	ref: HoldRef,
 	lines: readonly PotLine[],
 	winner: { steamId?: string | null; userId: Id },
-	session: Session
+	session: Session,
+	earned?: ItemSource
 ): Promise<number | null> {
 	const ids: Id[] = [];
 	for (const line of lines) {
@@ -142,7 +144,7 @@ export async function payFromPot(
 	}
 	const won = await awardHeldItems(ref, winner, session, {
 		event: "won",
-		found: { method: "contract" },
+		found: { earned, method: "contract" },
 		scope: { ids },
 	});
 	return won.length;

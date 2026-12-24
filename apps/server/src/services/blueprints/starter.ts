@@ -53,7 +53,7 @@ async function giveOne(
 		await markers().insertOne({ _id: marker, at: new Date() }, { session });
 		const ids = await grantItems(owner, item._id, 1, session, {
 			cause: {
-				activity: "blueprint",
+				activity: "starter-blueprint",
 				// Hundreds at once would push every real drop off the feed.
 				feed: false,
 				origin: "reward",
@@ -61,6 +61,7 @@ async function giveOne(
 		});
 		await recordFound(
 			{
+				earned: { kind: "starter-blueprint" },
 				method: "reward",
 				notice: () => ({
 					href: `/blueprints/${STARTER_BLUEPRINT}`,

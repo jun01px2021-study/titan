@@ -231,6 +231,10 @@ export async function applyTurnIn(
 	}
 	const rewards = await contractRewards(run.contractId, ctx.session);
 	const { granted, skipped } = await grantResolved(ctx, userId, rewards, {
+		earned: {
+			kind: "contract",
+			...(info?.name ? { name: info.name } : {}),
+		},
 		reason: "contracts.turnIn",
 		xpReason: XP_REASON,
 	});

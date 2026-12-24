@@ -5,6 +5,7 @@ import type {
 	FoundRefKind,
 	FoundSurface,
 } from "@hype/contracts/found";
+import type { ItemSource, StoredItemSource } from "@hype/contracts/item-source";
 import type { mongoose } from "@hype/db";
 
 export type ObjectId = mongoose.Types.ObjectId;
@@ -50,6 +51,8 @@ export interface FoundNotice {
 
 /** Everything one grant hands out, written by `recordFound` in the grant's transaction. */
 export interface FoundBatch {
+	/** What the player did for it: the same source the items' cause carries. */
+	earned?: ItemSource | null;
 	/** Gifts: who sent it. */
 	from?: { name: string; userId?: Id | null } | null;
 	method: FoundMethod;
@@ -70,6 +73,7 @@ export interface FoundEntryLean {
 	_id: ObjectId;
 	claimId?: ObjectId | null;
 	createdAt: Date;
+	earned?: StoredItemSource | null;
 	from?: { name?: string | null; userId?: ObjectId | null } | null;
 	itemId?: ObjectId | null;
 	method: FoundMethod;

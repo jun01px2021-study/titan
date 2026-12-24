@@ -12,6 +12,7 @@
 // (LegendLootRun) only when nobody failed; the `legends-loot` job retries the
 // rest every few minutes. That job is also the catch-up for legends beaten
 // before loot existed.
+import type { ItemSource } from "@hype/contracts/item-source";
 import {
 	LEGEND_LOOT_FINAL_BLOW,
 	legendLootFloor,
@@ -90,16 +91,18 @@ export const dropsText = (
 export async function giveDrops(
 	owner: { steamId: string; userId: Id },
 	drops: LootDrop[],
-	bossId: Id,
+	{ _id: bossId, name }: Pick<LootBoss, "_id" | "name">,
 	session: mongoose.ClientSession
 ): Promise<void> {
 	const refs: ReturnType<typeof itemRefs> = [];
+	const earned: ItemSource = { kind: "legend", name };
 	for (const drop of drops) {
 		if (drop.itemId) {
 			// biome-ignore lint/performance/noAwaitInLoops: grants are ordered inside one transaction
 			const [id] = await grantItems(owner, drop.itemId, 1, session, {
 				cause: {
 					activity: "legend",
+					earned,
 					// Everyone in the payout gets the legend's card (#1796).
 					news: drop.kind !== "card",
 					origin: "event",
@@ -123,6 +126,7 @@ export async function giveDrops(
 		// Silent: the loot notification below lists every drop at once.
 		await recordFound(
 			{
+				earned,
 				method: "reward",
 				recipients: [{ refs, steamId: owner.steamId, userId: owner.userId }],
 				silent: true,
@@ -159,7 +163,7 @@ async function payOne(
 		const drops = bestFirst(rolls);
 		await addWelcomeCredits(drops, userId, now, session);
 		const owner = { steamId: share.steamId, userId };
-		await giveDrops(owner, drops, boss._id, session);
+		await giveDrops(owner, drops, boss, session);
 		await LegendLootModel.create(
 			[
 				{

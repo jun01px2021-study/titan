@@ -2,18 +2,21 @@
 // stats and wear, and that a wrapped present says nothing.
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { ItemDetails, ItemUseKind } from "@hype/contracts/item-details";
-import { InventoryItemModel } from "@hype/db";
+import { InventoryItemModel, ProfileModel } from "@hype/db";
 
 import { clearCache } from "../stats/cache";
+import { clearDropsCache, listDrops } from "./drops-views";
 import {
 	giveCopy,
 	makePlayer,
 	makeStoreItem,
+	serialOfRow,
 	setupHistoryDb,
 } from "./history-test-helpers";
 import { getItemHistory } from "./history-views";
 import { detailsOfSerial } from "./item-details";
 import { inspectItem, listInventory } from "./queries";
+import { grantItems } from "./testing";
 
 setupHistoryDb();
 // The names of maps and missions are kept in memory for a while.
@@ -50,6 +53,37 @@ describe("details of a copy", () => {
 			allowed: true,
 			kind: "trade",
 			note: null,
+		});
+	});
+
+	test("tells only the owner how they got a copy (#1963)", async () => {
+		const owner = await makePlayer("Owner");
+		const item = await makeStoreItem();
+		const earned = { kind: "contract" as const, name: "Rocket Man" };
+		const [id] = await grantItems(owner, item._id, 1, undefined, {
+			cause: { activity: "contract", earned, origin: "reward" },
+		});
+		const serial = await serialOfRow(String(id));
+		const viewer = { id: String(owner.userId), role: "user" };
+		expect((await detailsOfSerial(serial, viewer))?.earned).toEqual(earned);
+		expect((await inspectItem(String(id), viewer))?.details?.earned).toEqual(
+			earned
+		);
+		expect((await detailsOfSerial(serial, null))?.earned).toBeUndefined();
+		// The public feed names it too, unless the player is private.
+		clearDropsCache();
+		expect(
+			(await listDrops({ quality: "Common" }, { limit: 5 })).items[0]?.earned
+		).toEqual(earned);
+		await ProfileModel.updateOne(
+			{ userId: owner.userId },
+			{ $set: { "settings.privateProfile": true } }
+		);
+		clearDropsCache();
+		expect(
+			(await listDrops({ quality: "Common" }, { limit: 5 })).items[0]?.earned
+		).toEqual({
+			kind: "contract",
 		});
 	});
 

@@ -15,6 +15,7 @@
 // and chest floor at the milestones, a chance for a chest one rarity up from
 // R5, and the credit bonus the kernel adds to the "levelUp" grant. The notice
 // carries `perkCents` and `perkChest` so the game can say what the perks gave.
+import type { ItemSource } from "@hype/contracts/item-source";
 import {
 	LEVEL_UP_CENTS,
 	perkChestRarity,
@@ -130,6 +131,15 @@ export function chestCounts(
 	})).filter(({ qty }) => qty > 0);
 }
 
+/** The levels of `pays` a chest of this rarity is for (#1963). */
+export const levelsOf = (
+	pays: readonly Pick<LevelPay, "chest" | "level">[],
+	rarity: ChestRarity
+): ItemSource => ({
+	kind: "level-up",
+	numbers: pays.filter(({ chest }) => chest === rarity).map((p) => p.level),
+});
+
 /** The store items of `legacyIds` that exist, in one read. */
 async function existingItems(ctx: EventCtx, legacyIds: readonly number[]) {
 	const rows = await StoreItemModel.find(
@@ -173,7 +183,12 @@ export async function grantLevelUpRewards(
 		const legacyId = CHEST_ITEM_IDS[rarity];
 		const chest = store.get(legacyId);
 		if (chest) {
-			rewards.push({ itemRef: String(legacyId), kind: "item", qty });
+			rewards.push({
+				earned: levelsOf(pays, rarity),
+				itemRef: String(legacyId),
+				kind: "item",
+				qty,
+			});
 			items.push({ name: chest.name, qty, quality: chest.quality ?? rarity });
 		} else {
 			ctx.audit({ levelUpChestMissing: legacyId });
@@ -182,6 +197,7 @@ export async function grantLevelUpRewards(
 	const box = store.get(BIRTHDAY_MYSTERY_BOX_ID);
 	if (box) {
 		rewards.push({
+			earned: { kind: "birthday" },
 			found: { method: "birthday" },
 			itemRef: String(BIRTHDAY_MYSTERY_BOX_ID),
 			kind: "item",

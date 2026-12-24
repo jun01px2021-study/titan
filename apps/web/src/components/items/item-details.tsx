@@ -14,12 +14,15 @@ import type {
 	WeaponTier,
 } from "@hype/contracts/item-details";
 import type { ItemHold } from "@hype/contracts/item-hold";
+import { sourceHref, sourceLine } from "@hype/contracts/item-source";
 import { quoted } from "@hype/contracts/item-tags";
 import { strangeLine } from "@hype/contracts/strange";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ClockIcon, XIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { WeaponFromLine } from "@/components/items/weapon-from";
@@ -230,15 +233,22 @@ function HoldMark({ hold, tip }: { hold: ItemHold; tip: boolean }) {
 	);
 }
 
+/** A label, what it says, and the page that shows it. */
+type Fact = [label: string, value: string, href?: string | null];
+
 /** What the copy is and belongs to. The window has the level and effect as badges. */
-const factsOf = (
-	details: ItemDetails,
-	place: DetailsPlace
-): [string, string][] => {
-	const facts: [string, string | null][] = [
+const factsOf = (details: ItemDetails, place: DetailsPlace): Fact[] => {
+	const facts: [string, string | null, (string | null)?][] = [
 		["Collection book", details.collection],
 		["Season", details.season],
 	];
+	if (details.earned) {
+		facts.push([
+			"How you got it",
+			sourceLine(details.earned),
+			sourceHref(details.earned),
+		]);
+	}
 	if (place === "page") {
 		facts.unshift(
 			["Name", details.customName ? quoted(details.customName) : null],
@@ -253,7 +263,7 @@ const factsOf = (
 			]
 		);
 	}
-	return facts.filter((fact): fact is [string, string] => fact[1] !== null);
+	return facts.filter((fact): fact is Fact => fact[1] !== null);
 };
 
 /**
@@ -306,10 +316,22 @@ export function ItemDetailsBlock({
 			) : null}
 			{facts.length > 0 ? (
 				<dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-					{facts.map(([label, value]) => (
+					{facts.map(([label, value, href]) => (
 						<div className="flex gap-1.5" key={label}>
 							<dt className="text-muted-foreground">{label}</dt>
-							<dd className="font-medium">{value}</dd>
+							<dd className="font-medium">
+								{href ? (
+									<Link
+										className="underline underline-offset-4"
+										href={href as Route}
+										prefetch={false}
+									>
+										{value}
+									</Link>
+								) : (
+									value
+								)}
+							</dd>
 						</div>
 					))}
 				</dl>

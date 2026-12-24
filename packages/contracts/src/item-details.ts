@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { itemHoldSchema } from "./item-hold";
+import { itemSourceSchema } from "./item-source-schema";
 import { weaponWearSchema } from "./weapon-wear-schema";
 
 /** The things a player may want to do with a copy, in the order shown. */
@@ -115,6 +116,8 @@ export const itemDetailsSchema = z.object({
 	/** The name and the line its owner wrote on it (./item-tags, #1358). */
 	customName: z.string().nullish(),
 	customText: z.string().nullish(),
+	/** What its owner did to get it (#1963); told to the owner only. */
+	earned: itemSourceSchema.nullish(),
 	/** Why and until when it cannot leave its owner (#483); told to the owner only. */
 	hold: itemHoldSchema.nullable(),
 	level: z.number().nullable(),

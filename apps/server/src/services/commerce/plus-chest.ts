@@ -86,6 +86,7 @@ const payMember = (
 		});
 		await recordFound(
 			{
+				earned: { kind: "titan-plus" },
 				method: "reward",
 				notice: () => ({
 					message:

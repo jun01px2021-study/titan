@@ -15,6 +15,7 @@ import {
 	NOTABLE_MIN_QUALITY,
 	qualityRankOf,
 } from "@hype/contracts/item-history";
+import { type ItemSource, readSource } from "@hype/contracts/item-source";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import {
 	type ItemDrop,
@@ -85,6 +86,19 @@ const serverOf = (d: DropDoc): DropRow["server"] =>
 			}
 		: null;
 
+/**
+ * What the player did for it. The row names its server itself, and a private
+ * player's row or a wrapped present says no more than the kind.
+ */
+function earnedOf(d: DropDoc, short: boolean): ItemSource | null {
+	const source = readSource(d.earned);
+	if (!source) {
+		return null;
+	}
+	const { server: _server, ...told } = source;
+	return short ? { kind: told.kind } : told;
+}
+
 async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 	// A private gift writes no row; one marked private is still left out (#1061).
 	const docs = all.filter((d) => !d.offFeed);
@@ -127,6 +141,10 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 			{
 				activity: d.activity ?? null,
 				at: createdIsoOf(d),
+				earned: earnedOf(
+					d,
+					players.isPrivate(d.userId) || hidesItem(copy?.wrap)
+				),
 				gift: gifts[i] ?? null,
 				how: d.how,
 				id: String(d._id),

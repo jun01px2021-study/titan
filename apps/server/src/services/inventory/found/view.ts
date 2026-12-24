@@ -8,6 +8,7 @@ import type {
 	FoundRefKind,
 } from "@hype/contracts/found";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { readSource, type StoredItemSource } from "@hype/contracts/item-source";
 import { mongoose } from "@hype/db";
 
 import { toItemDefView } from "../catalog";
@@ -85,6 +86,7 @@ export async function displayRefs(
 
 /** One entry on the wire. */
 export interface FoundRow {
+	earned?: StoredItemSource | null;
 	from?: { name?: string | null } | null;
 	id: string;
 	method: FoundMethod;
@@ -103,11 +105,13 @@ export async function toFoundItems(
 	);
 	return rows.map((row, i) => {
 		const display = shown[i] ?? UNKNOWN;
-		const known =
-			display !== UNKNOWN && row.ref.itemId && !hidesItem(display.wrap);
+		const hidden = hidesItem(display.wrap);
+		const known = display !== UNKNOWN && row.ref.itemId && !hidden;
 		return {
 			...display,
 			catalogId: known ? String(row.ref.itemId) : null,
+			// What was done for it would say what is inside a present.
+			earned: hidden || row.method === "gift" ? null : readSource(row.earned),
 			from: row.from?.name || null,
 			id: row.id,
 			itemId: row.ref.id,

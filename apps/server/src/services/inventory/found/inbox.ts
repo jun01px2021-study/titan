@@ -18,10 +18,12 @@ import {
 	pendingDerivedAwards,
 	recordDerivedAwards,
 } from "./derived";
+import { withKnownSources } from "./known-source";
 import type { ClientSession, FoundEntryLean, FoundOwner } from "./types";
 import { type FoundRow, toFoundItems } from "./view";
 
 const entryRow = (e: FoundEntryLean): FoundRow => ({
+	earned: e.earned ?? null,
 	from: e.from ?? null,
 	id: String(e._id),
 	method: e.method,
@@ -44,7 +46,7 @@ export async function listFound(owner: FoundOwner): Promise<FoundItem[]> {
 	return await toFoundItems(
 		[
 			...derived.slice(0, FOUND_LIST_LIMIT).map(derivedRow),
-			...entries.map(entryRow),
+			...(await withKnownSources(entries.map(entryRow), owner.userId)),
 		],
 		owner.userId
 	);
@@ -103,5 +105,10 @@ export async function claimFoundForGame(
 		session
 	);
 	const claimed = await claimFound(owner.userId, "game", { now, session });
-	return await toFoundItems(claimed.map(entryRow), owner.userId, session);
+	const rows = await withKnownSources(
+		claimed.map(entryRow),
+		owner.userId,
+		session
+	);
+	return await toFoundItems(rows, owner.userId, session);
 }

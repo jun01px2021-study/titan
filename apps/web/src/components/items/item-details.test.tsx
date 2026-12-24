@@ -89,6 +89,21 @@ for (const place of ["page", "popover", "window"] as const) {
 			expect(html).not.toContain("data-hold");
 		});
 
+		test("says how its owner got it, linked, where there is room", () => {
+			const html = renderToStaticMarkup(
+				<ItemDetailsBlock
+					details={{
+						...DETAILS,
+						earned: { kind: "contract", name: "Rocket Man" },
+					}}
+					place={place}
+				/>
+			);
+			const told = html.includes("Finished the contract Rocket Man");
+			expect(told).toBe(place !== "popover");
+			expect(html.includes('href="/contracts?q=Rocket%20Man"')).toBe(told);
+		});
+
 		test("says once that the copy is on hold, why and until when", () => {
 			const text =
 				"On hold until 24 Dec 2026, 18:00 UTC: items of a new account cannot be sold, traded or given for 3 days.";

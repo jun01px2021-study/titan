@@ -5,6 +5,7 @@
 // (apps/web/src/components/notify) and the game claim (`items.found.claim`).
 // Zod-free: client components import the wording from here.
 import type { ItemCopyView } from "./item-copy";
+import type { ItemSource } from "./item-source";
 
 /** How an item reached the player. */
 export const FOUND_METHODS = [
@@ -50,6 +51,11 @@ export interface FoundItem extends ItemCopyView {
 	catalogId?: string | null;
 	/** The item's own colour (legacy item_function), for drawn titles and dyes. */
 	color?: string | null;
+	/**
+	 * What the player did for it (`foundLine` words it). Null when nobody wrote
+	 * it down, for a gift, and for a present that is still wrapped.
+	 */
+	earned?: ItemSource | null;
 	/** Who sent it, for gifts. */
 	from?: string | null;
 	/** The found entry, acknowledged by id. */
@@ -91,7 +97,10 @@ export const FOUND_HEADLINES: Readonly<Record<FoundMethod, string>> = {
 	staff: "You have been given an item",
 };
 
-/** One plain line on where it came from, under the name. */
+/**
+ * One plain line on where it came from, when what the player did for it is not
+ * known. Read it through `foundLine` (./found-source).
+ */
 export const FOUND_LINES: Readonly<Record<FoundMethod, string>> = {
 	birthday: "A birthday gift from Titan",
 	contract: "Reward for a finished contract",

@@ -35,8 +35,7 @@ import {
 import { recordXpDay } from "../../core/xp-day";
 import { grantItems } from "../../inventory";
 import { itemRefs, recordFound } from "../../inventory/found/record";
-import type { FoundRef } from "../../inventory/found/types";
-import { chestCounts, levelUpPays } from "./levelup";
+import { chestCounts, levelsOf, levelUpPays } from "./levelup";
 import { averageCents, type ChestIds, chestItems } from "./levelup-payback";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -155,7 +154,6 @@ async function payLevels(
 	const pays = levelUpPays(from, to, rebirthPerks(rebirths));
 	const ref = { id: key, type: REF_TYPE };
 	let cents = 0;
-	const refs: FoundRef[] = [];
 	for (const pay of pays) {
 		const amount = rebirthCents(pay.cents, rebirths, "levelUp");
 		// biome-ignore lint/performance/noAwaitInLoops: one wallet row per level, in one transaction
@@ -172,17 +170,22 @@ async function payLevels(
 		if (!itemId) {
 			throw new Error(`No item for a ${rarity} chest`);
 		}
+		const earned = levelsOf(pays, rarity);
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
 		const ids = await grantItems({ steamId, userId }, itemId, qty, session, {
-			cause: { activity: "level-up", feed: false, origin: "reward", ref },
+			cause: {
+				activity: "level-up",
+				earned,
+				feed: false,
+				origin: "reward",
+				ref,
+			},
 		});
-		refs.push(...itemRefs(ids, itemId));
-	}
-	if (refs.length > 0) {
 		await recordFound(
 			{
+				earned,
 				method: "reward",
-				recipients: [{ refs, steamId, userId }],
+				recipients: [{ refs: itemRefs(ids, itemId), steamId, userId }],
 				silent: true,
 			},
 			session

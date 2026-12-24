@@ -11,6 +11,7 @@
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
+import { itemSourceFields } from "./item-source";
 import { itemOriginSchema } from "./items";
 
 const { ObjectId } = Schema.Types;
@@ -66,6 +67,8 @@ const itemHistorySchema = new Schema(
 		actorId: { ref: "User", type: ObjectId },
 		/** When it happened. Older than `createdAt` for entries written by the backfill. */
 		at: { required: true, type: Date },
+		/** Only on `created`: what the player did for it (itemSourceFields). */
+		earned: { default: undefined, type: itemSourceFields },
 		event: { enum: ITEM_HISTORY_EVENTS, required: true, type: String },
 		fromUserId: { ref: "User", type: ObjectId },
 		/** Owner after the event; null once the copy is gone. */
@@ -197,6 +200,8 @@ const itemDropSchema = new Schema(
 	{
 		/** What the player was doing (`contract`, `quest`, `card-set`…). */
 		activity: { type: String },
+		/** What the player did for it, with its name or level (itemSourceFields). */
+		earned: { default: undefined, type: itemSourceFields },
 		/** On `gift` rows: who gave it and how (the copy's origin, itemOriginSchema). */
 		gift: { default: undefined, type: itemOriginSchema },
 		how: { enum: ITEM_DROP_HOWS, required: true, type: String },

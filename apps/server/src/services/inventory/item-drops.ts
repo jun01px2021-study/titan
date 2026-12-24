@@ -13,6 +13,7 @@ import type { KeptWeapon } from "@hype/game-contract";
 
 import { logMemberDrops } from "../guilds/events";
 import { shareFinds } from "../social/moment-finds";
+import { causeSource } from "./item-earned";
 import type { ItemCause } from "./item-history";
 import type { StoredItemOrigin } from "./item-origin";
 
@@ -107,9 +108,11 @@ export async function recordDrops(
 		session
 	);
 	const quality = (drop: DropInput) => qualityOf(drop.itemId);
+	const earned = causeSource(cause);
 	await ItemDropModel.insertMany(
 		drops.map((drop) => ({
 			...(cause.activity ? { activity: cause.activity } : {}),
+			...(earned ? { earned } : {}),
 			how,
 			itemId: oid(drop.itemId),
 			notable: isNotableDrop(how, quality(drop)),

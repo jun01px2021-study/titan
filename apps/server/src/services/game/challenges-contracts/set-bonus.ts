@@ -111,6 +111,7 @@ export async function paySetBonus(
 		? await fixRandomRewards(rows, () => "", ctx.session)
 		: rows;
 	const rewards = await payRewards(ctx, player, rowsPaid, {
+		earned: { id: String(set._id), kind: "challenge-set", name: set.name },
 		name: set.name,
 		pot: held ? finishPot(set._id) : null,
 		reason: "challenges.setCompleted",
