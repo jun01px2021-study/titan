@@ -21,6 +21,13 @@ def spot(view, place):
     return round(width / 2 + sum(way * right) * scale, 1), round(height / 2 - sum(way * up) * scale, 1), round(scale, 4)
 
 
+def on(theme, view, place):
+    """The same for passes that may be drawn in another size (mix.View)."""
+    asked = scenes.view(theme, view.name)
+    share = view.size[0] / asked["size"][0]
+    return tuple(value * share for value in spot(asked, place))
+
+
 def main():
     theme = scenes.load(sys.argv[1])
     for name in ("page", "banner"):

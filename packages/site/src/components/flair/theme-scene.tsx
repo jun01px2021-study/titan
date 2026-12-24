@@ -59,6 +59,18 @@ export const THEME_LAYERS: Readonly<
 		"cloud-lit"
 	),
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
+	hydro: same(
+		"sky",
+		"far",
+		"hill",
+		"lamp-a",
+		"lamp-b",
+		"flash-1",
+		"flash-2",
+		"near",
+		"snow-0",
+		"snow-1"
+	),
 	midnight: {
 		banner: [
 			"sky",
@@ -81,6 +93,7 @@ export const THEME_LAYERS: Readonly<
 		],
 	},
 	mvm: { banner: ["sway", "glow", "rise"], page: ["sway", "glow", "rise"] },
+	sawmill: same("sky", "far", "hill", "lamp-a", "near", "snow-0", "snow-1"),
 	"skull-island": same("sky", "far", "hill", "eye-a", "eye-b", "mouth", "near"),
 	"smissmas-eve": same(
 		"sky",

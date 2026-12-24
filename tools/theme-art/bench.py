@@ -31,7 +31,7 @@ def bench_view(layer, spot=0, size=264, tall=None, sharp=2):
         "yaw": 0,
         "pitch": 0,
         "fov": math.degrees(2 * math.atan(size / 2 / AWAY)),
-        "size": (size * sharp, (tall or size) * sharp),
+        "size": (round(size * sharp), round((tall or size) * sharp)),
         "layers": [layer],
     }
 

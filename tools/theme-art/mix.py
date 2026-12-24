@@ -67,7 +67,10 @@ class View:
                 if key == "depth":
                     page[:] = 6e4
                 page[top : top + part.shape[0], left : left + part.shape[1]] = part
-                full[key] = resize(page, self.size) if self.size else page
+                full[key] = resize(page, self.size, sharp=key == "depth") if self.size else page
+            # A soft edge has no depth of its own: it is where its thing is.
+            near = ndimage.minimum_filter(full["depth"], 5)
+            full["depth"] = np.where(full["alpha"] < 0.98, near, full["depth"])
         self._layers[layer] = full
         return full
 
@@ -149,7 +152,7 @@ def put(under, over, strength=1.0):
 def spread(under, over, reach):
     """Carries a picture on for `reach` pixels behind what stands before it,
     so no gap opens when the nearer layer shifts."""
-    hidden = (under[..., 3] < 0.98) & (over[..., 3] > 0.02)
+    hidden = (under[..., 3] < 0.98) & (over[..., 3] > 0.98)
     far, (row, column) = ndimage.distance_transform_edt(under[..., 3] < 0.98, return_indices=True)
     fill = hidden & (far <= reach)
     out = under.copy()
@@ -169,14 +172,16 @@ def join(parts):
     return total
 
 
-def resize(value, size):
-    """Any float array to (width, height), one channel at a time."""
+def resize(value, size, sharp=False):
+    """Any float array to (width, height), one channel at a time; `sharp`
+    makes no numbers between two pixels."""
     width, height = size
     if value.shape[:2] == (height, width):
         return value
 
     def one(channel):
         how = Image.Resampling.LANCZOS if channel.shape[1] > width else Image.Resampling.BICUBIC
+        how = Image.Resampling.NEAREST if sharp else how
         return np.asarray(Image.fromarray(channel.astype(np.float32)).resize((width, height), how))
 
     if value.ndim == 2:

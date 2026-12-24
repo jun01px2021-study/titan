@@ -1,11 +1,48 @@
 {
   "maps": {
+    "cp_egypt_final": {},
     "koth_lakeside_event": {},
+    "koth_sawmill": {},
     "mvm_coaltown": {},
+    "pl_badwater": {},
     "pl_barnblitz": {},
-    "rd_asteroid": {}
+    "rd_asteroid": {},
+    "tc_hydro": {}
   },
   "casts": {
+    "badwater-sundown": {
+      "cart": { "model": "models/props_trainyard/bomb_cart.mdl" },
+      "push-0": {
+        "model": "models/player/engineer.mdl",
+        "anim": "run_PRIMARY",
+        "frame": 0
+      },
+      "push-1": {
+        "model": "models/player/engineer.mdl",
+        "anim": "run_PRIMARY",
+        "frame": 3
+      },
+      "push-2": {
+        "model": "models/player/engineer.mdl",
+        "anim": "run_PRIMARY",
+        "frame": 6
+      },
+      "push-3": {
+        "model": "models/player/engineer.mdl",
+        "anim": "run_PRIMARY",
+        "frame": 9
+      },
+      "push-4": {
+        "model": "models/player/engineer.mdl",
+        "anim": "run_PRIMARY",
+        "frame": 12
+      },
+      "push-5": {
+        "model": "models/player/engineer.mdl",
+        "anim": "run_PRIMARY",
+        "frame": 15
+      }
+    },
     "skull-island": {
       "ghost": { "model": "models/props_halloween/ghost_no_hat.mdl" },
       "page": { "model": "models/props_halloween/hwn_spellbook_page.mdl" },
@@ -23,6 +60,20 @@
     "space-base": {
       "rock": { "model": "models/props_moonbase/asteroid01.mdl" },
       "rocks": { "model": "models/props_moonbase/moon_asteroids.mdl" }
+    },
+    "sawmill": {
+      "crow-sit": { "model": "models/crow.mdl", "anim": "Idle01", "frame": 0 },
+      "crow-peck": { "model": "models/crow.mdl", "anim": "Eat_A", "frame": 30 },
+      "crow-open": { "model": "models/crow.mdl", "anim": "Land", "frame": 30 },
+      "crow-fold": { "model": "models/crow.mdl", "anim": "Land", "frame": 38 },
+      "crow-rise": {
+        "model": "models/crow.mdl",
+        "anim": "Takeoff",
+        "frame": 6
+      },
+      "crow-up": { "model": "models/crow.mdl", "anim": "Fly01", "frame": 0 },
+      "crow-down": { "model": "models/crow.mdl", "anim": "Fly01", "frame": 8 },
+      "crow-glide": { "model": "models/crow.mdl", "anim": "Soar", "frame": 5 }
     }
   }
 }

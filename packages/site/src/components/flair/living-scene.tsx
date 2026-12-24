@@ -58,6 +58,7 @@ const onLand = (show: LivingTheme["show"]): LivingTheme => ({
 export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 	"carrier-down": onLand(() => import("./living-carrier")),
 	doomsday: onLand(() => import("./living-launch")),
+	hydro: onLand(() => import("./living-hydro")),
 	midnight: {
 		banner: {
 			clock: [
@@ -77,6 +78,7 @@ export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 		},
 		show: () => import("./living-show"),
 	},
+	sawmill: onLand(() => import("./living-sawmill")),
 	"skull-island": onLand(() => import("./living-skull")),
 	"smissmas-eve": onLand(() => import("./living-smissmas")),
 	"space-base": onLand(() => import("./living-space-base")),

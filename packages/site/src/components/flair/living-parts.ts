@@ -23,6 +23,16 @@ export const soft = (value: number) => part(value) ** 2 * (3 - 2 * part(value));
 /** Up to 1 and back to 0: in over `rise`, out over the last `fall` seconds. */
 export const swell = (age: number, life: number, rise: number, fall = rise) =>
 	soft(age / rise) * soft((life - age) / fall);
+/** How bright the lamps are `age` seconds after the power came back. */
+export const stutter = (age: number) => {
+	if (age < 0) {
+		return 0;
+	}
+	if (age > 0.7) {
+		return 1;
+	}
+	return age < 0.12 || (age > 0.26 && age < 0.44) ? 0.85 : 0.12;
+};
 export const pick = <T>(list: readonly T[]): T =>
 	list[Math.floor(Math.random() * list.length)] as T;
 

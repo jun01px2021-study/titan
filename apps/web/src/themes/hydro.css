@@ -1,0 +1,177 @@
+/* Hydro Thunderstorm: its colours, its art, its rain and its small pictures.
+ * What the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="hydro"] {
+	--pt-h: 165;
+	--pt-c: 0.008;
+	--pt-primary: oklch(0.42 0.075 235);
+	--pt-brand: oklch(0.76 0.15 62);
+}
+.flair-name--theme-hydro {
+	--pt-name-1: oklch(0.29 0.025 245);
+	--pt-name-2: oklch(0.43 0.055 240);
+}
+.flair-plate--theme-hydro {
+	--pt-paper: oklch(0.955 0.008 165);
+	--day: url("/themes/hydro/plate-day.webp");
+	--night: url("/themes/hydro/plate-night.webp");
+}
+.dark [data-profile-theme="hydro"] {
+	--pt-h: 258;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.86 0.065 250);
+	--pt-brand: oklch(0.78 0.155 62);
+}
+.dark .flair-name--theme-hydro {
+	--pt-name-1: oklch(0.985 0.004 250);
+	--pt-name-2: oklch(0.8 0.09 252);
+}
+.dark .flair-plate--theme-hydro {
+	--pt-paper: oklch(0.16 0.02 258);
+}
+.flair-frame--theme-hydro {
+	--day: url("/themes/hydro/frame.webp");
+	--lights-a: url("/themes/hydro/frame-arc-a.webp");
+	--lights-b: url("/themes/hydro/frame-arc-b.webp");
+}
+.flair-backdrop--theme-hydro {
+	--day: url("/themes/hydro/backdrop-day.webp");
+	--night: url("/themes/hydro/backdrop-night.webp");
+}
+.flair-banner--theme-hydro {
+	--day: url("/themes/hydro/banner-day.webp");
+	--night: url("/themes/hydro/banner-night.webp");
+}
+.theme-thumb--hydro {
+	--day: url("/themes/hydro/thumb-day.webp");
+	--night: url("/themes/hydro/thumb-night.webp");
+}
+
+/* The rain is one tile that falls straight down, leaned into the wind. The box
+ * is larger than the scene, so a leaned edge never shows. */
+.living-stage--hydro > .theme-layer--snow {
+	inset: calc(-1 * var(--tile) - 14cqw) -16cqh -14cqw;
+	opacity: 0.75;
+	rotate: 9deg;
+	animation-duration: 0.95s;
+}
+.living-stage--hydro > .theme-layer--snow-1 {
+	--tile: 640px;
+	opacity: 0.6;
+	animation-duration: 0.6s;
+}
+/* The act sets how bright they are; until then the lamp is out. */
+.living-stage--hydro :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-hydro::before,
+.flair-frame--theme-hydro::after,
+.flair-plate--theme-hydro::before,
+:is(.theme-thumb--hydro, .flair-banner--theme-hydro)::before,
+:is(.theme-thumb--hydro, .flair-banner--theme-hydro)::after {
+	content: "";
+}
+/* The land as the lightning sees it, for a moment. */
+:is(.theme-thumb--hydro, .flair-banner--theme-hydro)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--hydro {
+	--glow: url("/themes/hydro/card-glow-day.webp");
+}
+.dark .theme-thumb--hydro {
+	--glow: url("/themes/hydro/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-hydro {
+	--glow: url("/themes/hydro/banner-flash-1-day.webp");
+}
+.dark .flair-banner--theme-hydro {
+	--glow: url("/themes/hydro/banner-flash-1-night.webp");
+}
+.flair-banner--theme-hydro::before {
+	inset: -4%;
+}
+/* One tile taller than its box: it falls by a tile and starts again unseen. */
+:is(.theme-thumb--hydro, .flair-banner--theme-hydro)::after {
+	--tile: 256px;
+	position: absolute;
+	inset: calc(-1 * var(--tile) - 20%) -12% -20%;
+	background: url("/themes/hydro/snow-1.webp") 0 0 / var(--tile) var(--tile);
+	opacity: 0.7;
+	rotate: 9deg;
+}
+/* The name stands on the left of a plate: the lightning is on the right. */
+.flair-plate--theme-hydro::before {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		100deg,
+		transparent 52%,
+		oklch(0.9 0.05 255 / 0.75) 82%,
+		transparent
+	);
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-hydro::before {
+		animation: hydro-arc 5.2s linear infinite;
+	}
+	.flair-frame--theme-hydro::after {
+		animation: hydro-arc-after 5.2s linear infinite;
+	}
+	.flair-plate--theme-hydro::before,
+	:is(.theme-thumb--hydro, .flair-banner--theme-hydro)::before {
+		animation: hydro-flash 7.4s linear infinite;
+	}
+	:is(.theme-thumb--hydro, .flair-banner--theme-hydro)::after {
+		animation: theme-fall 0.7s linear infinite;
+	}
+}
+/* One rise and one slow fall in all this time, never a strobe. */
+@keyframes hydro-flash {
+	0%,
+	40%,
+	64%,
+	to {
+		opacity: 0;
+	}
+	41.5% {
+		opacity: 1;
+	}
+	48% {
+		opacity: 0.45;
+	}
+}
+/* The spark jumps between the insulators, and once more another way. */
+@keyframes hydro-arc {
+	0%,
+	2% {
+		opacity: 1;
+	}
+	9%,
+	99% {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes hydro-arc-after {
+	0%,
+	11% {
+		opacity: 0;
+	}
+	12.5% {
+		opacity: 0.9;
+	}
+	24%,
+	to {
+		opacity: 0;
+	}
+}

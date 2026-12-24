@@ -119,6 +119,20 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"A quiet base on a rock without air, until the meteors come down. One hits close, and the lamps stutter back on.",
 		{ animated: true, event: COMING, quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-hydro",
+		"Hydro Thunderstorm",
+		"Rain over the dam and one lamp in the wind. Then lightning finds the rod, and for a blink you see all of it.",
+		{ animated: true, event: COMING, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-sawmill",
+		"Sawmill in the Rain",
+		"Rain you can almost hear, and a crow on the roof that has had enough of it. Now and then the big saw starts, and a log goes through.",
+		{ animated: true, event: COMING, quality: "Legendary" }
+	),
 ];
 
 /** Every theme the site can draw. */

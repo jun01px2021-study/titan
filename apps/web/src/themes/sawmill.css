@@ -1,0 +1,169 @@
+/* Sawmill in the Rain: its colours, its art, its rain and its small pictures.
+ * What the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. No lightning here, ever: this rain is quiet. */
+[data-profile-theme="sawmill"] {
+	--pt-h: 125;
+	--pt-c: 0.012;
+	--pt-primary: oklch(0.42 0.075 135);
+	--pt-brand: oklch(0.75 0.13 68);
+}
+.flair-name--theme-sawmill {
+	--pt-name-1: oklch(0.28 0.035 55);
+	--pt-name-2: oklch(0.43 0.06 75);
+}
+.flair-plate--theme-sawmill {
+	--pt-paper: oklch(0.95 0.012 110);
+	--day: url("/themes/sawmill/plate-day.webp");
+	--night: url("/themes/sawmill/plate-night.webp");
+	--blade: url("/themes/sawmill/saw-day.webp");
+}
+.dark [data-profile-theme="sawmill"] {
+	--pt-h: 155;
+	--pt-c: 0.016;
+	--pt-primary: oklch(0.85 0.085 130);
+	--pt-brand: oklch(0.8 0.13 72);
+}
+.dark .flair-name--theme-sawmill {
+	--pt-name-1: oklch(0.93 0.045 80);
+	--pt-name-2: oklch(0.79 0.1 130);
+}
+.dark .flair-plate--theme-sawmill {
+	--pt-paper: oklch(0.17 0.018 150);
+	--blade: url("/themes/sawmill/saw-night.webp");
+}
+.flair-frame--theme-sawmill {
+	--day: url("/themes/sawmill/frame.webp");
+}
+.flair-backdrop--theme-sawmill {
+	--day: url("/themes/sawmill/backdrop-day.webp");
+	--night: url("/themes/sawmill/backdrop-night.webp");
+}
+.flair-banner--theme-sawmill {
+	--day: url("/themes/sawmill/banner-day.webp");
+	--night: url("/themes/sawmill/banner-night.webp");
+}
+.theme-thumb--sawmill {
+	--day: url("/themes/sawmill/thumb-day.webp");
+	--night: url("/themes/sawmill/thumb-night.webp");
+}
+
+/* The rain falls straight down, soft and thin. The act brings it in with a few
+ * drops first, and lights the shed only while the saw runs. */
+.living-stage--sawmill > .theme-layer--snow {
+	opacity: 0.55;
+	animation-duration: 1.5s;
+	will-change: opacity, transform;
+}
+.living-stage--sawmill > .theme-layer--snow-1 {
+	--tile: 640px;
+	opacity: 0.5;
+	animation-duration: 1.05s;
+}
+.living-stage--sawmill .theme-layer--lamp-a {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-sawmill::before,
+.flair-plate--theme-sawmill::before,
+:is(.theme-thumb--sawmill, .flair-banner--theme-sawmill)::before,
+:is(.theme-thumb--sawmill, .flair-banner--theme-sawmill)::after {
+	content: "";
+}
+/* A drop hangs from the lower edge of the wood, and falls. */
+.flair-frame--theme-sawmill::before {
+	inset: 95.5% auto auto 50%;
+	width: max(2px, 3.2%);
+	aspect-ratio: 0.72;
+	background: linear-gradient(
+		oklch(0.72 0.03 200 / 0.55),
+		oklch(0.95 0.015 200)
+	);
+	border-radius: 60% 60% 50% 50% / 85% 85% 35% 35%;
+	transform-origin: 50% 0;
+}
+/* The lamp in the shed. */
+:is(.theme-thumb--sawmill, .flair-banner--theme-sawmill)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--sawmill {
+	--glow: url("/themes/sawmill/card-glow-day.webp");
+}
+.dark .theme-thumb--sawmill {
+	--glow: url("/themes/sawmill/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-sawmill {
+	--glow: url("/themes/sawmill/banner-lamp-a-day.webp");
+}
+.dark .flair-banner--theme-sawmill {
+	--glow: url("/themes/sawmill/banner-lamp-a-night.webp");
+}
+.flair-banner--theme-sawmill::before {
+	inset: -4%;
+}
+/* One tile taller than its box: it falls by a tile and starts again unseen. */
+:is(.theme-thumb--sawmill, .flair-banner--theme-sawmill)::after {
+	--tile: 256px;
+	position: absolute;
+	inset: calc(-1 * var(--tile)) 0 0;
+	background: url("/themes/sawmill/snow-1.webp") 0 0 / var(--tile) var(--tile);
+	opacity: 0.6;
+}
+/* The name stands on the left of a plate: half a blade is on the right. */
+.flair-plate--theme-sawmill::before {
+	position: absolute;
+	top: 12%;
+	right: 5%;
+	height: 176%;
+	aspect-ratio: 1;
+	background: var(--blade) center / contain no-repeat;
+	opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-sawmill::before {
+		animation: sawmill-drop 4.6s linear infinite;
+	}
+	.flair-plate--theme-sawmill::before {
+		animation: sawmill-turn 8s ease-in-out infinite;
+	}
+	:is(.theme-thumb--sawmill, .flair-banner--theme-sawmill)::before {
+		animation: living-lights 6.4s ease-in-out infinite;
+	}
+	:is(.theme-thumb--sawmill, .flair-banner--theme-sawmill)::after {
+		animation: theme-fall 1.1s linear infinite;
+	}
+}
+/* It grows, lets go and is gone within its own length times six. */
+@keyframes sawmill-drop {
+	0% {
+		opacity: 0;
+		transform: scale(0.2);
+	}
+	12% {
+		opacity: 1;
+	}
+	72% {
+		opacity: 1;
+		transform: scale(1);
+		animation-timing-function: ease-in;
+	}
+	84%,
+	to {
+		opacity: 0;
+		transform: translateY(600%);
+	}
+}
+/* Still for most of the time: then it spins up and runs out. */
+@keyframes sawmill-turn {
+	0%,
+	55% {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(1080deg);
+	}
+}

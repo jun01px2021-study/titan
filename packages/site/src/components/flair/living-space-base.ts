@@ -17,6 +17,7 @@ import {
 	type Spot,
 	soft,
 	stamp,
+	stutter,
 	swell,
 	wipe,
 } from "./living-parts";
@@ -169,17 +170,6 @@ export function spaceBaseArt(banner: boolean) {
 		};
 	};
 }
-
-/** How bright the lamps are `age` seconds after the power came back. */
-export const stutter = (age: number) => {
-	if (age < 0) {
-		return 0;
-	}
-	if (age > 0.7) {
-		return 1;
-	}
-	return age < 0.12 || (age > 0.26 && age < 0.44) ? 0.85 : 0.12;
-};
 
 export function createLivingShow(
 	root: HTMLElement,

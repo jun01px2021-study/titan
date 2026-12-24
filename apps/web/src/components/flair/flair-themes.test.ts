@@ -3,11 +3,13 @@
 // text reads by day and by night.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { DRAWN_THEMES } from "@hype/contracts/flair-catalog";
+import { COMING_THEMES, DRAWN_THEMES } from "@hype/contracts/flair-catalog";
 
 import { flairSlug } from "@/components/flair/flair-model";
 import { carrierArt } from "@/components/flair/living-carrier";
+import { hydroArt } from "@/components/flair/living-hydro";
 import { launchArt } from "@/components/flair/living-launch";
+import { sawmillArt } from "@/components/flair/living-sawmill";
 import { LIVING_VIEWS } from "@/components/flair/living-scene";
 import { skullArt } from "@/components/flair/living-skull";
 import { smissmasArt } from "@/components/flair/living-smissmas";
@@ -136,10 +138,15 @@ describe("profile themes", () => {
 	});
 
 	test("every Mythic theme is a living scene (#1782)", () => {
+		// The newer Legendary ones are too (#1836).
 		const mythic = DRAWN_THEMES.filter((theme) => theme.quality === "Mythic");
-		expect(Object.keys(LIVING_VIEWS).sort()).toEqual(
-			mythic.map((theme) => flairSlug(theme.id)).sort()
+		const coming = COMING_THEMES.map((theme) => flairSlug(theme.id));
+		const living = Object.keys(LIVING_VIEWS);
+		expect(living).toEqual(
+			expect.arrayContaining(mythic.map((theme) => flairSlug(theme.id)))
 		);
+		expect(living).toEqual(expect.arrayContaining(coming));
+		expect(living.filter((slug) => !SLUGS.includes(slug))).toEqual([]);
 	});
 
 	test("every act has its own pictures (#1782, #1836)", () => {
@@ -151,6 +158,8 @@ describe("profile themes", () => {
 				carrierArt(night),
 				smissmasArt("east")(night),
 				smissmasArt("west")(night),
+				hydroArt(night),
+				sawmillArt(night),
 				spaceBaseArt(true)(night),
 				spaceBaseArt(false)(night),
 			].flatMap((art) => Object.values<string>(art))
