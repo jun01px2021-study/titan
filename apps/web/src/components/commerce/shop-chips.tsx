@@ -8,6 +8,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
 import { CategoryChips } from "@/components/site/category-chips";
+import { countLabel } from "@/lib/format";
 
 import { SITE_LOOK_CATEGORY } from "./shop-filters";
 
@@ -86,5 +87,5 @@ export function shopSummary({
 	}
 	const name = itemTypeName(category);
 	const what = search ? `Results for “${search}” in ${name}` : name;
-	return total === null ? what : `${what} · ${total} items`;
+	return total === null ? what : `${what} · ${countLabel(total, "item")}`;
 }

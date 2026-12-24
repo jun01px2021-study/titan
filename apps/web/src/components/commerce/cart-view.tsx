@@ -35,7 +35,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
+import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { CART_LIMIT, type CartOp } from "./cart-change";
@@ -138,8 +138,8 @@ export function CartView() {
 						<EmptyDescription>
 							<CurrencyText>
 								{result.recipient
-									? `${result.recipient.name} received ${result.items.length} item(s) worth ${formatCredits(result.total, { unit: true })}.`
-									: `${result.items.length} item(s) for ${formatCredits(result.total, { unit: true })} were added to your inventory.`}
+									? `${result.recipient.name} received ${countLabel(result.items.length, "item")} worth ${formatCredits(result.total, { unit: true })}.`
+									: `${countLabel(result.items.length, "item")} for ${formatCredits(result.total, { unit: true })} ${result.items.length === 1 ? "was" : "were"} added to your inventory.`}
 							</CurrencyText>
 						</EmptyDescription>
 					</EmptyHeader>
