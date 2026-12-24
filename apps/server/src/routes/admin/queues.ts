@@ -23,6 +23,7 @@ import { countPassedSuggestions } from "../../services/balance/suggestion-decisi
 import { countWaitingEmotes } from "../../services/chat/emote-approval";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
+import { countWaitingWriterPosts } from "../../services/social/blog-drafts-review";
 import { MOVED_CATEGORIES } from "../../services/support/cases";
 import { SECTION_CATEGORIES } from "../../services/support/categories";
 import { countPendingVotes } from "../../services/workshop/vote-queue";
@@ -42,6 +43,7 @@ const queuesSchema = z.object({
 	tickets: z.number().int(),
 	tradeBanAppeals: z.number().int(),
 	workshopReviews: z.number().int(),
+	writerPosts: z.number().int(),
 });
 
 /** Open, or the player answered. */
@@ -66,6 +68,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		tickets,
 		tradeBanAppeals,
 		workshopReviews,
+		writerPosts,
 	] = await Promise.all([
 		countPassedSuggestions(),
 		countWaitingAppeals(),
@@ -88,6 +91,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		}),
 		countOpenTradeBanAppeals(),
 		countMyWorkshopReviews(viewerId),
+		countWaitingWriterPosts(),
 	]);
 	return {
 		balanceSuggestions,
@@ -103,6 +107,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		tickets,
 		tradeBanAppeals,
 		workshopReviews,
+		writerPosts,
 	};
 }
 

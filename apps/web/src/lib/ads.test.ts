@@ -138,6 +138,8 @@ describe("adPlaceOf", () => {
 			"/banned",
 			"/bans",
 			"/blog/abc123/edit",
+			"/blog/drafts",
+			"/blog/drafts/new",
 			"/blog/new",
 			"/gifts",
 			"/login",

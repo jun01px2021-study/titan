@@ -55,7 +55,7 @@ const UPDATE_LISTS: readonly string[] = Object.values(UPDATE_TYPE_PATHS);
 export const AD_PLACES: readonly { id: string; path: RegExp }[] = [
 	{ id: "titan-updates", path: /^\/updates$/ },
 	{ id: "titan-update", path: /^\/updates\/[^/]+$/ },
-	{ id: "titan-blog-post", path: /^\/blog\/(?!new$)[^/]+$/ },
+	{ id: "titan-blog-post", path: /^\/blog\/(?!(?:drafts|new)$)[^/]+$/ },
 	{ id: "titan-stats", path: /^\/stats$/ },
 	{ id: "titan-maps", path: /^\/maps$/ },
 ];

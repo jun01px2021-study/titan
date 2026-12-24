@@ -104,6 +104,7 @@ const SIGNED_IN_PATTERNS = [/^\/workshop\/contracts\/mine$/];
 
 const MEMBER_PATTERNS = [
 	/^\/activity\/\[id\]\/insights$/,
+	/^\/blog\/drafts(?:\/|$)/,
 	/^\/guilds\/\[tag\]\/results$/,
 ];
 /** A page that ends in a 404 as soon as it runs in a production build. */

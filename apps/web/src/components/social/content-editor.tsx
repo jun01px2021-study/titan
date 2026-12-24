@@ -7,42 +7,36 @@ import {
 	FieldGroup,
 	FieldLabel,
 } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
-import { PictureField } from "@/components/core/picture-field";
+import { useState } from "react";
 import { errorToast } from "@/components/social/feedback";
-import {
-	MarkdownEditor,
-	MarkdownPreview,
-} from "@/components/social/markdown-editor";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import {
+	BlogEditorLayout,
+	BlogTextFields,
+	type BlogTextValues,
+	EMPTY_BLOG_TEXT,
+} from "./blog-text-fields";
 import { blogHref } from "./content-cards";
 
-const CONTENT_MAX = 100_000;
-
-interface CommonValues {
-	banner: string;
-	content: string;
+/** Whether readers see it, and whether the home page keeps it on top. */
+interface StateValues {
 	pinned: boolean;
-	title: string;
 	visible: boolean;
 }
 
-export interface BlogEditorValues extends CommonValues {
-	patchNumber: string;
-}
+export interface BlogEditorValues extends BlogTextValues, StateValues {}
 
 function Toggles({
 	values,
 	onChange,
 }: {
-	values: CommonValues;
-	onChange: (patch: Partial<CommonValues>) => void;
+	values: StateValues;
+	onChange: (patch: Partial<StateValues>) => void;
 }) {
 	return (
 		<div className="grid gap-3 sm:grid-cols-2">
@@ -70,20 +64,6 @@ function Toggles({
 	);
 }
 
-function Layout({ form, content }: { form: ReactNode; content: string }) {
-	return (
-		<div className="grid gap-6 lg:grid-cols-2">
-			<div>{form}</div>
-			<div className="hidden rounded-lg bg-tint p-4 lg:block">
-				<p className="mb-2 font-medium text-muted-foreground text-xs uppercase">
-					Preview
-				</p>
-				<MarkdownPreview content={content} />
-			</div>
-		</div>
-	);
-}
-
 /** Blog create / edit form (legacy blog.php editor). */
 export function BlogEditor({
 	id,
@@ -94,14 +74,7 @@ export function BlogEditor({
 }) {
 	const router = useRouter();
 	const [values, setValues] = useState<BlogEditorValues>(
-		initial ?? {
-			banner: "",
-			content: "",
-			patchNumber: "",
-			pinned: false,
-			title: "",
-			visible: false,
-		}
+		initial ?? { ...EMPTY_BLOG_TEXT, pinned: false, visible: false }
 	);
 	const set = (patch: Partial<BlogEditorValues>) =>
 		setValues((v) => ({ ...v, ...patch }));
@@ -118,46 +91,11 @@ export function BlogEditor({
 		},
 	});
 	return (
-		<Layout
+		<BlogEditorLayout
 			content={values.content}
 			form={
 				<FieldGroup>
-					<Field>
-						<FieldLabel htmlFor="title">Title</FieldLabel>
-						<Input
-							id="title"
-							maxLength={200}
-							onChange={(e) => set({ title: e.target.value })}
-							value={values.title}
-						/>
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="content">Content</FieldLabel>
-						<MarkdownEditor
-							id="content"
-							maxLength={CONTENT_MAX}
-							onChange={(content) => set({ content })}
-							rows={14}
-							value={values.content}
-						/>
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="banner">Banner</FieldLabel>
-						<PictureField
-							id="banner"
-							onChange={(banner) => set({ banner })}
-							value={values.banner}
-						/>
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="patch">Linked patch number</FieldLabel>
-						<Input
-							id="patch"
-							onChange={(e) => set({ patchNumber: e.target.value })}
-							placeholder="e.g. 2.5 (optional)"
-							value={values.patchNumber}
-						/>
-					</Field>
+					<BlogTextFields onChange={set} values={values} />
 					<Toggles onChange={set} values={values} />
 					<FieldDescription>
 						Publishing (Private → Public) resets the date and announces the post

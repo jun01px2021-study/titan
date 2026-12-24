@@ -56,6 +56,7 @@ import { SPONSOR_LINES_NAV_ITEM } from "@/components/admin/sponsor-lines/sponsor
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_BANS_NAV_ITEM } from "@/components/admin/trade-bans/trade-bans-nav";
 import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
+import { WRITER_POSTS_NAV_ITEM } from "@/components/admin/writers/writers-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { MAP_WEEK_NAV_ITEM } from "@/components/servers/admin/map-week/map-week-nav";
@@ -246,6 +247,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "News",
 			},
+			WRITER_POSTS_NAV_ITEM,
 			{
 				description: "Global and home page banners",
 				href: "/admin/alerts",

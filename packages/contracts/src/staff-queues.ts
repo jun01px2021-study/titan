@@ -33,6 +33,8 @@ export interface StaffQueues {
 	tradeBanAppeals: number;
 	/** Staff votes on the Workshop still waiting for the viewer's vote (#1824). */
 	workshopReviews: number;
+	/** Posts from writers waiting for a decision (#232). */
+	writerPosts: number;
 }
 
 export type StaffQueueKey = keyof StaffQueues;

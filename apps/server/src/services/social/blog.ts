@@ -153,7 +153,8 @@ export interface BlogInput {
 	visible: boolean;
 }
 
-async function patchIdFromNumber(number?: string | null) {
+/** The patch a post links to; 400 when there is no such number. */
+export async function patchIdFromNumber(number?: string | null) {
 	if (!number) {
 		return null;
 	}
@@ -164,43 +165,57 @@ async function patchIdFromNumber(number?: string | null) {
 	return patch._id;
 }
 
+/**
+ * The post, under `author`'s name, and its feed post when it goes public at
+ * once. Also how a writer's draft becomes a post (./blog-drafts-review.ts).
+ * Call `announcePublished` after the transaction committed.
+ */
+export async function insertBlog(
+	author: { id: string; steamId: string },
+	input: Omit<BlogInput, "patchNumber">,
+	patchId: mongoose.Types.ObjectId | null,
+	session: mongoose.ClientSession
+): Promise<string> {
+	const now = new Date();
+	const [blog] = await BlogPostModel.create(
+		[
+			{
+				authorId: new ObjectId(author.id),
+				authorSteamId: author.steamId,
+				banner: input.banner,
+				content: input.content,
+				patchId: patchId ?? undefined,
+				pinned: input.pinned,
+				publishedAt: now,
+				title: input.title,
+				visible: input.visible,
+			},
+		],
+		{ session }
+	);
+	if (!blog) {
+		throw new Error("Blog not created");
+	}
+	if (input.visible) {
+		const feedPostId = await createFeedPost(blog._id, session);
+		await BlogPostModel.updateOne(
+			{ _id: blog._id },
+			{ $set: { feedPostId } },
+			{ session }
+		);
+	}
+	return String(blog._id);
+}
+
 /** blog.php post_blog (now editor-only — legacy had no auth check). */
 export async function createBlog(
 	viewer: Viewer & { steamId: string },
 	input: BlogInput
 ) {
 	const patchId = await patchIdFromNumber(input.patchNumber);
-	const id = await withTransaction(async (session) => {
-		const now = new Date();
-		const [blog] = await BlogPostModel.create(
-			[
-				{
-					authorId: new ObjectId(viewer.id),
-					authorSteamId: viewer.steamId,
-					banner: input.banner,
-					content: input.content,
-					patchId: patchId ?? undefined,
-					pinned: input.pinned,
-					publishedAt: now,
-					title: input.title,
-					visible: input.visible,
-				},
-			],
-			{ session }
-		);
-		if (!blog) {
-			throw new Error("Blog not created");
-		}
-		if (input.visible) {
-			const feedPostId = await createFeedPost(blog._id, session);
-			await BlogPostModel.updateOne(
-				{ _id: blog._id },
-				{ $set: { feedPostId } },
-				{ session }
-			);
-		}
-		return String(blog._id);
-	});
+	const id = await withTransaction((session) =>
+		insertBlog(viewer, input, patchId, session)
+	);
 	if (input.visible) {
 		await announcePublished(id);
 	}

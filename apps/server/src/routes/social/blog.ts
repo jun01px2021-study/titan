@@ -1,5 +1,9 @@
 // Blog + patch notes endpoints (blog.php, patch.php). Patch notes are a
 // read-only archive: see ./patch-archive.ts.
+import {
+	blogTextShape,
+	patchNumberSchema,
+} from "@hype/contracts/blog-drafts-schemas";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -28,35 +32,18 @@ import { actorOf, isEditor, showsEditor, trackedViewerOf } from "./context";
 import { describeArchived, refusePatchWrite } from "./patch-archive";
 
 const LEGACY_ID_RE = /^\d{1,9}$/;
-const HTTP_URL_RE = /^https?:\/\//i;
-
-const httpUrl = z
-	.string()
-	.trim()
-	.max(2048)
-	.refine((v) => v === "" || HTTP_URL_RE.test(v), "Must be an http(s) URL");
-
-const PATCH_NUMBER_RE = /^[\w.-]+$/;
-const patchNumber = z
-	.string()
-	.trim()
-	.min(1, "Patch number is required")
-	.max(32)
-	.regex(PATCH_NUMBER_RE, "Letters, digits, dots and dashes only");
 
 const blogBody = z.object({
-	banner: httpUrl.default(""),
-	content: z.string().trim().min(1, "Content is required").max(100_000),
-	patchNumber: patchNumber.nullish().or(z.literal("")),
+	...blogTextShape,
+	patchNumber: patchNumberSchema.nullish().or(z.literal("")),
 	pinned: z.boolean().default(false),
-	title: z.string().trim().min(1, "Title is required").max(200),
 	visible: z.boolean().default(false),
 });
 
 const blogIdParam = z.object({
 	id: objectId.or(z.string().regex(LEGACY_ID_RE)),
 });
-const patchNumberParam = z.object({ number: patchNumber });
+const patchNumberParam = z.object({ number: patchNumberSchema });
 /** Unique views are counted by an explicit POST after mount, never by a GET. */
 const viewLimit = () =>
 	rateLimit({ key: "social.view", max: 60, store: "memory", windowMs: 60_000 });

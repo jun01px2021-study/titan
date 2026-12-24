@@ -58,6 +58,7 @@ actions.
 | Events manager (`/admin/events`): approve, reject, restore | mod | mod | a staff rejection needs a reason (sent to the host) and is now in the audit log |
 | News manager (`/admin/news`): in-game news | mod | mod | unchanged |
 | News manager: publish, unpublish, pin blog posts | admin | admin | moderators can look; there is no delete, unpublish takes a post down; patch notes are a read-only archive |
+| Writer posts (`/admin/writers`): publish or turn down blog posts from community writers, add and remove writers | (new) | **admin** | puts text on the public blog, like the News manager; a post goes up only as staff read it; turning one down needs a reason, sent to the writer; every step is logged; moderators can read what waits. The writer role is a record of its own, not a site role, and opens no staff page |
 | Subscribers (`/admin/subscribers`): who has Titan Plus, since when, until when | – | admin | no payment amounts in the list; ending Titan+ early needs a reason |
 | Give, extend or end a player's Titan+ (`/admin/users/:id`) | – | admin | free of charge: 7 or 30 days, until a date, or for life; needs a reason, goes in the staff log, and the player is told |
 

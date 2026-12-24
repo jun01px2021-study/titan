@@ -160,6 +160,7 @@ describe("waiting counts", () => {
 		tickets: 5,
 		tradeBanAppeals: 0,
 		workshopReviews: 0,
+		writerPosts: 0,
 	};
 
 	test("sum the queues of the sections' pages", () => {

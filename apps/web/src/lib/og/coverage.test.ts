@@ -21,6 +21,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"activity/[id]/insights": OWN,
 	"apply/candidates/[id]": "staff only",
 	"blog/[id]/edit": EDITOR,
+	"blog/drafts/[id]": EDITOR,
 	"calendar/[id]/edit": EDITOR,
 	"docs/[...slug]": "drawn by the /docs-card route",
 	"events/[id]/edit": EDITOR,

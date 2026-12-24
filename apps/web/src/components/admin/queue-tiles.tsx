@@ -13,6 +13,7 @@ import {
 	type LucideIcon,
 	MapIcon,
 	MessagesSquareIcon,
+	PenLineIcon,
 	ScaleIcon,
 	SmileIcon,
 	SwordIcon,
@@ -142,6 +143,14 @@ const QUEUES: Queue[] = [
 			n === 1 ? "submission needs your vote" : "submissions need your vote",
 	},
 	{
+		empty: "No posts to review",
+		href: "/admin/writers" as Route,
+		icon: PenLineIcon,
+		key: "writerPosts",
+		title: "Writer posts",
+		waiting: (n) => (n === 1 ? "post to review" : "posts to review"),
+	},
+	{
 		empty: "No votes to review",
 		href: WORKSHOP_REVIEW_PAGES.votes.path as Route,
 		icon: MessagesSquareIcon,
@@ -166,6 +175,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	tickets: 12,
 	tradeBanAppeals: 0,
 	workshopReviews: 0,
+	writerPosts: 0,
 };
 
 /**

@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../lib/http";
 import { blockRoutes } from "./social/blocks";
 import { blogRoutes } from "./social/blog";
+import { blogDraftRoutes } from "./social/blog-drafts";
 import { countRoutes } from "./social/counts";
 import { draftRoutes } from "./social/drafts";
 import { editRoutes } from "./social/edits";
@@ -29,6 +30,7 @@ import { repostRoutes } from "./social/reposts";
 import { rssRoutes } from "./social/rss";
 import { socialStaffRoutes } from "./social/staff";
 import { staffNewsRoutes } from "./social/staff-news";
+import { staffWriterRoutes } from "./social/staff-writers";
 import { streakRoutes } from "./social/streaks";
 
 export const socialRoutes = new Hono<AppEnv>()
@@ -43,6 +45,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	// A player's own Insights page (#924).
 	.route("/insights", profileInsightRoutes)
 	.route("/", blogRoutes)
+	// Blog posts by community writers, before staff publish them (#232).
+	.route("/blog-drafts", blogDraftRoutes)
 	.route("/", newsRoutes)
 	.route("/", linkCardRoutes)
 	// Live cards of the pages a text names, and their search (#1757).
@@ -69,4 +73,6 @@ export const socialRoutes = new Hono<AppEnv>()
 	// Staff console posts manager (mod and up).
 	.route("/staff", socialStaffRoutes)
 	// Staff console news manager: /staff/blog and /staff/patches.
-	.route("/staff", staffNewsRoutes);
+	.route("/staff", staffNewsRoutes)
+	// Writers and their posts: /staff/blog-drafts and /staff/blog-writers.
+	.route("/staff", staffWriterRoutes);
