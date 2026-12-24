@@ -1,0 +1,9 @@
+/*
+ * Animations that run for ever hold still while nobody can see them (#1819).
+ * components/site/rest-off-screen.tsx sets and takes away the mark.
+ */
+[data-off-screen],
+[data-off-screen]::before,
+[data-off-screen]::after {
+	animation-play-state: paused !important;
+}

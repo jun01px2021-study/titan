@@ -100,6 +100,12 @@ const LiteWatch = dynamic(
 	() => import("@/components/site/lite-watch").then((m) => m.LiteWatch),
 	{ ssr: false }
 );
+/** Holds endless animations still while they are off screen (#1819). */
+const RestOffScreen = dynamic(
+	() =>
+		import("@/components/site/rest-off-screen").then((m) => m.RestOffScreen),
+	{ ssr: false }
+);
 /** "Confirm it's you" before critical staff actions (#484). */
 const TwoStepHost = dynamic(
 	() => import("./security/two-step/two-step-host").then((m) => m.TwoStepHost),
@@ -286,6 +292,7 @@ export default function Providers({
 					<PushSync />
 					<BulkJobsHost />
 					<LiteWatch />
+					<RestOffScreen />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>
