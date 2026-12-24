@@ -5,7 +5,8 @@
 // scene (.vcd) the item names in items_game.txt says which one it is.
 // A partner taunt plays the wait for a partner: he is alone here. A taunt
 // that is not in the table (the newest ones) has no animation extracted yet.
-// A ride plays the rider's own move: the site has no vehicle models.
+// A ride plays the rider's own move: the site has no vehicle models. The
+// Victory Lap's clip is not made: all he does is sit in a car that isn't there.
 
 import type { TfClass } from "./positions";
 
@@ -34,6 +35,7 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
 	1157: ["kazotsky_kick"], // Kazotsky Kick
 	1162: ["mannrobics"], // Mannrobics
 	1168: ["fresh_beats"], // The Carlton
+	1172: ["victory_lap"], // The Victory Lap
 	1174: ["table_flip"], // The Table Tantrum
 	1175: ["table_flip"], // The Boiling Point: the same scenes with another table
 	1182: ["yeti_punch"], // Yeti Punch
@@ -137,6 +139,7 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
 	31634: ["sear_you_later"], // Sear You Later
 	31658: ["tex_support"], // Tex Support
 	31659: ["get_well_soon"], // Get Well Soon
+	31660: ["easy_breeze"], // No Sweat!
 };
 
 /** The clip a taunt item plays, of the `has` a class has; undefined when it

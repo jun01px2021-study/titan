@@ -15,6 +15,8 @@ _SKINS = 220
 _INCLUDES = 336
 # mstudioseqdesc_t
 _SEQ_SIZE = 212
+# mstudioautolayer_t
+_LAYER_SIZE = 24
 _LOOPING = 0x0001
 # Added on top of another pose (a layer), not a pose of its own.
 _DELTA = 0x0004
@@ -84,11 +86,24 @@ def _anim_length(data, anim_offset):
     return (frames - 1) / fps, frames
 
 
+def _layers(data, base, index, count):
+    """The names of the sequences the one at `base` has as its own layers (mstudioautolayer_t)."""
+    layers, first = struct.unpack_from("<2i", data, base + 148)
+    out = []
+    for i in range(layers):
+        number = struct.unpack_from("<h", data, base + first + i * _LAYER_SIZE)[0]
+        if 0 <= number < count:
+            at = index + number * _SEQ_SIZE
+            out.append(cstr(data, at + struct.unpack_from("<i", data, at + 4)[0]))
+    return out
+
+
 def sequences(data):
     """Every sequence: name, activity, delta, post, looping, empty (its animation
-    holds no motion of its own), seconds, frames, `weight` (how often the engine
-    picks it among the sequences of its activity) and `anim`, the name of the
-    animation it plays (SourceIO names its Blender action after that).
+    holds no motion of its own), `layers` (the sequences the model itself lays
+    over this one), seconds, frames, `weight` (how often the engine picks it
+    among the sequences of its activity) and `anim`, the name of the animation
+    it plays (SourceIO names its Blender action after that).
 
     A sequence that blends several animations (an aim matrix) is told by its
     first one.
@@ -118,6 +133,7 @@ def sequences(data):
                 "delta": bool(flags & _DELTA),
                 "empty": empty,
                 "frames": frames,
+                "layers": _layers(data, base, index, count),
                 "loop": bool(flags & _LOOPING),
                 "name": label,
                 "post": bool(flags & _POST),

@@ -115,7 +115,7 @@ same picks is skipped.
 
 Many taunts are an empty sequence in the game, and the motion is in a second
 one, mostly `layer_<name>`, that TF2 lays over it; `clip_list.py` takes that
-one.
+one, by its name or as the layer the model itself gives the sequence.
 
 To add a clip or two to files that are already written, without Blender:
 
@@ -132,10 +132,13 @@ has, which stay as they are. `--loose <folder>` reads extracted game files
 taunts: a page that shows one loads that file and not the class's whole
 animation set. The stage reads both kinds.
 
-`gh workflow run taunt-clips.yml` does this for every class taunt the site has
-no clip for: it checks each against `items_game.txt` (`taunt_clips.py`), prints
-why one is left out, and keeps the files of the others for a day. It publishes
-nothing; the workflow's top says how the files get to the site.
+`gh workflow run taunt-clips.yml` does this for every taunt the site has no
+clip for, for each class that can do it: it checks each against
+`items_game.txt` (`taunt_clips.py`), prints why one is left out with the
+sequences that could be it, and keeps the files of the others for a day. It
+publishes nothing; the workflow's top says how the files get to the site. The
+Victory Lap is always left out: the merc sits in a bumper car, and the site has
+no vehicle models.
 
 ## Stand poses
 

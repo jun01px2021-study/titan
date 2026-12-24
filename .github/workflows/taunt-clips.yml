@@ -1,10 +1,10 @@
 name: Taunt clips
 
-# Makes the animation clips of the class taunts the site has none for (titantf/titan#1880), as add_clips.py --own does
-# on a PC with TF2. It asks the site which clips it has, downloads the class models, their animations and the taunt
+# Makes the animation clips of the taunts the site has none for (titantf/titan#1880), one for each class that can do the
+# taunt (titantf/titan#1941), as add_clips.py --own does on a PC with TF2. It asks the site which clips it has, downloads the class models, their animations and the taunt
 # scenes of the free dedicated server (app 232250, anonymous, DepotDownloader), checks each clip against
 # items_game.txt (tools/tf-assets/taunt_clips.py) and keeps the ones that pass as the artifact "taunt-clips" for a day.
-# The log names each clip, and each one left out with the reason.
+# The log names each clip, and each one left out with the reason and the sequences that could be it.
 # By hand: gh workflow run taunt-clips.yml --repo titantf/titan
 # It holds no secret and publishes nothing: the site's asset folder is on its own server. There, in the anims folder,
 # with $A the artifact's folder (a clip that is there is never replaced, an index that changed since stops it):

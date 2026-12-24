@@ -101,6 +101,15 @@ def tracks():
 
 
 class AnimTest(unittest.TestCase):
+    def test_a_sequence_names_the_layers_the_model_lays_over_it(self):
+        data, _ani = model(REST, tracks(), [("taunt_yeti", "", 1), ("Yeti_Motion", "", 1)])
+        self.assertEqual([found["layers"] for found in mdl.sequences(data)], [[], []])
+        base = struct.unpack_from("<2i", data, 188)[1]
+        # Two layers of 24 bytes: the second sequence, then one the model does not have.
+        layered = bytearray(data) + struct.pack("<h22x", 1) + struct.pack("<h22x", 9)
+        struct.pack_into("<2i", layered, base + 148, 2, len(data) - base)
+        self.assertEqual([found["layers"] for found in mdl.sequences(bytes(layered))], [["Yeti_Motion"], []])
+
     def test_compressed_values(self):
         self.assertEqual(mdl_anim.quat48(quat48_bytes(0, 0, 0), 0), (0.0, 0.0, 0.0, 1.0))
         x, y, z, w = mdl_anim.quat48(quat48_bytes(0.5, 0, 0, negative_w=True), 0)

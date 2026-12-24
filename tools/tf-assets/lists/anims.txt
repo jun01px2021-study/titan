@@ -4,6 +4,10 @@
 #
 # - <class>: limits a line to one class (scout, soldier, pyro, demoman, heavy,
 #   engineer, medic, sniper, spy); without it the line is tried on every class.
+# - @scene as the sequence is the one the taunt item's scene plays, for a taunt
+#   whose sequence nobody has read yet. Only the "Taunt clips" workflow
+#   (taunt_clips.py) reads scenes, and its log names the sequence to put here;
+#   for anims.py and add_clips.py no class has such a line.
 # - {class} in a sequence is TF2's model name of the class (scout, soldier,
 #   pyro, demo, heavy, engineer, medic, sniper, spy).
 # - {SLOT} makes one clip per weapon slot the class has the sequence for
@@ -72,6 +76,8 @@ peace               taunt    once  taunt_peace_{class}      | Peace
 final_score         taunt    once  taunt_the_final_score_{class}  | The Final Score
 critical_fail       taunt    once  taunt_the_critical_fail_{class}  | Critical Fail
 flag                taunt    loop  taunt_flag_{class}       | Flag
+easy_breeze         taunt    once  @scene                   | No Sweat!
+victory_lap         taunt    loop  @scene                   | Victory Lap
 
 # Partner taunts, one side each (what one merc does)
 high_five_wait      partner  loop  taunt_highFiveStart_idle,taunt_highFiveStart  | High Five! (waiting)

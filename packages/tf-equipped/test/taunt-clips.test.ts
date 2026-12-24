@@ -56,7 +56,22 @@ describe("tauntClip", () => {
 
 	test("none for a class without it, or a taunt not in the table", () => {
 		expect(tauntClip(1118, has("kazotsky_kick"))).toBeUndefined();
-		expect(tauntClip(1172, has("conga"))).toBeUndefined();
+		expect(tauntClip(1, has("conga"))).toBeUndefined();
+	});
+
+	test("the all-class taunts of #1941, once a class has the clip", () => {
+		const rows = [
+			[1015, "brutal_legend"],
+			[1172, "victory_lap"],
+			[1183, "yeti_smash"],
+			[31_412, "cheers"],
+			[31_521, "flag"],
+			[31_660, "easy_breeze"],
+		] as const;
+		for (const [defindex, clip] of rows) {
+			expect(tauntClip(defindex, has("conga"))).toBeUndefined();
+			expect(tauntClip(defindex, has("conga", clip))).toBe(clip);
+		}
 	});
 
 	test("the partner of a one-class taunt does not start it", () => {

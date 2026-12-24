@@ -105,13 +105,18 @@ def _moving(sequences, key):
     """The sequence that holds a taunt's motion. Many taunts are an empty
     sequence that TF2 lays a layer over; that layer is a whole pose, not a
     delta, so it plays by itself. taunt_x has it as layer_taunt_x, and a few
-    as layer_x (taunt_spring_rider) or taunt_x_layer (the vehicles)."""
+    as layer_x (taunt_spring_rider) or taunt_x_layer (the vehicles). A layer
+    with another name is the one the model itself gives the sequence."""
     sequence = sequences.get(key)
     if sequence is None or not sequence.get("empty"):
         return sequence
     for name in (f"layer_{key}", f"layer_{key.removeprefix('taunt_')}", f"{key}_layer"):
         layer = sequences.get(name)
         if layer and layer["anim"]:
+            return {**layer, "loop": sequence["loop"]}
+    for name in sequence.get("layers", ()):
+        layer = sequences.get(name.lower())
+        if layer and layer["anim"] and not layer.get("empty") and not layer["delta"]:
             return {**layer, "loop": sequence["loop"]}
     return sequence
 

@@ -112,6 +112,17 @@ class ClipListTest(unittest.TestCase):
         self.assertEqual(clips[0]["seconds"], 5.0)
         self.assertEqual(missing, [])
 
+    def test_an_empty_taunt_plays_the_layer_the_model_gives_it(self):
+        layers = ["breathe", "still", "Yeti_Motion"]
+        sequences = {
+            "taunt_yeti": {**sequence("taunt_yeti", delta=True, empty=True, loop=True), "layers": layers},
+            "breathe": sequence("breathe", delta=True),
+            "still": sequence("still", empty=True),
+            "yeti_motion": sequence("Yeti_Motion"),
+        }
+        [clip], missing = expand(parse("yeti_smash taunt game taunt_yeti\n"), "soldier", sequences)
+        self.assertEqual((clip["anim"], clip["loop"], missing), ("Yeti_Motion", True, []))
+
 
 if __name__ == "__main__":
     unittest.main()
