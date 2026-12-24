@@ -9,6 +9,9 @@ Commands are typed into the in-game chat. Every chat command works with either p
 - **`!command`** runs the command and shows what you typed in chat.
 - **`/command`** runs the command silently.
 
+For example, `!settings` and `/settings` both open your settings menu, but only the first one shows
+up in chat.
+
 Names in the list below that have no `!` (such as `em`, `bc` and `sprays`) are console
 commands: type them in the developer console.
 
@@ -16,7 +19,8 @@ commands: type them in the developer console.
   The [full command list](#all-commands) below is generated from the titan.tf server
   plugins. The <SiteLink href="/commands">commands page</SiteLink> on the website shows the
   command list that staff keep on the website. You can search it by command, alias and
-  description, and filter it by type.
+  description, and filter it by type, such as General, Items, Casino, Webpage or a game mode.
+  Commands of the Plus type need [Titan+](/docs/economy/titan-plus).
 </Callout>
 
 ## New players
@@ -59,6 +63,8 @@ turn off **Tips** in `!settings` to hide it.
 | `!boosts` | `!boost` | Shows the XP boosts in force for you right now. |
 | `!dropweapon` | | Drops the robot, giant or Legend weapon in your hands and gives you your own weapon back. TF2's drop item key (`L` unless you changed it) does the same. |
 | `!help` | `!h`, `!helpmenu` | Opens the [help menu](#new-players). `!commands` opens the command reference. |
+| `!menu` | | Opens the welcome panel: contracts, today, rules and help. |
+| `!inbox` | `!mail`, `!noti`, `!notification`, `!notifications` | Opens your website [notifications](/docs/help/website#notifications). |
 
 ## Moderation and voting
 
@@ -115,7 +121,17 @@ change how your name and your messages look. Titan+ members set a custom chat ta
 
 You can also colour your own message: type `\#` and a 6 digit hex colour in front of the
 text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex digits
-(colour plus transparency) works too. The colour applies from that point of the line.
+(colour plus transparency) works too. The colour applies from that point of the line, until the
+next colour code.
+
+- `Hi \#00FF00there` shows "Hi" in your normal colour and "there" in green.
+- `\##FF000080Hello` shows a half transparent red "Hello": the last two digits go from `00`
+  (invisible) to `FF` (fully visible).
+- Hex digits are `0` to `9` and `A` to `F`. A code that is not valid shows as normal text, and so
+  does one without the backslash.
+- A chat paint colours the start of your message. Your own codes take over from where you put them.
+
+Keep colours readable. Chat still has to follow the [rules](/docs/rules).
 
 ### Mentions, hiding chat and spam
 

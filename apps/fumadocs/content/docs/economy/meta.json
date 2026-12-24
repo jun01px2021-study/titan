@@ -3,6 +3,7 @@
   "icon": "Coins",
   "pages": [
     "index",
+    "buying",
     "shop",
     "supply-store",
     "wardrobe",

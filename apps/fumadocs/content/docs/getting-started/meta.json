@@ -1,5 +1,5 @@
 {
   "title": "Getting started",
   "icon": "Rocket",
-  "pages": ["index", "levels", "in-game-settings"]
+  "pages": ["index", "account", "levels", "in-game-settings"]
 }

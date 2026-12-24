@@ -48,7 +48,16 @@ A **Say Sound** is a sound you play for the whole server from the game chat. Buy
 loadout slot. You can play 5 sounds per round, with a few seconds between two sounds. Some servers let everyone play every sound.
 
 `!sounds` lists every sound with its word. Pick one there to play it, or to see it in the shop.
-Turn the sounds or their chat messages off with `!settings`.
+Turn the sounds or their chat messages off with `!settings`. **Say Sounds** turns off the sounds, and
+**Say Sound Messages** the lines that say who played one.
+
+If a sound does not play:
+
+- You used your 5 sounds. You get new ones when the next round or map starts.
+- You were too quick. Wait a few seconds after your last sound, and a moment after another player's.
+- The word was not your whole message: `nope` plays, `nope, not me` does not. Upper and lower case are
+  the same.
+- You are muted, or staff turned say sounds off for you.
 
 ### Title Resizer
 
@@ -101,6 +110,12 @@ then type its command in the game chat or pick it in `!taunt`. It needs no loado
 | Taunt | Command | Class | Made by |
 | --- | --- | --- | --- |
 | Floss | `!floss` | Scout | [MEDIC is DEAD](https://gamebanana.com/mods/388986), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), fitted to the game by Titan |
+
+Everyone on the server sees the dance. If it does not start:
+
+- you play another class, for example the Floss is for the Scout;
+- you are in the air, invisible, or look like someone else;
+- you bought it a moment ago. Wait 30 seconds and try again.
 
 ### New items
 
@@ -190,6 +205,9 @@ Better weapons fail more often: 25% for Mythic and 35% for Exotic, taken from Su
 used up each time, but a failed repair never damages your weapon. A kit does not work on a weapon at
 full durability, on a broken one or on the weapon of a Legend.
 
+Repair a weapon before it reaches zero: a broken one cannot be repaired, used or traded. To get a kit, craft one
+with [Blueprints](#blueprints) or look for one on the <SiteLink href="/market">Marketplace</SiteLink>.
+
 ### Reinforcing a weapon
 
 A **Weapon Reinforcement Kit** adds 50% on top of a custom weapon's full durability, up to 200%. It
@@ -204,7 +222,12 @@ On the <SiteLink href="/blueprints">Blueprints</SiteLink> page you craft items o
 Three spare custom weapons make one Weapon Repair Kit, and five make one Weapon Reinforcement Kit.
 What you put in is destroyed, so the page shows the exact weapons and asks before it crafts. Weapons
 that are equipped, favourited, listed, in a trade or broken are never used, and Mythic, Exotic and
-Legend weapons only go in when you pick them yourself.
+Legend weapons only go in when you pick them yourself. To use a protected item, free it first.
+
+Crafting costs no credits and no gems. Pick a blueprint, then fill its slots yourself or press **Fill for me**,
+which takes your lowest quality items first, then the most worn ones. Check the list of items that will be
+destroyed and confirm: a craft cannot be undone. The new item says **crafted by** you, and it can be traded
+only if every item you put in could be traded.
 
 ### Robot heads
 
@@ -258,6 +281,11 @@ delete leaves out badges, medals and bounty heads.
 | List on the Black Market | Sell to another player for up to 2× the shop price. See [Black Market](/docs/economy/market). |
 | Delete | Permanently destroys the item. Badges, medals and bounty heads can't be deleted. |
 
+Open the item to do either. Hold **Hold to sell** until the bar fills: the button shows the exact amount
+first, and the sale is instant and final. The bin icon deletes the item and asks you to confirm. A deleted
+item does not come back. Cheat codes cannot be sold to the shop either, and an item the shop does not
+take reads **Cannot be sold to the shop**. The quick modes ask for no confirmation, so be careful with them.
+
 ## Using items
 
 Miscellaneous items are used from the inspect window with **Use item**. Chests show
@@ -295,4 +323,6 @@ items as a bet: [Coinflips](/docs/casino/coinflips) and the
 - Items you win or get back land in your inventory: a pot you won, items of an old coinflip or
   jackpot round that was never finished, a bundle you bought or took off the market. A won
   pot also shows in the **You have found a new item!** window.
+- If nobody enters your giveaway, its items come back to you. Items you gave to the lottery do not: they
+  are part of the prize, and carry over to the next lottery when nobody buys a ticket.
 - Items that were in the old bank were moved back to their owners' inventories.

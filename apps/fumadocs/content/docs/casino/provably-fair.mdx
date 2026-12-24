@@ -27,6 +27,26 @@ seeds, so it is not covered by this page.
 
 All random values come from a cryptographically secure generator.
 
+A hash is like a sealed envelope. The same inputs always give the same hash, you cannot work out the inputs from
+it, and any change gives a completely different one.
+
+## Verify a round
+
+1. While the round runs, note its hash. It is on the game's page. For the lottery it is the server seed hash.
+2. Wait for the round to end. The server seed is revealed only then.
+3. Open the game's fairness page from the table above, paste the 64-character hash and press **Verify**.
+
+In a game's history the hash is a link. It opens the fairness page with the hash filled in. A
+giveaway has no fairness page: look at the **Provably fair** card on its own page.
+
+| Result | What it means |
+| --- | --- |
+| **Verified** | The revealed seeds give the hash you saw before the round. The result was fixed in advance. |
+| **Hash mismatch** or **Seed mismatch** | The values do not match. [Open a ticket](/docs/help/tickets) with the hash. |
+| **The round has either not yet ended or does not exist** | The round still runs, or the hash is wrong. Check that you copied all 64 characters. |
+
+To check it without us, run the code on the fairness page or the examples below with the seeds and the result.
+
 ## Commit-reveal: coinflips, jackpot, Break the Safe
 
 For these games, and for roulette and blackjack, the **result is chosen when the round is created**. The server publishes

@@ -24,7 +24,7 @@ You see it from every tab. Below it are four tabs:
 - <SiteLink href="/contracts/market">**Market**</SiteLink>: the contracts that restock every day,
   with the countdown to the next restock.
 - <SiteLink href="/contracts/side">**Side Hustle**</SiteLink>: short side contracts, with how many
-  you have taken today.
+  you have taken today. You can take a set number each UTC day, **6** unless staff change it.
 - <SiteLink href="/contracts/elite">**Elite**</SiteLink>: class contracts. A locked one says
   what unlocks it and how far you are.
 - <SiteLink href="/contracts/guild">**Guild**</SiteLink>: the contracts your guild picked this week,
@@ -103,11 +103,11 @@ Contract charges are paid in credits and grow with the contract's difficulty lev
 | --- | --- |
 | You cancel before the deadline | $0.001 for every second left, × (1 + 0.1 × level) |
 | You cancel after the deadline | $150 × (1 + 0.1 × level) |
-| The contract is still open (not turned in) **2 days after its deadline** | $15 × (1 + 0.1 × level), up to what your balance covers |
+| Some tasks are still not done **2 days after its deadline** | $15 × (1 + 0.1 × level), up to what your balance covers |
 
 In the last case the contract is closed as overdue and you get a "Contract overdue"
-notification. A completed contract that you never turned in counts as open too, so turn it in
-in time.
+notification. A contract with every task done is never charged, also when you have not claimed it yet: it
+waits for you. Side contracts have no charges. One you do not finish in time ends on its own.
 
 ## Campaign contracts
 

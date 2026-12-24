@@ -1,0 +1,220 @@
+---
+title: Troubleshooting
+description: Fixes for common problems on our servers. Missing maps, models and sounds, slow downloads, high ping, menus that don't close, MvM disconnects and more.
+---
+
+Find your problem below. If the fix doesn't work, open a <SiteLink href="/tickets/new">support ticket</SiteLink>. If
+something is broken on our side, send a <SiteLink href="/support/report/bug">bug report</SiteLink>.
+
+Most join and download problems come from one TF2 setting, so check it first.
+
+## Allow downloads from servers
+
+1. In Team Fortress 2, open **Options** and go to the **Multiplayer** tab.
+2. Find **When a game server tries to download custom content to your computer**.
+3. Select **Allow all custom files from server**. Other settings can block the files you need.
+4. Click **Apply** and join the server again.
+
+Here is [a picture of the setting](https://media.titan.tf/legacy/discord/210139351600857089-806099337003532318-unknown.png).
+
+[Titan Launcher](/docs/help/launcher) installs our content before you join, so there is less to
+download.
+
+## Missing map
+
+You can't join because TF2 says a map is missing, or the map did not download. Your game most
+likely blocks custom files from servers. Our servers send you any map you don't have, but only if
+your game allows it.
+
+1. [Allow downloads](#allow-downloads-from-servers) in TF2.
+2. Close Team Fortress 2 and start it again. After a failed download the game often doesn't try
+   the same map again until you restart it.
+3. Join the server again. The map starts downloading while you connect.
+
+Your first join takes longer, often a minute and sometimes a few, because the game also gets the
+server's sounds and models. Let it run: the next joins are faster.
+
+### Download the map yourself
+
+If the download still fails, get the map from its page in the <SiteLink href="/maps">Map Database</SiteLink>.
+
+1. Search for the map name shown in the error.
+2. On the map page, press **Download .bsp.bz2**. Not every map has this button.
+3. Extract the file with an archive tool such as 7-Zip. You get a `.bsp` file.
+4. Move the `.bsp` file into the `maps` folder inside your [tf folder](#find-your-tf-folder).
+5. Join the server again.
+
+If the map is not in the Map Database or the download is broken, send a
+<SiteLink href="/support/report/bug">bug report</SiteLink> with the map name.
+
+### Your map differs from the server's
+
+You have another file with the same map name, and the game doesn't replace it by itself.
+
+1. Open the `maps` folder inside your [tf folder](#find-your-tf-folder), and the `download/maps`
+   folder inside `tf`.
+2. Delete the `.bsp` file with the name of the map in both, if it is there.
+3. Join the server again. The game downloads the right file.
+
+## Missing models, textures or sounds
+
+Big red ERROR signs, purple and black checker textures or silent sounds usually mean your game did
+not download the server's custom files.
+
+1. [Allow downloads](#allow-downloads-from-servers) in TF2 and join again. Our custom item sounds,
+   particles and models then download in game.
+2. To get them before you join, install Titan Launcher from <SiteLink href="/downloads">Downloads</SiteLink>. If you have it
+   already, open the pack there and choose **Verify files**, then **Repair**.
+3. If everyone on the server sees the same missing file, the server is probably not sending it.
+   That is a problem on our side: send a <SiteLink href="/support/report/bug">bug report</SiteLink> with the server, the
+   map, what is missing (a model, texture or sound) and where you saw it.
+
+## Slow downloads when joining
+
+When you join a server that runs a map you don't have, your game downloads it from our fast
+download server (FastDL) over the web, not from the game server itself. That is normally quick. If
+it crawls, the cause is usually your download setting or your connection.
+
+- **Allow all custom files.** See [Allow downloads from servers](#allow-downloads-from-servers).
+- **Install Titan Launcher.** It installs our content ahead of time, so there is less to fetch when
+  you join. Get it from <SiteLink href="/downloads">Downloads</SiteLink>.
+- **Download big maps ahead** and put them in `tf/maps`. See
+  [Download the map yourself](#download-the-map-yourself).
+- **Check your connection.** Pause other downloads, streams and updates while you join.
+
+Is a download stuck? Disconnect, wait a moment and join again. If one file always fails, send a
+<SiteLink href="/support/report/bug">bug report</SiteLink> with the server, the map and the file name from the console.
+
+## I can't hear custom item sounds
+
+This is usually because our content is missing or out of date. We only play custom sounds, such as
+battle cries, for players who have the latest content.
+
+**How to tell:** when you use a battle cry, medic call or item sound preview while **Custom Item
+Sounds** are off, chat says you can't hear it and points to <SiteLink href="/settings/game">game settings</SiteLink>. If a
+newer content update is out, chat says so instead. At the end of a round, players with the content
+also see either **Your content pack is up to date** or **A content update is out**.
+
+1. [Allow downloads](#allow-downloads-from-servers) in TF2 and join any of our servers. The content
+   downloads while you connect. Or install it ahead of time with Titan Launcher. Once it has
+   downloaded, custom item sounds switch back on for your account.
+2. In <SiteLink href="/settings/game">Settings, Game</SiteLink>, under **Sounds**, make sure **Custom Item Sounds** is on. It
+   covers battle cries, dispenser music and REMs. Check that **Volume** is not 0%. Only switch it on
+   when you have the latest content: when a new update is released, the sounds stay off for you
+   until you update.
+3. Restart the sound system: open the [developer console](#open-the-developer-console) and type
+   `snd_restart`.
+4. Still silent? Restart the game and join again.
+
+## High ping
+
+High ping usually comes from the route your internet provider takes to reach the server, not from
+the server itself. The more stops (hops) your connection makes on the way, the longer each message
+takes.
+
+- Use a cable instead of Wi-Fi if you can.
+- Close downloads, streams and updates that run in the background.
+- Pick a server close to you. A server on another continent always has higher ping.
+
+**Should you use a VPN?** It depends. A VPN changes the route your traffic takes. Sometimes that
+route is shorter, sometimes longer, so it can lower or raise your ping. Compare your ping with and
+without it on the same server. We don't recommend any particular VPN service. As an example, here
+is a trace [from a home connection with many hops](https://media.titan.tf/legacy/discord/210139351600857089-813285988213587988-unknown.png)
+and the same trace
+[through a VPN with fewer hops](https://media.titan.tf/legacy/discord/210139351600857089-813285683254788116-unknown.png).
+
+If your ping is only high on our servers and not on others in the same region, open a
+<SiteLink href="/tickets/new">support ticket</SiteLink> and tell us which server and where you play from.
+
+## Buffer overflow in MvM
+
+The disconnect "Buffer overflow in net message" in Mann vs. Machine is most often caused by having
+a lot of upgrades or by changing class between waves. In other cases the cause is unknown.
+
+Our Mann vs. Machine moved to our sister community [Renown](https://renown.tf) on 30 November 2026.
+Type `!hop` on one of our servers and pick **Mann vs. Machine: play on Renown** to join it. These tips
+come from years of our MvM players and work on any MvM server.
+
+**Prevent it**
+
+- Only upgrade weapons you use. Upgrades on a melee you never pull out still count.
+- Avoid changing class between waves. If you want to switch, go to an upgrade station first and
+  press **Refund Upgrades**, then change class.
+
+**Fix it after a disconnect**
+
+1. Before you reconnect, empty the loadout of the class you were playing: remove its weapons and
+   cosmetics.
+2. Reconnect and spawn as that same class.
+3. Go to an upgrade station and press **Refund Upgrades**. This button doesn't work while a wave is
+   running, so wait for the break.
+4. Change to the class you want.
+
+If you had very few upgrades and still got this disconnect, the cause may be the map itself, and
+there is nothing to fix on your side.
+
+## Pressing 0 does not close the menu
+
+Server menus, like the ones from `!hop` or `!settings`, use 0 for **Exit**. That only works when your
+0 key is bound to `slot10`. Custom configs sometimes bind 0 to another action.
+
+1. Open the [developer console](#open-the-developer-console).
+2. Type `bind 0 "slot10"` and press **Enter**.
+3. Open a menu again and press 0. It should close now. The game saves the bind for next time.
+
+If a config you installed keeps changing it back, add the same line to your `autoexec.cfg` in
+`tf/cfg`.
+
+## Change your body colour back
+
+Type `!bodycolor 255 255 255` in chat on one of our servers, then touch a resupply locker or wait for
+your next spawn. That is the normal look.
+
+`!bodycolor` takes three numbers from 0 to 255: red, green and blue.
+
+| Type this | You get |
+| --- | --- |
+| `!bodycolor 255 255 255` | The normal look |
+| `!bodycolor 255 80 80` | Red |
+| `!bodycolor 80 160 255` | Blue |
+| `!bodycolor 60 60 60` | Dark |
+
+Your colour is saved, so you keep it on every map until you change it. Did it not change? You need
+all three numbers, with spaces and no commas between them, and the new colour only shows after a
+resupply locker or a new spawn. `!colorme`, `!bodyc`, `!colorb` and `!colorbody` do the same.
+
+## Windows taskbar shows over the game
+
+Restarting Windows Explorer fixes it in most cases. It is safe: your open programs and the game keep
+running, only the taskbar and desktop reload for a moment.
+
+1. Right-click the taskbar and choose **Task Manager**, or press **Ctrl** + **Shift** + **Esc**.
+2. Find **Windows Explorer** in the list of processes.
+3. Right-click it and choose **Restart**.
+
+Switch back to Team Fortress 2 and it should cover the whole screen again. If the taskbar comes back
+later, restart Windows Explorer again, then switch to the game with **Alt** + **Tab**. The same fix
+works when the taskbar shows over fullscreen videos in your browser.
+
+## Find your tf folder
+
+1. Open Steam and go to your **Library**.
+2. Right-click **Team Fortress 2**.
+3. Choose **Manage** > **Browse local files**.
+4. A folder window opens. Double-click `tf`.
+
+If you installed Steam in the default place on Windows, the folder is
+`C:\Program Files (x86)\Steam\steamapps\common\Team Fortress 2\tf`. If your Steam library is on another
+drive, the steps above still take you to the right place.
+
+| Folder inside tf | What goes there |
+| --- | --- |
+| `custom` | HUDs and mods. Create it if it is missing. |
+| `maps` | Map files (`.bsp`). |
+| `cfg` | Config files, such as `autoexec.cfg`. |
+| `download` | Files the game downloaded from servers. |
+
+## Open the developer console
+
+Turn it on in **Options** > **Keyboard** > **Advanced** > **Enable developer console**, then press the
+`~` key in game.

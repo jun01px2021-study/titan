@@ -3,10 +3,8 @@ title: Bank, wallets & EXP packs
 description: See your wallets, your ledger and your profit, send credits, gems or items to a player, convert gems into credits, and spend gems on EXP packs.
 ---
 
-The <SiteLink href="/bank">Bank</SiteLink> turns your gems into other currencies.
+The <SiteLink href="/bank">Bank</SiteLink> shows what you have and where it came from, and turns your gems into credits.
 You need to be signed in to use it.
-The <SiteLink href="/bank">Bank</SiteLink> shows what you have, where it came from,
-and turns your gems into other currencies.
 
 At the top stands **The Vaultkeeper**, a Heavy with a green visor and a Sandvich. He tells
 you how many credits and gems you have and whether one of your orders is still open. Click
@@ -53,6 +51,14 @@ gems a trade or a sale moved stay in the currency rows, so nothing is counted tw
 the items by kind (Market, Trades, Shop, Casino, Rewards, Gifts, Staff, Other) and by date.
 
 Only you and staff can see your ledger.
+
+The ledger answers most questions about a balance:
+
+- **Did my order arrive?** Set **Kind** to **Exchange**.
+- **Where did my credits go?** Set **Currency** to credits and **Kind** to **Shop** or **Market**.
+- **Did I get my gift?** Set **Kind** to **Gifts**.
+
+Does an entry look wrong? Note its date and amount and [open a ticket](/docs/help/tickets).
 
 ## Profit
 
@@ -113,6 +119,13 @@ link to send to them. See [who can send you offers](/docs/economy/trading#who-ca
 | Gems to credits | **1 gem = $0.30** credits | Instant, no fee |
 | TF2 Refined Metal to gems | **1 Refined = 900 gems** | Added by the trade bot when Steam finishes your trade |
 
+To convert, open <SiteLink href="/bank/exchange?pay=gems&get=credits">Exchange</SiteLink> with **Gems** under **You pay** and
+**Credits** under **You receive**, enter how many gems and press **Convert gems**. A conversion
+cannot be undone: credits can never be turned into gems. For more gems, play on our servers,
+[buy them with Refined Metal](#buying-gems-or-credits-with-tf2-metal), invite a friend through
+[referrals](/docs/economy/referrals), redeem a
+[promotion code](/docs/economy/gifts#promotion-codes) or let another player send you some.
+
 <Callout type="info">
   After converting gems to credits, reconnect to your current server for the change to
   apply in-game.
@@ -134,6 +147,49 @@ Your orders are listed on the <SiteLink href="/orders">orders</SiteLink> page:
 
 Items still not delivered after an order was marked **Delivered**? [Open a
 ticket](/docs/help/tickets) so we can investigate.
+
+**History** lists all your orders, newest first, and **Search your orders** finds one. **Pending** lists the
+orders that still wait for staff. Shop and cart purchases are instant and are not listed here, and
+Supply Store orders have their own list, <SiteLink href="/supply/orders">My orders</SiteLink>.
+
+### When an order failed
+
+An order is **Failed** when staff could not deliver it to you by Steam trade offer. The usual reasons:
+
+- your **Steam trade URL** is wrong or out of date;
+- your Steam inventory is private;
+- your Steam account has a trade ban or cannot trade right now;
+- your TF2 backpack is full.
+
+What to do:
+
+1. Open <SiteLink href="/settings/privacy">Settings, Privacy</SiteLink> and check your **Steam trade URL** in the **Trading** card.
+   **Find my trade URL** helps you copy the current one from Steam.
+2. Make your Steam inventory public, and free some space in your TF2 backpack.
+3. Check that your Steam account can trade.
+4. [Open a ticket](/docs/help/tickets) with your order details, so staff can try again.
+
+If you paid with gems, they left your balance when you placed the order, and a failed order does not
+return them by itself. Staff either deliver the order again or refund it. A refund gives back the gems
+the order took, and you get a notification that says how many came back.
+
+### Delivered, but nothing arrived
+
+**Delivered** means staff finished your order. Where to look depends on what you ordered.
+
+**Sent by Steam trade offer** (TF2 keys and Refined Metal):
+
+1. Open your [incoming Steam trade offers](https://steamcommunity.com/my/tradeoffers/) and accept the offer.
+2. No offer there? It may have expired or been declined. Steam trade offers do not stay open forever.
+3. If Steam put the trade on hold, the items arrive when the hold ends.
+4. Check that the **Steam trade URL** in <SiteLink href="/settings/privacy">Settings, Privacy</SiteLink> belongs to the Steam
+   account you looked at.
+
+**Paid with Refined Metal:** the order adds gems or credits to your Titan account, not to Steam. Open the
+<SiteLink href="/bank/history">ledger</SiteLink> and set **Kind** to **Exchange** to see the amount.
+
+Still missing? [Open a ticket](/docs/help/tickets) with the order from <SiteLink href="/orders">Orders</SiteLink>, its date and, if it
+was sent by trade offer, your Steam trade offer history.
 
 ## Buying gems
 
@@ -211,6 +267,17 @@ EXP packs are bought with **gems** in the <SiteLink href="/supply/stock">Supply 
 or in the <SiteLink href="/gifts">gift shop</SiteLink>. Prices are set by staff. A pack goes to your
 inventory; **using** it adds its XP to your total. See [Levels &
 XP](/docs/getting-started/levels).
+
+| Pack | Price | XP |
+| --- | --- | --- |
+| Small | 7,500 gems | 200,000 |
+| Medium | 15,000 gems | 400,000 |
+| Large | 30,000 gems | 1,000,000 |
+| Super | 50,000 gems | 2,000,000 |
+| MEGA | 100,000 gems | 4,000,000 |
+
+The store always shows the price that counts. Open a pack in your <SiteLink href="/inventory">inventory</SiteLink> to use it, now or
+later. EXP packs cannot be sold back to the shop.
 
 ## Other ways to spend gems
 

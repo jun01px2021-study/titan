@@ -1,0 +1,94 @@
+---
+title: Versions and patch notes
+description: How to see which version a server runs, when servers update, what the version numbers mean, and where to read patch notes and news.
+---
+
+Our servers update themselves. This page shows which version a server runs, when it updates, and where
+to read what changed.
+
+## Check a server's version
+
+Type `!version` (or `!v`) in chat on any of our servers, or `sm_version` in the developer console. The
+server replies in one line:
+
+| Reply | Meaning |
+| --- | --- |
+| **Server version 3.2.1.681 (1a2b3c4d, 23 Dec), up to date.** | The version this server runs, with its code revision and release day in brackets. Nothing newer is out. |
+| **Server version 3.2.1.677 (5e6f7a8b), 4 builds behind. Newest is 3.2.1.681 (1a2b3c4d, 23 Dec). It loads by itself at the next map change.** | How far behind this server is, and the newest version. The update is already on the server and starts with the next map. |
+| **... It is not installed on this server yet.** | An update is out, but this server has not downloaded it yet. |
+| **..., newer than the released 3.2.1.681 (1a2b3c4d, 23 Dec).** | The server is testing a build that is not out yet. There is nothing to install. |
+| **..., development build.** | The server is testing a build. |
+| **..., checking for updates.** | The server has not heard about the latest build yet. Try again in a minute. |
+
+The game description in the Steam server browser shows no version. It shows the server's game mode.
+Wave-based modes add the current wave, for example **(Wave 3/7)**, and servers that rotate several modes
+add **(Multi-Mod)**.
+
+## When a server updates
+
+A server can run an older version for a while, because it has not reached a safe moment yet. Every
+server checks for new builds and installs them by itself, but most updates wait so they don't cut
+your round short.
+
+| Kind of update | What happens |
+| --- | --- |
+| **Required** (a fix that cannot wait) | Everyone sees **A mandatory server patch has been released** in chat and in the middle of the screen. The map reloads about 5 seconds later. |
+| **Optional**, server empty | The update installs about 30 seconds later. This also happens when the last player leaves. |
+| **Optional**, players on the server | The update is applied at the next map change. |
+
+A server doesn't act on an update in the first minute after a map starts, so a new map never reloads
+straight away. You can keep playing: nothing is lost.
+
+If a server keeps running an old build after several map changes, send a
+<SiteLink href="/support/report/bug">bug report</SiteLink>.
+
+## What the numbers mean
+
+A version is read from left to right as **major.minor.revision**, with an optional fourth number, the
+**build**.
+
+| Part | Example | What it means |
+| --- | --- | --- |
+| Major | **2**.1.100 | A new generation of Titan. It changes rarely. |
+| Minor | 2.**1**.100 | A big update within that generation. |
+| Revision | 2.1.**100** | A patch. Patch notes are numbered this way, for example Patch 2.1.100. |
+| Build | 2.1.100.**4** | A smaller server build inside a patch. It goes up as changes are deployed. |
+
+A server compares versions one part at a time, starting with the major number. A higher number in an
+earlier part always wins, so 2.2.0 is newer than 2.1.100.
+
+A version with a word after the numbers, such as `-dev`, is a development build used for testing. A
+server that runs one goes back to the stable build at the next map change.
+
+## Patch notes
+
+New updates are on [GitHub](https://github.com/titantf/titan/releases). Each release lists what changed
+on the servers and the site, and you need no account to read it. To be told about each new one, press
+**Watch** on GitHub, then **Custom** and **Releases**. That needs a free GitHub account.
+
+### Notes from before Titan 3
+
+These stay in the <SiteLink href="/updates/patches">Patch notes</SiteLink> archive. Pick a patch card to read its notes, and
+use the links at the bottom to step to the previous or next patch. You can also open a patch by its
+number: `/patches/2.1.100` opens Patch 2.1.100.
+
+Each patch shows its number, its name when it has one, when it came out, who wrote the notes and how
+often they were read. When a patch came with a blog post, a card links to it. You can still like the
+notes, and the old comments and the RSS feed still work, but new comments are closed.
+
+Notes from before version 2.1 were posted in the Titan Steam group. Press **Before 2.1** at the top of
+the archive, or open the
+[Steam group discussions](https://steamcommunity.com/groups/titantf/discussions).
+
+## News and the blog
+
+News and articles by the Titan team are on the <SiteLink href="/updates/blog">Blog</SiteLink>. Use the **Year** filter to jump to
+older posts, or sort by newest, oldest or title. Each post shows how long it takes to read, and at its
+end you can like it and go to the previous or next post.
+
+- **Feed:** every new blog post is announced on the <SiteLink href="/activity">feed</SiteLink>.
+- **RSS:** press **RSS** at the top of the blog to add it to your RSS reader.
+- **Search:** press **Ctrl K** and type a few words. Blog posts and patch notes have their own results.
+
+Players can't publish blog posts. To share news with the community, write a post on the
+<SiteLink href="/activity">feed</SiteLink> or start a thread on the <SiteLink href="/forum">forum</SiteLink>.

@@ -27,6 +27,12 @@ categories (`/api/forum/categories`) and the overall leaderboard
 routes also need a staff role. Each reference page and `/api/openapi.json` tell
 you which.
 
+The patch notes are also an RSS feed: `/api/social/rss/patches`.
+
+Building something? Be gentle: cache what you can and respect the rate limits. Ignore fields you don't
+know, and watch for routes marked `deprecated`. Found a bug in a route? Send a
+<SiteLink href="/support/report/bug">bug report</SiteLink>.
+
 | Who | How they sign in |
 | --- | --- |
 | Players | Sign in with Steam. Requests then carry the `hype.session_token` cookie. A route that needs a session answers `401 UNAUTHORIZED` without one, and a route that needs a higher role answers `403 FORBIDDEN`. |

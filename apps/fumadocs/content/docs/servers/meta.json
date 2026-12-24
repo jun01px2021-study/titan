@@ -4,9 +4,12 @@
   "pages": [
     "index",
     "game-modes",
+    "ff2-x10",
+    "maps",
     "mvm-upgrades",
     "supplies",
     "in-game-events",
+    "versions",
     "hire",
     "sponsored",
     "partners"
