@@ -139,6 +139,8 @@ The same goes for `preventnsfwsprays.smx`: `game/server/plugins/preventnsfwspray
 `setup.sh`, so their chat lines have the titan.tf tag and the players' name loadouts (titantf/titan#1729).
 `sm_dev_cmds.sp` is Silvers' Dev Cmds 1.55 (GPL-3.0-or-later, https://forums.alliedmods.net/showthread.php?t=187566),
 on every server for owners only (titantf/titan#1765). The top of the file lists what is changed.
+Roll the Dice is Phil25's RTD 2.5.5 (GPL-3.0), built from upstream's commit with the patches in
+`game/server/plugins/rtd` (titantf/titan#1813): its README says how to change them.
 
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 

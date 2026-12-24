@@ -1,0 +1,243 @@
+SourceMod 1.12's compiler refuses a macro whose text starts with `public` (upstream issue
+https://github.com/Phil25/RTD/issues/134). `public` moves out of the macros to the lines that use them, and the two
+natives that take a callback read it as a function. No behaviour changes. The edits are the compiler part of
+https://github.com/Phil25/RTD/pull/139 (Ranily57, GPL-3.0), without its Frozen and Rollers changes. 2026-12-24.
+
+diff --git a/scripting/rtd/classes/perk.sp b/scripting/rtd/classes/perk.sp
+index 6ce67fc..0561999 100644
+--- a/scripting/rtd/classes/perk.sp
++++ b/scripting/rtd/classes/perk.sp
+@@ -19,3 +19,3 @@
+ #define GET_PROP(%1,%2) \
+-	public get(){ \
++	get(){ \
+ 		%1 i; \
+@@ -25,3 +25,3 @@
+ #define SET_PROP(%1,%2) \
+-	public set(%1 i){ \
++	set(%1 i){ \
+ 		this.SetValue("m_" ... #%2, i);}
+@@ -29,3 +29,3 @@
+ #define GET_VALUE(%1,%2) \
+-	public %1 Get%2(){ \
++	%1 Get%2(){ \
+ 		%1 i; \
+@@ -35,3 +35,3 @@
+ #define SET_VALUE(%1,%2) \
+-	public void Set%2(%1 i){ \
++	void Set%2(%1 i){ \
+ 		this.SetValue("m_" ... #%2, i);}
+@@ -39,3 +39,3 @@
+ #define GET_STRING(%1) \
+-	public void Get%1(char[] s, int i){ \
++	void Get%1(char[] s, int i){ \
+ 		this.GetString("m_" ... #%1, s, i);}
+@@ -43,3 +43,3 @@
+ #define SET_STRING(%1) \
+-	public void Set%1(const char[] s){ \
++	void Set%1(const char[] s){ \
+ 		this.SetString("m_" ... #%1, s);}
+@@ -96,8 +96,8 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(int,Id)
+-		SET_PROP(int,Id)
++		public GET_PROP(int,Id)
++		public SET_PROP(int,Id)
+ 	}
+ 
+-	GET_STRING(Name)
+-	SET_STRING(Name)
++	public GET_STRING(Name)
++	public SET_STRING(Name)
+ 
+@@ -105,11 +105,11 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(bool,Good)
+-		SET_PROP(bool,Good)
++		public GET_PROP(bool,Good)
++		public SET_PROP(bool,Good)
+ 	}
+ 
+-	GET_STRING(Sound)
+-	SET_STRING(Sound)
++	public GET_STRING(Sound)
++	public SET_STRING(Sound)
+ 
+-	GET_STRING(Token)
+-	SET_STRING(Token)
++	public GET_STRING(Token)
++	public SET_STRING(Token)
+ 
+@@ -117,4 +117,4 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(int,Time)
+-		SET_PROP(int,Time)
++		public GET_PROP(int,Time)
++		public SET_PROP(int,Time)
+ 	}
+@@ -123,3 +123,3 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(int,Class)
++		public GET_PROP(int,Class)
+ 	}
+@@ -130,3 +130,3 @@ methodmap Perk < StringMap
+ 
+-	GET_VALUE(ArrayList,WeaponClass) // ArrayList storing strings of weapon classes
++	public GET_VALUE(ArrayList,WeaponClass) // ArrayList storing strings of weapon classes
+ 	public void SetWeaponClass(const char[] s)
+@@ -178,3 +178,3 @@ methodmap Perk < StringMap
+ 
+-	GET_VALUE(ArrayList,Tags) // ArrayList storing strings of perk tags
++	public GET_VALUE(ArrayList,Tags) // ArrayList storing strings of perk tags
+ 	public void SetTags(const char[] s)
+@@ -188,4 +188,4 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(bool,Enabled)
+-		SET_PROP(bool,Enabled)
++		public GET_PROP(bool,Enabled)
++		public SET_PROP(bool,Enabled)
+ 	}
+@@ -194,4 +194,4 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(bool,External)
+-		SET_PROP(bool,External)
++		public GET_PROP(bool,External)
++		public SET_PROP(bool,External)
+ 	}
+@@ -200,11 +200,11 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(Handle,Parent)
+-		SET_PROP(Handle,Parent)
++		public GET_PROP(Handle,Parent)
++		public SET_PROP(Handle,Parent)
+ 	}
+ 
+-	GET_STRING(InternalCall)
+-	SET_STRING(InternalCall)
++	public GET_STRING(InternalCall)
++	public SET_STRING(InternalCall)
+ 
+-	GET_STRING(InternalInit)
+-	SET_STRING(InternalInit)
++	public GET_STRING(InternalInit)
++	public SET_STRING(InternalInit)
+ 
+@@ -212,4 +212,4 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(bool,NoMedieval)
+-		SET_PROP(bool,NoMedieval)
++		public GET_PROP(bool,NoMedieval)
++		public SET_PROP(bool,NoMedieval)
+ 	}
+@@ -218,4 +218,4 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(int,LimitGlobal)
+-		SET_PROP(int,LimitGlobal)
++		public GET_PROP(int,LimitGlobal)
++		public SET_PROP(int,LimitGlobal)
+ 	}
+@@ -224,4 +224,4 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(int,LimitTeam)
+-		SET_PROP(int,LimitTeam)
++		public GET_PROP(int,LimitTeam)
++		public SET_PROP(int,LimitTeam)
+ 	}
+@@ -230,3 +230,3 @@ methodmap Perk < StringMap
+ 	{
+-		GET_PROP(ArrayList,ActiveCount)
++		public GET_PROP(ArrayList,ActiveCount)
+ 	}
+@@ -309,3 +309,3 @@ methodmap Perk < StringMap
+ 
+-	public void SetCall(RTDCall func, Handle hPlugin)
++	public void SetCall(Function func, Handle hPlugin)
+ 	{
+diff --git a/scripting/rtd/classes/rollers.sp b/scripting/rtd/classes/rollers.sp
+index f5b6b2d..883671b 100644
+--- a/scripting/rtd/classes/rollers.sp
++++ b/scripting/rtd/classes/rollers.sp
+@@ -32,3 +32,3 @@ methodmap Rollers < ArrayList
+ #define GET_PROP(%1,%2,%3) \
+-	public %1 Get%2(int client){ \
++	%1 Get%2(int client){ \
+ 		return view_as<%1>(this.Get(client, %3));}
+@@ -36,28 +36,28 @@ methodmap Rollers < ArrayList
+ #define SET_PROP(%1,%2,%3) \
+-	public %1 Set%2(int client, %1 val){ \
++	%1 Set%2(int client, %1 val){ \
+ 		this.Set(client, val, %3);}
+ 
+-	GET_PROP(bool,InRoll,0)
+-	SET_PROP(bool,InRoll,0)
++	public GET_PROP(bool,InRoll,0)
++	public SET_PROP(bool,InRoll,0)
+ 
+-	GET_PROP(int,LastRollTime,1)
+-	SET_PROP(int,LastRollTime,1)
++	public GET_PROP(int,LastRollTime,1)
++	public SET_PROP(int,LastRollTime,1)
+ 
+-	GET_PROP(int,EndRollTime,2)
+-	SET_PROP(int,EndRollTime,2)
++	public GET_PROP(int,EndRollTime,2)
++	public SET_PROP(int,EndRollTime,2)
+ 
+-	GET_PROP(PerkList,PerkHistory,3)
+-	SET_PROP(PerkList,PerkHistory,3)
++	public GET_PROP(PerkList,PerkHistory,3)
++	public SET_PROP(PerkList,PerkHistory,3)
+ 
+-	GET_PROP(Perk,Perk,4)
+-	SET_PROP(Perk,Perk,4)
++	public GET_PROP(Perk,Perk,4)
++	public SET_PROP(Perk,Perk,4)
+ 
+-	GET_PROP(Handle,Timer,5)
+-	SET_PROP(Handle,Timer,5)
++	public GET_PROP(Handle,Timer,5)
++	public SET_PROP(Handle,Timer,5)
+ 
+-	GET_PROP(Handle,Hud,6)
+-	SET_PROP(Handle,Hud,6)
++	public GET_PROP(Handle,Hud,6)
++	public SET_PROP(Handle,Hud,6)
+ 
+-	GET_PROP(int,UnconsumedAddedTime,7)
+-	SET_PROP(int,UnconsumedAddedTime,7)
++	public GET_PROP(int,UnconsumedAddedTime,7)
++	public SET_PROP(int,UnconsumedAddedTime,7)
+ 
+diff --git a/scripting/rtd/macros.sp b/scripting/rtd/macros.sp
+index ce3cbde..7b8106f 100644
+--- a/scripting/rtd/macros.sp
++++ b/scripting/rtd/macros.sp
+@@ -11,3 +11,3 @@
+ #define DEFINE_CALL_APPLY_REMOVE(%1) \
+-public void %1_Call(const int client, const Perk perk, const bool apply, const RTDRemoveReason reason) \
++void %1_Call(const int client, const Perk perk, const bool apply, const RTDRemoveReason reason) \
+ { \
+@@ -24,3 +24,3 @@ public void %1_Call(const int client, const Perk perk, const bool apply, const R
+ #define DEFINE_CALL_APPLY(%1) \
+-public void %1_Call(const int client, const Perk perk, const bool apply) \
++void %1_Call(const int client, const Perk perk, const bool apply) \
+ { \
+@@ -33,3 +33,3 @@ public void %1_Call(const int client, const Perk perk, const bool apply) \
+ #define DEFINE_CALL_EMPTY(%1) \
+-public void %1_Call(const int client, const Perk perk, const bool apply) \
++void %1_Call(const int client, const Perk perk, const bool apply) \
+ { \
+diff --git a/scripting/rtd/natives.sp b/scripting/rtd/natives.sp
+index 9ca98b9..03ba2cb 100644
+--- a/scripting/rtd/natives.sp
++++ b/scripting/rtd/natives.sp
+@@ -156,3 +156,3 @@ public int Native_SetPerkCall(Handle hPlugin, int iParams)
+ 	GET_PERK
+-	perk.SetCall(GetNativeCell(2), hPlugin);
++	perk.SetCall(GetNativeFunction(2), hPlugin);
+ 	return iId;
+@@ -405,3 +405,3 @@ public int Native_RegisterPerk(Handle hPlugin, int iParams) // deprecated
+ 
+-	perk.SetCall(GetNativeCell(9), hPlugin);
++	perk.SetCall(GetNativeFunction(9), hPlugin);
+ 

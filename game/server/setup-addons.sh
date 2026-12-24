@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, Machine Attacks weapon bans, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling, Deathrun Rebalance and
+# Add-ons from upstream releases, pinned by sha256: StAC, Machine Attacks weapon bans, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling, Deathrun Rebalance and
 # Slender Fortress (CBaseNPC, CollisionHook; the plugin is built from titantf's fork). CBaseNPC also makes pets walk.
+# RTD is built here from upstream's source at a pinned commit, with a fix (titantf/titan#1813).
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
@@ -55,9 +56,11 @@ addons_fetch() {
 		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
 		A_MAWB=$(pinned https://github.com/titantf/Machine-Attacks/releases/download/v1.0.2/machine-attacks.zip 13ea517fd7725067adc577bfbdadf0e29d320fb8de434fc873ec86b81e7c5fbe) || exit 1
 	fi
-	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25): rtd.smx with its perks and phrases, all from the one release zip.
+	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25), the source at the commit in game/server/plugins/rtd/fork.env with titan's
+	# patches (#1813): the plugin is built from it below, its perks and phrases are installed as they are.
 	if [[ $TITAN_MODE == x1000 ]]; then
-		X_RTD=$(pinned https://github.com/Phil25/RTD/releases/download/2.5.5/rtd-2.5.5.zip eeab7a400b77f43b14a91df1d2c5b200c1826cb66c8eedaad0b1a1eee000dcc7) || exit 1
+		bash "$G/scripts/fetch-rtd.sh" >>"$LOG" 2>&1 || { say "RTD source FAILED (see $LOG)"; exit 1; }
+		X_RTD=$G/../build/game/rtd
 	fi
 	# TITAN_GAMEMODES=1 on x1000: WarioWare (gemidyne MicroTF2 v6.0.0, map warioware_redux_v6rc, last
 	# upstream release) and tf_econ_data 0.19.1.10 (nosoop, release of 16 Dec 2026: gamedata for TF2 11345174, whose
@@ -202,11 +205,14 @@ addons_install() {
 		[[ -e $SM/plugins/disabled/ma-weapon-bans.smx ]] || tf2_install "$a/addons/sourcemod/plugins/ma-weapon-bans.smx" "$SM/plugins/disabled/"
 		as_tf2 rm -f "$SM/plugins/disabled/blockweapons_ma.smx"
 	fi
-	# RTD (!rtd, the Pocket RTD item): rtd.smx, perks and phrases from the pinned release (X_RTD), cvars
-	# from this repo (on, no Updater). With TITAN_GAMEMODES=1 map-cfg/load_base.cfg loads
+	# RTD (!rtd, the Pocket RTD item): rtd.smx built from the pinned source (X_RTD) by game/scripts/compile-rtd.sh,
+	# perks and phrases from that source, cvars from this repo (on, no Updater). With TITAN_GAMEMODES=1 map-cfg/load_base.cfg loads
 	# plugins/disabled/rtd.smx on each map; with 0 and mvm nothing would, so it also goes into plugins/.
 	if [[ -n ${X_RTD:-} ]]; then
-		rm -rf "$BUILD/rtd"; unzip -qo "$X_RTD" -d "$BUILD/rtd"; chmod -R a+rX "$BUILD/rtd"
+		rm -rf "$BUILD/rtd"; mkdir -p "$BUILD/rtd"; cp -R "$X_RTD/configs" "$X_RTD/translations" "$BUILD/rtd/"
+		bash "$G/scripts/compile-rtd.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$BUILD/rtd/plugins/rtd.smx" >>"$LOG" 2>&1 \
+			|| { say "RTD compile FAILED (see $LOG)"; exit 1; }
+		chmod -R a+rX "$BUILD/rtd"
 		tf2_install "$BUILD/rtd/plugins/rtd.smx" "$SM/plugins/disabled/"
 		tf2_install "$BUILD/rtd/configs/rtd2_perks.default.cfg" "$SM/configs/"
 		tf2_install "$BUILD"/rtd/translations/rtd2*.phrases.txt "$SM/translations/"

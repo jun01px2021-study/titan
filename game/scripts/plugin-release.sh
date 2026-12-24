@@ -5,7 +5,8 @@
 #   - every plugin of game/plugins.txt, each standalone, warnings are errors
 #     (compile.sh), stamped with $VERSION and the commit;
 #   - the server's own plugins (game/server/plugins/*.sp), as setup.sh builds them;
-#   - Slender Fortress (compile-sf2.sh), for plugins/disabled/slender/ on the servers that have it.
+#   - Slender Fortress (compile-sf2.sh), for plugins/disabled/slender/ on the servers that have it;
+#   - Roll the Dice (compile-rtd.sh, #1813), for plugins/ and plugins/disabled/ on the servers that have it.
 # The compiler is the one pinned in game/vendor/lock.json (artifact `compiler`).
 #
 #   DIST=<dir> VERSION=<major.minor.patch.n> game/scripts/plugin-release.sh
@@ -31,6 +32,8 @@ printf '#if defined _titan_version_included\n #endinput\n#endif\n#define _titan_
 bash "$G/scripts/compile-server-plugins.sh" "$SM/spcomp64" "$OUT" "$VINC"
 rm -rf "$VINC"
 bash "$G/scripts/compile-sf2.sh" "$SM/spcomp64" "$OUT/sf2.smx"
+# Its source comes from upstream's repository: without it the release still goes out, and the servers keep the rtd.smx they have.
+bash "$G/scripts/compile-rtd.sh" "$SM/spcomp64" "$OUT/rtd.smx" || { rm -f "$OUT/rtd.smx"; echo "::warning::Roll the Dice did not compile, this release has no rtd.smx"; }
 # The release notes and manifest.json name the compiler version.
 if [[ -n ${GITHUB_ENV:-} ]]; then
 	echo "SM_VERSION=$(jq -r .artifacts.compiler.version "$G/vendor/lock.json")" >> "$GITHUB_ENV"

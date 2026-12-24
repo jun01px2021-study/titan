@@ -1,0 +1,400 @@
+SourceMod 1.12's compiler refuses a macro whose text starts with `public` (upstream issue
+https://github.com/Phil25/RTD/issues/134). `public` moves out of the macros to the lines that use them, and the two
+natives that take a callback read it as a function. No behaviour changes. The edits are the compiler part of
+https://github.com/Phil25/RTD/pull/139 (Ranily57, GPL-3.0), without its Frozen and Rollers changes. 2026-12-24.
+
+diff --git a/scripting/rtd/perks/inclineproblem.sp b/scripting/rtd/perks/inclineproblem.sp
+index 0a989ed..5af7149 100644
+--- a/scripting/rtd/perks/inclineproblem.sp
++++ b/scripting/rtd/perks/inclineproblem.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(InclineProblem)
++public DEFINE_CALL_APPLY_REMOVE(InclineProblem)
+ 
+diff --git a/scripting/rtd/perks/infiniteammo.sp b/scripting/rtd/perks/infiniteammo.sp
+index 606c357..8d23a59 100644
+--- a/scripting/rtd/perks/infiniteammo.sp
++++ b/scripting/rtd/perks/infiniteammo.sp
+@@ -23,3 +23,3 @@
+ 
+-DEFINE_CALL_APPLY(InfiniteAmmo)
++public DEFINE_CALL_APPLY(InfiniteAmmo)
+ 
+diff --git a/scripting/rtd/perks/infinitecloak.sp b/scripting/rtd/perks/infinitecloak.sp
+index 1d578fd..f3f3203 100644
+--- a/scripting/rtd/perks/infinitecloak.sp
++++ b/scripting/rtd/perks/infinitecloak.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_APPLY(InfiniteCloak)
++public DEFINE_CALL_APPLY(InfiniteCloak)
+ 
+diff --git a/scripting/rtd/perks/infinitejump.sp b/scripting/rtd/perks/infinitejump.sp
+index d94fd76..22c698a 100644
+--- a/scripting/rtd/perks/infinitejump.sp
++++ b/scripting/rtd/perks/infinitejump.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_EMPTY(InfiniteJump)
++public DEFINE_CALL_EMPTY(InfiniteJump)
+ 
+diff --git a/scripting/rtd/perks/invisibility.sp b/scripting/rtd/perks/invisibility.sp
+index a79ef6e..53e03d2 100644
+--- a/scripting/rtd/perks/invisibility.sp
++++ b/scripting/rtd/perks/invisibility.sp
+@@ -30,3 +30,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Invisibility)
++public DEFINE_CALL_APPLY_REMOVE(Invisibility)
+ 
+diff --git a/scripting/rtd/perks/lag.sp b/scripting/rtd/perks/lag.sp
+index f4216fa..ea7e226 100644
+--- a/scripting/rtd/perks/lag.sp
++++ b/scripting/rtd/perks/lag.sp
+@@ -22,3 +22,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Lag)
++public DEFINE_CALL_APPLY_REMOVE(Lag)
+ 
+diff --git a/scripting/rtd/perks/longmelee.sp b/scripting/rtd/perks/longmelee.sp
+index 696cb3e..8fc4750 100644
+--- a/scripting/rtd/perks/longmelee.sp
++++ b/scripting/rtd/perks/longmelee.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(LongMelee)
++public DEFINE_CALL_APPLY_REMOVE(LongMelee)
+ 
+diff --git a/scripting/rtd/perks/lowgravity.sp b/scripting/rtd/perks/lowgravity.sp
+index cab506e..35829b9 100644
+--- a/scripting/rtd/perks/lowgravity.sp
++++ b/scripting/rtd/perks/lowgravity.sp
+@@ -23,3 +23,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(LowGravity)
++public DEFINE_CALL_APPLY_REMOVE(LowGravity)
+ 
+diff --git a/scripting/rtd/perks/lowhealth.sp b/scripting/rtd/perks/lowhealth.sp
+index 3dc2cff..05c256c 100644
+--- a/scripting/rtd/perks/lowhealth.sp
++++ b/scripting/rtd/perks/lowhealth.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_APPLY(LowHealth)
++public DEFINE_CALL_APPLY(LowHealth)
+ 
+diff --git a/scripting/rtd/perks/luckysandvich.sp b/scripting/rtd/perks/luckysandvich.sp
+index 75cf089..950ac07 100644
+--- a/scripting/rtd/perks/luckysandvich.sp
++++ b/scripting/rtd/perks/luckysandvich.sp
+@@ -20,3 +20,3 @@ ClientFlags g_bLuckySandvichCrit;
+ 
+-DEFINE_CALL_APPLY(LuckySandvich)
++public DEFINE_CALL_APPLY(LuckySandvich)
+ 
+diff --git a/scripting/rtd/perks/madaraswhistle.sp b/scripting/rtd/perks/madaraswhistle.sp
+index 5b716b8..9bc74fe 100644
+--- a/scripting/rtd/perks/madaraswhistle.sp
++++ b/scripting/rtd/perks/madaraswhistle.sp
+@@ -37,3 +37,3 @@ static char g_sGatorRumble[][] = {
+ 
+-DEFINE_CALL_APPLY(MadarasWhistle)
++public DEFINE_CALL_APPLY(MadarasWhistle)
+ 
+diff --git a/scripting/rtd/perks/mercsdietwice.sp b/scripting/rtd/perks/mercsdietwice.sp
+index 82a249e..77d91bf 100644
+--- a/scripting/rtd/perks/mercsdietwice.sp
++++ b/scripting/rtd/perks/mercsdietwice.sp
+@@ -29,3 +29,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(MercsDieTwice)
++public DEFINE_CALL_APPLY_REMOVE(MercsDieTwice)
+ 
+diff --git a/scripting/rtd/perks/monochromia.sp b/scripting/rtd/perks/monochromia.sp
+index 5ebda46..b4ecd3f 100644
+--- a/scripting/rtd/perks/monochromia.sp
++++ b/scripting/rtd/perks/monochromia.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Monochromia)
++public DEFINE_CALL_APPLY_REMOVE(Monochromia)
+ 
+diff --git a/scripting/rtd/perks/necromash.sp b/scripting/rtd/perks/necromash.sp
+index da1719d..8dad21a 100644
+--- a/scripting/rtd/perks/necromash.sp
++++ b/scripting/rtd/perks/necromash.sp
+@@ -24,3 +24,3 @@
+ 
+-DEFINE_CALL_APPLY(NecroMash)
++public DEFINE_CALL_APPLY(NecroMash)
+ 
+diff --git a/scripting/rtd/perks/noclip.sp b/scripting/rtd/perks/noclip.sp
+index d003ba3..738d6b8 100644
+--- a/scripting/rtd/perks/noclip.sp
++++ b/scripting/rtd/perks/noclip.sp
+@@ -21,3 +21,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Noclip)
++public DEFINE_CALL_APPLY_REMOVE(Noclip)
+ 
+diff --git a/scripting/rtd/perks/nogravity.sp b/scripting/rtd/perks/nogravity.sp
+index f94d75d..bd8f40d 100644
+--- a/scripting/rtd/perks/nogravity.sp
++++ b/scripting/rtd/perks/nogravity.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(NoGravity)
++public DEFINE_CALL_APPLY_REMOVE(NoGravity)
+ 
+diff --git a/scripting/rtd/perks/outline.sp b/scripting/rtd/perks/outline.sp
+index fb72264..a0346d6 100644
+--- a/scripting/rtd/perks/outline.sp
++++ b/scripting/rtd/perks/outline.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Outline)
++public DEFINE_CALL_APPLY_REMOVE(Outline)
+ 
+diff --git a/scripting/rtd/perks/overhealbonus.sp b/scripting/rtd/perks/overhealbonus.sp
+index 5ce9858..fd18039 100644
+--- a/scripting/rtd/perks/overhealbonus.sp
++++ b/scripting/rtd/perks/overhealbonus.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(OverhealBonus)
++public DEFINE_CALL_APPLY_REMOVE(OverhealBonus)
+ 
+diff --git a/scripting/rtd/perks/paranoia.sp b/scripting/rtd/perks/paranoia.sp
+index 9b540e4..f7863b5 100644
+--- a/scripting/rtd/perks/paranoia.sp
++++ b/scripting/rtd/perks/paranoia.sp
+@@ -86,3 +86,3 @@ static char g_sSpyAnimations[][] = {
+ 
+-DEFINE_CALL_APPLY(Paranoia)
++public DEFINE_CALL_APPLY(Paranoia)
+ 
+diff --git a/scripting/rtd/perks/powerfulhits.sp b/scripting/rtd/perks/powerfulhits.sp
+index bb7c077..f1e7d1c 100644
+--- a/scripting/rtd/perks/powerfulhits.sp
++++ b/scripting/rtd/perks/powerfulhits.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(PowerfulHits)
++public DEFINE_CALL_APPLY_REMOVE(PowerfulHits)
+ 
+diff --git a/scripting/rtd/perks/powerplay.sp b/scripting/rtd/perks/powerplay.sp
+index 358fe59..4375bd6 100644
+--- a/scripting/rtd/perks/powerplay.sp
++++ b/scripting/rtd/perks/powerplay.sp
+@@ -59,3 +59,3 @@ enum PowerPlay_MeleeFlags
+ 
+-DEFINE_CALL_APPLY_REMOVE(PowerPlay)
++public DEFINE_CALL_APPLY_REMOVE(PowerPlay)
+ 
+diff --git a/scripting/rtd/perks/pumpkintrail.sp b/scripting/rtd/perks/pumpkintrail.sp
+index 0a6c9ae..86a9da8 100644
+--- a/scripting/rtd/perks/pumpkintrail.sp
++++ b/scripting/rtd/perks/pumpkintrail.sp
+@@ -29,3 +29,3 @@
+ 
+-DEFINE_CALL_APPLY(PumpkinTrail)
++public DEFINE_CALL_APPLY(PumpkinTrail)
+ 
+diff --git a/scripting/rtd/perks/scarybullets.sp b/scripting/rtd/perks/scarybullets.sp
+index e989616..dc2be44 100644
+--- a/scripting/rtd/perks/scarybullets.sp
++++ b/scripting/rtd/perks/scarybullets.sp
+@@ -24,3 +24,3 @@
+ 
+-DEFINE_CALL_APPLY(ScaryBullets)
++public DEFINE_CALL_APPLY(ScaryBullets)
+ 
+diff --git a/scripting/rtd/perks/sickness.sp b/scripting/rtd/perks/sickness.sp
+index 685855a..a6e47d4 100644
+--- a/scripting/rtd/perks/sickness.sp
++++ b/scripting/rtd/perks/sickness.sp
+@@ -31,3 +31,3 @@ static char g_sSoundCough[][] = {
+ 
+-DEFINE_CALL_APPLY(Sickness)
++public DEFINE_CALL_APPLY(Sickness)
+ 
+diff --git a/scripting/rtd/perks/smite.sp b/scripting/rtd/perks/smite.sp
+index 655d2f6..7cebad4 100644
+--- a/scripting/rtd/perks/smite.sp
++++ b/scripting/rtd/perks/smite.sp
+@@ -39,3 +39,3 @@ static char g_sSoundZap[][] = {
+ 
+-DEFINE_CALL_APPLY_REMOVE(Smite)
++public DEFINE_CALL_APPLY_REMOVE(Smite)
+ 
+diff --git a/scripting/rtd/perks/snail.sp b/scripting/rtd/perks/snail.sp
+index 62fe89e..796804a 100644
+--- a/scripting/rtd/perks/snail.sp
++++ b/scripting/rtd/perks/snail.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Snail)
++public DEFINE_CALL_APPLY_REMOVE(Snail)
+ 
+diff --git a/scripting/rtd/perks/spawndispenser.sp b/scripting/rtd/perks/spawndispenser.sp
+index a613012..c97e0cb 100644
+--- a/scripting/rtd/perks/spawndispenser.sp
++++ b/scripting/rtd/perks/spawndispenser.sp
+@@ -23,3 +23,3 @@
+ 
+-DEFINE_CALL_APPLY(SpawnDispenser)
++public DEFINE_CALL_APPLY(SpawnDispenser)
+ 
+diff --git a/scripting/rtd/perks/spawnsentry.sp b/scripting/rtd/perks/spawnsentry.sp
+index 49b3542..6690873 100644
+--- a/scripting/rtd/perks/spawnsentry.sp
++++ b/scripting/rtd/perks/spawnsentry.sp
+@@ -23,3 +23,3 @@
+ 
+-DEFINE_CALL_APPLY(SpawnSentry)
++public DEFINE_CALL_APPLY(SpawnSentry)
+ 
+diff --git a/scripting/rtd/perks/springshoes.sp b/scripting/rtd/perks/springshoes.sp
+index 3fa4249..ea8ec1c 100644
+--- a/scripting/rtd/perks/springshoes.sp
++++ b/scripting/rtd/perks/springshoes.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(SpringShoes)
++public DEFINE_CALL_APPLY_REMOVE(SpringShoes)
+ 
+diff --git a/scripting/rtd/perks/striptomelee.sp b/scripting/rtd/perks/striptomelee.sp
+index dc4652b..60372d1 100644
+--- a/scripting/rtd/perks/striptomelee.sp
++++ b/scripting/rtd/perks/striptomelee.sp
+@@ -32,3 +32,3 @@
+ 
+-DEFINE_CALL_APPLY(StripToMelee)
++public DEFINE_CALL_APPLY(StripToMelee)
+ 
+diff --git a/scripting/rtd/perks/stronggravity.sp b/scripting/rtd/perks/stronggravity.sp
+index 89521d1..6f915d0 100644
+--- a/scripting/rtd/perks/stronggravity.sp
++++ b/scripting/rtd/perks/stronggravity.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(StrongGravity)
++public DEFINE_CALL_APPLY_REMOVE(StrongGravity)
+ 
+diff --git a/scripting/rtd/perks/strongrecoil.sp b/scripting/rtd/perks/strongrecoil.sp
+index 6ec9cec..61ed00a 100644
+--- a/scripting/rtd/perks/strongrecoil.sp
++++ b/scripting/rtd/perks/strongrecoil.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_EMPTY(StrongRecoil)
++public DEFINE_CALL_EMPTY(StrongRecoil)
+ 
+diff --git a/scripting/rtd/perks/suffocation.sp b/scripting/rtd/perks/suffocation.sp
+index eba21cb..ac94238 100644
+--- a/scripting/rtd/perks/suffocation.sp
++++ b/scripting/rtd/perks/suffocation.sp
+@@ -21,3 +21,3 @@
+ 
+-DEFINE_CALL_APPLY(Suffocation)
++public DEFINE_CALL_APPLY(Suffocation)
+ 
+diff --git a/scripting/rtd/perks/sunlightspear.sp b/scripting/rtd/perks/sunlightspear.sp
+index 3362373..e8fe415 100644
+--- a/scripting/rtd/perks/sunlightspear.sp
++++ b/scripting/rtd/perks/sunlightspear.sp
+@@ -37,3 +37,3 @@ static char g_sSoundZap[][] = {
+ 
+-DEFINE_CALL_APPLY(SunlightSpear)
++public DEFINE_CALL_APPLY(SunlightSpear)
+ 
+diff --git a/scripting/rtd/perks/teamautoheal.sp b/scripting/rtd/perks/teamautoheal.sp
+index 5b8c194..18e904b 100644
+--- a/scripting/rtd/perks/teamautoheal.sp
++++ b/scripting/rtd/perks/teamautoheal.sp
+@@ -30,3 +30,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(TeamAutoheal)
++public DEFINE_CALL_APPLY_REMOVE(TeamAutoheal)
+ 
+diff --git a/scripting/rtd/perks/teamcriticals.sp b/scripting/rtd/perks/teamcriticals.sp
+index 010c6dd..ee67937 100644
+--- a/scripting/rtd/perks/teamcriticals.sp
++++ b/scripting/rtd/perks/teamcriticals.sp
+@@ -29,3 +29,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(TeamCriticals)
++public DEFINE_CALL_APPLY_REMOVE(TeamCriticals)
+ 
+diff --git a/scripting/rtd/perks/timebomb.sp b/scripting/rtd/perks/timebomb.sp
+index bf00db7..c230e8e 100644
+--- a/scripting/rtd/perks/timebomb.sp
++++ b/scripting/rtd/perks/timebomb.sp
+@@ -42,3 +42,3 @@ static char g_sResistanceMedium[][] = {
+ 
+-DEFINE_CALL_APPLY_REMOVE(Timebomb)
++public DEFINE_CALL_APPLY_REMOVE(Timebomb)
+ 
+diff --git a/scripting/rtd/perks/tinymann.sp b/scripting/rtd/perks/tinymann.sp
+index 0da7fd5..4fb4dd2 100644
+--- a/scripting/rtd/perks/tinymann.sp
++++ b/scripting/rtd/perks/tinymann.sp
+@@ -21,3 +21,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(TinyMann)
++public DEFINE_CALL_APPLY_REMOVE(TinyMann)
+ 
+diff --git a/scripting/rtd/perks/toxic.sp b/scripting/rtd/perks/toxic.sp
+index bcdf5c1..010b0e5 100644
+--- a/scripting/rtd/perks/toxic.sp
++++ b/scripting/rtd/perks/toxic.sp
+@@ -25,3 +25,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Toxic)
++public DEFINE_CALL_APPLY_REMOVE(Toxic)
+ 
+diff --git a/scripting/rtd/perks/vampire.sp b/scripting/rtd/perks/vampire.sp
+index f600222..e95c72f 100644
+--- a/scripting/rtd/perks/vampire.sp
++++ b/scripting/rtd/perks/vampire.sp
+@@ -29,3 +29,3 @@
+ 
+-DEFINE_CALL_APPLY(Vampire)
++public DEFINE_CALL_APPLY(Vampire)
+ 
+diff --git a/scripting/rtd/perks/vital.sp b/scripting/rtd/perks/vital.sp
+index b047168..68efeaf 100644
+--- a/scripting/rtd/perks/vital.sp
++++ b/scripting/rtd/perks/vital.sp
+@@ -18,3 +18,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Vital)
++public DEFINE_CALL_APPLY_REMOVE(Vital)
+ 
+diff --git a/scripting/rtd/perks/wastedroll.sp b/scripting/rtd/perks/wastedroll.sp
+index 7e038ac..8b72403 100644
+--- a/scripting/rtd/perks/wastedroll.sp
++++ b/scripting/rtd/perks/wastedroll.sp
+@@ -18,2 +18,2 @@
+ 
+-DEFINE_CALL_EMPTY(WastedRoll)
++public DEFINE_CALL_EMPTY(WastedRoll)
+diff --git a/scripting/rtd/perks/weakened.sp b/scripting/rtd/perks/weakened.sp
+index 1f6190d..b1d5d56 100644
+--- a/scripting/rtd/perks/weakened.sp
++++ b/scripting/rtd/perks/weakened.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(Weakened)
++public DEFINE_CALL_APPLY_REMOVE(Weakened)
+ 
+diff --git a/scripting/rtd/perks/weaponmixup.sp b/scripting/rtd/perks/weaponmixup.sp
+index 5e7c550..5106ae3 100644
+--- a/scripting/rtd/perks/weaponmixup.sp
++++ b/scripting/rtd/perks/weaponmixup.sp
+@@ -20,3 +20,3 @@
+ 
+-DEFINE_CALL_APPLY_REMOVE(WeaponMixup)
++public DEFINE_CALL_APPLY_REMOVE(WeaponMixup)
+ 

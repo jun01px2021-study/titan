@@ -1,0 +1,36 @@
+Pumpkin Trail stops when its player is not in the game (titantf/titan#1813). A player on a map change still has a client
+number but is not in game: IsPlayerAlive threw, and a repeating timer that throws goes on, every 0.25 s. The second change is
+the pumpkin that goes off after its owner left: no owner, so no damage to work out. 2026-12-24, titantf, GPL-3.0.
+
+diff --git a/scripting/rtd/perks/pumpkintrail.sp b/scripting/rtd/perks/pumpkintrail.sp
+index 86a9da8..1f09d15 100644
+--- a/scripting/rtd/perks/pumpkintrail.sp
++++ b/scripting/rtd/perks/pumpkintrail.sp
+@@ -14,6 +14,8 @@
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*
++* Changed by titantf on 2026-12-24 (titantf/titan#1813): the trail stops when its player is not in game.
+ */
+ 
+ #define SOUND_PUMPKIN_EXPLODE "weapons/cow_mangler_explode.wav"
+@@ -73,7 +75,7 @@ public Action Timer_PumpkinTrail_Spawn(Handle hTimer, DataPack hData)
+ 	int iLeftIndex = hData.ReadCell() - 1;
+ 	int client = GetClientOfUserId(hData.ReadCell());
+ 
+-	if (iLeftIndex <= 0 || !client || !IsPlayerAlive(client))
++	if (iLeftIndex <= 0 || !client || !IsClientInGame(client) || !IsPlayerAlive(client))
+ 		return Plugin_Stop;
+ 
+ 	int iMaxIndex = hData.ReadCell();
+@@ -147,7 +149,8 @@ public Action Timer_PumpkinTrail_Detonate(Handle hTimer, DataPack hData)
+ 
+ 	CreateEffect(fPos, "ExplosionCore_MidAir");
+ 	EmitSoundToAll(SOUND_PUMPKIN_EXPLODE, iPumpkin, _, _, _, _, 200);
+-	DamageRadius(fPos, iPumpkin, client, fRange, fDamage);
++	if (IsValidClient(client)) // -1 when the owner has left
++		DamageRadius(fPos, iPumpkin, client, fRange, fDamage);
+ 
+ 	AcceptEntityInput(iPumpkin, "Kill");
+ 

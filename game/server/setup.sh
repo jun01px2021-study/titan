@@ -245,7 +245,7 @@ if [[ $TITAN_MODE == x1000 || ${TITAN_IDLE:-0} == 1 ]]; then
 	u=https://github.com/FlaminSarge/tf2attributes/releases/download/v1.7.5.1
 	X_GD=$(pinned "$u/tf2.attributes.txt" be6c3c62b2bda83da2c33ecde00a111572591d3386fe51e59c7f2283078dda22) || exit 1
 fi
-# RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4. Default Titan content (setup-defaults.sh, #53).
+# RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, builds and installs in step 4. Default Titan content (setup-defaults.sh, #53).
 # shellcheck source=game/server/setup-addons.sh
 . "$G/server/setup-addons.sh"; . "$G/server/setup-defaults.sh"
 addons_supply; addons_loadout; addons_hire; addons_fetch; defaults_fetch; defaults_install
