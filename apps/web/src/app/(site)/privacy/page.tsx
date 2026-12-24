@@ -99,6 +99,11 @@ const SECTIONS: LegalDocSection[] = [
 							"The features they belong to",
 						],
 						[
+							"Your age answers: whether you said you are 16 or older and 18 or older, and when. Not your date of birth",
+							"You, on the website or in game",
+							"Keeping Titan for people aged 16 or older, and games of chance, chests and card payments for people aged 18 or older",
+						],
+						[
 							"Discord: account id, username, sign-in tokens Discord gives us, whether the Discord bot may show your stats, and whether your profile shows your username",
 							"Discord, when you link your account",
 							"Linked Discord features",
@@ -129,6 +134,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Sending you notifications, each of them once",
 						],
 						[
+							"Emails we send you: the address, the kind of email, what it is about and when it was sent",
+							"Titan, once you have added a contact email",
+							"Sending each email once, and trying again when sending fails",
+						],
+						[
 							"App logs: request method, path, request id, status and duration",
 							"Our API and web servers",
 							"Running and fixing the service",
@@ -146,8 +156,14 @@ const SECTIONS: LegalDocSection[] = [
 					operating system) and the last IP address it saw for you.
 				</p>
 				<p>
-					We do not send email today. The contact email in your settings is
-					stored but not used to write to you.
+					We email you only at a contact email you have confirmed. The one email
+					before that is the code that confirms it. Receipts, ban and appeal
+					notices, sign-in links and codes you ask for, and the notice that your
+					account was deleted are always sent to it. Emails about gifts, trades,
+					market sales and support replies, recaps and birthday emails, and news
+					are on until you turn them off in{" "}
+					<Link href="/settings/general">Settings, General</Link> or with the
+					link in the email. The daily digest is off until you turn it on.
 				</p>
 			</>
 		),
@@ -169,7 +185,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Legitimate interest: keeping Titan fair and safe for everyone on it",
 						],
 						[
-							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile and browser push notifications, the optional contact email, and staff applications",
+							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile and browser push notifications, the optional contact email and the emails we send to it, and staff applications",
 							"Consent: these happen only when you choose them",
 						],
 					]}
@@ -270,6 +286,16 @@ const SECTIONS: LegalDocSection[] = [
 							"Counting visits",
 						],
 						[
+							"useSend at send.amajor.ai, run by A Major on Microsoft Azure in Hong Kong, behind Cloudflare",
+							"Your contact email address, the email itself and whether it was delivered. It does not track whether you open an email or click a link in it.",
+							"Sending email",
+						],
+						[
+							"Amazon SES (Virginia, United States)",
+							"Your contact email address and the email, passed on by useSend",
+							"Delivering email",
+						],
+						[
 							"DigitalOcean Spaces (Singapore), behind Cloudflare at zeus.titan.tf",
 							"Requests for the map and content files your game downloads",
 							"Game file downloads",
@@ -295,9 +321,11 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<p>
 				Our main server, with the database, is in Germany. Analytics data and
-				the game files players download are in Singapore. Encrypted database
-				backups are in Cloudflare R2's Asia-Pacific region, outside the EU. The
-				other services in the table above handle data in their own locations.
+				the game files players download are in Singapore. Emails we send are
+				stored in Hong Kong and delivered through the United States. Encrypted
+				database backups are in Cloudflare R2's Asia-Pacific region, outside the
+				EU. The other services in the table above handle data in their own
+				locations.
 			</p>
 		),
 		id: "transfers",
@@ -349,6 +377,10 @@ const SECTIONS: LegalDocSection[] = [
 							"Deleted 12 months after the application is decided. Applications still being decided stay.",
 						],
 						["Profile views", "30 days, then only daily totals"],
+						[
+							"Emails we sent you",
+							"No automatic deletion today, neither for our record of them nor for the copy in useSend, which holds your address and the email. Deleting your account does not remove the copy in useSend; write to us to have it removed.",
+						],
 						[
 							"Join and leave history, notifications, posts and other content, ban history, wallet history, payment records",
 							"No automatic deletion today",

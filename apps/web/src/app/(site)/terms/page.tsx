@@ -44,7 +44,12 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<>
-				<p>You must be at least 16 years old to have a Titan account.</p>
+				<p>
+					You must be at least 16 years old to have a Titan account. Games of
+					chance, opening chests and paying by card are only for people aged 18
+					or older. The site asks you to confirm both, and keeps those parts
+					closed until you do.
+				</p>
 				<p>
 					You sign in with Steam. We never see or store a password for you, and
 					there is no other way to create an account on the website.
@@ -237,6 +242,11 @@ const SECTIONS: LegalDocSection[] = [
 						gems as a stake. The lottery and Break the Safe are played with
 						lucky coins, and lucky coins you spend there do not come back.
 					</li>
+					<li>
+						Games of chance are for fun, with virtual currency only. What you
+						win in them can never be cashed out, withdrawn or exchanged for real
+						money or TF2 items.
+					</li>
 				</ul>
 			</>
 		),
@@ -292,10 +302,11 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					You can stop using Titan at any time. There is no button to delete
-					your account today; the{" "}
-					<Link href="/privacy#rights">Privacy Policy</Link> says what you can
-					ask for instead.
+					You can stop using Titan at any time. You can delete your account in{" "}
+					<Link href="/settings/data">Settings, Your data</Link>. The deletion
+					runs 14 days after you confirm it, and you can cancel it until then.
+					The <Link href="/privacy#rights">Privacy Policy</Link> says what else
+					you can ask for.
 				</p>
 				<p>
 					We can suspend or end your access with a ban, as described above, if
