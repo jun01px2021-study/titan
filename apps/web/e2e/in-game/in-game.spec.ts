@@ -41,6 +41,8 @@ const NAV_FILES = [
 	"nav-groups-site",
 ];
 const HREF = /href: "(\/[^"]*)"/g;
+/** A page behind a switch is in no menu, and answers 404, while it is off. */
+const SWITCHED = /flag: "[^"]*",[^{}]*?href: "(\/[^"]*)"/g;
 /** The pages with a chat command or a row in the "Website pages" menu (#1852). */
 const SCRIPTING = join(WEB_DIR, "../../game/tf/addons/sourcemod/scripting");
 const GAME_PAGES = join(SCRIPTING, "titan-players/pages.sp");
@@ -107,13 +109,16 @@ const gamePages = (): (string | undefined)[] =>
 		path?.replace("<you>", steamIdOfPlayer())
 	);
 
-/** Every page of the site's own menus and of the game's, as their files name them. */
-function menuPages(): string[] {
-	const found = NAV_FILES.flatMap((name) => {
+/** What the files of the site's own menus name. */
+const inMenus = (what: RegExp): (string | undefined)[] =>
+	NAV_FILES.flatMap((name) => {
 		const file = join(WEB_DIR, "src", "config", `${name}.ts`);
-		return [...readFileSync(file, "utf8").matchAll(HREF)].map((m) => m[1]);
+		return [...readFileSync(file, "utf8").matchAll(what)].map((m) => m[1]);
 	});
-	return [...new Set([...found, ...gamePages()])]
+
+/** Every page of the site's own menus and of the game's. */
+function menuPages(): string[] {
+	return [...new Set([...inMenus(HREF), ...gamePages()])]
 		.filter((href): href is string => !!href && !href.startsWith("/admin"))
 		.sort();
 }
@@ -216,6 +221,7 @@ test("every menu page loads in game", async () => {
 	test.setTimeout(20 * 60_000);
 	const queue = menuPages();
 	const fromGame = new Set(gamePages());
+	const switched = new Set(inMenus(SWITCHED));
 	expect(fromGame.size).toBeGreaterThan(28);
 	expect(queue.length).toBeGreaterThan(80);
 	const wrong: string[] = [];
@@ -236,6 +242,9 @@ test("every menu page loads in game", async () => {
 		page.on("response", listen);
 		try {
 			const res = await page.goto(href, { waitUntil: "domcontentloaded" });
+			if (res?.status() === 404 && switched.has(href)) {
+				return;
+			}
 			const needsSteam = NEEDS_STEAM.includes(href);
 			const text = await settledText(page, needsSteam ? LINE : undefined);
 			if (!res || res.status() >= 400) {
